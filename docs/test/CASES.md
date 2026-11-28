@@ -2,16 +2,16 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1554 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1555 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3840 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3841 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2849 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 535 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 541 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -612,6 +612,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MCE-001 | Paths with spaces, Unicode and parentheses reach the same file callback with the intended destination. The unsafe or code examples have no link action. |
 | MCE-002 | The single control has a distinct outlined appearance and at least a 48-point target, retains the live state text, and announces its expanded state. The expanded panel retains its own resize behavior. |
 | MCE-003 | The form identifies the host and explains the default numeric name and custom input. Blank sends an empty name. Both submit actions reject nonprinting input. The app shows and submits the existing normalized spelling when valid. |
+| MDH-001 | Reachable paired iOS (idevice_id/ideviceinstaller) and physical Android (non-emulator adb) devices install directly and verify readback version; unreachable devices reuse valid publication.json or publish via test-publisher.py, return the exact https://builds.ccy.dev/install/... URL for --audience user, redact tokens for --audience receipt, and reject unsafe permissions, symlinks, emulator serials, or mismatched SHA-256. |
+| MDH-002 | Real repo and top-header fixtures pass; omitting or burying deliver-mobile-package.py past the mandatory header window fails closed. |
+| MDH-003 | Selecting only deliver-mobile-package scripts keeps full=False and selected=[], running synthetic unit tests in make publisher-test inside the mandatory policy job. |
 | MEX-005 | First action releases busy by15seconds from click even though its queued read has not settled; its late completion cannot clear a newer action. Current valid results still update the roster and background coalescing remains intact. Client switch retires old timers/results and cannot clear new client's action; cached timestamp and authority boundaries remain unchanged. |
 | MEX-006 | Empty/whitespace success is failed at both boundaries, never complete or sent; caption and both photos remain and no automatic retry occurs. An explicit double-tapped retry uses the existing in-flight guard and sends one valid message. Nonblank paths are preserved exactly and ordinary saved success remains complete only after response. |
 | MEX-001 | Viewer contains existing OLD-NORMAL plus current green frame with trailing rows; verifiers exclude old history, retain current frame; history_size unchanged, invalid targets empty and names cannot inject commands |

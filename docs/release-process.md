@@ -142,6 +142,7 @@ avoiding another binary download. An incomplete or corrupted cache fails without
 overwriting it; inspect it and select a new private directory. Do not mix decrypted
 results into the transport directory. Decrypt and validate package signatures,
 entitlements, source, native symbols and private publication receipts separately,
+then run `python3 mobileapp/scripts/deliver-mobile-package.py` to install directly on a reachable paired physical device first or upload/return the `builds.ccy.dev/install/...` link (`--audience user` for the private user reply; `--audience receipt` for redacted HQ/audit receipts),
 using the existing platform runbooks.
 
 ## Measure the delay before changing the process

@@ -1,0 +1,6 @@
+## 1. Implementation
+
+- [x] 1.1 Implement `mobileapp/scripts/deliver-mobile-package.py` supporting `--platform ios|android`, optional age decrypt/unpack, `ideviceinstaller` / physical `adb` local-first install + version readback, `publication.json` reuse or `test-publisher.py` upload/re-link fallback, `--prune-intermediates`, and `--audience user|receipt` redaction.
+- [x] 1.2 Add unit test suite `mobileapp/scripts/deliver_mobile_package_test.py` covering reachable/unreachable/multi-device iOS & Android flows, `test-publisher.py` upload fallback, expired link re-issuance, audience redaction, symlink/permission/SHA-256 guards, and intermediate pruning.
+- [x] 1.3 Pin the mobile delivery handoff rule in `AGENTS.md` (`## Mandatory workflow`), enforce top-80-line placement in `scripts/workflow_guard.py` + `scripts/workflow_guard_test.py`, and register `deliver-mobile-package` in `scripts/ci.py` + `scripts/ci_test.py`.
+- [x] 1.4 Update bilingual maintainer documentation (`mobileapp/DISTRIBUTION.md`, `mobileapp/DISTRIBUTION.zh.md`, `mobileapp/ANDROID.md`, `mobileapp/ANDROID.zh.md`, `docs/release-process.md`, `docs/release-process.zh.md`), map test selectors, refresh catalogue, archive OpenSpec change, and verify `make check` + `./scripts/check-design.sh`.
