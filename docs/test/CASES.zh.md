@@ -2,16 +2,16 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1552 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1553 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3840 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3841 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2846 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 535 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 541 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -609,6 +609,9 @@
 | MCE-001 | Paths with spaces, Unicode and parentheses reach the same file callback with the intended destination. The unsafe or code examples have no link action. |
 | MCE-002 | The single control has a distinct outlined appearance and at least a 48-point target, retains the live state text, and announces its expanded state. The expanded panel retains its own resize behavior. |
 | MCE-003 | The form identifies the host and explains the default numeric name and custom input. Blank sends an empty name. Both submit actions reject nonprinting input. The app shows and submits the existing normalized spelling when valid. |
+| MDH-001 | Reachable paired iOS (idevice_id/ideviceinstaller) and physical Android (non-emulator adb) devices install directly and verify readback version; unreachable devices reuse valid publication.json or publish via test-publisher.py, return the exact https://builds.ccy.dev/install/... URL for --audience user, redact tokens for --audience receipt, and reject unsafe permissions, symlinks, emulator serials, or mismatched SHA-256. |
+| MDH-002 | Real repo and top-header fixtures pass; omitting or burying deliver-mobile-package.py past the mandatory header window fails closed. |
+| MDH-003 | Selecting only deliver-mobile-package scripts keeps full=False and selected=[], running synthetic unit tests in make publisher-test inside the mandatory policy job. |
 | MEX-005 | First action releases busy by15seconds from click even though its queued read has not settled; its late completion cannot clear a newer action. Current valid results still update the roster and background coalescing remains intact. Client switch retires old timers/results and cannot clear new client's action; cached timestamp and authority boundaries remain unchanged. |
 | MEX-006 | Empty/whitespace success is failed at both boundaries, never complete or sent; caption and both photos remain and no automatic retry occurs. An explicit double-tapped retry uses the existing in-flight guard and sends one valid message. Nonblank paths are preserved exactly and ordinary saved success remains complete only after response. |
 | MEX-001 | Viewer contains existing OLD-NORMAL plus current green frame with trailing rows; verifiers exclude old history, retain current frame; history_size unchanged, invalid targets empty and names cannot inject commands |

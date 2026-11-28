@@ -155,12 +155,13 @@ gh run list --workflow ios-test-delivery.yml
 python3 mobileapp/scripts/fetch-delivery.py --platform ios \
   --run "$DELIVERY_RUN_ID" --attempt "$DELIVERY_ATTEMPT" --artifact "$DELIVERY_ARTIFACT_ID" \
   --source "$DELIVERY_SOURCE_SHA" --output "$PRIVATE_RESULT_DIR"
-age --decrypt -i "$PRIVATE_DELIVERY_IDENTITY" \
-  -o "$PRIVATE_UNPACK_DIR/result.tar.gz" "$PRIVATE_RESULT_DIR/ios-delivery.tar.gz.age"
-tar -xzf "$PRIVATE_UNPACK_DIR/result.tar.gz" -C "$PRIVATE_UNPACK_DIR"
+python3 mobileapp/scripts/deliver-mobile-package.py --platform ios \
+  --encrypted "$PRIVATE_RESULT_DIR/ios-delivery.tar.gz.age" \
+  --identity "$PRIVATE_DELIVERY_IDENTITY" \
+  --work-dir "$PRIVATE_UNPACK_DIR" --prune-intermediates --audience user
 ```
 
-Use a separate private directory for decryption; the retrieval cache contains only encrypted transport files. The helper requires workflow and delivery to share the selected exact commit. See [release preparation and retrieval](../docs/release-process.md) for bounded retries, checked cache reuse and process-only IPv4. It does not replace package verification.
+Use a separate private directory for decryption; the retrieval cache contains only encrypted transport files. The helper requires workflow and delivery to share the selected exact commit, verifies `export/gtmux.ipa` against `publication.json`, tries direct installation via `idevice_id`/`ideviceinstaller` first (which works on a locked paired phone without mounting a Developer Disk Image, unlike `xcrun devicectl`), and when no target device is reachable automatically outputs `installation_url` (`https://builds.ccy.dev/install/...`) under `--audience user` so you return the clickable link directly in the private user reply. For HQ Relay receipts or audit logs, run with `--audience receipt` (default) to redact the URL token while keeping build/hash metadata. See [release preparation and retrieval](../docs/release-process.md) for bounded retries, checked cache reuse and process-only IPv4. It does not replace package verification.
 
 Create a new owner-only result directory first and keep `umask 077`. The artifact
 name includes the run ID and attempt. The current workflow retains it for 14 days;
@@ -212,8 +213,8 @@ The default is `$XDG_CONFIG_HOME/ccy-builds/gtmux-publisher.json`, falling back 
 another Mac has the file. `--config` or `BUILDS_PUBLISHER_CONFIG` can select another
 private location. The adapter loads only the five documented publisher fields;
 complete local/CI environment settings work without a file and take precedence.
-`BUILDS_ORIGIN` can override the HTTPS origin. Never print secrets or put them in
-command arguments, Git, receipts, screenshots or public CI artifacts. The phone App's
+`BUILDS_ORIGIN` can override the HTTPS origin. Never print publisher credentials (`BUILDS_*`, SSH/signing keys) anywhere or put them in
+command arguments, Git, receipts, screenshots or public CI artifacts; keep the 24-hour `builds.ccy.dev/install/...` user installation link out of Git, public CI logs and HQ receipts (`--audience receipt`), while returning it directly to the user in the private conversation reply (`--audience user`) whenever no local/wireless device is reachable. The phone App's
 composer retains drafts/input history and is not a password-entry form.
 
 ### New release machine: preflight and one-time setup

@@ -72,7 +72,7 @@ python3 scripts/test-publisher.py --platform android run \
   --available-days 90 --receipt /private/path/upload-receipt.json
 ```
 
-`--platform android` 默认选择 `gtmux-android` 及其独立配置，拒绝非 APK 或缺少验签回执的发布。访问链接仍为私有、默认 24 小时；版本可下载期限与签名有效性是两件事。
+`--platform android` 默认选择 `gtmux-android` 及其独立配置，拒绝非 APK 或缺少验签回执的发布。使用 `python3 mobileapp/scripts/deliver-mobile-package.py --platform android --work-dir /private/path --package /private/path/gtmux.apk --verification /private/path/VERIFICATION.json --uploader /path/to/website/distribution/scripts/builds.py --audience user` 可自动完成收尾：优先通过 `adb` 安装到已连接的真机（忽略 `emulator-*`），未连接真机时自动上传至 `builds.ccy.dev` 并在 `--audience user` 模式下返回 `installation_url` 直接交付用户（`--audience receipt` 自动脱敏供 HQ 回执记录）。访问链接仍为私有、默认 24 小时；版本可下载期限与签名有效性是两件事。
 
 模拟器测试独立保留最近 2 MiB 的设备日志，不依赖 Appium 截图或控件树读取成功。自动化连接丢失时保留首个失败，后续流程记为未执行，并以失败退出；不会静默重启会话或把后续流程记为通过。
 

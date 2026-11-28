@@ -131,7 +131,7 @@ python3 scripts/test-publisher.py --platform android run \
 ```
 
 `--platform android` selects `gtmux-android` and its own configuration by default;
-it refuses a non-APK or a missing verification receipt. The service's scoped link
+it refuses a non-APK or a missing verification receipt. `python3 mobileapp/scripts/deliver-mobile-package.py --platform android --work-dir /private/path --package /private/path/gtmux.apk --verification /private/path/VERIFICATION.json --uploader /path/to/website/distribution/scripts/builds.py --audience user` automates the full handoff: it installs via `adb` onto a connected physical Android phone first (ignoring `emulator-*` serials), and if none is attached uploads to `builds.ccy.dev` and returns `installation_url` for the user reply (`--audience receipt` redacts the URL token for HQ receipts/logs). The service's scoped link
 remains private and defaults to 24 hours. Availability is not signing expiry.
 
 The emulator runner keeps a bounded 2 MiB device-log tail independently of Appium screenshots and XML capture. If the automation connection is lost, it retains the first failure, records subsequent flows as not run, and exits unsuccessfully; it does not silently restart a session or count later flows as passed.

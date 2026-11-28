@@ -1,0 +1,49 @@
+{
+  "id": "mobile-delivery-handoff-guard-20261128",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-11-28",
+    "decision": "Provide a deterministic iOS/Android package handoff helper that installs locally first and otherwise uploads/returns the remote builds.ccy.dev install link, pinned near the top of AGENTS.md by workflow_guard",
+    "notes": "Closes the release handoff gap where an unreachable local phone left the uploaded Safari installation URL inside a private host file instead of returning it directly in the user reply while keeping HQ receipts and public logs redacted."
+  },
+  "cases": [
+    {
+      "id": "MDH-001",
+      "layer": "G",
+      "description": "Mobile delivery handoff installs on a reachable iOS/Android device first and otherwise uploads or reuses builds.ccy.dev publication and returns the remote install URL for user handoff while redacting receipts",
+      "setup": "Create owner-only 0700 task directories outside gtmux state with synthetic signed IPA/APK bytes, publication.json / VERIFICATION.json fixtures, and injected subprocess runners simulating reachable USB/wireless iOS and physical Android devices, unreachable devices, multiple devices, expired/missing publication.json triggering test-publisher.py upload, and --prune-intermediates.",
+      "action": "Run deliver-mobile-package.py across --platform ios and --platform android with --audience user and --audience receipt.",
+      "expected": "Reachable paired iOS (idevice_id/ideviceinstaller) and physical Android (non-emulator adb) devices install directly and verify readback version; unreachable devices reuse valid publication.json or publish via test-publisher.py, return the exact https://builds.ccy.dev/install/... URL for --audience user, redact tokens for --audience receipt, and reject unsafe permissions, symlinks, emulator serials, or mismatched SHA-256.",
+      "planned_files": [
+        "mobileapp/scripts/deliver-mobile-package.py",
+        "mobileapp/scripts/deliver_mobile_package_test.py"
+      ]
+    },
+    {
+      "id": "MDH-002",
+      "layer": "G",
+      "description": "Workflow guard requires AGENTS.md to keep the mobile delivery handoff rule inside the top mandatory workflow header before truncation limits",
+      "setup": "Construct repo fixtures where AGENTS.md either includes deliver-mobile-package.py in the top 80 lines, omits it completely, or buries it past line 80.",
+      "action": "Run workflow_guard.check_repo.",
+      "expected": "Real repo and top-header fixtures pass; omitting or burying deliver-mobile-package.py past the mandatory header window fails closed.",
+      "planned_files": [
+        "scripts/workflow_guard.py",
+        "scripts/workflow_guard_test.py"
+      ]
+    },
+    {
+      "id": "MDH-003",
+      "layer": "G",
+      "description": "CI scope classifies deliver-mobile-package.py and its unit test under policy-only scripts",
+      "setup": "Pass mobileapp/scripts/deliver-mobile-package.py and mobileapp/scripts/deliver_mobile_package_test.py to ci.classify.",
+      "action": "Evaluate ci.classify selected jobs and full flag.",
+      "expected": "Selecting only deliver-mobile-package scripts keeps full=False and selected=[], running synthetic unit tests in make publisher-test inside the mandatory policy job.",
+      "planned_files": [
+        "scripts/ci.py",
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "9881f046b0b98656369b004e6e3e72c1ed47a4e443747cab4a6e61cf2bc09f9d"
+}

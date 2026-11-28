@@ -80,6 +80,14 @@ class ScopeTests(unittest.TestCase):
         self.assertFalse(plan["full"])
         self.assertEqual(plan["selected"], [])
 
+    def test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only(self):
+        plan = ci.classify([
+            "mobileapp/scripts/deliver-mobile-package.py",
+            "mobileapp/scripts/deliver_mobile_package_test.py",
+        ])
+        self.assertFalse(plan["full"])
+        self.assertEqual(plan["selected"], [])
+
     def test_WFH_002_mobile_release_metadata_and_web_shared_boundaries(self):
         self.assertEqual(set(ci.classify(["mobileapp/release-notes/1.0.206.srchash",
                                           "mobileapp/ios/GtmuxMobile.xcodeproj/project.pbxproj"])["selected"]),

@@ -61964,7 +61964,7 @@
       "cases": [
         {
           "id": "MAP-41a5bc78e4e8",
-          "line": 84,
+          "line": 85,
           "kind": "reviewed-selector",
           "name": "confirmed_unit_test_isolation",
           "dynamic": false,
@@ -61982,7 +61982,7 @@
         },
         {
           "id": "MAP-a4f326b77fc6",
-          "line": 43,
+          "line": 44,
           "kind": "reviewed-selector",
           "name": "document",
           "dynamic": false,
@@ -62009,7 +62009,7 @@
         },
         {
           "id": "MAP-38dd12ab9f25",
-          "line": 37,
+          "line": 38,
           "kind": "reviewed-selector",
           "name": "GO_GATE_SCRIPTS",
           "dynamic": false,
@@ -62018,7 +62018,7 @@
         },
         {
           "id": "MAP-515053c33d08",
-          "line": 101,
+          "line": 102,
           "kind": "reviewed-selector",
           "name": "classify",
           "dynamic": false,
@@ -62026,10 +62026,10 @@
           "design": "CIS-001,CIS-002,CIS-003,CIS-004"
         }
       ],
-      "sha256": "ad40c0f86752c3d1d5aadc3b5d541304927ea8ab3ed71548f8310d1bfa219442"
+      "sha256": "7342f66498af7fe693d4e0010181895f505c0698087d9592f43dcf0b7b05953f"
     },
     "scripts/ci_test.py": {
-      "sha256": "0fb799ac1ca216c5b20eedc3d23130283a9b893b35043f0e86465782fc04dae4",
+      "sha256": "8fb55880ff59b15276f79b7e14738f57927d8999ec60445308cdc18f944e7ff3",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -62043,7 +62043,7 @@
         },
         {
           "id": "LEG-5e8793132c96",
-          "line": 98,
+          "line": 106,
           "kind": "unittest",
           "name": "test_shared_or_unknown_impact_is_full",
           "dynamic": true,
@@ -62051,7 +62051,7 @@
         },
         {
           "id": "LEG-7bbcfe8992be",
-          "line": 109,
+          "line": 117,
           "kind": "unittest",
           "name": "test_recognized_modules_include_consumers",
           "dynamic": false,
@@ -62059,7 +62059,7 @@
         },
         {
           "id": "LEG-bbdfd85a9000",
-          "line": 128,
+          "line": 136,
           "kind": "unittest",
           "name": "test_nul_parser_preserves_names_and_old_rename_path",
           "dynamic": true,
@@ -62067,7 +62067,7 @@
         },
         {
           "id": "LEG-30f2f4661935",
-          "line": 137,
+          "line": 145,
           "kind": "unittest",
           "name": "test_actual_git_rename_deletion_and_symlink",
           "dynamic": false,
@@ -62075,7 +62075,7 @@
         },
         {
           "id": "LEG-a0a184955335",
-          "line": 163,
+          "line": 171,
           "kind": "unittest",
           "name": "test_missing_refs_force_full_cli_outputs",
           "dynamic": false,
@@ -62083,7 +62083,7 @@
         },
         {
           "id": "LEG-513d57a7489a",
-          "line": 174,
+          "line": 182,
           "kind": "unittest",
           "name": "test_workflow_jobs_cannot_grow_outside_aggregation",
           "dynamic": false,
@@ -62091,7 +62091,7 @@
         },
         {
           "id": "LEG-1f71c99fb4dc",
-          "line": 186,
+          "line": 194,
           "kind": "unittest",
           "name": "test_unsigned_ios_preserves_arm64_target_and_verifies_products",
           "dynamic": false,
@@ -62099,7 +62099,7 @@
         },
         {
           "id": "LEG-2514a184abce",
-          "line": 198,
+          "line": 206,
           "kind": "unittest",
           "name": "test_android_package_is_built_once_and_both_devices_use_its_output",
           "dynamic": false,
@@ -62107,7 +62107,7 @@
         },
         {
           "id": "LEG-76200ceafcf2",
-          "line": 256,
+          "line": 264,
           "kind": "unittest",
           "name": "test_docs_can_skip_heavy_jobs_but_require_quality",
           "dynamic": false,
@@ -62115,7 +62115,7 @@
         },
         {
           "id": "LEG-ecfb4bf818ba",
-          "line": 262,
+          "line": 270,
           "kind": "unittest",
           "name": "test_missing_skipped_failed_cancelled_required_job_never_green",
           "dynamic": true,
@@ -62123,7 +62123,7 @@
         },
         {
           "id": "LEG-252965413bf3",
-          "line": 281,
+          "line": 289,
           "kind": "unittest",
           "name": "test_bad_plans_or_unselected_failure_are_rejected",
           "dynamic": false,
@@ -62131,7 +62131,7 @@
         },
         {
           "id": "LEG-8a6a845c7484",
-          "line": 291,
+          "line": 299,
           "kind": "unittest",
           "name": "test_mac_host_keeps_both_architectures_and_native_checks",
           "dynamic": false,
@@ -62165,7 +62165,7 @@
         },
         {
           "id": "MAP-1d7d386ae4bf",
-          "line": 271,
+          "line": 279,
           "kind": "reviewed-selector",
           "name": "test_android_aggregation_requires_the_entire_job_family",
           "dynamic": false,
@@ -62183,7 +62183,7 @@
         },
         {
           "id": "MAP-abc39513e700",
-          "line": 83,
+          "line": 91,
           "kind": "reviewed-selector",
           "name": "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
           "dynamic": false,
@@ -62192,7 +62192,7 @@
         },
         {
           "id": "MAP-871c9155622c",
-          "line": 309,
+          "line": 317,
           "kind": "reviewed-selector",
           "name": "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
           "dynamic": false,
@@ -62207,6 +62207,15 @@
           "dynamic": false,
           "layer": "G",
           "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002"
+        },
+        {
+          "id": "MAP-a24f6708dac6",
+          "line": 83,
+          "kind": "reviewed-selector",
+          "name": "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
+          "dynamic": false,
+          "layer": "G",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003"
         }
       ]
     },
@@ -72156,7 +72165,7 @@
       "cases": [
         {
           "id": "MAP-05e06432b6d4",
-          "line": 27,
+          "line": 30,
           "kind": "reviewed-selector",
           "name": "test_real_repo_passes_workflow_guard",
           "dynamic": false,
@@ -72165,7 +72174,7 @@
         },
         {
           "id": "MAP-767be48b9bde",
-          "line": 30,
+          "line": 33,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_symlinked_or_bloated_instructions",
           "dynamic": false,
@@ -72174,15 +72183,24 @@
         },
         {
           "id": "MAP-dacff1eecb4d",
-          "line": 56,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_or_empty_cross_harness_openspec_skills",
           "dynamic": false,
           "layer": "L1",
           "design": "WFG-001,WFG-002,WFG-003"
+        },
+        {
+          "id": "MAP-c390d7b5b37c",
+          "line": 69,
+          "kind": "reviewed-selector",
+          "name": "test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
         }
       ],
-      "sha256": "e6fd0fb77d7b734726d06a8f29b9bda545c3666172bf85ad7a496df3fe538ff5"
+      "sha256": "dc4095f32ce1a1c4cd27826a7d7f1f3a883c65bc9f200d766fcc98c9d0ba0c56"
     },
     "scripts/openspec_check.py": {
       "layer": "G",
@@ -72697,6 +72715,58 @@
         }
       ],
       "sha256": "d9eb6e9c18e2f57fab8761f8a962628eddd8009c2f05e2325170f5a9f316bdd1"
+    },
+    "mobileapp/scripts/deliver_mobile_package_test.py": {
+      "layer": "G",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-b2e1a33d23f0",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "test_MDH_001_ios_wireless_install_succeeds_on_paired_device_and_prunes",
+          "dynamic": false,
+          "layer": "G",
+          "design": "MDH-001"
+        },
+        {
+          "id": "MAP-126d3b91181c",
+          "line": 97,
+          "kind": "reviewed-selector",
+          "name": "test_MDH_001_ios_unreachable_returns_remote_url_for_user_and_redacts_receipt",
+          "dynamic": false,
+          "layer": "G",
+          "design": "MDH-001"
+        },
+        {
+          "id": "MAP-0821807731c4",
+          "line": 126,
+          "kind": "reviewed-selector",
+          "name": "test_MDH_001_android_ignores_emulators_and_uploads_remote_link_when_no_phone_attached",
+          "dynamic": false,
+          "layer": "G",
+          "design": "MDH-001"
+        },
+        {
+          "id": "MAP-a86b66e25d43",
+          "line": 162,
+          "kind": "reviewed-selector",
+          "name": "test_MDH_001_android_installs_directly_on_physical_serial_and_rejects_emulator_target",
+          "dynamic": false,
+          "layer": "G",
+          "design": "MDH-001"
+        },
+        {
+          "id": "MAP-961c1ef3f031",
+          "line": 193,
+          "kind": "reviewed-selector",
+          "name": "test_MDH_001_expired_publication_relinks_existing_build_and_rejects_wide_dir_or_bad_sha",
+          "dynamic": false,
+          "layer": "G",
+          "design": "MDH-001"
+        }
+      ],
+      "sha256": "921b8a75c2f852d2c34a308b6eca71616f3b4aaaa8df3634c32a4da39a6dc510"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

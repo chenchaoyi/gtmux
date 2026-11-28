@@ -1,14 +1,28 @@
 {
+  "mobileapp/scripts/deliver_mobile_package_test.py": {
+    "cases": [
+      "MDH-001"
+    ],
+    "selectors": [
+      "test_MDH_001_ios_wireless_install_succeeds_on_paired_device_and_prunes",
+      "test_MDH_001_ios_unreachable_returns_remote_url_for_user_and_redacts_receipt",
+      "test_MDH_001_android_ignores_emulators_and_uploads_remote_link_when_no_phone_attached",
+      "test_MDH_001_android_installs_directly_on_physical_serial_and_rejects_emulator_target",
+      "test_MDH_001_expired_publication_relinks_existing_build_and_rejects_wide_dir_or_bad_sha"
+    ]
+  },
   "scripts/workflow_guard_test.py": {
     "cases": [
       "WFG-001",
       "WFG-002",
-      "WFG-003"
+      "WFG-003",
+      "MDH-002"
     ],
     "selectors": [
       "test_real_repo_passes_workflow_guard",
       "test_rejects_missing_symlinked_or_bloated_instructions",
-      "test_rejects_missing_or_empty_cross_harness_openspec_skills"
+      "test_rejects_missing_or_empty_cross_harness_openspec_skills",
+      "test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule"
     ]
   },
   "scripts/ci_test.py": {
@@ -19,7 +33,8 @@
       "CIS-004",
       "WFH-002",
       "WFH-003",
-      "RWN-002"
+      "RWN-002",
+      "MDH-003"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -30,7 +45,8 @@
       "test_missing_skipped_failed_cancelled_required_job_never_green",
       "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
       "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
-      "test_RWN_002_release_source_guard_scripts_are_policy_only"
+      "test_RWN_002_release_source_guard_scripts_are_policy_only",
+      "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only"
     ]
   },
   "scripts/ci.py": {
@@ -40,7 +56,8 @@
       "CIS-003",
       "CIS-004",
       "WFH-002",
-      "RWN-002"
+      "RWN-002",
+      "MDH-003"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
