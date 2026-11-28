@@ -5,6 +5,8 @@ import sys
 
 REQUIRED_POINTERS = ("CLAUDE.md", "GEMINI.md")
 MAX_POINTER_LINES = 10
+AGENTS_TOP_HEADER_LINES = 80
+REQUIRED_MOBILE_HANDOFF_HELPER = "mobileapp/scripts/deliver-mobile-package.py"
 REQUIRED_OPENSPEC_SKILLS = (
     "openspec",
     "openspec-propose",
@@ -29,9 +31,17 @@ def check_repo(root: Path) -> list[str]:
     elif not agents.is_file():
         errors.append("AGENTS.md is missing (canonical repo instructions)")
     else:
-        text = agents.read_text(encoding="utf-8", errors="replace").strip()
+        raw_text = agents.read_text(encoding="utf-8", errors="replace")
+        text = raw_text.strip()
         if not text:
             errors.append("AGENTS.md is empty")
+        else:
+            top_window = "\n".join(raw_text.splitlines()[:AGENTS_TOP_HEADER_LINES])
+            if REQUIRED_MOBILE_HANDOFF_HELPER not in top_window:
+                errors.append(
+                    f"AGENTS.md must declare {REQUIRED_MOBILE_HANDOFF_HELPER} within the first "
+                    f"{AGENTS_TOP_HEADER_LINES} lines so harness truncation never drops the mobile handoff rule"
+                )
 
     for name in REQUIRED_POINTERS:
         p = root / name

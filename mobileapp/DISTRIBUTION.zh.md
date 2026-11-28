@@ -125,12 +125,13 @@ gh run list --workflow ios-test-delivery.yml
 python3 mobileapp/scripts/fetch-delivery.py --platform ios \
   --run "$DELIVERY_RUN_ID" --attempt "$DELIVERY_ATTEMPT" --artifact "$DELIVERY_ARTIFACT_ID" \
   --source "$DELIVERY_SOURCE_SHA" --output "$PRIVATE_RESULT_DIR"
-age --decrypt -i "$PRIVATE_DELIVERY_IDENTITY" \
-  -o "$PRIVATE_UNPACK_DIR/result.tar.gz" "$PRIVATE_RESULT_DIR/ios-delivery.tar.gz.age"
-tar -xzf "$PRIVATE_UNPACK_DIR/result.tar.gz" -C "$PRIVATE_UNPACK_DIR"
+python3 mobileapp/scripts/deliver-mobile-package.py --platform ios \
+  --encrypted "$PRIVATE_RESULT_DIR/ios-delivery.tar.gz.age" \
+  --identity "$PRIVATE_DELIVERY_IDENTITY" \
+  --work-dir "$PRIVATE_UNPACK_DIR" --prune-intermediates --audience user
 ```
 
-解密使用另一个私有目录，下载缓存只保存加密运输文件。工具要求工作流与交付使用同一精确提交。有限重试、缓存校验和仅进程 IPv4 见[发版准备与取回](../docs/release-process.zh.md)，不替代包验签。
+解密使用另一个私有目录，下载缓存只保存加密运输文件。工具要求工作流与交付使用同一精确提交，核对 `export/gtmux.ipa` 与 `publication.json` 摘要后，优先通过 `idevice_id`/`ideviceinstaller` 无线或有线直装并回读版本（锁屏免挂载 DDI，避免 `xcrun devicectl` 锁屏报 `4016`）；未发现可连接目标设备时，在 `--audience user` 模式下直接输出 `installation_url`（`https://builds.ccy.dev/install/...`）以便在私聊回复中直接交付给用户，而在 `--audience receipt`（默认）模式下自动脱敏 URL token 供 HQ 回执与日志记录。有限重试、缓存校验和仅进程 IPv4 见[发版准备与取回](../docs/release-process.zh.md)，不替代包验签。
 
 先创建新的私有结果目录，并使用 `umask 077`。产物名称包含 run ID 和重试次数，保留
 当前工作流保留 14 天，使用前核实际 `expires_at`；公开产物仅有加密文件。解密后的 `publication.json` 中有仅限该版本、有效期
@@ -170,7 +171,7 @@ DerivedData 使用本任务专用路径。仅清理本任务确认可移除的�
 `~/.config/ccy-builds/gtmux-publisher.json`。这个路径约定不代表新 Mac 已有配置。
 可以通过 `--config` 或 `BUILDS_PUBLISHER_CONFIG` 指定位置；完整的本地／CI 环境变量也可
 直接使用，并优先于文件中的对应字段。`BUILDS_ORIGIN` 可指定 HTTPS 服务地址。
-工具只加载发布流程规定的五个字段。密钥不进入命令参数、Git、回执、截图或公开 CI 产物；
+工具只加载发布流程规定的五个字段。发布凭据（`BUILDS_*`、签名与部署私钥）严禁打印或进入命令参数、Git、回执、截图或公开 CI 产物；24 小时一次性安装链接（`builds.ccy.dev/install/...`）不进入 Git、公开 CI 日志与 HQ 回执（使用 `--audience receipt` 脱敏），但在本机无法直连目标手机时必须在当前对话回复中直接发给用户（`--audience user`）。
 手机输入框会保留草稿和输入历史，不用于录入密码。
 
 ### 换一台 Mac：先检查，再做一次性配置

@@ -9,7 +9,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def seed_valid_repo(root: Path) -> None:
-    (root / "AGENTS.md").write_text("# Repo guide\n", encoding="utf-8")
+    (root / "AGENTS.md").write_text(
+        f"# Repo guide\n\n- Mobile handoff: `{workflow_guard.REQUIRED_MOBILE_HANDOFF_HELPER}`\n",
+        encoding="utf-8",
+    )
     for pointer in workflow_guard.REQUIRED_POINTERS:
         (root / pointer).write_text("<!-- thin pointer -->\n@AGENTS.md\n", encoding="utf-8")
     for skill_root in workflow_guard.SKILL_ROOTS:
@@ -62,6 +65,25 @@ class WorkflowGuardTests(unittest.TestCase):
             errs = workflow_guard.check_repo(root)
             self.assertTrue(any(".agents/skills/openspec-propose/SKILL.md" in e for e in errs), errs)
             self.assertTrue(any(".claude/skills/openspec-archive-change/SKILL.md" in e for e in errs), errs)
+
+    def test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            seed_valid_repo(root)
+            (root / "AGENTS.md").write_text("# Repo guide without mobile helper\n", encoding="utf-8")
+            errs = workflow_guard.check_repo(root)
+            self.assertTrue(any(workflow_guard.REQUIRED_MOBILE_HANDOFF_HELPER in e for e in errs), errs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            seed_valid_repo(root)
+            buried = "\n".join([f"line {i}" for i in range(workflow_guard.AGENTS_TOP_HEADER_LINES + 5)])
+            (root / "AGENTS.md").write_text(
+                f"{buried}\n{workflow_guard.REQUIRED_MOBILE_HANDOFF_HELPER}\n",
+                encoding="utf-8",
+            )
+            errs = workflow_guard.check_repo(root)
+            self.assertTrue(any("first 80 lines" in e for e in errs), errs)
 
 
 if __name__ == "__main__":
