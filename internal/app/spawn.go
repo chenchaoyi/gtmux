@@ -82,37 +82,128 @@ func spawnRun(args []string) int {
 	agent = "claude"
 	for i := 0; i < len(args); i++ {
 		a := args[i]
-		next := func() string {
-			if i+1 < len(args) {
-				i++
-				return args[i]
+		needVal := func(flag string) (string, bool) {
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux spawn: "+flag+" needs a value", "gtmux spawn: "+flag+" 需要参数值")
+				return "", false
 			}
-			return ""
+			i++
+			return args[i], true
+		}
+		needEqVal := func(flag, prefix string) (string, bool) {
+			v := strings.TrimPrefix(a, prefix)
+			if v == "" {
+				i18n.Sae("gtmux spawn: "+flag+" needs a value", "gtmux spawn: "+flag+" 需要参数值")
+				return "", false
+			}
+			return v, true
 		}
 		switch {
 		case a == "-h" || a == "--help":
-			return spawnUsage()
+			spawnHelp(os.Stdout)
+			return 0
 		case a == "--pane":
-			paneFlag = next()
-		case a == "--worktree" || a == "--wt":
-			worktree = next()
-		case a == "--model" || a == "-m":
-			model = next()
-		case a == "--agent":
-			agent = next()
-		case a == "--cwd":
-			cwd = next()
-		case a == "--title":
-			title = next()
-		case a == "--matter":
-			matter = next()
-			if matter == "" {
+			v, ok := needVal("--pane")
+			if !ok {
 				return 2
 			}
+			paneFlag = v
+		case strings.HasPrefix(a, "--pane="):
+			v, ok := needEqVal("--pane", "--pane=")
+			if !ok {
+				return 2
+			}
+			paneFlag = v
+		case a == "--worktree" || a == "--wt":
+			v, ok := needVal(a)
+			if !ok {
+				return 2
+			}
+			worktree = v
+		case strings.HasPrefix(a, "--worktree="):
+			v, ok := needEqVal("--worktree", "--worktree=")
+			if !ok {
+				return 2
+			}
+			worktree = v
+		case strings.HasPrefix(a, "--wt="):
+			v, ok := needEqVal("--wt", "--wt=")
+			if !ok {
+				return 2
+			}
+			worktree = v
+		case a == "--model" || a == "-m":
+			v, ok := needVal(a)
+			if !ok {
+				return 2
+			}
+			model = v
+		case strings.HasPrefix(a, "--model="):
+			v, ok := needEqVal("--model", "--model=")
+			if !ok {
+				return 2
+			}
+			model = v
+		case a == "--agent":
+			v, ok := needVal("--agent")
+			if !ok {
+				return 2
+			}
+			agent = v
+		case strings.HasPrefix(a, "--agent="):
+			v, ok := needEqVal("--agent", "--agent=")
+			if !ok {
+				return 2
+			}
+			agent = v
+		case a == "--cwd":
+			v, ok := needVal("--cwd")
+			if !ok {
+				return 2
+			}
+			cwd = v
+		case strings.HasPrefix(a, "--cwd="):
+			v, ok := needEqVal("--cwd", "--cwd=")
+			if !ok {
+				return 2
+			}
+			cwd = v
+		case a == "--title":
+			v, ok := needVal("--title")
+			if !ok {
+				return 2
+			}
+			title = v
+		case strings.HasPrefix(a, "--title="):
+			v, ok := needEqVal("--title", "--title=")
+			if !ok {
+				return 2
+			}
+			title = v
+		case a == "--matter":
+			v, ok := needVal("--matter")
+			if !ok || v == "" {
+				return 2
+			}
+			matter = v
+		case strings.HasPrefix(a, "--matter="):
+			v, ok := needEqVal("--matter", "--matter=")
+			if !ok {
+				return 2
+			}
+			matter = v
 		case a == "--goal-file":
-			goalFile = next()
+			v, ok := needVal("--goal-file")
+			if !ok || v == "" {
+				return 2
+			}
+			goalFile = v
 		case strings.HasPrefix(a, "--goal-file="):
-			goalFile = strings.TrimPrefix(a, "--goal-file=")
+			v, ok := needEqVal("--goal-file", "--goal-file=")
+			if !ok {
+				return 2
+			}
+			goalFile = v
 		case a == "--no-open":
 			noOpen = true
 		case a == "--headless":
@@ -132,10 +223,30 @@ func spawnRun(args []string) int {
 		case a == "--json":
 			asJSON = true
 		case a == "--timeout":
-			if d, err := time.ParseDuration(next()); err == nil {
-				timeout = d
+			v, ok := needVal("--timeout")
+			if !ok {
+				return 2
 			}
-		case strings.HasPrefix(a, "--"):
+			d, err := time.ParseDuration(v)
+			if err != nil || d <= 0 {
+				i18n.Sae("gtmux spawn: invalid --timeout duration '"+v+"'",
+					"gtmux spawn: 无效的 --timeout 时长 '"+v+"'")
+				return 2
+			}
+			timeout = d
+		case strings.HasPrefix(a, "--timeout="):
+			v, ok := needEqVal("--timeout", "--timeout=")
+			if !ok {
+				return 2
+			}
+			d, err := time.ParseDuration(v)
+			if err != nil || d <= 0 {
+				i18n.Sae("gtmux spawn: invalid --timeout duration '"+v+"'",
+					"gtmux spawn: 无效的 --timeout 时长 '"+v+"'")
+				return 2
+			}
+			timeout = d
+		case strings.HasPrefix(a, "-") && a != "-":
 			i18n.Sae("gtmux spawn: unknown option '"+a+"'", "gtmux spawn: 未知选项 '"+a+"'")
 			return 2
 		default:
@@ -965,9 +1076,22 @@ func commitsEN(n int) string {
 	return fmt.Sprintf("%d commits", n)
 }
 
+func spawnHelp(w io.Writer) {
+	en := "usage: gtmux spawn [--pane <id>] [--worktree <branch>] [--title <slug>] [--matter <id>] [--model <m>] [--agent <cmd>] [--cwd <dir>] [--timeout <dur>] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <path|-> | <goal…>)\n" +
+		"  --goal-file reads the goal from a file (or - for stdin). Use it for any goal that is\n" +
+		"  more than one short line: a goal passed as an argument must survive shell parsing first,\n" +
+		"  and backticks/$/quotes/newlines do not.\n" +
+		"  --matter <id>  explicitly associate this dispatch with an HQ workspace matter.\n" +
+		"  --timeout <dur>  override the delivery confirmation timeout (e.g. 45s, 2m)."
+	zh := "用法：gtmux spawn [--pane <id>] [--worktree <分支>] [--title <名>] [--matter <id>] [--model <模型>] [--agent <命令>] [--cwd <目录>] [--timeout <时长>] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <文件|-> | <任务…>)\n" +
+		"  --goal-file 从文件（或 - 即 stdin）读取任务内容；凡是超过一行的指令都用它：\n" +
+		"  作为命令行参数传的任务必须先过 shell 解析，反引号/$/引号/换行都活不下来。\n" +
+		"  --matter <id>  显式将本次派发关联到指定的 HQ 工作台事项。\n" +
+		"  --timeout <时长>  覆盖投递确认超时时间（如 45s、2m）。"
+	fmt.Fprintln(w, i18n.Tr(en, zh))
+}
+
 func spawnUsage() int {
-	fmt.Println("  --matter <id>  explicitly associate this dispatch with an HQ workspace matter")
-	i18n.Sae("usage: gtmux spawn [--pane <id>] [--worktree <branch>] [--title <slug>] [--model <m>] [--agent <cmd>] [--cwd <dir>] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <path|-> | <goal…>)\n  --goal-file reads the goal from a file (or - for stdin). Use it for any goal that is\n  more than one short line: a goal passed as an argument must survive shell parsing first,\n  and backticks/$/quotes/newlines do not.",
-		"用法：gtmux spawn [--pane <id>] [--worktree <分支>] [--title <名>] [--model <模型>] [--agent <命令>] [--cwd <目录>] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <文件|-> | <任务…>)\n  --goal-file 从文件（或 - 即 stdin）读取任务内容；凡是超过一行的指令都用它：\n  作为命令行参数传的任务必须先过 shell 解析，反引号/$/引号/换行都活不下来。")
+	spawnHelp(os.Stderr)
 	return 2
 }

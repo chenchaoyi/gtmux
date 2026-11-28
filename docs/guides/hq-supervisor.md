@@ -193,12 +193,12 @@ Everything it escalates goes on your plate and stays there until it is answered:
 gtmux tasks --pending     # what is waiting on your decision
 ```
 
-This is a ledger HQ keeps: an item is on it because HQ put it there. The phone's HQ →
-**Your call** is a different, live view: the agents waiting on you right now, oldest first.
+This is a ledger HQ keeps: an item is on it because HQ put it there. On the phone, open HQ →
+**Overview → Decisions** (or **Waiting sessions** on older servers) for the live view of items and agents waiting on you right now, oldest first.
 `gtmux advice --tally` keeps HQ honest the other way: it counts how often its advice was
 taken or declined.
 
-![The phone's HQ page on the Your call tab: the one agent waiting on you right now, with buttons to open the session or ask HQ](img/hq-supervisor-your-call-en.jpg)
+![The phone's HQ waiting view: one agent waiting on you right now, with buttons to open the session or ask HQ](img/hq-supervisor-your-call-en.jpg)
 
 ## Dispatch and reclaim work
 
@@ -250,8 +250,8 @@ Send instructions from the Mac HQ workspace, the phone, or HQ’s terminal pane.
 
 - Ask for "status" and you get a table: who needs you first, then what is working and what
   finished, token use, and how much of your plan window is left.
-- The phone's HQ page has one-tap prompts: **Brief**, **Who's waiting**, **What's
-  important** and **My call**.
+- The phone's HQ page has one-tap prompts: **Brief**, **Pending sessions**, **What's
+  important** and **Pending decisions**.
 - The menu-bar popover shows HQ as its own card above the sessions. Click it to open
   the HQ workspace; its header icons select the board and knowledge destinations.
 - On iPad, HQ's conversation sits beside what is waiting on you and what HQ did.
@@ -354,11 +354,13 @@ To bring over only the knowledge base or `LOCAL.md` and review it first, use
 `gtmux hq migrate`, or the menu bar's HQ → Knowledge → Import… → Move from another Mac…
 ([selective migration](../cli.md#hq-backup-restore-and-selective-migration)).
 
-`gtmux serve` also snapshots the records daily to `~/.local/share/gtmux/hq-snapshots/`
-and keeps 14. They sit on the same disk, so keep an export somewhere else too.
+`gtmux serve` also keeps three validated core recovery points in
+`~/.local/share/gtmux/hq-snapshots/automatic-v1/` (64 MiB cap, at least 15 minutes
+between attempts; configure with `gtmux config snapshots`). They sit on the same disk,
+so keep an export somewhere else too.
 
 ---
 
 Next: [Manage from your phone and the web](phone-and-web.md) ·
 [Attach from any computer](attach-from-anywhere.md) · Every flag:
-[`gtmux hq` in the CLI reference](../cli.md#gtmux-digest--gtmux-hq-hq-the-supervisor-session)
+[`gtmux hq` in the CLI reference](../cli.md#gtmux-digest--gtmux-hq-hq-session)

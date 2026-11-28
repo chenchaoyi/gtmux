@@ -58,8 +58,8 @@ struct GtmuxMacUsageWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: MacUsageWidgetContainer.kind, intent: MacUsageConfiguration.self,
                                provider: MacUsageProvider()) { MacUsageEntryView(entry: $0) }
-            .configurationDisplayName(chinese ? "Agent 用量" : "Agent usage")
-            .description(chinese ? "本机额度或已记录的输出用量。" : "Quota or recorded output on this Mac.")
+            .configurationDisplayName("Agent usage")
+            .description("Quota or recorded output on this Mac.")
             .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

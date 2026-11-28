@@ -173,15 +173,21 @@ struct PairDeviceSheet: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var pairStore = PairStore.shared
     @ObservedObject var remote = RemoteAccess.shared
+    @ObservedObject var ent = Entitlements.shared
     let onClose: () -> Void
 
     // Pre-step choices (only used when the door is shut): LAN vs anywhere, and — for
     // anywhere — standard (Cloudflare) vs direct (self-hosted, redeem-unlocked).
     @State private var preLan = true
     @State private var preDirect = false
+    @State private var showPaywall = false
     // Whether this sheet holds PairStore's code. start/stop are reference-counted and
     // the "Pair your phone" window shares them, so every start needs exactly one stop.
     @State private var holdingCode = false
+
+    static func shouldShowPaywall(preLan: Bool, isPro: Bool) -> Bool {
+        !preLan && !isPro
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -209,6 +215,18 @@ struct PairDeviceSheet: View {
         .onChange(of: remote.mode) { _, m in if m != .off { holdCode() } }
         .onDisappear {
             if holdingCode { pairStore.stopPairCode(); holdingCode = false }
+        }
+        .sheet(isPresented: $showPaywall) {
+            PaywallView(
+                l10n: l10n,
+                onUnlock: {
+                    ent.unlockFree()
+                    showPaywall = false
+                    if confirmAnywhereAccess(l10n: l10n) {
+                        remote.enableAnywhere(selfHosted: preDirect)
+                    }
+                },
+                onClose: { showPaywall = false })
         }
     }
 
@@ -286,6 +304,8 @@ struct PairDeviceSheet: View {
             Button(l10n.tr("Turn on", "开启")) {
                 if preLan {
                     remote.enableLan()
+                } else if Self.shouldShowPaywall(preLan: preLan, isPro: ent.isPro) {
+                    showPaywall = true
                 } else if confirmAnywhereAccess(l10n: l10n) {
                     remote.enableAnywhere(selfHosted: preDirect)
                 }
@@ -356,6 +376,7 @@ struct NewShareSheet: View {
         }
         .padding(18)
         .frame(width: 560)
+        .onAppear { share.lastError = nil }
     }
 
     // Phase 1 — name + per-session scope.
@@ -400,6 +421,15 @@ struct NewShareSheet: View {
                 }
             }
             .frame(maxHeight: 220)
+        }
+
+        if let err = share.lastError, !err.isEmpty {
+            Text(err)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.Status.errored)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
         }
 
         HStack {

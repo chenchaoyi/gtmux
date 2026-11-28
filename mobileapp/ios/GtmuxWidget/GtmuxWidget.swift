@@ -257,7 +257,7 @@ private func primaryTitle(_ st: GtmuxActivityAttributes.ContentState) -> String 
   if st.idle > 0 { return L("All quiet", "都停下来了") }
   // A card that exists before its first push. "No agents" read as a verdict about the
   // fleet; this says what it is actually doing.
-  return L("Waiting for your Mac…", "正在等 Mac 报到…")
+  return L("Waiting for server…", "正在等待服务器同步…")
 }
 private func primaryDetail(_ st: GtmuxActivityAttributes.ContentState) -> String? {
   if st.waiting > 0 {
@@ -321,7 +321,7 @@ struct GtmuxLiveActivity: Widget {
           }
         }
         if isStale(context) {
-          Text(L("This is how it stood when the Mac last reported.", "这是 Mac 最后一次报告时的情况。"))
+          Text(L("Last reported state before the server went offline.", "这是服务器离线前最后一次同步的状态。"))
             .font(.system(size: 12.5)).foregroundColor(.white.opacity(0.5)).lineLimit(1)
         }
       }

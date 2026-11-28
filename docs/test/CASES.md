@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1555 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1560 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3841 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2849 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 3856 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2861 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -785,6 +785,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | TSV-002 | Preview strips actual controls and recognized paired terminal SGR; lone literal markers and JSON/raw results stay unchanged. Exact raw/copy source remains original. Only local file URI converts to decoded path; unknown/foreign URI stays literal |
 | CRX-007 | Only labels/selectors updated for clear Reload conversation and short actionable code error; click exercises real read; no lower assertion/authorization/empty-state guard weakened |
 | TSV-003 | Command is initial preview when static extraction is safe; one command has no redundant outline; parameter/raw data and original full-copy remain accessible; unknown/dynamic inputs retain original. Default Markdown code reader behavior unchanged Actual rendered DOM, no horizontal overflow or send mutation. |
+| UCP-001 | Explicit -h/--help prints usage to stdout and exits 0 even without tmux; unknown options, missing values, empty '=' HQ flags, and reap --for without --snooze exit 2 without mutating state; reap --snooze --for 0 clears snooze; doctor recommends gtmux install app; help attach --token translates accurately in ZH and --help --json includes summary_zh; and no retired HQ name appears in Go, Swift, TS, or Web JS UI literals. |
+| UCP-002 | Legacy uncertainty renders Continue without retry without throwing TypeError when cap arrives and keeps the original key label on retry; structured send and key refusals render localized EN/ZH guidance instead of raw English server errors; #pane uses flex column layout without a 49px top dead band or 82px composer overlap; and light-mode reload/parameter styles use defined theme variables. |
+| UCP-003 | CommandPalette emits distinct section IDs and amber ERRORED/出错 labels for errored idle rows; ShareStore exposes localized lastError rendered in NewShareSheet and PreferencesView; agent-to-agent turns pass agent family names for icon lookup; session quota windows render as 5h limit / 5 小时额度; and check-design.sh enforces >=12pt on single-line SF Symbols and .md/.zh.md pairs across appstore/android/mobileapp docs. |
+| UCP-004 | TextPromptModal works without Alert.prompt on Android and iOS; sheet inner containers do not swallow child accessibility focus; TasksSheet displays running.length; RestoreSessionsSheet renders a single Refresh preview button on stale plans and pluralizes counts; HQCard reflects waiting followed external sessions; HQOverview formats Updated X ago / X前更新; and localized EN/ZH strings contain no raw backend tokens, ChatGPT-only assumptions, or stray spaces. |
 | UR-001 | The 34-second HTTP-200-equivalent report is shown; the stalled read is classified as timeout, the next valid report is shown, and the late old report cannot overwrite it. |
 | UR-002 | Valid empty reports remain data, 404 is unsupported, other failures throw typed causes; no failure becomes zero usage or a fabricated report. |
 | UR-003 | Loading and empty are distinct; retry is available only where it can help; prior usage remains visibly labelled; technical details begin folded; actions and alerts have accessible roles/labels. |

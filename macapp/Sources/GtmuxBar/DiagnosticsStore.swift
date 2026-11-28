@@ -217,7 +217,10 @@ final class DiagnosticsStore: ObservableObject {
                     self.packed = path
                 } else {
                     self.packError = r.stderr.isEmpty
-                        ? (r.status < 0 ? "gtmux could not be run" : "exit \(r.status)") : r.stderr
+                        ? (r.status < 0
+                            ? L10n.shared.tr("gtmux could not be run", "无法运行 gtmux")
+                            : L10n.shared.tr("exit \(r.status)", "退出码 \(r.status)"))
+                        : r.stderr
                 }
             }
         }

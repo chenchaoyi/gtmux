@@ -124,7 +124,7 @@ func selfTunnelConfig() (url, secret string, ok bool) {
 	}
 	if url == "" || secret == "" {
 		i18n.Sae("Direct isn't unlocked on this host. Redeem your access code:  gtmux tunnel --redeem <code>",
-			"这台计算机 还没解锁 Direct。用你的访问码解锁：  gtmux tunnel --redeem <码>")
+			"这台计算机还没解锁 Direct。用你的访问码解锁：  gtmux tunnel --redeem <码>")
 		i18n.Sae("  (get an access code: https://ccy.dev/projects/gtmux/direct)",
 			"  （获取访问码：https://ccy.dev/projects/gtmux/direct）")
 		i18n.Sae("  (or point at your own server via GTMUX_SELFTUNNEL_URL + GTMUX_SELFTUNNEL_SECRET / "+selfTunnelConfPath()+", see deploy/self-tunnel/README.md)",
@@ -197,7 +197,7 @@ func redeemDirectCode(code, region string) int {
 		return 1
 	}
 	i18n.Say("✓ Direct unlocked on this host. Turn it on: the menu bar's Anywhere → Direct, or `gtmux tunnel --backend self`.",
-		"✓ 这台计算机 已解锁 Direct。开启：菜单栏 Anywhere → Direct，或 `gtmux tunnel --backend self`。")
+		"✓ 这台计算机已解锁 Direct。开启：菜单栏 Anywhere → Direct，或 `gtmux tunnel --backend self`。")
 	if server != "" {
 		i18n.Say("  Server: "+server+" ("+url+"). Others:  gtmux tunnel --servers",
 			"  服务器："+server+"（"+url+"）。还有哪些：  gtmux tunnel --servers")
@@ -403,11 +403,11 @@ func tunnelSelfServiceInstall(port int, name string, yes bool) int {
 		return 1
 	}
 	if err := userService("load", serveAgentPath()); err != nil {
-		i18n.Sae("gtmux tunnel: start server service: "+err.Error(), "gtmux tunnel: start server service: "+err.Error())
+		i18n.Sae("gtmux tunnel: start server service: "+err.Error(), "gtmux tunnel: 启动服务失败："+err.Error())
 		return 1
 	}
 	if err := userService("load", selfTunnelAgentPath()); err != nil {
-		i18n.Sae("gtmux tunnel: start Direct service: "+err.Error(), "gtmux tunnel: start Direct service: "+err.Error())
+		i18n.Sae("gtmux tunnel: start Direct service: "+err.Error(), "gtmux tunnel: 启动 Direct 服务失败："+err.Error())
 		return 1
 	}
 	printServicePersistence()
@@ -460,7 +460,7 @@ func runSelfTunnelClient(server, secret string, port int, onReady func()) int {
 		newTunnelReporter("direct", host, selfTunnelPairURL(server)).report(false,
 			"the Direct server refused this host's account: redeem your code again")
 		i18n.Sae("gtmux tunnel: the Direct server no longer accepts this host's account (the code was revoked, or its account replaced).",
-			"gtmux tunnel: Direct 服务器不再接受这台计算机 的账号（码被吊销了，或者账号被替换了）。")
+			"gtmux tunnel: Direct 服务器不再接受这台计算机的账号（码被吊销了，或者账号被替换了）。")
 		i18n.Sae("  Redeem your code again:  gtmux tunnel --redeem <code>   (your own server: check GTMUX_SELFTUNNEL_SECRET / "+selfTunnelConfPath()+")",
 			"  用你的码重新兑换一次：  gtmux tunnel --redeem <码>   （自己的服务器：检查 GTMUX_SELFTUNNEL_SECRET / "+selfTunnelConfPath()+"）")
 		return 1

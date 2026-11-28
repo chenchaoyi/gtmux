@@ -17,6 +17,8 @@ export interface SessionFollowSettings {
 export const isDesktopSession = (a: Agent): boolean => a.source === 'native' && (a.current_client === 'unconfirmed' || a.client === 'chatgpt_desktop');
 export const canReadConversation = (a: Agent): boolean => a.source === 'native' && (a.can_read_conversation ?? (!a.current_client && a.client === 'chatgpt_desktop'));
 export const statusOnlyDesktop = (a: Agent): boolean => isDesktopSession(a) && !a.follow?.hq;
+export const isAdoptable = (a?: Agent | null): boolean =>
+  !!a && a.source === 'native' && !!a.adoptable && a.agent.toLowerCase() !== 'codex';
 
 export interface LaunchHost { name: string; kind: 'app' | 'process'; observed_at: number }
 export function parseLaunchHost(raw: unknown): LaunchHost | undefined {

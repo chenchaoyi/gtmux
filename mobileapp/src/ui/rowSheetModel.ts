@@ -126,7 +126,7 @@ export function buildRowSheet(a: Agent, lang: Lang, nowSecs: number): RowSheetMo
       // The numbered choices are their own block above this; naming this one "Answer it"
       // said the same thing twice and hid what it actually does.
       title: zh ? '自己写一句' : 'Write your own',
-      sub: zh ? '打开会话，光标停在输入框' : 'Opens the session with the cursor in the composer',
+      sub: zh ? '打开会话并编写回复' : 'Open the session to write a custom reply',
     });
   }
 

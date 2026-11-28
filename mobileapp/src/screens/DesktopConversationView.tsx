@@ -1,5 +1,6 @@
 import React, {useContext, useEffect, useState} from 'react';
 import {AppState, StyleSheet, Text, View} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {NavigationContext} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent, sameAgent} from '../api/types';
@@ -12,6 +13,7 @@ import {SessionToolsMenu} from '../ui/SessionToolsMenu';
 import {ExternalConversationDetails, ExternalConversationHeader} from '../ui/ExternalConversationHeader';
 import {TraceModal} from '../trace/TraceModal';
 import {READING_WIDTH, useSizeClass} from '../ui/layout';
+import {DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 
 export function DesktopConversationView({agent, onBack}: {agent: Agent; onBack?: () => void}) {
   const {client, agents, isGuest, demo} = useAgents();
@@ -33,6 +35,18 @@ export function DesktopConversationView({agent, onBack}: {agent: Agent; onBack?:
   const state = useDesktopTranscript(client, agent.session_id ?? '', active && focused && !isGuest, agent.home_id);
   const [traceOpen, setTraceOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [fontSize, setFontSize] = useState(DEFAULT_SESSION_FONT);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([AsyncStorage.getItem(SESSION_FONT_KEY), AsyncStorage.getItem(LEGACY_FONT_KEY)])
+      .then(([val, legacy]) => {
+        if (alive) setFontSize(restoreSessionFont(val, legacy));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {setTraceOpen(false); setDetailsOpen(false);}, [client, agent.session_id, agent.home_id, isGuest]);
   useEffect(() => {if (state.error === 401 || state.error === 403) {setTraceOpen(false); setDetailsOpen(false);}}, [state.error]);
   const zh = lang === 'zh';
@@ -51,8 +65,8 @@ export function DesktopConversationView({agent, onBack}: {agent: Agent; onBack?:
       <Text style={[styles.message, {color: pal.fg}]}>{message}</Text>
       {!isGuest && <ConversationReload noteColor={pal.fg2} onRetry={state.retry} busy={state.retrying} failed={state.retryFailed} zh={zh}/>}
     </View>}
-    {!isGuest && (!failed || state.turns.length > 0) && <ChatView client={client} key={`${client.base}:${agent.home_id ?? ""}:${agent.session_id}`} readOnly agent={live} lines={[]} status={live.status} fontSize={13} fontPref={fontPref} pal={pal} lang={lang} turns={state.turns} droppedTurns={state.dropped} loading={state.loading} workingSince={live.since} maxWidth={wide ? READING_WIDTH : undefined} />}
-    <TraceModal visible={traceOpen && !isGuest} agent={live} client={client} turns={state.turns} loading={state.loading} failed={failed} retrying={state.retrying} retryFailed={state.retryFailed} onRetry={state.retry} dropped={state.dropped} pal={pal} lang={lang} onClose={() => setTraceOpen(false)} />
+    {!isGuest && (!failed || state.turns.length > 0) && <ChatView client={client} key={`${client.base}:${agent.home_id ?? ""}:${agent.session_id}`} readOnly agent={live} lines={[]} status={live.status} fontSize={fontSize} fontPref={fontPref} pal={pal} lang={lang} turns={state.turns} droppedTurns={state.dropped} loading={state.loading} workingSince={live.since} maxWidth={wide ? READING_WIDTH : undefined} />}
+    <TraceModal visible={traceOpen && !isGuest} agent={live} client={client} turns={state.turns} loading={state.loading} failed={failed} retrying={state.retrying} retryFailed={state.retryFailed} onRetry={state.retry} dropped={state.dropped} pal={pal} lang={lang} fontSize={fontSize} onClose={() => setTraceOpen(false)} />
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({root: {flex: 1}, error: {padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center'}, message: {flex: 1, fontSize: 13}});

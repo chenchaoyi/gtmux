@@ -51,15 +51,15 @@
       <!-- Browse ALL panes (tiered-pane-control): the opt-in secondary surface — reach
            a pane in a session with no agent. Shown on the radar only; the workbench
            has its own session tree. -->
-      <button id="panes-btn" hidden title="所有 pane" aria-label="所有 pane">
+      <button id="panes-btn" hidden title="所有窗格" aria-label="所有窗格">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false">
           <rect x="3" y="4.5" width="18" height="15" rx="2.4" />
           <path d="M12 4.5V19.5M12 12H21" />
         </svg>
       </button>
       <span id="focus-nav" hidden>
-        <button id="pane-prev" title="上一个 pane">‹</button>
-        <button id="pane-next" title="下一个 pane">›</button>
+        <button id="pane-prev" title="上一个窗格">‹</button>
+        <button id="pane-next" title="下一个窗格">›</button>
       </span>
       <div id="session-toolbar" hidden>
         <div id="mode" hidden>
@@ -72,10 +72,10 @@
         </div>
       </div>
       <span id="focus-ctl" hidden>
-        <button id="copy-screen" title="复制当前屏幕">⧉</button>
+        <button id="copy-screen" title="复制屏幕内容">⧉</button>
         <span id="screen-copy-status" class="action-status" role="status" aria-live="polite"></span>
       </span>
-      <button id="gear" hidden title="外观" aria-controls="settings" aria-expanded="false">外观</button>
+      <button id="gear" hidden title="设置" aria-controls="settings" aria-expanded="false">设置</button>
     </div>
   </header>
 
@@ -147,7 +147,7 @@
       <button id="wb-snap" class="wb-toggle" title="对齐网格"><span class="wb-sw"></span>对齐网格</button>
       <span class="wb-spacer"></span>
       <span id="wb-conn" class="conn" title="连接"></span>
-      <button id="wb-gear" title="外观" aria-controls="settings" aria-expanded="false">外观</button>
+      <button id="wb-gear" title="设置" aria-controls="settings" aria-expanded="false">设置</button>
     </header>
     <div id="wb-body">
       <aside id="rail">
@@ -175,11 +175,11 @@
   <section id="panes" hidden>
     <header id="panes-bar">
       <button id="panes-back" title="返回">‹</button>
-      <span id="panes-title">所有 pane</span>
+      <span id="panes-title">所有窗格</span>
       <span id="panes-count" class="pb-count"></span>
       <span class="pb-spacer"></span>
       <button id="panes-fold-all" class="pb-foldall" hidden></button>
-      <input id="panes-search" placeholder="⌕ 会话 / 命令 / 目录" autocomplete="off" spellcheck="false" />
+      <input id="panes-search" placeholder="搜索会话、命令或目录" autocomplete="off" spellcheck="false" />
     </header>
     <div id="panes-list"></div>
   </section>
@@ -197,13 +197,13 @@
       <span class="pin-status action-status" role="status" aria-live="polite"></span>
     </div>
     <div id="term"></div>
-    <button id="jump" hidden>↓ 最新<span class="jdot" hidden></span></button>
+    <button id="jump" hidden>↓ 最新消息<span class="jdot" hidden></span></button>
     <!-- waiting: the parsed 1/2/3 — live buttons where this page may type, read-only
          chips plus the hint below where it may not (app.js renderReply) -->
     <div id="reply-bar" hidden>
-      <span class="rb-lead">只读 · 在此 pane 回应：</span>
+      <span class="rb-lead">只读 · 等待回复：</span>
       <span id="reply-opts" class="rb-opts"></span>
-      <span class="rb-hint">→ 这里只能查看：请分享者开启这个 pane 的输入，或在能输入的地方回应</span>
+      <span class="rb-hint">当前为只读。请联系分享者开启输入，或在已授权的设备上回复。</span>
       <span class="rb-spacer"></span>
       <span id="reply-size" class="rb-size"></span>
     </div>
@@ -213,13 +213,13 @@
          makeComposer() in app.js and mounted here -->
     <div id="pane-input" hidden></div>
     <!-- read-only pane: an explicit one-line explanation, never an empty textbox -->
-    <div id="pane-ro" hidden>🔒 此 pane 不允许输入</div>
+    <div id="pane-ro" hidden>🔒 此窗格不允许输入</div>
   </section>
 
-  <!-- chat history (对话 mode) -->
+  <!-- chat history (Chat mode) -->
   <section id="chat" hidden></section>
   <div id="chat-interaction" hidden></div>
-  <div id="chat-input" hidden><div id="chat-ro" class="chat-readonly">Read-only · 只读</div></div>
+  <div id="chat-input" hidden><div id="chat-ro" class="chat-readonly">只读 · 可请分享者开启此窗格的输入。</div></div>
 
   <!-- ⌘K command palette: jump to / surface any pane (workbench) -->
   <div id="cmdk" role="dialog" aria-modal="true" hidden>

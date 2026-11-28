@@ -233,9 +233,12 @@ export function machineLines(
     });
   }
   if (m.mem_free_pct != null) {
+    const memTierText = zh && m.mem_tier
+      ? ({normal: '正常', warn: '偏紧', critical: '告急'}[m.mem_tier] ?? m.mem_tier)
+      : m.mem_tier;
     out.push({
       label: zh ? '内存' : 'memory',
-      value: `${m.mem_free_pct}% ${zh ? '空闲' : 'free'}${m.mem_tier ? ` · ${m.mem_tier}` : ''}`,
+      value: `${m.mem_free_pct}% ${zh ? '空闲' : 'free'}${memTierText ? ` · ${memTierText}` : ''}`,
     });
   }
   if (m.load_ratio != null && m.ncpu != null) {

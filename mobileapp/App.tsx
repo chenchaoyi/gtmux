@@ -13,7 +13,7 @@ import {APP_STACK_OPTIONS} from './src/navigationOptions';
 import React, {useEffect, useRef} from 'react';
 import {Alert, StatusBar} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {Agent} from './src/api/types';
+import {Agent, canReadConversation, isAdoptable} from './src/api/types';
 import {GtmuxClient} from './src/api/client';
 import {Splash} from './src/ui/Splash';
 import {WhatsNewModal} from './src/ui/WhatsNewModal';
@@ -126,11 +126,20 @@ function PushBridge({navRef}: {navRef: any}) {
     // that could never deliver (the "Warp sessions always fail to send"
     // report, 2026-08-07). Explain + point at the adopt path instead.
     if (found?.source === 'native') {
+      if (canReadConversation(found) && found.session_id) {
+        selectRef.current({kind: 'pane', agent: found});
+        return;
+      }
+      const adoptable = isAdoptable(found);
       Alert.alert(
-        lang === 'zh' ? '原生会话（不在 tmux）' : 'Native session (not in tmux)',
+        lang === 'zh' ? '外部会话（不在 tmux）' : 'External session (not in tmux)',
         lang === 'zh'
-          ? '这个会话直接跑在终端窗口里，手机只能感知它的状态，无法查看屏幕或输入。想远程控制：在 Mac 上运行 gtmux adopt 把它收进 tmux。'
-          : "This session runs in a plain terminal window — the phone can sense its state but can't view or type into it. To control it remotely, adopt it into tmux on the Mac with gtmux adopt.",
+          ? adoptable
+            ? '这个会话运行在外部客户端或普通终端窗口中，当前设备无法直接查看终端画面或输入。若要远程控制，可在服务器上用 gtmux adopt 加会话 ID 转入 tmux。'
+            : '这个会话运行在外部客户端或普通终端窗口中，当前设备只能感知状态，无法查看画面或输入。'
+          : adoptable
+          ? 'This session runs outside tmux, so this device cannot view its screen or send input directly. To control it remotely, move it into tmux on the server with gtmux adopt.'
+          : 'This session runs outside tmux, so this device can only see its status and cannot view its screen or send input.',
       );
       return;
     }
@@ -163,7 +172,7 @@ function PushBridge({navRef}: {navRef: any}) {
   const onTap = (pane: string, server?: string) => {
     const source = sourceForPush(serversRef.current, server ?? '');
     if (!source) {
-      Alert.alert(lang === 'zh' ? '无法确定通知来自哪台 Mac' : 'Cannot identify the Mac that sent this notification');
+      Alert.alert(lang === 'zh' ? '无法确认这条通知来自哪台已保存的服务器' : 'Could not match this notification to a saved server');
       return;
     }
     if (source.url !== activeUrlRef.current) {

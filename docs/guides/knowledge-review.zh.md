@@ -4,8 +4,6 @@ description: 行动前查找适用规则，并审阅知识库的修改提案。
 order: 19
 ---
 
-# 使用与审阅知识
-
 [English](knowledge-review.md) · **中文**
 
 行动前先查适用规则。可以用 CLI 或本地 Markdown 工作区提出修改，再对照知识台账审核。耗时较长的审阅，HQ 可以从上次保存的进度继续。

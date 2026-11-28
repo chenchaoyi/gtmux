@@ -40,7 +40,7 @@ export function SettingsScreen({navigation}: any) {
   const fetchMemory = async () => {
     if (!mac) return;
     setMemBusy(true);
-    const {copy, error} = await fetchCopy(mac.url, mac.token);
+    const {copy, error} = await fetchCopy(mac.url, mac.token, lang === 'zh');
     setMemBusy(false);
     if (error) {
       // Loudly. A silent failure on a backup screen would leave you believing you have
@@ -159,7 +159,11 @@ export function SettingsScreen({navigation}: any) {
           and a header outside the column sits alone at the far left of the screen. */}
       <ContentColumn>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={hit}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            hitSlop={hit}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '返回' : 'Back'}>
             <Text style={[styles.back, {color: pal.fg2}]}>‹ </Text>
           </TouchableOpacity>
           <Text style={[styles.title, {color: pal.fg}]}>{t('settings')}</Text>
@@ -391,8 +395,8 @@ export function SettingsScreen({navigation}: any) {
         }
         note={
           lang === 'zh'
-            ? '手机保存的是上次获取的副本。app 无法确认手机备份是否完成。你也可以导出副本；导出的档案未加密，请妥善保存。'
-            : 'This phone keeps the last copy you fetched. The app cannot confirm that a phone backup ran. You can export the copy; the exported archive is unencrypted, so store it securely.'
+            ? '当前设备保存的是上次获取的副本。App 无法确认系统备份是否完成。你也可以导出副本；导出的档案未加密，请妥善保存。'
+            : 'This device keeps the last copy you fetched. The app cannot confirm that a device backup ran. You can export the copy; the exported archive is unencrypted, so store it securely.'
         }
       />
 

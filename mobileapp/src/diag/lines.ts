@@ -60,7 +60,7 @@ function pairReason(reason: string | undefined, status: number | undefined, zh: 
       return zh ? '那个地址没有任何回应' : 'nothing answered at that address';
     case 'tunnelDown':
       return zh
-        ? '服务器的隧道没有回应，多半是 server 那边的 gtmux 没在跑'
+        ? '服务器的隧道没有回应，多半是服务器上的 gtmux 没在跑'
         : "the server's tunnel did not answer, which usually means gtmux is not running over there";
     case 'noToken':
       return zh ? '服务器未完成配对' : 'the server did not complete pairing';

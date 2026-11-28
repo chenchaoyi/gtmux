@@ -129,6 +129,7 @@ export function DetailScreen({route, navigation}: any) {
     <DetailView
       agent={route.params.agent}
       initialMode={route.params.mode}
+      openDiff={route.params.openDiff}
       onBack={() => navigation.goBack()}
       onOpenPane={row => navigation.push('Detail', {agent: paneRowToAgent(row)})}
       onOpenTaskPane={a => navigation.push('Detail', {agent: a})}
@@ -145,12 +146,14 @@ function PaneDetailView({
   agent,
   onBack,
   initialMode,
+  openDiff,
   onOpenPane,
   onOpenTaskPane,
 }: {
   agent: Agent;
   onBack?: () => void;
   initialMode?: DetailMode;
+  openDiff?: boolean;
   onOpenPane?: (row: PaneRow) => void;
   /** Go to a task's pane from the background-tasks sheet (chat-background-tasks). */
   onOpenTaskPane?: (agent: Agent) => void;
@@ -321,8 +324,11 @@ function PaneDetailView({
   const [pendingDelivery, setPendingDelivery] = useState<SendDelivery | undefined>();
   const pendingEcho = useRef<PendingChatEcho | null>(null);
   const echoAttempts = useRef(new Map<string, PendingChatEcho>());
-  const [diffOpen, setDiffOpen] = useState(false);
+  const [diffOpen, setDiffOpen] = useState(!!openDiff);
   const [traceOpen, setTraceOpen] = useState(false);
+  useEffect(() => {
+    if (openDiff) setDiffOpen(true);
+  }, [openDiff]);
   // When an approval choice was just tapped (epoch ms). For a short settle window
   // after, the options poll ignores what it parses: the pane is mid-transition, so a
   // capture catches transient/redrawing frames (the just-answered menu lingering, or
@@ -1079,7 +1085,14 @@ function PaneDetailView({
             <SessionDisplayMenu pal={pal} lang={lang} mode={mode} layout={terminalLayout} onLayoutChange={setTerminalLayout}
               selectionActive={mode === 'terminal' && terminalSelection} smaller={smaller} bigger={bigger} fontSize={fontSize}
               canShrink={fontSize > MIN_SESSION_FONT} canGrow={fontSize < MAX_SESSION_FONT} />
-            <Ctl pal={pal} label="⛶" glyph onPress={() => setFullscreen(true)} testID={TestIds.detail.fullscreen} />
+            <Ctl
+              pal={pal}
+              label="⛶"
+              a11yLabel={lang === 'zh' ? '全屏' : 'Full screen'}
+              glyph
+              onPress={() => setFullscreen(true)}
+              testID={TestIds.detail.fullscreen}
+            />
           </View>
         </View>
       )}
@@ -1229,9 +1242,29 @@ function Seg({
   );
 }
 
-function Ctl({pal, label, onPress, testID, glyph}: {pal: any; label: string; onPress: () => void; testID?: string; glyph?: boolean}) {
+function Ctl({
+  pal,
+  label,
+  a11yLabel,
+  onPress,
+  testID,
+  glyph,
+}: {
+  pal: any;
+  label: string;
+  a11yLabel?: string;
+  onPress: () => void;
+  testID?: string;
+  glyph?: boolean;
+}) {
   return (
-    <TouchableOpacity testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.ctl, glyph && styles.ctlGlyphBtn, {borderColor: pal.divider}]}>
+    <TouchableOpacity
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel ?? label}
+      hitSlop={hit}
+      onPress={onPress}
+      style={[styles.ctl, glyph && styles.ctlGlyphBtn, {borderColor: pal.divider}]}>
       <ChromeText
         style={[glyph ? styles.ctlGlyphText : styles.ctlText, {color: pal.fg2}]}
         numberOfLines={1}

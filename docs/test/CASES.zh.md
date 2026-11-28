@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1555 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1560 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3841 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2849 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 3856 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2861 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -785,6 +785,10 @@
 | TSV-002 | Preview strips actual controls and recognized paired terminal SGR; lone literal markers and JSON/raw results stay unchanged. Exact raw/copy source remains original. Only local file URI converts to decoded path; unknown/foreign URI stays literal |
 | CRX-007 | Only labels/selectors updated for clear Reload conversation and short actionable code error; click exercises real read; no lower assertion/authorization/empty-state guard weakened |
 | TSV-003 | Command is initial preview when static extraction is safe; one command has no redundant outline; parameter/raw data and original full-copy remain accessible; unknown/dynamic inputs retain original. Default Markdown code reader behavior unchanged Actual rendered DOM, no horizontal overflow or send mutation. |
+| UCP-001 | Explicit -h/--help prints usage to stdout and exits 0 even without tmux; unknown options, missing values, empty '=' HQ flags, and reap --for without --snooze exit 2 without mutating state; reap --snooze --for 0 clears snooze; doctor recommends gtmux install app; help attach --token translates accurately in ZH and --help --json includes summary_zh; and no retired HQ name appears in Go, Swift, TS, or Web JS UI literals. |
+| UCP-002 | Legacy uncertainty renders Continue without retry without throwing TypeError when cap arrives and keeps the original key label on retry; structured send and key refusals render localized EN/ZH guidance instead of raw English server errors; #pane uses flex column layout without a 49px top dead band or 82px composer overlap; and light-mode reload/parameter styles use defined theme variables. |
+| UCP-003 | CommandPalette emits distinct section IDs and amber ERRORED/出错 labels for errored idle rows; ShareStore exposes localized lastError rendered in NewShareSheet and PreferencesView; agent-to-agent turns pass agent family names for icon lookup; session quota windows render as 5h limit / 5 小时额度; and check-design.sh enforces >=12pt on single-line SF Symbols and .md/.zh.md pairs across appstore/android/mobileapp docs. |
+| UCP-004 | TextPromptModal works without Alert.prompt on Android and iOS; sheet inner containers do not swallow child accessibility focus; TasksSheet displays running.length; RestoreSessionsSheet renders a single Refresh preview button on stale plans and pluralizes counts; HQCard reflects waiting followed external sessions; HQOverview formats Updated X ago / X前更新; and localized EN/ZH strings contain no raw backend tokens, ChatGPT-only assumptions, or stray spaces. |
 | UR-001 | The 34-second HTTP-200-equivalent report is shown; the stalled read is classified as timeout, the next valid report is shown, and the late old report cannot overwrite it. |
 | UR-002 | Valid empty reports remain data, 404 is unsupported, other failures throw typed causes; no failure becomes zero usage or a fabricated report. |
 | UR-003 | Loading and empty are distinct; retry is available only where it can help; prior usage remains visibly labelled; technical details begin folded; actions and alerts have accessible roles/labels. |

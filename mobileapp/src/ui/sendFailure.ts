@@ -32,7 +32,7 @@ export function classifySendFailure(reason: string, status?: number, code?: Send
 export function failureCopy(kind: FailureKind, zh: boolean): FailureCopy {
   const retry = (title: string): FailureCopy => ({title, action: 'retry', actionLabel: zh ? '重试' : 'Retry', show: true});
   switch (kind) {
-    case 'storage-full': return retry(zh ? '未发送。Mac 上的输入记录已达上限，待记录处理后可重试。' : 'Not sent. The Mac has reached its input record limit. Retry after records have been processed.');
+    case 'storage-full': return retry(zh ? '未发送。服务器上的输入记录已达上限，待记录处理后可重试。' : 'Not sent. The server has reached its input record limit. Retry after records have been processed.');
     case 'draft': return retry(zh ? 'Mac 上有未提交草稿，处理后重试。' : 'Unsent draft on Mac. Resolve it and try again.');
     case 'asking': return retry(zh ? '上次发送时有问题待回答，请处理后重试。' : 'The last send needed a reply. Answer, then retry.');
     case 'unavailable': return retry(zh ? '未发送，请查看会话后重试。' : 'Not sent. Check the session, then retry.');

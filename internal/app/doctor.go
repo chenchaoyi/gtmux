@@ -123,6 +123,9 @@ func cmdDoctorWithAdmission(args []string, needsAdmissionForFix bool) int {
 			bundle, bundlePath = true, strings.TrimPrefix(a, "--bundle=")
 		case a == "--with-events":
 			withEvents = true
+		default:
+			i18n.Sae("gtmux doctor: unknown option '"+a+"'", "gtmux doctor: 未知选项 '"+a+"'")
+			return 2
 		}
 	}
 	if pruneProfileLocks {
@@ -1206,7 +1209,8 @@ func versionChecks() []dcheck {
 
 	case app == "":
 		rows = append(rows, dcheck{stInfo, i18n.Tr("app", "app"), i18n.Tr("not installed", "未装"),
-			i18n.Tr("menu-bar app not installed; run `gtmux update`", "菜单栏 app 未装，跑 `gtmux update`")})
+			i18n.Tr("menu-bar app not installed; run `gtmux install app` (or `gtmux doctor --fix`)",
+				"菜单栏 app 未装，跑 `gtmux install app`（或 `gtmux doctor --fix`）")})
 	case app == cli:
 		rows = append(rows, dcheck{stOK, i18n.Tr("app", "app"), "v" + app,
 			i18n.Tr("menu-bar app matches the CLI", "菜单栏 app 与 CLI 一致")})
@@ -1340,7 +1344,8 @@ func appChecks() []dcheck {
 	path := installedAppPath()
 	if path == "" {
 		return []dcheck{{stRec, i18n.Tr("installed", "安装"), i18n.Tr("not installed", "未装"),
-			i18n.Tr("needed for desktop notifications; run `gtmux update`", "桌面通知需要它，跑 `gtmux update`")}}
+			i18n.Tr("needed for desktop notifications; run `gtmux install app` (or `gtmux doctor --fix`)",
+				"桌面通知需要它，跑 `gtmux install app`（或 `gtmux doctor --fix`）")}}
 	}
 	app := installedAppVersion()
 	ver := i18n.Tr("unknown", "未知")

@@ -11,9 +11,15 @@ final class EnvironmentHealthController: NSObject, NSWindowDelegate {
                                                name: NSApplication.didBecomeActiveNotification, object: nil)
     }
     deinit { NotificationCenter.default.removeObserver(self) }
-    func show(l10n: L10n) {
+    @discardableResult
+    func show(l10n: L10n) -> NSWindow {
         model.refreshForPresentation()
-        if let window { NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil); return }
+        if let window {
+            window.title = l10n.tr("Environment check", "运行环境检查")
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            return window
+        }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 600),
                          styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 560, height: 420)
@@ -21,6 +27,7 @@ final class EnvironmentHealthController: NSObject, NSWindowDelegate {
         w.contentView = NSHostingView(rootView: EnvironmentHealthView(model: model, l10n: l10n))
         w.delegate = self; window = w; w.center()
         NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
+        return w
     }
     func windowDidBecomeKey(_ notification: Notification) { model.refreshForPresentation() }
     @objc private func applicationDidBecomeActive(_ notification: Notification) {

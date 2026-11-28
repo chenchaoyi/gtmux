@@ -26,6 +26,10 @@
 
 标准 Codex 的派发、HQ 和恢复共用此适配。旧版客户端、显式 `--no-daemon`、自定义包装命令、profile/config 覆盖、远程和非交互命令保留原生行为。符合条件的交互启动在首次运行时可调用官方 daemon start；不会重启后台、开启远程控制，也不会为了发现会话而恢复历史。输入回执与兼容边界见[终端会话归属](design/codex-terminal-identity.zh.md)。
 
+### `gtmux opencode`
+
+`gtmux opencode [--] [OpenCode 参数]` 启动本机交互式 OpenCode 终端会话。在 OpenCode 2.x 上会自动加上 `--standalone`，让当前终端独占受管私有服务，而不是共用归属未确认的后台服务；OpenCode 1.x、`--help`/`--version`、`mcp list` 等管理命令，以及显式指定的 `--server`、`--standalone`、`--no-standalone` 参数均原样透传。`spawn` 和 `restore` 共用同一入口，详见 [OpenCode 接入说明](guides/agent-integrations.zh.md#opencode--opencode)。
+
 ## 完整参考
 
 <details>
@@ -44,7 +48,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 运行中 · 3 空闲 · 1 只有 she
 ⠿ 运行中   Claude Code  hq:0.0                 api is waiting on you · rest normal %1
 ⠿ 运行中   Claude Code  web:0.0                refactor auth middleware %11
 ✓ 空闲     Claude Code  app:0.0                wire up the dashboard %9
-✓ 空闲     Codex        worker:0.0             add retry backoff %8  ✓ 最近完成
+✓ 空闲     Codex        worker:0.0             add retry backoff %8  最近完成
 ✓ 空闲     Gemini       docs:0.0               draft the API reference %3
 ● 运行中   Claude Code  infra:0.0              — %5
 
@@ -106,11 +110,11 @@ emoji 字体去画它们，那样你给的颜色会被忽略，红色只落在�
 标题、是否活动、是否在 copy-mode。
 
 ```sh
-gtmux panes            # session → window → pane tree; ▸ marks agent panes
-gtmux panes --json     # [{pane_id, loc, session, window, pane, cwd, command, title, active, in_mode, tier, agent}]
-gtmux panes watch %N   # opt a PLAIN pane onto the radar as a watched row
-gtmux panes unwatch %N # remove it
-gtmux panes --watched  # list watched pane ids
+gtmux panes            # session → window → pane 树；▸ 标记 agent 窗格
+gtmux panes --json     # 返回包含 pane_id、loc、session、window、pane、cwd、command、title、active、in_mode、tier、agent 的数组
+gtmux panes watch %N   # 把普通 pane 主动挂到雷达关注行
+gtmux panes unwatch %N # 取消关注该窗格
+gtmux panes --watched  # 列出已关注的 pane ID
 ```
 
 `gtmux agents --json` 是 agent 雷达，也包含感知到的 native 会话和明确 watch 的普通 pane；
@@ -535,14 +539,14 @@ gtmux overview — 2 sessions · 3 windows · 5 panes
 标签页里跑一次：
 
 ```sh
-gtmux restore            # one terminal tab per tmux session, all attached
-gtmux restore --pick     # choose which sessions: "1 3" / "1,3", Enter = all, q = cancel
-gtmux restore --one      # attach the next unattached session in this tab
-gtmux restore <name>     # attach a specific session here
-gtmux restore --dry-run  # print what would happen, change nothing
-gtmux restore --plan     # preview: which sessions + agent conversations would come back (read-only)
-gtmux restore --plan --json   # the complete saved inventory as JSON
-gtmux restore --plan --pending --json  # only missing saved sessions + live detached sessions (read-only)
+gtmux restore            # 每个 tmux 会话开一个终端标签页并全部接上
+gtmux restore --pick     # 选择要恢复的会话："1 3" / "1,3"，回车全选，q 取消
+gtmux restore --one      # 在当前标签页接上下一个未连接的会话
+gtmux restore <name>     # 在当前标签页接上指定会话
+gtmux restore --dry-run  # 只打印将会发生什么，不做任何改动
+gtmux restore --plan     # 预览将会恢复哪些会话和 agent 对话（只读）
+gtmux restore --plan --json   # 以 JSON 输出完整存档清单
+gtmux restore --plan --pending --json  # 只输出缺失的存档会话和存活但未连接的会话（只读）
 ```
 
 识别为标准独立客户端的 Codex，恢复时直接运行原生可执行文件，不再等待 gtmux frontend socket。保存的归属、准确对话与 Home、当前目标仍须核对；显式自定义启动器保留兼容路径。已保存托管绑定的 Codex 会话经由桥接恢复，确认恢复需要同一终端上的新绑定。桥接无法启动时会明确报告失败。符合条件的会话按稳定顺序处理：每次启动等到准确对话的新鲜确认，或明确显示超时后，再启动下一项。超时或发送结果未知不会自动重发；取消会停止后续启动。命令已经发出、但启动等待超时的窗格计为待确认。共享观察额度不代表准备阶段或阻塞系统调用的整体耗时上限。本地终态会在准备下一个窗格前输出。远端回执会把首次发送结果与后续启动超时分开保留，App 同时显示不确定性与超时。选择目标时会固定存档字节与当时的归属，并在原生发送前复核；排队期间来源发生变化的目标会跳过。切换兼容包装命令不会清除本次开机中结果未知的自动恢复占用。
@@ -556,6 +560,8 @@ gtmux restore --plan --pending --json  # only missing saved sessions + live deta
 一次只能恢复一次：一次运行会持有一把锁（pid + 启动时间），第二次运行会说明情况然后
 什么都不做。锁的进程没了、或者锁超过 10 分钟，就会被接管。`--plan` 和 `--dry-run`
 不受锁的限制。
+
+App 入口：**服务器 → 对应服务器的更多菜单 → 恢复会话**。先预览缺失的存档会话，再明确开始。关闭页面或断线不会重复启动恢复；重新打开查看同一次任务进度。已在运行或仅未连接终端的会话不会作为缺失会话重新启动。命令已发送与会话已确认启动分别显示，菜单栏恢复时也会保留进度。协议与界面行为见[远端恢复](design/remote-session-restore.zh.md)。
 
 真正的 `gtmux restore` 先打印紧凑清单：会话名、窗口数、窗格数和 agent 类型，恢复进度里
 不再夹着历史消息。需要详细预览时，运行 `--plan`：每个 agent 多显示一条简短对话摘要，
@@ -610,7 +616,7 @@ tmux 的 pane id 是每个服务器的序号：重启服务器之后，`%25` 会
 ```sh
 mkdir -p /tmp/probe/tmux/resurrect && cd /tmp/probe/tmux/resurrect
 cp ~/.local/share/tmux/resurrect/tmux_resurrect_<stamp>.txt . && ln -sf tmux_resurrect_<stamp>.txt last
-XDG_DATA_HOME=/tmp/probe gtmux restore --plan     # what restore would bring back from THAT save
+XDG_DATA_HOME=/tmp/probe gtmux restore --plan     # 预览从这份指定存档会恢复出什么
 ```
 
 第一次运行可能弹出自动化权限对话框（控制 Ghostty、iTerm2、cmux 或 Warp，取决于你的
@@ -625,8 +631,8 @@ pane。这一步针对 agent 对话，不负责恢复其他程序。
 推荐写进 `tmux.conf`：
 
 ```tmux
-set -g @resurrect-capture-pane-contents 'on'   # snapshot each pane's scrollback
-set -g history-limit 50000                     # how much scrollback to keep/restore
+set -g @resurrect-capture-pane-contents 'on'   # 保存每个窗格的回滚缓冲快照
+set -g history-limit 50000                     # 保留并恢复的回滚行数上限
 ```
 
 > shell 的 ↑ 命令历史是另一回事：它住在你 shell 的 histfile 里，不在 resurrect 里。
@@ -640,8 +646,8 @@ set -g history-limit 50000                     # how much scrollback to keep/res
 ## `gtmux new`
 
 ```
-gtmux new                    # a session named for the current directory
-gtmux new api                # …named api
+gtmux new                    # 以当前目录名新建一个会话
+gtmux new api                # 新建名为 api 的会话
 ```
 
 新建一个 tmux session 并开一个接上它的终端标签页，走的是 `focus` 和 `restore` 用的
@@ -717,8 +723,8 @@ gtmux adopt 4f0c1a2b 91de77c4        # 一次转入多段对话
 ## `gtmux focus`
 
 ```sh
-gtmux focus web          # bring the terminal tab showing session "web" to front
-gtmux focus %11          # jump to that exact window+pane, then focus its tab
+gtmux focus web          # 把显示会话 "web" 的终端标签页调到最前
+gtmux focus %11          # 切到对应的 window+pane，再把它的标签页调到最前
 ```
 
 每个标签页的标题是 `session — window`，所以 `focus` 找到匹配的标签页并把它调到最前
@@ -853,7 +859,9 @@ serve 等待确切的 Codex 执行会话已加载、空闲且无草稿，再发�
 原步骤。阻塞原因见 `intent_attempts` 和 `next_responsibility`；来源用既有 drive 回执的
 `drive.evidence` 引用实际执行结果。普通回复仍可主动拉取，并沿用活跃回合的短提醒。
 
-## `gtmux digest` + `gtmux hq`：HQ，也就是中控会话
+<a id="gtmux-digest--gtmux-hqhq也就是中控会话"></a>
+
+## `gtmux digest` + `gtmux hq`：HQ 会话
 
 `gtmux digest` 以表格列出各 agent 的目标、最近回复、等待原因和用量：
 
@@ -883,7 +891,7 @@ JSON 每行都有 `sense`：`driver`（会话记录解析成功，已注册且�
 日志不存在时，读取器返回空内容且无错误，因此也可能是 `driver`。
 这说明查询结果，不保证对话内容存在，也不保证每一次状态分类都来自 hook。
 
-`gtmux hq` 打开 HQ（中控，你的监督会话；已经在跑就聚焦，绝不重复起）：你的 coding
+`gtmux hq` 打开 HQ（你的监督会话；已经在跑就聚焦，绝不重复起）：你的 coding
 agent 跑在 `~/.config/gtmux/hq/` 下一个专属 tmux 会话里，第一次会种下一份说明书：
 读 `gtmux digest --json`，做判断，值得时才钻进某个 pane（`tmux capture-pane`），
 用 `gtmux send` 驱动，向你汇报。说明书是 `AGENTS.md`，配一个 `@AGENTS.md` 导入的
@@ -906,7 +914,7 @@ agent 跑在 `~/.config/gtmux/hq/` 下一个专属 tmux 会话里，第一次会
 `gtmux hq --help-all`。两种帮助均按终端宽度换行（40–80 列）；
 `gtmux --help --json` 保留完整的 HQ 参数目录。查看帮助不会启动 HQ 或修改档案。
 
-新建的专属 HQ 会话默认命名为 `Gtmux HQ`，已有会话及自定义名称保留。在“所有 pane”中，确认属于中控的会话组和窗格显示 HQ 标记；旧默认名 `HQ`/`hq` 展示为 `Gtmux HQ`。识别仍依据 HQ 标记和雷达的角色判定，不按名称猜测。
+新建的专属 HQ 会话默认命名为 `Gtmux HQ`，已有会话及自定义名称保留。在“所有 pane”中，确认属于 HQ 的会话组和窗格显示 HQ 标记；旧默认名 `HQ`/`hq` 展示为 `Gtmux HQ`。识别仍依据 HQ 标记和雷达的角色判定，不按名称猜测。
 
 Codex 当 HQ 时默认带 `--approve-for-me` 启动：日常操作留在工作区内，越过沙箱边界的
 请求交给自动审核。通过 `--agent` 或 `GTMUX_HQ_AGENT` 明确指定权限参数时，以你的选择
@@ -1136,9 +1144,9 @@ TUI 里发导航键，默认策略也是让 HQ 把决策交到你面前。
 ## `gtmux capture`：往 HQ 知识库里丢一条便签
 
 ```
-gtmux capture "<one-line lesson> @<topic>"   # topic ∈ the knowledge vocabulary: six built-ins + topics hq declared
-gtmux capture --list                         # show the pending-distill queue
-gtmux capture --list --json                  # the same queue, with each line's dedup key
+gtmux capture "<one-line lesson> @<topic>"   # 主题取自知识库词表：六个内置主题 + HQ 声明的自定义主题
+gtmux capture --list                         # 查看待沉淀队列
+gtmux capture --list --json                  # 以 JSON 输出同一队列，包含每行的去重键
 ```
 
 ```
@@ -1162,10 +1170,10 @@ gtmux capture --list --json                  # the same queue, with each line's 
 ## `gtmux knowledge mine`：不用模型，把会话日志里的线索投进同一个队列
 
 ```
-gtmux knowledge mine                 # one pass: read what the agents' logs gained, queue the leads
-gtmux knowledge mine --dry-run       # show what a pass would queue, write nothing
-gtmux knowledge mine --since all     # widen the correction window from 30 days to the whole stock
-gtmux knowledge mine --status        # the ledger: last pass, sources, emitted, recurring errors
+gtmux knowledge mine                 # 跑一轮：读取各 agent 新增日志，将线索排入队列
+gtmux knowledge mine --dry-run       # 预览一轮会排入什么，不写入任何内容
+gtmux knowledge mine --since all     # 把纠正回溯窗口从 30 天扩到全部存量日志
+gtmux knowledge mine --status        # 查看台账：上次运行、来源、已投递数、高频报错
 ```
 
 ```
@@ -1207,8 +1215,8 @@ gtmux quiet status   # 查看当前真正生效的阈值
 ## `gtmux advice`：HQ 提过什么建议，结果怎样
 
 HQ 的其他台账记的是它知道什么、派了什么活、看到了什么。这一本记的是它**提过**什么建议。
-只有它能回答另外两本回答不了的问题：这个参谋的判断值不值钱，以及它是不是还在开口。
-一个没什么可说的参谋，和一个不说了的参谋，在别的记录里看起来一模一样。
+只有它能回答另外两本回答不了的问题：HQ 的判断值不值钱，以及它是不是还在开口。
+一个没什么可说的 HQ 会话，和一个不说了的 HQ 会话，在别的记录里看起来一模一样。
 
 ```
 gtmux advice "<你建议了什么>" [--why "<依据>"] [--about "<关于什么>"]
@@ -1223,7 +1231,7 @@ gtmux advice --tally [--since 30d|12h|all] [--json]
 的裁决。
 
 写要在 HQ 家目录里跑，规矩和知识库的写入一样；查在哪儿都行，所以你在哪都能看这个数。
-你什么都不用记：这是参谋给自己记的工作账，让司令来维护它就没意义了。
+你什么都不用记：这是 HQ 给自己记的工作账，让司令来维护它就没意义了。
 
 ## `gtmux knowledge`：知识台账（带来源的条目）
 
@@ -1232,30 +1240,30 @@ gtmux advice --tally [--since 30d|12h|all] [--json]
 
 ```
 gtmux knowledge add --topic pitfalls --title "wrangler TLS-resets; retry" [--body-file -] [--capture <key>[,<key>…]] [--seq-range a..b]
-gtmux knowledge supersede <id> --title "…" [--body-file -]   # replaces an entry; history stays in the ledger
-gtmux knowledge retire <id> --why "…"                        # prune, with a reason that survives
-gtmux knowledge dismiss --capture <key>[,<key>…] --why "…"   # reject candidates WITH a trace
+gtmux knowledge supersede <id> --title "…" [--body-file -]   # 替换已有条目；旧历史仍保留在台账中
+gtmux knowledge retire <id> --why "…"                        # 归档淘汰，并保留原因
+gtmux knowledge dismiss --capture <key>[,<key>…] --why "…"   # 驳回候选并留下审计记录
 gtmux knowledge receipts [--capture <key>] [--json]         # 采纳/驳回回执与保留的来源
-gtmux knowledge promote <id> --why "…" --for <hq|machine|repo:<path>|everyone>   # WHO must know it
-gtmux knowledge land <id>                                  # gtmux carries it: LOCAL.md / every agent's block / the repo file
-gtmux knowledge land <id> --ref "<issue url>"              # everyone: you opened the issue the brief links to
-gtmux knowledge withdraw <id> --why "…"                    # the entry was right, the promotion was not
-gtmux knowledge sync [--force] [--repo <path>]             # refresh the knowledge block in each agent's instruction file
-gtmux knowledge carriers                                   # each agent's instruction file and whether it is in sync
+gtmux knowledge promote <id> --why "…" --for <hq|machine|repo:<path>|everyone>   # 指定需要知晓的受众
+gtmux knowledge land <id>                                  # 由 gtmux 写入载体：LOCAL.md / 各 agent 配置块 / 仓库文件
+gtmux knowledge land <id> --ref "<issue url>"              # everyone：填入按简报链接提交的 issue 地址
+gtmux knowledge withdraw <id> --why "…"                    # 撤回提升安排，保留知识条目本身
+gtmux knowledge sync [--force] [--repo <path>]             # 刷新各 agent 指令文件中的知识区块
+gtmux knowledge carriers                                   # 查看各 agent 指令文件及其同步状态
 gtmux knowledge lint [--json]                              # 体检：问题、独立条目信息提示、相似条目复核候选；只报不改
 gtmux knowledge style [--json]                             # 条目该怎么写：每条规则配一组改前改后
 gtmux knowledge search "<要找什么>" [--topic 主题] [--kind 种类]  # 用一句话问知识库，中英都行
-gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # the closest live entries; `add` shows them before writing; `capture --list` groups the pool by them
-gtmux knowledge kind <id> <facts|howto|pitfalls|judgment|decisions>   # confirm or correct what an entry IS
-gtmux knowledge hit <id> [--n N] [--why "…"]               # the lesson was hit again (its count is the feedback)
-gtmux knowledge confirm <id>                               # a hypothesis held up
-gtmux knowledge alt <id> --lang <zh|en> --title … [--body-file -]   # write or replace the entry's other-language half
-gtmux knowledge add … --sensitive --confirmed "<their words>"   # the commander's own detail: stays on this machine, written after asking
-gtmux knowledge sensitive <id> [--off] --confirmed "<their words>"   # mark (or unmark) an existing entry
-# add/supersede also take --kind, --tags a,b, --provenance <correction|recurrence|mined|capture|self>, --hypothesis
-gtmux knowledge topic <name> --desc "…"                      # declare your own topic (clients, datasets, …)
-gtmux knowledge land <id> --ref "<pr/spec>"                  # close the loop when it lands
-gtmux knowledge promotions [--json]                          # the pending export queue
+gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # 查找最相近的有效条目；`add` 写入前会显示，`capture --list` 按此分组
+gtmux knowledge kind <id> <facts|howto|pitfalls|judgment|decisions>   # 确认或修正条目的类别
+gtmux knowledge hit <id> [--n N] [--why "…"]               # 记录再次命中该经验（计数即反馈）
+gtmux knowledge confirm <id>                               # 确认一条假设成立
+gtmux knowledge alt <id> --lang <zh|en> --title … [--body-file -]   # 写入或替换条目的另一种语言版本
+gtmux knowledge add … --sensitive --confirmed "<their words>"   # 指挥官个人敏感信息：征得同意后写入，只留在本机
+gtmux knowledge sensitive <id> [--off] --confirmed "<their words>"   # 为已有条目标记（或取消标记）敏感属性
+# add/supersede 还支持 --kind、--tags a,b、--provenance <correction|recurrence|mined|capture|self>、--hypothesis
+gtmux knowledge topic <name> --desc "…"                      # 声明自定义主题（如 clients、datasets 等）
+gtmux knowledge land <id> --ref "<pr/spec>"                  # 落地后填入 PR 或规格引用完成闭环
+gtmux knowledge promotions [--json]                          # 查看待导出的提升队列
 gtmux knowledge list [--topic t] [--json]  ·  show <id> [--json]  ·  render [--check]
 ```
 
@@ -1380,7 +1388,7 @@ gtmux 直接启动的 Codex 默认使用 `--no-alt-screen`，覆盖 spawn、HQ �
 gtmux spawn "add a --dry-run flag to the deploy script"
 gtmux spawn --title fix-auth-mw --worktree feat/dry-run --model opus "add a --dry-run flag"
 gtmux spawn --pane %14 "keep going, then run the tests"
-gtmux spawn --json "…"   # → {task_id, pane_id, loc, title, session, delivered, state, judged_by, evidence}
+gtmux spawn --json "…"   # 输出包含 task_id、pane_id、loc、title、session、delivered、state、judged_by、evidence 的 JSON
 ```
 
 只要比一行短句长，就走 `--goal-file <path>`（`--goal-file -` 读 stdin）；
@@ -1534,8 +1542,8 @@ agent）走的还是 agent 那条管线。
 ### `gtmux tasks`
 
 `gtmux tasks [--json]` 是派活 / 需要你的账本：每一个你派出去的任务，带实时状态
-（undelivered / waiting / done / working / gone），需要你的排最前。`--verbose` 加上
-归档条目和注意力列（层级 · 优先级 · 是否呈现 · 处置）。
+（undelivered / waiting / done / working / gone），需要你的排最前。`--verbose` 在条目记录了
+处置（`disposition`）文本时将其附在行尾。
 
 `undelivered` 排在最前面。台账记的是投递判定，所以目标从没抵达 agent 的记录，无论它的
 pane 看起来多空闲，都读作 `✗ undelivered`。`queued` 的投递不算未送达（agent 收下了，
@@ -1555,8 +1563,7 @@ pane 看起来多空闲，都读作 `✗ undelivered`。`queued` 的投递不算
 条目进出这张表用 `gtmux tasks --await <task_id>` 和
 `gtmux tasks --resolve <task_id> [disposition]`（处置记录它是怎么离开的：
 `decided` / `withdrawn` / `escalated`；不给就只是清掉）。在表上的判据是
-`awaiting-commander` 这个处置，所以任何别的处置同样会把条目拿掉，归档一条记录也会把它
-从视图里关掉。
+`awaiting-commander` 这个处置，所以任何别的处置同样会把条目拿掉。
 
 ### `gtmux reap`
 
@@ -1630,12 +1637,12 @@ iTerm2 / Terminal）里，作为原始、可交互的透传：本地终端变成
 自己配对的设备用。
 
 ```sh
-# owner — full access with the serve token:
+# owner —— 用 serve token 获得完整权限：
 gtmux attach http://<mac>:8765 --token <serve-token> %12
 
-gtmux attach <target>            # omit the pane: auto-attach the only one, else pick
-gtmux attach <target> --read-only  # watch only, never send input
-gtmux attach <target> --predict    # experimental: hide round-trip lag while typing
+gtmux attach <target>            # 省略 pane：只有一个时自动接上，多个时弹出选择
+gtmux attach <target> --read-only  # 只看不发输入
+gtmux attach <target> --predict    # 实验性：打字时隐藏往返延迟
 ```
 
 分享链接不能打开终端，serve 会拒绝并说明原因。这座桥是把一个 tmux 客户端接到 pane 所在的
@@ -1671,11 +1678,11 @@ gtmux attach <target> --predict    # experimental: hide round-trip lag while typ
 ## `gtmux pair`：接入你自己的设备（全权）
 
 ```
-gtmux pair                  # mint ONE one-time code, printed three ways:
-                            #   phone QR · browser https://…/#c=<code> · a one-line
-                            #   `gtmux attach '<url>/#c=<code>'` for another terminal
-gtmux pair list             # your paired devices (guests live under `gtmux share`)
-gtmux pair revoke <id>      # cut one device off, effective immediately
+gtmux pair                  # 生成一个一次性配对码，同时给出三种接入方式：
+                            #   手机二维码 · 浏览器 https://…/#c=<code> · 另一台终端用的
+                            #   单行 `gtmux attach '<url>/#c=<code>'`
+gtmux pair list             # 查看已配对设备（访客链接在 `gtmux share` 下）
+gtmux pair revoke <id>      # 吊销一台设备，立即生效
 ```
 
 pair 是 pair/share 模型里的 owner 轨：接进来的设备就是你，所有会话上完整的可见和
@@ -1687,9 +1694,9 @@ pair 是 pair/share 模型里的 owner 轨：接进来的设备就是你，所�
 ### `gtmux devices --push` / `--forget-push`：查看与清理推送 token
 
 ```
-gtmux devices --push                       # roster annotated with each device's push
-                                           #   token (✓ env·kinds), plus this Mac's own and paused ones
-gtmux devices --forget-push <id|orphans|all>  # drop push tokens (host-only)
+gtmux devices --push                       # 在设备名册上标注每台设备的推送 token（✓ 环境·类型），
+                                           #   并列出这台 Mac 自身及已暂停的 token
+gtmux devices --forget-push <id|orphans|all>  # 清理推送 token（仅主机可用）
 ```
 
 推送 token 绑在注册它的那台已接入设备上，所以 `gtmux devices revoke <id>` 本身就停掉了
@@ -1709,10 +1716,10 @@ App 和这台 Mac 的通知都开着、Mac 连得上时，打开 gtmux 或把它
 
 ```
 gtmux share new --label Alice --view %1,%2 --type %1 --expires 24h
-gtmux share set a1b2c3d4 --type %2            # edit ONE link (omitted flags untouched)
+gtmux share set a1b2c3d4 --type %2            # 只改这一条链接（未传的参数保持原样）
 gtmux share link a1b2c3d4 [--json]            # 把已有的链接两种形式再给你一次（带二维码）
-gtmux share on|off                            # consent master switch for ALL guest typing
-gtmux share status [--json]                   # per-link scope summaries
+gtmux share on|off                            # 所有访客输入的总开关
+gtmux share status [--json]                   # 每条链接的权限范围摘要
 gtmux share revoke a1b2c3d4
 ```
 
@@ -1931,8 +1938,8 @@ gtmux awake off      # 请求守卫恢复睡眠；通常不用密码
 ## `gtmux whatsnew`：对你来说变了什么
 
 ```sh
-gtmux whatsnew                 # everything newer than the version you're running
-gtmux whatsnew --since v0.36.0 # from a specific version
+gtmux whatsnew                 # 比当前运行版本更新的所有说明
+gtmux whatsnew --since v0.36.0 # 从指定版本算起
 gtmux whatsnew --all           # 发布接口返回的最近 30 个版本中的说明
 gtmux whatsnew --all --until v1.0.114 --json # 截至指定版本的双语说明
 ```
@@ -1976,9 +1983,11 @@ user-zh:
 ## `gtmux config`：少数几个不按次给的设置
 
 ```
-gtmux config agent-proxy [<url>|off]   # proxy applied when gtmux LAUNCHES an agent
-gtmux config tab-alert  [on|off]       # mark the terminal TAB of a session that needs you
-gtmux config lang       [en|zh|auto]   # machine-level output language (auto = system locale)
+gtmux config agent-proxy [<url>|off]   # gtmux 启动 agent 时应用的代理
+gtmux config tab-alert   [on|off]      # 在需要你处理的会话终端标签页前打标
+gtmux config lang        [en|zh|auto]  # 机器级输出语言（auto = 跟随系统 locale）
+gtmux config debug       [on|off|<组件>]  # 开启全部或指定组件的调试日志
+gtmux config snapshots   [on|off] [--keep N] [--max-mb M] [--interval-minutes M]  # HQ 自动恢复点策略
 ```
 
 不带参数调用时，每一条都打印当前值。
@@ -2039,6 +2048,7 @@ launchd 拉起的 serve、隧道客户端、hook。CLI 进程下次启动时生�
 | `selfRotateRepeatSec` | 1800 | 越界持续期间的重敲节奏 |
 | `selfRotateFloorSec` | 43200 | 一个没有变化的越界最长能沉默多久 |
 | `selfRotateCheckSec` | 300 | 自轮换传感器多久评估一次 |
+| `mineIntervalHours` | 24 | 自动会话日志采矿的间隔小时数（0 关闭每日自动采矿） |
 
 ## tmux 集成
 
@@ -2116,7 +2126,7 @@ agent 会自己写 pane 标题（一行 agent 读作 `整理这周的发布清�
 跑命令时标题是那条命令，回到提示符时是目录名。
 
 ```bash
-# bash — in the file your LOGIN shell reads (see below)
+# bash —— 写进登录 shell 读取的配置文件（见下）
 if [ -n "$TMUX" ]; then
   trap 'printf "\033]2;%s\007" "$BASH_COMMAND"' DEBUG
   PROMPT_COMMAND='printf "\033]2;%s\007" "${PWD##*/}"'"${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
@@ -2124,7 +2134,7 @@ fi
 ```
 
 ```zsh
-# zsh — ~/.zshrc
+# zsh —— 写进 ~/.zshrc
 if [ -n "$TMUX" ]; then
   autoload -Uz add-zsh-hook
   gtmux_pane_title_preexec() { print -rn -- $'\e]2;'"$1"$'\a' }
@@ -2146,16 +2156,16 @@ fi
 
 ## 通知 hook
 
-`⏸ waiting`、`✓ latest` 和点通知跳转都依赖一个把状态文件写到 `~/.local/share/gtmux/`
+`‖ waiting`、`latest` 和点通知跳转都依赖一个把状态文件写到 `~/.local/share/gtmux/`
 下的 hook。gtmux 内置了这个 hook：
 
 ```sh
-gtmux install                       # asks: hooks | app | all
-gtmux install hooks                 # Claude, one-time setup (macOS)
-gtmux install hooks --agent codex    # or cursor|gemini|copilot|kiro|opencode|kimi|agy|dsh
+gtmux install                       # 询问安装项：hooks | app | all
+gtmux install hooks                 # 安装 Claude hook，一次性配置（macOS）
+gtmux install hooks --agent codex    # 或 cursor|gemini|copilot|kiro|opencode|kimi|agy|dsh
 gtmux install hooks --agent auto     # 识别已安装的 agent CLI
-gtmux install refresh-owned --agent dsh  # refresh an existing owned bridge only (JSON receipt)
-gtmux uninstall [hooks|app|all]     # reverse it (asks when no target)
+gtmux install refresh-owned --agent dsh  # 仅刷新已有的自有桥接（输出 JSON 回执）
+gtmux uninstall [hooks|app|all]     # 卸载还原（未指定目标时询问）
 ```
 
 不带 `--agent` 仍默认 Claude；`--agent auto` 使用 PATH 和常见安装位置里的 CLI，跳过配置中禁用 hook 的 agent。旧目录、历史或 hook 文件本身不会让 agent 被选中；明确指定 `--agent <key>` 仍可提前准备配置。
@@ -2198,9 +2208,9 @@ HQ 的档案（整个 HQ 目录）是 gtmux 手上唯一不可再生的东西：
 种一次、永不覆盖的 `LOCAL.md`（丢了不会自愈）。
 
 ```sh
-gtmux hq --export ~/gtmux-hq.tar.gz   # the whole records folder as one LOCKED file (asks for a passphrase → .tar.gz.age)
-gtmux hq --import ~/gtmux-hq.tar.gz.age   # put one back (asks for the passphrase)
-gtmux hq --export ~/gtmux-hq.tar.gz --plain   # the unlocked form
+gtmux hq --export ~/gtmux-hq.tar.gz   # 将整个档案目录导出为加密单文件（询问口令 → .tar.gz.age）
+gtmux hq --import ~/gtmux-hq.tar.gz.age   # 导入恢复（询问口令）
+gtmux hq --export ~/gtmux-hq.tar.gz --plain   # 导出为未加密归档
 ```
 
 `gtmux hq --records [--json]`（`--memory` 是旧写法）说档案有多大、备份线索和上次导出。
@@ -2352,6 +2362,15 @@ HQ 界面可使用 `gtmux hq workspace list --overview --stored --json` 读取�
 ## 给 agent 使用的截图
 
 `gtmux screenshot` 提供能力查询、来源选择、区域截取、导入、结构化标注、编辑及准确会话投递。详见[截图工作流](guides/agent-screenshots.zh.md)。本地 CLI 即可，不要求 MCP。
+
+### 查找截图命令
+
+`gtmux --help` 在单独的 **SCREENSHOTS** 分组中列出截图命令。运行
+`gtmux screenshot --help` 查看操作顺序与参数，输出跟随当前选择的中英文帮助语言。
+先运行 `gtmux screenshot capabilities` 检查正在运行的 Mac App，这一步不会弹出权限申请。
+截取、标注与显式投递彼此独立。详见[截图指南](guides/agent-screenshots.zh.md)。
+
+顶层命令语法较长、会与右侧说明挤在一起时，会单独占一行完整显示；较窄的终端改用上下叠排说明。
 
 ### 数据目录布局
 

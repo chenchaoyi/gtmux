@@ -113,7 +113,8 @@ class GtmuxMessagingService : FirebaseMessagingService() {
       if (data["kind"] !in setOf("waiting", "done")) return
       if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
       val channel = "gtmux-agent-status"
-      if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, "Agent updates", NotificationManager.IMPORTANCE_DEFAULT))
+      val zh = context.resources.configuration.locales[0].language.startsWith("zh")
+      if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel, if (zh) "Agent 动态" else "Agent updates", NotificationManager.IMPORTANCE_DEFAULT))
       val prefs = context.getSharedPreferences("notification-taps", Context.MODE_PRIVATE)
       val now = System.currentTimeMillis(); val editor = prefs.edit()
       // One-use private tap records, at most 64 retained, expiring after 15 minutes.
@@ -127,7 +128,7 @@ class GtmuxMessagingService : FirebaseMessagingService() {
         .setSubText(server).setStyle(NotificationCompat.BigTextStyle().bigText((data["body"] ?: "").take(2048)))
         .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true).setNumber(data["badge"]?.toIntOrNull()?.coerceIn(0, 9999) ?: 0)
         // Opening the current prompt is safe across pane reuse. Background numeric actions need an exact prompt identity contract.
-        .addAction(0, if (context.resources.configuration.locales[0].language == "zh") "查看" else "Open", tap).build()
+        .addAction(0, if (zh) "查看" else "Open", tap).build()
       try { manager.notify(key, 1, notification) } catch (_: SecurityException) { }
     }
   }

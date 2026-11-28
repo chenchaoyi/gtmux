@@ -321,7 +321,7 @@ export function HQMatterSheet({
                       message.speaker === 'hq' &&
                       message.body.length > 360 &&
                       !expandedReports.has(message.id)
-                        ? message.body.slice(0, 360) + '…'
+                        ? clipMarkdownPreview(message.body, 360)
                         : message.body
                     }
                     openFile={ref =>
@@ -396,6 +396,42 @@ export function HQMatterSheet({
     </Modal>
   );
 }
+export function clipMarkdownPreview(body: string, limit = 360): string {
+  if (body.length <= limit) return body;
+  let cut = limit;
+  const paragraphBreak = body.lastIndexOf('\n\n', limit);
+  const lineBreak = body.lastIndexOf('\n', limit);
+  if (paragraphBreak >= Math.floor(limit * 0.5)) {
+    cut = paragraphBreak;
+  } else if (lineBreak >= Math.floor(limit * 0.5)) {
+    cut = lineBreak;
+  } else {
+    const spaceBreak = body.lastIndexOf(' ', limit);
+    if (spaceBreak >= Math.floor(limit * 0.7)) cut = spaceBreak;
+  }
+  let head = body.slice(0, cut).replace(/\s+$/, '');
+  // Count triple-backtick fence lines so we never leave an unclosed code block.
+  const lines = head.split('\n');
+  let openFence = false;
+  let lastFenceOffset = -1;
+  let offset = 0;
+  for (const line of lines) {
+    if (/^\s*```/.test(line)) {
+      if (!openFence) lastFenceOffset = offset;
+      openFence = !openFence;
+    }
+    offset += line.length + 1;
+  }
+  if (openFence) {
+    const beforeFence = lastFenceOffset > 0 ? head.slice(0, lastFenceOffset).replace(/\s+$/, '') : '';
+    if (beforeFence.length >= Math.floor(limit * 0.35)) {
+      return beforeFence + '\n\n…';
+    }
+    return head + '\n```\n…';
+  }
+  return head + '…';
+}
+
 function deliveryLabel(value: string, zh: boolean) {
   const labels: Record<string, string[]> = {
     pending: ['Queued', '待发送'],

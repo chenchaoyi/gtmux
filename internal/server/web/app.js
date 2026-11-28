@@ -513,7 +513,7 @@
     av.appendChild(img); av.appendChild(mono);
     if (withBadge) { var bdg = document.createElement('span'); bdg.className = 'badge'; bdg.innerHTML = badgeSVG(COLORS[a.status] ? a.status : 'running', a.error); bdg.setAttribute('role', 'img'); bdg.setAttribute('aria-label', a.error ? LABEL.errored : LABEL[a.status] || LABEL.running); av.appendChild(bdg); }
     if (a.role === 'supervisor') {
-      av.classList.add('avatar-hq'); av.title = 'Gtmux HQ'; mono.hidden = true;
+      av.classList.add('avatar-hq'); av.title = 'gtmux HQ'; mono.hidden = true;
       var mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       mark.setAttribute('viewBox', '0 0 100 100'); mark.setAttribute('aria-hidden', 'true'); mark.classList.add('hq-brand-mark');
       mark.innerHTML = '<rect x="8" y="8" width="40" height="40" rx="9" fill="currentColor"/><rect x="52" y="8" width="40" height="40" rx="9" fill="#06B6D4"/><rect x="8" y="52" width="84" height="40" rx="9" fill="currentColor"/>';
@@ -673,7 +673,7 @@
     // Native (non-tmux) agents are SENSED read-only: no pane to open → a "native" tag
     // instead of the chevron, and no click target (mirrors the app/menu-bar).
     if (isNative(a)) {
-      var nt = document.createElement('span'); nt.className = 'native-tag'; nt.textContent = readableConversation(a) ? T('Read only', '只读') : (a.current_client === 'unconfirmed' || a.client === 'chatgpt_desktop') ? (a.follow && a.follow.hq ? T('HQ following', 'HQ 跟进中') : T('Status only', '仅显示状态')) : 'native'; right.appendChild(nt);
+      var nt = document.createElement('span'); nt.className = 'native-tag'; nt.textContent = readableConversation(a) ? T('Read only', '只读') : (a.current_client === 'unconfirmed' || a.client === 'chatgpt_desktop') ? (a.follow && a.follow.hq ? T('HQ following', 'HQ 跟进中') : T('Status only', '仅显示状态')) : T('native', '原生'); right.appendChild(nt);
       row.classList.add('native');
       if (readableConversation(a)) { row.onclick = function () { openConversation(a); }; row.tabIndex=0; row.setAttribute('role','button'); row.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openConversation(a);}}; }
     } else {
@@ -709,7 +709,7 @@
       var body = rosterSection(root, key, label, list.length, false);
       list.forEach(function (a) { body.appendChild(rowEl(a)); });
     }
-    section('hq', T('Headquarters', '指挥中心'), supervisors);
+    section('hq', 'HQ', supervisors);
     ORDER.forEach(function (st) { section(st, LABEL[st], by[st]); });
     section('native', T('Elsewhere', '不在 tmux'), natives);
     section('external', T('External conversations', '外部会话'), desktops);
@@ -1421,11 +1421,8 @@
     bar.hidden = false; $('pane').classList.add('has-pin');
     refitTerm();
   }
-  // The bar takes room from the terminal: its height moves the terminal down, then xterm refits.
+  // In flex flow #pinned stacks directly above #term; refit xterm whenever #pinned toggles or resizes.
   function refitTerm() {
-    var bar = $('pinned');
-    var h = bar && !bar.hidden ? bar.offsetHeight : 0;
-    $('term').style.top = (49 + h) + 'px';
     try { if (fit) fit.fit(); } catch (e) {}
   }
   function setupPin() {
@@ -1529,7 +1526,7 @@
   }
   function emptyAgentsText() {
     if (SHARE.known && !SHARE.all) return SHARE.stale ? shareStaleText() : T('No shared agents to view yet.', '还没有可查看的共享 agent。');
-    return T('no agents yet · start one in a tmux pane', '还没有 agent · 在 tmux 的 pane 里启动一个');
+    return T('no agents yet · start one in a tmux pane', '还没有 agent · 在 tmux 窗格中启动一个');
   }
   function fetchShare() {
     runRead('share', function (signal) {
@@ -1875,6 +1872,29 @@
     }
     return overlay;
   }
+  function sendFailureMessage(status, refusal) {
+    if (status === 403) return T('Not sent: input is not allowed in this pane.', '未发送：当前窗格未开放输入。');
+    if (status === 413) return T('Not sent: message exceeds the server size limit.', '未发送：消息超过服务端大小限制。');
+    if (status === 429) return T('Not sent: too many requests. Wait a moment and try again.', '未发送：请求过于频繁，请稍后再试。');
+    var code = refusal && refusal.code;
+    switch (code) {
+      case 'draft-present': return T('Unsent draft on Mac. Resolve it and try again.', 'Mac 上有未提交草稿，处理后重试。');
+      case 'input-awaiting-confirmation': return T('The last send needed a reply. Answer, then retry.', '上次发送时有问题待回答，请处理后重试。');
+      case 'input-spool-full': return T('Not sent. The Mac has reached its input record limit. Retry after records have been processed.', '未发送。Mac 上的输入记录已达上限，待记录处理后可重试。');
+      case 'input-state-unavailable': return T('Not sent. Check the session, then retry.', '未发送，请查看会话后重试。');
+      case 'conversation-unavailable': return T('Not sent. Conversation unavailable. Check the session, then retry.', '未发送，当前会话暂不可用，请查看会话后重试。');
+      case 'target-changed': return T('Not sent. Target session changed. Check the session, then retry.', '未发送，目标会话已变化，请查看会话后重试。');
+      case 'session-not-loaded': return T('Not sent. Session is not loaded yet. Check the session, then retry.', '未发送，会话尚未加载，请查看会话后重试。');
+      case 'outcome-unconfirmed':
+      case 'input-unconfirmed': return T('Send not confirmed. Check the session before retrying.', '发送结果未确认，请先查看会话。');
+    }
+    var raw = String((refusal && refusal.error) || ''), lower = raw.toLowerCase();
+    if (lower.indexOf('unsent text') >= 0) return T('Unsent draft on Mac. Resolve it and try again.', 'Mac 上有未提交草稿，处理后重试。');
+    if (lower.indexOf('is asking something') >= 0) return T('Not sent. Check the session, then retry.', '未发送，请查看会话后重试。');
+    if (lower.indexOf('pane not found') >= 0 || lower.indexOf('no such pane') >= 0) return T('Not sent: the target pane no longer exists.', '未发送：目标窗格不存在。');
+    if (raw) return raw;
+    return T('Send failed.', '发送失败。');
+  }
   function makeComposer(getId, echo, small, onAction) {
     echo = echo || function () {};
     var generation = 0, target = null, data = null, draft = null, localVersion = -1, appliedText = '', noteSignature = '', editor = null;
@@ -1989,8 +2009,9 @@
         if (r.status === 401) { token = null; gate('expired'); return; }
         if (!r.ok) {
           finishPendingPrompt(recipient, pending, false);
-          var message = r.status === 403 ? T('Not sent: input is not allowed in this pane.', '未发送：当前窗格未开放输入。') : T('Send failed.', '发送失败。');
-          try { var refusal = await r.json(); if (refusal.error && r.status !== 403) message = refusal.error; } catch (e) {}
+          var refusal = null;
+          try { refusal = await r.json(); } catch (e) {}
+          var message = sendFailureMessage(r.status, refusal);
           failure(recipient, context, message, {text: body, files: staged}); if (r.status === 403) fetchShare(); return;
         }
         d.busy = false;
@@ -3169,7 +3190,7 @@
   function paintLiveTools(panel, state) {
     var pendingHistory = !!(state.agent.observed_conversation || state.agent.history_read_only);
     panel.source.hidden = !pendingHistory;
-    panel.source.textContent = pendingHistory ? T('Current pane ', '当前 pane ') + state.agent.pane_id + T(' · History association unconfirmed', ' · 历史对话关联待确认') : '';
+    panel.source.textContent = pendingHistory ? T('Current pane ', '当前窗格 ') + state.agent.pane_id + T(' · History association unconfirmed', ' · 历史对话关联待确认') : '';
     panel.source.title = panel.source.textContent;
     panel.resume.hidden = !state.frozen;
     panel.update.hidden = !state.frozen || !state.frozen.updated;
@@ -3505,12 +3526,9 @@
       "moon": "<path d=\"M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z\"/>",
       "monitor": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8m-4-4v4\"/>",
       "terminal": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"m7 8 4 4-4 4m6 0h4\"/>",
-
-      "file": "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z\"/><path d=\"M14 2v6h6M8 13h8M8 17h6\"/>",
       "tools": "<path d=\"M14 5a6 6 0 0 0-7 7l-5 5 5 5 5-5a6 6 0 0 0 7-7l-4 3-4-4 3-4Z\"/>",
       "trace": "<path d=\"M4 5h16M4 12h16M4 19h16\"/><circle cx=\"8\" cy=\"5\" r=\"2\"/><circle cx=\"16\" cy=\"12\" r=\"2\"/><circle cx=\"10\" cy=\"19\" r=\"2\"/>",
       "diff": "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z M14 2v6h6 M9 12h6 M12 9v6 M9 18h6\"/>",
-      "back": "<path d=\"m15 6-6 6 6 6\"/>",
       "collapseRight": "<path d=\"m9 6 6 6-6 6\"/>",
       "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />",
       "done": "<path d=\"M20 6 9 17l-5-5\" />",
@@ -4173,7 +4191,7 @@
     });
     var root = $('tree'); root.innerHTML = '';
     if (supervisors.length) {
-      var hq = rosterSection(root, 'hq', T('Headquarters', '中控'), supervisors.length, true, 'tree-hq');
+      var hq = rosterSection(root, 'hq', 'HQ', supervisors.length, true, 'tree-hq');
       hq.parentElement.setAttribute('aria-label', 'gtmux HQ');
       supervisors.forEach(function (a) { hq.appendChild(treeRow(a, false)); });
     }

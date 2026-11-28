@@ -1,0 +1,3 @@
+- Add a cross-platform text prompt on Android for naming new share links, renaming servers, and filtering access history by device ID.
+- Open the diff view directly from "See the changes" in a session's long-press menu, and open readable external sessions when tapping push notifications.
+- Fit the usage activity heatmap inside iPad sheets, keep full-screen editors within safe areas, and improve VoiceOver, TalkBack, and light-mode contrast across modals and labels.

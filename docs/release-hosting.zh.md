@@ -24,9 +24,6 @@ GitHub Actions 继续构建不依赖 cgo 的 CLI，并为通用 Mac App 签名�
 
 独立 Pages 服务读取专用 R2 桶，支持 GET／HEAD、ETag 和单段字节范围；没有列目录、CORS、Cookie 或手机私有包路径。带鉴权的上传接口只收固定正式文件名，默认 Pages 域名不能公开下载。发布任务只拿独立上传 bearer，不持有 Cloudflare 账户 API 凭据；示例配置也不含账户标识或密钥。
 
-
-恢复已签清单时，main 分支的 mirror workflow 可指定原版本及冻结的 `installer_source` 精确提交；该提交的 `install.sh` 必须与当前受审 checkout 字节完全相同，避免重标已有安装器来源。不同字节或非法提交立即停止。发布逐文件输出进展，公开回读在 body 片段之间检查 120 秒耗时预算，每次阻塞读取限 15 秒；必须核完整 workflow 成功后再宣传入口。
-
 ## 运维配置与边界
 
 1. 创建专用 R2 Standard 桶与 Pages 项目，绑定名为 `RELEASES`。从 `download-worker/wrangler.example.toml` 生成私有运维配置，不复用手机分发桶。

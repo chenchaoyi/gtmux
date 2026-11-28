@@ -64,6 +64,8 @@ final class DocumentPreviewController: UIViewController, QLPreviewControllerData
     interaction.titleLabel?.adjustsFontForContentSizeCategory = true
     interaction.titleLabel?.numberOfLines = 0
     interaction.titleLabel?.textAlignment = .center
+    interaction.setContentCompressionResistancePriority(.required, for: .horizontal)
+    interaction.setContentHuggingPriority(.required, for: .horizontal)
     interaction.addTarget(self, action: #selector(toggleInteraction), for: .touchUpInside)
     controls.addArrangedSubview(status); controls.addArrangedSubview(interaction)
     controls.alignment = .center; controls.spacing = 12

@@ -8,7 +8,7 @@
 // unreliable pane-title. When HQ ITSELF needs attention the whole card goes amber. Tap → HQScreen.
 import React from 'react';
 import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {Agent} from '../api/types';
+import {Agent, isDesktopSession} from '../api/types';
 import {BrandMark} from './BrandMark';
 import {ERRORED_COLOR, Palette, StatusColor} from './theme';
 
@@ -50,7 +50,9 @@ export function HQCard({
   onPress: () => void;
 }) {
   const zh = lang === 'zh';
-  const workers = agents.filter(a => a.role !== 'supervisor' && a.source !== 'native');
+  const workers = agents.filter(
+    a => a.role !== 'supervisor' && (a.source !== 'native' || (isDesktopSession(a) && a.follow?.hq)),
+  );
   const fleetWaiting = workers.some(a => a.status === 'waiting');
   const hqWaiting = hq.status === 'waiting';
   // Subtitle color: red when HQ itself needs attention; amber when a worker needs attention;

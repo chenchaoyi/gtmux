@@ -86,7 +86,11 @@ export function UsageSheet({
   // reads out under the grid; today until one is tapped.
   const [mode, setMode] = useState<ActivityMode>('day');
   const [picked, setPicked] = useState('');
-  const weeks = layout === 'regular' ? 44 : 20;
+  const [heatWidth, setHeatWidth] = useState(0);
+  const maxWeeks = layout === 'regular' ? 44 : 26;
+  const weeks = heatWidth > 0
+    ? Math.max(12, Math.min(maxWeeks, Math.floor((heatWidth - 28 - 26 + 3) / 16)))
+    : layout === 'regular' ? 44 : 20;
   const activity = activityView(usage?.history, zh, weeks, nowSecs);
   const dark = pal.bg !== '#F2F2F7';
   const ramp = dark ? ACTIVITY_RAMP.dark : ACTIVITY_RAMP.light;
@@ -105,14 +109,14 @@ export function UsageSheet({
     : unsupported ? {kind: 'unsupported' as const, detail: 'HTTP 404'} : null;
   const problemText = (() => {
     switch (problem?.kind) {
-      case 'timeout': return [t('Usage is taking too long', '读取用量耗时过长'), t('The Mac did not finish this read in time. Try again; your usage has not been reset.', 'Mac 未能及时完成读取。可以重试；用量数据并未重置。')];
-      case 'network': return [t('Could not reach the Mac', '无法连接到 Mac'), t('Check this phone’s connection to the Mac, then try again.', '检查手机与 Mac 的连接后重试。')];
-      case 'auth': return [t('Pairing is no longer accepted', '配对已失效'), t('Open connection settings and pair this phone with the Mac again.', '请在连接设置中重新配对这台手机与 Mac。')];
-      case 'owner': return [t('Usage needs an owner connection', '用量需要所有者连接'), t('Open Usage from a phone paired as an owner.', '请通过以所有者身份配对的手机查看用量。')];
-      case 'server': return [t('The Mac could not read usage', 'Mac 无法读取用量'), t('Try again. If this keeps happening, run gtmux usage on the Mac to check its source.', '请重试。如果持续失败，可在 Mac 上运行 gtmux usage 检查数据源。')];
-      case 'invalid': return [t('Usage response is unreadable', '用量响应无法读取'), t('The Mac returned a response this app could not use. Try again.', 'Mac 返回了此 App 无法使用的响应。请重试。')];
-      case 'unsupported': return [t('Usage is unavailable on this Mac', '这台 Mac 不支持用量读取'), t('Check the gtmux version on the connected Mac.', '请检查所连接 Mac 上的 gtmux 版本。')];
-      default: return [t('Could not read usage', '无法读取用量'), t('Try again. If this keeps happening, check the connection to the Mac.', '请重试。如果持续失败，请检查与 Mac 的连接。')];
+      case 'timeout': return [t('Usage is taking too long', '读取用量耗时过长'), t('The server did not finish this read in time. Try again; your usage has not been reset.', '服务器未能及时完成读取。可以重试；用量数据并未重置。')];
+      case 'network': return [t('Could not reach the Mac', '无法连接到 Mac'), t('Check this device’s connection to the server, then try again.', '检查当前设备与服务器的连接后重试。')];
+      case 'auth': return [t('Pairing is no longer accepted', '配对已失效'), t('Open connection settings and pair this device with the server again.', '请在连接设置中重新配对当前设备与服务器。')];
+      case 'owner': return [t('Usage needs an owner connection', '用量需要所有者连接'), t('Open Usage from a device paired as an owner.', '请通过以所有者身份配对的设备查看用量。')];
+      case 'server': return [t('The Mac could not read usage', '服务器无法读取用量'), t('Try again. If this keeps happening, run gtmux usage on the server to check its source.', '请重试。如果持续失败，可在服务器上运行 gtmux usage 检查数据源。')];
+      case 'invalid': return [t('Usage response is unreadable', '用量响应无法读取'), t('The server returned a response this app could not use. Try again.', '服务器返回了此 App 无法使用的响应。请重试。')];
+      case 'unsupported': return [t('Usage is unavailable on this Mac', '这台服务器不支持用量读取'), t('Check the gtmux version on the connected server.', '请检查所连接服务器上的 gtmux 版本。')];
+      default: return [t('Could not read usage', '无法读取用量'), t('Try again. If this keeps happening, check the connection to the server.', '请重试。如果持续失败，请检查与服务器的连接。')];
     }
   })();
   const notice = (previous: boolean) => (
@@ -179,7 +183,7 @@ export function UsageSheet({
         {!usage && loading && !problem ? <View testID="usage-load-state" style={styles.loadState}>
           <LoadingMark color={pal.fg2} />
           <Text style={[styles.loadTitle, {color: pal.fg}]}>{t('Reading usage', '正在读取用量')}</Text>
-          <Text style={[styles.loadBody, {color: pal.fg2, textAlign: 'center'}]}>{t('Collecting usage from this Mac can take a while when many sessions are open.', '打开的会话较多时，从 Mac 收集用量可能需要一些时间。')}</Text>
+          <Text style={[styles.loadBody, {color: pal.fg2, textAlign: 'center'}]}>{t('Collecting usage from the server can take a while when many sessions are open.', '打开的会话较多时，从服务器收集用量可能需要一些时间。')}</Text>
         </View> : !usage && problem ? <View style={styles.loadState}>{notice(false)}</View> : <ScrollView contentContainerStyle={styles.pad}>
           {problem ? notice(true) : loading ? <Text style={[styles.refreshNote, {color: pal.fg3}]}>{t('Refreshing usage…', '正在更新用量…')}</Text> : null}
           {/* What you came for, before the sections. Which window is tightest, and
@@ -257,36 +261,45 @@ export function UsageSheet({
                     <Text style={[styles.modeRange, {color: pal.fg3}]}>{activity.range}</Text>
                   </View>
                   {mode === 'day' && (
-                    <View style={styles.heat} testID="usage-heatmap">
-                      <View style={styles.heatMonths}>
-                        {activity.months.map(m => (
-                          <Text key={m.col} style={[styles.heatMonth, {left: 26 + m.col * 16, color: pal.fg3}]}>
-                            {m.label}
-                          </Text>
-                        ))}
-                      </View>
-                      {activity.rows.map((r, ri) => (
-                        <View key={ri} style={styles.heatRow}>
-                          <Text style={[styles.heatLabel, {color: pal.fg3}]}>{r.label}</Text>
-                          {r.cells.map((c, ci) =>
-                            c.level < 0 ? (
-                              <View key={ci} style={styles.heatCell} />
-                            ) : (
-                              <TouchableOpacity
-                                key={ci}
-                                testID={`usage-day-${c.date}`}
-                                onPress={() => setPicked(c.date)}
-                                style={[
-                                  styles.heatCell,
-                                  {backgroundColor: ramp[c.level]},
-                                  (picked ? picked === c.date : c.today) && {borderWidth: 1.5, borderColor: pal.fg},
-                                  c.today && !picked && {borderColor: pal.fg2},
-                                ]}
-                              />
-                            ),
-                          )}
+                    <View
+                      style={styles.heat}
+                      testID="usage-heatmap"
+                      onLayout={e => setHeatWidth(e.nativeEvent.layout.width)}>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                        <View>
+                          <View style={styles.heatMonths}>
+                            {activity.months.map(m => (
+                              <Text key={m.col} style={[styles.heatMonth, {left: 26 + m.col * 16, color: pal.fg3}]}>
+                                {m.label}
+                              </Text>
+                            ))}
+                          </View>
+                          {activity.rows.map((r, ri) => (
+                            <View key={ri} style={styles.heatRow}>
+                              <Text style={[styles.heatLabel, {color: pal.fg3}]}>{r.label}</Text>
+                              {r.cells.map((c, ci) =>
+                                c.level < 0 ? (
+                                  <View key={ci} style={styles.heatCell} />
+                                ) : (
+                                  <TouchableOpacity
+                                    key={ci}
+                                    testID={`usage-day-${c.date}`}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={dayReadout(usage?.history, c.date, zh) || c.date}
+                                    onPress={() => setPicked(c.date)}
+                                    style={[
+                                      styles.heatCell,
+                                      {backgroundColor: ramp[c.level]},
+                                      (picked ? picked === c.date : c.today) && {borderWidth: 1.5, borderColor: pal.fg},
+                                      c.today && !picked && {borderColor: pal.fg2},
+                                    ]}
+                                  />
+                                ),
+                              )}
+                            </View>
+                          ))}
                         </View>
-                      ))}
+                      </ScrollView>
                       <View style={styles.heatFoot}>
                         <Text style={[styles.readout, {color: pal.fg2}]} numberOfLines={1}>
                           {readout}
@@ -444,7 +457,8 @@ export function UsageSheet({
               {rest.length > 0 && (
                 <TouchableOpacity
                   testID="usage-rest"
-                  accessibilityLabel="usage-rest"
+                  accessibilityRole="button"
+                  accessibilityState={{expanded: restOpen}}
                   onPress={() => setRestOpen(v => !v)}
                   style={[styles.rest, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
                   <Text style={[styles.restText, {color: pal.fg2}]} numberOfLines={2}>

@@ -11,7 +11,7 @@ import {ChromeText as Text} from './ChromeText';
 import {Agent, primary, secondary} from '../api/types';
 import {Lang, statusLabel} from '../i18n';
 import {AgentAvatar} from './AgentAvatar';
-import {ERRORED_COLOR, Palette, Size, StatusColor} from './theme';
+import {ERRORED_COLOR, MONO_FONT, Palette, Size, StatusColor} from './theme';
 import {StatusBadge} from './StatusBadge';
 import {TestIds} from '../constants/testIds';
 import {Haptics} from '../native/haptics';
@@ -153,7 +153,7 @@ export function AgentRow({
           </Text>
           {agent.source === 'native' && (
             <View style={[styles.branchChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-              <Text style={[styles.branchText, {color: pal.fg3}]} numberOfLines={1}>{(agent.current_client === 'unconfirmed' || agent.client === 'chatgpt_desktop') ? (agent.follow?.hq ? (lang === 'zh' ? 'HQ 跟进中' : 'HQ following') : (lang === 'zh' ? '仅显示状态' : 'Status only')) : 'native'}</Text>
+              <Text style={[styles.branchText, {color: pal.fg3}]} numberOfLines={1}>{(agent.current_client === 'unconfirmed' || agent.client === 'chatgpt_desktop') ? (agent.follow?.hq ? (lang === 'zh' ? 'HQ 跟进中' : 'HQ following') : (lang === 'zh' ? '仅显示状态' : 'Status only')) : (lang === 'zh' ? '外部' : 'External')}</Text>
             </View>
           )}
           {agent.error ? (
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     maxWidth: '50%',
   },
-  branchText: {fontSize: 10.5, fontFamily: 'Menlo'},
+  branchText: {fontSize: 10.5, fontFamily: MONO_FONT},
   right: {alignItems: 'flex-end', marginLeft: 8, flexDirection: 'row'},
   time: {fontSize: 12, fontVariant: ['tabular-nums'], marginRight: 6},
   chev: {fontSize: 18, fontWeight: '300'},

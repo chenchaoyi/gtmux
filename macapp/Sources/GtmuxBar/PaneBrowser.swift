@@ -733,7 +733,7 @@ private struct SessionHeader: View {
                  : "\(group.rows.count)")
                 .font(.system(size: 10)).foregroundStyle(p.fg2)
             // One pip per non-zero agent state, in the radar's own order.
-            ForEach([Status.waiting, .working, .idle], id: \.self) { st in
+            ForEach([Status.waiting, .working, .idle, .running], id: \.self) { st in
                 if let n = group.roll[st], n > 0 {
                     HStack(spacing: 2) {
                         StatusBadge(status: st, size: 9)
@@ -796,10 +796,12 @@ private struct PaneBrowserRow: View {
             Text(copied ? l10n.tr("copied", "已复制") : row.paneID)
                 .font(Theme.Font.mono)
                 .foregroundStyle(copied ? Theme.Status.idle : p.fg2)
-                .frame(width: 34, alignment: .leading)
+                .lineLimit(1)
+                .frame(minWidth: 34, alignment: .leading)
+                .fixedSize()
                 .contentShape(Rectangle())
                 .onTapGesture { copyFocusCommand() }
-                .help(l10n.tr("Copy `gtmux focus \(row.paneID)`", "复制 `gtmux focus \(row.paneID)`"))
+                .help(l10n.tr("Copy gtmux focus \(row.paneID)", "复制 gtmux focus \(row.paneID)"))
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(label).font(.system(size: 12, weight: row.isAgent ? .medium : .regular))

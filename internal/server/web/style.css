@@ -273,13 +273,13 @@ section { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .pb-chev { font-size: 19px; font-weight: 300; color: var(--fg3); flex: 0 0 auto; }
 .pb-empty { padding: 40px 14px; text-align: center; color: var(--fg3); font-size: 13px; }
 
-/* pane (terminal) — Ghostty background; terminal fills full width */
+/* pane (terminal) — Ghostty background; flex column stacks #pinned, #term, #reply-bar and #pane-input/#pane-ro */
 #pane { padding: 0; background: var(--terminal-bg); position: relative; }
-#term { position: absolute; inset: 49px 0 0 0; background: var(--terminal-bg); }
-/* Codex's pinned prompt, in full: two lines at rest, a click opens it. The terminal moves
-   down by its height (app.js refitTerm). */
+#pane:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+#term { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; background: var(--terminal-bg); }
+/* Codex's pinned prompt, in full: two lines at rest, a click opens it. Stacked in flex flow above #term. */
 #pinned {
-  position: absolute; top: 49px; left: 0; right: 0; z-index: 5;
+  position: relative; top: auto; flex: 0 0 auto; z-index: 5;
   display: flex; align-items: flex-start; gap: 8px; padding: 6px 12px;
   background: var(--bg); border-bottom: 1px solid var(--divider); cursor: pointer;
 }
@@ -742,22 +742,17 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
 #jump .jdot { width: 6px; height: 6px; border-radius: 50%; background: #fff; }
 #pane.has-reply #jump { bottom: 60px; }
 #pane.has-input #jump { bottom: 92px; }
+#pane.has-input.has-reply #jump { bottom: 136px; }
 
 #reply-bar {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 15;
+  position: relative; bottom: auto; flex: 0 0 auto; z-index: 15;
   display: flex; align-items: center; gap: 10px; padding: 10px 16px;
   border-top: 1px solid var(--divider); background: var(--waiting-tint);
   font-size: 11.5px; color: var(--fg2);
 }
 /* shared-input row (web-shared-input): shown only for host-allowlisted panes */
-/* #pane-input is just the positioned mount; the .composer inside owns the layout. */
-#pane-input { position: absolute; left: 0; right: 0; bottom: 0; z-index: 16; }
-#pane.has-reply #term { bottom: 44px; }
-/* WEB §11: when a bottom input/read-only row is present, the reply bar stacks
-   ABOVE it (typable waiting pane = live 1/2/3 chips over the composer row). */
-#pane.has-input #term { bottom: 82px; }
-#pane.has-input #reply-bar { bottom: 82px; }
-#pane.has-input.has-reply #term { bottom: 126px; }
+/* #pane-input is the flex mount; the .composer inside owns its own height. */
+#pane-input { position: relative; bottom: auto; flex: 0 0 auto; z-index: 16; }
 .rb-lead { color: var(--fg2); }
 .rb-opts { display: inline-flex; gap: 6px; }
 .rb-opts .rb-opt { font-size: 11px; color: var(--fg3); border: 1px solid var(--divider); border-radius: 6px; padding: 4px 10px; cursor: not-allowed; }
@@ -804,7 +799,7 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
   color: var(--fg3); font-size: 11.5px; background: rgba(128, 128, 128, 0.05);
 }
 #pane-ro {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 16;
+  position: relative; bottom: auto; flex: 0 0 auto; z-index: 16;
   display: flex; align-items: center; gap: 8px; padding: 12px 16px;
   border-top: 1px solid var(--divider); background: var(--bg2, var(--bg));
   color: var(--fg3); font-size: 12px;
@@ -815,9 +810,9 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
 #guest-scope {
   padding: 6px 14px;
   font-size: 12px;
-  color: var(--fg-dim, #8b949e);
-  background: var(--bg-raised, rgba(128, 128, 128, 0.08));
-  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.18));
+  color: var(--fg2);
+  background: var(--surface);
+  border-bottom: 1px solid var(--divider);
 }
 #guest-scope[hidden] { display: none; }
 
@@ -1347,16 +1342,19 @@ button.trace-turn { margin: 5px 0; padding: 10px 12px; border: 1px solid var(--d
   .trace-close { min-width: 44px; }
 }
 @media (max-width: 799px) {
-  #bar:has(#back:not([hidden])) .bar-inner { display: grid; grid-template-columns: 40px minmax(0, 1fr) 12px 40px; grid-template-rows: auto auto auto; column-gap: 6px; row-gap: 0; padding: 8px 12px; }
+  #bar:has(#back:not([hidden])) .bar-inner { display: grid; grid-template-columns: 40px minmax(0, 1fr) 12px 40px; grid-template-rows: auto auto auto auto auto; column-gap: 6px; row-gap: 0; padding: 8px 12px; }
   #bar:has(#back:not([hidden])) #back { grid-column: 1; grid-row: 1 / 3; min-height: 44px; margin: 0; }
   #bar:has(#back:not([hidden])) #title { grid-column: 2; grid-row: 1; max-width: none; line-height: 24px; font-size: 15px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #bar:has(#back:not([hidden])) #session-meta { grid-column: 2; grid-row: 2; line-height: 18px; overflow: hidden; }
-  #bar:has(#back:not([hidden])) #conn { grid-column: 3; grid-row: 1 / 3; max-width: 12px; overflow: hidden; white-space: nowrap; margin: 0; }
+  #bar:has(#back:not([hidden])) #conn { grid-column: 3; grid-row: 1 / 3; width: 12px; max-width: none; font-size: 0; line-height: 1; display: inline-flex; align-items: center; justify-content: center; overflow: visible; margin: 0; }
+  #bar:has(#back:not([hidden])) #conn::before { content: "●"; font-size: 12px; }
   #bar:has(#back:not([hidden])) #gear { grid-column: 4; grid-row: 1 / 3; min-width: 40px; min-height: 44px; margin: 0; }
-  #bar:has(#back:not([hidden])) :is(#identity, #focus-nav, #cap) { display: none; }
+  #bar:has(#back:not([hidden])) #identity { display: none; }
   #bar:has(#back:not([hidden])) #mode { grid-column: 1 / -1; grid-row: 3; justify-self: stretch; margin-top: 6px; display: flex; }
   #bar:has(#back:not([hidden])) #mode button { flex: 1; min-height: 44px; }
-  #bar:has(#back:not([hidden])) #focus-ctl { grid-column: 1 / -1; grid-row: 4; justify-self: end; }
+  #bar:has(#back:not([hidden])) #cap { grid-column: 1 / -1; grid-row: 4; justify-self: start; margin-top: 4px; }
+  #bar:has(#back:not([hidden])) #focus-nav { grid-column: 1 / 3; grid-row: 5; justify-self: start; margin: 4px 0 0; }
+  #bar:has(#back:not([hidden])) #focus-ctl { grid-column: 3 / 5; grid-row: 5; justify-self: end; margin-top: 4px; }
 }
 .trace-list[hidden], .trace-inspector[hidden], .trace-detail-modes[hidden], .trace-session[hidden] { display: none; }
 /* Identity and actions keep separate columns; modes get a complete second row. */
@@ -1655,7 +1653,7 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .diff-summary {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 0 12px;font:13px/1.4 var(--font-ui,system-ui)}
 .diff-added {color:#36723a;font-variant-numeric:tabular-nums}.diff-removed {color:#b63843;font-variant-numeric:tabular-nums}
 [data-theme="dark"] .diff-added {color:#A8C997}[data-theme="dark"] .diff-removed {color:#EEA3AC}
-.diff-file {margin-bottom:12px;border:1px solid var(--border,var(--fg3));border-radius:10px;overflow:hidden;background:var(--bg)}
+.diff-file {margin-bottom:12px;border:1px solid var(--divider);border-radius:10px;overflow:hidden;background:var(--bg)}
 .diff-file-heading {display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--surface);font-family:var(--font-ui,system-ui);cursor:pointer}
 .diff-file-names {flex:1;min-width:0}.diff-file-names strong,.diff-file-names small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.diff-file-names small {color:var(--fg3);font-size:12px;margin-top:2px}
 .diff-hunk-heading {padding:10px 12px;color:var(--fg2);font-size:12px;background:var(--surface);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1755,7 +1753,7 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .chat-source-note { margin:8px 0 16px; color:var(--fg3); font-size:12px; text-align:center; overflow-wrap:anywhere; }
 
 /* Typed call details share analysis with App; long values cannot escape a panel. */
-.tool-call-details{display:grid;gap:18px;min-width:0}.call-section{min-width:0}.call-section-head{display:flex;align-items:center;gap:8px;min-height:36px}.call-section-head h4{font:600 12px var(--font-ui,system-ui);color:var(--fg2);margin:0;flex:1}.call-parameters{margin:0;display:grid;grid-template-columns:minmax(90px,28%) minmax(0,1fr);gap:0 12px;font-size:13px}.call-parameters dt,.call-parameters dd{padding:9px 0;margin:0;border-bottom:1px solid var(--border);overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}.call-parameters dt{color:var(--fg2)}.call-notice{font-size:13px;color:var(--fg2);line-height:1.5;overflow-wrap:anywhere}.call-pages{display:flex;align-items:center;justify-content:center;gap:16px;font-size:12px;color:var(--fg2)}.call-pages button{min-width:44px;min-height:44px;background:transparent;border:0;color:inherit;font-size:22px}.call-pages button:disabled{opacity:.35}.tool-call-details .code-panel{min-width:0;max-width:100%}@media(max-width:420px){.call-parameters{grid-template-columns:minmax(0,1fr);gap:0}.call-parameters dt{border:0;padding:10px 0 0}.call-parameters dd{padding:4px 0 10px}}
+.tool-call-details{display:grid;gap:18px;min-width:0}.call-section{min-width:0}.call-section-head{display:flex;align-items:center;gap:8px;min-height:36px}.call-section-head h4{font:600 12px var(--font-ui,system-ui);color:var(--fg2);margin:0;flex:1}.call-parameters{margin:0;display:grid;grid-template-columns:minmax(90px,28%) minmax(0,1fr);gap:0 12px;font-size:13px}.call-parameters dt,.call-parameters dd{padding:9px 0;margin:0;border-bottom:1px solid var(--divider);overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}.call-parameters dt{color:var(--fg2)}.call-notice{font-size:13px;color:var(--fg2);line-height:1.5;overflow-wrap:anywhere}.call-pages{display:flex;align-items:center;justify-content:center;gap:16px;font-size:12px;color:var(--fg2)}.call-pages button{min-width:44px;min-height:44px;background:transparent;border:0;color:inherit;font-size:22px}.call-pages button:disabled{opacity:.35}.tool-call-details .code-panel{min-width:0;max-width:100%}@media(max-width:420px){.call-parameters{grid-template-columns:minmax(0,1fr);gap:0}.call-parameters dt{border:0;padding:10px 0 0}.call-parameters dd{padding:4px 0 10px}}
 
 /* Compact reading rows for a mouse; touch targets retain the shared 44px base. */
 @media (hover: hover) and (pointer: fine) {
@@ -1788,8 +1786,9 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 
 /* Conversation read recovery, shared by full and tiled readers. */
 .chat-read-error {display:flex; flex-direction:column; align-items:center; gap:12px; padding:20px 12px; text-align:center;}
-.conversation-reload {min-height:44px; padding:10px 16px; border:1px solid #72727e; border-radius:10px; background:#2c2c32; color:#f2f2f7; font-weight:600; cursor:pointer;}
-.conversation-reload:focus-visible {outline:2px solid #27c7e6; outline-offset:3px;}
+.conversation-reload {min-height:44px; padding:10px 16px; border:1px solid var(--divider); border-radius:10px; background:var(--surface); color:var(--fg); font-weight:600; cursor:pointer;}
+.conversation-reload:hover {background:var(--hover);}
+.conversation-reload:focus-visible {outline:2px solid var(--accent-ink); outline-offset:3px;}
 .conversation-reload:disabled {cursor:wait;}
 
 .tool-call-details .code-panel.compact {border:0; background:transparent;}

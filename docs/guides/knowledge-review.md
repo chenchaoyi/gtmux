@@ -4,8 +4,6 @@ description: Find rules before acting and review proposed changes to the knowled
 order: 19
 ---
 
-# Using and reviewing knowledge
-
 **English** · [中文](knowledge-review.zh.md)
 
 Look up the rules that apply before acting. Use the CLI or a local Markdown workspace to propose changes and review them against the knowledge ledger. HQ can resume longer reviews from a saved run.

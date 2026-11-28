@@ -4,7 +4,7 @@
 // "Snippets" is developer jargon); file/testID/internal names keep `snippets`.
 
 import React, {useState} from 'react';
-import {Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
 import {Lang} from '../i18n';
 import {Palette} from './theme';
 import {addSnippet, removeSnippet} from '../state/snippets';
@@ -37,56 +37,60 @@ export function SnippetsModal({
 
   return (
     <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      {/* accessible={false}: tap-catchers must not merge the sheet's children
-          into one AX element (the PickerSheet a11y bug, same class). */}
-      <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity
-          accessible={false}
-          activeOpacity={1}
-          style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, {color: pal.fg}]}>{lang === 'zh' ? '常用语' : 'Quick replies'}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={hit}>
-              <Text style={styles.done}>{lang === 'zh' ? '完成' : 'Done'}</Text>
-            </TouchableOpacity>
-          </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{flex: 1}}>
+        {/* accessible={false}: tap-catchers must not merge the sheet's children
+            into one AX element (the PickerSheet a11y bug, same class). */}
+        <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>
+          <View
+            onStartShouldSetResponder={() => true}
+            style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
+            <View style={styles.headerRow}>
+              <Text style={[styles.title, {color: pal.fg}]}>{lang === 'zh' ? '常用语' : 'Quick replies'}</Text>
+              <TouchableOpacity onPress={onClose} hitSlop={hit} accessibilityRole="button">
+                <Text style={styles.done}>{lang === 'zh' ? '完成' : 'Done'}</Text>
+              </TouchableOpacity>
+            </View>
 
-          <View style={styles.addRow}>
-            <TextInput
-              value={draft}
-              onChangeText={setDraft}
-              placeholder={lang === 'zh' ? '新增常用语…' : 'New quick reply…'}
-              placeholderTextColor={pal.fg3}
-              autoCapitalize="none"
-              returnKeyType="done"
-              onSubmitEditing={add}
-              style={[styles.input, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.raised}]}
-            />
-            <TouchableOpacity
-              onPress={add}
-              disabled={!canAdd}
-              style={[styles.addBtn, {backgroundColor: canAdd ? ACCENT : pal.raised, borderColor: pal.divider}]}>
-              <Text style={[styles.addText, {color: canAdd ? '#fff' : pal.fg3}]}>+</Text>
-            </TouchableOpacity>
-          </View>
+            <View style={styles.addRow}>
+              <TextInput
+                value={draft}
+                onChangeText={setDraft}
+                placeholder={lang === 'zh' ? '新增常用语…' : 'New quick reply…'}
+                placeholderTextColor={pal.fg3}
+                autoCapitalize="none"
+                returnKeyType="done"
+                onSubmitEditing={add}
+                style={[styles.input, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.raised}]}
+              />
+              <TouchableOpacity
+                onPress={add}
+                disabled={!canAdd}
+                accessibilityRole="button"
+                accessibilityLabel={lang === 'zh' ? '添加常用语' : 'Add quick reply'}
+                accessibilityState={{disabled: !canAdd}}
+                style={[styles.addBtn, {backgroundColor: canAdd ? ACCENT : pal.raised, borderColor: pal.divider}]}>
+                <Text style={[styles.addText, {color: canAdd ? '#fff' : pal.fg3}]}>+</Text>
+              </TouchableOpacity>
+            </View>
 
-          <ScrollView style={styles.list} keyboardShouldPersistTaps="always">
-            {snippets.length === 0 && (
-              <Text style={[styles.empty, {color: pal.fg3}]}>{lang === 'zh' ? '还没有常用语' : 'No quick replies yet'}</Text>
-            )}
-            {snippets.map(s => (
-              <View key={s} style={[styles.item, {borderBottomColor: pal.divider}]}>
-                <Text style={[styles.itemText, {color: pal.fg}]} numberOfLines={1}>
-                  {s}
-                </Text>
-                <TouchableOpacity onPress={() => onChange(removeSnippet(snippets, s))} hitSlop={hit}>
-                  <Text style={styles.del}>{lang === 'zh' ? '删除' : 'Delete'}</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-          </ScrollView>
+            <ScrollView style={styles.list} keyboardShouldPersistTaps="always">
+              {snippets.length === 0 && (
+                <Text style={[styles.empty, {color: pal.fg3}]}>{lang === 'zh' ? '还没有常用语' : 'No quick replies yet'}</Text>
+              )}
+              {snippets.map(s => (
+                <View key={s} style={[styles.item, {borderBottomColor: pal.divider}]}>
+                  <Text style={[styles.itemText, {color: pal.fg}]} numberOfLines={1}>
+                    {s}
+                  </Text>
+                  <TouchableOpacity onPress={() => onChange(removeSnippet(snippets, s))} hitSlop={hit} accessibilityRole="button">
+                    <Text style={styles.del}>{lang === 'zh' ? '删除' : 'Delete'}</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
         </TouchableOpacity>
-      </TouchableOpacity>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -140,16 +140,19 @@ enum ScreenshotSender {
         if let line = stdout.split(separator: "\n").last,
            let reply = try? JSONDecoder().decode(Reply.self, from: Data(line.utf8)) {
             let evidence = reply.evidence ?? ""
+            let inconsistent = L10n.shared.tr("inconsistent send receipt", "发送回执状态不一致")
             if reply.delivered && !["landed", "sent"].contains(reply.state) {
-                return .notConfirmed("inconsistent send receipt")
+                return .notConfirmed(inconsistent)
             }
-            if status != 0 && ["landed", "sent", "queued"].contains(reply.state) { return .notConfirmed("inconsistent send receipt") }
-            if reply.state == "queued" && reply.delivered || ["landed", "sent"].contains(reply.state) && !reply.delivered { return .notConfirmed("inconsistent send receipt") }
+            if status != 0 && ["landed", "sent", "queued"].contains(reply.state) { return .notConfirmed(inconsistent) }
+            if reply.state == "queued" && reply.delivered || ["landed", "sent"].contains(reply.state) && !reply.delivered { return .notConfirmed(inconsistent) }
             switch reply.state {
             case "landed", "sent": return .delivered(queued: false)
             case "queued":
                 if evidence.hasPrefix("codex-active-accepted:") {
-                    guard evidence.count > "codex-active-accepted:".count else { return .notConfirmed("missing active turn receipt") }
+                    guard evidence.count > "codex-active-accepted:".count else {
+                        return .notConfirmed(L10n.shared.tr("missing active turn receipt", "缺少当前轮次接收回执"))
+                    }
                     return .activeTurnAccepted
                 }
                 if evidence == "codex-active-already-accepted" { return .activeTurnAccepted }
@@ -166,11 +169,11 @@ enum ScreenshotSender {
                 if unavailableReasons.contains(evidence) { return .refusedUnavailable(evidence) }
                 // This state also carries identity/connection failures. Unknown evidence
                 // is not proof of a pending human request or of successful delivery.
-                return .notConfirmed(evidence.isEmpty ? "refusal-reason-unavailable" : evidence)
+                return .notConfirmed(evidence.isEmpty ? L10n.shared.tr("refusal-reason-unavailable", "拒绝原因不可用") : evidence)
             default: return .notConfirmed(evidence.isEmpty ? reply.state : evidence)
             }
         }
-        let message = stderr.isEmpty ? "gtmux send exited \(status)" : stderr
+        let message = stderr.isEmpty ? L10n.shared.tr("gtmux send exited \(status)", "gtmux send 已退出（状态码 \(status)）") : stderr
         if message.contains("pane not found") || message.contains("找不到该 pane") { return .paneGone }
         return .failed(message)
     }

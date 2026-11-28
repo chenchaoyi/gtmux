@@ -60,8 +60,8 @@ func installCodexHooks(yes bool) int {
 	i18n.Say("• coexists with any existing Codex `notify` (e.g. computer-use), which is left untouched.",
 		"• 与你现有的 Codex `notify`（如 computer-use）并存，保持不动。")
 	if hostplatform.Current().MenuBar && installedAppPath() == "" {
-		i18n.Say("• install the menu-bar app to get desktop notifications (curl installer, or 'make app')",
-			"• 安装菜单栏 app 才能收到桌面通知（用 curl 安装脚本，或 'make app'）")
+		i18n.Say("• install the menu-bar app to get desktop notifications: `gtmux install app` (or `gtmux doctor --fix`)",
+			"• 安装菜单栏 app 才能收到桌面通知：`gtmux install app`（或 `gtmux doctor --fix`）")
 	}
 	// Codex ≥ ~0.146 gates each newly-registered hook behind a one-time trust prompt
 	// ("New hook - review required — press t to trust"). Until you trust them, the

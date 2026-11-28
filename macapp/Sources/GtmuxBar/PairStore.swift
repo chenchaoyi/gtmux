@@ -72,8 +72,8 @@ struct PairedDevice: Identifiable, Equatable {
         let cleaned = PairedDevice.tidyName(name)
         let fallback = cleaned.isEmpty ? name : cleaned
         switch fallback.lowercased() {
-        case "browser": return "Browser"
-        case "terminal": return "Terminal"
+        case "browser": return L10n.shared.tr("Browser", "浏览器")
+        case "terminal": return L10n.shared.tr("Terminal", "终端")
         default: return fallback.isEmpty ? "—" : fallback
         }
     }

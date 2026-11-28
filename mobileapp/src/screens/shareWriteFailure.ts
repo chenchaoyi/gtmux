@@ -38,7 +38,7 @@ export function shareWriteFailureText(kind: ShareWriteFailure, zh: boolean): {te
       };
     default:
       return {
-        text: zh ? 'server 没有接受这次改动；下面显示的是它现在的实际设置。' : "The server didn't accept the change. What you see below is how it is set now.",
+        text: zh ? '这台服务器没有接受这次改动；下面显示的是它现在的实际设置。' : "The server didn't accept the change. What you see below is how it is set now.",
         retry: false,
       };
   }

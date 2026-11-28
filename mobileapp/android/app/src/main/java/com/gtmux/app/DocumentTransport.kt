@@ -30,17 +30,18 @@ object DocumentPolicy {
       source.startsWith("/") && source.length <= 4096 && created > 0
 }
 
-data class DocumentRequest(val resolveURL: String, val headers: Map<String, String>, val reference: String, val session: String, val home: String, val lang: String, val parent: String? = null, val appearance: String = "") {
+data class DocumentRequest(val resolveURL: String, val headers: Map<String, String>, val reference: String, val session: String, val home: String, val lang: String, val parent: String? = null, val appearance: String = "", val name: String = "") {
   init {
     DocumentPolicy.resolver(resolveURL)
     require(appearance in setOf("", "light", "dark")) { "invalid" }
+    require(name.length <= 1024 && name.none { it.code < 32 }) { "invalid" }
     require(reference.isNotEmpty() && reference.toByteArray().size <= 4096 && session.isNotEmpty() && session.length <= 256 && home.length <= 256) { "invalid" }
     require(headers.all { (key, value) -> key.lowercase() in setOf("authorization", "x-gtmux-client") && value.length <= 8192 && value.none { it == '\r' || it == '\n' } }) { "invalid" }
   }
   companion object {
     fun parse(json: JSONObject): DocumentRequest {
       val h = json.optJSONObject("headers") ?: JSONObject()
-      return DocumentRequest(json.getString("resolveURL"), h.keys().asSequence().associateWith { h.getString(it) }, json.getString("reference"), json.getString("session_id"), json.optString("home_id"), json.optString("lang"), json.optString("parent_id").ifBlank { null }, json.optString("appearance"))
+      return DocumentRequest(json.getString("resolveURL"), h.keys().asSequence().associateWith { h.getString(it) }, json.getString("reference"), json.getString("session_id"), json.optString("home_id"), json.optString("lang"), json.optString("parent_id").ifBlank { null }, json.optString("appearance"), json.optString("name"))
     }
   }
 }

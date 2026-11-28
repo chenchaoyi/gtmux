@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.210",
+    "en": [
+      "Add a text prompt modal on Android for naming share links, renaming servers, and filtering access history by device ID.",
+      "Open the diff view directly from \"See the changes\" in a session’s long-press menu, and open readable external sessions from push notifications.",
+      "Improve document preview retry and toolbar states, TalkBack focus across sheets, light-mode contrast, and bilingual labels."
+    ],
+    "zh": [
+      "Android 端新增输入弹窗，支持新建分享链接命名、重命名服务器以及按设备 ID 筛选访问历史。",
+      "长按会话点击「看改动」可直接打开改动对比，点击推送通知可直接打开支持阅读的外部会话。",
+      "优化文档预览重试与工具栏状态、TalkBack 读屏焦点、浅色模式对比度及多处中英文界面文案。"
+    ]
+  },
+  {
     "version": "1.0.208",
     "en": [
       "Fix opening conversation file links that use file:// URLs or #L line anchors, and smooth PDF page scrolling.",

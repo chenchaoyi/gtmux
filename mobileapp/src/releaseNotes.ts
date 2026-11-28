@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.210',
+    en: [
+      '- Add a cross-platform text prompt on Android for naming new share links, renaming servers, and filtering access history by device ID.',
+      '- Open the diff view directly from "See the changes" in a session\'s long-press menu, and open readable external sessions when tapping push notifications.',
+      '- Fit the usage activity heatmap inside iPad sheets, keep full-screen editors within safe areas, and improve VoiceOver, TalkBack, and light-mode contrast across modals and labels.',
+    ],
+    zh: [
+      '- Android 端支持输入弹窗，可用于新建分享链接命名、重命名服务器以及按设备 ID 筛选访问历史。',
+      '- 长按会话点击「看改动」可直接打开改动对比，点击推送通知可直接打开支持阅读的外部会话。',
+      '- 适配 iPad 用量热力图宽度与全屏输入框安全区，优化浅色模式对比度、VoiceOver / TalkBack 读屏焦点及多处中英文界面文案。',
+    ],
+  },
+  {
     version: '1.0.208',
     en: [
       '- Fix opening conversation file links that use file:// URLs or #L line anchors.',

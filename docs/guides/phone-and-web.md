@@ -143,7 +143,7 @@ On macOS, choose **Open local workspace** at the bottom of the menu bar panel. I
 
 If access is revoked, the browser returns to the access page and stops polling the old sessions. Enter a new pairing or share code to reconnect; only panes authorized by that credential are restored.
 
-The composer supports a larger writing area, terminal control keys, input history and snippets. Photos, files, pasted images and dropped files are staged before sending; images can be annotated. Send uploads the staged files and shows progress. A failed send keeps the draft and attachments. Reloading keeps text, but files must be selected again. History and snippets insert text for review without sending it.
+The send button uses an upward arrow; the Return key in the control bar sends Enter directly to the terminal. The composer supports a larger writing area, terminal control keys, input history and snippets. Photos, files, pasted images and dropped files are staged before sending; images can be annotated. Send uploads the staged files and shows progress. A failed send keeps the draft and attachments. Reloading keeps text, but files must be selected again. History and snippets insert text for review without sending it.
 
 Click a message's user, Agent or HQ avatar to inspect its identity and available session information. Historical messages show recorded identity; unavailable personal details are not inferred. Writable conversations show the input field without a separate writable badge.
 
@@ -156,6 +156,8 @@ A tmux session's displayed title comes from its terminal title. If Codex include
 ### Appearance and trace details
 
 Open the **Settings** gear in the browser's top-right corner, then **Appearance**, to select **System**, **Light** or **Dark**. System is the default and updates live; your choice is saved in this browser. Terminal captures retain the server terminal's colors. Close the trace inspector to give the event list its full width and longer previews. Selecting an event or **Show details** reopens it; polling does not reopen a closed inspector.
+
+Both macOS pairing entry points now show the same connection status, App QR prompt, full browser link, terminal command and pairing-code countdown/refresh controls.
 
 ### Read code on phone and iPad
 

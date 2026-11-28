@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { StyleSheet, Text, Alert, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, Alert, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import type {
   AccessFilter,
   AccessGroup,
@@ -13,6 +13,7 @@ import {
 import { accessGroupFilter, accessIdentity } from './accessHistoryExploration';
 import { accessName } from './accessHistoryPresentation';
 import { SIcon } from '../ui/SettingsIcons';
+import { TextPromptModal } from '../ui/TextPromptModal';
 import { Size, type Palette } from '../ui/theme';
 
 type Kind = 'device' | 'operation' | 'outcome';
@@ -32,7 +33,20 @@ export function AccessHistoryControls({
   onChange: (f: AccessFilter) => void;
 }) {
   const [kind, setKind] = useState<Kind | null>(null),
-    [anchor, setAnchor] = useState<MenuAnchor | null>(null);
+    [anchor, setAnchor] = useState<MenuAnchor | null>(null),
+    [devicePromptOpen, setDevicePromptOpen] = useState(false);
+  const applyDeviceId = (value?: string) => {
+    const id = value?.trim();
+    if (id && id.length <= 128 && !/[\r\n]/.test(id))
+      onChange({ ...filter, actor: undefined, device_id: id });
+    else if (id)
+      Alert.alert(
+        zh ? '设备 ID 无效' : 'Invalid device ID',
+        zh
+          ? '设备 ID 不得超过 128 个字符，且不能包含换行。'
+          : 'Use an ID of up to 128 characters without line breaks.',
+      );
+  };
   const refs = useRef<Partial<Record<Kind, View | null>>>({});
   const {fontScale} = useWindowDimensions();
   const names = {
@@ -72,32 +86,26 @@ export function AccessHistoryControls({
         key: 'device-id',
         icon: 'info',
         label: zh ? '按设备 ID 筛选…' : 'Filter by device ID…',
-        onPress: () =>
-          Alert.prompt(
-            zh ? '完整设备 ID' : 'Full device ID',
-            undefined,
-            [
-              { text: zh ? '取消' : 'Cancel', style: 'cancel' },
-              {
-                text: zh ? '筛选' : 'Filter',
-                onPress: (value?: string) => {
-                  const id = value?.trim();
-                  if (id && id.length <= 128 && !/[\r\n]/.test(id))
-                    onChange({ ...filter, actor: undefined, device_id: id });
-                  else if (id)
-                    Alert.alert(
-                      zh ? '设备 ID 无效' : 'Invalid device ID',
-                      zh
-                        ? '设备 ID 不得超过 128 个字符，且不能包含换行。'
-                        : 'Use an ID of up to 128 characters without line breaks.',
-                    );
+        onPress: () => {
+          if (Platform.OS === 'ios' && typeof Alert.prompt === 'function') {
+            Alert.prompt(
+              zh ? '完整设备 ID' : 'Full device ID',
+              undefined,
+              [
+                { text: zh ? '取消' : 'Cancel', style: 'cancel' },
+                {
+                  text: zh ? '筛选' : 'Filter',
+                  onPress: applyDeviceId,
                 },
-              },
-            ],
-            'plain-text',
-            filter.device_id || '',
-            'default',
-          ),
+              ],
+              'plain-text',
+              filter.device_id || '',
+              'default',
+            );
+            return;
+          }
+          setDevicePromptOpen(true);
+        },
       },
     ],
     operation: [
@@ -209,6 +217,20 @@ export function AccessHistoryControls({
         closeLabel={zh ? '关闭筛选' : 'Close filters'}
         onClose={() => setKind(null)}
         preferredWidth={310}
+      />
+      <TextPromptModal
+        visible={devicePromptOpen}
+        title={zh ? '完整设备 ID' : 'Full device ID'}
+        defaultValue={filter.device_id || ''}
+        cancelLabel={zh ? '取消' : 'Cancel'}
+        confirmLabel={zh ? '筛选' : 'Filter'}
+        pal={pal}
+        onCancel={() => setDevicePromptOpen(false)}
+        onConfirm={value => {
+          setDevicePromptOpen(false);
+          applyDeviceId(value);
+        }}
+        testID="access-device-id-prompt"
       />
     </View>
   );

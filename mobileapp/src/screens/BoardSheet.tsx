@@ -115,7 +115,8 @@ export function BoardSheet({
               be unmissable, and a word cannot be mistaken for decoration. */}
           <TouchableOpacity
             testID="hq-board-close"
-            accessibilityLabel="hq-board-close"
+            accessibilityRole="button"
+            accessibilityLabel={t('Close situation board', '关闭态势板')}
             onPress={onClose}
             hitSlop={hit}
             style={[styles.close, {borderColor: pal.divider}]}>

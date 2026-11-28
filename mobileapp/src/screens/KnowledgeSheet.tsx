@@ -26,6 +26,7 @@ import {knowledgeTopic, knowledgeUsage} from './knowledgePresentation';
 import {
   Keyboard,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -37,11 +38,45 @@ import {LoadingMark} from '../ui/LoadingMark';
 import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex} from '../api/client';
 import {KnowledgeEntryReader} from './KnowledgeEntryReader';
 import {useKnowledgeEntryRead} from './useKnowledgeEntryRead';
-import {ERRORED_COLOR, Palette, StatusColor} from '../ui/theme';
+import {ERRORED_COLOR, MONO_FONT, Palette, StatusColor} from '../ui/theme';
 import {relTime} from './hqZones';
 import {SizeClass} from '../ui/layout';
 import {KnowledgeView, buildKnowledgeView, entriesOfTopic, landPrompt, withdrawPrompt, carryPrompt, matchEntries, retirePrompt, splitTitleKey, displayTitle} from './knowledgeModel';
 import {MODAL_ORIENTATIONS} from '../ui/modalOrientations';
+
+function localizeKnowledgeError(raw: string | undefined, zh: boolean): string {
+  const msg = (raw ?? '').trim();
+  if (!msg) {
+    return zh ? '操作未完成，请稍后重试。' : 'Could not complete this action. Please try again.';
+  }
+  if (/no pending promotion/i.test(msg)) {
+    return zh
+      ? '该条目当前没有待确认的规则提议，请刷新后查看。'
+      : 'This entry has no pending promotion to land. Refresh and check again.';
+  }
+  if (/revision|conflict|stale|already landed|changed/i.test(msg)) {
+    return zh
+      ? '条目内容已变化，请重新打开核对后再试。'
+      : 'This entry changed since you opened it. Reopen it and try again.';
+  }
+  if (/no live entry|not found/i.test(msg)) {
+    return zh ? '未找到对应的有效条目，可能已被归档。' : msg;
+  }
+  if (/network|fetch|timeout|timed out|aborted/i.test(msg)) {
+    return zh
+      ? '无法连接服务器，请检查连接后重试。'
+      : 'Could not reach the server. Check the connection and try again.';
+  }
+  if (/401|403|unauthorized|forbidden/i.test(msg)) {
+    return zh
+      ? '当前设备没有权限执行此操作。'
+      : 'This device is not authorized to perform this action.';
+  }
+  if (zh && /^[\x20-\x7e]+$/.test(msg)) {
+    return '服务器未能完成这次操作，请刷新后重试。';
+  }
+  return msg;
+}
 
 /**
  * EntryTitle draws HQ's "key + prose" title as what it is: an identifier and a sentence.
@@ -122,8 +157,10 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
   // the screen's bottom edge, so using it directly is both simpler and correct.
   const [kbHeight, setKbHeight] = React.useState(0);
   React.useEffect(() => {
-    const show = Keyboard.addListener('keyboardWillShow', e => setKbHeight(e.endCoordinates.height));
-    const hide = Keyboard.addListener('keyboardWillHide', () => setKbHeight(0));
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, e => setKbHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener(hideEvent, () => setKbHeight(0));
     return () => {
       show.remove();
       hide.remove();
@@ -213,9 +250,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
     const r = await act(a);
     if (!currentScope.current.visible || currentScope.current.scope !== readScope || currentScope.current.entry !== pending.id) return;
     if (!r.ok) {
-      // The server's own words. "has no pending promotion to land" tells the reader what
-      // to do; a generic failure throws that away.
-      setError(r.error);
+      setError(localizeKnowledgeError(r.error, zh));
       return;
     }
     applied = true;
@@ -268,7 +303,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
                   : `${view.entries.length} entr${view.entries.length === 1 ? 'y' : 'ies'} · ${view.topics.length} topic${view.topics.length === 1 ? '' : 's'}`
                 : pane.kind === 'topic'
                   ? `${entriesOfTopic(view, pane.name).length}`
-                  : (entry?.topic ?? '')}
+                  : (entry ? knowledgeTopic(entry.topic, zh) : '')}
             </Text>
           </View>
           <TouchableOpacity testID="knowledge-close" accessibilityRole="button" accessibilityLabel={t('Close knowledge base', '关闭知识库')} style={styles.closeTarget} onPress={onClose} hitSlop={hit}>
@@ -735,7 +770,7 @@ const styles = StyleSheet.create({
   grow: {flex: 1},
   cardTitle: {fontSize: 14.5, fontWeight: '600', lineHeight: 20},
   cardAge: {fontSize: 11, fontWeight: '600'},
-  titleKey: {fontFamily: 'Menlo', fontSize: 10.5, lineHeight: 15, marginBottom: 1},
+  titleKey: {fontFamily: MONO_FONT, fontSize: 10.5, lineHeight: 15, marginBottom: 1},
   cardWhy: {fontSize: 12.5, lineHeight: 18},
   cardTarget: {fontSize: 12},
 

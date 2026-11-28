@@ -709,20 +709,22 @@ func printTunnelPairing(url, token, name string, port int, stable bool) {
 }
 
 func tunnelUsage() {
-	i18n.Say("usage: gtmux tunnel [--backend cloudflare|self] [--quick] [--service|--unservice|--status] [--recover|--force] [--port N] [--name LABEL]",
-		"用法：gtmux tunnel [--backend cloudflare|self] [--quick] [--service|--unservice|--status] [--recover|--force] [--port N] [--name 标签]")
+	i18n.Say("usage: gtmux tunnel [--backend cloudflare|self] [--quick] [--redeem CODE [--region R]] [--servers [--json] | --server ID] [--service|--unservice|--status] [--recover|--force] [--port N] [--name LABEL] [--yes]",
+		"用法：gtmux tunnel [--backend cloudflare|self] [--quick] [--redeem 码 [--region 地区]] [--servers [--json] | --server ID] [--service|--unservice|--status] [--recover|--force] [--port N] [--name 标签] [--yes]")
 	i18n.Say("  Remote access to this host's gtmux (radar, panes, terminal input) through an outbound tunnel, then print a pairing QR.",
-		"  通过出站隧道远程访问这台计算机 的 gtmux（雷达、pane、终端输入），并打印配对二维码。")
+		"  通过出站隧道远程访问这台计算机的 gtmux（雷达、pane、终端输入），并打印配对二维码。")
 	i18n.Say("  default: a stable hosted address (pair once), foreground. --quick: an account-less ephemeral URL.",
 		"  默认：固定的托管地址（配一次即可），前台运行。--quick：免账号的临时地址。")
 	i18n.Say("  --backend self (\"Direct\"): tunnel over 443 to a gtmux tunnel server instead (for networks that block the hosted edge; not every network).",
 		"  --backend self（即 \"Direct\"）：改经 443 连到 gtmux 隧道服务器（用于屏蔽托管边缘的网络，但不保证所有网络都通）。")
-	i18n.Say("  --redeem <code>: unlock Direct with an access code (or run your own server via",
-		"  --redeem <码>：用访问码解锁 Direct（或用")
+	i18n.Say("  --redeem <code> [--region <r>]: unlock Direct with an access code (or run your own server via",
+		"  --redeem <码> [--region <地区>]：用访问码解锁 Direct（或用")
 	i18n.Say("    GTMUX_SELFTUNNEL_URL + GTMUX_SELFTUNNEL_SECRET, see deploy/self-tunnel/README.md).",
 		"    GTMUX_SELFTUNNEL_URL + GTMUX_SELFTUNNEL_SECRET 指向你自己的服务器，见 deploy/self-tunnel/README.md）。")
-	i18n.Say("  --service: keep it on across reboots (launchd); --unservice: turn off; --status: show state.",
-		"  --service：重启也保持开启（launchd）；--unservice：关闭；--status：查看状态。")
+	i18n.Say("  --servers [--json]: list Direct servers with round-trip latency; --server <id>: switch Direct server.",
+		"  --servers [--json]：列出可用 Direct 服务器及实测延迟；--server <id>：切换 Direct 服务器。")
+	i18n.Say("  --service [--yes]: keep it on across reboots (launchd); --unservice: turn off; --status: show state.",
+		"  --service [--yes]：重启也保持开启（launchd）；--unservice：关闭；--status：查看状态。")
 	i18n.Say("  --service --force: repair Standard ingress + DNS, preserving its address; does not fix a blocked edge route.",
 		"  --service --force：修复 Standard 的入口和 DNS，保留原地址；无法修复被阻断的边缘连接。")
 	i18n.Say("  --service --recover: restore Standard access, preserving its address and phone pairings.",

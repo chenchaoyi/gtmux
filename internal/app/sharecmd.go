@@ -56,38 +56,74 @@ func cmdShare(args []string) int {
 		case a == "--json":
 			jsonOut = true
 		case a == "--port" || a == "-p":
-			if i+1 < len(args) {
-				port = atoiOr(args[i+1], port)
-				i++
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux share: --port needs a port number (1..65535)",
+					"gtmux share: --port 需要端口号（1..65535）")
+				return 2
 			}
+			i++
+			n := atoiOr(args[i], -1)
+			if n <= 0 {
+				i18n.Sae("gtmux share: invalid --port", "gtmux share: 无效的 --port")
+				return 2
+			}
+			port = n
 		case strings.HasPrefix(a, "--port="):
-			port = atoiOr(strings.TrimPrefix(a, "--port="), port)
+			n := atoiOr(strings.TrimPrefix(a, "--port="), -1)
+			if n <= 0 {
+				i18n.Sae("gtmux share: invalid --port", "gtmux share: 无效的 --port")
+				return 2
+			}
+			port = n
 		case a == "--label":
-			if i+1 < len(args) {
-				label = args[i+1]
-				i++
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux share: --label needs a value", "gtmux share: --label 需要一个名称")
+				return 2
+			}
+			i++
+			label = args[i]
+		case strings.HasPrefix(a, "--label="):
+			label = strings.TrimPrefix(a, "--label=")
+			if label == "" {
+				i18n.Sae("gtmux share: --label needs a value", "gtmux share: --label 需要一个名称")
+				return 2
 			}
 		case a == "--view":
-			if i+1 < len(args) {
-				viewFlag = takeList(args[i+1])
-				i++
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux share: --view needs a pane list", "gtmux share: --view 需要指定 pane")
+				return 2
 			}
+			i++
+			viewFlag = takeList(args[i])
 		case strings.HasPrefix(a, "--view="):
 			viewFlag = takeList(strings.TrimPrefix(a, "--view="))
 		case a == "--type":
-			if i+1 < len(args) {
-				typeFlag = takeList(args[i+1])
-				i++
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux share: --type needs a pane list", "gtmux share: --type 需要指定 pane")
+				return 2
 			}
+			i++
+			typeFlag = takeList(args[i])
 		case strings.HasPrefix(a, "--type="):
 			typeFlag = takeList(strings.TrimPrefix(a, "--type="))
 		case a == "--expires":
-			if i+1 < len(args) {
-				expires = args[i+1]
-				i++
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux share: --expires needs a value (e.g. 24h or never)",
+					"gtmux share: --expires 需要时长（如 24h 或 never）")
+				return 2
 			}
+			i++
+			expires = args[i]
 		case strings.HasPrefix(a, "--expires="):
 			expires = strings.TrimPrefix(a, "--expires=")
+			if expires == "" {
+				i18n.Sae("gtmux share: --expires needs a value (e.g. 24h or never)",
+					"gtmux share: --expires 需要时长（如 24h 或 never）")
+				return 2
+			}
+		case strings.HasPrefix(a, "-"):
+			i18n.Sae("gtmux share: unknown option '"+a+"'", "gtmux share: 未知选项 '"+a+"'")
+			return 2
 		default:
 			rest = append(rest, a)
 		}
@@ -135,7 +171,8 @@ func cmdShare(args []string) int {
 		return revokeDevice(base, token, rest[0]) // guests live in the same roster
 	default:
 		i18n.Sae("gtmux share: unknown subcommand '"+sub+"'", "gtmux share: 未知子命令 '"+sub+"'")
-		return shareUsage()
+		shareHelp(true)
+		return 2
 	}
 }
 
@@ -737,12 +774,16 @@ func atoiOr(s string, def int) int {
 	return n
 }
 
-func shareUsage() int {
-	i18n.Sae(
+func shareHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out(
 		"usage: gtmux share [on|off | new [--label <name>] [--view <panes>] [--type <panes>] [--expires 24h] |\n"+
 			"                    set <id> [--view <panes>] [--type <panes>] [--expires 24h|never] |\n"+
 			"                    link <id> | add/remove <pane…> | view <add|remove|clear> [pane…] |\n"+
-			"                    revoke <id>] [--json]\n"+
+			"                    revoke <id>] [--port N] [--json]\n"+
 			"  share = a collaborator's scoped access. Each link has\n"+
 			"  its own scope: which panes they may see (--view) and type into (--type ⊆ view),\n"+
 			"  plus an optional expiry. Typing also needs the host consent: gtmux share on.\n"+
@@ -755,7 +796,7 @@ func shareUsage() int {
 		"用法：gtmux share [on|off | new [--label <名>] [--view <panes>] [--type <panes>] [--expires 24h] |\n"+
 			"                  set <id> [--view <panes>] [--type <panes>] [--expires 24h|never] |\n"+
 			"                  link <id> | add/remove <pane…> | view <add|remove|clear> [pane…] |\n"+
-			"                  revoke <id>] [--json]\n"+
+			"                  revoke <id>] [--port N] [--json]\n"+
 			"  share = 协作者的受限访问。每个链接有自己的范围：\n"+
 			"  能看哪些 pane（--view）、能输入哪些（--type ⊆ view），外加可选过期；\n"+
 			"  输入还需总闸同意：gtmux share on。\n"+
@@ -765,6 +806,10 @@ func shareUsage() int {
 			"      以及同一条链接的两行念法，给那种粘不了的浏览器）\n"+
 			"  旧的全局形式（add/remove、view …）会应用到全部链接。\n"+
 			"  --json 让 `status` / `new` 输出机器可读格式（不含 token）。")
+}
+
+func shareUsage() int {
+	shareHelp(false)
 	return 0
 }
 

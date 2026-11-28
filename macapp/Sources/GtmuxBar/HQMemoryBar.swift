@@ -38,7 +38,8 @@ struct HQMemoryBar: View {
         lines += hqAutomaticBackupLines(mem, l10n)
         if let backup = hqArchiveBackupHint(mem.offMachine, l10n) { lines.append(backup) }
         if mem.lastExportAt > 0 {
-            let age = relativeTime(Int(mem.lastExportAt), now: Int(Date().timeIntervalSince1970))
+            let secs = max(Int64(0), Int64(Date().timeIntervalSince1970) - mem.lastExportAt)
+            let age = hqAgeWord(secs, zh: l10n.lang == "zh")
             lines.append(
                 l10n.tr("Last export: \(age) ago", "最近导出：\(age)前") + " · "
                     + (mem.lastExportEncrypted ? l10n.tr("Encrypted", "已加密") : l10n.tr("Unencrypted", "未加密")))

@@ -37,7 +37,7 @@ export function SessionToolsMenu({
   if (onDiff)
     items.push({
       key: 'diff',
-      label: 'Diff',
+      label: zh ? '改动' : 'Diff',
       icon: 'diff',
       description: zh
         ? '会话所在仓库的改动'

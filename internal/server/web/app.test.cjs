@@ -97,7 +97,8 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions;
     globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
-      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, labelChrome, setupCodeBox, connStateFor, makeComposer, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
+      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
+      setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       onDraw: fn => {drawChat = fn;},
       setWorkbenchAgents: rows => {WB.agents = rows;},
@@ -491,14 +492,16 @@ test('the pane view moves a recognised row into the bar and leaves everything el
   assert.equal(h.node('pinned').hidden, false);
   assert.equal(h.node('pinned').querySelector('.pin-body').textContent, c.want);
   assert.match(h.node('pinned').querySelector('.pin-toggle').attrs['aria-label'], /^This turn's prompt: This is a throwaway/);
-  assert.equal(h.node('term').style.top, (49 + 42) + 'px');
+  assert.equal(h.node('pane').classList.contains('has-pin'), true);
+  assert.equal(h.node('term').style.top, undefined);
 
   // Claude Code with the same bytes: written as captured, no bar.
   h.api.setPin('%6', {agent: 'Claude Code'}, 'term', c.prompts);
   h.api.renderPane(c.text, c.cols);
   assert.equal(h.api.written().pop(), c.text);
   assert.equal(h.node('pinned').hidden, true);
-  assert.equal(h.node('term').style.top, '49px');
+  assert.equal(h.node('pane').classList.contains('has-pin'), false);
+  assert.equal(h.node('term').style.top, undefined);
 });
 
 test('an unexplained cut row asks the log, at most once per 4 s, then shows the bar', async () => {
@@ -560,18 +563,22 @@ test('the bar is two real buttons, and each does its own thing', () => {
   assert.equal(toggle.attrs['aria-expanded'], 'false');
 });
 
-// #1290 W2: the bar rewraps when the window narrows; the terminal must move with it.
-test('a taller bar moves the terminal down', () => {
+// #1290 W2 + UCP-002: #pinned stacks in flex flow without a 49px inline offset, and refits xterm when resized.
+test('a taller bar refits the terminal in flex flow without inline top offsets', () => {
   const h = harness({ok: true});
+  let fits = 0;
+  h.api.setFit(() => { fits++; });
   const c = cases[0];
   h.api.setupPin();
   h.api.setPin('%5', {agent: 'Codex'}, 'term', c.prompts);
   h.api.renderPane(c.text, c.cols);
-  assert.equal(h.node('term').style.top, (49 + 42) + 'px');
+  assert.equal(h.node('term').style.top, undefined);
+  assert.equal(fits, 1);
   assert.equal(h.context.__observed, h.node('pinned'), 'the bar is watched for size changes');
   h.node('pinned').offsetHeight = 58; // two lines after the window narrowed
   h.context.__resized();
-  assert.equal(h.node('term').style.top, (49 + 58) + 'px');
+  assert.equal(h.node('term').style.top, undefined);
+  assert.equal(fits, 2);
 });
 
 test('the log is asked again only with the ETag it last gave', async () => {
@@ -1507,4 +1514,74 @@ test('CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit
       assert.equal(h.api.turns()[0].response, 'cached world');
     }
   }
+});
+
+// UCP-002: localized /api/send refusal codes, HQ naming, Chinese pane/native copy, and flex/theme CSS rules.
+test('UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance', async () => {
+  const codes = [
+    ['draft-present', /Unsent draft on Mac/, /Mac 上有未提交草稿/],
+    ['input-awaiting-confirmation', /needed a reply/, /有问题待回答/],
+    ['input-spool-full', /input record limit/, /输入记录已达上限/],
+    ['input-state-unavailable', /Check the session/, /请查看会话后重试/],
+    ['conversation-unavailable', /Conversation unavailable/, /会话暂不可用/],
+    ['target-changed', /Target session changed/, /目标会话已变化/],
+    ['session-not-loaded', /Session is not loaded/, /会话尚未加载/],
+    ['outcome-unconfirmed', /Send not confirmed/, /发送结果未确认/],
+    ['input-unconfirmed', /Send not confirmed/, /发送结果未确认/],
+  ];
+  for (const [language, idx] of [['en-US', 1], ['zh-CN', 2]]) {
+    const reply = {ok: false, status: 409, json: async () => ({code: 'draft-present', error: 'raw server english'})};
+    const h = harness(reply, language);
+    const c = h.api.makeComposer(() => '%21', () => {}, false);
+    for (const entry of codes) {
+      reply.status = 409;
+      reply.json = async () => ({code: entry[0], error: 'raw server english'});
+      c.input.value = 'Check ' + entry[0];
+      composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+      await flush();
+      assert.match(composerNode(c, 'cx-note').textContent, entry[idx], `${language} ${entry[0]}`);
+      assert.doesNotMatch(composerNode(c, 'cx-note').textContent, /raw server english/);
+    }
+    for (const [status, enRe, zhRe] of [
+      [403, /input is not allowed/, /未开放输入/],
+      [413, /size limit/, /大小限制/],
+      [429, /too many requests/i, /请求过于频繁/],
+    ]) {
+      assert.match(h.api.sendFailureMessage(status, {error: 'raw server english'}), language === 'en-US' ? enRe : zhRe);
+    }
+  }
+});
+
+test('UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels', () => {
+  for (const language of ['en-US', 'zh-CN']) {
+    const h = harness({ok: true}, language);
+    const hq = {pane_id: '%hq', agent: 'Codex', role: 'supervisor', status: 'idle', source: 'tmux'};
+    const native = {source: 'native', pane_id: '', agent: 'Claude Code', status: 'working', task: 'Terminal session'};
+    h.api.renderRadar([hq, native]);
+    const radarHeaders = allNodes(h.node('radar')).filter(n => (n.className || '').includes('section-toggle'));
+    assert.equal(radarHeaders[0].children[0].textContent, 'HQ');
+    const nativeTag = allNodes(h.node('radar')).find(n => n.className === 'native-tag');
+    assert.equal(nativeTag.textContent, language === 'zh-CN' ? '原生' : 'native');
+
+    h.api.renderTree([hq]);
+    const treeHeaders = allNodes(h.node('tree')).filter(n => (n.className || '').includes('section-toggle'));
+    assert.equal(treeHeaders[0].children[0].textContent, 'HQ');
+    assert.equal(h.api.avatarEl(hq, 28, false).title, 'gtmux HQ');
+  }
+  const zh = harness({ok: true}, 'zh-CN');
+  zh.api.renderRadar([]);
+  assert.match(zh.node('radar').children[0].textContent, /窗格/);
+  assert.doesNotMatch(zh.node('radar').children[0].textContent, /\bpane\b/i);
+});
+
+test('UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.match(css, /#pane:not\(\[hidden\]\)\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+  assert.match(css, /#term\s*\{[^}]*position:\s*relative;[^}]*flex:\s*1 1 auto;[^}]*min-height:\s*0;/);
+  assert.doesNotMatch(css, /inset:\s*49px|#pinned\s*\{[^}]*top:\s*49px/);
+  assert.doesNotMatch(css, /#pane\.has-input #term\s*\{\s*bottom:\s*82px|#pane\.has-input\.has-reply #term\s*\{\s*bottom:\s*126px/);
+  assert.match(css, /\.conversation-reload\s*\{[^}]*border:\s*1px solid var\(--divider\);[^}]*background:\s*var\(--surface\);[^}]*color:\s*var\(--fg\);/);
+  assert.doesNotMatch(css, /var\(--border\b|var\(--fg-dim\b|var\(--bg-raised\b/);
+  assert.match(css, /#bar:has\(#back:not\(\[hidden\]\)\) #conn\s*\{[^}]*font-size:\s*0;/);
+  assert.doesNotMatch(css, /#bar:has\(#back:not\(\[hidden\]\)\) :is\(#identity, #focus-nav, #cap\)\s*\{\s*display:\s*none;/);
 });

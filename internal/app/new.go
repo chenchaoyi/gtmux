@@ -13,10 +13,6 @@ import (
 // auto-names it when no name is given) and open a configured terminal tab attached to it.
 // Usable from the CLI and as the menu-bar app's "New session" action.
 func cmdNew(args []string) int {
-	if tmux.Bin == "" {
-		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
-		return 1
-	}
 	name := ""
 	for _, a := range args {
 		switch a {
@@ -26,6 +22,10 @@ func cmdNew(args []string) int {
 		default:
 			name = a
 		}
+	}
+	if tmux.Bin == "" {
+		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
+		return 1
 	}
 	radar.PreflightResource() // warn (not block) if a machine resource is at its red line
 

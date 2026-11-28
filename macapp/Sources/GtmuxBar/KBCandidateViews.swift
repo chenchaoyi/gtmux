@@ -13,19 +13,19 @@ struct KBCandidateRow: View {
         Button(action: select) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(candidate.lesson)
-                    .font(.system(size: 12))
+                    .font(HQTypography.sidebarItem)
                     .foregroundStyle(p.fg)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 6) {
-                    Text(knowledgeTopic(candidate.topic, l10n)).font(.system(size: 10)).foregroundStyle(p.fg3)
+                    Text(knowledgeTopic(candidate.topic, l10n)).font(HQTypography.caption).foregroundStyle(p.fg3)
                     Spacer(minLength: 4)
-                    Text("›").font(.system(size: 12)).foregroundStyle(p.fg3)
+                    Text("›").font(HQTypography.caption).foregroundStyle(p.fg3)
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 7)
+            .padding(.horizontal, 12).padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(alignment: .leading) { KBSelectionMark(selected: selected, p: p) }
             .contentShape(Rectangle())
@@ -57,24 +57,24 @@ struct KBCandidateDetail<Actions: View>: View {
     var content: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(l10n.tr("Awaiting HQ review", "待 HQ 整理的线索"))
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(p.fg)
+                .font(HQTypography.section).foregroundStyle(p.fg)
             Text(l10n.tr(
                 "HQ checks these leads and adds useful ones to the knowledge base. You can dismiss a lead if it is incorrect or redundant.",
                 "HQ 会核实这些线索，将有价值的内容整理为知识。有误或重复的线索可以驳回。"))
-                .font(.system(size: 11)).foregroundStyle(p.fg2)
+                .font(HQTypography.caption).foregroundStyle(p.fg2)
                 .fixedSize(horizontal: false, vertical: true)
 
             Divider()
 
             Text(candidate.lesson)
-                .font(.system(size: 13)).foregroundStyle(p.fg)
+                .font(HQTypography.body).foregroundStyle(p.fg)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("kb-candidate-full-text")
 
             Text(candidate.key)
-                .font(.system(size: 10, design: .monospaced)).foregroundStyle(p.fg3)
+                .font(HQTypography.code).foregroundStyle(p.fg3)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
@@ -86,7 +86,7 @@ struct KBCandidateDetail<Actions: View>: View {
                     Text(l10n.tr("≈ family \(candidate.family)", "≈ 同一件事 \(candidate.family)"))
                 }
             }
-            .font(.system(size: 10)).foregroundStyle(p.fg3)
+            .font(HQTypography.caption).foregroundStyle(p.fg3)
 
             Divider()
             HStack(spacing: 8) {

@@ -27,7 +27,7 @@ must-check / rule), so the next person (or Claude) trips a checklist instead of 
 rake. Keep entries short and action-first.
 
 > Related runbooks live next to their subsystem: remote-access / pairing debug in
-> `docs/design/remote-access-tunnel.md`; deploy paths in `CLAUDE.md` (Deploy table).
+> `docs/design/remote-access-tunnel.md`; deploy paths in `AGENTS.md` (Deploy table).
 
 ---
 

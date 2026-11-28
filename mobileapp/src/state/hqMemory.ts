@@ -108,13 +108,50 @@ export async function readCopy(): Promise<MemoryCopy | null> {
  * silent failure on a backup screen is the worst outcome available — it would leave them
  * believing they have a copy they do not have.
  */
-export async function fetchCopy(base: string, token: string): Promise<{copy?: MemoryCopy; error?: string}> {
+export function localizeMemoryError(raw: string, zh = false): string {
+  const msg = (raw ?? '').trim();
+  if (!msg) {
+    return zh ? '未能从服务器获取副本，请重试。' : 'Could not fetch a copy from the server. Please try again.';
+  }
+  if (/unavailable on this build/i.test(msg)) {
+    return zh ? '当前安装包不支持本地备份副本。' : 'Backup copy is unavailable on this build.';
+  }
+  if (/exceeds the import limit|too large|413/i.test(msg)) {
+    return zh ? '副本体积超出导入上限。' : 'The memory archive exceeds the size limit.';
+  }
+  if (/download cancelled|cancelled|canceled/i.test(msg)) {
+    return zh ? '下载已取消。' : 'Download cancelled.';
+  }
+  if (/401|403|unauthorized|forbidden/i.test(msg)) {
+    return zh
+      ? '这台服务器未授权当前设备获取副本（HTTP 401/403）。请重新配对后再试。'
+      : `This device is not authorized to fetch the archive (${msg}). Pair again and retry.`;
+  }
+  if (/could not provide a memory archive|500|502|503|404/i.test(msg)) {
+    return zh
+      ? '服务器暂时无法生成备份档案，请检查服务器上的 gtmux 状态后重试。'
+      : 'The server could not provide a memory archive. Check gtmux on the server and try again.';
+  }
+  if (/could not save this copy|disk|space|io/i.test(msg)) {
+    return zh ? '无法在当前设备上保存副本，请检查存储空间后重试。' : 'Could not save this copy on this device.';
+  }
+  if (/network|fetch|timeout|timed out|connect|offline/i.test(msg)) {
+    return zh ? '无法连接服务器，请检查网络后重试。' : 'Could not reach the server. Check the connection and try again.';
+  }
+  if (zh && /^[\x20-\x7e]+$/.test(msg)) {
+    return '未能从服务器获取副本，请检查连接后重试。';
+  }
+  return msg;
+}
+
+export async function fetchCopy(base: string, token: string, zh?: boolean): Promise<{copy?: MemoryCopy; error?: string}> {
   const n = nat();
-  if (!n) return {error: 'unavailable on this build'};
+  if (!n) return {error: zh === undefined ? 'unavailable on this build' : localizeMemoryError('unavailable on this build', zh)};
   try {
     return {copy: await n.save(memoryURL(base), token)};
   } catch (e) {
-    return {error: String((e as {message?: string})?.message ?? e)};
+    const raw = String((e as {message?: string})?.message ?? e);
+    return {error: zh === undefined ? raw : localizeMemoryError(raw, zh)};
   }
 }
 

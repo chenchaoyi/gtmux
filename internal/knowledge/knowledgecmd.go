@@ -695,7 +695,11 @@ func orNone(s []string) string {
 
 // knowledgeCarriers lists the carriers and their state: `gtmux knowledge carriers [--json]`.
 func knowledgeCarriers(args []string) int {
-	f, _ := parseKnowledgeFlags(args)
+	f, err := parseKnowledgeFlags(args)
+	if err != nil {
+		i18n.Sae("gtmux knowledge carriers: "+err.Error(), "gtmux knowledge carriers: "+err.Error())
+		return 2
+	}
 	sts, err := CarrierStatuses()
 	if err != nil {
 		i18n.Sae("gtmux knowledge carriers: "+err.Error(), "gtmux knowledge carriers: "+err.Error())
@@ -1239,7 +1243,11 @@ func historyOf(id string) (op knowledgeOp, fate string, found bool) {
 
 // knowledgeLint implements `gtmux knowledge lint [--json]`. It never edits.
 func knowledgeLint(args []string) int {
-	f, _ := parseKnowledgeFlags(args)
+	f, err := parseKnowledgeFlags(args)
+	if err != nil {
+		i18n.Sae("gtmux knowledge lint: "+err.Error(), "gtmux knowledge lint: "+err.Error())
+		return 2
+	}
 	rep, err := Lint(time.Now().Unix())
 	if err != nil {
 		i18n.Sae("gtmux knowledge lint: "+err.Error(), "gtmux knowledge lint: "+err.Error())

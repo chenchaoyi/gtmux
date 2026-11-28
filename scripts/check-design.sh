@@ -223,12 +223,14 @@ fi
 small_icons="$(find macapp/Sources -name '*.swift' -print0 2>/dev/null | xargs -0 awk '
   # A SwiftUI modifier chain is the declaration plus the following lines that begin
   # with a dot. Track one from each Image(systemName:) and report a size below 12.
-  /Image\(systemName:/ { chain = 1; start = FNR; buf = $0; next }
-  chain && /^[[:space:]]*\./ { buf = buf " " $0
-                               if (match(buf, /\.font\(\.system\(size: ([0-9]|1[01])[,)]/)) {
-                                 print FILENAME ":" start ":" buf; chain = 0
-                               }
-                               next }
+  /Image\(systemName:/ { chain = 1; start = FNR; buf = "" }
+  chain && (FNR == start || /^[[:space:]]*\./) {
+    buf = (buf == "" ? $0 : buf " " $0)
+    if (match(buf, /\.font\(\.system\(size: ([0-9]|1[01])[,)]/)) {
+      print FILENAME ":" start ":" buf; chain = 0
+    }
+    next
+  }
   { chain = 0 }
 ' || true)"
 if [ -n "$small_icons" ]; then
@@ -376,8 +378,8 @@ fi
 # born single would ship single to the site as well. The glob is one level deep on purpose:
 # docs/guides/img/SOURCES.md is the screenshot provenance list, a maintainer record, and
 # stays out of the pairing.
-SOLO="docs/test/AUDIT-2026-09-28.md docs/test/CODEX-SESSION-PATH-SCAN-2026-10-15.md docs/TROUBLESHOOTING.md docs/release-signing.md docs/appstore-shots.md docs/design/ITERATIONS-2026-06.md docs/design/AUDIT-2026-09-07.md docs/design/REVIEW-mobile-01.md docs/design/HANDOFF-mobile-2026-06.md docs/design/DECISIONS-FOR-CCY.md docs/design/RESEARCH-prior-art-2026-06.md"
-for f in README.md docs/*.md docs/design/*.md docs/guides/*.md docs/test/*.md; do
+SOLO="docs/test/AUDIT-2026-09-28.md docs/test/CODEX-SESSION-PATH-SCAN-2026-10-15.md docs/TROUBLESHOOTING.md docs/release-signing.md docs/appstore-shots.md docs/appstore/privacy-policy.md docs/design/ITERATIONS-2026-06.md docs/design/AUDIT-2026-09-07.md docs/design/REVIEW-mobile-01.md docs/design/HANDOFF-mobile-2026-06.md docs/design/DECISIONS-FOR-CCY.md docs/design/RESEARCH-prior-art-2026-06.md"
+for f in README.md docs/*.md docs/design/*.md docs/guides/*.md docs/test/*.md docs/appstore/*.md docs/android/*.md mobileapp/ANDROID.md mobileapp/DISTRIBUTION.md; do
   [ -e "$f" ] || continue
   case "$f" in *.zh.md) continue ;; esac
   case " $SOLO " in *" $f "*) continue ;; esac
@@ -389,7 +391,7 @@ for f in README.md docs/*.md docs/design/*.md docs/guides/*.md docs/test/*.md; d
 done
 # And the other direction: a translation whose original was renamed or deleted is a doc
 # nobody will ever update again.
-for f in README.zh.md docs/*.zh.md docs/design/*.zh.md docs/guides/*.zh.md docs/test/*.zh.md; do
+for f in README.zh.md docs/*.zh.md docs/design/*.zh.md docs/guides/*.zh.md docs/test/*.zh.md docs/appstore/*.zh.md docs/android/*.zh.md mobileapp/ANDROID.zh.md mobileapp/DISTRIBUTION.zh.md; do
   [ -e "$f" ] || continue
   base="${f%.zh.md}"
   [ -f "${base}.md" ] || { note "$f has no English original (${base}.md)"; fail=1; }

@@ -52,7 +52,7 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
     {balances.map(balance => <View key={balance.account_id} testID="usage-balance">
       <View style={styles.groupHead}>
         <AgentAvatar agent={avatarFor(balance.agent, balance.agent_name)} size={18} radius={5} bg={pal.surface} fg={pal.fg3} />
-        <Text style={[styles.groupName, {color: pal.fg}]}>{balance.agent === 'dsh' ? 'DeepSeek Account' : balance.agent_name}</Text>
+        <Text style={[styles.groupName, {color: pal.fg}]}>{balance.agent === 'dsh' ? t('DeepSeek Account', 'DeepSeek 账户') : balance.agent_name}</Text>
       </View>
       <View style={styles.balanceRows}>
         {balance.wallets.map((wallet, i) => <View key={`${wallet.kind}:${wallet.currency}:${i}`} style={styles.line}>
@@ -72,12 +72,12 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
       <Text style={[styles.note, {color: pal.fg2}]}>{t('Limits and balances come from providers. Output tokens below cover conversations recorded by the connected machine; they are not a bill or a quota percentage.', '额度和余额来自平台；下方输出 Token 只统计连接机器已记录的对话，不代表账单，也不能换算成额度百分比。')}</Text>
       {groups.current.map(g => <View key={g.agent} style={styles.metadata}>
         <Text style={[styles.caption, {color: pal.fg2}]}>{g.name}</Text>
-        {g.windows.map(w => <Text key={w.name} style={[styles.caption, {color: pal.fg3}]}>{[w.name, w.planType ? recordedPlan(w.planType, zh) : '', w.observedAt ? `${t('Read', '读取于')} ${relTime(w.observedAt, now)}${t(' ago', '前')}` : ''].filter(Boolean).join(' · ')}</Text>)}
+        {g.windows.map(w => <Text key={w.name} style={[styles.caption, {color: pal.fg3}]}>{[quotaWindowLabel(w.name, zh), w.planType ? recordedPlan(w.planType, zh) : '', w.observedAt ? `${t('Read', '读取于')} ${relTime(w.observedAt, now)}${t(' ago', '前')}` : ''].filter(Boolean).join(' · ')}</Text>)}
       </View>)}
       {balances.map(b => <Text key={b.account_id} style={[styles.note, {color: pal.fg3}]}>{b.agent_name} · {t('Read', '读取于')} {relTime(b.observed_at, now)}{t(' ago', '前')}</Text>)}
       {groups.historical.map(windows)}
       {groups.unavailable.map(g => <Text key={g.agent} style={[styles.note, {color: pal.fg3}]}>{g.name} · {unreadableReason(g.unreadable!, g.name, zh)}</Text>)}
-      {dshGap && <Text testID="usage-dsh-account-note" style={[styles.note, {color: pal.fg3}]}>DeepSeek Account · {usageSourceNote(usage?.limits?.dsh_account_status, zh)}</Text>}
+      {dshGap && <Text testID="usage-dsh-account-note" style={[styles.note, {color: pal.fg3}]}>{t('DeepSeek Account', 'DeepSeek 账户')} · {usageSourceNote(usage?.limits?.dsh_account_status, zh)}</Text>}
     </View>}
   </View>;
 }

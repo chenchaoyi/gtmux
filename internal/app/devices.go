@@ -53,15 +53,18 @@ func cmdDevices(args []string) int {
 				return 2
 			}
 		case a == "--port" || a == "-p":
-			if i+1 < len(args) {
-				n, err := strconv.Atoi(args[i+1])
-				if err != nil || n <= 0 || n > 65535 {
-					i18n.Sae("gtmux devices: invalid --port", "gtmux devices: 无效的 --port")
-					return 2
-				}
-				port = n
-				i++
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux devices: --port needs a port number (1..65535)",
+					"gtmux devices: --port 需要端口号（1..65535）")
+				return 2
 			}
+			n, err := strconv.Atoi(args[i+1])
+			if err != nil || n <= 0 || n > 65535 {
+				i18n.Sae("gtmux devices: invalid --port", "gtmux devices: 无效的 --port")
+				return 2
+			}
+			port = n
+			i++
 		case strings.HasPrefix(a, "--port="):
 			n, err := strconv.Atoi(strings.TrimPrefix(a, "--port="))
 			if err != nil || n <= 0 || n > 65535 {
@@ -69,6 +72,9 @@ func cmdDevices(args []string) int {
 				return 2
 			}
 			port = n
+		default:
+			i18n.Sae("gtmux devices: unknown option '"+a+"'", "gtmux devices: 未知选项 '"+a+"'")
+			return 2
 		}
 	}
 
@@ -323,8 +329,8 @@ func listDevices(base, token string) int {
 		return 1
 	}
 	if len(out.Devices) == 0 {
-		i18n.Say("No paired devices yet. Pair one with `gtmux tunnel` (scan the QR).",
-			"还没有配对的设备。用 `gtmux tunnel` 配一台（扫码）。")
+		i18n.Say("No paired devices yet. Pair one with `gtmux pair` (or `gtmux tunnel` for remote access).",
+			"还没有配对的设备。用 `gtmux pair` 配一台（远程访问可先跑 `gtmux tunnel`）。")
 		return 0
 	}
 	i18n.Say(fmt.Sprintf("%d paired device(s):", len(out.Devices)),

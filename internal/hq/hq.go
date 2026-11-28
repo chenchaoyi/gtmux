@@ -730,6 +730,10 @@ func CmdHQ(args []string) int {
 			target.pane = args[i]
 		case strings.HasPrefix(a, "--pane="):
 			target.pane = strings.TrimPrefix(a, "--pane=")
+			if target.pane == "" {
+				i18n.Sae("gtmux hq: --pane needs a pane id like %21", "gtmux hq: --pane 需要一个 pane id，形如 %21")
+				return 2
+			}
 		case a == "--here":
 			target.here = true
 		case a == "--new-pane":
@@ -749,6 +753,10 @@ func CmdHQ(args []string) int {
 			exportTo = args[i]
 		case strings.HasPrefix(a, "--export="):
 			exportTo = strings.TrimPrefix(a, "--export=")
+			if exportTo == "" {
+				i18n.Sae("gtmux hq: --export needs a path", "gtmux hq: --export 需要一个路径")
+				return 2
+			}
 		case a == "--plain":
 			exportPlain = true
 		case a == "--passphrase-stdin":
@@ -760,6 +768,12 @@ func CmdHQ(args []string) int {
 			}
 			i++
 			expectedArchive = args[i]
+		case strings.HasPrefix(a, "--expect-archive="):
+			expectedArchive = strings.TrimPrefix(a, "--expect-archive=")
+			if expectedArchive == "" {
+				i18n.Sae("--expect-archive needs a digest", "--expect-archive 需要内容摘要")
+				return 2
+			}
 		case a == "--import":
 			if i+1 >= len(args) {
 				i18n.Sae("gtmux hq: --import needs a path", "gtmux hq: --import 需要一个路径")
@@ -769,6 +783,10 @@ func CmdHQ(args []string) int {
 			importFrom = args[i]
 		case strings.HasPrefix(a, "--import="):
 			importFrom = strings.TrimPrefix(a, "--import=")
+			if importFrom == "" {
+				i18n.Sae("gtmux hq: --import needs a path", "gtmux hq: --import 需要一个路径")
+				return 2
+			}
 		case a == "--json":
 			boardJSON = true
 		case a == "--agent":
@@ -780,6 +798,10 @@ func CmdHQ(args []string) int {
 			agentCmd = args[i]
 		case strings.HasPrefix(a, "--agent="):
 			agentCmd = strings.TrimPrefix(a, "--agent=")
+			if agentCmd == "" {
+				i18n.Sae("gtmux hq: --agent needs a command", "gtmux hq: --agent 需要一个命令")
+				return 2
+			}
 		case a == "--lang":
 			if i+1 >= len(args) {
 				i18n.Sae("gtmux hq: --lang needs a language (en or zh)", "gtmux hq: --lang 需要一个语言（en 或 zh）")
@@ -789,6 +811,10 @@ func CmdHQ(args []string) int {
 			charterLang = args[i]
 		case strings.HasPrefix(a, "--lang="):
 			charterLang = strings.TrimPrefix(a, "--lang=")
+			if charterLang == "" {
+				i18n.Sae("gtmux hq: --lang needs a language (en or zh)", "gtmux hq: --lang 需要一个语言（en 或 zh）")
+				return 2
+			}
 		default:
 			i18n.Sae("gtmux hq: unknown option '"+a+"'", "gtmux hq: 未知选项 '"+a+"'")
 			return 2
@@ -1189,7 +1215,7 @@ func importMemoryCmd(src string, passStdin bool, expected string) int {
 	}
 	archive, err := readMemoryArchive(src, pass)
 	if err == nil && expected != "" && archive.digest != expected {
-		err = errors.New("archive changed since preview; preview it again")
+		err = errors.New(i18n.Tr("archive changed since preview; preview it again", "预览后档案已发生变化；请重新预览"))
 	}
 	if errors.Is(err, ErrWrongPassphrase) {
 		i18n.Sae("gtmux hq --import: wrong passphrase, no records were changed", "gtmux hq --import：档案口令不正确，当前内容未修改。")
@@ -1227,13 +1253,17 @@ func askPassphrase(confirm, fromStdin bool) (string, error) {
 			return "", err
 		}
 		if confirm && PassphraseStrength(p) == "short" {
-			return "", fmt.Errorf("passphrase too short (%d characters at least)", PassphraseMin)
+			return "", errors.New(i18n.Tr(
+				fmt.Sprintf("passphrase too short (%d characters at least)", PassphraseMin),
+				fmt.Sprintf("口令太短（至少 %d 位）", PassphraseMin)))
 		}
 		return p, nil
 	}
 	if p := os.Getenv("GTMUX_HQ_PASSPHRASE"); p != "" {
 		if confirm && PassphraseStrength(p) == "short" {
-			return "", fmt.Errorf("GTMUX_HQ_PASSPHRASE is too short (%d characters at least)", PassphraseMin)
+			return "", errors.New(i18n.Tr(
+				fmt.Sprintf("GTMUX_HQ_PASSPHRASE is too short (%d characters at least)", PassphraseMin),
+				fmt.Sprintf("GTMUX_HQ_PASSPHRASE 太短（至少 %d 位）", PassphraseMin)))
 		}
 		return p, nil
 	}

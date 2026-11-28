@@ -14,12 +14,22 @@ import (
 
 // cmdQuiet implements `gtmux quiet [on|off|status]`.
 func cmdQuiet(args []string) int {
-	if len(args) == 0 || args[0] == "status" {
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			return quietUsage()
+		}
+	}
+	if len(args) == 0 {
 		return quietStatus()
 	}
+	if len(args) > 1 {
+		i18n.Sae("gtmux quiet: unknown option '"+args[1]+"'", "gtmux quiet: 未知选项 '"+args[1]+"'")
+		quietHelp(true)
+		return 2
+	}
 	switch args[0] {
-	case "-h", "--help":
-		return quietUsage()
+	case "status":
+		return quietStatus()
 	case "on":
 		if err := setConfigKey("quiet", true); err != nil {
 			i18n.Sae("gtmux quiet: "+err.Error(), "gtmux quiet: "+err.Error())
@@ -34,7 +44,8 @@ func cmdQuiet(args []string) int {
 		return quietStatus()
 	default:
 		i18n.Sae("gtmux quiet: unknown option '"+args[0]+"'", "gtmux quiet: 未知选项 '"+args[0]+"'")
-		return quietUsage()
+		quietHelp(true)
+		return 2
 	}
 }
 
@@ -52,13 +63,21 @@ func quietStatus() int {
 	return 0
 }
 
-func quietUsage() int {
-	i18n.Say("usage: gtmux quiet [on|off|status]", "用法：gtmux quiet [on|off|status]")
-	i18n.Say("  on      surface CRITICAL only, the quietest bar.",
+func quietHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out("usage: gtmux quiet [on|off|status]", "用法：gtmux quiet [on|off|status]")
+	out("  on      surface CRITICAL only, the quietest bar.",
 		"  on      仅呈现 CRITICAL，最安静。")
-	i18n.Say("  off     clear quiet: config surfaceTier applies, else NORMAL and above.",
+	out("  off     clear quiet: config surfaceTier applies, else NORMAL and above.",
 		"  off     清掉 quiet：按配置里的 surfaceTier，没配置就是 NORMAL 及以上。")
-	i18n.Say("  status  show the resolved threshold (env GTMUX_SURFACE_TIER/GTMUX_QUIET override).",
+	out("  status  show the resolved threshold (env GTMUX_SURFACE_TIER/GTMUX_QUIET override).",
 		"  status  显示当前生效阈值（环境变量 GTMUX_SURFACE_TIER/GTMUX_QUIET 可覆盖）。")
+}
+
+func quietUsage() int {
+	quietHelp(false)
 	return 0
 }

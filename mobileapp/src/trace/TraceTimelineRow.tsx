@@ -97,7 +97,7 @@ export function TraceTimelineRow({
             )}
           </Text>
         )}
-        <ChromeText style={[s.meta, { color: pal.fg2 }]}>
+        <ChromeText numberOfLines={1} style={[s.meta, { color: pal.fg2 }]}>
           {traceTurnSummary(group.events, lang)}
         </ChromeText>
       </TouchableOpacity>
@@ -180,8 +180,8 @@ export function TraceTimelineRow({
       </View>
       <View style={s.flex}>
         <View style={s.heading}>
-          <ChromeText style={[s.label, { color: pal.fg }]}>{title}</ChromeText>
-          <ChromeText style={[s.meta, s.flex, { color: pal.fg2 }]}>
+          <ChromeText numberOfLines={1} style={[s.label, { color: pal.fg }]}>{title}</ChromeText>
+          <ChromeText numberOfLines={1} style={[s.meta, s.flex, { color: pal.fg2 }]}>
             {batch
               ? [...new Set(row.events.map(value => value.title))].join(', ')
               : String(row.order).padStart(2, '0')}
@@ -257,6 +257,6 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   line: { position: 'absolute', top: 24, bottom: -20, left: 11.5, width: 1 },
-  label: { fontSize: 13, fontWeight: '600', lineHeight: 20 },
+  label: { fontSize: 13, fontWeight: '600', lineHeight: 20, flexShrink: 1 },
   preview: { fontSize: 14, lineHeight: 21, marginTop: 3 },
 });

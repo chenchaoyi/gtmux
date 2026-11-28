@@ -160,4 +160,12 @@ final class UsageSnapshotTests: XCTestCase {
         XCTAssertNotNil(value.validated())
         XCTAssertEqual(Set(value.accounts.map(\.id)).count, 2)
     }
+
+    // UCP-003
+    func testSessionWindowUsesFiveHourLimitCopy() throws {
+        let value = try snapshot(#"{"limits":{"windows":[{"agent":"codex","agent_name":"Codex","label":"codex session","kind":"session","pct_used":42,"reset_unix":2000000600,"observed_at":1999999940}]}}"#)
+        let win = try XCTUnwrap(value.accounts.first?.windows.first)
+        XCTAssertEqual(UsageWidgetWords.window(win, agent: "codex", chinese: false), "5h limit")
+        XCTAssertEqual(UsageWidgetWords.window(win, agent: "codex", chinese: true), "5 小时额度")
+    }
 }

@@ -4,8 +4,9 @@
   function ordered(mods) { return modsOrder.filter(function (m) { return mods.indexOf(m) >= 0; }); }
   function supports(key, mods) { var wanted = ordered(mods).join(','); return key.modifier_sets.some(function (set) { return ordered(set).join(',') === wanted; }); }
   function create(opts) {
-    var zh = opts.zh, cap = null, target = '', mods = [], group = 'navigation', busy = false, uncertain = false, pending = null, label = '', generation = 0, reading = false, clockOffset = 0;
-    var button = document.createElement('button'); button.type = 'button'; button.className = 'tk-entry'; button.textContent = zh ? '按键' : 'Keys'; button.title = zh ? '打开终端按键' : 'Open terminal keys';
+    var zh = opts.zh, cap = null, target = '', mods = [], group = 'navigation', busy = false, uncertain = false, pending = null, pendingLabel = '', label = '', generation = 0, reading = false, clockOffset = 0;
+    function T(en, zhText) { return zh ? zhText : en; }
+    var button = document.createElement('button'); button.type = 'button'; button.className = 'tk-entry'; button.textContent = T('Keys', '按键'); button.title = T('Open terminal keys', '打开终端按键');
     var notice = document.createElement('div'); notice.className = 'tk-notice'; notice.hidden = true;
     var overlay = null, grid, feedback, modButtons = [], lastFocus;
     function b(text, action, parent) { var el = document.createElement('button'); el.type = 'button'; el.textContent = text; el.onclick = action; parent.appendChild(el); return el; }
@@ -13,7 +14,7 @@
     function getTarget() { return opts.getId() || ''; }
     function blocked() { return busy || uncertain; }
     function now() { return Date.now() + clockOffset; }
-    function clearTarget() { generation++; target = getTarget(); cap = null; mods = []; pending = null; uncertain = false; busy = false; reading = false; label = ''; close(); drawNotice(); }
+    function clearTarget() { generation++; target = getTarget(); cap = null; mods = []; pending = null; pendingLabel = ''; uncertain = false; busy = false; reading = false; label = ''; close(); drawNotice(); }
     function refresh() {
       if (getTarget() !== target) clearTarget();
       if (!target || reading) return Promise.resolve();
@@ -35,6 +36,20 @@
     }
     function say(text) { label = text; drawNotice(); if (feedback) feedback.textContent = text; }
     function eventLabel(event) { return ordered(event.modifiers).map(function (m) {return m === 'control' ? 'Ctrl' : m === 'alt' ? 'Alt' : 'Shift';}).concat([event.key]).join(' + '); }
+    function keyRefusalMessage(status, j) {
+      var err = String((j && j.error) || '').toLowerCase(), code = (j && j.code) || '';
+      if (status === 403) return T('Input is not allowed in this pane', '此窗格不允许输入');
+      if (status === 429) return T('Too many requests. Wait a moment and try again.', '请求过于频繁，请稍后再试。');
+      if (status === 422) return T('This key combination is not supported by the current terminal.', '当前终端不支持此按键组合。');
+      if (status === 409) {
+        if (code === 'draft-present' || err.indexOf('unsent text') >= 0 || err.indexOf('draft') >= 0) return T('Unsent draft on Mac. Resolve it and try again.', 'Mac 上有未提交草稿，处理后重试。');
+        if (code === 'input-awaiting-confirmation' || err.indexOf('question context') >= 0 || err.indexOf('asking') >= 0) return T('Question context changed. Check the screen first.', '当前问题状态已变化，请先核对画面。');
+        if (err.indexOf('expired') >= 0) return T('Target context expired. Check the terminal and try again.', '目标信息已过期，请核对画面后重试。');
+        if (err.indexOf('route changed') >= 0 || code === 'target-changed') return T('Pane input route changed. No key was sent.', '窗格输入目标已变化，按键未发送。');
+        return T('Target state changed. Check the terminal before sending again.', '目标状态已变化，请先核对终端画面再重试。');
+      }
+      return (!zh && j && j.error) || T('The key could not be sent', '按键未能发送');
+    }
     function deliver(body, text) {
       if (busy) return;
       var epoch = generation, id = target;
@@ -42,13 +57,14 @@
       return opts.send(id, body).then(function (r) {
         return (r ? r.json().catch(function () {return {};}) : Promise.resolve({})).then(function (j) {
           if (epoch !== generation) return;
-          if (r && r.ok) { uncertain = false; pending = null; if (typeof j.text === 'string') opts.echo(j.text, j.cols); drawNotice(); say(text + ' · ' + (zh ? '已发送到终端' : 'Sent to terminal')); }
+          if (r && r.ok) { uncertain = false; pending = null; pendingLabel = ''; if (typeof j.text === 'string') opts.echo(j.text, j.cols); drawNotice(); say(text + ' · ' + T('Sent to terminal', '已发送到终端')); }
           else {
-            uncertain = !r || r.status >= 500 || String(j.error || '').indexOf('unconfirmed') >= 0; pending = uncertain ? body : null;
-            drawNotice(); say(uncertain ? (zh ? '结果未确认，请先核对当前画面' : 'Result unconfirmed. Check the current screen first') : (j.error || (zh ? '按键未能发送' : 'The key could not be sent')));
+            uncertain = !r || r.status >= 500 || String(j.error || '').indexOf('unconfirmed') >= 0 || j.code === 'outcome-unconfirmed' || j.code === 'input-unconfirmed';
+            pending = uncertain ? body : null; pendingLabel = uncertain ? text : '';
+            drawNotice(); say(uncertain ? T('Result unconfirmed. Check the current screen first', '结果未确认，请先核对当前画面') : keyRefusalMessage(r && r.status, j));
           }
         });
-      }).catch(function () { if (epoch === generation) {uncertain = true; pending = body; drawNotice(); say(zh ? '结果未确认，请先核对当前画面' : 'Result unconfirmed. Check the current screen first');} }).finally(function () {
+      }).catch(function () { if (epoch === generation) {uncertain = true; pending = body; pendingLabel = text; drawNotice(); say(T('Result unconfirmed. Check the current screen first', '结果未确认，请先核对当前画面'));} }).finally(function () {
         if (epoch !== generation) return;
         busy = false; if (overlay) render(); refresh();
       });
@@ -75,8 +91,11 @@
       });
       feedback.innerHTML = ''; var text = document.createElement('p'); text.setAttribute('role', 'status'); text.textContent = busy ? (zh ? '发送中…' : 'Sending…') : label;feedback.appendChild(text);
       if (uncertain) {
-        if (pending && cap && pending.input_context.boot === cap.context.boot && pending.input_context.pane_binding === cap.context.pane_binding && pending.input_context.expires_at * 1000 > now()) b(zh ? '重试同一按键' : 'Retry same key', function () {deliver(pending, label);}, feedback).disabled = busy;
-        b(zh ? '不重试，继续操作' : 'Continue without retry', function () {uncertain = false;pending = null;label = '';drawNotice();render();}, feedback).disabled = busy;
+        var canRetry = pending && (!pending.input_context
+          ? (getTarget() === target && opts.canInput())
+          : !!(cap && cap.context && pending.input_context.boot === cap.context.boot && pending.input_context.pane_binding === cap.context.pane_binding && pending.input_context.expires_at * 1000 > now()));
+        if (canRetry) b(T('Retry same key', '重试同一按键'), function () {deliver(pending, pendingLabel || label);}, feedback).disabled = busy;
+        b(T('Continue without retry', '不重试，继续操作'), function () {uncertain = false;pending = null;pendingLabel = '';label = '';drawNotice();render();}, feedback).disabled = busy;
       }
     }
     function open() {

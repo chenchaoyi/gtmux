@@ -994,3 +994,12 @@ The browser mirror SHALL stop Workbench tile terminal polling when the Workbench
 #### Scenario: Hidden browser tab and unchanged chat transcript
 - **WHEN** the browser tab is hidden or a chat poll receives `304 Not Modified` for its current `ETag`
 - **THEN** hidden pollers issue no requests until `visibilitychange` refreshes the active view, and `304` responses short-circuit without parsing JSON or rebuilding the chat DOM
+
+### Requirement: Flex-stacked single-pane Web terminal and resilient key uncertainty recovery
+
+The single-pane Web terminal view (`#pane`) SHALL stack `#pinned`, `#term`, `#reply-bar`, `#pane-input`, and `#pane-ro` in a vertical flex layout without fixed header or composer pixel offsets, re-fitting xterm when `#term` resizes. When a legacy or digit key send returns network or 5xx uncertainty while `cap` is null, `terminal-keys.js` SHALL render recovery actions without throwing when `cap` arrives.
+
+#### Scenario: Uncertain legacy key send followed by capability refresh
+
+- **WHEN** a legacy or digit key send returns HTTP 503 while `cap` is null and `cap` subsequently loads
+- **THEN** the uncertainty notice renders without throwing a `TypeError`, keeps `"Continue without retry"` interactive, and retains the original key name if retried

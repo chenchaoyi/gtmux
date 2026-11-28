@@ -1,1 +1,1 @@
-tmux sessions on your phone
+Remote tmux & agent sessions

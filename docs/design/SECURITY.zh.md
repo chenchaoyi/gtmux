@@ -66,7 +66,7 @@ Standard Cloudflare 隧道的链路是：
 - 自托管 Standard 控制面时，把 `GTMUX_TUNNEL_API` 设为自己 Worker 的 URL，
   `GTMUX_TUNNEL_REG` 设为它的注册门槛值。同时把 `GTMUX_TUNNEL_API_FALLBACK` 设为同一 URL
   或自己的备用入口；只改主入口仍会保留托管服务的备用入口。推送则配置 serve 的 `--relay-url` / `--relay-token`。
-  见[provisioner README](../../tunnel-worker/README.md)和[relay README](../../relay/README.md)。
+  见[provisioner README](../../tunnel-worker/README.md)和[relay README](../../relay/README.zh.md)。
 - 不要把 token 或其他敏感信息放进 URL query。
 
 ## 5. 未来（backlog，未做）

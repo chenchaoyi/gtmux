@@ -12,6 +12,10 @@
     "Choose an agent from the current server.": {
       "extractionState": "manual",
       "localizations": {"zh-Hans": {"stringUnit": {"state": "translated", "value": "选择当前服务器上的 Agent。"}}}
+    },
+    "Quota or recorded output usage.": {
+      "extractionState": "manual",
+      "localizations": {"zh-Hans": {"stringUnit": {"state": "translated", "value": "额度或已记录的输出用量。"}}}
     }
   },
   "version": "1.0"

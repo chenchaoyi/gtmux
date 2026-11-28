@@ -111,3 +111,21 @@ test('display settings and the two layouts have distinct icons that survive sele
   expect(icons(TestIds.detail.terminalWrap)).toEqual(['wrap']);
   expect(icons(TestIds.detail.terminalOriginal)).toEqual(['originalWidth', 'check']);
 });
+
+// UCP-004
+test('UCP-004 original width option uses polished sentence-case English and spacing-clean Chinese copy', () => {
+  mount({lang: 'en'});
+  act(() => button(TestIds.detail.terminalDisplay).props.onPress());
+  const enItems = tree.root.findByType(AnchoredMenu).props.sections[0];
+  const enOriginal = enItems.find((item: {key: string}) => item.key === 'original')!;
+  expect(enOriginal.description).toBe('Keep server width; swipe sideways');
+  expect(enOriginal.hint).toBe('Keep server pane row widths; scroll horizontally');
+  act(() => tree.unmount());
+
+  mount({lang: 'zh'});
+  act(() => button(TestIds.detail.terminalDisplay).props.onPress());
+  const zhItems = tree.root.findByType(AnchoredMenu).props.sections[0];
+  const zhOriginal = zhItems.find((item: {key: string}) => item.key === 'original')!;
+  expect(zhOriginal.description).toBe('保留终端排版，可左右滚动');
+  expect(zhOriginal.hint).toBe('保留终端窗格行宽，可左右滚动');
+});

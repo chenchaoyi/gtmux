@@ -70,8 +70,14 @@ struct HQChatBubble: View {
     let label: String
     let bodyText: String
     var icon: String?
+    var speakerAgent: String? = nil
     @Environment(\.colorScheme) private var scheme
     @StateObject private var feedback = HQChatCopyFeedback()
+
+    var resolvedIconAgent: String {
+        if let speakerAgent, !speakerAgent.isEmpty { return speakerAgent }
+        return label
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -115,7 +121,7 @@ struct HQChatBubble: View {
         } else if label == "HQ" {
             GtmuxLogo(size: 24).accessibilityHidden(true)
         } else {
-            HQConversationIcon(agent: label, hint: icon).frame(width: 28, height: 28).accessibilityHidden(true)
+            HQConversationIcon(agent: resolvedIconAgent, hint: icon).frame(width: 28, height: 28).accessibilityHidden(true)
         }
     }
 }

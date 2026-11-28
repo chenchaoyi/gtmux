@@ -1,5 +1,7 @@
 # Pull request checks
 
+**English** · [中文](ci.zh.md)
+
 Every PR to `main` starts CI, including outside contributions. The **Checks selected**
 summary lists the selected suites and the changed-file reasons. No release or signing
 secret is used. GitHub can still require approval for a first contribution from a new
@@ -60,26 +62,21 @@ retain diagnostics. Obsolete runs are cancelled when a PR is updated. Manual run
 have a separate cancellation group, so they cannot cancel a main-push check that
 test delivery relies on.
 
-When Android is selected, the phone runs the full suite and the tablet runs two
-parallel shards. All three emulator jobs use one verified QA APK. The existing
-phone and tablet checks each require every registered case to pass once. The
-tablet summary resolves each shard's original execution attempt, so a rerun can
-reuse an earlier successful shard from the same run. Missing or conflicting
-receipts, incomplete coverage, or a shard that did not succeed fail the check.
+When Android is selected, both phone and tablet run two parallel shards (`Android phone emulator shard <number>` and `Android tablet emulator shard <number>`). All four emulator shard jobs use one verified QA APK. `Android phone emulator flows` and `Android tablet emulator flows` each verify that their device completed every registered case once against the native build's receipt. Both summaries resolve each shard's original execution attempt, so a failure-only rerun can reuse an earlier successful shard from the same run. Missing or conflicting receipts, incomplete coverage, or a shard that did not succeed fail the check.
 
 ### Recover expired Android CI artifacts
 
-Tablet shard coverage receipts are retained for 35 days, which covers GitHub's 30-day
+Phone and tablet shard coverage receipts are retained for 35 days, which covers GitHub's 30-day
 rerun window. The larger QA APK and diagnostics are retained for seven days.
-The new retention period applies to receipts created by this workflow revision.
+The retention period applies to receipts created by this workflow revision.
 
 If a coverage download fails, check the artifact's exact name and `expires_at`
-on the same run. Retry the tablet summary for a transient download error when
-the artifact is still available. If the coverage artifact is missing or expired
+on the same run. Retry the affected phone or tablet summary (`Android phone emulator flows` or `Android tablet emulator flows`) for a transient download error when
+the artifact is still available. If a coverage artifact is missing or expired
 and the original QA APK is available, choose **Re-run job** for the affected
-`Android tablet emulator shard <number>` producer. Repeat for the other shard if
-its receipt is also unavailable. GitHub reruns its dependent checks. If a phone
-job or shard needs the APK and it is missing or expired, rerun
+`Android phone emulator shard <number>` or `Android tablet emulator shard <number>` producer. Repeat for the sibling shard if
+its receipt is also unavailable. GitHub reruns its dependent checks. If a phone or tablet
+shard needs the APK and it is missing or expired, rerun
 `Android QA build and native policies` and its dependents, or rerun the whole
 workflow when the affected producer cannot be identified reliably in that run.
 If the run cannot be identified or is outside the rerun window, start a fresh

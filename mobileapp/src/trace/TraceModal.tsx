@@ -713,13 +713,26 @@ export function TraceReader({
             );
           })}
           <FilterMenu
-            label={
-              kind === 'all' && session === 'all'
-                ? zh
-                  ? '筛选'
-                  : 'Filter'
-                : kindLabels[kind][zh ? 1 : 0]
-            }
+            label={(() => {
+              if (kind === 'all' && session === 'all') {
+                return zh ? '筛选' : 'Filter';
+              }
+              const sessionIndex =
+                session === 'all'
+                  ? -1
+                  : index.sessions.findIndex(v => v.key === session);
+              const sessionLabel =
+                sessionIndex >= 0
+                  ? (zh ? '会话 ' : 'Session ') + (sessionIndex + 1)
+                  : '';
+              if (kind === 'all' && sessionLabel) {
+                return sessionLabel;
+              }
+              if (sessionLabel) {
+                return `${kindLabels[kind][zh ? 1 : 0]} · ${sessionLabel}`;
+              }
+              return kindLabels[kind][zh ? 1 : 0];
+            })()}
             pal={pal}
             lang={lang}
             testID="trace-kind"

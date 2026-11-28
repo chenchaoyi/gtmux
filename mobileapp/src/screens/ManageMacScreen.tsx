@@ -21,6 +21,7 @@ import {displayDeviceName} from '../pairing/deviceName';
 import {SettingsGroup, SettingsRow} from '../ui/SettingsRow';
 import {SIcon, IconName} from '../ui/SettingsIcons';
 import {ShareDeliverySheet} from '../ui/ShareDeliverySheet';
+import {TextPromptModal} from '../ui/TextPromptModal';
 import {ContentColumn} from '../ui/ContentColumn';
 import {StatusColor} from '../ui/theme';
 import {nextLinkScope} from '../state/shareScope';
@@ -225,6 +226,7 @@ export function ManageMacScreen({navigation}: any) {
   // row. Creating one used to end at a row in a list, which is the gap the commander
   // named 「app里创建share link的体验跟menubar差得比较远」.
   const [deliver, setDeliver] = useState<{label: string; url: string} | null>(null);
+  const [newLinkOpen, setNewLinkOpen] = useState(false);
 
   const linkURL = (code: string, token: string): string => {
     const base = (mac?.url ?? '').replace(/\/+$/, '');
@@ -232,23 +234,15 @@ export function ManageMacScreen({navigation}: any) {
   };
 
   const newLink = () => {
-    Alert.prompt?.(
-      zh ? '新建分享链接' : 'New share link',
-      zh ? '链接名称（可选）' : 'Link name (optional)',
-      [
-        {text: zh ? '取消' : 'Cancel', style: 'cancel'},
-        {
-          text: zh ? '创建' : 'Create',
-          onPress: async (label?: string) => {
-            // Inherit the current global template so a fresh link isn't wide-open;
-            // the owner then tailors it per-pane below.
-            const made = await run(() => client.shareNew(label ?? '', cfg?.view_panes ?? [], cfg?.panes ?? []));
-            if (made && mac) setDeliver({label: label ?? '', url: linkURL(made.code, made.token)});
-          },
-        },
-      ],
-      'plain-text',
-    );
+    setNewLinkOpen(true);
+  };
+
+  const confirmNewLink = async (label: string) => {
+    setNewLinkOpen(false);
+    // Inherit the current global template so a fresh link isn't wide-open;
+    // the owner then tailors it per-pane below.
+    const made = await run(() => client.shareNew(label, cfg?.view_panes ?? [], cfg?.panes ?? []));
+    if (made && mac) setDeliver({label, url: linkURL(made.code, made.token)});
   };
 
   // openDelivery re-fetches the link and opens the panel on it. A Mac on a serve from
@@ -286,7 +280,11 @@ export function ManageMacScreen({navigation}: any) {
     <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']}>
       <ContentColumn>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={hit}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            hitSlop={hit}
+            accessibilityRole="button"
+            accessibilityLabel={zh ? '返回' : 'Back'}>
             <Text style={[styles.back, {color: pal.fg2}]}>‹ </Text>
           </TouchableOpacity>
           <Text style={[styles.title, {color: pal.fg}]}>{zh ? '分享与配对' : 'Sharing & pairing'}</Text>
@@ -487,6 +485,17 @@ export function ManageMacScreen({navigation}: any) {
         pal={pal}
         lang={lang}
         onClose={() => setDeliver(null)}
+      />
+      <TextPromptModal
+        visible={newLinkOpen}
+        title={zh ? '新建分享链接' : 'New share link'}
+        message={zh ? '链接名称（可选）' : 'Link name (optional)'}
+        cancelLabel={zh ? '取消' : 'Cancel'}
+        confirmLabel={zh ? '创建' : 'Create'}
+        pal={pal}
+        onCancel={() => setNewLinkOpen(false)}
+        onConfirm={confirmNewLink}
+        testID="manage-new-link-prompt"
       />
     </SafeAreaView>
   );

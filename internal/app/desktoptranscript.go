@@ -214,6 +214,12 @@ func desktopTranscriptReadConditional(id, home, etag string, includeContext, raw
 }
 
 func cmdTranscript(args []string) int {
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			commandHelp("transcript")
+			return 0
+		}
+	}
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
 		commandHelp("transcript")
 		return 2
@@ -226,16 +232,24 @@ func cmdTranscript(args []string) int {
 	jsonOut, etag := false, ""
 	home := ""
 	for i := 1; i < len(args); i++ {
-		switch args[i] {
-		case "--json":
+		switch a := args[i]; {
+		case a == "--json":
 			jsonOut = true
-		case "--home-id":
+		case a == "--home-id":
 			if i+1 >= len(args) || !sessionpolicy.ValidHome(args[i+1]) {
+				i18n.Sae("gtmux transcript: invalid or missing --home-id", "gtmux transcript：无效或缺失的 --home-id")
 				return 2
 			}
 			i++
 			home = args[i]
-		case "--etag":
+		case strings.HasPrefix(a, "--home-id="):
+			val := strings.TrimPrefix(a, "--home-id=")
+			if !sessionpolicy.ValidHome(val) {
+				i18n.Sae("gtmux transcript: invalid or missing --home-id", "gtmux transcript：无效或缺失的 --home-id")
+				return 2
+			}
+			home = val
+		case a == "--etag":
 			if i+1 >= len(args) {
 				commandHelp("transcript")
 				return 2

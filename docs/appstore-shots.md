@@ -40,7 +40,7 @@ iPad 那组的采集命令在 [提交流程](appstore/submit.md)，和这里是�
 (
   set -eu
   : "${AUDIT_SIM_UDID:?指定本次专用、已经启动的手机模拟器 UDID}"
-  # 语言要和这一轮的 locale 对上：手机脚本按语言找「看看演示」入口。
+  # 语言要和这一轮的 locale 对上：手机脚本按语言找「查看演示」入口。
   xcrun simctl spawn "$AUDIT_SIM_UDID" defaults write .GlobalPreferences AppleLanguages -array en-US
   xcrun simctl spawn "$AUDIT_SIM_UDID" defaults write .GlobalPreferences AppleLocale -string en_US
   xcrun simctl shutdown "$AUDIT_SIM_UDID"

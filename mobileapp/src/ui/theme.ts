@@ -1,7 +1,10 @@
 // Design tokens — mirrors macapp/.../Theme.swift. Status colors are the
 // AUTHORITATIVE hex (DESIGN §1/§9); keep identical across all three surfaces.
 
+import {Platform} from 'react-native';
 import {Agent, SectionKey, StatusName, primary, isDesktopSession, statusOnlyDesktop} from '../api/types';
+
+export const MONO_FONT = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 
 export const StatusColor: Record<StatusName, string> = {
   waiting: '#EF4444', // red

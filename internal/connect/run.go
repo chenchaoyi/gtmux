@@ -40,19 +40,31 @@ func Run(args []string) int {
 		case a == "--predict":
 			predict = true
 		case a == "--token":
-			if i+1 < len(args) {
-				token = args[i+1]
-				i++
+			if i+1 >= len(args) || args[i+1] == "" {
+				i18n.Sae("gtmux attach: --token needs a value", "gtmux attach: --token 需要令牌")
+				return 2
 			}
+			i++
+			token = args[i]
 		case strings.HasPrefix(a, "--token="):
 			token = strings.TrimPrefix(a, "--token=")
-		case a == "--code":
-			if i+1 < len(args) {
-				code = args[i+1]
-				i++
+			if token == "" {
+				i18n.Sae("gtmux attach: --token needs a value", "gtmux attach: --token 需要令牌")
+				return 2
 			}
+		case a == "--code":
+			if i+1 >= len(args) || args[i+1] == "" {
+				i18n.Sae("gtmux attach: --code needs a value", "gtmux attach: --code 需要短码")
+				return 2
+			}
+			i++
+			code = args[i]
 		case strings.HasPrefix(a, "--code="):
 			code = strings.TrimPrefix(a, "--code=")
+			if code == "" {
+				i18n.Sae("gtmux attach: --code needs a value", "gtmux attach: --code 需要短码")
+				return 2
+			}
 		case strings.HasPrefix(a, "%"):
 			pane = a
 		case strings.HasPrefix(a, "-"):
@@ -146,9 +158,11 @@ func Run(args []string) int {
 	if readOnly {
 		mode = i18n.Tr(" · read-only", " · 只读")
 	}
-	fmt.Fprintf(os.Stderr, "%s %s %s %s%s\n",
-		i18n.Tr("attaching", "正在附着"), pane,
-		i18n.Tr("as", "以"), who, mode)
+	if i18n.Lang() == "zh" {
+		fmt.Fprintf(os.Stderr, "正在以%s身份附着 %s%s\n", who, pane, mode)
+	} else {
+		fmt.Fprintf(os.Stderr, "attaching %s as %s%s\n", pane, who, mode)
+	}
 	i18n.Sae("(detach: tmux prefix + d, or Ctrl-])", "（退出：tmux 前缀键 + d，或 Ctrl-]）")
 
 	start := time.Now()
@@ -334,7 +348,7 @@ func guestRefused(viaCode bool) int {
 }
 
 func usage() int {
-	i18n.Sae(
+	i18n.Say(
 		"usage: gtmux attach <host|pair-link|share-link> [%pane] [--token <tok>] [--read-only] [--predict]\n"+
 			"  Attach to a remote gtmux pane in your local terminal (raw, interactive).\n"+
 			"  A pair link (…/#c=<code>, from `gtmux pair`) enrolls this terminal as one of\n"+
@@ -342,6 +356,9 @@ func usage() int {
 			"  A share link (…#code=<code>, from `gtmux share`) cannot open a terminal: it would\n"+
 			"  show the whole tmux session, not only the shared panes. Open it in a browser.\n"+
 			"  A host + --token also works for the owner's token or a paired device's.\n"+
+			"  --predict (experimental) masks round-trip latency with local predictive echo:\n"+
+			"  typed keys appear immediately underlined until the server confirms them;\n"+
+			"  automatically skipped on fast links and inside full-screen TUIs.\n"+
 			"  Detach with tmux `prefix d` or Ctrl-].",
 		"用法：gtmux attach <host|配对链接|分享链接> [%pane] [--token <tok>] [--read-only] [--predict]\n"+
 			"  在本地终端里附着到远程 gtmux 的 pane（原生、可交互）。\n"+

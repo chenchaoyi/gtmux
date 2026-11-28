@@ -12,6 +12,7 @@ import {
   AccessibilityInfo,
   Alert,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -38,6 +39,7 @@ import {MODAL_ORIENTATIONS} from '../ui/modalOrientations';
 import {ServerDetailsSheet} from './ServerDetailsSheet';
 import {RestoreSessionsSheet} from './RestoreSessionsSheet';
 import {AnchoredMenu, MenuAnchor, MenuItem} from '../ui/AnchoredMenu';
+import {TextPromptModal} from '../ui/TextPromptModal';
 import {cachedHost, hostSystem, loadHost} from '../state/hostInfo';
 import type {HostAnswer} from '../api/types';
 import {Debug} from '../debug';
@@ -292,19 +294,27 @@ const [restoreMac, setRestoreMac] = useState<PairedMac | null>(null);
     [{key: 'remove', label: t('removeServerMenu'), icon: 'trash', danger: true, onPress: () => confirmRemove(s)}],
   ];
 
-  // A name on this phone only: the Mac keeps its own, and pushes are still matched by it.
-  const rename = (s: PairedMac) => Alert.prompt?.(
-    t('renameServer'),
-    t('renameServerHint').replace('{name}', s.macName ?? s.name),
-    [
-      {text: t('cancel'), style: 'cancel'},
-      {text: t('renameServerSave'), onPress: (v?: string) => {
-        renameServer(s.url, v ?? '').catch(() => Alert.alert(t('renameServerFailed')));
-      }},
-    ],
-    'plain-text',
-    s.name,
-  );
+  const [renaming, setRenaming] = useState<PairedMac | null>(null);
+  const submitRename = (s: PairedMac, v?: string) => {
+    renameServer(s.url, v ?? '').catch(() => Alert.alert(t('renameServerFailed')));
+  };
+  // A name on this device only: the server keeps its own, and pushes are still matched by it.
+  const rename = (s: PairedMac) => {
+    if (Platform.OS === 'ios' && typeof Alert.prompt === 'function') {
+      Alert.prompt(
+        t('renameServer'),
+        t('renameServerHint').replace('{name}', s.macName ?? s.name),
+        [
+          {text: t('cancel'), style: 'cancel'},
+          {text: t('renameServerSave'), onPress: (v?: string) => submitRename(s, v)},
+        ],
+        'plain-text',
+        s.name,
+      );
+      return;
+    }
+    setRenaming(s);
+  };
 
   const confirmRemove = (m: {url: string; name: string}) =>
     Alert.alert(m.name, t('removeServerQ'), [
@@ -320,7 +330,12 @@ const [restoreMac, setRestoreMac] = useState<PairedMac | null>(null);
       <ContentColumn>
         <View style={styles.header}>
           {navigation?.canGoBack?.() && (
-            <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={hit} style={styles.back}>
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              hitSlop={hit}
+              style={styles.back}
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '返回' : 'Back'}>
               <Text style={[styles.backText, {color: pal.fg2}]}>‹</Text>
             </TouchableOpacity>
           )}
@@ -459,6 +474,22 @@ const [restoreMac, setRestoreMac] = useState<PairedMac | null>(null);
         lang={lang}
         t={t}
         onClose={() => setDetails(null)}
+      />
+      <TextPromptModal
+        visible={!!renaming}
+        title={t('renameServer')}
+        message={renaming ? t('renameServerHint').replace('{name}', renaming.macName ?? renaming.name) : ''}
+        defaultValue={renaming?.name ?? ''}
+        cancelLabel={t('cancel')}
+        confirmLabel={t('renameServerSave')}
+        pal={pal}
+        onCancel={() => setRenaming(null)}
+        onConfirm={value => {
+          const target = renaming;
+          setRenaming(null);
+          if (target) submitRename(target, value);
+        }}
+        testID="servers-rename-prompt"
       />
     </SafeAreaView>
   );

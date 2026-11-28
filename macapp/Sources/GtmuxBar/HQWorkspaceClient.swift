@@ -25,10 +25,12 @@ struct HQWorkspaceClient: HQWorkspaceServing {
         if r.status == -2 { throw HQWorkspaceError.timeout }
         guard r.status == 0 else {
             throw HQWorkspaceError.command(
-                r.stderr.isEmpty ? "HQ workspace unavailable (\(r.status))" : r.stderr)
+                r.stderr.isEmpty
+                    ? L10n.shared.tr("HQ workspace unavailable (\(r.status))", "HQ 工作台不可用（\(r.status)）")
+                    : r.stderr)
         }
         guard let data = r.stdout.data(using: .utf8), !data.isEmpty else {
-            throw HQWorkspaceError.command("HQ workspace returned no result")
+            throw HQWorkspaceError.command(L10n.shared.tr("HQ workspace returned no result", "HQ 工作台未返回结果"))
         }
         return data
     }
@@ -39,7 +41,9 @@ struct HQWorkspaceClient: HQWorkspaceServing {
     }
     func snapshot() throws -> HQWorkspaceSnapshot {
         let value: HQWorkspaceSnapshot = try decode(call(["list", "--overview", "--json"]))
-        guard value.schema == 1 else { throw HQWorkspaceError.command("Unsupported HQ workspace version") }
+        guard value.schema == 1 else {
+            throw HQWorkspaceError.command(L10n.shared.tr("Unsupported HQ workspace version", "不支持的 HQ 工作台版本"))
+        }
         return value
     }
     func summary() throws -> HQWorkspaceSnapshot {
@@ -51,14 +55,18 @@ struct HQWorkspaceClient: HQWorkspaceServing {
                 ["unknown", "unrecognized", "unexpected"].contains { result.stderr.localizedCaseInsensitiveContains($0) }))
         if legacyUsage { return try snapshot() }
         let value: HQWorkspaceSnapshot = try decode(response(result))
-        guard value.schema == 1 else { throw HQWorkspaceError.command("Unsupported HQ workspace version") }
+        guard value.schema == 1 else {
+            throw HQWorkspaceError.command(L10n.shared.tr("Unsupported HQ workspace version", "不支持的 HQ 工作台版本"))
+        }
         return value
     }
     func detail(_ scope: String, before: UInt64? = nil, earlier: Int = 0) throws -> HQWorkspaceDetail {
         var args = ["show", scope, "--json", "--earlier", "\(earlier)"]
         if let before { args += ["--before", "\(before)"] }
         let value: HQWorkspaceDetail = try decode(call(args))
-        guard value.schema == 1 else { throw HQWorkspaceError.command("Unsupported HQ workspace version") }
+        guard value.schema == 1 else {
+            throw HQWorkspaceError.command(L10n.shared.tr("Unsupported HQ workspace version", "不支持的 HQ 工作台版本"))
+        }
         return value
     }
     func participant(_ matter: String, association: String) throws -> HQWorkspaceDetail {

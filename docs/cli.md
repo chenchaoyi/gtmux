@@ -27,6 +27,10 @@ start with [the phone and browser guide](guides/phone-and-web.md) if this is you
 
 Spawn, HQ and restore share the adapter. Older clients, explicit `--no-daemon`, custom wrappers, profiles/config overrides, remote and headless commands retain native behavior. An eligible cold interactive launch may use the official daemon start command; it never restarts a daemon, enables remote control or resumes history during discovery. See [terminal identity](design/codex-terminal-identity.md) for input receipts and compatibility limits.
 
+### `gtmux opencode`
+
+`gtmux opencode [--] [OpenCode arguments]` launches an interactive local OpenCode terminal session. On OpenCode 2.x it adds `--standalone` so the terminal owns a private leased server instead of sharing an unverified background service; OpenCode 1.x, `--help`/`--version`, management commands (such as `mcp list`), and explicit `--server`, `--standalone` or `--no-standalone` flags pass through unchanged. `spawn` and `restore` use the same entry point. See [OpenCode integration](guides/agent-integrations.md#opencode--opencode).
+
 ## Full reference
 
 <details>
@@ -45,7 +49,7 @@ gtmux agents · 7 agents · 1 waiting · 2 working · 3 idle · 1 running
 ⠿ working  Claude Code  hq:0.0                 api is waiting on you · rest normal %1
 ⠿ working  Claude Code  web:0.0                refactor auth middleware %11
 ✓ idle     Claude Code  app:0.0                wire up the dashboard %9
-✓ idle     Codex        worker:0.0             add retry backoff %8  ✓ latest
+✓ idle     Codex        worker:0.0             add retry backoff %8  latest
 ✓ idle     Gemini       docs:0.0               draft the API reference %3
 ● running  Claude Code  infra:0.0              — %5
 
@@ -616,8 +620,6 @@ One restore at a time: CLI, menu and remote workers share a non-expiring kernel 
 
 From the App, open **Servers → the server’s More menu → Restore sessions**. Preview the missing saved sessions, then explicitly start. Existing detached sessions are already available remotely and are not treated as missing. The operation runs headlessly on the server without opening a local terminal; close/reopen the page to read the same job’s progress. A lost reply remains unconfirmed: Check status or retry the same saved request, never start another automatically. Agent startup follows the displayed server setting (auto/type/off), and a sent command stays pending until the exact conversation is observed. The menu Restore action keeps its progress visible until you dismiss it. See [remote restore](design/remote-session-restore.md).
 
-App 入口：**服务器 → 对应服务器的更多菜单 → 恢复会话**。先预览缺失的存档会话，再明确开始。关闭页面或断线不会重复启动恢复；重新打开查看同一次任务进度。已在运行或仅未连接终端的会话不会作为缺失会话重新启动。命令已发送与会话已确认启动分别显示，菜单栏恢复时也会保留进度。
-
 A real `gtmux restore` starts with a compact table: session name, window count, pane
 count and agent types. Historical messages stay out of progress output. For a detailed
 preview, `--plan` adds one short conversation excerpt per agent, with its window.pane
@@ -998,7 +1000,9 @@ one short reminder to fetch that receipt and continue the authorized step. Inspe
 work using the existing drive envelope with `drive.evidence` citing an execution
 result. Ordinary replies keep their existing pull and active-turn hint behavior.
 
-## `gtmux digest` + `gtmux hq`: HQ, the supervisor session
+<a id="gtmux-digest--gtmux-hq-hq-the-supervisor-session"></a>
+
+## `gtmux digest` + `gtmux hq`: HQ session
 
 `gtmux digest` lists agent goals, recent replies, wait reasons and usage in a table:
 
@@ -1250,7 +1254,7 @@ and for them this knock is the only channel, since the class wakes all require a
 
 `gtmux events` says WHO wrote a prompt when it was not you. Two prompt submissions on one
 pane look identical whether you typed the words or HQ delivered them, and the only thing
-that separates them is gtmux's record of the delivery, which the supervisor's pull view
+that separates them is gtmux's record of the delivery, which HQ's pull view
 withholds as something it does not owe. So the reader is simply told: a prompt gtmux
 delivered on someone else's behalf prints with `← hq` (or `← agent:%N`) at the end of its
 line, and `--json` carries it as an additive `author`. A prompt with no author is one no
@@ -1424,7 +1428,7 @@ may have missed something.
 
 HQ's other ledgers hold what it knows, what it dispatched and what it saw. This one holds
 what it PROPOSED. It is the only one that can answer two questions the others cannot: is
-the supervisor's judgement worth anything, and is it still speaking up at all. A supervisor
+HQ's judgement worth anything, and is it still speaking up at all. An HQ session
 with nothing to say and one that stopped saying it look identical in every other record.
 
 ```
@@ -1442,8 +1446,8 @@ reported but stay out of the denominator, because neither one is a verdict on th
 behind it.
 
 Writing runs from HQ's home, by the same rule knowledge mutations use; reading works
-anywhere, so the tally is available wherever you are. You file nothing: this is the
-supervisor's record of its own work, and asking the commander to maintain it would defeat
+anywhere, so the tally is available wherever you are. You file nothing: this is
+HQ's record of its own work, and asking the commander to maintain it would defeat
 the point.
 
 ## `gtmux knowledge`: the knowledge ledger (entries with provenance)
@@ -1575,7 +1579,7 @@ through one retrieval, which is the only thing in the package that decides what 
 It tokenizes ASCII words and CJK bigrams, so a question with no spaces in it works, and it
 weights a shared word by how rare it is across the base, so a word a handful of entries
 carry counts for more than one most of them carry. Measured against the 904 `[[link]]`
-pairs the supervisor had drawn by hand across 720 entries, that weighting takes recall from
+pairs HQ had drawn by hand across 720 entries, that weighting takes recall from
 36% to 55% at ten results. There is no model and no index: one pass to count, one to score,
 about 60ms over 720 entries. `capture --list` groups the pool into families so one
 `add --capture k1,k2,…` files them as one lesson.
@@ -1827,8 +1831,7 @@ agent the process scan missed) keeps the agent pipeline.
 
 `gtmux tasks [--json]` is the dispatch / needs-you ledger: every task you spawned with
 its live status (undelivered / waiting / done / working / gone), needs-you first.
-`--verbose` adds archived entries and the attention columns (tier · priority · surfaced ·
-disposition).
+`--verbose` appends each entry's `disposition` text when one is recorded.
 
 `undelivered` leads the list. The ledger records the delivery verdict, so an entry whose
 goal never reached the agent reads `✗ undelivered` however idle its pane looks. A
@@ -1851,7 +1854,7 @@ Entries go on and off the plate with `gtmux tasks --await <task_id>` and
 `gtmux tasks --resolve <task_id> [disposition]` (the disposition records how it left:
 `decided` / `withdrawn` / `escalated`; omitted, it just clears). Membership is the
 `awaiting-commander` disposition, so any other disposition also takes an item off the
-plate, and archiving an entry closes it out of the view.
+plate.
 
 ### `gtmux reap`
 
@@ -2352,8 +2355,10 @@ exceed the available history, the window says so and links to the release archiv
 
 ```
 gtmux config agent-proxy [<url>|off]   # proxy applied when gtmux LAUNCHES an agent
-gtmux config tab-alert  [on|off]       # mark the terminal TAB of a session that needs you
-gtmux config lang       [en|zh|auto]   # machine-level output language (auto = system locale)
+gtmux config tab-alert   [on|off]      # mark the terminal TAB of a session that needs you
+gtmux config lang        [en|zh|auto]  # machine-level output language (auto = system locale)
+gtmux config debug       [on|off|<cats>]  # extra diagnostic detail for all or named components
+gtmux config snapshots   [on|off] [--keep N] [--max-mb M] [--interval-minutes M]  # automatic HQ recovery points
 ```
 
 Each prints its current value when called with no argument.
@@ -2420,6 +2425,7 @@ behavior lives: [the wake channel](#the-wake-channel-how-hq-learns-things),
 | `selfRotateRepeatSec` | 1800 | re-knock pacing while the breach stands |
 | `selfRotateFloorSec` | 43200 | longest an unchanged breach may stay silent |
 | `selfRotateCheckSec` | 300 | how often the self-rotate sensor evaluates |
+| `mineIntervalHours` | 24 | automatic daily transcript-mining interval in hours (0 disables) |
 
 ## tmux integration
 
@@ -2536,7 +2542,7 @@ fi
 
 ## Notification hook
 
-`⏸ waiting`, `✓ latest`, and click-to-jump notifications rely on a hook writing state
+`‖ waiting`, `latest`, and click-to-jump notifications rely on a hook writing state
 files under `~/.local/share/gtmux/`. gtmux ships that hook built in:
 
 ```sh

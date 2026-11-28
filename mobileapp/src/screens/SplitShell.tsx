@@ -72,7 +72,9 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
         key={agentId(selectedPane)}
         agent={selectedPane}
         initialMode={selection.mode}
+        openDiff={selection.openDiff}
         onOpenPane={row => select({kind: 'pane', agent: paneRowToAgent(row)})}
+        onOpenTaskPane={a => select({kind: 'pane', agent: a})}
       />
     );
   } else if (selection?.kind === 'hq') {

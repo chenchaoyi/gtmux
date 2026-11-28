@@ -197,7 +197,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         guard let model, model.canSend, let pane = model.targetID else { return }
         model.commitPendingText()
         guard let cg = model.flattened(), let png = AnnotationRenderer.pngData(cg, pointSize: model.doc.pointSize) else {
-            model.status = .error("could not render the image")
+            model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
             return
         }
         // A file of its own for the send: --attach copies it into the uploads dir under a
@@ -773,6 +773,7 @@ struct ScreenshotToolPill: View {
         .foregroundStyle(enabled ? Color.secondary : Color.secondary.opacity(0.4))
         .disabled(!enabled)
         .help(help)
+        .accessibilityLabel(help)
     }
 
     private func colorName(_ c: AnnotationColor) -> String {

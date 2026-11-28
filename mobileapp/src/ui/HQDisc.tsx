@@ -39,7 +39,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {isDesktopSession} from '../api/types';
 import {Agent} from '../api/types';
 import {BrandMark} from './BrandMark';
-import {Palette, StatusColor} from './theme';
+import {MONO_FONT, Palette, StatusColor} from './theme';
 import {fleetHeadline} from './HQCard';
 import {AnchoredMenu, MenuAnchor} from './AnchoredMenu';
 import {Haptics} from '../native/haptics';
@@ -280,8 +280,8 @@ export function HQDisc({
       {/* Not-started explainer — what HQ is + how to start it (on the Mac; the phone is
           a remote client and can't spawn it). A light centered card, tap-out to close. */}
       <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={explain} transparent animationType="fade" onRequestClose={() => setExplain(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setExplain(false)}>
-          <Pressable style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divider}]} onPress={() => {}}>
+        <Pressable accessible={false} style={styles.backdrop} onPress={() => setExplain(false)}>
+          <View onStartShouldSetResponder={() => true} style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
             <View style={styles.sheetHead}>
               <BrandMark size={22} neutral={pal.fg2} />
               <Text style={[styles.sheetTitle, {color: pal.fg}]}>{'gtmux HQ'}</Text>
@@ -298,11 +298,12 @@ export function HQDisc({
             </Text>
             <TouchableOpacity
               testID="radar-hq-disc-explain-close"
+              accessibilityRole="button"
               onPress={() => setExplain(false)}
               style={[styles.sheetClose, {borderColor: pal.divider}]}>
               <Text style={[styles.sheetCloseText, {color: pal.fg}]}>{zh ? '知道了' : 'Got it'}</Text>
             </TouchableOpacity>
-          </Pressable>
+          </View>
         </Pressable>
       </Modal>
     </>
@@ -346,7 +347,7 @@ const styles = StyleSheet.create({
   sheetTitle: {fontSize: 15, fontWeight: '800'},
   sheetBody: {fontSize: 13.5, lineHeight: 20},
   sheetHow: {fontSize: 12.5, lineHeight: 19, marginTop: 12},
-  mono: {fontFamily: 'Menlo', fontSize: 12},
+  mono: {fontFamily: MONO_FONT, fontSize: 12},
   sheetClose: {alignSelf: 'flex-end', marginTop: 16, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 9, borderWidth: StyleSheet.hairlineWidth},
   sheetCloseText: {fontSize: 13, fontWeight: '700'},
 });

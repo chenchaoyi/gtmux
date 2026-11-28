@@ -354,18 +354,43 @@ export function ImageMarkup({
       <SafeAreaProvider>
       <SafeAreaView testID="markup-root" style={styles.root}>
         <View style={styles.bar}>
-          <TouchableOpacity onPress={cancel} hitSlop={hit}>
+          <TouchableOpacity
+            onPress={cancel}
+            hitSlop={hit}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '取消' : 'Cancel'}>
             <ChromeText style={styles.barText}>{lang === 'zh' ? '取消' : 'Cancel'}</ChromeText>
           </TouchableOpacity>
           <View style={styles.barMid}>
-            <TouchableOpacity testID="markup-undo" onPress={undo} disabled={!hasShapes} hitSlop={hit}>
+            <TouchableOpacity
+              testID="markup-undo"
+              onPress={undo}
+              disabled={!hasShapes}
+              hitSlop={hit}
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '撤销' : 'Undo'}
+              accessibilityState={{disabled: !hasShapes}}>
               <ChromeText style={[styles.barText, !hasShapes && styles.dim]}>{lang === 'zh' ? '撤销' : 'Undo'}</ChromeText>
             </TouchableOpacity>
-            <TouchableOpacity onPress={clear} disabled={!hasShapes} hitSlop={hit} style={styles.clearBtn}>
+            <TouchableOpacity
+              onPress={clear}
+              disabled={!hasShapes}
+              hitSlop={hit}
+              style={styles.clearBtn}
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '清除' : 'Clear'}
+              accessibilityState={{disabled: !hasShapes}}>
               <ChromeText style={[styles.barText, !hasShapes && styles.dim]}>{lang === 'zh' ? '清除' : 'Clear'}</ChromeText>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity testID="markup-done" onPress={done} disabled={busy || !fit} hitSlop={hit}>
+          <TouchableOpacity
+            testID="markup-done"
+            onPress={done}
+            disabled={busy || !fit}
+            hitSlop={hit}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '完成' : 'Done'}
+            accessibilityState={{disabled: busy || !fit, busy}}>
             {busy ? (
               <LoadingMark color={ACCENT} />
             ) : (

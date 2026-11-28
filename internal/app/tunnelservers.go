@@ -194,7 +194,7 @@ func cmdTunnelServers(asJSON bool) int {
 		}
 		return da < db
 	})
-	i18n.Say("Direct servers (round trip measured from this host):", "Direct 服务器（延迟是这台计算机 刚刚实测的）：")
+	i18n.Say("Direct servers (round trip measured from this host):", "Direct 服务器（延迟是这台计算机刚刚实测的）：")
 	for _, s := range servers {
 		mark := "  "
 		if s.ID == current {
@@ -292,7 +292,7 @@ func cmdTunnelMove(id string) int {
 	_, secret := readSelfTunnelConf()
 	if secret == "" {
 		i18n.Sae("gtmux tunnel: Direct isn't unlocked on this host. Redeem your access code first:  gtmux tunnel --redeem <code>",
-			"gtmux tunnel: 这台计算机 还没解锁 Direct。先用访问码解锁：  gtmux tunnel --redeem <码>")
+			"gtmux tunnel: 这台计算机还没解锁 Direct。先用访问码解锁：  gtmux tunnel --redeem <码>")
 		return 1
 	}
 	url, port, err := moveDirect(id, secret)
@@ -303,7 +303,7 @@ func cmdTunnelMove(id string) int {
 				"gtmux tunnel: 没有叫 "+id+" 的 Direct 服务器（看有哪些：gtmux tunnel --servers）")
 		case errUnknownDevice:
 			i18n.Sae("gtmux tunnel: this host's Direct account was not accepted. Redeem your code again:  gtmux tunnel --redeem <code>",
-				"gtmux tunnel: 这台计算机 的 Direct 账号没有被接受。重新兑换一次：  gtmux tunnel --redeem <码>")
+				"gtmux tunnel: 这台计算机的 Direct 账号没有被接受。重新兑换一次：  gtmux tunnel --redeem <码>")
 		default:
 			i18n.Sae("gtmux tunnel: couldn't move this host (network?): "+err.Error(),
 				"gtmux tunnel: 换不过去（网络？）："+err.Error())
@@ -314,11 +314,11 @@ func cmdTunnelMove(id string) int {
 		i18n.Sae("gtmux tunnel: "+err.Error(), "gtmux tunnel: "+err.Error())
 		return 1
 	}
-	i18n.Say("✓ This Mac is on "+id+" now: "+url, "✓ 这台计算机 现在在 "+id+"："+url)
+	i18n.Say("✓ This Mac is on "+id+" now: "+url, "✓ 这台计算机现在在 "+id+"："+url)
 	i18n.Say("  Phones that have connected before follow on their own. A device that paired but never connected has to scan again,",
 		"  之前连上来过的设备会自己跟过来。只扫过码、还没连上来过的设备要重新扫一次，")
-	i18n.Say("  and guest links minted before this stop working (mint a new one: gtmux share).",
-		"  换之前发出的分享链接会失效（重新生成：gtmux share）。")
+	i18n.Say("  and guest links minted before this stop working (mint a new one: `gtmux share new`).",
+		"  换之前发出的分享链接会失效（重新生成：`gtmux share new`）。")
 	if selfTunnelRunning() {
 		i18n.Say("  Restarting the tunnel so it connects there.", "  正在重启隧道，让它连过去。")
 		return restartSelfTunnel()

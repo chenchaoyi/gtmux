@@ -246,7 +246,7 @@ func checkStorageWriters() error {
 func checkStorageProcesses(servicePIDs []int) error {
 	output, err := exec.Command("ps", "-axo", "uid=,pid=,comm=").Output()
 	if err != nil {
-		return fmt.Errorf("could not inspect local storage writers: %w", err)
+		return fmt.Errorf(i18n.Tr("could not inspect local storage writers: %w", "无法检查本机存储写入进程：%w"), err)
 	}
 	uid := strconv.Itoa(os.Getuid())
 	pid := strconv.Itoa(os.Getpid())
@@ -261,12 +261,12 @@ func checkStorageProcesses(servicePIDs []int) error {
 		}
 		if name == "gtmuxbar" || name == "gtmux-bar" || name == "gtmux-menubar" {
 			return fmt.Errorf(i18n.Tr("quit the gtmux menu bar app (PID %s) and rerun Doctor",
-				"请退出 gtmux 菜单栏 App（PID %s），然后重新运行 gtmux doctor --fix"), fields[1])
+				"请退出 gtmux 菜单栏 App（PID %s），然后重新运行 Doctor"), fields[1])
 		}
 		if name == "gtmux" {
 			pid, _ := strconv.Atoi(fields[1])
 			if !slices.Contains(servicePIDs, pid) {
-				return fmt.Errorf("%s is still running (PID %s)", name, fields[1])
+				return fmt.Errorf(i18n.Tr("%s is still running (PID %s)", "%s 仍在运行（PID %s）"), name, fields[1])
 			}
 		}
 	}

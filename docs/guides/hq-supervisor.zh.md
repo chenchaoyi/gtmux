@@ -6,7 +6,7 @@ order: 2
 
 [English](hq-supervisor.md) · **中文**
 
-HQ 是一个负责协调其他 agent 的中控会话。gtmux 使用你已安装的 coding agent，在独立 tmux 会话中加载 HQ 章程。HQ 读取各会话的事件和摘要、记录进展、分派任务，并把需要你决定的事项提交给你。
+HQ 是一个负责协调其他 agent 的 HQ 会话。gtmux 使用你已安装的 coding agent，在独立 tmux 会话中加载 HQ 章程。HQ 读取各会话的事件和摘要、记录进展、分派任务，并把需要你决定的事项提交给你。
 
 ![iPad 上的 gtmux HQ：中间是和 HQ 的对话，右侧是一件等你拍板的事，左侧是雷达](img/hq-supervisor-ipad-zh.jpg)
 
@@ -139,9 +139,9 @@ gtmux events --since 24h --acts      # 最近 24 小时的监督记录：HQ 的�
 gtmux tasks --pending     # 等你拍板的事
 ```
 
-这是 HQ 记的一本账，上面的每一项都是 HQ 放上去的。手机上 HQ → **该你拍板** 是另一回事：它实时列出此刻在等你的 agent，等得最久的在前。反过来，`gtmux advice --tally` 记着它提的建议被采纳和被否的次数。
+这是 HQ 记的一本账，上面的每一项都是 HQ 放上去的。手机上打开 HQ → **概览 → 待你决定**（旧版服务端显示**等待输入的会话**）是实时视图：列出此刻需要你处理或正在等你的会话，等得最久的在前。反过来，`gtmux advice --tally` 记着它提的建议被采纳和被否的次数。
 
-![手机 HQ 页的「该你拍板」：此刻唯一在等你的 agent，下方有「打开会话」和「问 HQ」](img/hq-supervisor-your-call-zh.jpg)
+![手机 HQ 待处理视图：此刻唯一在等你的 agent，下方有「打开会话」和「问 HQ」](img/hq-supervisor-your-call-zh.jpg)
 
 ## 派活与收尾
 
@@ -176,7 +176,7 @@ agent 也能找 HQ。在干活的 pane 里，`gtmux relay report` 报进度，`g
 可从 Mac 的 HQ 工作台、手机或 HQ 终端窗格发送指令。
 
 - 问「status」会得到一张表：先列等你的，再列在跑的和跑完的，还有 token 用量和订阅窗口剩多少。
-- 手机 HQ 页有一键提问：**简报**、**谁在等我**、**要事**、**该我拍板**。
+- 手机 HQ 页有一键提问：**简报**、**待处理会话**、**要事**、**待确认事项**。
 - 菜单栏面板里，HQ 是会话列表上方单独的一张卡片。点它打开 HQ 工作台，卡片标题栏的图标打开态势板和知识库。
 - iPad 上，HQ 的对话旁边就是等你的事和 HQ 做过的事。
 
@@ -245,8 +245,8 @@ gtmux hq --records                         # 大小、备份情况、上次导�
 
 只想搬知识库或 `LOCAL.md`、并且先过目，用 `gtmux hq migrate`，或者菜单栏的 HQ → 知识库 → 导入… → 从另一台 Mac 迁移…（[选择性迁移](../cli.zh.md#hq-备份恢复与选择性迁移)）。
 
-`gtmux serve` 每天还会把档案快照到 `~/.local/share/gtmux/hq-snapshots/`，保留 14 份。它们和原件在同一块硬盘上，所以导出的文件另存一处。
+`gtmux serve` 还会在 `~/.local/share/gtmux/hq-snapshots/automatic-v1/` 保留 3 个已校验的核心恢复点（总上限 64 MiB，两次尝试至少间隔 15 分钟；可用 `gtmux config snapshots` 配置）。它们和原件在同一块硬盘上，所以导出的文件另存一处。
 
 ---
 
-接下来：[用手机和网页远程管理](phone-and-web.zh.md) · [从任意电脑接回会话](attach-from-anywhere.zh.md) · 全部参数：[CLI 参考里的 `gtmux hq`](../cli.zh.md#gtmux-digest--gtmux-hqhq也就是中控会话)
+接下来：[用手机和网页远程管理](phone-and-web.zh.md) · [从任意电脑接回会话](attach-from-anywhere.zh.md) · 全部参数：[CLI 参考里的 `gtmux hq`](../cli.zh.md#gtmux-digest--gtmux-hqhq-会话)

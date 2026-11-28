@@ -8,8 +8,8 @@ order: 6
 
 本页按 agent 说明 gtmux 的接入方式、安装步骤和支持范围，内容于 **2026-10-19** 对照源码核对。进程识别、事件上报、对话读取和会话控制是独立能力；每节分别列出已实现的部分和限制。
 
-头像资料弹窗的模型、版本、套餐、模式、推理选项及执行链，另见
-[逐 Agent 信息设计](../design/agent-profiles.zh.md)。该文区分现有采集和待实现来源，不代表资料接口已经交付。
+头像资料弹窗的模型、版本、套餐、模式、推理选项及执行链由 `GET /api/participant-profile` 按需返回已观测的参与者信息；
+[逐 Agent 信息设计](../design/agent-profiles.zh.md)区分已采集的字段与后续规划来源。
 
 ## 共用架构
 
@@ -169,7 +169,7 @@ Interrupt 事件，Stop 也不覆盖所有用户中断，因此仍需要屏幕�
 专用分类器处理 Interrupt，并区分提示、权限、工具、会话和压缩事件。
 
 共享 app-server 的回调可能继承别的客户端的 `TMUX_PANE`，也可能没有身份字段。
-Gtmux 以会话与 rollout 绑定为依据，不猜一个 pane 来标记等待或结束。权限回调可能早于
+gtmux 以会话与 rollout 绑定为依据，不猜一个 pane 来标记等待或结束。权限回调可能早于
 自动审批，真正等待用户需要稳定可见的批准菜单作为证据。绑定的 rollout 可以补上漏发的
 完成或中断，同时防止误结束下一轮。
 
@@ -178,7 +178,7 @@ Gtmux 以会话与 rollout 绑定为依据，不猜一个 pane 来标记等待�
 外部对话适配器直接读本地历史，包括桌面端创建的对话，不先恢复会话。
 创建来源不能证明现在由哪个客户端控制；**外部 Codex 的 Move、adopt 和直接输入均不可用**。
 Tmux 内恢复使用 `codex resume ID`，一次性执行使用 `codex exec --json`。
-Gtmux 自己直接启动交互式 Codex 时，在未显式选择其他模式的情况下加入 `--no-alt-screen`
+gtmux 自己直接启动交互式 Codex 时，在未显式选择其他模式的情况下加入 `--no-alt-screen`
 保留滚动历史。知识分发写 `$CODEX_HOME/AGENTS.md`；用户的 `AGENTS.override.md` 可以优先。
 
 实现：[Codex 专页](../design/CODEX.zh.md)、[客户端身份与控制权](../design/codex-client-lifecycle.zh.md)、
@@ -291,10 +291,16 @@ SessionStart、提示、工具前后和 Stop 事件接入桥接。工具开始�
 歧义直接拒绝。发现列表取最近 128 个根对话，精确 ID 仍可读更早的历史。
 读取不调用 DSH HTTP API、不读取凭证、不获取写入租约，**不需要插件**。
 
-**再接未来事件。** Gtmux 随二进制打包的是**我们编写的事件桥接脚本**，没有内置 Cordis
+**再接未来事件。** gtmux 随二进制打包的是**我们编写的事件桥接脚本**，没有内置 Cordis
 框架；Cordis 扩展运行时由 DSH 提供。安装器写出 `$DSH_HOME/gtmux/gtmux.mjs` 和
 `gtmux.cordis.yml`，不用另外装 npm 包。下次主动启动 Web 时，使用安装器打印的
 `dsh web --patch '…/gtmux/gtmux.cordis.yml'`。安装不会重启现有工作；已有 dst profile 会管理一段自有原生组件配置，其他设置保留。
+
+### DeepSeek 终端会话标题
+
+已核验的 DeepSeek 终端会话优先显示本会话保存的标题；DSH 尚未保存时，使用 TUI 设置的
+pane 标题，并去除独立的状态符号、鲸鱼装饰及通用名称占位。标题只用于展示，不作为
+身份、输入权限或状态证据，也不会把对话正文当成标题。
 
 脚本使用 DSH 自己的 `session/event`、`user-questions/request`，**不走 Codex 兼容 hook**。
 它跟踪根会话提示、回合结果和未回答的问题，将问题原样交给 DSH，不代答、不批准。
@@ -366,6 +372,14 @@ LLM、工具和审批回调的专用事件语义。没有内置进程规则、ho
 
 实现：[注册表](../../internal/agents/registry.go)。
 
+## Aider — `aider`
+
+雷达识别 `aider` 并归集进程资源，使用共用的 tmux 状态感知、跳转、输入和屏幕投递验证路径。
+没有注册命令 hook 或插件安装器、结构化对话读取器、token 用量解析器、恢复命令、知识载体和一次性执行驱动。
+这种仅识别进程的接入不需要安装 hook。
+
+实现：[注册表](../../internal/agents/registry.go)。
+
 ## Crush — `crush`
 
 雷达识别 `crush` 并归集进程资源，使用共用的 tmux 感知、跳转、输入和屏幕投递验证。
@@ -432,9 +446,3 @@ DeepSeek Account 余额通过现有 gtmux 插件中的原生 `deepseekAccount` C
 依据：[原生 token 投影](https://github.com/deepseek-ai/deepseek-harness/blob/687f282e8625c6b8d11ff58211a90524be2e4317/packages/llm/token-meter/src/usage-projection.ts)、[原生账户契约](https://github.com/deepseek-ai/deepseek-harness/blob/687f282e8625c6b8d11ff58211a90524be2e4317/packages/credentials/deepseek-account/src/index.ts)。核对版本为本机 DSH 0.2.0-rc.2 和固定的上游提交；合成账户测试不代表已读取真实余额，也不代表账单总额。
 
 当前 DSH token 适配器覆盖已有索引里的根会话结算，单次发现至多取最近修改的 128 份文件；不汇总子 agent 会话，也不校验服务商账单。未观测到或更旧的文件不代表用量为零。
-
-### DeepSeek 终端会话标题
-
-已核验的 DeepSeek 终端会话优先显示本会话保存的标题；DSH 尚未保存时，使用 TUI 设置的
-pane 标题，并去除独立的状态符号、鲸鱼装饰及通用名称占位。标题只用于展示，不作为
-身份、输入权限或状态证据，也不会把对话正文当成标题。

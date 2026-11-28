@@ -2388,7 +2388,8 @@
       "CRX-007",
       "WHS-005",
       "WLI-005",
-      "CPH-006"
+      "CPH-006",
+      "UCP-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2398,7 +2399,11 @@
       "slow reads coalesce and a later completed read replaces them",
       "live preview keeps up to 2,000 captured rows and removes terminal control sequences",
       "CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange",
-      "CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing"
+      "CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing",
+      "a taller bar refits the terminal in flex flow without inline top offsets",
+      "UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance",
+      "UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels",
+      "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -6641,6 +6646,100 @@
       "TestCHH003_WorkspaceObservationIngestShortCircuitsCaughtUpCursor",
       "TestCHH005_TranscriptConditionalETagShortCircuitAndSinglePaneGeometryQuery",
       "TestCHH008_DoctorOversizeBoardAndWorkspaceErrorLogging"
+    ]
+  },
+  "internal/app/cli_ux_polish_test.go": {
+    "cases": [
+      "UCP-001"
+    ],
+    "selectors": [
+      "TestUCP001ReapFlagValidationAndSnoozeClear",
+      "TestUCP001OverviewParsesFlagsBeforeTmuxCheck",
+      "TestUCP001UnknownSubcommandsAndOptionsExitTwo",
+      "TestUCP001HelpExitsZeroBeforeEnvironmentGatesAndSendKeyError",
+      "TestUCP001HelpCatalogAliasesJSONAndDoctorCopy"
+    ]
+  },
+  "internal/hq/hq_flag_validation_test.go": {
+    "cases": [
+      "UCP-001"
+    ],
+    "selectors": [
+      "TestUCP001HQRejectsEmptyEqualsFlags",
+      "TestUCP001HQHelpWorkspaceAndLocalizedArchiveErrors"
+    ]
+  },
+  "internal/connect/target_polish_test.go": {
+    "cases": [
+      "UCP-001"
+    ],
+    "selectors": [
+      "TestUCP001ParseTargetEmptyAndAttachFlagValidation"
+    ]
+  },
+  "internal/docs/hqname_test.go": {
+    "cases": [
+      "UCP-001"
+    ],
+    "selectors": [
+      "TestHQIsCalledHQEverywhereAUserCanSeeIt"
+    ]
+  },
+  "internal/server/web/terminal-keys.test.cjs": {
+    "cases": [
+      "UCP-002"
+    ],
+    "selectors": [
+      "UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",
+      "UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
+    "cases": [
+      "UCP-003"
+    ],
+    "selectors": [
+      "testCommandPaletteSeparatesErroredAndNormalIdleHeaders",
+      "testShareLinkScopeAndPaywallGateAndSheetErrorReset",
+      "testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel",
+      "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles"
+    ]
+  },
+  "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {
+    "cases": [
+      "UCP-003"
+    ],
+    "selectors": [
+      "testSessionWindowUsesFiveHourLimitCopy"
+    ]
+  },
+  "mobileapp/src/ui/UICopyPolish.test.tsx": {
+    "cases": [
+      "UCP-004"
+    ],
+    "selectors": [
+      "UCP-004 TextPromptModal syncs defaultValue, focuses input, and reports confirm or cancel",
+      "UCP-004 AttachSheet and ShareDeliverySheet avoid nested tap-stopper buttons and localize copy label",
+      "UCP-004 TasksSheet passes running.length to the Running group header",
+      "UCP-004 HQCard includes HQ-followed desktop sessions in worker attention count",
+      "UCP-004 clipMarkdownPreview avoids cutting mid-code-fence and updatedAgo formats natural EN and ZH ages",
+      "UCP-004 localized copy, tools menu, external client prompt, memory tier, and server-neutral wording match spec"
+    ]
+  },
+  "mobileapp/src/ui/AgentRow.test.tsx": {
+    "cases": [
+      "UCP-004"
+    ],
+    "selectors": [
+      "UCP-004 native non-desktop rows render localized External badge instead of raw native"
+    ]
+  },
+  "mobileapp/src/ui/SessionDisplayMenu.test.tsx": {
+    "cases": [
+      "UCP-004"
+    ],
+    "selectors": [
+      "UCP-004 original width option uses polished sentence-case English and spacing-clean Chinese copy"
     ]
   }
 }
