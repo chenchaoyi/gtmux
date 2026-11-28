@@ -140,6 +140,18 @@ IO, unknown ownership and late older connections SHALL NOT publish live authorit
 Association refusal SHALL remain distinct from a real pending human decision.
 Heartbeat failures SHALL have bounded value-free diagnostics without repeating input.
 
+#### Scenario: A current frontend misses a renewal because the publication lease is busy
+- **WHEN** its normal heartbeat encounters the busy lease while its own proof is still fresh
+- **THEN** the same active connection MAY make one bounded, offset retry before its next tick
+- **AND** a pending or uncertain root selection prevents the extra retry
+- **AND** an ambiguous in-flight request ID grants neither root binding nor old-root retry eligibility
+- **AND** an unparseable frame disables extra retry without revoking an independently verified home
+- **AND** ordinary frames release their request IDs on uniquely correlated completion, including large replies
+- **AND** root replies, including large histories, require the same unambiguous envelope and exact identity fields
+- **AND** only an unambiguous rejection that proves the method could not be dispatched may restore the previous root's extra retry eligibility
+- **AND** the retry uses a shared cancellable probe deadline and verifies the same process, terminal, index and still-fresh receipt before the atomic replacement
+- **AND** a changed owner or epoch, connection cancellation from either forwarding direction, or expiry prevents an unpublished extra attempt from granting authority
+
 #### Scenario: The same live pane moves or is renumbered
 - **WHEN** only the current authenticated frontend's layout address changes
 - **THEN** its producer publishes the same home/thread/instance at the new address

@@ -150,7 +150,15 @@ func Run(bin string, args []string, pane string) int {
 				return
 			}
 			if kind == "ready" {
+				if count == 0 {
+					diag.For("codex-bridge").Info("codex.frontend.binding.ready", "verified frontend heartbeat recovered", "pid", os.Getpid(), "stage", "heartbeat")
+					return
+				}
 				diag.For("codex-bridge").Info("codex.frontend.binding.ready", "verified frontend binding recovered", "pane", pane, "attempts", count)
+				return
+			}
+			if kind == "heartbeat" {
+				diag.For("codex-bridge").Warn("codex.frontend.binding.failed", "could not renew frontend heartbeat", "pid", os.Getpid(), "error", err, "stage", kind)
 				return
 			}
 			diag.For("codex-bridge").Warn("codex.frontend.binding.failed", "could not verify frontend attachment", "pane", pane, "error", err, "attempts", count, "stage", kind)
@@ -160,11 +168,11 @@ func Run(bin string, args []string, pane string) int {
 
 		trust := newTrustConfig(r.Context(), o.homeVerified)
 		ended := make(chan error, 2)
-		go func() { ended <- forward(down, up, func(data []byte) { o.request(data); trust.request(data) }) }()
-		go func() { ended <- forward(up, down, o.response, trust.response) }()
+		go forwardFrontend(binding.cancel, ended, down, up, func(data []byte) { o.request(data); trust.request(data) })
+		go forwardFrontend(binding.cancel, ended, up, down, o.response, trust.response)
 		tick := time.NewTicker(time.Second)
 		defer tick.Stop()
-		runFrontendLifetime(ctx, tick.C, down, up, ended, binding)
+		runFrontendLifetime(binding.ctx, tick.C, down, up, ended, binding)
 	})
 	go func() { _ = server.Serve(listener) }()
 	defer func() {
@@ -216,6 +224,14 @@ func Run(bin string, args []string, pane string) int {
 		return 1
 	}
 	return 0
+}
+
+func forwardFrontend(cancel context.CancelFunc, ended chan<- error, from, to *websocket.Conn, observe func([]byte), transforms ...func([]byte) []byte) {
+	err := forward(from, to, observe, transforms...)
+	// The lifetime loop may be inside a publication. Cancel it from the
+	// forwarding goroutine before notifying the drain.
+	cancel()
+	ended <- err
 }
 
 func forward(from, to *websocket.Conn, observe func([]byte), transforms ...func([]byte) []byte) error {

@@ -220,6 +220,8 @@ MAP-087141967dfd,L2,reviewed implementation,internal/codexbridge/analytics_ident
 MAP-e319389af183,L2,reviewed implementation,internal/codexbridge/analytics_identity_test.go,22,reviewed-selector,TestSID002AnalyticsCannotPromoteChildOrGlobalTraffic,False,SID-002
 MAP-0b049de792fb,L2,reviewed implementation,internal/codexbridge/binding_first_root_retry_test.go,12,reviewed-selector,TestCFL006InitialRootMetadataRetryCommitsThenResumesHeartbeats,False,CFL-006
 MAP-01ae39f2f61d,L2,reviewed implementation,internal/codexbridge/binding_heartbeat_context_test.go,11,reviewed-selector,TestCBA006ProductionFactoryHeartbeatRetainsConnectionContext,False,CBA-006
+MAP-ff3d7f8b53c5,L2,reviewed implementation,internal/codexbridge/binding_lease_retry_test.go,15,reviewed-selector,TestCBH001LifetimeRenewsAcrossSharedLeaseCollisions,False,"CBH-001,CBH-002"
+MAP-324d33aaee18,L2,reviewed implementation,internal/codexbridge/binding_lease_retry_test.go,167,reviewed-selector,TestCBH002ForwardEOFAbortsPendingRenewal,False,"CBH-001,CBH-002"
 MAP-3350a2c15a53,L2,reviewed implementation,internal/codexbridge/binding_lifetime_test.go,17,reviewed-selector,TestCBA005RunDisconnectRetiresBeforeTransportDrain,False,CBA-005
 MAP-a9d70d810c9d,L2,reviewed implementation,internal/codexbridge/binding_lifetime_test.go,55,reviewed-selector,TestCBA005AlreadyCanceledRunAndReadyTickCannotRetry,False,CBA-005
 MAP-cea0125b012a,L2,reviewed implementation,internal/codexbridge/binding_lifetime_test.go,85,reviewed-selector,TestCBA005StopWaitsForPublicationBeforeClosingAndRemainsClosed,False,CBA-005
@@ -247,6 +249,9 @@ MAP-d71c389a67a0,L2,reviewed implementation,internal/codexbridge/hq_title_test.g
 MAP-f7089e0a2fbd,L2,reviewed implementation,internal/codexbridge/hq_title_test.go,73,reviewed-selector,TestHQTitleRequiresExactStampedPane,False,"HCT-001,HCT-002"
 MAP-eafea2f78a37,L2,reviewed implementation,internal/codexbridge/hq_title_test.go,61,reviewed-selector,TestHCOTitleFramesKeepNativeRenameAfterStaleRoot,False,"HCO-001,HCO-002"
 MAP-28db191ece5e,L2,reviewed implementation,internal/codexbridge/hq_title_test.go,81,reviewed-selector,TestHCORetiredFrontendCannotReclaimDelayedRoot,False,"HCO-001,HCO-002"
+MAP-83ff175e0405,L2,Go core / CLI / server,internal/codexbridge/observe_test.go,125,reviewed-selector,TestCBH002RootResponseUsesTheSameIdentityRulesAtEverySize,False,CBH-002
+MAP-1dd532ec6026,L2,Go core / CLI / server,internal/codexbridge/observe_test.go,162,reviewed-selector,TestCBH002OrdinaryErrorAndSuccessReleaseExactIDs,False,CBH-002
+MAP-a5eb96f71175,L2,Go core / CLI / server,internal/codexbridge/observe_test.go,201,reviewed-selector,TestCBH002AmbiguousSelectionCannotRestoreExtraEligibility,False,CBH-002
 MAP-4bb0cccd29ff,L2,reviewed implementation,internal/codexbridge/readiness_test.go,12,reviewed-selector,TestCFR003AdmissionRetriesOnlyTransientEvidence,False,CFR-003
 MAP-3cb7a6a952c7,L2,reviewed implementation,internal/codexbridge/readiness_test.go,68,reviewed-selector,TestCFR003LaunchPublicationAndCancellation,False,CFR-003
 MAP-a35414decb85,L2,reviewed implementation,internal/codexbridge/trust_alias_policy_test.go,17,reviewed-selector,TestWTR005CanonicalProjectDecisionsKeepResponseUnchanged,False,WTR-005
@@ -588,6 +593,9 @@ MAP-297e9f1c9c7e,L2,reviewed implementation,internal/resume/frontend_index_recov
 MAP-208fe3206087,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,56,reviewed-selector,TestDCA005RecoveryRejectsConflictAndUnknownEvidence,False,"DCA-004,DCA-005,DCA-006"
 MAP-e75082da0277,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,166,reviewed-selector,TestDCA005OwnerReplacementDuringStrictVerification,False,"DCA-004,DCA-005,DCA-006"
 MAP-4f4b76bb489a,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,143,reviewed-selector,TestDCA006RecoveryHonorsLeaseAndCancellation,False,"DCA-004,DCA-005,DCA-006"
+MAP-ce944305e35d,L2,reviewed implementation,internal/resume/frontend_lease_retry_test.go,54,reviewed-selector,TestCBH002RetryRechecksBeforeAtomicReplacement,False,"CBH-001,CBH-002"
+MAP-ecc38773aafd,L2,reviewed implementation,internal/resume/frontend_lease_retry_test.go,185,reviewed-selector,TestCBH002RetryProbeHasOneCancellableBudget,False,"CBH-001,CBH-002"
+MAP-a8f05e0faae7,L2,reviewed implementation,internal/resume/frontend_lease_retry_test.go,205,reviewed-selector,TestCBH001CleanupAndRenewalShareThePublicationLease,False,"CBH-001,CBH-002"
 MAP-1aa7a26187d9,L2,reviewed implementation,internal/resume/frontend_live_diagnostic_test.go,10,reviewed-selector,TestHRW013LiveDiagnosticsDoNotChangeExistingAuthority,False,HRW-013
 MAP-bfc9dee20cfe,L2,reviewed implementation,internal/resume/frontend_location_test.go,52,reviewed-selector,TestCFL001HeartbeatMigratesOnlyItsCurrentLocation,False,"CFL-001,CFL-002,CFL-003"
 MAP-185a9834a214,L2,reviewed implementation,internal/resume/frontend_location_test.go,99,reviewed-selector,TestCFL001ObservedRootBindsAfterVerifiedLocationChange,False,"CFL-001,CFL-002,CFL-003"

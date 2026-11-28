@@ -164,6 +164,12 @@ func PrepareCodexBinding(target CodexBindingTarget, prompt string, now int64) (s
 // Both intent and resume writes are atomic: a failed write must not truncate
 // an incumbent or leave partial retry evidence.
 func writeBindingJSON(path string, value any) error {
+	return writeBindingJSONChecked(path, value, nil)
+}
+
+// beforeRename runs after the staged bytes are durable and just before they
+// can replace the visible file. Rejection leaves the previous file untouched.
+func writeBindingJSONChecked(path string, value any, beforeRename func() error) error {
 	b, err := json.Marshal(value)
 	if err != nil {
 		return err
@@ -183,6 +189,11 @@ func writeBindingJSON(path string, value any) error {
 	}
 	if closeErr != nil {
 		return closeErr
+	}
+	if beforeRename != nil {
+		if err := beforeRename(); err != nil {
+			return err
+		}
 	}
 	return os.Rename(tmp.Name(), path)
 }

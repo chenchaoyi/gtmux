@@ -6642,5 +6642,44 @@
       "TestCHH005_TranscriptConditionalETagShortCircuitAndSinglePaneGeometryQuery",
       "TestCHH008_DoctorOversizeBoardAndWorkspaceErrorLogging"
     ]
+  },
+  "internal/app/serve_binding_lease_retry_test.go": {
+    "cases": [
+      "CBH-003"
+    ],
+    "selectors": [
+      "TestCBH003AuthenticatedRoutesRefuseOldETagsUntilBindingRecovers"
+    ]
+  },
+  "internal/codexbridge/binding_lease_retry_test.go": {
+    "cases": [
+      "CBH-001",
+      "CBH-002"
+    ],
+    "selectors": [
+      "TestCBH001LifetimeRenewsAcrossSharedLeaseCollisions",
+      "TestCBH002ForwardEOFAbortsPendingRenewal"
+    ]
+  },
+  "internal/codexbridge/observe_test.go": {
+    "cases": [
+      "CBH-002"
+    ],
+    "selectors": [
+      "TestCBH002RootResponseUsesTheSameIdentityRulesAtEverySize",
+      "TestCBH002OrdinaryErrorAndSuccessReleaseExactIDs",
+      "TestCBH002AmbiguousSelectionCannotRestoreExtraEligibility"
+    ]
+  },
+  "internal/resume/frontend_lease_retry_test.go": {
+    "cases": [
+      "CBH-001",
+      "CBH-002"
+    ],
+    "selectors": [
+      "TestCBH002RetryRechecksBeforeAtomicReplacement",
+      "TestCBH002RetryProbeHasOneCancellableBudget",
+      "TestCBH001CleanupAndRenewalShareThePublicationLease"
+    ]
   }
 }

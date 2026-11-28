@@ -406,6 +406,90 @@ func RefreshCodexFrontendContext(ctx context.Context, f CodexFrontend) (CodexFro
 	return f, receiptErr
 }
 
+var frontendRetryWrite = writeBindingJSONChecked
+var frontendRetryWallMillis = func() int64 { return time.Now().UnixMilli() }
+
+// RetryCodexFrontendHeartbeat refreshes only an exact, still-live receipt.
+// The bridge holds the original connection epoch through the write and its
+// in-memory commit. Expiring the probe budget is not a transport disconnect.
+func RetryCodexFrontendHeartbeat(ctx context.Context, f CodexFrontend, deadline time.Time) (CodexFrontend, error) {
+	probe, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
+	next := f
+	next.UpdatedAt = frontendRetryWallMillis()
+	if err := frontendRetryWindow(probe, deadline, f, next); err != nil {
+		return f, err
+	}
+	if !validFrontend(f) || f.BridgePID != os.Getpid() {
+		return f, &FrontendBindingError{Code: "invalid-attachment"}
+	}
+	lease, err := state.TryLease("codex-frontend-binding")
+	if err != nil {
+		return f, err
+	}
+	defer lease.Close()
+	if err := probe.Err(); err != nil {
+		return f, err
+	}
+
+	index, err := readCrossPaneIndex(fileFor(f.Loc))
+	var record Record
+	saved, ok := readFrontend(f.Instance)
+	if err != nil || json.Unmarshal(index, &record) != nil || record.FrontendRetired ||
+		record.Agent != "codex" || record.Frontend != f.Instance || record.HomeID != f.HomeID ||
+		record.SessionID != f.SessionID || !ok || saved != f {
+		return f, &FrontendBindingError{Code: "frontend-owner-changed"}
+	}
+	err = frontendRetryWrite(frontendPath(f.Instance), next, func() error {
+		// The temporary file is closed and synced. Check the active incarnation
+		// here, under the publication lease, before its bytes can become visible.
+		if err := frontendRetryWindow(probe, deadline, f, next); err != nil {
+			return err
+		}
+		if err := frontendRetryProof(probe, f); err != nil {
+			return err
+		}
+		if err := verifyResumeIndexBytes(f.Loc, index); err != nil {
+			return err
+		}
+		if saved, ok := readFrontend(f.Instance); !ok || saved != f {
+			return &FrontendBindingError{Code: "frontend-owner-changed"}
+		}
+		return frontendRetryWindow(probe, deadline, f, next)
+	})
+	if err != nil {
+		return f, err
+	}
+	// If a real disconnect raced rename, retire just the receipt we published.
+	// A probe-budget expiry alone never retires the existing owner.
+	if err := ctx.Err(); err != nil {
+		if saved, ok := readFrontend(f.Instance); ok && saved == next {
+			if retireErr := retireFrontendLocked(next, f.Loc); retireErr != nil {
+				return f, errors.Join(err, retireErr)
+			}
+		}
+		return f, err
+	}
+	return next, nil
+}
+
+func frontendRetryWindow(ctx context.Context, deadline time.Time, previous, next CodexFrontend) error {
+	now := frontendRetryWallMillis()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !time.Now().Before(deadline) {
+		return context.DeadlineExceeded
+	}
+	if next.UpdatedAt <= previous.UpdatedAt || now < next.UpdatedAt {
+		return &FrontendBindingError{Code: "proof-clock-unavailable"}
+	}
+	if now-previous.UpdatedAt >= CodexFrontendProofTTL.Milliseconds() {
+		return &FrontendBindingError{Code: "proof-expired"}
+	}
+	return nil
+}
+
 func EndCodexFrontend(f CodexFrontend) {
 	if f.BridgePID != os.Getpid() {
 		return

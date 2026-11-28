@@ -121,3 +121,117 @@ func TestObserverKeepsSuccessfulRootWorkspace(t *testing.T) {
 		t.Fatal("root workspace lost", cwd)
 	}
 }
+
+func TestCBH002RootResponseUsesTheSameIdentityRulesAtEverySize(t *testing.T) {
+	for _, size := range []int{0, observationLimit - 180, observationLimit, 2 << 20} {
+		t.Run(fmt.Sprint(size), func(t *testing.T) {
+			history := strings.Repeat("x", size)
+			for _, tc := range []struct {
+				name, envelope, result, thread string
+				ok                             bool
+			}{
+				{name: "valid", ok: true},
+				{name: "duplicate-envelope", envelope: `,"id":1`},
+				{name: "aliased-envelope", envelope: `,"ID":1`},
+				{name: "request-envelope", envelope: `,"method":"thread/start"`},
+				{name: "hybrid-envelope", envelope: `,"error":null`},
+				{name: "duplicate-result", envelope: `,"result":{}`},
+				{name: "duplicate-thread", result: `,"thread":{}`},
+				{name: "aliased-thread", result: `,"Thread":{}`},
+				{name: "duplicate-id", thread: `,"id":"original"`},
+				{name: "alias-id", thread: `,"ID":"other"`},
+				{name: "duplicate-source", thread: `,"source":"vscode"`},
+				{name: "duplicate-parent", thread: `,"parentThreadId":null,"parentThreadId":null`},
+				{name: "duplicate-cwd", thread: `,"cwd":"/synthetic","CWD":"/synthetic"`},
+				{name: "duplicate-ephemeral", thread: `,"ephemeral":false`},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					o, bound := readyObserver(t)
+					o.request([]byte(`{"id":1,"method":"thread/resume"}`))
+					frame := fmt.Sprintf(`{"result":{"thread":{"id":"original","source":"vscode","ephemeral":false,"turns":[{"id":"unrelated","text":"%s","escaped":"a\\u0022b"}]%s}%s},"id":1%s}`, history, tc.thread, tc.result, tc.envelope)
+					o.response([]byte(frame))
+					if got := strings.Join(*bound, ","); tc.ok && got != "original" || !tc.ok && got != "" {
+						t.Fatalf("unexpected root binding %q", got)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestCBH002OrdinaryErrorAndSuccessReleaseExactIDs(t *testing.T) {
+	for _, result := range []string{"result", "error"} {
+		for _, kind := range []string{"string", "integer"} {
+			t.Run(result+"-"+kind, func(t *testing.T) {
+				o, bound := readyObserver(t)
+				for i := range 66 {
+					id := fmt.Sprint(200*(i%2) - i)
+					if kind == "string" {
+						id = fmt.Sprintf("%q", "ordinary-"+id)
+					}
+					o.request([]byte(fmt.Sprintf(`{"id":%s,"method":"config/read"}`, id)))
+					if len(o.ordinary) != 1 {
+						t.Fatalf("ordinary reservation count = %d", len(o.ordinary))
+					}
+					message := strings.Repeat("x", observationLimit+i%3-1)
+					if i == 0 {
+						message = ""
+					}
+					body := fmt.Sprintf(`{"text":%q}`, message)
+					if result == "error" {
+						body = fmt.Sprintf(`{"code":-32601,"message":%q}`, message)
+					}
+					o.response([]byte(fmt.Sprintf(`{"%s":%s,"id":%s}`, result, body, id)))
+					if len(o.ordinary) != 0 {
+						t.Fatal("a verified ordinary response left its ID reserved")
+					}
+				}
+				o.request([]byte(`{"id":"fresh","method":"thread/resume"}`))
+				o.response([]byte(`{"result":{"thread":{"id":"string-root","source":"vscode"}},"id":"fresh"}`))
+				o.request([]byte(`{"id":-500,"method":"thread/resume"}`))
+				o.response(rootResponse(-500, "integer-root"))
+				if got := strings.Join(*bound, ","); got != "string-root,integer-root" || !o.homeVerified() {
+					t.Fatalf("completed ordinary traffic prevented normal binding: %q", got)
+				}
+			})
+		}
+	}
+}
+
+func TestCBH002AmbiguousSelectionCannotRestoreExtraEligibility(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		requests []string
+		response string
+		rejected bool
+	}{
+		{"method not found", []string{`{"id":1,"method":"thread/resume"}`}, `{"id":1,"error":{"code":-32601,"message":"unsupported"}}`, true},
+		{"internal error", []string{`{"id":1,"method":"thread/resume"}`}, `{"id":1,"error":{"code":-32603,"message":"error"}}`, false},
+		{"no message", []string{`{"id":1,"method":"thread/resume"}`}, `{"id":1,"error":{"code":-32601}}`, false},
+		{"hybrid", []string{`{"id":1,"method":"thread/resume"}`}, `{"id":1,"result":null,"error":{"code":-32601,"message":"unsupported"}}`, false},
+		{"duplicate code", []string{`{"id":1,"method":"thread/resume"}`}, `{"id":1,"error":{"code":-32601,"Code":-32601,"message":"unsupported"}}`, false},
+		{"wrong id", []string{`{"id":2,"method":"thread/resume"}`}, `{"id":1,"error":{"code":-32601,"message":"unsupported"}}`, false},
+		{"numeric reuse", []string{`{"id":0,"method":"thread/resume"}`, `{"id":-0,"method":"thread/start"}`}, `{"id":0,"error":{"code":-32601,"message":"unsupported"}}`, false},
+		{"string reuse", []string{`{"id":"a","method":"config/read"}`, `{"id":"\u0061","method":"thread/resume"}`}, `{"id":"a","error":{"code":-32601,"message":"unsupported"}}`, false},
+		{"unknown request identity", []string{`{"id":1,"method":"thread/resume"}`, `{"method":"thread/start","id":true}`}, `{"id":1,"error":{"code":-32601,"message":"unsupported"}}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o, bound := readyObserver(t)
+			o.request([]byte(`{"id":42,"method":"thread/resume"}`))
+			o.response(rootResponse(42, "incumbent"))
+			if len(*bound) != 1 {
+				t.Fatal("the original root was not established")
+			}
+			*bound = nil
+			restored := false
+			o.rejectRoot = func() { restored = true }
+			for _, request := range tc.requests {
+				o.request([]byte(request))
+			}
+			o.response([]byte(tc.response))
+			if restored != tc.rejected || len(*bound) != 0 {
+				t.Fatal("unexpected root or rejection authority", restored, *bound)
+			}
+		})
+	}
+}

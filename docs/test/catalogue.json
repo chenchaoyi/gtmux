@@ -8944,7 +8944,7 @@
       ]
     },
     "internal/codexbridge/observe_test.go": {
-      "sha256": "ea84179dc51a412c105cf8e1de1d39294ab68ec4435a684aa8ef4b63303b6545",
+      "sha256": "242ff09180386d100637acc71e97a78b8196fb1a60023cddcaff2f3a9cd5e837",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -9011,6 +9011,33 @@
           "name": "TestObserverKeepsSuccessfulRootWorkspace",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-83ff175e0405",
+          "line": 125,
+          "kind": "reviewed-selector",
+          "name": "TestCBH002RootResponseUsesTheSameIdentityRulesAtEverySize",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-002"
+        },
+        {
+          "id": "MAP-1dd532ec6026",
+          "line": 162,
+          "kind": "reviewed-selector",
+          "name": "TestCBH002OrdinaryErrorAndSuccessReleaseExactIDs",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-002"
+        },
+        {
+          "id": "MAP-a5eb96f71175",
+          "line": 201,
+          "kind": "reviewed-selector",
+          "name": "TestCBH002AmbiguousSelectionCannotRestoreExtraEligibility",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-002"
         }
       ]
     },
@@ -72808,6 +72835,81 @@
         }
       ],
       "sha256": "9b529a272d782662fb4a8120a24bc495a1390a7c35d054d5d00efa6ac4546696"
+    },
+    "internal/app/serve_binding_lease_retry_test.go": {
+      "layer": "L3",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-f7b95fb035f1",
+          "line": 28,
+          "kind": "reviewed-selector",
+          "name": "TestCBH003AuthenticatedRoutesRefuseOldETagsUntilBindingRecovers",
+          "dynamic": false,
+          "layer": "L3",
+          "design": "CBH-003"
+        }
+      ],
+      "sha256": "fb9e2f3202405ded4e7538499c6ed956e2d55cb60e319f57678f87c1feeaf2a5"
+    },
+    "internal/codexbridge/binding_lease_retry_test.go": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-ff3d7f8b53c5",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestCBH001LifetimeRenewsAcrossSharedLeaseCollisions",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-001,CBH-002"
+        },
+        {
+          "id": "MAP-324d33aaee18",
+          "line": 167,
+          "kind": "reviewed-selector",
+          "name": "TestCBH002ForwardEOFAbortsPendingRenewal",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-001,CBH-002"
+        }
+      ],
+      "sha256": "a8729cd0c210d78534b29ee6a332acbbba9c8ceaa814e7aed0685d3dd6b9aa8d"
+    },
+    "internal/resume/frontend_lease_retry_test.go": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-ce944305e35d",
+          "line": 54,
+          "kind": "reviewed-selector",
+          "name": "TestCBH002RetryRechecksBeforeAtomicReplacement",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-001,CBH-002"
+        },
+        {
+          "id": "MAP-ecc38773aafd",
+          "line": 185,
+          "kind": "reviewed-selector",
+          "name": "TestCBH002RetryProbeHasOneCancellableBudget",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-001,CBH-002"
+        },
+        {
+          "id": "MAP-a8f05e0faae7",
+          "line": 205,
+          "kind": "reviewed-selector",
+          "name": "TestCBH001CleanupAndRenewalShareThePublicationLease",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CBH-001,CBH-002"
+        }
+      ],
+      "sha256": "e3f6f7e67eb24174ed5943dbd1c28c8725f8d1ca2b5c3bf4569495ccde21e8e2"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

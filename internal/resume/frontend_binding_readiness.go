@@ -1,9 +1,14 @@
 package resume
 
 import (
+	"context"
+	"slices"
 	"strconv"
 	"time"
 )
+
+// CodexFrontendProofTTL is the reader's maximum age for a frontend receipt.
+const CodexFrontendProofTTL = 5 * time.Second
 
 // FrontendBindingError is value-free diagnostic evidence, never authority.
 // Missing observations may be checked again; an observed different owner cannot.
@@ -19,7 +24,7 @@ func frontendProof(f CodexFrontend, strict bool) error {
 		return fail("frontend-retired", false)
 	}
 	age := time.Now().UnixMilli() - f.UpdatedAt
-	if age < -1000 || age > 5000 {
+	if age < -1000 || age > CodexFrontendProofTTL.Milliseconds() {
 		return fail("proof-expired", true)
 	}
 	p, ok := frontendProcess(f.BridgePID)
@@ -52,6 +57,49 @@ func frontendProof(f CodexFrontend, strict bool) error {
 	}
 	if pane != f.Pane+"\t"+strconv.Itoa(f.PanePID)+"\t"+f.Loc {
 		return fail("pane-changed", false)
+	}
+	return nil
+}
+
+// The retry shares one cancellable deadline across pane, foreground and birth
+// probes. It uses the single-pane launch verifier, never a new process budget
+// per operation or the legacy unbounded pane enumeration.
+func frontendRetryProof(ctx context.Context, f CodexFrontend) error {
+	pane, ok := frontendLaunchPane(ctx, f.Pane)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !ok {
+		return &FrontendBindingError{Code: "terminal-proof-unavailable"}
+	}
+	observation := frontendLaunchObserve(ctx, pane, f.PID, f.BridgePID, f.PID)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if observation.Code != "" {
+		return &FrontendBindingError{Code: "terminal-proof-unavailable"}
+	}
+	target := CodexBindingTarget{Pane: pane.ID, Loc: pane.Loc, Cwd: pane.Cwd, PID: observation.PID, PanePID: pane.PID,
+		ClientStart: observation.Start, RootStart: observation.RootStart, TTY: observation.TTY}
+	if target != f.CodexBindingTarget || !slices.Contains(observation.Ancestors, f.BridgePID) {
+		return &FrontendBindingError{Code: "terminal-changed"}
+	}
+	bridge, bridgeOK := frontendLaunchProcess(ctx, f.BridgePID)
+	backend, backendOK := frontendLaunchProcess(ctx, f.BackendPID)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if !bridgeOK {
+		return &FrontendBindingError{Code: "bridge-proof-unavailable"}
+	}
+	if bridge.PID != f.BridgePID || bridge.Start != f.BridgeStart {
+		return &FrontendBindingError{Code: "bridge-changed"}
+	}
+	if !backendOK {
+		return &FrontendBindingError{Code: "backend-proof-unavailable"}
+	}
+	if backend.PID != f.BackendPID || backend.Start != f.BackendStart || backend.Comm != "codex" {
+		return &FrontendBindingError{Code: "backend-changed"}
 	}
 	return nil
 }
