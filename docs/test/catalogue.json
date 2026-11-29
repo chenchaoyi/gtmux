@@ -73086,6 +73086,63 @@
         }
       ],
       "sha256": "cdeab418cd4c98846c7ed493087685bf3020344c1c87d0ab208c51320098ec03"
+    },
+    "internal/hook/agy_bg_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-89567ea7ad2f",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "TestAGYBG001_StopHookBackgroundLifecycle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001"
+        }
+      ],
+      "sha256": "791d7774398fa234b6a8e275efbdcfae99bda5fb5b7b83e34a0f09a877b0178b"
+    },
+    "internal/radar/agy_bg_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-4188246fcc4a",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001"
+        }
+      ],
+      "sha256": "91170e1a084df5697e3937273a79270db8ccd64d2287ce86b7784655865b5184"
+    },
+    "mobileapp/src/screens/DetailHeaderBg.test.ts": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-55e64ed6b405",
+          "line": 19,
+          "kind": "reviewed-selector",
+          "name": "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001"
+        },
+        {
+          "id": "MAP-f3e98e331c64",
+          "line": 30,
+          "kind": "reviewed-selector",
+          "name": "AGY-BG-001 preserves error precedence and plain idle/working labels",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001"
+        }
+      ],
+      "sha256": "aefa9fb9499ef56c334b4d929fbe78bb94e4685a9774da964656b9fde0d11695"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

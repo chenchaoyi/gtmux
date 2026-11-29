@@ -1587,6 +1587,7 @@ LEG-cb6e250f7ce7,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,44,
 LEG-3c71a0253fa0,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,59,Test,TestTabOrderErrorDoesNotExposeScriptOutput,False,legacy-not-retrospectively-reviewed
 LEG-08c3a16bf6be,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,5,Test,TestLastTabKeepsExactTrailingWhitespace,False,legacy-not-retrospectively-reviewed
 LEG-5432cbe27ad3,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,20,Test,TestScriptResultTokensKeepExistingContract,False,legacy-not-retrospectively-reviewed
+MAP-89567ea7ad2f,L1,reviewed implementation,internal/hook/agy_bg_test.go,14,reviewed-selector,TestAGYBG001_StopHookBackgroundLifecycle,False,AGY-BG-001
 MAP-040f67f36421,L2,reviewed implementation,internal/hook/agy_test.go,13,reviewed-selector,TestAgyClassifyPayload,False,AGY-003
 MAP-ba3519dd7ee0,L2,reviewed implementation,internal/hook/agy_test.go,42,reviewed-selector,TestAgyHookRunEmitsContractJSONAndRecordsState,False,AGY-003
 MAP-f6a4b269ba75,L2,reviewed implementation,internal/hook/agy_test.go,116,reviewed-selector,TestAgySubagentHookIgnoredWithoutMutatingParent,False,"AGY-003,AGY-UX-004"
@@ -2733,6 +2734,7 @@ LEG-0bef1403145f,L1,Go core / CLI / server,internal/radar/agents_test.go,303,Tes
 LEG-afdda8c6ed08,L1,Go core / CLI / server,internal/radar/agents_test.go,313,Test,TestCodexReadyComposerContradictsMisroutedWait,False,legacy-not-retrospectively-reviewed
 LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
+MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,AGY-BG-001
 MAP-e248f9628d3a,L2,reviewed implementation,internal/radar/agy_wait_test.go,13,reviewed-selector,TestAGYSEL002_AntigravityScreenWaitLifecycleAndDigest,False,AGY-SEL-002
 MAP-e88c0ded5ae1,L2,reviewed implementation,internal/radar/closed_frontend_test.go,18,reviewed-selector,TestClosedBoundResumedWorkerHistoryAndPreservation,False,HXF-002
 MAP-c49705115ac9,L3,reviewed implementation,internal/radar/codex_completed_marker_test.go,15,reviewed-selector,TestGatherCompletedOwnTurnSurvivesLateActiveMarker,False,"CET-002,CET-003"
@@ -5414,6 +5416,8 @@ LEG-c637a06c99ec,L2,RN / mobile harness,mobileapp/src/screens/DesktopConversatio
 LEG-717f16a16975,L2,RN / mobile harness,mobileapp/src/screens/DesktopConversationView.test.tsx,159,test,switching external conversations closes details instead of carrying old metadata forward,False,legacy-not-retrospectively-reviewed
 MAP-418e70e2cded,L2,reviewed implementation,mobileapp/src/screens/DetailDraftSwitch.test.tsx,93,reviewed-selector,mounted Detail isolates drafts,False,CT-DRAFT
 MAP-9341e742825a,L2,reviewed implementation,mobileapp/src/screens/DetailDraftSwitch.test.tsx,129,reviewed-selector,late draft storage result,False,CT-DRAFT
+MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,AGY-BG-001
+MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,AGY-BG-001
 LEG-c5d8e6d12769,L2,RN / mobile harness,mobileapp/src/screens/DetailInteraction.test.tsx,25,test,"Codex permission choices appear in Chat without visiting Terminal, and a rapid second tap cannot answer the next prompt",False,legacy-not-retrospectively-reviewed
 LEG-9219b8dc4945,L2,RN / mobile harness,mobileapp/src/screens/DetailInteraction.test.tsx,34,test,ordinary conversations have no Interact mode or prompt polling; existing Keys remains available,False,legacy-not-retrospectively-reviewed
 LEG-f278c8821674,L2,RN / mobile harness,mobileapp/src/screens/DetailInteraction.test.tsx,42,test,"a waiting card shares the composer controller, folds after a choice, and leaves when work resumes",False,legacy-not-retrospectively-reviewed

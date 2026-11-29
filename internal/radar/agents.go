@@ -1364,6 +1364,17 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 					}
 				}
 			}
+			// Antigravity background tasks burn subtree CPU and repaint the task
+			// footer/banner while the foreground turn is already finished (`Stop`
+			// stamped FinishedPath and cleared ActivePath). Keep status idle when
+			// the live TUI shows its idle composer (`? for shortcuts` without
+			// `esc to cancel`), so `⧗ in the background` stays visible and does not
+			// misfire as a foreground turn.
+			if status == "working" && observedStatus == "working" && agents.KeyForLabel(agent) == "agy" &&
+				!turnInProgress(id, activityAt, now) && FileMtime(state.FinishedPath(id)) > 0 &&
+				agyScreenIsIdleComposer(capture(id)) {
+				status = "idle"
+			}
 			// Window activity must not revive a foreign marker or the current
 			// explicitly ended turn. Exact live ownership and readiness win;
 			// this display correction creates no new lifecycle completion.
@@ -1465,8 +1476,13 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 				}
 				// background-running: the Stop hook stamped bg/<pane> because the turn
 				// ended with background work still in flight → mark the idle row ⧗ (not ✓).
+				// Antigravity (`agy`) also exposes live task count/banner in its idle TUI
+				// footer (`N task(s) · /tasks`), reconciling tasks that finish while idle.
 				if n, label := state.ReadBackground(id); n > 0 {
 					bg, bgCount, bgText = true, n, label
+				}
+				if agents.KeyForLabel(agent) == "agy" {
+					bg, bgCount, bgText = reconcileAgyBackground(id, capture(id), bg, bgCount, bgText)
 				}
 			}
 		}

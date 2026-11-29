@@ -6741,5 +6741,30 @@
     "selectors": [
       "UCP-004 original width option uses polished sentence-case English and spacing-clean Chinese copy"
     ]
+  },
+  "internal/hook/agy_bg_test.go": {
+    "cases": [
+      "AGY-BG-001"
+    ],
+    "selectors": [
+      "TestAGYBG001_StopHookBackgroundLifecycle"
+    ]
+  },
+  "internal/radar/agy_bg_test.go": {
+    "cases": [
+      "AGY-BG-001"
+    ],
+    "selectors": [
+      "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear"
+    ]
+  },
+  "mobileapp/src/screens/DetailHeaderBg.test.ts": {
+    "cases": [
+      "AGY-BG-001"
+    ],
+    "selectors": [
+      "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
+      "AGY-BG-001 preserves error precedence and plain idle/working labels"
+    ]
   }
 }

@@ -480,3 +480,12 @@ For hook-equipped agents such as Antigravity (`agy`) that emit no permission-wai
 #### Scenario: Markdown blockquote in prose does not trigger waiting
 - **WHEN** an `agy` pane renders `> 1. First` and `> 2. Second` in prose without interactive navigation chrome or above an active composer
 - **THEN** `WaitingOptions` returns `nil` and the pane does not enter `waiting`
+
+### Requirement: Antigravity background-running idle modifier
+
+When an Antigravity (`agy`) turn settles to `idle` while background tasks or subagents remain running (`Stop` hook `fullyIdle: false` or live `N task(s) · /tasks` TUI indicator), `gtmux` SHALL populate `bg`, `bg_count`, and `bg_text` on the idle row and clear the modifier once `fullyIdle: true` arrives or the idle `agy` TUI shows zero running tasks.
+
+#### Scenario: Antigravity finishes a turn with a background command still running
+
+- **WHEN** `agy` emits `Stop` with `fullyIdle: false` (or displays `1 task(s) · /tasks` with a `● [HH:MM:SS] … running` banner at its idle prompt)
+- **THEN** `GatherAgents` marks the idle `agy` row with `bg: true`, `bg_count: 1`, and the command summary in `bg_text`, and clears `bg` once all tasks complete

@@ -39,7 +39,7 @@ import {noteChatEchoReceipt, beginChatEcho, chatEchoRecorded, type PendingChatEc
 import {useApp} from '../state/AppContext';
 import {StatusBadge} from '../ui/StatusBadge';
 import {AgentAvatar} from '../ui/AgentAvatar';
-import {statusLabel} from '../i18n';
+import {detailHeaderAlertBody, detailHeaderStatusText} from './detailHeaderBg';
 import {AnsiLine} from '../ui/ansi';
 import {MOBILE_SCROLLBACK_LINES, hasPaneOutput} from '../ui/term';
 import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
@@ -955,10 +955,7 @@ function PaneDetailView({
             accessibilityLabel={`${lang === 'zh' ? '查看完整标题' : 'Show full title'}, ${primary(live)}`}
             style={styles.headerText}
             onPress={() => {
-              const body = live.error && live.error_text
-                ? `${primary(live)}\n\n⚠ ${live.error_text}`
-                : primary(live);
-              Alert.alert(live.agent || 'Agent', body, [{text: lang === 'zh' ? '关闭' : 'Close'}]);
+              Alert.alert(live.agent || 'Agent', detailHeaderAlertBody(live), [{text: lang === 'zh' ? '关闭' : 'Close'}]);
             }}>
             <ChromeText style={[styles.title, {color: pal.fg}]} numberOfLines={1}>
               {primary(live)}
@@ -971,7 +968,7 @@ function PaneDetailView({
               {connDot !== null && <View style={[styles.liveDot, {backgroundColor: connDot}]} />}
               <ChromeText style={[styles.sub, {color: pal.fg3}]} numberOfLines={1}>
                 {connWord}
-                {[live.agent, statusLabel(live.status, lang), secondary(live, lang)].filter(Boolean).join(' · ')}
+                {[live.agent, detailHeaderStatusText(live, lang), secondary(live, lang)].filter(Boolean).join(' · ')}
               </ChromeText>
             </View>
           </TouchableOpacity>

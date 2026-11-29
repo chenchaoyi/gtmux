@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1560 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1563 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3856 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3860 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2861 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -48,6 +48,7 @@
 | ASC-010 | Deadline/disconnect/stop close transport and original descriptors and release request slots without waiting for an SDK callback. At most one actual SDK call remains outstanding across host restart; an outstanding background phase keeps its bounded permit and owned duplicate until it really exits, with no unbounded replacement queue. Late completion cannot write a returned artifact or open editor; cancellation before the editor commit point refuses. Slow image/IO work does not block MainActor. Normal callbacks resolve once, preserve existing descriptor validation and output bytes; stale tasks cannot close a reused fd. Isolated synthetic tests do not certify real ScreenCaptureKit cancellation, filesystem interruption, TCC or native window interaction. |
 | ASC-012 | Every preview pixel intersected under actual preview_width/point_width and preview_height/point_height is opaque black independent of original colors. Neither axis may borrow the other axis rounded scale. Region/frame transforms and original image remain unchanged; ordinary scale and existing annotations keep their assertions. This is the actual synthetic production rendering path, without a ScreenCaptureKit capture or TCC claim. |
 | ASC-013 | The duplicate is already closed before admission return for both success and error. Caller success preserves the value, original caller descriptor stays open, and no permit is lost/double-released. Negative control retains the pre-fix success order with only the observation seam and fails on an open duplicate; no probabilistic scheduler race or actual OS leak is claimed. Existing cancellation and SDK quarantine tests retain their assertions. |
+| AGY-BG-001 | Stop with fullyIdle:false stamps bg count and cleaned command/subagent label; Stop with fullyIdle:true clears bg; GatherAgents detects narrow-wrapped live TUI task counts/banners and clears stale bg markers once the idle TUI shows no tasks; and DetailScreen header subtitle shows ⧗ in the background / ⧗ 后台运行中 when bg is active without error. |
 | AGY-001 | agy appears in all Tier 2 projections, resolves antigravity and antigravity-cli aliases, and maps agy binary to canonical key agy. |
 | AGY-002 | Named gtmux hook writes flat SessionStart/PreInvocation/Stop and grouped PostToolUse with matcher *, omits PreToolUse, preserves foreign hooks, respects enabled:false, detects missing/wrong bindings, and cleanly removes only gtmux on uninstall. |
 | AGY-003 | PreInvocation 1 opens turn with cleaned lastUserInput; PreInvocation >1 resolves as Resumed; Stop maps USER_CANCELED to Interrupt and ERROR/MAX_INVOCATIONS to StopFailure; non-detached invocations emit valid JSON stdout ({} or {"decision":"stop"}). |

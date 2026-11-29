@@ -743,8 +743,11 @@ func Run(stdin io.Reader, args []string) int {
 		// Claude's Stop/SubagentStop payload lists in-flight background work still
 		// registered in the session ("running/pending + backgrounded"), so a hook can
 		// tell "session is done" from "session is paused waiting for background work".
+		// Antigravity (`agy`) reports the equivalent signal via `fullyIdle` + `transcriptPath`.
 		// Optional + best-effort: absent/renamed → empty, never an error.
 		BackgroundTasks []backgroundTask `json:"background_tasks"`
+		FullyIdle       *bool            `json:"fullyIdle"`
+		TranscriptPath  string           `json:"transcriptPath"`
 	}
 	_ = json.Unmarshal(raw, &payload)
 	opencodePane := ""
@@ -1196,6 +1199,9 @@ func Run(stdin io.Reader, args []string) int {
 		switch {
 		case event == "Stop":
 			count, label := summarizeBackground(payload.BackgroundTasks)
+			if agentKey == "agy" && count == 0 {
+				count, label = summarizeAgyBackground(payload.FullyIdle, payload.TranscriptPath, agentSession)
+			}
 			_ = state.WriteBackground(pane, count, label)
 		case d.clearFinished:
 			state.ClearBackground(pane)
