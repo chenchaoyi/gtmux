@@ -1237,6 +1237,7 @@ MAP-58b2325d5509,L2,reviewed implementation,internal/diag/failure_test.go,70,rev
 MAP-7cdc6cd87843,L2,reviewed implementation,internal/diag/failure_test.go,102,reviewed-selector,TestSystemStoreWarningUsesLocalSocket,False,"DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003"
 MAP-8617ecb8335d,L2,reviewed implementation,internal/diag/failure_test.go,103,reviewed-selector,TestRetentionMarkerRearmsDiskFullWarning,False,"DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003,DIAG-TERM-005"
 MAP-2dc03996e486,L2,reviewed implementation,internal/diag/retention_warning_test.go,14,reviewed-selector,TestRetentionMarkerRearmsDiskFullWarning,False,DIAG-TERM-005
+MAP-a59ec76c9e66,L1,reviewed implementation,internal/dispatch/agy_placeholder_test.go,13,reviewed-selector,TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts,False,PSP-003
 LEG-5cad8d388db0,L1,Go core / CLI / server,internal/dispatch/attention_test.go,10,Test,TestDispositionRoundTripAndLegacy,False,legacy-not-retrospectively-reviewed
 LEG-11940cef4f3f,L1,Go core / CLI / server,internal/dispatch/attention_test.go,39,Test,TestSetDispositionRecordsHow,False,legacy-not-retrospectively-reviewed
 LEG-8a5e700e01f4,L1,Go core / CLI / server,internal/dispatch/attention_test.go,60,Test,TestRetiredFieldsStillLoad,False,legacy-not-retrospectively-reviewed
@@ -3629,6 +3630,8 @@ LEG-37fad2143d15,G,Go core / CLI / server,internal/state/privatewrite_test.go,13
 MAP-495d9fb7b0a9,L2,Go core / CLI / server,internal/state/privatewrite_test.go,201,reviewed-selector,TestPrivateWritePrePublicationFailurePreservesOriginal,False,KBCARRIER-ATOMIC
 LEG-83346481ddd8,L1,Go core / CLI / server,internal/state/privatewriters_test.go,17,Test,TestRawWritersHaveAnExplicitBoundary,False,legacy-not-retrospectively-reviewed
 MAP-8c91fe1ec918,G,reviewed implementation,internal/state/purpose_layout_test.go,9,reviewed-selector,TestPurposePreviewPreservesSources,False,PBS-003
+MAP-b3b0e2ef79a2,L1,reviewed implementation,internal/state/purpose_polish_test.go,14,reviewed-selector,TestPSP001_InspectPrivateTreeAllowsManagedPurposeSymlinksOnly,False,"PSP-001,PSP-002"
+MAP-a598d50155d0,L1,reviewed implementation,internal/state/purpose_polish_test.go,88,reviewed-selector,TestPSP002_PurposePruneRemovesEmptyUnheldWakeArchiveLockOnly,False,"PSP-001,PSP-002"
 LEG-0dd1f2e228c6,L1,Go core / CLI / server,internal/state/runlock_test.go,12,Test,TestRunLockRefusesASecondRun,False,legacy-not-retrospectively-reviewed
 LEG-1a07211e56f5,L1,Go core / CLI / server,internal/state/runlock_test.go,36,Test,TestRunLockTakesOverAStaleLock,False,legacy-not-retrospectively-reviewed
 LEG-b5d0d2da3ff4,L1,Go core / CLI / server,internal/state/runlock_test.go,63,Test,TestRunLockIgnoresAGarbageFile,False,legacy-not-retrospectively-reviewed

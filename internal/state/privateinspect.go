@@ -64,9 +64,14 @@ func InspectPrivateTree(root string) PrivateInspection {
 
 // isAllowedManagedSymlink permits only the managed Codex frontend socket alias
 // (<codex-frontends>/client-*/frontend.sock -> /tmp/codex-daemon-<uid>/<hash>)
-// created by codexbridge so active Codex panes do not trigger false file-mode
+// and the purpose-layout compatibility directory aliases under state.Dir()
+// (logs -> diagnostics/logs, uploads -> attachments/uploads) so active Codex
+// panes and purpose-migrated state trees do not trigger false file-mode
 // warnings in doctor. All other symlinks remain unverified.
 func isAllowedManagedSymlink(path string) bool {
+	if isAllowedPurposeReferenceSymlink(path) {
+		return true
+	}
 	if filepath.Base(path) != "frontend.sock" {
 		return false
 	}
@@ -102,6 +107,42 @@ func isAllowedManagedSymlink(path string) bool {
 		return true
 	}
 	return false
+}
+
+func isAllowedPurposeReferenceSymlink(path string) bool {
+	base := filepath.Base(path)
+	if base != "logs" && base != "uploads" {
+		return false
+	}
+	if !sameManagedDir(filepath.Dir(path), Dir()) {
+		return false
+	}
+	_, canonical, err := referencePaths(base)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(Dir(), canonical)
+	if err != nil {
+		return false
+	}
+	info, err := os.Lstat(path)
+	if err != nil || info.Mode()&fs.ModeSymlink == 0 {
+		return false
+	}
+	st, ok := info.Sys().(*syscall.Stat_t)
+	if !ok || int(st.Uid) != os.Geteuid() {
+		return false
+	}
+	target, err := os.Readlink(path)
+	if err != nil || target != rel {
+		return false
+	}
+	destInfo, err := os.Lstat(canonical)
+	if err != nil || destInfo.Mode()&fs.ModeSymlink != 0 || !destInfo.IsDir() {
+		return false
+	}
+	destSt, ok := destInfo.Sys().(*syscall.Stat_t)
+	return ok && int(destSt.Uid) == os.Geteuid()
 }
 
 func sameManagedDir(a, b string) bool {
