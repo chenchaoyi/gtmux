@@ -17304,13 +17304,13 @@
       ]
     },
     "internal/hq/snapshots_policy_test.go": {
-      "sha256": "a61aefe09f26ecf284cda11e0534734f332847e57ba4511c1cb0a8bab78f9ea0",
+      "sha256": "cee49e301942b7a6dbdfb1af1377214faab8b9a0c7dfe376ef8eca650e840278",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-cb74baaa16d0",
-          "line": 41,
+          "line": 42,
           "kind": "Test",
           "name": "TestAutomaticScopeAndExplicitFullExport",
           "dynamic": false,
@@ -17318,7 +17318,7 @@
         },
         {
           "id": "LEG-5961a845361c",
-          "line": 95,
+          "line": 96,
           "kind": "Test",
           "name": "TestAutomaticRetentionDoesNotAdoptLegacy",
           "dynamic": false,
@@ -17326,7 +17326,7 @@
         },
         {
           "id": "LEG-b933715accdc",
-          "line": 129,
+          "line": 130,
           "kind": "Test",
           "name": "TestSnapshotFailureAndDisableKeepRecovery",
           "dynamic": false,
@@ -17334,7 +17334,7 @@
         },
         {
           "id": "LEG-756f6365e10d",
-          "line": 183,
+          "line": 184,
           "kind": "Test",
           "name": "TestBudgetAndCorruptionPreserveOldPoints",
           "dynamic": false,
@@ -17342,7 +17342,7 @@
         },
         {
           "id": "LEG-76cacaa749e5",
-          "line": 220,
+          "line": 221,
           "kind": "Test",
           "name": "TestConcurrentSnapshotPublishesOnePoint",
           "dynamic": false,
@@ -17350,7 +17350,7 @@
         },
         {
           "id": "LEG-241a92c4cd3b",
-          "line": 243,
+          "line": 244,
           "kind": "Test",
           "name": "TestExportEntryAndDestinationBounds",
           "dynamic": false,
@@ -17358,7 +17358,7 @@
         },
         {
           "id": "LEG-03141e2f1ac4",
-          "line": 256,
+          "line": 257,
           "kind": "Test",
           "name": "TestExportValidatesRestoredWorkspaceGrowth",
           "dynamic": false,
@@ -19208,7 +19208,7 @@
       ]
     },
     "internal/hqworkspace/restore_validation_test.go": {
-      "sha256": "bbe1bcfd52967950aa48d95bcce2a8866d81d9d64cb6d57d2a3644f8f79ea4c3",
+      "sha256": "afc3d46e52d78765678c6f67e09ffcc7f98783c87ece68b783bfffaaf533abd3",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -73546,6 +73546,74 @@
         }
       ],
       "sha256": "23b331b009d9965a710b068db5ccec20b608fc3a209d596d0933ff754ff4b229"
+    },
+    "internal/hq/workspace_capacity_test.go": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-5afcd838c09f",
+          "line": 19,
+          "kind": "reviewed-selector",
+          "name": "TestLargeWorkspaceArchiveRoundTrip",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSC-003,WSC-004"
+        },
+        {
+          "id": "MAP-26d2fcf868f3",
+          "line": 94,
+          "kind": "reviewed-selector",
+          "name": "TestArchiveWorkspaceCapacityExceptionIsExact",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSC-003,WSC-004"
+        }
+      ],
+      "sha256": "c9b7afad890cf82ec6a3765f6590013d00099d17d13df19266c2a9ed8a98a486"
+    },
+    "internal/hqworkspace/capacity_test.go": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-b11d9203eec1",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestWorkspaceSnapshotOver32MiBPreservesHistory",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSC-001,WSC-002"
+        },
+        {
+          "id": "MAP-a3d22594e4e9",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "TestWorkspaceSnapshotCapacityBoundary",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSC-001,WSC-002"
+        },
+        {
+          "id": "MAP-513a9f37d300",
+          "line": 79,
+          "kind": "reviewed-selector",
+          "name": "TestWorkspaceSnapshotCapacityFailuresPreserveSavedBytes",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSC-001,WSC-002"
+        },
+        {
+          "id": "MAP-0b5b625e685d",
+          "line": 117,
+          "kind": "reviewed-selector",
+          "name": "TestWorkspaceSnapshotPublicationFailurePreservesSavedBytes",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSC-001,WSC-002"
+        }
+      ],
+      "sha256": "7bd2aa026d219043471019f1a1cf0145274dfd2f8e78fe47dabd6ca2c4b618e5"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -6,6 +6,15 @@ and honest delivery receipts across supervisor turns and conversation changes.
 
 ## Requirements
 
+### Requirement: Workspace snapshots fit the same limit before and after restore
+Workspace reads and atomic saves SHALL support schema 3 snapshots up to 64 MiB inclusive.
+Saving SHALL check that the snapshot also fits after the restore transformation and its audit changes.
+Existing history SHALL be retained, and a failure before publication SHALL preserve the previous records.
+
+#### Scenario: History grows past the former capacity
+- **WHEN** a workspace snapshot grows past 32 MiB and both forms fit within 64 MiB
+- **THEN** the workspace can read and save it with its existing historical records intact
+
 ### Requirement: Matters retain explicit goal and conversation identity
 The workspace SHALL persist independent matter identifiers and explicit state. Multiple
 conversations MAY participate, with role and bounded time interval. Membership SHALL

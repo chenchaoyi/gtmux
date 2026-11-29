@@ -2051,13 +2051,13 @@ LEG-88bc3baa79ce,L1,Go core / CLI / server,internal/hq/slowtick_test.go,63,Test,
 LEG-71cee65b9fc0,L1,Go core / CLI / server,internal/hq/slowtick_test.go,95,Test,TestJournalDegradationIsPullVisibleDebt,False,legacy-not-retrospectively-reviewed
 LEG-c810e60a0a16,L1,Go core / CLI / server,internal/hq/slowtick_test.go,124,Test,TestOrphanTailOnlySuggestsWhatTheShortageCanUse,False,legacy-not-retrospectively-reviewed
 LEG-718ba3ac45a2,L1,Go core / CLI / server,internal/hq/slowtick_test.go,154,Test,TestOrphanTailSaysNothingWithoutACandidate,False,legacy-not-retrospectively-reviewed
-LEG-cb74baaa16d0,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,41,Test,TestAutomaticScopeAndExplicitFullExport,False,legacy-not-retrospectively-reviewed
-LEG-5961a845361c,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,95,Test,TestAutomaticRetentionDoesNotAdoptLegacy,False,legacy-not-retrospectively-reviewed
-LEG-b933715accdc,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,129,Test,TestSnapshotFailureAndDisableKeepRecovery,False,legacy-not-retrospectively-reviewed
-LEG-756f6365e10d,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,183,Test,TestBudgetAndCorruptionPreserveOldPoints,False,legacy-not-retrospectively-reviewed
-LEG-76cacaa749e5,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,220,Test,TestConcurrentSnapshotPublishesOnePoint,False,legacy-not-retrospectively-reviewed
-LEG-241a92c4cd3b,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,243,Test,TestExportEntryAndDestinationBounds,False,legacy-not-retrospectively-reviewed
-LEG-03141e2f1ac4,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,256,Test,TestExportValidatesRestoredWorkspaceGrowth,False,legacy-not-retrospectively-reviewed
+LEG-cb74baaa16d0,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,42,Test,TestAutomaticScopeAndExplicitFullExport,False,legacy-not-retrospectively-reviewed
+LEG-5961a845361c,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,96,Test,TestAutomaticRetentionDoesNotAdoptLegacy,False,legacy-not-retrospectively-reviewed
+LEG-b933715accdc,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,130,Test,TestSnapshotFailureAndDisableKeepRecovery,False,legacy-not-retrospectively-reviewed
+LEG-756f6365e10d,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,184,Test,TestBudgetAndCorruptionPreserveOldPoints,False,legacy-not-retrospectively-reviewed
+LEG-76cacaa749e5,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,221,Test,TestConcurrentSnapshotPublishesOnePoint,False,legacy-not-retrospectively-reviewed
+LEG-241a92c4cd3b,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,244,Test,TestExportEntryAndDestinationBounds,False,legacy-not-retrospectively-reviewed
+LEG-03141e2f1ac4,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,257,Test,TestExportValidatesRestoredWorkspaceGrowth,False,legacy-not-retrospectively-reviewed
 LEG-1ad70502a9a5,L1,Go core / CLI / server,internal/hq/standing_test.go,7,Test,TestStandingDecide,False,legacy-not-retrospectively-reviewed
 LEG-ae53a33761ff,L1,Go core / CLI / server,internal/hq/standing_test.go,57,Test,TestStandingDecide_KnockRecordsItsWorld,False,legacy-not-retrospectively-reviewed
 LEG-a000c9181438,L1,Go core / CLI / server,internal/hq/taskscmd_test.go,13,Test,TestVerboseTail,False,legacy-not-retrospectively-reviewed
@@ -2106,6 +2106,8 @@ LEG-9eb4f55233e6,L1,Go core / CLI / server,internal/hq/wakecause_test.go,12,Test
 LEG-45b57c95ef7b,L1,Go core / CLI / server,internal/hq/watchdog_test.go,10,Test,TestShouldEscalate,False,legacy-not-retrospectively-reviewed
 LEG-4e5f8c43a6a8,L1,Go core / CLI / server,internal/hq/watchdog_test.go,42,Test,TestShouldEscalate_PremiseIsProvenanceNotAskText,False,legacy-not-retrospectively-reviewed
 LEG-299a386d0b2e,L1,Go core / CLI / server,internal/hq/watchdog_test.go,64,Test,TestWatchdogMarker_OncePerEpisode,False,legacy-not-retrospectively-reviewed
+MAP-5afcd838c09f,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,19,reviewed-selector,TestLargeWorkspaceArchiveRoundTrip,False,"WSC-003,WSC-004"
+MAP-26d2fcf868f3,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,94,reviewed-selector,TestArchiveWorkspaceCapacityExceptionIsExact,False,"WSC-003,WSC-004"
 LEG-b69f5d669218,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,11,Test,TestBothChartersTeachUsableExistingGoalRegistration,False,legacy-not-retrospectively-reviewed
 LEG-e3fbf38a42ec,L1,Go core / CLI / server,internal/hqinput/lease_test.go,9,Test,TestCompetingChannelsHoldRatherThanOverwriteAndResumeAfterRelease,False,legacy-not-retrospectively-reviewed
 LEG-fdd84b1b101f,L1,Go core / CLI / server,internal/hqinput/lease_test.go,29,Test,TestInputLeaseFailureIsExplicit,False,legacy-not-retrospectively-reviewed
@@ -2288,6 +2290,10 @@ LEG-dc57f44d25e7,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,7,T
 LEG-16bf780da221,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,41,Test,TestConsumeReadRequiresContiguity,False,legacy-not-retrospectively-reviewed
 LEG-97b3ed8b57ae,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,64,Test,TestUnreadIsStandingPriority,False,legacy-not-retrospectively-reviewed
 LEG-61812fc046b5,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,71,Test,TestUnreadConfigDefaults,False,legacy-not-retrospectively-reviewed
+MAP-b11d9203eec1,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,15,reviewed-selector,TestWorkspaceSnapshotOver32MiBPreservesHistory,False,"WSC-001,WSC-002"
+MAP-a3d22594e4e9,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,56,reviewed-selector,TestWorkspaceSnapshotCapacityBoundary,False,"WSC-001,WSC-002"
+MAP-513a9f37d300,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,79,reviewed-selector,TestWorkspaceSnapshotCapacityFailuresPreserveSavedBytes,False,"WSC-001,WSC-002"
+MAP-0b5b625e685d,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,117,reviewed-selector,TestWorkspaceSnapshotPublicationFailurePreservesSavedBytes,False,"WSC-001,WSC-002"
 MAP-4b3c41b1f130,L2,reviewed implementation,internal/hqworkspace/continuation_claim_test.go,5,reviewed-selector,TestContinuationClaimCoversOnlyItsExactObservation,False,HPC-003
 MAP-230b9e9a7ad4,L2,reviewed implementation,internal/hqworkspace/continuation_test.go,5,reviewed-selector,TestContinuationEvidenceReopensDeferredResponsibility,False,HPC-001
 MAP-4661cc9cbfd1,L2,reviewed implementation,internal/hqworkspace/delayed_drive_test.go,9,reviewed-selector,TestDelayedFirstDriverReceiptNeverPermitsReplay,False,HGD-010

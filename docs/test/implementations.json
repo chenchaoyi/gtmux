@@ -6950,5 +6950,43 @@
       "TestEventsSeverityFilter",
       "TestEventsSinceSeq"
     ]
+  },
+  "internal/hqworkspace/capacity_test.go": {
+    "cases": [
+      "WSC-001",
+      "WSC-002"
+    ],
+    "selectors": [
+      "TestWorkspaceSnapshotOver32MiBPreservesHistory",
+      "TestWorkspaceSnapshotCapacityBoundary",
+      "TestWorkspaceSnapshotCapacityFailuresPreserveSavedBytes",
+      "TestWorkspaceSnapshotPublicationFailurePreservesSavedBytes"
+    ]
+  },
+  "internal/hqworkspace/restore_validation_test.go": {
+    "cases": [
+      "WSC-002"
+    ],
+    "selectors": [
+      "TestRestoreValidationIsPureAndUsesCurrentSchema"
+    ]
+  },
+  "internal/hq/workspace_capacity_test.go": {
+    "cases": [
+      "WSC-003",
+      "WSC-004"
+    ],
+    "selectors": [
+      "TestLargeWorkspaceArchiveRoundTrip",
+      "TestArchiveWorkspaceCapacityExceptionIsExact"
+    ]
+  },
+  "internal/hq/snapshots_policy_test.go": {
+    "cases": [
+      "WSC-002"
+    ],
+    "selectors": [
+      "TestExportValidatesRestoredWorkspaceGrowth"
+    ]
   }
 }

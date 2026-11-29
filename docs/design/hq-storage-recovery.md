@@ -20,7 +20,9 @@ Before publication, limits and the complete gzip/footer/archive/workspace schema
 
 ## Explicit full exports
 
-`hq --export` and the owner HTTP export still include the complete records scope, including report payloads and attachments, rather than silently returning a core subset. Plain, passphrase-encrypted and streamed exports must satisfy the same existing import limits: compressed input and decompressed tar each at most 128 MiB, a file at most 32 MiB, and 10,000 entries. Large full exports now fail before replacing a destination or sending HTTP payload bytes. Neither compressed/decompressed byte limit nor the per-file limit is raised. Record buffers use the exact declared size, avoiding a minimum buffer per tiny record and geometric over-allocation. The separate entry cap is 10,000; earlier readers limited to 5,000 refuse larger points, so restore those points with 1.0.168 or newer.
+`hq --export` and the owner HTTP export include the complete records scope, including report payloads and attachments. Plain, passphrase-encrypted and streamed exports enforce the same limits as import. Compressed input and decompressed tar are each capped at 128 MiB, with up to 10,000 entries. `workspace/records.json` is capped at 64 MiB and all other files at 32 MiB each. Record buffers use exact declared lengths after checking the per-file limit and remaining decompression budget. Oversized full exports fail before replacing the destination or sending HTTP payload bytes. Use 1.0.168 or newer to restore archives with more than 5,000 entries.
+
+The workspace uses the same 64 MiB ceiling for reads, atomic saves and automatic recovery. Saves and archive validation allow for the existing restore transformation, including appended audit records and the widest serialized timestamp. Schema 3 history stays in place. Older binaries still enforce 32 MiB for workspace reads, writes and restores. Use a binary with the 64 MiB workspace limit when the snapshot or its restored form exceeds 32 MiB.
 
 Exports are staged privately, completely validated, then atomically published; the output must be outside the HQ home. A full archive over those limits needs an independently managed filesystem backup, or a future bounded streaming import design. This iteration does not claim to make the existing oversized full packages importable. Core restores retain the displaced original home, including process attachments that were not in the core point. Restored pending messages remain uncertain and never replay as new authorization.
 
@@ -92,10 +94,8 @@ key and known typed nested structures. Unknown extensions, duplicate keys, nulls
 and partial structures are retained; formatting and key order are irrelevant.
 Malformed, empty or
 unknown notes remain protected. Existing generated-name exclusions, explicit
-include overrides and full-export scope retain their meanings. This recognition
-never deletes the source or changes the128MiB compressed/decompressed import cap,
-32MiB file cap or10,000-entry cap. The128MiB cap bounds a validated recovery
-package, not the entire HQ directory; the default64MiB is a separate total managed
-compressed snapshot budget. Raising the cap is not a substitute for classifying
-project attachments. A new point or a status timestamp does not prove a real
+include overrides and full-export scope retain their meanings. Classification
+preserves source files. The 128 MiB cap applies to each validated recovery package.
+The default 64 MiB budget applies to the combined compressed size of managed points.
+The workspace file has its own 64 MiB uncompressed limit. A new point or a status timestamp does not prove a real
 restore, nor authorize retiring older unique recovery evidence.

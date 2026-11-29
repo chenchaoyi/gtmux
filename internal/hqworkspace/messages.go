@@ -306,17 +306,3 @@ func markRestored(d *Database, at int64) bool {
 	}
 	return altered
 }
-
-// ValidateRestoreRecords shares Read, MarkRestored and write constraints without
-// touching a live store. Backup publication must include transformation growth.
-func ValidateRestoreRecords(data []byte, at int64) error {
-	d, err := decodeRecords(data)
-	if err != nil {
-		return err
-	}
-	if !markRestored(&d, at) {
-		return nil
-	}
-	_, err = encodeRecords(d)
-	return err
-}

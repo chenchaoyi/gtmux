@@ -130,11 +130,11 @@ LEG-2993f4b10720,G,Go core / CLI / server,internal/hq/migration_test.go,119,Test
 LEG-daadeee0958b,G,Go core / CLI / server,internal/hq/migration_test.go,185,Test,TestMigrationRunningHQAndConcurrentWriteGuards,False,legacy-not-retrospectively-reviewed
 LEG-c515efeece62,G,Go core / CLI / server,internal/hq/migration_test.go,245,Test,TestMemoryPlainExportIsPrivateAndDoesNotTouchSharedPart,False,legacy-not-retrospectively-reviewed
 LEG-1a8e4159e1d8,G,Go core / CLI / server,internal/hq/migration_test.go,264,Test,TestMemoryRestorePreviewDoesNotDependOnDamagedDestination,False,legacy-not-retrospectively-reviewed
-LEG-cb74baaa16d0,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,41,Test,TestAutomaticScopeAndExplicitFullExport,False,legacy-not-retrospectively-reviewed
-LEG-5961a845361c,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,95,Test,TestAutomaticRetentionDoesNotAdoptLegacy,False,legacy-not-retrospectively-reviewed
-LEG-b933715accdc,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,129,Test,TestSnapshotFailureAndDisableKeepRecovery,False,legacy-not-retrospectively-reviewed
-LEG-756f6365e10d,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,183,Test,TestBudgetAndCorruptionPreserveOldPoints,False,legacy-not-retrospectively-reviewed
-LEG-03141e2f1ac4,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,256,Test,TestExportValidatesRestoredWorkspaceGrowth,False,legacy-not-retrospectively-reviewed
+LEG-cb74baaa16d0,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,42,Test,TestAutomaticScopeAndExplicitFullExport,False,legacy-not-retrospectively-reviewed
+LEG-5961a845361c,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,96,Test,TestAutomaticRetentionDoesNotAdoptLegacy,False,legacy-not-retrospectively-reviewed
+LEG-b933715accdc,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,130,Test,TestSnapshotFailureAndDisableKeepRecovery,False,legacy-not-retrospectively-reviewed
+LEG-756f6365e10d,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,184,Test,TestBudgetAndCorruptionPreserveOldPoints,False,legacy-not-retrospectively-reviewed
+LEG-03141e2f1ac4,G,Go core / CLI / server,internal/hq/snapshots_policy_test.go,257,Test,TestExportValidatesRestoredWorkspaceGrowth,False,legacy-not-retrospectively-reviewed
 LEG-9bd5cd8afd4f,G,Go core / CLI / server,internal/hqnudge/native_test.go,10,Test,TestNativeWakeAcceptanceAndUncertaintyNeverPasteOrReplay,False,legacy-not-retrospectively-reviewed
 LEG-4f261def63a3,G,Go core / CLI / server,internal/hqworkspace/register_test.go,12,Test,TestRegisterExistingGoalDoesNotReplayWorkOrRewriteSources,False,legacy-not-retrospectively-reviewed
 LEG-306bc45cf75a,G,Go core / CLI / server,internal/knowledge/axes_test.go,45,Test,TestLegacyRecordsAreMigratedAtReadOnly,False,legacy-not-retrospectively-reviewed

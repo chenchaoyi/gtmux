@@ -100,8 +100,10 @@ Storage reporting SHALL distinguish runtime data, automatic backups, release rec
 - **WHEN** a machine already has older full archives or retained delivery material
 - **THEN** new defaults neither move nor retire them, and the read model names their separate sources and review boundary
 
-### Requirement: Many small records remain recoverable within unchanged byte bounds
-The shared archive reader and writer SHALL accept up to 10,000 entries while retaining the 128 MiB compressed/decompressed and 32 MiB individual-file limits. Record buffers SHALL match declared lengths. Older-reader limitations SHALL be documented. Core selection SHALL recognize generated relay observation phase variants, preserve ordinary structured conclusions and honor exact include overrides. No original note SHALL be deleted to satisfy the core policy.
+### Requirement: Many small records remain recoverable within package limits
+The shared archive reader and writer SHALL allow up to 10,000 entries and 128 MiB each for compressed input and decompressed tar. `workspace/records.json` SHALL use the 64 MiB workspace limit, including restore growth; other files SHALL be limited to 32 MiB each. Record buffers SHALL match validated declared lengths. Older-reader limitations SHALL be documented.
+
+Core selection SHALL recognize generated relay observation phase variants, preserve ordinary structured conclusions and honor exact include overrides. No original note SHALL be deleted to satisfy the core policy.
 
 #### Scenario: More than five thousand small unique notes
 - **WHEN** an owner creates a core point containing 6,750 small unique structured notes within byte limits

@@ -1518,8 +1518,8 @@ LEG-88bc3baa79ce,L1,Go core / CLI / server,internal/hq/slowtick_test.go,63,Test,
 LEG-71cee65b9fc0,L1,Go core / CLI / server,internal/hq/slowtick_test.go,95,Test,TestJournalDegradationIsPullVisibleDebt,False,legacy-not-retrospectively-reviewed
 LEG-c810e60a0a16,L1,Go core / CLI / server,internal/hq/slowtick_test.go,124,Test,TestOrphanTailOnlySuggestsWhatTheShortageCanUse,False,legacy-not-retrospectively-reviewed
 LEG-718ba3ac45a2,L1,Go core / CLI / server,internal/hq/slowtick_test.go,154,Test,TestOrphanTailSaysNothingWithoutACandidate,False,legacy-not-retrospectively-reviewed
-LEG-76cacaa749e5,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,220,Test,TestConcurrentSnapshotPublishesOnePoint,False,legacy-not-retrospectively-reviewed
-LEG-241a92c4cd3b,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,243,Test,TestExportEntryAndDestinationBounds,False,legacy-not-retrospectively-reviewed
+LEG-76cacaa749e5,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,221,Test,TestConcurrentSnapshotPublishesOnePoint,False,legacy-not-retrospectively-reviewed
+LEG-241a92c4cd3b,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,244,Test,TestExportEntryAndDestinationBounds,False,legacy-not-retrospectively-reviewed
 LEG-1ad70502a9a5,L1,Go core / CLI / server,internal/hq/standing_test.go,7,Test,TestStandingDecide,False,legacy-not-retrospectively-reviewed
 LEG-ae53a33761ff,L1,Go core / CLI / server,internal/hq/standing_test.go,57,Test,TestStandingDecide_KnockRecordsItsWorld,False,legacy-not-retrospectively-reviewed
 LEG-a000c9181438,L1,Go core / CLI / server,internal/hq/taskscmd_test.go,13,Test,TestVerboseTail,False,legacy-not-retrospectively-reviewed
