@@ -9,8 +9,9 @@ order: 6
 This page describes setup and support limits for gtmux’s agent integrations, checked against the source on **2026-10-19**. Process detection, event reporting, conversation reading and session control are separate capabilities. Each section explains what is implemented and where its limits are.
 
 For the avatar dialog's model, version, subscription, mode, reasoning and execution
-chain, see the [per-agent profile design](../design/agent-profiles.md). That proposal
-separates current collection from future sources; the profile API is not delivered yet.
+chain, `GET /api/participant-profile` serves observed participant facts on demand; see
+the [per-agent profile design](../design/agent-profiles.md), which distinguishes
+observed fields from future sources.
 
 ## Shared architecture
 
@@ -216,7 +217,7 @@ Codex's `/hooks`. The dedicated classifier handles Interrupt and distinguishes
 prompt, permission, tools, session and compaction events.
 
 Shared app-server callbacks may inherit the wrong `TMUX_PANE` or omit identity.
-Gtmux requires session/rollout binding evidence rather than ending or marking a
+gtmux requires session/rollout binding evidence rather than ending or marking a
 guessed pane. A permission callback can precede automatic review; a settled visible
 approval menu supplies the user-wait evidence. The bound rollout can reconcile a
 missed completion or abort without ending a newer turn.
@@ -228,7 +229,7 @@ reads verified local histories, including desktop-created conversations, without
 resuming them. Creation metadata does not prove which client currently controls a
 conversation; **Move, adopt and direct input for external Codex are unavailable**.
 Inside tmux the resume recipe is `codex resume ID`; one-shot is `codex exec --json`.
-Gtmux's own direct interactive launches preserve scrollback with `--no-alt-screen`
+gtmux's own direct interactive launches preserve scrollback with `--no-alt-screen`
 unless the launch already makes an explicit choice. Knowledge uses
 `$CODEX_HOME/AGENTS.md`; an owner's `AGENTS.override.md` can take precedence.
 
@@ -367,7 +368,7 @@ identities are refused. Discovery is bounded to 128 recent roots; exact ID reads
 can open older histories. Reading does not call DSH HTTP APIs, use credentials or
 acquire its writer lease, and needs **no plugin**.
 
-**Future events.** Gtmux bundles **a bridge script written by gtmux contributors**,
+**Future events.** gtmux bundles **a bridge script written by gtmux contributors**,
 not the Cordis framework. DSH supplies the Cordis extension runtime. Installation
 writes `$DSH_HOME/gtmux/gtmux.mjs` and `gtmux.cordis.yml`; no separate npm package is
 required. On the next intentional launch, select the printed
@@ -465,6 +466,16 @@ Only the display identity and `grok -r ID` resume recipe are registered. There i
 no built-in process profile, hook installer, dedicated event classifier, content
 reader, external provider, usage, knowledge carrier or one-shot driver. An existing
 record can use the recipe where eligible; this is not automatic Grok onboarding.
+
+Source: [manifest](../../internal/agents/registry.go).
+
+## Aider — `aider`
+
+Radar recognises `aider` and attributes process resources, using the shared tmux
+status, focus, input and screen-verification paths. No command-hook/plugin installer,
+structured transcript reader, usage-token parser, resume recipe, knowledge carrier
+or one-shot driver is registered. No hook installation is needed for this
+process-only integration.
 
 Source: [manifest](../../internal/agents/registry.go).
 

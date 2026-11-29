@@ -34,7 +34,7 @@ Missing any of the five CI signing secrets fails the tagged app job; this is
 not a switch that disables CI publication for the manual path.
 For an authorized manual release, prepare an annotated tag whose notes contain
 the `user:` block (and preferably `user-zh:`), as described in the
-[repo guide](../CLAUDE.md#build--verify). Replace the placeholders below:
+[repo guide](../AGENTS.md#build--verify). Replace the placeholders below:
 
 ```sh
 release_tag='vX.Y.Z'                 # choose the new release version

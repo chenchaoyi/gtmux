@@ -423,8 +423,8 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const sub =
     status === 'waiting'
       ? lang === 'zh'
-        ? (readOnlyHistory ? '请在终端处理' : readOnly ? '请在 ChatGPT 桌面版处理' : '等你回应，用下面的审批卡，或直接输入')
-        : (readOnlyHistory ? 'Continue in Terminal' : readOnly ? 'Continue in ChatGPT desktop' : 'Waiting on you. Use the approval card below, or type')
+        ? (readOnlyHistory ? '请在终端处理' : readOnly ? '请在原客户端处理' : '等你回应，用下面的审批卡，或直接输入')
+        : (readOnlyHistory ? 'Continue in Terminal' : readOnly ? 'Continue in the original client' : 'Waiting on you. Use the approval card below, or type')
       : status === 'working'
       ? lang === 'zh'
         ? '正在运行…'

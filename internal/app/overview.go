@@ -73,13 +73,22 @@ func renderOverview() string {
 
 // cmdOverview implements `gtmux overview [--popup|--hold]`.
 func cmdOverview(args []string) int {
+	mode := ""
+	for _, a := range args {
+		switch a {
+		case "-h", "--help":
+			commandHelp("overview")
+			return 0
+		case "--popup", "--hold":
+			mode = a
+		default:
+			i18n.Sae("gtmux overview: unknown option '"+a+"'", "gtmux overview: 未知选项 '"+a+"'")
+			return 2
+		}
+	}
 	if !tmux.ServerUp() {
 		i18n.Say("No tmux server running", "没有运行中的 tmux server")
 		return 1
-	}
-	mode := ""
-	if len(args) > 0 {
-		mode = args[0]
 	}
 	switch mode {
 	case "--popup":

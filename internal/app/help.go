@@ -150,6 +150,7 @@ func commandHelpText(name string) string {
 	zh := i18n.Lang() == "zh"
 	var b strings.Builder
 
+	width := helpWidth()
 	line := "gtmux " + c.Name
 	if c.Args != "" {
 		line += " " + c.Args
@@ -158,14 +159,17 @@ func commandHelpText(name string) string {
 	if zh {
 		sum = c.ZH
 	}
-	fmt.Fprintf(&b, "%s\n  %s\n", line, sum)
+	for _, l := range i18n.WrapDisp(line, width) {
+		b.WriteString(l + "\n")
+	}
+	for _, l := range i18n.WrapDisp(sum, width-2) {
+		b.WriteString("  " + l + "\n")
+	}
 
 	// Say what running it does before the flags: an agent needs that first, and a
 	// person reading it loses nothing. It is the group's own mode line, so the two
 	// screens can never disagree about what a command touches.
 	fmt.Fprintf(&b, "  %s\n", modeOf(c, zh))
-
-	width := helpWidth()
 
 	if len(c.Flags) > 0 {
 		b.WriteString("\n")
@@ -183,6 +187,20 @@ func commandHelpText(name string) string {
 			d := f.EN
 			if zh {
 				d = f.ZH
+			}
+			if width < 60 || i18n.DispWidth(f.Name) > w {
+				for _, nl := range i18n.WrapDisp(f.Name, width-2) {
+					b.WriteString("  " + nl + "\n")
+				}
+				for _, l := range i18n.WrapDisp(d, width-4) {
+					b.WriteString("    " + l + "\n")
+				}
+				for _, note := range flagNotes(f, zh) {
+					for _, l := range i18n.WrapDisp(note, width-4) {
+						b.WriteString("    " + l + "\n")
+					}
+				}
+				continue
 			}
 			for i, l := range i18n.WrapDisp(d, width-w-4) {
 				if i == 0 {
@@ -306,12 +324,13 @@ type commandJSON struct {
 }
 
 type flagJSON struct {
-	Name     string   `json:"name"`
-	Summary  string   `json:"summary"`
-	Values   []string `json:"values,omitempty"`
-	MaxBytes int      `json:"max_bytes,omitempty"`
-	Requires []string `json:"requires,omitempty"`
-	Required bool     `json:"required,omitempty"`
+	Name      string   `json:"name"`
+	Summary   string   `json:"summary"`
+	SummaryZH string   `json:"summary_zh"`
+	Values    []string `json:"values,omitempty"`
+	MaxBytes  int      `json:"max_bytes,omitempty"`
+	Requires  []string `json:"requires,omitempty"`
+	Required  bool     `json:"required,omitempty"`
 }
 
 func usageJSON() int {
@@ -332,7 +351,7 @@ func usageJSON() int {
 		}
 		for _, f := range c.Flags {
 			cj.Flags = append(cj.Flags, flagJSON{
-				Name: f.Name, Summary: f.EN,
+				Name: f.Name, Summary: f.EN, SummaryZH: f.ZH,
 				Values: f.Values, MaxBytes: f.MaxBytes,
 				Requires: f.Requires, Required: f.Required,
 			})

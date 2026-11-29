@@ -63,24 +63,31 @@ func stringLiterals(line string) []string {
 	return out
 }
 
+// UCP-001
 func TestHQIsCalledHQEverywhereAUserCanSeeIt(t *testing.T) {
 	root := filepath.Join("..", "..")
 	skip := []string{
 		"releaseNotes.ts",
 		filepath.Join("internal", "hq", "hq.go"),
 		filepath.Join("internal", "hq", "playbook_zh.go"),
+		filepath.Join("internal", "server", "web", "vendor"),
 	}
+	seen := map[string]bool{}
 	var bad []string
-	for _, tree := range []string{"internal", filepath.Join("macapp", "Sources"), filepath.Join("mobileapp", "src")} {
+	for _, tree := range []string{"internal", filepath.Join("internal", "server", "web"), filepath.Join("macapp", "Sources"), filepath.Join("mobileapp", "src")} {
 		_ = filepath.Walk(filepath.Join(root, tree), func(p string, fi os.FileInfo, err error) error {
 			if err != nil || fi.IsDir() {
 				return nil
 			}
 			ext := filepath.Ext(p)
-			if ext != ".go" && ext != ".ts" && ext != ".tsx" && ext != ".swift" {
+			if ext != ".go" && ext != ".js" && ext != ".ts" && ext != ".tsx" && ext != ".swift" {
 				return nil
 			}
 			rel := strings.TrimPrefix(p, root+string(filepath.Separator))
+			if seen[rel] {
+				return nil
+			}
+			seen[rel] = true
 			if strings.HasSuffix(p, "_test.go") || strings.Contains(p, ".test.") {
 				return nil
 			}

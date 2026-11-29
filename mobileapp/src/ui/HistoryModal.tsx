@@ -54,8 +54,10 @@ function SwipeRow({
 }) {
   const tx = useRef(new Animated.Value(0)).current;
   const open = useRef(0); // last settled offset (0 or -DELETE_W)
+  const [revealed, setRevealed] = React.useState(false);
   const spring = (to: number) => {
     open.current = to;
+    setRevealed(to !== 0);
     Animated.spring(tx, {toValue: to, useNativeDriver: true, bounciness: 0, speed: 20}).start();
   };
   const settle = (dx: number) => spring(open.current + dx < -DELETE_W / 2 ? -DELETE_W : 0);
@@ -79,8 +81,16 @@ function SwipeRow({
   ).current;
   return (
     <View>
-      <View style={styles.deleteBg}>
-        <TouchableOpacity onPress={onDelete} hitSlop={hit} style={styles.deleteBtn}>
+      <View
+        style={styles.deleteBg}
+        accessibilityElementsHidden={!revealed}
+        importantForAccessibility={revealed ? 'auto' : 'no-hide-descendants'}>
+        <TouchableOpacity
+          onPress={onDelete}
+          hitSlop={hit}
+          accessibilityRole="button"
+          accessibilityLabel={lang === 'zh' ? '删除' : 'Delete'}
+          style={styles.deleteBtn}>
           <Text style={styles.deleteText}>{lang === 'zh' ? '删除' : 'Delete'}</Text>
         </TouchableOpacity>
       </View>
@@ -145,6 +155,11 @@ export function HistoryModal({
                 <SwipeRow key={`${i}-${h}`} pal={pal} lang={lang} onDelete={() => onDelete(i)}>
                   <TouchableOpacity
                     testID={`history-row-${i}`}
+                    accessibilityRole="button"
+                    accessibilityActions={[{name: 'delete', label: lang === 'zh' ? '删除' : 'Delete'}]}
+                    onAccessibilityAction={e => {
+                      if (e.nativeEvent.actionName === 'delete') onDelete(i);
+                    }}
                     onPress={() => onPick(h)}
                     style={[styles.row, {borderBottomColor: pal.divider}]}>
                     <Text style={[styles.rowText, {color: pal.fg}]} numberOfLines={2}>

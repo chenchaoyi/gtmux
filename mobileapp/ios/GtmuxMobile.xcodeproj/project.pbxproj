@@ -60,6 +60,7 @@
 		E25AA8FA4D868F3163B0419D /* HQMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D3A1A7B6F2AD4E90DF12E33 /* HQMemory.swift */; };
 		F0ECE9F715E0351FE5619846 /* ConversationTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63D39FD6CE1D201A21F8F0C /* ConversationTextView.swift */; };
 		F1E1182EA981A547C85A1095 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F602BC5F68D10C3077EE7820 /* Localizable.xcstrings */; };
+		A1B2C3D4E5F60718293A4B5C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* InfoPlist.strings */; };
 		FAC4748F8A785D0DA183BA3F /* DocumentHTML.swift in Sources */ = {isa = PBXBuildFile; fileRef = 284BEFFAA1ACA363220BC6BB /* DocumentHTML.swift */; };
 		FD4F3E492F1B10AEEA7F3873 /* DocumentStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC4C83C073F7BD1C59E30FB5 /* DocumentStatusView.swift */; };
 /* End PBXBuildFile section */
@@ -106,6 +107,8 @@
 		13B07F961A680F5B00A75B9A /* GtmuxMobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GtmuxMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = GtmuxMobile/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = GtmuxMobile/Info.plist; sourceTree = "<group>"; };
+		C3D4E5F60718293A4B5C6D7E /* en */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = en; path = GtmuxMobile/en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D4E5F60718293A4B5C6D7E8F /* zh-Hans */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "GtmuxMobile/zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = GtmuxMobile/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		15C33555DD5A8D7C9298D672 /* DocumentMarkdown.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DocumentMarkdown.swift; sourceTree = "<group>"; };
 		1D3A1A7B6F2AD4E90DF12E33 /* HQMemory.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HQMemory.swift; path = GtmuxMobile/HQMemory.swift; sourceTree = "<group>"; };
@@ -208,6 +211,7 @@
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
+				B2C3D4E5F60718293A4B5C6D /* InfoPlist.strings */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 				AE9A810E4413FBDAACA7916E /* LiveActivityModule.swift */,
@@ -577,6 +581,7 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
@@ -598,6 +603,7 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				11CF7E4DEBC3064007292C65 /* PrivacyInfo.xcprivacy in Resources */,
+				A1B2C3D4E5F60718293A4B5C /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -778,6 +784,18 @@
 		};
 /* End PBXTargetDependency section */
 
+/* Begin PBXVariantGroup section */
+		B2C3D4E5F60718293A4B5C6D /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C3D4E5F60718293A4B5C6D7E /* en */,
+				D4E5F60718293A4B5C6D7E8F /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -795,7 +813,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.208;
+				MARKETING_VERSION = 1.0.210;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -827,7 +845,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.208;
+				MARKETING_VERSION = 1.0.210;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -859,7 +877,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.208;
+				MARKETING_VERSION = 1.0.210;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.widget;
 				PRODUCT_NAME = GtmuxWidget;
 				SDKROOT = iphoneos;
@@ -1043,7 +1061,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.208;
+				MARKETING_VERSION = 1.0.210;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.widget;
 				PRODUCT_NAME = GtmuxWidget;
 				SDKROOT = iphoneos;
@@ -1067,7 +1085,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.208;
+				MARKETING_VERSION = 1.0.210;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.notificationservice;
 				PRODUCT_NAME = GtmuxNotificationService;
 				SDKROOT = iphoneos;
@@ -1091,7 +1109,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.208;
+				MARKETING_VERSION = 1.0.210;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.notificationservice;
 				PRODUCT_NAME = GtmuxNotificationService;
 				SDKROOT = iphoneos;

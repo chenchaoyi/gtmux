@@ -97,7 +97,7 @@ final class ScreenshotEditorModel: ObservableObject {
         guard !editingBlocked else { return false }
         commitPendingText()
         guard let cg = flattened(), AnnotationRenderer.copy(cg, pointSize: doc.pointSize, to: pasteboard) else {
-            status = .error("could not render the image")
+            status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
             return false
         }
         status = .copied

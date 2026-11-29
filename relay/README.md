@@ -8,7 +8,7 @@ lock-screen push notifications on your phone.
 > with `cd relay-worker && npx wrangler deploy`. **Keep the two payload builders in
 > sync** (`relay/apns.go` ↔ `relay-worker/src/index.ts`) and redeploy the Worker —
 > editing only this Go file changes nothing live. Shared fixtures in
-> `api/testdata/apns-contract.json` check both implementations. See CLAUDE.md → "Deploy".
+> `api/testdata/apns-contract.json` check both implementations. See `AGENTS.md` → "Deploy".
 
 [中文](README.zh.md)
 

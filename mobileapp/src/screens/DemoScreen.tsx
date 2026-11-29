@@ -42,6 +42,7 @@ export function DemoScreen({onExit, onPair}: {onExit: () => void; onPair: () => 
   // to carry its own radar, and fell behind the shipped one twice.
   const sizeClass = useSizeClass();
   const [selected, setSelected] = useState<Agent | null>(null);
+  const [selectedOpenDiff, setSelectedOpenDiff] = useState(false);
   const [showHQ, setShowHQ] = useState(false);
   const [openResource, setOpenResource] = useState<HQResourceRequest | undefined>();
   const [showPanes, setShowPanes] = useState(false);
@@ -53,7 +54,10 @@ export function DemoScreen({onExit, onPair}: {onExit: () => void; onPair: () => 
     setShowHQ(route === 'HQ');
     setOpenResource(route === 'HQ' ? params?.openResource as HQResourceRequest | undefined : undefined);
     setShowPanes(route === 'Panes');
-    if (route === 'Detail' && params?.agent) setSelected(params.agent as Agent);
+    if (route === 'Detail' && params?.agent) {
+      setSelected(params.agent as Agent);
+      setSelectedOpenDiff(!!params.openDiff);
+    }
   }, []);
 
   return (
@@ -66,7 +70,14 @@ export function DemoScreen({onExit, onPair}: {onExit: () => void; onPair: () => 
         ) : showHQ && hq ? (
           <HQView agent={hq} openResource={openResource} onBack={() => setShowHQ(false)} />
         ) : selected ? (
-          <DetailView agent={selected} onBack={() => setSelected(null)} />
+          <DetailView
+            agent={selected}
+            openDiff={selectedOpenDiff}
+            onBack={() => {
+              setSelected(null);
+              setSelectedOpenDiff(false);
+            }}
+          />
         ) : (
           <RadarPanel variant="screen" demo={demo} />
         )}

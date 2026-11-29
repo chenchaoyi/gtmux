@@ -21,7 +21,6 @@ import (
 func cmdPanes(args []string) int {
 	asJSON, watched := false, false
 	var watchVerb, watchTarget string
-	rest := []string{}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch a {
@@ -42,7 +41,8 @@ func cmdPanes(args []string) int {
 				watchTarget = args[i]
 			}
 		default:
-			rest = append(rest, a)
+			i18n.Sae("gtmux panes: unknown option '"+a+"'", "gtmux panes: 未知选项 '"+a+"'")
+			return 2
 		}
 	}
 	if watchVerb != "" {
@@ -56,7 +56,6 @@ func cmdPanes(args []string) int {
 	if watched {
 		return paneWatchList()
 	}
-	_ = rest
 	if !tmux.ServerUp() {
 		if asJSON {
 			fmt.Println("[]")

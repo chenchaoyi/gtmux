@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Agent": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        }
+      }
+    },
     "Agent usage": {
       "localizations": {
         "zh-Hans": {
@@ -17,6 +27,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择这台 Mac 上的 Agent。"
+          }
+        }
+      }
+    },
+    "Quota or recorded output on this Mac.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机额度或已记录的输出用量。"
           }
         }
       }

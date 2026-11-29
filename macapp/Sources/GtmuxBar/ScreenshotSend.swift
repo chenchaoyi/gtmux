@@ -140,16 +140,19 @@ enum ScreenshotSender {
         if let line = stdout.split(separator: "\n").last,
            let reply = try? JSONDecoder().decode(Reply.self, from: Data(line.utf8)) {
             let evidence = reply.evidence ?? ""
+            let inconsistent = "inconsistent send receipt"
             if reply.delivered && !["landed", "sent"].contains(reply.state) {
-                return .notConfirmed("inconsistent send receipt")
+                return .notConfirmed(inconsistent)
             }
-            if status != 0 && ["landed", "sent", "queued"].contains(reply.state) { return .notConfirmed("inconsistent send receipt") }
-            if reply.state == "queued" && reply.delivered || ["landed", "sent"].contains(reply.state) && !reply.delivered { return .notConfirmed("inconsistent send receipt") }
+            if status != 0 && ["landed", "sent", "queued"].contains(reply.state) { return .notConfirmed(inconsistent) }
+            if reply.state == "queued" && reply.delivered || ["landed", "sent"].contains(reply.state) && !reply.delivered { return .notConfirmed(inconsistent) }
             switch reply.state {
             case "landed", "sent": return .delivered(queued: false)
             case "queued":
                 if evidence.hasPrefix("codex-active-accepted:") {
-                    guard evidence.count > "codex-active-accepted:".count else { return .notConfirmed("missing active turn receipt") }
+                    guard evidence.count > "codex-active-accepted:".count else {
+                        return .notConfirmed("missing active turn receipt")
+                    }
                     return .activeTurnAccepted
                 }
                 if evidence == "codex-active-already-accepted" { return .activeTurnAccepted }

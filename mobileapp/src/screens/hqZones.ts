@@ -206,6 +206,23 @@ export function boardAge(updatedAt: number | undefined, nowSecs: number, zh: boo
   return zh ? `${ago}前更新` : `updated ${ago} ago`;
 }
 
+export function relativePast(since: number | undefined, nowSecs: number, zh: boolean): string {
+  if (!since) return '';
+  const s = Math.max(0, Math.floor(nowSecs) - since);
+  if (s < 60) return zh ? '刚刚' : 'just now';
+  if (s < 3600) return zh ? `${Math.floor(s / 60)} 分钟前` : `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return zh ? `${Math.floor(s / 3600)} 小时前` : `${Math.floor(s / 3600)}h ago`;
+  return zh ? `${Math.floor(s / 86400)} 天前` : `${Math.floor(s / 86400)}d ago`;
+}
+
+export function updatedAgo(updatedAt: number | undefined, nowSecs: number, zh: boolean): string {
+  if (!updatedAt) return '';
+  const s = Math.max(0, Math.floor(nowSecs) - updatedAt);
+  if (s < 60) return zh ? '刚刚更新' : 'Updated just now';
+  const ago = relativePast(updatedAt, nowSecs, zh);
+  return zh ? `${ago}更新` : `Updated ${ago}`;
+}
+
 // planLabel compacts a usage window for the status strip, KEEPING whose plan it is:
 // "claude week (all models)" → "claude wk", "codex week" → "codex wk",
 // "claude week (fable)" → "claude Fable", "claude session" → "claude 5h".

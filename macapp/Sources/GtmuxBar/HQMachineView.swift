@@ -177,7 +177,7 @@ struct HQMachineView: View {
 
     @ViewBuilder private func procHeader(_ p: Theme.Palette) -> some View {
         HStack(spacing: 10) {
-            Text("PANE").frame(width: 44, alignment: .leading)
+            Text(l10n.tr("PANE", "窗格")).frame(width: 44, alignment: .leading)
             Text(l10n.tr("SESSION", "会话")).frame(maxWidth: .infinity, alignment: .leading)
             Text("RSS").frame(width: 72, alignment: .trailing)
             Text("CPU").frame(width: 60, alignment: .trailing)

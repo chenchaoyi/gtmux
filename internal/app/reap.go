@@ -256,13 +256,35 @@ func barePaneTask(pane, worktree, branch string, isLinked bool) dispatch.Task {
 // [--snooze [--for <dur>]] [--json]`.
 func cmdReap(args []string) int {
 	var target string
-	var abandon, keepBranch, snooze, asJSON bool
+	var abandon, keepBranch, snooze, forSet, asJSON bool
 	var snoozeFor time.Duration
+	parseFor := func(raw string) bool {
+		if raw == "" {
+			i18n.Sae("gtmux reap: --for needs a duration (e.g. 2h or 0)",
+				"gtmux reap: --for 需要一个时长（如 2h 或 0）")
+			return false
+		}
+		if raw == "0" {
+			snoozeFor = 0
+			forSet = true
+			return true
+		}
+		d, err := time.ParseDuration(raw)
+		if err != nil || d < 0 {
+			i18n.Sae("gtmux reap: invalid --for duration '"+raw+"'",
+				"gtmux reap: 无效的 --for 时长 '"+raw+"'")
+			return false
+		}
+		snoozeFor = d
+		forSet = true
+		return true
+	}
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
 		case a == "-h" || a == "--help":
-			return reapUsage()
+			reapHelp(false)
+			return 0
 		case a == "--abandon":
 			abandon = true
 		case a == "--keep-branch":
@@ -270,18 +292,32 @@ func cmdReap(args []string) int {
 		case a == "--snooze":
 			snooze = true
 		case a == "--for":
-			if i+1 < len(args) {
-				i++
-				snoozeFor, _ = time.ParseDuration(args[i])
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux reap: --for needs a duration (e.g. 2h or 0)",
+					"gtmux reap: --for 需要一个时长（如 2h 或 0）")
+				return 2
+			}
+			i++
+			if !parseFor(args[i]) {
+				return 2
+			}
+		case strings.HasPrefix(a, "--for="):
+			if !parseFor(strings.TrimPrefix(a, "--for=")) {
+				return 2
 			}
 		case a == "--json":
 			asJSON = true
-		case strings.HasPrefix(a, "--"):
+		case strings.HasPrefix(a, "-"):
 			i18n.Sae("gtmux reap: unknown option '"+a+"'", "gtmux reap: 未知选项 '"+a+"'")
 			return 2
 		default:
 			target = a
 		}
+	}
+	if forSet && !snooze {
+		i18n.Sae("gtmux reap: --for requires --snooze (nothing was reaped)",
+			"gtmux reap: --for 必须配合 --snooze 使用（未执行回收）")
+		return 2
 	}
 	if target == "" {
 		return reapUsage()
@@ -309,7 +345,7 @@ func cmdReap(args []string) int {
 		}
 		tune := dispatch.LoadTuning()
 		ttl := tune.ReapSnoozeTTL
-		if snoozeFor > 0 {
+		if forSet {
 			ttl = int64(snoozeFor.Seconds())
 		}
 		until := time.Now().Unix() + ttl
@@ -418,8 +454,17 @@ func resolveTask(target string) (dispatch.Task, bool) {
 	return dispatch.TaskForPane(target)
 }
 
+func reapHelp(toStderr bool) {
+	en := "usage: gtmux reap <pane|task_id> [--abandon] [--keep-branch] [--snooze [--for <dur>]] [--json]"
+	zh := "用法：gtmux reap <pane|task_id> [--abandon] [--keep-branch] [--snooze [--for <时长>]] [--json]"
+	if toStderr {
+		i18n.Sae(en, zh)
+		return
+	}
+	i18n.Say(en, zh)
+}
+
 func reapUsage() int {
-	i18n.Sae("usage: gtmux reap <pane|task_id> [--abandon] [--keep-branch] [--snooze [--for <dur>]] [--json]",
-		"用法：gtmux reap <pane|task_id> [--abandon] [--keep-branch] [--snooze [--for <时长>]] [--json]")
+	reapHelp(true)
 	return 2
 }

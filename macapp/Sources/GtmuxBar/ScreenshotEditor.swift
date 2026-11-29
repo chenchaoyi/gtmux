@@ -197,7 +197,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         guard let model, model.canSend, let pane = model.targetID else { return }
         model.commitPendingText()
         guard let cg = model.flattened(), let png = AnnotationRenderer.pngData(cg, pointSize: model.doc.pointSize) else {
-            model.status = .error("could not render the image")
+            model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
             return
         }
         // A file of its own for the send: --attach copies it into the uploads dir under a
@@ -773,6 +773,7 @@ struct ScreenshotToolPill: View {
         .foregroundStyle(enabled ? Color.secondary : Color.secondary.opacity(0.4))
         .disabled(!enabled)
         .help(help)
+        .accessibilityLabel(help)
     }
 
     private func colorName(_ c: AnnotationColor) -> String {
@@ -850,10 +851,28 @@ enum ScreenshotStatusText {
                 return l10n.tr("A matching send was recorded. Check \(who) before sending it again.",
                                "检测到相同内容的发送记录，已拦截重复发送。请先确认 \(who) 的接收情况。")
             case .notConfirmed(let e):
-                return l10n.tr("Delivery not confirmed. The message may have arrived; check the pane before retrying. \(e)",
-                               "无法确认发送结果。消息可能已送达，重试前请检查窗格。\(e)")
+                let detail: String
+                switch e {
+                case "inconsistent send receipt":
+                    detail = l10n.tr("inconsistent send receipt", "发送回执状态不一致")
+                case "missing active turn receipt":
+                    detail = l10n.tr("missing active turn receipt", "缺少当前轮次接收回执")
+                case "refusal-reason-unavailable":
+                    detail = l10n.tr("refusal-reason-unavailable", "拒绝原因不可用")
+                default:
+                    detail = e
+                }
+                return l10n.tr("Delivery not confirmed. The message may have arrived; check the pane before retrying. \(detail)",
+                               "无法确认发送结果。消息可能已送达，重试前请检查窗格。\(detail)")
             case .failed(let m):
-                return l10n.tr("Send failed: \(m)", "发送失败：\(m)")
+                let detail: String
+                if m.hasPrefix("gtmux send exited ") {
+                    let code = String(m.dropFirst("gtmux send exited ".count))
+                    detail = l10n.tr(m, "gtmux send 已退出（状态码 \(code)）")
+                } else {
+                    detail = m
+                }
+                return l10n.tr("Send failed: \(detail)", "发送失败：\(detail)")
             }
         }
     }

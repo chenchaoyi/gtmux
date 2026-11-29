@@ -35,23 +35,22 @@ func installedAppPath() string {
 // a teammate can't find how to start it — it's a menu-bar-only app (no dock icon),
 // so `open` puts the status dot in the top-right menu bar.
 func cmdApp(args []string) int {
-	if !hostplatform.Current().MenuBar {
-		i18n.Sae("The menu-bar app requires macOS. Use gtmux serve and connect from the phone or browser.", "菜单栏 App 仅适用于 macOS。可运行 gtmux serve，从手机或浏览器连接。")
-		return 2
-	}
-
 	for _, a := range args {
 		if a == "-h" || a == "--help" {
 			commandHelp("app")
 			return 0
 		}
 	}
+	if !hostplatform.Current().MenuBar {
+		i18n.Sae("The menu-bar app requires macOS. Use gtmux serve and connect from the phone or browser.", "菜单栏 App 仅适用于 macOS。可运行 gtmux serve，从手机或浏览器连接。")
+		return 2
+	}
 	app := installedAppPath()
 	if app == "" {
 		i18n.Say("Gtmux.app isn't installed. Install it, then re-run `gtmux app`:",
 			"未安装 Gtmux.app。装好后再跑 `gtmux app`：")
-		i18n.Say("  brew install --cask chenchaoyi/tap/gtmux-app   (or `gtmux doctor --fix`)",
-			"  brew install --cask chenchaoyi/tap/gtmux-app   （或 `gtmux doctor --fix`）")
+		i18n.Say("  `gtmux install app` (or `gtmux doctor --fix`), or `brew install --cask chenchaoyi/tap/gtmux-app`",
+			"  `gtmux install app`（或 `gtmux doctor --fix`），或 `brew install --cask chenchaoyi/tap/gtmux-app`")
 		return 1
 	}
 	err := exec.Command("open", app).Run()

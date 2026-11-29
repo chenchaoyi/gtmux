@@ -1,5 +1,7 @@
 # 复用已验证的发行版成品准备商店包
 
+[English](reuse-ipa.md) · **中文**
+
 常规流程是 `fastlane release`：归档、导出 App Store IPA 并上传。
 应保留归档及匹配的 dSYM。本机磁盘不足时，维护者可以复用已独立验证、
 来自准确发行版源码的 Release IPA。Ad Hoc IPA 不能直接上传商店，
@@ -26,7 +28,7 @@ Widget 和通知扩展各自的 App Store 描述文件。选择 ASC 中尚未使
 
 全部通过后，才使用已有 `fastlane upload` 上传。Apple 返回 `VALID` 不代表权限连续性或
 原有配对已经验收。用 `asc-attach-build.rb` 关联准确的构建，再读回确认。
-被替代的上传保持未选中，不要误提交。其余文字和素材按[上架流程](submit.md)处理；
+被替代的上传保持未选中，不要误提交。其余文字和素材按[上架流程](submit.zh.md)处理；
 用户要求自行 Submit 时，最终提交步骤留给用户。
 
 ## 上传前强制校验

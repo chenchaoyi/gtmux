@@ -334,7 +334,6 @@ export function RadarPanel({
       {isGuest && (
         <View
           testID="radar-guest-banner"
-          accessibilityLabel="radar-guest-banner"
           style={[styles.guestBanner, {backgroundColor: pal.surface, borderBottomColor: pal.divider}]}>
           <Text style={[styles.guestBannerText, {color: pal.fg2}]} numberOfLines={1}>
             {lang === 'zh'

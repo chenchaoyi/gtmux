@@ -192,7 +192,7 @@ final class ShareStore: ObservableObject {
             let link = SharedLink(GtmuxCLI.capture(["share", "link", id, "--json"]))
             DispatchQueue.main.async {
                 self.busy = false
-                if link == nil { self.lastError = "Couldn't fetch the link. / 无法获取链接。" }
+                if link == nil { self.lastError = L10n.shared.tr("Couldn't fetch the link.", "无法获取链接。") }
                 completion(link)
             }
         }
@@ -229,7 +229,7 @@ final class ShareStore: ObservableObject {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(link.url, forType: .string)
                 } else {
-                    self.lastError = "Couldn't create a share link. / 无法创建分享链接。"
+                    self.lastError = L10n.shared.tr("Couldn't create a share link.", "无法创建分享链接。")
                 }
                 self.loadDetail()
                 completion?(link)

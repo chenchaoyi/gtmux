@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { HQWorkspace, HQOverviewItem } from '../api/hqWorkspace';
 import { BRAND, type Palette } from '../ui/theme';
-import { relTime } from './hqZones';
+import { relativePast, updatedAgo } from './hqZones';
 import { recentChange, matterPreview } from './hqWorkspaceModel';
 import { HQBriefCard } from './HQBriefCard';
 import { SIcon } from '../ui/SettingsIcons';
@@ -79,15 +79,13 @@ export function HQOverview({
     const assessment = matterPreview(matter.assessment ?? '');
     const byline =
       !assessment && item.preview?.at
-        ? `${t('HQ update', 'HQ 进展')} · ${relTime(
+        ? `${t('HQ update', 'HQ 进展')} · ${relativePast(
             item.preview.at,
             data.overview.generated_at,
+            zh,
           )}`
         : matter.updated_at
-        ? `${t('Updated', '更新于')} ${relTime(
-            matter.updated_at,
-            data.overview.generated_at,
-          )}`
+        ? updatedAgo(matter.updated_at, data.overview.generated_at, zh)
         : undefined;
     return (
       <HQBriefCard
@@ -179,7 +177,7 @@ export function HQOverview({
                 change.kind,
                 change.state,
                 zh,
-              )} · ${relTime(change.at, data.overview.generated_at)}`}
+              )} · ${relativePast(change.at, data.overview.generated_at, zh)}`}
               onPress={() => onMatter(matter.id)}
             />
           ) : null;

@@ -1,0 +1,32 @@
+{
+  "id": "agy-background-tasks-20261129",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-11-29",
+    "decision": "Sense in-flight Antigravity background tasks and subagents from Stop hook fullyIdle + transcript tail and live TUI task footer, and surface bg status in DetailScreen header as well as list rows",
+    "notes": "Verifies both positive background-running detection (fullyIdle:false, wrapped narrow-screen '1 task(s) \u00b7 /tasks' footer, '\u25cf [HH:MM:SS] ... running' banner) and negative/clear boundaries (fullyIdle:true, idle TUI with 0 tasks clearing stale marker, errored precedence)."
+  },
+  "cases": [
+    {
+      "id": "AGY-BG-001",
+      "layer": "L1",
+      "description": "Antigravity idle sessions surface in-flight background commands and subagents via Stop hook fullyIdle/transcript and live TUI reconciliation, and clear when finished",
+      "setup": "Prepare synthetic Antigravity Stop hook payloads (fullyIdle false/true/omitted) with transcript.jsonl task/subagent steps, narrow-wrapped TUI pane captures showing '1 task(s) \u00b7 /\\ntasks' and '\u25cf [07:44:00] ... running' vs settled idle prompts, and mobile DetailScreen header status fixtures.",
+      "action": "Run hook.Run for agy Stop payloads, radar.GatherAgents on idle agy panes before and after task completion, and detailHeaderStatusText / detailHeaderAlertBody across EN and ZH.",
+      "expected": "Stop with fullyIdle:false stamps bg count and cleaned command/subagent label; Stop with fullyIdle:true clears bg; GatherAgents detects narrow-wrapped live TUI task counts/banners and clears stale bg markers once the idle TUI shows no tasks; and DetailScreen header subtitle shows \u29d7 in the background / \u29d7 \u540e\u53f0\u8fd0\u884c\u4e2d when bg is active without error.",
+      "planned_files": [
+        "internal/hook/agy_bg_test.go",
+        "internal/radar/agy_bg_test.go",
+        "mobileapp/src/screens/DetailHeaderBg.test.ts",
+        "internal/hook/agy.go",
+        "internal/hook/hook.go",
+        "internal/radar/agy_bg.go",
+        "internal/radar/agents.go",
+        "mobileapp/src/screens/DetailScreen.tsx",
+        "mobileapp/src/screens/detailHeaderBg.ts"
+      ]
+    }
+  ],
+  "seal": "770a5cf58dbe46024cc3798ee698025eba74915f6450333a75790a47e047009d"
+}

@@ -1,3 +1,4 @@
-- Fix opening conversation file links that use file:// URLs or #L line anchors.
-- Preserve unsent message drafts and staged attachments while a session finishes connecting.
-- Reduce background network polling, battery usage, and chat scrolling lag during active turns.
+- Show in-flight background tasks and subagents (⧗ in the background) on idle Antigravity (agy) sessions across list rows and the session header, matching Claude Code.
+- Add a cross-platform text prompt on Android for naming new share links, renaming servers, and filtering access history by device ID.
+- Open the diff view directly from "See the changes" in a session's long-press menu, and open readable external sessions when tapping push notifications.
+- Fit the usage activity heatmap inside iPad sheets, keep full-screen editors within safe areas, and improve VoiceOver, TalkBack, and light-mode contrast across modals and labels.

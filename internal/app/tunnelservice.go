@@ -214,11 +214,11 @@ func tunnelServiceInstall(port int, name string, yes, force, recover bool) int {
 		return 1
 	}
 	if err := userService("load", serveAgentPath()); err != nil {
-		i18n.Sae("gtmux tunnel: start serve service: "+err.Error(), "gtmux tunnel: start serve service: "+err.Error())
+		i18n.Sae("gtmux tunnel: start serve service: "+err.Error(), "gtmux tunnel: 启动 serve 服务失败："+err.Error())
 		return 1
 	}
 	if err := userService("load", tunnelAgentPath()); err != nil {
-		i18n.Sae("gtmux tunnel: start tunnel service: "+err.Error(), "gtmux tunnel: start tunnel service: "+err.Error())
+		i18n.Sae("gtmux tunnel: start tunnel service: "+err.Error(), "gtmux tunnel: 启动隧道服务失败："+err.Error())
 		return 1
 	}
 
@@ -272,7 +272,7 @@ func serveServiceInstall(port int) int {
 		return 1
 	}
 	if err := userService("load", serveAgentPath()); err != nil {
-		i18n.Sae("gtmux serve: start service: "+err.Error(), "gtmux serve: start service: "+err.Error())
+		i18n.Sae("gtmux serve: start service: "+err.Error(), "gtmux serve: 启动后台服务失败："+err.Error())
 		return 1
 	}
 	i18n.Say("Local-network access enabled. Turn off: `gtmux serve --unservice`.",
@@ -320,7 +320,7 @@ func tunnelServiceStatus() int {
 		state = i18n.Tr("installed but not running (try re-login or --service again)",
 			"已安装但未运行（重新登录或再跑 --service）")
 	}
-	i18n.Say("Always-on: "+state, "Always-on:"+state)
+	i18n.Say("Always-on: "+state, "Always-on："+state)
 	if backend == "direct" {
 		i18n.Say("  Tunnel: Direct", "  隧道：直连")
 	} else {

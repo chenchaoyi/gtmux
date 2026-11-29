@@ -20,7 +20,7 @@ struct ConversationToolSteps: View {
                 if !open { selected = nil }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .semibold))
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 12, weight: .semibold))
                     Text("\(heading) · \(steps.count)")
                 }.frame(minHeight: 24).contentShape(Rectangle())
             }.buttonStyle(.plain).font(HQTypography.caption).foregroundStyle(p.fg2)
@@ -54,7 +54,7 @@ struct ConversationToolSteps: View {
                 Text(preview).font(step.action == "agent" || step.action == "wait" ? HQTypography.caption : HQTypography.code)
                     .foregroundStyle(p.fg2).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
             } else { Spacer(minLength: 0) }
-            if step.hasDetails { Image(systemName: selected ? "chevron.down" : "chevron.right").font(.system(size: 10)) }
+            if step.hasDetails { Image(systemName: selected ? "chevron.down" : "chevron.right").font(.system(size: 12)) }
         }.foregroundStyle(p.fg2).frame(minHeight: 28).contentShape(Rectangle())
     }
 }

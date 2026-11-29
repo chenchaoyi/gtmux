@@ -219,10 +219,15 @@ struct DesktopConversationTurnView: View {
         case .failed: return l10n.tr("Copy failed · try again", "复制失败 · 请重试")
         }
     }
+    static func senderIconAgent(_ from: DesktopChatSender?) -> String {
+        if let agent = from?.agent, !agent.isEmpty { return agent }
+        if let label = from?.label, !label.isEmpty { return label }
+        return "Agent"
+    }
     @ViewBuilder private var senderAvatar: some View {
         if turn.isHuman { HQUserAvatar().frame(width: 28, height: 28) }
         else if turn.from?.kind == "hq" { GtmuxLogo(size: 28) }
-        else { HQConversationIcon(agent: turn.from?.label ?? "Agent", hint: turn.from?.agent).frame(width: 28, height: 28) }
+        else { HQConversationIcon(agent: Self.senderIconAgent(turn.from), hint: nil).frame(width: 28, height: 28) }
     }
 }
 

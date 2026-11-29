@@ -1169,6 +1169,7 @@ LEG-cb6e250f7ce7,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,44,
 LEG-3c71a0253fa0,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,59,Test,TestTabOrderErrorDoesNotExposeScriptOutput,False,legacy-not-retrospectively-reviewed
 LEG-08c3a16bf6be,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,5,Test,TestLastTabKeepsExactTrailingWhitespace,False,legacy-not-retrospectively-reviewed
 LEG-5432cbe27ad3,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,20,Test,TestScriptResultTokensKeepExistingContract,False,legacy-not-retrospectively-reviewed
+MAP-89567ea7ad2f,L1,reviewed implementation,internal/hook/agy_bg_test.go,14,reviewed-selector,TestAGYBG001_StopHookBackgroundLifecycle,False,AGY-BG-001
 LEG-85922709a9da,L1,Go core / CLI / server,internal/hook/background_test.go,12,Test,TestSummarizeBackground,False,legacy-not-retrospectively-reviewed
 LEG-52406ced4735,L1,Go core / CLI / server,internal/hook/background_test.go,58,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-6798dd584245,L1,Go core / CLI / server,internal/hook/background_test.go,69,Test,TestSummarizeBackgroundLabelCap,False,legacy-not-retrospectively-reviewed
@@ -2002,6 +2003,7 @@ LEG-0bef1403145f,L1,Go core / CLI / server,internal/radar/agents_test.go,303,Tes
 LEG-afdda8c6ed08,L1,Go core / CLI / server,internal/radar/agents_test.go,313,Test,TestCodexReadyComposerContradictsMisroutedWait,False,legacy-not-retrospectively-reviewed
 LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
+MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,AGY-BG-001
 LEG-4d993460939a,L1,Go core / CLI / server,internal/radar/codex_idle_time_test.go,14,Test,TestCodexIdleMaintenanceDoesNotPromoteOldCompletion,False,legacy-not-retrospectively-reviewed
 LEG-2e444dfc9c9d,L1,Go core / CLI / server,internal/radar/codex_idle_time_test.go,20,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2e729e7c14cd,L1,Go core / CLI / server,internal/radar/codex_idle_time_test.go,72,Test,TestCodexIdleTimeCorrectionRequiresSettledMatchingSession,False,legacy-not-retrospectively-reviewed
@@ -2227,8 +2229,10 @@ LEG-b0a1825d3753,L1,Go core / CLI / server,internal/resume/resume_test.go,82,Tes
 LEG-ae717c54896f,L1,Go core / CLI / server,internal/resume/resume_test.go,95,Test,TestCommandNotResumable,False,legacy-not-retrospectively-reviewed
 LEG-8901edae106c,L1,Go core / CLI / server,internal/resume/resume_test.go,107,Test,TestCommandQuoteEscape,False,legacy-not-retrospectively-reviewed
 LEG-0c7cae9aa015,L1,Go core / CLI / server,internal/resume/resume_test.go,117,Test,TestAllLocatedRecoversLocator,False,legacy-not-retrospectively-reviewed
-MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1282,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005"
+MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1289,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005"
 MAP-3bd1a5cb9551,L1,reviewed implementation,internal/server/web/argv-reading.test.cjs,2,reviewed-selector,ARGV-001 browser uses,False,ARGV-001
+MAP-2351b58dcd18,L1,Browser,internal/server/web/terminal-keys.test.cjs,104,reviewed-selector,"UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",False,UCP-002
+MAP-29a70fcdd8dd,L1,Browser,internal/server/web/terminal-keys.test.cjs,154,reviewed-selector,UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors,False,UCP-002
 LEG-5c1b521b41b1,L1,Go core / CLI / server,internal/servermode/guard_test.go,16,Test,TestGuardHasNoPathThatDisablesSleep,False,legacy-not-retrospectively-reviewed
 LEG-c214b1666d5f,L1,Go core / CLI / server,internal/servermode/guard_test.go,36,Test,TestGuardOnlyRunsSystemBinaries,False,legacy-not-retrospectively-reviewed
 LEG-57a8b20839ff,L1,Go core / CLI / server,internal/servermode/guard_test.go,56,Test,TestGuardScriptIsValidShell,False,legacy-not-retrospectively-reviewed
@@ -3141,6 +3145,10 @@ LEG-f2b057270e7a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPol
 LEG-964d67f75e78,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPollTests.swift,18,XCTest,testFailureBackoffPreservesCountsAndRecoversOnce,False,legacy-not-retrospectively-reviewed
 LEG-3e213b31a30f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPollTests.swift,40,XCTest,testChangedFailureIsVisibleAndRetryIsCapped,False,legacy-not-retrospectively-reviewed
 LEG-961cdf70aa35,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPollTests.swift,55,XCTest,testOnlyVerifiedSaveMayRecoverAndUnsafeReasonsAreNotLogged,False,legacy-not-retrospectively-reviewed
+MAP-fb6c74ff79fa,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,14,reviewed-selector,testCommandPaletteSeparatesErroredAndNormalIdleHeaders,False,UCP-003
+MAP-818c96c09193,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,42,reviewed-selector,testShareLinkScopeAndPaywallGateAndSheetErrorReset,False,UCP-003
+MAP-353f36d1e4b4,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,80,reviewed-selector,testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel,False,UCP-003
+MAP-9641645ea1c8,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,106,reviewed-selector,testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles,False,UCP-003
 LEG-fb42cb3160d3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/WhatsNewTests.swift,25,XCTest,testVersionOrderingAndLanguageFallback,False,legacy-not-retrospectively-reviewed
 LEG-576d83cbbbdc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/WhatsNewTests.swift,34,XCTest,testFreshSameVersionAndDowngradeNeverPopOrFetch,False,legacy-not-retrospectively-reviewed
 LEG-7279fcfd859d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/WhatsNewTests.swift,47,XCTest,testUpgradeMigratesLaunchMarkerShowsSkippedVersionsAndAcknowledgesOnlyOnDismissal,False,legacy-not-retrospectively-reviewed
@@ -3633,6 +3641,8 @@ LEG-cc3b6d925fb9,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,108,it,c
 LEG-f898dfb4693c,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,128,it,does not start a push request while already backgrounded,False,legacy-not-retrospectively-reviewed
 LEG-77bf282237b3,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,134,it,a request rejected just before a brief inactive interval cannot start an old alternate attempt,False,legacy-not-retrospectively-reviewed
 LEG-cd3d33f35f35,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,147,it,retains the write queue barrier until an aborted transport actually settles,False,legacy-not-retrospectively-reviewed
+MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,AGY-BG-001
+MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,AGY-BG-001
 MAP-7f66e0d7556c,L1,reviewed implementation,mobileapp/src/screens/attachmentEchoIdentity.test.ts,7,reviewed-selector,AEC-001 dual-representation identity preserves ordered attachment multiplicity,False,AEC-001
 MAP-e51f89ef8bda,L1,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,204,reviewed-selector,reads the shipped $lang legacy board example,False,HQBC-001
 MAP-4dfc41d98d20,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.semantics.test.ts,10,reviewed-selector,History API is current guidance rather than an explicit historical title,False,"KRDS-001,KRDS-002,KRDS-003"
@@ -3789,7 +3799,15 @@ LEG-88486f8eeb41,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,15,
 LEG-39add4eb8ec5,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,53,test,search reveals matching individual calls regardless of collapsed history,False,legacy-not-retrospectively-reviewed
 LEG-4386362cb604,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,62,test,only recognized image envelopes are removed from a preview; source remains literal,False,legacy-not-retrospectively-reviewed
 LEG-4b5a90342a0d,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,78,test,bulk call folding includes single/two-call runs and stays independent of turns,False,legacy-not-retrospectively-reviewed
+MAP-14b7fe9de0a8,L1,RN / mobile harness,mobileapp/src/ui/AgentRow.test.tsx,148,reviewed-selector,UCP-004 native non-desktop rows render localized External badge instead of raw native,False,UCP-004
 MAP-d17546f317ae,L1,reviewed implementation,mobileapp/src/ui/LoadingUsage.test.ts,8,reviewed-selector,BLP-004 App-owned loading views share the brand engine instead of native ActivityIndicator,False,BLP-004
+MAP-35f4d0652f42,L1,RN / mobile harness,mobileapp/src/ui/SessionDisplayMenu.test.tsx,116,reviewed-selector,UCP-004 original width option uses polished sentence-case English and spacing-clean Chinese copy,False,UCP-004
+MAP-090916146c59,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,36,reviewed-selector,"UCP-004 TextPromptModal syncs defaultValue, focuses input, and reports confirm or cancel",False,UCP-004
+MAP-725936e3ae95,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,81,reviewed-selector,UCP-004 AttachSheet and ShareDeliverySheet avoid nested tap-stopper buttons and localize copy label,False,UCP-004
+MAP-909990f1977e,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,129,reviewed-selector,UCP-004 TasksSheet passes running.length to the Running group header,False,UCP-004
+MAP-1d5c81957c84,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,159,reviewed-selector,UCP-004 HQCard includes HQ-followed desktop sessions in worker attention count,False,UCP-004
+MAP-a21731f6ce34,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,195,reviewed-selector,UCP-004 clipMarkdownPreview avoids cutting mid-code-fence and updatedAgo formats natural EN and ZH ages,False,UCP-004
+MAP-628e8a7466c1,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,208,reviewed-selector,"UCP-004 localized copy, tools menu, external client prompt, memory tier, and server-neutral wording match spec",False,UCP-004
 MAP-b958aa95a388,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts,5,reviewed-selector,ARGV-001 shell argv,False,ARGV-001
 MAP-952a93df29d6,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts,20,reviewed-selector,ARGV-001 cmd fields,False,ARGV-001
 MAP-c8ee897131ac,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts,40,reviewed-selector,ARGV-001 ordinary argv,False,ARGV-001
@@ -3819,19 +3837,20 @@ MAP-c390d7b5b37c,L1,reviewed implementation,scripts/workflow_guard_test.py,69,re
 LEG-f06b0e312018,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageHostTests.swift,7,XCTest,testSelectedPairingIsTheOnlyCredentialSource,False,legacy-not-retrospectively-reviewed
 LEG-e43243b2f533,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageHostTests.swift,22,XCTest,testScopeBeforeUsageAndRedirectNeverForwardsBearer,False,legacy-not-retrospectively-reviewed
 LEG-701e7fdff0f6,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageHostTests.swift,39,XCTest,testRefusalAndBodyBounds,False,legacy-not-retrospectively-reviewed
-LEG-ffaf60f9d135,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,10,XCTest,testOnlyCurrentProviderCapacityReachesSnapshot,False,legacy-not-retrospectively-reviewed
-LEG-d79137b3e8e1,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,20,XCTest,testBalanceUnitsAndSeparateAccountsArePreserved,False,legacy-not-retrospectively-reviewed
-LEG-9cb2b4442489,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,31,XCTest,testExpiredWindowNeverBecomesAZeroReading,False,legacy-not-retrospectively-reviewed
-LEG-9dc5e83a3500,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,41,XCTest,testOldReadingAndFutureClockAreNotFresh,False,legacy-not-retrospectively-reviewed
-LEG-668873eee810,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,52,XCTest,testAutomaticPrioritizesCurrentReadingsOverOldHighUsage,False,legacy-not-retrospectively-reviewed
-LEG-35a397a91424,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,58,XCTest,testInvalidAndOversizedInputCannotReplaceStoredSnapshot,False,legacy-not-retrospectively-reviewed
-LEG-1b4eed83131f,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,74,XCTest,testZeroCapacityIsDataAndMissingCapacityIsEmpty,False,legacy-not-retrospectively-reviewed
-LEG-bc242e379fa8,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,83,XCTest,testConfigurationUsesNonemptyNamespacedProviderIdentity,False,legacy-not-retrospectively-reviewed
-LEG-09086c9cb5cb,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,95,XCTest,testRecordedOutputDoesNotBecomeBalanceOrQuota,False,legacy-not-retrospectively-reviewed
-LEG-fe2c747fd80a,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,108,XCTest,testOutputFallbackPreservesCapacityAndDoesNotInventMissingData,False,legacy-not-retrospectively-reviewed
-LEG-44a39098cf21,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,120,XCTest,testOutputDatesAndFreshnessKeepTheirSourceMeaning,False,legacy-not-retrospectively-reviewed
-LEG-ce55ab855d55,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,140,XCTest,testInvalidOutputCannotMasqueradeAsAReading,False,legacy-not-retrospectively-reviewed
-LEG-61e104254a83,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,156,XCTest,testOutputIdentityCannotCollideWithACustomProvider,False,legacy-not-retrospectively-reviewed
+LEG-ffaf60f9d135,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,11,XCTest,testOnlyCurrentProviderCapacityReachesSnapshot,False,legacy-not-retrospectively-reviewed
+LEG-d79137b3e8e1,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,21,XCTest,testBalanceUnitsAndSeparateAccountsArePreserved,False,legacy-not-retrospectively-reviewed
+LEG-9cb2b4442489,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,32,XCTest,testExpiredWindowNeverBecomesAZeroReading,False,legacy-not-retrospectively-reviewed
+LEG-9dc5e83a3500,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,42,XCTest,testOldReadingAndFutureClockAreNotFresh,False,legacy-not-retrospectively-reviewed
+LEG-668873eee810,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,53,XCTest,testAutomaticPrioritizesCurrentReadingsOverOldHighUsage,False,legacy-not-retrospectively-reviewed
+LEG-35a397a91424,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,59,XCTest,testInvalidAndOversizedInputCannotReplaceStoredSnapshot,False,legacy-not-retrospectively-reviewed
+LEG-1b4eed83131f,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,75,XCTest,testZeroCapacityIsDataAndMissingCapacityIsEmpty,False,legacy-not-retrospectively-reviewed
+LEG-bc242e379fa8,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,84,XCTest,testConfigurationUsesNonemptyNamespacedProviderIdentity,False,legacy-not-retrospectively-reviewed
+LEG-09086c9cb5cb,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,96,XCTest,testRecordedOutputDoesNotBecomeBalanceOrQuota,False,legacy-not-retrospectively-reviewed
+LEG-fe2c747fd80a,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,109,XCTest,testOutputFallbackPreservesCapacityAndDoesNotInventMissingData,False,legacy-not-retrospectively-reviewed
+LEG-44a39098cf21,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,121,XCTest,testOutputDatesAndFreshnessKeepTheirSourceMeaning,False,legacy-not-retrospectively-reviewed
+LEG-ce55ab855d55,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,141,XCTest,testInvalidOutputCannotMasqueradeAsAReading,False,legacy-not-retrospectively-reviewed
+LEG-61e104254a83,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,157,XCTest,testOutputIdentityCannotCollideWithACustomProvider,False,legacy-not-retrospectively-reviewed
+MAP-316bbf4d6901,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,165,reviewed-selector,testSessionWindowUsesFiveHourLimitCopy,False,UCP-003
 LEG-77d966ea9e47,L1,Worker,shared/worker-json.test.mts,7,test,ordinary objects and a full byte-budget body retain their exact data,False,legacy-not-retrospectively-reviewed
 LEG-6180595d1128,L1,Worker,shared/worker-json.test.mts,13,test,declared overflow is rejected before touching the body,False,legacy-not-retrospectively-reviewed
 LEG-78a4cff70df2,L1,Worker,shared/worker-json.test.mts,17,test,unknown length and a lying small length cannot bypass the stream budget,False,legacy-not-retrospectively-reviewed

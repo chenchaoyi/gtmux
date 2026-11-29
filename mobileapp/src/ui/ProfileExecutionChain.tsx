@@ -1,6 +1,6 @@
 import {useReadingPalette} from './ReadingPalette';
-import {BRAND, type Palette} from './theme';
-import React, {useState} from 'react';
+import {BRAND, MONO_FONT, StatusColor, type Palette} from './theme';
+import React, {useEffect, useRef, useState} from 'react';
 import {executionGroups} from './executionChain';
 import {AccessibilityInfo, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {LoadingMark} from './LoadingMark';
@@ -9,6 +9,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import type {GtmuxClient} from '../api/client';
 import type {Lang} from '../i18n';
 import {Chevron, CopyIcon} from './Icons';
+import {SIcon} from './SettingsIcons';
 import type {ProfileTarget} from './participantProfile';
 import {currentChainRequest, ProfileRead, useParticipantProfile} from './useParticipantProfile';
 
@@ -18,6 +19,11 @@ export function ProfileExecutionChain({target, client, lang, primary}: {target: 
   const zh = lang === 'zh';
   const [open, setOpen] = useState(false);
   const [requested, setRequested] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+  }, []);
   const request = currentChainRequest(target);
   const historical = !!target.turn;
   // A timestamp-less message cannot read historical facts. Its explicitly
@@ -56,7 +62,18 @@ export function ProfileExecutionChain({target, client, lang, primary}: {target: 
                 <View style={styles.commandRow}>
                   <ScrollView horizontal showsHorizontalScrollIndicator style={styles.flex}><Text selectable numberOfLines={1} style={styles.command}>{command}</Text></ScrollView>
                   <TouchableOpacity testID={`profile-copy-${i}`} accessibilityRole="button" accessibilityLabel={zh ? '复制进程信息' : 'Copy process details'} style={styles.copy}
-                    onPress={() => {Clipboard.setString(command); AccessibilityInfo.announceForAccessibility(zh ? '已复制' : 'Copied');}}><CopyIcon size={16} color={pal.fg2} /></TouchableOpacity>
+                    onPress={() => {
+                      Clipboard.setString(command);
+                      AccessibilityInfo.announceForAccessibility(zh ? '已复制' : 'Copied');
+                      setCopiedIndex(i);
+                      if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+                      copiedTimer.current = setTimeout(() => {
+                        copiedTimer.current = null;
+                        setCopiedIndex(null);
+                      }, 1500);
+                    }}>
+                    {copiedIndex === i ? <SIcon name="check" size={16} color={StatusColor.idle} /> : <CopyIcon size={16} color={pal.fg2} />}
+                  </TouchableOpacity>
                 </View>
               </View>;
             })}
@@ -73,7 +90,7 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   note: {fontSize: 12, lineHeight: 18, color: pal.fg2, marginTop: 4},
   process: {marginTop: 10, borderLeftWidth: 1, borderLeftColor: pal.divider, paddingLeft: 10},
   processName: {fontSize: 12, color: pal.fg2}, commandRow: {flexDirection: 'row', alignItems: 'center'},
-  command: {fontFamily: 'Menlo', fontSize: 11, lineHeight: 22, color: pal.fg2},
+  command: {fontFamily: MONO_FONT, fontSize: 11, lineHeight: 22, color: pal.fg2},
   loading: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44},
   retryText: {fontSize: 13, fontWeight: '600', color: pal.fg},
   copy: {width: 44, height: 44, justifyContent: 'center', alignItems: 'center'}, retry: {alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginTop: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: BRAND, borderRadius: 8},

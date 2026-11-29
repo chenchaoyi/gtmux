@@ -75,8 +75,8 @@ const S: Dict = {
   // A guest link the server confirmed it refuses: forgotten on this phone, and said once.
   guestRevokedTitle: {en: 'This share link was revoked', zh: '这个分享链接已被收回'},
   guestRevokedBody: {
-    en: '{name} no longer accepts it, so it has been removed from this phone along with what it showed. Ask for a new link to see it again.',
-    zh: '{name} 不再接受这个链接，已从这部手机上移除，连同它显示过的内容。想再看，请对方发一个新链接。',
+    en: '{name} no longer accepts it, so it has been removed from this device along with what it showed. Ask for a new link to see it again.',
+    zh: '{name} 不再接受这个链接，已从当前设备上移除，连同它显示过的内容。想再看，请对方发一个新链接。',
   },
   // enrollment failures — distinct causes, each with a fix direction (not a blanket "expired")
   enrollUnreachable: {
@@ -144,7 +144,7 @@ const S: Dict = {
   sheetDone: {en: 'Done', zh: '完成'},
   copyAddress: {en: 'Copy address', zh: '复制地址'},
   copied: {en: 'Copied', zh: '已复制'},
-  hostOnPhone: {en: 'On this phone', zh: '这台手机上'},
+  hostOnPhone: {en: 'On this device', zh: '当前设备上'},
   hostName: {en: 'Name', zh: '名称'},
   hostAddress: {en: 'Address', zh: '地址'},
   hostAccess: {en: 'Access', zh: '权限'},
@@ -163,14 +163,14 @@ const S: Dict = {
   hostServeUp: {en: 'Serve running for', zh: 'serve 已运行'},
   hostTmux: {en: 'tmux', zh: 'tmux'},
   hostLoading: {en: 'Asking the server…', zh: '正在向这台服务器查询…'},
-  hostUnreachable: {en: "Couldn't reach this server, so only what this phone knows is shown.", zh: '连不上这台服务器，只显示手机上已有的信息。'},
+  hostUnreachable: {en: "Couldn't reach this server, so only what this device knows is shown.", zh: '连不上这台服务器，只显示当前设备上已有的信息。'},
   hostGuestNote: {en: "A share link doesn't include this server's system details.", zh: '分享链接看不到这台服务器的系统信息。'},
-  hostAuthNote: {en: "This server no longer accepts this phone's credentials. Pair it again to see its details.", zh: '这台服务器已不接受这部手机的凭证。重新配对后才能看到这些信息。'},
+  hostAuthNote: {en: "This server no longer accepts this phone's credentials. Pair it again to see its details.", zh: '这台服务器已不接受当前设备的凭证。重新配对后才能看到这些信息。'},
   hostOldNote: {en: "This server's gtmux is too old to report these details. Update it with gtmux update.", zh: '这台服务器上的 gtmux 太旧，不提供这些信息。用 gtmux update 升级。'},
   renameServer: {en: 'Rename', zh: '重命名'},
   renameServerHint: {
-    en: 'Only this phone sees the new name. Notifications still say “{name}”; leave it empty to go back to that.',
-    zh: '新名字只在这台手机上显示，通知里仍是「{name}」。留空即恢复原名。',
+    en: 'Only this device sees the new name. Notifications still say “{name}”; leave it empty to go back to that.',
+    zh: '新名字只在当前设备上显示，通知里仍是「{name}」。留空即恢复原名。',
   },
   renameServerSave: {en: 'Save', zh: '保存'},
   renameServerFailed: {en: 'Could not save the new name.', zh: '新名字保存失败，请重试。'},

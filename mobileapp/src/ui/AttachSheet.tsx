@@ -87,10 +87,9 @@ export function AttachSheet({
       onRequestClose={onClose}
       onDismiss={dismissed}>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <TouchableOpacity
+        <View
           testID={TestIds.composer.attachSheet}
-          accessibilityLabel={zh ? '添加附件' : 'Add attachment'}
-          activeOpacity={1}
+          onStartShouldSetResponder={() => true}
           style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
           <View style={[styles.grabber, {backgroundColor: pal.divider}]} />
           <Text style={[styles.title, {color: pal.fg}]}>{zh ? '添加附件' : 'Add attachment'}</Text>
@@ -98,6 +97,7 @@ export function AttachSheet({
             <TouchableOpacity
               key={r.title}
               testID={`attach-${i}`}
+              accessibilityRole="button"
               accessibilityLabel={r.title}
               activeOpacity={0.6}
               onPress={() => choose(r.onPress)} // runs after dismissal (iOS present-race)
@@ -113,7 +113,7 @@ export function AttachSheet({
               </View>
             </TouchableOpacity>
           ))}
-        </TouchableOpacity>
+        </View>
       </TouchableOpacity>
     </Modal>
   );

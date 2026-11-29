@@ -61,6 +61,7 @@ class DocumentActivity : Activity() {
   private lateinit var content: FrameLayout
   private lateinit var title: TextView
   private lateinit var mode: Button
+  private lateinit var shareBtn: ImageButton
   private val iconButtons = mutableListOf<ImageButton>()
   private val dark get() = when (request.appearance) {"dark" -> true; "light" -> false; else -> resources.configuration.uiMode and 0x30 == 0x20}
   private var current: LocalDocument? = null
@@ -100,19 +101,48 @@ class DocumentActivity : Activity() {
       contentDescription = label; setPadding(dp(12), dp(12), dp(12), dp(12)); setOnClickListener { action() }; iconButtons.add(this)
     }
     toolbar.addView(icon(R.drawable.document_close, tr("Close document", "关闭文件")) { finish() })
-    title = TextView(this).apply { text = tr("Loading…", "正在加载…"); setTextColor(foreground); textSize = 16f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE }
+    title = TextView(this).apply {
+      text = request.name.ifBlank { tr("Loading…", "正在加载…") }
+      gravity = android.view.Gravity.CENTER_VERTICAL
+      setTextColor(foreground)
+      textSize = 16f
+      maxLines = 2
+      ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+    }
     toolbar.addView(title, LinearLayout.LayoutParams(0, dp(56), 1f))
     mode = button(tr("Preview", "预览")) { toggleMode() }.apply { visibility = View.GONE }
     toolbar.addView(mode)
-    toolbar.addView(icon(R.drawable.document_share, tr("Share document", "分享文件")) { share() })
+    shareBtn = icon(R.drawable.document_share, tr("Share document", "分享文件")) { share() }.apply { visibility = View.GONE }
+    toolbar.addView(shareBtn)
     root.addView(toolbar)
     content = FrameLayout(this); root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f)); setContentView(root)
     // API 35+ obtains the controller from DecorView. Attach content before asking for it.
     WindowCompat.getInsetsController(window, root).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+    loadDocument()
+  }
+  private fun loadDocument() {
+    current = null
+    shareBtn.visibility = View.GONE
+    mode.visibility = View.GONE
+    title.text = request.name.ifBlank { tr("Loading…", "正在加载…") }
     showStatus(tr("Loading…", "正在加载…"))
     worker.execute {
-      try { val doc = transport.fetch(request); runOnUiThread { if (!isFinishing && !isDestroyed) { current = doc; title.text = doc.name; render() } } }
-      catch (error: Exception) { runOnUiThread { if (!isFinishing) showStatus(failure(error.message)) } }
+      try {
+        val doc = transport.fetch(request)
+        runOnUiThread {
+          if (!isFinishing && !isDestroyed) {
+            current = doc
+            title.text = doc.name
+            render()
+          }
+        }
+      } catch (error: Exception) {
+        runOnUiThread {
+          if (!isFinishing && !isDestroyed) {
+            showStatus(failure(error.message), isError = true, retry = { loadDocument() })
+          }
+        }
+      }
     }
   }
   private fun failure(code: String?) = when (code) {
@@ -122,9 +152,33 @@ class DocumentActivity : Activity() {
     "unsupported" -> tr("Update the server to preview this file.", "请更新服务器后预览此文件。")
     else -> tr("Could not load this file. Check the connection and try again.", "文件未能加载，请检查连接后重试。")
   }
-  private fun showStatus(message: String) {
+  private fun showStatus(message: String, isError: Boolean = false, retry: (() -> Unit)? = null) {
+    if (isError) {
+      title.text = request.name.ifBlank { tr("Preview unavailable", "无法预览") }
+      if (current == null) shareBtn.visibility = View.GONE
+    }
     content.removeAllViews()
-    content.addView(TextView(this).apply { text = message; textSize = 16f; gravity = android.view.Gravity.CENTER; setPadding(dp(24), dp(24), dp(24), dp(24)); setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY) }, FrameLayout.LayoutParams(-1, -1))
+    val box = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = android.view.Gravity.CENTER
+      setPadding(dp(24), dp(24), dp(24), dp(24))
+    }
+    box.addView(TextView(this).apply {
+      text = message
+      textSize = 16f
+      gravity = android.view.Gravity.CENTER
+      setTextColor(if (dark) Color.LTGRAY else Color.DKGRAY)
+    })
+    if (retry != null) {
+      box.addView(Button(this).apply {
+        text = tr("Retry", "重试")
+        minHeight = dp(48)
+        setOnClickListener { retry() }
+      }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        topMargin = dp(16)
+      })
+    }
+    content.addView(box, FrameLayout.LayoutParams(-1, -1))
   }
   private fun closePdf() {
     pdfList?.adapter = null
@@ -140,6 +194,7 @@ class DocumentActivity : Activity() {
     val doc = current ?: return
     closePdf()
     web?.destroy(); web = null; content.removeAllViews(); images.clear(); links.clear(); imageCache.clear(); imageBudget.set(0)
+    shareBtn.visibility = View.VISIBLE
     mode.visibility = if (doc.kind == "html" || doc.kind == "markdown") View.VISIBLE else View.GONE
     mode.text = if (doc.kind == "markdown") { if (source) tr("Preview", "预览") else tr("Source", "原文") }
       else if (scripts) tr("Static", "静态") else tr("Interact", "交互")
@@ -147,7 +202,7 @@ class DocumentActivity : Activity() {
       "pdf" -> renderPDF(doc)
       "image" -> {
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(doc.file.path, opts)
-        if (!safeImage(opts)) { showStatus(failure("invalid")); return }
+        if (!safeImage(opts)) { showStatus(failure("invalid"), isError = true); return }
         val sample = maxOf(1, opts.outWidth / 2048, opts.outHeight / 4096)
         val image = BitmapFactory.decodeFile(doc.file.path, BitmapFactory.Options().apply { inSampleSize = sample })
         content.addView(ZoomImageView(this).apply { setImageBitmap(image); contentDescription = doc.name }, FrameLayout.LayoutParams(-1, -1))
@@ -175,7 +230,7 @@ class DocumentActivity : Activity() {
         content.removeView(view)
         if (web === view) web = null
         view.destroy()
-        if (!isFinishing && !isDestroyed) showStatus(tr("Preview stopped. Close and reopen the document.", "预览已停止，请关闭后重新打开文件。"))
+        if (!isFinishing && !isDestroyed) showStatus(tr("Preview stopped. Close and reopen the document.", "预览已停止，请关闭后重新打开文件。"), isError = true, retry = { render() })
         return true
       }
       override fun shouldOverrideUrlLoading(view: WebView, navigation: WebResourceRequest): Boolean {
@@ -212,7 +267,7 @@ class DocumentActivity : Activity() {
         // otherwise send its data: navigation through the deny-by-default interceptor.
         rendered.set(html.toByteArray(Charsets.UTF_8))
         runOnUiThread { if (!isFinishing && web === reader) reader.loadUrl(documentURL) }
-      } catch (error: Exception) { runOnUiThread { if (!isFinishing) showStatus(failure(error.message)) } }
+      } catch (error: Exception) { runOnUiThread { if (!isFinishing) showStatus(failure(error.message), isError = true) } }
     }
   }
   private fun prepareHTML(raw: String, interactive: Boolean): String {
@@ -268,7 +323,8 @@ class DocumentActivity : Activity() {
   private fun openLink(url: String) {
     val ref = links[url]
     if (ref != null) {
-      val next = request.copy(reference = ref, parent = if (ref.startsWith("gtmux-file:")) null else current?.id)
+      val linkName = if (ref.startsWith("gtmux-file:")) "" else ref.substringBefore('#').substringAfterLast('/')
+      val next = request.copy(reference = ref, parent = if (ref.startsWith("gtmux-file:")) null else current?.id, name = linkName)
       startActivity(Intent(this, DocumentActivity::class.java).putExtra("request", DocumentLaunches.add(next))); return
     }
     val uri = Uri.parse(url)
@@ -368,7 +424,7 @@ class DocumentActivity : Activity() {
         }
       }
       content.addView(list)
-    } catch (_: Exception) { closePdf(); showStatus(failure("invalid")) }
+    } catch (_: Exception) { closePdf(); showStatus(failure("invalid"), isError = true) }
   }
   class PageHolder(val image: ImageView) : RecyclerView.ViewHolder(image) {
     var bitmap: Bitmap? = null

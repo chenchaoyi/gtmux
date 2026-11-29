@@ -256,7 +256,7 @@ struct HQExportSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(l10n.tr("Export HQ backup", "导出 HQ 备份")).font(HQTypography.section)
             Text(l10n.tr(
-                "The export includes the board, knowledge base and LOCAL.md. Choose a passphrase to encrypt the file before saving it.",
+                "The export includes the board, knowledge base and LOCAL.md. Choose a password to encrypt the file before saving it.",
                 "导出内容包括态势板、知识库和 LOCAL.md。请设置密码，加密后再保存。"))
                 .font(HQTypography.caption).foregroundStyle(p.fg2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -391,10 +391,10 @@ struct HQExportSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.5)))
         Text(flow.remember
-             ? l10n.tr("Opens with the passphrase in this Mac's keychain, `gtmux hq --import`, or any age tool.",
-                       "口令已存入这台 Mac 的钥匙串。可用 `gtmux hq --import` 或 age 工具解密。")
-             : l10n.tr("Opens with your passphrase: `gtmux hq --import`, or any age tool. gtmux keeps no copy of it.",
-                       "可用你的口令通过 `gtmux hq --import` 或 age 工具解密。gtmux 不保存口令。"))
+             ? l10n.tr("Opens with the password in this Mac's keychain, gtmux hq --import, or any age tool.",
+                       "密码已存入这台 Mac 的钥匙串。可用 gtmux hq --import 或 age 工具解密。")
+             : l10n.tr("Opens with your password: gtmux hq --import, or any age tool. gtmux keeps no copy of it.",
+                       "可用你的密码通过 gtmux hq --import 或 age 工具解密。gtmux 不保存密码。"))
             .font(HQTypography.caption).foregroundStyle(p.fg2)
             .fixedSize(horizontal: false, vertical: true)
         HStack {

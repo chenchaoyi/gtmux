@@ -10,7 +10,7 @@ gtmux 可以读取 DeepSeek Harness 的 Web 历史，也可以管理通过 dst �
 
 ## Web 历史
 
-Gtmux 从 `$DSH_HOME/sessions`（默认 `~/.dsh/sessions`）发现保存的根会话，在菜单栏、手机、
+gtmux 从 `$DSH_HOME/sessions`（默认 `~/.dsh/sessions`）发现保存的根会话，在菜单栏、手机、
 iPad、Web 的外部对话中只读显示。明确的 CLI 读取不需要插件、凭证、模型请求或会话写入租约：
 
 ```sh
@@ -24,7 +24,7 @@ gtmux transcript <session_id> --json
 
 ## 原生桥接与终端安装
 
-不用另装 gtmux npm 包。Gtmux 打包桥接脚本，Cordis 运行时由 DSH 自己提供。先单独安装
+不用另装 gtmux npm 包。gtmux 打包桥接脚本，Cordis 运行时由 DSH 自己提供。先单独安装
 官方 DSH CLI 和社区 dst，完成 dst 首次 profile 初始化，再运行：
 
 ```sh
@@ -77,7 +77,7 @@ gtmux transcript <session_id> --messages --after-seq -1 --limit 100 --review-thr
 随后从 `reviewed_through` 继续，`has_more` 表示还有下一页。读取消息、消费 HQ 事件、收到
 通知和输入回执都不会自动标记已审阅。审阅用于观察与跟进，不是事前批准关卡。源失败、替换
 或截断会产生 `ConversationGap`，替换会重置审阅覆盖；应核对缺失历史，不能声称完整覆盖。
-分页只含文本消息，工具及权限交互仍在原客户端。DSH 用量统计尚未实现。
+分页只含文本消息，工具及权限交互仍在原客户端。本地 DSH v4 会话 token 用量直接从保存的根会话记录读取；已加载桥接时还可通过原生 Cordis 账户服务读取可选的 DeepSeek Account 钱包余额（API Key 与自定义 Provider 余额暂不支持），详见 [DSH 用量与账户支持边界](agent-integrations.zh.md#dsh-用量与账户支持边界)。
 
 ## 终端重绘时的原生状态
 

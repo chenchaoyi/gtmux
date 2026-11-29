@@ -320,6 +320,7 @@ func cmdWhatsnew(args []string) int {
 
 func runWhatsnew(args []string, fetch func() []release) int {
 	since := strings.TrimPrefix(Version, "v")
+	sinceSet := false
 	until := ""
 	untilSet := false
 	jsonOutput := false
@@ -335,6 +336,7 @@ func runWhatsnew(args []string, fetch func() []release) int {
 			return 0
 		case a == "--all":
 			since = "0.0.0"
+			sinceSet = false
 		case a == "--json":
 			jsonOutput = true
 		case a == "--until":
@@ -349,6 +351,7 @@ func runWhatsnew(args []string, fetch func() []release) int {
 			untilSet = true
 			until = strings.TrimPrefix(strings.TrimPrefix(a, "--until="), "v")
 		case a == "--since":
+			sinceSet = true
 			if i+1 >= len(args) {
 				i18n.Sae("gtmux whatsnew: --since needs a version", "gtmux whatsnew: --since 需要一个版本号")
 				return 2
@@ -356,9 +359,16 @@ func runWhatsnew(args []string, fetch func() []release) int {
 			i++
 			since = strings.TrimPrefix(args[i], "v")
 		case strings.HasPrefix(a, "--since="):
+			sinceSet = true
 			since = strings.TrimPrefix(strings.TrimPrefix(a, "--since="), "v")
 		default:
 			i18n.Sae("gtmux whatsnew: unknown option '"+a+"'", "gtmux whatsnew: 未知选项 '"+a+"'")
+			return 2
+		}
+	}
+	if sinceSet && since != "0.0.0" {
+		if _, ok := parseSemver(since); !ok {
+			i18n.Sae("gtmux whatsnew: invalid --since version", "gtmux whatsnew: --since 版本号无效")
 			return 2
 		}
 	}

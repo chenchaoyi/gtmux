@@ -107,10 +107,6 @@ func processComm(pid int) string {
 //     command created and leaves the original running and listed, so a retry starts
 //     clean. It used to carry on past each of those and close the original anyway.
 func cmdAdopt(args []string) int {
-	if tmux.Bin == "" {
-		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
-		return 1
-	}
 	var sids []string
 	for _, a := range args {
 		switch a {
@@ -120,6 +116,10 @@ func cmdAdopt(args []string) int {
 		default:
 			sids = append(sids, a)
 		}
+	}
+	if tmux.Bin == "" {
+		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
+		return 1
 	}
 	if len(sids) == 0 {
 		i18n.Sae("usage: gtmux adopt <conversation_id> […]   (take a conversation running outside tmux into tmux)",

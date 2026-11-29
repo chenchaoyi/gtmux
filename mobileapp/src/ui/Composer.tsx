@@ -28,7 +28,7 @@ import {
   View,
 } from 'react-native';
 import {LoadingMark} from './LoadingMark';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {SafeAreaProvider, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {getDraft, loadDrafts, mutateDrafts, parseDraftKey, putDraft} from '../state/drafts';
 import {ChromeText} from './ChromeText';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -40,7 +40,7 @@ import {AttachmentUploadStatus} from './AttachmentUploadStatus';
 import {Lang} from '../i18n';
 import {TestIds} from '../constants/testIds';
 import {KeyBus} from '../keys/bus';
-import {Palette, StatusColor} from './theme';
+import {MONO_FONT, Palette, StatusColor} from './theme';
 import {ImageMarkup} from './ImageMarkup';
 import {MARKUP_FILE} from './markupGeometry';
 import {SnippetsModal} from './SnippetsModal';
@@ -543,22 +543,22 @@ export const Composer = React.memo(function Composer({
   // combining the uploaded paths + the typed text. On an upload failure nothing is
   // cleared — the text + attachments stay staged and `sendError` invites a retry.
   // `fromSubmit` = triggered by Return (onSubmitEditing); the ↑ button passes false.
-  const sendText = async (fromSubmit = false) => {
+  const sendText = async (fromSubmit = false): Promise<boolean> => {
     // Disabled remote input must not upload attachments, save send history or
     // clear a local draft when Return/captured callbacks are invoked.
-    if (!enabled || !onSend) return;
-    if (terminalKeys.isBlocked()) return;
-    if (sending || sendInFlight.current || photoReadInFlight.current) return;
+    if (!enabled || !onSend) return false;
+    if (terminalKeys.isBlocked()) return false;
+    if (sending || sendInFlight.current || photoReadInFlight.current) return false;
     const body = text.trim();
-    if (!body && attachments.length === 0) return;
+    if (!body && attachments.length === 0) return false;
     const now = Date.now();
-    if (dropDoubleSubmit(fromSubmit, now, lastSubmit.current)) return;
+    if (dropDoubleSubmit(fromSubmit, now, lastSubmit.current)) return false;
     if (fromSubmit) lastSubmit.current = now;
     const sentAttachmentIDs = new Set(attachments.map(a => a.id));
 
     let paths: string[] = [];
     if (attachments.length > 0) {
-      if (!onUpload) return;
+      if (!onUpload) return false;
       sendInFlight.current = true;
       setSending(true);
       setSendError(null);
@@ -579,7 +579,7 @@ export const Composer = React.memo(function Composer({
       }
       if ('error' in uploaded) {
         setSendError(uploadFailureText(uploaded.error, lang === 'zh'));
-        return; // keep text + attachments staged for a retry
+        return false; // keep text + attachments staged for a retry
       }
       paths = uploaded.paths;
     }
@@ -610,6 +610,7 @@ export const Composer = React.memo(function Composer({
     // watching the pane/terminal, not still typing, so the taller view is what you want.
     // Only reached on a successful send (uploads-failed and the early guards return above).
     Keyboard.dismiss();
+    return true;
   };
 
   // Paste is image-aware: if the clipboard holds an image, open the markup editor
@@ -1008,46 +1009,59 @@ export const Composer = React.memo(function Composer({
       {/* B3 ②: full-screen compose — a big monospace editor for long replies.
           Return = newline here too; ⌘⏎ (hardware kbd) or the Send button sends. */}
       <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={fullCompose} animationType="slide" onRequestClose={() => setFullCompose(false)}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={[styles.fcWrap, {backgroundColor: pal.bg}]}>
-          <View style={[styles.fcBar, {borderBottomColor: pal.divider}]}>
-            <TouchableOpacity accessibilityRole="button" onPress={() => setFullCompose(false)} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-              <ChromeText style={[styles.fcAction, {color: pal.fg2}]}>{lang === 'zh' ? '收起' : 'Done'}</ChromeText>
-            </TouchableOpacity>
-            <ChromeText style={[styles.fcTitle, {color: pal.fg3}]}>{lang === 'zh' ? '撰写' : 'Compose'}</ChromeText>
-            <TouchableOpacity
-              accessibilityRole="button"
-              disabled={!enabled || !text}
-              onPress={() => { sendText(); setFullCompose(false); }}>
-              <ChromeText style={[styles.fcAction, {color: text ? ACCENT : pal.fg3, fontWeight: '700'}]}>
-                {lang === 'zh' ? '发送' : 'Send'}
-              </ChromeText>
-            </TouchableOpacity>
-          </View>
-          <TextInput
-            value={text}
-            onChangeText={t => {
-          typed.current = true;
-          dirtyRef.current = true;
-          textRef.current = t;
-          setText(t);
-        }}
-            editable={enabled || draftOnly}
-            multiline
-            autoFocus
-            textAlignVertical="top"
-            placeholder={lang === 'zh' ? '输入…' : 'Type a message…'}
-            placeholderTextColor={pal.fg3}
-            keyboardAppearance={darkCodeBackground(pal.bg) ? 'dark' : 'light'}
-            onKeyPress={e => {
-              // hardware keyboard ⌘⏎ sends (soft keyboard has no modifiers).
-              const ne: any = e.nativeEvent;
-              if (ne.key === 'Enter' && (ne.metaKey || ne.ctrlKey)) { sendText(); setFullCompose(false); }
-            }}
-            style={[styles.fcInput, {color: pal.fg}]}
-          />
-        </KeyboardAvoidingView>
+        <SafeAreaProvider>
+          <SafeAreaView style={[styles.fcWrap, {backgroundColor: pal.bg}]}>
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+              style={styles.fcWrap}>
+              <View style={[styles.fcBar, {borderBottomColor: pal.divider}]}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setFullCompose(false)} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                  <ChromeText style={[styles.fcAction, {color: pal.fg2}]}>{lang === 'zh' ? '收起' : 'Done'}</ChromeText>
+                </TouchableOpacity>
+                <ChromeText style={[styles.fcTitle, {color: pal.fg3}]}>{lang === 'zh' ? '撰写' : 'Compose'}</ChromeText>
+                <TouchableOpacity
+                  testID="composer-full-send"
+                  accessibilityRole="button"
+                  accessibilityState={{disabled: !enabled || sending || !canSend}}
+                  disabled={!enabled || sending || !canSend}
+                  onPress={async () => {
+                    const ok = await sendText();
+                    if (ok) setFullCompose(false);
+                  }}>
+                  <ChromeText style={[styles.fcAction, {color: enabled && canSend ? ACCENT : pal.fg3, fontWeight: '700'}]}>
+                    {lang === 'zh' ? '发送' : 'Send'}
+                  </ChromeText>
+                </TouchableOpacity>
+              </View>
+              <TextInput
+                value={text}
+                onChangeText={t => {
+                  typed.current = true;
+                  dirtyRef.current = true;
+                  textRef.current = t;
+                  setText(t);
+                }}
+                editable={enabled || draftOnly}
+                multiline
+                autoFocus
+                textAlignVertical="top"
+                placeholder={lang === 'zh' ? '输入…' : 'Type a message…'}
+                placeholderTextColor={pal.fg3}
+                keyboardAppearance={darkCodeBackground(pal.bg) ? 'dark' : 'light'}
+                onKeyPress={e => {
+                  // hardware keyboard ⌘⏎ sends (soft keyboard has no modifiers).
+                  const ne: any = e.nativeEvent;
+                  if (ne.key === 'Enter' && (ne.metaKey || ne.ctrlKey)) {
+                    void sendText().then(ok => {
+                      if (ok) setFullCompose(false);
+                    });
+                  }
+                }}
+                style={[styles.fcInput, {color: pal.fg}]}
+              />
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
 
       {/* clipboard-image → annotate → upload → reference by path */}
@@ -1115,10 +1129,10 @@ const styles = StyleSheet.create({
   // to its right, so + · input · ⤢ · ↑ are all 8pt apart (was 8 · 0 · 16).
   expand: {width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', marginLeft: 8},
   fcWrap: {flex: 1},
-  fcBar: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 56, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth},
+  fcBar: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth},
   fcTitle: {fontSize: 13, fontWeight: '600'},
   fcAction: {fontSize: 15},
-  fcInput: {flex: 1, fontSize: 16, lineHeight: 22, padding: 16, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace'},
+  fcInput: {flex: 1, fontSize: 16, lineHeight: 22, padding: 16, fontFamily: MONO_FONT},
   send: {width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', marginLeft: 8},
   sendText: {fontSize: 19, fontWeight: '700'},
   // Staged-attachment thumbnail strip (above the input, so the field wraps below).

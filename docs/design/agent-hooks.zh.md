@@ -1,6 +1,6 @@
 # Agent hook 生命周期契约
 
-[English](agent-hooks.md) · 核查日期 2026-10-11。这里只记录已有的八个 hook 集成，不新增 agent 支持。[Agent 接入流程](agent-onboarding.md)仍是实现检查清单。
+[English](agent-hooks.md) · 核查日期 2026-10-11。这里只记录已有的八个 hook 集成，不新增 agent 支持。[Agent 接入流程](agent-onboarding.zh.md)仍是实现检查清单。
 
 所有内置 agent 的历史来源和输入边界见[各 Agent 接入机制](../guides/agent-integrations.zh.md)；DSH 使用单独的[原生事件桥接](../guides/deepseek-harness.zh.md)。
 

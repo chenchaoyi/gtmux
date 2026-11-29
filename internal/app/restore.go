@@ -667,6 +667,12 @@ func cmdRestore(args []string) int {
 	if len(args) == 1 && strings.HasPrefix(args[0], "--run-job=") {
 		return runRemoteRestoreJob(strings.TrimPrefix(args[0], "--run-job="))
 	}
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			commandHelp("restore")
+			return 0
+		}
+	}
 	if tmux.Bin == "" {
 		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
 		return 1

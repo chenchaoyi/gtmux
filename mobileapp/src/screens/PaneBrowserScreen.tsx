@@ -19,7 +19,7 @@
 // pane_id) for their real waiting/working/idle state.
 
 import React, {useCallback, useEffect, useMemo, useState, useRef, useContext} from 'react';
-import {Platform, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useWorkspace} from '../state/WorkspaceContext';
 import {SizeClass} from '../ui/layout';
@@ -31,7 +31,7 @@ import {useAgents} from '../state/AgentsContext';
 import {useApp} from '../state/AppContext';
 import {AgentAvatar} from '../ui/AgentAvatar';
 import {StatusBadge} from '../ui/StatusBadge';
-import {StatusColor} from '../ui/theme';
+import {MONO_FONT, StatusColor} from '../ui/theme';
 import {Chevron, FoldAllIcon, SearchIcon} from '../ui/Icons';
 import {LoadingMark} from '../ui/LoadingMark';
 import {TestIds} from '../constants/testIds';
@@ -316,6 +316,7 @@ export function PaneBrowserView({onBack, layout = 'compact'}: {onBack?: () => vo
         joined={byPane.get(item.row.pane_id)}
         status={statusOf(item.row, byPane)}
         pal={pal}
+        lang={lang}
         onPress={() => select({kind: 'pane', agent: paneRowToAgent(item.row)})}
       />
     );
@@ -541,12 +542,14 @@ function PaneRowView({
   joined,
   status,
   pal,
+  lang,
   onPress,
 }: {
   row: PaneRow;
   joined?: Agent; // the live radar agent at this pane_id (agent-tier rows)
   status?: StatusName;
   pal: any;
+  lang: string;
   onPress: () => void;
 }) {
   const isAgent = row.tier === 'agent';
@@ -613,10 +616,11 @@ function PaneRowView({
               setTimeout(() => setCopied(false), 1200);
             }}
             hitSlop={hit}
-            accessibilityLabel={`copy ${paneFocusCommand(row.pane_id)}`}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? `复制 ${paneFocusCommand(row.pane_id)}` : `Copy ${paneFocusCommand(row.pane_id)}`}
             activeOpacity={0.6}>
             <Text style={[styles.wpChip, {color: copied ? StatusColor.idle : pal.fg2, backgroundColor: pal.surface}]}>
-              {copied ? '✓ copied' : row.pane_id}
+              {copied ? (lang === 'zh' ? '✓ 已复制' : '✓ copied') : row.pane_id}
             </Text>
           </TouchableOpacity>
           {bits.length > 0 && (
@@ -726,16 +730,16 @@ const styles = StyleSheet.create({
   // chevron, and the status rollup right-aligned.
   sectionHeader: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 13, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth},
   chevBox: {width: 22, alignItems: 'center', justifyContent: 'center'},
-  sessionWins: {fontSize: 11, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', marginLeft: 8},
+  sessionWins: {fontSize: 11, fontFamily: MONO_FONT, marginLeft: 8, flexShrink: 1, maxWidth: '45%'},
   // The gap sits ABOVE the band, outside its tint, so the band separates one window from
   // the previous one instead of just padding itself (same as the menu-bar's).
   winBand: {flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 22, paddingRight: 14, paddingVertical: 6, marginTop: 7, borderBottomWidth: StyleSheet.hairlineWidth},
   winTint: {backgroundColor: 'rgba(127,127,127,0.10)'},
-  winID: {fontSize: 11, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace'},
+  winID: {fontSize: 11, fontFamily: MONO_FONT},
   winName: {fontSize: 12, fontWeight: '600', flexShrink: 1},
   winCount: {fontSize: 10},
   flex1: {flex: 1},
-  sessionName: {fontSize: 15, fontWeight: '800', flexShrink: 1, marginRight: 8},
+  sessionName: {fontSize: 15, fontWeight: '800', flexShrink: 1, minWidth: 64, marginRight: 8},
   rollWrap: {flexDirection: 'row', alignItems: 'center', marginLeft: 'auto'},
   rollCount: {fontSize: 11, fontWeight: '600'},
   pip: {flexDirection: 'row', alignItems: 'center', marginLeft: 7},
@@ -750,7 +754,7 @@ const styles = StyleSheet.create({
   rowLabel: {fontSize: 14, fontWeight: '600', flexShrink: 1, marginRight: 7},
   activeDot: {width: 6, height: 6, borderRadius: 3},
   rowSubRow: {flexDirection: 'row', alignItems: 'center', marginTop: 3},
-  wpChip: {fontSize: 10.5, fontWeight: '600', fontFamily: 'Menlo', paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, marginRight: 8, overflow: 'hidden'},
+  wpChip: {fontSize: 10.5, fontWeight: '600', fontFamily: MONO_FONT, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 4, marginRight: 8, overflow: 'hidden'},
   rowSub: {fontSize: 11.5, flexShrink: 1},
   chevron: {fontSize: 20, fontWeight: '300', marginLeft: 8},
   empty: {flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, paddingTop: 80},

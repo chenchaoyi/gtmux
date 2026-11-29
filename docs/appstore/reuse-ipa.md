@@ -1,5 +1,7 @@
 # Reuse a verified release binary for store preparation
 
+**English** · [中文](reuse-ipa.zh.md)
+
 The normal path is `fastlane release`, which archives, exports an App Store IPA and
 uploads it. Keep the archive and matching dSYMs. With limited local disk space, a
 maintainer may reuse an independently verified Release IPA from the exact published

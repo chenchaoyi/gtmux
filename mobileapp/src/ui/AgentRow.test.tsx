@@ -143,3 +143,38 @@ describe('what a long press feels like', () => {
     expect(mount(() => {}).props.delayLongPress).toBe(LONG_PRESS_MS);
   });
 });
+
+// UCP-004
+test('UCP-004 native non-desktop rows render localized External badge instead of raw native', () => {
+  let enTree!: renderer.ReactTestRenderer;
+  let zhTree!: renderer.ReactTestRenderer;
+  act(() => {
+    enTree = renderer.create(
+      <AgentRow
+        agent={row({pane_id: '', source: 'native', client: 'terminal', terminal: 'Warp'})}
+        pal={paletteFor('dark')}
+        lang="en"
+        onPress={() => {}}
+      />,
+    );
+    zhTree = renderer.create(
+      <AgentRow
+        agent={row({pane_id: '', source: 'native', client: 'terminal', terminal: 'Warp'})}
+        pal={paletteFor('dark')}
+        lang="zh"
+        onPress={() => {}}
+      />,
+    );
+  });
+  try {
+    expect(texts(enTree)).toContain('External');
+    expect(texts(enTree)).not.toContain('native');
+    expect(texts(zhTree)).toContain('外部');
+    expect(texts(zhTree)).not.toContain('native');
+  } finally {
+    act(() => {
+      enTree.unmount();
+      zhTree.unmount();
+    });
+  }
+});

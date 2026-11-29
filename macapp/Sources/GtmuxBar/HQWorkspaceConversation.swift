@@ -224,7 +224,9 @@ struct HQTranscriptExchange: View {
                 if !turn.prompt.isEmpty {
                     HQChatBubble(
                         l10n: l10n, user: turn.from == nil || turn.from?.kind == "user",
-                        label: turn.from?.kind == "hq" ? "HQ" : turn.from?.label ?? l10n.tr("You", "你"), bodyText: turn.prompt)
+                        label: turn.from?.kind == "hq" ? "HQ" : turn.from?.label ?? l10n.tr("You", "你"),
+                        bodyText: turn.prompt,
+                        speakerAgent: turn.from?.agent)
                 }
                 HQChatResponse(l10n: l10n, turn: turn, speakerLabel: speakerLabel, icon: icon)
             }

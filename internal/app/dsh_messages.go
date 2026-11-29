@@ -25,6 +25,10 @@ func cmdMessageTranscript(args []string) int {
 		}
 		i++
 		if arg == "--home-id" {
+			if !sessionpolicy.ValidHome(args[i]) {
+				i18n.Sae("gtmux transcript: invalid or missing --home-id", "gtmux transcript：无效或缺失的 --home-id")
+				return 2
+			}
 			home = args[i]
 			continue
 		}

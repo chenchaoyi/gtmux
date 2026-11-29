@@ -10,7 +10,7 @@ gtmux reads saved DeepSeek Harness Web conversations and manages verified termin
 
 ## Web histories
 
-Gtmux discovers saved root conversations under `$DSH_HOME/sessions` (default
+gtmux discovers saved root conversations under `$DSH_HOME/sessions` (default
 `~/.dsh/sessions`). External conversations are read-only on the menu bar, phone,
 iPad and Web. Explicit CLI reads need no plugin, credentials, model request or
 session writer lease:
@@ -29,7 +29,7 @@ Web histories cannot receive input, be adopted, or be relaunched by gtmux.
 
 ## Native bridge and terminal setup
 
-No separate gtmux npm package is needed. Gtmux bundles bridge scripts; DSH supplies
+No separate gtmux npm package is needed. gtmux bundles bridge scripts; DSH supplies
 its own Cordis runtime. Install the official DSH CLI and the community dst client
 separately and complete dst's first profile initialization, then run:
 
@@ -103,7 +103,7 @@ mark a message reviewed. Review is observation, not a pre-execution approval gat
 Source failures/replacement/truncation produce `ConversationGap`; replacement resets
 review coverage. Reconcile missing history rather than claiming complete coverage.
 Only text messages are in this page view; tool/permission interactions remain in
-the original client. Usage metering is not implemented for DSH.
+the original client. Local DSH v4 session token metering reads root-session settlements directly from saved artifacts, and optional DeepSeek Account wallet balances use the native Cordis account service when the bridge is loaded (API-key and custom-provider balances remain unsupported); see [DSH usage and account coverage](agent-integrations.md#dsh-usage-and-account-coverage).
 
 ## Native terminal status during repaint
 

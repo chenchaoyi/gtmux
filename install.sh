@@ -5,7 +5,7 @@
 #   curl -fsSL https://ccy.dev/gtmux/install | bash
 #
 # Pin a version:
-#   curl -fsSL https://raw.githubusercontent.com/chenchaoyi/gtmux/main/install.sh | GTMUX_VERSION=vX.Y.Z bash
+#   curl -fsSL https://ccy.dev/gtmux/install | GTMUX_VERSION=vX.Y.Z bash
 #   Replace vX.Y.Z with the release tag to install. Pass installer options to bash.
 #
 # CN networks: if even fetching THIS script fails (raw.githubusercontent.com is
@@ -308,7 +308,7 @@ fi
 
 # ---- resolve version ----
 if [ -n "${GTMUX_VERSION:-}" ]; then
-  VERSION="$GTMUX_VERSION"
+  VERSION="v${GTMUX_VERSION#v}"
 else
   VERSION="$(resolve_latest_version)" || true
   [ -n "$VERSION" ] || die "could not resolve latest release (GitHub API + mirror chain all failed); pin one with GTMUX_VERSION=vX.Y.Z, or see GTMUX_INSTALL_MIRROR options"
@@ -379,6 +379,10 @@ fi
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 APP_UPDATED="" # set to 1 ONLY when the menu-bar app is actually downloaded + swapped —
 # NOT just because an old Gtmux.app is present, so a failed app download reports honestly.
+HAD_APP=""
+if [ -d "${APP_DIR}/Gtmux.app" ] || [ -d "/Applications/Gtmux.app" ]; then
+  HAD_APP=1
+fi
 if [ -z "${GTMUX_NO_APP:-}" ]; then
   APP_ZIP="Gtmux-${NUM_VERSION}-macos.zip"
   APP_URL="https://github.com/${REPO_SLUG}/releases/download/${VERSION}/${APP_ZIP}"
@@ -432,7 +436,7 @@ PLIST
     step 5 "Menu bar" "${APP_DIR}/Gtmux.app"
     APP_UPDATED=1
   else
-    note "menu-bar app: download/unzip failed — CLI is installed; retry or skip with GTMUX_NO_APP=1"
+    note 'menu-bar app: download/unzip failed — CLI is installed; retry with `gtmux install app` or skip with GTMUX_NO_APP=1'
   fi
 fi
 
@@ -444,12 +448,17 @@ if [ -z "${GTMUX_NO_APP:-}" ]; then
       zh) printf '  菜单栏 app 已启动 — 看右上角的 gtmux 标记(有状态时着色，左键点开)\n' ;;
       *)  printf '  menu-bar app launched — look for the gtmux mark up top (it tints when agents need you; left-click it)\n' ;;
     esac
-  else
+  elif [ -n "$HAD_APP" ]; then
     # The CLI updated but the app download/unzip failed — the OLD app is still running, so
     # say so plainly instead of implying the app is now current (the reported confusion).
     case "$LOCALE" in
-      zh) printf '  菜单栏 app 未更新(下载失败) — 仍是旧版本;联网后重试(CN 网络可走代理，如 HTTPS_PROXY=…)，或 GTMUX_NO_APP=1 只更新 CLI\n' ;;
-      *)  printf '  menu-bar app NOT updated (download failed) — still the previous version; retry when reachable (behind a proxy on a CN network, e.g. HTTPS_PROXY=…), or GTMUX_NO_APP=1 for CLI-only\n' ;;
+      zh) printf '  菜单栏 app 未更新(下载失败) — 仍是旧版本；联网后跑 `gtmux install app` 或 `gtmux update` 重试(CN 网络可走代理，如 HTTPS_PROXY=…)，或 GTMUX_NO_APP=1 只更新 CLI\n' ;;
+      *)  printf '  menu-bar app NOT updated (download failed) — still the previous version; retry with `gtmux install app` or `gtmux update` when reachable (behind a proxy on a CN network, e.g. HTTPS_PROXY=…), or GTMUX_NO_APP=1 for CLI-only\n' ;;
+    esac
+  else
+    case "$LOCALE" in
+      zh) printf '  菜单栏 app 未安装(下载失败) — 联网后跑 `gtmux install app` 安装(CN 网络可走代理，如 HTTPS_PROXY=…)，或 GTMUX_NO_APP=1 只装 CLI\n' ;;
+      *)  printf '  menu-bar app not installed (download failed) — run `gtmux install app` when reachable (behind a proxy on a CN network, e.g. HTTPS_PROXY=…), or GTMUX_NO_APP=1 for CLI-only\n' ;;
     esac
   fi
 fi

@@ -1,5 +1,7 @@
 # PR 检查
 
+[English](ci.md) · **中文**
+
 所有提交到 `main` 的 PR 都会启动 CI，包括外部贡献。**Checks selected** 摘要会列出
 本次检查及对应的改动原因。检查不使用发版或签名凭据。新 GitHub 账号的首次贡献仍可能
 受 GitHub 的审批规则限制；普通 PR 测试不进入测试包交付的受保护环境。
@@ -53,20 +55,20 @@ GitHub 的凭据扫描仍独立保留。
 覆盖率保留七天；浏览器和原生构建失败时保留排查材料。PR 更新后，旧检查会取消。
 手动检查单独分组，不会取消测试包交付依赖的主分支检查。
 
-选中 Android 时，手机跑完整套件，平板用两个分片并行跑。三项模拟器任务使用同一份经
-核验的 QA APK。原有两条设备检查分别要求本设备的每项登记用例恰好通过一次。平板汇总
-按分片的实际执行轮次取回回执，重跑时可以复用本次运行里较早通过的分片。回执缺失或冲突、
+选中 Android 时，手机与平板各自分两个分片并行运行（`Android phone emulator shard <number>` 与 `Android tablet emulator shard <number>`）。四项模拟器分片任务使用同一份经
+核验的 QA APK。`Android phone emulator flows` 与 `Android tablet emulator flows` 分别对照原生构建回执，核实本设备的每项登记用例恰好通过一次。两项汇总都
+按分片的实际执行轮次取回回执，仅重跑失败任务时可以复用本次运行里较早通过的分片。回执缺失或冲突、
 用例不齐或分片未成功时，检查失败。
 
 ### Android CI 工件过期后恢复
 
-平板分片覆盖回执保留 35 天，覆盖 GitHub 的 30 天重跑窗口。较大的 QA APK 和原始诊断仍
-保留七天。新保留期适用于此工作流版本生成的回执。
+手机和平板分片覆盖回执均保留 35 天，覆盖 GitHub 的 30 天重跑窗口。较大的 QA APK 和原始诊断仍
+保留七天。保留期适用于此工作流版本生成的回执。
 
 覆盖回执下载失败时，先在同一次运行里核对准确工件名和 `expires_at`。短暂下载错误且
-工件仍可用时，重跑平板汇总。回执缺失或过期、原 QA APK 仍在时，选择重跑产出它的
-`Android tablet emulator shard <number>` 作业，GitHub 会一并重跑依赖检查。若另一个分片
-也缺回执，同样重跑对应作业。需要重跑手机或分片、原 QA APK 已缺失或过期时，重跑 `Android QA build and native policies` 及其依赖检查。若当前运行中无法可靠
+工件仍可用时，重跑对应的手机或平板汇总（`Android phone emulator flows` 或 `Android tablet emulator flows`）。回执缺失或过期、原 QA APK 仍在时，选择重跑产出它的
+`Android phone emulator shard <number>` 或 `Android tablet emulator shard <number>` 作业，GitHub 会一并重跑依赖检查。若同组另一个分片
+也缺回执，同样重跑对应作业。需要重跑分片而原 QA APK 已缺失或过期时，重跑 `Android QA build and native policies` 及其依赖检查。若当前运行中无法可靠
 定位生产作业，重跑整轮。找不到原运行或超过重跑窗口时，为目标提交启动新的 CI。
 恢复后仍须核对实际测试源码和构建身份。
 
@@ -93,8 +95,8 @@ Web 可运行 `node --test internal/server/web/app.test.cjs`，再进入 `tests/
 `npm ci && npx playwright install chromium && npm test`。已有兼容 Chromium 时可设置
 `GTMUX_TEST_CHROMIUM`，无需重复下载。
 
-浏览器使用仓库真实 HTML/JS/CSS/xterm 和模拟 HTTP 数据，不会向真实窗格发送信息，
-另有隔离的真实 Go handler 与 RN/Web 假服务契约对照。无签名原生构建使用 runner 对应的模拟器架构，包含
+浏览器使用仓库真实 HTML/JS/CSS/xterm 和模拟 HTTP 数据，不会向真实窗格发送信息；
+另有隔离的真实 Go handler 与两个客户端假服务独立对照，见[契约与执行检查](test/CONTRACTS-EXECUTION.zh.md)。无签名原生构建使用 runner 对应的模拟器架构，包含
 App、实时活动及通知扩展，但不验证
 APNs、签名、安装或运行时无障碍。Safari、手机/iPad 真机布局、VoiceOver、终端跳转、
 tmux-resurrect 仍需另记验收。移动端真实服务契约测试仍需显式配置
@@ -102,6 +104,4 @@ tmux-resurrect 仍需另记验收。移动端真实服务契约测试仍需显�
 
 ## 测试分层与评审记录
 
-[测试体系](test/TEST-PLAN.zh.md)列出分层、完整用例目录和 PR/main/发版/交付矩阵。[测试设计评审](test/DESIGN-WORKFLOW.zh.md)须早于测试实现；quality 检查源码摘要、评审封印、映射和 PR 提交顺序。iOS CI 在 App 编译前执行生产 HTML/Markdown Foundation 断言，仍与真机 UI 验收分别记录。RN 与推送下游变更还会选择 Android QA/native 和手机/平板模拟器，实际选择以脚本和运行摘要为准。
-
-仅修改由完整 Metro 配置摘要证明确认排除出产品包的 `mobileapp/src/**/*.test.ts(x)` 时，运行完整 RN、Web 和策略门禁；证明缺失或混入产品、E2E、夹具及配置变化时保留更广范围。隔离的真实 Go handler 与 RN/Web 假服务契约、Android 分块及浏览器复用见[契约与执行](test/CONTRACTS-EXECUTION.zh.md)。
+[测试体系](test/TEST-PLAN.zh.md)列出分层、完整用例目录和 PR/main/发版/交付矩阵。[测试设计评审](test/DESIGN-WORKFLOW.zh.md)须早于测试改动；quality 检查源码摘要、评审封印、映射和 PR 提交顺序。原生 iOS CI 在编译 App 前运行生产 HTML/Markdown Foundation 断言，仍与真机 UI 验收分别记录。

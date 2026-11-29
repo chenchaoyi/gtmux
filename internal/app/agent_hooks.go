@@ -453,8 +453,8 @@ func installAgentHooks(inst agentInstaller, yes bool) int {
 		i18n.Say("• "+inst.note(), "• "+inst.note())
 	}
 	if hostplatform.Current().MenuBar && installedAppPath() == "" {
-		i18n.Say("• install the menu-bar app to get desktop notifications (curl installer, or 'make app')",
-			"• 安装菜单栏 app 才能收到桌面通知（用 curl 安装脚本，或 'make app'）")
+		i18n.Say("• install the menu-bar app to get desktop notifications: `gtmux install app` (or `gtmux doctor --fix`)",
+			"• 安装菜单栏 app 才能收到桌面通知：`gtmux install app`（或 `gtmux doctor --fix`）")
 	}
 	i18n.Say(fmt.Sprintf("Done. Restart %s to load the hooks.", inst.display),
 		fmt.Sprintf("完成。重启 %s 以加载 hook。", inst.display))

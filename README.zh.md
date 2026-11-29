@@ -155,6 +155,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 运行中 · 3 空闲 · 1 只有 she
 - [HQ 知识库](docs/knowledge.zh.md)：档案、知识和你自己的规则。
 - [使用与审阅知识](docs/guides/knowledge-review.zh.md)：查阅相关条目、审阅 Markdown 修改，以及续跑 Dreaming 批次。
 - [DeepSeek Harness 接入](docs/guides/deepseek-harness.zh.md)：终端和历史集成。
+- [用量小组件](docs/widgets.zh.md)：主屏幕、锁屏与原生 Mac 上的额度、余额及 Token 小组件。
 
 参与开发可看 [CONTRIBUTING.md](CONTRIBUTING.md) 和[设计文档](docs/design/README.zh.md)。
 

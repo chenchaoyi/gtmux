@@ -99,3 +99,95 @@ test('a question action reveals its view only when dispatch is accepted', async 
   assert.equal(opened.length,1);assert.equal(sent.length,1);
  }finally{keyboard.dispose();delete global.document;}
 });
+
+// UCP-002: uncertain legacy/digit key sends survive capability refresh, keep their original label on retry, and localize refusals.
+test('UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss', async () => {
+  dom();
+  let capAvailable = false;
+  let succeedOnRetry = false;
+  const sent = [];
+  const keyboard = create({
+    zh: true,
+    getId: () => '%1',
+    canInput: () => true,
+    request: async () => capAvailable ? {ok: true, json: async () => cap()} : {ok: false},
+    send: async (id, body) => {
+      sent.push({id, body});
+      return succeedOnRetry
+        ? {ok: true, json: async () => ({text: 'ok'})}
+        : {ok: false, status: 503, json: async () => ({})};
+    },
+    echo: () => {},
+  });
+  document.body.appendChild(keyboard.button);
+  document.body.appendChild(keyboard.notice);
+  try {
+    await keyboard.refresh();
+    keyboard.legacy('Down');
+    await flush();
+    assert.equal(keyboard.blocked(), true);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].body.input_context, undefined);
+
+    // Capabilities load while legacy pending has no input_context: must not throw TypeError.
+    capAvailable = true;
+    await assert.doesNotReject(() => keyboard.refresh());
+    keyboard.button.click();
+    const dismiss = walk(document.body).find(x => x.textContent === '不重试，继续操作');
+    const retry = walk(document.body).find(x => x.textContent === '重试同一按键');
+    assert.ok(dismiss, 'Continue without retry must render even without pending.input_context');
+    assert.ok(retry, 'Legacy pending on the same pane remains retryable');
+
+    succeedOnRetry = true;
+    retry.click();
+    await flush();
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].body, sent[0].body);
+    assert.equal(keyboard.blocked(), false);
+    assert.ok(walk(keyboard.notice).some(x => x.textContent === 'Down · 已发送到终端'));
+  } finally {
+    keyboard.dispose();
+    delete global.document;
+  }
+});
+
+test('UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors', async () => {
+  for (const [zh, expected] of [
+    [false, {403: /not allowed/, 409: /Unsent draft on Mac/, 422: /not supported/, 429: /Too many requests/}],
+    [true, {403: /不允许输入/, 409: /未提交草稿/, 422: /不支持此按键组合/, 429: /请求过于频繁/}],
+  ]) {
+    dom();
+    let reply = {status: 403, body: {error: 'input not shared for this pane'}};
+    const keyboard = create({
+      zh,
+      getId: () => '%1',
+      canInput: () => true,
+      request: async () => ({ok: true, json: async () => cap()}),
+      send: async () => ({ok: false, status: reply.status, json: async () => reply.body}),
+      echo: () => {},
+    });
+    document.body.appendChild(keyboard.button);
+    document.body.appendChild(keyboard.notice);
+    try {
+      await keyboard.refresh();
+      keyboard.button.click();
+      walk(document.body).find(x => x.textContent === (zh ? '功能' : 'Function')).click();
+      for (const [status, body] of [
+        [403, {error: 'input not shared for this pane'}],
+        [409, {code: 'draft-present', error: 'unsent text is in the input box'}],
+        [422, {error: 'unsupported key combination'}],
+        [429, {error: 'too many attempts; wait a minute'}],
+      ]) {
+        reply = {status, body};
+        walk(document.body).find(x => x.dataset.key === 'F2').click();
+        await flush();
+        const statusText = walk(keyboard.notice).map(x => x.textContent).join(' ');
+        assert.match(statusText, expected[status]);
+        if (zh) assert.doesNotMatch(statusText, /input not shared|unsent text|unsupported key|too many attempts/);
+      }
+    } finally {
+      keyboard.dispose();
+      delete global.document;
+    }
+  }
+});

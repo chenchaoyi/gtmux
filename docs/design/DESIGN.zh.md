@@ -4,7 +4,7 @@
 > `docs/design/mockup/`（可交互原型）与 `docs/design/mockup/preview-*.png`（静态截图）。
 > 任何 UI 改动都应遵守这里定义的 token、状态语言与交互规则。
 
-已知实现缺口见[设计跟随矩阵](../test/DESIGN-TRACEABILITY.md)；本文不是所有要求均已验收通过的记录。
+已知实现缺口见[设计跟随矩阵](../test/DESIGN-TRACEABILITY.zh.md)；本文不是所有要求均已验收通过的记录。
 
 目标实现：原生 macOS，NSStatusItem + NSPopover + SwiftUI（自定义 popover 视图，
 不用系统 NSMenu）。数据遵循 `gtmux agents --json` 契约（`internal/radar/agents.go`）。

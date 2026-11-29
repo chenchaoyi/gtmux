@@ -144,7 +144,7 @@ extension KnowledgeAct {
         case .retire:
             return KnowledgeActCopy(
                 button: l10n.tr("Mark as no longer applicable…", "标记为不再适用…"),
-                title: l10n.tr("mark as no longer applicable", "标记为不再适用"),
+                title: l10n.tr("Mark as no longer applicable", "标记为不再适用"),
                 hint: l10n.tr(
                     "Explain why this entry no longer applies. The ledger keeps your reason.",
                     "说明这条知识为何不再适用。原因会保留在台账中。"),
@@ -174,7 +174,7 @@ extension KnowledgeAct {
         case .feedback:
             return KnowledgeActCopy(
                 button: l10n.tr("Feedback to gtmux ↗", "反馈给 gtmux ↗"),
-                title: l10n.tr("feedback to gtmux", "反馈给 gtmux"),
+                title: l10n.tr("Feedback to gtmux", "反馈给 gtmux"),
                 hint: l10n.tr(
                     "Opens prefilled feedback for you to review. After submitting, record the issue URL.",
                     "打开预填的改进反馈，由你审阅提交。提交后，用 issue 链接记录结果。"),

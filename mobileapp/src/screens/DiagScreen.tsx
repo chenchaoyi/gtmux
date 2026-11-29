@@ -94,7 +94,11 @@ export function DiagScreen({navigation}: any) {
     <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']}>
       <ContentColumn>
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={hit}>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            hitSlop={hit}
+            accessibilityRole="button"
+            accessibilityLabel={zh ? '返回' : 'Back'}>
             <Text style={[styles.back, {color: pal.fg2}]}>‹ </Text>
           </TouchableOpacity>
           <Text style={[styles.title, {color: pal.fg}]}>{zh ? '诊断记录' : 'Diagnostic record'}</Text>

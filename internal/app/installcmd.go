@@ -22,17 +22,42 @@ import (
 // splitTarget pulls the target out of args and passes everything else through, so
 // flags the underlying commands understand (--agent, --yes) still reach them.
 func splitTarget(args []string) (target string, rest []string, help bool) {
-	for _, a := range args {
-		switch a {
-		case "hooks", "app", "all", "cloudflared", "refresh-owned":
-			target = a
-		case "-h", "--help":
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "-h" || a == "--help":
 			return "", nil, true
+		case a == "--agent":
+			rest = append(rest, a)
+			if i+1 < len(args) {
+				i++
+				rest = append(rest, args[i])
+			}
+		case strings.HasPrefix(a, "-"):
+			rest = append(rest, a)
+		case target == "":
+			target = a
 		default:
 			rest = append(rest, a)
 		}
 	}
 	return target, rest, false
+}
+
+func installCloudflared(rest []string) int {
+	yes := false
+	for _, arg := range rest {
+		if arg != "-y" && arg != "--yes" {
+			i18n.Sae("gtmux install cloudflared: unknown option '"+arg+"'",
+				"gtmux install cloudflared: 未知选项 '"+arg+"'")
+			return 2
+		}
+		yes = true
+	}
+	if requireCloudflared(yes) == "" {
+		return 1
+	}
+	return checkRunningCloudflaredUpdate()
 }
 
 func cmdInstall(args []string) int {
@@ -41,23 +66,21 @@ func cmdInstall(args []string) int {
 		return installUsage()
 	}
 	if target == "" {
+		for _, a := range rest {
+			if a != "-y" && a != "--yes" && a != "--agent" && !strings.HasPrefix(a, "--agent=") && !isKnownHookAgentOrAuto(a) {
+				if strings.HasPrefix(a, "-") {
+					i18n.Sae("gtmux install: unknown option '"+a+"'", "gtmux install: 未知选项 '"+a+"'")
+					return 2
+				}
+			}
+		}
 		if target = askTarget(true); target == "" {
 			return 1
 		}
 	}
 	switch target {
 	case "cloudflared":
-		yes := false
-		for _, arg := range rest {
-			if arg != "-y" && arg != "--yes" {
-				return 2
-			}
-			yes = true
-		}
-		if requireCloudflared(yes) == "" {
-			return 1
-		}
-		return checkRunningCloudflaredUpdate()
+		return installCloudflared(rest)
 	case "refresh-owned":
 		if len(rest) != 2 || rest[0] != "--agent" || rest[1] != "dsh" {
 			i18n.Sae("Use gtmux install refresh-owned --agent dsh", "请使用 gtmux install refresh-owned --agent dsh")
@@ -67,6 +90,11 @@ func cmdInstall(args []string) int {
 	case "hooks":
 		return cmdInstallHooks(rest)
 	case "app":
+		if len(rest) > 0 {
+			i18n.Sae("gtmux install app: unknown option '"+rest[0]+"'",
+				"gtmux install app: 未知选项 '"+rest[0]+"'")
+			return 2
+		}
 		return installAppAct()
 	case "all":
 		if rc := cmdInstallHooks(rest); rc != 0 {
@@ -79,8 +107,24 @@ func cmdInstall(args []string) int {
 			return 0
 		}
 		return installAppAct()
+	default:
+		i18n.Sae("gtmux install: unknown target '"+target+"' (expected hooks, app, all, or cloudflared)",
+			"gtmux install: 未知安装目标 '"+target+"'（可选：hooks、app、all、cloudflared）")
+		installHelp(true)
+		return 2
 	}
-	return installUsage()
+}
+
+func isKnownHookAgentOrAuto(s string) bool {
+	if s == "auto" {
+		return true
+	}
+	for _, k := range installableHookAgentKeys() {
+		if s == k {
+			return true
+		}
+	}
+	return false
 }
 
 func cmdUninstall(args []string) int {
@@ -89,13 +133,19 @@ func cmdUninstall(args []string) int {
 		return uninstallUsage()
 	}
 	if target == "" {
+		for _, a := range rest {
+			if a != "-y" && a != "--yes" && a != "--agent" && !strings.HasPrefix(a, "--agent=") && !isKnownHookAgentOrAuto(a) {
+				if strings.HasPrefix(a, "-") {
+					i18n.Sae("gtmux uninstall: unknown option '"+a+"'", "gtmux uninstall: 未知选项 '"+a+"'")
+					return 2
+				}
+			}
+		}
 		if target = askTarget(false); target == "" {
 			return 1
 		}
 	}
 	switch target {
-	case "refresh-owned":
-		return 2
 	case "hooks":
 		return cmdUninstallHooks(rest)
 	case "app":
@@ -108,8 +158,12 @@ func cmdUninstall(args []string) int {
 			return 0
 		}
 		return cmdUninstallApp(rest)
+	default:
+		i18n.Sae("gtmux uninstall: unsupported target '"+target+"' (supported: hooks, app, all)",
+			"gtmux uninstall: 不支持卸载目标 '"+target+"'（支持：hooks、app、all）")
+		uninstallHelp(true)
+		return 2
 	}
-	return uninstallUsage()
 }
 
 func installAppAct() int {
@@ -179,28 +233,44 @@ func askTarget(install bool) string {
 	return ""
 }
 
-func installUsage() int {
-	i18n.Say("usage: gtmux install [hooks|app|all|cloudflared|refresh-owned]", "用法：gtmux install [hooks|app|all|cloudflared|refresh-owned]")
-	i18n.Say("  cloudflared [--yes]  install/update the Standard tunnel client through its original channel",
+func installHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out("usage: gtmux install [hooks|app|all|cloudflared|refresh-owned]", "用法：gtmux install [hooks|app|all|cloudflared|refresh-owned]")
+	out("  cloudflared [--yes]  install/update the Standard tunnel client through its original channel",
 		"  cloudflared [--yes]  通过原渠道安装或更新 Standard 隧道客户端")
-	i18n.Say("  hooks  install the agent hooks (how the radar sees who's waiting)",
+	out("  hooks  install the agent hooks (how the radar sees who's waiting)",
 		"  hooks  安装 agent 钩子（雷达靠它知道谁在等你）")
-	i18n.Say("  app    install the menu-bar app (it delivers desktop notifications)",
+	out("  app    install the menu-bar app (it delivers desktop notifications)",
 		"  app    安装菜单栏 app（桌面通知由它发出）")
-	i18n.Say("  all    both", "  all    两者都装")
-	i18n.Say("  hooks takes --agent <key|auto> and --yes; defaults to Claude. With no target it asks.",
+	out("  all    both", "  all    两者都装")
+	out("  hooks takes --agent <key|auto> and --yes; defaults to Claude. With no target it asks.",
 		"  hooks 支持 --agent <key|auto> 与 --yes，默认 Claude；不给安装对象时会询问。")
+}
+
+func installUsage() int {
+	installHelp(false)
 	return 0
 }
 
-func uninstallUsage() int {
-	i18n.Say("usage: gtmux uninstall [hooks|app|all]", "用法：gtmux uninstall [hooks|app|all]")
-	i18n.Say("  hooks  remove the agent hooks (their direct state reports stop)",
+func uninstallHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out("usage: gtmux uninstall [hooks|app|all]", "用法：gtmux uninstall [hooks|app|all]")
+	out("  hooks  remove the agent hooks (their direct state reports stop)",
 		"  hooks  卸载 agent 钩子（它们的直接状态上报将停止）")
-	i18n.Say("  app    remove the menu-bar app + login item (no more desktop notifications)",
+	out("  app    remove the menu-bar app + login item (no more desktop notifications)",
 		"  app    卸载菜单栏 app 及登录项（桌面通知将停止）")
-	i18n.Say("  all    both", "  all    两者都卸载")
-	i18n.Say("  With no target it asks, because the two have very different consequences.",
+	out("  all    both", "  all    两者都卸载")
+	out("  With no target it asks, because the two have very different consequences.",
 		"  不给参数时会询问，两者的后果差别很大，不替你猜。")
+}
+
+func uninstallUsage() int {
+	uninstallHelp(false)
 	return 0
 }

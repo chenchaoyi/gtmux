@@ -11,6 +11,7 @@ import {HQWorkspaceView} from './HQWorkspaceView';
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, AppState, View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, KeyboardAvoidingView, Platform} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent} from '../api/types';
 import {Debug} from '../debug';
@@ -18,7 +19,8 @@ import {DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, T
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
-import {ERRORED_COLOR, StatusColor} from '../ui/theme';
+import {ERRORED_COLOR, MONO_FONT, StatusColor} from '../ui/theme';
+import {DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 import {Composer} from '../ui/Composer';
 import {draftKeyFor} from '../state/drafts';
 import {historyScope} from '../state/history';
@@ -117,6 +119,18 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
   // The supervisor's own acts (a separate, narrowed feed — see the poll below).
   const [actFeed, setActFeed] = useState<HQEvent[]>([]);
   const [traceOpen, setTraceOpen] = useState(false), [diffOpen, setDiffOpen] = useState(false);
+  const [fontSize, setFontSize] = useState(DEFAULT_SESSION_FONT);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([AsyncStorage.getItem(SESSION_FONT_KEY), AsyncStorage.getItem(LEGACY_FONT_KEY)])
+      .then(([val, legacy]) => {
+        if (alive) setFontSize(restoreSessionFont(val, legacy));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const chatIdentity = useMemo(() => ({client, pane: hq.pane_id, session: live.session_id, home: live.home_id, agent: live.agent, observation: JSON.stringify([live.observed_conversation?.session_id, live.observed_conversation?.home_id, live.observed_conversation?.state])}), [client, hq.pane_id, live.session_id, live.home_id, live.agent, live.observed_conversation?.session_id, live.observed_conversation?.home_id, live.observed_conversation?.state]);
   const [chatRecord, setChatRecord] = useState<{identity: typeof chatIdentity; turns: TranscriptTurn[]; reset?: SessionReset; includesEarlier?: boolean; loaded: boolean; failed?: boolean; retryBinding?: boolean; associationFailed?: boolean; readOnlyHistory?: boolean; earlierAvailable: boolean}>({identity: chatIdentity, turns: [], loaded: false, earlierAvailable: false});
   const historyReadOnly = (chatRecord.identity === chatIdentity && !!chatRecord.readOnlyHistory) || !!live.observed_conversation;
@@ -705,7 +719,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
                 onLiveOpenChange={setHqLiveOpen}
                 status={live.status}
                 workingSince={live.since}
-                fontSize={13}
+                fontSize={fontSize}
                 pal={pal}
                 lang={lang}
                 turns={turns}
@@ -734,7 +748,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
                 maxWidth={regular ? READING_WIDTH : undefined}
               />
     ),
-    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, regular],
+    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, regular],
   );
   const consoleEl = (_topPad: number, _onEdge?: (gap: number) => void) => consoleNode;
   const composerEl = (
@@ -885,8 +899,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
   );
   const sheetsEl = (
     <>
-      <TraceModal visible={traceOpen} agent={live} client={isGuest ? undefined : client} turns={turns} loading={!loaded} failed={chatRecord.identity === chatIdentity && chatRecord.failed} retrying={retrying} retryFailed={retryFailed} onRetry={() => traceRetry.current()} earlierAvailable={earlierAvailable} loadingEarlier={earlierLoading} onLoadEarlier={loadEarlier} pal={pal} lang={lang} onClose={() => setTraceOpen(false)} />
-      <DiffModal visible={diffOpen} paneId={hq.pane_id} client={client} pal={pal} lang={lang} onClose={() => setDiffOpen(false)} />
+      <TraceModal visible={traceOpen} agent={live} client={isGuest ? undefined : client} turns={turns} loading={!loaded} failed={chatRecord.identity === chatIdentity && chatRecord.failed} retrying={retrying} retryFailed={retryFailed} onRetry={() => traceRetry.current()} earlierAvailable={earlierAvailable} loadingEarlier={earlierLoading} onLoadEarlier={loadEarlier} pal={pal} lang={lang} fontSize={fontSize} onClose={() => setTraceOpen(false)} />
+      <DiffModal fontSize={fontSize} visible={diffOpen} paneId={hq.pane_id} client={client} pal={pal} lang={lang} onClose={() => setDiffOpen(false)} />
       {/* The situation board, read-only — the supervisor's own working memory. */}
       {/* The situation board, read-only.
           `pageSheet`, not a full-screen modal. A Modal renders in its OWN native
@@ -1102,7 +1116,7 @@ const styles = StyleSheet.create({
   boardIcon: {fontSize: 13},
   boardLink: {fontSize: 12.5, fontWeight: '600', flex: 1},
   boardChevron: {fontSize: 15},
-  boardText: {fontSize: 12.5, lineHeight: 19, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace'},
+  boardText: {fontSize: 12.5, lineHeight: 19, fontFamily: MONO_FONT},
 
   // Pills, not a three-up underline bar. The three are different KINDS of thing — a
   // queue, a log, a conversation — and only the queue is ever urgent; the active pill

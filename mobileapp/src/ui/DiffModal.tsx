@@ -23,10 +23,11 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {LoadingMark} from './LoadingMark';
 import { GtmuxClient } from '../api/client';
 import { Lang } from '../i18n';
-import { Palette } from './theme';
+import { MONO_FONT, Palette } from './theme';
 import { diffLineColor, diffRows } from './diff';
 import { diffContext, diffDisplayRows, diffTreePresentation, hunkRange } from './diffModel';
 import { ChromeText } from './ChromeText';
@@ -59,6 +60,14 @@ export function DiffModal({
   const [failed, setFailed] = useState(false);
   const [wrapLines, setWrapLines] = useState(true);
   const [folded, setFolded] = useState<Record<string, boolean>>({});
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
   const [reader, setReader] = useState<{
     source: string;
     title: string;
@@ -355,79 +364,95 @@ export function DiffModal({
       onRequestClose={onClose}
     >
       <StatusBar hidden />
-      <View style={[styles.root, { backgroundColor: pal.bg }]}>
-        <View style={[styles.bar, { borderBottomColor: pal.divider }]}>
-          <ChromeText
-            numberOfLines={2}
-            style={[styles.title, { color: pal.fg }]}
-          >
-            {context.worktree ? context.worktree.split('/').filter(Boolean).pop() || '/' : lang === 'zh' ? '工作区改动' : 'Working tree'}
-          </ChromeText>
-          <TouchableOpacity
-            onPress={onClose}
-            hitSlop={hit}
-            accessibilityRole="button"
-            accessibilityLabel={lang === 'zh' ? '关闭改动' : 'Close changes'}
-            style={{
-              minHeight: 44,
-              minWidth: 44,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <ChromeText style={styles.done}>
-              {lang === 'zh' ? '完成' : 'Done'}
-            </ChromeText>
-          </TouchableOpacity>
-        </View>
-
-        {(!!context.worktree || !!context.branch) && <View style={{paddingHorizontal:16, paddingVertical:8, gap:4}}>
-          {!!context.branch && <ChromeText style={{color:pal.fg2, fontSize:13}}>{context.branch} · HEAD</ChromeText>}
-          {!!context.worktree && <ChromeText selectable numberOfLines={2} ellipsizeMode="middle" style={{color:pal.fg3, fontSize:12}}>{context.worktree}</ChromeText>}
-        </View>}
-        {context.truncated && <ChromeText style={styles.notice}>{lang === 'zh' ? '仅加载了部分改动，以下统计不包含未加载内容。' : 'Partial diff loaded. Counts exclude content not loaded.'}</ChromeText>}
-
-        {!!structured.files.length && (
-          <View style={styles.summary}>
-            <ChromeText style={styles.filePath}>
-              {structured.files.length} {lang === 'zh' ? '个文件' : structured.files.length === 1 ? 'file' : 'files'}
-            </ChromeText>
-            <ChromeText style={styles.added}>+{structured.added}</ChromeText>
-            <ChromeText style={styles.removed}>
-              −{structured.removed}
-            </ChromeText>
-            <TouchableOpacity testID="diff-collapse-all" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '全部折叠' : 'Collapse all'} style={[styles.fileAction, {paddingHorizontal:6}]} onPress={() => setFolded({})}>
-              <ChromeText style={styles.filePath}>{lang === 'zh' ? '全部折叠' : 'Collapse all'}</ChromeText>
-            </TouchableOpacity>
-            <TouchableOpacity
-              testID="diff-wrap"
-              accessibilityRole="button"
-              accessibilityState={{ selected: wrapLines }}
-              accessibilityLabel={lang === 'zh' ? '自动换行' : 'Wrap lines'}
-              style={styles.fileAction}
-              onPress={() => setWrapLines(v => !v)}
+      <SafeAreaProvider>
+        <SafeAreaView style={[styles.root, { backgroundColor: pal.bg }]}>
+          <View style={[styles.bar, { borderBottomColor: pal.divider }]}>
+            <ChromeText
+              numberOfLines={2}
+              style={[styles.title, { color: pal.fg }]}
             >
-              <ChromeText
-                style={{
-                  color: wrapLines ? '#9FC7E9' : '#B5B5BE',
-                  fontSize: 12,
-                }}
-              >
-                {lang === 'zh' ? '换行' : 'Wrap'}
+              {context.worktree ? context.worktree.split('/').filter(Boolean).pop() || '/' : lang === 'zh' ? '工作区改动' : 'Working tree'}
+            </ChromeText>
+            <TouchableOpacity
+              onPress={onClose}
+              hitSlop={hit}
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '关闭改动' : 'Close changes'}
+              style={{
+                minHeight: 44,
+                minWidth: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ChromeText style={styles.done}>
+                {lang === 'zh' ? '完成' : 'Done'}
               </ChromeText>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.fileAction}
-              accessibilityRole="button"
-              accessibilityLabel={
-                lang === 'zh' ? '复制完整改动' : 'Copy complete diff'
-              }
-              onPress={() => Clipboard.setString(text || '')}
-            >
-              <CopyIcon size={20} color="#B5B5BE" />
-            </TouchableOpacity>
           </View>
-        )}
+
+          {(!!context.worktree || !!context.branch) && <View style={{paddingHorizontal:16, paddingVertical:8, gap:4}}>
+            {!!context.branch && <ChromeText style={{color:pal.fg2, fontSize:13}}>{context.branch} · HEAD</ChromeText>}
+            {!!context.worktree && <ChromeText selectable numberOfLines={2} ellipsizeMode="middle" style={{color:pal.fg3, fontSize:12}}>{context.worktree}</ChromeText>}
+          </View>}
+          {context.truncated && <ChromeText style={[styles.notice, {color: pal.fg2}]}>{lang === 'zh' ? '仅加载了部分改动，以下统计不包含未加载内容。' : 'Partial diff loaded. Counts exclude content not loaded.'}</ChromeText>}
+
+          {!!structured.files.length && (
+            <View style={styles.summary}>
+              <ChromeText style={styles.filePath}>
+                {structured.files.length} {lang === 'zh' ? '个文件' : structured.files.length === 1 ? 'file' : 'files'}
+              </ChromeText>
+              <ChromeText style={styles.added}>+{structured.added}</ChromeText>
+              <ChromeText style={styles.removed}>
+                −{structured.removed}
+              </ChromeText>
+              <TouchableOpacity testID="diff-collapse-all" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '全部折叠' : 'Collapse all'} style={[styles.fileAction, {paddingHorizontal:6}]} onPress={() => setFolded({})}>
+                <ChromeText style={styles.filePath}>{lang === 'zh' ? '全部折叠' : 'Collapse all'}</ChromeText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="diff-wrap"
+                accessibilityRole="button"
+                accessibilityState={{ selected: wrapLines }}
+                accessibilityLabel={lang === 'zh' ? '自动换行' : 'Wrap lines'}
+                style={styles.fileAction}
+                onPress={() => setWrapLines(v => !v)}
+              >
+                <ChromeText
+                  style={{
+                    color: wrapLines ? '#9FC7E9' : '#B5B5BE',
+                    fontSize: 12,
+                  }}
+                >
+                  {lang === 'zh' ? '换行' : 'Wrap'}
+                </ChromeText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="diff-copy-all"
+                style={[styles.fileAction, copied && {paddingHorizontal: 6}]}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  lang === 'zh' ? '复制完整改动' : 'Copy complete diff'
+                }
+                onPress={() => {
+                  Clipboard.setString(text || '');
+                  setCopied(true);
+                  if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+                  copiedTimer.current = setTimeout(() => {
+                    copiedTimer.current = null;
+                    setCopied(false);
+                  }, 1500);
+                }}
+              >
+                {copied ? (
+                  <ChromeText style={{color: '#A8C997', fontSize: 12}}>
+                    {lang === 'zh' ? '已复制' : 'Copied'}
+                  </ChromeText>
+                ) : (
+                  <CopyIcon size={20} color="#B5B5BE" />
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
         {loading ? (
           <LoadingMark color={pal.fg3} style={styles.center} />
         ) : failed ? (
@@ -469,7 +494,7 @@ export function DiffModal({
                   setReader({ source: text || '', title: 'Diff', hint: 'text' })
                 }
               >
-                <Text style={styles.notice}>
+                <Text style={[styles.notice, {color: '#EBEBF5'}]}>
                   {lang === 'zh'
                     ? '长行已缩短，点此阅读完整改动。'
                     : 'Long lines are shortened. Tap to read the complete diff.'}
@@ -538,7 +563,8 @@ export function DiffModal({
             </View>
           </View>
         )}
-      </View>
+        </SafeAreaView>
+      </SafeAreaProvider>
       {reader && (
         <CodeReaderModal
           {...reader}
@@ -604,16 +630,16 @@ const styles = StyleSheet.create({
     width: 34,
     textAlign: 'right',
     color: '#A1A7B2',
-    fontFamily: 'Menlo',
+    fontFamily: MONO_FONT,
     marginRight: 4,
   },
-  sign: { width: 18, fontFamily: 'Menlo' },
+  sign: { width: 18, fontFamily: MONO_FONT },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: 56,
+    paddingTop: 8,
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
@@ -650,5 +676,5 @@ const styles = StyleSheet.create({
   // leave a void to its right (the dark body bg still covers, but edges snap).
   hContent: { flexGrow: 1, minWidth: '100%' },
   bodyContent: { paddingHorizontal: 12, paddingBottom: 40 },
-  line: { fontFamily: 'Menlo', fontSize: 11, lineHeight: 15 },
+  line: { fontFamily: MONO_FONT, fontSize: 11, lineHeight: 15 },
 });

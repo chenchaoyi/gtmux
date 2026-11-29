@@ -188,7 +188,13 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}>
         {onCancel && (
-          <TouchableOpacity onPress={cancel} disabled={saving} hitSlop={hitC} style={styles.cancel}>
+          <TouchableOpacity
+            onPress={cancel}
+            disabled={saving}
+            hitSlop={hitC}
+            style={styles.cancel}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '返回' : 'Back'}>
             <Text style={[styles.cancelText, {color: pal.fg2}]}>‹ {t('cancel')}</Text>
           </TouchableOpacity>
         )}
@@ -255,7 +261,8 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
 
           <TouchableOpacity
             testID={TestIds.pairing.connect}
-            accessibilityLabel={t('connect')}
+            accessibilityRole="button"
+            accessibilityLabel={t(pendingSave.current ? 'pairSaveRetry' : 'connect')}
             style={[styles.connect, busy && styles.connectBusy]}
             onPress={connect}
             disabled={busy}>

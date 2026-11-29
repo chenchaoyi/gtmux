@@ -7,7 +7,7 @@ import {RestoreError, restoreRequestID, restoreTerminal, type RestoreJob, type R
 import type {PairedMac} from '../pairing/qr';
 import type {Lang} from '../i18n';
 import {SheetShell} from '../ui/SettingsRow';
-import {BRAND} from '../ui/theme';
+import {BRAND, ERRORED_COLOR} from '../ui/theme';
 
 type Pending = PendingRestore;
 type Client = Pick<GtmuxClient, 'restorePreview' | 'restoreStart' | 'restoreStatus'>;
@@ -138,12 +138,14 @@ export function RestoreSessionsSheet({mac, pal, lang, onClose, client: injected}
       ? say('Result pending. Check status or retry this request.', '结果待确认，可查看状态或重试此请求。')
       : say('Result pending. Check this request’s status.', '结果待确认，请查看请求状态。')
       : say('Could not reach the restore service. Nothing new was started.', '暂时无法查询恢复服务，未启动新的恢复。');
+  const stalePlan = ['plan_changed', 'request_expired'].includes(error);
+  const enCount = (n: number, singular: string, plural = `${singular}s`) => `${n} ${n === 1 ? singular : plural}`;
   const control = (id: string, title: string, onPress: () => void, disabled = false, primary = false) => <TouchableOpacity testID={id} accessibilityRole="button" accessibilityState={{disabled}} disabled={disabled} onPress={onPress} style={[styles.button, {borderColor: pal.divider, backgroundColor: primary ? BRAND : pal.raised, opacity: disabled ? 0.5 : 1}]}><Text style={[styles.buttonText, {color: primary ? '#fff' : pal.fg}]}>{title}</Text></TouchableOpacity>;
   return <SheetShell visible={!!mac} pal={pal} onClose={onClose}>
-    <ScrollView testID="restore-sheet" contentContainerStyle={styles.body}>
+    <ScrollView testID="restore-sheet" style={styles.scroll} contentContainerStyle={styles.body}>
       <View style={styles.header}><View style={styles.heading}><Text style={[styles.title, {color: pal.fg}]} accessibilityRole="header">{say('Restore sessions', '恢复会话')}</Text><Text style={[styles.server, {color: pal.fg2}]}>{mac?.name}</Text><Text style={[styles.address, {color: pal.fg3}]}>{mac?.url}</Text></View>{control('restore-close', say('Done', '完成'), onClose)}</View>
       {busy && <LoadingMark accessibilityLabel={say('Loading restore status', '查询恢复状态')} color={BRAND} />}
-      {!!error && <Text testID="restore-error" style={[styles.note, {color: pal.fg}]} accessibilityLiveRegion="polite">{errorText}</Text>}
+      {!!error && <Text testID="restore-error" style={[styles.note, {color: ERRORED_COLOR}]} accessibilityLiveRegion="polite">{errorText}</Text>}
       {job ? <>
         <Text testID="restore-phase" style={[styles.subtitle, {color: pal.fg}]} accessibilityLiveRegion="polite">{phase(job.phase)}</Text>
         <Text style={[styles.note, {color: pal.fg2}]}>{say('You can close this page. The server keeps restoring; reopen it to check progress.', '可以关闭此页。服务器会继续恢复，重新打开即可查看进度。')}</Text>
@@ -154,15 +156,15 @@ export function RestoreSessionsSheet({mac, pal, lang, onClose, client: injected}
       </> : plan && <>
         <Text style={[styles.note, {color: pal.fg2}]}>{say('Restore saved sessions that are not running.', '恢复服务器上尚未运行的存档会话。')}</Text>
         {!!plan.saved_at && <Text style={[styles.note, {color: pal.fg2}]}>{say('Saved: ', '存档时间：')}{new Date(plan.saved_at * 1000).toLocaleString(lang)}</Text>}
-        {plan.sessions.map(s => <View key={s.name} style={[styles.row, {borderColor: pal.divider}]}><Text style={[styles.rowTitle, {color: pal.fg}]}>{s.name}</Text><Text style={{color: pal.fg2}}>{say(`${s.windows} windows · ${s.panes} panes · ${s.resumable}/${s.agents} conversations available`, `${s.windows} 个窗口 · ${s.panes} 个窗格 · ${s.resumable}/${s.agents} 个对话可恢复`)}</Text></View>)}
+        {plan.sessions.map(s => <View key={s.name} style={[styles.row, {borderColor: pal.divider}]}><Text style={[styles.rowTitle, {color: pal.fg}]}>{s.name}</Text><Text style={{color: pal.fg2}}>{say(`${enCount(s.windows, 'window')} · ${enCount(s.panes, 'pane')} · ${s.resumable}/${s.agents} ${s.agents === 1 ? 'conversation' : 'conversations'} available`, `${s.windows} 个窗口 · ${s.panes} 个窗格 · ${s.resumable}/${s.agents} 个对话可恢复`)}</Text></View>)}
         <Text style={[styles.note, {color: pal.fg2}]}>{plan.resume_mode === 'auto' ? say('Starting restores saved agent conversations; it does not send a new task.', '开始后会启动存档中的助手对话，不会发送新任务。') : plan.resume_mode === 'type' ? say('Press Enter in each terminal to start the agent.', '命令已预填，请在对应终端按 Enter 启动。') : say('Server settings restore the layout only, without starting agents.', '服务器设置为仅恢复布局，不启动助手。')}</Text>
         {!plan.sessions.length && <Text style={[styles.subtitle, {color: pal.fg}]}>{say('No missing saved sessions', '没有待恢复的存档会话')}</Text>}
-        {control('restore-start', pending ? say('Retry the same request', '重试同一请求') : say(`Restore ${plan.sessions.length} sessions`, `恢复 ${plan.sessions.length} 个会话`), start, busy || !plan.sessions.length || mac?.scope === 'guest' || error === 'local_record', true)}
-        {control('restore-check', pending ? say('Check status', '核对状态') : say('Refresh preview', '刷新预览'), check, busy)}
-        {['plan_changed', 'request_expired'].includes(error) && control('restore-new-preview', say('Refresh preview', '刷新预览'), previewAgain, busy)}
+        {control('restore-start', pending ? say('Retry the same request', '重试同一请求') : say(`Restore ${enCount(plan.sessions.length, 'session')}`, `恢复 ${plan.sessions.length} 个会话`), start, busy || plan.sessions.length === 0 || mac?.scope === 'guest' || error === 'local_record' || stalePlan, true)}
+        {!stalePlan && control('restore-check', pending ? say('Check status', '核对状态') : say('Refresh preview', '刷新预览'), check, busy)}
+        {stalePlan && control('restore-new-preview', say('Refresh preview', '刷新预览'), previewAgain, busy)}
       </>}
       {!job && !plan && !!mac && !!client && mac.scope !== 'guest' && (!!pending || !!error) && control('restore-check', !localReadReady.current ? say('Retry saved request read', '重读请求记录') : pending ? say('Check status', '核对状态') : say('Retry preview', '重新查询预览'), check, busy)}
     </ScrollView>
   </SheetShell>;
 }
-const styles = StyleSheet.create({body: {padding: 20, gap: 14}, header: {flexDirection: 'row', alignItems: 'flex-start', gap: 12}, heading: {flex: 1, minWidth: 0}, title: {fontSize: 23, fontWeight: '700'}, server: {fontSize: 17, marginTop: 5}, address: {fontSize: 12, marginTop: 3}, subtitle: {fontSize: 18, fontWeight: '600'}, note: {fontSize: 14, lineHeight: 21}, row: {paddingVertical: 12, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth}, rowTitle: {fontSize: 16, fontWeight: '600'}, button: {minHeight: 44, paddingHorizontal: 15, paddingVertical: 11, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, justifyContent: 'center', alignItems: 'center'}, buttonText: {fontSize: 15, fontWeight: '600'}});
+const styles = StyleSheet.create({scroll: {flexShrink: 1}, body: {padding: 20, gap: 14}, header: {flexDirection: 'row', alignItems: 'flex-start', gap: 12}, heading: {flex: 1, minWidth: 0}, title: {fontSize: 23, fontWeight: '700'}, server: {fontSize: 17, marginTop: 5}, address: {fontSize: 12, marginTop: 3}, subtitle: {fontSize: 18, fontWeight: '600'}, note: {fontSize: 14, lineHeight: 21}, row: {paddingVertical: 12, gap: 4, borderBottomWidth: StyleSheet.hairlineWidth}, rowTitle: {fontSize: 16, fontWeight: '600'}, button: {minHeight: 44, paddingHorizontal: 15, paddingVertical: 11, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, justifyContent: 'center', alignItems: 'center'}, buttonText: {fontSize: 15, fontWeight: '600'}});

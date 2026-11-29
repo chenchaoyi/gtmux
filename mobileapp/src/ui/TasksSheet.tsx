@@ -80,7 +80,7 @@ export function TasksSheet({
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             <Group
               label={zh ? '在跑' : 'Running'}
-              count={0}
+              count={running.length}
               open={runOpen}
               pal={pal}
               onToggle={() => setRunOpen(v => !v)}

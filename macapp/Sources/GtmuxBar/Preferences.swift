@@ -743,7 +743,10 @@ struct PreferencesView: View {
                 }
                 Spacer(minLength: 8)
                 // One-step creation: name + per-link scope in the same sheet.
-                Button(l10n.tr("New share…", "新建分享…")) { showNewShareSheet = true }
+                Button(l10n.tr("New share…", "新建分享…")) {
+                    share.lastError = nil
+                    showNewShareSheet = true
+                }
                     .disabled(share.busy)
             }
             if share.guests.isEmpty {
@@ -808,6 +811,14 @@ struct PreferencesView: View {
                     }
                 }
             }
+            if let err = share.lastError, !err.isEmpty {
+                Text(err)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.Status.errored)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+            }
             if let link = share.lastMintedLink, !link.isEmpty {
                 Divider()
                 VStack(alignment: .leading, spacing: 3) {
@@ -870,15 +881,20 @@ struct PreferencesView: View {
 
     // ── per-link scope editor (SHARE section) ─────────────────────────────────
 
-    // linkScopeSummary renders a link's grant: "2 See · 1 Type" (+ expiry).
-    private func linkScopeSummary(_ g: GuestLink) -> String {
-        var s = "\(g.viewPanes.count) See · \(g.inputPanes.count) Type"
+    // linkScopeSummary renders a link's grant: "2 View · 1 Type" (+ expiry).
+    static func linkScopeSummary(_ g: GuestLink, l10n: L10n, now: Int = Int(Date().timeIntervalSince1970)) -> String {
+        var s = l10n.tr("\(g.viewPanes.count) View · \(g.inputPanes.count) Type",
+                        "\(g.viewPanes.count) 可查看 · \(g.inputPanes.count) 可输入")
         if g.expiresAt > 0 {
-            let left = g.expiresAt - Int(Date().timeIntervalSince1970)
+            let left = g.expiresAt - now
             s += left <= 0 ? l10n.tr(" · expired", " · 已过期")
-                           : l10n.tr(" · expires in ", " · 剩 ") + relativeTime(Int(Date().timeIntervalSince1970) - left, now: Int(Date().timeIntervalSince1970))
+                           : l10n.tr(" · expires in ", " · 剩 ") + relativeTime(now - left, now: now)
         }
         return s
+    }
+
+    private func linkScopeSummary(_ g: GuestLink) -> String {
+        Self.linkScopeSummary(g, l10n: l10n)
     }
 
     // linkScopeEditor edits ONE link's See/Type per session — `share set`, never

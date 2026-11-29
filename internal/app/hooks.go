@@ -181,8 +181,8 @@ func installHooks(args []string) int {
 	// The menu-bar app delivers notifications now (no terminal-notifier). Without
 	// it installed, the hook still tracks state but no banners are posted.
 	if hostplatform.Current().MenuBar && installedAppPath() == "" {
-		i18n.Say("• install the menu-bar app to get desktop notifications (curl installer, or 'make app')",
-			"• 安装菜单栏 app 才能收到桌面通知（用 curl 安装脚本，或 'make app'）")
+		i18n.Say("• install the menu-bar app to get desktop notifications: `gtmux install app` (or `gtmux doctor --fix`)",
+			"• 安装菜单栏 app 才能收到桌面通知：`gtmux install app`（或 `gtmux doctor --fix`）")
 	}
 
 	i18n.Say("Done. Claude Code loads the hooks when it next starts, so restart it where it is already running.",

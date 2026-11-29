@@ -1,0 +1,4 @@
+/* Localized permission prompts for GtmuxMobile (English). */
+"NSCameraUsageDescription" = "Scan a gtmux pairing QR code, or take a photo to send to your agent.";
+"NSPhotoLibraryUsageDescription" = "Attach a photo to send to your agent.";
+"NSLocalNetworkUsageDescription" = "gtmux connects to your server running gtmux serve on the same local network.";

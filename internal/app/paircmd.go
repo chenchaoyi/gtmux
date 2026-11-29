@@ -26,12 +26,36 @@ func cmdPair(args []string) int {
 		case a == "-h" || a == "--help":
 			return pairUsage()
 		case a == "--port" || a == "-p":
-			if i+1 < len(args) {
-				port = atoiOr(args[i+1], port)
-				i++
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux pair: --port needs a port number (1..65535)",
+					"gtmux pair: --port 需要端口号（1..65535）")
+				return 2
 			}
+			i++
+			n, err := strconv.Atoi(args[i])
+			if err != nil || n <= 0 || n > 65535 {
+				i18n.Sae("gtmux pair: invalid --port", "gtmux pair: 无效的 --port")
+				return 2
+			}
+			port = n
 		case strings.HasPrefix(a, "--port="):
-			port = atoiOr(strings.TrimPrefix(a, "--port="), port)
+			n, err := strconv.Atoi(strings.TrimPrefix(a, "--port="))
+			if err != nil || n <= 0 || n > 65535 {
+				i18n.Sae("gtmux pair: invalid --port", "gtmux pair: 无效的 --port")
+				return 2
+			}
+			port = n
+		case a == "--label":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux pair: --label needs a value", "gtmux pair: --label 需要一个名称")
+				return 2
+			}
+			i18n.Sae("gtmux pair: unknown option '--label' (use `gtmux share new --label` for guest links)",
+				"gtmux pair: 未知选项 '--label'（访客分享链接请用 `gtmux share new --label`）")
+			return 2
+		case strings.HasPrefix(a, "-"):
+			i18n.Sae("gtmux pair: unknown option '"+a+"'", "gtmux pair: 未知选项 '"+a+"'")
+			return 2
 		default:
 			rest = append(rest, a)
 		}
@@ -45,8 +69,17 @@ func cmdPair(args []string) int {
 	}
 	switch sub {
 	case "new":
+		if len(rest) > 0 {
+			i18n.Sae("gtmux pair: unknown subcommand '"+rest[0]+"'", "gtmux pair: 未知子命令 '"+rest[0]+"'")
+			pairHelp(true)
+			return 2
+		}
 		return pairNew(port, token)
 	case "list", "ls":
+		if len(rest) > 0 {
+			i18n.Sae("gtmux pair list: unexpected argument '"+rest[0]+"'", "gtmux pair list: 多余的参数 '"+rest[0]+"'")
+			return 2
+		}
 		return pairList(base, token)
 	case "revoke":
 		if len(rest) == 0 {
@@ -56,7 +89,8 @@ func cmdPair(args []string) int {
 		return revokeDevice(base, token, rest[0])
 	default:
 		i18n.Sae("gtmux pair: unknown subcommand '"+sub+"'", "gtmux pair: 未知子命令 '"+sub+"'")
-		return pairUsage()
+		pairHelp(true)
+		return 2
 	}
 }
 
@@ -153,8 +187,12 @@ func pairList(base, token string) int {
 	return 0
 }
 
-func pairUsage() int {
-	i18n.Sae(
+func pairHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out(
 		"usage: gtmux pair [list | revoke <id>] [--port N]\n"+
 			"  pair = your own devices, with full control.\n"+
 			"  Bare `gtmux pair` mints a one-time code and prints it three ways:\n"+
@@ -169,7 +207,11 @@ func pairUsage() int {
 			"    · 手机：gtmux App 扫码\n"+
 			"    · 浏览器：打开 https://…/#c=<code> 链接\n"+
 			"    · 终端：一行 `gtmux attach` 命令（token 会保存，之后直接\n"+
-			"      `gtmux attach <host>`)\n"+
+			"      `gtmux attach <host>`）\n"+
 			"  协作者请走 `gtmux share` 的受限链接。")
+}
+
+func pairUsage() int {
+	pairHelp(false)
 	return 0
 }

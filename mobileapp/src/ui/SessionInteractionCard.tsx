@@ -5,7 +5,7 @@ import type {Lang} from '../i18n';
 import {ApprovalCard} from './ApprovalCard';
 import {Chevron} from './Icons';
 import type {TerminalKeyController} from './terminalKeys';
-import {type Palette, StatusColor} from './theme';
+import {MONO_FONT, type Palette, StatusColor} from './theme';
 
 /** A live screen observation stays separate from the recorded conversation. */
 export function SessionInteractionCard({scope, snapshot, loading, failed, enabled, control, pal, lang, onRetry, onReply}: {
@@ -45,8 +45,8 @@ export function SessionInteractionCard({scope, snapshot, loading, failed, enable
           {options.length > 0 && <TouchableOpacity testID="interaction-preview-toggle" accessibilityRole="button" accessibilityState={{expanded: peek}} style={styles.previewToggle} onPress={() => setPeek(v => !v)}><Text style={{color: pal.fg2, fontSize: 12}}>{peek ? (zh ? '收起当前提示' : 'Hide current prompt') : (zh ? '查看当前提示' : 'View current prompt')}</Text></TouchableOpacity>}
           {(peek || !options.length) && <View style={styles.preview}>
             <Text style={[styles.caption, {color: pal.fg3}]}>{zh ? '当前终端画面' : 'Current terminal screen'}</Text>
-            {snapshot.unavailable ? <Text style={{color: pal.fg2, fontSize: 12}}>{zh ? '这台 Mac 暂未提供当前画面，按键仍可使用。' : 'This Mac does not provide the current screen. Keys remain available.'}</Text>
-              : snapshot.text ? <ScrollView horizontal showsHorizontalScrollIndicator><Text testID="interaction-screen" selectable style={{fontFamily: 'Menlo', fontSize: 12, lineHeight: 19, color: pal.fg}}>{snapshot.text}</Text></ScrollView>
+            {snapshot.unavailable ? <Text style={{color: pal.fg2, fontSize: 12}}>{zh ? '这台服务器暂未提供当前画面，按键仍可使用。' : 'This server does not provide the current screen. Keys remain available.'}</Text>
+              : snapshot.text ? <ScrollView horizontal showsHorizontalScrollIndicator><Text testID="interaction-screen" selectable style={{fontFamily: MONO_FONT, fontSize: 12, lineHeight: 19, color: pal.fg}}>{snapshot.text}</Text></ScrollView>
                 : <Text style={{color: pal.fg2, fontSize: 12}}>{zh ? '当前画面没有文字。可用按键继续操作。' : 'The current screen has no text. Use keys to continue.'}</Text>}
             {snapshot.truncated && <Text style={[styles.caption, {color: pal.fg3}]}>{zh ? '画面较长，仅显示末尾部分。' : 'Long screen; only its final portion is shown.'}</Text>}
           </View>}

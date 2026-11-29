@@ -404,8 +404,8 @@ struct HQKnowledgeView: View {
                             if let target = e.promoteTarget, !target.isEmpty {
                                 Text(l10n.tr("Earlier destination: ", "原计划位置：") + target)
                             }
-                            Text(l10n.tr("Add or revise entries with `gtmux knowledge` in the terminal.",
-                                         "通过终端的 `gtmux knowledge` 添加或修订条目。"))
+                            Text(l10n.tr("Add or revise entries with gtmux knowledge in the terminal.",
+                                         "通过终端的 gtmux knowledge 添加或修订条目。"))
                         }
                         .font(HQTypography.caption).foregroundStyle(p.fg3)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 5)

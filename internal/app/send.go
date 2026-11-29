@@ -30,9 +30,9 @@ var sendDispatchIO = dispatchbridge.DispatchIO
 // latency budget), and `--key` is a single keystroke with nothing to verify.
 // sendArgs is gtmux send's command line, parsed.
 type sendArgs struct {
-	enter, verify, force, asJSON bool
-	key, msgFile                 string
-	attach, rest                 []string // rest: the pane, then the text's words
+	enter, verify, force, asJSON, help bool
+	key, msgFile                       string
+	attach, rest                       []string // rest: the pane, then the text's words
 }
 
 // parseSendArgs parses gtmux send's arguments, or returns a non-zero exit code when it
@@ -91,7 +91,7 @@ func parseSendArgs(args []string) (sendArgs, int) {
 		case strings.HasPrefix(a, "--key="):
 			key = strings.TrimPrefix(a, "--key=")
 		case a == "-h" || a == "--help":
-			return sendArgs{}, sendUsage()
+			return sendArgs{help: true}, 0
 		case a == "--":
 			if len(rest) > 1 {
 				rest = append(rest, args[i:]...) // already in the text: it is text
@@ -117,6 +117,10 @@ func cmdSend(args []string) int {
 	sa, code := parseSendArgs(args)
 	if code != 0 {
 		return code
+	}
+	if sa.help {
+		sendHelp(false)
+		return 0
 	}
 	enter, verify, force, asJSON, key, msgFile, attach, rest := sa.enter, sa.verify, sa.force, sa.asJSON, sa.key, sa.msgFile, sa.attach, sa.rest
 	// A text submission has a result even when post-submit verification is skipped.
@@ -188,7 +192,9 @@ func cmdSend(args []string) int {
 	}
 	if key != "" {
 		if !allowedSendKeys[key] {
-			i18n.Sae("gtmux send: key not allowed", "gtmux send: 不允许的按键")
+			const allowedList = "Enter Escape Tab BSpace Space Up Down Left Right C-c C-d C-u C-l q y n 1-9"
+			i18n.Sae("gtmux send: key '"+key+"' not allowed (allowed: "+allowedList+")",
+				"gtmux send: 不允许的按键 '"+key+"'（允许："+allowedList+"）")
 			return 2
 		}
 		// A pane in copy/view-mode eats the key as a mode-nav command; drop out first.
@@ -412,9 +418,17 @@ func reportSendFailure(pane, text string, result dispatch.Result, attached []str
 	return 1
 }
 
-func sendUsage() int {
-	i18n.Sae("usage: gtmux send <pane> (--message-file <path|-> | [--] <text…>) [--attach FILE]… [--no-enter] [--no-verify] [--force] [--json] [--key NAME]\n  --message-file reads the message from a file (or - for stdin). Use it for anything\n  longer than one short line: text passed as an argument must survive shell parsing first.\n  --attach copies a file (≤30 MB) into gtmux's uploads dir and adds its path on a line of its own.\n  An unknown --option is refused, never sent, even among the text's words: put text with\n  such a word after a lone -- (gtmux send %5 -- make --dry-run), or use --message-file.",
+func sendHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out("usage: gtmux send <pane> (--message-file <path|-> | [--] <text…>) [--attach FILE]… [--no-enter] [--no-verify] [--force] [--json] [--key NAME]\n  --message-file reads the message from a file (or - for stdin). Use it for anything\n  longer than one short line: text passed as an argument must survive shell parsing first.\n  --attach copies a file (≤30 MB) into gtmux's uploads dir and adds its path on a line of its own.\n  An unknown --option is refused, never sent, even among the text's words: put text with\n  such a word after a lone -- (gtmux send %5 -- make --dry-run), or use --message-file.",
 		"用法：gtmux send <pane> (--message-file <文件|-> | [--] <text…>) [--attach 文件]… [--no-enter] [--no-verify] [--force] [--json] [--key 键名]\n  --message-file 从文件（或 - 即 stdin）读取消息；超过一行的内容都用它：\n  作为命令行参数传的文本必须先过 shell 解析。\n  --attach 把文件（≤30 MB）拷进 gtmux 的 uploads 目录，路径单独占一行附在消息后。\n  不认识的 --选项 会被拒绝，不会当成文本发出，夹在正文词中间也一样：这样的文本整段\n  放在单独的 -- 后面（gtmux send %5 -- make --dry-run），或者用 --message-file。")
+}
+
+func sendUsage() int {
+	sendHelp(true)
 	return 2
 }
 

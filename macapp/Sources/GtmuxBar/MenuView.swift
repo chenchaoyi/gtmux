@@ -651,7 +651,7 @@ struct MenuView: View {
                     Text(localWorkspace.opening ? l10n.tr("Opening workspace…", "正在打开工作台…") : l10n.tr("Open local workspace", "打开本机工作台"))
                         .font(Theme.Font.action)
                     Spacer()
-                    Image(systemName: "arrow.up.right").font(.system(size: 10))
+                    Image(systemName: "arrow.up.right").font(.system(size: 12))
                 }.foregroundStyle(p.fg2)
                     .padding(.horizontal, 14).padding(.vertical, 10)
             }.buttonStyle(.plain).disabled(localWorkspace.opening)
@@ -1093,7 +1093,7 @@ private struct AgentRowView: View {
                     // line 1: the agent's own session name (bold).
                     Text(agent.primary).font(Theme.Font.session).foregroundStyle(p.fg)
                         .lineLimit(1).truncationMode(.tail).help(agent.primary)
-                    if agent.isNative { tag(l10n.tr("native", "native"), p) }
+                    if agent.isNative { tag(l10n.tr("native", "原生"), p) }
                     // Modifiers on line 1 (mutually exclusive, errored wins): errored
                     // ⚠, background-running ⧗ (idle but bg work still in flight), latest.
                     if agent.errored { erroredPill(p) } else if agent.bg { bgPill(p) } else if agent.latest { latestPill(p) }

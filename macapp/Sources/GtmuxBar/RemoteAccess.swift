@@ -214,14 +214,14 @@ final class RemoteAccess: ObservableObject {
     /// the binary — only a valid code fetches them.
     func redeemDirect(_ code: String, completion: @escaping (String?) -> Void) {
         let c = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !c.isEmpty else { completion("Enter your Direct code. / 请输入 Direct 访问码。"); return }
+        guard !c.isEmpty else { completion(L10n.shared.tr("Enter your Direct code.", "请输入 Direct 访问码。")); return }
         DispatchQueue.global().async {
             let res = GtmuxCLI.captureResult(["tunnel", "--redeem", c])
             DispatchQueue.main.async {
                 if res.status == 0 {
                     completion(nil)
                 } else {
-                    completion(res.stderr.isEmpty ? "Couldn't unlock Direct. / 无法解锁 Direct。" : res.stderr)
+                    completion(res.stderr.isEmpty ? L10n.shared.tr("Couldn't unlock Direct.", "无法解锁 Direct。") : res.stderr)
                 }
             }
         }
@@ -244,7 +244,7 @@ final class RemoteAccess: ObservableObject {
         LocalWorkspace.shared.relinquish { released in
             guard released else {
                 self.busy = false
-                self.lastError = "Could not release the local workspace port. Try again. / 本机工作台端口未能释放，请重试。"
+                self.lastError = L10n.shared.tr("Could not release the local workspace port. Try again.", "本机工作台端口未能释放，请重试。")
                 completion?(false)
                 return
             }
@@ -270,11 +270,11 @@ final class RemoteAccess: ObservableObject {
     private func genericFailure(_ expect: RemoteMode) -> String {
         switch expect {
         case .anywhere:
-            return "Couldn't turn on Anywhere access. / 无法开启任意网络访问。"
+            return L10n.shared.tr("Couldn't turn on Anywhere access.", "无法开启任意网络访问。")
         case .lan:
-            return "Couldn't turn on local-network access. / 无法开启局域网访问。"
+            return L10n.shared.tr("Couldn't turn on local-network access.", "无法开启局域网访问。")
         case .off:
-            return "Couldn't turn off remote access. / 无法关闭远程访问。"
+            return L10n.shared.tr("Couldn't turn off remote access.", "无法关闭远程访问。")
         }
     }
 }

@@ -177,6 +177,7 @@ struct CommandPaletteView: View {
     var onSend: (Agent, Int) -> Void = { _, _ in }
     @Environment(\.colorScheme) private var scheme
     @FocusState private var searchFocused: Bool
+    private var p: Theme.Palette { .of(scheme) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -204,7 +205,7 @@ struct CommandPaletteView: View {
                 .onChange(of: model.query) { _, _ in model.followScroll = true; model.selected = 0 }
             Text("⌘⌥G").font(.system(size: 11, design: .monospaced)).foregroundStyle(fg3)
                 .padding(.horizontal, 6).padding(.vertical, 2)
-                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.white.opacity(0.15), lineWidth: 0.5))
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(p.divider, lineWidth: 0.5))
         }
         .padding(.horizontal, 18).padding(.vertical, 16)
     }
@@ -223,7 +224,7 @@ struct CommandPaletteView: View {
                     LazyVStack(alignment: .leading, spacing: 1) {
                         ForEach(items) { item in
                             switch item {
-                            case let .header(st): sectionHeader(st)
+                            case let .header(st, errored): sectionHeader(st, errored: errored)
                             case let .agent(a, i): row(a, i)
                             }
                         }
@@ -235,7 +236,7 @@ struct CommandPaletteView: View {
                     // Scroll only for keyboard selection; hover must NOT move the list
                     // (else scrolling fights the cursor). Clear the one-shot flag after.
                     if model.followScroll, s < r.count {
-                        proxy.scrollTo(PItem.agent(r[s], s).id, anchor: .center)
+                        proxy.scrollTo(Item.agent(r[s], s).id, anchor: .center)
                     }
                     model.followScroll = false
                 }
@@ -243,35 +244,36 @@ struct CommandPaletteView: View {
         }
     }
 
-    private enum PItem: Identifiable {
-        case header(Status)
+    enum Item: Identifiable {
+        case header(Status, Bool)
         case agent(Agent, Int)
         var id: String {
             switch self {
-            case let .header(s): return "h\(s.rawValue)"
+            case let .header(s, errored): return "h\(s.rawValue)-\(errored)"
             case let .agent(a, _): return "a\(a.id):\(a.status)"
             }
         }
     }
 
-    private var items: [PItem] {
-        var out: [PItem] = []
+    var items: [Item] {
+        var out: [Item] = []
         var idx = 0
         for s in model.sections {
-            out.append(.header(s.status))
+            out.append(.header(s.status, s.errored))
             for a in s.agents { out.append(.agent(a, idx)); idx += 1 }
         }
         return out
     }
 
-    private func sectionHeader(_ st: Status) -> some View {
-        Text(sectionTitle(st).uppercased())
+    private func sectionHeader(_ st: Status, errored: Bool) -> some View {
+        Text(sectionTitle(st, errored: errored).uppercased())
             .font(.system(size: 10.5, weight: .bold)).kerning(0.6)
-            .foregroundStyle(st == .waiting ? Theme.Status.waiting : fg3)
+            .foregroundStyle(errored ? Theme.Status.errored : (st == .waiting ? Theme.Status.waiting : fg3))
             .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 5)
     }
 
-    private func sectionTitle(_ st: Status) -> String {
+    func sectionTitle(_ st: Status, errored: Bool = false) -> String {
+        if errored { return l10n.tr("errored", "出错") }
         switch st {
         case .waiting: return l10n.tr("Needs you", "需要你")
         case .working: return l10n.tr("Working", "运行中")
@@ -304,7 +306,7 @@ struct CommandPaletteView: View {
                 if selected {
                     Text(l10n.tr("⏎ jump", "⏎ 跳转")).font(.system(size: 12)).foregroundStyle(fg)
                         .padding(.horizontal, 9).padding(.vertical, 4)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.14)))
+                        .background(RoundedRectangle(cornerRadius: 6).fill(p.fg.opacity(0.08)))
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)

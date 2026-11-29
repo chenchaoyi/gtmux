@@ -40,6 +40,12 @@ func serveSessionFollowAs(id string, next *sessionpolicy.Settings, actor string,
 }
 
 func cmdFollow(args []string) int {
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			commandHelp("follow")
+			return 0
+		}
+	}
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
 		commandHelp("follow")
 		return 2
@@ -47,12 +53,23 @@ func cmdFollow(args []string) int {
 	id := args[0]
 	home := ""
 	for i := 1; i < len(args); i++ {
-		if args[i] == "--home-id" {
+		switch {
+		case args[i] == "--home-id":
 			if i+1 >= len(args) || !sessionpolicy.ValidHome(args[i+1]) {
+				i18n.Sae("gtmux follow: invalid or missing --home-id", "gtmux follow：无效或缺失的 --home-id")
 				return 2
 			}
 			home = args[i+1]
 			args = append(args[:i], args[i+2:]...)
+			i--
+		case strings.HasPrefix(args[i], "--home-id="):
+			val := strings.TrimPrefix(args[i], "--home-id=")
+			if !sessionpolicy.ValidHome(val) {
+				i18n.Sae("gtmux follow: invalid or missing --home-id", "gtmux follow：无效或缺失的 --home-id")
+				return 2
+			}
+			home = val
+			args = append(args[:i], args[i+1:]...)
 			i--
 		}
 	}

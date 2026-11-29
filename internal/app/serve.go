@@ -1444,7 +1444,7 @@ func appIcns(app string) string {
 func printServeBanner(w io.Writer, bind string, port int, token, pairCode string, toTerminal bool) {
 	say := func(en, zh string) { fmt.Fprintln(w, i18n.Tr(en, zh)) }
 	say("gtmux serve: remote access to this host's gtmux; the token can also type into panes (keep this behind a VPN/tunnel)",
-		"gtmux serve：这台计算机 的 gtmux 远程入口，token 也能往 pane 里输入（请放在 VPN/隧道之后）")
+		"gtmux serve：这台计算机的 gtmux 远程入口，token 也能往 pane 里输入（请放在 VPN/隧道之后）")
 	if toTerminal {
 		fmt.Fprintf(w, "  token: %s\n", token)
 	} else {

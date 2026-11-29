@@ -72,7 +72,9 @@ class HQMemoryModule(context: ReactApplicationContext) : ReactContextBaseJavaMod
         reactApplicationContext.runOnUiQueueThread {
           try {
             val activity = reactApplicationContext.currentActivity ?: error("No active window")
-            activity.startActivity(Intent.createChooser(intent, "Export HQ copy")); promise.resolve(null)
+            val zh = reactApplicationContext.resources.configuration.locales[0].language.startsWith("zh")
+            val chooserTitle = if (zh) "导出 HQ 副本" else "Export HQ copy"
+            activity.startActivity(Intent.createChooser(intent, chooserTitle)); promise.resolve(null)
           } catch (error: Exception) { promise.reject("share_failed", "Could not export this copy", error) }
         }
       } catch (error: Exception) { promise.reject("share_failed", "Could not export this copy", error) }

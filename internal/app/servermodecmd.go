@@ -51,7 +51,8 @@ func cmdServerMode(invokedAs string, args []string) int {
 		default:
 			i18n.Sae("gtmux awake: unknown option '"+a+"'",
 				"gtmux awake: 未知选项 '"+a+"'")
-			return serverModeUsage()
+			serverModeHelp(true)
+			return 2
 		}
 	}
 	switch sub {
@@ -191,22 +192,30 @@ func serverModePlatformLine(p servermode.Support) string {
 	return ""
 }
 
-func serverModeUsage() int {
-	i18n.Say("usage: gtmux awake [status|on|off] [--json] [--yes]",
+func serverModeHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out("usage: gtmux awake [status|on|off] [--json] [--yes]",
 		"用法：gtmux awake [status|on|off] [--json] [--yes]")
-	i18n.Say("  Keep this Mac working with the lid closed; configured serve/tunnel services can keep answering.\n"+
+	out("  Keep this Mac working with the lid closed; configured serve/tunnel services can keep answering.\n"+
 		"  This does not start remote access. With no subcommand, report status only.",
 		"  让这台 Mac 合盖也继续工作，已经配好的 serve/隧道才能继续应答。\n  不会替你开启远程访问；不给子命令时只报告状态。")
-	i18n.Say("  status  the real state: sleep setting, who owns it, power, guard health, platform.",
+	out("  status  the real state: sleep setting, who owns it, power, guard health, platform.",
 		"  status  真实状态：睡眠设置、归属、电源、守护健康度、平台支持情况。")
-	i18n.Say("  on      asks for your administrator password once, then verifies it took effect.",
+	out("  on      asks for your administrator password once, then verifies it took effect.",
 		"  on      需要输入一次管理员密码，之后会确认确实生效。")
-	i18n.Say("  off     restores sleep. With the guard installed, no password: an unprivileged marker wakes it.\n"+
+	out("  off     restores sleep. With the guard installed, no password: an unprivileged marker wakes it.\n"+
 		"          With no guard installed, it asks for an administrator authorization instead.",
 		"  off     恢复睡眠。装了守护时不需要密码，一个免特权的标记就能唤醒它；没有守护时会请求一次管理员授权。")
-	i18n.Say("  No expiry timer. You can turn it off; the guard also restores sleep if its safety checks fail.\n"+
+	out("  No expiry timer. You can turn it off; the guard also restores sleep if its safety checks fail.\n"+
 		"  On battery it restores sleep at 20%, warning at 30%.",
 		"  不设到期计时器。你可以关闭；安全检查不通过时，守卫也会恢复睡眠。\n  用电池时在 20% 恢复睡眠，30% 时提醒。")
+}
+
+func serverModeUsage() int {
+	serverModeHelp(false)
 	return 0
 }
 

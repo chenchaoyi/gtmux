@@ -54,12 +54,20 @@ class UsageWidget : AppWidgetProvider() {
       val prefs = context.getSharedPreferences("usage-widget", Context.MODE_PRIVATE)
       val snapshot = runCatching { JSONObject(prefs.getString("snapshot", "") ?: "") }.getOrNull()
       val views = RemoteViews(context.packageName, R.layout.usage_widget)
-      val zh = context.resources.configuration.locales[0].language == "zh"
+      val zh = context.resources.configuration.locales[0].language.startsWith("zh")
       val owner = prefs.getString("owner", null)
       views.setTextViewText(R.id.widget_server, snapshot?.optString("name") ?: "gtmux")
       val at = snapshot?.optLong("at") ?: 0
-      val stamp = if (at > 0) android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at)) else ""
-      views.setTextViewText(R.id.widget_updated, if (at > 0) (if (zh) "上次打开 · $stamp" else "Last seen · $stamp") else if (zh) "打开 app 查看用量" else "Open app for usage")
+      val stamp = if (at <= 0) "" else if (android.text.format.DateUtils.isToday(at)) {
+        android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
+      } else {
+        android.text.format.DateUtils.formatDateTime(
+          context,
+          at,
+          android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_MONTH,
+        )
+      }
+      views.setTextViewText(R.id.widget_updated, if (at > 0) (if (zh) "上次打开 · $stamp" else "Last seen · $stamp") else if (zh) "打开 App 查看用量" else "Open app for usage")
       val rows = snapshot?.optJSONArray("windows")
       val text = if (owner == null) { if (zh) "请先连接自己的服务器" else "Connect to your server" }
         else if (rows == null || rows.length() == 0) { if (zh) "暂无套餐用量" else "No quota data" }

@@ -1,0 +1,4 @@
+/* Localized permission prompts for GtmuxMobile (Simplified Chinese). */
+"NSCameraUsageDescription" = "扫描 gtmux 配对二维码，或拍照发送给你的 Agent。";
+"NSPhotoLibraryUsageDescription" = "选择相册照片作为附件发送给你的 Agent。";
+"NSLocalNetworkUsageDescription" = "gtmux 通过局域网连接运行 gtmux serve 的服务器。";

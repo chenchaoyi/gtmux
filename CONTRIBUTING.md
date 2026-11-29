@@ -32,14 +32,15 @@ For native development and verification, follow the [local build storage workflo
 |---|---|
 | `cmd/gtmux` + `internal/` | the Go CLI core (cgo-free): radar, HQ, dispatch, `serve` |
 | `macapp/` | native macOS menu-bar app (Swift/AppKit), a consumer of the core radar contract (local serve or standalone CLI) |
-| `mobileapp/` | the iPhone and iPad app (bare React Native) |
+| `mobileapp/` | shared iPhone, iPad and Android app (bare React Native, `com.gtmux.app`; Android native adapters and delivery in `mobileapp/ANDROID.md`) |
 | `relay-worker/` | the deployed push relay (Cloudflare Worker behind `gtmux-relay.ccy.dev`) |
 | `relay/` | Go self-host reference implementation of the push relay, never deployed |
 | `tunnel-worker/` | the deployed hosted-tunnel provisioner (Cloudflare Worker behind `api.gtmux.ccy.dev`) |
+| `download-worker/` | isolated Cloudflare Pages + R2 public release downloads and signed release metadata |
 | `deploy/self-tunnel/` | self-host tunnel-server configs and docs (Caddy, chisel) |
 | `api/contract.md` | the v0 HTTP/SSE contract between `gtmux serve` and the apps |
 | `assets/agent-icons/` | built-in agent identity icons, embedded in the binary (sources in `SOURCES.md`) |
-| `docs/` | user docs (`cli.md`, `phone.md`, `install.md`) and the design authority in `docs/design/` |
+| `docs/` | user docs (`cli.md`, `phone.md`, `install.md`, `widgets.md`, `knowledge.md`), scenario guides (`docs/guides/`), Store/release runbooks (`docs/appstore/`, `ci.md`, `release-process.md`, `release-hosting.md`), test workflows (`docs/test/`), and the design authority (`docs/design/`) |
 | `openspec/` | capability specs (what is built) and in-flight change proposals |
 | `scripts/` | the CI conformance gate (`check-design.sh`) |
 | `install.sh` | the curl installer |

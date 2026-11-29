@@ -5,7 +5,7 @@ public enum UsageWidgetWords {
 
     public static func window(_ value: UsageWidgetWindow, agent: String, chinese: Bool) -> String {
         let known: [String: (String, String)] = [
-            "hour": ("Hourly", "小时额度"), "session": ("Session", "会话额度"), "day": ("Daily", "日额度"),
+            "hour": ("Hourly", "小时额度"), "session": ("5h limit", "5 小时额度"), "day": ("Daily", "日额度"),
             "week": ("Weekly", "周额度"), "week-all": ("Weekly", "周额度"), "month": ("Monthly", "月额度"),
         ]
         if value.kind == "week-model" {

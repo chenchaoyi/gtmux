@@ -33,7 +33,12 @@ final class WhatsNewController: NSObject, NSWindowDelegate {
     @discardableResult
     func show(l10n: L10n, automatically: Bool = false) -> NSWindow {
         if !automatically { model.showHistory() }
-        if let window { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return window }
+        if let window {
+            window.title = l10n.tr("What's new — gtmux", "更新内容 — gtmux")
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return window
+        }
         let visible = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1024, height: 768)
         let width = min(520, max(1, visible.width - 48))
         let w = WhatsNewWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 320),

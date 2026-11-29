@@ -5,9 +5,12 @@
 package connect
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 )
 
 // Scope is how the connection is authorized: owner (a device/master token — full) or
@@ -57,7 +60,7 @@ func ParseTarget(arg, token string, code ...string) (Target, error) {
 	}
 	arg = strings.TrimSpace(arg)
 	if arg == "" {
-		return Target{}, fmt.Errorf("no target: give a host or a share link")
+		return Target{}, errors.New(i18n.Tr("no target: give a host or a pair link (from `gtmux pair`)", "缺少目标：请提供 host 或配对链接（来自 `gtmux pair`）"))
 	}
 	if m := shareLinkRe.FindStringSubmatch(arg); m != nil {
 		base := strings.TrimRight(m[1], "/")

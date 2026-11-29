@@ -44,13 +44,18 @@ var doctorPurposes = []doctorPurpose{
 	{"cloudflared", "cloudflared", "Standard tunnel client", "标准隧道客户端", "Checks the optional cloudflared client used by the standard tunnel.", "检查标准隧道使用的 cloudflared 客户端；使用标准隧道时需要安装。"},
 	{"sleep setting", "睡眠设置", "Mac sleep settings", "Mac 睡眠设置", "Checks the actual sleep setting and whether gtmux owns the change.", "检查 Mac 实际的睡眠设置，以及该设置是否由 gtmux 管理。"},
 	{"serve", "服务", "Local server", "本机服务", "Checks whether the gtmux server needed by the phone and browser is responding.", "检查供手机和浏览器连接的 gtmux 本机服务是否响应。"},
-	{"tunnel", "隧道", "Remote connection", "远程连接", "Checks the running tunnel used to reach this server outside the local network.", "检查用于从外部网络连接此服务器 的隧道运行状态。"},
+	{"tunnel", "隧道", "Remote connection", "远程连接", "Checks the running tunnel used to reach this server outside the local network.", "检查用于从外部网络连接此服务器的隧道运行状态。"},
 	{"lock-screen card", "锁屏卡片", "Live Activity updates", "实时活动更新", "Checks whether the running server still has the tokens needed to update the phone's Live Activity.", "检查运行中的服务是否仍持有更新手机实时活动所需的 token。"},
+	{"data layout", "数据目录布局", "Storage layout", "数据目录", "Checks the active gtmux data directory layout and any pending migration.", "检查当前 gtmux 数据目录结构及待完成的迁移状态。"},
 	{"HQ records", "HQ 档案", "HQ archive storage", "HQ 档案存储", "Reports HQ archive size, local snapshots and export status.", "检查 HQ 档案占用、本地快照及导出情况。"},
 	{"gtmux disk usage", "gtmux 磁盘占用", "gtmux storage", "gtmux 存储占用", "Measures the main gtmux data directories and identifies large consumers.", "统计 gtmux 主要数据目录的占用，定位较大的数据来源。"},
+	{"HQ wake delivery", "HQ 唤醒投递", "HQ wake delivery", "HQ 唤醒投递", "Checks pending and recent HQ wake delivery records in the spool.", "检查待投递及近期的 HQ 唤醒队列文件。"},
+	{"cache staging", "缓存暂存", "Cache staging", "缓存暂存", "Measures temporary staging files under the gtmux cache directory.", "统计 gtmux 缓存目录中的临时暂存文件占用。"},
 	{"legacy profile locks", "旧版参与者资料锁", "Legacy participant profile locks", "旧版参与者资料锁", "Counts empty per-session lock files left by old hook writers.", "统计旧版 hook 按会话留下的空锁文件。"},
+	{"terminal input queue", "终端发送队列", "Terminal input queue", "终端输入暂存", "Checks staged terminal input payloads waiting for delivery confirmation.", "检查等待投递确认的终端输入暂存文件。"},
 	{"input replay archive", "终端发送防重档案", "Terminal input replay archive", "终端发送防重档案", "Checks committed archive pages, remaining space and recovery checkpoints.", "检查已提交的防重档案、剩余空间和回收检查点。"},
-	{"phone uploads", "手机上传", "Uploaded files", "上传文件", "Measures files uploaded to this server from the phone or send commands.", "统计手机及发送命令上传到此服务器 的文件数量和占用。"},
+	{"phone uploads", "手机上传", "Uploaded files", "上传文件", "Measures files uploaded to this server from the phone or send commands.", "统计手机及发送命令上传到此服务器的文件数量和占用。"},
+	{"Project material in HQ", "HQ 内的项目过程材料", "Project material in HQ", "HQ 中的项目材料", "Checks whether build trees, repositories or large project artifacts were placed inside the HQ directory.", "检查 HQ 目录内是否混入了构建产物、代码仓库或大型项目材料。"},
 	{"log store", "日志库", "Log retention", "日志保留", "Checks the diagnostic log store against its age and size retention rules.", "检查诊断日志是否符合按时间和体积保留的规则。"},
 	{"recording", "记录写入", "Log writes", "日志写入", "Checks whether diagnostics, events, sequence counters and the existing knowledge ledger are writable.", "检查诊断日志、事件流、序号计数器及现有知识台账是否可写入。"},
 	{"runaway writer", "刷屏的组件", "Repeated log activity", "重复日志活动", "Checks runaway-log warnings recorded in the last seven days.", "检查最近 7 天是否出现日志异常增长告警。"},
@@ -71,7 +76,7 @@ var doctorPurposes = []doctorPurpose{
 
 func doctorReportCopy(label string) (title, purpose string) {
 	for _, copy := range doctorPurposes {
-		if label == copy.keyEN || label == copy.keyZH {
+		if label == copy.keyEN || label == copy.keyZH || label == copy.titleZH {
 			return i18n.Tr(copy.titleEN, copy.titleZH), i18n.Tr(copy.purposeEN, copy.purposeZH)
 		}
 	}

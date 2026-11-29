@@ -89,6 +89,9 @@ func cmdAgents(args []string) int {
 					return 1
 				}
 			}
+		default:
+			i18n.Sae("gtmux agents: unknown option '"+a+"'", "gtmux agents: 未知选项 '"+a+"'")
+			return 2
 		}
 	}
 	if pane != "" {

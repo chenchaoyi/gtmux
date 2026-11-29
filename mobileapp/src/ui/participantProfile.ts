@@ -10,8 +10,13 @@ const labels: Record<string, string[]> = presentation.labels;
 export function factLabel(key: string, zh: boolean): string {return labels[key]?.[zh ? 1 : 0] ?? key;}
 // These are display aliases, not provider identity normalization. Custom IDs stay literal.
 const providerBrands = new Map([['openai', 'OpenAI'], ['anthropic', 'Anthropic'], ['deepseek', 'DeepSeek'], ['deepseek-official', 'DeepSeek'], ['deepseek-account', 'DeepSeek Account'], ['google', 'Google']]);
-export function factValue(fact: ProfileFact): string {
-  return fact.key === 'provider' ? providerBrands.get(fact.value.toLowerCase()) ?? fact.value : fact.value;
+export function factValue(fact: ProfileFact, zh = false): string {
+  if (fact.key === 'provider') {
+    const k = fact.value.toLowerCase();
+    if (k === 'deepseek-account') return zh ? 'DeepSeek 账户' : 'DeepSeek Account';
+    return providerBrands.get(k) ?? fact.value;
+  }
+  return fact.value;
 }
 export function factSourceLabel(source: string, zh: boolean): string {
   const sources: Record<string, [string, string]> = {

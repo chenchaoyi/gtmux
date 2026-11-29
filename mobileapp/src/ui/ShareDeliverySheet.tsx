@@ -27,7 +27,7 @@ import React from 'react';
 import {Modal, Pressable, Share, StyleSheet, Text, View} from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import {Lang} from '../i18n';
-import {Palette} from './theme';
+import {MONO_FONT, Palette} from './theme';
 import {SIcon, IconName} from './SettingsIcons';
 import {TestIds} from '../constants/testIds';
 import {useSizeClass} from './layout';
@@ -70,11 +70,11 @@ export function ShareDeliverySheet({
 
   return (
     <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={[styles.backdrop, regular && styles.backdropRegular]} onPress={onClose}>
-        <Pressable
+      <Pressable accessible={false} style={[styles.backdrop, regular && styles.backdropRegular]} onPress={onClose}>
+        <View
           testID={TestIds.manage.shareDelivery}
-          style={[styles.sheet, regular && styles.sheetRegular, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}
-          onPress={() => {}}>
+          onStartShouldSetResponder={() => true}
+          style={[styles.sheet, regular && styles.sheetRegular, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
           <View style={[styles.grabber, {backgroundColor: pal.divider}]} />
           <Text style={[styles.title, {color: pal.fg}]} numberOfLines={1}>
             {label ? (zh ? `分享链接 · ${label}` : `Share link · ${label}`) : zh ? '分享链接' : 'Share link'}
@@ -85,6 +85,7 @@ export function ShareDeliverySheet({
 
           <Pressable
             testID={`${TestIds.manage.shareDeliveryDoor}-share`}
+            accessibilityRole="button"
             accessibilityLabel={zh ? '分享链接' : 'Share link'}
             onPress={() => Share.share({message: url})}
             style={({pressed}) => [
@@ -102,15 +103,16 @@ export function ShareDeliverySheet({
             value={url}
             valueTestID={TestIds.manage.shareDeliveryLink}
             testID={`${TestIds.manage.shareDeliveryDoor}-link`}
+            copyA11yLabel={zh ? '复制链接' : 'Copy link'}
             copiedLabel={copied === 'link' ? (zh ? '已复制' : 'Copied') : zh ? '复制' : 'Copy'}
             pal={pal}
             onCopy={() => copy('link', url)}
           />
 
-          <Pressable onPress={onClose} style={styles.done} testID={TestIds.manage.shareDeliveryDone}>
+          <Pressable accessibilityRole="button" onPress={onClose} style={styles.done} testID={TestIds.manage.shareDeliveryDone}>
             <Text style={[styles.doneText, {color: pal.fg}]}>{zh ? '完成' : 'Done'}</Text>
           </Pressable>
-        </Pressable>
+        </View>
       </Pressable>
     </Modal>
   );
@@ -125,6 +127,7 @@ function ValueCard({
   value,
   valueTestID,
   testID,
+  copyA11yLabel,
   copiedLabel,
   pal,
   onCopy,
@@ -134,6 +137,7 @@ function ValueCard({
   value: string;
   valueTestID: string;
   testID: string;
+  copyA11yLabel: string;
   copiedLabel: string;
   pal: Palette;
   onCopy: () => void;
@@ -148,7 +152,8 @@ function ValueCard({
         <View style={styles.spacer} />
         <Pressable
           testID={testID}
-          accessibilityLabel={name}
+          accessibilityRole="button"
+          accessibilityLabel={copyA11yLabel}
           onPress={onCopy}
           hitSlop={10}
           style={({pressed}) => [{opacity: pressed ? 0.6 : 1}]}>
@@ -191,7 +196,7 @@ const styles = StyleSheet.create({
   cardName: {fontSize: 11.5},
   spacer: {flex: 1},
   copy: {fontSize: 12.5, fontWeight: '600'},
-  value: {fontFamily: 'Menlo', fontSize: 12.5, lineHeight: 19, marginTop: 7},
+  value: {fontFamily: MONO_FONT, fontSize: 12.5, lineHeight: 19, marginTop: 7},
   done: {alignSelf: 'flex-end', paddingVertical: 10, paddingHorizontal: 6, marginTop: 4},
   doneText: {fontSize: 15, fontWeight: '600'},
 });
