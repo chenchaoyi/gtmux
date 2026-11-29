@@ -1,4 +1,4 @@
+- Redesign Usage with selectable agent filtering (persisted per device), tailored limit cards (quota headroom & reset pace, exact balances, and session context capacity), and multi-agent comparative analysis.
 - Show in-flight background tasks and subagents (⧗ in the background) on idle Antigravity (agy) sessions across list rows and the session header, matching Claude Code.
 - Add a cross-platform text prompt on Android for naming new share links, renaming servers, and filtering access history by device ID.
-- Open the diff view directly from "See the changes" in a session's long-press menu, and open readable external sessions when tapping push notifications.
-- Fit the usage activity heatmap inside iPad sheets, keep full-screen editors within safe areas, and improve VoiceOver, TalkBack, and light-mode contrast across modals and labels.
+- Open diffs from "See the changes" in long-press menus, route readable external push taps directly to conversation view, fit iPad usage heatmaps, and polish VoiceOver, TalkBack, and light-mode contrast.

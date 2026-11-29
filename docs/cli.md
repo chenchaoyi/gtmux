@@ -178,12 +178,14 @@ by its length, `claude 5h`. `--json` still carries the agent's own label.
 
 The `today` and `this week` lines show output tokens by local day across the agent logs
 gtmux can read; each message is attributed to the day it happened. “This week” is the
-last seven local dates including today, not the calendar week. The ledger scans logs
+last seven local dates including today, not the calendar week. Pass `--agent codex,agy`
+(or repeated `--agent` flags) to scope plan windows, balances, conversations, and daily
+or `--activity` totals to selected agents. The ledger scans logs
 modified within the last eight days and retains daily totals for 366 days; it does not
 backfill a whole year's untouched logs. `--json` carries output and non-cached input
 totals for the last seven days under `history`, and the ledger's retained history under
-`history.activity` (every day with output, the total since its first retained day, the
-peak, the streak). The `since … busiest day …` line summarises that history, and
+`history.activity` (every day with output and its `by_agent` split, the total since its
+first retained day, the peak, the streak). The `since … busiest day …` line summarises that history, and
 `gtmux usage --activity` draws it as the calendar heatmap the phone and the Mac reader
 show (weeks across, Monday to Sunday down, GitHub's five greens; as many weeks as the
 terminal is wide, `COLUMNS` respected):

@@ -17,16 +17,32 @@ import (
 	uwatch "github.com/chenchaoyi/gtmux/internal/usage"
 )
 
-// cmdUsage implements `gtmux usage [--json] [--activity]`.
+// cmdUsage implements `gtmux usage [--json] [--activity] [--agent <keys>]`.
 func cmdUsage(args []string) int {
 	jsonOut, activity := false, false
-	for _, a := range args {
-		switch a {
-		case "--json":
+	var rawAgents []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--json":
 			jsonOut = true
-		case "--activity":
+		case a == "--activity":
 			activity = true
-		case "-h", "--help":
+		case a == "--agent" || a == "--agents":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				i18n.Sae("gtmux usage: --agent requires one or more agent keys", "gtmux usage: --agent 需要指定至少一个 agent")
+				return 2
+			}
+			i++
+			rawAgents = append(rawAgents, args[i])
+		case strings.HasPrefix(a, "--agent=") || strings.HasPrefix(a, "--agents="):
+			val := a[strings.IndexByte(a, '=')+1:]
+			if strings.TrimSpace(val) == "" {
+				i18n.Sae("gtmux usage: --agent requires one or more agent keys", "gtmux usage: --agent 需要指定至少一个 agent")
+				return 2
+			}
+			rawAgents = append(rawAgents, val)
+		case a == "-h" || a == "--help":
 			commandHelp("usage")
 			return 0
 		default:
@@ -34,8 +50,26 @@ func cmdUsage(args []string) int {
 			return 2
 		}
 	}
+	var filterKeys []string
+	if len(rawAgents) > 0 {
+		valid, unknown := radar.NormalizeUsageAgentKeys(rawAgents)
+		if len(unknown) > 0 {
+			i18n.Sae("gtmux usage: unknown agent '"+unknown[0]+"'", "gtmux usage: 未知 agent '"+unknown[0]+"'")
+			return 2
+		}
+		if len(valid) == 0 {
+			i18n.Sae("gtmux usage: --agent requires one or more agent keys", "gtmux usage: --agent 需要指定至少一个 agent")
+			return 2
+		}
+		filterKeys = valid
+	}
+	now := time.Now()
+	rep := radar.GatherUsage()
+	if len(filterKeys) > 0 {
+		rep = radar.FilterUsageReport(rep, filterKeys, now)
+	}
 	if jsonOut {
-		b, err := radar.UsageJSONBytes()
+		b, err := radar.UsageReportJSONBytes(rep)
 		if err != nil {
 			i18n.Sae("gtmux: "+err.Error(), "gtmux: "+err.Error())
 			return 1
@@ -43,16 +77,15 @@ func cmdUsage(args []string) int {
 		fmt.Println(string(b))
 		return 0
 	}
-	rep := radar.GatherUsage()
 	if activity {
-		printActivity(rep.History, time.Now())
+		printActivity(rep.History, now)
 		return 0
 	}
 	if len(rep.Sessions) == 0 && len(rep.Limits.Windows) == 0 && len(rep.Limits.Balances) == 0 && rep.History.WeekOut == 0 {
 		i18n.Say("No conversation has usage data yet.", "还没有哪段对话带上用量数据。")
 		return 0
 	}
-	printUsage(rep, time.Now())
+	printUsage(rep, now)
 	return 0
 }
 

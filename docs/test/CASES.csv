@@ -1035,6 +1035,7 @@ LEG-76943d01e1a0,L1,Go core / CLI / server,internal/app/update_test.go,397,subte
 LEG-afa466a56021,L1,Go core / CLI / server,internal/app/update_test.go,410,Test,TestInvalidSignedReleaseNeverInstallsEvenWithExplicitPin,False,legacy-not-retrospectively-reviewed
 LEG-574d36b2a89b,G,Go core / CLI / server,internal/app/uploadprivacy_test.go,15,Test,TestUploadWritersKeepPrivateModes,False,legacy-not-retrospectively-reviewed
 LEG-b1eacdb3c7e8,L1,Go core / CLI / server,internal/app/uploadprivacy_test.go,17,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-9660f05b76d6,L1,reviewed implementation,internal/app/usagecmd_agent_test.go,8,reviewed-selector,TestUSGCMP001_CmdUsageAgentFilterValidation,False,USG-CMP-001
 LEG-5ddc7b677b05,L1,Go core / CLI / server,internal/app/usageview_test.go,16,Test,TestThePlanBarIsTheSameOnBothScreens,False,legacy-not-retrospectively-reviewed
 LEG-0bf1f7e2cd01,L1,Go core / CLI / server,internal/app/usageview_test.go,30,Test,TestARestingSessionDropsTheRateUnit,False,legacy-not-retrospectively-reviewed
 LEG-2ac921d07804,L1,Go core / CLI / server,internal/app/usageview_test.go,42,Test,TestTheCapLineSaysWhenItComesBackAndWhatStillWorks,False,legacy-not-retrospectively-reviewed
@@ -2878,6 +2879,7 @@ LEG-998a95a13df6,L1,Go core / CLI / server,internal/radar/turninprogress_test.go
 LEG-e9af77b1611a,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,71,Test,TestGatherAgentsReportsWorkingFromTheTurnMarker,False,legacy-not-retrospectively-reviewed
 LEG-29923298a331,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,117,Test,TestErroredTranscriptEndsTheTurn,False,legacy-not-retrospectively-reviewed
 LEG-a0bf615b6e23,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,148,Test,TestRecoveredTranscriptKeepsWorking,False,legacy-not-retrospectively-reviewed
+MAP-9e72fbe8f20f,L1,reviewed implementation,internal/radar/usage_filter_test.go,13,reviewed-selector,TestUSGCMP001_FilterUsageReportAndKimiSource,False,USG-CMP-001
 MAP-1769717e4d0b,L1,reviewed implementation,internal/radar/usagesources_agy_test.go,5,reviewed-selector,TestUsageSourcesDeclareAgyTokenCoverage,False,AGY-009
 LEG-0916ceda3959,L1,Go core / CLI / server,internal/radar/usagesources_test.go,9,Test,TestUsageSourcesFollowInstallationAndEvidenceWithoutInventingPlans,False,legacy-not-retrospectively-reviewed
 MAP-081f78baa59f,L2,reviewed implementation,internal/relay/inbox_test.go,30,reviewed-selector,TestRBL002InboxCoalescesConcurrentNoticesAndPreservesReceipts,False,RBL-002
@@ -3883,6 +3885,7 @@ LEG-93a429e45901,L1,Go core / CLI / server,internal/usage/daily_test.go,182,subt
 LEG-056ee4c12691,L1,Go core / CLI / server,internal/usage/daily_test.go,229,Test,TestDailyLedgerForgetsAGoneOrAncientLog,False,legacy-not-retrospectively-reviewed
 LEG-af35886ef559,L1,Go core / CLI / server,internal/usage/daily_test.go,256,Test,TestDailyLedgerKeepsAMarkItsGlobsMissed,False,legacy-not-retrospectively-reviewed
 LEG-9c58d762b29f,L1,Go core / CLI / server,internal/usage/dsh_test.go,13,Test,TestDSHDailyAndSessionAccountingSurviveRestartsAndCorrections,False,legacy-not-retrospectively-reviewed
+MAP-1ebaaf7ab0b4,L1,reviewed implementation,internal/usage/kimi_test.go,12,reviewed-selector,TestUSGCMP001_KimiWireTokenAndWindowAndScopedDaily,False,USG-CMP-001
 LEG-a7e8d8c04fea,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,18,Test,TestWindowUsesEvidenceNotJustTheCurrentSize,False,legacy-not-retrospectively-reviewed
 LEG-ff4ee8e95eb4,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,40,Test,TestEvidenceIsPerModelSoASmallOneIsNotInflated,False,legacy-not-retrospectively-reviewed
 LEG-2785cc83ebaf,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,52,Test,TestStatedWindowStillWins,False,legacy-not-retrospectively-reviewed
@@ -4170,6 +4173,7 @@ LEG-1fe52f796d45,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQReaderTes
 LEG-0e746508faec,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,66,XCTest,testOnlySelectedDestinationReadsAndStartIsIdempotent,False,legacy-not-retrospectively-reviewed
 LEG-8feead4ef89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,98,XCTest,testFailedReadRetainsSnapshotAndRetryClearsError,False,legacy-not-retrospectively-reviewed
 LEG-27e3dd6b3d4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,118,XCTest,testLatePriorReadCannotReplaceSelectedPageAndSamePageIsGated,False,legacy-not-retrospectively-reviewed
+MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,USG-CMP-004
 LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,16,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
 LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,33,XCTest,testEpochOnlyResetRemainsReadableWithoutParsingProviderText,False,legacy-not-retrospectively-reviewed
 LEG-bd1e3626611f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,42,XCTest,testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView,False,legacy-not-retrospectively-reviewed
@@ -5708,6 +5712,9 @@ MAP-8524f471c8a2,L2,reviewed implementation,mobileapp/src/screens/SplitShell.rea
 MAP-7c742f998d7d,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,62,reviewed-selector,hidden sidebar does not turn an unfinished main read into an empty fleet,False,RDRC-001
 MAP-6f2c71730f2c,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,70,reviewed-selector,unselected access and expired guest states retain shared guidance and no owner creation,False,RDRC-001
 MAP-e1527f7afcbf,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,77,reviewed-selector,only a successful empty main welcomes creation while a populated roster keeps automatic selection,False,RDRC-001
+MAP-6942966da3d2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,127,reviewed-selector,"USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004"
+MAP-dfb0a6e504f2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,143,reviewed-selector,"USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004"
+MAP-3d90041d6617,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,167,reviewed-selector,"USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004"
 LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,106,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
 LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,114,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
 LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,133,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed

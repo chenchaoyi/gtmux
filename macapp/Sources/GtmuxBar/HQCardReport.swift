@@ -136,6 +136,8 @@ struct HQUsageDay: Decodable, Equatable {
 
 struct HQUsageCount: Decodable, Equatable {
     var out: Int64
+    var input: Int64? = nil
+    enum CodingKeys: String, CodingKey { case out; case input = "in" }
 }
 
 struct HQUsageAgentHistory: Decodable, Equatable {
@@ -143,8 +145,11 @@ struct HQUsageAgentHistory: Decodable, Equatable {
     var agentName: String?
     var todayOut: Int64
     var weekOut: Int64
+    var todayIn: Int64? = nil
+    var weekIn: Int64? = nil
     enum CodingKeys: String, CodingKey {
         case agentKey = "agent_key", agentName = "agent_name", todayOut = "today_out", weekOut = "week_out"
+        case todayIn = "today_in", weekIn = "week_in"
     }
 }
 
@@ -153,11 +158,14 @@ struct HQUsageHistory: Decodable, Equatable {
     var days: [HQUsageDay]?
     var todayOut: Int64?
     var weekOut: Int64?
+    var todayIn: Int64? = nil
+    var weekIn: Int64? = nil
     var byAgent: [HQUsageAgentHistory]?
     /// The ledger's whole window (core ≥ 1.0.26); absent from an older CLI.
     var activity: HQUsageActivity?
     enum CodingKeys: String, CodingKey {
         case days, activity, todayOut = "today_out", weekOut = "week_out", byAgent = "by_agent"
+        case todayIn = "today_in", weekIn = "week_in"
     }
 }
 
@@ -165,6 +173,8 @@ struct HQUsageHistory: Decodable, Equatable {
 struct HQUsageDayOut: Decodable, Equatable {
     var date: String
     var out: Int64
+    var byAgent: [String: Int64]? = nil
+    enum CodingKeys: String, CodingKey { case date, out, byAgent = "by_agent" }
 }
 
 /// The year at a glance as `gtmux usage --json` reports it under `history.activity`.
@@ -345,7 +355,14 @@ struct HQUsageBalance: Decodable {
         case agentName = "agent_name", accountID = "account_id", observedAt = "observed_at"
     }
 }
-struct HQUsageSource: Decodable { var agent: String; var name: String; var status: String? }
+struct HQUsageSource: Decodable {
+    var agent: String
+    var name: String
+    var installed: Bool? = nil
+    var tokens: Bool? = nil
+    var account: String? = nil
+    var status: String? = nil
+}
 struct HQUsageUnknownPlan: Decodable {
     var agent: String
     var agentName: String?

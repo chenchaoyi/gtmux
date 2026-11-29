@@ -1,43 +1,45 @@
-// UsageSheet — where the phone shows usage in full (MOBILE §17.2).
-//
-// The HQ header reports; this is what its `context` row opens. The header's job is
-// one line saying where you stand, and it earns that by having somewhere to send
-// you — which, until this existed, it did not.
+// UsageSheet — where the phone and iPad show usage, limits, and multi-agent comparison (MOBILE §17.2).
 //
 // Provider capacity, recorded output and session detail use distinct units.
 // Amber remains the core's verdict; this view does not infer billing or freshness.
 
-import React, {useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {LoadingMark} from '../ui/LoadingMark';
 import {UsageReport} from '../api/client';
 import {Agent} from '../api/types';
 import {AgentAvatar} from '../ui/AgentAvatar';
 import {Lang} from '../i18n';
-import {Palette, ERRORED_COLOR} from '../ui/theme';
+import {BRAND, Palette, ERRORED_COLOR} from '../ui/theme';
 import {SizeClass} from '../ui/layout';
 import {
   ACTIVITY_RAMP,
   ActivityMode,
   activityView,
   agentNames,
+  buildAgentComparison,
   buildUsageView,
   compactTok,
   dayReadout,
+  discoverUsageAgents,
   machineLines,
   machineWarn,
   quotaResetCaption,
   quotaWindowLabel,
+  scopeUsageReport,
   sessionCount,
   showQuotaLead,
   splitSessions,
   tightestWindow,
   tokensView,
+  UsageAgentChoice,
 } from './usageModel';
 import {UsageAccounts} from './UsageAccounts';
+import {UsageComparison} from './UsageComparison';
 import {MachineIcon, machineKind} from '../ui/MachineIcon';
 import {MODAL_ORIENTATIONS} from '../ui/modalOrientations';
 import {type UsageFailure} from './usageFailure';
+import {loadHiddenUsageAgents, saveHiddenUsageAgents} from '../storage/usagePrefs';
 
 const hit = {top: 10, bottom: 10, left: 10, right: 10};
 
@@ -75,15 +77,104 @@ export function UsageSheet({
 }) {
   const zh = lang === 'zh';
   const t = (en: string, cn: string) => (zh ? cn : en);
-  const v = buildUsageView(usage);
+  const nowSecs = Math.floor(Date.now() / 1000);
+
+  // Persistent agent visibility + ephemeral focus chips.
+  const [hiddenAgents, setHiddenAgents] = useState<string[]>([]);
+  const [focusedAgents, setFocusedAgents] = useState<string[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    loadHiddenUsageAgents().then(saved => {
+      if (mounted && saved && saved.length > 0) {
+        setHiddenAgents(saved);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const allChoices = useMemo(() => discoverUsageAgents(usage), [usage]);
+  const hiddenSet = useMemo(() => new Set(hiddenAgents), [hiddenAgents]);
+  const visibleChoices = useMemo(
+    () => allChoices.filter(c => !hiddenSet.has(c.key)),
+    [allChoices, hiddenSet],
+  );
+  const chipChoices = useMemo(() => {
+    const withData = visibleChoices.filter(c => c.hasData);
+    return withData.length > 0 ? withData : visibleChoices;
+  }, [visibleChoices]);
+
+  const activeFocus = useMemo(
+    () => focusedAgents.filter(k => !hiddenSet.has(k) && allChoices.some(c => c.key === k)),
+    [focusedAgents, hiddenSet, allChoices],
+  );
+
+  const allowedSet = useMemo<Set<string> | null>(() => {
+    if (activeFocus.length > 0) {
+      return new Set(activeFocus);
+    }
+    if (hiddenSet.size > 0 && allChoices.length > 0) {
+      return new Set(visibleChoices.map(c => c.key));
+    }
+    return null;
+  }, [activeFocus, hiddenSet, allChoices, visibleChoices]);
+
+  const scopedUsage = useMemo(
+    () => scopeUsageReport(usage, allowedSet, nowSecs),
+    [usage, allowedSet, nowSecs],
+  );
+
+  const togglePersistentAgent = (key: string) => {
+    setHiddenAgents(prev => {
+      const s = new Set(prev);
+      if (s.has(key)) {
+        s.delete(key);
+      } else {
+        // Keep at least one agent visible so the user never empties the entire sheet accidentally.
+        const remainingVisible = allChoices.filter(c => !s.has(c.key) && c.key !== key);
+        if (remainingVisible.length === 0) return prev;
+        s.add(key);
+      }
+      const next = Array.from(s);
+      saveHiddenUsageAgents(next);
+      return next;
+    });
+    setFocusedAgents(prev => prev.filter(x => x !== key));
+  };
+
+  const selectAllAgents = () => {
+    setHiddenAgents([]);
+    setFocusedAgents([]);
+    saveHiddenUsageAgents([]);
+  };
+
+  const selectDataAgentsOnly = () => {
+    const withoutData = allChoices.filter(c => !c.hasData).map(c => c.key);
+    if (withoutData.length === allChoices.length) return;
+    setHiddenAgents(withoutData);
+    setFocusedAgents([]);
+    saveHiddenUsageAgents(withoutData);
+  };
+
+  const toggleFocusChip = (key: string) => {
+    setFocusedAgents(prev => {
+      const clean = prev.filter(k => !hiddenSet.has(k));
+      if (clean.includes(key)) {
+        return clean.filter(k => k !== key);
+      }
+      return [...clean, key];
+    });
+  };
+
+  const v = buildUsageView(scopedUsage);
   const names = agentNames(usage);
   const byPane = new Map(agents.map(a => [a.pane_id, a]));
 
-  const nowSecs = Math.floor(Date.now() / 1000);
-  const tokens = tokensView(usage?.history, zh);
-  // The year at a glance (usage-activity): the calendar heatmap, the weekly bars and the
-  // cumulative line share the figures above them; `mode` picks the picture. A tapped day
-  // reads out under the grid; today until one is tapped.
+  const tokens = tokensView(scopedUsage?.history, zh);
+  const comparison = useMemo(() => buildAgentComparison(scopedUsage, nowSecs, zh), [scopedUsage, nowSecs, zh]);
   const [mode, setMode] = useState<ActivityMode>('day');
   const [picked, setPicked] = useState('');
   const [heatWidth, setHeatWidth] = useState(0);
@@ -91,20 +182,19 @@ export function UsageSheet({
   const weeks = heatWidth > 0
     ? Math.max(12, Math.min(maxWeeks, Math.floor((heatWidth - 28 - 26 + 3) / 16)))
     : layout === 'regular' ? 44 : 20;
-  const activity = activityView(usage?.history, zh, weeks, nowSecs);
+  const activity = activityView(scopedUsage?.history, zh, weeks, nowSecs);
   const dark = pal.bg !== '#F2F2F7';
   const ramp = dark ? ACTIVITY_RAMP.dark : ACTIVITY_RAMP.light;
   const todayKey = activity?.rows.flatMap(r => r.cells).find(c => c.today)?.date ?? '';
-  const readout = dayReadout(usage?.history, picked || todayKey, zh);
-  const tight = tightestWindow(usage, zh);
+  const readout = dayReadout(scopedUsage?.history, picked || todayKey, zh);
+  const tight = tightestWindow(scopedUsage, zh);
   const quotaLead = tight && showQuotaLead(v.windows);
   const tightReset = tight ? quotaResetCaption(tight.resetAt, tight.resetUnix, nowSecs, zh) : '';
   const mWarn = machineWarn(v.machine, zh);
   const {shown, rest, restTok} = splitSessions(v.sessions);
-  // Folding the quiet ones is a SUMMARY, not a deletion: they were all on screen before,
-  // and a count with no way back would lose them.
   const [restOpen, setRestOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+
   const problem = loadError ? failure ?? {kind: 'unknown' as const, detail: 'Usage read failed'}
     : unsupported ? {kind: 'unsupported' as const, detail: 'HTTP 404'} : null;
   const problemText = (() => {
@@ -142,20 +232,25 @@ export function UsageSheet({
       {detailsOpen && <Text selectable style={[styles.loadDetail, {color: pal.fg3}]}>{problem?.detail}</Text>}
     </View>
   );
-  // The radar's row when we have it (real icon), else just enough for the neutral
-  // monogram — never a blank square.
+
   const agentOf = (paneId: string, label: string): Agent =>
     (paneId ? byPane.get(paneId) : undefined) ?? ({agent: label, icon: label} as Agent);
-  // An agent with a plan and no live session reaches no radar row, so there is nothing
-  // to copy an icon hint from — and that is exactly Codex on a Claude-only day. The
-  // fallback now carries BOTH halves the avatar needs: the display name (which the
-  // server supplies from the agent registry) and a non-empty hint, so the fetch happens.
-  // `/api/icon` answers to the key as well as the label, so either spelling resolves.
   const avatarFor = (key: string, display?: string): Agent => {
     const label = display || names[key] || key;
     for (const a of agents) if ((a.agent ?? '') === label) return {...a, icon: a.icon || key};
     return {agent: label, icon: key} as Agent;
   };
+
+  const capabilityCaption = (c: UsageAgentChoice): string => {
+    const caps: string[] = [];
+    if (c.account === 'quota') caps.push(t('Quota', '订阅额度'));
+    else if (c.account === 'balance') caps.push(t('Balance', '账户余额'));
+    if (c.tokens) caps.push(t('Tokens & ctx', 'Token 与上下文'));
+    if (caps.length === 0) caps.push(t('Status only', '仅会话状态'));
+    return caps.join(' · ');
+  };
+
+  const showScopeBar = allChoices.length >= 2 || hiddenAgents.length > 0;
 
   return (
     <Modal
@@ -168,6 +263,14 @@ export function UsageSheet({
         <View style={[styles.head, {borderBottomColor: pal.divider}]}>
           <View style={styles.mid}>
             <Text style={[styles.title, {color: pal.fg}]}>{t('Usage', '用量')}</Text>
+            {allowedSet ? (
+              <Text style={[styles.sub, {color: pal.fg3}]} numberOfLines={1}>
+                {t(
+                  `Showing ${allowedSet.size} of ${allChoices.length} agents`,
+                  `当前展示 ${allowedSet.size} / ${allChoices.length} 个 Agent`,
+                )}
+              </Text>
+            ) : null}
           </View>
           <TouchableOpacity
             testID="hq-usage-close"
@@ -186,10 +289,159 @@ export function UsageSheet({
           <Text style={[styles.loadBody, {color: pal.fg2, textAlign: 'center'}]}>{t('Collecting usage from the server can take a while when many sessions are open.', '打开的会话较多时，从服务器收集用量可能需要一些时间。')}</Text>
         </View> : !usage && problem ? <View style={styles.loadState}>{notice(false)}</View> : <ScrollView contentContainerStyle={styles.pad}>
           {problem ? notice(true) : loading ? <Text style={[styles.refreshNote, {color: pal.fg3}]}>{t('Refreshing usage…', '正在更新用量…')}</Text> : null}
-          {/* What you came for, before the sections. Which window is tightest, and
-              whether the machine is about to stop all of it — those sat at row 3 and row
-              25, and on 2026-09-10 an amber disk warning was 18 session rows below the
-              fold. The sections below are unchanged; this only says it first. */}
+
+          {/* Agent scope selector: quick multi-select filter chips + persistent visibility tray. */}
+          {showScopeBar && (
+            <View testID="usage-agent-filter" style={styles.scopeWrap}>
+              <View style={styles.scopeBar}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.scopeChips}>
+                  <TouchableOpacity
+                    testID="usage-agent-chip-all"
+                    accessibilityRole="button"
+                    accessibilityState={{selected: activeFocus.length === 0}}
+                    accessibilityLabel={t('Show all enabled agents', '显示全部已启用 Agent')}
+                    onPress={() => setFocusedAgents([])}
+                    style={[
+                      styles.scopeChip,
+                      {borderColor: pal.divider, backgroundColor: pal.surface},
+                      activeFocus.length === 0 && {backgroundColor: pal.rowSelected, borderColor: pal.fg3},
+                    ]}>
+                    <Text style={[styles.scopeChipText, {color: activeFocus.length === 0 ? pal.fg : pal.fg2}]}>
+                      {t('All', '全部')}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {chipChoices.map(c => {
+                    const selected = activeFocus.includes(c.key);
+                    return (
+                      <TouchableOpacity
+                        key={c.key}
+                        testID={`usage-agent-chip-${c.key}`}
+                        accessibilityRole="button"
+                        accessibilityState={{selected}}
+                        accessibilityLabel={c.name}
+                        onPress={() => toggleFocusChip(c.key)}
+                        style={[
+                          styles.scopeChip,
+                          {borderColor: pal.divider, backgroundColor: pal.surface},
+                          selected && {backgroundColor: pal.rowSelected, borderColor: pal.fg3},
+                        ]}>
+                        <AgentAvatar agent={avatarFor(c.key, c.name)} size={15} radius={4} bg={pal.raised} fg={pal.fg3} />
+                        <Text style={[styles.scopeChipText, {color: selected ? pal.fg : pal.fg2}]} numberOfLines={1}>
+                          {c.name}
+                        </Text>
+                        {c.tightestPct !== undefined ? (
+                          <Text
+                            style={[
+                              styles.scopeChipMeta,
+                              {color: c.tier ? ERRORED_COLOR : pal.fg3},
+                            ]}>
+                            {`${c.tightestPct}%`}
+                          </Text>
+                        ) : null}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+
+                <TouchableOpacity
+                  testID="usage-agent-picker-toggle"
+                  accessibilityRole="button"
+                  accessibilityState={{expanded: pickerOpen}}
+                  accessibilityLabel={t('Choose visible agents', '选择要展示的 Agent')}
+                  onPress={() => setPickerOpen(x => !x)}
+                  style={[
+                    styles.manageBtn,
+                    {borderColor: pal.divider, backgroundColor: pickerOpen ? pal.rowSelected : pal.surface},
+                  ]}>
+                  <Text style={[styles.manageBtnText, {color: pickerOpen ? pal.fg : BRAND}]}>
+                    {hiddenAgents.length > 0
+                      ? t(`Agents (${visibleChoices.length}/${allChoices.length})`, `筛选 (${visibleChoices.length}/${allChoices.length})`)
+                      : t('Agents', '选择 Agent')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {pickerOpen && (
+                <View
+                  testID="usage-agent-picker-panel"
+                  style={[styles.pickerCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                  <View style={styles.pickerHead}>
+                    <Text style={[styles.pickerTitle, {color: pal.fg}]}>
+                      {t('Displayed agents', '选择展示的 Agent')}
+                    </Text>
+                    <View style={styles.pickerActions}>
+                      <TouchableOpacity
+                        testID="usage-agent-select-active"
+                        accessibilityRole="button"
+                        accessibilityLabel={t('Select agents with usage data', '仅选有数据的 Agent')}
+                        onPress={selectDataAgentsOnly}
+                        hitSlop={hit}>
+                        <Text style={[styles.pickerActionText, {color: BRAND}]}>
+                          {t('Active only', '仅选有数据')}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        testID="usage-agent-select-all"
+                        accessibilityRole="button"
+                        accessibilityLabel={t('Select all agents', '全选所有 Agent')}
+                        onPress={selectAllAgents}
+                        hitSlop={hit}>
+                        <Text style={[styles.pickerActionText, {color: BRAND}]}>
+                          {t('Select all', '全选')}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                  <Text style={[styles.pickerSub, {color: pal.fg3}]}>
+                    {t(
+                      'Saved on this device. Limits, token charts, comparison, and sessions follow your selection.',
+                      '保存在当前设备；额度、图表、对比分析与会话列表会同步按所选 Agent 过滤。',
+                    )}
+                  </Text>
+                  {allChoices.map(c => {
+                    const checked = !hiddenSet.has(c.key);
+                    return (
+                      <TouchableOpacity
+                        key={c.key}
+                        testID={`usage-agent-toggle-${c.key}`}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{checked}}
+                        accessibilityLabel={c.name}
+                        onPress={() => togglePersistentAgent(c.key)}
+                        style={[styles.pickerRow, {borderTopColor: pal.divider}]}>
+                        <View
+                          style={[
+                            styles.checkbox,
+                            {borderColor: checked ? BRAND : pal.fg3, backgroundColor: checked ? BRAND : 'transparent'},
+                          ]}>
+                          {checked ? <Text style={styles.checkmark}>✓</Text> : null}
+                        </View>
+                        <AgentAvatar agent={avatarFor(c.key, c.name)} size={18} radius={5} bg={pal.raised} fg={pal.fg3} />
+                        <View style={styles.pickerRowMid}>
+                          <Text style={[styles.pickerName, {color: pal.fg}]} numberOfLines={1}>
+                            {c.name}
+                          </Text>
+                          <Text style={[styles.pickerMeta, {color: pal.fg3}]} numberOfLines={1}>
+                            {capabilityCaption(c)}
+                          </Text>
+                        </View>
+                        {c.weekOut > 0 ? (
+                          <Text style={[styles.pickerStat, {color: pal.fg2}]}>{compactTok(c.weekOut)}</Text>
+                        ) : c.tightestPct !== undefined ? (
+                          <Text style={[styles.pickerStat, {color: pal.fg2}]}>{`${c.tightestPct}%`}</Text>
+                        ) : null}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          )}
+
           {(quotaLead || mWarn) && (
             <View testID="usage-lead" style={[styles.lead, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
               {quotaLead ? (
@@ -211,25 +463,15 @@ export function UsageSheet({
               ) : null}
             </View>
           )}
-          <UsageAccounts usage={usage} pal={pal} zh={zh} dark={dark} now={nowSecs} avatarFor={avatarFor} />
 
-          {/* Tokens by day (usage-daily-totals): the sum people ask for — today and this
-              week, across every agent — then seven thin bars, one neutral series (colour
-              is status only, so no colour and no legend), today's bar in the stronger
-              ink, a number only on today and the tallest day, weekday initials beneath;
-              then the week's split per agent. Absent on an older serve rather than a row
-              of zeros. */}
-          {tokens && (
+          <UsageAccounts usage={scopedUsage} pal={pal} zh={zh} dark={dark} now={nowSecs} avatarFor={avatarFor} />
+
+          {tokens ? (
             <>
               <Section pal={pal} text={t('Output tokens', '输出 Token')} />
               <Text style={[styles.note, {color: pal.fg3}]}>{t('Recorded conversations · local days', '已记录的对话 · 按当地日期')}</Text>
               {activity ? (
                 <>
-                  {/* The year at a glance (usage-activity, 2026-09-15): three figures,
-                      the stats a reader asks of a year, then one of three pictures of
-                      the same series. The greens are GitHub's contribution ramp, the
-                      commander's choice so the picture reads the same everywhere; it is
-                      a chart, not a status, and the legend says so. */}
                   <View style={styles.tokensHead} testID="usage-tokens">
                     {activity.figs.map(f => (
                       <View key={f.key}>
@@ -285,7 +527,7 @@ export function UsageSheet({
                                     key={ci}
                                     testID={`usage-day-${c.date}`}
                                     accessibilityRole="button"
-                                    accessibilityLabel={dayReadout(usage?.history, c.date, zh) || c.date}
+                                    accessibilityLabel={dayReadout(scopedUsage?.history, c.date, zh) || c.date}
                                     onPress={() => setPicked(c.date)}
                                     style={[
                                       styles.heatCell,
@@ -327,8 +569,6 @@ export function UsageSheet({
                           </View>
                         ))}
                       </View>
-                      {/* Month labels sit at their column's left edge, unconstrained, so
-                          "May" is never squeezed into an 11pt column as "M…". */}
                       <View style={styles.weekMonths}>
                         {activity.weekBars.map((b, i) =>
                           b.month ? (
@@ -351,10 +591,10 @@ export function UsageSheet({
                   {mode === 'cum' && (
                     <View style={styles.heat} testID="usage-cumulative">
                       <View style={styles.cumBox}>
-                        {activity.cumulative.map((v, i) => (
+                        {activity.cumulative.map((val, i) => (
                           <View
                             key={i}
-                            style={[styles.cumCol, {height: `${Math.max(2, Math.round(v * 100))}%`, backgroundColor: ramp[3]}]}
+                            style={[styles.cumCol, {height: `${Math.max(2, Math.round(val * 100))}%`, backgroundColor: ramp[3]}]}
                           />
                         ))}
                       </View>
@@ -367,7 +607,6 @@ export function UsageSheet({
                 </>
               ) : (
                 <>
-                  {/* An older serve (no `activity`): the seven-day bars as before. */}
                   <View style={styles.tokensHead} testID="usage-tokens">
                     <View>
                       <Text style={[styles.tokensFig, {color: pal.fg}]}>{compactTok(tokens.today)}</Text>
@@ -399,28 +638,12 @@ export function UsageSheet({
                   </View>
                 </>
               )}
-              {tokens.byAgent.length > 0 && <View testID="usage-token-breakdown" style={[styles.tokenBreakdown, {borderTopColor: pal.divider}]}>
-                <View style={styles.tokenRow}>
-                  <Text style={[styles.tokenName, styles.tokenCaption, {color: pal.fg3}]}>{t('By agent', '按 Agent 统计')}</Text>
-                  <Text style={[styles.tokenNumber, styles.tokenCaption, {color: pal.fg3}]}>{t('Today', '今天')}</Text>
-                  <Text style={[styles.tokenNumber, styles.tokenCaption, {color: pal.fg3}]}>{t('Last 7 days', '近 7 天')}</Text>
-                </View>
-                {tokens.byAgent.map(a => <View key={a.agent} style={styles.tokenRow} testID={`usage-tokens-${a.agent}`}>
-                  <View style={styles.tokenName}>
-                    <AgentAvatar agent={avatarFor(a.agent, a.name)} size={14} radius={4} bg={pal.surface} fg={pal.fg3} />
-                    <Text style={[styles.tokenLabel, {color: pal.fg2}]}>{a.name}</Text>
-                  </View>
-                  <Text style={[styles.tokenNumber, {color: pal.fg2}]}>{compactTok(a.today)}</Text>
-                  <Text style={[styles.tokenNumber, {color: pal.fg}]}>{compactTok(a.week)}</Text>
-                </View>)}
-              </View>}
+              <UsageComparison comparison={comparison} pal={pal} zh={zh} dark={dark} avatarFor={avatarFor} />
             </>
-          )}
+          ) : comparison && comparison.rows.length > 1 ? (
+            <UsageComparison comparison={comparison} pal={pal} zh={zh} dark={dark} avatarFor={avatarFor} />
+          ) : null}
 
-          {/* Ranked by trouble, not by size: a warned session is what you came for.
-              Eighteen rows of history is a wall that hides both the warned ones and the
-              machine section under them, so the quiet ones become a count. A WARNED
-              session is never folded away, whatever it is doing. */}
           {v.sessions.length > 0 && (
             <>
               <Section pal={pal} text={t('Sessions', '会话')} />
@@ -434,9 +657,6 @@ export function UsageSheet({
                     <Text style={[styles.loc, {color: pal.fg}]} numberOfLines={1}>
                       {s.loc}
                     </Text>
-                    {/* The sub-line no longer repeats ctx: the warned column says it
-                        once, in the core's own wording. Two roundings of one fact sat
-                        side by side until 2026-09-10 — "ctx 99%" beside "ctx 100%". */}
                     <Text style={[styles.sessionSub, {color: pal.fg2}]} numberOfLines={1}>
                       {compactTok(s.tok)}
                       {!s.warn && s.ctx > 0 ? ` · ctx ${Math.round(s.ctx * 100)}%` : ''}
@@ -459,7 +679,7 @@ export function UsageSheet({
                   testID="usage-rest"
                   accessibilityRole="button"
                   accessibilityState={{expanded: restOpen}}
-                  onPress={() => setRestOpen(v => !v)}
+                  onPress={() => setRestOpen(x => !x)}
                   style={[styles.rest, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
                   <Text style={[styles.restText, {color: pal.fg2}]} numberOfLines={2}>
                     {restOpen
@@ -488,8 +708,6 @@ export function UsageSheet({
                       <Text style={[styles.glyph, {color: tone}]}>·</Text>
                     )}
                     <Text style={[styles.rowKey, {color: pal.fg2}]}>{m.label}</Text>
-                    {/* The icon says WHICH resource; state stays encoded three ways —
-                        this glyph, the colour, and the wording (DESIGN §1). */}
                     {m.warn ? <Text style={[styles.glyph, {color: ERRORED_COLOR}]}>⚠</Text> : null}
                     <Text style={[styles.pct, {color: m.warn ? ERRORED_COLOR : pal.fg}]}>{m.value}</Text>
                   </View>
@@ -498,9 +716,14 @@ export function UsageSheet({
             </>
           )}
 
-          {v.windows.length === 0 && v.sessions.length === 0 && !(usage?.limits?.balances?.length) && !tokens && (
+          {v.windows.length === 0 && v.sessions.length === 0 && !(scopedUsage?.limits?.balances?.length) && !tokens && (
             <Text style={[styles.empty, {color: pal.fg3}]}>
-              {t('No usage reported yet. It fills in as your agents run.', '还没有用量数据。agent 跑起来就会有。')}
+              {allowedSet
+                ? t(
+                    'No usage or limits recorded for the selected agents yet.',
+                    '所选 Agent 暂无已记录的用量或额度数据。',
+                  )
+                : t('No usage reported yet. It fills in as your agents run.', '还没有用量数据。agent 跑起来就会有。')}
             </Text>
           )}
         </ScrollView>}
@@ -513,17 +736,81 @@ function Section({pal, text}: {pal: Palette; text: string}) {
   return <Text style={[styles.section, {color: pal.fg3}]}>{text}</Text>;
 }
 
-// The amber wash behind a warned row. Derived from ERRORED_COLOR rather than picked, so
-// the two cannot drift; kept faint because the row's own amber text is the signal.
 const AMBER_WASH = 'rgba(245,158,11,0.07)';
 
 const styles = StyleSheet.create({
-  tokenBreakdown: {marginHorizontal: 14, marginTop: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 7},
-  tokenRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
-  tokenName: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0},
-  tokenLabel: {fontSize: 12, flexShrink: 1},
-  tokenNumber: {width: 76, textAlign: 'right', fontSize: 12, fontVariant: ['tabular-nums']},
-  tokenCaption: {fontSize: 11},
+  scopeWrap: {paddingTop: 10, gap: 8},
+  scopeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    gap: 8,
+  },
+  scopeChips: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 4,
+  },
+  scopeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 32,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  scopeChipText: {fontSize: 12, fontWeight: '600'},
+  scopeChipMeta: {fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums']},
+  manageBtn: {
+    minHeight: 32,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  manageBtnText: {fontSize: 12, fontWeight: '600'},
+  pickerCard: {
+    marginHorizontal: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+  },
+  pickerHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  pickerTitle: {fontSize: 13.5, fontWeight: '700'},
+  pickerActions: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  pickerActionText: {fontSize: 12, fontWeight: '600'},
+  pickerSub: {fontSize: 11.5, lineHeight: 16, marginBottom: 2},
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    minHeight: 42,
+    paddingVertical: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkmark: {color: '#FFFFFF', fontSize: 11, fontWeight: '800'},
+  pickerRowMid: {flex: 1, minWidth: 0, gap: 1},
+  pickerName: {fontSize: 13, fontWeight: '600'},
+  pickerMeta: {fontSize: 11},
+  pickerStat: {fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums']},
   loadState: {flex: 1, paddingHorizontal: 14, paddingTop: 24, alignItems: 'center', gap: 12},
   loadCard: {width: '100%', maxWidth: 520, alignSelf: 'center', marginTop: 12, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, gap: 9},
   loadHead: {flexDirection: 'row', alignItems: 'center', gap: 9},
@@ -599,10 +886,8 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 6,
   },
-  row: {flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingHorizontal: 14, paddingVertical: 7},
   rowKey: {flex: 1, fontSize: 13},
   pct: {fontSize: 13.5, fontWeight: '600', fontVariant: ['tabular-nums']},
-  rowSub: {fontSize: 11.5, fontVariant: ['tabular-nums']},
   session: {flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 14, paddingVertical: 8},
   sessionSub: {fontSize: 11.5, marginTop: 2, fontVariant: ['tabular-nums']},
   glyph: {fontSize: 12, width: 13, textAlign: 'center'},
@@ -611,15 +896,12 @@ const styles = StyleSheet.create({
   tokensHead: {flexDirection: 'row', alignItems: 'flex-end', gap: 18, paddingHorizontal: 14, paddingBottom: 6},
   tokensFig: {fontSize: 22, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums']},
   tokensKey: {fontSize: 10.5, marginTop: 1},
-  // Capped so seven bars stay bars on an iPad (full width there drew 180pt slabs);
-  // on a phone the cap is never reached.
   bars: {flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 6, height: 92, maxWidth: 520},
   barCol: {flex: 1, alignItems: 'center', gap: 3},
   barLabel: {fontSize: 9.5, fontVariant: ['tabular-nums']},
   barTrack: {height: 56, width: '100%', justifyContent: 'flex-end'},
   bar: {width: '100%', borderRadius: 2},
   barDay: {fontSize: 9.5},
-  // The year at a glance (usage-activity).
   statsLine: {flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3, paddingHorizontal: 14, paddingBottom: 8},
   statsText: {fontSize: 11.5, fontVariant: ['tabular-nums']},
   modes: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: 10},
@@ -646,6 +928,5 @@ const styles = StyleSheet.create({
   cumFoot: {flexDirection: 'row', justifyContent: 'space-between', paddingTop: 6},
   cumTotal: {fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums']},
   loc: {fontSize: 13.5, fontWeight: '600'},
-  warn: {fontSize: 11.5, fontWeight: '600'},
   empty: {fontSize: 13, paddingHorizontal: 14, paddingTop: 24},
 });

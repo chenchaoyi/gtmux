@@ -720,6 +720,7 @@ LEG-3ab26877e441,L1,Go core / CLI / server,internal/app/update_test.go,379,Test,
 LEG-76943d01e1a0,L1,Go core / CLI / server,internal/app/update_test.go,397,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-afa466a56021,L1,Go core / CLI / server,internal/app/update_test.go,410,Test,TestInvalidSignedReleaseNeverInstallsEvenWithExplicitPin,False,legacy-not-retrospectively-reviewed
 LEG-b1eacdb3c7e8,L1,Go core / CLI / server,internal/app/uploadprivacy_test.go,17,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-9660f05b76d6,L1,reviewed implementation,internal/app/usagecmd_agent_test.go,8,reviewed-selector,TestUSGCMP001_CmdUsageAgentFilterValidation,False,USG-CMP-001
 LEG-5ddc7b677b05,L1,Go core / CLI / server,internal/app/usageview_test.go,16,Test,TestThePlanBarIsTheSameOnBothScreens,False,legacy-not-retrospectively-reviewed
 LEG-0bf1f7e2cd01,L1,Go core / CLI / server,internal/app/usageview_test.go,30,Test,TestARestingSessionDropsTheRateUnit,False,legacy-not-retrospectively-reviewed
 LEG-2ac921d07804,L1,Go core / CLI / server,internal/app/usageview_test.go,42,Test,TestTheCapLineSaysWhenItComesBackAndWhatStillWorks,False,legacy-not-retrospectively-reviewed
@@ -2132,6 +2133,7 @@ LEG-998a95a13df6,L1,Go core / CLI / server,internal/radar/turninprogress_test.go
 LEG-e9af77b1611a,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,71,Test,TestGatherAgentsReportsWorkingFromTheTurnMarker,False,legacy-not-retrospectively-reviewed
 LEG-29923298a331,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,117,Test,TestErroredTranscriptEndsTheTurn,False,legacy-not-retrospectively-reviewed
 LEG-a0bf615b6e23,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,148,Test,TestRecoveredTranscriptKeepsWorking,False,legacy-not-retrospectively-reviewed
+MAP-9e72fbe8f20f,L1,reviewed implementation,internal/radar/usage_filter_test.go,13,reviewed-selector,TestUSGCMP001_FilterUsageReportAndKimiSource,False,USG-CMP-001
 MAP-1769717e4d0b,L1,reviewed implementation,internal/radar/usagesources_agy_test.go,5,reviewed-selector,TestUsageSourcesDeclareAgyTokenCoverage,False,AGY-009
 LEG-0916ceda3959,L1,Go core / CLI / server,internal/radar/usagesources_test.go,9,Test,TestUsageSourcesFollowInstallationAndEvidenceWithoutInventingPlans,False,legacy-not-retrospectively-reviewed
 LEG-60f4094c7da5,L1,Go core / CLI / server,internal/relay/relay_test.go,10,Test,TestOfflineRequestSurvivesAndRetryDoesNotDuplicate,False,legacy-not-retrospectively-reviewed
@@ -2544,6 +2546,7 @@ LEG-93a429e45901,L1,Go core / CLI / server,internal/usage/daily_test.go,182,subt
 LEG-056ee4c12691,L1,Go core / CLI / server,internal/usage/daily_test.go,229,Test,TestDailyLedgerForgetsAGoneOrAncientLog,False,legacy-not-retrospectively-reviewed
 LEG-af35886ef559,L1,Go core / CLI / server,internal/usage/daily_test.go,256,Test,TestDailyLedgerKeepsAMarkItsGlobsMissed,False,legacy-not-retrospectively-reviewed
 LEG-9c58d762b29f,L1,Go core / CLI / server,internal/usage/dsh_test.go,13,Test,TestDSHDailyAndSessionAccountingSurviveRestartsAndCorrections,False,legacy-not-retrospectively-reviewed
+MAP-1ebaaf7ab0b4,L1,reviewed implementation,internal/usage/kimi_test.go,12,reviewed-selector,TestUSGCMP001_KimiWireTokenAndWindowAndScopedDaily,False,USG-CMP-001
 LEG-a7e8d8c04fea,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,18,Test,TestWindowUsesEvidenceNotJustTheCurrentSize,False,legacy-not-retrospectively-reviewed
 LEG-ff4ee8e95eb4,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,40,Test,TestEvidenceIsPerModelSoASmallOneIsNotInflated,False,legacy-not-retrospectively-reviewed
 LEG-2785cc83ebaf,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,52,Test,TestStatedWindowStillWins,False,legacy-not-retrospectively-reviewed

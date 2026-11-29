@@ -6766,5 +6766,49 @@
       "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
       "AGY-BG-001 preserves error precedence and plain idle/working labels"
     ]
+  },
+  "internal/usage/kimi_test.go": {
+    "cases": [
+      "USG-CMP-001"
+    ],
+    "selectors": [
+      "TestUSGCMP001_KimiWireTokenAndWindowAndScopedDaily"
+    ]
+  },
+  "internal/radar/usage_filter_test.go": {
+    "cases": [
+      "USG-CMP-001"
+    ],
+    "selectors": [
+      "TestUSGCMP001_FilterUsageReportAndKimiSource"
+    ]
+  },
+  "internal/app/usagecmd_agent_test.go": {
+    "cases": [
+      "USG-CMP-001"
+    ],
+    "selectors": [
+      "TestUSGCMP001_CmdUsageAgentFilterValidation"
+    ]
+  },
+  "mobileapp/src/screens/UsageComparison.test.tsx": {
+    "cases": [
+      "USG-CMP-002",
+      "USG-CMP-003",
+      "USG-CMP-004"
+    ],
+    "selectors": [
+      "USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",
+      "USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",
+      "USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift": {
+    "cases": [
+      "USG-CMP-004"
+    ],
+    "selectors": [
+      "testUSGCMP004_AgentScopeAndComparativeInsights"
+    ]
   }
 }

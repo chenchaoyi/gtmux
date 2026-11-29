@@ -371,6 +371,7 @@ export interface UsageAgentHistory {
 export interface UsageDayOut {
   date: string;
   out: number;
+  by_agent?: Record<string, number>;
 }
 
 /** The ledger's whole window at a glance: every day with output and the year's figures. */

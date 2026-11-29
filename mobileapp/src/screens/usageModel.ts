@@ -97,6 +97,21 @@ export function buildUsageView(u: UsageReport | null): UsageView {
  */
 export function agentNames(u: UsageReport | null): Record<string, string> {
   const out: Record<string, string> = {};
+  for (const src of u?.sources ?? []) {
+    if (src.agent && src.name) out[src.agent] = src.name;
+  }
+  for (const w of u?.limits?.windows ?? []) {
+    if (w.agent && w.agent_name) out[w.agent] = w.agent_name;
+  }
+  for (const b of u?.limits?.balances ?? []) {
+    if (b.agent && b.agent_name) out[b.agent] = b.agent_name;
+  }
+  for (const gap of u?.limits?.unknown ?? []) {
+    if (gap.agent && gap.agent_name) out[gap.agent] = gap.agent_name;
+  }
+  for (const h of u?.history?.by_agent ?? []) {
+    if (h.agent_key && h.agent_name) out[h.agent_key] = h.agent_name;
+  }
   for (const s of u?.sessions ?? []) {
     const key = s.agent_key;
     const label = s.agent;
@@ -714,7 +729,648 @@ export function usageSourceNote(status: string | undefined, zh: boolean): string
 }
 
 export function recordedPlan(type: string, zh: boolean): string {
- const known=new Map([['free','Free'],['plus','Plus'],['pro','Pro'],['team','Team'],['business','Business'],['enterprise','Enterprise'],['max','Max']]);
- const label=known.get(type.toLowerCase()) || type;
- return zh ? `记录的套餐：${label}` : `Recorded plan: ${label}`;
+  const label = formatPlanBadge(type);
+  return zh ? `记录的套餐：${label}` : `Recorded plan: ${label}`;
+}
+
+export function formatPlanBadge(type: string | undefined): string {
+  if (!type) return '';
+  const known = new Map([
+    ['free', 'Free'],
+    ['plus', 'Plus'],
+    ['pro', 'Pro'],
+    ['team', 'Team'],
+    ['business', 'Business'],
+    ['enterprise', 'Enterprise'],
+    ['max', 'Max'],
+  ]);
+  return known.get(type.toLowerCase()) || type;
+}
+
+// MARK: agent scope, tailored capacity, and comparative analysis (usage-agent-scope-comparison)
+
+/** Non-status editorial palette for multi-agent share bars (avoids red/amber/green/cyan status channels). */
+export const COMPARE_SERIES_COLORS = {
+  light: ['#4F46E5', '#2563EB', '#7C3AED', '#0F766E', '#64748B', '#9333EA'],
+  dark: ['#818CF8', '#60A5FA', '#A78BFA', '#2DD4BF', '#94A3B8', '#C084FC'],
+};
+
+export type CompareMetric = '7d' | 'today' | 'io' | 'capacity';
+
+export interface UsageAgentChoice {
+  key: string;
+  name: string;
+  installed: boolean;
+  account: 'quota' | 'balance' | 'unsupported';
+  tokens: boolean;
+  /** True when the agent has live/historical quota, balance, sessions, or recorded token output. */
+  hasData: boolean;
+  sessions: number;
+  weekOut: number;
+  tightestPct?: number;
+  tier?: 'warn' | 'full';
+}
+
+const FALLBACK_AGENT_LABELS: Record<string, string> = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  agy: 'Antigravity',
+  kimi: 'Kimi Code',
+  dsh: 'DeepSeek Harness',
+  gemini: 'Gemini',
+  cursor: 'Cursor',
+  opencode: 'opencode',
+  copilot: 'Copilot',
+  kiro: 'Kiro',
+};
+
+export function discoverUsageAgents(u: UsageReport | null): UsageAgentChoice[] {
+  if (!u) return [];
+  const names = agentNames(u);
+  const map = new Map<string, UsageAgentChoice>();
+  const ensure = (key: string, label?: string): UsageAgentChoice => {
+    let item = map.get(key);
+    if (!item) {
+      item = {
+        key,
+        name: label || names[key] || FALLBACK_AGENT_LABELS[key] || key,
+        installed: false,
+        account: 'unsupported',
+        tokens: false,
+        hasData: false,
+        sessions: 0,
+        weekOut: 0,
+      };
+      map.set(key, item);
+    } else if (label && item.name === key) {
+      item.name = label;
+    }
+    return item;
+  };
+
+  for (const src of u.sources ?? []) {
+    if (!src.agent) continue;
+    const item = ensure(src.agent, src.name);
+    item.installed = src.installed;
+    item.account = src.account;
+    item.tokens = src.tokens;
+  }
+  for (const w of u.limits?.windows ?? []) {
+    if (!w.agent) continue;
+    const item = ensure(w.agent, w.agent_name);
+    item.hasData = true;
+    if (item.account === 'unsupported') item.account = 'quota';
+    if (!w.stale) {
+      if (item.tightestPct === undefined || w.pct_used > item.tightestPct) {
+        item.tightestPct = w.pct_used;
+      }
+      if (w.tier === 'full' || w.pct_used >= 100) {
+        item.tier = 'full';
+      } else if (w.tier === 'warn' && item.tier !== 'full') {
+        item.tier = 'warn';
+      }
+    }
+  }
+  for (const gap of u.limits?.unknown ?? []) {
+    if (!gap.agent) continue;
+    const item = ensure(gap.agent, gap.agent_name);
+    item.hasData = true;
+  }
+  for (const b of u.limits?.balances ?? []) {
+    if (!b.agent) continue;
+    const item = ensure(b.agent, b.agent_name);
+    item.hasData = true;
+    if (item.account === 'unsupported') item.account = 'balance';
+  }
+  for (const h of u.history?.by_agent ?? []) {
+    if (!h.agent_key) continue;
+    const item = ensure(h.agent_key, h.agent_name);
+    item.tokens = true;
+    if ((h.week_out ?? 0) > 0 || (h.today_out ?? 0) > 0) item.hasData = true;
+    item.weekOut = Math.max(item.weekOut, h.week_out ?? 0);
+  }
+  for (const s of u.sessions ?? []) {
+    if (!s.agent_key) continue;
+    const item = ensure(s.agent_key, s.agent);
+    item.tokens = true;
+    item.hasData = true;
+    item.sessions += 1;
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.hasData !== b.hasData) return a.hasData ? -1 : 1;
+    const aHasCap = a.tightestPct !== undefined || a.account === 'balance';
+    const bHasCap = b.tightestPct !== undefined || b.account === 'balance';
+    if (aHasCap !== bHasCap) return aHasCap ? -1 : 1;
+    if (b.weekOut !== a.weekOut) return b.weekOut - a.weekOut;
+    if (b.sessions !== a.sessions) return b.sessions - a.sessions;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+/**
+ * scopeUsageReport filters a UsageReport to the selected canonical agent keys,
+ * recalculating daily totals, 7-day rollups, and the 366-day activity series.
+ * When allowedKeys is null, returns u unchanged.
+ */
+export function scopeUsageReport(
+  u: UsageReport | null,
+  allowedKeys: Set<string> | null,
+  nowSecs: number,
+): UsageReport | null {
+  if (!u || !allowedKeys) return u;
+  const has = (k?: string) => (k ? allowedKeys.has(k) : false);
+
+  const windows = (u.limits?.windows ?? []).filter(w => has(w.agent));
+  const warnWin = windows.find(w => !w.stale && (w.tier === 'warn' || w.tier === 'full' || w.pct_used >= 100));
+  const limits = u.limits
+    ? {
+        ...u.limits,
+        windows,
+        warn: warnWin?.label ?? '',
+        unknown: (u.limits.unknown ?? []).filter(g => has(g.agent)),
+        balances: (u.limits.balances ?? []).filter(b => has(b.agent)),
+        dsh_account_status: allowedKeys.has('dsh') ? u.limits.dsh_account_status : undefined,
+      }
+    : undefined;
+
+  let history = u.history;
+  if (history) {
+    const dayAgentFallback = new Map<string, Record<string, {out: number; in: number}>>();
+    const scopedDays = (history.days ?? []).map(d => {
+      if (!d.by_agent) {
+        return {...d, out: 0, in: 0, by_agent: {}};
+      }
+      dayAgentFallback.set(d.date, d.by_agent);
+      const nextBy: Record<string, {out: number; in: number}> = {};
+      let out = 0;
+      let inp = 0;
+      for (const [k, c] of Object.entries(d.by_agent)) {
+        if (!allowedKeys.has(k)) continue;
+        nextBy[k] = c;
+        out += c.out ?? 0;
+        inp += c.in ?? 0;
+      }
+      return {date: d.date, out, in: inp, by_agent: nextBy};
+    });
+    const scopedByAgent = (history.by_agent ?? []).filter(a => has(a.agent_key));
+    const todayOut = scopedDays.length > 0
+      ? scopedDays[scopedDays.length - 1].out
+      : scopedByAgent.reduce((n, a) => n + (a.today_out ?? 0), 0);
+    const weekOut = scopedDays.length > 0
+      ? scopedDays.reduce((n, d) => n + d.out, 0)
+      : scopedByAgent.reduce((n, a) => n + (a.week_out ?? 0), 0);
+    const todayIn = scopedDays.length > 0
+      ? scopedDays[scopedDays.length - 1].in
+      : scopedByAgent.reduce((n, a) => n + (a.today_in ?? 0), 0);
+    const weekIn = scopedDays.length > 0
+      ? scopedDays.reduce((n, d) => n + d.in, 0)
+      : scopedByAgent.reduce((n, a) => n + (a.week_in ?? 0), 0);
+
+    let scopedActivity: UsageActivity | undefined;
+    if (history.activity) {
+      const seriesMap = new Map<string, {out: number; by_agent: Record<string, number>}>();
+      for (const item of history.activity.series ?? []) {
+        const splitSrc = item.by_agent
+          ?? Object.fromEntries(
+            Object.entries(dayAgentFallback.get(item.date) ?? {}).map(([k, v]) => [k, v.out ?? 0]),
+          );
+        let out = 0;
+        const kept: Record<string, number> = {};
+        for (const [k, val] of Object.entries(splitSrc)) {
+          if (allowedKeys.has(k) && val > 0) {
+            kept[k] = val;
+            out += val;
+          }
+        }
+        if (out > 0) {
+          seriesMap.set(item.date, {out, by_agent: kept});
+        }
+      }
+      if (seriesMap.size > 0) {
+        const dates = Array.from(seriesMap.keys()).sort();
+        const first = fromKey(dates[0]);
+        const today = new Date(nowSecs * 1000);
+        today.setHours(12, 0, 0, 0);
+        let endKey = dayKey(today);
+        if (dates[dates.length - 1] > endKey) endKey = dates[dates.length - 1];
+        const series: {date: string; out: number; by_agent?: Record<string, number>}[] = [];
+        let allOut = 0;
+        let peakOut = 0;
+        let peakDate = '';
+        let activeDays = 0;
+        let daysKnown = 0;
+        let streak = 0;
+        let bestStreak = 0;
+        for (const cur = new Date(first); ; cur.setDate(cur.getDate() + 1)) {
+          const k = dayKey(cur);
+          if (k > endKey) break;
+          daysKnown += 1;
+          const entry = seriesMap.get(k);
+          if (entry && entry.out > 0) {
+            series.push({date: k, out: entry.out, by_agent: entry.by_agent});
+            allOut += entry.out;
+            activeDays += 1;
+            if (entry.out > peakOut) {
+              peakOut = entry.out;
+              peakDate = k;
+            }
+            streak += 1;
+            if (streak > bestStreak) bestStreak = streak;
+          } else if (k !== endKey) {
+            streak = 0;
+          }
+        }
+        scopedActivity = {
+          since: dates[0],
+          series,
+          all_out: allOut,
+          peak_out: peakOut,
+          peak_date: peakDate || undefined,
+          streak,
+          best_streak: bestStreak,
+          active_days: activeDays,
+          days_known: daysKnown,
+        };
+      }
+    }
+
+    history = {
+      ...history,
+      days: scopedDays.length > 0 && weekOut > 0 ? scopedDays : [],
+      today_out: todayOut,
+      week_out: weekOut,
+      today_in: todayIn,
+      week_in: weekIn,
+      by_agent: scopedByAgent,
+      activity: scopedActivity,
+    };
+  }
+
+  return {
+    ...u,
+    sources: (u.sources ?? []).filter(s => has(s.agent)),
+    sessions: (u.sessions ?? []).filter(s => has(s.agent_key)),
+    types: (u.types ?? []).filter(t => has(t.agent_key)),
+    limits,
+    history,
+  };
+}
+
+export interface WindowPaceInfo {
+  leftPct: number;
+  elapsedPct?: number;
+  paceState?: 'comfortable' | 'balanced' | 'ahead';
+  paceLabel: string;
+}
+
+function windowSpanSecs(kind?: string, name?: string): number {
+  switch (kind) {
+    case 'hour':
+      return 3600;
+    case 'session':
+      return 5 * 3600;
+    case 'day':
+      return 86400;
+    case 'week':
+    case 'week-all':
+    case 'week-model':
+      return 7 * 86400;
+    case 'month':
+      return 30 * 86400;
+  }
+  const n = (name ?? '').toLowerCase();
+  if (n.includes('5h') || n.includes('5 小时') || n.includes('session')) return 5 * 3600;
+  if (n.includes('week') || n.includes('周')) return 7 * 86400;
+  if (n.includes('day') || n.includes('日')) return 86400;
+  return 0;
+}
+
+export function windowPaceInfo(
+  kind: string | undefined,
+  name: string,
+  pctUsed: number,
+  resetUnix: number | undefined,
+  nowSecs: number,
+  zh: boolean,
+): WindowPaceInfo {
+  const clamped = Math.max(0, Math.min(100, pctUsed));
+  const leftPct = Math.max(0, 100 - clamped);
+  const span = windowSpanSecs(kind, name);
+  if (!span || !resetUnix || resetUnix <= nowSecs) {
+    return {leftPct, paceLabel: ''};
+  }
+  const rem = resetUnix - nowSecs;
+  if (rem > span) {
+    return {leftPct, paceLabel: ''};
+  }
+  const elapsedPct = Math.round(Math.max(0, Math.min(100, ((span - rem) / span) * 100)));
+  const delta = clamped - elapsedPct;
+  let paceState: 'comfortable' | 'balanced' | 'ahead' = 'balanced';
+  let verdict = zh ? '节奏均衡' : 'on pace';
+  if (delta >= 15) {
+    paceState = 'ahead';
+    verdict = zh ? '消耗快于时间进度' : 'ahead of reset pace';
+  } else if (delta <= -10) {
+    paceState = 'comfortable';
+    verdict = zh ? '余量充裕' : 'comfortable headroom';
+  }
+  const paceLabel = zh
+    ? `周期已过 ${elapsedPct}% · ${verdict}`
+    : `${elapsedPct}% of window elapsed · ${verdict}`;
+  return {leftPct, elapsedPct, paceState, paceLabel};
+}
+
+export interface ContextCapacityCard {
+  agent: string;
+  name: string;
+  sessions: number;
+  liveRate: number;
+  peakCtxPct: number;
+  hasWarn: boolean;
+  weekOut: number;
+  scopeNote: string;
+}
+
+/**
+ * contextCapacityCards builds capacity cards for selected token-tracked agents that
+ * expose per-session context windows and token burn without a local provider quota API
+ * (such as Antigravity and Kimi Code), so every active agent's limit model is visible.
+ */
+export function contextCapacityCards(u: UsageReport | null, zh: boolean): ContextCapacityCard[] {
+  if (!u) return [];
+  const names = agentNames(u);
+  const covered = new Set<string>(['claude', 'codex', 'dsh']);
+  for (const src of u.sources ?? []) {
+    if (src.agent && src.account !== 'unsupported') covered.add(src.agent);
+  }
+  for (const w of u.limits?.windows ?? []) {
+    if (w.agent && !w.stale) covered.add(w.agent);
+  }
+  for (const b of u.limits?.balances ?? []) {
+    if (b.agent) covered.add(b.agent);
+  }
+  for (const g of u.limits?.unknown ?? []) {
+    if (g.agent) covered.add(g.agent);
+  }
+
+  const byAgent = new Map<string, {sessions: number; liveRate: number; peakCtxPct: number; hasWarn: boolean; weekOut: number}>();
+  for (const s of u.sessions ?? []) {
+    if (!s.agent_key || covered.has(s.agent_key)) continue;
+    const cur = byAgent.get(s.agent_key) ?? {sessions: 0, liveRate: 0, peakCtxPct: 0, hasWarn: false, weekOut: 0};
+    cur.sessions += 1;
+    cur.liveRate += s.rate ?? 0;
+    const ctxPct = Math.max(0, Math.min(100, Math.floor((s.ctx ?? 0) * 100)));
+    if (ctxPct > cur.peakCtxPct) cur.peakCtxPct = ctxPct;
+    if (s.usage_warn) cur.hasWarn = true;
+    byAgent.set(s.agent_key, cur);
+  }
+  for (const h of u.history?.by_agent ?? []) {
+    if (!h.agent_key || covered.has(h.agent_key)) continue;
+    const src = (u.sources ?? []).find(x => x.agent === h.agent_key);
+    if (src && src.account !== 'unsupported') continue;
+    const cur = byAgent.get(h.agent_key);
+    if (cur) {
+      cur.weekOut = h.week_out ?? 0;
+    } else if ((h.week_out ?? 0) > 0 && (!src || src.account === 'unsupported')) {
+      byAgent.set(h.agent_key, {sessions: 0, liveRate: 0, peakCtxPct: 0, hasWarn: false, weekOut: h.week_out ?? 0});
+    }
+  }
+
+  return Array.from(byAgent.entries())
+    .map(([agent, d]) => ({
+      agent,
+      name: names[agent] || FALLBACK_AGENT_LABELS[agent] || agent,
+      sessions: d.sessions,
+      liveRate: d.liveRate,
+      peakCtxPct: d.peakCtxPct,
+      hasWarn: d.hasWarn,
+      weekOut: d.weekOut,
+      scopeNote: zh
+        ? '上下文窗口容量 · 本地无订阅额度接口'
+        : 'Session context limit · no local account quota',
+    }))
+    .sort((a, b) => b.sessions - a.sessions || b.weekOut - a.weekOut || a.name.localeCompare(b.name));
+}
+
+export interface AgentComparisonRow {
+  agent: string;
+  name: string;
+  colorIndex: number;
+  todayOut: number;
+  weekOut: number;
+  todayIn: number;
+  weekIn: number;
+  dailyAvgOut: number;
+  todayVsAvgRatio: number;
+  ioRatio: number;
+  share7dPct: number;
+  shareTodayPct: number;
+  sessions: number;
+  liveRate: number;
+  peakCtxPct: number;
+  tightestQuotaPct?: number;
+  tightestQuotaLeftPct?: number;
+  planBadge?: string;
+}
+
+export interface AgentComparisonView {
+  rows: AgentComparisonRow[];
+  total7dOut: number;
+  totalTodayOut: number;
+  total7dIn: number;
+  insights: string[];
+}
+
+export function buildAgentComparison(
+  u: UsageReport | null,
+  nowSecs: number,
+  zh: boolean,
+): AgentComparisonView | null {
+  if (!u) return null;
+  const names = agentNames(u);
+  const keys = new Set<string>();
+  for (const h of u.history?.by_agent ?? []) if (h.agent_key) keys.add(h.agent_key);
+  for (const w of u.limits?.windows ?? []) if (w.agent && !w.stale) keys.add(w.agent);
+  for (const s of u.sessions ?? []) if (s.agent_key) keys.add(s.agent_key);
+  if (keys.size === 0) return null;
+
+  const histBy = new Map((u.history?.by_agent ?? []).map(a => [a.agent_key, a]));
+  const sessStats = new Map<string, {sessions: number; rate: number; peakCtx: number}>();
+  for (const s of u.sessions ?? []) {
+    if (!s.agent_key) continue;
+    const cur = sessStats.get(s.agent_key) ?? {sessions: 0, rate: 0, peakCtx: 0};
+    cur.sessions += 1;
+    cur.rate += s.rate ?? 0;
+    const c = Math.max(0, Math.min(100, Math.floor((s.ctx ?? 0) * 100)));
+    if (c > cur.peakCtx) cur.peakCtx = c;
+    sessStats.set(s.agent_key, cur);
+  }
+
+  const quotaBy = new Map<string, {pct: number; plan?: string; resetUnix?: number; kind?: string; name: string}>();
+  for (const w of u.limits?.windows ?? []) {
+    if (!w.agent || w.stale) continue;
+    const cur = quotaBy.get(w.agent);
+    const isSession = w.kind === 'session';
+    if (!cur || (!isSession && cur.kind === 'session') || w.pct_used > cur.pct) {
+      quotaBy.set(w.agent, {
+        pct: w.pct_used,
+        plan: w.plan_type,
+        resetUnix: w.reset_unix,
+        kind: w.kind,
+        name: w.label,
+      });
+    }
+  }
+
+  const rawRows = Array.from(keys).map(agent => {
+    const h = histBy.get(agent);
+    const ss = sessStats.get(agent);
+    const q = quotaBy.get(agent);
+    const todayOut = h?.today_out ?? 0;
+    const weekOut = h?.week_out ?? 0;
+    const todayIn = h?.today_in ?? 0;
+    const weekIn = h?.week_in ?? 0;
+    const dailyAvgOut = Math.round(weekOut / 7);
+    const todayVsAvgRatio = dailyAvgOut > 0 ? todayOut / dailyAvgOut : 0;
+    const ioRatio = weekOut > 0 && weekIn > 0 ? weekIn / weekOut : 0;
+    return {
+      agent,
+      name: h?.agent_name || names[agent] || FALLBACK_AGENT_LABELS[agent] || agent,
+      todayOut,
+      weekOut,
+      todayIn,
+      weekIn,
+      dailyAvgOut,
+      todayVsAvgRatio,
+      ioRatio,
+      sessions: ss?.sessions ?? 0,
+      liveRate: ss?.rate ?? 0,
+      peakCtxPct: ss?.peakCtx ?? 0,
+      tightestQuotaPct: q?.pct,
+      tightestQuotaLeftPct: q ? Math.max(0, 100 - Math.min(100, q.pct)) : undefined,
+      planBadge: formatPlanBadge(q?.plan),
+      quotaMeta: q,
+    };
+  });
+
+  rawRows.sort((a, b) => {
+    if (b.weekOut !== a.weekOut) return b.weekOut - a.weekOut;
+    if (b.todayOut !== a.todayOut) return b.todayOut - a.todayOut;
+    if ((b.tightestQuotaPct ?? -1) !== (a.tightestQuotaPct ?? -1)) {
+      return (b.tightestQuotaPct ?? -1) - (a.tightestQuotaPct ?? -1);
+    }
+    if (b.sessions !== a.sessions) return b.sessions - a.sessions;
+    return a.name.localeCompare(b.name);
+  });
+
+  const total7dOut = rawRows.reduce((n, r) => n + r.weekOut, 0);
+  const totalTodayOut = rawRows.reduce((n, r) => n + r.todayOut, 0);
+  const total7dIn = rawRows.reduce((n, r) => n + r.weekIn, 0);
+
+  const rows: AgentComparisonRow[] = rawRows.map((r, idx) => ({
+    agent: r.agent,
+    name: r.name,
+    colorIndex: idx % COMPARE_SERIES_COLORS.light.length,
+    todayOut: r.todayOut,
+    weekOut: r.weekOut,
+    todayIn: r.todayIn,
+    weekIn: r.weekIn,
+    dailyAvgOut: r.dailyAvgOut,
+    todayVsAvgRatio: r.todayVsAvgRatio,
+    ioRatio: r.ioRatio,
+    share7dPct: total7dOut > 0 ? Math.round((r.weekOut / total7dOut) * 100) : 0,
+    shareTodayPct: totalTodayOut > 0 ? Math.round((r.todayOut / totalTodayOut) * 100) : 0,
+    sessions: r.sessions,
+    liveRate: r.liveRate,
+    peakCtxPct: r.peakCtxPct,
+    tightestQuotaPct: r.tightestQuotaPct,
+    tightestQuotaLeftPct: r.tightestQuotaLeftPct,
+    planBadge: r.planBadge || undefined,
+  }));
+
+  const insights: string[] = [];
+  const with7d = rows.filter(r => r.weekOut > 0);
+  const withToday = [...rows].filter(r => r.todayOut > 0).sort((a, b) => b.todayOut - a.todayOut);
+  if (with7d.length >= 2) {
+    const top7d = with7d[0];
+    const topToday = withToday[0];
+    if (topToday && topToday.agent !== top7d.agent) {
+      insights.push(
+        zh
+          ? `主力切换：近 7 天 ${top7d.name} 占输出 ${top7d.share7dPct}%（${compactTok(top7d.weekOut)}），今日主要由 ${topToday.name} 承担（${topToday.shareTodayPct}% · ${compactTok(topToday.todayOut)}）。`
+          : `Workload shift: ${top7d.name} produced ${top7d.share7dPct}% of 7d output (${compactTok(top7d.weekOut)}), while ${topToday.name} leads today (${topToday.shareTodayPct}% · ${compactTok(topToday.todayOut)}).`,
+      );
+    } else {
+      const runner = with7d[1];
+      insights.push(
+        zh
+          ? `输出分布：${top7d.name} 占近 7 天输出的 ${top7d.share7dPct}%（${compactTok(top7d.weekOut)}），其次为 ${runner.name}（${runner.share7dPct}% · ${compactTok(runner.weekOut)}）。`
+          : `Output split: ${top7d.name} accounts for ${top7d.share7dPct}% of 7d output (${compactTok(top7d.weekOut)}), followed by ${runner.name} (${runner.share7dPct}% · ${compactTok(runner.weekOut)}).`,
+      );
+    }
+  } else if (with7d.length === 1 && with7d[0].todayVsAvgRatio >= 1.35) {
+    const solo = with7d[0];
+    insights.push(
+      zh
+        ? `今日活跃度高于日均：${solo.name} 今日输出 ${compactTok(solo.todayOut)}，约为近 7 日均值（${compactTok(solo.dailyAvgOut)}/天）的 ${solo.todayVsAvgRatio.toFixed(1)} 倍。`
+        : `Above daily pace: ${solo.name} generated ${compactTok(solo.todayOut)} today, ${solo.todayVsAvgRatio.toFixed(1)}× its 7d daily average (${compactTok(solo.dailyAvgOut)}/d).`,
+    );
+  }
+
+  const quotaRows = rawRows.filter(r => r.tightestQuotaPct !== undefined);
+  if (quotaRows.length >= 2) {
+    const byUsed = [...quotaRows].sort((a, b) => (b.tightestQuotaPct ?? 0) - (a.tightestQuotaPct ?? 0));
+    const tightest = byUsed[0];
+    const roomiest = byUsed[byUsed.length - 1];
+    if (tightest.agent !== roomiest.agent) {
+      insights.push(
+        zh
+          ? `额度余量对比：${roomiest.name} 余量最充足（剩 ${roomiest.tightestQuotaLeftPct}%），${tightest.name} 当前已用 ${tightest.tightestQuotaPct}%。`
+          : `Headroom comparison: ${roomiest.name} has the most quota remaining (${roomiest.tightestQuotaLeftPct}% left), while ${tightest.name} is at ${tightest.tightestQuotaPct}% used.`,
+      );
+    }
+  } else if (quotaRows.length === 1) {
+    const qRow = quotaRows[0];
+    const pace = windowPaceInfo(qRow.quotaMeta?.kind, qRow.quotaMeta?.name ?? '', qRow.tightestQuotaPct ?? 0, qRow.quotaMeta?.resetUnix, nowSecs, zh);
+    if (pace.paceLabel) {
+      insights.push(
+        zh
+          ? `额度节奏：${qRow.name} 剩余 ${pace.leftPct}%（${pace.paceLabel}）。`
+          : `Quota pace: ${qRow.name} has ${pace.leftPct}% left (${pace.paceLabel}).`,
+      );
+    }
+  }
+
+  const ctxSorted = [...rows].filter(r => r.peakCtxPct > 0 || r.liveRate > 0).sort((a, b) => b.peakCtxPct - a.peakCtxPct || b.liveRate - a.liveRate);
+  if (ctxSorted.length > 0 && (rows.length >= 2 || ctxSorted[0].peakCtxPct >= 60)) {
+    const highestCtx = ctxSorted[0];
+    const fastest = [...rows].filter(r => r.liveRate > 0).sort((a, b) => b.liveRate - a.liveRate)[0];
+    const parts: string[] = [];
+    if (highestCtx.peakCtxPct > 0) {
+      parts.push(
+        zh
+          ? `${highestCtx.name} 峰值上下文最高（${highestCtx.peakCtxPct}%）`
+          : `${highestCtx.name} holds the fullest session context (${highestCtx.peakCtxPct}%)`,
+      );
+    }
+    if (fastest) {
+      parts.push(
+        zh
+          ? `当前生成最快为 ${fastest.name}（${compactTok(fastest.liveRate)}/m）`
+          : `${fastest.name} is generating fastest (${compactTok(fastest.liveRate)}/m)`,
+      );
+    }
+    if (parts.length > 0) {
+      insights.push(zh ? `实时负载：${parts.join('；')}。` : `Live load: ${parts.join('; ')}.`);
+    }
+  }
+
+  return {
+    rows,
+    total7dOut,
+    totalTodayOut,
+    total7dIn,
+    insights: insights.slice(0, 3),
+  };
 }
