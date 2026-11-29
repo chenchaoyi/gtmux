@@ -23,12 +23,19 @@ published UI descriptions. No account, cookie or conversation data was shared.
 
 The phone and Mac use the same information order:
 
-1. **Limits & balances**: provider-reported quota percentages/reset windows and
-   exact account balances. Preserve each provider's units and reset period.
-2. **Output tokens**: aggregate local recorded output, the existing activity
-   charts, then a compact By agent table with shared Today / Last 7 days headers.
-3. **Sessions**: the existing trouble-ranked session detail. Machine resources
-   retain their existing surface placement.
+1. **Limits & balances**: provider-reported quota percentages/reset windows (with
+   remaining headroom and factual elapsed-window pace), exact account balances, and
+   session context-window capacity for token-tracked agents without a local account
+   quota API. Preserve each provider's units and reset period; recorded plan
+   identifiers stay inside `History & sources`.
+2. **Output tokens & comparative analysis**: aggregate local recorded output, the
+   activity charts (scoped via `DayOut.by_agent` when filtering agents), and an
+   Agent Comparison card with stacked share proportions, lens switching (`7d`,
+   `Today`, `Input / I-O`, `Limits & ctx`), shared Today / Last 7 days columns, and
+   deterministic comparative takeaways.
+3. **Sessions**: the existing trouble-ranked session detail, scoped with the user's
+   persistent and quick-focus agent selection. Machine resources retain their
+   existing surface placement.
 
 The History & sources disclosure lives directly below the capacity it explains.
 It starts closed. It holds historical quota bars, unreadable-provider reasons,

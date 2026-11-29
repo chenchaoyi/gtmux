@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1563 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1568 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3860 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2861 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 3863 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2865 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -790,6 +790,10 @@
 | UCP-002 | Legacy uncertainty renders Continue without retry without throwing TypeError when cap arrives and keeps the original key label on retry; structured send and key refusals render localized EN/ZH guidance instead of raw English server errors; #pane uses flex column layout without a 49px top dead band or 82px composer overlap; and light-mode reload/parameter styles use defined theme variables. |
 | UCP-003 | CommandPalette emits distinct section IDs and amber ERRORED/出错 labels for errored idle rows; ShareStore exposes localized lastError rendered in NewShareSheet and PreferencesView; agent-to-agent turns pass agent family names for icon lookup; session quota windows render as 5h limit / 5 小时额度; and check-design.sh enforces >=12pt on single-line SF Symbols and .md/.zh.md pairs across appstore/android/mobileapp docs. |
 | UCP-004 | TextPromptModal works without Alert.prompt on Android and iOS; sheet inner containers do not swallow child accessibility focus; TasksSheet displays running.length; RestoreSessionsSheet renders a single Refresh preview button on stale plans and pluralizes counts; HQCard reflects waiting followed external sessions; HQOverview formats Updated X ago / X前更新; and localized EN/ZH strings contain no raw backend tokens, ChatGPT-only assumptions, or stray spaces. |
+| USG-CMP-001 | Kimi sessions report accurate input/output deltas, context window fraction, and tokens:true in sources; Activity.Series carries per-agent daily outputs; and FilterUsageReport / gtmux usage --agent scopes windows, balances, sessions, 7d totals, and 366-day activity metrics strictly to the requested agents. |
+| USG-CMP-002 | Unchecking or focusing agents updates the lead card, limit cards, 7d/366d activity figures, comparative share percentages, and session list to the active agent set, persists hidden agents via storage, and offers Reset/All recovery. |
+| USG-CMP-003 | Quota cards show plan badges, % used/% left headroom, and factual elapsed-vs-used pace; wallet balances keep exact currency strings unsummed; context-tracked agents surface peak session context and burn rate with an explicit no-local-quota label; and stale quota bars remain separated under History & sources. |
+| USG-CMP-004 | Both Mobile and macOS render accurate stacked share proportions, per-agent share/momentum/I-O/context metrics, and factual workload-shift, headroom, and context-pressure insights without inventing billing figures or clashing with status colors. |
 | UR-001 | The 34-second HTTP-200-equivalent report is shown; the stalled read is classified as timeout, the next valid report is shown, and the late old report cannot overwrite it. |
 | UR-002 | Valid empty reports remain data, 404 is unsupported, other failures throw typed causes; no failure becomes zero usage or a fabricated report. |
 | UR-003 | Loading and empty are distinct; retry is available only where it can help; prior usage remains visibly labelled; technical details begin folded; actions and alerts have accessible roles/labels. |

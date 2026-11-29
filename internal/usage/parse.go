@@ -98,6 +98,9 @@ func parseLine(line []byte) (msg, bool) {
 	if m, ok := parseAgyLine(line); ok {
 		return m, true
 	}
+	if m, ok := parseKimiLine(line); ok {
+		return m, true
+	}
 	var l logLine
 	if json.Unmarshal(line, &l) != nil || l.Message.Role != "assistant" {
 		return msg{}, false
@@ -136,6 +139,69 @@ func parseAgyLine(line []byte) (msg, bool) {
 		out:       nonNegative(a.OutputTokens),
 		cacheRead: nonNegative(a.CacheReadTokens),
 	}, true
+}
+
+// kimiStepEndLine decodes a Kimi Code `wire.jsonl` loop step completion carrying
+// per-step input, cache, and output token deltas plus an epoch-millisecond timestamp.
+type kimiStepEndLine struct {
+	Type  string `json:"type"`
+	Time  int64  `json:"time"`
+	Event struct {
+		Type  string `json:"type"`
+		Usage struct {
+			InputOther         int64 `json:"inputOther"`
+			Output             int64 `json:"output"`
+			InputCacheRead     int64 `json:"inputCacheRead"`
+			InputCacheCreation int64 `json:"inputCacheCreation"`
+		} `json:"usage"`
+	} `json:"event"`
+}
+
+// kimiRequestLine decodes a Kimi Code `llm.request` record carrying the model and
+// stated context window (`maxTokens`) immediately preceding `step.end`.
+type kimiRequestLine struct {
+	Type      string `json:"type"`
+	Model     string `json:"model"`
+	MaxTokens int64  `json:"maxTokens"`
+}
+
+func parseKimiLine(line []byte) (msg, bool) {
+	if !strings.Contains(string(line), `"step.end"`) {
+		return msg{}, false
+	}
+	var k kimiStepEndLine
+	if json.Unmarshal(line, &k) != nil || k.Type != "context.append_loop_event" || k.Event.Type != "step.end" {
+		return msg{}, false
+	}
+	u := k.Event.Usage
+	if u.InputOther == 0 && u.Output == 0 && u.InputCacheRead == 0 && u.InputCacheCreation == 0 {
+		return msg{}, false
+	}
+	var at time.Time
+	if k.Time > 0 {
+		at = time.UnixMilli(k.Time)
+	}
+	return msg{
+		at:          at,
+		in:          nonNegative(u.InputOther),
+		out:         nonNegative(u.Output),
+		cacheRead:   nonNegative(u.InputCacheRead),
+		cacheCreate: nonNegative(u.InputCacheCreation),
+	}, true
+}
+
+func parseKimiReqWindow(line []byte) (model string, window int64, ok bool) {
+	if !strings.Contains(string(line), `"llm.request"`) {
+		return "", 0, false
+	}
+	var req kimiRequestLine
+	if json.Unmarshal(line, &req) != nil || req.Type != "llm.request" {
+		return "", 0, false
+	}
+	if req.Model == "" && req.MaxTokens <= 0 {
+		return "", 0, false
+	}
+	return req.Model, nonNegative(req.MaxTokens), true
 }
 
 // parseCodexLine decodes a Codex `token_count` event.
@@ -223,12 +289,25 @@ func tailMessages(path string, size int64) []msg {
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	first := from != 0
 	var out []msg
+	var reqModel string
+	var reqWindow int64
 	for sc.Scan() {
 		if first { // mid-line entry point — drop the fragment
 			first = false
 			continue
 		}
-		if m, ok := parseLine(sc.Bytes()); ok {
+		raw := sc.Bytes()
+		if model, win, ok := parseKimiReqWindow(raw); ok {
+			reqModel, reqWindow = model, win
+			continue
+		}
+		if m, ok := parseLine(raw); ok {
+			if m.model == "" && reqModel != "" {
+				m.model = reqModel
+			}
+			if m.window == 0 && reqWindow > 0 {
+				m.window = reqWindow
+			}
 			out = append(out, m)
 		}
 	}

@@ -83,10 +83,13 @@ type History struct {
 }
 
 // DayOut is one day's output, the unit of the activity series. Days with no output are
-// omitted from the series; a reader fills the calendar itself.
+// omitted from the series; a reader fills the calendar itself. ByAgent carries each
+// contributing agent's output on that day so surfaces can scope the year-at-a-glance
+// heatmap and cumulative curve to a user-selected subset of agents.
 type DayOut struct {
-	Date string `json:"date"` // YYYY-MM-DD, local
-	Out  int64  `json:"out"`
+	Date    string           `json:"date"` // YYYY-MM-DD, local
+	Out     int64            `json:"out"`
+	ByAgent map[string]int64 `json:"by_agent,omitempty"`
 }
 
 // Activity is what a year of the ledger says at a glance. `Since` is the first day the
@@ -379,12 +382,20 @@ func activityOf(l dailyLedger, now time.Time) *Activity {
 			break
 		}
 		var out int64
-		for _, c := range l.Days[key] {
+		var byAgent map[string]int64
+		for agent, c := range l.Days[key] {
+			if c == nil || c.Out <= 0 {
+				continue
+			}
 			out += c.Out
+			if byAgent == nil {
+				byAgent = map[string]int64{}
+			}
+			byAgent[agent] = c.Out
 		}
 		a.DaysKnown++
 		if out > 0 {
-			a.Series = append(a.Series, DayOut{Date: key, Out: out})
+			a.Series = append(a.Series, DayOut{Date: key, Out: out, ByAgent: byAgent})
 			a.AllOut += out
 			a.ActiveDays++
 			if out > a.PeakOut {

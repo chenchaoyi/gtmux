@@ -129,12 +129,13 @@ var helpCommands = []command{
 		Flags: []cmdFlag{{Name: "--popup", EN: "the form prefix+g opens inside tmux", ZH: "在 tmux 弹出窗口中显示总览（prefix+g）"}},
 	},
 	{
-		Name: "usage", Args: "[--json|--activity]", Group: "look",
+		Name: "usage", Args: "[--json|--activity] [--agent a,b]", Group: "look",
 		EN: "tokens spent, and how much of your plan is left",
 		ZH: "查看 token 用量和剩余额度",
 		Flags: []cmdFlag{
 			{Name: "--json", EN: "conversations, rollups, plan windows and the last seven days", ZH: "对话、汇总、额度窗口，以及最近七天"},
 			{Name: "--activity", EN: "the year as a calendar heatmap, as wide as the terminal", ZH: "按年显示用量热力图，适配终端宽度"},
+			{Name: "--agent <keys>", EN: "scope limits, totals, and conversations to selected agents (comma-separated)", ZH: "仅展示所选 agent 的额度、汇总与对话（逗号分隔）"},
 		},
 		DetailEN: "The plan windows lead: they are the one number local counting cannot produce. The conversation column counts each conversation since it started, which is why a single row can exceed the week's total.",
 		DetailZH: "优先显示服务端返回的订阅额度。单个会话的用量按整个会话累计，可能高于所选周内的总用量。",

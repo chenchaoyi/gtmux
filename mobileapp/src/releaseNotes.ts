@@ -14,16 +14,16 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '1.0.210',
     en: [
+      '- Redesign Usage with selectable agent filtering (persisted per device), tailored limit cards (quota headroom & reset pace, exact balances, and session context capacity), and multi-agent comparative analysis.',
       '- Show in-flight background tasks and subagents (⧗ in the background) on idle Antigravity (agy) sessions across list rows and the session header, matching Claude Code.',
       '- Add a cross-platform text prompt on Android for naming new share links, renaming servers, and filtering access history by device ID.',
-      '- Open the diff view directly from "See the changes" in a session\'s long-press menu, and open readable external sessions when tapping push notifications.',
-      '- Fit the usage activity heatmap inside iPad sheets, keep full-screen editors within safe areas, and improve VoiceOver, TalkBack, and light-mode contrast across modals and labels.',
+      '- Open diffs from "See the changes" in long-press menus, route readable external push taps directly to conversation view, fit iPad usage heatmaps, and polish VoiceOver, TalkBack, and light-mode contrast.',
     ],
     zh: [
+      '- 全新设计用量页面：支持自选并记忆要展示的 Agent，针对订阅窗口额度（含剩余比例与周期进度）、账户余额及会话上下文容量定制卡片，并新增多维横向对比与洞察摘要。',
       '- Antigravity（agy）空闲但仍有后台命令或子代理在运行时，会话列表与详情页顶部现与 Claude Code 一致显示「⧗ 后台运行中」及对应任务说明。',
       '- Android 端支持输入弹窗，可用于新建分享链接命名、重命名服务器以及按设备 ID 筛选访问历史。',
-      '- 长按会话点击「看改动」可直接打开改动对比，点击推送通知可直接打开支持阅读的外部会话。',
-      '- 适配 iPad 用量热力图宽度与全屏输入框安全区，优化浅色模式对比度、VoiceOver / TalkBack 读屏焦点及多处中英文界面文案。',
+      '- 长按会话点击「看改动」可直接打开改动对比，点击推送通知可打开外部会话，并优化 iPad 热力图宽度、全屏安全区及读屏/浅色对比度。',
     ],
   },
   {

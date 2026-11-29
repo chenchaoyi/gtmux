@@ -1,8 +1,47 @@
 import SwiftUI
 
 final class HQUsageNavigation: ObservableObject {
+    static let hiddenAgentsDefaultsKey = "gtmux.usage.hiddenAgents.v1"
+
     @Published var mode = 0
     @Published var picked = ""
+    @Published var compareMetric: HQCompareMetric = .weekOut
+    @Published var focusedAgents: Set<String> = []
+    @Published var pickerOpen = false
+    @Published var hiddenAgents: Set<String> {
+        didSet {
+            let sorted = hiddenAgents.sorted()
+            if sorted.isEmpty {
+                UserDefaults.standard.removeObject(forKey: Self.hiddenAgentsDefaultsKey)
+            } else {
+                UserDefaults.standard.set(sorted, forKey: Self.hiddenAgentsDefaultsKey)
+            }
+        }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        let saved = defaults.stringArray(forKey: Self.hiddenAgentsDefaultsKey) ?? []
+        self.hiddenAgents = Set(saved)
+    }
+
+    func toggleHidden(_ key: String, allChoices: [HQUsageAgentChoice]) {
+        if hiddenAgents.contains(key) {
+            hiddenAgents.remove(key)
+        } else {
+            let remaining = allChoices.filter { !hiddenAgents.contains($0.key) && $0.key != key }
+            guard !remaining.isEmpty else { return }
+            hiddenAgents.insert(key)
+            focusedAgents.remove(key)
+        }
+    }
+
+    func toggleFocus(_ key: String) {
+        if focusedAgents.contains(key) {
+            focusedAgents.remove(key)
+        } else {
+            focusedAgents.insert(key)
+        }
+    }
 }
 
 struct HQUsageView: View {
@@ -13,16 +52,28 @@ struct HQUsageView: View {
     private var zh: Bool { l10n.lang == "zh" }
     var body: some View { usageBody(Theme.Palette.of(scheme)) }
 
-    // MARK: usage (menubar-hq-usage)
-
-    /// The phone's usage sheet, on the Mac, in the CLI's order: the quota (the number no
-    /// local arithmetic can produce) → who is burning it (per-agent totals, then the
-    /// sessions, sorted by trouble) — the machine has its own tab here. A card at the top
-    /// says the one thing the reader came for: which window is tightest.
     @ViewBuilder private func usageBody(_ p: Theme.Palette) -> some View {
-        if let u = store.usage {
+        if let raw = store.usage {
+            let allChoices = hqDiscoverUsageAgents(raw)
+            let visibleChoices = allChoices.filter { !navigation.hiddenAgents.contains($0.key) }
+            let activeFocus = navigation.focusedAgents.filter { key in
+                !navigation.hiddenAgents.contains(key) && allChoices.contains(where: { $0.key == key })
+            }
+            let allowed: Set<String>? = {
+                if !activeFocus.isEmpty { return activeFocus }
+                if !navigation.hiddenAgents.isEmpty && !allChoices.isEmpty {
+                    return Set(visibleChoices.map(\.key))
+                }
+                return nil
+            }()
+            let u = hqFilterUsageReport(raw, allowed: allowed)
+            let comparison = hqBuildAgentComparison(u, zh: zh)
+
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    if allChoices.count >= 2 || !navigation.hiddenAgents.isEmpty {
+                        scopeHeader(allChoices: allChoices, visibleChoices: visibleChoices, activeFocus: activeFocus, p: p)
+                    }
                     usageLead(u, p)
                     HQUsageAccounts(l10n: l10n, report: u)
                     if let h = u.history, let days = h.days, !days.isEmpty {
@@ -30,7 +81,10 @@ struct HQUsageView: View {
                         Text(l10n.tr("Output tokens", "输出 Token")).font(HQTypography.rowTitle).foregroundStyle(p.fg)
                         Text(l10n.tr("Recorded conversations · local days", "已记录的对话 · 按当地日期"))
                             .font(HQTypography.caption).foregroundStyle(p.fg3)
-                        usageTokens(h, days, p)
+                        usageTokens(h, days, comparison: comparison, p: p)
+                    } else if let comp = comparison, comp.rows.count > 1 {
+                        Divider()
+                        usageComparisonCard(comp, p: p)
                     }
                     usageBurn(u, p)
                 }
@@ -41,8 +95,149 @@ struct HQUsageView: View {
         }
     }
 
-    /// The tightest non-session window, said in one sentence. Session windows reset in
-    /// hours, so a high one is a working day, not news (the phone's rule).
+    @ViewBuilder private func scopeHeader(
+        allChoices: [HQUsageAgentChoice],
+        visibleChoices: [HQUsageAgentChoice],
+        activeFocus: Set<String>,
+        p: Theme.Palette
+    ) -> some View {
+        let chipPool: [HQUsageAgentChoice] = {
+            let withData = visibleChoices.filter(\.hasData)
+            return withData.isEmpty ? visibleChoices : withData
+        }()
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        scopePill(
+                            label: l10n.tr("All", "全部"),
+                            meta: nil,
+                            warned: false,
+                            selected: activeFocus.isEmpty,
+                            p: p
+                        ) {
+                            navigation.focusedAgents.removeAll()
+                        }
+                        ForEach(chipPool) { choice in
+                            scopePill(
+                                label: choice.name,
+                                meta: choice.tightestPct.map { "\($0)%" },
+                                warned: choice.warned,
+                                selected: activeFocus.contains(choice.key),
+                                p: p
+                            ) {
+                                navigation.toggleFocus(choice.key)
+                            }
+                        }
+                    }
+                }
+                Spacer(minLength: 4)
+                Button {
+                    navigation.pickerOpen.toggle()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 12, weight: .medium))
+                        Text(navigation.hiddenAgents.isEmpty
+                             ? l10n.tr("Agents", "选择 Agent")
+                             : l10n.tr("Agents (\(visibleChoices.count)/\(allChoices.count))", "筛选 (\(visibleChoices.count)/\(allChoices.count))"))
+                            .font(HQTypography.caption)
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(navigation.pickerOpen ? p.rowSelected : p.rowSelected.opacity(0.35)))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("usage-agent-picker-toggle")
+            }
+
+            if navigation.pickerOpen {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(l10n.tr("Displayed agents", "选择展示的 Agent"))
+                            .font(HQTypography.rowTitle).foregroundStyle(p.fg)
+                        Spacer()
+                        Button(l10n.tr("Active only", "仅选有数据")) {
+                            let withoutData = allChoices.filter { !$0.hasData }.map(\.key)
+                            if withoutData.count < allChoices.count {
+                                navigation.hiddenAgents = Set(withoutData)
+                                navigation.focusedAgents.removeAll()
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(Theme.Quota.blueLight)
+
+                        Button(l10n.tr("Select all", "全选")) {
+                            navigation.hiddenAgents.removeAll()
+                            navigation.focusedAgents.removeAll()
+                        }
+                        .buttonStyle(.plain)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(Theme.Quota.blueLight)
+                    }
+                    Text(l10n.tr(
+                        "Saved on this Mac. Limits, token charts, comparison, and sessions follow your selection.",
+                        "保存在本机；额度、图表、对比分析与会话列表会同步按所选 Agent 过滤。"
+                    ))
+                    .font(HQTypography.caption).foregroundStyle(p.fg3)
+
+                    ForEach(allChoices) { c in
+                        let checked = !navigation.hiddenAgents.contains(c.key)
+                        Button {
+                            navigation.toggleHidden(c.key, allChoices: allChoices)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: checked ? "checkmark.square.fill" : "square")
+                                    .font(.system(size: 13, weight: .medium))
+                                    .foregroundStyle(checked ? Theme.Quota.blueLight : p.fg3)
+                                Text(c.name).font(HQTypography.caption).foregroundStyle(p.fg)
+                                Text("· " + capabilityLabel(c)).font(HQTypography.caption).foregroundStyle(p.fg3)
+                                Spacer()
+                                if c.weekOut > 0 {
+                                    Text(hqCompactTok(c.weekOut)).font(HQTypography.code).foregroundStyle(p.fg2)
+                                } else if let pct = c.tightestPct {
+                                    Text("\(pct)%").font(HQTypography.code).foregroundStyle(p.fg2)
+                                }
+                            }
+                            .padding(.vertical, 3)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(11)
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(p.rowSelected.opacity(0.3)))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+            }
+        }
+    }
+
+    private func capabilityLabel(_ c: HQUsageAgentChoice) -> String {
+        var parts: [String] = []
+        if c.account == "quota" { parts.append(l10n.tr("Quota", "订阅额度")) }
+        else if c.account == "balance" { parts.append(l10n.tr("Balance", "账户余额")) }
+        if c.tokens { parts.append(l10n.tr("Tokens & ctx", "Token 与上下文")) }
+        if parts.isEmpty { parts.append(l10n.tr("Status only", "仅会话状态")) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func scopePill(label: String, meta: String?, warned: Bool, selected: Bool, p: Theme.Palette, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(label).font(HQTypography.caption).foregroundStyle(selected ? p.fg : p.fg2)
+                if let meta {
+                    Text(meta).font(HQTypography.code).foregroundStyle(warned ? Theme.Status.errored : p.fg3)
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 4.5)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected ? p.rowSelected : p.rowSelected.opacity(0.28)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(selected ? p.fg3 : p.divider, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
     @ViewBuilder private func usageLead(_ u: HQUsageReport, _ p: Theme.Palette) -> some View {
         let all = (u.limits?.windows ?? []).filter { $0.stale != true }
         let weekly = all.filter { ($0.kind ?? hqWindowName($0).lowercased()) != "session" }
@@ -74,25 +269,18 @@ struct HQUsageView: View {
         }
     }
 
-    /// Tokens by day (usage-daily-totals): today and the last seven days across every agent, seven
-    /// bars — one neutral series, today's in the stronger ink, direct labels on today and
-    /// the tallest day, weekday initials beneath — then the week's split per agent.
     @ViewBuilder private func usageTokens(
-        _ h: HQUsageHistory, _ days: [HQUsageDay], _ p: Theme.Palette
+        _ h: HQUsageHistory, _ days: [HQUsageDay], comparison: HQAgentComparisonView?, p: Theme.Palette
     ) -> some View {
         if let grid = hqActivity(h, weeks: 44, today: Date(), zh: zh) {
-            usageActivity(h, grid, p)
+            usageActivity(h, grid, comparison: comparison, p: p)
         } else {
-            usageDayBars(h, days, p)
+            usageDayBars(h, days, comparison: comparison, p: p)
         }
     }
 
-    /// The year at a glance (usage-activity, 2026-09-15): three figures, the stats a
-    /// reader asks of a year, then one of three pictures of the same series — the phone's
-    /// block with 44 columns. The greens are GitHub's contribution ramp (the commander's
-    /// choice, so the picture reads the same everywhere); a chart, not a status.
     @ViewBuilder private func usageActivity(
-        _ h: HQUsageHistory, _ grid: HQActivityGrid, _ p: Theme.Palette
+        _ h: HQUsageHistory, _ grid: HQActivityGrid, comparison: HQAgentComparisonView?, p: Theme.Palette
     ) -> some View {
         let ramp = (scheme == .dark ? hqActivityRampDark : hqActivityRampLight).map {
             Color(hex: $0.0, opacity: $0.1)
@@ -223,38 +411,184 @@ struct HQUsageView: View {
                     }
                 }
             }
-            usageAgentSplit(h, p)
+            if let comparison {
+                usageComparisonCard(comparison, p: p)
+            }
         }
     }
 
-    /// A table within token history, with one shared reporting period per column.
-    @ViewBuilder private func usageAgentSplit(_ h: HQUsageHistory, _ p: Theme.Palette) -> some View {
-        if let agents = h.byAgent, !agents.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Divider()
-                HStack {
-                    Text(l10n.tr("By agent", "按 Agent 统计"))
-                    Spacer()
-                    Text(l10n.tr("Today", "今天")).frame(width: 100, alignment: .trailing)
-                    Text(l10n.tr("Last 7 days", "近 7 天")).frame(width: 100, alignment: .trailing)
-                }.font(HQTypography.caption).foregroundStyle(p.fg3)
-                ForEach(agents, id: \.agentKey) { a in
-                    HStack {
-                        Text(a.agentName ?? a.agentKey).font(HQTypography.caption).foregroundStyle(p.fg2)
-                        Spacer()
-                        Text(hqCompactTok(a.todayOut)).font(HQTypography.code).foregroundStyle(p.fg2)
-                            .frame(width: 100, alignment: .trailing)
-                        Text(hqCompactTok(a.weekOut)).font(HQTypography.code).foregroundStyle(p.fg)
-                            .frame(width: 100, alignment: .trailing)
+    @ViewBuilder private func usageComparisonCard(_ comp: HQAgentComparisonView, p: Theme.Palette) -> some View {
+        let paletteHex = scheme == .dark ? hqCompareColorsDark : hqCompareColorsLight
+        let metric = navigation.compareMetric
+        let valueOf: (HQAgentComparisonRow) -> Double = { r in
+            switch metric {
+            case .todayOut: return Double(r.todayOut)
+            case .io: return Double(r.weekIn)
+            case .capacity:
+                if let q = r.tightestQuotaPct { return Double(max(4, q)) }
+                return Double(max(4, r.peakCtxPct))
+            case .weekOut: return Double(r.weekOut)
+            }
+        }
+        let sorted = comp.rows.sorted { a, b in
+            let va = valueOf(a), vb = valueOf(b)
+            if va != vb { return va > vb }
+            return a.name < b.name
+        }
+        let maxVal = sorted.map(valueOf).max() ?? 0
+        let sumShare: Double = {
+            switch metric {
+            case .todayOut: return Double(comp.totalTodayOut)
+            case .io: return Double(comp.total7dIn)
+            default: return Double(comp.total7dOut)
+            }
+        }()
+
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.tr("Agent comparison", "Agent 横向对比"))
+                        .font(HQTypography.rowTitle).foregroundStyle(p.fg)
+                    Text(l10n.tr("Share, pace & capacity across selected agents", "所选 Agent 的占比、节奏与容量对比"))
+                        .font(HQTypography.caption).foregroundStyle(p.fg3)
+                }
+                Spacer()
+                Picker("", selection: $navigation.compareMetric) {
+                    Text(l10n.tr("7d output", "近 7 天")).tag(HQCompareMetric.weekOut)
+                    Text(l10n.tr("Today", "今日")).tag(HQCompareMetric.todayOut)
+                    Text(l10n.tr("Input / I-O", "输入比")).tag(HQCompareMetric.io)
+                    Text(l10n.tr("Limits & ctx", "额度与上下文")).tag(HQCompareMetric.capacity)
+                }
+                .pickerStyle(.segmented).labelsHidden().frame(width: 300)
+            }
+
+            if metric != .capacity, sumShare > 0, sorted.count > 1 {
+                GeometryReader { g in
+                    HStack(spacing: 2) {
+                        ForEach(sorted.filter { valueOf($0) > 0 }) { r in
+                            let frac = max(0.03, valueOf(r) / sumShare)
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(Color(hex: paletteHex[r.colorIndex % paletteHex.count]))
+                                .frame(width: max(6, g.size.width * CGFloat(frac) - 2))
+                        }
                     }
                 }
-            }.padding(.top, 4)
+                .frame(height: 8)
+            }
+
+            HStack {
+                Text(l10n.tr("By agent", "按 Agent 统计"))
+                Spacer()
+                Text(metric == .io ? l10n.tr("Today in", "今日输入") : l10n.tr("Today", "今天"))
+                    .frame(width: 96, alignment: .trailing)
+                Text(metric == .io ? l10n.tr("7d in", "近 7 天输入") : l10n.tr("Last 7 days", "近 7 天"))
+                    .frame(width: 104, alignment: .trailing)
+            }
+            .font(HQTypography.caption).foregroundStyle(p.fg3)
+
+            ForEach(sorted) { r in
+                let barColor = Color(hex: paletteHex[r.colorIndex % paletteHex.count])
+                let val = valueOf(r)
+                let barFrac = metric == .capacity ? min(1.0, val / 100.0) : (maxVal > 0 ? min(1.0, val / maxVal) : 0)
+                let sharePct: Int = {
+                    if metric == .todayOut { return r.shareTodayPct }
+                    if metric == .io, comp.total7dIn > 0 {
+                        return Int((Double(r.weekIn) / Double(comp.total7dIn) * 100).rounded())
+                    }
+                    return r.share7dPct
+                }()
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Circle().fill(barColor).frame(width: 7, height: 7)
+                        Text(r.name).font(HQTypography.caption).foregroundStyle(p.fg)
+                        if metric != .capacity, sumShare > 0, sorted.count > 1 {
+                            Text("\(sharePct)%").font(HQTypography.code).foregroundStyle(p.fg3)
+                        }
+                        Spacer()
+                        Text(hqCompactTok(metric == .io ? r.todayIn : r.todayOut))
+                            .font(HQTypography.code).foregroundStyle(p.fg2)
+                            .frame(width: 96, alignment: .trailing)
+                        Text(hqCompactTok(metric == .io ? r.weekIn : r.weekOut))
+                            .font(HQTypography.code).foregroundStyle(p.fg)
+                            .frame(width: 104, alignment: .trailing)
+                    }
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(p.divider)
+                            if barFrac > 0 {
+                                Capsule().fill(barColor)
+                                    .frame(width: max(6, g.size.width * CGFloat(barFrac)))
+                            }
+                        }
+                    }.frame(height: 5)
+                    let meta = comparisonMeta(r, metric: metric)
+                    if !meta.isEmpty {
+                        Text(meta).font(HQTypography.caption).foregroundStyle(p.fg3)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+
+            if !comp.insights.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(l10n.tr("Comparative takeaways", "对比分析摘要"))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(p.fg2)
+                    ForEach(Array(comp.insights.enumerated()), id: \.offset) { _, item in
+                        HStack(alignment: .top, spacing: 6) {
+                            Text("•").foregroundStyle(p.fg3)
+                            Text(item).foregroundStyle(p.fg2)
+                        }
+                        .font(HQTypography.caption)
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.45)))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.divider, lineWidth: 0.5))
+            }
         }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(p.rowSelected.opacity(0.24)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+        .padding(.top, 6)
     }
 
-    /// An older CLI (no `activity`): the seven-day bars as before.
+    private func comparisonMeta(_ r: HQAgentComparisonRow, metric: HQCompareMetric) -> String {
+        var parts: [String] = []
+        switch metric {
+        case .io:
+            parts.append("\(l10n.tr("7d in", "7日输入")) \(hqCompactTok(r.weekIn))")
+            if r.ioRatio > 0 {
+                parts.append(String(format: "%.1f× %@", r.ioRatio, l10n.tr("in/out", "输入/输出")))
+            }
+        case .capacity:
+            if let q = r.tightestQuotaPct, let left = r.tightestQuotaLeftPct {
+                parts.append(l10n.tr("Quota \(q)% used (\(left)% left)", "额度已用 \(q)%（剩 \(left)%）"))
+            } else {
+                parts.append(l10n.tr("No local quota API", "无本地订阅额度"))
+            }
+            if r.peakCtxPct > 0 { parts.append("\(l10n.tr("Peak ctx", "峰值上下文")) \(r.peakCtxPct)%") }
+            if r.liveRate > 0 { parts.append("\(hqCompactTok(Int64(r.liveRate.rounded())))/m") }
+        default:
+            if r.dailyAvgOut > 0 {
+                parts.append("\(l10n.tr("Avg", "日均")) \(hqCompactTok(r.dailyAvgOut))/\(l10n.tr("d", "天"))")
+            }
+            if r.todayVsAvgRatio >= 1.25 {
+                parts.append(String(format: "%.1f× %@", r.todayVsAvgRatio, l10n.tr("7d avg", "高于日均")))
+            }
+            if let left = r.tightestQuotaLeftPct {
+                parts.append(l10n.tr("Quota \(left)% left", "额度剩 \(left)%"))
+            } else if r.peakCtxPct > 0 {
+                parts.append("\(l10n.tr("Peak ctx", "峰值上下文")) \(r.peakCtxPct)%")
+            }
+        }
+        return parts.joined(separator: " · ")
+    }
+
     @ViewBuilder private func usageDayBars(
-        _ h: HQUsageHistory, _ days: [HQUsageDay], _ p: Theme.Palette
+        _ h: HQUsageHistory, _ days: [HQUsageDay], comparison: HQAgentComparisonView?, p: Theme.Palette
     ) -> some View {
         let bars = hqDayBars(days, zh: zh)
         let today = h.todayOut ?? days.last?.out ?? 0
@@ -288,12 +622,12 @@ struct HQUsageView: View {
                 }
             }
             .frame(height: 84)
-            usageAgentSplit(h, p)
+            if let comparison {
+                usageComparisonCard(comparison, p: p)
+            }
         }
     }
 
-    /// Who is burning it: sessions by trouble — the alerted first, then by burn rate,
-    /// then by context share; the parked fold into one count row.
     @ViewBuilder private func usageBurn(_ u: HQUsageReport, _ p: Theme.Palette) -> some View {
         Divider()
         let ranked = (u.sessions ?? []).sorted { a, b in
@@ -340,5 +674,4 @@ struct HQUsageView: View {
             .font(HQTypography.caption).foregroundStyle(p.fg3)
         }
     }
-
 }
