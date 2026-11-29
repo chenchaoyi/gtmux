@@ -85,8 +85,9 @@ func TestSTM003_ZeroRebootPurposeMigrationAndMenuBarServerModeOrchestration(t *t
 	}
 	psScript := fmt.Sprintf("#!/bin/sh\nif [ -f %q ]; then printf '%%s\\n' '%d 4242 /Applications/Gtmux.app/Contents/MacOS/GtmuxBar'; fi\n", menuMarker, os.Getuid())
 	launchctlScript := "#!/bin/sh\ncase \"$1\" in\nprint) printf 'Could not find service \"%s\" in domain fixture\\n' \"${2##*/}\" >&2; exit 113 ;;\n*) exit 0 ;;\nesac\n"
+	systemctlScript := "#!/bin/sh\ncase \"$2\" in\nshow) printf 'LoadState=not-found\\nActiveState=inactive\\nSubState=dead\\nUnitFileState=\\nJob=0\\n' ;;\n*) exit 0 ;;\nesac\n"
 	lsofScript := "#!/bin/sh\nexit 1\n"
-	for name, body := range map[string]string{"ps": psScript, "launchctl": launchctlScript, "lsof": lsofScript} {
+	for name, body := range map[string]string{"ps": psScript, "launchctl": launchctlScript, "systemctl": systemctlScript, "lsof": lsofScript} {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(body), 0700); err != nil {
 			t.Fatal(err)
 		}

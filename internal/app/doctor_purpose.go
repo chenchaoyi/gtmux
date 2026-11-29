@@ -209,7 +209,10 @@ func checkPurposeMigrationWindow() error {
 		return errors.New(i18n.Tr("save and close tmux, then run gtmux doctor --fix in a standalone terminal (no reboot needed)", "请先保存并关闭 tmux，再从独立终端运行 gtmux doctor --fix（无需重启电脑）"))
 	}
 	if runtime.GOOS != "darwin" {
-		return checkStorageWriters()
+		if err := checkStorageProcessesOpts(nil, true); err != nil {
+			return err
+		}
+		return userservice.CheckStorageStopped(state.Home(), serveAgentLabel, tunnelAgentLabel, selfTunnelAgentLabel)
 	}
 	manager := doctorStorageLaunchd()
 	jobs, err := manager.Inspect()
