@@ -23,6 +23,21 @@ import (
 // in the guard, which enforces it whether or not gtmux is running.
 const batteryWarnPct = servermode.EnableThresholdPct
 
+const serverModeFastHeartbeatInterval = 15 * time.Second
+
+var lastServerModeFastCheckUnix atomic.Int64
+
+// serverModeFastHeartbeat keeps the sleepguard heartbeat fresh on serve's 3s fast tick
+// without spawning pmset/ioreg or blocking behind hq.SlowTickEval.
+func serverModeFastHeartbeat(now time.Time) bool {
+	prev := lastServerModeFastCheckUnix.Load()
+	if prev > 0 && now.Unix() >= prev && now.Sub(time.Unix(prev, 0)) < serverModeFastHeartbeatInterval {
+		return false
+	}
+	lastServerModeFastCheckUnix.Store(now.Unix())
+	return servermode.HeartbeatIfOwnedAt(now, serverModeFastHeartbeatInterval)
+}
+
 // serverModeTick runs on the serve slow tick (~20s) — the same single-writer cadence
 // the resource warnings use, so there is exactly one writer and no race.
 //

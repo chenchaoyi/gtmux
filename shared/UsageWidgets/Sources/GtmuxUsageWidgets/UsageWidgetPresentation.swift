@@ -12,6 +12,10 @@ public enum UsageWidgetWords {
             return value.model.isEmpty ? text("Weekly", "周额度", chinese: chinese) :
                 value.model + " · " + text("Weekly", "周额度", chinese: chinese)
         }
+        if value.kind == "session-model" {
+            return value.model.isEmpty ? text("5h limit", "5 小时额度", chinese: chinese) :
+                value.model + " · " + text("5h limit", "5 小时额度", chinese: chinese)
+        }
         if let pair = known[value.kind] { return chinese ? pair.1 : pair.0 }
         let prefix = agent + " "
         return value.label.hasPrefix(prefix) ? String(value.label.dropFirst(prefix.count)) : value.label

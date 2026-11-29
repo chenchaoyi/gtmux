@@ -291,6 +291,10 @@ export interface Tightest {
  * window resets within hours, so a high one is a normal working day, not news. When only
  * session windows exist the tightest of those is still better than nothing.
  */
+export function isSessionWindowKind(kind?: string): boolean {
+  return kind === 'session' || kind === 'session-model';
+}
+
 export function tightestWindow(u: UsageReport | null, zh = false): Tightest | null {
   const all = planByAgent(u, zh).flatMap(g =>
     g.windows.filter(w => !w.stale).map(w => ({
@@ -305,7 +309,7 @@ export function tightestWindow(u: UsageReport | null, zh = false): Tightest | nu
   );
   if (all.length === 0) return null;
   // By kind where the serve says it, by the printed word for an older serve.
-  const weekly = all.filter(w => (w.kind ? w.kind !== 'session' : !/session|会话/i.test(w.window)));
+  const weekly = all.filter(w => (w.kind ? !isSessionWindowKind(w.kind) : !/session|5h|5 小时|会话/i.test(w.window)));
   const pool = weekly.length > 0 ? weekly : all;
   return pool.reduce((a, b) => (b.pct > a.pct ? b : a));
 }
@@ -406,6 +410,7 @@ export function machineWarn(m: ResourceReport['machine'] | null | undefined, zh 
  */
 export function windowName(w: {kind?: string; model?: string; label: string}, zh: boolean): string {
   if (w.kind === 'session') return zh ? '5 小时' : '5h';
+  if (w.kind === 'session-model') return zh ? `5 小时（${w.model ?? ''}）` : `5h (${w.model ?? ''})`;
   if (!zh || !w.kind) return w.label;
   switch (w.kind) {
     case 'hour':
@@ -1029,6 +1034,7 @@ function windowSpanSecs(kind?: string, name?: string): number {
     case 'hour':
       return 3600;
     case 'session':
+    case 'session-model':
       return 5 * 3600;
     case 'day':
       return 86400;
@@ -1211,8 +1217,9 @@ export function buildAgentComparison(
   for (const w of u.limits?.windows ?? []) {
     if (!w.agent || w.stale) continue;
     const cur = quotaBy.get(w.agent);
-    const isSession = w.kind === 'session';
-    if (!cur || (!isSession && cur.kind === 'session') || w.pct_used > cur.pct) {
+    const isSession = isSessionWindowKind(w.kind);
+    const curIsSession = cur ? isSessionWindowKind(cur.kind) : true;
+    if (!cur || (!isSession && curIsSession) || (isSession === curIsSession && w.pct_used > cur.pct)) {
       quotaBy.set(w.agent, {
         pct: w.pct_used,
         plan: w.plan_type,

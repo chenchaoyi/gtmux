@@ -383,7 +383,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         }
     }
 
-    private let attentionScopes = ["workspace", "relay"]
+    private let attentionScopes = ["workspace", "relay", "channel"]
 
     private func attentionScope(_ identity: String) -> String? {
         attentionScopes.first { identity.hasPrefix($0 + "/") && identity.count > $0.count + 1 }
@@ -418,6 +418,8 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         switch title {
         case "HQ workspace deadline overdue":
             return checked.contains("workspace")
+        case "HQ wake delivery needs attention", "HQ 唤醒投递需要处理":
+            return checked.contains("channel")
         case "HQ report still needs attention":
             guard checked.contains("relay"),
                   let command = body.range(of: "gtmux relay show ", options: .backwards),

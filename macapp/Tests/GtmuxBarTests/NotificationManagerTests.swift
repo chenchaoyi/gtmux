@@ -310,4 +310,22 @@ final class NotificationManagerTests: XCTestCase {
         XCTAssertTrue(verifiedOffMain, "options CLI lookup must run off the main thread")
         XCTAssertEqual(center.requests[0].content.categoryIdentifier, "GTMUX_REPLY_%7")
     }
+
+    @MainActor func testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices() async throws {
+        let center = FixtureNotificationCenter(), subject = manager(center, enabled: { false })
+        let legacyEn = UUID().uuidString
+        let legacyZh = UUID().uuidString
+        let managed = "gtmux-hq-attention-channel/wake-delivery"
+        let keep = UUID().uuidString
+        center.presented = [
+            .init(identifier: legacyEn, title: "HQ wake delivery needs attention", body: "0 queued, 8 uncertain", pane: ""),
+            .init(identifier: legacyZh, title: "HQ 唤醒投递需要处理", body: "当前队列", pane: ""),
+            .init(identifier: managed, title: "HQ 唤醒投递需要处理", body: "当前队列", pane: ""),
+            .init(identifier: keep, title: "Other notification", body: "keep", pane: ""),
+        ]
+        try publishAttention("channel", [])
+        await start(subject)
+        await settle { Set(center.removed) == [legacyEn, legacyZh, managed] }
+        XCTAssertEqual(Set(center.presented.map(\.identifier)), [keep])
+    }
 }

@@ -11,14 +11,16 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 const (
-	acceptedArchiveLimit  = 2 << 20
-	terminalArchiveLimit  = 2 << 20
-	terminalRetainedLimit = 32
-	terminalRetainedAge   = 24 * time.Hour
+	acceptedArchiveLimit         = 2 << 20
+	terminalArchiveLimit         = 2 << 20
+	terminalRetainedLimit        = 32
+	terminalRetainedAge          = 24 * time.Hour
+	uncertainSupersedeSettleSecs = 5 * 60
 )
 
 // effectiveWakeNowNano ensures age checks against real filesystem ModTimes work
@@ -234,17 +236,19 @@ func retireMatchingUncertainIntents(target nativeEntry, reason string, nowNano i
 		matched := false
 		allSettled := true
 		for _, item := range r.Entries {
-			pin, pinErr := nativeAnchor(item)
-			if pinErr != nil || pin.SHA256 != item.SHA256 {
+			pin, pinErr := nativeFingerprint(nativePinPath(item))
+			if pinErr != nil || pin.SHA256 != item.SHA256 ||
+				(pin.FileID != item.FileID && !sameInodeAcrossDeviceChange(item.FileID, pin.FileID)) {
 				allSettled = false
 				break
 			}
-			if item.FileID == target.FileID && item.SHA256 == target.SHA256 {
+			if (item.FileID == target.FileID || sameInodeAcrossDeviceChange(item.FileID, target.FileID)) && item.SHA256 == target.SHA256 {
 				matched = true
 				continue
 			}
 			claimPath := filepath.Join(queueDir(), item.Name)
-			if claimFP, claimErr := nativeFingerprint(claimPath); claimErr == nil && claimFP.FileID == item.FileID {
+			if claimFP, claimErr := nativeFingerprint(claimPath); claimErr == nil &&
+				(claimFP.FileID == item.FileID || sameInodeAcrossDeviceChange(item.FileID, claimFP.FileID)) {
 				allSettled = false
 				break
 			}
@@ -387,6 +391,13 @@ func pruneTerminalWakeEvidence(now time.Time) {
 		}
 		ok := true
 		var parkedPaths []string
+		at := r.SubmittedAt
+		if at <= 0 {
+			if info, err := file.Info(); err == nil {
+				at = info.ModTime().UnixNano()
+			}
+		}
+		intentAged := at > 0 && nowNano-at >= int64(terminalRetainedAge)
 		for _, e := range r.Entries {
 			base := claimBase(e.Name)
 			if activeSlots[base] {
@@ -398,37 +409,47 @@ func pruneTerminalWakeEvidence(now time.Time) {
 				break
 			}
 			if err := validateNativeClaim(r, e); err != nil {
-				ok = false
-				break
+				survives, verr := nativeParkedAcrossDeviceChange(e)
+				if (verr != nil || !survives) && !(intentAged && agedPinMatchesAcrossDeviceChange(e)) {
+					ok = false
+					break
+				}
 			}
 			parkedPaths = append(parkedPaths, filepath.Join(queueDir(), base+nativeUncertainSuffix))
 		}
 		if !ok {
 			continue
 		}
-		at := r.SubmittedAt
-		if at <= 0 {
-			if info, err := file.Info(); err == nil {
-				at = info.ModTime().UnixNano()
-			}
-		}
 		settled = append(settled, settledIntent{intent: r, atNano: at, name: file.Name(), parked: parkedPaths})
 	}
+	confirmedUnix := state.ReadInt64Marker(wakeHealthPath("confirmed"))
+	lastPullUnix := int64(0)
+	if info, err := os.Stat(state.WorkflowPath("hqwake", "last-pull")); err == nil {
+		lastPullUnix = info.ModTime().Unix()
+	}
+	deliveredIDs := recentDeliveredWakeIDs(now.Unix())
+
 	sort.Slice(settled, func(i, j int) bool {
 		if settled[i].atNano != settled[j].atNano {
 			return settled[i].atNano < settled[j].atNano
 		}
 		return settled[i].name < settled[j].name
 	})
+	keptUncertain := 0
 	for i, item := range settled {
 		remaining := len(settled) - i
 		aged := item.atNano > 0 && nowNano-item.atNano >= int64(terminalRetainedAge)
-		if !aged && remaining <= terminalRetainedLimit {
-			break
+		reconcileReason := uncertainReconcileReason(item.intent, item.atNano, now.Unix(), confirmedUnix, lastPullUnix, deliveredIDs)
+		if reconcileReason == "" && !aged && remaining <= terminalRetainedLimit {
+			keptUncertain++
+			continue
 		}
-		reason := "retained-cap"
-		if aged {
-			reason = "retained-expired"
+		reason := reconcileReason
+		if reason == "" {
+			reason = "retained-cap"
+			if aged {
+				reason = "retained-expired"
+			}
 		}
 		if err := archiveSettledNativeIntent(item.intent, reason, nowNano); err != nil {
 			return
@@ -450,4 +471,90 @@ func pruneTerminalWakeEvidence(now time.Time) {
 			}
 		}
 	}
+	if keptUncertain == 0 && !hasRemainingNativeUncertain() {
+		noteUnknownSettled(nowNano)
+	}
+}
+
+func recentDeliveredWakeIDs(nowUnix int64) map[string]bool {
+	rows := events.Recent(int64((24*time.Hour)/time.Second), nowUnix, 200, func(r events.Record) bool {
+		return r.Event == "UserPromptSubmit" || r.Event == events.AuditEventWakeDelivered
+	})
+	out := make(map[string]bool, len(rows))
+	for _, r := range rows {
+		if i := strings.LastIndexByte(r.Summary, '#'); i >= 0 && len(r.Summary)-i >= 7 {
+			id := r.Summary[i : i+7]
+			if strings.Trim(id[1:], "0123456789abcdef") == "" {
+				out[id] = true
+			}
+		}
+	}
+	return out
+}
+
+func isReplaceableWakePayload(payload string) bool {
+	if strings.TrimSpace(payload) == "" {
+		return false
+	}
+	for _, seg := range strings.Split(payload, " · » ") {
+		s := strings.TrimSpace(seg)
+		if strings.Contains(s, "gtmux·waiting") || strings.Contains(s, "gtmux·asks") || strings.Contains(s, "gtmux·crash") {
+			return false
+		}
+	}
+	return true
+}
+
+func uncertainReconcileReason(r nativeIntent, atNano, nowUnix, confirmedUnix, lastPullUnix int64, deliveredIDs map[string]bool) string {
+	if deliveredIDs[r.ID] {
+		return "confirmed-by-event-receipt"
+	}
+	if atNano <= 0 {
+		return ""
+	}
+	submittedUnix := atNano / int64(time.Second)
+	if submittedUnix <= 0 || nowUnix-submittedUnix < uncertainSupersedeSettleSecs || confirmedUnix <= submittedUnix {
+		return ""
+	}
+	if lastPullUnix > submittedUnix {
+		return "reconciled-after-hq-pull"
+	}
+	if isReplaceableWakePayload(r.Payload) {
+		return "superseded-after-confirmed-wake"
+	}
+	return ""
+}
+
+func agedPinMatchesAcrossDeviceChange(e nativeEntry) bool {
+	pin, err := nativeFingerprint(nativePinPath(e))
+	if err != nil {
+		return false
+	}
+	return pin.SHA256 == e.SHA256 && (pin.FileID == e.FileID || sameInodeAcrossDeviceChange(e.FileID, pin.FileID))
+}
+
+func hasRemainingNativeUncertain() bool {
+	if queue, err := inspectQueue(); err == nil {
+		for _, entry := range queue {
+			if strings.HasSuffix(entry.Name(), nativeUncertainSuffix) {
+				return true
+			}
+		}
+	}
+	if files, err := os.ReadDir(nativeIntentDir()); err == nil {
+		for _, file := range files {
+			if strings.HasPrefix(file.Name(), ".private-") {
+				continue
+			}
+			b, err := readNativeBytes(filepath.Join(nativeIntentDir(), file.Name()))
+			if err != nil {
+				return true
+			}
+			var r nativeIntent
+			if json.Unmarshal(b, &r) == nil && (r.Outcome == "uncertain" || r.Outcome == "prepared") {
+				return true
+			}
+		}
+	}
+	return false
 }

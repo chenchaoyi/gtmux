@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.211',
+    en: [
+      '- Display Antigravity (agy) subscription quota windows (Gemini and Claude & GPT weekly + 5-hour limits, reset countdowns, and pace ticks) across Usage cards, comparative analysis, and Usage Widgets.',
+      '- Keep Server Mode awake heartbeats fresh on fast ticks during heavy slow-tick evaluations, reconcile uncertain HQ wakes across reboots and confirmed turns, and localize/coalesce HQ desktop notices with automatic withdrawal on recovery.',
+      '- Redesign Usage with selectable agent filtering (persisted per device), tailored limit cards, and multi-agent comparative analysis, plus idle background-task indicators on Antigravity sessions.',
+    ],
+    zh: [
+      '- 支持展示 Antigravity（agy）订阅配额窗口（Gemini 与 Claude & GPT 模型组的周额度与 5 小时额度、重置倒计时与消耗节奏），同步覆盖用量页卡片、多 Agent 横向对比与桌面/锁屏小组件。',
+      '- 服务器模式防休眠心跳改为快节拍独立保活（避免长耗时巡检误触恢复睡眠），新增 HQ 唤醒不确定记录跨重启与确认回合自动对账核销，并将 HQ 桌面提醒全面中文化、合并展示且恢复后自动撤回。',
+      '- 用量页支持自选并记忆要展示的 Agent、按额度形态定制卡片与横向对比，Antigravity 空闲后台任务同步显示「⧗ 后台运行中」。',
+    ],
+  },
+  {
     version: '1.0.210',
     en: [
       '- Redesign Usage with selectable agent filtering (persisted per device), tailored limit cards (quota headroom & reset pace, exact balances, and session context capacity), and multi-agent comparative analysis.',

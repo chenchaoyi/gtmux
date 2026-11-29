@@ -362,10 +362,10 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string) *
 		// serve restart erased what every paired device IS — measured on the commander's
 		// Mac, where a paired browser row had no platform at all.
 		OnSlowTick: func() {
+			serverModeTick()
 			hq.SlowTickEval()
 			installRestoreClosedHook(selfPath())
 			maybeBackstopSave()
-			serverModeTick()
 			flushRoster()
 			publishServeStatus()
 			sampleStandardTunnel()
@@ -373,6 +373,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string) *
 		// The HQ nudge drain's backstop: a knock queued behind a half-typed draft
 		// lands within seconds of the box clearing, not on the sampling cadence.
 		OnFastTick: func() {
+			serverModeFastHeartbeat(time.Now())
 			dshfeed.Schedule()
 			workspaceServeFastTick()
 			hq.DrainHQNudges()

@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1568 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1572 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3863 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3873 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2865 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -61,6 +61,8 @@
 | AGY-010 | The agy model window resolves to the 1M tier instead of the 200k guess, and the backfill does not rescan logs written afterwards. |
 | AGY-011 | agy is installable; it is detected and gets an Antigravity hook doctor row only when discoverable; the fix step writes a healthy gtmux entry in hooks.json. |
 | AGY-ICON-001 | AgentIcon('agy') and existing committed keys return non-empty PNG bytes; unknown and empty keys return nil. |
+| AGY-LMT-001 | Emits week-model and session-model windows for agy with accurate pct_used (clamping 0.2% remaining to 99%), omits epoch-zero reset_at/reset_unix, skips disabled buckets, refreshes agy despite Claude backoff, preserves last-good agy cache on transient failure, honors limitsCommand='', and reports account='quota' in usageSources. |
+| AGY-LMT-002 | session-model windows format as '5h (Gemini)' / '5 小时（Gemini）' (and 'Gemini · 5h limit' / 'Gemini · 5 小时额度' in widgets), compute 5-hour pace ticks, keep unstarted 0% windows in widget snapshots, and do not displace weekly windows as the primary weekly cap. |
 | AGY-SEL-001 | WaitingOptions and ParseOptions extract all four complete unwrapped Antigravity choices and mark them OptionsReplyable; Markdown blockquotes without menu navigation chrome and answered menus above a redrawn composer return nil; and Do you trust the contents of this project? matches IsStartupGate for agy. |
 | AGY-SEL-002 | GatherAgents and GatherDigest report status waiting with kind permission and replyable Ask options immediately; hasPendingAsk returns true for the live screen-wait pane before slow-tick writes waiting/<pane> while keeping startup, draft, and empty markers false; and clearing the menu immediately restores working or idle. |
 | AGY-UX-001 | Empty composer returns draft='' and BoxEmpty=true; typed composer returns exact user draft without task-drawer text and BoxEmpty=false. |
@@ -462,6 +464,10 @@
 | HWW-002 | A scoped known refusal uses its existing retry budget, an uncertain generation is not submitted again or discarded, and source evidence does not alter accepted receipts. |
 | HWW-003 | Only the exact positive pair produces one delivery audit. Mismatches leave evidence protected, and ordinary user rendering continues to filter wake echoes while accepting ordinary prompts. |
 | WAP-001 | A settled marker and a fresh receipt produce zero missing-proof journal or desktop alerts. A receipt reaching the grace period independently emits a missing-proof alert. A distinct later overdue receipt emits a new rate-limited alert even while the earlier one remains. Repeated scans send neither receipt again. After retirement there is no active missing-proof notice. A newly archived acknowledgement remains a separate alert. |
+| SMH-001 | When absent, no state.json is created; when owned, HeartbeatAt stays untouched within 15s and advances once >=15s elapses, keeping Record.Stale false past 120s without invoking pmset. |
+| HQW-001 | Pre-reboot .sending claim parks cleanly without claim-conflict; attested and superseded uncertain batches archive into terminal-archive.jsonl and unlink from delivery-queue; wake-health-unknown-settled advances so ReadHealth clears both claim-conflict and submission-unknown. |
+| HQW-002 | Fresh active HQ turn reports neither stalled nor Degraded at 20m, whereas idle HQ (or >45m stale active marker) reports stalled. |
+| HQW-003 | Standalone submission-unknown posts zero desktop banners; actionable channel issues post Chinese title/body with AttentionID 'channel/wake-delivery' and write ['channel/wake-delivery'] to hq-channel.attention; recovery writes [] and sweeps both channel/wake-delivery and legacy 'HQ wake delivery needs attention' banners. |
 | HWA-006 | The generation ID stays stable while only a positively unsent attempt can use a fresh transport-attempt ID. No early dispatch, at most three known-unsent attempts, final exhaustion is retained and visible. Unknown and identity failures never submit again. |
 | HWA-007 | The uncertain original is never pasted twice. An exact matching receipt can settle without typing. Safe Enter-only behavior is limited to a positively matching own draft, with bounded retries and recheck. Real drafts, unready or unidentifiable targets receive no input. |
 | HWA-008 | A receiver/start observation does not confirm durable handoff. Changed successor is reported independently, one reset at most, stale retry is inert. |

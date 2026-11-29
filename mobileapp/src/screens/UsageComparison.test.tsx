@@ -195,4 +195,74 @@ describe('USG-CMP-002..004 UsageSheet agent scope, tailored limits, and comparis
     expect(AsyncStorage.setItem).toHaveBeenCalledWith(USAGE_HIDDEN_AGENTS_KEY, JSON.stringify(['dsh']));
     expect(texts(tree).join(' ')).not.toContain('CNY 68.50');
   });
+
+  test('AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows', () => {
+    const agyQuotaReport: UsageReport = {
+      sources: [
+        {agent: 'agy', name: 'Antigravity', installed: true, tokens: true, account: 'quota'},
+      ],
+      limits: {
+        at: nowSecs - 30,
+        windows: [
+          {
+            agent: 'agy',
+            agent_name: 'Antigravity',
+            label: 'agy week (Gemini)',
+            kind: 'week-model',
+            model: 'Gemini',
+            pct_used: 70,
+            reset_at: 'Dec 3 at 7:09pm',
+            reset_unix: nowSecs + 4 * 86400,
+          },
+          {
+            agent: 'agy',
+            agent_name: 'Antigravity',
+            label: 'agy 5h (Gemini)',
+            kind: 'session-model',
+            model: 'Gemini',
+            pct_used: 25,
+            reset_at: 'Nov 29 at 11:58am',
+            reset_unix: nowSecs + 2 * 3600 + 30 * 60,
+          },
+          {
+            agent: 'agy',
+            agent_name: 'Antigravity',
+            label: 'agy week (Claude & GPT)',
+            kind: 'week-model',
+            model: 'Claude & GPT',
+            pct_used: 50,
+            reset_at: 'Dec 4 at 4:41pm',
+            reset_unix: nowSecs + 5 * 86400,
+          },
+          {
+            agent: 'agy',
+            agent_name: 'Antigravity',
+            label: 'agy 5h (Claude & GPT)',
+            kind: 'session-model',
+            model: 'Claude & GPT',
+            pct_used: 0,
+            reset_at: '',
+          },
+        ],
+      },
+      sessions: [
+        {pane_id: '%20', loc: 'gtmux:0.0', agent: 'Antigravity', agent_key: 'agy', tok: 1_200_000, ctx: 0.42, rate: 1200},
+      ],
+    };
+
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <UsageSheet visible usage={agyQuotaReport} pal={paletteFor('dark')} lang="zh" onClose={() => {}} />,
+      );
+    });
+    const rendered = texts(tree).join(' ');
+    expect(rendered).toContain('多窗口额度');
+    expect(rendered).toContain('周额度（Gemini）');
+    expect(rendered).toContain('5 小时（Gemini）');
+    expect(rendered).toContain('周额度（Claude & GPT）');
+    expect(rendered).toContain('5 小时（Claude & GPT）');
+    expect(rendered).toContain('剩 30%');
+    expect(tree.root.findAllByProps({testID: 'usage-context-card-agy'}).length).toBe(0);
+  });
 });

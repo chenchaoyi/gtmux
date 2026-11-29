@@ -1,0 +1,73 @@
+{
+  "id": "hq-wake-and-servermode-hardening-20261129",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner (verified against live server-mode stale-heartbeat exit, rebooted APFS st_dev wake claims, and macOS Notification Center banners)",
+    "date": "2026-11-29",
+    "decision": "Proceed with fast-tick Server Mode heartbeat decoupling, reboot-tolerant uncertain wake reconciliation, busy-turn stall grace, coalesced channel attention withdrawal, and full i18n localization",
+    "notes": "Verified live 10:49 stale-heartbeat exit caused by OnSlowTick ordering, Nov 19 .sending st_dev APFS reboot renumbering (16777229 -> 16777234 on same inode 2908250808), 8 un-settled .native-uncertain batches since Nov 22, 10m stalled false alarm during active HQ turn, and hardcoded English wake_notice.go strings without AttentionID."
+  },
+  "evidence_limits": [
+    "Hermetic unit and contract tests verify fast-tick stamp heartbeat throttling without privileged pmset execution, simulated st_dev reboot renumbering, event-receipt and confirmed-wake supersession archiving, busy-HQ stall grace, and bilingual channel attention snapshots."
+  ],
+  "cases": [
+    {
+      "id": "SMH-001",
+      "layer": "L1",
+      "description": "Fast-tick Server Mode heartbeat refreshes owned state.json liveness independently of slow-tick evaluations and stays silent when Server Mode is off",
+      "setup": "Isolated HOME with and without an owned server-mode/state.json stamp at t0.",
+      "action": "Invoke serverModeFastHeartbeat across <15s and >=15s intervals without running serverModeTick.",
+      "expected": "When absent, no state.json is created; when owned, HeartbeatAt stays untouched within 15s and advances once >=15s elapses, keeping Record.Stale false past 120s without invoking pmset.",
+      "planned_files": [
+        "internal/app/servermode_fastbeat_test.go"
+      ],
+      "surfaces": [
+        "CLI / serve / Menu-Bar App / Remote awake status"
+      ]
+    },
+    {
+      "id": "HQW-001",
+      "layer": "L1",
+      "description": "Native wake recovery and pruning tolerate OS reboot mount device (st_dev) renumbering on hardlinked claims and reconcile event-attested or confirmed-superseded uncertain wakes",
+      "setup": "Isolated HOME with (1) an interrupted .sending nativeIntent whose saved FileID has a pre-reboot st_dev while sharing the exact live inode, ctime, and SHA-256 with its .pin anchor, (2) an uncertain batch attested in events.jsonl, and (3) a replaceable uncertain tick batch older than 5m followed by a later confirmed wake.",
+      "action": "Run recoverNativeIntentsWithProtectionAt, pruneTerminalWakeEvidence, and ReadHealth.",
+      "expected": "Pre-reboot .sending claim parks cleanly without claim-conflict; attested and superseded uncertain batches archive into terminal-archive.jsonl and unlink from delivery-queue; wake-health-unknown-settled advances so ReadHealth clears both claim-conflict and submission-unknown.",
+      "planned_files": [
+        "internal/hqnudge/wake_reconcile_hardening_test.go"
+      ],
+      "surfaces": [
+        "HQ wake transport / gtmux doctor"
+      ]
+    },
+    {
+      "id": "HQW-002",
+      "layer": "L1",
+      "description": "Fresh active HQ turn marker extends queue stall threshold while idle HQ retains 10-minute stall detection",
+      "setup": "Isolated HOME with a queued wake aged 20 minutes and a live HQ pane with (a) a fresh active/<pane> marker vs (b) no active marker or a >45m stale active marker.",
+      "action": "Evaluate ReadHealth and Degraded under both states.",
+      "expected": "Fresh active HQ turn reports neither stalled nor Degraded at 20m, whereas idle HQ (or >45m stale active marker) reports stalled.",
+      "planned_files": [
+        "internal/hqnudge/wake_reconcile_hardening_test.go"
+      ],
+      "surfaces": [
+        "HQ wake health / notifications"
+      ]
+    },
+    {
+      "id": "HQW-003",
+      "layer": "L1",
+      "description": "HQ wake and attention notices localize in Chinese when lang=zh, suppress standalone submission-unknown banners, coalesce under channel/wake-delivery, and withdraw via hq-channel.attention",
+      "setup": "Isolated HOME with i18n set to zh and en, standalone submission-unknown health vs actionable stalled/queue-pressure health, and NotificationManager legacy banner sweep.",
+      "action": "Run watchWakeHealth, WatchWorkspaceAttention, WatchRelayAttention, and NotificationManager channel attention sweep.",
+      "expected": "Standalone submission-unknown posts zero desktop banners; actionable channel issues post Chinese title/body with AttentionID 'channel/wake-delivery' and write ['channel/wake-delivery'] to hq-channel.attention; recovery writes [] and sweeps both channel/wake-delivery and legacy 'HQ wake delivery needs attention' banners.",
+      "planned_files": [
+        "internal/hq/wake_notice_i18n_test.go",
+        "macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift"
+      ],
+      "surfaces": [
+        "macOS Menu-Bar App desktop notifications / HQ journal"
+      ]
+    }
+  ],
+  "seal": "189b08aa7ec9102d0588097d312c92707aab0508931ef82ba0516cd498d41677"
+}

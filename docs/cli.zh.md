@@ -212,7 +212,7 @@ Claude 记的是每条消息花了多少，所以总量是累加出来的。Code
 优先）。Antigravity（`agy`）在每条 `PLANNER_RESPONSE` 记录本次调用的 `input_tokens`、
 `cache_read_tokens`、`output_tokens`，所以和 Claude 一样累加，上下文取最后一次调用的输入加
 缓存读取，出错的草稿不会重复计入。一次性的窗口回填同时读取 Claude 和 Antigravity 的历史；
-`sources` 把 Antigravity 列为有 token 统计、没有账户额度，因为它没有可读的本地套餐记录。
+`sources` 把 Antigravity 列为同时支持 token 统计与订阅窗口额度（`account: "quota"`）。
 当前的整队报告会跳过找不到会话 ID 或日志的对话；日志存在但没有解析出用量时，
 会保留这一行，用量数值为零。
 
@@ -295,6 +295,10 @@ serve 的节拍会给 HQ 发 `resource·warn` 提醒
   八个文件，在各文件末尾 1 MiB 中查找读数；命令关掉或缓存仍新鲜时也会读。
   读取量最多为 1 MiB 加一个边界字节，不会把整个大型日志载入内存。尾部从半条记录开始时
   跳过该条；读取期间追加的内容留待下次，遇到短读、截断或读取失败则不使用该次文件读数。
+- Antigravity（`agy`）在 `$AGY_HOME`（默认 `~/.gemini/antigravity-cli`）与 `agy` 可执行文件都存在时，
+  在隔离的探测目录运行 `agy -p /quota --output-format json`，将 Gemini 与 Claude/GPT 模型组的周窗口及
+  5 小时窗口独立缓存在 `account-usage/agy-limits.json`，拥有与 Claude 互不干扰的锁、TTL 和失败退避；
+  已禁用的桶会跳过，正剩余比例不会四舍五入为 `100%`，未启动计时器的 `1970-01-01T00:00:00Z` 重置时间会被省略。
 
 日志这条路有两条规矩。窗口按时长命名，不按它在数据里的位置（Codex 的 `primary` 字段里
 既出现过周窗口也出现过 5 小时窗口）。重置时间已经过去的窗口会被丢掉，因为日志只新到
