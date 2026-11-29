@@ -1294,6 +1294,14 @@
       "TestCFL004MissingAssociationNeverPreparesClaimsOrCallsNativeInput"
     ]
   },
+  "internal/dispatchbridge/retired_codex_reused_pane_test.go": {
+    "cases": [
+      "RCR-001"
+    ],
+    "selectors": [
+      "TestRCR001_DispatchIOSkipsRetiredCodexNativeSubmitForOtherKnownAgent"
+    ]
+  },
   "internal/dispatchbridge/direct_user_input_test.go": {
     "cases": [
       "MSD-002"

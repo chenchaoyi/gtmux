@@ -1034,6 +1034,7 @@ LEG-246fbf77b84a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridg
 LEG-76341507a66a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,189,Test,TestReadyGate_NoPollWhileNotComposerReady,False,legacy-not-retrospectively-reviewed
 LEG-8ba16b7cfb3f,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,205,Test,TestReadyBlockerOf,False,legacy-not-retrospectively-reviewed
 LEG-6d4054d7d099,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,236,Test,TestReadyGate_GtmuxItselfIsNotTheAgent,False,legacy-not-retrospectively-reviewed
+MAP-347092126c04,L1,reviewed implementation,internal/dispatchbridge/retired_codex_reused_pane_test.go,17,reviewed-selector,TestRCR001_DispatchIOSkipsRetiredCodexNativeSubmitForOtherKnownAgent,False,RCR-001
 LEG-aa275da099d8,L1,Go core / CLI / server,internal/dispatchbridge/terminal_ready_test.go,12,Test,TestTerminalReadinessWaitsForItsNativeReceiverAndGrant,False,legacy-not-retrospectively-reviewed
 LEG-c90a78f18b0d,L1,Go core / CLI / server,internal/docs/docs_test.go,87,Test,TestMarkedDocsAreFoundAtAnyDepth,False,legacy-not-retrospectively-reviewed
 LEG-9860cbf4f709,L1,Go core / CLI / server,internal/docs/docs_test.go,210,Test,TestRegions_ParsesTheFenceBody,False,legacy-not-retrospectively-reviewed
