@@ -351,7 +351,7 @@ func hqWindowPace(_ w: HQUsageWindow, zh: Bool, now: Date = Date()) -> HQWindowP
     let span: Double = {
         switch w.kind {
         case "hour": return 3600
-        case "session": return 5 * 3600
+        case "session", "session-model": return 5 * 3600
         case "day": return 86400
         case "week", "week-all", "week-model": return 7 * 86400
         case "month": return 30 * 86400
@@ -460,8 +460,9 @@ func hqBuildAgentComparison(_ u: HQUsageReport, zh: Bool, now: Date = Date()) ->
     for w in u.limits?.windows ?? [] where w.stale != true {
         guard let a = w.agent, !a.isEmpty else { continue }
         if let cur = quotaBy[a] {
-            let isSess = w.kind == "session"
-            if (!isSess && cur.kind == "session") || w.pctUsed > cur.pctUsed {
+            let isSess = hqIsSessionWindowKind(w.kind)
+            let curIsSess = hqIsSessionWindowKind(cur.kind)
+            if (!isSess && curIsSess) || (isSess == curIsSess && w.pctUsed > cur.pctUsed) {
                 quotaBy[a] = w
             }
         } else {

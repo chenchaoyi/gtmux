@@ -234,7 +234,7 @@ Antigravity (`agy`) records per-call `input_tokens`, `cache_read_tokens` and `ou
 on each `PLANNER_RESPONSE`, so its totals are a running sum like Claude's and its context is
 the last call's input plus cache read; errored drafts are not counted twice. The one-time
 window backfill reads both Claude and Antigravity history, and `sources` lists Antigravity
-with token coverage but no account quota, because it exposes no local plan record.
+with both token coverage and subscription quota (`account: "quota"`).
 The current agent report skips conversations whose session ID or log cannot be found.
 An existing log without parsed usage yields a row with zero numeric usage fields.
 
@@ -325,6 +325,13 @@ gtmux does not estimate subscription usage from its local token totals:
   Reads are capped at 1 MiB plus one boundary byte; a large log is never loaded in
   full. A partial first record is skipped. Appends after the size snapshot wait for
   the next poll; a short or failed read provides no reading from that file.
+- For Antigravity (`agy`), gtmux runs `agy -p /quota --output-format json` inside the
+  isolated probe directory when both `$AGY_HOME` (default `~/.gemini/antigravity-cli`)
+  and `agy` exist, caching its Gemini and Claude/GPT weekly and 5-hour windows in
+  `account-usage/agy-limits.json` with independent TTL, lock, and failure backoff so a
+  Claude command backoff never suppresses Antigravity quota reads. Disabled buckets are
+  skipped, positive remaining fractions stay below `100%`, and unstarted 5-hour epoch-zero
+  (`1970-01-01T00:00:00Z`) reset timestamps are omitted.
 
 Two rules apply to the log route. A window is named by its duration, never by its
 position in the source (Codex's `primary` field is observed carrying the weekly window

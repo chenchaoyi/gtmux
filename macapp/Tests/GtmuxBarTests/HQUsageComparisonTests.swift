@@ -81,4 +81,44 @@ final class HQUsageComparisonTests: XCTestCase {
         XCTAssertEqual(scoped.history?.weekOut, 1_550_000)
         XCTAssertEqual(scoped.history?.activity?.allOut, 1_550_000)
     }
+
+    // AGY-LMT-002: Verify Antigravity session-model 5h window title, 5h pace span, and
+    // weekly-preferred comparison headroom on macOS.
+    func testAGYLMT002_AntigravitySessionModelPaceAndTitle() throws {
+        let now = Date(timeIntervalSince1970: 1_795_912_000)
+        let nowUnix = Int64(now.timeIntervalSince1970)
+        let json = """
+        {
+          "sources": [
+            {"agent": "agy", "name": "Antigravity", "installed": true, "tokens": true, "account": "quota"}
+          ],
+          "limits": {
+            "windows": [
+              {"agent": "agy", "agent_name": "Antigravity", "label": "agy 5h (Gemini)", "kind": "session-model", "model": "Gemini", "pct_used": 85, "reset_unix": \(nowUnix + 2 * 3600 + 30 * 60)},
+              {"agent": "agy", "agent_name": "Antigravity", "label": "agy week (Gemini)", "kind": "week-model", "model": "Gemini", "pct_used": 70, "reset_unix": \(nowUnix + 4 * 86400)},
+              {"agent": "agy", "agent_name": "Antigravity", "label": "agy 5h (Claude & GPT)", "kind": "session-model", "model": "Claude & GPT", "pct_used": 0}
+            ]
+          }
+        }
+        """
+        let report = try JSONDecoder().decode(HQUsageReport.self, from: Data(json.utf8))
+        let wins = try XCTUnwrap(report.limits?.windows)
+
+        XCTAssertEqual(hqWindowTitle(wins[0], zh: false), "5h (Gemini)")
+        XCTAssertEqual(hqWindowTitle(wins[0], zh: true), "5 小时（Gemini）")
+        XCTAssertEqual(hqWindowTitle(wins[2], zh: true), "5 小时（Claude & GPT）")
+
+        let pace = hqWindowPace(wins[0], zh: false, now: now)
+        XCTAssertEqual(pace.elapsedPct, 50)
+        XCTAssertTrue(pace.aheadOfPace)
+
+        let unstartedPace = hqWindowPace(wins[2], zh: true, now: now)
+        XCTAssertNil(unstartedPace.elapsedPct)
+        XCTAssertEqual(unstartedPace.leftPct, 100)
+
+        XCTAssertTrue(hqContextCapacityCards(report, zh: true).isEmpty)
+        let comp = try XCTUnwrap(hqBuildAgentComparison(report, zh: true, now: now))
+        XCTAssertEqual(comp.rows.first?.tightestQuotaPct, 70)
+        XCTAssertEqual(comp.rows.first?.tightestQuotaLeftPct, 30)
+    }
 }

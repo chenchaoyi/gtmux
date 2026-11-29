@@ -1829,6 +1829,8 @@ LEG-13fb420a9f6f,L1,Go core / CLI / server,internal/launchhost/launchhost_test.g
 LEG-7bb3f3a93504,L1,Go core / CLI / server,internal/launchhost/launchhost_test.go,72,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-bf597ffd88bd,L1,Go core / CLI / server,internal/launchhost/launchhost_test.go,96,Test,TestHandoffRejectsStaleFutureAndOversizedEvidence,False,legacy-not-retrospectively-reviewed
 LEG-121b1d04dde2,L1,Go core / CLI / server,internal/launchhost/launchhost_test.go,135,Test,TestProcessBudgetAndOutputCap,False,legacy-not-retrospectively-reviewed
+MAP-37aac7233c9a,L1,reviewed implementation,internal/limits/agy_test.go,16,reviewed-selector,TestAGYLMT001_ParseCacheBackoffAndIsolation,False,"AGY-LMT-001,AGY-LMT-002"
+MAP-b207cb8fdb44,L1,reviewed implementation,internal/limits/agy_test.go,159,reviewed-selector,TestAGYLMT002_SessionModelWindowName,False,"AGY-LMT-001,AGY-LMT-002"
 LEG-4a890cda6569,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,40,Test,TestCodexWindowsInTailRecords,False,legacy-not-retrospectively-reviewed
 LEG-56d2349050bb,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,54,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-6f62b66aa3c0,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,62,subtest,latest-expired-does-not-revive-older,False,legacy-not-retrospectively-reviewed
@@ -2809,6 +2811,7 @@ LEG-1fe52f796d45,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQReaderTes
 LEG-0e746508faec,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,66,XCTest,testOnlySelectedDestinationReadsAndStartIsIdempotent,False,legacy-not-retrospectively-reviewed
 LEG-8feead4ef89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,98,XCTest,testFailedReadRetainsSnapshotAndRetryClearsError,False,legacy-not-retrospectively-reviewed
 LEG-27e3dd6b3d4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,118,XCTest,testLatePriorReadCannotReplaceSelectedPageAndSamePageIsGated,False,legacy-not-retrospectively-reviewed
+MAP-17f0cdea925f,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,87,reviewed-selector,testAGYLMT002_AntigravitySessionModelPaceAndTitle,False,"USG-CMP-004,AGY-LMT-002"
 LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,16,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
 LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,33,XCTest,testEpochOnlyResetRemainsReadableWithoutParsingProviderText,False,legacy-not-retrospectively-reviewed
 LEG-bd1e3626611f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,42,XCTest,testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView,False,legacy-not-retrospectively-reviewed
@@ -3646,6 +3649,7 @@ LEG-77bf282237b3,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,134,it,a
 LEG-cd3d33f35f35,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,147,it,retains the write queue barrier until an aborted transport actually settles,False,legacy-not-retrospectively-reviewed
 MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,AGY-BG-001
 MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,AGY-BG-001
+MAP-f93ac8116925,L1,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,199,reviewed-selector,AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows,False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-7f66e0d7556c,L1,reviewed implementation,mobileapp/src/screens/attachmentEchoIdentity.test.ts,7,reviewed-selector,AEC-001 dual-representation identity preserves ordered attachment multiplicity,False,AEC-001
 MAP-e51f89ef8bda,L1,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,204,reviewed-selector,reads the shipped $lang legacy board example,False,HQBC-001
 MAP-4dfc41d98d20,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.semantics.test.ts,10,reviewed-selector,History API is current guidance rather than an explicit historical title,False,"KRDS-001,KRDS-002,KRDS-003"
@@ -3854,6 +3858,7 @@ LEG-44a39098cf21,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWi
 LEG-ce55ab855d55,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,141,XCTest,testInvalidOutputCannotMasqueradeAsAReading,False,legacy-not-retrospectively-reviewed
 LEG-61e104254a83,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,157,XCTest,testOutputIdentityCannotCollideWithACustomProvider,False,legacy-not-retrospectively-reviewed
 MAP-316bbf4d6901,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,165,reviewed-selector,testSessionWindowUsesFiveHourLimitCopy,False,UCP-003
+MAP-bad097db268d,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,173,reviewed-selector,testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection,False,"UCP-003,AGY-LMT-002"
 LEG-77d966ea9e47,L1,Worker,shared/worker-json.test.mts,7,test,ordinary objects and a full byte-budget body retain their exact data,False,legacy-not-retrospectively-reviewed
 LEG-6180595d1128,L1,Worker,shared/worker-json.test.mts,13,test,declared overflow is rejected before touching the body,False,legacy-not-retrospectively-reviewed
 LEG-78a4cff70df2,L1,Worker,shared/worker-json.test.mts,17,test,unknown length and a lying small length cannot bypass the stream budget,False,legacy-not-retrospectively-reviewed

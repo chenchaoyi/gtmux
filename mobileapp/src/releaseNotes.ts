@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.211',
+    en: [
+      '- Display Antigravity (agy) subscription quota windows (Gemini and Claude & GPT weekly + 5-hour limits, reset countdowns, and pace ticks) across Usage cards, comparative analysis, and Usage Widgets.',
+      '- Redesign Usage with selectable agent filtering (persisted per device), tailored limit cards, and multi-agent comparative analysis.',
+      '- Show in-flight background tasks and subagents (⧗ in the background) on idle Antigravity (agy) sessions across list rows and the session header.',
+    ],
+    zh: [
+      '- 支持展示 Antigravity（agy）订阅配额窗口（Gemini 与 Claude & GPT 模型组的周额度与 5 小时额度、重置倒计时与消耗节奏），同步覆盖用量页卡片、多 Agent 横向对比与桌面/锁屏小组件。',
+      '- 用量页支持自选并记忆要展示的 Agent、按额度形态定制卡片，并提供多维横向对比与洞察摘要。',
+      '- Antigravity（agy）空闲但仍有后台命令或子代理在运行时，会话列表与详情页顶部同步显示「⧗ 后台运行中」。',
+    ],
+  },
+  {
     version: '1.0.210',
     en: [
       '- Redesign Usage with selectable agent filtering (persisted per device), tailored limit cards (quota headroom & reset pace, exact balances, and session context capacity), and multi-agent comparative analysis.',

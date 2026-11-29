@@ -138,7 +138,7 @@ struct HQUsageAccounts: View {
     }
 
     @ViewBuilder private func quotaCard(_ group: HQUsageWindowGroup, p: Theme.Palette, historicalCard: Bool) -> some View {
-        let nonSession = group.windows.filter { $0.kind != "session" }
+        let nonSession = group.windows.filter { !hqIsSessionWindowKind($0.kind) }
         let pool = nonSession.isEmpty ? group.windows : nonSession
         let tight = pool.max { $0.pctUsed < $1.pctUsed }
         let tightLeft = tight.map { max(0, 100 - min(100, $0.pctUsed)) }

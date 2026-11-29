@@ -240,7 +240,11 @@ struct HQUsageView: View {
 
     @ViewBuilder private func usageLead(_ u: HQUsageReport, _ p: Theme.Palette) -> some View {
         let all = (u.limits?.windows ?? []).filter { $0.stale != true }
-        let weekly = all.filter { ($0.kind ?? hqWindowName($0).lowercased()) != "session" }
+        let weekly = all.filter {
+            if let k = $0.kind, !k.isEmpty { return !hqIsSessionWindowKind(k) }
+            let n = hqWindowName($0).lowercased()
+            return n != "session" && !n.hasPrefix("5h")
+        }
         let pool = weekly.isEmpty ? all : weekly
         if hqUsageShowsLead(all), let t = pool.max(by: { $0.pctUsed < $1.pctUsed }) {
             let name = t.agentName ?? t.agent ?? ""

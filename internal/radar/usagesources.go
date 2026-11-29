@@ -48,17 +48,16 @@ func usageSources(rep UsageReport, panes []Pane, look func(string) string) []Usa
 		}
 		v := UsageSource{Agent: m.Key, Name: m.Label, Installed: installed, Account: "unsupported"}
 		switch m.Key {
-		case "claude", "codex":
+		case "claude", "codex", "agy":
 			v.Tokens = true
 			v.Account = "quota"
 		case "dsh":
 			v.Tokens = true
 			v.Account = "balance"
 			v.Status = rep.Limits.DSHAccountStatus
-		case "agy", "kimi":
-			// Per-call token deltas are read from transcript logs (agy transcript.jsonl,
-			// kimi wire.jsonl); neither exposes a local quota or balance record, so the
-			// account stays unsupported.
+		case "kimi":
+			// Per-call token deltas are read from kimi wire.jsonl; Kimi exposes no local
+			// quota or balance record, so its account stays unsupported.
 			v.Tokens = true
 		}
 		out = append(out, v)

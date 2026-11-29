@@ -2538,6 +2538,8 @@ LEG-7bb3f3a93504,L1,Go core / CLI / server,internal/launchhost/launchhost_test.g
 LEG-bf597ffd88bd,L1,Go core / CLI / server,internal/launchhost/launchhost_test.go,96,Test,TestHandoffRejectsStaleFutureAndOversizedEvidence,False,legacy-not-retrospectively-reviewed
 LEG-c234a1ce7822,G,Go core / CLI / server,internal/launchhost/launchhost_test.go,120,Test,TestProcessReadOnlyRequestsNarrowMetadata,False,legacy-not-retrospectively-reviewed
 LEG-121b1d04dde2,L1,Go core / CLI / server,internal/launchhost/launchhost_test.go,135,Test,TestProcessBudgetAndOutputCap,False,legacy-not-retrospectively-reviewed
+MAP-37aac7233c9a,L1,reviewed implementation,internal/limits/agy_test.go,16,reviewed-selector,TestAGYLMT001_ParseCacheBackoffAndIsolation,False,"AGY-LMT-001,AGY-LMT-002"
+MAP-b207cb8fdb44,L1,reviewed implementation,internal/limits/agy_test.go,159,reviewed-selector,TestAGYLMT002_SessionModelWindowName,False,"AGY-LMT-001,AGY-LMT-002"
 LEG-4a890cda6569,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,40,Test,TestCodexWindowsInTailRecords,False,legacy-not-retrospectively-reviewed
 LEG-56d2349050bb,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,54,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-6f62b66aa3c0,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,62,subtest,latest-expired-does-not-revive-older,False,legacy-not-retrospectively-reviewed
@@ -4174,6 +4176,7 @@ LEG-0e746508faec,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceS
 LEG-8feead4ef89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,98,XCTest,testFailedReadRetainsSnapshotAndRetryClearsError,False,legacy-not-retrospectively-reviewed
 LEG-27e3dd6b3d4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,118,XCTest,testLatePriorReadCannotReplaceSelectedPageAndSamePageIsGated,False,legacy-not-retrospectively-reviewed
 MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,USG-CMP-004
+MAP-17f0cdea925f,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,87,reviewed-selector,testAGYLMT002_AntigravitySessionModelPaceAndTitle,False,"USG-CMP-004,AGY-LMT-002"
 LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,16,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
 LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,33,XCTest,testEpochOnlyResetRemainsReadableWithoutParsingProviderText,False,legacy-not-retrospectively-reviewed
 LEG-bd1e3626611f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,42,XCTest,testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView,False,legacy-not-retrospectively-reviewed
@@ -5715,6 +5718,7 @@ MAP-e1527f7afcbf,L2,reviewed implementation,mobileapp/src/screens/SplitShell.rea
 MAP-6942966da3d2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,127,reviewed-selector,"USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004"
 MAP-dfb0a6e504f2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,143,reviewed-selector,"USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004"
 MAP-3d90041d6617,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,167,reviewed-selector,"USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004"
+MAP-f93ac8116925,L1,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,199,reviewed-selector,AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows,False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,106,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
 LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,114,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
 LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,133,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed
@@ -7361,6 +7365,7 @@ LEG-44a39098cf21,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWi
 LEG-ce55ab855d55,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,141,XCTest,testInvalidOutputCannotMasqueradeAsAReading,False,legacy-not-retrospectively-reviewed
 LEG-61e104254a83,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,157,XCTest,testOutputIdentityCannotCollideWithACustomProvider,False,legacy-not-retrospectively-reviewed
 MAP-316bbf4d6901,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,165,reviewed-selector,testSessionWindowUsesFiveHourLimitCopy,False,UCP-003
+MAP-bad097db268d,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,173,reviewed-selector,testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection,False,"UCP-003,AGY-LMT-002"
 LEG-77d966ea9e47,L1,Worker,shared/worker-json.test.mts,7,test,ordinary objects and a full byte-budget body retain their exact data,False,legacy-not-retrospectively-reviewed
 LEG-6180595d1128,L1,Worker,shared/worker-json.test.mts,13,test,declared overflow is rejected before touching the body,False,legacy-not-retrospectively-reviewed
 LEG-78a4cff70df2,L1,Worker,shared/worker-json.test.mts,17,test,unknown length and a lying small length cannot bypass the stream budget,False,legacy-not-retrospectively-reviewed

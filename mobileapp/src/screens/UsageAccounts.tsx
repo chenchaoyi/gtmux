@@ -8,6 +8,7 @@ import {relTime} from './hqZones';
 import {
   compactTok,
   contextCapacityCards,
+  isSessionWindowKind,
   PlanGroup,
   planByAgent,
   quotaGroups,
@@ -43,7 +44,7 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
 
   const renderQuotaCard = (g: PlanGroup, historicalCard = false) => {
     const modelBadge = g.windows.length > 1 ? t('Multi-window', '多窗口额度') : t('Quota', '订阅额度');
-    const nonSession = g.windows.filter(w => w.kind !== 'session');
+    const nonSession = g.windows.filter(w => !isSessionWindowKind(w.kind));
     const tightWin = (nonSession.length > 0 ? nonSession : g.windows).reduce(
       (a, b) => (b.pct > a.pct ? b : a),
       g.windows[0],

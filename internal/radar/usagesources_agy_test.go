@@ -19,8 +19,8 @@ func TestUsageSourcesDeclareAgyTokenCoverage(t *testing.T) {
 	if agy == nil {
 		t.Fatalf("installed agy missing from usage sources: %+v", sources)
 	}
-	if !agy.Installed || !agy.Tokens || agy.Account != "unsupported" || agy.Name != "Antigravity" {
-		t.Fatalf("agy usage source = %+v, want installed token coverage without an account quota", *agy)
+	if !agy.Installed || !agy.Tokens || agy.Account != "quota" || agy.Name != "Antigravity" {
+		t.Fatalf("agy usage source = %+v, want installed token and quota coverage", *agy)
 	}
 
 	none := func(string) string { return "" }

@@ -348,7 +348,8 @@ Tier 2 对话读取器解析 `$AGY_HOME/brain/<conversation-id>/.system_generate
 
 能找到 `agy` CLI 时，`gtmux doctor` 会显示 **Antigravity hook** 一行（已配置、需修复的事件，
 或 `"enabled": false` 禁用策略），`gtmux doctor --fix` 与 `install hooks --agent auto` 写入同一份
-自有配置。用量来源列表显示 Antigravity 有 token 统计、没有账户额度：本地没有套餐或余额记录；
+自有配置。用量来源列表显示 Antigravity 同时具备 token 统计与订阅窗口额度（通过 `agy -p /quota --output-format json`
+读取并独立缓存于 `account-usage/agy-limits.json`）；
 模型窗口按观察到的上下文推断，并会一次性回填已有对话记录。
 
 实现：[hook 安装器](../../internal/app/agy_hooks.go)、[hook 运行时](../../internal/hook/agy.go)、

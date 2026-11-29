@@ -68,7 +68,8 @@
   },
   "internal/radar/usagesources_agy_test.go": {
     "cases": [
-      "AGY-009"
+      "AGY-009",
+      "AGY-LMT-001"
     ],
     "selectors": [
       "TestUsageSourcesDeclareAgyTokenCoverage"
@@ -6707,10 +6708,12 @@
   },
   "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {
     "cases": [
-      "UCP-003"
+      "UCP-003",
+      "AGY-LMT-002"
     ],
     "selectors": [
-      "testSessionWindowUsesFiveHourLimitCopy"
+      "testSessionWindowUsesFiveHourLimitCopy",
+      "testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection"
     ]
   },
   "mobileapp/src/ui/UICopyPolish.test.tsx": {
@@ -6795,20 +6798,34 @@
     "cases": [
       "USG-CMP-002",
       "USG-CMP-003",
-      "USG-CMP-004"
+      "USG-CMP-004",
+      "AGY-LMT-002"
     ],
     "selectors": [
       "USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",
       "USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",
-      "USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles"
+      "USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",
+      "AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift": {
     "cases": [
-      "USG-CMP-004"
+      "USG-CMP-004",
+      "AGY-LMT-002"
     ],
     "selectors": [
-      "testUSGCMP004_AgentScopeAndComparativeInsights"
+      "testUSGCMP004_AgentScopeAndComparativeInsights",
+      "testAGYLMT002_AntigravitySessionModelPaceAndTitle"
+    ]
+  },
+  "internal/limits/agy_test.go": {
+    "cases": [
+      "AGY-LMT-001",
+      "AGY-LMT-002"
+    ],
+    "selectors": [
+      "TestAGYLMT001_ParseCacheBackoffAndIsolation",
+      "TestAGYLMT002_SessionModelWindowName"
     ]
   }
 }

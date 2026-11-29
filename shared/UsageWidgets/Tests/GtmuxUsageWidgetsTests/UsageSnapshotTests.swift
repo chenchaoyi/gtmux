@@ -168,4 +168,20 @@ final class UsageSnapshotTests: XCTestCase {
         XCTAssertEqual(UsageWidgetWords.window(win, agent: "codex", chinese: false), "5h limit")
         XCTAssertEqual(UsageWidgetWords.window(win, agent: "codex", chinese: true), "5 小时额度")
     }
+
+    // AGY-LMT-002
+    func testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection() throws {
+        let value = try snapshot(#"{"limits":{"windows":[{"agent":"agy","agent_name":"Antigravity","label":"agy week (Gemini)","kind":"week-model","model":"Gemini","pct_used":70,"reset_unix":2000300000,"observed_at":1999999950},{"agent":"agy","agent_name":"Antigravity","label":"agy 5h (Gemini)","kind":"session-model","model":"Gemini","pct_used":25,"reset_unix":2000009000,"observed_at":1999999950},{"agent":"agy","agent_name":"Antigravity","label":"agy 5h (Claude & GPT)","kind":"session-model","model":"Claude & GPT","pct_used":0,"observed_at":1999999950}]}}"#)
+        let acct = try XCTUnwrap(value.accounts.first)
+        XCTAssertEqual(acct.agent, "agy")
+        XCTAssertEqual(acct.windows.count, 3)
+        let gemWeek = try XCTUnwrap(acct.windows.first { $0.label == "agy week (Gemini)" })
+        let gem5h = try XCTUnwrap(acct.windows.first { $0.label == "agy 5h (Gemini)" })
+        let unstarted = try XCTUnwrap(acct.windows.first { $0.label == "agy 5h (Claude & GPT)" })
+        XCTAssertNil(unstarted.resetAt)
+        XCTAssertEqual(UsageWidgetWords.window(gemWeek, agent: "agy", chinese: false), "Gemini · Weekly")
+        XCTAssertEqual(UsageWidgetWords.window(gem5h, agent: "agy", chinese: false), "Gemini · 5h limit")
+        XCTAssertEqual(UsageWidgetWords.window(gem5h, agent: "agy", chinese: true), "Gemini · 5 小时额度")
+        XCTAssertEqual(UsageWidgetWords.window(unstarted, agent: "agy", chinese: true), "Claude & GPT · 5 小时额度")
+    }
 }

@@ -69,13 +69,14 @@ const (
 // The window kinds a label can resolve to. "week-all" is Claude's "week (all models)",
 // "week-model" its per-model week; the rest name a rolling window by its length.
 const (
-	KindHour      = "hour"
-	KindSession   = "session"
-	KindDay       = "day"
-	KindWeek      = "week"
-	KindMonth     = "month"
-	KindWeekAll   = "week-all"
-	KindWeekModel = "week-model"
+	KindHour         = "hour"
+	KindSession      = "session"
+	KindSessionModel = "session-model"
+	KindDay          = "day"
+	KindWeek         = "week"
+	KindMonth        = "month"
+	KindWeekAll      = "week-all"
+	KindWeekModel    = "week-model"
 )
 
 // Name is the window's label in the reader's language: the label as printed in
@@ -89,6 +90,9 @@ func Name(w Window) string {
 	// reading the JSON.
 	if w.Kind == KindSession {
 		return qualify(w.Agent, i18n.Tr("5h", "5 小时"))
+	}
+	if w.Kind == KindSessionModel {
+		return qualify(w.Agent, i18n.Tr("5h ("+w.Model+")", "5 小时（"+w.Model+"）"))
 	}
 	if i18n.Lang() != "zh" || w.Kind == "" {
 		return w.Label
@@ -229,6 +233,13 @@ func Fresh(r Report, cfg Config, now time.Time) bool {
 // icon either (2026-09-10).
 func Get(cfg Config, force bool, now time.Time) (Report, bool) {
 	r, ok := get(cfg, force, now)
+	if agyWins := agyWindows(cfg, force, now); len(agyWins) > 0 {
+		r.Windows = append(othersThan("agy", r.Windows), agyWins...)
+		if r.At == 0 {
+			r.At = agyWins[0].ObservedAt
+		}
+		ok = true
+	}
 	freshness := cfg
 	if freshness.TTLMin <= 0 {
 		freshness.TTLMin = DefaultConfig.TTLMin
@@ -244,7 +255,7 @@ func Get(cfg Config, force bool, now time.Time) (Report, bool) {
 		if w.ObservedAt == 0 && w.Agent != "codex" {
 			w.ObservedAt = r.At
 		}
-		if w.Agent == "claude" {
+		if w.Agent == "claude" || w.Agent == "agy" {
 			w.Stale = !Fresh(Report{At: w.ObservedAt, Windows: []Window{*w}}, freshness, now)
 		} else if w.ObservedAt > 0 {
 			w.Stale = now.Sub(time.Unix(w.ObservedAt, 0)) > 24*time.Hour || w.ObservedAt > now.Add(5*time.Minute).Unix()
