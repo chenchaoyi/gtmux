@@ -709,7 +709,7 @@
       var body = rosterSection(root, key, label, list.length, false);
       list.forEach(function (a) { body.appendChild(rowEl(a)); });
     }
-    section('hq', 'HQ', supervisors);
+    section('hq', T('Headquarters', 'HQ'), supervisors);
     ORDER.forEach(function (st) { section(st, LABEL[st], by[st]); });
     section('native', T('Elsewhere', '不在 tmux'), natives);
     section('external', T('External conversations', '外部会话'), desktops);
@@ -4191,7 +4191,7 @@
     });
     var root = $('tree'); root.innerHTML = '';
     if (supervisors.length) {
-      var hq = rosterSection(root, 'hq', 'HQ', supervisors.length, true, 'tree-hq');
+      var hq = rosterSection(root, 'hq', T('Headquarters', 'HQ'), supervisors.length, true, 'tree-hq');
       hq.parentElement.setAttribute('aria-label', 'gtmux HQ');
       supervisors.forEach(function (a) { hq.appendChild(treeRow(a, false)); });
     }

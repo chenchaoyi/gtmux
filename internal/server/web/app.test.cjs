@@ -1559,13 +1559,13 @@ test('UCP-002 HQ section headers use HQ in both languages and localize Chinese p
     const native = {source: 'native', pane_id: '', agent: 'Claude Code', status: 'working', task: 'Terminal session'};
     h.api.renderRadar([hq, native]);
     const radarHeaders = allNodes(h.node('radar')).filter(n => (n.className || '').includes('section-toggle'));
-    assert.equal(radarHeaders[0].children[0].textContent, 'HQ');
+    assert.equal(radarHeaders[0].children[0].textContent, language === 'zh-CN' ? 'HQ' : 'HEADQUARTERS');
     const nativeTag = allNodes(h.node('radar')).find(n => n.className === 'native-tag');
     assert.equal(nativeTag.textContent, language === 'zh-CN' ? '原生' : 'native');
 
     h.api.renderTree([hq]);
     const treeHeaders = allNodes(h.node('tree')).filter(n => (n.className || '').includes('section-toggle'));
-    assert.equal(treeHeaders[0].children[0].textContent, 'HQ');
+    assert.equal(treeHeaders[0].children[0].textContent, language === 'zh-CN' ? 'HQ' : 'HEADQUARTERS');
     assert.equal(h.api.avatarEl(hq, 28, false).title, 'gtmux HQ');
   }
   const zh = harness({ok: true}, 'zh-CN');
