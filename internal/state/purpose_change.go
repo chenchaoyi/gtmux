@@ -264,6 +264,7 @@ func finishPurposeReturn(j *workflowJournal, checkWriters func() error) error {
 // Drop only empty directories whose names come from the layout registry. A
 // profile, unknown child or private recovery file keeps its parent in place.
 func prunePurposeDirectories(forward bool) error {
+	pruneEmptyWakeArchiveSiblingLock(forward)
 	dirs := map[string]bool{}
 	for _, key := range purposeKeys() {
 		old, to, _ := purposeLocations(key)
@@ -307,6 +308,41 @@ func prunePurposeDirectories(forward bool) error {
 		}
 	}
 	return nil
+}
+
+// pruneEmptyWakeArchiveSiblingLock removes an empty, unheld sibling flock file
+// created beside expired-proof-archive.jsonl so the retired parent directory
+// can be pruned cleanly. Non-empty files, symlinks, foreign-owned files, and
+// actively held locks are preserved untouched.
+func pruneEmptyWakeArchiveSiblingLock(forward bool) {
+	oldRel, toRel, _ := purposeLocations("hqwake/accepted-archive.jsonl")
+	srcRel := toRel
+	if forward {
+		srcRel = oldRel
+	}
+	lockPath := filepath.Join(Dir(), filepath.Dir(srcRel), "lease-wake-proof-archive.lock")
+	info, err := os.Lstat(lockPath)
+	if err != nil || !info.Mode().IsRegular() || info.Size() != 0 {
+		return
+	}
+	var st unix.Stat_t
+	if err := unix.Lstat(lockPath, &st); err != nil || int(st.Uid) != os.Geteuid() {
+		return
+	}
+	fd, err := unix.Open(lockPath, unix.O_RDWR|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return
+	}
+	defer unix.Close(fd)
+	var fstat unix.Stat_t
+	if err := unix.Fstat(fd, &fstat); err != nil || fstat.Dev != st.Dev || fstat.Ino != st.Ino || fstat.Size != 0 || int(fstat.Uid) != os.Geteuid() {
+		return
+	}
+	if err := unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB); err != nil {
+		return
+	}
+	defer unix.Flock(fd, unix.LOCK_UN)
+	_ = os.Remove(lockPath)
 }
 
 // CheckPurposeSource is read-only and is also called again under exclusive

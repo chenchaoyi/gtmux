@@ -6266,6 +6266,14 @@
       "TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer"
     ]
   },
+  "internal/dispatch/agy_placeholder_test.go": {
+    "cases": [
+      "PSP-003"
+    ],
+    "selectors": [
+      "TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts"
+    ]
+  },
   "internal/transcript/titles_test.go": {
     "cases": [
       "AGY-UX-002"
@@ -6864,6 +6872,16 @@
     ],
     "selectors": [
       "TestSTM001_StorageLayoutSurvivesRebootDevRenumbering"
+    ]
+  },
+  "internal/state/purpose_polish_test.go": {
+    "cases": [
+      "PSP-001",
+      "PSP-002"
+    ],
+    "selectors": [
+      "TestPSP001_InspectPrivateTreeAllowsManagedPurposeSymlinksOnly",
+      "TestPSP002_PurposePruneRemovesEmptyUnheldWakeArchiveLockOnly"
     ]
   },
   "internal/agentclient/input_store_reboot_test.go": {

@@ -846,6 +846,7 @@ LEG-b216d8e99d13,L1,Go core / CLI / server,internal/diag/diag_test.go,237,Test,T
 LEG-331027a8e577,L1,Go core / CLI / server,internal/diag/diag_test.go,307,Test,TestStatusKeepsItsSinceAndGoesStale,False,legacy-not-retrospectively-reviewed
 LEG-7a15b6edd253,L1,Go core / CLI / server,internal/diag/diag_test.go,334,Test,TestParseLevelAndString,False,legacy-not-retrospectively-reviewed
 LEG-a0eba6f3f480,L1,Go core / CLI / server,internal/diag/diag_test.go,350,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-a59ec76c9e66,L1,reviewed implementation,internal/dispatch/agy_placeholder_test.go,13,reviewed-selector,TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts,False,PSP-003
 LEG-5cad8d388db0,L1,Go core / CLI / server,internal/dispatch/attention_test.go,10,Test,TestDispositionRoundTripAndLegacy,False,legacy-not-retrospectively-reviewed
 LEG-11940cef4f3f,L1,Go core / CLI / server,internal/dispatch/attention_test.go,39,Test,TestSetDispositionRecordsHow,False,legacy-not-retrospectively-reviewed
 LEG-8a5e700e01f4,L1,Go core / CLI / server,internal/dispatch/attention_test.go,60,Test,TestRetiredFieldsStillLoad,False,legacy-not-retrospectively-reviewed
@@ -2324,6 +2325,8 @@ LEG-35e8f43bca42,L1,Go core / CLI / server,internal/state/privateio_test.go,188,
 LEG-0be8a3a5c4c5,L1,Go core / CLI / server,internal/state/privateio_test.go,211,Test,TestPolicyOpenDoesNotRepairReadOnlyInspection,False,legacy-not-retrospectively-reviewed
 LEG-cf083bd826fc,L1,Go core / CLI / server,internal/state/privatewrite_test.go,13,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-83346481ddd8,L1,Go core / CLI / server,internal/state/privatewriters_test.go,17,Test,TestRawWritersHaveAnExplicitBoundary,False,legacy-not-retrospectively-reviewed
+MAP-b3b0e2ef79a2,L1,reviewed implementation,internal/state/purpose_polish_test.go,14,reviewed-selector,TestPSP001_InspectPrivateTreeAllowsManagedPurposeSymlinksOnly,False,"PSP-001,PSP-002"
+MAP-a598d50155d0,L1,reviewed implementation,internal/state/purpose_polish_test.go,88,reviewed-selector,TestPSP002_PurposePruneRemovesEmptyUnheldWakeArchiveLockOnly,False,"PSP-001,PSP-002"
 LEG-0dd1f2e228c6,L1,Go core / CLI / server,internal/state/runlock_test.go,12,Test,TestRunLockRefusesASecondRun,False,legacy-not-retrospectively-reviewed
 LEG-1a07211e56f5,L1,Go core / CLI / server,internal/state/runlock_test.go,36,Test,TestRunLockTakesOverAStaleLock,False,legacy-not-retrospectively-reviewed
 LEG-b5d0d2da3ff4,L1,Go core / CLI / server,internal/state/runlock_test.go,63,Test,TestRunLockIgnoresAGarbageFile,False,legacy-not-retrospectively-reviewed

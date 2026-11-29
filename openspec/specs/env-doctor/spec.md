@@ -1198,3 +1198,8 @@ Persisted storage-layout journals and terminal-input cutover records SHALL valid
 
 - **WHEN** `tmux` is stopped and the user runs `gtmux doctor --fix` in a standalone terminal while `Gtmux.app` is running
 - **THEN** `gtmux doctor --fix` enters the storage migration workflow instead of failing on missing live `tmux` options, quits `Gtmux.app` after confirmation, completes the migration, and relaunches `Gtmux.app`
+
+#### Scenario: Post-migration file-mode inspection and empty legacy shell pruning
+
+- **WHEN** purpose storage migration completes with the managed `logs -> diagnostics/logs` and `uploads -> attachments/uploads` compatibility symlinks and an empty unheld `lease-wake-proof-archive.lock` sibling in `layout-v3/hq/wake/delivery-verification`
+- **THEN** `gtmux doctor` file-mode inspection exempts the two verified owner-owned compatibility symlinks instead of reporting them as unverified, and purpose directory pruning removes the empty unheld sibling lock so `layout-v3` is pruned cleanly

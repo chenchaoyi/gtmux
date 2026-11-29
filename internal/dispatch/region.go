@@ -8,6 +8,7 @@ package dispatch
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/ansi"
@@ -25,15 +26,17 @@ import (
 // Given a COLOR capture (`capture-pane -e`),
 // it EXCLUDES any text the agent renders FAINT (SGR 2) before locating the draft — that
 // is Claude Code's suggested-next-command GHOST text (a dim autosuggestion that needs a
-// key to accept), which is NOT user input. On a plain CaptureFull the faint markers are
-// stripped, so the ghost is indistinguishable from a typed draft and every "is there an
-// unsubmitted draft?" caller false-positives (a stuck `waiting`, a suppressed `done`, a
-// held HQ nudge). Real user input is normal brightness and a pasted goal is bright too,
-// so dropping faint spans can only remove a ghost, never real input. Callers that match
-// a SPECIFIC payload (Deliver's verify, the wake-ack `#id`) don't need this — a ghost
-// can never equal their target — and keep using plain SplitInputRegion.
+// key to accept), which is NOT user input. It also excludes uniform muted-color empty-box
+// placeholders (such as Antigravity CLI's truecolor mode hint matching its `? for shortcuts`
+// footer) when no unstyled user input is present. Real user input uses normal/active
+// brightness, so excluding faint and uniform muted placeholders never hides real drafts.
+// Callers that match a SPECIFIC payload (Deliver's verify, the wake-ack `#id`) keep using
+// plain SplitInputRegion.
 func DraftOfColored(coloredCapture string) (draft string, structured bool) {
 	_, draft, structured = SplitInputRegion(ansi.StripDroppingFaint(coloredCapture))
+	if structured && draft != "" && isMutedPlaceholderDraft(coloredCapture, draft) {
+		return "", true
+	}
 	return draft, structured
 }
 
@@ -367,4 +370,254 @@ func reachFrame(capture string) (ReachReason, bool) {
 func BoxEmpty(io IO) bool {
 	_, ok := Reach(io)
 	return ok
+}
+
+type styledRune struct {
+	r  rune
+	fg string
+}
+
+// isMutedPlaceholderDraft detects an empty boxed composer whose placeholder hint is
+// rendered in a uniform muted foreground color (truecolor, 256-color, or SGR 90) rather
+// than SGR-2 faint — specifically Antigravity CLI (`agy`), whose empty input box shows
+// e.g. `Auto mode: edits & safe commands auto-approved (shift+tab to cycle)` in the same
+// muted gray truecolor as its `? for shortcuts` footer. Any unstyled/default-foreground
+// text or mixed-color text returns false so real user drafts are never treated as empty.
+func isMutedPlaceholderDraft(coloredCapture, draft string) bool {
+	normRaw := strings.ReplaceAll(coloredCapture, "\r\n", "\n")
+	rawLines := strings.Split(normRaw, "\n")
+	plainLines := strings.Split(ansi.Strip(normRaw), "\n")
+	if len(rawLines) != len(plainLines) {
+		return false
+	}
+	top, bottom := boxedComposerBounds(plainLines)
+	if top < 0 || bottom < 0 {
+		return false
+	}
+	draftFG, ok := uniformDraftFG(rawLines[top+1 : bottom])
+	if !ok {
+		return false
+	}
+	if footFG, ok := footerHintFG(rawLines[bottom+1:], "? for shortcuts"); ok && footFG == draftFG {
+		return true
+	}
+	return isKnownModePlaceholder(draft)
+}
+
+func boxedComposerBounds(lines []string) (top, bottom int) {
+	bottom = -1
+	for i := len(lines) - 1; i >= 0; i-- {
+		if isBoxBorder(lines[i]) {
+			bottom = i
+			break
+		}
+	}
+	if bottom < 0 {
+		return -1, -1
+	}
+	for _, l := range lines[bottom+1:] {
+		if isPromptLine(l) {
+			return -1, -1
+		}
+	}
+	top = -1
+	for i := bottom - 1; i >= 0; i-- {
+		if isBoxBorder(lines[i]) {
+			top = i
+			break
+		}
+	}
+	if top < 0 {
+		return -1, -1
+	}
+	if !anyPromptLine(lines[top+1 : bottom]) {
+		if prevTop := adjacentUpperPromptBox(lines, top); prevTop >= 0 {
+			return prevTop, top
+		}
+	}
+	return top, bottom
+}
+
+func uniformDraftFG(rawBox []string) (string, bool) {
+	draftFG := ""
+	for _, rawLine := range rawBox {
+		rs := trimBoxChromeStyled(parseStyledLine(rawLine))
+		for _, sr := range rs {
+			if unicode.IsSpace(sr.r) {
+				continue
+			}
+			if sr.fg == "" {
+				return "", false
+			}
+			if draftFG == "" {
+				draftFG = sr.fg
+			} else if sr.fg != draftFG {
+				return "", false
+			}
+		}
+	}
+	if draftFG == "" || !isMutedFGToken(draftFG) {
+		return "", false
+	}
+	return draftFG, true
+}
+
+func trimBoxChromeStyled(rs []styledRune) []styledRune {
+	trimSpace := func(s []styledRune) []styledRune {
+		for len(s) > 0 && unicode.IsSpace(s[0].r) {
+			s = s[1:]
+		}
+		for len(s) > 0 && unicode.IsSpace(s[len(s)-1].r) {
+			s = s[:len(s)-1]
+		}
+		return s
+	}
+	rs = trimSpace(rs)
+	if len(rs) > 0 && (rs[0].r == '│' || rs[0].r == '┃') {
+		rs = rs[1:]
+	}
+	if len(rs) > 0 && (rs[len(rs)-1].r == '│' || rs[len(rs)-1].r == '┃') {
+		rs = rs[:len(rs)-1]
+	}
+	rs = trimSpace(rs)
+	if len(rs) > 0 {
+		switch rs[0].r {
+		case '❯', '›', '>', '▌':
+			rs = trimSpace(rs[1:])
+		}
+	}
+	return rs
+}
+
+func footerHintFG(rawFooter []string, hint string) (string, bool) {
+	hintRunes := []rune(hint)
+	if len(hintRunes) == 0 {
+		return "", false
+	}
+	for _, rawLine := range rawFooter {
+		rs := parseStyledLine(rawLine)
+		for i := 0; i+len(hintRunes) <= len(rs); i++ {
+			match := true
+			for j, want := range hintRunes {
+				if rs[i+j].r != want {
+					match = false
+					break
+				}
+			}
+			if !match {
+				continue
+			}
+			fg := ""
+			uniform := true
+			for j := range hintRunes {
+				if unicode.IsSpace(rs[i+j].r) {
+					continue
+				}
+				if rs[i+j].fg == "" {
+					uniform = false
+					break
+				}
+				if fg == "" {
+					fg = rs[i+j].fg
+				} else if rs[i+j].fg != fg {
+					uniform = false
+					break
+				}
+			}
+			if uniform && fg != "" && isMutedFGToken(fg) {
+				return fg, true
+			}
+		}
+	}
+	return "", false
+}
+
+func isMutedFGToken(fg string) bool {
+	return fg == "90" || strings.HasPrefix(fg, "38;2;") || strings.HasPrefix(fg, "38;5;")
+}
+
+func isKnownModePlaceholder(draft string) bool {
+	s := strings.TrimSpace(draft)
+	return !strings.Contains(s, "\n") && strings.Contains(s, " mode: ") && strings.HasSuffix(s, "(shift+tab to cycle)")
+}
+
+func parseStyledLine(s string) []styledRune {
+	rs := []rune(s)
+	out := make([]styledRune, 0, len(rs))
+	fg := ""
+	for i := 0; i < len(rs); i++ {
+		if rs[i] != 0x1b {
+			out = append(out, styledRune{r: rs[i], fg: fg})
+			continue
+		}
+		if i+1 >= len(rs) {
+			break
+		}
+		switch rs[i+1] {
+		case '[':
+			j := i + 2
+			for j < len(rs) && !(rs[j] >= '@' && rs[j] <= '~') {
+				j++
+			}
+			if j < len(rs) {
+				if rs[j] == 'm' {
+					fg = applyForeground(fg, string(rs[i+2:j]))
+				}
+				i = j
+			} else {
+				i = len(rs)
+			}
+		case ']':
+			j := i + 2
+			for j < len(rs) && rs[j] != 0x07 && !(rs[j] == 0x1b && j+1 < len(rs) && rs[j+1] == '\\') {
+				j++
+			}
+			if j < len(rs) && rs[j] == 0x1b {
+				j++
+			}
+			i = j
+		default:
+			i++
+		}
+	}
+	return out
+}
+
+func applyForeground(fg, params string) string {
+	if params == "" {
+		return ""
+	}
+	parts := strings.Split(params, ";")
+	for i := 0; i < len(parts); i++ {
+		p := parts[i]
+		switch p {
+		case "0", "39":
+			fg = ""
+		case "30", "31", "32", "33", "34", "35", "36", "37",
+			"90", "91", "92", "93", "94", "95", "96", "97":
+			fg = p
+		case "38":
+			if i+2 < len(parts) && parts[i+1] == "5" {
+				fg = "38;5;" + parts[i+2]
+				i += 2
+			} else if i+4 < len(parts) && parts[i+1] == "2" {
+				fg = "38;2;" + parts[i+2] + ";" + parts[i+3] + ";" + parts[i+4]
+				i += 4
+			} else if i+1 < len(parts) {
+				i++
+			}
+		case "48", "58":
+			if i+1 < len(parts) {
+				switch parts[i+1] {
+				case "5":
+					i += 2
+				case "2":
+					i += 4
+				default:
+					i++
+				}
+			}
+		}
+	}
+	return fg
 }
