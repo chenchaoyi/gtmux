@@ -68,6 +68,7 @@
       "planned_files": [
         "internal/app/cli_ux_audit_test.go",
         "internal/hq/eventscmd_validation_test.go",
+        "internal/hq/eventscmd_test.go",
         "internal/app/app.go",
         "internal/app/help.go",
         "internal/app/helpdata.go",
@@ -121,5 +122,5 @@
       ]
     }
   ],
-  "seal": "5b11e484ea5a8e4990675bba623fc3ab1b9730dfc9d9b2b23943768395651820"
+  "seal": "1852d60ea475d6e10d31e09bdcbf0b72ed6e3181b6034ccc851b86b331fa2a87"
 }
