@@ -5,12 +5,23 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"syscall"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
+
+const snapshotFile = "records.json"
+
+// SnapshotArchivePath and MaxSnapshotBytes are shared with HQ archive validation.
+const (
+	SnapshotArchivePath = "workspace/" + snapshotFile
+	MaxSnapshotBytes    = 64 << 20
+)
+
+var errSnapshotTooLarge = fmt.Errorf("workspace snapshot exceeds %d MiB", MaxSnapshotBytes>>20)
 
 // Store is local to one HQ home. Tests always supply an isolated directory.
 // Atomic snapshots preserve a complete previous version on pre-rename failures.
@@ -41,7 +52,7 @@ func (s *Store) ExistingOnly() *Store {
 }
 
 func (s *Store) Read() (Database, error) {
-	f, err := os.Open(filepath.Join(s.dir, "records.json"))
+	f, err := os.Open(filepath.Join(s.dir, snapshotFile))
 	if !s.requireRecords && errors.Is(err, os.ErrNotExist) {
 		return Empty(), nil
 	}
@@ -49,7 +60,7 @@ func (s *Store) Read() (Database, error) {
 		return Database{}, err
 	}
 	defer f.Close()
-	b, err := io.ReadAll(io.LimitReader(f, 32<<20+1))
+	b, err := io.ReadAll(io.LimitReader(f, MaxSnapshotBytes+1))
 	if err != nil {
 		return Database{}, err
 	}
@@ -57,8 +68,8 @@ func (s *Store) Read() (Database, error) {
 }
 
 func decodeRecords(b []byte) (Database, error) {
-	if len(b) > 32<<20 {
-		return Database{}, errors.New("workspace snapshot exceeds 32MiB; keep an archive before reorganizing records")
+	if len(b) > MaxSnapshotBytes {
+		return Database{}, errSnapshotTooLarge
 	}
 	var d Database
 	if err := json.Unmarshal(b, &d); err != nil {
@@ -117,13 +128,21 @@ func (s *Store) transaction(fn func(*Database) error) error {
 	if before == d.Revision {
 		return nil
 	} // idempotent requests do not rewrite records
-	return s.write(d)
+	return s.write(d, os.Rename)
 }
 
-func (s *Store) write(d Database) error {
-	b, err := encodeRecords(d)
+func (s *Store) write(d Database, publish func(string, string) error) error {
+	b, err := json.Marshal(d)
 	if err != nil {
 		return err
+	}
+	if len(b) > MaxSnapshotBytes {
+		return fmt.Errorf("workspace write refused: %w", errSnapshotTooLarge)
+	}
+	// The transaction owns d and discards it after this call. Dry-run restore
+	// against that copy after encoding the original bytes for publication.
+	if err := validateRestoredSize(&d); err != nil {
+		return fmt.Errorf("workspace write refused: %w", err)
 	}
 	f, err := state.CreateTemp(s.dir, ".records-")
 	if err != nil {
@@ -143,7 +162,7 @@ func (s *Store) write(d Database) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(f.Name(), filepath.Join(s.dir, "records.json")); err != nil {
+	if err := publish(f.Name(), filepath.Join(s.dir, snapshotFile)); err != nil {
 		return err
 	}
 	// Surface a durability failure even after commit; never claim the mutation was undone.
@@ -179,13 +198,35 @@ func saveMatter(d *Database, m Matter, at int64) {
 	d.Matters[m.ID] = m
 }
 
-func encodeRecords(d Database) ([]byte, error) {
-	b, err := json.Marshal(d)
+// ValidateRestoreRecords checks the original bytes and the schema after restore.
+func ValidateRestoreRecords(data []byte) error {
+	d, err := decodeRecords(data)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if len(b) > 32<<20 {
-		return nil, errors.New("workspace snapshot exceeds 32MiB; write refused without changing saved records")
+	return validateRestoredSize(&d)
+}
+
+func validateRestoredSize(d *Database) error {
+	// The widest int64 timestamp accounts for future restore times. Run the
+	// real restore transformation, including its append-only audit changes.
+	if !markRestored(d, math.MinInt64) {
+		return nil
 	}
-	return b, nil
+	var size encodedSize
+	if err := json.NewEncoder(&size).Encode(d); err != nil {
+		return err
+	}
+	if int(size)-1 > MaxSnapshotBytes { // Encode appends a newline, Marshal does not.
+		return fmt.Errorf("restored workspace: %w", errSnapshotTooLarge)
+	}
+	return nil
+}
+
+// Count the preview without retaining another copy of the encoded snapshot.
+type encodedSize int
+
+func (s *encodedSize) Write(b []byte) (int, error) {
+	*s += encodedSize(len(b))
+	return len(b), nil
 }

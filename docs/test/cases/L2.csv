@@ -389,6 +389,8 @@ MAP-5ac6bcaf0b06,L2,reviewed implementation,internal/hq/wake_accepted_notice_tes
 MAP-d3fb86c5d55c,L2,reviewed implementation,internal/hq/wake_autorecovery_test.go,14,reviewed-selector,TestHWA004WakeNoticesRespondToChangedCauseAndOverdueMatter,False,HWA-004
 MAP-fb32a730b2aa,L2,reviewed implementation,internal/hq/wake_autorecovery_test.go,63,reviewed-selector,TestWNR003WakeNoticeCoalescesNewCausesAndSkipsHistoricalInventory,False,"HWA-004,WNR-003"
 MAP-d03b4abfe4f2,L2,reviewed implementation,internal/hq/wake_rotation_regression_test.go,12,reviewed-selector,TestHWA008ChangedSuccessorFailsIndependentlyWithoutSecondReset,False,HWA-008
+MAP-5afcd838c09f,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,19,reviewed-selector,TestLargeWorkspaceArchiveRoundTrip,False,"WSC-003,WSC-004"
+MAP-26d2fcf868f3,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,94,reviewed-selector,TestArchiveWorkspaceCapacityExceptionIsExact,False,"WSC-003,WSC-004"
 MAP-89b1f5a9ba9f,L2,reviewed implementation,internal/hqinput/rotation_brief_witness_test.go,12,reviewed-selector,TestBoundBriefRequiresDurableResetCompletion,False,HRB-015
 MAP-e4cfa47e623e,L2,reviewed implementation,internal/hqinput/rotation_test.go,14,reviewed-selector,TestHRW003ReservationReadsAreBoundedPrivateAndDoNotAuthorize,False,HRW-003
 MAP-e492c26b62e3,L2,reviewed implementation,internal/hqinput/rotation_test.go,72,reviewed-selector,TestHRB005SentRotationWindowIsBoundedAndOptIn,False,"HRW-003,HRB-005"
@@ -457,6 +459,10 @@ MAP-5a37fd2ce65b,L2,reviewed implementation,internal/hqnudge/wake_storage_review
 MAP-aac3046273e3,L2,reviewed implementation,internal/hqnudge/workspace_successor_witness_test.go,18,reviewed-selector,TestHSW001HSW002ObserveWorkspaceSuccessorReceipt,False,"HSW-001,HSW-002"
 MAP-24220c5c1e3e,L2,reviewed implementation,internal/hqwake/hardening_test.go,11,reviewed-selector,TestCHH002_ConsumedDistinguishesMissingFromCorruptAndSerializesConsume,False,CHH-002
 MAP-71be234af5df,L2,reviewed implementation,internal/hqwake/hardening_test.go,45,reviewed-selector,TestCHH002_ConcurrentAddOutcomeAndConsumeTickLoseZeroOutcomes,False,CHH-002
+MAP-b11d9203eec1,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,15,reviewed-selector,TestWorkspaceSnapshotOver32MiBPreservesHistory,False,"WSC-001,WSC-002"
+MAP-a3d22594e4e9,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,56,reviewed-selector,TestWorkspaceSnapshotCapacityBoundary,False,"WSC-001,WSC-002"
+MAP-513a9f37d300,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,79,reviewed-selector,TestWorkspaceSnapshotCapacityFailuresPreserveSavedBytes,False,"WSC-001,WSC-002"
+MAP-0b5b625e685d,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,117,reviewed-selector,TestWorkspaceSnapshotPublicationFailurePreservesSavedBytes,False,"WSC-001,WSC-002"
 MAP-4b3c41b1f130,L2,reviewed implementation,internal/hqworkspace/continuation_claim_test.go,5,reviewed-selector,TestContinuationClaimCoversOnlyItsExactObservation,False,HPC-003
 MAP-230b9e9a7ad4,L2,reviewed implementation,internal/hqworkspace/continuation_test.go,5,reviewed-selector,TestContinuationEvidenceReopensDeferredResponsibility,False,HPC-001
 MAP-4661cc9cbfd1,L2,reviewed implementation,internal/hqworkspace/delayed_drive_test.go,9,reviewed-selector,TestDelayedFirstDriverReceiptNeverPermitsReplay,False,HGD-010

@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/chenchaoyi/gtmux/internal/hqworkspace"
 )
 
 // Generated observation exports include a relays phase suffix. Conclusions and
@@ -22,6 +24,13 @@ var generatedRelayObservation = regexp.MustCompile(`^[a-z][a-z0-9-]*-relays-(bef
 type archiveEntry struct {
 	path, name string
 	info       os.FileInfo
+}
+
+func archiveEntryLimit(name string) int64 {
+	if name == hqworkspace.SnapshotArchivePath {
+		return hqworkspace.MaxSnapshotBytes
+	}
+	return archiveFileMaxBytes
 }
 
 // Automatic recovery protects instructions, knowledge, workspace and notes. Raw
@@ -87,8 +96,8 @@ func selectArchive(root string, core bool, include []string) ([]archiveEntry, er
 		if !fi.Mode().IsRegular() {
 			return fmt.Errorf("unsupported HQ file type: %s", name)
 		}
-		if fi.Size() > archiveFileMaxBytes {
-			return fmt.Errorf("HQ file exceeds restore limit (32 MiB): %s", name)
+		if limit := archiveEntryLimit(name); fi.Size() > limit {
+			return fmt.Errorf("HQ file exceeds restore limit (%d MiB): %s", limit>>20, name)
 		}
 		total += fi.Size() + 1024 // tar headers/padding are additionally bounded while writing
 		if total > archiveMaxBytes || len(entries) >= archiveMaxEntries {

@@ -7,6 +7,7 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -259,17 +260,17 @@ func TestExportValidatesRestoredWorkspaceGrowth(t *testing.T) {
 	d.Messages["message"] = hqworkspace.Message{ID: "message", Delivery: "pending"}
 	b, _ := json.Marshal(d)
 	m := d.Messages["message"]
-	m.Body = string(bytes.Repeat([]byte("x"), (32<<20)-len(b)-1))
+	m.Body = strings.Repeat("x", hqworkspace.MaxSnapshotBytes-len(b)-1)
 	d.Messages["message"] = m
 	b, _ = json.Marshal(d)
-	if len(b) > 32<<20 {
+	if len(b) != hqworkspace.MaxSnapshotBytes-1 {
 		t.Fatal("fixture exceeds source bound")
 	}
 	putRecord(t, root, "workspace/records.json", b)
 	target := filepath.Join(t.TempDir(), "existing.tar.gz")
 	_ = os.WriteFile(target, []byte("previous recovery"), 0600)
-	if _, e := ExportMemory(target); e == nil {
-		t.Fatal("published a source whose pending-message restore transformation exceeds the workspace limit")
+	if _, e := ExportMemory(target); e == nil || !strings.Contains(e.Error(), "restored workspace") {
+		t.Fatalf("restore growth did not refuse export: %v", e)
 	}
 	after, _ := os.ReadFile(target)
 	if string(after) != "previous recovery" {

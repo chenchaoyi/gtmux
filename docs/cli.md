@@ -2646,10 +2646,12 @@ Knowledge, personal rules, workspace and notes are protected. Process report pay
 and attachments have a separate scope, with exact `hqSnapshots.include` overrides
 for unique files. Legacy archives remain untouched and their validity is not assumed.
 
-Explicit full exports still include report payloads and attachments. Plain, encrypted
-and HTTP exports now validate the same import limits before publishing: 128 MiB
-compressed/decompressed, 32 MiB per file, 10,000 entries. An oversized full export fails
-without replacing the destination; it does not silently become a core export. See
+Explicit full exports include report payloads and attachments. Plain, encrypted and
+HTTP exports validate the import limits before publishing. A package allows up to
+128 MiB each for compressed input and decompressed tar, with up to 10,000 entries.
+The schema 3 `workspace/records.json` can use up to 64 MiB, including the space it
+needs after restore. Other files can use up to 32 MiB each. An oversized full export
+fails before replacing the destination. See
 [storage and recovery](design/hq-storage-recovery.md) for scope, failure behavior,
 delivery retention and the protected legacy migration boundary.
 

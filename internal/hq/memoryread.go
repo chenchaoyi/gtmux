@@ -12,7 +12,6 @@ import (
 	"path"
 	"sort"
 	"strings"
-	"time"
 
 	"filippo.io/age"
 	"github.com/chenchaoyi/gtmux/internal/hqworkspace"
@@ -100,22 +99,22 @@ func readMemoryArchive(src, pass string) (memoryArchive, error) {
 		if h.Typeflag != tar.TypeDir && h.Typeflag != tar.TypeReg {
 			return a, fmt.Errorf("unsupported archive entry type: %s", name)
 		}
-		if h.Size < 0 || h.Size > archiveFileMaxBytes {
-			return a, fmt.Errorf("archive file exceeds 32 MiB: %s", name)
+		if limit := archiveEntryLimit(name); h.Size < 0 || h.Size > limit {
+			return a, fmt.Errorf("archive file exceeds %d MiB: %s", limit>>20, name)
 		}
 		if h.Typeflag == tar.TypeDir {
 			continue
 		}
-		b := make([]byte, int(h.Size)) // h.Size is already bounded by 32 MiB above.
+		if h.Size >= bounded.N {
+			return a, errors.New("archive exceeds the 128 MiB decompression limit")
+		}
+		b := make([]byte, int(h.Size))
 		_, err = io.ReadFull(tr, b)
 		if err != nil {
 			return a, err
 		}
-		if int64(len(b)) != h.Size {
-			return a, io.ErrUnexpectedEOF
-		}
 		a.files[name] = memoryFile{b, os.FileMode(h.Mode) & 0700}
-		if name == "AGENTS.md" || name == "CLAUDE.md" || name == "LOCAL.md" || strings.HasPrefix(name, "notes/") || strings.HasPrefix(name, "knowledge/") || name == "workspace/records.json" {
+		if name == "AGENTS.md" || name == "CLAUDE.md" || name == "LOCAL.md" || strings.HasPrefix(name, "notes/") || strings.HasPrefix(name, "knowledge/") || name == hqworkspace.SnapshotArchivePath {
 			recognized = true
 		}
 	}
@@ -136,8 +135,8 @@ func readMemoryArchive(src, pass string) (memoryArchive, error) {
 			}
 		}
 	}
-	if f, ok := a.files["workspace/records.json"]; ok {
-		if err := hqworkspace.ValidateRestoreRecords(f.data, time.Now().Unix()); err != nil {
+	if f, ok := a.files[hqworkspace.SnapshotArchivePath]; ok {
+		if err := hqworkspace.ValidateRestoreRecords(f.data); err != nil {
 			return a, fmt.Errorf("workspace restore validation: %w", err)
 		}
 	}
