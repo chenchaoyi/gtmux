@@ -67,8 +67,10 @@ func eventsForPaneSession(pane string, sinceTs int64, codexSession string) []dis
 
 // DispatchIO builds the live tmux/events I/O for delivering to a pane.
 func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
-	isCodex := tmux.Display(pane, "#{pane_current_command}") == "codex"
-	if len(agentCmd) > 0 && agentKey(agentCmd[0]) == "codex" {
+	fg := tmux.Display(pane, "#{pane_current_command}")
+	fgOtherAgent := isNonCodexAgentCommand(fg)
+	isCodex := fg == "codex"
+	if !fgOtherAgent && len(agentCmd) > 0 && agentKey(agentCmd[0]) == "codex" {
 		isCodex = true
 	}
 	var codexSession string
@@ -105,7 +107,7 @@ func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
 		return agentclient.WrapIO(pane, dio, agentclient.ForPane)
 	}
 	loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}")
-	if record, ok := resume.Load(loc); ok && record.Agent == "codex" && record.Frontend != "" {
+	if record, ok := resume.Load(loc); ok && record.Agent == "codex" && record.Frontend != "" && !isRetiredCodexReplacedByOtherAgent(fg, record) {
 		dio.SubmitNative = codexNativeSubmit(pane)
 		dio.PriorDeliveryUnknown = func(opts dispatch.Opts) bool {
 			return agentclient.PriorDeliveryUnknown(pane, opts.DeliveryID)
@@ -318,6 +320,44 @@ func (g *readyGate) step(cmd string, capture func() string) bool {
 func knownAgent(agentCmd string) bool {
 	_, ok := agents.For(agentKey(agentCmd))
 	return ok
+}
+
+// isNonCodexAgentCommand reports whether a pane's foreground command names a
+// known coding agent other than Codex (including Claude Code 2.x semver binaries).
+func isNonCodexAgentCommand(cmd string) bool {
+	key := agentKey(cmd)
+	if key == "" {
+		return false
+	}
+	if m, ok := agents.For(key); ok {
+		return m.Key != "codex"
+	}
+	return isClaudeSemverCommand(key)
+}
+
+func isClaudeSemverCommand(name string) bool {
+	parts := strings.Split(name, ".")
+	if len(parts) != 3 {
+		return false
+	}
+	for _, p := range parts {
+		if p == "" {
+			return false
+		}
+		for i := 0; i < len(p); i++ {
+			if p[i] < '0' || p[i] > '9' {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// isRetiredCodexReplacedByOtherAgent reports whether a pane's retained retired
+// Codex frontend index has been superseded by a different known agent running
+// in the pane foreground (before that replacement agent writes its first turn).
+func isRetiredCodexReplacedByOtherAgent(fg string, record resume.Record) bool {
+	return record.FrontendRetired && isNonCodexAgentCommand(fg)
 }
 
 // agentKey reduces a launch command ("claude --model …") to the basename used to key
