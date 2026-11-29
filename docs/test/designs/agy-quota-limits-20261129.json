@@ -1,0 +1,48 @@
+{
+  "id": "agy-quota-limits-20261129",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner (verified against live agy -p /quota --output-format json and TSV payloads)",
+    "date": "2026-11-29",
+    "decision": "Proceed with Antigravity (agy) quota limits probing, independent account-usage/agy-limits.json cache/backoff, and cross-surface session-model presentation",
+    "notes": "Verified live agy -p /quota --output-format json (0 turns, 0 tokens, command.data.groups for Gemini Models and Claude and GPT models with weekly and 5h buckets, remaining_fraction 0..1, RFC3339 reset_time including 1970-01-01T00:00:00Z for unstarted 5h buckets) and 4-column TSV response fallback plus Disabled bucket handling."
+  },
+  "evidence_limits": [
+    "Hermetic unit and contract tests verify live-shaped JSON and TSV quota payloads, independent cache/backoff isolation from Claude limits.json, disabled/epoch-zero edge cases, and session-model presentation across CLI, macOS, Mobile, and Usage Widgets without invoking a paid model turn."
+  ],
+  "cases": [
+    {
+      "id": "AGY-LMT-001",
+      "layer": "L1",
+      "description": "Antigravity quota parser and independent cache normalize multi-group weekly and 5-hour buckets, clamp positive remainders below 100%, clear epoch-zero resets, isolate backoff from Claude, and advertise account=quota",
+      "setup": "Isolated HOME and AGY_HOME with synthetic agy quota JSON/TSV outputs (including Gemini Models and Claude and GPT models, 0.002 remaining fraction, Disabled bucket, and 1970-01-01T00:00:00Z unstarted 5h reset) plus a failing Claude limits.json in backoff.",
+      "action": "Run parseAgyQuota, limits.Get with cached/fresh/failed agy runs alongside Claude backoff and limitsCommand='', and radar usageSources for installed agy.",
+      "expected": "Emits week-model and session-model windows for agy with accurate pct_used (clamping 0.2% remaining to 99%), omits epoch-zero reset_at/reset_unix, skips disabled buckets, refreshes agy despite Claude backoff, preserves last-good agy cache on transient failure, honors limitsCommand='', and reports account='quota' in usageSources.",
+      "planned_files": [
+        "internal/limits/agy_test.go",
+        "internal/radar/usagesources_agy_test.go"
+      ],
+      "surfaces": [
+        "CLI limits / usage / /api/usage"
+      ]
+    },
+    {
+      "id": "AGY-LMT-002",
+      "layer": "L1",
+      "description": "Model-qualified 5-hour windows (session-model) render distinct localized labels, 5-hour pace spans, and non-weekly cap semantics across CLI, macOS Menu-Bar App, Mobile/iPad, and Usage Widgets",
+      "setup": "Synthetic usage reports containing Antigravity week-model and session-model windows for Gemini and Claude & GPT (including an unstarted 0% 5h window without resetUnix).",
+      "action": "Format window names, pace spans, tightestWindow summaries, comparative cards, and widget snapshot/presentation rows in Go, TypeScript, Swift macOS UI, and GtmuxUsageWidgets.",
+      "expected": "session-model windows format as '5h (Gemini)' / '5 \u5c0f\u65f6\uff08Gemini\uff09' (and 'Gemini \u00b7 5h limit' / 'Gemini \u00b7 5 \u5c0f\u65f6\u989d\u5ea6' in widgets), compute 5-hour pace ticks, keep unstarted 0% windows in widget snapshots, and do not displace weekly windows as the primary weekly cap.",
+      "planned_files": [
+        "internal/limits/agy_test.go",
+        "mobileapp/src/screens/UsageComparison.test.tsx",
+        "macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift",
+        "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift"
+      ],
+      "surfaces": [
+        "CLI / macOS Menu-Bar App / Mobile & iPad Usage Sheet / Usage Widgets"
+      ]
+    }
+  ],
+  "seal": "dd683859b07d6a01fd6bba74fc62f86b4e2e18832b15413d81439e82b00239b5"
+}
