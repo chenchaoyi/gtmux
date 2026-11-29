@@ -1,0 +1,25 @@
+{
+  "id": "retired-codex-reused-pane-20261129",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-11-29",
+    "decision": "Stop routing DispatchIO through the retired Codex native RPC submitter once a known non-Codex agent is confirmed in the pane foreground",
+    "notes": "Live verification of switching HQ from Codex to Antigravity (agy) in the same pane showed resume/<loc>.json still carries a retired Codex frontend index until the new agent completes its first turn, causing DispatchIO to keep attaching codexNativeSubmit and refusing every startup briefing and wake with input-refused."
+  },
+  "cases": [
+    {
+      "id": "RCR-001",
+      "layer": "L1",
+      "description": "DispatchIO skips the retired Codex native submitter when a known non-Codex agent is confirmed in the pane foreground, while keeping fail-closed Codex routing for unretired records, shells, and Codex/bridge foreground commands",
+      "setup": "Create temporary resume records at a synthetic pane location with Agent=codex and a non-empty Frontend both with FrontendRetired=true and FrontendRetired=false, paired with synthetic tmux pane foreground commands (agy, claude, 2.1.332, codex, gtmux, bash).",
+      "action": "Evaluate retired-Codex replacement routing and DispatchIO(pane, ...) across retired vs live Codex records and non-Codex vs Codex/shell foreground commands.",
+      "expected": "A retired Codex record on a pane running a known non-Codex agent (such as agy, claude, or Claude semver) does not attach SubmitNative and does not suppress non-Codex hook events, whereas an unretired Codex record or a retired Codex record on a shell/codex/gtmux foreground keeps SubmitNative attached and fails closed.",
+      "planned_files": [
+        "internal/dispatchbridge/retired_codex_reused_pane_test.go",
+        "internal/dispatchbridge/dispatchbridge.go"
+      ]
+    }
+  ],
+  "seal": "456685a97a8b8844793a5be7d0df814773b66f4847aa429340dac8ed2143415c"
+}
