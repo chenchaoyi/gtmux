@@ -38,7 +38,7 @@ func inspectPurposeReference(key string, expected layoutEntry) (purposeReference
 		return purposeReference{}, err
 	}
 	expected.Name = ""
-	if !found || expected.Mode != uint32(os.ModeDir) || id != expected {
+	if !found || expected.Mode != uint32(os.ModeDir) || !sameManagedObject(id, expected) {
 		return purposeReference{}, fmt.Errorf("storage reference target changed: %s", key)
 	}
 	target, err := os.Readlink(old)
@@ -71,7 +71,7 @@ func publishPurposeReference(key string, expected layoutEntry) (purposeReference
 	if err != nil {
 		return purposeReference{}, err
 	}
-	if !ok || id != expected || id.Mode != uint32(os.ModeDir) {
+	if !ok || !sameManagedObject(id, expected) || id.Mode != uint32(os.ModeDir) {
 		return purposeReference{}, errors.New("invalid storage reference target")
 	}
 	parent, err := privateDirectory(Dir(), false)

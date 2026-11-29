@@ -6,11 +6,13 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/humanize"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/limits"
+	"github.com/chenchaoyi/gtmux/internal/radar"
 )
 
 // limitsReport is the CLI/API shape (thin wrapper over limits.Report).
@@ -19,16 +21,32 @@ func currentLimits(force bool) limits.Report {
 	return r
 }
 
-// cmdLimits implements `gtmux limits [--json] [--refresh]`.
+// cmdLimits implements `gtmux limits [--json] [--refresh] [--agent <keys>]`.
 func cmdLimits(args []string) int {
 	jsonOut, force := false, false
-	for _, a := range args {
-		switch a {
-		case "--json":
+	var rawAgents []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--json":
 			jsonOut = true
-		case "--refresh":
+		case a == "--refresh":
 			force = true
-		case "-h", "--help":
+		case a == "--agent" || a == "--agents":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				i18n.Sae("gtmux limits: --agent requires one or more agent keys", "gtmux limits: --agent 需要指定至少一个 agent")
+				return 2
+			}
+			i++
+			rawAgents = append(rawAgents, args[i])
+		case strings.HasPrefix(a, "--agent=") || strings.HasPrefix(a, "--agents="):
+			val := a[strings.IndexByte(a, '=')+1:]
+			if strings.TrimSpace(val) == "" {
+				i18n.Sae("gtmux limits: --agent requires one or more agent keys", "gtmux limits: --agent 需要指定至少一个 agent")
+				return 2
+			}
+			rawAgents = append(rawAgents, val)
+		case a == "-h" || a == "--help":
 			commandHelp("limits")
 			return 0
 		default:
@@ -36,43 +54,59 @@ func cmdLimits(args []string) int {
 			return 2
 		}
 	}
+	var filterKeys []string
+	if len(rawAgents) > 0 {
+		valid, unknown := radar.NormalizeUsageAgentKeys(rawAgents)
+		if len(unknown) > 0 {
+			i18n.Sae("gtmux limits: unknown agent '"+unknown[0]+"'", "gtmux limits: 未知 agent '"+unknown[0]+"'")
+			return 2
+		}
+		if len(valid) == 0 {
+			i18n.Sae("gtmux limits: --agent requires one or more agent keys", "gtmux limits: --agent 需要指定至少一个 agent")
+			return 2
+		}
+		filterKeys = valid
+	}
+	now := time.Now()
 	r := currentLimits(force)
+	if len(filterKeys) > 0 {
+		r = radar.FilterUsageReport(radar.UsageReport{Limits: r}, filterKeys, now).Limits
+	}
 	if jsonOut {
 		b, _ := json.MarshalIndent(r, "", "  ")
 		fmt.Println(string(b))
 		return 0
 	}
-	if len(r.Windows) == 0 && len(r.Unknown) == 0 {
-		i18n.Say("No subscription-window data (is `claude -p /usage` reachable? see usage.json limitsCommand).",
-			"没有订阅窗口数据（`claude -p /usage` 能跑通吗？见 usage.json 的 limitsCommand）。")
+	if len(r.Windows) == 0 && len(r.Unknown) == 0 && len(r.Balances) == 0 {
+		i18n.Say("No subscription-window or balance data yet.",
+			"当前暂无可用的订阅窗口或账户余额数据。")
 		return 0
 	}
-	// CJK-safe, display-width-aware alignment — same primitives the digest
-	// table uses, so every gtmux surface reads as one column-aligned system.
-	labelWidth := 8
-	for _, w := range r.Windows {
-		if lw := i18n.DispWidth(limits.Name(w)); lw > labelWidth {
-			labelWidth = lw
+	if len(r.Windows) > 0 || len(r.Unknown) > 0 {
+		fmt.Println(i18n.Dim + i18n.Tr("% used, and when the window comes back", "已用多少，以及窗口什么时候回来") + i18n.Reset)
+		for _, w := range r.Windows {
+			fmt.Println("  " + planRow(w, now))
+		}
+		for _, u := range r.Unknown {
+			fmt.Println(unknownLine(u))
 		}
 	}
-	// A bar per window, the word "used" said once in the heading rather than on every
-	// row, and the same twelve cells `gtmux usage` draws so the two screens agree on
-	// sight. Every row used to carry the same grey dot, which told a reader nothing
-	// about which window was the tight one.
-	fmt.Println(i18n.Dim + i18n.Tr("% used, and when the window comes back", "已用多少，以及窗口什么时候回来") + i18n.Reset)
-	for _, w := range r.Windows {
-		fmt.Println("  " + planRow(w, time.Now()))
+	if len(r.Balances) > 0 {
+		if len(r.Windows) > 0 || len(r.Unknown) > 0 {
+			fmt.Println()
+		}
+		fmt.Println(i18n.Bold + i18n.Tr("BALANCES", "余额") + i18n.Reset)
+		for _, b := range r.Balances {
+			for _, w := range b.Wallets {
+				kind := i18n.Tr("recharge", "充值")
+				if w.Kind == "bonus" {
+					kind = i18n.Tr("bonus", "赠送")
+				}
+				fmt.Printf("  %-14s %s %s (%s)\n", b.AgentName, w.Currency, w.Amount, kind)
+			}
+		}
 	}
-	// An agent whose plan could not be read gets a LINE, not silence. A row that
-	// disappears and a plan that is fine look the same, and a Codex reading rolls over
-	// on its own the moment you stop using Codex for a day.
-	for _, u := range r.Unknown {
-		fmt.Println(unknownLine(u))
-	}
-	// The closing line answers what the rows raise and do not: when the full one comes
-	// back, and what still works until then. It used to restate the reading one line
-	// under the reading.
-	if line := capLine(r, time.Now()); line != "" {
+	if line := capLine(r, now); line != "" {
 		fmt.Println()
 		fmt.Println("  " + line)
 	}

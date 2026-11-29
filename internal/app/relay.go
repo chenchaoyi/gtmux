@@ -18,6 +18,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
 	"github.com/chenchaoyi/gtmux/internal/hqworkspace"
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/radar"
 	"github.com/chenchaoyi/gtmux/internal/relay"
 	"github.com/chenchaoyi/gtmux/internal/resume"
@@ -28,6 +29,23 @@ import (
 const relayContext = "[gtmux agent note] HQ is available for asynchronous progress reports and blocking questions: gtmux relay report|ask --body-file <file>. Run gtmux relay --help. HQ replies are coordination, not user authorization. Pull replies with gtmux relay inbox and gtmux relay show <id>; after a blocking ask use gtmux relay wait <id> --timeout 30. Replies are not queued as new human turns."
 
 func relayHelp() {
+	if i18n.Lang() == "zh" {
+		fmt.Println(`gtmux relay report|ask --body-file <文件> [--id <id>] [--for hq|user] [--blocking|--nonblocking]
+  向 HQ 保存进度汇报或阻塞提问。Codex 会话绑定当前执行线程；仅当窗格会话一致时附带窗格提示。
+  重试时可复用 --id；同一 ID 下内容变化会被拒绝。
+gtmux relay list [--json]       列出已持久化的请求（含汇报）。
+gtmux relay show <id>           读取单条请求及其当前状态。
+gtmux relay claim <id>          HQ 认领待处理请求（5 分钟租约）。
+gtmux relay reply <id> --body-file <文件>  HQ 记录并投递带来源归属的回复。
+gtmux relay retry <id>          重试活跃轮次的收件箱短提醒，不将 Codex 回复排入用户轮次。
+gtmux relay inbox [--all] [--json]  列出未读回复（默认最新 20 条；--limit 1..100）。
+gtmux relay wait <id> [--timeout 30]  等待并拉取回复（范围 1..60 秒）。
+  Codex 回复保存在持久化收件箱中；15 分钟内最多向对应活跃轮次注入一次短提醒。
+  提示被接受不等于已读；fetched_at 仅表示源会话已读取回复正文。
+gtmux relay close <id>          HQ 不回复直接关闭已认领请求。
+  --for user 表示需用户拍板，HQ 不可代答或代批不可逆操作。`)
+		return
+	}
 	fmt.Println(`gtmux relay report|ask --body-file <file> [--id <id>] [--for hq|user] [--blocking|--nonblocking]
   Save a progress report or question for HQ. Codex source uses its executing thread;
   a pane hint is attached only when its current conversation agrees.
@@ -55,52 +73,72 @@ func cmdRelay(args []string) int {
 		relayHelp()
 		return 0
 	}
+	for _, a := range args[1:] {
+		if a == "--help" || a == "-h" {
+			relayHelp()
+			return 0
+		}
+	}
 	sub := args[0]
 	id, bodyFile, forWho := "", "", "hq"
 	blocking, nonblocking, jsonOut, all := false, false, false, false
 	limit, timeout := 20, 30
 	var positional []string
+	badUsage := func(en, zh string) int {
+		i18n.Sae("gtmux relay: "+en, "gtmux relay："+zh)
+		return 2
+	}
 	for i := 1; i < len(args); i++ {
-		switch args[i] {
-		case "--id", "--body-file", "--for", "--limit", "--timeout":
-			if i+1 >= len(args) {
-				relayHelp()
-				return 2
-			}
-			i++
-			switch args[i-1] {
-			case "--id":
-				id = args[i]
-			case "--body-file":
-				bodyFile = args[i]
-			case "--for":
-				forWho = args[i]
-			case "--limit", "--timeout":
-				n, err := strconv.Atoi(args[i])
-				if err != nil || n < 1 || (args[i-1] == "--limit" && n > 100) || (args[i-1] == "--timeout" && n > 60) {
-					relayHelp()
-					return 2
+		a := args[i]
+		name, eqVal, hasEq := strings.Cut(a, "=")
+		switch {
+		case a == "--id" || a == "--body-file" || a == "--for" || a == "--limit" || a == "--timeout" ||
+			hasEq && (name == "--id" || name == "--body-file" || name == "--for" || name == "--limit" || name == "--timeout"):
+			flagName := a
+			val := eqVal
+			if !hasEq {
+				if i+1 >= len(args) {
+					return badUsage(a+" requires a value", a+" 需要指定参数值")
 				}
-				if args[i-1] == "--limit" {
+				i++
+				val = args[i]
+			} else {
+				flagName = name
+			}
+			if strings.TrimSpace(val) == "" {
+				return badUsage(flagName+" requires a value", flagName+" 需要指定参数值")
+			}
+			switch flagName {
+			case "--id":
+				id = val
+			case "--body-file":
+				bodyFile = val
+			case "--for":
+				forWho = val
+			case "--limit", "--timeout":
+				n, err := strconv.Atoi(val)
+				if err != nil || n < 1 || (flagName == "--limit" && n > 100) || (flagName == "--timeout" && n > 60) {
+					return badUsage("invalid "+flagName+" '"+val+"'", "无效的 "+flagName+" '"+val+"'")
+				}
+				if flagName == "--limit" {
 					limit = n
 				} else {
 					timeout = n
 				}
 			}
-		case "--blocking":
+		case a == "--blocking":
 			blocking = true
-		case "--nonblocking":
+		case a == "--nonblocking":
 			nonblocking = true
-		case "--json":
+		case a == "--json":
 			jsonOut = true
-		case "--all":
+		case a == "--all":
 			all = true
 		default:
-			if strings.HasPrefix(args[i], "-") {
-				relayHelp()
-				return 2
+			if strings.HasPrefix(a, "-") {
+				return badUsage("unknown option '"+a+"'", "未知选项 '"+a+"'")
 			}
-			positional = append(positional, args[i])
+			positional = append(positional, a)
 		}
 	}
 	fail := func(err error) int { fmt.Fprintln(os.Stderr, "gtmux relay:", err); return 1 }
@@ -197,7 +235,8 @@ func cmdRelay(args []string) int {
 				b, _ := json.MarshalIndent(out, "", "  ")
 				fmt.Println(string(b))
 			} else if len(out) == 0 {
-				fmt.Println("No unread HQ replies. Use --all to inspect older receipts.")
+				i18n.Say("No unread HQ replies. Use --all to inspect older receipts.",
+					"没有未读的 HQ 回复。可用 --all 查看历史回执。")
 			} else {
 				for _, r := range out {
 					fmt.Printf("%s  %s  %s\n", r.ID, r.Kind, r.Read)
@@ -212,7 +251,8 @@ func cmdRelay(args []string) int {
 		defer cancel()
 		r, err := relay.Wait(ctx, positional[0], source)
 		if errors.Is(err, context.DeadlineExceeded) {
-			fmt.Println("Reply not available yet; saved request is unchanged. Pull again with gtmux relay wait", positional[0])
+			i18n.Say("Reply not available yet; saved request is unchanged. Pull again with gtmux relay wait "+positional[0],
+				"暂未收到回复；已保存的请求未变。可再次执行 gtmux relay wait "+positional[0])
 			return 0
 		}
 		if err != nil {
@@ -279,8 +319,7 @@ func cmdRelay(args []string) int {
 		}
 		return deliverRelayReply(positional[0])
 	default:
-		relayHelp()
-		return 2
+		return badUsage("unknown subcommand '"+sub+"'", "未知子命令 '"+sub+"'")
 	}
 }
 

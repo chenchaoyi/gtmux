@@ -151,7 +151,7 @@ func shownProxy() string {
 	if a := agentenv.Active(); a != "" {
 		return a
 	}
-	return "off (no proxy)"
+	return i18n.Tr("off (no proxy)", "关闭（不使用代理）")
 }
 
 // setConfigKey merges one key into config.json, preserving any other keys.

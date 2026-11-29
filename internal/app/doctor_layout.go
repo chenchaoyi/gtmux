@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -188,8 +190,8 @@ func cmdDoctorLayout(flag string) int {
 		return 1
 	}
 	if !confirmRisky(i18n.Tr(
-		"After reboot and before restoring tmux, have you stopped gtmux, its menu bar, agent hooks and automatic restarts? Move storage paths [y/N] ",
-		"重启后、恢复 tmux 前，是否已停用 gtmux、菜单栏、agent hook 和自动重启？确认迁移文件路径 [y/N] ")) {
+		"With tmux closed and gtmux, its menu bar, agent hooks and automatic restarts stopped, move storage paths now? [y/N] ",
+		"已关闭 tmux，并停用 gtmux、菜单栏、agent hook 和自动重启后，确认迁移文件路径？[y/N] ")) {
 		return 0
 	}
 	grouped := flag == "--group-storage"
@@ -244,6 +246,10 @@ func checkStorageWriters() error {
 }
 
 func checkStorageProcesses(servicePIDs []int) error {
+	return checkStorageProcessesOpts(servicePIDs, false)
+}
+
+func checkStorageProcessesOpts(servicePIDs []int, allowMenuBar bool) error {
 	output, err := exec.Command("ps", "-axo", "uid=,pid=,comm=").Output()
 	if err != nil {
 		return fmt.Errorf(i18n.Tr("could not inspect local storage writers: %w", "无法检查本机存储写入进程：%w"), err)
@@ -257,9 +263,12 @@ func checkStorageProcesses(servicePIDs []int) error {
 		}
 		name := strings.ToLower(filepath.Base(strings.Join(fields[2:], " ")))
 		if name == "tmux" || strings.HasPrefix(name, "tmux:") {
-			return fmt.Errorf(i18n.Tr("%s is still running (PID %s)", "%s 仍在运行（PID %s）"), name, fields[1])
+			return fmt.Errorf(i18n.Tr("%s is still running (PID %s); save sessions and close tmux first", "%s 仍在运行（PID %s）；请先保存会话并关闭 tmux"), name, fields[1])
 		}
 		if name == "gtmuxbar" || name == "gtmux-bar" || name == "gtmux-menubar" {
+			if allowMenuBar {
+				continue
+			}
 			return fmt.Errorf(i18n.Tr("quit the gtmux menu bar app (PID %s) and rerun Doctor",
 				"请退出 gtmux 菜单栏 App（PID %s），然后重新运行 Doctor"), fields[1])
 		}
@@ -269,6 +278,62 @@ func checkStorageProcesses(servicePIDs []int) error {
 				return fmt.Errorf(i18n.Tr("%s is still running (PID %s)", "%s 仍在运行（PID %s）"), name, fields[1])
 			}
 		}
+	}
+	return nil
+}
+
+func runningMenuBarPIDs() []int {
+	output, err := exec.Command("ps", "-axo", "uid=,pid=,comm=").Output()
+	if err != nil {
+		return nil
+	}
+	uid := strconv.Itoa(os.Getuid())
+	var pids []int
+	for _, line := range strings.Split(string(output), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 || fields[0] != uid {
+			continue
+		}
+		name := strings.ToLower(filepath.Base(strings.Join(fields[2:], " ")))
+		if name == "gtmuxbar" || name == "gtmux-bar" || name == "gtmux-menubar" {
+			if p, err := strconv.Atoi(fields[1]); err == nil && p > 0 {
+				pids = append(pids, p)
+			}
+		}
+	}
+	return pids
+}
+
+func quitRunningMenuBar() error {
+	pids := runningMenuBarPIDs()
+	if len(pids) == 0 {
+		return nil
+	}
+	if runtime.GOOS == "darwin" {
+		_ = runBounded(3*time.Second, "osascript", "-e", `tell application id "com.gtmux.menubar" to quit`)
+	}
+	deadline := time.Now().Add(4 * time.Second)
+	for time.Now().Before(deadline) {
+		if len(runningMenuBarPIDs()) == 0 {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	for _, pid := range runningMenuBarPIDs() {
+		if proc, err := os.FindProcess(pid); err == nil {
+			_ = proc.Signal(syscall.SIGTERM)
+		}
+	}
+	deadline = time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if len(runningMenuBarPIDs()) == 0 {
+			return nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	rem := runningMenuBarPIDs()
+	if len(rem) > 0 {
+		return fmt.Errorf(i18n.Tr("quit the gtmux menu bar app (PID %d) and rerun Doctor", "请退出 gtmux 菜单栏 App（PID %d），然后重新运行 Doctor"), rem[0])
 	}
 	return nil
 }

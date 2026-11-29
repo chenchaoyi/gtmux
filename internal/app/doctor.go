@@ -140,6 +140,10 @@ func cmdDoctorWithAdmission(args []string, needsAdmissionForFix bool) int {
 		return 2
 	}
 
+	if yes && !fix {
+		i18n.Sae("gtmux doctor: --yes requires --fix", "gtmux doctor：--yes 需配合 --fix 使用")
+		return 2
+	}
 	if (jsonOut || noPrompt) && (fix || yes || bundle || withEvents || inTerminal) || inTerminal && (!fix || yes || bundle || withEvents) {
 		i18n.Sae("doctor: read-only flags cannot be combined with repairs or bundles; --terminal requires --fix without --yes", "doctor：只读检查不能同时修复或打包；--terminal 需配合 --fix，不能使用 --yes")
 		return 2
@@ -151,7 +155,7 @@ func cmdDoctorWithAdmission(args []string, needsAdmissionForFix bool) int {
 		}
 		bin, err := os.Executable()
 		if err == nil {
-			_, err = terminal.Active().OpenWindow(shellQuote(bin) + " doctor --fix")
+			_, err = terminal.Active().OpenWindow(shellQuote(bin) + " --lang=" + i18n.Lang() + " doctor --fix")
 		}
 		if err != nil {
 			i18n.Sae("Could not open repair terminal: "+err.Error(), "无法打开修复终端："+err.Error())

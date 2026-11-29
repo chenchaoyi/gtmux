@@ -398,20 +398,20 @@ func cmdReap(args []string) int {
 		if len(res.Actions) > 0 {
 			i18n.Say("✓ reaped:", "✓ 已回收：")
 			for _, a := range res.Actions {
-				fmt.Println("  · " + a)
+				fmt.Println("  · " + localizeReapLine(a))
 			}
 		}
 		if len(res.Failed) > 0 {
 			i18n.Sae("⚠ but these steps failed; reclaim them by hand:",
 				"⚠ 但以下步骤失败了，需要手动收尾：")
 			for _, f := range res.Failed {
-				fmt.Println("  · " + f)
+				fmt.Println("  · " + localizeReapLine(f))
 			}
 		}
 	} else {
 		i18n.Sae("✗ not reaped, blocked by:", "✗ 未回收，被以下项阻止：")
 		for _, b := range res.BlockedBy {
-			fmt.Println("  · " + b)
+			fmt.Println("  · " + localizeReapLine(b))
 		}
 	}
 	// A partial reap is not a success. Exit 0 while a branch the user asked to reclaim
@@ -420,6 +420,40 @@ func cmdReap(args []string) int {
 		return 0
 	}
 	return 1
+}
+
+func localizeReapLine(s string) string {
+	if i18n.Lang() != "zh" {
+		return s
+	}
+	switch {
+	case s == "worktree has uncommitted changes":
+		return "工作树存在未提交改动"
+	case strings.HasPrefix(s, "worktree status unknown: "):
+		return "无法确认工作树状态：" + strings.TrimPrefix(s, "worktree status unknown: ")
+	case strings.HasPrefix(s, "merge state unknown: "):
+		return "无法确认分支合并状态：" + strings.TrimPrefix(s, "merge state unknown: ")
+	case strings.HasPrefix(s, "branch '") && strings.HasSuffix(s, "' is not merged"):
+		br := strings.TrimSuffix(strings.TrimPrefix(s, "branch '"), "' is not merged")
+		return "分支 '" + br + "' 尚未合并"
+	case strings.HasPrefix(s, "killed session "):
+		return "已关闭会话 " + strings.TrimPrefix(s, "killed session ")
+	case strings.HasPrefix(s, "could not kill session "):
+		return "未能关闭会话 " + strings.TrimPrefix(s, "could not kill session ")
+	case strings.HasPrefix(s, "killed pane "):
+		return "已关闭窗格 " + strings.TrimPrefix(s, "killed pane ")
+	case strings.HasPrefix(s, "could not kill pane "):
+		return "未能关闭窗格 " + strings.TrimPrefix(s, "could not kill pane ")
+	case strings.HasPrefix(s, "removed worktree "):
+		return "已移除工作树 " + strings.TrimPrefix(s, "removed worktree ")
+	case strings.HasPrefix(s, "could not remove worktree "):
+		return "未能移除工作树 " + strings.TrimPrefix(s, "could not remove worktree ")
+	case strings.HasPrefix(s, "deleted branch "):
+		return "已删除分支 " + strings.TrimPrefix(s, "deleted branch ")
+	case strings.HasPrefix(s, "could not delete branch "):
+		return "未能删除分支 " + strings.TrimPrefix(s, "could not delete branch ")
+	}
+	return s
 }
 
 // verifiedReapIdentity samples the resource before kill. A historic resume record

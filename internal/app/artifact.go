@@ -11,11 +11,30 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 )
 
+func artifactHelp(toStderr bool) {
+	out := i18n.Say
+	if toStderr {
+		out = i18n.Sae
+	}
+	out("Usage: gtmux artifact add FILE --session-id ID [--home-id ID] [--json]\nAlso: gtmux artifact list | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\nPublishes one private, immutable document for your paired devices; guests cannot read it. The original file is unchanged.",
+		"用法：gtmux artifact add 文件 --session-id 会话ID [--home-id 目录身份] [--json]\n其他操作：gtmux artifact list | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\n发布一个私有文件快照，供本人已配对设备查看；访客不能读取。原文件不变。")
+}
+
 func cmdArtifact(args []string) int {
+	for _, a := range args {
+		if a == "--help" || a == "-h" {
+			artifactHelp(false)
+			return 0
+		}
+	}
 	if len(args) > 0 && (args[0] == "show" || args[0] == "open") {
 		return cmdArtifactView(args)
 	}
-	if len(args) == 1 && args[0] == "list" {
+	if len(args) > 0 && args[0] == "list" {
+		if len(args) != 1 {
+			i18n.Sae("gtmux artifact list: unexpected argument '"+args[1]+"'", "gtmux artifact list: 多余的参数 '"+args[1]+"'")
+			return 2
+		}
 		files, err := artifact.List()
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -26,6 +45,7 @@ func cmdArtifact(args []string) int {
 	}
 	if len(args) == 2 && args[0] == "remove" {
 		if len(args[1]) != 32 || strings.Trim(args[1], "0123456789abcdef") != "" {
+			i18n.Sae("gtmux artifact remove: invalid snapshot ID", "gtmux artifact remove: 快照 ID 无效")
 			return 2
 		}
 		if err := artifact.Remove(args[1]); err != nil {
@@ -37,34 +57,38 @@ func cmdArtifact(args []string) int {
 		return 0
 	}
 	if len(args) == 0 || args[0] != "add" {
-		i18n.Sae("Usage: gtmux artifact add FILE --session-id ID [--home-id ID] [--json]\nAlso: gtmux artifact list | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\nPublishes one private, immutable document for your paired devices; guests cannot read it. The original file is unchanged.", "用法：gtmux artifact add 文件 --session-id 会话ID [--home-id 目录身份] [--json]\n其他操作：gtmux artifact list | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\n发布一个私有文件快照，供本人已配对设备查看；访客不能读取。原文件不变。")
-		if len(args) > 0 && (args[0] == "--help" || args[0] == "-h") {
-			return 0
-		}
+		artifactHelp(true)
 		return 2
 	}
 	var source, session, home string
 	structured := false
 	for i := 1; i < len(args); i++ {
-		switch args[i] {
-		case "--session-id", "--home-id":
+		a := args[i]
+		switch {
+		case a == "--session-id" || a == "--home-id":
 			if i+1 >= len(args) {
+				i18n.Sae("gtmux artifact add: "+a+" requires a value", "gtmux artifact add: "+a+" 需要指定参数值")
 				return 2
 			}
-			flag := args[i]
+			flag := a
 			i++
 			if flag == "--session-id" {
 				session = args[i]
 			} else {
 				home = args[i]
 			}
-		case "--json":
+		case strings.HasPrefix(a, "--session-id="):
+			session = strings.TrimPrefix(a, "--session-id=")
+		case strings.HasPrefix(a, "--home-id="):
+			home = strings.TrimPrefix(a, "--home-id=")
+		case a == "--json":
 			structured = true
 		default:
-			if strings.HasPrefix(args[i], "-") || source != "" {
+			if strings.HasPrefix(a, "-") || source != "" {
+				i18n.Sae("gtmux artifact add: unknown or duplicate argument '"+a+"'", "gtmux artifact add: 未知或重复参数 '"+a+"'")
 				return 2
 			}
-			source = args[i]
+			source = a
 		}
 	}
 	if source == "" || session == "" {
@@ -80,7 +104,8 @@ func cmdArtifact(args []string) int {
 	diag.For("artifact").Act("act.artifact", diag.Caller(), session, diag.OK, "document published", "id", file.ID, "bytes", file.Bytes)
 	preview, previewErr := localArtifactPreviewURL(file, 0)
 	if previewErr != nil {
-		fmt.Fprintf(os.Stderr, "Snapshot registered. Local preview unavailable: %v. Retry with gtmux artifact open %s.\n", previewErr, file.ID)
+		i18n.Sae(fmt.Sprintf("Snapshot registered. Local preview unavailable: %v. Retry with gtmux artifact open %s.", previewErr, file.ID),
+			fmt.Sprintf("已登记文件快照。本机预览暂不可用：%v。稍后可运行 gtmux artifact open %s 重试。", previewErr, file.ID))
 	}
 
 	if structured {
@@ -92,7 +117,7 @@ func cmdArtifact(args []string) int {
 	} else {
 		fmt.Printf("[%s](%s)\n", strings.NewReplacer("[", "", "]", "").Replace(file.Name), file.Reference())
 		if preview != "" {
-			fmt.Printf("[Open on this computer](%s)\n", preview)
+			fmt.Printf("[%s](%s)\n", i18n.Tr("Open on this computer", "在此电脑打开"), preview)
 		}
 	}
 	return 0

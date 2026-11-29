@@ -34,6 +34,18 @@ const (
 // fall back to the autoResumeAgentSessions config (default on → auto).
 var restoreResumeFlag = ""
 
+func normalizeResumeFlag(raw string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "auto":
+		return "auto", true
+	case "type", "manual":
+		return "type", true
+	case "off", "false", "none", "0":
+		return "off", true
+	}
+	return "", false
+}
+
 // effectiveResumeMode resolves the flag, else the config, else the default (auto).
 func effectiveResumeMode() resumeMode {
 	switch restoreResumeFlag {

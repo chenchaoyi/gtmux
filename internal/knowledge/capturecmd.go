@@ -77,14 +77,21 @@ func CmdCapture(args []string, header func(now int64) string) int {
 	// `--json --list` mean the same thing.
 	var rest []string
 	list, jsonOut := false, false
-	for _, a := range args {
-		switch a {
-		case "--list", "-l":
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--list" || a == "-l":
 			list = true
-		case "--json":
+		case a == "--json":
 			jsonOut = true
-		case "-h", "--help":
+		case a == "-h" || a == "--help":
 			return captureUsage()
+		case a == "--":
+			rest = append(rest, args[i+1:]...)
+			i = len(args)
+		case strings.HasPrefix(a, "-"):
+			i18n.Sae("gtmux capture: unknown option '"+a+"'", "gtmux capture: 未知选项 '"+a+"'")
+			return 2
 		default:
 			rest = append(rest, a)
 		}

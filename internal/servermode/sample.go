@@ -1,9 +1,14 @@
 package servermode
 
 import (
+	"io"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 // Paths the sensing layer reads. The plist is root:wheel but world-readable, so an
@@ -12,10 +17,10 @@ import (
 // Note the path: third-party references (and an earlier draft of this design) give
 // .../Preferences/SystemConfiguration/com.apple.PowerManagement.plist, which does
 // NOT exist on macOS 26. Measured, not copied.
-const (
+var (
 	pmPlistPath = "/Library/Preferences/com.apple.PowerManagement.plist"
-	guardPlist  = "/Library/LaunchDaemons/com.gtmux.sleepguard.plist"
-	guardScript = "/Library/Application Support/gtmux/sleepguard.sh"
+	guardPlist  = GuardPlistPath
+	guardScript = GuardScriptPath
 )
 
 // ioregRoot reads the kernel's power node. A variable so tests answer for the kernel
@@ -135,12 +140,54 @@ func parsePowerSource(out string) (src string, pct int, hasBattery bool) {
 	return src, pct, hasBattery
 }
 
+// GuardWatchedPaths extracts the STATE and REVOKE paths baked into an installed
+// sleepguard.sh script so callers can detect pre-migration storage paths.
+func GuardWatchedPaths() (statePath, revokePath string, ok bool) {
+	f, err := os.Open(guardScript)
+	if err != nil {
+		return "", "", false
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, 16<<10))
+	if err != nil {
+		return "", "", false
+	}
+	for _, ln := range strings.Split(string(b), "\n") {
+		if v, found := cutSingleQuotedVar(ln, "STATE="); found {
+			statePath = v
+		} else if v, found := cutSingleQuotedVar(ln, "REVOKE="); found {
+			revokePath = v
+		}
+	}
+	return statePath, revokePath, statePath != "" && revokePath != ""
+}
+
+func cutSingleQuotedVar(line, prefix string) (string, bool) {
+	rest, ok := strings.CutPrefix(strings.TrimSpace(line), prefix)
+	if !ok || len(rest) < 2 || rest[0] != '\'' || rest[len(rest)-1] != '\'' {
+		return "", false
+	}
+	return rest[1 : len(rest)-1], true
+}
+
+func guardMatchesCurrentLayout() bool {
+	watchedState, watchedRevoke, ok := GuardWatchedPaths()
+	if !ok {
+		return true
+	}
+	root := filepath.Clean(state.Dir()) + string(os.PathSeparator)
+	if !strings.HasPrefix(watchedState, root) && !strings.HasPrefix(watchedRevoke, root) {
+		return true
+	}
+	return watchedState == StatePath() && watchedRevoke == RevokePath()
+}
+
 // GuardStatus reports whether the de-escalation-only guard is installed and looks
-// healthy. Both files must be present: a daemon with no script (or the reverse)
-// cannot give sleep back, which is the one job it exists for.
+// healthy. Both files must be present and point at the active storage layout: a
+// daemon watching a pre-migration path cannot observe heartbeats or stand-downs.
 func GuardStatus() Guard {
 	g := Guard{Installed: fileExists(guardPlist) || fileExists(guardScript)}
-	g.Healthy = fileExists(guardPlist) && fileExists(guardScript)
+	g.Healthy = fileExists(guardPlist) && fileExists(guardScript) && guardMatchesCurrentLayout()
 	return g
 }
 

@@ -90,10 +90,12 @@ func cmdInstall(args []string) int {
 	case "hooks":
 		return cmdInstallHooks(rest)
 	case "app":
-		if len(rest) > 0 {
-			i18n.Sae("gtmux install app: unknown option '"+rest[0]+"'",
-				"gtmux install app: 未知选项 '"+rest[0]+"'")
-			return 2
+		for _, a := range rest {
+			if a != "-y" && a != "--yes" {
+				i18n.Sae("gtmux install app: unknown option '"+a+"'",
+					"gtmux install app: 未知选项 '"+a+"'")
+				return 2
+			}
 		}
 		return installAppAct()
 	case "all":

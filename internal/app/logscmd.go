@@ -104,9 +104,19 @@ func cmdLogs(args []string) int {
 			for _, c := range strings.Split(v, ",") {
 				f.components[strings.TrimSpace(c)] = true
 			}
-		case a == "--level":
-			v, ok := next(&i, a)
-			if !ok {
+		case a == "--level" || strings.HasPrefix(a, "--level="):
+			v := strings.TrimPrefix(a, "--level=")
+			if a == "--level" {
+				var ok bool
+				v, ok = next(&i, a)
+				if !ok {
+					return 2
+				}
+			}
+			switch strings.ToLower(strings.TrimSpace(v)) {
+			case "debug", "info", "warn", "error":
+			default:
+				i18n.Sae("gtmux logs: invalid --level '"+v+"' (use debug|info|warn|error)", "gtmux logs: 无效的 --level '"+v+"'（可选：debug | info | warn | error）")
 				return 2
 			}
 			f.minLevel = diag.ParseLevel(v)

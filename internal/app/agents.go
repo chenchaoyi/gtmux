@@ -42,7 +42,7 @@ func agentsSummary(panes []radar.Pane) string {
 		parts = append(parts, fmt.Sprintf(i18n.Tr("%d waiting", "%d 等输入"), nWait))
 	}
 	if nWork > 0 {
-		parts = append(parts, fmt.Sprintf(i18n.Tr("%d working", "%d 运行中"), nWork))
+		parts = append(parts, fmt.Sprintf(i18n.Tr("%d working", "%d 工作中"), nWork))
 	}
 	if nIdle := len(panes) - nWork - nWait - nRun; nIdle > 0 {
 		parts = append(parts, fmt.Sprintf(i18n.Tr("%d idle", "%d 空闲"), nIdle))
@@ -51,7 +51,7 @@ func agentsSummary(panes []radar.Pane) string {
 	// board under it: "4 idle" over a list showing three. A pane with no agent turn to
 	// speak of is its own thing, and the list has said so since it started grouping.
 	if nRun > 0 {
-		parts = append(parts, fmt.Sprintf(i18n.Tr("%d running", "%d 只有 shell"), nRun))
+		parts = append(parts, fmt.Sprintf(i18n.Tr("%d running", "%d 运行中"), nRun))
 	}
 	return s + " · " + strings.Join(parts, " · ")
 }
@@ -236,7 +236,7 @@ var agentGlyph = map[string]string{
 func statusStyle(status string) (glyph, color, label string) {
 	switch status {
 	case "working":
-		return agentGlyph[status], i18n.Cyan, i18n.Tr("working", "运行中")
+		return agentGlyph[status], i18n.Cyan, i18n.Tr("working", "工作中")
 	case "waiting":
 		return agentGlyph[status], i18n.Red, i18n.Tr("waiting", "等输入")
 	case "idle":

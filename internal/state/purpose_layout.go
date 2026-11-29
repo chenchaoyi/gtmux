@@ -236,7 +236,7 @@ func verifyPurposeMoves(moves []layoutEntry, forward, complete bool) error {
 		if !listed && !src && !dst {
 			continue
 		}
-		if listed && (dst && !src && b == e || !complete && src && !dst && a == e) {
+		if listed && (dst && !src && sameManagedObject(b, e) || !complete && src && !dst && sameManagedObject(a, e)) {
 			continue
 		}
 		return fmt.Errorf("storage source or destination changed: %s", key)

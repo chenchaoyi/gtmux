@@ -35,11 +35,13 @@ func installedAppPath() string {
 // a teammate can't find how to start it — it's a menu-bar-only app (no dock icon),
 // so `open` puts the status dot in the top-right menu bar.
 func cmdApp(args []string) int {
-	for _, a := range args {
-		if a == "-h" || a == "--help" {
-			commandHelp("app")
-			return 0
-		}
+	if hasHelpFlag(args) {
+		commandHelp("app")
+		return 0
+	}
+	if len(args) > 0 {
+		i18n.Sae("gtmux app: unknown option '"+args[0]+"'", "gtmux app: 未知选项 '"+args[0]+"'")
+		return 2
 	}
 	if !hostplatform.Current().MenuBar {
 		i18n.Sae("The menu-bar app requires macOS. Use gtmux serve and connect from the phone or browser.", "菜单栏 App 仅适用于 macOS。可运行 gtmux serve，从手机或浏览器连接。")
@@ -83,6 +85,11 @@ func uninstallApp(args []string) int {
 			commandHelp("uninstall")
 			return 0
 		}
+		if a == "-y" || a == "--yes" {
+			continue
+		}
+		i18n.Sae("gtmux uninstall app: unknown option '"+a+"'", "gtmux uninstall app: 未知选项 '"+a+"'")
+		return 2
 	}
 	if !hostplatform.Current().MenuBar {
 		i18n.Sae("The menu-bar app is not available on this platform; no app or power settings were changed.", "此平台不提供菜单栏 App，未修改应用或电源设置。")

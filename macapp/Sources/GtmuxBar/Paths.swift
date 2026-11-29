@@ -34,6 +34,10 @@ enum Paths {
     }
 
     static func storageLayout(at root: String) -> Layout {
+        var rootStat = stat()
+        let hasRoot = lstat(root, &rootStat) == 0
+        if !hasRoot && errno != ENOENT { return .unavailable }
+        if hasRoot && (rootStat.st_mode & S_IFMT != S_IFDIR || rootStat.st_uid != geteuid()) { return .unavailable }
         var mark = stat()
         let marked = lstat(root + "/.storage-purpose", &mark) == 0
         if !marked && errno != ENOENT { return .unavailable }
@@ -41,15 +45,16 @@ enum Paths {
         guard fd >= 0 else { return errno == ENOENT && !marked ? .legacy : .unavailable }
         let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var info = stat()
-        guard fstat(fd, &info) == 0, info.st_uid == geteuid(), info.st_nlink == 1,
+        guard hasRoot, fstat(fd, &info) == 0, info.st_uid == geteuid(), info.st_nlink == 1,
               info.st_mode & S_IFMT == S_IFREG, info.st_mode & 0o077 == 0,
               (1...262144).contains(info.st_size),
               let bytes = try? file.read(upToCount: 262145), bytes.count == info.st_size,
               let journal = try? JSONDecoder().decode(LayoutJournal.self, from: bytes) else { return .unavailable }
         if journal.Version == 3 && journal.Phase == "workflow-grouped" && !marked { return .legacy }
         guard journal.Version == 4, journal.Phase == "categories-active", let expected = journal.Marker,
+              expected.Dev > 0, expected.Inode > 0,
               marked, mark.st_mode & S_IFMT == S_IFDIR, mark.st_mode & 0o077 == 0, mark.st_uid == geteuid(),
-              UInt64(UInt32(bitPattern: mark.st_dev)) == expected.Dev, UInt64(mark.st_ino) == expected.Inode else { return .unavailable }
+              mark.st_dev == rootStat.st_dev, UInt64(mark.st_ino) == expected.Inode else { return .unavailable }
         return .categories
     }
 

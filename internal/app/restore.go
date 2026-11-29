@@ -673,15 +673,12 @@ func cmdRestore(args []string) int {
 			return 0
 		}
 	}
-	if tmux.Bin == "" {
-		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
-		return 1
-	}
 	mode, target, dryRun := "all", "", false
 	planOnly, asJSON, pendingOnly := false, false, false
 	restoreFromApp = false // reset per invocation
 	restoreResumeFlag = "" // reset per invocation (the flag below overrides config)
-	for _, a := range args {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
 		switch {
 		case a == "--one":
 			mode = "one"
@@ -701,20 +698,46 @@ func cmdRestore(args []string) int {
 			// The caller is an APPLICATION, so the tmux server must not inherit its
 			// name — see startBootServer. Only the caller can know this.
 			restoreFromApp = true
+		case a == "--resume-agents":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux restore: --resume-agents requires auto, type, or off", "gtmux restore: --resume-agents 需要指定 auto、type 或 off")
+				return 2
+			}
+			i++
+			norm, ok := normalizeResumeFlag(args[i])
+			if !ok {
+				i18n.Sae("gtmux restore: invalid --resume-agents '"+args[i]+"' (use auto|type|off)", "gtmux restore: 无效的 --resume-agents '"+args[i]+"'（可选：auto | type | off）")
+				return 2
+			}
+			restoreResumeFlag = norm
 		case strings.HasPrefix(a, "--resume-agents="):
-			restoreResumeFlag = strings.TrimPrefix(a, "--resume-agents=")
+			val := strings.TrimPrefix(a, "--resume-agents=")
+			norm, ok := normalizeResumeFlag(val)
+			if !ok {
+				i18n.Sae("gtmux restore: invalid --resume-agents '"+val+"' (use auto|type|off)", "gtmux restore: 无效的 --resume-agents '"+val+"'（可选：auto | type | off）")
+				return 2
+			}
+			restoreResumeFlag = norm
 		case a == "-h" || a == "--help":
 			commandHelp("restore")
 			return 0
+		case strings.HasPrefix(a, "-"):
+			i18n.Sae("gtmux restore: unknown option '"+a+"'", "gtmux restore: 未知选项 '"+a+"'")
+			return 2
 		default:
+			if target != "" {
+				i18n.Sae("gtmux restore: unexpected extra argument '"+a+"'", "gtmux restore: 多余的参数 '"+a+"'")
+				return 2
+			}
 			target = a
 		}
 	}
-	// --plan (and any --json) is a READ-ONLY preview: what restore would bring back,
-	// no tmux started, no panes touched. The pending projection additionally reads
-	// live topology for the menu bar; the default remains the full saved inventory.
 	if pendingOnly && !planOnly && !asJSON {
-		i18n.Sae("--pending requires --plan or --json", "--pending 需与 --plan 或 --json 一起使用")
+		i18n.Sae("gtmux restore: --pending requires --plan or --json", "gtmux restore：--pending 需与 --plan 或 --json 一起使用")
+		return 1
+	}
+	if !planOnly && !asJSON && tmux.Bin == "" {
+		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
 		return 1
 	}
 	if pendingOnly {

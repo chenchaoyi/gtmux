@@ -131,7 +131,13 @@ func cmdFollow(args []string) int {
 		b, _ := json.Marshal(next)
 		fmt.Println(string(b))
 	} else {
-		fmt.Println(i18n.Tr("HQ follow", "HQ 跟进") + ": " + strconv.FormatBool(next.HQ) + " · " + i18n.Tr("notifications", "通知") + ": " + strconv.FormatBool(next.Notify) + " · " + i18n.Tr("knowledge", "知识沉淀") + ": " + strconv.FormatBool(next.Knowledge))
+		onOff := func(v bool) string {
+			if v {
+				return i18n.Tr("true", "开")
+			}
+			return i18n.Tr("false", "关")
+		}
+		fmt.Println(i18n.Tr("HQ follow", "HQ 跟进") + ": " + onOff(next.HQ) + " · " + i18n.Tr("notifications", "通知") + ": " + onOff(next.Notify) + " · " + i18n.Tr("knowledge", "知识沉淀") + ": " + onOff(next.Knowledge))
 	}
 	return 0
 }

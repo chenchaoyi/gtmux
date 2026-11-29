@@ -14,6 +14,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqworkspace"
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -112,6 +113,11 @@ func cmdHQWorkspace(args []string) int {
 	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
 		return workspaceHelp()
 	}
+	for _, a := range args[1:] {
+		if a == "--help" || a == "-h" {
+			return workspaceHelp()
+		}
+	}
 	verb := args[0]
 	before := uint64(0)
 	earlier := 0
@@ -119,6 +125,10 @@ func cmdHQWorkspace(args []string) int {
 	overview := false
 	stored := false
 	rest := []string{}
+	badFlag := func(en, zh string) int {
+		i18n.Sae("gtmux hq workspace: "+en, "gtmux hq workspace："+zh)
+		return 2
+	}
 	for i := 1; i < len(args); i++ {
 		switch args[i] {
 		case "--json":
@@ -132,30 +142,30 @@ func cmdHQWorkspace(args []string) int {
 			flag := args[i]
 			i++
 			if i >= len(args) {
-				return 2
+				return badFlag(flag+" requires a non-negative integer", flag+" 需要指定非负整数")
 			}
 			n, err := strconv.ParseUint(args[i], 10, 64)
 			if err != nil {
-				return 2
+				return badFlag("invalid integer for "+flag, flag+" 的整数值无效")
 			}
 			if flag == "--before" {
 				before = n
 			} else {
 				if n > 20 {
-					return 2
+					return badFlag("--earlier must be <= 20", "--earlier 最大为 20")
 				}
 				earlier = int(n)
 			}
 		default:
-			if strings.HasPrefix(args[i], "--") {
-				return 2
+			if strings.HasPrefix(args[i], "-") {
+				return badFlag("unknown option '"+args[i]+"'", "未知选项 '"+args[i]+"'")
 			}
 			rest = append(rest, args[i])
 		}
 	}
 	var result any
 	if (overview || stored) && verb != "list" {
-		return 2
+		return badFlag("--overview and --stored are only valid with list", "--overview 与 --stored 仅适用于 list")
 	}
 	var err error
 	s := workspaceStore()

@@ -1,0 +1,126 @@
+{
+  "id": "storage-migration-and-cli-ux-20261129",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-11-29",
+    "decision": "Harden storage layout migration across APFS st_dev reboots, sleepguard path cutovers, and non-tmux menu-bar lifecycles, and polish CLI flag safety, help exit codes, limits agent filtering, and bilingual output",
+    "notes": "Covers verified defects before running purpose storage migration on macOS: APFS st_dev renumbering across Go/Swift/DSH, root sleepguard path coordination, non-tmux doctor --fix routing with automatic Gtmux.app pause/relaunch and owned DSH refresh, and CLI-wide safety, help, and EN/ZH copy improvements."
+  },
+  "cases": [
+    {
+      "id": "STM-001",
+      "layer": "L1",
+      "description": "Persisted storage-layout journals and terminal-input cutover records survive APFS st_dev renumbering across reboots while still rejecting inode, mode, or cross-filesystem mismatches across Go, Swift, and DSH",
+      "setup": "Create grouped, workflow-grouped, and purpose-grouped state directories plus active v1/v2 terminal-input-cutover.json records, then rewrite persisted Dev values to simulate a pre-reboot APFS volume device number while preserving st_ino, st_mode, and live state.Dir() st_dev.",
+      "action": "Run state.CheckStorageLayout(), state.ReadStorageLayout(), state.ChangePurposeLayout(), agentclient.InputDir(), macapp Paths.storageLayoutForRoot(), and DSH inputStore() against both simulated post-reboot Dev changes and mutated Inode/cross-device fixtures.",
+      "expected": "Simulated APFS st_dev renumbering passes CheckStorageLayout, ReadStorageLayout, ChangePurposeLayout, agentclient.InputDir, Paths.storageLayoutForRoot, and DSH inputStore without fencing or /dev/null fallback, while altered Inode, Mode, or mismatched child device continues to fail closed.",
+      "planned_files": [
+        "internal/state/layout_dev_reboot_test.go",
+        "internal/agentclient/input_store_reboot_test.go",
+        "macapp/Tests/GtmuxBarTests/PathsRebootTests.swift",
+        "internal/app/dsh_terminal_test.go",
+        "internal/state/layout.go",
+        "internal/state/workflow_layout.go",
+        "internal/state/purpose_journal.go",
+        "internal/agentclient/input_store.go",
+        "macapp/Sources/GtmuxBar/Paths.swift",
+        "internal/app/dsh_terminal_plugin.mjs"
+      ]
+    },
+    {
+      "id": "STM-002",
+      "layer": "L1",
+      "description": "Server-mode sleepguard detects legacy watched paths after layout change, writes legacy stand-down markers on Revoke, and cleanly pauses/offers re-enable during purpose storage migration",
+      "setup": "Configure temporary server-mode state and mock sleepguard script/plist fixtures pointing to pre-purpose server-mode paths, then transition storage to purpose categories.",
+      "action": "Inspect servermode.GuardStatus(), invoke servermode.Revoke(), and run doctorPurposeFix forward migration hooks when server-mode clamshell is active.",
+      "expected": "GuardStatus marks Healthy=false when sleepguard.sh watches an outdated state/revoke path; Revoke writes stand-down markers to both active RevokePath and owned legacy watched paths inside state.Dir(); and purpose migration stands down legacy sleepguard before moving server-mode and offers re-enabling on the new path.",
+      "planned_files": [
+        "internal/servermode/guard_migration_test.go",
+        "internal/servermode/sample.go",
+        "internal/servermode/guard.go",
+        "internal/app/doctor_purpose.go"
+      ]
+    },
+    {
+      "id": "STM-003",
+      "layer": "L2",
+      "description": "gtmux doctor --fix outside tmux routes directly to purpose migration without requiring an OS reboot, refreshes owned DSH bridges, pauses and relaunches Gtmux.app after confirmation, and avoids falling into tmux-dependent doctorFix",
+      "setup": "Prepare a workflow-grouped data root with retained purpose data, a stale owned DSH bridge, no running tmux server, and simulated GtmuxBar process hooks.",
+      "action": "Evaluate purposeAdvice() and doctorStorageEntry('doctor', ['--fix']) outside tmux across EN and ZH.",
+      "expected": "Guidance instructs closing tmux rather than rebooting the OS; owned DSH bridge is refreshed automatically; doctorStorageEntry enters doctorPurposeFix instead of failing on missing live tmux options; Gtmux.app is quit after confirmation before moving stores and relaunched afterward.",
+      "planned_files": [
+        "internal/app/doctor_purpose_ux_test.go",
+        "internal/app/doctor_purpose.go",
+        "internal/app/doctor_storage_workflow.go",
+        "internal/app/doctor_storage_guided.go",
+        "internal/app/doctor_layout.go",
+        "internal/app/helpdata.go"
+      ]
+    },
+    {
+      "id": "CLX-001",
+      "layer": "L2",
+      "description": "CLI commands enforce [y/N] default-No safety, space and '=' --lang parsing with hq/knowledge preservation, exit 2 on invalid flags without side effects, and exit 0 on subcommand --help",
+      "setup": "Run CLI entrypoints with isolated HOME, empty stdin, missing external agent binaries, and invalid flags across EN and ZH.",
+      "action": "Test Direct tunnel [y/N] empty-Enter confirmation; Run(['--lang', 'zh', ...]), Run(['hq', '--lang=zh', ...]), and Run(['knowledge', 'show', ..., '--lang=en']); invalid flags on events, install/uninstall hooks (--agent=codex, --yes on app), restore (--resume-agents), focus (%1abc, --bogus), new, adopt, app, capture, send, logs, doctor; and --help on relay/artifact/hq workspace/knowledge/opencode/codex/version and help <unknown>.",
+      "expected": "Empty Enter on [y/N] declines; --lang accepts space and '=' while preserving subcommand --lang for hq and knowledge; invalid flags print localized stderr and exit 2 without mutating state or starting tmux; and all subcommand --help invocations write to stdout and exit 0.",
+      "planned_files": [
+        "internal/app/cli_ux_audit_test.go",
+        "internal/hq/eventscmd_validation_test.go",
+        "internal/hq/eventscmd_test.go",
+        "internal/app/app.go",
+        "internal/app/help.go",
+        "internal/app/helpdata.go",
+        "internal/app/tunnelself.go",
+        "internal/app/hooks.go",
+        "internal/app/installcmd.go",
+        "internal/app/restore.go",
+        "internal/app/agent_resume.go",
+        "internal/app/focus.go",
+        "internal/app/new.go",
+        "internal/app/adopt.go",
+        "internal/app/menubarapp.go",
+        "internal/app/send.go",
+        "internal/app/logscmd.go",
+        "internal/app/doctor.go",
+        "internal/app/relay.go",
+        "internal/app/artifact.go",
+        "internal/app/artifactpreview.go",
+        "internal/app/hqworkspace.go",
+        "internal/app/opencode_launch.go",
+        "internal/app/codexbridge.go",
+        "internal/hq/eventscmd.go",
+        "internal/knowledge/capturecmd.go",
+        "internal/knowledge/knowledgecmd.go"
+      ]
+    },
+    {
+      "id": "CLX-002",
+      "layer": "L2",
+      "description": "gtmux limits supports --agent filtering and wallet-only display, and --lang=zh localizes child doctor runs and awake, resource, agents, reap, relay, and artifact human output",
+      "setup": "Seed usage/limits caches with multi-agent windows and DeepSeek/Kimi balances, and run CLI formatters under --lang=zh and --lang=en.",
+      "action": "Invoke cmdLimits with --agent agy, --agent deepseek (wallet-only), and invalid --agent; render awake status, resource summary, agents summary, reap actions/blockers, relay inbox/help, artifact output, and postUpdateDoctor child argv.",
+      "expected": "cmdLimits scopes windows and balances to requested agents, displays wallet-only balances when Windows is empty, and exits 2 on unknown agents; child doctor invocations inherit --lang; and --lang=zh human output renders localized Chinese labels while keeping JSON payloads unchanged.",
+      "planned_files": [
+        "internal/app/cli_ux_audit_test.go",
+        "internal/app/limitscmd.go",
+        "internal/app/helpdata.go",
+        "internal/app/doctorreport.go",
+        "internal/app/doctor.go",
+        "internal/app/servermodecmd.go",
+        "internal/app/resourcecmd.go",
+        "internal/app/agents.go",
+        "internal/app/reap.go",
+        "internal/app/relay.go",
+        "internal/app/artifact.go",
+        "internal/app/artifactpreview.go",
+        "internal/app/devices.go",
+        "internal/app/sharecmd.go",
+        "internal/app/follow.go",
+        "internal/app/configcmd.go"
+      ]
+    }
+  ],
+  "seal": "1852d60ea475d6e10d31e09bdcbf0b72ed6e3181b6034ccc851b86b331fa2a87"
+}

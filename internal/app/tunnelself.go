@@ -358,7 +358,7 @@ func tunnelSelfServiceInstall(port int, name string, yes bool) int {
 			i18n.Dim+"  会注册两个后台服务（chisel + gtmux serve）。这是一个持续暴露"+i18n.Reset)
 		i18n.Say(i18n.Dim+"  exposure (token-gated). Turn off with `gtmux tunnel --unservice`."+i18n.Reset,
 			i18n.Dim+"（有 token 把关）。用 `gtmux tunnel --unservice` 关闭。"+i18n.Reset)
-		if !confirm(i18n.Tr("Enable always-on? [y/N] ", "开启 always-on？[y/N] ")) {
+		if !confirmRisky(i18n.Tr("Enable always-on? [y/N] ", "开启 always-on？[y/N] ")) {
 			i18n.Say("Skipped.", "已跳过。")
 			return 0
 		}

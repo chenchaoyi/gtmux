@@ -320,7 +320,11 @@ func finishWorkflowLayout(journal *workflowJournal, checkWriters func() error) e
 		if moved {
 			from = to
 		}
-		if err := checkWorkflowTree(from, entry.Dev); err != nil {
+		liveDev := entry.Dev
+		if d, ok := managedRootDev(); ok {
+			liveDev = d
+		}
+		if err := checkWorkflowTree(from, liveDev); err != nil {
 			return err
 		}
 	}
@@ -389,7 +393,7 @@ func checkWorkflowActive(journal *workflowJournal) error {
 	if err != nil {
 		return err
 	}
-	if !found || journal.Marker == nil || *journal.Marker != marker {
+	if !found || journal.Marker == nil || !sameManagedObject(marker, *journal.Marker) {
 		return errors.New("workflow layout marker identity changed")
 	}
 	if mode, err := currentLayout(); err != nil || mode != layoutGrouped {
@@ -431,7 +435,7 @@ func retireWorkflowLayout(journal *workflowJournal) error {
 	}
 	defer unix.Close(parent)
 	marker, exists, err := workflowMarker()
-	if err != nil || exists && marker != *journal.Marker {
+	if err != nil || exists && !sameManagedObject(marker, *journal.Marker) {
 		return errors.New("workflow layout marker changed during rollback")
 	}
 	if exists {

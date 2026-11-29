@@ -13,11 +13,57 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/i18n"
+	"github.com/chenchaoyi/gtmux/internal/servermode"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 	"github.com/chenchaoyi/gtmux/internal/userservice"
 	"howett.net/plist"
 )
+
+type purposeServerModeState struct {
+	wasActive, standDown bool
+}
+
+var (
+	purposeConfirmChange     = confirmRisky
+	purposeConfirmReenable   = confirm
+	purposeMenuBarPIDs       = runningMenuBarPIDs
+	purposeQuitMenuBar       = quitRunningMenuBar
+	purposeRelaunchMenuBar   = relaunchMenuBarForPurpose
+	purposeInspectServerMode = inspectServerModeForPurpose
+	purposeDisableServerMode = servermode.Disable
+	purposeEnableServerMode  = servermode.Enable
+)
+
+func relaunchMenuBarForPurpose(appPath string) {
+	if runtime.GOOS != "darwin" || appPath == "" {
+		return
+	}
+	_ = exec.Command("open", appPath).Run()
+}
+
+func inspectServerModeForPurpose() purposeServerModeState {
+	if runtime.GOOS != "darwin" {
+		return purposeServerModeState{}
+	}
+	st := servermode.Current()
+	active := st.OwnedByGtmux && st.SystemDisableSleep
+	legacyGuard := false
+	if watchedState, watchedRevoke, ok := servermode.GuardWatchedPaths(); ok {
+		root := filepath.Clean(state.Dir()) + string(os.PathSeparator)
+		if strings.HasPrefix(watchedState, root) || strings.HasPrefix(watchedRevoke, root) {
+			legacyGuard = true
+		}
+	}
+	return purposeServerModeState{wasActive: active, standDown: active || legacyGuard}
+}
+
+func refreshOwnedDSHIfNeeded() {
+	if purposeDesktopCompatibility() == nil {
+		return
+	}
+	_, _ = refreshDSHBridge(agentInstallers["dsh"])
+}
 
 // Direct clients can still hold the old queue or socket directory open.
 // Inspect only their registered directories. Never print file names or arguments.
@@ -152,17 +198,49 @@ func purposeAdvice(status state.StorageLayoutStatus) (string, error) {
 			return intro + err.Error(), nil
 		}
 	}
-	if err := checkStorageMigrationWindow(); err != nil {
+	if err := checkPurposeMigrationWindow(); err != nil {
 		return intro + i18n.Tr("Deferred: ", "暂缓：") + err.Error(), nil
 	}
-	return intro + i18n.Tr("After reboot, before opening tmux, run gtmux doctor --fix in a standalone terminal.", "请在重启后、打开 tmux 前，从独立终端运行 gtmux doctor --fix。"), nil
+	return intro + i18n.Tr("Save and close tmux, then run gtmux doctor --fix in a standalone terminal (services and menu bar pause and resume automatically; no reboot needed).", "保存并关闭 tmux 后，在独立终端运行 gtmux doctor --fix（后台服务与菜单栏 App 会自动暂停并恢复，无需重启电脑）。"), nil
+}
+
+func checkPurposeMigrationWindow() error {
+	if tmux.InTmux() {
+		return errors.New(i18n.Tr("save and close tmux, then run gtmux doctor --fix in a standalone terminal (no reboot needed)", "请先保存并关闭 tmux，再从独立终端运行 gtmux doctor --fix（无需重启电脑）"))
+	}
+	if runtime.GOOS != "darwin" {
+		if err := checkStorageProcessesOpts(nil, true); err != nil {
+			return err
+		}
+		return userservice.CheckStorageStopped(state.Home(), serveAgentLabel, tunnelAgentLabel, selfTunnelAgentLabel)
+	}
+	manager := doctorStorageLaunchd()
+	jobs, err := manager.Inspect()
+	if err != nil {
+		return err
+	}
+	if err := manager.CheckPurposeExecutables(jobs); err != nil {
+		return err
+	}
+	if err := checkStorageProcessesOpts(userservice.StorageLaunchdPIDs(jobs), true); err != nil {
+		return err
+	}
+	if err := checkLegacyMenuBar(manager); err != nil {
+		return err
+	}
+	for _, job := range jobs {
+		if job.Parked || job.Loaded && job.Override[0] == "disabled" {
+			return fmt.Errorf(i18n.Tr("review the settings for %s before migration", "迁移前需核对 %s 的设置"), job.Label)
+		}
+	}
+	return nil
 }
 
 // Preserve the established service plan through reboots. The layout command
 // holds its own exclusive admission lock and verifies idle writers again.
 func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.StorageLaunchd) int {
 	if tmux.InTmux() {
-		return guidedStorageFailure(errors.New(i18n.Tr("use a standalone terminal after reboot, before opening tmux", "请在重启后、打开 tmux 前，从独立终端操作")))
+		return guidedStorageFailure(errors.New(i18n.Tr("save and close tmux first, then run gtmux doctor --fix in a standalone terminal (no reboot needed)", "请先保存并关闭 tmux，再从独立终端运行 gtmux doctor --fix（无需重启电脑）")))
 	}
 	lease, err := storageMaintenanceLease()
 	if err != nil {
@@ -174,7 +252,7 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 		return guidedStorageFailure(err)
 	}
 	if plan != nil && !plan.Purpose {
-		return guidedStorageFailure(errors.New("finish the previous service maintenance first"))
+		return guidedStorageFailure(errors.New(i18n.Tr("finish the previous service maintenance first", "请先完成上一项服务维护记录")))
 	}
 	ops := systemStorageServiceIO()
 	if plan != nil && (plan.Phase != "pause" || status.Workflow == "categories-active" || status.Workflow == "return-category-services" || status.Workflow == "return-workflow-services") {
@@ -188,6 +266,7 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 		}
 		return 0
 	}
+	refreshOwnedDSHIfNeeded()
 	if err := purposeDesktopCompatibility(); err != nil {
 		return guidedStorageFailure(err)
 	}
@@ -204,7 +283,7 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 			return guidedStorageFailure(err)
 		}
 	}
-	if err := checkStorageProcesses(userservice.StorageLaunchdPIDs(jobs)); err != nil {
+	if err := checkStorageProcessesOpts(userservice.StorageLaunchdPIDs(jobs), true); err != nil {
 		return guidedStorageFailure(err)
 	}
 	if status.Workflow == "workflow-grouped" {
@@ -215,7 +294,7 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 	if plan == nil {
 		for _, job := range jobs {
 			if job.Parked || job.Loaded && job.Override[0] == "disabled" {
-				return guidedStorageFailure(fmt.Errorf("review service %s before migration", job.Label))
+				return guidedStorageFailure(fmt.Errorf(i18n.Tr("review service %s before migration", "迁移前需核对服务 %s"), job.Label))
 			}
 		}
 	}
@@ -234,7 +313,17 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 		i18n.Say("Continuing a previously recorded storage change.", "这次将继续上次已记录的迁移。")
 	}
 	forward := !strings.Contains(status.Workflow, "return") && status.Workflow != "pause-categories"
-	if !confirmRisky(i18n.Tr("After reboot and before restoring tmux, pause managed services, complete the recorded storage change, and restore services? [y/N] ", "确认已重启且尚未打开 tmux。现在按记录整理目录，并暂停、恢复相关后台服务？[y/N] ")) {
+	menuBarWasRunning := len(purposeMenuBarPIDs()) > 0
+	menuBarBundle := installedAppPath()
+	var smState purposeServerModeState
+	if forward && status.Mode != "purpose" {
+		smState = purposeInspectServerMode()
+	}
+	if smState.wasActive {
+		i18n.Say("  Note: awake (lid-closed server mode) is active; its guard will be paused before moving server-mode and offered for re-enabling afterward.",
+			"  说明：当前已开启保持唤醒（合盖不休眠）；迁移前会先暂停旧路径守卫，迁移完成后会询问是否在新目录上重新开启。")
+	}
+	if !purposeConfirmChange(i18n.Tr("With tmux closed, pause the menu bar and managed services, complete the storage migration, and restore them now? [y/N] ", "确认已关闭 tmux。现在自动暂停菜单栏 App 与后台服务、完成目录整理并恢复它们？[y/N] ")) {
 		if plan != nil {
 			unlock, e := acquireRemoteServicesLock()
 			if e != nil {
@@ -246,13 +335,23 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 					return guidedStorageRecoveryFailure(e)
 				}
 			} else if status.Workflow != "workflow-grouped" {
-				return guidedStorageRecoveryFailure(errors.New("the recorded move is paused; services are still held"))
+				return guidedStorageRecoveryFailure(errors.New(i18n.Tr("the recorded move is paused; services are still held", "已记录的迁移仍处于暂停状态，后台服务继续保持挂起")))
 			}
 			if e := ops.finish(manager, plan); e != nil {
 				return guidedStorageRecoveryFailure(e)
 			}
 		}
 		return 0
+	}
+	if smState.standDown {
+		if err := purposeDisableServerMode(); err != nil {
+			return guidedStorageFailure(fmt.Errorf(i18n.Tr("could not stand down server mode before moving storage: %w", "迁移前无法暂停保持唤醒（server-mode）：%w"), err))
+		}
+	}
+	if menuBarWasRunning {
+		if err := purposeQuitMenuBar(); err != nil {
+			return guidedStorageFailure(err)
+		}
 	}
 	unlock, err := acquireRemoteServicesLock()
 	if err != nil {
@@ -265,7 +364,7 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 			return guidedStorageFailure(e)
 		}
 		if !userservice.SameStorageLaunchdSnapshot(jobs, now) {
-			return guidedStorageFailure(errors.New("service settings changed; review the new settings with gtmux doctor --fix"))
+			return guidedStorageFailure(errors.New(i18n.Tr("service settings changed; review the new settings with gtmux doctor --fix", "确认期间服务设置发生变化，请重新运行 gtmux doctor --fix")))
 		}
 		if e := manager.CheckPurposeExecutables(now); e != nil {
 			return guidedStorageFailure(e)
@@ -321,7 +420,19 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 	if err := ops.finish(manager, plan); err != nil {
 		return guidedStorageRecoveryFailure(err)
 	}
-	i18n.Say("Storage verified. You can reopen gtmux.", "目录已核验，可以重新打开 gtmux。")
+	if menuBarWasRunning && menuBarBundle != "" {
+		purposeRelaunchMenuBar(menuBarBundle)
+	}
+	if smState.wasActive && purposeConfirmReenable(i18n.Tr("Re-enable awake (lid-closed server mode) on the migrated storage path now? [Y/n] ", "现在在新目录上重新开启保持唤醒（合盖不休眠）吗？[Y/n] ")) {
+		if err := purposeEnableServerMode(); err != nil {
+			i18n.Sae("Could not re-enable awake automatically: "+err.Error()+" (run `gtmux awake on` when ready).",
+				"未能自动重新开启保持唤醒："+err.Error()+"（稍后可手动运行 `gtmux awake on`）。")
+		} else {
+			markServerModeExitsSeen()
+			i18n.Say("✓ awake is back on with the updated storage path.", "✓ 已在新目录上重新开启保持唤醒。")
+		}
+	}
+	i18n.Say("Storage verified. You can reopen tmux / gtmux.", "目录已核验，可以重新打开 tmux / gtmux。")
 	return 0
 }
 

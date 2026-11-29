@@ -2,6 +2,7 @@ package app
 
 import (
 	"regexp"
+	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/ghostty"
@@ -13,7 +14,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
 
-var paneIDRe = regexp.MustCompile(`^%[0-9]+`)
+var paneIDRe = regexp.MustCompile(`^%[0-9]+(?:$|\.)`)
 
 // cmdFocus implements `gtmux focus <session|pane-id>`.
 // A tmux pane id (%N) first selects that window+pane inside its session (so the
@@ -48,26 +49,62 @@ func focusTarget(args []string) string {
 }
 
 func focus(args []string) (int, []any) {
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			commandHelp("focus")
+			return 0, nil
+		}
+	}
 	// Native-agent jump (DESIGN §7): gtmux focus --terminal <app> --tab <title>.
 	var termApp, tabTitle string
 	var rest []string
 	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "--terminal":
-			if i+1 < len(args) {
-				termApp = args[i+1]
-				i++
+		a := args[i]
+		switch {
+		case a == "--terminal":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				i18n.Sae("gtmux focus: --terminal requires an app name", "gtmux focus: --terminal 需要指定终端应用名")
+				return 2, nil
 			}
-		case "--tab":
-			if i+1 < len(args) {
-				tabTitle = args[i+1]
-				i++
+			termApp = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--terminal="):
+			termApp = strings.TrimPrefix(a, "--terminal=")
+			if strings.TrimSpace(termApp) == "" {
+				i18n.Sae("gtmux focus: --terminal requires an app name", "gtmux focus: --terminal 需要指定终端应用名")
+				return 2, nil
 			}
+		case a == "--tab":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				i18n.Sae("gtmux focus: --tab requires a tab title", "gtmux focus: --tab 需要指定标签页标题")
+				return 2, nil
+			}
+			tabTitle = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--tab="):
+			tabTitle = strings.TrimPrefix(a, "--tab=")
+			if strings.TrimSpace(tabTitle) == "" {
+				i18n.Sae("gtmux focus: --tab requires a tab title", "gtmux focus: --tab 需要指定标签页标题")
+				return 2, nil
+			}
+		case a == "--last" || a == "-l":
+			rest = append(rest, a)
+		case strings.HasPrefix(a, "-"):
+			i18n.Sae("gtmux focus: unknown option '"+a+"'", "gtmux focus: 未知选项 '"+a+"'")
+			return 2, nil
 		default:
-			rest = append(rest, args[i])
+			rest = append(rest, a)
 		}
 	}
+	if (termApp != "") != (tabTitle != "") {
+		i18n.Sae("gtmux focus: --terminal and --tab must be used together", "gtmux focus: --terminal 与 --tab 需同时指定")
+		return 2, nil
+	}
 	if termApp != "" && tabTitle != "" {
+		if len(rest) > 0 {
+			i18n.Sae("gtmux focus: unexpected extra argument '"+rest[0]+"'", "gtmux focus: 多余的参数 '"+rest[0]+"'")
+			return 2, nil
+		}
 		if !hostplatform.Current().DesktopFocus {
 			i18n.Sae("Desktop tab focus is unavailable on this host.", "此主机不支持桌面标签页跳转。")
 			return 2, nil
@@ -89,6 +126,10 @@ func focus(args []string) (int, []any) {
 		}
 	}
 	args = rest
+	if len(args) > 1 {
+		i18n.Sae("gtmux focus: unexpected extra argument '"+args[1]+"'", "gtmux focus: 多余的参数 '"+args[1]+"'")
+		return 2, nil
+	}
 
 	target := ""
 	if len(args) > 0 {
