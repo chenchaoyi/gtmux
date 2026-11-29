@@ -85,8 +85,9 @@ const maxQueueEntries = 200
 // live before the same verdict is reached (the stuck-draft case: a delivery whose Enter
 // was swallowed leaves our own paste in the box, so no further attempt is even made).
 const (
-	wakeFailLimit  = 3
-	staleQueueSecs = 10 * 60
+	wakeFailLimit      = 3
+	staleQueueSecs     = 10 * 60
+	busyStaleQueueSecs = 45 * 60
 )
 
 // sendingSuffix marks a queue entry claimed by a drainer.
@@ -333,7 +334,7 @@ func Degraded(now int64) bool {
 			oldest = ts
 		}
 	}
-	return oldest > 0 && now-oldest > staleQueueSecs
+	return oldest > 0 && now-oldest > effectiveStaleQueueSecs(now)
 }
 
 // readQueue is used by the active producers and drainer. Health inspection

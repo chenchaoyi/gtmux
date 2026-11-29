@@ -19,7 +19,7 @@ const attentionLimit = 128 << 10
 
 func attentionPath(scope string) (string, error) {
 	switch scope {
-	case "workspace", "relay":
+	case "workspace", "relay", "channel":
 		return filepath.Join(state.NotifyDir(), "hq-"+scope+".attention"), nil
 	}
 	return "", errors.New("unknown desktop attention scope")

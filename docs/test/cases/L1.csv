@@ -599,6 +599,7 @@ LEG-924cde254995,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,
 LEG-729c0f51ed2c,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,108,Test,TestLocalOffMarksOnlyARealStandDown,False,legacy-not-retrospectively-reviewed
 LEG-b6eb0765a54f,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,120,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-d0f8029756f0,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,131,Test,TestTurningOnClearsAnOldLocalOff,False,legacy-not-retrospectively-reviewed
+MAP-7ced933f3cec,L1,reviewed implementation,internal/app/servermode_fastbeat_test.go,16,reviewed-selector,TestSMH001_FastHeartbeatRefreshesOwnedStampOnly,False,SMH-001
 LEG-d3c982d95570,L1,Go core / CLI / server,internal/app/servermodesig_test.go,12,Test,TestServerModeSigMovesOnlyWithWhatIsShown,False,legacy-not-retrospectively-reviewed
 LEG-c571bcf09008,L1,Go core / CLI / server,internal/app/servermodesig_test.go,48,Test,TestServerModeSignatureIsEmptyUntilRead,False,legacy-not-retrospectively-reviewed
 LEG-3a382f316a8b,L1,Go core / CLI / server,internal/app/serverstart_test.go,37,Test,TestStartBootServerViaLaunchd,False,legacy-not-retrospectively-reviewed
@@ -1555,6 +1556,7 @@ LEG-790dd88e839e,L1,Go core / CLI / server,internal/hq/unread_test.go,359,Test,T
 LEG-205875935d1a,L1,Go core / CLI / server,internal/hq/unread_test.go,380,Test,TestUnreadSensorNoOpWithoutASupervisor,False,legacy-not-retrospectively-reviewed
 LEG-a6531e827f1d,L1,Go core / CLI / server,internal/hq/unread_test.go,403,Test,TestConsumptionStatus,False,legacy-not-retrospectively-reviewed
 LEG-c5ecbd9a3fe3,L1,Go core / CLI / server,internal/hq/unread_test.go,451,Test,TestUnreadExcludesAuditTrailButCountsTriggers,False,legacy-not-retrospectively-reviewed
+MAP-0083869509db,L1,reviewed implementation,internal/hq/wake_notice_i18n_test.go,14,reviewed-selector,TestHQW003_LocalizedCoalescedChannelNoticesAndUnknownSuppression,False,HQW-003
 LEG-9eb4f55233e6,L1,Go core / CLI / server,internal/hq/wakecause_test.go,12,Test,TestWakeNotifyMessageSaysWhatToDo,False,legacy-not-retrospectively-reviewed
 LEG-45b57c95ef7b,L1,Go core / CLI / server,internal/hq/watchdog_test.go,10,Test,TestShouldEscalate,False,legacy-not-retrospectively-reviewed
 LEG-4e5f8c43a6a8,L1,Go core / CLI / server,internal/hq/watchdog_test.go,42,Test,TestShouldEscalate_PremiseIsProvenanceNotAskText,False,legacy-not-retrospectively-reviewed
@@ -1622,6 +1624,8 @@ LEG-5bf7aa693c7c,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1375
 LEG-0fe4e8035179,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1392,Test,TestRepair_EditedBatch_IsNeverSubmittedAtAnyWidth,False,legacy-not-retrospectively-reviewed
 LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test.go,12,reviewed-selector,TestGSS012StorageLayoutKeepsNativeWakeEvidence,False,GSS-012
+MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"HQW-001,HQW-002"
+MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"HQW-001,HQW-002"
 LEG-2a0fc9ba851d,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,49,Test,TestFind_ByCurrentPath,False,legacy-not-retrospectively-reviewed
 LEG-5978d4c88e2f,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,60,Test,TestFind_SymlinkedHomeStillResolves,False,legacy-not-retrospectively-reviewed
 LEG-612d23c91cb2,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,82,Test,TestFind_ByStampAfterACd,False,legacy-not-retrospectively-reviewed
@@ -2955,6 +2959,7 @@ LEG-de67024e42e1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/Notificatio
 LEG-66c4149c72a4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,245,XCTest,testAnUndecidedPermissionIsRequestedOnce,False,legacy-not-retrospectively-reviewed
 LEG-85ba98704b83,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,255,XCTest,testOffAndStaleRequestsDoNotPost,False,legacy-not-retrospectively-reviewed
 LEG-563fd6673864,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,265,XCTest,testExplicitTestHasNoAgentTargetAndReportsAcceptanceOnly,False,legacy-not-retrospectively-reviewed
+MAP-f6c0e2667f72,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,314,reviewed-selector,testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices,False,"HND-003,CPH-007,HQW-003"
 LEG-d80028d0991c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationPreferencesLayoutTests.swift,32,XCTest,testTestFeedbackAndPermissionStatesRemainVisible,False,legacy-not-retrospectively-reviewed
 LEG-659408c65bf3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/PairStoreTests.swift,8,XCTest,testParseDevicesFiltersGuests,False,legacy-not-retrospectively-reviewed
 LEG-7b153f97837b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/PairStoreTests.swift,22,XCTest,testDeviceKind,False,legacy-not-retrospectively-reviewed

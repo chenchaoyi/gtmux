@@ -108,12 +108,37 @@ func noteConfirmedDelivery(now int64) {
 	diag.ReportStoreFailure("hq-wake-health", state.WriteInt64Marker(wakeHealthPath("confirmed"), now))
 }
 
+func noteUnknownSettled(nowNano int64) {
+	var last int64
+	if issue, err := readIssue(issueUnknownInput); err == nil {
+		last = issue.LastAt
+	}
+	p := wakeHealthPath("unknown-settled")
+	sec := nowNano / int64(time.Second)
+	if last > 0 && sec > 0 && state.ReadInt64Marker(p) <= last {
+		diag.ReportStoreFailure("hq-wake-health", state.WriteInt64Marker(p, sec))
+	}
+}
+
+func effectiveStaleQueueSecs(now int64) int64 {
+	if pane := nativeWakeTarget(); pane != "" {
+		if info, err := os.Stat(state.ActivePath(pane)); err == nil {
+			age := now - info.ModTime().Unix()
+			if age >= -300 && age < busyStaleQueueSecs {
+				return busyStaleQueueSecs
+			}
+		}
+	}
+	return staleQueueSecs
+}
+
 // ReadHealth does not mutate queue or alert state. Old uncertain batches stay
 // visible as inventory without permanently redefining the live pending backlog.
 func ReadHealth(now int64) Health {
 	var out Health
 	var oldest int64
 	legacyUncertain := 0
+	nativeUncertain := 0
 	queue, queueErr := inspectQueue()
 	for _, entry := range queue {
 		name := entry.Name()
@@ -123,6 +148,7 @@ func ReadHealth(now int64) Health {
 			continue
 		}
 		if strings.HasSuffix(name, nativeUncertainSuffix) {
+			nativeUncertain++
 			out.Uncertain++
 			continue
 		}
@@ -143,6 +169,7 @@ func ReadHealth(now int64) Health {
 	}
 	confirmed := state.ReadInt64Marker(wakeHealthPath("confirmed"))
 	recovery := state.ReadInt64Marker(wakeHealthPath("recovery-scanned"))
+	unknownSettled := state.ReadInt64Marker(wakeHealthPath("unknown-settled"))
 	for _, reason := range issueCodes {
 		i, err := readIssue(reason)
 		if errors.Is(err, os.ErrNotExist) {
@@ -170,8 +197,7 @@ func ReadHealth(now int64) Health {
 		case issueProofArchived:
 			clear = false // another wake's delivery does not prove an archived receipt
 		case issueUnknownInput:
-			// A success for another batch cannot settle this submitted-unknown evidence.
-			clear = false
+			clear = clear && nativeUncertain == 0 && unknownSettled > i.LastAt
 		}
 		if !clear {
 			out.Issues = append(out.Issues, i)
@@ -180,7 +206,7 @@ func ReadHealth(now int64) Health {
 	if issue := acceptedWakeIssue(now); issue.FirstAt > 0 {
 		out.Issues = append(out.Issues, issue)
 	}
-	if oldest > 0 && now-oldest > staleQueueSecs {
+	if oldest > 0 && now-oldest > effectiveStaleQueueSecs(now) {
 		out.Issues = append(out.Issues, WakeIssue{Reason: "stalled", FirstAt: oldest, LastAt: now})
 	}
 	if readFailCount() >= wakeFailLimit {

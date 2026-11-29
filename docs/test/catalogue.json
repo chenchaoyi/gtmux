@@ -37091,7 +37091,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift": {
-      "sha256": "21347544f44d7f4a67ec4d69beb1ccc94c078869e7edcdd50389ac620424d970",
+      "sha256": "94bf5d6edb41394bf2786377b3b8ffe5c4150fbe07583d5dd0f28c7cab461a3d",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37201,6 +37201,15 @@
           "dynamic": false,
           "layer": "L2",
           "design": "HND-003,CPH-007"
+        },
+        {
+          "id": "MAP-f6c0e2667f72",
+          "line": 314,
+          "kind": "reviewed-selector",
+          "name": "testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HND-003,CPH-007,HQW-003"
         }
       ]
     },
@@ -73293,6 +73302,63 @@
         }
       ],
       "sha256": "27bb284abc0be1ec1f30f7a4b8b35a363ee0cf6c189f7c5b211a24a9996808ac"
+    },
+    "internal/app/servermode_fastbeat_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-7ced933f3cec",
+          "line": 16,
+          "kind": "reviewed-selector",
+          "name": "TestSMH001_FastHeartbeatRefreshesOwnedStampOnly",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMH-001"
+        }
+      ],
+      "sha256": "0d5ac3918ab8f2000395f5f61e6345653960d980ac4230bfc2dc7cfe0c2e9075"
+    },
+    "internal/hq/wake_notice_i18n_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-0083869509db",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "TestHQW003_LocalizedCoalescedChannelNoticesAndUnknownSuppression",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQW-003"
+        }
+      ],
+      "sha256": "6faf8e1e3859cb891e465cb472a623670fe0f507ed374425007a2ae6934323c7"
+    },
+    "internal/hqnudge/wake_reconcile_hardening_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-56cb640ebc0f",
+          "line": 17,
+          "kind": "reviewed-selector",
+          "name": "TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQW-001,HQW-002"
+        },
+        {
+          "id": "MAP-6aea18b650dd",
+          "line": 115,
+          "kind": "reviewed-selector",
+          "name": "TestHQW002_BusyHQTurnExtendsQueueStallThreshold",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQW-001,HQW-002"
+        }
+      ],
+      "sha256": "e6143195eeed1a9fe9a7f2686f1d4b00061b26c9250fb6afd33dac3dea041c89"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -269,16 +269,21 @@ func settleNativeIntentAt(r nativeIntent, nowNano int64) error {
 			if !errors.Is(err, errNativeClaimConflict) {
 				return err
 			}
-			if r.Outcome == "uncertain" {
+			if r.Outcome == "uncertain" || r.Outcome == "prepared" {
 				parked, verifyErr := nativeParkedAcrossDeviceChange(e)
 				if verifyErr != nil {
 					return verifyErr
 				}
 				if parked {
-					continue
+					if _, lerr := os.Lstat(filepath.Join(queueDir(), e.Name)); errors.Is(lerr, os.ErrNotExist) {
+						continue
+					}
+					err = nil
 				}
 			}
-			conflicts = append(conflicts, err)
+			if err != nil {
+				conflicts = append(conflicts, err)
+			}
 		}
 		claims = append(claims, e)
 		if r.Outcome == "prepared" || r.Outcome == "uncertain" || r.Outcome == "held" {
@@ -355,32 +360,37 @@ func settleNativeIntentAt(r nativeIntent, nowNano int64) error {
 func agedParkedIntentReplacedByValidClaim(r nativeIntent, nowNano int64) bool {
 	nowNano = effectiveWakeNowNano(nowNano)
 	for _, e := range r.Entries {
-		pin, err := nativeAnchor(e)
-		if err != nil || pin.SHA256 != e.SHA256 {
+		pinPath := nativePinPath(e)
+		pin, err := nativeFingerprint(pinPath)
+		if err != nil || pin.SHA256 != e.SHA256 ||
+			(pin.FileID != e.FileID && !sameInodeAcrossDeviceChange(e.FileID, pin.FileID)) {
+			return false
+		}
+		pinInfo, err := os.Lstat(pinPath)
+		if err != nil || !pinInfo.Mode().IsRegular() || nowNano-pinInfo.ModTime().UnixNano() < int64(orphanClaimAge) {
 			return false
 		}
 		src := filepath.Join(queueDir(), e.Name)
-		dst := finalClaimPath(r, src)
-		dstFP, err := nativeFingerprint(dst)
-		if err != nil || dstFP.FileID != e.FileID || dstFP.SHA256 != e.SHA256 {
-			return false
-		}
 		srcInfo, err := os.Lstat(src)
-		if err != nil || !srcInfo.Mode().IsRegular() {
+		if err != nil || !srcInfo.Mode().IsRegular() || nowNano-srcInfo.ModTime().UnixNano() < int64(orphanClaimAge) {
 			return false
 		}
-		dstInfo, err := os.Lstat(dst)
-		if err != nil || !dstInfo.Mode().IsRegular() || os.SameFile(srcInfo, dstInfo) {
+		srcFP, err := nativeFingerprint(src)
+		if err != nil || srcFP.FileID == pin.FileID {
 			return false
 		}
-		if nowNano-srcInfo.ModTime().UnixNano() < int64(orphanClaimAge) ||
-			nowNano-dstInfo.ModTime().UnixNano() < int64(orphanClaimAge) {
+		dst := finalClaimPath(r, src)
+		dstFP, dstErr := nativeFingerprint(dst)
+		if dstErr != nil && !errors.Is(dstErr, os.ErrNotExist) {
 			return false
 		}
-		// Only retire this older parked intent if the replacement claim is a
-		// valid managed file (not foreign corrupt/unreadable content).
-		if _, err := nativeFingerprint(src); err != nil {
-			return false
+		if dstErr == nil {
+			dstInfo, err := os.Lstat(dst)
+			if err != nil || !dstInfo.Mode().IsRegular() || os.SameFile(srcInfo, dstInfo) ||
+				nowNano-dstInfo.ModTime().UnixNano() < int64(orphanClaimAge) ||
+				dstFP.FileID != pin.FileID || dstFP.SHA256 != e.SHA256 {
+				return false
+			}
 		}
 	}
 	return len(r.Entries) > 0

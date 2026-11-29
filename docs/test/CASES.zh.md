@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1569 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1572 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3868 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3873 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2865 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -464,6 +464,10 @@
 | HWW-002 | A scoped known refusal uses its existing retry budget, an uncertain generation is not submitted again or discarded, and source evidence does not alter accepted receipts. |
 | HWW-003 | Only the exact positive pair produces one delivery audit. Mismatches leave evidence protected, and ordinary user rendering continues to filter wake echoes while accepting ordinary prompts. |
 | WAP-001 | A settled marker and a fresh receipt produce zero missing-proof journal or desktop alerts. A receipt reaching the grace period independently emits a missing-proof alert. A distinct later overdue receipt emits a new rate-limited alert even while the earlier one remains. Repeated scans send neither receipt again. After retirement there is no active missing-proof notice. A newly archived acknowledgement remains a separate alert. |
+| SMH-001 | When absent, no state.json is created; when owned, HeartbeatAt stays untouched within 15s and advances once >=15s elapses, keeping Record.Stale false past 120s without invoking pmset. |
+| HQW-001 | Pre-reboot .sending claim parks cleanly without claim-conflict; attested and superseded uncertain batches archive into terminal-archive.jsonl and unlink from delivery-queue; wake-health-unknown-settled advances so ReadHealth clears both claim-conflict and submission-unknown. |
+| HQW-002 | Fresh active HQ turn reports neither stalled nor Degraded at 20m, whereas idle HQ (or >45m stale active marker) reports stalled. |
+| HQW-003 | Standalone submission-unknown posts zero desktop banners; actionable channel issues post Chinese title/body with AttentionID 'channel/wake-delivery' and write ['channel/wake-delivery'] to hq-channel.attention; recovery writes [] and sweeps both channel/wake-delivery and legacy 'HQ wake delivery needs attention' banners. |
 | HWA-006 | The generation ID stays stable while only a positively unsent attempt can use a fresh transport-attempt ID. No early dispatch, at most three known-unsent attempts, final exhaustion is retained and visible. Unknown and identity failures never submit again. |
 | HWA-007 | The uncertain original is never pasted twice. An exact matching receipt can settle without typing. Safe Enter-only behavior is limited to a positively matching own draft, with bounded retries and recheck. Real drafts, unready or unidentifiable targets receive no input. |
 | HWA-008 | A receiver/start observation does not confirm durable handoff. Changed successor is reported independently, one reset at most, stale retry is inert. |

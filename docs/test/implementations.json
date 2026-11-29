@@ -542,12 +542,14 @@
   "macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift": {
     "cases": [
       "HND-003",
-      "CPH-007"
+      "CPH-007",
+      "HQW-003"
     ],
     "selectors": [
       "testHQAttentionUpdatesItsIdentityAndWithdrawsLateAcceptance",
       "testHQAttentionRestartWithdrawsOwnedLegacyAndResolvedNoticesOnly",
-      "testInputNotificationResolvesOptionsOffMainActorBeforePosting"
+      "testInputNotificationResolvesOptionsOffMainActorBeforePosting",
+      "testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQAttentionSweepRecoveryTests.swift": {
@@ -6826,6 +6828,32 @@
     "selectors": [
       "TestAGYLMT001_ParseCacheBackoffAndIsolation",
       "TestAGYLMT002_SessionModelWindowName"
+    ]
+  },
+  "internal/app/servermode_fastbeat_test.go": {
+    "cases": [
+      "SMH-001"
+    ],
+    "selectors": [
+      "TestSMH001_FastHeartbeatRefreshesOwnedStampOnly"
+    ]
+  },
+  "internal/hqnudge/wake_reconcile_hardening_test.go": {
+    "cases": [
+      "HQW-001",
+      "HQW-002"
+    ],
+    "selectors": [
+      "TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation",
+      "TestHQW002_BusyHQTurnExtendsQueueStallThreshold"
+    ]
+  },
+  "internal/hq/wake_notice_i18n_test.go": {
+    "cases": [
+      "HQW-003"
+    ],
+    "selectors": [
+      "TestHQW003_LocalizedCoalescedChannelNoticesAndUnknownSuppression"
     ]
   }
 }

@@ -213,6 +213,12 @@ func wakeNotifyMessage(cause string) string {
 	case strings.Contains(cause, "unsent text"):
 		return i18n.Tr("The HQ pane has unsent text in its input box, so wakes wait instead of appending to it.",
 			"HQ 窗格输入框里有未提交的内容，唤醒会等着，不会拼在它后面。")
+	case strings.Contains(cause, "waiting for user input"):
+		return i18n.Tr("HQ is paused waiting for your input. Answer the prompt in HQ and queued wakes will resume.",
+			"HQ 正在等待你的输入确认，在 HQ 窗格处理后积压的唤醒会自动恢复送达。")
+	case strings.Contains(cause, "busy or its active marker"):
+		return i18n.Tr("HQ has been marked busy for an extended period. Check the HQ pane if the turn appears stuck.",
+			"HQ 长时间处于忙碌标记状态，若当前回合卡住请打开 HQ 窗格检查。")
 	}
 	return i18n.Tr("Wake lines aren't reaching the HQ pane. Check its input box for text stuck there.",
 		"唤醒信号没能进入 HQ 窗格，检查输入框里是不是卡着没提交的内容。")

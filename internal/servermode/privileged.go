@@ -276,6 +276,25 @@ func Heartbeat() error {
 	return state.WriteFile(StatePath(), b, 0o644)
 }
 
+// HeartbeatIfOwnedAt refreshes an owned server-mode stamp without spawning pmset or
+// ioreg, returning true only when a write occurred. Used by serve's fast tick so a
+// long-running slow-tick evaluation cannot starve the 120s sleepguard window.
+func HeartbeatIfOwnedAt(now time.Time, minInterval time.Duration) bool {
+	rec, ok := LoadState()
+	if !ok {
+		return false
+	}
+	if minInterval > 0 && rec.HeartbeatAt > 0 && now.Sub(time.Unix(rec.HeartbeatAt, 0)) < minInterval {
+		return false
+	}
+	rec.HeartbeatAt = now.Unix()
+	b, err := json.Marshal(rec)
+	if err != nil {
+		return false
+	}
+	return state.WriteFile(StatePath(), b, 0o644) == nil
+}
+
 func clearStamp() { _ = os.Remove(StatePath()) }
 
 // ClearStampForLapse drops our ownership record after the setting stopped taking

@@ -87,15 +87,26 @@ func nativeAnchor(e nativeEntry) (nativeEntry, error) {
 	return pin, nil
 }
 
-// An already parked unknown can survive mount device renumbering. The original
-// sending slot must be absent, and both retained names must still be links to
-// the original inode and bytes. This check grants no authority to move, retire
-// or resubmit either file. In-flight and terminal claim handling stays strict.
-func nativeParkedAcrossDeviceChange(e nativeEntry) (bool, error) {
-	src := filepath.Join(queueDir(), e.Name)
-	if _, err := os.Lstat(src); !errors.Is(err, os.ErrNotExist) {
-		return false, err
+func sameInodeAcrossDeviceChange(savedID, liveID string) bool {
+	oldDevice, oldInode, ok1 := strings.Cut(savedID, ":")
+	newDevice, newInode, ok2 := strings.Cut(liveID, ":")
+	if !ok1 || !ok2 || oldDevice == newDevice || oldInode == "" || oldInode != newInode {
+		return false
 	}
+	if _, err := strconv.ParseUint(oldDevice, 10, 64); err != nil {
+		return false
+	}
+	if _, err := strconv.ParseUint(newDevice, 10, 64); err != nil {
+		return false
+	}
+	return true
+}
+
+// An uncertain claim or already parked unknown can survive mount device
+// renumbering across an OS reboot when its pin anchor retains the exact inode
+// number and SHA-256 digest and exactly one of (.sending, .native-uncertain)
+// exists on disk sharing that live pin's FileID, ChangedAt, and SHA-256.
+func nativeParkedAcrossDeviceChange(e nativeEntry) (bool, error) {
 	pin, err := nativeFingerprint(nativePinPath(e))
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
@@ -103,23 +114,27 @@ func nativeParkedAcrossDeviceChange(e nativeEntry) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	oldDevice, oldInode, _ := strings.Cut(e.FileID, ":")
-	newDevice, newInode, _ := strings.Cut(pin.FileID, ":")
-	if _, err := strconv.ParseUint(oldDevice, 10, 64); err != nil {
+	if !sameInodeAcrossDeviceChange(e.FileID, pin.FileID) || pin.SHA256 != e.SHA256 {
 		return false, nil
 	}
-	if oldDevice == newDevice || oldInode != newInode || pin.SHA256 != e.SHA256 {
-		return false, nil
+	src := filepath.Join(queueDir(), e.Name)
+	observed, srcErr := nativeFingerprint(src)
+	if srcErr != nil && !errors.Is(srcErr, os.ErrNotExist) {
+		return false, srcErr
 	}
-	parked, err := nativeFingerprint(claimBase(src) + nativeUncertainSuffix)
-	if errors.Is(err, os.ErrNotExist) {
-		return false, nil
+	parked, parkErr := nativeFingerprint(claimBase(src) + nativeUncertainSuffix)
+	if parkErr != nil && !errors.Is(parkErr, os.ErrNotExist) {
+		return false, parkErr
 	}
-	if err != nil {
-		return false, err
+	if srcErr == nil && errors.Is(parkErr, os.ErrNotExist) {
+		return observed.FileID == pin.FileID && observed.ChangedAt == pin.ChangedAt &&
+			observed.SHA256 == pin.SHA256, nil
 	}
-	return parked.FileID == pin.FileID && parked.ChangedAt == pin.ChangedAt &&
-		parked.SHA256 == pin.SHA256, nil
+	if errors.Is(srcErr, os.ErrNotExist) && parkErr == nil {
+		return parked.FileID == pin.FileID && parked.ChangedAt == pin.ChangedAt &&
+			parked.SHA256 == pin.SHA256, nil
+	}
+	return false, nil
 }
 
 func retireNativePin(r nativeIntent, e nativeEntry) error {

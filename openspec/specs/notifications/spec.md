@@ -273,3 +273,12 @@ notifications and the durable HQ audit remain independent.
 - **WHEN** a managed notification is added after its matter was resolved
 - **THEN** a late callback retains cleanup work when the source is unavailable
 - **AND** a bounded periodic sweep can withdraw a stale notice after an app restart, even when the old callback was lost
+
+### Requirement: HQ wake and attention desktop notices are localized, coalesced, and auto-withdrawn
+
+HQ channel, workspace, and relay desktop notices SHALL localize via `i18n.Tr` according to configured language, coalesce channel alerts under `channel/wake-delivery` (`hq-channel.attention`) with auto-withdrawal upon recovery, and refrain from paging the desktop for standalone `submission-unknown` bookkeeping.
+
+#### Scenario: Chinese channel notice coalesces and withdraws on recovery
+
+- **WHEN** `lang` is `"zh"` and an actionable HQ wake channel issue occurs and later resolves
+- **THEN** `watchWakeHealth` posts a Chinese notice with `AttentionID: "channel/wake-delivery"`, updates `hq-channel.attention`, and writes `[]` on recovery so the menu-bar app withdraws the banner
