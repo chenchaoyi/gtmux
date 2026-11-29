@@ -31,7 +31,19 @@
         "internal/state/purpose_polish_test.go",
         "internal/state/purpose_change.go"
       ]
+    },
+    {
+      "id": "PSP-003",
+      "layer": "L1",
+      "description": "DraftOfColored recognizes muted-color empty-composer placeholders (such as Antigravity CLI truecolor mode hints matching the ? for shortcuts footer) as empty so HQ startup briefing, wake delivery, and gtmux send succeed on idle agy panes while real user drafts remain protected",
+      "setup": "Construct colored pane captures reproducing live Antigravity CLI 1.5.20 idle composer frames (Auto/Accept-edits/Plan/Best-of-N mode placeholders rendered in muted truecolor matching the ? for shortcuts footer, plus cropped-footer and 256-color variants) alongside negative frames containing unstyled real user input, primary-color input, and pasted wake text.",
+      "action": "Run dispatch.DraftOfColored() and dispatch.Reach() across the idle placeholder and real-draft fixtures.",
+      "expected": "Idle Antigravity composer frames return structured=true with draft=\"\" and Reach returns ok=true, while unstyled user drafts, pasted wake payloads, and plain-text copies of the placeholder string still return non-empty drafts and ReachDraft.",
+      "planned_files": [
+        "internal/dispatch/agy_placeholder_test.go",
+        "internal/dispatch/region.go"
+      ]
     }
   ],
-  "seal": "cf6ecf2ad6e4737de20a5f81fd7ffb7a366a05c7db891dfe37028aaadcfccfc9"
+  "seal": "629de1939cccb9fd3553b4f7d94851f3d5c4bc633d69ae519fde2dbca478b315"
 }
