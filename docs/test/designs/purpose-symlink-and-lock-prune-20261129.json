@@ -1,0 +1,37 @@
+{
+  "id": "purpose-symlink-and-lock-prune-20261129",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-11-29",
+    "decision": "Exempt verified purpose-layout compatibility symlinks (logs and uploads) from InspectPrivateTree unverified warnings and prune unheld empty wake-proof archive sibling locks during purpose layout pruning",
+    "notes": "Follow-up localized bugfix observed immediately after completing purpose storage migration on macOS: doctor reported 2 unverified paths for the intentional logs -> diagnostics/logs and uploads -> attachments/uploads symlinks, and an empty 0-byte lease-wake-proof-archive.lock prevented layout-v3/ from being pruned."
+  },
+  "cases": [
+    {
+      "id": "PSP-001",
+      "layer": "L1",
+      "description": "InspectPrivateTree permits verified owner-owned purpose compatibility symlinks (logs -> diagnostics/logs and uploads -> attachments/uploads) under state.Dir while still flagging altered, nested, or non-directory targets as unverified",
+      "setup": "Create a temporary HOME with purpose-migrated diagnostics/logs and attachments/uploads directories and exact relative symlinks logs -> diagnostics/logs and uploads -> attachments/uploads under state.Dir, plus negative cases with a redirected logs symlink, a symlink targeting a regular file, and a nested logs symlink inside a subdirectory.",
+      "action": "Run state.InspectPrivateTree(state.Dir()) across valid and tampered symlink fixtures.",
+      "expected": "Valid owner-owned logs and uploads compatibility symlinks report Wide=0 and Unverified=0 (while wide permissions on their target directories are still reported directly), whereas redirected, non-directory, or nested symlinks continue to be reported as Unverified.",
+      "planned_files": [
+        "internal/state/purpose_polish_test.go",
+        "internal/state/privateinspect.go"
+      ]
+    },
+    {
+      "id": "PSP-002",
+      "layer": "L1",
+      "description": "Purpose layout directory pruning removes an unheld empty sibling lease-wake-proof-archive.lock so layout-v3 is removed cleanly, while preserving non-empty files or held locks fail-closed",
+      "setup": "Create a workflow-grouped state directory with layout-v3/hq/wake/delivery-verification/expired-proof-archive.jsonl and an empty sibling lease-wake-proof-archive.lock; also prepare separate negative fixtures where the lock path is non-empty or currently locked by an active flock.",
+      "action": "Run state.ChangePurposeLayout(true, stopped) against the empty unheld lock fixture, the non-empty file fixture, and the held-lock fixture.",
+      "expected": "Forward purpose migration unlinks the empty unheld lease-wake-proof-archive.lock and removes the now-empty layout-v3 directory tree completely, while a non-empty file or actively held lock is preserved untouched without failing migration.",
+      "planned_files": [
+        "internal/state/purpose_polish_test.go",
+        "internal/state/purpose_change.go"
+      ]
+    }
+  ],
+  "seal": "cf6ecf2ad6e4737de20a5f81fd7ffb7a366a05c7db891dfe37028aaadcfccfc9"
+}
