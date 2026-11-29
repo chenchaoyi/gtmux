@@ -1,0 +1,76 @@
+{
+  "id": "usage-agent-scope-comparison-20261129",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-11-29",
+    "decision": "Add user-selectable agent scope filtering, tailored multi-agent limit cards (quota windows with headroom/pace, wallet balances, and session context capacity), per-agent activity series, Kimi Code token extraction, and comparative analysis across CLI, Mobile/iPad, and macOS",
+    "notes": "Verifies Go core Kimi usage parsing, DayOut.ByAgent activity scoping, CLI --agent filtering, Mobile/iPad persistent agent selection + tailored limit cards + comparative analysis insights, and macOS HQUsageView/HQUsageAccounts agent scope and comparative presentation while preserving existing testIDs and currency/quota boundaries."
+  },
+  "cases": [
+    {
+      "id": "USG-CMP-001",
+      "layer": "L1",
+      "description": "Go core extracts Kimi Code wire token/context usage, emits per-agent DayOut activity splits, and filters UsageReport by selected agents via CLI --agent",
+      "setup": "Create synthetic Kimi wire.jsonl with llm.request maxTokens and step.end usage, multi-agent daily ledger entries across claude/codex/agy/kimi, and mixed UsageReport windows, balances, sessions, and sources.",
+      "action": "Run usage.ForFile and usage.DailyHistory, radar.GatherUsage sources, radar.FilterUsageReport, and gtmux usage --agent codex,agy (--json and text).",
+      "expected": "Kimi sessions report accurate input/output deltas, context window fraction, and tokens:true in sources; Activity.Series carries per-agent daily outputs; and FilterUsageReport / gtmux usage --agent scopes windows, balances, sessions, 7d totals, and 366-day activity metrics strictly to the requested agents.",
+      "planned_files": [
+        "internal/usage/kimi_test.go",
+        "internal/radar/usage_filter_test.go",
+        "internal/app/usagecmd_agent_test.go",
+        "internal/usage/parse.go",
+        "internal/usage/daily.go",
+        "internal/radar/usagesources.go",
+        "internal/radar/usage_filter.go",
+        "internal/app/usagecmd.go",
+        "internal/app/helpdata.go"
+      ]
+    },
+    {
+      "id": "USG-CMP-002",
+      "layer": "L2",
+      "description": "Mobile and iPad UsageSheet lets users select and persist visible agents and dynamically scopes limits, activity heatmaps, comparison rows, and sessions",
+      "setup": "Prepare a multi-agent UsageReport with Claude Code, Codex, Antigravity, Kimi Code, and DeepSeek Harness across quota windows, balances, per-agent activity series, and sessions.",
+      "action": "Render UsageSheet, toggle quick agent filter chips and persistent Manage Agents checkboxes, and inspect scoped limits, heatmap/token totals, and session rows.",
+      "expected": "Unchecking or focusing agents updates the lead card, limit cards, 7d/366d activity figures, comparative share percentages, and session list to the active agent set, persists hidden agents via storage, and offers Reset/All recovery.",
+      "planned_files": [
+        "mobileapp/src/screens/UsageComparison.test.tsx",
+        "mobileapp/src/screens/UsageSheet.tsx",
+        "mobileapp/src/screens/usageModel.ts",
+        "mobileapp/src/storage/usagePrefs.ts"
+      ]
+    },
+    {
+      "id": "USG-CMP-003",
+      "layer": "L2",
+      "description": "Tailored per-agent limit cards present quota windows with headroom and reset pace, exact currency balances, and session context capacity cleanly",
+      "setup": "Construct quota windows with reset_unix and plan_type (Codex Pro, Claude multi-window + stale snapshot), DSH multi-currency wallets, and Antigravity/Kimi active sessions without local provider quotas.",
+      "action": "Compute windowPaceSummary and agentCapacityCards and render UsageAccounts in EN and ZH across light and dark themes.",
+      "expected": "Quota cards show plan badges, % used/% left headroom, and factual elapsed-vs-used pace; wallet balances keep exact currency strings unsummed; context-tracked agents surface peak session context and burn rate with an explicit no-local-quota label; and stale quota bars remain separated under History & sources.",
+      "planned_files": [
+        "mobileapp/src/screens/UsageComparison.test.tsx",
+        "mobileapp/src/screens/UsageAccounts.tsx",
+        "mobileapp/src/screens/usageModel.ts"
+      ]
+    },
+    {
+      "id": "USG-CMP-004",
+      "layer": "L2",
+      "description": "Mobile and macOS Usage views render comparative agent share bars, metric lenses, and deterministic comparative insights",
+      "setup": "Seed multi-agent 7d/today output & input history, quota windows, and active sessions in both React Native UsageSheet and SwiftUI HQUsageView.",
+      "action": "Switch comparative metric lenses (7d, today, I/O, capacity) in UsageSheet and evaluate Swift hqFilterUsageReport / hqBuildAgentComparison / HQUsageView rendering across EN and ZH.",
+      "expected": "Both Mobile and macOS render accurate stacked share proportions, per-agent share/momentum/I-O/context metrics, and factual workload-shift, headroom, and context-pressure insights without inventing billing figures or clashing with status colors.",
+      "planned_files": [
+        "mobileapp/src/screens/UsageComparison.test.tsx",
+        "macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift",
+        "mobileapp/src/screens/UsageComparison.tsx",
+        "mobileapp/src/screens/usageModel.ts",
+        "macapp/Sources/GtmuxBar/HQUsagePresentation.swift",
+        "macapp/Sources/GtmuxBar/HQUsageAccounts.swift",
+        "macapp/Sources/GtmuxBar/HQUsageView.swift"
+      ]
+    }
+  ],
+  "seal": "3057b9a6d1ea35ceae363162e39300062f417cc6f4a6f10f67a31a0f48a5b358"
+}
