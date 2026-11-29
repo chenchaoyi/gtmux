@@ -22,11 +22,16 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
-// parseSince turns "10m"/"2h"/"90s"/"45" (bare = seconds) into seconds, 0 on error.
+// parseSince turns "10m"/"2h"/"90s"/"3d"/"45" (bare = seconds) into seconds, 0 on error.
 func parseSince(s string) int64 {
+	sec, _ := parseSinceWindow(s)
+	return sec
+}
+
+func parseSinceWindow(s string) (int64, bool) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return 0
+		return 0, false
 	}
 	mult := int64(1)
 	switch s[len(s)-1] {
@@ -36,12 +41,14 @@ func parseSince(s string) int64 {
 		mult, s = 60, s[:len(s)-1]
 	case 'h':
 		mult, s = 3600, s[:len(s)-1]
+	case 'd':
+		mult, s = 86400, s[:len(s)-1]
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || n < 0 {
-		return 0
+		return 0, false
 	}
-	return int64(n) * mult
+	return int64(n) * mult, true
 }
 
 // validSeverity reports whether a --severity value is one of the known tiers.
@@ -79,57 +86,80 @@ func CmdEvents(args []string) int {
 			acts = true
 		case a == "--since":
 			if i+1 >= len(args) {
-				return eventsUsage()
+				i18n.Sae("gtmux events: --since requires a duration (e.g. 10m, 2h, 90s)", "gtmux events: --since 需要指定时间范围（如 10m、2h、90s）")
+				return 2
 			}
 			i++
-			since, sinceSet = parseSince(args[i]), true
+			sec, ok := parseSinceWindow(args[i])
+			if !ok {
+				i18n.Sae("gtmux events: invalid --since value '"+args[i]+"' (use e.g. 10m, 2h, 90s, or 0)", "gtmux events: 无效的 --since 值 '"+args[i]+"'（可用 10m、2h、90s 或 0）")
+				return 2
+			}
+			since, sinceSet = sec, true
 		case strings.HasPrefix(a, "--since="):
-			since, sinceSet = parseSince(strings.TrimPrefix(a, "--since=")), true
+			raw := strings.TrimPrefix(a, "--since=")
+			sec, ok := parseSinceWindow(raw)
+			if !ok {
+				i18n.Sae("gtmux events: invalid --since value '"+raw+"' (use e.g. 10m, 2h, 90s, or 0)", "gtmux events: 无效的 --since 值 '"+raw+"'（可用 10m、2h、90s 或 0）")
+				return 2
+			}
+			since, sinceSet = sec, true
 		case a == "--since-seq":
 			if i+1 >= len(args) {
-				return eventsUsage()
+				i18n.Sae("gtmux events: --since-seq requires a non-negative integer", "gtmux events: --since-seq 需要指定非负整数")
+				return 2
 			}
 			i++
 			n, err := strconv.ParseInt(strings.TrimSpace(args[i]), 10, 64)
 			if err != nil || n < 0 {
-				return eventsUsage()
+				i18n.Sae("gtmux events: invalid --since-seq '"+args[i]+"' (expected integer >= 0)", "gtmux events: 无效的 --since-seq '"+args[i]+"'（需为 >= 0 的整数）")
+				return 2
 			}
 			sinceSeq = n
 		case strings.HasPrefix(a, "--since-seq="):
-			n, err := strconv.ParseInt(strings.TrimSpace(strings.TrimPrefix(a, "--since-seq=")), 10, 64)
+			raw := strings.TrimPrefix(a, "--since-seq=")
+			n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
 			if err != nil || n < 0 {
-				return eventsUsage()
+				i18n.Sae("gtmux events: invalid --since-seq '"+raw+"' (expected integer >= 0)", "gtmux events: 无效的 --since-seq '"+raw+"'（需为 >= 0 的整数）")
+				return 2
 			}
 			sinceSeq = n
 		case a == "--ack":
 			if i+1 >= len(args) {
-				return eventsUsage()
+				i18n.Sae("gtmux events: --ack requires a non-negative integer", "gtmux events: --ack 需要指定非负整数")
+				return 2
 			}
 			i++
 			n, err := strconv.ParseInt(strings.TrimSpace(args[i]), 10, 64)
 			if err != nil || n < 0 {
-				return eventsUsage()
+				i18n.Sae("gtmux events: invalid --ack '"+args[i]+"' (expected integer >= 0)", "gtmux events: 无效的 --ack '"+args[i]+"'（需为 >= 0 的整数）")
+				return 2
 			}
 			ackSeq = n
 		case strings.HasPrefix(a, "--ack="):
-			n, err := strconv.ParseInt(strings.TrimSpace(strings.TrimPrefix(a, "--ack=")), 10, 64)
+			raw := strings.TrimPrefix(a, "--ack=")
+			n, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
 			if err != nil || n < 0 {
-				return eventsUsage()
+				i18n.Sae("gtmux events: invalid --ack '"+raw+"' (expected integer >= 0)", "gtmux events: 无效的 --ack '"+raw+"'（需为 >= 0 的整数）")
+				return 2
 			}
 			ackSeq = n
 		case a == "--severity":
 			if i+1 >= len(args) {
-				return eventsUsage()
+				i18n.Sae("gtmux events: --severity requires routine, notable, or important", "gtmux events: --severity 需要指定 routine、notable 或 important")
+				return 2
 			}
 			i++
 			if !validSeverity(args[i]) {
-				return eventsUsage()
+				i18n.Sae("gtmux events: invalid --severity '"+args[i]+"' (use routine|notable|important)", "gtmux events: 无效的 --severity '"+args[i]+"'（可选：routine | notable | important）")
+				return 2
 			}
 			minSeverity = args[i]
 		case strings.HasPrefix(a, "--severity="):
 			v := strings.TrimPrefix(a, "--severity=")
 			if !validSeverity(v) {
-				return eventsUsage()
+				i18n.Sae("gtmux events: invalid --severity '"+v+"' (use routine|notable|important)", "gtmux events: 无效的 --severity '"+v+"'（可选：routine | notable | important）")
+				return 2
 			}
 			minSeverity = v
 		case a == "-h" || a == "--help":

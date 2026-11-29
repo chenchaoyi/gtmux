@@ -61,6 +61,8 @@ MAP-66f016a34c89,L2,reviewed implementation,internal/app/artifact_endpoint_test.
 MAP-61ca47d1d1d3,L2,reviewed implementation,internal/app/artifact_preview_test.go,30,reviewed-selector,TestLAP001LocalShowReadsSnapshotAfterOriginalChanges,False,"LAP-001,LAP-002"
 MAP-5ca59e22715c,L2,reviewed implementation,internal/app/artifact_preview_test.go,52,reviewed-selector,TestLAP001LocalShowRejectsBadRemovedAndCorruptFiles,False,"LAP-001,LAP-002"
 MAP-99f641958692,L2,reviewed implementation,internal/app/artifact_preview_test.go,72,reviewed-selector,TestLAP002RegistrationAndOpenUseSameLocalURL,False,"LAP-001,LAP-002"
+MAP-6dc6885b13d1,L2,reviewed implementation,internal/app/cli_ux_audit_test.go,23,reviewed-selector,TestCLX001_CLIFlagSafetyLangParsingAndHelpExitCodes,False,"CLX-001,CLX-002"
+MAP-f37265e4088a,L2,reviewed implementation,internal/app/cli_ux_audit_test.go,175,reviewed-selector,TestCLX002_LimitsAgentFilterWalletDisplayAndChineseCopy,False,"CLX-001,CLX-002"
 MAP-398a5c016585,L2,reviewed implementation,internal/app/cli_ux_polish_test.go,18,reviewed-selector,TestUCP001ReapFlagValidationAndSnoozeClear,False,UCP-001
 MAP-f2899d26c528,L2,reviewed implementation,internal/app/cli_ux_polish_test.go,86,reviewed-selector,TestUCP001OverviewParsesFlagsBeforeTmuxCheck,False,UCP-001
 MAP-76426234c6bb,L2,reviewed implementation,internal/app/cli_ux_polish_test.go,116,reviewed-selector,TestUCP001UnknownSubcommandsAndOptionsExitTwo,False,UCP-001
@@ -94,6 +96,7 @@ MAP-6eef5ace4810,L2,reviewed implementation,internal/app/doctor_hq_storage_test.
 MAP-dec87488124a,L2,reviewed implementation,internal/app/doctor_knowledge_count_test.go,48,reviewed-selector,TestDKC001DoctorPendingCountMatchesCaptureProjection,False,DKC-001
 MAP-f167ee401a33,L2,reviewed implementation,internal/app/doctor_profile_locks_test.go,60,reviewed-selector,TestSTOR011DoctorReportsLegacyProfileLocksWithoutChanges,False,"STOR-011,STOR-012"
 MAP-e5e0b1ca236e,L2,reviewed implementation,internal/app/doctor_profile_locks_test.go,86,reviewed-selector,TestSTOR012DoctorPrunesOnlyConfirmedIdleLegacyProfileLocks,False,"STOR-011,STOR-012"
+MAP-00d899184b62,L2,reviewed implementation,internal/app/doctor_purpose_ux_test.go,18,reviewed-selector,TestSTM003_ZeroRebootPurposeMigrationAndMenuBarServerModeOrchestration,False,STM-003
 MAP-d4dcb1b8d77e,L2,reviewed implementation,internal/app/doctor_recovery_limits_test.go,14,reviewed-selector,TestDPC006DoctorExplainsActualCountAndByteFailures,False,DPC-006
 MAP-f7cc1df8d882,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,72,reviewed-selector,TestDoctorStorageRebootAfterParkingThroughCLI,False,"DGC-001,DGC-002,DGC-003,DGC-004"
 MAP-dc5d1df43af9,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,132,reviewed-selector,TestDoctorStorageFencesLegacyRemoteOff,False,"DGC-001,DGC-002,DGC-003,DGC-004"
@@ -115,6 +118,7 @@ MAP-23b08a3a33d1,L2,reviewed implementation,internal/app/doctor_storage_workflow
 MAP-cac9795bd1ab,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,62,reviewed-selector,TestGSW004DoctorCacheCleanupProtectsDeliveryState,False,"GSW-003,GSW-004"
 MAP-b4cd96101fe3,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,100,reviewed-selector,TestDWI002DoctorWakeStorageShowsIndependentDiagnostics,False,"GSW-003,GSW-004,DWI-002"
 MAP-c7f093bf6da7,L2,reviewed implementation,internal/app/dsh_terminal_spool_test.go,21,reviewed-selector,TestDSHTerminalReceiverSharesSpoolWithGo,False,"SPL-004,SPL-012"
+MAP-6ea7958bb0e6,L2,Go core / CLI / server,internal/app/dsh_terminal_test.go,211,reviewed-selector,TestSTM001_DSHTerminalSurvivesRebootDevRenumbering,False,"SPL-006,SPL-013,SPL-017,STM-001"
 MAP-800c507bcf35,L2,reviewed implementation,internal/app/frontend_location_restore_test.go,13,reviewed-selector,TestCFL001RestoreUsesCurrentSavedLayoutOnceAndKeepsOriginalHistory,False,CFL-001
 MAP-0b56eb46a4f4,L2,reviewed implementation,internal/app/hardening_test.go,19,reviewed-selector,TestCHH003_WorkspaceObservationIngestShortCircuitsCaughtUpCursor,False,"CHH-003,CHH-005,CHH-008"
 MAP-f9162fd9ec08,L2,reviewed implementation,internal/app/hardening_test.go,45,reviewed-selector,TestCHH005_TranscriptConditionalETagShortCircuitAndSinglePaneGeometryQuery,False,"CHH-003,CHH-005,CHH-008"
@@ -330,6 +334,7 @@ MAP-99b86a9378f3,L2,reviewed implementation,internal/hq/dreamdiagnostics_test.go
 MAP-f188a5a64e53,L2,reviewed implementation,internal/hq/dreamexec_test.go,15,reviewed-selector,TestDreamCLIModelSelectionAndIsolation,False,KBDREAM-EXECUTOR
 MAP-21a1b3d6966f,L2,reviewed implementation,internal/hq/dreamexec_test.go,43,reviewed-selector,TestDreamCLIParsesTerminalUsageAndRejectsTools,False,KBDREAM-EXECUTOR
 MAP-cb02aefedb71,L2,reviewed implementation,internal/hq/dreamexec_test.go,72,reviewed-selector,TestDreamCLIProcessCompletionCancellationAndBoundedOutput,False,KBDREAM-EXECUTOR
+MAP-19ccf3c49325,L2,reviewed implementation,internal/hq/eventscmd_validation_test.go,12,reviewed-selector,TestCLX001_EventsFlagValidationAndHelpExitCodes,False,CLX-001
 MAP-d05c83523017,L2,reviewed implementation,internal/hq/hardening_test.go,19,reviewed-selector,TestCHH008_BoardUTF8TruncationAndOversizeBudget,False,CHH-008
 MAP-c94c27b769bc,L2,reviewed implementation,internal/hq/hardening_test.go,57,reviewed-selector,TestCHH008_ManagedSnapshotPointsSkipsArchiveDecompression,False,CHH-008
 MAP-0bf991e05831,L2,reviewed implementation,internal/hq/hardening_test.go,78,reviewed-selector,TestCHH008_PruneDeadCodexFrontendSocketsAndMineErrorBackoff,False,CHH-008

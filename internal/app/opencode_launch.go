@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/chenchaoyi/gtmux/internal/agents"
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"os"
 	"os/exec"
 	"strconv"
@@ -39,7 +40,11 @@ func cmdOpencode(args []string) int {
 	}
 	bin, err := exec.LookPath("opencode")
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "gtmux: OpenCode executable unavailable")
+		if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
+			commandHelp("opencode")
+			return 0
+		}
+		i18n.Sae("gtmux: OpenCode executable unavailable", "gtmux：未找到 OpenCode 可执行文件")
 		return 1
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)

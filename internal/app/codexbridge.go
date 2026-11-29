@@ -16,6 +16,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/codexbridge"
 	"github.com/chenchaoyi/gtmux/internal/codexrpc"
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
@@ -80,7 +81,11 @@ func cmdCodex(args []string) int {
 		bin = nativeCodexBinary()
 	}
 	if bin == "" {
-		fmt.Fprintln(os.Stderr, "gtmux: Codex executable unavailable")
+		if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
+			commandHelp("codex")
+			return 0
+		}
+		i18n.Sae("gtmux: Codex executable unavailable", "gtmux：未找到 Codex 可执行文件")
 		return 1
 	}
 	if len(args) > 0 && args[0] == "--" {

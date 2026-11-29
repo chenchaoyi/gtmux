@@ -109,21 +109,24 @@ func processComm(pid int) string {
 func cmdAdopt(args []string) int {
 	var sids []string
 	for _, a := range args {
-		switch a {
-		case "-h", "--help":
+		switch {
+		case a == "-h" || a == "--help":
 			commandHelp("adopt")
 			return 0
+		case strings.HasPrefix(a, "-"):
+			i18n.Sae("gtmux adopt: unknown option '"+a+"'", "gtmux adopt: 未知选项 '"+a+"'")
+			return 2
 		default:
 			sids = append(sids, a)
 		}
 	}
-	if tmux.Bin == "" {
-		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
-		return 1
-	}
 	if len(sids) == 0 {
 		i18n.Sae("usage: gtmux adopt <conversation_id> […]   (take a conversation running outside tmux into tmux)",
 			"用法：gtmux adopt <对话 id> […]   （把 tmux 之外跑着的一段对话收进 tmux）")
+		return 2
+	}
+	if tmux.Bin == "" {
+		i18n.Sae("tmux not installed (brew install tmux)", "未安装 tmux（brew install tmux）")
 		return 1
 	}
 

@@ -357,9 +357,10 @@ function exactFields(value, fields) {
     fields.every(key => Object.hasOwn(value, key));
 }
 
-function identityMatches(info, expected) {
+function identityMatchesInRoot(info, rootDev, expected) {
   return exactFields(expected, ['dev', 'ino']) &&
-    String(info.dev) === expected.dev && String(info.ino) === expected.ino;
+    typeof expected.dev === 'string' && /^[1-9][0-9]*$/.test(expected.dev) &&
+    info.dev === rootDev && String(info.ino) === expected.ino;
 }
 
 function readLayoutDocument(path, fields) {
@@ -390,22 +391,23 @@ function inputStore(stateRoot) {
       return {path:legacy, generation:'', directory:info ? layoutIdentity(info) : '', marker:''};
     }
     const {value: record} = readLayoutDocument(journal, ['version', 'phase', 'token', 'directory', 'marker']);
-    if (![1, 2].includes(record.version) || record.phase !== 'active' || typeof record.token !== 'string' || !HEX.test(record.token)) return;
+    if (!root || ![1, 2].includes(record.version) || record.phase !== 'active' || typeof record.token !== 'string' || !HEX.test(record.token)) return;
     if (optionalStat(record.version === 2 ? active : grouped)) return;
     if (record.version === 2) {
       const {value:layout} = readLayoutDocument(join(stateRoot, '.storage-layout-transition.json'), ['Version','Phase','PurposeToken','Marker','BaseMarker']);
       const mark = optionalStat(join(stateRoot, '.storage-purpose'));
       if (layout.Version !== 4 || layout.Phase !== 'categories-active' || layout.PurposeToken !== record.token ||
           !privateLayoutEntry(mark) || !mark.isDirectory() ||
-          !Number.isSafeInteger(layout.Marker?.Inode) || !Number.isSafeInteger(layout.Marker?.Dev) ||
-          mark.ino !== BigInt(layout.Marker.Inode) || mark.dev !== BigInt(layout.Marker.Dev)) return;
+          !Number.isSafeInteger(layout.Marker?.Inode) || layout.Marker.Inode <= 0 ||
+          !Number.isSafeInteger(layout.Marker?.Dev) || layout.Marker.Dev <= 0 ||
+          mark.ino !== BigInt(layout.Marker.Inode) || mark.dev !== root.dev) return;
       const sessions = join(stateRoot, 'sessions');
       const parent = optionalStat(sessions);
       if (!privateLayoutEntry(parent) || !parent.isDirectory()) return;
       active = grouped;
     }
     const target = optionalStat(active);
-    if (!privateLayoutEntry(target) || !target.isDirectory() || !identityMatches(target, record.directory)) return;
+    if (!privateLayoutEntry(target) || !target.isDirectory() || !identityMatchesInRoot(target, root.dev, record.directory)) return;
     let markerPath = legacy;
     if (record.version === 2) {
       for (const p of [join(stateRoot,'services'), join(stateRoot,'services','maintenance')]) {
@@ -415,7 +417,7 @@ function inputStore(stateRoot) {
       markerPath = join(stateRoot,'services','maintenance','terminal-input-generation.json');
     }
     const {info, value:marker} = readLayoutDocument(markerPath, ['version', 'token']);
-    if (info.dev !== target.dev || !identityMatches(info, record.marker) || marker.version !== record.version || marker.token !== record.token) return;
+    if (info.dev !== target.dev || !identityMatchesInRoot(info, root.dev, record.marker) || marker.version !== record.version || marker.token !== record.token) return;
     return {path:active, generation:record.token, directory:layoutIdentity(target), marker:layoutIdentity(info)};
   } catch {}
 }

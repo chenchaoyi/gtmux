@@ -61,7 +61,7 @@ func verifyPurposeMarker(j *workflowJournal) error {
 	if err != nil {
 		return err
 	}
-	if !ok || base != *j.BaseMarker {
+	if !ok || !sameManagedObject(base, *j.BaseMarker) {
 		return errors.New("the rollback marker changed")
 	}
 	old := filepath.Join(Dir(), workflowLayoutMarker)

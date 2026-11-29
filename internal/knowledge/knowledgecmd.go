@@ -28,6 +28,14 @@ func CmdKnowledge(args []string) int {
 		return knowledgeUsage()
 	}
 	verb, rest := args[0], args[1:]
+	for _, a := range rest {
+		if a == "--" {
+			break
+		}
+		if a == "-h" || a == "--help" {
+			return knowledgeUsage()
+		}
+	}
 	switch verb {
 	case "add":
 		return knowledgeMutation(func() error { return knowledgeAdd(rest) })

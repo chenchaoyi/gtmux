@@ -76,7 +76,7 @@ func removeLayoutMarker(expected layoutEntry) error {
 	if err != nil || !present {
 		return err
 	}
-	if id != expected {
+	if !sameManagedObject(id, expected) {
 		return errors.New("grouped storage layout marker identity changed")
 	}
 	parent, err := privateDirectory(Dir(), false)
@@ -84,7 +84,7 @@ func removeLayoutMarker(expected layoutEntry) error {
 		return err
 	}
 	defer unix.Close(parent)
-	if current, err := layoutDirectoryAt(parent, layoutMarker); err != nil || current != expected {
+	if current, err := layoutDirectoryAt(parent, layoutMarker); err != nil || !sameManagedObject(current, expected) {
 		return errors.New("grouped storage layout marker changed before rollback")
 	}
 	return unix.Unlinkat(parent, layoutMarker, unix.AT_REMOVEDIR)

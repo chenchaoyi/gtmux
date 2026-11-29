@@ -94,6 +94,7 @@ func runPostUpdateDoctor(binary string, timeout time.Duration, stdout, stderr io
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, binary, "doctor", "--no-prompt", "--progress")
+	cmd.Env = append(os.Environ(), "GTMUX_LANG="+i18n.Lang())
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 	cmd.WaitDelay = 2 * time.Second
 	return cmd.Run()

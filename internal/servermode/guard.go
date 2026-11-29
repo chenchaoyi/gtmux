@@ -190,20 +190,66 @@ func GuardPlist(watchDir string) string {
 // GuardInstalled reports whether both halves are present. One without the other
 // cannot restore sleep, which is the only job it has.
 func GuardInstalled() bool {
-	return fileExists(GuardPlistPath) && fileExists(GuardScriptPath)
+	return fileExists(guardPlist) && fileExists(guardScript)
 }
 
-// Revoke asks the guard to stand down. Unprivileged by design.
+// Revoke asks the guard to stand down. Unprivileged by design. When an installed
+// guard still watches a pre-migration path inside state.Dir(), write that legacy
+// marker too (refusing symlinks) so `gtmux awake off` remains password-free.
 func Revoke() error {
 	if err := state.MkdirAll(StateDir(), 0o755); err != nil {
 		return err
 	}
-	return state.WriteFile(RevokePath(), []byte("1\n"), 0o644)
+	err := state.WriteFile(RevokePath(), []byte("1\n"), 0o644)
+	if _, legacyRevoke, ok := GuardWatchedPaths(); ok && legacyRevoke != RevokePath() {
+		writeLegacyRevokeIfOwned(legacyRevoke)
+	}
+	return err
+}
+
+func writeLegacyRevokeIfOwned(legacyRevoke string) {
+	root := filepath.Clean(state.Dir())
+	clean := filepath.Clean(legacyRevoke)
+	rel, err := filepath.Rel(root, clean)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) || filepath.Base(clean) != "revoke" {
+		return
+	}
+	cur := root
+	parts := strings.Split(filepath.Dir(rel), string(os.PathSeparator))
+	for _, p := range parts {
+		if p == "" || p == "." {
+			continue
+		}
+		cur = filepath.Join(cur, p)
+		if info, statErr := os.Lstat(cur); statErr == nil {
+			if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+				return
+			}
+		} else if !os.IsNotExist(statErr) {
+			return
+		}
+	}
+	parentInfo, err := os.Lstat(filepath.Dir(clean))
+	if err != nil || parentInfo.Mode()&os.ModeSymlink != 0 || !parentInfo.IsDir() {
+		return
+	}
+	if info, statErr := os.Lstat(clean); statErr == nil && info.Mode()&os.ModeSymlink != 0 {
+		return
+	}
+	_ = state.WriteFile(clean, []byte("1\n"), 0o644)
 }
 
 // ClearRevoke removes a stale stand-down marker so a later enable is not undone by
 // it a second after it lands.
-func ClearRevoke() { _ = os.Remove(RevokePath()) }
+func ClearRevoke() {
+	_ = os.Remove(RevokePath())
+	if _, legacyRevoke, ok := GuardWatchedPaths(); ok && legacyRevoke != RevokePath() {
+		root := filepath.Clean(state.Dir()) + string(os.PathSeparator)
+		if strings.HasPrefix(filepath.Clean(legacyRevoke), root) {
+			_ = os.Remove(legacyRevoke)
+		}
+	}
+}
 
 // GuardCanOnlyRestore is the invariant, checked as data rather than trusted as
 // prose: the rendered script must contain no instruction that disables sleep.

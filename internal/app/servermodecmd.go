@@ -38,6 +38,7 @@ func cmdServerMode(invokedAs string, args []string) int {
 	}
 	jsonOut, yes := false, false
 	sub := "status"
+	subSet := false
 	for _, a := range args {
 		switch a {
 		case "--json":
@@ -47,7 +48,13 @@ func cmdServerMode(invokedAs string, args []string) int {
 		case "-h", "--help":
 			return serverModeUsage()
 		case "status", "on", "off":
+			if subSet {
+				i18n.Sae("gtmux awake: unexpected extra subcommand '"+a+"'",
+					"gtmux awake: 多余的子命令 '"+a+"'")
+				return 2
+			}
 			sub = a
+			subSet = true
 		default:
 			i18n.Sae("gtmux awake: unknown option '"+a+"'",
 				"gtmux awake: 未知选项 '"+a+"'")
@@ -78,12 +85,12 @@ func serverModeStatus(jsonOut bool) int {
 	// docs, where there is room to explain it.
 	head := i18n.Tr("awake", "保持唤醒") + " = " + serverModeStateLabel(st.State)
 	if st.Tier != "" {
-		head += " (" + st.Tier + ")"
+		head += " (" + serverModeTierLabel(st.Tier) + ")"
 	}
 	if st.Since > 0 {
 		head += "  ·  " + i18n.Tr("up ", "已运行 ") + fmtDurShort(time.Now().Unix()-st.Since)
 	}
-	head += "  ·  " + i18n.Tr("power ", "电源 ") + st.Power
+	head += "  ·  " + i18n.Tr("power ", "电源 ") + serverModePowerLabel(st.Power)
 	if st.BatteryPct > 0 {
 		head += fmt.Sprintf(" %d%%", st.BatteryPct)
 	}
@@ -137,9 +144,52 @@ func serverModeStatus(jsonOut bool) int {
 	}
 	if st.LastExit != nil {
 		fmt.Printf("  %s%s (%s)\n", i18n.Tr("last exit: ", "上次结束："),
-			st.LastExit.Reason, time.Unix(st.LastExit.At, 0).Format("2006-01-02 15:04"))
+			serverModeExitReasonLabel(st.LastExit.Reason), time.Unix(st.LastExit.At, 0).Format("2006-01-02 15:04"))
 	}
 	return 0
+}
+
+func serverModeTierLabel(tier string) string {
+	switch tier {
+	case servermode.TierClamshell:
+		return i18n.Tr("clamshell", "合盖防休眠")
+	case servermode.TierLidOpen:
+		return i18n.Tr("lid-open", "防空闲休眠")
+	default:
+		return tier
+	}
+}
+
+func serverModePowerLabel(power string) string {
+	switch power {
+	case servermode.PowerAC:
+		return i18n.Tr("ac", "外接电源")
+	case servermode.PowerBattery:
+		return i18n.Tr("battery", "电池")
+	default:
+		return power
+	}
+}
+
+func serverModeExitReasonLabel(reason string) string {
+	switch reason {
+	case servermode.ReasonRevoked:
+		return i18n.Tr("revoked", "手动关闭")
+	case servermode.ReasonBatteryLow:
+		return i18n.Tr("battery-low", "低电量恢复睡眠")
+	case servermode.ReasonStaleHeartbeat:
+		return i18n.Tr("stale-heartbeat", "心跳超时恢复睡眠")
+	case servermode.ReasonBootReconcile:
+		return i18n.Tr("boot-reconcile", "开机自检恢复睡眠")
+	case servermode.ReasonThermal:
+		return i18n.Tr("thermal", "过热保护恢复睡眠")
+	case servermode.ReasonUninstalled:
+		return i18n.Tr("uninstalled", "卸载时恢复睡眠")
+	case servermode.ReasonLapsed:
+		return i18n.Tr("lapsed", "设置意外失效")
+	default:
+		return reason
+	}
 }
 
 func serverModeStateLabel(state string) string {

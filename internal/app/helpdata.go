@@ -86,7 +86,8 @@ var helpCommands = []command{
 		EN: "who is waiting, working, idle, and where",
 		ZH: "查看各会话的位置和运行状态",
 		Flags: []cmdFlag{
-			{Name: "--watch", EN: "the live board: ↑↓ select, ⏎ jump, r refresh, q quit", ZH: "实时看板：↑↓ 选择，⏎ 跳转，r 刷新，q 退出"},
+			{Name: "-w, --watch", EN: "the live board: ↑↓ select, ⏎ jump, r refresh, q quit", ZH: "实时看板：↑↓ 选择，⏎ 跳转，r 刷新，q 退出"},
+			{Name: "--popup", EN: "close the live board after jumping (used inside tmux popup)", ZH: "跳转后自动关闭看板（供 tmux 弹窗使用）"},
 			{Name: "--json", EN: "the same rows as a structured array, for scripts and apps", ZH: "以 JSON 数组输出会话列表"},
 			{Name: "--pane %N", EN: "fresh status for one pane; requires --json, excludes --watch/--popup and native histories", ZH: "实时检查单个窗格；须与 --json 同用，不可与 --watch/--popup 同用，不扫描外部历史会话"},
 		},
@@ -141,15 +142,16 @@ var helpCommands = []command{
 		DetailZH: "优先显示服务端返回的订阅额度。单个会话的用量按整个会话累计，可能高于所选周内的总用量。",
 	},
 	{
-		Name: "limits", Args: "[--json]", Group: "look",
-		EN: "the subscription windows on their own",
-		ZH: "查看订阅额度及重置时间",
+		Name: "limits", Args: "[--json] [--refresh] [--agent a,b]", Group: "look",
+		EN: "the subscription windows and balances on their own",
+		ZH: "查看订阅额度、重置时间与账户余额",
 		Flags: []cmdFlag{
-			{Name: "--json", EN: "the windows as data", ZH: "以 JSON 输出额度信息"},
+			{Name: "--json", EN: "the windows and balances as data", ZH: "以 JSON 输出额度与余额信息"},
 			{Name: "--refresh", EN: "refresh, or wait for an active refresh and use its result", ZH: "刷新额度；已有刷新任务时等待其结果"},
+			{Name: "--agent <keys>", EN: "scope quota windows and balances to selected agents (comma-separated)", ZH: "仅展示所选 agent 的额度与余额（逗号分隔）"},
 		},
-		DetailEN: "Real server numbers, from what each agent itself reports: Claude by running its own `/usage` headlessly, Codex by reading the rate-limit response already in its rollout. Cached, so asking twice costs nothing.",
-		DetailZH: "额度以服务端数据为准：Claude 通过后台 `/usage` 查询，Codex 从会话记录中的限流响应读取。结果会缓存，重复查询优先使用缓存。",
+		DetailEN: "Real server figures reported by each agent: Claude via `/usage`, Antigravity via `/quota`, Codex from rate-limit responses, plus account balances where supported. Cached so repeated reads cost nothing.",
+		DetailZH: "额度以服务端数据为准：Claude 通过后台 `/usage` 查询，Antigravity 通过 `/quota` 查询，Codex 从会话限流响应读取，并包含受支持的账户余额。结果会缓存，重复查询零开销。",
 	},
 
 	{
@@ -193,6 +195,7 @@ var helpCommands = []command{
 		ZH: "恢复已保存的会话及终端标签页",
 		Flags: []cmdFlag{
 			{Name: "<name>", EN: "this tab joins that session", ZH: "在当前标签页中连接指定会话"},
+			{Name: "--all", EN: "restore and open tabs for all saved sessions (the default)", ZH: "恢复并为全部已存会话打开标签页（默认）"},
 			{Name: "--pick, -p", EN: "list them and choose: a number, Enter for all, q to cancel", ZH: "选择要恢复的会话：编号选择，回车全选，q 取消"},
 			{Name: "--one", EN: "this tab joins the next session nobody is attached to", ZH: "连接下一个尚未连接终端的会话"},
 			{Name: "--dry-run", EN: "print what it would do and do nothing", ZH: "预览恢复操作，不执行"},
@@ -385,10 +388,10 @@ var helpCommands = []command{
 			{Name: "--terminal", EN: "open interactive repairs in the configured terminal; no --yes", ZH: "在配置的终端中逐项确认修复，不可与 --yes 一起使用", Requires: []string{"--fix"}},
 			{Name: "--progress", EN: "show each check stage on stderr (also shown automatically in a terminal)", ZH: "在标准错误输出显示检查进度（终端中默认显示）"},
 			{Name: "--fix", EN: "set the rest up, explaining and asking before each change", ZH: "逐项确认并修复检查发现的问题"},
-			{Name: "--yes", EN: "apply every step without asking", ZH: "确认执行全部可用修复", Requires: []string{"--fix"}},
+			{Name: "-y, --yes", EN: "apply every step without asking", ZH: "确认执行全部可用修复", Requires: []string{"--fix"}},
 			{Name: "--storage-layout", EN: "preview grouped storage or inspect the current layout", ZH: "预览或查看当前数据目录布局"},
-			{Name: "--group-storage", EN: "group storage after reboot and before restoring tmux", ZH: "重启后、恢复 tmux 前迁移到分组布局"},
-			{Name: "--flatten-storage", EN: "restore flat storage after reboot and before restoring tmux", ZH: "重启后、恢复 tmux 前恢复平铺布局"},
+			{Name: "--group-storage", EN: "group storage from a standalone terminal with tmux closed", ZH: "关闭 tmux 后从独立终端迁移到分组布局"},
+			{Name: "--flatten-storage", EN: "restore flat storage from a standalone terminal with tmux closed", ZH: "关闭 tmux 后从独立终端恢复平铺布局"},
 			{Name: "--prune-profile-locks", EN: "remove old profile lock files after confirming all legacy writers have stopped", ZH: "确认旧版写入方均已停用后，清理旧资料锁文件"},
 			{Name: "--bundle [path]", EN: "pack logs, status, launchd output, this report and versions into one file for a bug report; tokens replaced, nothing sent", ZH: "把日志、状态、launchd 输出、这份报告和版本号打成一个文件，用于报告问题；token 已替换，不会发送"},
 			{Name: "--with-events", EN: "also pack the event journal, which holds prompt heads", ZH: "连事件流一起打包，里面有提示词开头", Requires: []string{"--bundle"}},
@@ -418,6 +421,7 @@ var helpCommands = []command{
 		ZH: "卸载 gtmux 安装的组件",
 		Flags: []cmdFlag{
 			{Name: "hooks", EN: "remove the agent hooks", ZH: "卸载助手 hook"},
+			{Name: "--agent <a>", EN: "the agent whose hooks to remove (default claude, or auto)", ZH: "指定卸载哪个助手的 hook（默认 claude，可选 auto）"},
 			{Name: "app", EN: "remove the menu-bar app and its login item", ZH: "卸载菜单栏应用及登录启动项"},
 			{Name: "all", EN: "remove both hooks and the menu-bar app", ZH: "同时卸载 hook 和菜单栏应用"},
 		},
@@ -489,19 +493,22 @@ var helpCommands = []command{
 }
 
 var commandAliases = map[string]string{
-	"ov":          "overview",
-	"dr":          "doctor",
-	"ag":          "agents",
-	"dg":          "digest",
-	"st":          "status",
-	"menubar":     "app",
-	"upgrade":     "update",
-	"server-mode": "awake",
-	"re":          "restore",
-	"fo":          "focus",
-	"res":         "resource",
-	"log":         "logs",
-	"n":           "new",
+	"ov":              "overview",
+	"dr":              "doctor",
+	"ag":              "agents",
+	"dg":              "digest",
+	"st":              "status",
+	"menubar":         "app",
+	"upgrade":         "update",
+	"server-mode":     "awake",
+	"install-hooks":   "install",
+	"uninstall-hooks": "uninstall",
+	"uninstall-app":   "uninstall",
+	"re":              "restore",
+	"fo":              "focus",
+	"res":             "resource",
+	"log":             "logs",
+	"n":               "new",
 }
 
 // findCommand returns the table entry for a command name (or alias), or nil.

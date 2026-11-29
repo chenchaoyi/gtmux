@@ -340,7 +340,7 @@ func listDevices(base, token string) int {
 		if d.Platform != "" {
 			label += " (" + d.Platform + ")"
 		}
-		fmt.Printf("  %s  %-30s  paired %s%s\n", d.ID, label, fmtAgo(d.EnrolledAt), lastSeenSuffix(d.LastSeen))
+		fmt.Printf("  %s  %-30s  %s%s%s\n", d.ID, label, i18n.Tr("paired ", "配对于 "), fmtAgo(d.EnrolledAt), lastSeenSuffix(d.LastSeen))
 	}
 	i18n.Say("Revoke one:  gtmux devices revoke <id>", "吊销某台：  gtmux devices revoke <id>")
 	return 0

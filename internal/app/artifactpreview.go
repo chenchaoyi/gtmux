@@ -18,6 +18,7 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/artifact"
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 )
 
 var artifactPreviewLaunch = launchArtifactPreview
@@ -121,43 +122,55 @@ func launchArtifactPreview(endpoint string) error {
 }
 
 func cmdArtifactView(args []string) int {
-	if len(args) < 2 {
+	badArg := func(en, zh string) int {
+		i18n.Sae("gtmux artifact: "+en, "gtmux artifact："+zh)
 		return 2
+	}
+	if len(args) < 2 {
+		return badArg("reference required", "需要指定文件快照引用或 ID")
 	}
 	action, reference := args[0], args[1]
 	if action != "show" && action != "open" {
-		return 2
+		return badArg("unknown action '"+action+"'", "未知操作 '"+action+"'")
 	}
 	structured, printURL, port := false, false, 0
 	for i := 2; i < len(args); i++ {
-		switch args[i] {
-		case "--json":
+		a := args[i]
+		switch {
+		case a == "--json":
 			if action != "show" {
-				return 2
+				return badArg("--json is only valid with show", "--json 仅适用于 show")
 			}
 			structured = true
-		case "--print-url":
+		case a == "--print-url":
 			if action != "open" {
-				return 2
+				return badArg("--print-url is only valid with open", "--print-url 仅适用于 open")
 			}
 			printURL = true
-		case "--port":
-			if action != "open" || i+1 >= len(args) {
-				return 2
+		case a == "--port" || strings.HasPrefix(a, "--port="):
+			if action != "open" {
+				return badArg("--port is only valid with open", "--port 仅适用于 open")
 			}
-			i++
-			value, err := strconv.Atoi(args[i])
+			raw := strings.TrimPrefix(a, "--port=")
+			if a == "--port" {
+				if i+1 >= len(args) {
+					return badArg("--port requires a port number", "--port 需要指定端口号")
+				}
+				i++
+				raw = args[i]
+			}
+			value, err := strconv.Atoi(raw)
 			if err != nil || value < 1 || value > 65535 {
-				return 2
+				return badArg("invalid --port '"+raw+"'", "无效的端口号 '"+raw+"'")
 			}
 			port = value
 		default:
-			return 2
+			return badArg("unknown option '"+a+"'", "未知选项 '"+a+"'")
 		}
 	}
 	file, err := localArtifact(reference)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Document unavailable:", err)
+		i18n.Sae("Document unavailable: "+err.Error(), "无法读取文件快照："+err.Error())
 		return 1
 	}
 	if action == "show" {
@@ -166,6 +179,8 @@ func cmdArtifactView(args []string) int {
 				artifact.File
 				Reference string `json:"reference"`
 			}{file, file.Reference()})
+		} else if i18n.Lang() == "zh" {
+			fmt.Printf("%q\n类型：%s · %d 字节\n引用：%s\n会话：%q\n目录身份：%q\n源路径：%q\nSHA256：%s\n", file.Name, file.Kind, file.Bytes, file.Reference(), file.SessionID, file.HomeID, file.Source, file.SHA256)
 		} else {
 			fmt.Printf("%q\nType: %s · %d bytes\nReference: %s\nConversation: %q\nHome: %q\nSource: %q\nSHA256: %s\n", file.Name, file.Kind, file.Bytes, file.Reference(), file.SessionID, file.HomeID, file.Source, file.SHA256)
 		}

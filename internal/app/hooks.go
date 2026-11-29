@@ -125,17 +125,30 @@ func installHooks(args []string) int {
 	yes := false
 	agent := "claude"
 	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "-y", "--yes":
+		a := args[i]
+		switch {
+		case a == "-y" || a == "--yes":
 			yes = true
-		case "-h", "--help":
+		case a == "-h" || a == "--help":
 			commandHelp("install")
 			return 0
-		case "--agent":
-			if i+1 < len(args) {
-				agent = args[i+1]
-				i++
+		case a == "--agent":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				i18n.Sae("gtmux install hooks: --agent requires an agent key", "gtmux install hooks: --agent 需要指定 agent")
+				return 2
 			}
+			agent = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--agent="):
+			val := strings.TrimPrefix(a, "--agent=")
+			if strings.TrimSpace(val) == "" {
+				i18n.Sae("gtmux install hooks: --agent requires an agent key", "gtmux install hooks: --agent 需要指定 agent")
+				return 2
+			}
+			agent = val
+		default:
+			i18n.Sae("gtmux install hooks: unknown option '"+a+"'", "gtmux install hooks: 未知选项 '"+a+"'")
+			return 2
 		}
 	}
 
@@ -205,16 +218,43 @@ func cmdUninstallHooks(args []string) int {
 func uninstallHooks(args []string) int {
 	agent := "claude"
 	for i := 0; i < len(args); i++ {
-		switch args[i] {
-		case "-h", "--help":
+		a := args[i]
+		switch {
+		case a == "-y" || a == "--yes":
+			// Accepted for symmetry with install hooks --yes.
+		case a == "-h" || a == "--help":
 			commandHelp("uninstall")
 			return 0
-		case "--agent":
-			if i+1 < len(args) {
-				agent = args[i+1]
-				i++
+		case a == "--agent":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" {
+				i18n.Sae("gtmux uninstall hooks: --agent requires an agent key", "gtmux uninstall hooks: --agent 需要指定 agent")
+				return 2
+			}
+			agent = args[i+1]
+			i++
+		case strings.HasPrefix(a, "--agent="):
+			val := strings.TrimPrefix(a, "--agent=")
+			if strings.TrimSpace(val) == "" {
+				i18n.Sae("gtmux uninstall hooks: --agent requires an agent key", "gtmux uninstall hooks: --agent 需要指定 agent")
+				return 2
+			}
+			agent = val
+		default:
+			i18n.Sae("gtmux uninstall hooks: unknown option '"+a+"'", "gtmux uninstall hooks: 未知选项 '"+a+"'")
+			return 2
+		}
+	}
+	if agent == "auto" {
+		rc := 0
+		for _, key := range detectedHookAgents() {
+			if r := uninstallHooks([]string{"--agent", key}); r != 0 {
+				rc = r
 			}
 		}
+		return rc
+	}
+	if manifest, ok := agents.For(agent); ok {
+		agent = manifest.Key
 	}
 	if agent == "kimi" {
 		return installKimiHooks(false)

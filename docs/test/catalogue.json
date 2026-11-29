@@ -3250,13 +3250,13 @@
       ]
     },
     "internal/app/dsh_terminal_test.go": {
-      "sha256": "fc6c5e01bef51cbfe9c7c51211c32898ddd307eb1978c6e8d6e8050b861d3db4",
+      "sha256": "76ea13aee5ba0682bb8b1caa21398149ee36c1b73e50a270f4475347d82bbb82",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-87a401a77ea6",
-          "line": 11,
+          "line": 14,
           "kind": "Test",
           "name": "TestDSHTerminalNativeRequestContract",
           "dynamic": false,
@@ -3264,11 +3264,20 @@
         },
         {
           "id": "LEG-f77bf015624b",
-          "line": 185,
+          "line": 188,
           "kind": "Test",
           "name": "TestDSHTerminalArtifactPreflightPreservesForeignFiles",
           "dynamic": false,
           "layer": "G"
+        },
+        {
+          "id": "MAP-6ea7958bb0e6",
+          "line": 211,
+          "kind": "reviewed-selector",
+          "name": "TestSTM001_DSHTerminalSurvivesRebootDevRenumbering",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SPL-006,SPL-013,SPL-017,STM-001"
         }
       ]
     },
@@ -15488,7 +15497,7 @@
       ]
     },
     "internal/hq/eventscmd_test.go": {
-      "sha256": "725ea384b629ae3ea80c5bc08a26e526e17fa0784d6f2f0062cabe1bfd8f0ea2",
+      "sha256": "465f2cd44c22b7ab629b1a697e6a50fc4912e18f6b7cb8942e51f532464efeea",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -73359,6 +73368,127 @@
         }
       ],
       "sha256": "e6143195eeed1a9fe9a7f2686f1d4b00061b26c9250fb6afd33dac3dea041c89"
+    },
+    "internal/agentclient/input_store_reboot_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-d56e6f19115b",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "TestSTM001_InputStoreSurvivesRebootDevRenumbering",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "STM-001"
+        }
+      ],
+      "sha256": "4970c335e32eff01d812f47480210a9ac411880cd2de642f7cd0f828e75ecace"
+    },
+    "internal/app/cli_ux_audit_test.go": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-6dc6885b13d1",
+          "line": 23,
+          "kind": "reviewed-selector",
+          "name": "TestCLX001_CLIFlagSafetyLangParsingAndHelpExitCodes",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CLX-001,CLX-002"
+        },
+        {
+          "id": "MAP-f37265e4088a",
+          "line": 175,
+          "kind": "reviewed-selector",
+          "name": "TestCLX002_LimitsAgentFilterWalletDisplayAndChineseCopy",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CLX-001,CLX-002"
+        }
+      ],
+      "sha256": "3496dccb7a243c478fec05180cf595537fb142e1e4bcada5f763abd7c84c80e3"
+    },
+    "internal/app/doctor_purpose_ux_test.go": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-00d899184b62",
+          "line": 18,
+          "kind": "reviewed-selector",
+          "name": "TestSTM003_ZeroRebootPurposeMigrationAndMenuBarServerModeOrchestration",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "STM-003"
+        }
+      ],
+      "sha256": "1013d41eeaf59e4f51fadf211252036264dd48f043757729c7c1a99316a92f05"
+    },
+    "internal/hq/eventscmd_validation_test.go": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-19ccf3c49325",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestCLX001_EventsFlagValidationAndHelpExitCodes",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CLX-001"
+        }
+      ],
+      "sha256": "f7ae58fe05451c031ceec99705172b7b7ee5d37ede13fc27e6078e9ad0afee32"
+    },
+    "internal/servermode/guard_migration_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-bed78592a908",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestSTM002_GuardTracksPurposePathTransition",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "STM-002"
+        }
+      ],
+      "sha256": "1fdb9b91b92e2acfcd979b9e6d30454a71b80e66c108ba2e6bfb718c0f9faa9b"
+    },
+    "internal/state/layout_dev_reboot_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-4a5af7117cb4",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestSTM001_StorageLayoutSurvivesRebootDevRenumbering",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "STM-001"
+        }
+      ],
+      "sha256": "5522d24652a587d3300fbb4b6ab513835bbed18b24900e37cc6936e96fa45304"
+    },
+    "macapp/Tests/GtmuxBarTests/PathsRebootTests.swift": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-f3295b435771",
+          "line": 22,
+          "kind": "reviewed-selector",
+          "name": "testStorageLayoutSurvivesRebootDevRenumberingAndRejectsTamperedInode",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "STM-001"
+        }
+      ],
+      "sha256": "655e3781d93d247fcba519534d188e26e823039bfe289f60a83ae38994cf9fe5"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

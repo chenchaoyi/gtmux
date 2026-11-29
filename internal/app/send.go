@@ -63,6 +63,10 @@ func parseSendArgs(args []string) (sendArgs, int) {
 			msgFile = args[i]
 		case strings.HasPrefix(a, "--message-file="):
 			msgFile = strings.TrimPrefix(a, "--message-file=")
+			if msgFile == "" {
+				i18n.Sae("gtmux send: --message-file requires a path", "gtmux send: --message-file 需要指定文件路径")
+				return sendArgs{}, 2
+			}
 		case a == "--attach":
 			if i+1 >= len(args) {
 				return sendArgs{}, sendUsage()
@@ -70,7 +74,12 @@ func parseSendArgs(args []string) (sendArgs, int) {
 			i++
 			attach = append(attach, args[i])
 		case strings.HasPrefix(a, "--attach="):
-			attach = append(attach, strings.TrimPrefix(a, "--attach="))
+			v := strings.TrimPrefix(a, "--attach=")
+			if v == "" {
+				i18n.Sae("gtmux send: --attach requires a path", "gtmux send: --attach 需要指定文件路径")
+				return sendArgs{}, 2
+			}
+			attach = append(attach, v)
 		case a == "--no-enter":
 			enter = false
 			verify = false // nothing was submitted to verify
@@ -90,6 +99,10 @@ func parseSendArgs(args []string) (sendArgs, int) {
 			key = args[i]
 		case strings.HasPrefix(a, "--key="):
 			key = strings.TrimPrefix(a, "--key=")
+			if key == "" {
+				i18n.Sae("gtmux send: --key requires a key name", "gtmux send: --key 需要指定按键名")
+				return sendArgs{}, 2
+			}
 		case a == "-h" || a == "--help":
 			return sendArgs{help: true}, 0
 		case a == "--":
@@ -99,7 +112,7 @@ func parseSendArgs(args []string) (sendArgs, int) {
 				rest = append(rest, args[i+1:]...)
 			}
 			i = len(args)
-		case strings.HasPrefix(a, "--"):
+		case strings.HasPrefix(a, "--") || len(rest) == 0 && strings.HasPrefix(a, "-") && a != "-":
 			i18n.Sae("gtmux send: unknown option "+a+" (nothing was sent). Text with a word that starts with -- goes after a lone -- (gtmux send <pane> -- make --dry-run), or in --message-file.",
 				"gtmux send：不认识的选项 "+a+"（什么都没发）。文本里有以 -- 开头的词，就整段放在单独的 -- 后面（gtmux send <pane> -- make --dry-run），或者用 --message-file。")
 			return sendArgs{}, 2

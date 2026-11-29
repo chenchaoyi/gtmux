@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -26,8 +27,12 @@ type inputIdentity struct {
 	dev, ino string
 }
 
-func (id inputIdentity) matches(saved map[string]string) bool {
-	return len(saved) == 2 && saved["dev"] == id.dev && saved["ino"] == id.ino
+func (id inputIdentity) matchesInRoot(rootDev string, saved map[string]string) bool {
+	if len(saved) != 2 || id.dev == "" || id.dev != rootDev || saved["ino"] != id.ino {
+		return false
+	}
+	dev, err := strconv.ParseUint(saved["dev"], 10, 64)
+	return err == nil && dev > 0
 }
 
 type inputStore struct {
@@ -87,14 +92,15 @@ func resolveInputStore(root string) (inputStore, error) {
 	legacy := inputStore{path: filepath.Join(root, legacyInputDir)}
 	active := filepath.Join(root, activeInputDir)
 	grouped := filepath.Join(root, "sessions", legacyInputDir)
-	if _, err := inputDirectoryIdentity(root); errors.Is(err, os.ErrNotExist) {
+	rootID, err := inputDirectoryIdentity(root)
+	if errors.Is(err, os.ErrNotExist) {
 		return legacy, nil
 	} else if err != nil {
 		return inputStore{}, fmt.Errorf("%w: invalid state directory", ErrInputStoreUnavailable)
 	}
 
 	var record inputCutover
-	_, err := readInputStoreDocument(filepath.Join(root, inputStoreJournal), &record, "version", "phase", "token", "directory", "marker")
+	_, err = readInputStoreDocument(filepath.Join(root, inputStoreJournal), &record, "version", "phase", "token", "directory", "marker")
 	if errors.Is(err, os.ErrNotExist) {
 		if !missingInputPath(active) || !missingInputPath(grouped) || !missingInputPath(filepath.Join(root, ".storage-purpose")) {
 			return inputStore{}, fmt.Errorf("%w: cutover record is missing", ErrInputStoreUnavailable)
@@ -125,7 +131,7 @@ func resolveInputStore(root string) (inputStore, error) {
 		return inputStore{}, fmt.Errorf("%w: inactive input path needs review", ErrInputStoreUnavailable)
 	}
 	directory, err := inputDirectoryIdentity(active)
-	if err != nil || !directory.matches(record.Directory) {
+	if err != nil || !directory.matchesInRoot(rootID.dev, record.Directory) {
 		return inputStore{}, fmt.Errorf("%w: active directory identity changed", ErrInputStoreUnavailable)
 	}
 	markerPath := legacy.path
@@ -139,7 +145,7 @@ func resolveInputStore(root string) (inputStore, error) {
 	}
 	var marker inputMarker
 	id, err := readInputStoreDocument(markerPath, &marker, "version", "token")
-	if err != nil || id.dev != directory.dev || !id.matches(record.Marker) || marker.Version != record.Version || marker.Token != record.Token {
+	if err != nil || id.dev != directory.dev || !id.matchesInRoot(rootID.dev, record.Marker) || marker.Version != record.Version || marker.Token != record.Token {
 		return inputStore{}, fmt.Errorf("%w: cutover marker does not match", ErrInputStoreUnavailable)
 	}
 	return inputStore{path: active, directory: directory, marker: id, token: record.Token}, nil

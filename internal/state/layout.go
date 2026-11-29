@@ -345,6 +345,29 @@ func layoutLocations(name, sourceMode string) (string, string) {
 	return flat, grouped
 }
 
+func managedRootDev() (uint64, bool) {
+	root, ok, err := layoutObject(Dir())
+	if err != nil || !ok || root.Mode != uint32(os.ModeDir) || root.Dev == 0 {
+		return 0, false
+	}
+	return root.Dev, true
+}
+
+// Persisted layout journals can cross an OS reboot where APFS assigns a new
+// st_dev to the data volume while keeping st_ino and st_mode intact. Require
+// containment on the live managed root device plus matching inode and mode.
+func sameManagedObject(actual, expected layoutEntry) bool {
+	expected.Name = ""
+	actual.Name = ""
+	if expected.Dev == 0 || expected.Inode == 0 || actual.Dev == 0 || actual.Inode != expected.Inode || actual.Mode != expected.Mode {
+		return false
+	}
+	if rootDev, ok := managedRootDev(); ok {
+		return actual.Dev == rootDev
+	}
+	return actual.Dev == expected.Dev
+}
+
 func layoutObject(path string) (layoutEntry, bool, error) {
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -619,7 +642,7 @@ func verifyLayoutTransition(t *layoutTransaction) (map[string]bool, error) {
 	if err != nil {
 		return nil, err
 	}
-	if marked && t.Target == layoutFlat && (t.Marker == nil || marker != *t.Marker) {
+	if marked && t.Target == layoutFlat && (t.Marker == nil || !sameManagedObject(marker, *t.Marker)) {
 		return nil, errors.New("grouped storage layout marker identity changed")
 	}
 	staged, err := inspectGroupedPaths(groupedRoot(), false)
@@ -811,10 +834,24 @@ func layoutEntryLocation(expected layoutEntry, from, to string) (bool, error) {
 	if err := errors.Join(errA, errB); err != nil {
 		return false, err
 	}
+	// Service profile parking moves LaunchAgents plists outside Dir(); allow same
+	// live volume as Home() when neither endpoint is under Dir().
+	matches := sameManagedObject
+	if !strings.HasPrefix(from, Dir()+string(os.PathSeparator)) && !strings.HasPrefix(to, Dir()+string(os.PathSeparator)) {
+		matches = func(actual, want layoutEntry) bool {
+			if want.Dev == 0 || want.Inode == 0 || actual.Dev == 0 || actual.Inode != want.Inode || actual.Mode != want.Mode {
+				return false
+			}
+			if homeObj, ok, err := layoutObject(Home()); err == nil && ok && homeObj.Dev != 0 {
+				return actual.Dev == homeObj.Dev
+			}
+			return actual.Dev == want.Dev
+		}
+	}
 	switch {
-	case here && !there && a == expected:
+	case here && !there && matches(a, expected):
 		return false, nil
-	case there && !here && b == expected:
+	case there && !here && matches(b, expected):
 		return true, nil
 	default:
 		return false, fmt.Errorf("storage layout identity or destination conflict: %s", from)

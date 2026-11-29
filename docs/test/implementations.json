@@ -4994,10 +4994,12 @@
     "cases": [
       "SPL-006",
       "SPL-013",
-      "SPL-017"
+      "SPL-017",
+      "STM-001"
     ],
     "selectors": [
-      "TestDSHTerminalNativeRequestContract"
+      "TestDSHTerminalNativeRequestContract",
+      "TestSTM001_DSHTerminalSurvivesRebootDevRenumbering"
     ]
   },
   "internal/app/send_outcome_test.go": {
@@ -6854,6 +6856,73 @@
     ],
     "selectors": [
       "TestHQW003_LocalizedCoalescedChannelNoticesAndUnknownSuppression"
+    ]
+  },
+  "internal/state/layout_dev_reboot_test.go": {
+    "cases": [
+      "STM-001"
+    ],
+    "selectors": [
+      "TestSTM001_StorageLayoutSurvivesRebootDevRenumbering"
+    ]
+  },
+  "internal/agentclient/input_store_reboot_test.go": {
+    "cases": [
+      "STM-001"
+    ],
+    "selectors": [
+      "TestSTM001_InputStoreSurvivesRebootDevRenumbering"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/PathsRebootTests.swift": {
+    "cases": [
+      "STM-001"
+    ],
+    "selectors": [
+      "testStorageLayoutSurvivesRebootDevRenumberingAndRejectsTamperedInode"
+    ]
+  },
+  "internal/servermode/guard_migration_test.go": {
+    "cases": [
+      "STM-002"
+    ],
+    "selectors": [
+      "TestSTM002_GuardTracksPurposePathTransition"
+    ]
+  },
+  "internal/app/doctor_purpose_ux_test.go": {
+    "cases": [
+      "STM-003"
+    ],
+    "selectors": [
+      "TestSTM003_ZeroRebootPurposeMigrationAndMenuBarServerModeOrchestration"
+    ]
+  },
+  "internal/app/cli_ux_audit_test.go": {
+    "cases": [
+      "CLX-001",
+      "CLX-002"
+    ],
+    "selectors": [
+      "TestCLX001_CLIFlagSafetyLangParsingAndHelpExitCodes",
+      "TestCLX002_LimitsAgentFilterWalletDisplayAndChineseCopy"
+    ]
+  },
+  "internal/hq/eventscmd_validation_test.go": {
+    "cases": [
+      "CLX-001"
+    ],
+    "selectors": [
+      "TestCLX001_EventsFlagValidationAndHelpExitCodes"
+    ]
+  },
+  "internal/hq/eventscmd_test.go": {
+    "cases": [
+      "CLX-001"
+    ],
+    "selectors": [
+      "TestEventsSeverityFilter",
+      "TestEventsSinceSeq"
     ]
   }
 }

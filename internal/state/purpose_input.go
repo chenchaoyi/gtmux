@@ -202,7 +202,16 @@ func verifyActivePurposeInput(token string) error {
 	if err != nil {
 		return err
 	}
-	if !bytes.Equal(record, inputRecordBytes("active", token, queue, id)) {
+	var parsed inputGenerationRecord
+	if json.Unmarshal(record, &parsed) != nil {
+		return errors.New("terminal input record does not match the active directory and marker")
+	}
+	savedDirDev, errDir := strconv.ParseUint(parsed.Directory["dev"], 10, 64)
+	savedMarkerDev, errMarker := strconv.ParseUint(parsed.Marker["dev"], 10, 64)
+	if errDir != nil || errMarker != nil || savedDirDev == 0 || savedDirDev != savedMarkerDev ||
+		!sameManagedObject(queue, layoutEntry{Dev: savedDirDev, Inode: queue.Inode, Mode: uint32(os.ModeDir)}) ||
+		!sameManagedObject(id, layoutEntry{Dev: savedMarkerDev, Inode: id.Inode, Mode: 0}) ||
+		!bytes.Equal(record, inputRecordBytes("active", token, layoutEntry{Dev: savedDirDev, Inode: queue.Inode}, layoutEntry{Dev: savedMarkerDev, Inode: id.Inode})) {
 		return errors.New("terminal input record does not match the active directory and marker")
 	}
 	return nil

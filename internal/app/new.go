@@ -1,6 +1,8 @@
 package app
 
 import (
+	"strings"
+
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/hostplatform"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
@@ -15,10 +17,16 @@ import (
 func cmdNew(args []string) int {
 	name := ""
 	for _, a := range args {
-		switch a {
-		case "-h", "--help":
+		switch {
+		case a == "-h" || a == "--help":
 			commandHelp("new")
 			return 0
+		case strings.HasPrefix(a, "-"):
+			i18n.Sae("gtmux new: unknown option '"+a+"'", "gtmux new: 未知选项 '"+a+"'")
+			return 2
+		case name != "":
+			i18n.Sae("gtmux new: unexpected extra argument '"+a+"'", "gtmux new: 多余的参数 '"+a+"'")
+			return 2
 		default:
 			name = a
 		}

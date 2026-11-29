@@ -157,7 +157,7 @@ func verifyWorkflowMoves(journal *workflowJournal, complete bool) error {
 	if err != nil {
 		return err
 	}
-	if journal.Phase == workflowRestoring && marked && marker != *journal.Marker {
+	if journal.Phase == workflowRestoring && marked && !sameManagedObject(marker, *journal.Marker) {
 		return errors.New("workflow layout marker changed during rollback")
 	}
 	allMoved := complete || (journal.Phase == workflowGrouping || journal.Phase == workflowServiceMove) && marked ||
@@ -196,7 +196,11 @@ func verifyWorkflowMoves(journal *workflowJournal, complete bool) error {
 			return fmt.Errorf("workflow store has not reached its recorded path: %s", to)
 		}
 		if !moved {
-			if err := checkWorkflowVolume(to, entry.Dev); err != nil {
+			liveDev := entry.Dev
+			if d, ok := managedRootDev(); ok {
+				liveDev = d
+			}
+			if err := checkWorkflowVolume(to, liveDev); err != nil {
 				return err
 			}
 		}
@@ -247,7 +251,7 @@ func openWorkflowLease(path string, expected layoutEntry) (*os.File, error) {
 	}
 	var stat syscall.Stat_t
 	if err := syscall.Fstat(int(file.Fd()), &stat); err != nil ||
-		uint64(stat.Dev) != expected.Dev || uint64(stat.Ino) != expected.Inode || stat.Nlink != 1 {
+		!sameManagedObject(layoutEntry{Dev: uint64(stat.Dev), Inode: uint64(stat.Ino), Mode: expected.Mode}, expected) || stat.Nlink != 1 {
 		file.Close()
 		return nil, fmt.Errorf("workflow lease identity changed: %s", path)
 	}

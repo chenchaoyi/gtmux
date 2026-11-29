@@ -306,8 +306,8 @@ func guidedDoctorStorageChangeWithIO(manager userservice.StorageLaunchd, process
 	i18n.Say("If gtmux is set to open at login, turn it off in System Settings → General → Login Items before continuing, and keep the menu bar app closed.",
 		"如果 gtmux 设置了登录时打开，请先在「系统设置 → 通用 → 登录项」停用，并保持菜单栏 App 关闭。")
 	if !confirm(i18n.Tr(
-		"After reboot and before opening or restoring tmux, with menu bar login disabled, temporarily pause the managed gtmux services, group storage, and restore them? [y/N] ",
-		"请确认已重启、尚未打开或恢复 tmux，且已停用菜单栏登录启动。现在暂停 gtmux 后台服务、迁移并恢复服务？[y/N] ")) {
+		"With tmux closed and the menu bar stopped, temporarily pause the managed gtmux services, group storage, and restore them? [y/N] ",
+		"确认已关闭 tmux 且菜单栏 App 未运行。现在暂停 gtmux 后台服务、迁移并恢复服务？[y/N] ")) {
 		if plan != nil && !pending {
 			unlock, err := acquireRemoteServicesLock()
 			if err != nil {

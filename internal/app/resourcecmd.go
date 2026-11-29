@@ -53,10 +53,13 @@ func cmdResource(args []string) int {
 		}
 		batt = fmt.Sprintf(" · %s %d%% (%s)", i18n.Tr("power", "电量"), b.Percent, st)
 	}
-	fmt.Printf("%s %dGB free · %s %d%% free (%s) · %s %.2f×%d cores%s%s\n",
-		i18n.Tr("disk", "磁盘"), m.DiskFreeGB,
-		i18n.Tr("mem", "内存"), m.MemFreePct, memTierLabel(m.MemTier),
-		i18n.Tr("load", "负载"), m.LoadRatio, m.NCPU, batt, warn)
+	if i18n.Lang() == "zh" {
+		fmt.Printf("磁盘剩余 %dGB · 内存空闲 %d%%（%s） · 负载 %.2f（%d 核）%s%s\n",
+			m.DiskFreeGB, m.MemFreePct, memTierLabel(m.MemTier), m.LoadRatio, m.NCPU, batt, warn)
+	} else {
+		fmt.Printf("disk %dGB free · mem %d%% free (%s) · load %.2f×%d cores%s%s\n",
+			m.DiskFreeGB, m.MemFreePct, memTierLabel(m.MemTier), m.LoadRatio, m.NCPU, batt, warn)
+	}
 	if len(rep.Agents) > 0 {
 		fmt.Println(i18n.Tr("per-agent (RSS · CPU):", "按 agent（RSS · CPU）："))
 		for pane, u := range rep.Agents {

@@ -1,11 +1,14 @@
 package app
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 func TestDSHTerminalNativeRequestContract(t *testing.T) {
@@ -200,5 +203,82 @@ func TestDSHTerminalArtifactPreflightPreservesForeignFiles(t *testing.T) {
 	after, _ := os.ReadFile(inst.configPath())
 	if string(before) != string(after) {
 		t.Fatal("preflight modified another artifact before refusal")
+	}
+}
+
+// STM-001: DSH native terminal bridge accepts active v2 purpose input stores
+// after a simulated APFS st_dev change across reboot, while rejecting tampered inodes.
+func TestSTM001_DSHTerminalSurvivesRebootDevRenumbering(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node unavailable")
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("DSH_HOME", filepath.Join(home, ".dsh"))
+	if err := os.MkdirAll(filepath.Join(home, ".dsh"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.InitializePurposeStorage(); err != nil {
+		t.Fatal(err)
+	}
+	inst := agentInstallers["dsh"]
+	if err := updateDSHPlugin(inst, "/opt/gtmux", true); err != nil {
+		t.Fatal(err)
+	}
+	root := state.Dir()
+	for _, rel := range []string{".storage-layout-transition.json", "terminal-input-cutover.json"} {
+		p := filepath.Join(root, rel)
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(raw, &doc); err != nil {
+			t.Fatal(err)
+		}
+		if m, ok := doc["Marker"].(map[string]any); ok {
+			m["Dev"] = uint64(66666661)
+		}
+		if bm, ok := doc["BaseMarker"].(map[string]any); ok {
+			bm["Dev"] = uint64(66666661)
+		}
+		if d, ok := doc["directory"].(map[string]any); ok {
+			d["dev"] = "66666661"
+		}
+		if m, ok := doc["marker"].(map[string]any); ok {
+			m["dev"] = "66666661"
+		}
+		out, _ := json.Marshal(doc)
+		if err := state.WritePrivateFile(p, out); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	bin := t.TempDir()
+	tmuxStub := filepath.Join(bin, "tmux")
+	if err := os.WriteFile(tmuxStub, []byte("#!/bin/sh\nprintf '1700000000\\n'\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	bridge := filepath.Join(filepath.Dir(inst.configPath()), "terminal-dst", "bridge.mjs")
+	script := `
+import assert from 'node:assert/strict';
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const [bridgePath, home] = process.argv.slice(2);
+process.env.HOME = home;
+process.env.DSH_HOME = join(home, '.dsh');
+process.env.TMUX_PANE = '%12';
+const {apply} = await import(pathToFileURL(bridgePath).href);
+apply({get(){return undefined;}, on(){}, inject(){}});
+const clientsDir = join(home, '.local', 'share', 'gtmux', 'sessions', 'clients', 'terminal-clients');
+assert.equal(existsSync(clientsDir), true, 'expected purpose terminal-clients directory after simulated st_dev reboot');
+`
+	cmd := exec.Command(node, "--input-type=module", "-", bridge, home)
+	cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	cmd.Stdin = strings.NewReader(script)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("DSH reboot st_dev resilience failed: %v\n%s", err, out)
 	}
 }

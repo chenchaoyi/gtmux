@@ -62,9 +62,9 @@ func TestEventsSeverityFilter(t *testing.T) {
 		t.Errorf("--severity notable leaked routine:\n%s", out)
 	}
 
-	// invalid level → usage (return 0, prints usage, no event lines)
-	if rc := CmdEvents([]string{"--severity", "bogus"}); rc != 0 {
-		t.Errorf("invalid --severity returned %d, want 0 (usage)", rc)
+	// invalid level → exit 2 with localized stderr error
+	if rc := CmdEvents([]string{"--severity", "bogus"}); rc != 2 {
+		t.Errorf("invalid --severity returned %d, want 2", rc)
 	}
 }
 
@@ -114,9 +114,9 @@ func TestEventsSinceSeq(t *testing.T) {
 			t.Errorf("--since-seq 0 --json missing %s:\n%s", want, out)
 		}
 	}
-	// A negative / malformed cursor → usage, exit 0.
-	if rc := CmdEvents([]string{"--since-seq", "-3"}); rc != 0 {
-		t.Errorf("malformed --since-seq returned %d, want 0 (usage)", rc)
+	// A negative / malformed cursor → exit 2.
+	if rc := CmdEvents([]string{"--since-seq", "-3"}); rc != 2 {
+		t.Errorf("malformed --since-seq returned %d, want 2", rc)
 	}
 }
 

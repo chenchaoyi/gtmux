@@ -60,10 +60,13 @@ func doctorStorageEntry(command string, args []string) (int, bool) {
 			recoverServices := status.WorkflowActive() && hasPlan
 			groupWorkflow := hasPlan && (status.ServicePreparation() || pending && workflow && grouped) ||
 				fault == nil && !status.WorkflowActive() && status.Mode == "grouped"
-			if groupWorkflow && !hasPlan && !pending && status.Workflow == "" && purposeDesktopCompatibility() == nil && checkStorageMigrationWindow() == nil {
+			if groupWorkflow && !hasPlan && !pending && status.Workflow == "" {
 				has, e := state.HasLegacyPurposeData(status)
 				if e == nil && has {
-					return doctorPurposeFix(status, doctorStorageLaunchd()), true
+					refreshOwnedDSHIfNeeded()
+					if checkPurposeMigrationWindow() == nil && purposeDesktopCompatibility() == nil {
+						return doctorPurposeFix(status, doctorStorageLaunchd()), true
+					}
 				}
 			}
 			if recoverServices || groupWorkflow {
@@ -81,15 +84,25 @@ func doctorStorageEntry(command string, args []string) (int, bool) {
 				return guidedDoctorStorageChange(manager, checkStorageProcesses, checkEarlyStorageWriters, confirmRisky), true
 			}
 		}
-		if interactiveFix && status.Mode == "flat" && status.Continuing == "" && !status.UnmarkedGrouped {
+		if interactiveFix && !tmux.InTmux() && status.Mode == "flat" && status.Continuing == "" && !status.UnmarkedGrouped {
 			has, e := state.HasLegacyPurposeData(status)
-			if e == nil && has && checkStorageMigrationWindow() == nil && purposeDesktopCompatibility() == nil {
-				return doctorPurposeFix(status, doctorStorageLaunchd()), true
+			if e == nil && has {
+				refreshOwnedDSHIfNeeded()
+				if checkPurposeMigrationWindow() == nil && purposeDesktopCompatibility() == nil {
+					return doctorPurposeFix(status, doctorStorageLaunchd()), true
+				}
 			}
 		}
-		if interactiveFix && (status.Mode == "purpose" && status.Workflow != "categories-active" || status.Workflow == "workflow-grouped") {
-			if status.Mode == "purpose" || checkStorageMigrationWindow() == nil && purposeDesktopCompatibility() == nil {
+		if interactiveFix && !tmux.InTmux() && (status.Mode == "purpose" && status.Workflow != "categories-active" || status.Workflow == "workflow-grouped") {
+			if status.Mode == "purpose" {
 				return doctorPurposeFix(status, doctorStorageLaunchd()), true
+			}
+			has, e := state.HasLegacyPurposeData(status)
+			if e == nil && has {
+				refreshOwnedDSHIfNeeded()
+				if checkPurposeMigrationWindow() == nil && purposeDesktopCompatibility() == nil {
+					return doctorPurposeFix(status, doctorStorageLaunchd()), true
+				}
 			}
 		}
 		switch {
@@ -172,11 +185,11 @@ func storageMigrationAdvice() string {
 		"可将 HQ 唤醒数据和全局锁迁移到 layout-v3。")
 	if err := checkStorageMigrationWindow(); err != nil {
 		return intro + i18n.Tr("Migration deferred: ", "迁移暂缓：") + err.Error() +
-			i18n.Tr(". After resolving this, run gtmux doctor --fix from a standalone terminal after reboot and before restoring tmux.",
-				"。处理后，在重启且尚未恢复 tmux 时，从独立终端运行 gtmux doctor --fix。")
+			i18n.Tr(". After resolving this, close tmux and run gtmux doctor --fix from a standalone terminal.",
+				"。处理后，关闭 tmux 并从独立终端运行 gtmux doctor --fix。")
 	}
-	return intro + i18n.Tr("No blocker found in this check. If you have rebooted and not restored tmux yet, run gtmux doctor --fix from a standalone terminal to review and confirm the move.",
-		"本次检查未发现阻碍。若已重启且尚未恢复 tmux，从独立终端运行 gtmux doctor --fix 查看并确认迁移。")
+	return intro + i18n.Tr("No blocker found in this check. With tmux closed, run gtmux doctor --fix from a standalone terminal to review and confirm the move.",
+		"本次检查未发现阻碍。关闭 tmux 后，从独立终端运行 gtmux doctor --fix 查看并确认迁移。")
 }
 
 func applyDoctorStorageChange(workflow, grouped bool, writers func() error, confirmReady func(string) bool) int {
@@ -197,8 +210,8 @@ func applyDoctorStorageChange(workflow, grouped bool, writers func() error, conf
 		}
 	}
 	if !confirmReady(i18n.Tr(
-		"Only proceed after reboot, before opening or restoring any tmux session, with gtmux, agent hooks and automatic service starts stopped. Apply the recorded storage change [y/N] ",
-		"请在重启后、打开或恢复任何 tmux 会话之前操作，并停用 gtmux、agent hook 和服务自动启动。确认执行存储变更 [y/N] ")) {
+		"Proceed only with tmux closed and gtmux, agent hooks and automatic service starts stopped. Apply the recorded storage change [y/N] ",
+		"请在关闭 tmux，并停用 gtmux、agent hook 和服务自动启动后操作。确认执行存储变更 [y/N] ")) {
 		return 0
 	}
 	change := state.ChangeStorageLayout
@@ -248,8 +261,8 @@ func workflowLayoutRow(status state.StorageLayoutStatus, err error) dcheck {
 		}
 		if err == nil {
 			return dcheck{stMiss, label, action,
-				i18n.Tr("After reboot, before restoring tmux, run gtmux doctor --fix in a fresh terminal to review the recorded change.",
-					"重启后、恢复 tmux 前，在独立终端运行 gtmux doctor --fix 查看既有迁移记录并继续。")}
+				i18n.Tr("With tmux closed, run gtmux doctor --fix in a standalone terminal to review the recorded change.",
+					"关闭 tmux 后，在独立终端运行 gtmux doctor --fix 查看既有迁移记录并继续。")}
 		}
 	}
 	if err != nil {

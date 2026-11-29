@@ -275,7 +275,7 @@ func buildShareStatus(st shareStateJSON, guests []deviceListEntry, base, curEpoc
 // guestScopeSummary renders one link's scope for the status list:
 // "2 view · 1 type · expires 3h" (or "expired").
 func guestScopeSummary(g deviceListEntry) string {
-	s := fmt.Sprintf("%d view · %d type", len(g.ViewPanes), len(g.InputPanes))
+	s := fmt.Sprintf(i18n.Tr("%d view · %d type", "%d 仅查看 · %d 可输入"), len(g.ViewPanes), len(g.InputPanes))
 	if g.ExpiresAt > 0 {
 		left := g.ExpiresAt - time.Now().Unix()
 		if left <= 0 {

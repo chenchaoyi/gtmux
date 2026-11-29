@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1572 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1579 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3873 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2865 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 3877 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2870 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -749,6 +749,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SID-007 | One server conversation projection stays one row; association-pending and last-known-history labels are consistent and never described as confirmed external ownership. Unconfirmed history is visibly read-only and cannot dispatch send. Verified recovery removes the restriction; stale responses cannot affect a new target. Normal external and existing owner/guest boundaries stay unchanged. |
 | SID-008 | A missing verified session ID stays missing. Pending relation is labeled as such, distinct from confirmed external placement, and source row keys/targets retain existing meaning. No focus, input, installation or real screenshot is performed. |
 | WHS-008 | Normal height retains the direct controls and hides the compact entry. Visible controls keep their bounds and target sizes. Switching to radar retires the old modal, and no input is sent. |
+| STM-001 | Simulated APFS st_dev renumbering passes CheckStorageLayout, ReadStorageLayout, ChangePurposeLayout, agentclient.InputDir, Paths.storageLayoutForRoot, and DSH inputStore without fencing or /dev/null fallback, while altered Inode, Mode, or mismatched child device continues to fail closed. |
+| STM-002 | GuardStatus marks Healthy=false when sleepguard.sh watches an outdated state/revoke path; Revoke writes stand-down markers to both active RevokePath and owned legacy watched paths inside state.Dir(); and purpose migration stands down legacy sleepguard before moving server-mode and offers re-enabling on the new path. |
+| STM-003 | Guidance instructs closing tmux rather than rebooting the OS; owned DSH bridge is refreshed automatically; doctorStorageEntry enters doctorPurposeFix instead of failing on missing live tmux options; Gtmux.app is quit after confirmation before moving stores and relaunched afterward. |
+| CLX-001 | Empty Enter on [y/N] declines; --lang accepts space and '=' while preserving subcommand --lang for hq and knowledge; invalid flags print localized stderr and exit 2 without mutating state or starting tmux; and all subcommand --help invocations write to stdout and exit 0. |
+| CLX-002 | cmdLimits scopes windows and balances to requested agents, displays wallet-only balances when Windows is empty, and exits 2 on unknown agents; child doctor invocations inherit --lang; and --lang=zh human output renders localized Chinese labels while keeping JSON payloads unchanged. |
 | GSW-001 | Only the declared workflow state moves. Queue and claim still share an inode. Archive and lease identities survive both directions. A legacy startup fence prevents old readers from starting during the new layout. Terminal and bootstrap paths remain usable. |
 | GSW-002 | An intact journal resumes by matching identities. The conflict or held lease is reported and files are preserved. The startup fence remains until consistency is verified. |
 | GSW-003 | The default check is read-only. An active writer blocks migration and is named. A confirmed maintenance window can apply the layout. A valid interrupted journal reopens the storage repair flow even when ordinary commands are fenced. |

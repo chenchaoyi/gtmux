@@ -89,11 +89,11 @@ gtmux agents --watch
 <summary>终端示例的文字版</summary>
 
 ```text
-gtmux agent · 7 agent · 1 等输入 · 2 运行中 · 3 空闲 · 1 只有 shell
+gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 ‖ 等输入   Claude Code  api:0.0                permission to run tests %7
-⠿ 运行中   Claude Code  hq:0.0                 api is waiting on you · rest normal %1
-⠿ 运行中   Claude Code  web:0.0                refactor auth middleware %11
+⠿ 工作中   Claude Code  hq:0.0                 api is waiting on you · rest normal %1
+⠿ 工作中   Claude Code  web:0.0                refactor auth middleware %11
 ✓ 空闲     Claude Code  app:0.0                wire up the dashboard %9
 ✓ 空闲     Codex        worker:0.0             add retry backoff %8  最近完成
 ✓ 空闲     Gemini       docs:0.0               draft the API reference %3

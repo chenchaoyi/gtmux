@@ -75,13 +75,26 @@ func Run(argv []string) int {
 	// A terminal bridge forwards Codex's argv verbatim, including tokens that
 	// happen to share a spelling with gtmux's global options.
 	codexAt := 0
-	for codexAt < len(argv) && strings.HasPrefix(argv[codexAt], "--lang=") {
-		codexAt++
+	for codexAt < len(argv) {
+		if strings.HasPrefix(argv[codexAt], "--lang=") {
+			codexAt++
+			continue
+		}
+		if argv[codexAt] == "--lang" && codexAt+1 < len(argv) {
+			codexAt += 2
+			continue
+		}
+		break
 	}
 	if codexAt < len(argv) && argv[codexAt] == "codex" {
-		for _, option := range argv[:codexAt] {
-			lang := strings.TrimPrefix(option, "--lang=")
+		for i := 0; i < codexAt; i++ {
+			lang := strings.TrimPrefix(argv[i], "--lang=")
+			if argv[i] == "--lang" {
+				i++
+				lang = argv[i]
+			}
 			if lang != "en" && lang != "zh" {
+				i18n.Sae("gtmux: unknown --lang value (use en|zh)", "gtmux: 无效的 --lang（可用 en|zh）")
 				return 2
 			}
 			i18n.SetLang(lang)
@@ -94,18 +107,52 @@ func Run(argv []string) int {
 		return cmdCodex(argv[codexAt+1:])
 	}
 	var args []string
-	for _, a := range argv {
-		switch {
-		case a == "--lang=zh":
-			i18n.SetLang("zh")
-		case a == "--lang=en":
-			i18n.SetLang("en")
-		case strings.HasPrefix(a, "--lang="):
-			i18n.Sae("gtmux: unknown --lang value (use en|zh)", "gtmux: 无效的 --lang（可用 en|zh）")
-			return 2
-		default:
-			args = append(args, a)
+	subSeen := false
+	subName := ""
+	for i := 0; i < len(argv); i++ {
+		a := argv[i]
+		if a == "--" {
+			args = append(args, argv[i:]...)
+			break
 		}
+		if a == "--lang" || strings.HasPrefix(a, "--lang=") {
+			val := strings.TrimPrefix(a, "--lang=")
+			if a == "--lang" {
+				if i+1 >= len(argv) {
+					i18n.Sae("gtmux: --lang requires en or zh", "gtmux: --lang 需要指定 en 或 zh")
+					return 2
+				}
+				val = argv[i+1]
+			}
+			// `gtmux knowledge` verbs (`list`/`show`/`add`/`alt`) accept `--lang`
+			// with arbitrary language codes or filters; pass post-subcommand tokens through.
+			if subSeen && subName == "knowledge" {
+				args = append(args, a)
+				if a == "--lang" {
+					i++
+					args = append(args, val)
+				}
+				continue
+			}
+			if val != "en" && val != "zh" {
+				i18n.Sae("gtmux: unknown --lang value (use en|zh)", "gtmux: 无效的 --lang（可用 en|zh）")
+				return 2
+			}
+			i18n.SetLang(val)
+			if a == "--lang" {
+				i++
+			}
+			// `gtmux hq --lang zh|--lang=zh` also sets HQ's charter language.
+			if subSeen && subName == "hq" {
+				args = append(args, "--lang="+val)
+			}
+			continue
+		}
+		if !subSeen && !strings.HasPrefix(a, "-") {
+			subSeen = true
+			subName = a
+		}
+		args = append(args, a)
 	}
 
 	// Bare `gtmux` (no command) prints usage. Run `gtmux overview` for the summary.
@@ -158,6 +205,12 @@ func Run(argv []string) int {
 			}
 		}
 		if len(args) > 0 {
+			if args[0] == "hq" && len(args) > 1 && args[1] == "workspace" {
+				return workspaceHelp()
+			}
+			if args[0] != "hq" && findCommand(args[0]) == nil {
+				return unknownCommandError(args[0])
+			}
 			commandHelp(args[0])
 			return 0
 		}
@@ -167,6 +220,14 @@ func Run(argv []string) int {
 		if len(args) == 1 && args[0] == "--storage-format" {
 			fmt.Println(state.PurposeFormatCapability)
 			return 0
+		}
+		if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
+			i18n.Say("usage: gtmux version [--storage-format]", "用法：gtmux version [--storage-format]")
+			return 0
+		}
+		if len(args) > 0 {
+			i18n.Sae("gtmux version: unknown option '"+args[0]+"'", "gtmux version: 未知选项 '"+args[0]+"'")
+			return 2
 		}
 		fmt.Println("gtmux " + Version)
 		return 0
@@ -272,21 +333,25 @@ func Run(argv []string) int {
 	case "uninstall-app":
 		return cmdUninstallApp(args)
 	default:
-		// The closest commands first, because a mistyped name is almost always a near
-		// miss; the screen is one line away for everything else.
-		var names []string
-		for _, c := range helpCommands {
-			if !c.Internal {
-				names = append(names, c.Name)
-			}
-		}
-		if near := i18n.Nearest(sub, names, 3); len(near) > 0 {
-			i18n.Sae("gtmux: no command called '"+sub+"'. Did you mean: "+strings.Join(near, ", ")+"?",
-				"gtmux: 没有 '"+sub+"' 这个命令。你是想用："+strings.Join(near, "、")+"？")
-		} else {
-			i18n.Sae("gtmux: no command called '"+sub+"'.", "gtmux: 没有 '"+sub+"' 这个命令。")
-		}
-		i18n.Sae("  gtmux --help lists them all.", "  gtmux --help 里是全部命令。")
-		return 2
+		return unknownCommandError(sub)
 	}
+}
+
+func unknownCommandError(sub string) int {
+	// The closest commands first, because a mistyped name is almost always a near
+	// miss; the screen is one line away for everything else.
+	var names []string
+	for _, c := range helpCommands {
+		if !c.Internal {
+			names = append(names, c.Name)
+		}
+	}
+	if near := i18n.Nearest(sub, names, 3); len(near) > 0 {
+		i18n.Sae("gtmux: no command called '"+sub+"'. Did you mean: "+strings.Join(near, ", ")+"?",
+			"gtmux: 没有 '"+sub+"' 这个命令。你是想用："+strings.Join(near, "、")+"？")
+	} else {
+		i18n.Sae("gtmux: no command called '"+sub+"'.", "gtmux: 没有 '"+sub+"' 这个命令。")
+	}
+	i18n.Sae("  gtmux --help lists them all.", "  gtmux --help 里是全部命令。")
+	return 2
 }
