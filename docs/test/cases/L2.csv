@@ -1165,6 +1165,7 @@ MAP-5c6662fed7bd,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,85,reviewed-selector,ACP-002 registered journey preserves,False,ACP-002
 MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,CT-HTTP
 MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,CT-HTTP
+MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
 MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,112,reviewed-selector,startFake,False,CT-HTTP
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
@@ -2497,12 +2498,12 @@ LEG-d37478cfa39d,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,8,te
 LEG-e355b34d1bcd,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,23,test,approval does not claim completion early and every view follows the result,False,legacy-not-retrospectively-reviewed
 LEG-905357dfc056,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,37,test,reading again does not make an old session look recently started,False,legacy-not-retrospectively-reviewed
 LEG-1c9804dceff1,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,44,test,usage identifies the same agents and locations as the radar and sums its types,False,legacy-not-retrospectively-reviewed
-LEG-064213a8395e,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,66,test,knowledge counts match entries and the body explains the selected lesson,False,legacy-not-retrospectively-reviewed
-LEG-c9e200616ff3,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,78,test,Codex demonstrates intermediate replies and a scoped read-only desktop conversation,False,legacy-not-retrospectively-reviewed
-LEG-97ebdaedd609,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,91,test,the production sendResult entry accepts a demo reply and retries it only once,False,legacy-not-retrospectively-reviewed
-LEG-84c14dacf22a,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,100,test,closing a tour cancels its pending completion and a new tour starts clean,False,legacy-not-retrospectively-reviewed
-LEG-60096d714a42,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,112,test,demo conversation IDs and homes are isolated; history stays stable across reads,False,legacy-not-retrospectively-reviewed
-LEG-1800a0c9f034,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,122,test,approval keeps earlier demo messages and does not mutate a previously read reply,False,legacy-not-retrospectively-reviewed
+LEG-064213a8395e,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,85,test,knowledge counts match entries and the body explains the selected lesson,False,legacy-not-retrospectively-reviewed
+LEG-c9e200616ff3,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,97,test,Codex demonstrates intermediate replies and a scoped read-only desktop conversation,False,legacy-not-retrospectively-reviewed
+LEG-97ebdaedd609,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,110,test,the production sendResult entry accepts a demo reply and retries it only once,False,legacy-not-retrospectively-reviewed
+LEG-84c14dacf22a,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,119,test,closing a tour cancels its pending completion and a new tour starts clean,False,legacy-not-retrospectively-reviewed
+LEG-60096d714a42,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,131,test,demo conversation IDs and homes are isolated; history stays stable across reads,False,legacy-not-retrospectively-reviewed
+LEG-1800a0c9f034,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,141,test,approval keeps earlier demo messages and does not mutate a previously read reply,False,legacy-not-retrospectively-reviewed
 LEG-2382230e657a,L2,RN / mobile harness,mobileapp/src/ui/diff.test.ts,8,it,colors additions green and deletions red,False,legacy-not-retrospectively-reviewed
 LEG-641b93c2b36b,L2,RN / mobile harness,mobileapp/src/ui/diff.test.ts,12,it,colors hunk headers cyan,False,legacy-not-retrospectively-reviewed
 LEG-1e7d90036f40,L2,RN / mobile harness,mobileapp/src/ui/diff.test.ts,15,it,dims file headers/meta before the +/- rule (so +++/--- are not green/red),False,legacy-not-retrospectively-reviewed

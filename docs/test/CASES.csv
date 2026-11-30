@@ -4789,6 +4789,7 @@ LEG-b6592106e2f1,L1,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,6
 LEG-2819bc64bda8,L1,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,76,test,"hints only the agents the fake has a picture for, on the radar and in the browser",False,legacy-not-retrospectively-reviewed
 LEG-73929edea6bd,L1,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,test,"over the demo world, with a directory that has all three marks, every agent row has one",False,legacy-not-retrospectively-reviewed
 LEG-1a72cb709a2f,G,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,101,test,is the Go registry's (internal/agents/registry.go),False,legacy-not-retrospectively-reviewed
+MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
 LEG-cc93774cf922,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,27,test,"text lands as text, and a control key lands as a key",False,legacy-not-retrospectively-reviewed
 LEG-1d421550fae6,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,36,test,"a key outside the allow-list is refused by the server, not by hope",False,legacy-not-retrospectively-reviewed
 LEG-1c35a3e562e6,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,42,test,a send into a pane holding an unsubmitted draft is refused,False,legacy-not-retrospectively-reviewed
@@ -6898,12 +6899,13 @@ LEG-d37478cfa39d,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,8,te
 LEG-e355b34d1bcd,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,23,test,approval does not claim completion early and every view follows the result,False,legacy-not-retrospectively-reviewed
 LEG-905357dfc056,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,37,test,reading again does not make an old session look recently started,False,legacy-not-retrospectively-reviewed
 LEG-1c9804dceff1,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,44,test,usage identifies the same agents and locations as the radar and sums its types,False,legacy-not-retrospectively-reviewed
-LEG-064213a8395e,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,66,test,knowledge counts match entries and the body explains the selected lesson,False,legacy-not-retrospectively-reviewed
-LEG-c9e200616ff3,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,78,test,Codex demonstrates intermediate replies and a scoped read-only desktop conversation,False,legacy-not-retrospectively-reviewed
-LEG-97ebdaedd609,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,91,test,the production sendResult entry accepts a demo reply and retries it only once,False,legacy-not-retrospectively-reviewed
-LEG-84c14dacf22a,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,100,test,closing a tour cancels its pending completion and a new tour starts clean,False,legacy-not-retrospectively-reviewed
-LEG-60096d714a42,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,112,test,demo conversation IDs and homes are isolated; history stays stable across reads,False,legacy-not-retrospectively-reviewed
-LEG-1800a0c9f034,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,122,test,approval keeps earlier demo messages and does not mutate a previously read reply,False,legacy-not-retrospectively-reviewed
+LEG-064213a8395e,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,85,test,knowledge counts match entries and the body explains the selected lesson,False,legacy-not-retrospectively-reviewed
+LEG-c9e200616ff3,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,97,test,Codex demonstrates intermediate replies and a scoped read-only desktop conversation,False,legacy-not-retrospectively-reviewed
+LEG-97ebdaedd609,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,110,test,the production sendResult entry accepts a demo reply and retries it only once,False,legacy-not-retrospectively-reviewed
+LEG-84c14dacf22a,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,119,test,closing a tour cancels its pending completion and a new tour starts clean,False,legacy-not-retrospectively-reviewed
+LEG-60096d714a42,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,131,test,demo conversation IDs and homes are isolated; history stays stable across reads,False,legacy-not-retrospectively-reviewed
+LEG-1800a0c9f034,L2,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,141,test,approval keeps earlier demo messages and does not mutate a previously read reply,False,legacy-not-retrospectively-reviewed
+MAP-8a07a566259b,L1,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,66,reviewed-selector,"DAG-001 built-in demo covers Antigravity in radar sessions, sources, history, and quota windows",False,DAG-001
 LEG-2382230e657a,L2,RN / mobile harness,mobileapp/src/ui/diff.test.ts,8,it,colors additions green and deletions red,False,legacy-not-retrospectively-reviewed
 LEG-641b93c2b36b,L2,RN / mobile harness,mobileapp/src/ui/diff.test.ts,12,it,colors hunk headers cyan,False,legacy-not-retrospectively-reviewed
 LEG-1e7d90036f40,L2,RN / mobile harness,mobileapp/src/ui/diff.test.ts,15,it,dims file headers/meta before the +/- rule (so +++/--- are not green/red),False,legacy-not-retrospectively-reviewed

@@ -1,4 +1,4 @@
-Works with Claude Code, Codex, DeepSeek Harness and other supported coding agents, alongside ordinary tmux panes.
+Works with Claude Code, Codex, Antigravity, DeepSeek Harness and other supported coding agents, alongside ordinary tmux panes.
 
 Sessions and replies
 • Check agent status and requests that need your attention.

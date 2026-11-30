@@ -84,16 +84,16 @@ describe('seedIcons', () => {
     expect(panes.filter(p => p.icon).map(p => p.pane_id)).toEqual(['%13']);
   });
 
-  test('over the demo world, with a directory that has all three marks, every agent row has one', async () => {
-    iconDirWith(['claude', 'codex', 'gemini']);
+  test('DAG-002 over the demo world, with a directory that has all four marks, every agent row has one', async () => {
+    iconDirWith(['claude', 'codex', 'gemini', 'agy']);
     await fake.world.seedDemo('en');
-    expect(fake.world.seedIcons()).toEqual(['Claude Code', 'Codex', 'Gemini']);
+    expect(fake.world.seedIcons()).toEqual(['Antigravity', 'Claude Code', 'Codex', 'Gemini']);
     const agents = await client.agents();
     expect(agents.filter(a => !a.icon)).toEqual([]); // the native Codex row included
     const panes = await client.panes();
     expect(panes.filter(p => p.tier === 'agent' && !p.icon)).toEqual([]);
     expect(panes.filter(p => p.tier === 'plain' && p.icon)).toEqual([]);
-    for (const a of ['Claude Code', 'Codex', 'Gemini']) expect({a, status: (await icon(a)).status}).toEqual({a, status: 200});
+    for (const a of ['Claude Code', 'Codex', 'Gemini', 'Antigravity']) expect({a, status: (await icon(a)).status}).toEqual({a, status: 200});
   });
 });
 
