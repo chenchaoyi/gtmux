@@ -192,10 +192,12 @@ func resolve(target string, live []knowledgeOp, topics map[string]bool, successo
 }
 
 type lintCacheEntry struct {
-	ledger fileStamp
-	tools  fileStamp
-	day    int64
-	report LintReport
+	ledger  fileStamp
+	tools   fileStamp
+	local   fileStamp
+	machine fileStamp
+	day     int64
+	report  LintReport
 }
 
 var (
@@ -215,13 +217,15 @@ func cloneLintReport(r LintReport) LintReport {
 	return out
 }
 
-// Lint audits the folded base at now.
+// Lint audits the folded base at now, including on-disk carrier size budgets.
 func Lint(now int64) (LintReport, error) {
 	ls := stampOf(knowledgeLedgerPath())
 	ts := stampOf(ToolsDir())
+	locs := stampOf(LocalPath())
+	ms := stampOf(MachinePath())
 	day := now / 86400
 	lintCacheMu.Lock()
-	if lintCache != nil && lintCache.ledger == ls && lintCache.tools == ts && lintCache.day == day {
+	if lintCache != nil && lintCache.ledger == ls && lintCache.tools == ts && lintCache.local == locs && lintCache.machine == ms && lintCache.day == day {
 		rep := cloneLintReport(lintCache.report)
 		lintCacheMu.Unlock()
 		return rep, nil
@@ -233,15 +237,45 @@ func Lint(now int64) (LintReport, error) {
 		return LintReport{}, err
 	}
 	rep := lintWith(ops, now, toolsOnDisk())
+	appendCarrierBudgetFindings(&rep, CarrierBudgetStatus())
 	lintCacheMu.Lock()
 	lintCache = &lintCacheEntry{
-		ledger: stampOf(knowledgeLedgerPath()),
-		tools:  stampOf(ToolsDir()),
-		day:    day,
-		report: cloneLintReport(rep),
+		ledger:  stampOf(knowledgeLedgerPath()),
+		tools:   stampOf(ToolsDir()),
+		local:   stampOf(LocalPath()),
+		machine: stampOf(MachinePath()),
+		day:     day,
+		report:  cloneLintReport(rep),
 	}
 	lintCacheMu.Unlock()
 	return rep, nil
+}
+
+func appendCarrierBudgetFindings(rep *LintReport, rows []CarrierBudgetRow) {
+	added := false
+	for _, row := range rows {
+		if !row.Exists || !row.OverBudget {
+			continue
+		}
+		detail := fmt.Sprintf("%.1f KiB (%d lines) exceeds the %d KiB always-loaded budget — prune superseded or verbose sections back into scoped KB entries",
+			float64(row.Bytes)/1024, row.Lines, row.Budget/1024)
+		rep.Findings = append(rep.Findings, Finding{
+			Check:    "carrier-budget",
+			ID:       row.Name,
+			Detail:   detail,
+			Severity: "review",
+		})
+		rep.Counts["carrier-budget"]++
+		added = true
+	}
+	if added {
+		sort.SliceStable(rep.Findings, func(a, b int) bool {
+			if rep.Findings[a].Check != rep.Findings[b].Check {
+				return rep.Findings[a].Check < rep.Findings[b].Check
+			}
+			return rep.Findings[a].ID < rep.Findings[b].ID
+		})
+	}
 }
 
 // ToolsDir is where HQ's own scripts live (kb-tools-in-knowledge): inside the ledger's

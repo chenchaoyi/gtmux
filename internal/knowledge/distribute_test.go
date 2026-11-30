@@ -346,3 +346,55 @@ func TestMachineIndexKeepsTheTitleOnItsOwnLine(t *testing.T) {
 		t.Error("the index does not name the id to look the entry up by")
 	}
 }
+
+func TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit(t *testing.T) {
+	asHQ(t)
+	if rc := CmdKnowledge([]string{"add", "--topic", "pitfalls", "--title", "old standing rule"}); rc != 0 {
+		t.Fatal("add failed")
+	}
+	if rc := CmdKnowledge([]string{"promote", "pitfalls/old-standing-rule", "--why", "charter", "--for", AudienceHQ}); rc != 0 {
+		t.Fatal("promote failed")
+	}
+	if rc := CmdKnowledge([]string{"land", "pitfalls/old-standing-rule"}); rc != 0 {
+		t.Fatal("land failed")
+	}
+	if s := string(mustReadFile(t, LocalPath())); !strings.Contains(s, "<!-- gtmux:knowledge pitfalls/old-standing-rule -->") {
+		t.Fatalf("initial LOCAL.md missing marker:\n%s", s)
+	}
+
+	// Supersede with a new title (generating a new ID) and land for hq: must replace in place.
+	if rc := CmdKnowledge([]string{"supersede", "pitfalls/old-standing-rule", "--title", "new standing rule"}); rc != 0 {
+		t.Fatal("supersede failed")
+	}
+	if rc := CmdKnowledge([]string{"promote", "pitfalls/new-standing-rule", "--why", "charter updated", "--for", AudienceHQ}); rc != 0 {
+		t.Fatal("promote successor failed")
+	}
+	if rc := CmdKnowledge([]string{"land", "pitfalls/new-standing-rule"}); rc != 0 {
+		t.Fatal("land successor failed")
+	}
+	local := string(mustReadFile(t, LocalPath()))
+	if strings.Contains(local, "old-standing-rule") || strings.Contains(local, "## old standing rule") {
+		t.Fatalf("superseded ancestor section remained orphaned in LOCAL.md:\n%s", local)
+	}
+	if !strings.Contains(local, "<!-- gtmux:knowledge pitfalls/new-standing-rule -->") || !strings.Contains(local, "## new standing rule") {
+		t.Fatalf("successor section missing in LOCAL.md:\n%s", local)
+	}
+
+	// Hand-edit the landed section, then supersede again: carryIntoLocal must refuse safely.
+	edited := strings.Replace(local, "## new standing rule", "## new standing rule (user note)", 1)
+	if err := os.WriteFile(LocalPath(), []byte(edited), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if rc := CmdKnowledge([]string{"supersede", "pitfalls/new-standing-rule", "--title", "third standing rule"}); rc != 0 {
+		t.Fatal("second supersede failed")
+	}
+	if rc := CmdKnowledge([]string{"promote", "pitfalls/third-standing-rule", "--why", "charter v3", "--for", AudienceHQ}); rc != 0 {
+		t.Fatal("promote v3 failed")
+	}
+	if _, err := carryIntoLocal(mustLive(t, "pitfalls/third-standing-rule")); err == nil || !strings.Contains(err.Error(), "pitfalls/new-standing-rule") {
+		t.Fatalf("hand-edited superseded ancestor must return conflict error naming ancestor, got %v", err)
+	}
+	if got := string(mustReadFile(t, LocalPath())); got != edited {
+		t.Fatalf("LOCAL.md was modified on conflict:\n%s", got)
+	}
+}

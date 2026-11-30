@@ -2307,13 +2307,13 @@
       ]
     },
     "internal/app/doctor_test.go": {
-      "sha256": "de6680b2cacc43b5fd4b569bb59c1a380646506c86bd769b46840aa4b430fc2c",
+      "sha256": "e3701f05f1a164793dcec077d53ceaeae9376dafc6c1b3bb2b4fbbd046dd76b9",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-11f8f7133cba",
-          "line": 16,
+          "line": 14,
           "kind": "Test",
           "name": "TestRenderSectionsTally",
           "dynamic": false,
@@ -2329,7 +2329,7 @@
         },
         {
           "id": "LEG-7a93b0f03c02",
-          "line": 56,
+          "line": 55,
           "kind": "Test",
           "name": "TestIsUTF8Locale",
           "dynamic": false,
@@ -2361,7 +2361,7 @@
         },
         {
           "id": "LEG-e2317a6cc950",
-          "line": 126,
+          "line": 124,
           "kind": "Test",
           "name": "TestClaudeHookInstalled",
           "dynamic": false,
@@ -2369,7 +2369,7 @@
         },
         {
           "id": "LEG-98a26a725940",
-          "line": 155,
+          "line": 154,
           "kind": "Test",
           "name": "TestCodexNotifyIsGtmux",
           "dynamic": false,
@@ -2409,7 +2409,7 @@
         },
         {
           "id": "LEG-e14f419adf85",
-          "line": 332,
+          "line": 327,
           "kind": "Test",
           "name": "TestRowTerminalHonestPerHost",
           "dynamic": false,
@@ -2417,7 +2417,7 @@
         },
         {
           "id": "LEG-b0449179f9e3",
-          "line": 363,
+          "line": 360,
           "kind": "Test",
           "name": "TestOtherTerminalsWarpBestEffort",
           "dynamic": false,
@@ -2462,6 +2462,15 @@
           "name": "TestStoreWriteProbeStopsAtWhatBlocksTheWriter",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-8f17c2d0d86e",
+          "line": 511,
+          "kind": "reviewed-selector",
+          "name": "TestLocalCharterRowFlagsOversizedLocal",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "LCG-002"
         }
       ]
     },
@@ -19700,7 +19709,7 @@
       "sha256": "c4f78b54c22444e065c41a8ab1e1dbbc351ff4f981f16e0b61bb5fdcd7a61681"
     },
     "internal/knowledge/distribute_test.go": {
-      "sha256": "af4b61d830134a510315e39aeb462af3ad1800a4c781349f554b68664769925d",
+      "sha256": "13ac1339e1cca2402a80e7b6a4139d56b0322fcb73addade33218f85e22b557c",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -19768,6 +19777,15 @@
           "dynamic": false,
           "layer": "L2",
           "design": "STOR-001"
+        },
+        {
+          "id": "MAP-5e8a6f6e7ad4",
+          "line": 350,
+          "kind": "reviewed-selector",
+          "name": "TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-007,LCG-001"
         }
       ]
     },
@@ -20445,13 +20463,13 @@
       ]
     },
     "internal/knowledge/lint_test.go": {
-      "sha256": "c86ee3ae80aabe2a5178b3001cac5069840e364244eaac74a7d72baeb11dd4aa",
+      "sha256": "9206fa6f118f378cf78149fcdf8b1f0e93d58933445fada0f7420bf92b955873",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-6a42885843f5",
-          "line": 23,
+          "line": 24,
           "kind": "Test",
           "name": "TestLintFindsEachShape",
           "dynamic": false,
@@ -20459,7 +20477,7 @@
         },
         {
           "id": "LEG-b6b04684a2a1",
-          "line": 116,
+          "line": 117,
           "kind": "Test",
           "name": "TestLinksIgnoreShellAndSpaces",
           "dynamic": false,
@@ -20467,7 +20485,7 @@
         },
         {
           "id": "LEG-371a1b05f961",
-          "line": 123,
+          "line": 124,
           "kind": "Test",
           "name": "TestLintDoesNotGuessAmbiguousBareLink",
           "dynamic": false,
@@ -20475,7 +20493,7 @@
         },
         {
           "id": "LEG-2402caca078f",
-          "line": 141,
+          "line": 142,
           "kind": "Test",
           "name": "TestLintIncludesAlternateLanguageLinks",
           "dynamic": false,
@@ -20483,7 +20501,7 @@
         },
         {
           "id": "LEG-e5e4314ec15a",
-          "line": 155,
+          "line": 156,
           "kind": "Test",
           "name": "TestCredentialLintIgnoresExplanatoryChinese",
           "dynamic": false,
@@ -20491,7 +20509,7 @@
         },
         {
           "id": "LEG-65069fd078c5",
-          "line": 164,
+          "line": 165,
           "kind": "Test",
           "name": "TestNeighboursRankByOverlapAndKind",
           "dynamic": false,
@@ -20499,7 +20517,7 @@
         },
         {
           "id": "LEG-44e3c5ee2605",
-          "line": 191,
+          "line": 192,
           "kind": "Test",
           "name": "TestCandidatesGroupIntoFamilies",
           "dynamic": false,
@@ -20507,7 +20525,7 @@
         },
         {
           "id": "LEG-1ff65a161a7d",
-          "line": 208,
+          "line": 209,
           "kind": "Test",
           "name": "TestSupersededTextStaysReadable",
           "dynamic": false,
@@ -20515,7 +20533,7 @@
         },
         {
           "id": "LEG-e730c972a86a",
-          "line": 228,
+          "line": 229,
           "kind": "Test",
           "name": "TestRenderNeverTouchesTheLedger",
           "dynamic": false,
@@ -20523,7 +20541,7 @@
         },
         {
           "id": "LEG-e8e5fffe8b0e",
-          "line": 244,
+          "line": 245,
           "kind": "Test",
           "name": "TestLintToolsAreIndexedByEntries",
           "dynamic": false,
@@ -20531,7 +20549,7 @@
         },
         {
           "id": "LEG-0573a3490d29",
-          "line": 277,
+          "line": 278,
           "kind": "Test",
           "name": "TestALinkFollowsTheEntryThatReplacedIt",
           "dynamic": false,
@@ -20539,7 +20557,7 @@
         },
         {
           "id": "LEG-b4ffc1b68232",
-          "line": 300,
+          "line": 301,
           "kind": "Test",
           "name": "TestALinkFollowsTheWholeChain",
           "dynamic": false,
@@ -20547,7 +20565,7 @@
         },
         {
           "id": "LEG-1037707afcc6",
-          "line": 323,
+          "line": 324,
           "kind": "Test",
           "name": "TestASharedSlugIsResolvedByTheExactNameOrNotAtAll",
           "dynamic": false,
@@ -20555,7 +20573,7 @@
         },
         {
           "id": "LEG-af96f8befee1",
-          "line": 345,
+          "line": 346,
           "kind": "Test",
           "name": "TestAnUnreplacedNameIsLeftAlone",
           "dynamic": false,
@@ -20563,7 +20581,7 @@
         },
         {
           "id": "LEG-09fcb37aa82e",
-          "line": 354,
+          "line": 355,
           "kind": "Test",
           "name": "TestACycleStopsRatherThanSpins",
           "dynamic": false,
@@ -20571,7 +20589,7 @@
         },
         {
           "id": "LEG-7105f4ae950e",
-          "line": 379,
+          "line": 380,
           "kind": "Test",
           "name": "TestNoOutdatedLinksSurviveTheFold",
           "dynamic": false,
@@ -20579,7 +20597,7 @@
         },
         {
           "id": "LEG-2b6cbd7c398b",
-          "line": 394,
+          "line": 395,
           "kind": "Test",
           "name": "TestANumericTailSurvivesTheRewrite",
           "dynamic": false,
@@ -20587,12 +20605,21 @@
         },
         {
           "id": "MAP-f3476a199a0b",
-          "line": 420,
+          "line": 421,
           "kind": "reviewed-selector",
           "name": "TestLintIndexedLinkAndNearDuplicateParity",
           "dynamic": false,
           "layer": "L1",
           "design": "KBS-003"
+        },
+        {
+          "id": "MAP-d275eabed897",
+          "line": 441,
+          "kind": "reviewed-selector",
+          "name": "TestLintFlagsOversizedCarriers",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-003,LCG-002"
         }
       ]
     },

@@ -409,6 +409,70 @@ func cleanRepo(p string) string {
 // LocalPath is the supervisor's own LOCAL.md — the hq audience's carrier.
 func LocalPath() string { return filepath.Join(state.HQHome(), "LOCAL.md") }
 
+// CarrierBudgetBytes is the soft size ceiling for always-loaded carrier charters
+// (LOCAL.md and machine.md). Exceeding it inflates every agent turn's prompt context.
+const CarrierBudgetBytes int64 = 24 << 10
+
+// CarrierBudgetRow summarizes one always-loaded carrier's footprint against CarrierBudgetBytes.
+type CarrierBudgetRow struct {
+	Name       string `json:"name"`
+	Path       string `json:"path"`
+	Exists     bool   `json:"exists"`
+	Bytes      int64  `json:"bytes"`
+	Lines      int    `json:"lines"`
+	Budget     int64  `json:"budget"`
+	OverBudget bool   `json:"over_budget"`
+}
+
+// CarrierBudgetStatus inspects LOCAL.md and machine.md against CarrierBudgetBytes.
+func CarrierBudgetStatus() []CarrierBudgetRow {
+	check := func(name, path string) CarrierBudgetRow {
+		row := CarrierBudgetRow{Name: name, Path: path, Budget: CarrierBudgetBytes}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return row
+		}
+		row.Exists = true
+		row.Bytes = int64(len(b))
+		if len(b) > 0 {
+			row.Lines = strings.Count(string(b), "\n")
+			if b[len(b)-1] != '\n' {
+				row.Lines++
+			}
+		}
+		row.OverBudget = row.Bytes > CarrierBudgetBytes
+		return row
+	}
+	return []CarrierBudgetRow{
+		check("LOCAL.md", LocalPath()),
+		check("machine.md", MachinePath()),
+	}
+}
+
+// localSupersedeAncestors walks supersede edges backwards from id (newest-first,
+// cycle-guarded) so landing a retitled successor can locate its predecessor in LOCAL.md.
+func localSupersedeAncestors(ops []knowledgeOp, id string) []string {
+	prev := map[string]string{}
+	for _, op := range ops {
+		if op.Op == knowledgeOpSupersede && op.Supersedes != "" && op.Supersedes != op.ID {
+			prev[op.ID] = op.Supersedes
+		}
+	}
+	var out []string
+	seen := map[string]bool{id: true}
+	cur := id
+	for hops := 0; hops < 32; hops++ {
+		anc, ok := prev[cur]
+		if !ok || anc == "" || seen[anc] {
+			break
+		}
+		seen[anc] = true
+		out = append(out, anc)
+		cur = anc
+	}
+	return out
+}
+
 // localSection matches the historical carrier format exactly. Only a section
 // reproducible from the ledger may be replaced; operator edits are conflicts.
 func localSection(op knowledgeOp) string {
@@ -468,6 +532,35 @@ func carryIntoLocalWithWriter(op knowledgeOp, write func(string, []byte) error) 
 			}
 		}
 		return path, fmt.Errorf("LOCAL carrier for %s differs from ledger history; compare the user edit before landing", op.ID)
+	}
+	// If this entry superseded an earlier ID that already landed in LOCAL.md, replace that
+	// exact ledger-reproducible ancestor section in place rather than leaving an orphan behind.
+	if len(content) > 0 {
+		ops, err := readKnowledgeOps()
+		if err != nil {
+			return path, err
+		}
+		for _, ancID := range localSupersedeAncestors(ops, op.ID) {
+			ancMarker := "<!-- gtmux:knowledge " + ancID + " -->"
+			if !strings.Contains(content, ancMarker) {
+				continue
+			}
+			if strings.Count(content, ancMarker) != 1 {
+				return path, fmt.Errorf("duplicate LOCAL carrier marker for %s", ancID)
+			}
+			for i := len(ops) - 1; i >= 0; i-- {
+				old := ops[i]
+				if old.ID != ancID || (old.Op != knowledgeOpAdd && old.Op != knowledgeOpSupersede) {
+					continue
+				}
+				section := localSection(old)
+				if strings.Count(content, section) == 1 {
+					updated := strings.Replace(content, section, localSection(op), 1)
+					return path, write(path, []byte(updated))
+				}
+			}
+			return path, fmt.Errorf("LOCAL carrier for superseded %s differs from ledger history; compare the user edit before landing", ancID)
+		}
 	}
 	var s strings.Builder
 	if len(content) > 0 && !strings.HasSuffix(content, "\n") {

@@ -191,24 +191,25 @@ MAP-e7f675c91bc6,L1,reviewed implementation,internal/app/doctor_layout_dsh_test.
 MAP-fe12560cb15e,L1,reviewed implementation,internal/app/doctor_layout_safety_test.go,13,reviewed-selector,TestGSS005CLIStorageAdmission,False,"GSS-005,GSS-007"
 MAP-2bcc26841705,L1,reviewed implementation,internal/app/doctor_layout_safety_test.go,49,reviewed-selector,TestGSS007DoctorRejectsPendingLayoutConflict,False,"GSS-005,GSS-007"
 MAP-fde505a4f21f,L1,reviewed implementation,internal/app/doctor_layout_test.go,15,reviewed-selector,TestGSS003CommandsGateInterruptedLayout,False,GSS-003
-LEG-11f8f7133cba,L1,Go core / CLI / server,internal/app/doctor_test.go,16,Test,TestRenderSectionsTally,False,legacy-not-retrospectively-reviewed
+LEG-11f8f7133cba,L1,Go core / CLI / server,internal/app/doctor_test.go,14,Test,TestRenderSectionsTally,False,legacy-not-retrospectively-reviewed
 LEG-0f94dea29a8c,L1,Go core / CLI / server,internal/app/doctor_test.go,30,Test,TestAdvisoryRemaining,False,legacy-not-retrospectively-reviewed
-LEG-7a93b0f03c02,L1,Go core / CLI / server,internal/app/doctor_test.go,56,Test,TestIsUTF8Locale,False,legacy-not-retrospectively-reviewed
+LEG-7a93b0f03c02,L1,Go core / CLI / server,internal/app/doctor_test.go,55,Test,TestIsUTF8Locale,False,legacy-not-retrospectively-reviewed
 LEG-a1342c13a37d,L1,Go core / CLI / server,internal/app/doctor_test.go,81,Test,TestRowLocaleReadsTheServer,False,legacy-not-retrospectively-reviewed
 LEG-602aaa161849,L1,Go core / CLI / server,internal/app/doctor_test.go,100,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-0d0a398e4d9e,L1,Go core / CLI / server,internal/app/doctor_test.go,111,Test,TestParseTmuxEnv,False,legacy-not-retrospectively-reviewed
-LEG-e2317a6cc950,L1,Go core / CLI / server,internal/app/doctor_test.go,126,Test,TestClaudeHookInstalled,False,legacy-not-retrospectively-reviewed
-LEG-98a26a725940,L1,Go core / CLI / server,internal/app/doctor_test.go,155,Test,TestCodexNotifyIsGtmux,False,legacy-not-retrospectively-reviewed
+LEG-e2317a6cc950,L1,Go core / CLI / server,internal/app/doctor_test.go,124,Test,TestClaudeHookInstalled,False,legacy-not-retrospectively-reviewed
+LEG-98a26a725940,L1,Go core / CLI / server,internal/app/doctor_test.go,154,Test,TestCodexNotifyIsGtmux,False,legacy-not-retrospectively-reviewed
 LEG-c902460ea9f6,L1,Go core / CLI / server,internal/app/doctor_test.go,186,Test,TestHQMaintenanceChecks,False,legacy-not-retrospectively-reviewed
 LEG-87dd5850d2c5,L1,Go core / CLI / server,internal/app/doctor_test.go,243,Test,TestHQConsumptionCheck,False,legacy-not-retrospectively-reviewed
 LEG-879ff820536c,L1,Go core / CLI / server,internal/app/doctor_test.go,276,Test,TestRowConfig,False,legacy-not-retrospectively-reviewed
 LEG-57495e6dac57,L1,Go core / CLI / server,internal/app/doctor_test.go,301,Test,TestDirCountSize,False,legacy-not-retrospectively-reviewed
-LEG-e14f419adf85,L1,Go core / CLI / server,internal/app/doctor_test.go,332,Test,TestRowTerminalHonestPerHost,False,legacy-not-retrospectively-reviewed
-LEG-b0449179f9e3,L1,Go core / CLI / server,internal/app/doctor_test.go,363,Test,TestOtherTerminalsWarpBestEffort,False,legacy-not-retrospectively-reviewed
+LEG-e14f419adf85,L1,Go core / CLI / server,internal/app/doctor_test.go,327,Test,TestRowTerminalHonestPerHost,False,legacy-not-retrospectively-reviewed
+LEG-b0449179f9e3,L1,Go core / CLI / server,internal/app/doctor_test.go,360,Test,TestOtherTerminalsWarpBestEffort,False,legacy-not-retrospectively-reviewed
 LEG-638af28bc75f,L1,Go core / CLI / server,internal/app/doctor_test.go,377,Test,TestTerminalInstalled,False,legacy-not-retrospectively-reviewed
 LEG-ced75bd64141,L1,Go core / CLI / server,internal/app/doctor_test.go,440,Test,TestStepLocaleLeavesWhatItCannotFix,False,legacy-not-retrospectively-reviewed
 LEG-e8347197939f,L1,Go core / CLI / server,internal/app/doctor_test.go,452,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-091d69ea5645,L1,Go core / CLI / server,internal/app/doctor_test.go,469,Test,TestStoreWriteProbeStopsAtWhatBlocksTheWriter,False,legacy-not-retrospectively-reviewed
+MAP-8f17c2d0d86e,L1,Go core / CLI / server,internal/app/doctor_test.go,511,reviewed-selector,TestLocalCharterRowFlagsOversizedLocal,False,LCG-002
 LEG-0ae16bece46b,L1,Go core / CLI / server,internal/app/doctorautosave_test.go,27,Test,TestAutoSaveRecentSuccessfulUnchangedLayout,False,legacy-not-retrospectively-reviewed
 LEG-bbf11ddab536,L1,Go core / CLI / server,internal/app/doctorautosave_test.go,45,Test,TestAutoSaveRejectsUnverifiedEvidence,False,legacy-not-retrospectively-reviewed
 LEG-0af64689b2fb,L1,Go core / CLI / server,internal/app/doctorautosave_test.go,50,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -1744,6 +1745,7 @@ LEG-b2439d5b16b0,L1,Go core / CLI / server,internal/knowledge/distribute_test.go
 LEG-c8340ac94855,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,217,Test,TestLandCarriesByAudience,False,legacy-not-retrospectively-reviewed
 LEG-133a79e07b8d,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,292,Test,TestWithdrawAndTheEveryoneExemption,False,legacy-not-retrospectively-reviewed
 LEG-130c95843839,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,322,Test,TestMachineIndexKeepsTheTitleOnItsOwnLine,False,legacy-not-retrospectively-reviewed
+MAP-5e8a6f6e7ad4,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,350,reviewed-selector,TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit,False,"AGY-007,LCG-001"
 MAP-fbbfed83e95b,L1,reviewed implementation,internal/knowledge/dream_test.go,9,reviewed-selector,TestDreamBudgetUnknownExhaustedAndFingerprint,False,KBMEM-DREAM
 MAP-ce9b5fe45f2e,L1,reviewed implementation,internal/knowledge/dream_test.go,39,reviewed-selector,TestDreamPacketExcludesPrivateAndRejectsMissingIDs,False,KBMEM-DREAM
 LEG-7cf3c18c3e40,L1,Go core / CLI / server,internal/knowledge/knowledge_test.go,42,Test,TestKnowledgeMutationAuditedWhenRenderFails,False,legacy-not-retrospectively-reviewed
@@ -1783,22 +1785,23 @@ LEG-0d80c7dec3e2,L1,Go core / CLI / server,internal/knowledge/lang_test.go,98,Te
 LEG-cb0d7dd26535,L1,Go core / CLI / server,internal/knowledge/lang_test.go,136,Test,TestMachineFilesRenderInTheBasesLanguage,False,legacy-not-retrospectively-reviewed
 LEG-bc8cf1619d6a,L1,Go core / CLI / server,internal/knowledge/lang_test.go,166,Test,TestEveryoneExitPrefersEnglish,False,legacy-not-retrospectively-reviewed
 LEG-9bfda7ef66bd,L1,Go core / CLI / server,internal/knowledge/lang_test.go,186,Test,TestMonolingualIsCountedAndTheAPICarriesLanguage,False,legacy-not-retrospectively-reviewed
-LEG-b6b04684a2a1,L1,Go core / CLI / server,internal/knowledge/lint_test.go,116,Test,TestLinksIgnoreShellAndSpaces,False,legacy-not-retrospectively-reviewed
-LEG-371a1b05f961,L1,Go core / CLI / server,internal/knowledge/lint_test.go,123,Test,TestLintDoesNotGuessAmbiguousBareLink,False,legacy-not-retrospectively-reviewed
-LEG-2402caca078f,L1,Go core / CLI / server,internal/knowledge/lint_test.go,141,Test,TestLintIncludesAlternateLanguageLinks,False,legacy-not-retrospectively-reviewed
-LEG-e5e4314ec15a,L1,Go core / CLI / server,internal/knowledge/lint_test.go,155,Test,TestCredentialLintIgnoresExplanatoryChinese,False,legacy-not-retrospectively-reviewed
-LEG-65069fd078c5,L1,Go core / CLI / server,internal/knowledge/lint_test.go,164,Test,TestNeighboursRankByOverlapAndKind,False,legacy-not-retrospectively-reviewed
-LEG-44e3c5ee2605,L1,Go core / CLI / server,internal/knowledge/lint_test.go,191,Test,TestCandidatesGroupIntoFamilies,False,legacy-not-retrospectively-reviewed
-LEG-1ff65a161a7d,L1,Go core / CLI / server,internal/knowledge/lint_test.go,208,Test,TestSupersededTextStaysReadable,False,legacy-not-retrospectively-reviewed
-LEG-e8e5fffe8b0e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,244,Test,TestLintToolsAreIndexedByEntries,False,legacy-not-retrospectively-reviewed
-LEG-0573a3490d29,L1,Go core / CLI / server,internal/knowledge/lint_test.go,277,Test,TestALinkFollowsTheEntryThatReplacedIt,False,legacy-not-retrospectively-reviewed
-LEG-b4ffc1b68232,L1,Go core / CLI / server,internal/knowledge/lint_test.go,300,Test,TestALinkFollowsTheWholeChain,False,legacy-not-retrospectively-reviewed
-LEG-1037707afcc6,L1,Go core / CLI / server,internal/knowledge/lint_test.go,323,Test,TestASharedSlugIsResolvedByTheExactNameOrNotAtAll,False,legacy-not-retrospectively-reviewed
-LEG-af96f8befee1,L1,Go core / CLI / server,internal/knowledge/lint_test.go,345,Test,TestAnUnreplacedNameIsLeftAlone,False,legacy-not-retrospectively-reviewed
-LEG-09fcb37aa82e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,354,Test,TestACycleStopsRatherThanSpins,False,legacy-not-retrospectively-reviewed
-LEG-7105f4ae950e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,379,Test,TestNoOutdatedLinksSurviveTheFold,False,legacy-not-retrospectively-reviewed
-LEG-2b6cbd7c398b,L1,Go core / CLI / server,internal/knowledge/lint_test.go,394,Test,TestANumericTailSurvivesTheRewrite,False,legacy-not-retrospectively-reviewed
-MAP-f3476a199a0b,L1,Go core / CLI / server,internal/knowledge/lint_test.go,420,reviewed-selector,TestLintIndexedLinkAndNearDuplicateParity,False,KBS-003
+LEG-b6b04684a2a1,L1,Go core / CLI / server,internal/knowledge/lint_test.go,117,Test,TestLinksIgnoreShellAndSpaces,False,legacy-not-retrospectively-reviewed
+LEG-371a1b05f961,L1,Go core / CLI / server,internal/knowledge/lint_test.go,124,Test,TestLintDoesNotGuessAmbiguousBareLink,False,legacy-not-retrospectively-reviewed
+LEG-2402caca078f,L1,Go core / CLI / server,internal/knowledge/lint_test.go,142,Test,TestLintIncludesAlternateLanguageLinks,False,legacy-not-retrospectively-reviewed
+LEG-e5e4314ec15a,L1,Go core / CLI / server,internal/knowledge/lint_test.go,156,Test,TestCredentialLintIgnoresExplanatoryChinese,False,legacy-not-retrospectively-reviewed
+LEG-65069fd078c5,L1,Go core / CLI / server,internal/knowledge/lint_test.go,165,Test,TestNeighboursRankByOverlapAndKind,False,legacy-not-retrospectively-reviewed
+LEG-44e3c5ee2605,L1,Go core / CLI / server,internal/knowledge/lint_test.go,192,Test,TestCandidatesGroupIntoFamilies,False,legacy-not-retrospectively-reviewed
+LEG-1ff65a161a7d,L1,Go core / CLI / server,internal/knowledge/lint_test.go,209,Test,TestSupersededTextStaysReadable,False,legacy-not-retrospectively-reviewed
+LEG-e8e5fffe8b0e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,245,Test,TestLintToolsAreIndexedByEntries,False,legacy-not-retrospectively-reviewed
+LEG-0573a3490d29,L1,Go core / CLI / server,internal/knowledge/lint_test.go,278,Test,TestALinkFollowsTheEntryThatReplacedIt,False,legacy-not-retrospectively-reviewed
+LEG-b4ffc1b68232,L1,Go core / CLI / server,internal/knowledge/lint_test.go,301,Test,TestALinkFollowsTheWholeChain,False,legacy-not-retrospectively-reviewed
+LEG-1037707afcc6,L1,Go core / CLI / server,internal/knowledge/lint_test.go,324,Test,TestASharedSlugIsResolvedByTheExactNameOrNotAtAll,False,legacy-not-retrospectively-reviewed
+LEG-af96f8befee1,L1,Go core / CLI / server,internal/knowledge/lint_test.go,346,Test,TestAnUnreplacedNameIsLeftAlone,False,legacy-not-retrospectively-reviewed
+LEG-09fcb37aa82e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,355,Test,TestACycleStopsRatherThanSpins,False,legacy-not-retrospectively-reviewed
+LEG-7105f4ae950e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,380,Test,TestNoOutdatedLinksSurviveTheFold,False,legacy-not-retrospectively-reviewed
+LEG-2b6cbd7c398b,L1,Go core / CLI / server,internal/knowledge/lint_test.go,395,Test,TestANumericTailSurvivesTheRewrite,False,legacy-not-retrospectively-reviewed
+MAP-f3476a199a0b,L1,Go core / CLI / server,internal/knowledge/lint_test.go,421,reviewed-selector,TestLintIndexedLinkAndNearDuplicateParity,False,KBS-003
+MAP-d275eabed897,L1,Go core / CLI / server,internal/knowledge/lint_test.go,441,reviewed-selector,TestLintFlagsOversizedCarriers,False,"KBS-003,LCG-002"
 LEG-2e5e27be68d2,L1,Go core / CLI / server,internal/knowledge/migration_test.go,73,Test,TestMigrationSensitiveHistoryAndUnrelatedEntriesExcluded,False,legacy-not-retrospectively-reviewed
 LEG-e1043aa06f47,L1,Go core / CLI / server,internal/knowledge/migration_test.go,159,Test,TestMigrationRejectsUnknownFieldsInvalidTopicsAndMalformedStream,False,legacy-not-retrospectively-reviewed
 LEG-091e144f821c,L1,Go core / CLI / server,internal/knowledge/migration_test.go,177,Test,TestMigrationRetainsBothLanguageHalvesAndCustomTopic,False,legacy-not-retrospectively-reviewed

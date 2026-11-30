@@ -175,13 +175,15 @@
   },
   "internal/knowledge/distribute_test.go": {
     "cases": [
-      "AGY-007"
+      "AGY-007",
+      "LCG-001"
     ],
     "selectors": [
       "TestCarriersResolveHomeAndEnv",
       "TestMachineSyncWritesIndexNotText",
       "TestBuiltinStorageBoundariesReachEveryCarrierWithoutPromotions",
-      "TestLandCarriesByAudience"
+      "TestLandCarriesByAudience",
+      "TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit"
     ]
   },
   "internal/knowledge/sync_serialization_test.go": {
@@ -7040,10 +7042,12 @@
   },
   "internal/knowledge/lint_test.go": {
     "cases": [
-      "KBS-003"
+      "KBS-003",
+      "LCG-002"
     ],
     "selectors": [
-      "TestLintIndexedLinkAndNearDuplicateParity"
+      "TestLintIndexedLinkAndNearDuplicateParity",
+      "TestLintFlagsOversizedCarriers"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
@@ -7077,6 +7081,14 @@
     ],
     "selectors": [
       "TestTaskStatusMarksReusedPaneAsGone"
+    ]
+  },
+  "internal/app/doctor_test.go": {
+    "cases": [
+      "LCG-002"
+    ],
+    "selectors": [
+      "TestLocalCharterRowFlagsOversizedLocal"
     ]
   }
 }
