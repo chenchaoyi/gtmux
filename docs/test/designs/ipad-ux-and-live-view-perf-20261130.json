@@ -1,0 +1,62 @@
+{
+  "id": "ipad-ux-and-live-view-perf-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Cover tail-first Live View instant expansion, decoupled ChatView turn rendering, and all P0/P1/P2 iPad regular-shell UI/UX, multitasking, modal, and hardware keyboard fixes",
+    "notes": "Updates LiveProgress chunk hydration expectations while retaining the 32-row GPU texture invariant across the full 1,000-line scrollback once older chunks hydrate. All tests run under Jest without touching real devices."
+  },
+  "cases": [
+    {
+      "id": "LVP-001",
+      "layer": "L2",
+      "description": "Live View mounts only the trailing tail window on initial expand and hydrates older scrollback without re-rendering ChatView turns",
+      "setup": "LiveProgress opened on a 600-line pane capture and ChatView with multi-turn conversation receiving 1.5s live pane line updates.",
+      "action": "Mount expanded LiveProgress on 600 lines, inspect initial chunk count, trigger progressive hydration / scroll-up load to verify full bounded 32-row chunks remain reachable, and update live pane lines on ChatView.",
+      "expected": "Initial frame mounts only the bounded tail window (<= 3 chunks) instead of all 600 lines; full scrollback hydrates cleanly while keeping every chunk <= 32 rows; ChatView turns body stays memoized across live pane updates.",
+      "planned_files": [
+        "mobileapp/src/ui/LiveViewPerf.test.tsx",
+        "mobileapp/src/ui/LiveProgress.chunks.test.tsx",
+        "mobileapp/src/ui/ChatView.liveResize.test.tsx"
+      ]
+    },
+    {
+      "id": "IPD-001",
+      "layer": "L2",
+      "description": "iPad SplitShell selects native sessions by sameAgent, passes in-flow 44pt sidebar toggle without overlapping headers, and syncs navigation across compact/regular transitions",
+      "setup": "SplitShell with two native sessions (both pane_id='') and collapsed sidebar; multitasking transition helper covering compact->regular and regular->compact.",
+      "action": "Select the 2nd native session, collapse the sidebar while viewing HQ/Detail/Panes, and evaluate size-class transition decisions.",
+      "expected": "The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session.",
+      "planned_files": [
+        "mobileapp/src/screens/iPadShellPolish.test.tsx",
+        "mobileapp/src/screens/shellDrift.test.ts"
+      ]
+    },
+    {
+      "id": "IPD-002",
+      "layer": "L2",
+      "description": "KnowledgeSheet preserves topic back navigation, search placement, measured-width split, and active entry highlight on iPad; PaneBrowserView adapts 1/2/3 columns by width",
+      "setup": "KnowledgeSheet on regular canvas with a topic and entries; PaneBrowserView column helper across portrait, 2/3 split, and 13-inch landscape widths.",
+      "action": "Enter a topic and select an entry in KnowledgeSheet; compute PaneBrowserView column counts at 554pt, 760pt, and 1200pt.",
+      "expected": "KnowledgeSheet keeps the Back button to index and topic title while an entry is open on the right and highlights the selected row; PaneBrowserView picks 1 col (<680), 2 cols (680-1100), and 3 cols (>=1100).",
+      "planned_files": [
+        "mobileapp/src/screens/iPadShellPolish.test.tsx"
+      ]
+    },
+    {
+      "id": "IPD-003",
+      "layer": "L2",
+      "description": "iPad modals center within bounded widths, hardware keyboard shortcuts cover Composer focus/Cmd+Enter/Esc/cursor/Cmd+Shift+N/Cmd+comma, and HQ/Chat regular chrome stays aligned",
+      "setup": "KeyCommandBridge with pointer selection + readable native sessions, keymap commands, inline Composer, RowSheet/AttachSheet/SnippetsPicker/HistoryModal, and HQConsoleView in workspaceMode.",
+      "action": "Verify keymap includes Cmd+Shift+N and Cmd+comma, verify orderedRows includes readable native rows and clears stale cursor on select, verify RowSheet/AttachSheet centering and backdrop accessibility.",
+      "expected": "All targeted sheets center within 520-600pt on regular, AttachSheet backdrop sets accessible=false, new iPadOS shortcuts register cleanly, and KeyCommandBridge tracks readable native sessions without stale cursor jumps.",
+      "planned_files": [
+        "mobileapp/src/screens/iPadShellPolish.test.tsx",
+        "mobileapp/src/keys/keymap.test.ts",
+        "mobileapp/src/keys/KeyCommandBridge.test.ts"
+      ]
+    }
+  ],
+  "seal": "f9e2eefdcc9075f335eb9c8e293a866feb2fbe18e75313cc93f2afe755cda187"
+}
