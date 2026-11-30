@@ -1,0 +1,85 @@
+{
+  "id": "kb-scaling-and-consult-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity agent, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Verify privacy guards, CLI scoped authoring, compact legacy consult cards, KnowledgeIndex custom topic desc, HQ-subtree writes, list --summary, indexed Lint parity, HTTP ETag/304/gzip/filtering, mobile ETag+FlatList, and macOS summary+detail fetch",
+    "notes": "Synthetic unit tests cover Go (internal/knowledge, internal/server), React Native Jest (mobileapp), and Swift XCTest (macapp) without touching production ~/.config/gtmux or ~/.local/share/gtmux data."
+  },
+  "cases": [
+    {
+      "id": "KBS-001",
+      "layer": "L1",
+      "description": "Sensitive and hypothesis entries are excluded from renderMachine, MatchKnowledge, and landed sensitive marking requires withdraw",
+      "setup": "Isolated temporary HQ ledger containing a landed machine entry, a sensitive machine entry, and a hypothesis entry.",
+      "action": "Invoke renderMachine, MatchKnowledge, and knowledgeSensitive against the landed machine entry.",
+      "expected": "renderMachine omits any sensitive entry; knowledgeSensitive refuses marking an already-landed machine entry sensitive until withdrawn; MatchKnowledge returns neither sensitive nor hypothesis entries.",
+      "planned_files": [
+        "internal/knowledge/sensitive_test.go",
+        "internal/knowledge/knowledgematch_test.go"
+      ]
+    },
+    {
+      "id": "KBS-002",
+      "layer": "L1",
+      "description": "CLI add/supersede support --scope/--project/--summary/--actions and Consult renders compact legacy cards within default budget",
+      "setup": "Isolated temporary HQ home with a CLI-authored project-scoped entry and a legacy machine entry whose body exceeds 3,000 characters.",
+      "action": "Run knowledge add --scope project --project /repo/a --summary ... --actions release, supersede with inherited/updated scope, and run Consult on both the scoped entry and the 3,000-char legacy entry with default 1,200 token budget.",
+      "expected": "Scoped entry is returned by Consult for /repo/a and excluded for /repo/b; long legacy entry fits within default 1,200 budget with a compact summary card referencing gtmux knowledge show <id>, while structured MemoryRule exceptions remain untruncated.",
+      "planned_files": [
+        "internal/knowledge/consult_test.go",
+        "internal/knowledge/knowledgecmd_test.go"
+      ]
+    },
+    {
+      "id": "KBS-003",
+      "layer": "L1",
+      "description": "KnowledgeIndex preserves custom topic descriptions, HQ mutations accept HQ subdirectories, list --summary omits bodies, and indexed Lint matches full semantics",
+      "setup": "Isolated temporary HQ home with a declared custom topic description, a notes/ subdirectory, live entries with links/superseded targets/near-duplicates.",
+      "action": "Call KnowledgeIndex, run knowledge add from <HQHome>/notes, run knowledge list --summary --json, and run lintWith over linked/superseded/near-duplicate entries.",
+      "expected": "KnowledgeIndex populates Topics[].Desc from t.Title; write from <HQHome>/notes succeeds while outside-HQ write still fails; list --summary --json omits body, alt.body, and sources; indexed lintWith produces exact broken/outdated/ambiguous link and near-duplicate findings.",
+      "planned_files": [
+        "internal/knowledge/knowledgeapi_test.go",
+        "internal/knowledge/knowledgecmd_test.go",
+        "internal/knowledge/lint_test.go",
+        "internal/knowledge/testdata/golden/api/index.json.golden"
+      ]
+    },
+    {
+      "id": "KBS-004",
+      "layer": "L2",
+      "description": "GET /api/hq/knowledge supports Cache-Control: no-store, ETag/304 Not Modified, gzip encoding, and q/topic/kind filters",
+      "setup": "HTTP test server wired with a synthetic KnowledgeIndex payload containing entries across multiple topics and kinds.",
+      "action": "Issue GET /api/hq/knowledge, repeat with matching If-None-Match, request with Accept-Encoding: gzip, and request with ?topic=pitfalls&q=alias&kind=pitfalls.",
+      "expected": "Initial response returns 200 with ETag and Cache-Control: no-store; matching If-None-Match returns 304 with empty body; gzip request returns valid gzipped JSON; filtered request returns only matching entries in standard payload shape.",
+      "planned_files": [
+        "internal/server/hq_test.go"
+      ]
+    },
+    {
+      "id": "KBS-005",
+      "layer": "L1",
+      "description": "Mobile GtmuxClient caches KnowledgeIndex via ETag/304 and KnowledgeSheet virtualizes entry lists with FlatList",
+      "setup": "Mocked fetch transport returning 200 with ETag followed by 304 Not Modified, and KnowledgeSheet rendered with topic and search entry lists.",
+      "action": "Call client.hqKnowledge() twice and inspect rendered KnowledgeSheet topic and search list views.",
+      "expected": "Second hqKnowledge() call sends If-None-Match and returns the cached KnowledgeIndex without losing entries; KnowledgeSheet renders topic and search entry lists via FlatList with all expected row testIDs.",
+      "planned_files": [
+        "mobileapp/src/api/client.test.ts",
+        "mobileapp/src/screens/KnowledgeSheet.test.tsx"
+      ]
+    },
+    {
+      "id": "KBS-006",
+      "layer": "L1",
+      "description": "macOS HQResourceStore polls knowledge list --summary --json, caches grouped topics, and fetches full entry detail via knowledge show on demand",
+      "setup": "Synthetic ResourceReadFake serving knowledge list --summary --json (without body) and knowledge show <id> --json (with body).",
+      "action": "Start HQResourceStore on .knowledge page, inspect CLI invocations and cached topics, and request detail for a summary-only entry.",
+      "expected": "Store polls [\"knowledge\", \"list\", \"--summary\", \"--json\"], caches topics, and loads and caches full body/altBody via [\"knowledge\", \"show\", id, \"--json\"] on demand.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
+    }
+  ],
+  "seal": "5ce38798b2514919937ad67349ad018cef043f6206dc2480c2e404e2c2d403f6"
+}
