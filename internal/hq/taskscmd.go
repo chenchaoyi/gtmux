@@ -39,7 +39,7 @@ type taskJSON struct {
 // "needs-you first" ordering follows.
 func taskStatus(t dispatch.Task, live map[string]radar.Pane) string {
 	p, ok := live[t.Pane]
-	if !ok {
+	if !ok || !radar.TaskMatchesPane(t, p) {
 		return "gone"
 	}
 	return radar.TaskStatusOf(t, p.Status)

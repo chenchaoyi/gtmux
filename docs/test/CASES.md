@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1584 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1585 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3887 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3890 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2884 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -783,6 +783,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STORE-ART-002 | Full-phone art spans outside the safe band. Treating the whole stage or wrongly tall focal region as critical throws. |
 | STORE-ART-003 | Throws an outside-Apple-safe-area error. |
 | STORE-ART-004 | Empty measurements fail explicitly; each overflowing or invalid rectangle throws. |
+| TPJ-001 | Matching live worker pane preserves its live status; pane reused by supervisor, different agent, different session, or unrelated worktree resolves as gone. |
 | TD-001 | Reject a changed/new test without a reviewed design; accept a mapped implementation |
 | TD-002 | Reject a tampered review seal, missing assertion description, invalid layer or unsafe path |
 | TD-003 | Reject missing/changed catalogue files and missing named implementation selectors |

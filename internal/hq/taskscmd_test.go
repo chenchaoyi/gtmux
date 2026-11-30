@@ -75,6 +75,21 @@ func TestTaskStatus_UndeliveredIsNeverDone(t *testing.T) {
 	}
 }
 
+func TestTaskStatusMarksReusedPaneAsGone(t *testing.T) {
+	live := map[string]radar.Pane{
+		"%18": radar.PaneSnapshotForTaskJoin("%18", "idle", "Antigravity", "Gtmux HQ", "/hq", "supervisor"),
+		"%7":  radar.PaneSnapshotForTaskJoin("%7", "idle", "Antigravity", "site", "/repo/site", ""),
+	}
+	staleHQ := dispatch.Task{ID: "%18", Pane: "%18", Agent: "codex", Delivered: true, State: "landed"}
+	staleOther := dispatch.Task{ID: "%7", Pane: "%7", Agent: "claude", Delivered: true, State: "landed"}
+	if got := taskStatus(staleHQ, live); got != "gone" {
+		t.Errorf("reused HQ pane status = %q, want gone", got)
+	}
+	if got := taskStatus(staleOther, live); got != "gone" {
+		t.Errorf("reused different-agent pane status = %q, want gone", got)
+	}
+}
+
 // `undelivered` leads the view: a waiting worker is stuck mid-task and a done one
 // produced something, but an undelivered dispatch never started at all.
 func TestTaskRank_UndeliveredLeads(t *testing.T) {

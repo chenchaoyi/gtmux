@@ -23,23 +23,34 @@ func tasksForServe() ([]server.TaskInfo, error) {
 	}
 	// One radar pass for the whole list: GatherAgents walks tmux, and doing it per task
 	// would turn a ten-task ledger into ten scans.
-	live := map[string]string{}
+	live := map[string]radar.Pane{}
 	for _, p := range radar.GatherAgents() {
 		if p.PaneID != "" {
-			live[p.PaneID] = p.Status
+			live[p.PaneID] = p
 		}
 	}
-	return joinTasks(tasks, live), nil
+	return joinTasksWithPanes(tasks, live), nil
 }
 
-// joinTasks is the join itself, split out so it can be tested without tmux: the ledger
-// and a pane-to-status map in, the phone's answer out.
+// joinTasks is the status-only join helper kept for existing unit tests.
 func joinTasks(tasks []dispatch.Task, live map[string]string) []server.TaskInfo {
+	panes := make(map[string]radar.Pane, len(live))
+	for id, st := range live {
+		panes[id] = radar.Pane{PaneID: id, Status: st}
+	}
+	return joinTasksWithPanes(tasks, panes)
+}
+
+// joinTasksWithPanes joins ledger entries with live radar panes while verifying pane
+// identity so reused tmux pane IDs never resurrect closed historical tasks.
+func joinTasksWithPanes(tasks []dispatch.Task, live map[string]radar.Pane) []server.TaskInfo {
 	out := make([]server.TaskInfo, 0, len(tasks))
 	for _, t := range tasks {
-		status, ok := live[t.Pane]
-		if !ok || t.Pane == "" {
-			status = "gone"
+		status := "gone"
+		if t.Pane != "" {
+			if p, ok := live[t.Pane]; ok && radar.TaskMatchesPane(t, p) {
+				status = p.Status
+			}
 		}
 		out = append(out, server.TaskInfo{
 			ID:     t.ID,
