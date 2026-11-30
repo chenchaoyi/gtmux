@@ -1,7 +1,8 @@
 ---
 title: 使用 HQ 协调任务
 description: 启动 HQ，了解事件通知、任务分派、决策范围、知识库和档案迁移。
-order: 2
+order: 5
+category: hq
 ---
 
 [English](hq-supervisor.md) · **中文**

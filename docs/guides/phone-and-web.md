@@ -1,7 +1,8 @@
 ---
 title: Use your phone, iPad and browser
 description: Connect your own devices with Pair, reply to agents from anywhere, and give others access to selected panes with Share.
-order: 3
+order: 2
+category: remote
 ---
 
 **English** · [中文](phone-and-web.zh.md)
@@ -96,13 +97,6 @@ You can also manage guest links from a paired phone under **Settings → Sharing
 If your own device is lost, revoke it **on the Mac**: `gtmux devices` lists its ID, and
 `gtmux devices revoke <id>` removes its access. Keep pairing codes and share links private.
 
----
-
-Connection choices or a connection problem? [Remote access reference](../phone.md).
-Want a full terminal on another computer? [Attach from any computer](attach-from-anywhere.md).
-Full parameters: [Pair](../cli.md#gtmux-pair-enroll-your-own-devices-full-control) ·
-[Share](../cli.md#gtmux-share-scoped-revocable-access-for-a-collaborator).
-
 ## Identify paired devices
 
 In Mac **Preferences → My devices · Pairing**, use the pencil beside a device to
@@ -171,3 +165,10 @@ HQ replies in Codex conversations retain the HQ sender in App and Web, including
 For an explicit menu-bar screenshot attachment to a working Codex session, gtmux supplements the current task only when the verified backend explicitly supports direct input and identifies the exact active turn. Ordinary text and HQ coordination retain their queue semantics; older servers and idle sessions keep the queue path. Existing pending screenshots are not automatically replayed or removed.
 
 Feedback distinguishes **Added to the current task**, **Screenshot queued**, and **Screenshot sent**. Queued means waiting for the next turn, not confirmed appearance in the terminal. Pending approvals still refuse input; uncertain receipts preserve editing and prevent duplicate delivery. Prompt closing after acceptance and translucent feedback remain.
+
+---
+
+Connection choices or a connection problem? [Remote access reference](../phone.md).
+Want a full terminal on another computer? [Attach from any computer](attach-from-anywhere.md).
+Full parameters: [Pair](../cli.md#gtmux-pair-enroll-your-own-devices-full-control) ·
+[Share](../cli.md#gtmux-share-scoped-revocable-access-for-a-collaborator).

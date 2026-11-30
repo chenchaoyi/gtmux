@@ -74,6 +74,9 @@ Apple 支持这种带团队前缀的 macOS App Group，无需描述文件。CLI 
 源码构建和无签名 CI 编译也不能代替系统登记、组件列表展示、点击跳转或公证验收。
 iPhone 小组件的连续互通是另一项系统能力，与这里的原生 Mac 扩展分开记录。
 
+<details>
+<summary>开发、签名与实现细节</summary>
+
 ## iOS 交付
 
 下一次 iOS 签名交付前，主 App 和 `GtmuxWidget` 的应用标识都需要启用同一个
@@ -97,3 +100,5 @@ App Group，并使用与权限一致的配置文件。导出校验会核对共�
 平台行为依据 Apple 的[可配置小组件](https://developer.apple.com/documentation/widgetkit/making-a-configurable-widget)、
 [刷新预算](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)与
 [App Group 容器说明](https://developer.apple.com/documentation/xcode/accessing-app-group-containers)。
+
+</details>

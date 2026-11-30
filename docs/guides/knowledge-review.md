@@ -1,7 +1,8 @@
 ---
 title: Using and reviewing knowledge
 description: Find rules before acting and review proposed changes to the knowledge base.
-order: 19
+order: 6
+category: hq
 ---
 
 **English** · [中文](knowledge-review.zh.md)

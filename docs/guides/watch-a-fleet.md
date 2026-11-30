@@ -2,6 +2,7 @@
 title: Monitor coding agents in tmux
 description: Start coding agents in tmux, configure status reporting and open sessions that need a reply.
 order: 1
+category: fleet
 ---
 
 **English** · [中文](watch-a-fleet.zh.md)

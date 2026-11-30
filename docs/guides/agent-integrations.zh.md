@@ -1,7 +1,8 @@
 ---
 title: 各 Agent 如何接入 gtmux
 description: 按 agent 讲清接入实现、安装方式和支持边界。
-order: 6
+order: 7
+category: agents
 ---
 
 [English](agent-integrations.md) · **中文**

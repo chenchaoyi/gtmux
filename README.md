@@ -69,19 +69,19 @@ You can also enable access through **Preferences → Remote access** in the Mac 
 
 ## Use gtmux
 
-Open any screenshot to view it at full size.
+gtmux organizes everyday multi-agent work into five scenarios. Open any screenshot to view it at full size.
 
-<a id="the-radar" data-doc-heading="Terminal: inspect and attach"></a>
+<a id="the-radar" data-doc-heading="1. Monitor your fleet and jump to what is waiting"></a><a id="terminal-inspect-and-attach" data-doc-heading="1. Monitor your fleet and jump to what is waiting"></a><a id="mac-menu-bar-open-the-session-that-needs-you" data-doc-heading="1. Monitor your fleet and jump to what is waiting"></a>
 
-### Terminal: inspect and attach
+### 1. Monitor your fleet and jump to what is waiting
 
-Use the terminal when you want a compact status list or a full tmux session. Run each agent in its own pane, for example `tmux new -s api 'claude'`, then open another terminal for the radar:
+Run each agent in its own tmux pane, for example `tmux new -s api 'claude'`, then open the live radar in the terminal or the native macOS menu bar:
 
 ```sh
 gtmux agents --watch
 ```
 
-Select a row with ↑/↓ and press Enter to open its pane. Red means waiting for you, cyan working, green idle, and grey an agent whose turn state is unknown. Desktop focus supports Ghostty 1.3+, iTerm2 and cmux; Warp is best effort. [Run agents, read status and restore sessions](docs/guides/watch-a-fleet.md).
+Select a row with ↑/↓ and press Enter to jump straight to its pane. Red means waiting for you, cyan working, green idle, and grey an agent whose turn state is unknown. In the Mac menu bar (`gtmux app`, shortcut `⌘⌥G`), clicking a session or desktop notification focuses the matching pane in Ghostty 1.3+, iTerm2 or cmux (Warp is best effort). Home Screen, Lock Screen and native macOS [usage widgets](docs/widgets.md) keep quota, balance and token readings at a glance.
 
 [![gtmux agents output rendered in a terminal, with example waiting, working, idle and running sessions](docs/guides/img/terminal-agents-en.png)](docs/guides/img/terminal-agents-en.png)
 
@@ -104,52 +104,54 @@ jump: gtmux focus <pane>   (e.g. gtmux focus %7)
 
 </details>
 
-To work from another computer, install the CLI there and run the `gtmux attach '…'` command printed by `gtmux pair` on the host. Later, use `gtmux attach <host>` and choose a pane. Detach with `Ctrl-]` or tmux's `Ctrl-b d`; the remote session keeps running. [Remote terminal walkthrough](docs/guides/attach-from-anywhere.md).
+[![Native Mac menu-bar panel with waiting, working and idle example sessions and the local workspace action](docs/guides/img/menubar-agents-en.png)](docs/guides/img/menubar-agents-en.png)
 
-<a id="hq-the-supervisor" data-doc-heading="HQ: coordinate tasks and learn over time"></a>
+The image shows the native menu-bar view with example sessions, captured on 2026-10-30. [Run agents, read status and restore sessions](docs/guides/watch-a-fleet.md) · [Usage widgets](docs/widgets.md).
 
-### HQ: coordinate tasks and learn over time
+<a id="iphone-reply-away-from-your-desk" data-doc-heading="2. Reply from anywhere and share safely"></a><a id="ipad-keep-sessions-side-by-side" data-doc-heading="2. Reply from anywhere and share safely"></a><a id="web-open-the-workspace-in-a-browser" data-doc-heading="2. Reply from anywhere and share safely"></a>
+
+### 2. Reply from anywhere and share safely
+
+Continue from your **iPhone**, **iPad**, **browser** or **another computer's terminal** after [connecting your device](#3-connect-your-phone-or-browser):
+
+- **iPhone**: tap a waiting agent to read its conversation or terminal, choose an offered reply or type your own, and receive push alerts when an agent needs you or finishes.
+- **iPad**: pair the same App Store app for a sidebar + main-pane workspace with hardware keyboard shortcuts, responsive All-panes grid and side-by-side browsing.
+- **Web workbench**: choose **Open local workspace** from the Mac menu bar (no tunnel needed) or open a fresh browser pairing link on another computer. Drag sessions onto the board to monitor multiple panes at once; Enter adds a line and Ctrl/Cmd+Enter sends.
+- **Remote terminal**: run `gtmux attach <host>` from another computer to bridge a remote tmux pane's PTY directly into your terminal (`Ctrl-]` detaches without stopping the session).
+- **Scoped collaboration**: keep **Pair** for your own devices; send collaborators a revocable **Share** link limited to specific panes (view-only or typing enabled).
+
+<a href="docs/guides/img/watch-a-fleet-radar-en.jpg"><img src="docs/guides/img/watch-a-fleet-radar-en.jpg" width="360" alt="iPhone radar with the waiting agent first, followed by working and idle sessions" /></a>
+
+[![iPad with the radar in the sidebar and All panes in the main area](docs/guides/img/watch-a-fleet-panes-en.jpg)](docs/guides/img/watch-a-fleet-panes-en.jpg)
+
+[![The browser workspace with a radar sidebar and a session open on the board](docs/guides/img/web-workspace-en.png)](docs/guides/img/web-workspace-en.png)
+
+The iPhone and iPad images use example sessions captured in the app simulator on 2026-10-08. [Phone, iPad and browser guide](docs/guides/phone-and-web.md) · [Attach from any computer](docs/guides/attach-from-anywhere.md).
+
+### 3. Inspect conversations, Trace, diffs and visual context
+
+Switch seamlessly between clean **Chat** history, raw **Terminal** output and an on-demand **Live view** while an agent works. Open **Trace** to inspect recorded prompts, replies and tool calls in order, open **Diff** to review git changes for that session, or capture and annotate screenshots (`⌥⌘4` in the Mac app, or `gtmux screenshot` from local agent CLIs) and send them straight to the exact conversation.
+
+[Screenshots for local agents](docs/guides/agent-screenshots.md) · [Browser controls and Trace](docs/guides/phone-and-web.md#browser-controls).
+
+<a id="hq-the-supervisor" data-doc-heading="4. Coordinate the fleet with HQ and encrypted memory"></a>
+
+### 4. Coordinate the fleet with HQ and encrypted memory
 
 When several agents run at once, `gtmux digest` summarizes them without calling a model, and `gtmux hq` starts a standing supervisor session using one of your installed agent CLIs. Instead of acting as a one-off chat, HQ keeps persistent state and gets sharper as you work:
 
 - **Situation board & verified dispatch**: HQ tracks every active pane and blocker in `notes/board.md` across context resets, dispatches work with `gtmux spawn` (confirming delivery before returning), and reclaims merged worktrees with `gtmux reap` — escalating only irreversible or out-of-scope decisions to you.
 - **Active knowledge base & self-built tools**: Corrections, worker notes (`gtmux capture`), and daily model-free log mining (`gtmux knowledge mine`) feed a curated ledger. Before acting or spawning work, `gtmux knowledge consult` and `gtmux spawn --inject-kb` surface scoped, non-sensitive rules and HQ's reusable scripts in `knowledge/tools/` right when they matter.
-- **Cross-OS encrypted personal vault**: Sensitive entries you approve (`--sensitive` for accounts, host IPs, or SSH key paths) are encrypted at rest with cgo-free `age` X25519 (macOS Keychain, Linux Secret Service, or a `0600` key file fallback), redacted in rendered files, excluded from shared agent instructions, and decrypted only on explicit reveal (`gtmux knowledge show <id> --reveal`).
+- **Cross-OS encrypted personal vault**: Sensitive entries you approve (`--sensitive` for accounts, host IPs, or SSH key paths) are encrypted at rest with cgo-free `age` X25519 (macOS Keychain, Linux Secret Service, or a `0600` key file fallback), redacted in rendered files, excluded from shared agent instructions, backed up via `gtmux knowledge vault backup`, and decrypted only on explicit reveal (`gtmux knowledge show <id> --reveal`).
 - **Your rules stay yours**: Standing preferences live in `LOCAL.md` (untouched by upgrades and guarded by a 24 KiB always-loaded budget), while recurring lessons can be promoted into machine-wide or per-repo agent instructions.
 
-[Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge base](docs/knowledge.md).
+[Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge base](docs/knowledge.md) · [Using and reviewing knowledge](docs/guides/knowledge-review.md).
 
-### Mac menu bar: open the session that needs you
+### 5. Connect every agent cleanly
 
-Run `gtmux app`, then click its menu-bar mark or press `⌘⌥G`. Select a tmux agent to open its terminal pane. Desktop notifications also open the matching pane; the app must be running and macOS must allow notifications.
+gtmux detects running agents across **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)**. Process detection, hooks, conversation readers and terminal control are separated cleanly per adapter, with `gtmux doctor --fix` configuring hooks and wrappers automatically without restarting live work.
 
-[![Native Mac menu-bar panel with waiting, working and idle example sessions and the local workspace action](docs/guides/img/menubar-agents-en.png)](docs/guides/img/menubar-agents-en.png)
-
-The image shows the native menu-bar view with example sessions, captured on 2026-10-30. The bottom action opens the local browser workspace. `⌥⌘4` captures an image you can annotate and send to an agent. [Menu-bar actions and session focus](docs/guides/watch-a-fleet.md#jump-to-the-one-that-is-waiting).
-
-### iPhone: reply away from your desk
-
-After [connecting your device](#3-connect-your-phone-or-browser), tap an agent on the radar to read its conversation or terminal. Choose an offered reply or write your own. Enable iOS notifications to receive alerts when an agent needs you or finishes.
-
-<a href="docs/guides/img/watch-a-fleet-radar-en.jpg"><img src="docs/guides/img/watch-a-fleet-radar-en.jpg" width="360" alt="iPhone radar with the waiting agent first, followed by working and idle sessions" /></a>
-
-[Phone controls, notifications and sharing](docs/guides/phone-and-web.md#use-the-app) cover replies, attachments and access for collaborators.
-
-### iPad: keep sessions side by side
-
-Install the same App Store app and pair the iPad with its own fresh QR. In a wide window, keep the radar in the sidebar and select sessions in the main area. Open **All panes** to include shells and editors. Narrow windows use the phone layout.
-
-[![iPad with the radar in the sidebar and All panes in the main area](docs/guides/img/watch-a-fleet-panes-en.jpg)](docs/guides/img/watch-a-fleet-panes-en.jpg)
-
-[The app guide](docs/guides/phone-and-web.md#use-the-app) explains the shared controls. The iPhone and iPad images use example sessions captured in the app simulator on 2026-10-08.
-
-### Web: open the workspace in a browser
-
-On your Mac, choose **Open local workspace** at the bottom of the menu-bar panel. It opens a paired browser on this Mac without a tunnel. From another device, open the fresh browser pairing link from [step 3](#3-connect-your-phone-or-browser).
-
-[![The browser workspace with a radar sidebar and a session open on the board](docs/guides/img/web-workspace-en.png)](docs/guides/img/web-workspace-en.png)
-
-Double-click a tmux row or drag it onto the board. Choose **Chat**, **Terminal** or **Trace** for that session. Enter adds a line; Ctrl/Cmd+Enter sends. External sessions can be read where supported but do not accept pane input. [Browser controls and layout](docs/guides/phone-and-web.md#browser-controls).
+[Agent setup and support](docs/guides/agent-integrations.md) · [DeepSeek Harness setup](docs/guides/deepseek-harness.md).
 
 <a id="docs" data-doc-heading="Reference"></a>
 
@@ -157,13 +159,8 @@ Double-click a tmux row or drag it onto the board. Choose **Chat**, **Terminal**
 
 - [Install, update and uninstall](docs/install.md): PATH, Homebrew, pinned versions and moving to a new Mac.
 - [Connection troubleshooting](docs/phone.md): network choices, persistent tunnels, pairing, permissions and push delivery.
-- [Agent setup and support](docs/guides/agent-integrations.md): hooks, history readers and each agent's limits.
-- [Screenshots for local agents](docs/guides/agent-screenshots.md): capture, inspect, annotate and deliver to an exact conversation.
-- [Find command help](docs/guides/cli-help.md): common commands, language selection and structured help for scripts.
-- [CLI reference](docs/cli.md): command options, language and persistent settings.
-- [HQ knowledge base](docs/knowledge.md): records, knowledge and your own rules.
-- [Using and reviewing knowledge](docs/guides/knowledge-review.md): consult relevant cards, review Markdown changes and resume Dreaming packets.
-- [DeepSeek Harness setup](docs/guides/deepseek-harness.md): terminal and history integration.
+- [CLI reference](docs/cli.md): common commands, structured `--help --json`, options, language and persistent settings.
+- [HQ knowledge base](docs/knowledge.md): records, encrypted vault, backups and your own rules.
 - [Usage widgets](docs/widgets.md): Home Screen, Lock Screen and native Mac quota, balance and token widgets.
 
 For development, see [CONTRIBUTING.md](CONTRIBUTING.md) and the [design documents](docs/design/README.md).

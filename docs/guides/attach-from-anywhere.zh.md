@@ -1,7 +1,8 @@
 ---
 title: 从任意电脑接回会话
 description: 通过局域网或隧道连接 Mac 上的 tmux 会话，断开客户端后会话继续运行。
-order: 4
+order: 3
+category: remote
 ---
 
 [English](attach-from-anywhere.md) · **中文**
