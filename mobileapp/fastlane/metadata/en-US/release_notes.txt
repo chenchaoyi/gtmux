@@ -1,1 +1,3 @@
-- Include Antigravity sessions, subscription quota windows, and multi-agent usage comparisons in the built-in demo.
+- Smooth HQ knowledge browsing at 1,000+ entries with virtualized lists and conditional polling (ETag / 304).
+- Decrypt sensitive HQ knowledge entries on demand when viewing details as the owner.
+- Fix HQ session view linking unrelated historical tasks to active conversations.

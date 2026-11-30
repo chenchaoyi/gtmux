@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.217',
+    en: [
+      '- Smooth HQ knowledge browsing at 1,000+ entries with virtualized lists and conditional polling (ETag / 304).',
+      '- Decrypt sensitive HQ knowledge entries on demand when viewing details as the owner.',
+      '- Fix HQ session view linking unrelated historical tasks to active conversations.',
+    ],
+    zh: [
+      '- 优化 HQ 知识库列表：支持 1,000+ 条目虚拟列表流畅滚动与 ETag / 304 条件轮询。',
+      '- 敏感知识库条目现已静态加密，机主点开详情时按需解密显示。',
+      '- 修复 HQ 会话页将无关历史任务误关联到当前会话的问题。',
+    ],
+  },
+  {
     version: '1.0.216',
     en: [
       '- Include Antigravity sessions, subscription quota windows, and multi-agent usage comparisons in the built-in demo.',
