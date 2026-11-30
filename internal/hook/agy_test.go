@@ -3,6 +3,8 @@ package hook
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -150,5 +152,96 @@ func TestAgySubagentHookIgnoredWithoutMutatingParent(t *testing.T) {
 	}
 	if got := state.ReadMarker(state.ActivePath("%92")); got != "parent-conv" {
 		t.Fatalf("subagent Stop clobbered parent active marker: %q", got)
+	}
+}
+
+func TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle(t *testing.T) {
+	home := t.TempDir()
+	agyHome := filepath.Join(home, "agy")
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, "share"))
+	t.Setenv("AGY_HOME", agyHome)
+	t.Setenv("TMUX_PANE", "%93")
+
+	parentID := "11111111-2222-3333-4444-555555555555"
+	childID := "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+
+	// Plant parent transcript recording invoke_subagent output for childID (matches real JSONL escaping).
+	parentLog := filepath.Join(agyHome, "brain", parentID, ".system_generated", "logs", "transcript.jsonl")
+	if err := os.MkdirAll(filepath.Dir(parentLog), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	parentLines := strings.Join([]string{
+		`{"step_index":0,"source":"USER_EXPLICIT","type":"USER_INPUT","status":"DONE","content":"<USER_REQUEST>\nAudit the app\n</USER_REQUEST>"}`,
+		`{"step_index":1,"source":"MODEL","type":"GENERIC","status":"DONE","content":"Created the following subagent:\n{\n  \"conversationId\": \"` + childID + `\"\n}"}`,
+	}, "\n") + "\n"
+	if err := os.WriteFile(parentLog, []byte(parentLines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	origStdout := agyHookStdout
+	origStart := startHookWorker
+	defer func() {
+		agyHookStdout = origStdout
+		startHookWorker = origStart
+	}()
+	startHookWorker = func([]string, []byte, launchhost.Evidence, launchhost.AgentProcess) bool { return false }
+
+	var buf bytes.Buffer
+	agyHookStdout = &buf
+
+	// Start parent turn on %93 (no rootConversationId, matching real agy hooks).
+	parentPayload := `{"conversationId":"` + parentID + `","cwd":"/tmp/work","invocationNum":1,"hookEventName":"PreInvocation","lastUserInput":"<USER_REQUEST>\nAudit the app\n</USER_REQUEST>"}`
+	if rc := Run(strings.NewReader(parentPayload), []string{"--agent", "agy", "PreInvocation"}); rc != 0 {
+		t.Fatalf("parent PreInvocation rc = %d", rc)
+	}
+	if got := state.ReadMarker(state.ActivePath("%93")); got != parentID {
+		t.Fatalf("active marker = %q, want %s", got, parentID)
+	}
+
+	// 1. Subagent SessionStart fires BEFORE child transcript exists, omitting rootConversationId.
+	buf.Reset()
+	subStart := `{"conversationId":"` + childID + `","cwd":"/tmp/work","hookEventName":"SessionStart"}`
+	if rc := Run(strings.NewReader(subStart), []string{"--agent", "agy", "SessionStart"}); rc != 0 {
+		t.Fatalf("subagent SessionStart rc = %d", rc)
+	}
+	if got := strings.TrimSpace(buf.String()); got != `{}` {
+		t.Fatalf("subagent SessionStart stdout = %q, want {}", got)
+	}
+
+	// 2. Child transcript now opens with SYSTEM_MESSAGE + promptless tool calls; PreInvocation and Stop fire without rootConversationId.
+	childLog := filepath.Join(agyHome, "brain", childID, ".system_generated", "logs", "transcript.jsonl")
+	if err := os.MkdirAll(filepath.Dir(childLog), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	childLines := strings.Join([]string{
+		`{"step_index":0,"source":"SYSTEM","type":"SYSTEM_MESSAGE","status":"DONE","content":"Perform a deep audit..."}`,
+		`{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"id":"c1","name":"read_file","args":{}}]}`,
+	}, "\n") + "\n"
+	if err := os.WriteFile(childLog, []byte(childLines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	buf.Reset()
+	subPre := `{"conversationId":"` + childID + `","transcriptPath":"` + childLog + `","cwd":"/tmp/work","invocationNum":1,"hookEventName":"PreInvocation"}`
+	if rc := Run(strings.NewReader(subPre), []string{"--agent", "agy", "PreInvocation"}); rc != 0 {
+		t.Fatalf("subagent PreInvocation rc = %d", rc)
+	}
+	if got := strings.TrimSpace(buf.String()); got != `{}` {
+		t.Fatalf("subagent PreInvocation stdout = %q, want {}", got)
+	}
+
+	buf.Reset()
+	subStop := `{"conversationId":"` + childID + `","transcriptPath":"` + childLog + `","cwd":"/tmp/work","terminationReason":"NO_TOOL_CALL","hookEventName":"Stop"}`
+	if rc := Run(strings.NewReader(subStop), []string{"--agent", "agy", "Stop"}); rc != 0 {
+		t.Fatalf("subagent Stop rc = %d", rc)
+	}
+	if got := strings.TrimSpace(buf.String()); got != `{"decision":"stop"}` {
+		t.Fatalf("subagent Stop stdout = %q, want decision=stop", got)
+	}
+
+	// Parent active marker must remain parentID, never overwritten or cleared by child.
+	if got := state.ReadMarker(state.ActivePath("%93")); got != parentID {
+		t.Fatalf("parent active marker was clobbered: got %q, want %s", got, parentID)
 	}
 }

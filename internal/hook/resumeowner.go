@@ -2,6 +2,7 @@ package hook
 
 import (
 	"os"
+	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/transcript"
@@ -55,7 +56,22 @@ func ownsPane(loc, agentKey, sid string) bool {
 // isConversation reports whether a session's log parses into at least one turn — the
 // same parser the chat view uses, so "is there a conversation here" has exactly one
 // definition in the product. A missing/unparseable log is not a conversation.
+// For Antigravity (agy), subagent transcripts contain promptless PLANNER_RESPONSE tool
+// turns without any human USER_INPUT; require at least one non-empty prompt so a
+// subagent can never displace an incumbent top-level conversation.
 func isConversation(agentKey, sid string) bool {
+	if agentKey == "agy" {
+		turns, err := transcript.Load(agentKey, sid, 8)
+		if err != nil || len(turns) == 0 {
+			return false
+		}
+		for _, t := range turns {
+			if strings.TrimSpace(t.Prompt) != "" {
+				return true
+			}
+		}
+		return false
+	}
 	turns, err := transcript.Load(agentKey, sid, 1)
 	return err == nil && len(turns) > 0
 }

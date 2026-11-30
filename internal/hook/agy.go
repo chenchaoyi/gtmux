@@ -9,6 +9,9 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/chenchaoyi/gtmux/internal/resume"
+	"github.com/chenchaoyi/gtmux/internal/state"
+	"github.com/chenchaoyi/gtmux/internal/tmux"
 	"github.com/chenchaoyi/gtmux/internal/transcript"
 )
 
@@ -316,4 +319,192 @@ func scanAgyActiveTasks(lines []string, sinceLastUserTurn bool) (int, string) {
 		}
 	}
 	return len(order), label
+}
+
+const (
+	agySubagentHeadBytes   = 16 * 1024
+	agyParentTailScanBytes = 256 * 1024
+)
+
+func agySubagentMarkerKey(convID string) string {
+	return "agy-sub:" + convID
+}
+
+// isAgySubagentHook reports whether an Antigravity hook payload belongs to a child
+// subagent rather than the pane's top-level conversation.
+//
+// Antigravity CLI's current hooks contract omits rootConversationId from hook payloads,
+// so subagents launched via invoke_subagent inherit $TMUX_PANE and fire SessionStart,
+// PreInvocation, and Stop with their own conversationId. To keep them from overwriting
+// the parent pane's resume binding, active marker, or event stream, check four signals:
+//  1. Explicit payload fields (rootConversationId / parentConversationId, camel or snake).
+//  2. Cached subagent marker from an earlier hook for the same conversationId.
+//  3. The child's own transcript head: subagent transcripts start with step 0
+//     source:"SYSTEM", type:"SYSTEM_MESSAGE" and have no USER_EXPLICIT USER_INPUT.
+//  4. The parent pane's incumbent agy transcript tail recording invoke_subagent's
+//     "Created the following subagent:" output naming this conversationId (catches
+//     SessionStart even before the child flushes its first transcript line).
+func isAgySubagentHook(pane string, raw []byte) bool {
+	var p struct {
+		ConversationID       string `json:"conversationId"`
+		ConversationIDSnake  string `json:"conversation_id"`
+		RootConversationID   string `json:"rootConversationId"`
+		RootConvIDSnake      string `json:"root_conversation_id"`
+		ParentConversationID string `json:"parentConversationId"`
+		ParentConvIDSnake    string `json:"parent_conversation_id"`
+		TranscriptPath       string `json:"transcriptPath"`
+		TranscriptPathSnake  string `json:"transcript_path"`
+		LastUserInput        string `json:"lastUserInput"`
+	}
+	_ = json.Unmarshal(raw, &p)
+	convID := strings.TrimSpace(p.ConversationID)
+	if convID == "" {
+		convID = strings.TrimSpace(p.ConversationIDSnake)
+	}
+	rootID := strings.TrimSpace(p.RootConversationID)
+	if rootID == "" {
+		rootID = strings.TrimSpace(p.RootConvIDSnake)
+	}
+	parentID := strings.TrimSpace(p.ParentConversationID)
+	if parentID == "" {
+		parentID = strings.TrimSpace(p.ParentConvIDSnake)
+	}
+	if convID != "" && ((rootID != "" && rootID != convID) || (parentID != "" && parentID != convID)) {
+		markHelperSession(agySubagentMarkerKey(convID))
+		return true
+	}
+	if convID != "" && isHelperSession(agySubagentMarkerKey(convID)) {
+		return true
+	}
+	// A subagent never carries an explicit human prompt; skip disk checks when a real prompt is present.
+	if cleanAgyPromptText(p.LastUserInput) != "" {
+		return false
+	}
+	tPath := strings.TrimSpace(p.TranscriptPath)
+	if tPath == "" {
+		tPath = strings.TrimSpace(p.TranscriptPathSnake)
+	}
+	if tPath == "" && convID != "" {
+		tPath = transcript.LogPath("agy", convID)
+	}
+	if tPath != "" && isAgySubagentTranscript(tPath) {
+		if convID != "" {
+			markHelperSession(agySubagentMarkerKey(convID))
+		}
+		return true
+	}
+	if pane != "" && convID != "" && isAgySubagentOfPane(pane, convID) {
+		markHelperSession(agySubagentMarkerKey(convID))
+		return true
+	}
+	return false
+}
+
+// isAgySubagentTranscript inspects the head of an agy transcript.jsonl. A subagent
+// conversation opens with a SYSTEM_MESSAGE prompt and contains no USER_EXPLICIT
+// USER_INPUT step, whereas a top-level user conversation opens with USER_INPUT.
+func isAgySubagentTranscript(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	buf, err := io.ReadAll(io.LimitReader(f, agySubagentHeadBytes))
+	if err != nil || len(buf) == 0 {
+		return false
+	}
+	sawFirst := false
+	firstWasSystem := false
+	for _, line := range strings.Split(string(buf), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var step struct {
+			Source  string `json:"source"`
+			Type    string `json:"type"`
+			Content string `json:"content"`
+		}
+		if json.Unmarshal([]byte(line), &step) != nil {
+			continue
+		}
+		if !sawFirst {
+			sawFirst = true
+			firstWasSystem = step.Source == "SYSTEM" && step.Type == "SYSTEM_MESSAGE"
+			if !firstWasSystem {
+				return false
+			}
+			continue
+		}
+		if step.Type == "USER_INPUT" && (step.Source == "" || step.Source == "USER_EXPLICIT") && transcript.CleanAgyUserContent(step.Content) != "" {
+			return false
+		}
+	}
+	return firstWasSystem
+}
+
+// isAgySubagentOfPane checks whether the pane's incumbent agy conversation spawned convID
+// via invoke_subagent by scanning the bounded tail of its transcript.
+func isAgySubagentOfPane(pane, convID string) bool {
+	seen := map[string]bool{}
+	var candidates []string
+	addCandidate := func(id string) {
+		id = strings.TrimSpace(id)
+		if id == "" || id == convID || seen[id] {
+			return
+		}
+		seen[id] = true
+		candidates = append(candidates, id)
+	}
+	if activeID := state.ReadMarker(state.ActivePath(pane)); activeID != "" {
+		addCandidate(activeID)
+	}
+	if loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}"); loc != "" {
+		if prev, ok := resume.Load(loc); ok && prev.Agent == "agy" {
+			addCandidate(prev.SessionID)
+		}
+	}
+	for _, parentID := range candidates {
+		if agyTranscriptSpawnedSubagent(parentID, convID) {
+			return true
+		}
+	}
+	return false
+}
+
+func agyTranscriptSpawnedSubagent(parentID, childID string) bool {
+	p := transcript.LogPath("agy", parentID)
+	if p == "" {
+		return false
+	}
+	f, err := os.Open(p)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || fi.Size() == 0 {
+		return false
+	}
+	var start int64
+	if fi.Size() > agyParentTailScanBytes {
+		start = fi.Size() - agyParentTailScanBytes
+	}
+	if _, err := f.Seek(start, io.SeekStart); err != nil {
+		return false
+	}
+	buf, err := io.ReadAll(f)
+	if err != nil || len(buf) == 0 {
+		return false
+	}
+	s := string(buf)
+	if !strings.Contains(s, childID) {
+		return false
+	}
+	for _, line := range strings.Split(s, "\n") {
+		if strings.Contains(line, childID) && strings.Contains(line, "Created the following subagent") {
+			return true
+		}
+	}
+	return false
 }

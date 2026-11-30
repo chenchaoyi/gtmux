@@ -14657,7 +14657,7 @@
       ]
     },
     "internal/hook/resumeowner_test.go": {
-      "sha256": "da2b0ff6242dcf33262c25b0a422b774745fe5ca6e4b76c23906d2107960d1ef",
+      "sha256": "93f5cc99bf75ec6456c56e5bb7569a16d6816b5c396ca6d9460cfcdb30a25afc",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -14708,6 +14708,15 @@
           "name": "TestAnUnresolvableIncumbentReadsAsDead",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-12d0b2f69c9b",
+          "line": 123,
+          "kind": "reviewed-selector",
+          "name": "TestAgyPromptlessSubagentCannotStealPane",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ASI-002"
         }
       ]
     },
@@ -72359,7 +72368,7 @@
       "cases": [
         {
           "id": "MAP-040f67f36421",
-          "line": 13,
+          "line": 15,
           "kind": "reviewed-selector",
           "name": "TestAgyClassifyPayload",
           "dynamic": false,
@@ -72368,7 +72377,7 @@
         },
         {
           "id": "MAP-ba3519dd7ee0",
-          "line": 42,
+          "line": 44,
           "kind": "reviewed-selector",
           "name": "TestAgyHookRunEmitsContractJSONAndRecordsState",
           "dynamic": false,
@@ -72377,15 +72386,24 @@
         },
         {
           "id": "MAP-f6a4b269ba75",
-          "line": 116,
+          "line": 118,
           "kind": "reviewed-selector",
           "name": "TestAgySubagentHookIgnoredWithoutMutatingParent",
           "dynamic": false,
           "layer": "L2",
           "design": "AGY-003,AGY-UX-004"
+        },
+        {
+          "id": "MAP-c198c413b198",
+          "line": 158,
+          "kind": "reviewed-selector",
+          "name": "TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-UX-004,ASI-001"
         }
       ],
-      "sha256": "5b40f9b1a0c205051457d4f926cc5777b4c81ef2c8af2f7c7263d046b163cc9a"
+      "sha256": "2f5323bbede65c997923e6683e3896c31a2d6f7530a4650ec5948729831c9b9f"
     },
     "internal/mine/agy_test.go": {
       "layer": "L2",
