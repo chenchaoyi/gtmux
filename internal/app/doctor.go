@@ -454,6 +454,29 @@ func hqMaintenanceChecks(now int64) []dcheck {
 	}
 }
 
+// localCharterRow reports HQ's LOCAL.md footprint against the 24 KiB always-loaded budget.
+func localCharterRow() dcheck {
+	label := i18n.Tr("HQ local charter", "HQ 本地守则")
+	for _, row := range knowledge.CarrierBudgetStatus() {
+		if row.Name != "LOCAL.md" {
+			continue
+		}
+		if !row.Exists {
+			return dcheck{stInfo, label, i18n.Tr("absent", "未创建"),
+				i18n.Tr("no LOCAL.md yet; HQ uses managed defaults", "尚未创建 LOCAL.md，使用默认托管守则")}
+		}
+		val := fmt.Sprintf("%.1f KiB · %d %s", float64(row.Bytes)/1024, row.Lines, i18n.Tr("lines", "行"))
+		if row.OverBudget {
+			return dcheck{stRec, label, val,
+				fmt.Sprintf(i18n.Tr("LOCAL.md exceeds the %d KiB always-loaded budget — trim superseded or verbose sections back into scoped KB entries",
+					"LOCAL.md 超过 %d KiB 常驻预算 — 建议把已过时或冗长复盘段精简回知识库，保留纯常驻规则"), row.Budget/1024)}
+		}
+		return dcheck{stOK, label, val,
+			fmt.Sprintf(i18n.Tr("within the %d KiB always-loaded budget", "在 %d KiB 常驻预算内"), row.Budget/1024)}
+	}
+	return dcheck{stInfo, label, i18n.Tr("absent", "未创建"), ""}
+}
+
 // promotionsRow reports the knowledge export queue (hq-promotion-exit): quiet when
 // empty or young, flagged once the oldest pending brief has stood past its floor —
 // a promotion nobody carries is silent rot, and this row is where it stops being
@@ -1549,6 +1572,7 @@ func hqChecks(now int64) []dcheck {
 		{stOK, i18n.Tr("home", "家目录"), i18n.Tr("present", "存在"), state.HQHome()},
 		rowHQBoard(now),
 		rowHQKnowledge(),
+		localCharterRow(),
 		hqConsumptionCheck(now),
 		hqSessionHealthCheck(now),
 	}

@@ -507,3 +507,35 @@ func TestStoreWriteProbeStopsAtWhatBlocksTheWriter(t *testing.T) {
 		t.Errorf("the probe created the symlink's target (err %v)", err)
 	}
 }
+
+func TestLocalCharterRowFlagsOversizedLocal(t *testing.T) {
+	forceEnglish(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	// Absent LOCAL.md -> stInfo.
+	if d := localCharterRow(); d.status != stInfo {
+		t.Fatalf("absent LOCAL.md status = %d, want stInfo", d.status)
+	}
+
+	localPath := filepath.Join(home, ".config", "gtmux", "hq", "LOCAL.md")
+	if err := os.MkdirAll(filepath.Dir(localPath), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// Within 24 KiB -> stOK.
+	if err := os.WriteFile(localPath, []byte("# LOCAL.md\n\nconcise rule\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if d := localCharterRow(); d.status != stOK {
+		t.Fatalf("small LOCAL.md status = %d, want stOK (%+v)", d.status, d)
+	}
+
+	// Above 24 KiB -> stRec.
+	big := strings.Repeat("verbose charter history line\n", 1000)
+	if err := os.WriteFile(localPath, []byte(big), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if d := localCharterRow(); d.status != stRec || !strings.Contains(d.note, "24 KiB") {
+		t.Fatalf("oversized LOCAL.md = %+v, want stRec mentioning 24 KiB", d)
+	}
+}

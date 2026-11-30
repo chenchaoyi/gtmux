@@ -1250,12 +1250,12 @@ gtmux knowledge retire <id> --why "…"                        # 归档淘汰，
 gtmux knowledge dismiss --capture <key>[,<key>…] --why "…"   # 驳回候选并留下审计记录
 gtmux knowledge receipts [--capture <key>] [--json]         # 采纳/驳回回执与保留的来源
 gtmux knowledge promote <id> --why "…" --for <hq|machine|repo:<path>|everyone>   # 指定需要知晓的受众
-gtmux knowledge land <id>                                  # 由 gtmux 写入载体：LOCAL.md / 各 agent 配置块 / 仓库文件
+gtmux knowledge land <id>                                  # 由 gtmux 写入载体：LOCAL.md（自动原地替换被 supersede 的旧段落）/ 各 agent 配置块 / 仓库文件
 gtmux knowledge land <id> --ref "<issue url>"              # everyone：填入按简报链接提交的 issue 地址
 gtmux knowledge withdraw <id> --why "…"                    # 撤回提升安排，保留知识条目本身
 gtmux knowledge sync [--force] [--repo <path>]             # 刷新各 agent 指令文件中的知识区块
 gtmux knowledge carriers                                   # 查看各 agent 指令文件及其同步状态
-gtmux knowledge lint [--json]                              # 体检：问题、独立条目信息提示、相似条目复核候选；只报不改
+gtmux knowledge lint [--json]                              # 体检：问题、独立条目信息提示、相似条目复核候选及 >24 KiB 载体预算告警；只报不改
 gtmux knowledge style [--json]                             # 条目该怎么写：每条规则配一组改前改后
 gtmux knowledge search "<要找什么>" [--topic 主题] [--kind 种类]  # 用一句话问知识库，中英都行
 gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # 查找最相近的有效条目；`add` 写入前会显示，`capture --list` 按此分组

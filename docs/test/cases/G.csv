@@ -153,8 +153,8 @@ LEG-333701c648fc,G,Go core / CLI / server,internal/knowledge/knowledgecmd_test.g
 LEG-a401726e3111,G,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,383,Test,TestPromoteRefusesAMissingAudience,False,legacy-not-retrospectively-reviewed
 LEG-cb2a5dab8378,G,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,565,Test,TestABlankReasonIsNoReason,False,legacy-not-retrospectively-reviewed
 LEG-8d95d0483386,G,Go core / CLI / server,internal/knowledge/knowledgerender_test.go,48,Test,TestMigrationPreservesHandWrittenBytes,False,legacy-not-retrospectively-reviewed
-LEG-6a42885843f5,G,Go core / CLI / server,internal/knowledge/lint_test.go,23,Test,TestLintFindsEachShape,False,legacy-not-retrospectively-reviewed
-LEG-e730c972a86a,G,Go core / CLI / server,internal/knowledge/lint_test.go,228,Test,TestRenderNeverTouchesTheLedger,False,legacy-not-retrospectively-reviewed
+LEG-6a42885843f5,G,Go core / CLI / server,internal/knowledge/lint_test.go,24,Test,TestLintFindsEachShape,False,legacy-not-retrospectively-reviewed
+LEG-e730c972a86a,G,Go core / CLI / server,internal/knowledge/lint_test.go,229,Test,TestRenderNeverTouchesTheLedger,False,legacy-not-retrospectively-reviewed
 LEG-d2c8e807a23b,G,Go core / CLI / server,internal/knowledge/migration_test.go,39,Test,TestMigrationPreservesHistoryAndResetsAudience,False,legacy-not-retrospectively-reviewed
 LEG-72016a7301ff,G,Go core / CLI / server,internal/knowledge/migration_test.go,97,Test,TestMigrationConflictAndInvalidInputKeepPriorBytes,False,legacy-not-retrospectively-reviewed
 LEG-fc98b9e6de41,G,Go core / CLI / server,internal/knowledge/migration_test.go,118,Test,TestMigrationFailedWriteAndCommittedRenderFailure,False,legacy-not-retrospectively-reviewed

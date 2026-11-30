@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -434,5 +435,45 @@ func TestLintIndexedLinkAndNearDuplicateParity(t *testing.T) {
 	dups := findings(rep, "near-duplicate")
 	if len(dups) != 1 || dups[0].ID != "pitfalls/alpha" || !strings.Contains(dups[0].Detail, "pitfalls/beta") {
 		t.Fatalf("near-duplicate = %+v, want pitfalls/alpha ~ pitfalls/beta", dups)
+	}
+}
+
+func TestLintFlagsOversizedCarriers(t *testing.T) {
+	asHQ(t)
+	// Below budget: no carrier-budget findings.
+	if err := os.WriteFile(LocalPath(), []byte("# Local\n\nsmall charter\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Lint(100)
+	if err != nil {
+		t.Fatalf("Lint failed: %v", err)
+	}
+	if got := findings(rep, "carrier-budget"); len(got) != 0 {
+		t.Fatalf("small LOCAL.md should not trigger carrier-budget: %+v", got)
+	}
+
+	// Exceeding 24 KiB on LOCAL.md and machine.md triggers review findings for both.
+	big := strings.Repeat("standing rule line exceeding always-loaded charter budget\n", 600)
+	if err := os.WriteFile(LocalPath(), []byte(big), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(MachinePath()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(MachinePath(), []byte(big), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rep, err = Lint(100)
+	if err != nil {
+		t.Fatalf("Lint oversized failed: %v", err)
+	}
+	got := findings(rep, "carrier-budget")
+	if len(got) != 2 {
+		t.Fatalf("want 2 carrier-budget findings (LOCAL.md + machine.md), got %+v", got)
+	}
+	for _, f := range got {
+		if f.Severity != "review" {
+			t.Errorf("carrier-budget severity = %q, want review", f.Severity)
+		}
 	}
 }

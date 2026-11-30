@@ -1471,12 +1471,12 @@ gtmux knowledge retire <id> --why "…"                        # prune, with a r
 gtmux knowledge dismiss --capture <key>[,<key>…] --why "…"   # reject candidates WITH a trace
 gtmux knowledge receipts [--capture <key>] [--json]         # committed settlements and retained sources
 gtmux knowledge promote <id> --why "…" --for <hq|machine|repo:<path>|everyone>   # WHO must know it
-gtmux knowledge land <id>                                  # gtmux carries it: LOCAL.md / every agent's block / the repo file
+gtmux knowledge land <id>                                  # gtmux carries it: LOCAL.md (replacing superseded ancestor blocks in place) / every agent's block / the repo file
 gtmux knowledge land <id> --ref "<issue url>"              # everyone: you opened the issue the brief links to
 gtmux knowledge withdraw <id> --why "…"                    # the entry was right, the promotion was not
 gtmux knowledge sync [--force] [--repo <path>]             # refresh the knowledge block in each agent's instruction file
 gtmux knowledge carriers                                   # each agent's instruction file and whether it is in sync
-gtmux knowledge lint [--json]                              # audit: issues plus standalone-entry info and similar-pair review candidates (reports, never edits)
+gtmux knowledge lint [--json]                              # audit: issues plus standalone-entry info, similar-pair review candidates, and >24 KiB carrier-budget warnings (reports, never edits)
 gtmux knowledge style [--json]                             # how an entry should read: every rule with a before and an after
 gtmux knowledge search "<text>" [--topic t] [--kind k]     # ask the base a question in words, in either language
 gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # the closest live entries; `add` shows them before writing; `capture --list` groups the pool by them

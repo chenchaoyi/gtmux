@@ -6,7 +6,7 @@ The catalogue covers 1585 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3890 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3893 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2884 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -604,6 +604,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | LAP-006 | No automatic new window or external fetch occurs. The ready action uses only verified PDF bytes and noreferrer/noopener; malformed PDF never exposes the action. Closing cancels viewer resources. |
 | LAP-008 | The previous viewer closes and late bytes cannot render. New requests use the current identity or prompt for pairing. A layout transition leaves no stranded pending reader. |
 | LAP-009 | The over-budget body is never requested. Verified text and the other image render. Permission refusal still fails the whole reader. |
+| LCG-001 | Untouched ancestor section is replaced in place with the new section and marker (no orphan old section); hand-edited ancestor section returns a conflict error leaving LOCAL.md intact. |
+| LCG-002 | Below 24 KiB produces no carrier-budget finding and stOK in doctor; above 24 KiB produces a review-severity carrier-budget finding in Lint and stRec in doctor. |
 | LAP-010 | The prior view retires. Each identity restores its own draft and marked turn. The unpaired view offers pairing and cannot show private data. |
 | LAP-012 | The pending change is saved in the old profile when the switch is processed, never in the new profile. |
 | LAP-013 | The mark and page-only feedback survive the redraw, removal works, and no bookmark is persisted. |
