@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.218',
+    en: [
+      '- Instant Live View expand: open the live terminal tail immediately without stalling on long scrollback, and stop chat history from re-rendering while live output streams.',
+      '- iPad layout & hardware keyboard polish: in-flow sidebar toggle that never covers header buttons, responsive multi-column All panes, synced Split View / Slide Over transitions, bounded modals, Knowledge sheet split/back/keyboard fixes, and ⌘⇧N / ⌘, shortcuts.',
+      '- Fix Antigravity (agy) subagents hijacking the parent pane’s conversation view so the session no longer flickers between main chat and subagent state.',
+    ],
+    zh: [
+      '- 优化对话页 Live View 展开性能：先瞬时渲染终端尾部再后台补全回滚历史，并在展开与流式刷新期间避免重绘聊天记录，消除卡顿。',
+      '- 全面打磨 iPad 布局与外接键盘体验：侧边栏按钮回归顶栏流式布局不再遮挡标题栏、全部窗格自适应多列卡片、多任务窄宽切换保持当前会话、弹窗限宽居中、知识库分栏与返回修复，并新增 ⌘⇧N 与 ⌘, 快捷键。',
+      '- 修复 Antigravity（agy）子代理劫持父窗格对话绑定的问题，消除会话在主对话与截图视图之间频繁跳变。',
+    ],
+  },
+  {
     version: '1.0.217',
     en: [
       '- Smooth HQ knowledge browsing at 1,000+ entries with virtualized lists and conditional polling (ETag / 304).',
