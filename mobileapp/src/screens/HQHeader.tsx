@@ -11,6 +11,9 @@ import {gradeLabel, HeaderModel, InlineSeg} from './hqHeaderModel';
 import {ERRORED_COLOR, StatusColor} from '../ui/theme';
 import {HQAvatar} from '../ui/HQAvatar';
 import {ChromeText} from '../ui/ChromeText';
+import {HoverPressable} from '../ui/HoverPressable';
+import {SidebarIcon} from '../ui/Icons';
+import {TestIds} from '../constants/testIds';
 
 const hit = {top: 8, bottom: 8, left: 8, right: 8};
 
@@ -52,11 +55,13 @@ export interface HQHeaderProps {
   onToggle: () => void;
   /** The phone's back button; the iPad's main pane has none (the sidebar is the way back). */
   onBack?: () => void;
+  /** Re-opens the hidden iPad sidebar in-flow so it never floats over the back button or avatar. */
+  onShowSidebar?: () => void;
   backLabel?: string;
   pendingMatters?: number;
   tools?: React.ReactNode;
   onOpenBoard: () => void;
-  pal: {fg: string; fg2: string; fg3: string; divider: string; surface: string};
+  pal: {fg: string; fg2: string; fg3: string; divider: string; surface: string; rowSelected?: string};
   zh: boolean;
 }
 
@@ -174,7 +179,7 @@ function GridRow({
 
 export function HQHeader({
   model, showContext = true, conn, demo, boardValue, knowledgeValue, usageValue, pending,
-  open, onToggle, onBack, backLabel, pendingMatters, tools, onOpenBoard, onOpenKnowledge, onOpenActs, onOpenUsage, pal, zh,
+  open, onToggle, onBack, onShowSidebar, backLabel, pendingMatters, tools, onOpenBoard, onOpenKnowledge, onOpenActs, onOpenUsage, pal, zh,
 }: HQHeaderProps) {
   const {height, fontScale} = useWindowDimensions();
   const dot = conn === 'live' ? StatusColor.idle : conn === 'connecting' ? ERRORED_COLOR : StatusColor.waiting;
@@ -183,6 +188,17 @@ export function HQHeader({
   return (
     <View>
       <View style={styles.strip}>
+        {onShowSidebar && (
+          <HoverPressable
+            testID={TestIds.radar.showSidebar}
+            accessibilityRole="button"
+            accessibilityLabel={zh ? '显示侧栏' : 'Show sidebar'}
+            hoverColor={pal.rowSelected}
+            onPress={onShowSidebar}
+            style={styles.sidebarBtn}>
+            <SidebarIcon size={19} color={pal.fg2} />
+          </HoverPressable>
+        )}
         {onBack && (
           <TouchableOpacity testID="hq-back" accessibilityRole="button" accessibilityLabel={backLabel ? `${backLabel}${pendingMatters ? ` · ${pendingMatters} ${zh ? '项待处理' : 'need input'}` : ''}` : zh ? '返回' : 'Back'} onPress={onBack} hitSlop={hit} style={styles.backButton}>
             <ChromeText style={[styles.back, {color: pal.fg2}]}>‹</ChromeText>
@@ -365,6 +381,7 @@ export function HQHeader({
 
 const styles = StyleSheet.create({
   strip: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 2},
+  sidebarBtn: {width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 2},
   backButton: {minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 10},
   back: {fontSize: 30, fontWeight: '300', marginTop: -4},
   backLabel: {fontSize: 13, fontWeight: '600'},

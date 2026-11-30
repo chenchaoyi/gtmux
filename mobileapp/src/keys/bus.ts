@@ -29,6 +29,9 @@ export const KeyBus = {
       set!.delete(fn);
     };
   },
+  hasCapture(id: string): boolean {
+    return (captures.get(id)?.length ?? 0) > 0;
+  },
   emit(id: string): boolean {
     const capture = captures.get(id)?.at(-1);
     if (capture) {

@@ -32,7 +32,8 @@ import {useApp} from '../state/AppContext';
 import {AgentAvatar} from '../ui/AgentAvatar';
 import {StatusBadge} from '../ui/StatusBadge';
 import {MONO_FONT, StatusColor} from '../ui/theme';
-import {Chevron, FoldAllIcon, SearchIcon} from '../ui/Icons';
+import {Chevron, FoldAllIcon, SearchIcon, SidebarIcon} from '../ui/Icons';
+import {HoverPressable} from '../ui/HoverPressable';
 import {LoadingMark} from '../ui/LoadingMark';
 import {TestIds} from '../constants/testIds';
 import {CHROME_MAX_SCALE} from '../ui/textScale';
@@ -117,16 +118,24 @@ function statusOf(row: PaneRow, byPane: Map<string, Agent>): StatusName | undefi
   return byPane.get(row.pane_id)?.status;
 }
 
+/** Number of card columns for the All-panes grid at the given measured container width. */
+export function paneGridColumns(width: number): number {
+  if (width >= 1100) return 3;
+  if (width >= 680) return 2;
+  return 1;
+}
+
 /** The phone's route: the view with a back button. The iPad's main pane renders the view. */
 export function PaneBrowserScreen({navigation}: any) {
   return <PaneBrowserView onBack={() => navigation.goBack()} />;
 }
 
-export function PaneBrowserView({onBack, layout = 'compact'}: {onBack?: () => void; layout?: SizeClass}) {
+export function PaneBrowserView({onBack, onShowSidebar, layout = 'compact'}: {onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass}) {
   const {select} = useWorkspace();
-  // The regular shell lays the sessions out as a grid of cards (MOBILE §5): a 14-session
-  // list on a 1194pt pane is a column down the left with nothing beside it.
+  // The regular shell lays the sessions out as a responsive multi-column card stack
+  // (MOBILE §5): 1 column when narrow (<680pt), 2 at 680–1099pt, 3 at >=1100pt.
   const regular = layout === 'regular';
+  const [containerWidth, setContainerWidth] = useState(0);
   const {client, isGuest, agents} = useAgents();
   const {pal, lang, mac} = useApp();
   const [panes, setPanes] = useState<PaneRow[]>([]);
@@ -320,13 +329,46 @@ export function PaneBrowserView({onBack, layout = 'compact'}: {onBack?: () => vo
         onPress={() => select({kind: 'pane', agent: paneRowToAgent(item.row)})}
       />
     );
+  const gridColumns = useMemo(() => {
+    const colCount = regular ? paneGridColumns(containerWidth || 840) : 1;
+    const cols: Section[][] = Array.from({length: colCount}, () => []);
+    const weights = new Array<number>(colCount).fill(0);
+    for (const sec of sections) {
+      let best = 0;
+      for (let c = 1; c < colCount; c++) {
+        if (weights[c] < weights[best]) best = c;
+      }
+      cols[best].push(sec);
+      weights[best] += 2 + sec.data.length;
+    }
+    return cols;
+  }, [regular, containerWidth, sections]);
+
   const emptyEl = (
     <BrowserPlaceholder loaded={loaded} failed={readFailed} q={q} isGuest={isGuest} macName={mac?.name} zh={lang === 'zh'} pal={pal} />
   );
   return (
-    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']} testID={TestIds.panes.screen}>
-      {/* header: back · title · count · collapse-all */}
+    <SafeAreaView
+      style={[styles.safe, {backgroundColor: pal.bg}]}
+      edges={regular ? [] : ['top']}
+      onLayout={e => {
+        const w = Math.floor(e.nativeEvent.layout.width);
+        if (w > 0 && Math.abs(w - containerWidth) > 2) setContainerWidth(w);
+      }}
+      testID={TestIds.panes.screen}>
+      {/* header: sidebar / back · title · count · collapse-all */}
       <View style={[styles.header, {borderBottomColor: pal.divider}]}>
+        {onShowSidebar && (
+          <HoverPressable
+            testID={TestIds.radar.showSidebar}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '显示侧栏' : 'Show sidebar'}
+            hoverColor={pal.rowSelected}
+            onPress={onShowSidebar}
+            style={styles.sidebarBtn}>
+            <SidebarIcon size={19} color={pal.fg2} />
+          </HoverPressable>
+        )}
         {onBack && (
           <TouchableOpacity
             testID={TestIds.panes.back}
@@ -408,14 +450,20 @@ export function PaneBrowserView({onBack, layout = 'compact'}: {onBack?: () => vo
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
           {sections.length === 0
             ? emptyEl
-            : sections.map(sec => (
-                <View key={sec.title} style={styles.gridCell}>
-                  <View style={[styles.gridCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-                    {sessionHeader(sec)}
-                    {sec.data.map(itemEl)}
-                  </View>
+            : (
+                <View testID="panes-grid" style={styles.gridRow}>
+                  {gridColumns.map((col, colIdx) => (
+                    <View key={colIdx} testID={`panes-grid-col-${colIdx}`} style={styles.gridColumn}>
+                      {col.map(sec => (
+                        <View key={sec.title} style={[styles.gridCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                          {sessionHeader(sec)}
+                          {sec.data.map(itemEl)}
+                        </View>
+                      ))}
+                    </View>
+                  ))}
                 </View>
-              ))}
+              )}
         </ScrollView>
       ) : (
       <SectionList
@@ -711,6 +759,7 @@ const styles = StyleSheet.create({
   hqTag: {fontSize: 10, fontWeight: '600', paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4},
   safe: {flex: 1},
   header: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth},
+  sidebarBtn: {width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 2},
   backBtn: {width: 34, height: 34, alignItems: 'center', justifyContent: 'center'},
   back: {fontSize: 30, fontWeight: '300', lineHeight: 32},
   titleWrap: {flex: 1, marginLeft: 2},
@@ -721,9 +770,11 @@ const styles = StyleSheet.create({
   searchIcon: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center'},
   search: {flex: 1, fontSize: 14, padding: 0},
   listPad: {paddingBottom: 40},
-  // The regular shell's grid: two cards per row, each its own rounded surface.
-  grid: {flexDirection: 'row', flexWrap: 'wrap', padding: 8, paddingBottom: 40},
-  gridCell: {width: '50%', padding: 6},
+  // The regular shell's grid: responsive 1/2/3 vertical column stacks so tall and short
+  // session cards pack cleanly with zero blank vertical holes.
+  grid: {padding: 12, paddingBottom: 40},
+  gridRow: {flexDirection: 'row', alignItems: 'flex-start', gap: 12},
+  gridColumn: {flex: 1, minWidth: 0, gap: 12},
   gridCard: {borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden'},
   emptyPad: {flexGrow: 1},
   // session card header — a strong container: the name in full fg weight, a fold

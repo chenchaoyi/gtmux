@@ -46,6 +46,7 @@ import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
 import {Composer} from '../ui/Composer';
 import {ExitFullScreenIcon} from '../ui/Icons';
 import {ChatView} from '../ui/ChatView';
+import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionReset} from '../ui/chatWindow';
 import {SendFailedBar} from '../ui/SendFailedBar';
 import {useSendRecovery} from '../ui/useSendRecovery';
@@ -68,7 +69,9 @@ import {TraceModal} from '../trace/TraceModal';
 import {agentLabel} from './PaneBrowserScreen';
 import {BRAND, StatusColor, paletteFor} from '../ui/theme';
 import {TestIds} from '../constants/testIds';
-import {READING_WIDTH, useSizeClass} from '../ui/layout';
+import {READING_WIDTH, SizeClass} from '../ui/layout';
+import {HoverPressable} from '../ui/HoverPressable';
+import {SidebarIcon} from '../ui/Icons';
 import {KeyBus} from '../keys/bus';
 import {draftKeyFor} from '../state/drafts';
 import {historyScope} from '../state/history';
@@ -120,8 +123,8 @@ const TERM_LOADER_MARK = 'rgba(235,235,245,0.34)';
  * The HORIZONTAL edges stay in BOTH modes: in landscape the notch is on a side, and
  * without them the terminal and the chat run underneath it. They are 0 in portrait.
  */
-export function safeAreaEdges(fullscreen: boolean): Edge[] {
-  return fullscreen ? ['left', 'right'] : ['top', 'left', 'right'];
+export function safeAreaEdges(fullscreen: boolean, regular = false): Edge[] {
+  return fullscreen || regular ? ['left', 'right'] : ['top', 'left', 'right'];
 }
 
 export function DetailScreen({route, navigation}: any) {
@@ -138,13 +141,25 @@ export function DetailScreen({route, navigation}: any) {
 }
 
 export function DetailView(props: Parameters<typeof PaneDetailView>[0]) {
-  if (canReadConversation(props.agent)) return <DesktopConversationView agent={props.agent} onBack={props.onBack} />;
+  if (canReadConversation(props.agent)) {
+    return (
+      <DesktopConversationView
+        agent={props.agent}
+        layout={props.layout}
+        onBack={props.onBack}
+        onShowSidebar={props.onShowSidebar}
+      />
+    );
+  }
   return <PaneDetailView {...props} />;
 }
 
 function PaneDetailView({
   agent,
   onBack,
+  onShowSidebar,
+  onFullscreenChange,
+  layout = 'compact',
   initialMode,
   openDiff,
   onOpenPane,
@@ -152,6 +167,9 @@ function PaneDetailView({
 }: {
   agent: Agent;
   onBack?: () => void;
+  onShowSidebar?: () => void;
+  onFullscreenChange?: (fullscreen: boolean) => void;
+  layout?: SizeClass;
   initialMode?: DetailMode;
   openDiff?: boolean;
   onOpenPane?: (row: PaneRow) => void;
@@ -166,7 +184,7 @@ function PaneDetailView({
   // The regular shell means we're the iPad's main pane (never a phone, in either
   // orientation — see ui/layout). The chat caps at a reading width there, and the
   // connection chip the sidebar already shows is dropped.
-  const isWide = useSizeClass() === 'regular';
+  const isWide = layout === 'regular';
   // `agent` is a static snapshot from the navigation params; resolve the LIVE agent
   // from the polled store (by pane, or a native row by its conversation id) so the header
   // badge/status follow status changes (working→waiting→idle) while you're on this screen.
@@ -707,18 +725,30 @@ function PaneDetailView({
     return task.dispose;
   }, [client, agent.pane_id, chatIdentity, live.status, pendingPrompt, pollTranscript, focused]);
 
-  // Only the chat view reads these, for its live card, and only when the card is open or
-  // actively showing working output. Idle collapsed chat passes a cheap boolean instead.
+  // Parse only the compact tail while Live View is collapsed so opening paints frame 1
+  // immediately with zero parse stall, then hydrate the full scrollback via transition.
   const [chatLiveOpen, setChatLiveOpen] = useState(false);
+  const [chatLiveFull, setChatLiveFull] = useState(false);
+  useEffect(() => {
+    if (!chatLiveOpen) {
+      setChatLiveFull(false);
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      React.startTransition(() => setChatLiveFull(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [chatLiveOpen]);
   const chatLineCache = useRef(makeLineCache());
   const hasLiveOutput = useMemo(
     () => captureIdentity === paneReadIdentity && hasPaneOutput(text),
     [text, captureIdentity, paneReadIdentity],
   );
   const needChatLines = seenChat && mode === 'chat' && captureIdentity === paneReadIdentity && (live.status === 'working' || chatLiveOpen);
+  const chatLineLimit = chatLiveOpen && chatLiveFull ? MOBILE_SCROLLBACK_LINES : LIVE_INITIAL_TAIL_LINES;
   const lines: AnsiLine[] = useMemo(
-    () => (needChatLines ? parsePaneTextCached(text, chatLineCache.current, {}, MOBILE_SCROLLBACK_LINES) : NO_LINES),
-    [needChatLines, text],
+    () => (needChatLines ? parsePaneTextCached(text, chatLineCache.current, {}, chatLineLimit) : NO_LINES),
+    [needChatLines, text, chatLineLimit],
   );
 
   // Memoize the two HEAVY views by their real data deps so a mode switch (which
@@ -794,7 +824,12 @@ function PaneDetailView({
   // app theme — in light mode pal.bg drew a light band above the always-dark pane
   // (the recurring hardcoded-dark-surface trap, in backdrop form). Chat is themed
   // like the page, so its full-screen backdrop stays pal.bg.
+  useEffect(() => {
+    onFullscreenChange?.(fullscreen);
+  }, [fullscreen, onFullscreenChange]);
+
   const backdrop = fullscreen && mode === 'terminal' ? theme?.background || TERM_BG : pal.bg;
+  const dockWide = isWide && mode === 'chat';
 
   return (
     <KeyboardAvoidingView
@@ -811,7 +846,7 @@ function PaneDetailView({
           The HORIZONTAL edges stay in both modes: in landscape the notch is on a SIDE,
           and without them the terminal and the chat run underneath it. They are 0 in
           portrait, so they cost nothing there. */}
-      <SafeAreaView style={styles.safe} edges={safeAreaEdges(fullscreen)}>
+      <SafeAreaView style={styles.safe} edges={safeAreaEdges(fullscreen, isWide)}>
       {/* THE TOP CHROME FLOATS. It is drawn over the scroll view rather than above it in
           the column, and folds by sliding out on `translateY` — the scroll view's frame
           never changes. Three user reports came out of the version that animated HEIGHT
@@ -930,6 +965,17 @@ function PaneDetailView({
             if (headerH === 0 && h > 0) setHeaderH(h);
           }}
           style={[styles.header, {borderBottomColor: pal.divider}]}>
+          {onShowSidebar && (
+            <HoverPressable
+              testID={TestIds.radar.showSidebar}
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '显示侧栏' : 'Show sidebar'}
+              hoverColor={pal.rowSelected}
+              onPress={onShowSidebar}
+              style={styles.sidebarBtn}>
+              <SidebarIcon size={19} color={pal.fg2} />
+            </HoverPressable>
+          )}
           {onBack && (
             <TouchableOpacity
               testID={TestIds.detail.back}
@@ -1102,6 +1148,7 @@ function PaneDetailView({
       </View>
 
       {/* approval card (B1): waiting → the agent's choices as number chips (1..N) */}
+      <View style={dockWide ? styles.dockColumn : undefined}>
       {isHQ && showRow(taskTally) && (
         <RunningRow tally={taskTally} lang={lang} restColor={pal.fg2} onOpen={() => setTasksOpen(true)} />
       )}
@@ -1173,6 +1220,7 @@ function PaneDetailView({
           onUpload={onComposerUpload}
         />
       )}
+      </View>
 
       {/* "what did the agent change" — git diff of the pane's cwd */}
       <TasksSheet
@@ -1296,6 +1344,8 @@ const FS_ACCENT = BRAND;
 
 const styles = StyleSheet.create({
   safe: {flex: 1},
+  sidebarBtn: {width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginRight: 2},
+  dockColumn: {width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
   header: {
     flexDirection: 'row',
     alignItems: 'center',

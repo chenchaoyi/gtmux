@@ -7,6 +7,7 @@ import {
   BackgroundTask, TaskStatus, canOpen, isRunning, ordered, rowDetail,
 } from '../api/backgroundTasks';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 // The sheet behind the running row (chat-background-tasks): what was dispatched, in two
 // groups, and a way to get to it.
@@ -41,6 +42,7 @@ export function TasksSheet({
   onOpenPane: (pane: string) => void;
 }) {
   const zh = lang === 'zh';
+  useModalEscape(visible, onClose);
   const {height} = useWindowDimensions();
   const regular = useSizeClass() === 'regular';
   const [runOpen, setRunOpen] = useState(true);

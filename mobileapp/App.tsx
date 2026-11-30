@@ -6,6 +6,7 @@ import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
+  StackActions,
   useNavigationContainerRef,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
@@ -33,7 +34,7 @@ import {ServersScreen} from './src/screens/ServersScreen';
 import {SettingsScreen} from './src/screens/SettingsScreen';
 import {SplitShell} from './src/screens/SplitShell';
 import {AgentsProvider, useAgents} from './src/state/AgentsContext';
-import {WorkspaceProvider, useWorkspace} from './src/state/WorkspaceContext';
+import {sizeClassTransitionAction, WorkspaceProvider, useWorkspace} from './src/state/WorkspaceContext';
 import {KeyCommandBridge} from './src/keys/KeyCommandBridge';
 import {AppProvider, useApp} from './src/state/AppContext';
 import {sourceForPush} from './src/pairing/store';
@@ -224,6 +225,28 @@ function PushBridge({navRef}: {navRef: any}) {
   return null;
 }
 
+function SizeClassSync({navRef}: {navRef: any}) {
+  const {mode, selection} = useWorkspace();
+  const prevMode = useRef(mode);
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
+
+  useEffect(() => {
+    const previous = prevMode.current;
+    prevMode.current = mode;
+    if (previous === mode || !navRef.isReady?.()) return;
+    const currentRoute = navRef.getCurrentRoute?.()?.name;
+    const action = sizeClassTransitionAction(previous, mode, selectionRef.current, currentRoute);
+    if (action.kind === 'popToRadar') {
+      navRef.dispatch(StackActions.popToTop());
+    } else if (action.kind === 'openSelection') {
+      navRef.navigate(action.route, action.params);
+    }
+  }, [mode, navRef]);
+
+  return null;
+}
+
 function Root() {
   const {ready, mac, pal, lang, scheme, rememberAddresses, followMove, removeServer, t, pushEnabled, pushKinds} = useApp();
   const navRef = useNavigationContainerRef();
@@ -272,8 +295,9 @@ function Root() {
           : undefined
       }>
       <WorkspaceProvider mode={sizeClass} navigate={navigateSel}>
+      <SizeClassSync navRef={navRef} />
       <PushBridge navRef={navRef} />
-      <KeyCommandBridge />
+      <KeyCommandBridge navRef={navRef} />
       <UsageWidgetBridge />
       <WhatsNew />
       <NavigationContainer ref={navRef} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>

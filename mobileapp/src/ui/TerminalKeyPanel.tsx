@@ -14,6 +14,8 @@ import type {Palette} from './theme';
 import type {Lang} from '../i18n';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {useModalDismiss} from './useModalDismiss';
+import {useSizeClass} from './layout';
+import {useModalEscape} from '../keys/useModalEscape';
 import {CHROME_MAX_SCALE} from './textScale';
 import {
   keyEventLabel,
@@ -109,9 +111,11 @@ export function TerminalKeyPanel({
   lang: Lang;
 }) {
   const dismissed = useModalDismiss(visible, onDismiss);
+  useModalEscape(visible, onClose);
   const [group, setGroup] = useState('navigation');
   const [mods, setMods] = useState<KeyModifier[]>([]);
   const {width, height, fontScale} = useWindowDimensions();
+  const regular = useSizeClass() === 'regular';
   const insets = useSafeAreaInsets();
   const zh = lang === 'zh';
   useEffect(() => {
@@ -155,7 +159,7 @@ export function TerminalKeyPanel({
         style={[
           styles.backdrop,
           {
-            alignItems: width >= 768 ? 'flex-end' : 'center',
+            alignItems: regular ? 'flex-end' : 'center',
             paddingBottom: Math.max(insets.bottom, 12),
           },
         ]}

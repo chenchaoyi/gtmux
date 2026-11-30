@@ -32,6 +32,7 @@ import {SIcon, IconName} from './SettingsIcons';
 import {TestIds} from '../constants/testIds';
 import {useSizeClass} from './layout';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 export function ShareDeliverySheet({
   visible,
@@ -49,6 +50,7 @@ export function ShareDeliverySheet({
   onClose: () => void;
 }) {
   const zh = lang === 'zh';
+  useModalEscape(visible, onClose);
   const regular = useSizeClass() === 'regular';
   const [copied, setCopied] = React.useState('');
   const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);

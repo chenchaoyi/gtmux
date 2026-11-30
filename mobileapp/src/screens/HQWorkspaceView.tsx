@@ -20,6 +20,9 @@ import { createReadTask, startReadPolling, useScreenFocused } from '../state/rea
 import { draftKeyFor } from '../state/drafts';
 import { HQAvatar } from '../ui/HQAvatar';
 import { ChromeText } from '../ui/ChromeText';
+import { HoverPressable } from '../ui/HoverPressable';
+import { SidebarIcon } from '../ui/Icons';
+import { TestIds } from '../constants/testIds';
 import type { SizeClass } from '../ui/layout';
 import { HQOverview } from './HQOverview';
 import { HQMatterSheet } from './HQMatterSheet';
@@ -32,6 +35,7 @@ type Props = {
   agent: Agent;
   prefill?: string;
   onBack?: () => void;
+  onShowSidebar?: () => void;
   layout?: SizeClass;
   showInspector?: boolean;
   openResource?: HQResourceRequest;
@@ -171,9 +175,21 @@ export function HQWorkspaceView(
     <SafeAreaView
       onLayout={event => setContentWidth(event.nativeEvent.layout.width)}
       style={[s.root, { backgroundColor: pal.bg }]}
-      edges={['top', 'bottom']}
+      edges={props.layout === 'regular' ? ['bottom'] : ['top', 'bottom']}
     >
       <View style={[s.header, { borderBottomColor: pal.divider }]}>
+        {props.onShowSidebar && (
+          <HoverPressable
+            testID={TestIds.radar.showSidebar}
+            accessibilityRole="button"
+            accessibilityLabel={t('Show sidebar', '显示侧栏')}
+            hoverColor={pal.rowSelected}
+            onPress={props.onShowSidebar}
+            style={[s.icon, { borderRadius: 10 }]}
+          >
+            <SidebarIcon size={19} color={pal.fg2} />
+          </HoverPressable>
+        )}
         {props.onBack && (
           <TouchableOpacity
             accessibilityRole="button"

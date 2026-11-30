@@ -40,6 +40,8 @@ import {AttachmentUploadStatus} from './AttachmentUploadStatus';
 import {Lang} from '../i18n';
 import {TestIds} from '../constants/testIds';
 import {KeyBus} from '../keys/bus';
+import {useModalEscape} from '../keys/useModalEscape';
+import {READING_WIDTH} from './layout';
 import {MONO_FONT, Palette, StatusColor} from './theme';
 import {ImageMarkup} from './ImageMarkup';
 import {MARKUP_FILE} from './markupGeometry';
@@ -498,8 +500,12 @@ export const Composer = React.memo(function Composer({
     if (tappedKeyTimer.current !== null) clearTimeout(tappedKeyTimer.current);
   }, []);
   const openCompose = () => setComposing(true);
-  // ⌘K (keys/keymap): open the field; it focuses itself on mount.
-  useEffect(() => KeyBus.on('composer.focus', () => setComposing(true)), []);
+  // ⌘K (keys/keymap): open the field, or re-focus it immediately when already open.
+  useEffect(() => KeyBus.on('composer.focus', () => {
+    setComposing(true);
+    inputRef.current?.focus();
+  }), []);
+  useModalEscape(fullCompose, () => setFullCompose(false));
 
   useEffect(() => {
     loadSnippets().then(setSnippets);
@@ -543,7 +549,7 @@ export const Composer = React.memo(function Composer({
   // combining the uploaded paths + the typed text. On an upload failure nothing is
   // cleared — the text + attachments stay staged and `sendError` invites a retry.
   // `fromSubmit` = triggered by Return (onSubmitEditing); the ↑ button passes false.
-  const sendText = async (fromSubmit = false): Promise<boolean> => {
+  const sendText = async (fromSubmit = false, keepKeyboard = false): Promise<boolean> => {
     // Disabled remote input must not upload attachments, save send history or
     // clear a local draft when Return/captured callbacks are invoked.
     if (!enabled || !onSend) return false;
@@ -606,10 +612,9 @@ export const Composer = React.memo(function Composer({
     setAttachments(current => current.filter(a => !sentAttachmentIDs.has(a.id)));
     setProgress({});
     setSendError(null);
-    // Collapse the keyboard once the message is on its way — after a send you're
-    // watching the pane/terminal, not still typing, so the taller view is what you want.
-    // Only reached on a successful send (uploads-failed and the early guards return above).
-    Keyboard.dismiss();
+    // Collapse the soft keyboard once the message is on its way; hardware keyboard
+    // ⌘⏎ keeps focus in the composer so back-to-back messages stay fluid on iPad.
+    if (!keepKeyboard) Keyboard.dismiss();
     return true;
   };
 
@@ -861,6 +866,13 @@ export const Composer = React.memo(function Composer({
         textAlignVertical="top"
         returnKeyType={returnSends ? 'send' : 'default'}
         onSubmitEditing={returnSends ? () => sendText(true) : undefined}
+        onKeyPress={e => {
+          // Hardware keyboard ⌘⏎ / Ctrl+⏎ sends immediately without collapsing focus.
+          const ne: any = e.nativeEvent;
+          if (ne.key === 'Enter' && (ne.metaKey || ne.ctrlKey)) {
+            void sendText(true, true);
+          }
+        }}
         // A multiline field never submits unless told to: `blurOnSubmit={false}` here
         // resolved to 'newline', so with "Return sends" on the key turned blue and still
         // only broke the line (simulator, 2026-10-05). 'submit' sends without typing the
@@ -1008,12 +1020,12 @@ export const Composer = React.memo(function Composer({
 
       {/* B3 ②: full-screen compose — a big monospace editor for long replies.
           Return = newline here too; ⌘⏎ (hardware kbd) or the Send button sends. */}
-      <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={fullCompose} animationType="slide" onRequestClose={() => setFullCompose(false)}>
+      <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={fullCompose} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFullCompose(false)}>
         <SafeAreaProvider>
           <SafeAreaView style={[styles.fcWrap, {backgroundColor: pal.bg}]}>
             <KeyboardAvoidingView
               behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-              style={styles.fcWrap}>
+              style={[styles.fcWrap, styles.fcColumn]}>
               <View style={[styles.fcBar, {borderBottomColor: pal.divider}]}>
                 <TouchableOpacity accessibilityRole="button" onPress={() => setFullCompose(false)} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
                   <ChromeText style={[styles.fcAction, {color: pal.fg2}]}>{lang === 'zh' ? '收起' : 'Done'}</ChromeText>
@@ -1129,6 +1141,7 @@ const styles = StyleSheet.create({
   // to its right, so + · input · ⤢ · ↑ are all 8pt apart (was 8 · 0 · 16).
   expand: {width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', marginLeft: 8},
   fcWrap: {flex: 1},
+  fcColumn: {width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
   fcBar: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth},
   fcTitle: {fontSize: 13, fontWeight: '600'},
   fcAction: {fontSize: 15},

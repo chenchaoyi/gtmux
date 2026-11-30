@@ -25,7 +25,7 @@ test('every command has a title in both languages and an owner', () => {
 test('the bindings the design promised are all there', () => {
   const have = new Set(KEYMAP.map(combo));
   for (const want of [
-    ' up', ' down', ' enter', 'cmd 1', 'cmd 9', 'cmd+shift h', 'cmd+shift p', 'cmd f', 'cmd k',
+    ' up', ' down', ' enter', 'cmd 1', 'cmd 9', 'cmd+shift h', 'cmd+shift p', 'cmd+shift n', 'cmd ,', 'cmd f', 'cmd k',
     ' escape', 'cmd [', 'cmd ]', 'cmd =', 'cmd -', 'cmd+ctrl s',
   ]) {
     expect(have).toContain(want);

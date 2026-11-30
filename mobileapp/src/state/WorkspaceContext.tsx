@@ -9,7 +9,7 @@
 // command could reach.
 
 import React, {createContext, useCallback, useContext, useMemo, useState} from 'react';
-import {Agent} from '../api/types';
+import {Agent, agentId} from '../api/types';
 import {SizeClass} from '../ui/layout';
 
 export type HQResourceRequest = {page: 'usage' | 'knowledge' | 'board'; at: number};
@@ -20,6 +20,41 @@ export type Selection =
   | {kind: 'panes'};
 
 export type Navigate = (route: 'Detail' | 'HQ' | 'Panes', params?: Record<string, unknown>) => void;
+
+const WORKSPACE_ROUTES = new Set<string>(['Detail', 'HQ', 'Panes']);
+
+export type SizeClassTransition =
+  | {kind: 'noop'}
+  | {kind: 'popToRadar'}
+  | {kind: 'openSelection'; route: Parameters<Navigate>[0]; params: Record<string, unknown>};
+
+/**
+ * Computes the navigation action needed when the window crosses the compact ↔ regular
+ * boundary (Stage Manager / Split View / Slide Over resize) so the open session never
+ * gets stranded on a phone-only route or silently dropped back to the list.
+ */
+export function sizeClassTransitionAction(
+  prevMode: SizeClass,
+  nextMode: SizeClass,
+  selection: Selection | null,
+  currentRoute?: string,
+): SizeClassTransition {
+  if (prevMode === nextMode) return {kind: 'noop'};
+  if (prevMode === 'compact' && nextMode === 'regular') {
+    if (currentRoute && WORKSPACE_ROUTES.has(currentRoute)) {
+      return {kind: 'popToRadar'};
+    }
+    return {kind: 'noop'};
+  }
+  if (prevMode === 'regular' && nextMode === 'compact') {
+    if ((!currentRoute || currentRoute === 'Radar') && selection) {
+      const [route, params] = routeFor(selection);
+      return {kind: 'openSelection', route, params};
+    }
+    return {kind: 'noop'};
+  }
+  return {kind: 'noop'};
+}
 
 /** A split canvas starts with a worker when possible; HQ always uses its own page. */
 export function initialSelection(agents: Agent[]): Selection | null {
@@ -72,6 +107,7 @@ export function WorkspaceProvider({
   const select = useCallback(
     (sel: Selection) => {
       setSelection(sel);
+      setCursor(sel.kind === 'pane' ? agentId(sel.agent) : null);
       if (mode === 'compact') {
         const [route, params] = routeFor(sel);
         navigate(route, params);

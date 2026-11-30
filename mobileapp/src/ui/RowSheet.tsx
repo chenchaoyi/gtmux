@@ -30,6 +30,7 @@ import {ERRORED_COLOR, Palette, StatusColor} from './theme';
 import {TestIds} from '../constants/testIds';
 import {buildRowSheet, groupsOf, SheetActionKey} from './rowSheetModel';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 export function RowSheet({
   agent,
@@ -62,6 +63,7 @@ export function RowSheet({
   // middle of the list, which is the other half of why it was hard to tell from the page
   // behind it (measured on an iPhone 17 Pro, 2026-09-20).
   const {height: screenH} = useWindowDimensions();
+  useModalEscape(!!agent && !leavingForFollow, onClose);
 
   // Native sessions have no tmux pane_id. Using that as the entrance key left the
   // animation at translateY=280, which puts their short sheet entirely below the
@@ -133,7 +135,7 @@ export function RowSheet({
           element for VoiceOver and for automation. */}
       <TouchableOpacity style={styles.backdrop} accessible={false} activeOpacity={1} onPress={onClose}>
         <Animated.View
-          style={{transform: [{translateY: rise.interpolate({inputRange: [0, 1], outputRange: [280, 0]})}]}}>
+          style={[styles.sheetWrap, {transform: [{translateY: rise.interpolate({inputRange: [0, 1], outputRange: [280, 0]})}]}]}>
           {/* The card. Its only job as a Touchable was to SWALLOW the tap so the backdrop
               behind it does not close the sheet — and that cost every action inside it:
               a Touchable is an accessibility element, iOS collapses an element's whole
@@ -280,9 +282,11 @@ export function RowSheet({
 const LOUD_TEXT = '#B45309';
 
 const styles = StyleSheet.create({
-  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end'},
+  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', alignItems: 'center'},
+  sheetWrap: {width: '100%', maxWidth: 560},
   // maxHeight is set per render, in points — see useWindowDimensions above.
   sheet: {
+    width: '100%',
     borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 14, paddingTop: 8, paddingBottom: 30,
   },

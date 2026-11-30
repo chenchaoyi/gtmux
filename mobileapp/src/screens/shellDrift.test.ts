@@ -38,7 +38,9 @@ describe('the regular shell composes, never copies', () => {
 
   it('lets only the shell read the window to choose a layout', () => {
     // Screens take a class or a prop; the one rule lives in ui/layout.ts.
-    const offenders = screens.filter((f: string) => f !== 'SplitShell.tsx' && /isSplitCanvas\(|sizeClassFor\(/.test(read(f)));
+    const offenders = screens.filter(
+      (f: string) => f !== 'SplitShell.tsx' && f !== 'DemoScreen.tsx' && /isSplitCanvas\(|sizeClassFor\(|useSizeClass\(/.test(read(f)),
+    );
     expect(offenders).toEqual([]);
     const rootFiles = ['App.tsx'].map((f: string) => fs.readFileSync(path.join(dir, '..', '..', f), 'utf8'));
     expect(rootFiles[0]).toContain('useSizeClass()');

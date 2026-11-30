@@ -17,6 +17,7 @@ export function HQBriefCard({
   onPress,
   testID,
   wide,
+  solo,
 }: {
   matter: HQMatter;
   preview?: string;
@@ -26,6 +27,8 @@ export function HQBriefCard({
   onPress: () => void;
   testID?: string;
   wide?: boolean;
+  /** Single card in a wide grid spans the full row instead of capping at half width. */
+  solo?: boolean;
 }) {
   const assessment = matterPreview(matter.assessment ?? '');
   const question =
@@ -46,7 +49,8 @@ export function HQBriefCard({
       onPress={onPress}
       style={[
         s.card,
-        wide && s.wide,
+        wide && !solo && s.wide,
+        wide && solo && s.wideSolo,
         {
           backgroundColor: pal.surface,
           borderColor: pal.divider,
@@ -110,6 +114,7 @@ const s = StyleSheet.create({
     minWidth: 0,
   },
   wide: { flexGrow: 1, flexBasis: '30%', minWidth: 240, maxWidth: '49%' },
+  wideSolo: { width: '100%' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stamp: { flex: 1, fontSize: 12, lineHeight: 18, fontWeight: '600' },
   title: { fontSize: 16, lineHeight: 23, fontWeight: '600' },

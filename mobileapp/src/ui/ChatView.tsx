@@ -189,19 +189,19 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const [viewportHeight, setViewportHeight] = useState<number>();
   const [liveRowHeight, setLiveRowHeight] = useState(COLLAPSED_LIVE_ROW_HEIGHT);
   const [profileTarget, setProfileTarget] = useState<ProfileTarget | null>(null);
-  const avatar = (content: React.ReactNode, target: ProfileTarget, placement?: 'incoming' | 'outgoing') => <TouchableOpacity testID="participant-avatar" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '查看参与者资料' : 'View participant profile'} style={[styles.avatarButton, placement === 'outgoing' && styles.messageAvatar, placement === 'incoming' && styles.incomingAvatar]} onPress={() => setProfileTarget(target)}>{content}</TouchableOpacity>;
+  const avatar = React.useCallback((content: React.ReactNode, target: ProfileTarget, placement?: 'incoming' | 'outgoing') => <TouchableOpacity testID="participant-avatar" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '查看参与者资料' : 'View participant profile'} style={[styles.avatarButton, placement === 'outgoing' && styles.messageAvatar, placement === 'incoming' && styles.incomingAvatar]} onPress={() => setProfileTarget(target)}>{content}</TouchableOpacity>, [lang, styles]);
   const fontFamily = nativeFontFamily(fontPref, Platform.OS); // match the terminal font (shared resolver)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({}); // per step-group
   const stepToggles = React.useRef<{scope: string; map: Map<string, () => void>}>({scope: chatScope, map: new Map()});
   if (stepToggles.current.scope !== chatScope) stepToggles.current = {scope: chatScope, map: new Map()};
-  const stepToggleFor = (key: string) => {
+  const stepToggleFor = React.useCallback((key: string) => {
     let fn = stepToggles.current.map.get(key);
     if (!fn) {
       fn = () => setExpanded(e => ({...e, [key]: !stepsOpen(e[key])}));
       stepToggles.current.map.set(key, fn);
     }
     return fn;
-  };
+  }, []);
   const scrollRef = React.useRef<ScrollView>(null);
   const offRef = React.useRef(0);
   const contentHeight = React.useRef(0);
@@ -250,7 +250,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     if (active) selectedText.current.add(id); else selectedText.current.delete(id);
   }, []);
   useAndroidTextSelection(active => trackSelection('android-system-selection', active));
-  const openFile = (reference: string, session: string) => {
+  const openFile = React.useCallback((reference: string, session: string) => {
     const zh = lang === 'zh';
     const showFailure = (error: unknown) => {
       const reason = error instanceof DocumentError ? error.reason : 'failed';
@@ -263,7 +263,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       if (!client) throw new DocumentError('unsupported');
       nativeDocumentPreview.open({...client.documentRequest(reference, session, agent.home_id ?? '', lang), appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light'}).catch(showFailure);
     } catch (error) { showFailure(error); }
-  };
+  }, [lang, client, agent.home_id, pal.bg]);
 
   // Show the jump-to-bottom FAB once you've scrolled up away from the live tail.
   const [atBottom, setAtBottom] = React.useState(true);
@@ -333,7 +333,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   // lines with a tap-to-expand toggle, so it doesn't bury the conversation. A prompt
   // HQ sent is never collapsed.
   const [promptOpen, setPromptOpen] = React.useState<Record<string, boolean>>({});
-  const togglePrompt = (i: string) => setPromptOpen(o => ({...o, [i]: !o[i]}));
+  const togglePrompt = React.useCallback((i: string) => setPromptOpen(o => ({...o, [i]: !o[i]})), []);
   // collapse/expand-ALL re-renders every turn (expand rebuilds all markdown), which
   // blocks JS for a beat — show the branded loader over it (it animates natively, so
   // it stays smooth through the hitch). Defer the state change one frame so the
@@ -360,7 +360,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     setCollapsedAll(false);
     setTurnOpen({});
   });
-  const toggleTurn = (key: string, open: boolean) => setTurnOpen(o => ({...o, [key]: !open}));
+  const toggleTurn = React.useCallback((key: string, open: boolean) => setTurnOpen(o => ({...o, [key]: !open})), []);
 
   // Follow the newest turn — but ONLY if you were already at the tail.
   //
@@ -390,18 +390,25 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   // The MOUNTED slice. `offset` maps a windowed index back to its real turn index, so
   // the per-turn state maps (turnOpen / promptOpen / timeLabels) stay correct.
   const savedEnd = historyEnd?.scope === chatScope ? turns.findIndex(t => t.record_id === historyEnd.id) : -1;
+  const freezeAtEnd = savedEnd >= 0 && turns.length > windowSize && !stick.current;
   // Reading a full older window freezes its live edge rather than unmounting the
   // oldest visible record whenever new turns arrive. Jump to bottom resumes live.
-  const visibleTurns = savedEnd >= 0 && turns.length > windowSize && !stick.current ? turns.slice(0, savedEnd + 1) : turns;
+  const visibleTurns = useMemo(
+    () => (freezeAtEnd ? turns.slice(0, savedEnd + 1) : turns),
+    [freezeAtEnd, savedEnd, turns],
+  );
   const hiddenAfter = turns.length - visibleTurns.length;
-  const {shown, hiddenHere} = windowedTurns(visibleTurns, windowSize);
-  const displayTurns: TranscriptTurn[] = pendingKey ? [...shown, {prompt: pendingPrompt!, response: ''}] : shown;
+  const {shown, hiddenHere} = useMemo(() => windowedTurns(visibleTurns, windowSize), [visibleTurns, windowSize]);
+  const displayTurns: TranscriptTurn[] = useMemo(
+    () => (pendingKey ? [...shown, {prompt: pendingPrompt!, response: ''}] : shown),
+    [pendingKey, pendingPrompt, shown],
+  );
   const offset = visibleTurns.length - shown.length;
   // The recorded acts, placed against the MOUNTED turns (an act older than the oldest
   // mounted turn waits with the history it belongs to).
   const placed = useMemo(() => placeActs(shown, acts ?? [], actsSince), [shown, acts, actsSince]);
   const [foldOpen, setFoldOpen] = useState<Record<string, boolean>>({});
-  const actRows = (rows: ConsoleRow[]) =>
+  const actRows = React.useCallback((rows: ConsoleRow[]) =>
     rows.map(r => {
       if (r.kind === 'act') return <ActLine key={`a${r.act.ts}${r.act.kind}`} act={r.act} onOpen={onOpenAct} />;
       const k = `f${r.ts}${r.verb}`;
@@ -414,7 +421,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           <Text style={styles.actDetail}>×{r.n} ›</Text>
         </TouchableOpacity>
       );
-    });
+    }), [onOpenAct, foldOpen, styles, CHAT_FG_DIM]);
   const earlier = !hiddenHere && history.available
     ? (history.loading ? (lang === 'zh' ? '正在载入更早的对话…' : 'Loading earlier turns…') : (lang === 'zh' ? `▴ 载入更早的对话${historyDropped ? `（还有 ${historyDropped} 轮）` : ''}` : `▴ Load earlier turns${historyDropped ? ` (${historyDropped} more)` : ''}`))
     : earlierLabel(hiddenHere, historyDropped, lang === 'zh', sessionReset);
@@ -442,8 +449,167 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const foldInset = controlsTop !== undefined && turns.length > 0 ? 44 : 0;
   const liveHeightLimit = viewportHeight === undefined ? undefined
     : Math.max(0, viewportHeight - Math.max(topPad, controlsTop ?? 0) - foldInset - LIVE_PANEL_INSET);
+  const toggleLiveOverlay = React.useCallback(() => {
+    const nextOpen = !liveOpen;
+    setLiveDisclosure({scope: liveScope, open: nextOpen});
+    // Notify the parent synchronously inside the press handler so React batches
+    // disclosure open + live pane line parsing into one commit instead of two.
+    onLiveOpenChange?.(nextOpen);
+  }, [liveOpen, liveScope, onLiveOpenChange]);
+  const receiptExpiresAt = pendingEcho?.receiptExpiresAt;
+  // Decouple Markdown/ToolSteps turn reconciliation from live pane updates and Live View
+  // open/close state so toggling or polling live output never re-renders the chat history.
+  const turnsTree = useMemo(() => (
+    <>
+      {displayTurns.map((t, w) => {
+        const isPending = w === shown.length;
+        const i = w + offset; // the turn's REAL index — per-turn state is keyed by it
+        // each segment = one assistant message's text bubble + the tool steps that
+        // ran after it; rendering them in order puts intermediate process BETWEEN
+        // separate speech bubbles. Fall back to the joined response when no segments.
+        const segs: TranscriptSegment[] = (t.segments?.length ? t.segments : t.response ? [{text: t.response}] : []).filter(segment => !!segment.text || !!segment.steps?.length);
+        const firstText = segs.findIndex(s => !!s.text); // first reply bubble (preview + hasReply)
+        const lastText = segs.reduce((last, seg, index) => seg.text ? index : last, -1);
+        const hasReply = firstText !== -1;
+        const sourceKey = turnIdentity(t, i);
+        const alias = echoState.aliases.get(sourceKey);
+        const turnKey = isPending ? pendingKey! : alias?.key ?? sourceKey;
+        const displayedPrompt = alias?.prompt ?? t.prompt;
+        const open = turnOpen[turnKey] ?? !collapsedAll; // collapsed turns hide the reply
+        const replyActions = hasReply ? <ReplyActions text={segs.map(seg => seg.text || '').filter(Boolean).join('\n\n')} lang={lang} open={open} onToggle={() => toggleTurn(turnKey, open)} /> : null;
+        // one-line reply preview, shown next to the toggle while collapsed so a
+        // promptless turn is still locatable.
+        const preview = !open && hasReply ? (segs[firstText].text || '').replace(/\s*\n+\s*/g, ' ').trim().slice(0, 140) : '';
+        // The seam between two sessions: the turn that began a new one says so above
+        // itself, so a stitched history never reads as one unbroken conversation. Only
+        // BETWEEN two shown turns: at the top of the view the session-start line above
+        // already says "this conversation starts at 11:17 (/clear)", and a seam under it
+        // said the same thing again (seen 2026-09-16).
+        const seam = t.session_break && w > 0
+          ? (() => {
+              const cmd = t.session_break!.kind === 'new' ? '/new' : '/clear';
+              const at = t.session_break!.at ? new Date(t.session_break!.at * 1000) : null;
+              const hm = at ? `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` : '';
+              const previous = turns[i - 1]?.agent;
+              if (previous && t.agent && previous !== t.agent) {
+                const name = agentForTurn(t, agent).agent;
+                return lang === 'zh' ? `— 切换为 ${name}${hm ? ' · ' + hm : ''} —` : `— switched to ${name}${hm ? ' · ' + hm : ''} —`;
+              }
+              return lang === 'zh' ? `— 新一段对话 · ${hm ? hm + ' ' : ''}${cmd} —` : `— new session · ${hm ? hm + ' ' : ''}${cmd} —`;
+            })()
+          : '';
+        return (
+          <View key={turnKey} style={styles.turn}>
+            {!isPending && actRows(placed.before[w])}
+            {!!seam && (
+              <View testID="chat-session-seam" style={styles.seamRow}>
+                <Text style={styles.seamText}>{seam}</Text>
+              </View>
+            )}
+            {!isPending && !!timeLabels[i] && <TimeSeparator label={timeLabels[i]} testID={TestIds.detail.timeSeparator} />}
+            {!!t.prompt && (() => {
+              const nLines = displayedPrompt.split('\n').length;
+              // HQ's messages are instructions the reader is here to read, never a pasted
+              // dump: they are shown whole (2026-10-04, a 9-line HQ relay hid its ask
+              // behind "…").
+              const long = t.from?.kind !== 'hq' && (displayedPrompt.length > 600 || nLines > 12);
+              const collapsed = long && !promptOpen[turnKey];
+              return (
+                <>
+                  <View testID="chat-user-row" style={styles.userRow}>
+                    <View testID="chat-user-bubble" style={[styles.userBubble, !collapsed && styles.markdownBubble, isPending && !pendingDelivered && styles.userBubblePending]}>
+                      {collapsed ? (
+                        <CopyableText lang={lang} selectable selectionColor={SEL_COLOR} numberOfLines={8}
+                          style={[styles.userText, {fontFamily, fontSize, lineHeight}]}>
+                          {displayedPrompt}
+                        </CopyableText>
+                      ) : (
+                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={displayedPrompt} colors={USER_MD_COLORS} fontSize={fontSize}
+                          fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
+                      )}
+                    </View>
+                    <View testID="chat-user-avatar" style={styles.userIdentity}>
+                      {avatar(t.from ? <SenderAvatar from={t.from} size={26} /> : <UserAvatar size={26} />, t.from ? {kind: 'sender', agent, sender: t.from, turn: t} : {kind: 'human', agent}, 'outgoing')}
+                      {isPending && <MessageReceipt key={pendingKey} delivery={pendingDelivery} delivered={pendingDelivered} expiresAt={receiptExpiresAt} zh={lang === 'zh'} />}
+                    </View>
+                  </View>
+                  {/* Whose words these are. Only ever shown when it was NOT the reader,
+                      so an ordinary conversation gains no chrome (who-sent-this-turn). */}
+                  {!!t.from && (
+                    <Text style={styles.sender} numberOfLines={1}>
+                      {t.from.kind === 'hq'
+                        ? lang === 'zh' ? 'HQ 发来的' : 'from HQ'
+                        : lang === 'zh' ? `${t.from.label} 派来的` : `from ${t.from.label}`}
+                    </Text>
+                  )}
+                  {long && (
+                    <TouchableOpacity onPress={() => togglePrompt(turnKey)} activeOpacity={0.7} style={styles.userToggle}>
+                      <Text style={styles.userToggleText}>
+                        {promptOpen[turnKey]
+                          ? lang === 'zh' ? '▴ 收起' : '▴ Collapse'
+                          : lang === 'zh' ? `▾ 展开全部（${nLines} 行）` : `▾ Show all (${nLines} lines)`}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              );
+            })()}
+
+            {/* COLLAPSED: keep the agent avatar + a tappable preview bubble, so a
+                collapsed turn still reads as a normal conversation row (just short). */}
+            {hasReply && !open && (
+              <View style={styles.agentRow}>
+                {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
+                <TouchableOpacity style={[styles.agentBubble, styles.collapsedBubble]} testID={TestIds.detail.collapsedReply} onPress={() => toggleTurn(turnKey, open)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '展开本轮' : 'Expand this reply'}>
+                  <Text style={[styles.collapsedPreview, {fontFamily, fontSize: fontSize - 0.5}]} numberOfLines={2}>{preview}</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {open &&
+            segs.map((seg, k) => {
+              const key = segmentKey(t, k, i); // by the TURN, not its position (chatSteps)
+              return (
+                <View key={k} style={styles.segBlock}>
+                  {!!seg.text && (
+                    <View style={styles.agentRow}>
+                      {/* every agent bubble carries the avatar — a turn can split into
+                          many bubbles across tool calls; one-per-turn left the
+                          follow-ups looking orphaned. */}
+                      {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
+                      <View style={[styles.agentBubble, styles.markdownBubble]}>
+                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={seg.text} colors={MD_COLORS} fontSize={fontSize} fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
+                      </View>
+                    </View>
+                  )}
+                  {k === lastText && replyActions}
+                  {!!seg.steps?.length && (() => {
+                    const stepsShown = stepsOpen(expanded[key]);
+                    return (
+                    <ToolSteps client={client} session={t.session_id || agent.session_id} home={agent.home_id} steps={seg.steps} open={stepsShown} lang={lang} fontSize={fontSize}
+                      onToggle={stepToggleFor(key)} />
+                    );
+                  })()}
+                </View>
+              );
+            })}
+
+            {!open && replyActions}
+
+          </View>
+        );
+      })}
+      {actRows(placed.after)}
+    </>
+  ), [
+    displayTurns, shown.length, offset, turns, echoState, pendingKey, pendingDelivered, pendingDelivery, receiptExpiresAt,
+    turnOpen, collapsedAll, lang, toggleTurn, agent, styles, actRows, placed, timeLabels, promptOpen,
+    fontFamily, fontSize, lineHeight, openFile, USER_MD_COLORS, avatar, togglePrompt, pal.surface, pal.fg2,
+    MD_COLORS, expanded, client, stepToggleFor,
+  ]);
+
   const liveProgress = (status === 'working' || liveOverlay) && <LiveProgress key={liveScope}
-    open={liveOverlay} onToggle={() => setLiveDisclosure({scope: liveScope, open: !liveOpen})}
+    open={liveOverlay} onToggle={toggleLiveOverlay}
     heightLimit={liveHeightLimit} savedHeight={liveSize.current.height}
     onResize={height => {if (liveSize.current.scope === liveScope) liveSize.current.height = height;}}
     avatar={avatar(<AgentAvatar agent={agent} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent})}
@@ -602,145 +768,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       {history.failed && !history.denied && <Text testID="chat-history-error" style={styles.earlierText}>{lang === 'zh' ? '未能加载更早的消息。' : 'Earlier history could not be loaded.'}</Text>}
 
       {/* the conversation: prompt → interleaved (text bubble / step group) segments */}
-      {displayTurns.map((t, w) => {
-        const isPending = w === shown.length;
-        const i = w + offset; // the turn's REAL index — per-turn state is keyed by it
-        // each segment = one assistant message's text bubble + the tool steps that
-        // ran after it; rendering them in order puts intermediate process BETWEEN
-        // separate speech bubbles. Fall back to the joined response when no segments.
-        const segs: TranscriptSegment[] = (t.segments?.length ? t.segments : t.response ? [{text: t.response}] : []).filter(segment => !!segment.text || !!segment.steps?.length);
-        const firstText = segs.findIndex(s => !!s.text); // first reply bubble (preview + hasReply)
-        const lastText = segs.reduce((last, seg, index) => seg.text ? index : last, -1);
-        const hasReply = firstText !== -1;
-        const sourceKey = turnIdentity(t, i);
-        const alias = echoState.aliases.get(sourceKey);
-        const turnKey = isPending ? pendingKey! : alias?.key ?? sourceKey;
-        const displayedPrompt = alias?.prompt ?? t.prompt;
-        const open = turnOpen[turnKey] ?? !collapsedAll; // collapsed turns hide the reply
-        const replyActions = hasReply ? <ReplyActions text={segs.map(seg => seg.text || '').filter(Boolean).join('\n\n')} lang={lang} open={open} onToggle={() => toggleTurn(turnKey, open)} /> : null;
-        // one-line reply preview, shown next to the toggle while collapsed so a
-        // promptless turn is still locatable.
-        const preview = !open && hasReply ? (segs[firstText].text || '').replace(/\s*\n+\s*/g, ' ').trim().slice(0, 140) : '';
-        // The seam between two sessions: the turn that began a new one says so above
-        // itself, so a stitched history never reads as one unbroken conversation. Only
-        // BETWEEN two shown turns: at the top of the view the session-start line above
-        // already says "this conversation starts at 11:17 (/clear)", and a seam under it
-        // said the same thing again (seen 2026-09-16).
-        const seam = t.session_break && w > 0
-          ? (() => {
-              const cmd = t.session_break!.kind === 'new' ? '/new' : '/clear';
-              const at = t.session_break!.at ? new Date(t.session_break!.at * 1000) : null;
-              const hm = at ? `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` : '';
-              const previous = turns[i - 1]?.agent;
-              if (previous && t.agent && previous !== t.agent) {
-                const name = agentForTurn(t, agent).agent;
-                return lang === 'zh' ? `— 切换为 ${name}${hm ? ' · ' + hm : ''} —` : `— switched to ${name}${hm ? ' · ' + hm : ''} —`;
-              }
-              return lang === 'zh' ? `— 新一段对话 · ${hm ? hm + ' ' : ''}${cmd} —` : `— new session · ${hm ? hm + ' ' : ''}${cmd} —`;
-            })()
-          : '';
-        return (
-          <View key={turnKey} style={styles.turn}>
-            {!isPending && actRows(placed.before[w])}
-            {!!seam && (
-              <View testID="chat-session-seam" style={styles.seamRow}>
-                <Text style={styles.seamText}>{seam}</Text>
-              </View>
-            )}
-            {!isPending && !!timeLabels[i] && <TimeSeparator label={timeLabels[i]} testID={TestIds.detail.timeSeparator} />}
-            {!!t.prompt && (() => {
-              const nLines = displayedPrompt.split('\n').length;
-              // HQ's messages are instructions the reader is here to read, never a pasted
-              // dump: they are shown whole (2026-10-04, a 9-line HQ relay hid its ask
-              // behind "…").
-              const long = t.from?.kind !== 'hq' && (displayedPrompt.length > 600 || nLines > 12);
-              const collapsed = long && !promptOpen[turnKey];
-              return (
-                <>
-                  <View testID="chat-user-row" style={styles.userRow}>
-                    <View testID="chat-user-bubble" style={[styles.userBubble, !collapsed && styles.markdownBubble, isPending && !pendingDelivered && styles.userBubblePending]}>
-                      {collapsed ? (
-                        <CopyableText lang={lang} selectable selectionColor={SEL_COLOR} numberOfLines={8}
-                          style={[styles.userText, {fontFamily, fontSize, lineHeight}]}>
-                          {displayedPrompt}
-                        </CopyableText>
-                      ) : (
-                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={displayedPrompt} colors={USER_MD_COLORS} fontSize={fontSize}
-                          fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
-                      )}
-                    </View>
-                    <View testID="chat-user-avatar" style={styles.userIdentity}>
-                      {avatar(t.from ? <SenderAvatar from={t.from} size={26} /> : <UserAvatar size={26} />, t.from ? {kind: 'sender', agent, sender: t.from, turn: t} : {kind: 'human', agent}, 'outgoing')}
-                      {isPending && <MessageReceipt key={pendingKey} delivery={pendingDelivery} delivered={pendingDelivered} expiresAt={pendingEcho?.receiptExpiresAt} zh={lang === 'zh'} />}
-                    </View>
-                  </View>
-                  {/* Whose words these are. Only ever shown when it was NOT the reader,
-                      so an ordinary conversation gains no chrome (who-sent-this-turn). */}
-                  {!!t.from && (
-                    <Text style={styles.sender} numberOfLines={1}>
-                      {t.from.kind === 'hq'
-                        ? lang === 'zh' ? 'HQ 发来的' : 'from HQ'
-                        : lang === 'zh' ? `${t.from.label} 派来的` : `from ${t.from.label}`}
-                    </Text>
-                  )}
-                  {long && (
-                    <TouchableOpacity onPress={() => togglePrompt(turnKey)} activeOpacity={0.7} style={styles.userToggle}>
-                      <Text style={styles.userToggleText}>
-                        {promptOpen[turnKey]
-                          ? lang === 'zh' ? '▴ 收起' : '▴ Collapse'
-                          : lang === 'zh' ? `▾ 展开全部（${nLines} 行）` : `▾ Show all (${nLines} lines)`}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </>
-              );
-            })()}
-
-            {/* COLLAPSED: keep the agent avatar + a tappable preview bubble, so a
-                collapsed turn still reads as a normal conversation row (just short). */}
-            {hasReply && !open && (
-              <View style={styles.agentRow}>
-                {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
-                <TouchableOpacity style={[styles.agentBubble, styles.collapsedBubble]} testID={TestIds.detail.collapsedReply} onPress={() => toggleTurn(turnKey, open)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '展开本轮' : 'Expand this reply'}>
-                  <Text style={[styles.collapsedPreview, {fontFamily, fontSize: fontSize - 0.5}]} numberOfLines={2}>{preview}</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {open &&
-            segs.map((seg, k) => {
-              const key = segmentKey(t, k, i); // by the TURN, not its position (chatSteps)
-              return (
-                <View key={k} style={styles.segBlock}>
-                  {!!seg.text && (
-                    <View style={styles.agentRow}>
-                      {/* every agent bubble carries the avatar — a turn can split into
-                          many bubbles across tool calls; one-per-turn left the
-                          follow-ups looking orphaned. */}
-                      {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
-                      <View style={[styles.agentBubble, styles.markdownBubble]}>
-                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={seg.text} colors={MD_COLORS} fontSize={fontSize} fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
-                      </View>
-                    </View>
-                  )}
-                  {k === lastText && replyActions}
-                  {!!seg.steps?.length && (() => {
-                    const stepsShown = stepsOpen(expanded[key]);
-                    return (
-                    <ToolSteps client={client} session={t.session_id || agent.session_id} home={agent.home_id} steps={seg.steps} open={stepsShown} lang={lang} fontSize={fontSize}
-                      onToggle={stepToggleFor(key)} />
-                    );
-                  })()}
-                </View>
-              );
-            })}
-
-            {!open && replyActions}
-
-          </View>
-        );
-      })}
-      {actRows(placed.after)}
+      {turnsTree}
 
       {/* Keep the compact row's measured space while Live covers the conversation. */}
       {liveProgress && <View testID="chat-live-anchor" style={[styles.liveRow, liveOverlay && {height: liveRowHeight}]}

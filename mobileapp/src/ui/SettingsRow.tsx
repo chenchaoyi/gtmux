@@ -10,6 +10,7 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {SIcon, IconName} from './SettingsIcons';
 import {TestIds} from '../constants/testIds';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 const ACCENT = '#06B6D4';
 const SELECTED_TINT = 'rgba(6,182,212,0.12)'; // current option's row highlight
@@ -168,6 +169,7 @@ export function SheetShell({
 }) {
   const [mounted, setMounted] = useState(visible);
   const [sheetH, setSheetH] = useState(0);
+  useModalEscape(visible, onClose);
   // The sheet never grows past the window, less the top safe area and a margin: a
   // landscape phone is ~400pt high, and the server details sheet (a fixed 620pt scroll)
   // rose past the top of the screen with its header and first group unreachable (%6,

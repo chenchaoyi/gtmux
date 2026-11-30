@@ -20,7 +20,7 @@ import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
 import {ERRORED_COLOR, MONO_FONT, StatusColor} from '../ui/theme';
-import {DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
+import {adjustSessionFont, DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 import {Composer} from '../ui/Composer';
 import {draftKeyFor} from '../state/drafts';
 import {historyScope} from '../state/history';
@@ -30,6 +30,7 @@ import {MOBILE_SCROLLBACK_LINES, hasPaneOutput} from '../ui/term';
 import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
 import {SessionReset} from '../ui/chatWindow';
 import {ChatView} from '../ui/ChatView';
+import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionToolsMenu} from '../ui/SessionToolsMenu';
 import {TraceModal} from '../trace/TraceModal';
 import {DiffModal} from '../ui/DiffModal';
@@ -87,13 +88,12 @@ export function HQView(props: React.ComponentProps<typeof HQConsoleView>) {
 }
 const renderHQConsole = (props: React.ComponentProps<typeof HQConsoleView>) => <HQConsoleView {...props} />;
 
-export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary}: {agent: Agent; prefill?: string; onBack?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts}) {
+export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSidebar, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary}: {agent: Agent; prefill?: string; onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts}) {
   const {select} = useWorkspace();
-  // A wide main pane (D5): the report header spans the main pane, the console takes the
-  // width beneath it, and the two zones the phone puts behind tabs sit in an inspector on
-  // the right. Nothing folds — the header is not competing with a phone's height.
-  // Resource sheets retain the shell's layout even when this pane uses zone tabs.
-  const regular = layout === 'regular' && showInspector;
+  // A regular shell keeps a fixed, non-folding header and reading-width chat/composer even
+  // in portrait or workspace mode; `regular` tracks whether the side inspector also fits.
+  const isRegular = layout === 'regular';
+  const regular = isRegular && showInspector;
   const {client, agents, conn, demo, isGuest} = useAgents();
   const {pal, lang} = useApp();
   const live = useMemo(() => agents.find(a => a.pane_id === hq.pane_id) ?? hq, [agents, hq]);
@@ -129,6 +129,26 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
       .catch(() => {});
     return () => {
       alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    const up = KeyBus.on('font.up', () => {
+      setFontSize(s => {
+        const next = adjustSessionFont(s, 1);
+        AsyncStorage.setItem(SESSION_FONT_KEY, String(next)).catch(() => {});
+        return next;
+      });
+    });
+    const down = KeyBus.on('font.down', () => {
+      setFontSize(s => {
+        const next = adjustSessionFont(s, -1);
+        AsyncStorage.setItem(SESSION_FONT_KEY, String(next)).catch(() => {});
+        return next;
+      });
+    });
+    return () => {
+      up();
+      down();
     };
   }, []);
   const chatIdentity = useMemo(() => ({client, pane: hq.pane_id, session: live.session_id, home: live.home_id, agent: live.agent, observation: JSON.stringify([live.observed_conversation?.session_id, live.observed_conversation?.home_id, live.observed_conversation?.state])}), [client, hq.pane_id, live.session_id, live.home_id, live.agent, live.observed_conversation?.session_id, live.observed_conversation?.home_id, live.observed_conversation?.state]);
@@ -697,14 +717,26 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
     }
   }, [agents, select]);
   const onRetryConsole = useCallback(() => traceRetry.current(), []);
+  const [hqLiveFull, setHqLiveFull] = useState(false);
+  useEffect(() => {
+    if (!hqLiveOpen) {
+      setHqLiveFull(false);
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      React.startTransition(() => setHqLiveFull(true));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [hqLiveOpen]);
   const showConsole = (regular && !workspaceMode) || activeZone === 'console';
   const needHqLines = showConsole && captureIdentity === paneReadIdentity && (live.status === 'working' || hqLiveOpen);
+  const hqLineLimit = hqLiveOpen && hqLiveFull ? MOBILE_SCROLLBACK_LINES : LIVE_INITIAL_TAIL_LINES;
   const hqPaneLines: AnsiLine[] = useMemo(
-    () => (needHqLines ? parsePaneTextCached(paneText, hqLineCache.current, {}, MOBILE_SCROLLBACK_LINES) : []),
-    [needHqLines, paneText],
+    () => (needHqLines ? parsePaneTextCached(paneText, hqLineCache.current, {}, hqLineLimit) : []),
+    [needHqLines, paneText, hqLineLimit],
   );
-  const consoleTopPad = regular && !workspaceMode ? 0 : chromeH;
-  const consoleOnEdge = regular && !workspaceMode ? undefined : onLiveEdge;
+  const consoleTopPad = isRegular ? 0 : chromeH;
+  const consoleOnEdge = isRegular ? undefined : onLiveEdge;
   const chatAssociationFailed = chatRecord.identity === chatIdentity && chatRecord.associationFailed;
   const chatFailed = chatRecord.identity === chatIdentity && chatRecord.failed;
   const actsSince = earlier > 0 ? 0 : sessionReset?.at ?? 0;
@@ -745,14 +777,14 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
                 // stays put.
                 onLiveEdge={consoleOnEdge}
                 topPad={consoleTopPad}
-                maxWidth={regular ? READING_WIDTH : undefined}
+                maxWidth={isRegular ? READING_WIDTH : undefined}
               />
     ),
-    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, regular],
+    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
   );
   const consoleEl = (_topPad: number, _onEdge?: (gap: number) => void) => consoleNode;
   const composerEl = (
-    <>
+    <View style={isRegular ? styles.composerWide : undefined}>
         {!keyboardVisible && showRow(runningTasks) && (
           <RunningRow tally={runningTasks} lang={lang} restColor={pal.fg2} onOpen={() => setTasksOpen(true)} />
         )}
@@ -815,7 +847,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
             prefill={prefill}
             restore={recovery.restore}
           />
-    </>
+    </View>
   );
   const headerEl = (
     <HQHeader
@@ -849,6 +881,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
             onOpenActs={() => setActsOpen(true)}
             onOpenUsage={() => setUsageOpen(true)}
             onBack={onBack}
+            onShowSidebar={onShowSidebar}
             backLabel={workspaceMode ? t('Overview', '总览') : undefined}
             pendingMatters={workspaceMode ? matterSummary?.needsInput : undefined}
             tools={regular || activeZone === 'console' ? <SessionToolsMenu pal={pal} lang={lang} onTrace={() => {Keyboard.dismiss(); setTraceOpen(true);}} onDiff={live.branch ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} /> : undefined}
@@ -958,6 +991,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
       />
       <HQActsSheet
         visible={actsOpen}
+        layout={layout}
         acts={actList}
         now={now}
         pal={pal}
@@ -995,22 +1029,35 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, layout =
   // under-pads by everything above it (the status-bar inset, here): the key row stopped
   // at the keyboard and the text field sat UNDER it. On the simulator (2026-09-15) the
   // HQ composer opened with nothing to type into, on every zone.
-  if (regular && !workspaceMode) {
+  if (isRegular) {
     return (
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['top', 'bottom']}>
+      <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['bottom']}>
         {headerEl}
-        <View style={styles.wide}>
+        {regular && !workspaceMode ? (
+          <View style={styles.wide}>
+            <View style={styles.flex}>
+              <View style={styles.flex}>{consoleEl(0)}</View>
+              {composerEl}
+            </View>
+            <View testID="hq-inspector" style={[styles.inspector, {borderLeftColor: pal.divLoud}]}>
+              <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pad}>
+                {callsBody}
+              </ScrollView>
+            </View>
+          </View>
+        ) : (
           <View style={styles.flex}>
-            <View style={styles.flex}>{consoleEl(0)}</View>
+            {tabsEl}
+            {activeZone === 'calls' && (
+              <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pad}>
+                {callsBody}
+              </ScrollView>
+            )}
+            {activeZone === 'console' && <View style={styles.flex}>{consoleEl(0)}</View>}
             {composerEl}
           </View>
-          <View testID="hq-inspector" style={[styles.inspector, {borderLeftColor: pal.divLoud}]}>
-            <ScrollView style={styles.flex} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pad}>
-              {callsBody}
-            </ScrollView>
-          </View>
-        </View>
+        )}
         {sheetsEl}
       </SafeAreaView>
       </KeyboardAvoidingView>
@@ -1094,6 +1141,7 @@ const styles = StyleSheet.create({
   stack: {flex: 1, overflow: 'hidden'},
   // The regular shell: console column + inspector (D5).
   wide: {flex: 1, flexDirection: 'row', minHeight: 0},
+  composerWide: {width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
   inspector: {width: HQ_INSPECTOR_WIDTH, borderLeftWidth: StyleSheet.hairlineWidth},
   chrome: {position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10},
   pad: {paddingHorizontal: 14, paddingVertical: 10},

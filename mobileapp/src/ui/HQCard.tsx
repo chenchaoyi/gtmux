@@ -7,10 +7,11 @@
 // — REPLACING the old fleet pips (anonymous, redundant with the list below) and the
 // unreliable pane-title. When HQ ITSELF needs attention the whole card goes amber. Tap → HQScreen.
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Alert, StyleSheet, Text, View} from 'react-native';
 import {Agent, isDesktopSession} from '../api/types';
 import {BrandMark} from './BrandMark';
-import {ERRORED_COLOR, Palette, StatusColor} from './theme';
+import {HoverPressable} from './HoverPressable';
+import {BRAND, ERRORED_COLOR, Palette, StatusColor} from './theme';
 
 // fleetHeadline is the deterministic subtitle — single-source with the menu-bar card's
 // fleetHeadline(): HQ itself waiting → "your call"; else name the one worker that needs
@@ -39,25 +40,46 @@ export function HQCard({
   pal,
   lang,
   resourceCritical = false,
+  selected = false,
   onPress,
 }: {
-  hq: Agent;
+  /** Undefined when HQ has not been started yet — renders a quiet card explaining `gtmux hq`. */
+  hq?: Agent;
   agents: Agent[];
   pal: Palette;
   lang: string;
   /** The core's red resource tier, as the phone's disc shows it (RadarPanel). */
   resourceCritical?: boolean;
-  onPress: () => void;
+  /** Active in the iPad main pane. */
+  selected?: boolean;
+  onPress?: () => void;
 }) {
   const zh = lang === 'zh';
   const workers = agents.filter(
     a => a.role !== 'supervisor' && (a.source !== 'native' || (isDesktopSession(a) && a.follow?.hq)),
   );
   const fleetWaiting = workers.some(a => a.status === 'waiting');
-  const hqWaiting = hq.status === 'waiting';
+  const hqWaiting = hq?.status === 'waiting';
+  const subtitle = hq
+    ? fleetHeadline(hq, workers, zh, resourceCritical)
+    : zh
+    ? '未启动 · 在终端运行 gtmux hq'
+    : 'Not running · start with gtmux hq';
   // Subtitle color: red when HQ itself needs attention; amber when a worker needs attention;
   // quiet otherwise.
-  const subColor = hqWaiting ? StatusColor.waiting : fleetWaiting || resourceCritical ? ERRORED_COLOR : pal.fg2;
+  const subColor = !hq ? pal.fg3 : hqWaiting ? StatusColor.waiting : fleetWaiting || resourceCritical ? ERRORED_COLOR : pal.fg2;
+  const handlePress = () => {
+    if (hq && onPress) {
+      onPress();
+      return;
+    }
+    Alert.alert(
+      zh ? 'gtmux HQ 尚未启动' : 'gtmux HQ is not running',
+      zh
+        ? '在你的电脑终端里运行 `gtmux hq` 即可启动 HQ 会话，用来巡检全局、沉淀知识库并在移动端统一调度。'
+        : 'Run `gtmux hq` in a terminal on your server to start the HQ session for fleet oversight and remote coordination.',
+    );
+  };
   return (
     <View style={styles.wrap}>
       {/* Role banner — the "this is the oversight layer, not a session" cue. */}
@@ -71,31 +93,37 @@ export function HQCard({
           {zh ? '统观全局' : 'watches all sessions'}
         </Text>
       </View>
-      <TouchableOpacity
+      <HoverPressable
         accessibilityRole="button"
-        accessibilityLabel={zh ? '打开 HQ' : 'Open HQ'}
-        accessibilityHint={fleetHeadline(hq, workers, zh, resourceCritical)}
+        accessibilityLabel={hq ? (zh ? '打开 HQ' : 'Open HQ') : (zh ? 'gtmux HQ 尚未启动' : 'gtmux HQ is not running')}
+        accessibilityHint={subtitle}
+        accessibilityState={{selected}}
         testID="radar-hq-card"
+        hoverColor={pal.rowSelected}
         activeOpacity={0.7}
         style={[
           styles.card,
-          {backgroundColor: pal.surface},
+          {backgroundColor: selected ? pal.rowSelected : pal.surface},
           // 1px neutral border is the primary "not a row" signal; HQ-waiting
-          // upgrades it to the card-level amber cue (整卡琥珀).
+          // upgrades it to the card-level amber cue (整卡琥珀); active selection
+          // wears the brand accent so sidebar navigation stays legible.
           hqWaiting
             ? {borderColor: ERRORED_COLOR, borderWidth: 1.5}
+            : selected
+            ? {borderColor: BRAND, borderWidth: 1.5}
             : {borderColor: pal.divider, borderWidth: StyleSheet.hairlineWidth},
         ]}
-        onPress={onPress}>
-        <BrandMark size={26} neutral={pal.fg3} />
+        onPress={handlePress}>
+        {selected && <View style={styles.accent} />}
+        <BrandMark size={26} neutral={hq ? pal.fg3 : pal.divider} />
         <View style={styles.body}>
-          <Text style={[styles.title, {color: pal.fg}]}>gtmux HQ</Text>
+          <Text style={[styles.title, {color: hq ? pal.fg : pal.fg2}]}>gtmux HQ</Text>
           <Text style={[styles.task, {color: subColor}]} numberOfLines={1}>
-            {fleetHeadline(hq, workers, zh, resourceCritical)}
+            {subtitle}
           </Text>
         </View>
         <Text style={[styles.chevron, {color: pal.fg3}]}>›</Text>
-      </TouchableOpacity>
+      </HoverPressable>
     </View>
   );
 }
@@ -107,7 +135,8 @@ const styles = StyleSheet.create({
   roleTitle: {fontSize: 9, fontWeight: '600', letterSpacing: 0.9},
   roleSpacer: {flex: 1},
   rolePurpose: {fontSize: 8.5},
-  card: {flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 11},
+  card: {flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 11, overflow: 'hidden'},
+  accent: {position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 1.5, backgroundColor: BRAND},
   body: {flex: 1, marginLeft: 10},
   title: {fontSize: 13.5, fontWeight: '700'},
   task: {fontSize: 11, marginTop: 2},

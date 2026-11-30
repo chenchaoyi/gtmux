@@ -14,11 +14,13 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import {Lang} from '../i18n';
 import {Palette} from './theme';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 const hit = {top: 10, bottom: 10, left: 10, right: 10};
 const DELETE_W = 78; // revealed delete-button width
@@ -122,10 +124,12 @@ export function HistoryModal({
   onClear: () => void;
   onClose: () => void;
 }) {
+  const {height: screenH} = useWindowDimensions();
+  useModalEscape(visible, onClose);
   return (
     <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <View onStartShouldSetResponder={() => true} style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
+        <View onStartShouldSetResponder={() => true} style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud, maxHeight: Math.round(screenH * 0.72)}]}>
           <View style={styles.head}>
             <Text style={[styles.title, {color: pal.fg}]}>{lang === 'zh' ? '历史' : 'History'}</Text>
             {history.length > 0 && (
@@ -177,8 +181,8 @@ export function HistoryModal({
 }
 
 const styles = StyleSheet.create({
-  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end'},
-  sheet: {borderTopLeftRadius: 16, borderTopRightRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, maxHeight: '70%'},
+  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', alignItems: 'center'},
+  sheet: {width: '100%', maxWidth: 560, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28},
   head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8},
   title: {fontSize: 16, fontWeight: '700'},
   clear: {fontSize: 13, fontWeight: '600'},

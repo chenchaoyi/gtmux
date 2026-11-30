@@ -14,7 +14,8 @@ import {canReadConversation} from '../api/types';
 
 import React, {useEffect, useRef, useState} from 'react';
 import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
+import {HoverPressable} from '../ui/HoverPressable';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Alert as AlertType, SectionKey} from '../api/types';
@@ -59,12 +60,15 @@ export interface DemoChrome {
 export function RadarPanel({
   variant,
   selectedId,
+  activeSection,
   onHideSidebar,
   demo: demoChrome,
 }: {
   variant: RadarVariant;
   /** The row wearing the accent bar (sidebar). */
   selectedId?: string;
+  /** Which sidebar top-level surface is active on the regular shell ('hq' | 'panes' | 'pane'). */
+  activeSection?: 'hq' | 'panes' | 'pane';
   /** The sidebar's hide button (regular shell only). */
   onHideSidebar?: () => void;
   /** Present in demo mode: the same panel over the fake client, plus the demo's exit and
@@ -74,6 +78,7 @@ export function RadarPanel({
   // Outside the navigator (the demo) this is undefined and the routes it reaches — Servers,
   // Settings — are not offered; inside, it is the screen's own navigation.
   const navigation = React.useContext(NavigationContext) as {navigate: (r: string, p?: unknown) => void} | undefined;
+  const insets = useSafeAreaInsets();
   const focused = useScreenFocused();
   const {select, cursor} = useWorkspace();
   const sidebar = variant === 'sidebar';
@@ -253,38 +258,49 @@ export function RadarPanel({
               whichever came last in the tree, so aiming at the right half of "all panes"
               opened Settings instead. A gap you can see is not a gap you can hit. */}
           {!demoChrome && <NewSessionAction />}
-          <TouchableOpacity
+          <HoverPressable
             testID={TestIds.radar.panes}
+            accessibilityRole="button"
             accessibilityLabel={lang === 'zh' ? '所有 pane' : 'All panes'}
+            accessibilityState={sidebar ? {selected: activeSection === 'panes'} : undefined}
+            hoverColor={pal.rowSelected}
             onPress={() => select({kind: 'panes'})}
-            style={styles.headBtn}>
-            <PanesIcon size={19} color={pal.fg2} />
-          </TouchableOpacity>
+            style={[
+              styles.headBtn,
+              sidebar && activeSection === 'panes' && {backgroundColor: pal.rowSelected, borderRadius: 10},
+            ]}>
+            <PanesIcon size={19} color={sidebar && activeSection === 'panes' ? BRAND : pal.fg2} />
+          </HoverPressable>
           {sidebar && onHideSidebar && (
-            <TouchableOpacity
+            <HoverPressable
               testID={TestIds.radar.hideSidebar}
+              accessibilityRole="button"
               accessibilityLabel={lang === 'zh' ? '收起侧栏' : 'Hide sidebar'}
+              hoverColor={pal.rowSelected}
               onPress={onHideSidebar}
-              style={styles.headBtn}>
+              style={[styles.headBtn, styles.headBtnHover]}>
               <SidebarIcon size={19} color={pal.fg2} />
-            </TouchableOpacity>
+            </HoverPressable>
           )}
           {demoChrome && Debug.shotMode ? null : demoChrome ? (
-            <TouchableOpacity
+            <HoverPressable
               onPress={demoChrome.onExit}
-              style={styles.headBtn}
+              hoverColor={pal.rowSelected}
+              style={[styles.headBtn, styles.headBtnHover]}
               accessibilityRole="button"
               accessibilityLabel={lang === 'zh' ? '关闭演示' : 'Close demo'}>
               <ChromeText style={[styles.closeDemo, {color: pal.fg3}]}>✕</ChromeText>
-            </TouchableOpacity>
+            </HoverPressable>
           ) : (
-            <TouchableOpacity
+            <HoverPressable
               testID={TestIds.radar.settings}
+              accessibilityRole="button"
               accessibilityLabel={lang === 'zh' ? '设置' : 'Settings'}
+              hoverColor={pal.rowSelected}
               onPress={() => navigation?.navigate('Settings')}
-              style={styles.headBtn}>
+              style={[styles.headBtn, styles.headBtnHover]}>
               <SettingsIcon size={20} color={pal.fg2} />
-            </TouchableOpacity>
+            </HoverPressable>
           )}
         </View>
       </View>
@@ -306,9 +322,18 @@ export function RadarPanel({
         </View>
       )}
       {/* The sidebar keeps the framed HQ card (a floating disc suits a phone list, a
-          resident column suits a card); the phone floats the disc below. */}
-      {sidebar && hq && !isGuest && (
-        <HQCard hq={hq} agents={agents} pal={pal} lang={lang} resourceCritical={resCrit} onPress={() => select({kind: 'hq', agent: hq})} />
+          resident column suits a card); the phone floats the disc below. Show a quiet
+          not-started card once live on iPad too so HQ discoverability matches phone. */}
+      {sidebar && !isGuest && (hq || conn === 'live') && (
+        <HQCard
+          hq={hq}
+          agents={agents}
+          pal={pal}
+          lang={lang}
+          resourceCritical={resCrit}
+          selected={activeSection === 'hq'}
+          onPress={hq ? () => select({kind: 'hq', agent: hq}) : undefined}
+        />
       )}
     </View>
   );
@@ -393,7 +418,7 @@ export function RadarPanel({
           connected so it doesn't flash "not started" mid-connect. */}
       {demoChrome && !Debug.shotMode && (
         <TouchableOpacity
-          style={[styles.cta, {backgroundColor: StatusColor.working}]}
+          style={[styles.cta, {backgroundColor: StatusColor.working, marginBottom: Math.max(12, insets.bottom)}]}
           onPress={demoChrome.onPair}
           accessibilityRole="button"
           accessibilityLabel={lang === 'zh' ? '配对你的服务器' : 'Pair your server'}>
@@ -500,6 +525,7 @@ const styles = StyleSheet.create({
   // neighbour. (iOS asks for 44; 40 is what the header's height allows, and the two no
   // longer fight each other for the space between them.)
   headBtn: {width: 40, height: 40, alignItems: 'center', justifyContent: 'center', marginLeft: 4},
+  headBtnHover: {borderRadius: 10},
   conn: {flexDirection: 'row', alignItems: 'center'},
   connDot: {width: 7, height: 7, borderRadius: 3.5, marginRight: 5},
   // A ring OUTSIDE the dot: same colour, so it reads as the same indicator in a

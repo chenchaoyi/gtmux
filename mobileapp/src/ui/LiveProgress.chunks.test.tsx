@@ -28,9 +28,16 @@ test('LVR-006 1,000-line Live scrollback partitions into bounded column chunks b
     expect(chunks()).toHaveLength(3);
     expect(chunks()[0].findAllByType(Text)[1]).toBe(firstChunkText);
 
-    // At the full 1,000-line scrollback cap, every chunk stays <= 32 rows (576pt = 1,728px @3x << 16,384px).
+    // At the full 1,000-line scrollback cap, initial expand mounts only the bounded tail
+    // window for instant open; hydrating earlier scrollback exposes all chunks while keeping
+    // every chunk <= 32 rows (576pt = 1,728px @3x << 16,384px).
     const full: AnsiLine[] = Array.from({length: 1000}, (_, i) => [{text: `row-${i}`, color: '#D6D6DA'}]);
     act(() => { tree.update(renderPreview(full)); });
+    expect(chunks().length).toBeLessThanOrEqual(3);
+    const loadMoreBtn = () => tree.root.findAll(n => n.props.testID === 'chat-live-load-earlier' && typeof n.props.onPress === 'function')[0];
+    while (loadMoreBtn()) {
+      act(() => { loadMoreBtn().props.onPress(); });
+    }
     const renderedChunks = chunks();
     expect(renderedChunks).toHaveLength(Math.ceil(1000 / LIVE_CHUNK_MAX_ROWS));
     for (const chunk of renderedChunks) {

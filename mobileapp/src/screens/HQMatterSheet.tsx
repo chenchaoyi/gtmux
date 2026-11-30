@@ -18,6 +18,7 @@ import { DocumentError, documentErrorMessage } from '../documents/references';
 import { MarkdownView } from '../ui/MarkdownView';
 import { BRAND, Palette } from '../ui/theme';
 import { MODAL_ORIENTATIONS } from '../ui/modalOrientations';
+import { useModalEscape } from '../keys/useModalEscape';
 import { HQHumanInputCard } from './HQHumanInputCard';
 import { matterStatus, liveParticipant } from './hqWorkspaceModel';
 import { HQWorkspaceStyles as s } from './hqWorkspaceStyles';
@@ -37,6 +38,7 @@ export function HQMatterSheet({
 }) {
   const { client, agents } = useAgents(),
     { select } = useWorkspace();
+  useModalEscape(true, onClose);
   const [record, setRecord] = useState<{
     client: typeof client;
     detail: HQMatterDetail;

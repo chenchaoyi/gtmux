@@ -26,7 +26,8 @@ import {
   View,
 } from 'react-native';
 import {ERRORED_COLOR, Palette} from '../ui/theme';
-import {useSizeClass} from '../ui/layout';
+import {SizeClass} from '../ui/layout';
+import {useModalEscape} from '../keys/useModalEscape';
 import {
   ACT_DETAIL_LINES,
   Act,
@@ -51,6 +52,7 @@ export function HQActsSheet({
   now,
   pal,
   zh,
+  layout = 'compact',
   onClose,
   onOpenPane,
   onOpenEntry,
@@ -60,12 +62,14 @@ export function HQActsSheet({
   now: number;
   pal: Palette;
   zh: boolean;
+  layout?: SizeClass;
   onClose: () => void;
   onOpenPane: (paneId: string) => void;
   onOpenEntry: (id: string) => void;
 }) {
+  useModalEscape(visible, onClose);
   const {height} = useWindowDimensions();
-  const regular = useSizeClass() === 'regular';
+  const regular = layout === 'regular';
   // The same 24-hour tally the header row shows, so the row and the sheet agree.
   const day = useMemo(() => tally(acts, now, DAY), [acts, now]);
   const days = useMemo(() => groupByDay(acts, now), [acts, now]);
