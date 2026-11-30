@@ -1,0 +1,35 @@
+{
+  "id": "agy-subagent-isolation-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Block Antigravity subagent hooks that omit rootConversationId from hijacking parent pane resume bindings, turn state, or events, and prevent promptless agy transcripts from displacing incumbent pane owners",
+    "notes": "Real agy hooks omit rootConversationId; subagents are proven by parent invoke_subagent transcript records and step-0 SYSTEM_MESSAGE promptless transcripts. Tests use isolated temp AGY_HOME and HOME directories."
+  },
+  "cases": [
+    {
+      "id": "ASI-001",
+      "layer": "L2",
+      "description": "Antigravity subagent hooks without rootConversationId leave parent active marker, resume binding, and event stream untouched while still emitting valid hook JSON",
+      "setup": "Isolated AGY_HOME with an active parent agy conversation whose transcript tail records Created the following subagent with child UUID, and a child transcript starting with SYSTEM_MESSAGE and promptless PLANNER_RESPONSE tool calls.",
+      "action": "Run agy SessionStart, PreInvocation, and Stop hooks for the child UUID without rootConversationId on the parent pane.",
+      "expected": "Each child hook exits 0 and emits required JSON stdout ({} or {\"decision\":\"stop\"}), while the parent active marker remains parent-conv and no child SessionStart/UserPromptSubmit events or resume overwrites occur.",
+      "planned_files": [
+        "internal/hook/agy_test.go"
+      ]
+    },
+    {
+      "id": "ASI-002",
+      "layer": "L2",
+      "description": "Promptless agy subagent transcript cannot displace an incumbent agy conversation in ownsPane, while a real new agy conversation with a user prompt can",
+      "setup": "Isolated AGY_HOME with incumbent parent conversation holding a valid user-prompted transcript, a promptless subagent transcript (SYSTEM_MESSAGE + PLANNER_RESPONSE tool calls only), and a new user-prompted conversation transcript.",
+      "action": "Call ownsPane for the promptless subagent ID and for the new user-prompted conversation ID.",
+      "expected": "ownsPane returns false for the promptless subagent ID and true for the new user-prompted conversation ID.",
+      "planned_files": [
+        "internal/hook/resumeowner_test.go"
+      ]
+    }
+  ],
+  "seal": "0e4d81d770922da186f0e3aef55d09e9361e5775fd84c872dc59d00bb9e3e010"
+}

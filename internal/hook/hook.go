@@ -642,15 +642,8 @@ func Run(stdin io.Reader, args []string) int {
 			return 0
 		}
 	}
-	if agentKey == "agy" {
-		var child struct {
-			ConversationID     string `json:"conversationId"`
-			RootConversationID string `json:"rootConversationId"`
-		}
-		_ = json.Unmarshal(raw, &child)
-		if child.RootConversationID != "" && child.ConversationID != "" && child.RootConversationID != child.ConversationID {
-			return 0
-		}
+	if agentKey == "agy" && isAgySubagentHook(os.Getenv("TMUX_PANE"), raw) {
+		return 0
 	}
 	// Capture historical ancestry before setsid/reparenting loses the launch chain.
 	originEvent := rawEvent

@@ -119,3 +119,39 @@ func TestAnUnresolvableIncumbentReadsAsDead(t *testing.T) {
 		t.Error("an empty session id is not a live log")
 	}
 }
+
+func TestAgyPromptlessSubagentCannotStealPane(t *testing.T) {
+	home := hookHome(t)
+	agyHome := filepath.Join(home, "agy")
+	t.Setenv("AGY_HOME", agyHome)
+
+	writeAgyLog := func(sid, body string) {
+		p := filepath.Join(agyHome, "brain", sid, ".system_generated", "logs", "transcript.jsonl")
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	writeAgyLog("parent-conv",
+		`{"step_index":0,"source":"USER_EXPLICIT","type":"USER_INPUT","status":"DONE","content":"<USER_REQUEST>\nFix bug\n</USER_REQUEST>"}`+"\n"+
+			`{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","content":"Working on it."}`+"\n")
+	writeAgyLog("subagent-conv",
+		`{"step_index":0,"source":"SYSTEM","type":"SYSTEM_MESSAGE","status":"DONE","content":"You are a research subagent."}`+"\n"+
+			`{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"id":"c1","name":"read_file","args":{}}]}`+"\n")
+	writeAgyLog("new-user-conv",
+		`{"step_index":0,"source":"USER_EXPLICIT","type":"USER_INPUT","status":"DONE","content":"<USER_REQUEST>\nNew task\n</USER_REQUEST>"}`+"\n"+
+			`{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","content":"Starting new task."}`+"\n")
+
+	if err := resume.Save("gtmux:0.0", resume.Record{Agent: "agy", SessionID: "parent-conv"}); err != nil {
+		t.Fatal(err)
+	}
+	if ownsPane("gtmux:0.0", "agy", "subagent-conv") {
+		t.Fatal("promptless agy subagent transcript must not displace incumbent agy conversation")
+	}
+	if !ownsPane("gtmux:0.0", "agy", "new-user-conv") {
+		t.Fatal("real new user-prompted agy conversation must be allowed to take over the pane")
+	}
+}

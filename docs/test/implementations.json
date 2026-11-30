@@ -128,12 +128,22 @@
   },
   "internal/hook/agy_test.go": {
     "cases": [
-      "AGY-UX-004"
+      "AGY-UX-004",
+      "ASI-001"
     ],
     "selectors": [
       "TestAgyClassifyPayload",
       "TestAgyHookRunEmitsContractJSONAndRecordsState",
-      "TestAgySubagentHookIgnoredWithoutMutatingParent"
+      "TestAgySubagentHookIgnoredWithoutMutatingParent",
+      "TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle"
+    ]
+  },
+  "internal/hook/resumeowner_test.go": {
+    "cases": [
+      "ASI-002"
+    ],
+    "selectors": [
+      "TestAgyPromptlessSubagentCannotStealPane"
     ]
   },
   "internal/transcript/agy_test.go": {

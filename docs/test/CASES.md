@@ -6,8 +6,8 @@ The catalogue covers 1587 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3908 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2884 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 3909 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2885 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -65,6 +65,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | AGY-LMT-002 | session-model windows format as '5h (Gemini)' / '5 小时（Gemini）' (and 'Gemini · 5h limit' / 'Gemini · 5 小时额度' in widgets), compute 5-hour pace ticks, keep unstarted 0% windows in widget snapshots, and do not displace weekly windows as the primary weekly cap. |
 | AGY-SEL-001 | WaitingOptions and ParseOptions extract all four complete unwrapped Antigravity choices and mark them OptionsReplyable; Markdown blockquotes without menu navigation chrome and answered menus above a redrawn composer return nil; and Do you trust the contents of this project? matches IsStartupGate for agy. |
 | AGY-SEL-002 | GatherAgents and GatherDigest report status waiting with kind permission and replyable Ask options immediately; hasPendingAsk returns true for the live screen-wait pane before slow-tick writes waiting/<pane> while keeping startup, draft, and empty markers false; and clearing the menu immediately restores working or idle. |
+| ASI-001 | Each child hook exits 0 and emits required JSON stdout ({} or {"decision":"stop"}), while the parent active marker remains parent-conv and no child SessionStart/UserPromptSubmit events or resume overwrites occur. |
+| ASI-002 | ownsPane returns false for the promptless subagent ID and true for the new user-prompted conversation ID. |
 | AGY-UX-001 | Empty composer returns draft='' and BoxEmpty=true; typed composer returns exact user draft without task-drawer text and BoxEmpty=false. |
 | AGY-UX-002 | Valid annotations return decoded single-line UTF-8 titles; unsafe IDs and malformed files return empty strings. |
 | AGY-UX-003 | Bound tmux pane reports Task equal to the saved annotation title; unbound tmux pane strips 'agy' to Task=''; native agy row carries its saved annotation title. |

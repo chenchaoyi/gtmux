@@ -1601,9 +1601,10 @@ LEG-3c71a0253fa0,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,59,
 LEG-08c3a16bf6be,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,5,Test,TestLastTabKeepsExactTrailingWhitespace,False,legacy-not-retrospectively-reviewed
 LEG-5432cbe27ad3,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,20,Test,TestScriptResultTokensKeepExistingContract,False,legacy-not-retrospectively-reviewed
 MAP-89567ea7ad2f,L1,reviewed implementation,internal/hook/agy_bg_test.go,14,reviewed-selector,TestAGYBG001_StopHookBackgroundLifecycle,False,AGY-BG-001
-MAP-040f67f36421,L2,reviewed implementation,internal/hook/agy_test.go,13,reviewed-selector,TestAgyClassifyPayload,False,AGY-003
-MAP-ba3519dd7ee0,L2,reviewed implementation,internal/hook/agy_test.go,42,reviewed-selector,TestAgyHookRunEmitsContractJSONAndRecordsState,False,AGY-003
-MAP-f6a4b269ba75,L2,reviewed implementation,internal/hook/agy_test.go,116,reviewed-selector,TestAgySubagentHookIgnoredWithoutMutatingParent,False,"AGY-003,AGY-UX-004"
+MAP-040f67f36421,L2,reviewed implementation,internal/hook/agy_test.go,15,reviewed-selector,TestAgyClassifyPayload,False,AGY-003
+MAP-ba3519dd7ee0,L2,reviewed implementation,internal/hook/agy_test.go,44,reviewed-selector,TestAgyHookRunEmitsContractJSONAndRecordsState,False,AGY-003
+MAP-f6a4b269ba75,L2,reviewed implementation,internal/hook/agy_test.go,118,reviewed-selector,TestAgySubagentHookIgnoredWithoutMutatingParent,False,"AGY-003,AGY-UX-004"
+MAP-c198c413b198,L1,reviewed implementation,internal/hook/agy_test.go,158,reviewed-selector,TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle,False,"AGY-UX-004,ASI-001"
 LEG-85922709a9da,L1,Go core / CLI / server,internal/hook/background_test.go,12,Test,TestSummarizeBackground,False,legacy-not-retrospectively-reviewed
 LEG-52406ced4735,L1,Go core / CLI / server,internal/hook/background_test.go,58,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-6798dd584245,L1,Go core / CLI / server,internal/hook/background_test.go,69,Test,TestSummarizeBackgroundLabelCap,False,legacy-not-retrospectively-reviewed
@@ -1736,6 +1737,7 @@ LEG-1de23c386995,L1,Go core / CLI / server,internal/hook/resumeowner_test.go,67,
 LEG-6a39985e0442,L1,Go core / CLI / server,internal/hook/resumeowner_test.go,86,Test,TestARealNewConversationTakesOverThePane,False,legacy-not-retrospectively-reviewed
 LEG-6dd46b7f22e3,L1,Go core / CLI / server,internal/hook/resumeowner_test.go,100,Test,TestADeadIncumbentDoesNotBlockThePane,False,legacy-not-retrospectively-reviewed
 LEG-111ef52b397f,L1,Go core / CLI / server,internal/hook/resumeowner_test.go,113,Test,TestAnUnresolvableIncumbentReadsAsDead,False,legacy-not-retrospectively-reviewed
+MAP-12d0b2f69c9b,L2,Go core / CLI / server,internal/hook/resumeowner_test.go,123,reviewed-selector,TestAgyPromptlessSubagentCannotStealPane,False,ASI-002
 LEG-59c9d0be268a,L1,Go core / CLI / server,internal/hook/run_test.go,36,Test,TestCodexSessionEndIgnoresInheritedPane,False,legacy-not-retrospectively-reviewed
 LEG-ccdc8237974e,L1,Go core / CLI / server,internal/hook/run_test.go,48,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2de9b86ec885,L1,Go core / CLI / server,internal/hook/run_test.go,109,Test,TestRunAlwaysZero,False,legacy-not-retrospectively-reviewed
