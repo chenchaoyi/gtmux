@@ -1,0 +1,74 @@
+{
+  "id": "kb-active-learning-and-vault-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity agent, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Verify cross-OS sensitive vault encryption/key custody, Consult tool surfacing and spawn --inject-kb, lint escalation-due and aggregation, miner error denoising, spool compaction, doctor vault check, and macOS sensitive detail reveal",
+    "notes": "All Go and Swift tests run in isolated temp directories with GTMUX_KB_VAULT_BACKEND=file or GTMUX_KB_KEY; host login Keychain and live ~/.config/gtmux files are never touched."
+  },
+  "cases": [
+    {
+      "id": "KBV-001",
+      "layer": "L1",
+      "description": "Sensitive entries encrypt Body and Alt.Body at rest with age X25519, redact rendered topic .md files with 0600 permissions, hide plaintext in default show, and decrypt via show --reveal and owner KnowledgeEntry",
+      "setup": "Isolated HQ home with GTMUX_KB_VAULT_BACKEND=file (and a separate test using GTMUX_KB_KEY).",
+      "action": "Run knowledge add --sensitive, supersede, alt, sensitive --off, knowledge render, knowledge show (default and --reveal), and KnowledgeEntry.",
+      "expected": "Ledger lines store body_enc with empty plaintext body; rendered topic and promotion .md files have 0600 mode and lock placeholders; default show hides plaintext; show --reveal and owner KnowledgeEntry decrypt exact prose; sensitive --off restores plaintext; consult and machine.md never leak secrets.",
+      "planned_files": [
+        "internal/knowledge/secretvault_test.go",
+        "internal/knowledge/sensitive_test.go",
+        "internal/knowledge/knowledgerender_test.go"
+      ]
+    },
+    {
+      "id": "KBV-002",
+      "layer": "L1",
+      "description": "gtmux knowledge vault lifecycle (status, init, export-key, import-key, encrypt) manages key custody and atomically encrypts legacy plaintext sensitive entries while scrubbing historical plaintext from the ledger",
+      "setup": "Isolated HQ home with legacy plaintext sensitive entries in .ledger.jsonl and a second clean HQ home for key import.",
+      "action": "Run knowledge vault status, init, encrypt, export-key, and import-key --key-file -.",
+      "expected": "vault encrypt encrypts all live sensitive entries, scrubs historical plaintext bodies for currently-sensitive IDs, re-renders 0600 topic files, and the exported key imported on another host decrypts the entries cleanly.",
+      "planned_files": [
+        "internal/knowledge/secretvault_test.go",
+        "internal/app/doctor_test.go"
+      ]
+    },
+    {
+      "id": "KBV-003",
+      "layer": "L1",
+      "description": "Consult surfaces knowledge/tools/<script> paths in ConsultItem.Tools and memoryCard, boosts tool-linked howto entries, and spawn --inject-kb attaches bounded non-sensitive cards (<=300 tokens, max 3) only",
+      "setup": "Isolated HQ ledger containing a tool-linked howto, scoped project rules, a sensitive entry, and a hypothesis entry.",
+      "action": "Run Consult with diagnostic/dispatch queries, ConsultForSpawn, and buildSpawnKBInjection in internal/app.",
+      "expected": "Consult returns normalized knowledge/tools/<script> paths and boosts tool-linked howto entries; spawn injection attaches at most 3 non-sensitive, non-hypothesis cards within 300 tokens and never includes sensitive, accounts, or hypothesis entries.",
+      "planned_files": [
+        "internal/knowledge/consult_test.go",
+        "internal/app/spawn_kb_test.go"
+      ]
+    },
+    {
+      "id": "KBV-004",
+      "layer": "L1",
+      "description": "Lint emits escalation-due for recurring entries, exempts accounts/sensitive from monolingual, aggregates backlog checks by default with --detail expansion; mine errorDeny drops generic dev/shell noise; knowledge compact prunes settled spool lines",
+      "setup": "Isolated HQ ledger with recurring entries (hits=3 unpromoted, hits=6 promoted), monolingual sensitive/accounts entries, standalone entries, settled+pending spool lines, and synthetic tool error logs.",
+      "action": "Run Lint, CmdKnowledge lint (default and --detail), CmdKnowledge compact, and mine errorSignature.",
+      "expected": "Lint reports escalation-due (review) and omits monolingual for accounts/sensitive; default CLI lint aggregates orphan/monolingual/assumed-kind while --detail lists all; errorSignature rejects AttributeError, JSONDecodeError, and ls/stat/cat No such file noise; compact removes only settled candidates.",
+      "planned_files": [
+        "internal/knowledge/lint_test.go",
+        "internal/knowledge/knowledgecmd_test.go",
+        "internal/mine/mine_test.go"
+      ]
+    },
+    {
+      "id": "KBV-005",
+      "layer": "L1",
+      "description": "macOS HQResourceStore passes --reveal only when fetching detail for sensitive entries",
+      "setup": "HQResourceStore with fake CLI runner containing one non-sensitive entry and one sensitive entry.",
+      "action": "Call ensureEntryDetail for both entries.",
+      "expected": "Non-sensitive entry invokes `knowledge show <id> --json`; sensitive entry invokes `knowledge show <id> --json --reveal`.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
+    }
+  ],
+  "seal": "ca658b6db664aa9681759eb733d322d31c6ae9a35cfdc67ec41d1e6f81d7583e"
+}
