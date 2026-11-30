@@ -1,0 +1,26 @@
+{
+  "id": "task-pane-identity-join-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity agent, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Verify that task-to-pane joins in /api/tasks and gtmux tasks validate live pane identity (non-supervisor role, canonical agent, tmux session, and worktree cwd) so reused tmux pane IDs report gone instead of resurrecting stale historical tasks",
+    "notes": "Synthetic unit tests in internal/radar, internal/app, and internal/hq without touching live tmux or state."
+  },
+  "cases": [
+    {
+      "id": "TPJ-001",
+      "layer": "L1",
+      "description": "Task-to-pane join marks a historical task as gone when its tmux pane ID has been reused by HQ supervisor, a different agent, a different tmux session, or a different worktree",
+      "setup": "Synthetic dispatch.Task entries (e.g. codex on %18, claude on %7, worktree /repo/a on %21) joined against synthetic live radar.Pane snapshots representing reused panes and matching live panes.",
+      "action": "Evaluate radar.TaskMatchesPane, app.joinTasksWithPanes, and hq.taskStatus against matching and mismatched live panes.",
+      "expected": "Matching live worker pane preserves its live status; pane reused by supervisor, different agent, different session, or unrelated worktree resolves as gone.",
+      "planned_files": [
+        "internal/radar/taskmatch_test.go",
+        "internal/app/servetasks_test.go",
+        "internal/hq/taskscmd_test.go"
+      ]
+    }
+  ],
+  "seal": "9fcf25fb170d8f0ec4cae00c267882ddfb5f23f753ae6910dcff1881ede14c7c"
+}
