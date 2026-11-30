@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
+	"github.com/chenchaoyi/gtmux/internal/radar"
 )
 
 // The join the phone's background-task row rests on (chat-background-tasks): the ledger
@@ -63,5 +64,25 @@ func TestTaskSinceFallsBackToFirstSeen(t *testing.T) {
 	}
 	if got := taskSince(dispatch.Task{FirstSeen: 500}); got != 500 {
 		t.Errorf("without CreatedAt, since = %d, want the first-seen stamp", got)
+	}
+}
+
+func TestJoinTasksMarksReusedPaneAsGone(t *testing.T) {
+	tasks := []dispatch.Task{
+		{ID: "%18", Pane: "%18", Agent: "codex", Goal: "stale codex task", CreatedAt: 100},
+		{ID: "%7", Pane: "%7", Agent: "claude", Goal: "stale claude task", CreatedAt: 90},
+		{ID: "t3", Pane: "%45", Agent: "codex", Session: "work", Worktree: "/repo/a", Goal: "live codex task", CreatedAt: 200},
+	}
+	live := map[string]radar.Pane{
+		"%18": radar.PaneSnapshotForTaskJoin("%18", "idle", "Antigravity", "Gtmux HQ", "/hq", "supervisor"),
+		"%7":  radar.PaneSnapshotForTaskJoin("%7", "idle", "Antigravity", "site", "/repo/site", ""),
+		"%45": radar.PaneSnapshotForTaskJoin("%45", "working", "Codex", "work", "/repo/a", ""),
+	}
+	got := joinTasksWithPanes(tasks, live)
+	want := map[string]string{"%18": "gone", "%7": "gone", "t3": "working"}
+	for _, row := range got {
+		if row.Status != want[row.ID] {
+			t.Errorf("%s status = %q, want %q", row.ID, row.Status, want[row.ID])
+		}
 	}
 }

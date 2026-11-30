@@ -7054,5 +7054,29 @@
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
       "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand"
     ]
+  },
+  "internal/radar/taskmatch_test.go": {
+    "cases": [
+      "TPJ-001"
+    ],
+    "selectors": [
+      "TestTaskMatchesPaneRejectsReusedSupervisorAgentSessionAndWorktree"
+    ]
+  },
+  "internal/app/servetasks_test.go": {
+    "cases": [
+      "TPJ-001"
+    ],
+    "selectors": [
+      "TestJoinTasksMarksReusedPaneAsGone"
+    ]
+  },
+  "internal/hq/taskscmd_test.go": {
+    "cases": [
+      "TPJ-001"
+    ],
+    "selectors": [
+      "TestTaskStatusMarksReusedPaneAsGone"
+    ]
   }
 }

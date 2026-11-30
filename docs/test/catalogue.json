@@ -7050,13 +7050,13 @@
       ]
     },
     "internal/app/servetasks_test.go": {
-      "sha256": "3ab4c40dd96dfad54c669b7956f2b1c16598066f6b55cea5834478131d5c87af",
+      "sha256": "19edb40f4ed336c333bbffa97c9abed0133d0cf037379a2ecafd16e6c3bdc706",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-3ebc0ec3de0f",
-          "line": 11,
+          "line": 12,
           "kind": "Test",
           "name": "TestJoinTasksCarriesTheLivePaneStatus",
           "dynamic": false,
@@ -7064,7 +7064,7 @@
         },
         {
           "id": "LEG-993ad17b1f5d",
-          "line": 34,
+          "line": 35,
           "kind": "Test",
           "name": "TestAGonePaneIsReportedNotDropped",
           "dynamic": false,
@@ -7072,11 +7072,20 @@
         },
         {
           "id": "LEG-ba5902b8ee18",
-          "line": 60,
+          "line": 61,
           "kind": "Test",
           "name": "TestTaskSinceFallsBackToFirstSeen",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-97d289c2931e",
+          "line": 70,
+          "kind": "reviewed-selector",
+          "name": "TestJoinTasksMarksReusedPaneAsGone",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TPJ-001"
         }
       ]
     },
@@ -17390,7 +17399,7 @@
       ]
     },
     "internal/hq/taskscmd_test.go": {
-      "sha256": "3e3ff9dd508773a8908e2c4af12e596576728856c451b8627b1b0287faa2b1ae",
+      "sha256": "0d0fea02753bc8e817f496d4f0892c71ef01e42ebda532f36e9911ccfbd7ba90",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -17420,7 +17429,7 @@
         },
         {
           "id": "LEG-fe80120290a6",
-          "line": 80,
+          "line": 95,
           "kind": "Test",
           "name": "TestTaskRank_UndeliveredLeads",
           "dynamic": false,
@@ -17428,11 +17437,20 @@
         },
         {
           "id": "LEG-4dd460be4198",
-          "line": 96,
+          "line": 111,
           "kind": "Test",
           "name": "TestTheLedgerViewHonoursColourOff",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-502f2fe82a7d",
+          "line": 78,
+          "kind": "reviewed-selector",
+          "name": "TestTaskStatusMarksReusedPaneAsGone",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TPJ-001"
         }
       ]
     },
@@ -73740,6 +73758,22 @@
         }
       ],
       "sha256": "7bd2aa026d219043471019f1a1cf0145274dfd2f8e78fe47dabd6ca2c4b618e5"
+    },
+    "internal/radar/taskmatch_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-5922157fd953",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestTaskMatchesPaneRejectsReusedSupervisorAgentSessionAndWorktree",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TPJ-001"
+        }
+      ],
+      "sha256": "d175908bf6d714821d4b23a38ac762672470f2be6cdfd4ea9450aa29fcbab3c3"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
