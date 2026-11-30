@@ -1098,19 +1098,29 @@ export class GtmuxClient {
   // refusal (401/403, a guest) reads as an EMPTY base, the same shape a Mac with no HQ home returns. Any other
   // failure throws (see hqBoard): an empty base drops the HQ page's entry, and a 502
   // is not evidence that the base is empty.
+  private kbCache?: {etag: string; value: KnowledgeIndex};
+
   async hqKnowledge(signal?: AbortSignal): Promise<KnowledgeIndex> {
     const empty: KnowledgeIndex = {entries: [], topics: [], promotions: {pending: 0}, candidates: {pending: 0}};
-    const r = await tfetch(`${this.base}/api/hq/knowledge`, {headers: this.h(), ...(signal ? {signal} : {})});
-    if (definitelyNone(r)) return empty;
+    const headers = this.kbCache ? {...this.h(), 'If-None-Match': this.kbCache.etag} : this.h();
+    const r = await tfetch(`${this.base}/api/hq/knowledge`, {headers, ...(signal ? {signal} : {})});
+    if (r.status === 304 && this.kbCache) return this.kbCache.value;
+    if (definitelyNone(r)) {
+      this.kbCache = undefined;
+      return empty;
+    }
     const j = await unreadAnswer(r, 'hq/knowledge');
     if (!j || typeof j !== 'object') return empty;
     const k = j as Partial<KnowledgeIndex>;
-    return {
+    const value: KnowledgeIndex = {
       entries: Array.isArray(k.entries) ? k.entries : [],
       topics: Array.isArray(k.topics) ? k.topics : [],
       promotions: k.promotions ?? {pending: 0},
       candidates: k.candidates ?? {pending: 0},
     };
+    const etag = r.headers?.get?.('ETag') || r.headers?.get?.('etag') || '';
+    if (etag) this.kbCache = {etag, value};
+    return value;
   }
 
   // hqKnowledgeEntry: one entry with its body. null when it is gone (retired entries

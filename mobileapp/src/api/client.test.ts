@@ -918,3 +918,35 @@ test('trace history requires a page response and distinguishes pane from externa
   await expect(client.traceHistory({pane_id:'native:codex:s',session_id:'s',home_id:'h'},'opaque')).rejects.toThrow();
   expect(mockFetch.mock.calls.at(-1)[0]).toContain('/api/session/transcript?session_id=s&home_id=h');
 });
+
+test('hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified', async () => {
+  const client = new GtmuxClient(BASE, TOKEN);
+  const firstPayload = {
+    entries: [{id: 'pitfalls/a', topic: 'pitfalls', title: 'alias noop', at: 100}],
+    topics: [{name: 'pitfalls', count: 1, builtin: true}],
+    promotions: {pending: 0},
+    candidates: {pending: 0},
+  };
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    status: 200,
+    headers: {get: (n: string) => (n.toLowerCase() === 'etag' ? '"kb-etag-1"' : null)},
+    json: async () => firstPayload,
+  });
+  const res1 = await client.hqKnowledge();
+  expect(res1.entries).toHaveLength(1);
+  expect(res1.entries[0].id).toBe('pitfalls/a');
+
+  fetchMock.mockResolvedValueOnce({
+    ok: false,
+    status: 304,
+    headers: {get: (n: string) => (n.toLowerCase() === 'etag' ? '"kb-etag-1"' : null)},
+    json: async () => {
+      throw new Error('304 has no body');
+    },
+  });
+  const res2 = await client.hqKnowledge();
+  const secondHeaders = (fetchMock.mock.calls.at(-1)?.[1] as {headers?: Record<string, string>} | undefined)?.headers;
+  expect(secondHeaders?.['If-None-Match']).toBe('"kb-etag-1"');
+  expect(res2).toEqual(res1);
+});

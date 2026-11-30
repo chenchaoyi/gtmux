@@ -84,3 +84,39 @@ func TestConsultWholeCardsProtectedOverflowAndNegativeQuery(t *testing.T) {
 		t.Fatalf("legacy protection disappeared under budget: %+v %v", r, err)
 	}
 }
+
+func TestConsultCompactLegacyCardsPreserveStructuredExceptions(t *testing.T) {
+	longBody := strings.Repeat("详细排障背景和长日志细节说明，包含大量历史上下文。", 150) // > 3,000 runes
+	legacy := knowledgeOp{
+		Op:       knowledgeOpAdd,
+		ID:       "pitfalls/long-legacy-release",
+		Topic:    "pitfalls",
+		Title:    "Legacy release access rule",
+		Body:     longBody,
+		Audience: AudienceMachine,
+	}
+	r, err := consultEntries([]knowledgeOp{legacy}, ConsultRequest{Query: "legacy release access rule"}, 100)
+	if err != nil {
+		t.Fatalf("consult error: %v", err)
+	}
+	if len(r.Items) != 1 {
+		t.Fatalf("long legacy entry should fit within default 1200 budget, got %+v", r)
+	}
+	if !strings.Contains(r.Items[0].Card, "gtmux knowledge show pitfalls/long-legacy-release") {
+		t.Fatalf("compact legacy card must point to gtmux knowledge show: %s", r.Items[0].Card)
+	}
+	if r.Items[0].EstimatedTokens > 400 {
+		t.Fatalf("compact legacy card should stay compact, got %d tokens", r.Items[0].EstimatedTokens)
+	}
+
+	// Structured MemoryRule cards with exceptions must remain untruncated.
+	structured := cardFixture("structured-release", "local")
+	structured.Memory.Exceptions = []string{"Exception A: explicit commander override with ticket ID."}
+	r2, err := consultEntries([]knowledgeOp{structured}, ConsultRequest{Action: "release"}, 100)
+	if err != nil || len(r2.Items) != 1 {
+		t.Fatalf("structured consult failed: %+v %v", r2, err)
+	}
+	if !strings.Contains(r2.Items[0].Card, "Exception A: explicit commander override with ticket ID.") {
+		t.Fatalf("structured exception was truncated or dropped: %s", r2.Items[0].Card)
+	}
+}

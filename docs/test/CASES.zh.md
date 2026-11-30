@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3882 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2877 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 3887 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2884 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -565,6 +565,12 @@
 | KBAR-001 | Historical nil stays nil; API has no alternate fields and an English reader gets revised Chinese with zh fallback, not stale English. Reads do not write. This assertion must fail on rejected Q, whose fold resurrects the old English. |
 | KBAR-002 | New records carry complete retained Alt explicitly and replay preserves exact bytes without predecessor fallback; a later clear stays nil. Preparation and replay do not mutate proposal or predecessor. Existing full CLI check/apply/retry cases still cover omitted/null, explicit update and no-Alt compatibility. |
 | KBAR-003 | Every omitted serialized alternate stays nil, regardless of live/dead/retitled predecessor; explicit serialized alternate wins and is cloned. Clears and ordinary resets never resurrect earlier English, no input aliasing. The former historical recovery expectations are intentionally replaced, not treated as successes. |
+| KBS-001 | renderMachine omits any sensitive entry; knowledgeSensitive refuses marking an already-landed machine entry sensitive until withdrawn; MatchKnowledge returns neither sensitive nor hypothesis entries. |
+| KBS-002 | Scoped entry is returned by Consult for /repo/a and excluded for /repo/b; long legacy entry fits within default 1,200 budget with a compact summary card referencing gtmux knowledge show <id>, while structured MemoryRule exceptions remain untruncated. |
+| KBS-003 | KnowledgeIndex populates Topics[].Desc from t.Title; write from <HQHome>/notes succeeds while outside-HQ write still fails; list --summary --json omits body, alt.body, and sources; indexed lintWith produces exact broken/outdated/ambiguous link and near-duplicate findings. |
+| KBS-004 | Initial response returns 200 with ETag and Cache-Control: no-store; matching If-None-Match returns 304 with empty body; gzip request returns valid gzipped JSON; filtered request returns only matching entries in standard payload shape. |
+| KBS-005 | Second hqKnowledge() call sends If-None-Match and returns the cached KnowledgeIndex without losing entries; KnowledgeSheet renders topic and search entry lists via FlatList with all expected row testIDs. |
+| KBS-006 | Store polls ["knowledge", "list", "--summary", "--json"], caches topics, and loads and caches full body/altBody via ["knowledge", "show", id, "--json"] on demand. |
 | KBL-001 | All seven omitted origin fields survive in appended and live records; Sources/axes/tags/latest hits remain exact, nested candidate payloads survive. New Seq/At/OpID belong to this mutation; old ledger prefix stays byte-identical. Ordinary distribution reset and stale alternate removal remain intentional. |
 | KBL-002 | Dry-run changes no files. Prepared and appended operations retain seven origin fields; final live sources, language, privacy and protection survive; the exact alternate is retained and landing reopens. New Seq/review evidence are new. Stale CAS writes nothing; identical retry appends nothing; later hit and unrelated guard remain current. |
 | KBL-003 | Omitted seven origin fields inherit only from the named live predecessor; explicit nonzero successor values win, true legacy is sticky. Sources deduplicate by ID without dropping payload; no retired/stale predecessor metadata returns, no input aliasing, no new candidate receipt. Existing distribution/translation behavior stays distinct. |

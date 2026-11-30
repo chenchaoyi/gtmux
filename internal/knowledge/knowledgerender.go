@@ -338,9 +338,36 @@ func renderAllTopics(live, custom []knowledgeOp, now int64) error {
 	return writeMachineRender(live)
 }
 
-// renderMachine is the canonical `machine` file: every live, non-hypothesis entry whose
-// audience is this machine, with its exemplar body — the text the agents' index blocks
-// point at (phase 3). Rendered even when empty, so the pointer never dangles.
+// renderTopicsSelective re-renders only the specified topics plus machine.md.
+// Empty topics falls back to renderAllTopics.
+func renderTopicsSelective(live, custom []knowledgeOp, topics []string, now int64) error {
+	if len(topics) == 0 {
+		return renderAllTopics(live, custom, now)
+	}
+	customDesc := map[string]string{}
+	for _, t := range custom {
+		customDesc[t.ID] = t.Title
+	}
+	seen := map[string]bool{}
+	for _, topic := range topics {
+		if topic == "" || seen[topic] {
+			continue
+		}
+		seen[topic] = true
+		desc, isCustom := customDesc[topic]
+		if !isCustom && !topicHasEntries(live, topic) && !isRenderedTopicFile(topicPath(topic)) {
+			continue
+		}
+		if err := writeTopicRender(topic, desc, live, now); err != nil {
+			return err
+		}
+	}
+	return writeMachineRender(live)
+}
+
+// renderMachine is the canonical `machine` file: every live, non-hypothesis, non-sensitive
+// entry whose audience is this machine, with its exemplar body — the text the agents' index
+// blocks point at (phase 3). Rendered even when empty, so the pointer never dangles.
 func renderMachine(live []knowledgeOp) string {
 	var b strings.Builder
 	b.WriteString(knowledgeRenderMarker + "\n")
@@ -348,7 +375,7 @@ func renderMachine(live []knowledgeOp) string {
 	n := 0
 	lang := machineLang(live)
 	for _, op := range live {
-		if op.Audience != AudienceMachine || op.Status == StatusHypothesis {
+		if op.Audience != AudienceMachine || op.Status == StatusHypothesis || op.Sensitive {
 			continue
 		}
 		renderEntry(&b, op, lang)

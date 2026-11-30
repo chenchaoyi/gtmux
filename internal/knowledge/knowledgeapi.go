@@ -16,7 +16,9 @@ package knowledge
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/events"
@@ -145,6 +147,102 @@ func carryKnowledge(id string, force bool) (ref string, err error) {
 	return ref, err
 }
 
+type fileStamp struct {
+	path   string
+	exists bool
+	size   int64
+	modNS  int64
+}
+
+func stampOf(path string) fileStamp {
+	st, err := os.Stat(path)
+	if err != nil {
+		return fileStamp{path: path}
+	}
+	return fileStamp{path: path, exists: true, size: st.Size(), modNS: st.ModTime().UnixNano()}
+}
+
+type indexCacheEntry struct {
+	ledger  fileStamp
+	pending fileStamp
+	entries []KnowledgeEntryRow
+	topics  []KnowledgeTopicRow
+	promN   int
+	promOld int64
+	candN   int
+	candOld int64
+}
+
+var (
+	indexCacheMu sync.Mutex
+	indexCache   *indexCacheEntry
+)
+
+func loadIndexCache() (*indexCacheEntry, bool) {
+	ls := stampOf(knowledgeLedgerPath())
+	ps := stampOf(pendingDistillPath())
+	indexCacheMu.Lock()
+	if indexCache != nil && indexCache.ledger == ls && indexCache.pending == ps {
+		c := indexCache
+		indexCacheMu.Unlock()
+		return c, true
+	}
+	indexCacheMu.Unlock()
+
+	live, custom, err := readKnowledgeState()
+	if err != nil {
+		return nil, false
+	}
+	counts := map[string]int{}
+	entries := make([]KnowledgeEntryRow, 0, len(live))
+	for _, op := range live {
+		entries = append(entries, rowOf(op))
+		counts[op.Topic]++
+	}
+	// Newest first: the review question on a phone is "what did it just learn", and the
+	// ledger's own order is the order it was written.
+	for i, j := 0, len(entries)-1; i < j; i, j = i+1, j-1 {
+		entries[i], entries[j] = entries[j], entries[i]
+	}
+	descs := map[string]string{}
+	for _, t := range custom {
+		descs[t.ID] = t.Title
+	}
+	topics := make([]KnowledgeTopicRow, 0, len(BuiltinTopics)+len(custom))
+	for _, name := range BuiltinTopics {
+		topics = append(topics, KnowledgeTopicRow{Name: name, Count: counts[name], Builtin: true})
+	}
+	for _, t := range custom {
+		topics = append(topics, KnowledgeTopicRow{Name: t.ID, Count: counts[t.ID], Desc: descs[t.ID]})
+	}
+	pending, oldestAt := pendingPromotions(live)
+	candN := 0
+	var candOld int64
+	if cands, err := readCandidates(); err == nil && len(cands) > 0 {
+		candN = len(cands)
+		candOld = cands[0].At
+		for _, c := range cands[1:] {
+			if c.At < candOld {
+				candOld = c.At
+			}
+		}
+	}
+	c := &indexCacheEntry{
+		ledger:  stampOf(knowledgeLedgerPath()),
+		pending: stampOf(pendingDistillPath()),
+		entries: entries,
+		topics:  topics,
+		promN:   len(pending),
+		promOld: oldestAt,
+		candN:   candN,
+		candOld: candOld,
+	}
+	indexCacheMu.Lock()
+	indexCache = c
+	indexCacheMu.Unlock()
+	return c, true
+}
+
 // KnowledgeIndex reports the base without bodies.
 //
 // An unreadable or absent ledger is an EMPTY base, not an error: a Mac with no HQ home is
@@ -152,43 +250,19 @@ func carryKnowledge(id string, force bool) (ref string, err error) {
 // failed" would render the same thing for both anyway.
 func KnowledgeIndex(now int64) KnowledgeIndexPayload {
 	out := KnowledgeIndexPayload{Entries: []KnowledgeEntryRow{}, Topics: []KnowledgeTopicRow{}}
-	live, custom, err := readKnowledgeState()
-	if err != nil {
+	c, ok := loadIndexCache()
+	if !ok {
 		return out
 	}
-	counts := map[string]int{}
-	for _, op := range live {
-		out.Entries = append(out.Entries, rowOf(op))
-		counts[op.Topic]++
+	out.Entries = append(out.Entries, c.entries...)
+	out.Topics = append(out.Topics, c.topics...)
+	out.Promotions = KnowledgeQueue{Pending: c.promN}
+	if c.promN > 0 && c.promOld > 0 {
+		out.Promotions.OldestSec = now - c.promOld
 	}
-	// Newest first: the review question on a phone is "what did it just learn", and the
-	// ledger's own order is the order it was written.
-	for i, j := 0, len(out.Entries)-1; i < j; i, j = i+1, j-1 {
-		out.Entries[i], out.Entries[j] = out.Entries[j], out.Entries[i]
-	}
-	descs := map[string]string{}
-	for _, t := range custom {
-		descs[t.ID] = t.Body
-	}
-	for _, name := range BuiltinTopics {
-		out.Topics = append(out.Topics, KnowledgeTopicRow{Name: name, Count: counts[name], Builtin: true})
-	}
-	for _, t := range custom {
-		out.Topics = append(out.Topics, KnowledgeTopicRow{Name: t.ID, Count: counts[t.ID], Desc: descs[t.ID]})
-	}
-	pending, oldestAt := pendingPromotions(live)
-	out.Promotions = KnowledgeQueue{Pending: len(pending)}
-	if len(pending) > 0 && oldestAt > 0 {
-		out.Promotions.OldestSec = now - oldestAt
-	}
-	if cands, err := readCandidates(); err == nil && len(cands) > 0 {
-		oldest := cands[0].At
-		for _, c := range cands {
-			if c.At < oldest {
-				oldest = c.At
-			}
-		}
-		out.Candidates = KnowledgeQueue{Pending: len(cands), OldestSec: now - oldest}
+	out.Candidates = KnowledgeQueue{Pending: c.candN}
+	if c.candN > 0 && c.candOld > 0 {
+		out.Candidates.OldestSec = now - c.candOld
 	}
 	return out
 }
@@ -310,6 +384,17 @@ type entryRead struct {
 }
 
 func readEntry(op knowledgeOp) entryRead { return entryRead{op, entryRevision(op)} }
+func readEntrySummary(op knowledgeOp) entryRead {
+	rev := entryRevision(op)
+	op.Body = ""
+	op.Sources = nil
+	if op.Alt != nil {
+		alt := *op.Alt
+		alt.Body = ""
+		op.Alt = &alt
+	}
+	return entryRead{op, rev}
+}
 func readEntries(ops []knowledgeOp) []entryRead {
 	var out []entryRead
 	if ops != nil {
@@ -317,6 +402,13 @@ func readEntries(ops []knowledgeOp) []entryRead {
 	}
 	for _, op := range ops {
 		out = append(out, readEntry(op))
+	}
+	return out
+}
+func readEntrySummaries(ops []knowledgeOp) []entryRead {
+	out := make([]entryRead, 0, len(ops))
+	for _, op := range ops {
+		out = append(out, readEntrySummary(op))
 	}
 	return out
 }

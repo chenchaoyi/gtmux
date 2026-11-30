@@ -1265,11 +1265,11 @@ gtmux knowledge confirm <id>                               # 确认一条假设�
 gtmux knowledge alt <id> --lang <zh|en> --title … [--body-file -]   # 写入或替换条目的另一种语言版本
 gtmux knowledge add … --sensitive --confirmed "<their words>"   # 指挥官个人敏感信息：征得同意后写入，只留在本机
 gtmux knowledge sensitive <id> [--off] --confirmed "<their words>"   # 为已有条目标记（或取消标记）敏感属性
-# add/supersede 还支持 --kind、--tags a,b、--provenance <correction|recurrence|mined|capture|self>、--hypothesis
+# add/supersede 还支持 --kind、--tags a,b、--provenance <correction|recurrence|mined|capture|self>、--hypothesis、--scope <project|hq|local|global>、--project <path>、--summary "…"、--actions a,b
 gtmux knowledge topic <name> --desc "…"                      # 声明自定义主题（如 clients、datasets 等）
 gtmux knowledge land <id> --ref "<pr/spec>"                  # 落地后填入 PR 或规格引用完成闭环
 gtmux knowledge promotions [--json]                          # 查看待导出的提升队列
-gtmux knowledge list [--topic t] [--json]  ·  show <id> [--json]  ·  render [--check]
+gtmux knowledge list [--topic t] [--summary] [--json]  ·  show <id> [--json]  ·  render [--check]
 ```
 
 写给使用者的那一份导览（存在哪、一条经验怎么走完、你能改什么）在 [docs/knowledge.zh.md](knowledge.zh.md)。
@@ -1281,8 +1281,8 @@ gtmux knowledge list [--topic t] [--json]  ·  show <id> [--json]  ·  render [-
 `dismiss` 把它们连同一条日志痕迹一起删掉。每一次写操作都往事件流追加一条
 `gtmux:audit:knowledge`。
 
-写操作只接受从 HQ home 本目录发起的调用；
-worker 用 `gtmux capture` 记候选。`list`/`show` 在哪儿都能用。给指挥官另留了一扇更窄
+写操作接受从 HQ home 或其任意子目录发起的调用；
+worker 用 `gtmux capture` 记候选。`list`/`show`（`list --summary --json` 省略正文与来源，仍保留 `revision`）在哪儿都能用。给指挥官另留了一扇更窄
 的门：`gtmux serve` 把知识库暴露给经 owner 认证的客户端（`GET /api/hq/knowledge` 是
 不带正文的索引、`GET /api/hq/knowledge/entry?id=`、`POST /api/hq/knowledge/act`），
 只接受 `land`、`retire`、`carry` 和 `withdraw` 四个动词。HTTP 的 `land` 必须带 ref；

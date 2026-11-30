@@ -19668,9 +19668,18 @@
           "dynamic": false,
           "layer": "L1",
           "design": "KBMEM-CONSULT"
+        },
+        {
+          "id": "MAP-e08b45686e0a",
+          "line": 88,
+          "kind": "reviewed-selector",
+          "name": "TestConsultCompactLegacyCardsPreserveStructuredExceptions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBMEM-CONSULT,KBS-002"
         }
       ],
-      "sha256": "a38de9e5fc89811b37abcd7dec1cee44d77488cb727a1bc8b37227c0dc17c787"
+      "sha256": "c4f78b54c22444e065c41a8ab1e1dbbc351ff4f981f16e0b61bb5fdcd7a61681"
     },
     "internal/knowledge/distribute_test.go": {
       "sha256": "af4b61d830134a510315e39aeb462af3ad1800a4c781349f554b68664769925d",
@@ -19998,7 +20007,7 @@
       ]
     },
     "internal/knowledge/knowledgeapi_test.go": {
-      "sha256": "1645664a4374ba9b9c8b394679f219d33d39a0516fc7561dbe486192361375de",
+      "sha256": "52778e71a245c9dfb0ebfd37a68f0a8fd37ed303f3445cedcec314ba74ab6f2a",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20033,17 +20042,26 @@
           "name": "TestKnowledgeRemoteVerbsMatchTheCLI",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-64571606f697",
+          "line": 132,
+          "kind": "reviewed-selector",
+          "name": "TestKnowledgeIndexPopulatesCustomTopicDesc",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBCARRIER-REVISION,KBS-003"
         }
       ]
     },
     "internal/knowledge/knowledgecmd_test.go": {
-      "sha256": "dfec16ddbaeeff32ae030612fa23b675ad7d218266180ef89d5c1ee12ca56bac",
+      "sha256": "147216b3042199b04bfa07db70036847cb767d03493759d0f3be323501b0efb9",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-32cc81d4651f",
-          "line": 28,
+          "line": 29,
           "kind": "Test",
           "name": "TestKnowledgeMutationsRefusedOutsideHQHome",
           "dynamic": false,
@@ -20051,7 +20069,7 @@
         },
         {
           "id": "LEG-9d9dc23e2f04",
-          "line": 43,
+          "line": 44,
           "kind": "Test",
           "name": "TestKnowledgeVerbChain",
           "dynamic": false,
@@ -20059,7 +20077,7 @@
         },
         {
           "id": "LEG-7d3af991f89a",
-          "line": 103,
+          "line": 104,
           "kind": "Test",
           "name": "TestKnowledgeAddConsumesCaptureWithProvenance",
           "dynamic": false,
@@ -20067,7 +20085,7 @@
         },
         {
           "id": "LEG-1dc0d5e00b4d",
-          "line": 142,
+          "line": 143,
           "kind": "Test",
           "name": "TestKnowledgeDismissLeavesATrace",
           "dynamic": false,
@@ -20075,7 +20093,7 @@
         },
         {
           "id": "LEG-e5fd71edfa28",
-          "line": 170,
+          "line": 171,
           "kind": "Test",
           "name": "TestKnowledgeRenderCheckCLI",
           "dynamic": false,
@@ -20083,7 +20101,7 @@
         },
         {
           "id": "LEG-d4f96f012a17",
-          "line": 194,
+          "line": 195,
           "kind": "Test",
           "name": "TestKnowledgePromotionVerbChain",
           "dynamic": false,
@@ -20091,7 +20109,7 @@
         },
         {
           "id": "LEG-da18cca049bb",
-          "line": 265,
+          "line": 266,
           "kind": "Test",
           "name": "TestPromotionBriefRegeneratesOnUnrelatedMutation",
           "dynamic": false,
@@ -20099,7 +20117,7 @@
         },
         {
           "id": "LEG-8fd703ae0981",
-          "line": 290,
+          "line": 291,
           "kind": "Test",
           "name": "TestCustomTopicWholeLoop",
           "dynamic": false,
@@ -20107,7 +20125,7 @@
         },
         {
           "id": "LEG-51bee4543a4d",
-          "line": 360,
+          "line": 361,
           "kind": "Test",
           "name": "TestPromotionBriefClosesWithTheAudienceExit",
           "dynamic": false,
@@ -20115,7 +20133,7 @@
         },
         {
           "id": "LEG-5ae3d725e444",
-          "line": 399,
+          "line": 400,
           "kind": "Test",
           "name": "TestEntryIDRefusesATitleWithNoASCII",
           "dynamic": false,
@@ -20123,7 +20141,7 @@
         },
         {
           "id": "LEG-1cc87e0e6ee1",
-          "line": 424,
+          "line": 425,
           "kind": "Test",
           "name": "TestEntryStampIsLocalNotUTC",
           "dynamic": false,
@@ -20131,7 +20149,7 @@
         },
         {
           "id": "LEG-b5a59ede94fa",
-          "line": 442,
+          "line": 443,
           "kind": "Test",
           "name": "TestKnowledgeAddConsumesSeveralKeysAsOneLesson",
           "dynamic": false,
@@ -20139,7 +20157,7 @@
         },
         {
           "id": "LEG-333701c648fc",
-          "line": 492,
+          "line": 493,
           "kind": "Test",
           "name": "TestTheErrorNamesEveryVerb",
           "dynamic": false,
@@ -20147,7 +20165,7 @@
         },
         {
           "id": "LEG-a401726e3111",
-          "line": 382,
+          "line": 383,
           "kind": "Test",
           "name": "TestPromoteRefusesAMissingAudience",
           "dynamic": false,
@@ -20155,16 +20173,43 @@
         },
         {
           "id": "LEG-cb2a5dab8378",
-          "line": 564,
+          "line": 565,
           "kind": "Test",
           "name": "TestABlankReasonIsNoReason",
           "dynamic": false,
           "layer": "G"
+        },
+        {
+          "id": "MAP-f976a32990af",
+          "line": 623,
+          "kind": "reviewed-selector",
+          "name": "TestKnowledgeAddAndSupersedeScopedMemoryRule",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003"
+        },
+        {
+          "id": "MAP-860e10be7ff2",
+          "line": 663,
+          "kind": "reviewed-selector",
+          "name": "TestKnowledgeMutationsAcceptHQSubtree",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003"
+        },
+        {
+          "id": "MAP-4d9e654ac6d6",
+          "line": 680,
+          "kind": "reviewed-selector",
+          "name": "TestKnowledgeListSummaryOmitsBodiesPreservesRevision",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003"
         }
       ]
     },
     "internal/knowledge/knowledgematch_test.go": {
-      "sha256": "9bc6ff0cb1e5f94588d2f8da7c29e73a5a394ac06105478400a7c56b5d68c18f",
+      "sha256": "4933bd6976418591a6adc274ad8281693881480fc14b028d4d37dabf418ebf4d",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20199,6 +20244,15 @@
           "name": "TestMatchKnowledgeCapsLines",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-14fef2b877a6",
+          "line": 99,
+          "kind": "reviewed-selector",
+          "name": "TestMatchKnowledgeSkipsSensitiveAndHypothesis",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-001"
         }
       ]
     },
@@ -20373,7 +20427,7 @@
       ]
     },
     "internal/knowledge/lint_test.go": {
-      "sha256": "5ff0a25fa46c834178431a365671ba1981527eb5fc57f4a2bb95b0bc1e9f504a",
+      "sha256": "c86ee3ae80aabe2a5178b3001cac5069840e364244eaac74a7d72baeb11dd4aa",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20512,6 +20566,15 @@
           "name": "TestANumericTailSurvivesTheRewrite",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-f3476a199a0b",
+          "line": 420,
+          "kind": "reviewed-selector",
+          "name": "TestLintIndexedLinkAndNearDuplicateParity",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-003"
         }
       ]
     },
@@ -20944,7 +21007,7 @@
       "sha256": "40ea210dd92b8110d5ec26f9ffcc77149205ba329a1f994e9130ac498622cc64"
     },
     "internal/knowledge/sensitive_test.go": {
-      "sha256": "bc6eb5c0c12051a2365fc485255e6d5a33b98a0cee0516f984e9b9f498faa052",
+      "sha256": "2f79d82f85d1a5483d470c96118359884c95301da32c4a66b157f274d6633483",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20979,6 +21042,15 @@
           "name": "TestLintNamesACredentialWrittenWithoutAsking",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-5f792a01009c",
+          "line": 106,
+          "kind": "reviewed-selector",
+          "name": "TestSensitiveNeverEntersMachineRenderOrLandedMachine",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-001"
         }
       ]
     },
@@ -21080,7 +21152,7 @@
           "design": "KBL-GOLDEN"
         }
       ],
-      "sha256": "c1d6a87378dabdcfd7d80bd3f10c0a119df397814c6c92c6290973d25852630b"
+      "sha256": "ca1d03b864462bf25313562c9db77e1615e2dfe0e67d7b28657607c692180dc3"
     },
     "internal/knowledge/testdata/golden/cli/list.json.golden": {
       "layer": "L2",
@@ -27316,13 +27388,13 @@
       ]
     },
     "internal/server/hq_test.go": {
-      "sha256": "95186c4a530c5325b10f718d4a30eb43ee16f1cccbb77082171f77b4c1b2bb27",
+      "sha256": "a7cec32b0e15b14581f3d4f77ed40cbd8955f198ef53e50a1c3498582d4df2aa",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-2f86b53a4979",
-          "line": 32,
+          "line": 33,
           "kind": "Test",
           "name": "TestHQBoardServesTextAndTime",
           "dynamic": false,
@@ -27330,7 +27402,7 @@
         },
         {
           "id": "LEG-349e879548f6",
-          "line": 51,
+          "line": 52,
           "kind": "Test",
           "name": "TestHQBoardAbsentIsNotAnError",
           "dynamic": false,
@@ -27346,7 +27418,7 @@
         },
         {
           "id": "LEG-a760c7c391ae",
-          "line": 72,
+          "line": 73,
           "kind": "Test",
           "name": "TestHQEventsPassesSeverityAndBoundedLimit",
           "dynamic": false,
@@ -27354,7 +27426,7 @@
         },
         {
           "id": "LEG-e65c66dc4888",
-          "line": 106,
+          "line": 107,
           "kind": "Test",
           "name": "TestHQEventsWithoutDependencyIsEmptyNotError",
           "dynamic": false,
@@ -27362,7 +27434,7 @@
         },
         {
           "id": "LEG-ed7b350a62ef",
-          "line": 115,
+          "line": 116,
           "kind": "Test",
           "name": "TestHQSurfacesAreRefusedToAGuest",
           "dynamic": false,
@@ -27370,7 +27442,7 @@
         },
         {
           "id": "LEG-ff6e52092687",
-          "line": 155,
+          "line": 156,
           "kind": "Test",
           "name": "TestTranscriptAnnouncesDroppedTurns",
           "dynamic": false,
@@ -27386,7 +27458,7 @@
         },
         {
           "id": "LEG-606930332fc0",
-          "line": 188,
+          "line": 189,
           "kind": "Test",
           "name": "TestTranscriptAnnouncesASessionReset",
           "dynamic": false,
@@ -27402,7 +27474,7 @@
         },
         {
           "id": "LEG-ffb8fb0da2f0",
-          "line": 226,
+          "line": 227,
           "kind": "Test",
           "name": "TestSendReportsAMessageThatWasNotSubmitted",
           "dynamic": false,
@@ -27410,7 +27482,7 @@
         },
         {
           "id": "LEG-59bf4aa57e9a",
-          "line": 265,
+          "line": 266,
           "kind": "Test",
           "name": "TestSupervisorProducesNoWorkerAlerts",
           "dynamic": false,
@@ -27418,7 +27490,7 @@
         },
         {
           "id": "LEG-4732f168f7f4",
-          "line": 307,
+          "line": 308,
           "kind": "Test",
           "name": "TestHQEventsActsParamReachesTheProducer",
           "dynamic": false,
@@ -27426,7 +27498,7 @@
         },
         {
           "id": "LEG-075b99ad3353",
-          "line": 341,
+          "line": 342,
           "kind": "Test",
           "name": "TestHQKnowledgeAbsentIsAnEmptyBase",
           "dynamic": false,
@@ -27434,7 +27506,7 @@
         },
         {
           "id": "LEG-9e21f165c34f",
-          "line": 356,
+          "line": 357,
           "kind": "Test",
           "name": "TestHQKnowledgeEntryNeedsAnID",
           "dynamic": false,
@@ -27442,7 +27514,7 @@
         },
         {
           "id": "LEG-999cbe994014",
-          "line": 377,
+          "line": 378,
           "kind": "Test",
           "name": "TestHQKnowledgeActClosesTheVerbList",
           "dynamic": false,
@@ -27450,11 +27522,20 @@
         },
         {
           "id": "LEG-e2adf69aeafa",
-          "line": 431,
+          "line": 432,
           "kind": "Test",
           "name": "TestTranscriptStitchesEarlierSessionsOnRequest",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-6083d468d173",
+          "line": 451,
+          "kind": "reviewed-selector",
+          "name": "TestHQKnowledgeETagGzipAndFiltering",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBCARRIER-REVISION,KBS-004"
         }
       ]
     },
@@ -35915,13 +35996,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
-      "sha256": "1e56635820bcaf7bb3af9c8c40eba345e45b50ed19578b823372fff943365f49",
+      "sha256": "e0968a5548f3be4571a805a0f582653972941c3ffac507fd39c3adda64c5179b",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-0e746508faec",
-          "line": 66,
+          "line": 70,
           "kind": "XCTest",
           "name": "testOnlySelectedDestinationReadsAndStartIsIdempotent",
           "dynamic": false,
@@ -35929,7 +36010,7 @@
         },
         {
           "id": "LEG-8feead4ef89b",
-          "line": 98,
+          "line": 102,
           "kind": "XCTest",
           "name": "testFailedReadRetainsSnapshotAndRetryClearsError",
           "dynamic": false,
@@ -35937,11 +36018,20 @@
         },
         {
           "id": "LEG-27e3dd6b3d4f",
-          "line": 118,
+          "line": 122,
           "kind": "XCTest",
           "name": "testLatePriorReadCannotReplaceSelectedPageAndSamePageIsGated",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-ae2b45bed916",
+          "line": 137,
+          "kind": "reviewed-selector",
+          "name": "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-006"
         }
       ]
     },
@@ -43653,7 +43743,7 @@
       "sha256": "eea663cfc633c71c1a79e2aa74a900891d5260792eda5a0f2f36541af0ec65eb"
     },
     "mobileapp/src/api/client.test.ts": {
-      "sha256": "cbfcb562e9e33d647d35bda94ea638c3fd67fc5e135666b6e423f64c804f5836",
+      "sha256": "b3fd5b46f3656bb0f51461de3e1e8659f12de34a31f3ce7a940f80818cbfe871",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -44282,6 +44372,15 @@
           "dynamic": false,
           "layer": "L2",
           "design": "UR-002,RDR-004"
+        },
+        {
+          "id": "MAP-33cc6813ca02",
+          "line": 922,
+          "kind": "reviewed-selector",
+          "name": "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "UR-002,RDR-004,KBS-005"
         }
       ]
     },
@@ -48246,13 +48345,13 @@
       "sha256": "9c626499c441712ab149719bfd9d233c342baad60124f31d6963f5758071d418"
     },
     "mobileapp/src/screens/KnowledgeSheet.test.tsx": {
-      "sha256": "d8b4b80d479c8ace540bd7f24428c034713ded60d1111d63f425d24e4b4b48dc",
+      "sha256": "2485d40b74c1d72700f9f3c3ce482bfbd0af1dddba29ee666eb62f1499556091",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-22a168587a71",
-          "line": 74,
+          "line": 73,
           "kind": "test",
           "name": "the promotion queue leads, and an overdue one is marked",
           "dynamic": false,
@@ -48260,7 +48359,7 @@
         },
         {
           "id": "LEG-515eaf56d0e0",
-          "line": 93,
+          "line": 92,
           "kind": "test",
           "name": "a base nobody has written to says so once, with no sections",
           "dynamic": false,
@@ -48268,7 +48367,7 @@
         },
         {
           "id": "LEG-a37ada8694d8",
-          "line": 99,
+          "line": 98,
           "kind": "test",
           "name": "an empty topic is not listed",
           "dynamic": false,
@@ -48276,7 +48375,7 @@
         },
         {
           "id": "LEG-3de101752eb2",
-          "line": 107,
+          "line": 106,
           "kind": "test",
           "name": "an entry opens to its body, and only a pending promotion offers landing",
           "dynamic": false,
@@ -48292,7 +48391,7 @@
         },
         {
           "id": "LEG-b04b9d221814",
-          "line": 142,
+          "line": 141,
           "kind": "test",
           "name": "a refusal shows the server's own words and keeps the draft",
           "dynamic": false,
@@ -48300,7 +48399,7 @@
         },
         {
           "id": "LEG-4464583ab870",
-          "line": 184,
+          "line": 183,
           "kind": "it",
           "name": "says so, because the counts made the reader ask",
           "dynamic": false,
@@ -48308,7 +48407,7 @@
         },
         {
           "id": "LEG-5e0fef7f87eb",
-          "line": 193,
+          "line": 192,
           "kind": "it",
           "name": "expands in place instead of only being enterable",
           "dynamic": false,
@@ -48316,7 +48415,7 @@
         },
         {
           "id": "LEG-1a5856c44dab",
-          "line": 201,
+          "line": 200,
           "kind": "it",
           "name": "shows a glance, not the whole list, and offers the whole list",
           "dynamic": false,
@@ -48324,7 +48423,7 @@
         },
         {
           "id": "LEG-2ca6afcfc7fb",
-          "line": 210,
+          "line": 209,
           "kind": "it",
           "name": "closes again",
           "dynamic": false,
@@ -48332,7 +48431,7 @@
         },
         {
           "id": "LEG-8fd8d301753c",
-          "line": 219,
+          "line": 218,
           "kind": "it",
           "name": "returns to the topic you were reading, not to the index",
           "dynamic": false,
@@ -48340,7 +48439,7 @@
         },
         {
           "id": "LEG-9b9674853b13",
-          "line": 253,
+          "line": 252,
           "kind": "it",
           "name": "replaces the index with results, rather than showing both",
           "dynamic": false,
@@ -48348,7 +48447,7 @@
         },
         {
           "id": "LEG-9f56f0bae6e2",
-          "line": 264,
+          "line": 263,
           "kind": "it",
           "name": "says so when nothing matches, naming what was typed",
           "dynamic": false,
@@ -48356,7 +48455,7 @@
         },
         {
           "id": "LEG-7f8734e05ef0",
-          "line": 270,
+          "line": 269,
           "kind": "it",
           "name": "gives the index back when the query is cleared",
           "dynamic": false,
@@ -48364,7 +48463,7 @@
         },
         {
           "id": "LEG-5dafab2473bb",
-          "line": 286,
+          "line": 285,
           "kind": "it",
           "name": "is closed by default — it is read once, then it is just height",
           "dynamic": false,
@@ -48372,7 +48471,7 @@
         },
         {
           "id": "LEG-6fe8920934d5",
-          "line": 292,
+          "line": 291,
           "kind": "it",
           "name": "opens on tap",
           "dynamic": false,
@@ -48380,7 +48479,7 @@
         },
         {
           "id": "LEG-09e75b3686bf",
-          "line": 306,
+          "line": 305,
           "kind": "it",
           "name": "describes the result instead of the ledger verb",
           "dynamic": false,
@@ -48388,7 +48487,7 @@
         },
         {
           "id": "LEG-1f953e2ba615",
-          "line": 320,
+          "line": 319,
           "kind": "test",
           "name": "write-it-in sends carry with no text, after one confirmation",
           "dynamic": false,
@@ -48396,7 +48495,7 @@
         },
         {
           "id": "LEG-92617ba47c99",
-          "line": 341,
+          "line": 340,
           "kind": "test",
           "name": "withdrawing asks why and sends it; everyone opens the issue instead of carrying",
           "dynamic": false,
@@ -48404,7 +48503,7 @@
         },
         {
           "id": "LEG-e7c4a17d81df",
-          "line": 367,
+          "line": 366,
           "kind": "test",
           "name": "knowledge navigation and search expose readable actions",
           "dynamic": false,
@@ -48412,7 +48511,7 @@
         },
         {
           "id": "LEG-01caacff2459",
-          "line": 379,
+          "line": 378,
           "kind": "test",
           "name": "an in-flight write cannot be submitted twice, and completion keeps the entry open",
           "dynamic": false,
@@ -48420,7 +48519,7 @@
         },
         {
           "id": "MAP-c2bb7e3c4204",
-          "line": 120,
+          "line": 119,
           "kind": "reviewed-selector",
           "name": "landing preserves the viewed revision even when the entry changes during confirmation",
           "dynamic": false,
@@ -48429,12 +48528,21 @@
         },
         {
           "id": "MAP-cde3a006fd7b",
-          "line": 142,
+          "line": 141,
           "kind": "reviewed-selector",
           "name": "a refusal shows the server",
           "dynamic": false,
           "layer": "L2",
           "design": "KBCARRIER-REVISION,KRD-003,KRD-004"
+        },
+        {
+          "id": "MAP-eec566351a95",
+          "line": 400,
+          "kind": "reviewed-selector",
+          "name": "search results render through a virtualized FlatList with expected entry rows",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBCARRIER-REVISION,KRD-003,KRD-004,KBS-005"
         }
       ]
     },

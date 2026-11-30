@@ -1735,6 +1735,7 @@ LEG-1f1654805ed6,L1,Go core / CLI / server,internal/knowledge/capturecmd_test.go
 LEG-5385ad1bcb3d,L1,Go core / CLI / server,internal/knowledge/capturecmd_test.go,133,Test,TestCaptureListTextStaysText,False,legacy-not-retrospectively-reviewed
 MAP-1022c99343fa,L1,reviewed implementation,internal/knowledge/consult_test.go,14,reviewed-selector,TestConsultScopeVersionAndEvidenceBoundaries,False,KBMEM-CONSULT
 MAP-a90ab6e921bd,L1,reviewed implementation,internal/knowledge/consult_test.go,59,reviewed-selector,TestConsultWholeCardsProtectedOverflowAndNegativeQuery,False,KBMEM-CONSULT
+MAP-e08b45686e0a,L1,reviewed implementation,internal/knowledge/consult_test.go,88,reviewed-selector,TestConsultCompactLegacyCardsPreserveStructuredExceptions,False,"KBMEM-CONSULT,KBS-002"
 LEG-2596ee310590,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,23,Test,TestCarriersResolveHomeAndEnv,False,legacy-not-retrospectively-reviewed
 LEG-e683294c2736,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,111,Test,TestMachineSyncWritesIndexNotText,False,legacy-not-retrospectively-reviewed
 LEG-b2439d5b16b0,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,202,Test,TestRepoCarrierPrefersWhatExists,False,legacy-not-retrospectively-reviewed
@@ -1756,17 +1757,18 @@ LEG-376029d89e62,L1,Go core / CLI / server,internal/knowledge/knowledgeapi_test.
 LEG-e4e10a5fd9ec,L1,Go core / CLI / server,internal/knowledge/knowledgeapi_test.go,45,Test,TestKnowledgeIndexOnAnEmptyBase,False,legacy-not-retrospectively-reviewed
 LEG-61aaac6edf0d,L1,Go core / CLI / server,internal/knowledge/knowledgeapi_test.go,61,Test,TestKnowledgeEntryCarriesTheBody,False,legacy-not-retrospectively-reviewed
 LEG-00bf626c6453,L1,Go core / CLI / server,internal/knowledge/knowledgeapi_test.go,78,Test,TestKnowledgeRemoteVerbsMatchTheCLI,False,legacy-not-retrospectively-reviewed
-LEG-32cc81d4651f,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,28,Test,TestKnowledgeMutationsRefusedOutsideHQHome,False,legacy-not-retrospectively-reviewed
-LEG-1dc0d5e00b4d,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,142,Test,TestKnowledgeDismissLeavesATrace,False,legacy-not-retrospectively-reviewed
-LEG-e5fd71edfa28,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,170,Test,TestKnowledgeRenderCheckCLI,False,legacy-not-retrospectively-reviewed
-LEG-da18cca049bb,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,265,Test,TestPromotionBriefRegeneratesOnUnrelatedMutation,False,legacy-not-retrospectively-reviewed
-LEG-5ae3d725e444,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,399,Test,TestEntryIDRefusesATitleWithNoASCII,False,legacy-not-retrospectively-reviewed
-LEG-1cc87e0e6ee1,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,424,Test,TestEntryStampIsLocalNotUTC,False,legacy-not-retrospectively-reviewed
-LEG-b5a59ede94fa,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,442,Test,TestKnowledgeAddConsumesSeveralKeysAsOneLesson,False,legacy-not-retrospectively-reviewed
+LEG-32cc81d4651f,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,29,Test,TestKnowledgeMutationsRefusedOutsideHQHome,False,legacy-not-retrospectively-reviewed
+LEG-1dc0d5e00b4d,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,143,Test,TestKnowledgeDismissLeavesATrace,False,legacy-not-retrospectively-reviewed
+LEG-e5fd71edfa28,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,171,Test,TestKnowledgeRenderCheckCLI,False,legacy-not-retrospectively-reviewed
+LEG-da18cca049bb,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,266,Test,TestPromotionBriefRegeneratesOnUnrelatedMutation,False,legacy-not-retrospectively-reviewed
+LEG-5ae3d725e444,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,400,Test,TestEntryIDRefusesATitleWithNoASCII,False,legacy-not-retrospectively-reviewed
+LEG-1cc87e0e6ee1,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,425,Test,TestEntryStampIsLocalNotUTC,False,legacy-not-retrospectively-reviewed
+LEG-b5a59ede94fa,L1,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,443,Test,TestKnowledgeAddConsumesSeveralKeysAsOneLesson,False,legacy-not-retrospectively-reviewed
 LEG-61d49ea56ad0,L1,Go core / CLI / server,internal/knowledge/knowledgematch_test.go,23,Test,TestMatchKnowledgeSurfacesHits,False,legacy-not-retrospectively-reviewed
 LEG-0ba23a030426,L1,Go core / CLI / server,internal/knowledge/knowledgematch_test.go,54,Test,TestEchoTopicsAreADecision,False,legacy-not-retrospectively-reviewed
 LEG-758e3dbf8295,L1,Go core / CLI / server,internal/knowledge/knowledgematch_test.go,72,Test,TestMatchKnowledgeNoMatch,False,legacy-not-retrospectively-reviewed
 LEG-fdc45ef1cb2b,L1,Go core / CLI / server,internal/knowledge/knowledgematch_test.go,85,Test,TestMatchKnowledgeCapsLines,False,legacy-not-retrospectively-reviewed
+MAP-14fef2b877a6,L1,Go core / CLI / server,internal/knowledge/knowledgematch_test.go,99,reviewed-selector,TestMatchKnowledgeSkipsSensitiveAndHypothesis,False,KBS-001
 LEG-bf6bbec2016f,L1,Go core / CLI / server,internal/knowledge/knowledgerender_test.go,15,Test,TestRenderTopicShapeAndDeterminism,False,legacy-not-retrospectively-reviewed
 LEG-ff5acb314f34,L1,Go core / CLI / server,internal/knowledge/knowledgerender_test.go,92,Test,TestMigrationDropsUntouchedPlaceholder,False,legacy-not-retrospectively-reviewed
 LEG-dbc8e32aa747,L1,Go core / CLI / server,internal/knowledge/knowledgerender_test.go,109,Test,TestKnowledgeDriftDetection,False,legacy-not-retrospectively-reviewed
@@ -1794,6 +1796,7 @@ LEG-af96f8befee1,L1,Go core / CLI / server,internal/knowledge/lint_test.go,345,T
 LEG-09fcb37aa82e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,354,Test,TestACycleStopsRatherThanSpins,False,legacy-not-retrospectively-reviewed
 LEG-7105f4ae950e,L1,Go core / CLI / server,internal/knowledge/lint_test.go,379,Test,TestNoOutdatedLinksSurviveTheFold,False,legacy-not-retrospectively-reviewed
 LEG-2b6cbd7c398b,L1,Go core / CLI / server,internal/knowledge/lint_test.go,394,Test,TestANumericTailSurvivesTheRewrite,False,legacy-not-retrospectively-reviewed
+MAP-f3476a199a0b,L1,Go core / CLI / server,internal/knowledge/lint_test.go,420,reviewed-selector,TestLintIndexedLinkAndNearDuplicateParity,False,KBS-003
 LEG-2e5e27be68d2,L1,Go core / CLI / server,internal/knowledge/migration_test.go,73,Test,TestMigrationSensitiveHistoryAndUnrelatedEntriesExcluded,False,legacy-not-retrospectively-reviewed
 LEG-e1043aa06f47,L1,Go core / CLI / server,internal/knowledge/migration_test.go,159,Test,TestMigrationRejectsUnknownFieldsInvalidTopicsAndMalformedStream,False,legacy-not-retrospectively-reviewed
 LEG-091e144f821c,L1,Go core / CLI / server,internal/knowledge/migration_test.go,177,Test,TestMigrationRetainsBothLanguageHalvesAndCustomTopic,False,legacy-not-retrospectively-reviewed
@@ -1818,6 +1821,7 @@ LEG-af82b006f9d1,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,
 LEG-8b1ecde3115f,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,33,Test,TestASensitiveEntryDoesNotTravel,False,legacy-not-retrospectively-reviewed
 LEG-d6b1859d0bad,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,58,Test,TestSupersedeKeepsTheMarkAndTheVerbFlipsIt,False,legacy-not-retrospectively-reviewed
 LEG-693f614997fb,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,83,Test,TestLintNamesACredentialWrittenWithoutAsking,False,legacy-not-retrospectively-reviewed
+MAP-5f792a01009c,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,106,reviewed-selector,TestSensitiveNeverEntersMachineRenderOrLandedMachine,False,KBS-001
 LEG-8a77e8ae81cf,L1,Go core / CLI / server,internal/knowledge/voice_test.go,10,Test,TestVoiceStrongTellsFireOnOneSighting,False,legacy-not-retrospectively-reviewed
 LEG-9d378b2f943d,L1,Go core / CLI / server,internal/knowledge/voice_test.go,27,Test,TestVoiceWeakTellsNeedCompany,False,legacy-not-retrospectively-reviewed
 LEG-cd7219eb16d3,L1,Go core / CLI / server,internal/knowledge/voice_test.go,50,Test,TestVoiceReadsProseOnly,False,legacy-not-retrospectively-reviewed
@@ -2819,9 +2823,10 @@ LEG-9be3e72e9bb5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQReaderTes
 LEG-52aa3cc08c98,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQReaderTests.swift,163,XCTest,testCandidateGroupsRepublishWhenTheQueueDrains,False,legacy-not-retrospectively-reviewed
 LEG-b0688acccdf1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQReaderTests.swift,170,XCTest,testCandidateDetailRefreshesWhenTheSameKeyGetsRevisedTextOrGrouping,False,legacy-not-retrospectively-reviewed
 LEG-1fe52f796d45,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQReaderTests.swift,182,XCTest,testAnEmptyReasonNeverReachesTheCLI,False,legacy-not-retrospectively-reviewed
-LEG-0e746508faec,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,66,XCTest,testOnlySelectedDestinationReadsAndStartIsIdempotent,False,legacy-not-retrospectively-reviewed
-LEG-8feead4ef89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,98,XCTest,testFailedReadRetainsSnapshotAndRetryClearsError,False,legacy-not-retrospectively-reviewed
-LEG-27e3dd6b3d4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,118,XCTest,testLatePriorReadCannotReplaceSelectedPageAndSamePageIsGated,False,legacy-not-retrospectively-reviewed
+LEG-0e746508faec,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,70,XCTest,testOnlySelectedDestinationReadsAndStartIsIdempotent,False,legacy-not-retrospectively-reviewed
+LEG-8feead4ef89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,102,XCTest,testFailedReadRetainsSnapshotAndRetryClearsError,False,legacy-not-retrospectively-reviewed
+LEG-27e3dd6b3d4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,122,XCTest,testLatePriorReadCannotReplaceSelectedPageAndSamePageIsGated,False,legacy-not-retrospectively-reviewed
+MAP-ae2b45bed916,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,137,reviewed-selector,testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand,False,KBS-006
 MAP-17f0cdea925f,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,87,reviewed-selector,testAGYLMT002_AntigravitySessionModelPaceAndTitle,False,"USG-CMP-004,AGY-LMT-002"
 LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,16,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
 LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,33,XCTest,testEpochOnlyResetRemainsReadableWithoutParsingProviderText,False,legacy-not-retrospectively-reviewed

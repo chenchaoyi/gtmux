@@ -1,6 +1,10 @@
 package server
 
 import (
+	"bytes"
+	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -122,24 +126,143 @@ type knowledgeAct struct {
 	Revision string `json:"revision"` // land: the revision the reader actually confirmed
 }
 
+// filterKnowledgeIndex applies optional ?topic=, ?kind=, and ?q= filters to a marshaled
+// KnowledgeIndexPayload JSON while preserving all top-level metadata fields.
+func filterKnowledgeIndex(raw []byte, topic, kind, q string) ([]byte, error) {
+	if topic == "" && kind == "" && q == "" {
+		return raw, nil
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return raw, nil
+	}
+	entries, ok := payload["entries"].([]any)
+	if !ok {
+		return raw, nil
+	}
+	needle := strings.ToLower(strings.TrimSpace(q))
+	filtered := make([]any, 0, len(entries))
+	for _, item := range entries {
+		row, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if topic != "" {
+			if s, _ := row["topic"].(string); s != topic {
+				continue
+			}
+		}
+		if kind != "" {
+			if s, _ := row["kind"].(string); s != kind {
+				continue
+			}
+		}
+		if needle != "" {
+			matched := false
+			for _, field := range []string{"id", "title", "alt_title", "topic", "kind"} {
+				if s, _ := row[field].(string); s != "" && strings.Contains(strings.ToLower(s), needle) {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				if tags, ok := row["tags"].([]any); ok {
+					for _, tv := range tags {
+						if s, _ := tv.(string); strings.Contains(strings.ToLower(s), needle) {
+							matched = true
+							break
+						}
+					}
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		filtered = append(filtered, row)
+	}
+	payload["entries"] = filtered
+	return json.Marshal(payload)
+}
+
+// knowledgeETag computes a stable content ETag for /api/hq/knowledge, ignoring
+// wall-clock oldest_sec drift so idle 30s polls return 304 Not Modified until an
+// entry, topic, promotion, or candidate actually changes.
+func knowledgeETag(raw []byte) string {
+	hashInput := raw
+	var payload map[string]any
+	if json.Unmarshal(raw, &payload) == nil {
+		for _, k := range []string{"promotions", "candidates"} {
+			if q, ok := payload[k].(map[string]any); ok {
+				delete(q, "oldest_sec")
+			}
+		}
+		if stable, err := json.Marshal(payload); err == nil {
+			hashInput = stable
+		}
+	}
+	sum := sha256.Sum256(hashInput)
+	return `"kb-` + hex.EncodeToString(sum[:8]) + `"`
+}
+
+func etagMatches(header, etag string) bool {
+	if header == "" || etag == "" {
+		return false
+	}
+	for _, part := range strings.Split(header, ",") {
+		p := strings.TrimSpace(part)
+		p = strings.TrimPrefix(p, "W/")
+		if p == "*" || p == etag {
+			return true
+		}
+	}
+	return false
+}
+
 // handleHQKnowledge serves the index — every live entry's identity and state, no bodies.
 func (s *Server) handleHQKnowledge(w http.ResponseWriter, r *http.Request) {
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	// No dependency and no knowledge base are the same answer to a client, so neither is
 	// an error: it renders "nothing recorded yet" either way.
+	var b []byte
 	if s.deps.HQKnowledge == nil {
-		writeRaw(w, []byte(`{"entries":[],"topics":[],"promotions":{"pending":0},"candidates":{"pending":0}}`))
-		return
+		b = []byte(`{"entries":[],"topics":[],"promotions":{"pending":0},"candidates":{"pending":0}}`)
+	} else {
+		var err error
+		b, err = s.deps.HQKnowledge()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, errBody("knowledge unavailable"))
+			return
+		}
 	}
-	b, err := s.deps.HQKnowledge()
+	q := r.URL.Query()
+	filtered, err := filterKnowledgeIndex(b, q.Get("topic"), q.Get("kind"), q.Get("q"))
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("knowledge unavailable"))
 		return
 	}
-	writeRaw(w, b)
+	etag := knowledgeETag(filtered)
+	w.Header().Set("ETag", etag)
+	w.Header().Set("Vary", "Accept-Encoding")
+	if etagMatches(r.Header.Get("If-None-Match"), etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	if len(filtered) >= 1024 && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		var buf bytes.Buffer
+		gz := gzip.NewWriter(&buf)
+		if _, err := gz.Write(filtered); err == nil && gz.Close() == nil {
+			w.Header().Set("Content-Encoding", "gzip")
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write(buf.Bytes())
+			return
+		}
+	}
+	writeRaw(w, filtered)
 }
 
 // handleHQKnowledgeEntry serves one entry, with its body.

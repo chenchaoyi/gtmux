@@ -2,11 +2,13 @@ package knowledge
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // Lint (hq-knowledge-engine D8): the ledger audited as a whole, the way every mature
@@ -89,20 +91,37 @@ func slugOf(id string) string {
 	return numSuffixRe.ReplaceAllString(id, "")
 }
 
-// resolve reports what a link target names: a live entry (its id), a superseded one
-// (its live successor's id, outdated=true), a topic, or nothing. A bare slug
-// shared by multiple entries is ambiguous: picking the first one silently sends
-// the reader to an unrelated lesson.
-func resolve(target string, live []knowledgeOp, topics map[string]bool, successor map[string]string) (id string, outdated, ambiguous, ok bool) {
+type slugTarget struct {
+	id        string
+	ambiguous bool
+}
+
+type linkIndex struct {
+	liveByID   map[string]bool
+	liveBySlug map[string]slugTarget
+	deadBySlug map[string]slugTarget
+	topics     map[string]bool
+	successor  map[string]string
+}
+
+func newLinkIndex(live []knowledgeOp, topics map[string]bool, successor map[string]string) linkIndex {
+	idx := linkIndex{
+		liveByID:   make(map[string]bool, len(live)),
+		liveBySlug: make(map[string]slugTarget, len(live)),
+		deadBySlug: make(map[string]slugTarget, len(successor)),
+		topics:     topics,
+		successor:  successor,
+	}
 	for _, op := range live {
-		if op.ID == target {
-			return op.ID, false, false, true
+		idx.liveByID[op.ID] = true
+		slug := slugOf(op.ID)
+		prev, exists := idx.liveBySlug[slug]
+		if !exists {
+			idx.liveBySlug[slug] = slugTarget{id: op.ID}
+		} else if prev.id != op.ID {
+			idx.liveBySlug[slug] = slugTarget{ambiguous: true}
 		}
 	}
-	if topics[target] {
-		return "", false, false, true
-	}
-
 	follow := func(next string) (string, bool) {
 		for hops := 0; hops < 32; hops++ {
 			if n, found := successor[next]; found {
@@ -111,57 +130,118 @@ func resolve(target string, live []knowledgeOp, topics map[string]bool, successo
 				break
 			}
 		}
-		for _, op := range live {
-			if op.ID == next {
-				return next, true
-			}
+		if idx.liveByID[next] {
+			return next, true
 		}
 		return "", false
 	}
-	if next, found := successor[target]; found {
-		if id, ok := follow(next); ok {
-			return id, true, false, true
-		}
-	}
-
-	want := slugOf(target)
-	for _, op := range live {
-		if slugOf(op.ID) == want {
-			if id != "" && id != op.ID {
-				return "", false, true, false
-			}
-			id = op.ID
-		}
-	}
-	if id != "" {
-		return id, false, false, true
-	}
-	// A dead id: follow the supersede chain to whatever is live now.
 	for dead, next := range successor {
-		if slugOf(dead) == want {
-			candidate, found := follow(next)
-			if !found {
-				continue
-			}
-			if id != "" && id != candidate {
-				return "", false, true, false
-			}
-			id = candidate
+		cand, ok := follow(next)
+		if !ok {
+			continue
+		}
+		slug := slugOf(dead)
+		prev, exists := idx.deadBySlug[slug]
+		if !exists {
+			idx.deadBySlug[slug] = slugTarget{id: cand}
+		} else if prev.id != cand {
+			idx.deadBySlug[slug] = slugTarget{ambiguous: true}
 		}
 	}
-	if id != "" {
-		return id, true, false, true
+	return idx
+}
+
+func (idx linkIndex) resolve(target string) (id string, outdated, ambiguous, ok bool) {
+	if idx.liveByID[target] {
+		return target, false, false, true
+	}
+	if idx.topics[target] {
+		return "", false, false, true
+	}
+	if next, found := idx.successor[target]; found {
+		for hops := 0; hops < 32; hops++ {
+			if n, more := idx.successor[next]; more {
+				next = n
+			} else {
+				break
+			}
+		}
+		if idx.liveByID[next] {
+			return next, true, false, true
+		}
+	}
+	want := slugOf(target)
+	if st, found := idx.liveBySlug[want]; found {
+		if st.ambiguous {
+			return "", false, true, false
+		}
+		return st.id, false, false, true
+	}
+	if st, found := idx.deadBySlug[want]; found {
+		if st.ambiguous {
+			return "", false, true, false
+		}
+		return st.id, true, false, true
 	}
 	return "", false, false, false
 }
 
+// resolve keeps the single-call helper used by unit tests backed by the indexed resolver.
+func resolve(target string, live []knowledgeOp, topics map[string]bool, successor map[string]string) (id string, outdated, ambiguous, ok bool) {
+	return newLinkIndex(live, topics, successor).resolve(target)
+}
+
+type lintCacheEntry struct {
+	ledger fileStamp
+	tools  fileStamp
+	day    int64
+	report LintReport
+}
+
+var (
+	lintCacheMu sync.Mutex
+	lintCache   *lintCacheEntry
+)
+
+func cloneLintReport(r LintReport) LintReport {
+	out := LintReport{
+		Entries:  r.Entries,
+		Findings: append([]Finding(nil), r.Findings...),
+		Counts:   make(map[string]int, len(r.Counts)),
+	}
+	for k, v := range r.Counts {
+		out.Counts[k] = v
+	}
+	return out
+}
+
 // Lint audits the folded base at now.
 func Lint(now int64) (LintReport, error) {
+	ls := stampOf(knowledgeLedgerPath())
+	ts := stampOf(ToolsDir())
+	day := now / 86400
+	lintCacheMu.Lock()
+	if lintCache != nil && lintCache.ledger == ls && lintCache.tools == ts && lintCache.day == day {
+		rep := cloneLintReport(lintCache.report)
+		lintCacheMu.Unlock()
+		return rep, nil
+	}
+	lintCacheMu.Unlock()
+
 	ops, err := readKnowledgeOps()
 	if err != nil {
 		return LintReport{}, err
 	}
-	return lintWith(ops, now, toolsOnDisk()), nil
+	rep := lintWith(ops, now, toolsOnDisk())
+	lintCacheMu.Lock()
+	lintCache = &lintCacheEntry{
+		ledger: stampOf(knowledgeLedgerPath()),
+		tools:  stampOf(ToolsDir()),
+		day:    day,
+		report: cloneLintReport(rep),
+	}
+	lintCacheMu.Unlock()
+	return rep, nil
 }
 
 // ToolsDir is where HQ's own scripts live (kb-tools-in-knowledge): inside the ledger's
@@ -237,6 +317,7 @@ func lintWith(ops []knowledgeOp, now int64, tools []string) LintReport {
 	for _, t := range custom {
 		topics[t.ID] = true
 	}
+	lidx := newLinkIndex(live, topics, successor)
 	linked := map[string]bool{} // ids that either language links TO
 	for _, op := range live {
 		parts := []struct{ body, label string }{{op.Body, ""}}
@@ -245,7 +326,7 @@ func lintWith(ops []knowledgeOp, now int64, tools []string) LintReport {
 		}
 		for _, part := range parts {
 			for _, l := range links(part.body) {
-				id, outdated, ambiguous, ok := resolve(l, live, topics, successor)
+				id, outdated, ambiguous, ok := lidx.resolve(l)
 				ref := part.label + "[[" + l + "]]"
 				switch {
 				case ambiguous:
@@ -322,17 +403,64 @@ func lintWith(ops []knowledgeOp, now int64, tools []string) LintReport {
 	}
 	// Near-duplicates: pairwise on the whole text, same kind only — a howto and a
 	// pitfall with overlapping words are the two sides of one lesson, not a duplicate.
+	// Use an inverted posting list per kind to avoid O(N²) full-set comparisons for
+	// disjoint pairs while preserving exact mathematical equivalence with overlap().
+	byKind := map[string][]int{}
 	toks := make([]map[string]bool, len(live))
 	for i, op := range live {
 		toks[i] = tokens(entryText(op))
+		if len(toks[i]) > 0 {
+			byKind[op.Kind] = append(byKind[op.Kind], i)
+		}
 	}
-	for i := range live {
-		for j := i + 1; j < len(live); j++ {
-			if live[i].Kind != live[j].Kind {
-				continue
+	kindKeys := make([]string, 0, len(byKind))
+	for k := range byKind {
+		kindKeys = append(kindKeys, k)
+	}
+	sort.Strings(kindKeys)
+	for _, k := range kindKeys {
+		idxs := byKind[k]
+		if len(idxs) < 2 {
+			continue
+		}
+		postings := map[string][]int{}
+		for pos, idx := range idxs {
+			for tok := range toks[idx] {
+				postings[tok] = append(postings[tok], pos)
 			}
-			if s := overlap(toks[i], toks[j]); s >= duplicateFloor {
-				add("near-duplicate", live[i].ID, fmt.Sprintf("similar to %s (%.2f) — candidate only; compare facts, provenance and scope before linking or superseding", live[j].ID, s))
+		}
+		sharedCounts := make([]int, len(idxs))
+		touched := make([]int, 0, 64)
+		for posA, i := range idxs {
+			touched = touched[:0]
+			for tok := range toks[i] {
+				list := postings[tok]
+				// Binary search first position > posA in sorted posting list.
+				k := sort.SearchInts(list, posA+1)
+				for ; k < len(list); k++ {
+					posB := list[k]
+					if sharedCounts[posB] == 0 {
+						touched = append(touched, posB)
+					}
+					sharedCounts[posB]++
+				}
+			}
+			sort.Ints(touched)
+			for _, posB := range touched {
+				c := sharedCounts[posB]
+				sharedCounts[posB] = 0
+				j := idxs[posB]
+				minLen := len(toks[i])
+				if len(toks[j]) < minLen {
+					minLen = len(toks[j])
+				}
+				if c < int(math.Ceil(duplicateFloor*float64(minLen))) {
+					continue
+				}
+				s := float64(c) / float64(minLen)
+				if s >= duplicateFloor {
+					add("near-duplicate", live[i].ID, fmt.Sprintf("similar to %s (%.2f) — candidate only; compare facts, provenance and scope before linking or superseding", live[j].ID, s))
+				}
 			}
 		}
 	}

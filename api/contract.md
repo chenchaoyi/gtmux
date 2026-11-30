@@ -983,6 +983,12 @@ question is "what did it just learn"). Also carries the topic vocabulary with pe
 counts and the two maintenance queues: pending promotions (with the age of the oldest —
 what `gtmux doctor` flags past ~2 weeks) and pending capture candidates.
 
+Optional query parameters `?topic=<name>`, `?kind=<kind>`, and `?q=<text>` filter the
+returned `entries` array in place while keeping the standard payload shape. Responses carry
+`Cache-Control: no-store` and a stable `ETag` (invariant to `oldest_sec` age ticks); clients
+sending a matching `If-None-Match` receive `304 Not Modified` with an empty body. Payloads
+≥ 1024 bytes are gzip-compressed when the client sends `Accept-Encoding: gzip` (`Vary: Accept-Encoding`).
+
 A Mac with no HQ home answers `200` with empty collections. "No knowledge base" is an
 ordinary state a client renders, not a failure it has to tell apart from a read error.
 

@@ -416,3 +416,23 @@ func TestANumericTailSurvivesTheRewrite(t *testing.T) {
 		t.Errorf("outdated-link = %d, want 0", n)
 	}
 }
+
+func TestLintIndexedLinkAndNearDuplicateParity(t *testing.T) {
+	ops := []knowledgeOp{
+		{V: 2, Op: knowledgeOpAdd, ID: "pitfalls/alpha", Topic: "pitfalls", Title: "wrangler deploy tls reset office", Body: "retry once see [[missing-one]] and [[dup-slug]]", At: 1, Kind: KindPitfalls},
+		{V: 2, Op: knowledgeOpAdd, ID: "pitfalls/beta", Topic: "pitfalls", Title: "wrangler deploy tls reset office", Body: "retry once after checking proxy", At: 2, Kind: KindPitfalls},
+		{V: 2, Op: knowledgeOpAdd, ID: "workflows/dup-slug", Topic: "workflows", Title: "unrelated workflow checklist item", Body: "verify artifacts before tagging releases", At: 3, Kind: KindHowto},
+		{V: 2, Op: knowledgeOpAdd, ID: "pitfalls/dup-slug", Topic: "pitfalls", Title: "unrelated database lock contention", Body: "inspect vacuum thresholds and idle transactions carefully", At: 4, Kind: KindPitfalls},
+	}
+	rep := lintWith(ops, 100, nil)
+	if got := findings(rep, "broken-link"); len(got) != 1 || !strings.Contains(got[0].Detail, "[[missing-one]]") {
+		t.Fatalf("broken-link = %+v, want [[missing-one]]", got)
+	}
+	if got := findings(rep, "ambiguous-link"); len(got) != 1 || !strings.Contains(got[0].Detail, "[[dup-slug]]") {
+		t.Fatalf("ambiguous-link = %+v, want [[dup-slug]]", got)
+	}
+	dups := findings(rep, "near-duplicate")
+	if len(dups) != 1 || dups[0].ID != "pitfalls/alpha" || !strings.Contains(dups[0].Detail, "pitfalls/beta") {
+		t.Fatalf("near-duplicate = %+v, want pitfalls/alpha ~ pitfalls/beta", dups)
+	}
+}

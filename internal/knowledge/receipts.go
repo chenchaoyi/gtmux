@@ -187,14 +187,39 @@ func commitKnowledge(op knowledgeOp, keys []string, note string, publish func(kn
 			return nil
 		}
 		phase = "render"
-		live, custom, err := readKnowledgeState()
-		if err != nil {
+		updatedOps := append(ops, op)
+		updatedLive := foldKnowledge(updatedOps)
+		custom := customTopics(updatedOps)
+		var renderTopics []string
+		switch op.Op {
+		case knowledgeOpAdd:
+			renderTopics = []string{op.Topic}
+		case knowledgeOpSupersede:
+			renderTopics = []string{op.Topic}
+			if pred, ok := findLive(live, op.Supersedes); ok && pred.Topic != op.Topic {
+				renderTopics = append(renderTopics, pred.Topic)
+			}
+			if op.ID != op.Supersedes {
+				for _, other := range live {
+					if other.ID == op.Supersedes {
+						continue
+					}
+					if strings.Contains(other.Body, op.Supersedes) || (other.Alt != nil && strings.Contains(other.Alt.Body, op.Supersedes)) {
+						renderTopics = append(renderTopics, other.Topic)
+					}
+				}
+			}
+		case knowledgeOpRetire, knowledgeOpHit, knowledgeOpConfirm, knowledgeOpKind, knowledgeOpAlt, knowledgeOpSensitive, knowledgeOpPromote, knowledgeOpLand, knowledgeOpWithdraw:
+			if cur, ok := findLive(live, op.ID); ok {
+				renderTopics = []string{cur.Topic}
+			}
+		case knowledgeOpTopic:
+			renderTopics = []string{op.ID}
+		}
+		if err := renderTopicsSelective(updatedLive, custom, renderTopics, time.Now().Unix()); err != nil {
 			return err
 		}
-		if err := renderAllTopics(live, custom, time.Now().Unix()); err != nil {
-			return err
-		}
-		if err := renderPromotions(live); err != nil {
+		if err := renderPromotions(updatedLive); err != nil {
 			return err
 		}
 		i18n.Say("✓ "+note, "✓ "+note)

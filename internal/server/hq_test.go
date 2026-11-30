@@ -1,6 +1,7 @@
 package server
 
 import (
+	"compress/gzip"
 	"encoding/json"
 	"errors"
 	"io"
@@ -444,5 +445,98 @@ func TestTranscriptStitchesEarlierSessionsOnRequest(t *testing.T) {
 	w = hqGet(t, s, "/api/transcript?id=%251&earlier=2", "master")
 	if got := w.Header().Get("X-Gtmux-Earlier-Available"); got != "" {
 		t.Errorf("earlier-available header at the end of the chain = %q, want none", got)
+	}
+}
+
+func TestHQKnowledgeETagGzipAndFiltering(t *testing.T) {
+	oldest := 100
+	s := hqTestServer(t, Deps{HQKnowledge: func() ([]byte, error) {
+		oldest += 10
+		pad := strings.Repeat("x", 1200)
+		return json.Marshal(map[string]any{
+			"entries": []map[string]any{
+				{"id": "pitfalls/alias-noop", "topic": "pitfalls", "kind": "pitfalls", "title": "interactive alias makes rm noop " + pad},
+				{"id": "workflows/release-tag", "topic": "workflows", "kind": "howto", "title": "release tag checklist"},
+			},
+			"topics": []map[string]any{
+				{"name": "pitfalls", "count": 1, "builtin": true},
+				{"name": "workflows", "count": 1, "builtin": true},
+			},
+			"promotions": map[string]any{"pending": 1, "oldest_sec": oldest},
+			"candidates": map[string]any{"pending": 2, "oldest_sec": oldest + 5},
+		})
+	}})
+
+	// 1. Initial 200 carries Cache-Control: no-store and ETag.
+	w1 := hqGet(t, s, "/api/hq/knowledge", "master")
+	if w1.Code != http.StatusOK {
+		t.Fatalf("initial status = %d; want 200", w1.Code)
+	}
+	if cc := w1.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control = %q; want no-store", cc)
+	}
+	etag := w1.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("missing ETag header")
+	}
+
+	// 2. Matching If-None-Match returns 304 Not Modified even though oldest_sec advanced.
+	req2 := httptest.NewRequest(http.MethodGet, "/api/hq/knowledge", nil)
+	req2.Header.Set("Authorization", "Bearer master")
+	req2.Header.Set("If-None-Match", etag)
+	w2 := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w2, req2)
+	if w2.Code != http.StatusNotModified {
+		t.Fatalf("conditional status = %d; want 304", w2.Code)
+	}
+	if w2.Body.Len() != 0 {
+		t.Errorf("304 response must have empty body, got %d bytes", w2.Body.Len())
+	}
+
+	// 3. Accept-Encoding: gzip returns valid gzipped JSON.
+	req3 := httptest.NewRequest(http.MethodGet, "/api/hq/knowledge", nil)
+	req3.Header.Set("Authorization", "Bearer master")
+	req3.Header.Set("Accept-Encoding", "gzip")
+	w3 := httptest.NewRecorder()
+	s.Handler().ServeHTTP(w3, req3)
+	if w3.Code != http.StatusOK {
+		t.Fatalf("gzip status = %d; want 200", w3.Code)
+	}
+	if ce := w3.Header().Get("Content-Encoding"); ce != "gzip" {
+		t.Fatalf("Content-Encoding = %q; want gzip", ce)
+	}
+	gz, err := gzip.NewReader(w3.Body)
+	if err != nil {
+		t.Fatalf("gzip reader: %v", err)
+	}
+	plain, err := io.ReadAll(gz)
+	_ = gz.Close()
+	if err != nil {
+		t.Fatalf("gzip read: %v", err)
+	}
+	var decoded struct {
+		Entries []struct {
+			ID string `json:"id"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(plain, &decoded); err != nil || len(decoded.Entries) != 2 {
+		t.Fatalf("decoded gzipped payload = %+v %v", decoded, err)
+	}
+
+	// 4. Optional ?topic=&kind=&q= filtering returns only matching entries.
+	w4 := hqGet(t, s, "/api/hq/knowledge?topic=pitfalls&kind=pitfalls&q=alias", "master")
+	if w4.Code != http.StatusOK {
+		t.Fatalf("filtered status = %d; want 200", w4.Code)
+	}
+	var filtered struct {
+		Entries []struct {
+			ID string `json:"id"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(w4.Body.Bytes(), &filtered); err != nil {
+		t.Fatalf("filtered json: %v", err)
+	}
+	if len(filtered.Entries) != 1 || filtered.Entries[0].ID != "pitfalls/alias-noop" {
+		t.Fatalf("filtered entries = %+v; want only pitfalls/alias-noop", filtered.Entries)
 	}
 }

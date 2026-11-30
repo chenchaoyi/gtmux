@@ -24,6 +24,7 @@
 import React from 'react';
 import {knowledgeTopic, knowledgeUsage} from './knowledgePresentation';
 import {
+  FlatList,
   Keyboard,
   Modal,
   Platform,
@@ -176,12 +177,16 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
   // Index/topic offsets survive the dedicated entry reader. The regular list keeps
   // its own offset while another entry is chosen in the adjacent reading column.
   const scroller = React.useRef<ScrollView>(null);
+  const flatScroller = React.useRef<FlatList<KnowledgeEntry>>(null);
   const offsets = React.useRef<Record<string, number>>({});
   const paneKey = (p: Pane) => (p.kind === 'topic' ? 'topic:' + p.name : p.kind);
   const here = paneKey(regular && pane.kind === 'entry' ? pane.from : pane);
   React.useEffect(() => {
     const y = offsets.current[here] ?? 0;
-    const id = requestAnimationFrame(() => scroller.current?.scrollTo({y, animated: false}));
+    const id = requestAnimationFrame(() => {
+      scroller.current?.scrollTo({y, animated: false});
+      flatScroller.current?.scrollToOffset({offset: y, animated: false});
+    });
     return () => cancelAnimationFrame(id);
   }, [here]);
 
@@ -349,42 +354,49 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
         </View> : regular ? (
           <View style={styles.columns}>
             <View style={[styles.listCol, {borderRightColor: pal.divLoud}]}>
-        <ScrollView
-          ref={scroller}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.body}
-          scrollEventThrottle={64}
-          onScroll={e => {
-            offsets.current[here] = e.nativeEvent.contentOffset.y;
-          }}>
-          {listPane.kind === 'index' && searching && (
-            results.length > 0 ? (
-              <EntryList entries={results} pal={pal} zh={zh} ageOf={ageOf} onOpen={openEntry} />
-            ) : (
-              <Text testID="knowledge-find-none" style={[styles.foot, {color: pal.fg3}]}>
-                {zh ? `没有匹配「${query.trim()}」的条目` : `Nothing matches “${query.trim()}”`}
-              </Text>
-            )
-          )}
-          {listPane.kind === 'index' && !searching && (
-            <IndexPane
-              view={view}
-              pal={pal}
-              zh={zh}
-              t={t}
-              ageOf={ageOf}
-              onOpen={openEntry}
-              onTopic={n => setPane({kind: 'topic', name: n})}
-              openTopics={openTopics}
-              onToggleTopic={toggleTopic}
-              whyOpen={whyOpen}
-              onToggleWhy={() => setWhyOpen(o => !o)}
-            />
-          )}
-          {listPane.kind === 'topic' && (
-            <EntryList entries={entriesOfTopic(view, listPane.name)} pal={pal} zh={zh} ageOf={ageOf} onOpen={openEntry} />
-          )}
-        </ScrollView>
+              {(listPane.kind === 'index' && searching && results.length > 0) || listPane.kind === 'topic' ? (
+                <VirtualizedEntryList
+                  listRef={flatScroller}
+                  entries={listPane.kind === 'topic' ? entriesOfTopic(view, listPane.name) : results}
+                  pal={pal}
+                  zh={zh}
+                  ageOf={ageOf}
+                  onOpen={openEntry}
+                  onScrollY={y => {
+                    offsets.current[here] = y;
+                  }}
+                />
+              ) : (
+                <ScrollView
+                  ref={scroller}
+                  keyboardShouldPersistTaps="handled"
+                  contentContainerStyle={styles.body}
+                  scrollEventThrottle={64}
+                  onScroll={e => {
+                    offsets.current[here] = e.nativeEvent.contentOffset.y;
+                  }}>
+                  {listPane.kind === 'index' && searching && (
+                    <Text testID="knowledge-find-none" style={[styles.foot, {color: pal.fg3}]}>
+                      {zh ? `没有匹配「${query.trim()}」的条目` : `Nothing matches “${query.trim()}”`}
+                    </Text>
+                  )}
+                  {listPane.kind === 'index' && !searching && (
+                    <IndexPane
+                      view={view}
+                      pal={pal}
+                      zh={zh}
+                      t={t}
+                      ageOf={ageOf}
+                      onOpen={openEntry}
+                      onTopic={n => setPane({kind: 'topic', name: n})}
+                      openTopics={openTopics}
+                      onToggleTopic={toggleTopic}
+                      whyOpen={whyOpen}
+                      onToggleWhy={() => setWhyOpen(o => !o)}
+                    />
+                  )}
+                </ScrollView>
+              )}
             </View>
             <View style={styles.entryCol}>
               {pane.kind === 'entry' ? reader : (
@@ -395,42 +407,49 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
             </View>
           </View>
         ) : pane.kind === 'entry' ? reader : (
-        <ScrollView
-          ref={scroller}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.body}
-          scrollEventThrottle={64}
-          onScroll={e => {
-            offsets.current[here] = e.nativeEvent.contentOffset.y;
-          }}>
-          {pane.kind === 'index' && searching && (
-            results.length > 0 ? (
-              <EntryList entries={results} pal={pal} zh={zh} ageOf={ageOf} onOpen={openEntry} />
-            ) : (
-              <Text testID="knowledge-find-none" style={[styles.foot, {color: pal.fg3}]}>
-                {zh ? `没有匹配「${query.trim()}」的条目` : `Nothing matches “${query.trim()}”`}
-              </Text>
-            )
-          )}
-          {pane.kind === 'index' && !searching && (
-            <IndexPane
-              view={view}
+          (pane.kind === 'index' && searching && results.length > 0) || pane.kind === 'topic' ? (
+            <VirtualizedEntryList
+              listRef={flatScroller}
+              entries={pane.kind === 'topic' ? entriesOfTopic(view, pane.name) : results}
               pal={pal}
               zh={zh}
-              t={t}
               ageOf={ageOf}
               onOpen={openEntry}
-              onTopic={n => setPane({kind: 'topic', name: n})}
-              openTopics={openTopics}
-              onToggleTopic={toggleTopic}
-              whyOpen={whyOpen}
-              onToggleWhy={() => setWhyOpen(o => !o)}
+              onScrollY={y => {
+                offsets.current[here] = y;
+              }}
             />
-          )}
-          {pane.kind === 'topic' && (
-            <EntryList entries={entriesOfTopic(view, pane.name)} pal={pal} zh={zh} ageOf={ageOf} onOpen={openEntry} />
-          )}
-        </ScrollView>
+          ) : (
+            <ScrollView
+              ref={scroller}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.body}
+              scrollEventThrottle={64}
+              onScroll={e => {
+                offsets.current[here] = e.nativeEvent.contentOffset.y;
+              }}>
+              {pane.kind === 'index' && searching && (
+                <Text testID="knowledge-find-none" style={[styles.foot, {color: pal.fg3}]}>
+                  {zh ? `没有匹配「${query.trim()}」的条目` : `Nothing matches “${query.trim()}”`}
+                </Text>
+              )}
+              {pane.kind === 'index' && !searching && (
+                <IndexPane
+                  view={view}
+                  pal={pal}
+                  zh={zh}
+                  t={t}
+                  ageOf={ageOf}
+                  onOpen={openEntry}
+                  onTopic={n => setPane({kind: 'topic', name: n})}
+                  openTopics={openTopics}
+                  onToggleTopic={toggleTopic}
+                  whyOpen={whyOpen}
+                  onToggleWhy={() => setWhyOpen(o => !o)}
+                />
+              )}
+            </ScrollView>
+          )
         )}
 
         {activePending ? (
@@ -619,6 +638,42 @@ function IndexPane({
   );
 }
 
+function EntryRow({
+  entry: e, pal, zh, ageOf, onOpen,
+}: {
+  entry: KnowledgeEntry;
+  pal: Palette;
+  zh: boolean;
+  ageOf: (s?: number) => string;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <TouchableOpacity accessibilityRole="button"
+      testID={`knowledge-entry-${e.id}`}
+      accessibilityLabel={displayTitle(e, zh)}
+      activeOpacity={0.6}
+      onPress={() => onOpen(e.id)}
+      style={[styles.row, {borderBottomColor: pal.divider}]}>
+      <View style={styles.rowText}>
+        <EntryTitle
+          title={displayTitle(e, zh)}
+          id={e.id}
+          pal={pal}
+          style={[styles.rowTitle, {color: pal.fg}]}
+          keyStyle={styles.titleKey}
+          lines={2}
+        />
+        <Text style={[styles.rowMeta, {color: pal.fg3}]} numberOfLines={1}>
+          {e.sensitive ? (zh ? '敏感 · ' : 'sensitive · ') : ''}
+          {knowledgeTopic(e.topic, zh)} · {ageOf(e.at)}
+          {' · '}{knowledgeUsage(e, zh).line}
+        </Text>
+      </View>
+      <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>
+    </TouchableOpacity>
+  );
+}
+
 function EntryList({
   entries, pal, zh, ageOf, onOpen,
 }: {
@@ -631,32 +686,41 @@ function EntryList({
   return (
     <>
       {entries.map(e => (
-        <TouchableOpacity accessibilityRole="button"
-          key={e.id}
-          testID={`knowledge-entry-${e.id}`}
-          accessibilityLabel={displayTitle(e, zh)}
-          activeOpacity={0.6}
-          onPress={() => onOpen(e.id)}
-          style={[styles.row, {borderBottomColor: pal.divider}]}>
-          <View style={styles.rowText}>
-            <EntryTitle
-              title={displayTitle(e, zh)}
-              id={e.id}
-              pal={pal}
-              style={[styles.rowTitle, {color: pal.fg}]}
-              keyStyle={styles.titleKey}
-              lines={2}
-            />
-            <Text style={[styles.rowMeta, {color: pal.fg3}]} numberOfLines={1}>
-              {e.sensitive ? (zh ? '敏感 · ' : 'sensitive · ') : ''}
-              {knowledgeTopic(e.topic, zh)} · {ageOf(e.at)}
-              {' · '}{knowledgeUsage(e, zh).line}
-            </Text>
-          </View>
-          <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>
-        </TouchableOpacity>
+        <EntryRow key={e.id} entry={e} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
       ))}
     </>
+  );
+}
+
+function VirtualizedEntryList({
+  listRef, entries, pal, zh, ageOf, onOpen, onScrollY,
+}: {
+  listRef: React.RefObject<FlatList<KnowledgeEntry> | null>;
+  entries: KnowledgeEntry[];
+  pal: Palette;
+  zh: boolean;
+  ageOf: (s?: number) => string;
+  onOpen: (id: string) => void;
+  onScrollY: (y: number) => void;
+}) {
+  return (
+    <FlatList
+      ref={listRef}
+      testID="knowledge-entry-list"
+      data={entries}
+      keyExtractor={e => e.id}
+      renderItem={({item}) => (
+        <EntryRow entry={item} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+      )}
+      initialNumToRender={20}
+      maxToRenderPerBatch={20}
+      windowSize={7}
+      removeClippedSubviews={Platform.OS === 'android'}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.body}
+      scrollEventThrottle={64}
+      onScroll={e => onScrollY(e.nativeEvent.contentOffset.y)}
+    />
   );
 }
 
