@@ -80,6 +80,63 @@ func MatchKnowledge(cwd, goal string) string {
 	return head + ":\n" + strings.Join(lines, "\n")
 }
 
+// SpawnConsultMaxItems bounds the number of cards surfaced or injected at dispatch time.
+const SpawnConsultMaxItems = 3
+
+// ConsultForSpawn queries scoped, non-sensitive, non-hypothesis worker rules for a
+// dispatch and formats a compact preflight summary. When Consult returns structured
+// cards, they are capped at SpawnConsultMaxItems within budget tokens (default 300).
+// When Consult returns no cards, preflight falls back to legacy MatchKnowledge while
+// returning an empty ConsultResult so --inject-kb never injects unscoped legacy prose.
+func ConsultForSpawn(cwd, goal string, budget int) (ConsultResult, string) {
+	if budget <= 0 {
+		budget = 300
+	}
+	if budget > 2000 {
+		budget = 2000
+	}
+	repo := strings.ToLower(filepath.Base(strings.TrimSpace(cwd)))
+	if repo == "." || repo == "/" {
+		repo = ""
+	}
+	project := ""
+	if strings.TrimSpace(cwd) != "" {
+		project = cleanRepo(cwd)
+	}
+	res, err := Consult(ConsultRequest{
+		Query:       strings.TrimSpace(repo + " " + goal),
+		Action:      "dispatch",
+		Project:     project,
+		Role:        "worker",
+		TokenBudget: budget,
+		Purpose:     "task",
+	})
+	if err == nil && len(res.Items) > 0 {
+		if len(res.Items) > SpawnConsultMaxItems {
+			res.Items = res.Items[:SpawnConsultMaxItems]
+			total := 0
+			for _, it := range res.Items {
+				total += it.EstimatedTokens
+			}
+			res.EstimatedTokens = total
+		}
+		lines := make([]string, 0, len(res.Items))
+		for _, it := range res.Items {
+			line := "    - " + snipLine(it.Title) + " · " + it.ID
+			if len(it.Tools) > 0 {
+				line += " [" + strings.Join(it.Tools, ", ") + "]"
+			}
+			lines = append(lines, line)
+		}
+		head := "• KB consult for this dispatch"
+		if repo != "" {
+			head += " (" + repo + ")"
+		}
+		return res, head + ":\n" + strings.Join(lines, "\n")
+	}
+	return ConsultResult{}, MatchKnowledge(cwd, goal)
+}
+
 // legacyEntries reads the pre-ledger topic files as entries, so the echo reaches a lesson
 // that has not been migrated yet (hq-knowledge-ledger: during the incremental migration a
 // lesson lives in exactly one of the two sides, and the echo must find it in either).

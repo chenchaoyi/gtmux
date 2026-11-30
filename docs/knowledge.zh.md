@@ -121,7 +121,8 @@ HQ 知识库里，不会自动进入所有 agent 的指令。安装 gtmux 或运
 ## 怎么看，怎么改
 
 遇到可能已有规则的决定，先用 `gtmux knowledge consult` 查当前任务和项目。HQ 自己做决定时可加
-`--role hq`，让结果按 HQ 的适用范围筛选。
+`--role hq`，让结果按 HQ 的适用范围筛选，并在匹配卡片中直接带出 `knowledge/tools/` 下的自建脚本路径。
+派活时，`gtmux spawn` 预检会优先显示匹配的 `consult` 卡片；加上 `gtmux spawn --inject-kb` 可自动将最多 3 张匹配的非敏感、非假设卡片（上限 300 估算 token）附带进任务正文。
 
 ```sh
 gtmux knowledge consult --query "发布新版，沿用现有访问策略" --action release --repo .
@@ -147,17 +148,19 @@ gtmux knowledge consult --query "发布新版，沿用现有访问策略" --acti
 ```sh
 gtmux knowledge list                 # 所有在库条目
 gtmux knowledge list --topic pitfalls
-gtmux knowledge show <id>            # 看某一条全文
-gtmux knowledge lint                 # 体检：区分问题、复核候选和信息提示；从不替你改
+gtmux knowledge show <id>            # 看某一条全文（敏感条目加 --reveal 解密）
+gtmux knowledge lint                 # 体检：问题、待晋升项与复核候选（默认折叠长尾统计，--detail 展开）
+gtmux knowledge vault status         # 查看敏感知识密钥后端与加密状态
 gtmux knowledge carriers             # 哪些 agent 装了本机块，是不是最新的
 gtmux knowledge promotions           # 已晋升、还等着被带走的
 ```
 
-改是 HQ 的活，那些动词是它的工具。其中三条你可能会想自己用：
+改是 HQ 的活，那些动词是它的工具。其中四条你可能会想自己用：
 
 ```sh
 gtmux knowledge retire <id> --why "办公网已经修好了"
-gtmux knowledge sensitive <id> --confirmed "<你自己的原话>"   # 只留本机
+gtmux knowledge sensitive <id> --confirmed "<你自己的原话>"   # 加密并只留本机
+gtmux knowledge vault export-key                              # 导出 age 恢复密钥备存
 gtmux knowledge sync                                          # 把本机块重新推一遍
 ```
 
@@ -171,9 +174,19 @@ gtmux knowledge sync                                          # 把本机块重�
 
 ## 你自己的信息
 
-你可以让 HQ 记你个人的东西：常用的账号、只有你有的路径、某个偏好。这类条目会被标成敏感，
-gtmux 把这个标记当硬规矩：不渲染进 `machine.md`、不写进任何仓库的块、不进导出简报，
-每个界面上都带一把锁。HQ 只有在你说了之后才标，而且会把你的原话记下来。
+你可以让 HQ 记你个人的东西：常用的账号、环境 IP、SSH 密钥路径或个人偏好。这类条目会被标成敏感，
+gtmux 把这个标记当硬规矩：
+
+- **跨系统静态加密**：写入 `.ledger.jsonl` 前，敏感条目的正文使用无 cgo 的 `age` X25519 加密为密文存储；
+  渲染出的主题 `.md` 文件以 `0600` 权限保存，且正文替换为锁定占位提示，绝不落盘明文。
+- **无感密钥托管**：首次写入 `--sensitive` 条目时自动创建密钥；macOS 优先存入系统 Keychain，
+  Linux 优先使用 Secret Service（`secret-tool`），无桌面环境自动回退到本地 `0600` 密钥文件
+  （`knowledge/.vault.key`），也支持通过环境变量 `GTMUX_KB_KEY` 覆盖。可用
+  `gtmux knowledge vault export-key` 备份恢复密钥到密码管理器，换机时用
+  `gtmux knowledge vault import-key` 导入；旧的明文敏感条目可用 `gtmux knowledge vault encrypt` 一键就地加密并清理历史明文。
+- **显式解密与严格边界**：敏感条目不渲染进 `machine.md`、不写进任何仓库指令块、不进入 `consult` 与
+  `spawn --inject-kb`、也不进导出简报。终端里 `gtmux knowledge show <id>` 默认隐藏正文，加 `--reveal`
+  才解密显示；Mac 菜单栏与已认证的手机／iPad／Web 详情页在机主点开时按需解密。HQ 只有在你明确同意后才打标，并原样记录你的确认原话。
 
 gtmux 不会自动上传知识库。`gtmux hq --export` 可生成加密副本，由你自行保存或传输；
 `gtmux hq --memory` 可查看占用空间。菜单栏 **HQ → 知识库 → 导入…** 提供两个独立入口：

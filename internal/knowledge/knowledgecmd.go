@@ -94,6 +94,10 @@ func CmdKnowledge(args []string) int {
 		return knowledgeMemoryUsage(rest)
 	case "dream":
 		return knowledgeDream(rest)
+	case "vault":
+		return knowledgeVault(rest)
+	case "compact":
+		return knowledgeMutation(func() error { return knowledgeCompact(rest) })
 	case "-h", "--help":
 		return knowledgeUsage()
 	default:
@@ -118,7 +122,7 @@ var knowledgeVerbs = []string{
 	"add", "supersede", "retire", "dismiss", "render", "promote", "land", "withdraw",
 	"sync", "lint", "style", "search", "neighbours", "carriers", "topic", "kind", "sensitive", "alt",
 	"hit", "confirm", "promotions", "list", "show", "receipts",
-	"consult", "review", "usage", "dream",
+	"consult", "review", "usage", "dream", "vault", "compact",
 }
 
 // knowledgeMutation is the shared mutation wrapper: the HQ-home role gate first
@@ -202,6 +206,10 @@ type knowledgeFlags struct {
 	summaryText string
 	summaryOnly bool
 	actions     []string
+	// kb-active-learning-and-vault: explicit reveal for encrypted entries and
+	// detailed output for lint backlog findings.
+	reveal bool
+	detail bool
 }
 
 func parseKnowledgeFlags(args []string) (knowledgeFlags, error) {
@@ -348,6 +356,10 @@ func parseKnowledgeFlags(args []string) (knowledgeFlags, error) {
 			}
 		case a == "--json":
 			f.jsonOut = true
+		case a == "--reveal":
+			f.reveal = true
+		case a == "--detail":
+			f.detail = true
 		case strings.HasPrefix(a, "--"):
 			return f, fmt.Errorf("unknown option '%s'", a)
 		default:
@@ -452,6 +464,12 @@ func knowledgeAdd(args []string) error {
 	if op.Provenance == "" && len(f.captures) == 0 {
 		op.Provenance = ProvSelf
 	}
+	if err := validateKnowledgeContent(op.Title, op.Body, op.Why); err != nil {
+		return err
+	}
+	if err := encryptSensitiveOp(&op); err != nil {
+		return err
+	}
 	return commitKnowledgeWithSources(op, f.captures, "add "+op.ID)
 }
 
@@ -493,6 +511,9 @@ func knowledgeSupersede(args []string) error {
 	if err := setSensitive(&op, f); err != nil {
 		return err
 	}
+	if !op.Sensitive && pred.Sensitive {
+		op.Sensitive, op.Confirmed = true, pred.Confirmed
+	}
 	if err := setMemoryRule(&op, f, &pred); err != nil {
 		return err
 	}
@@ -503,6 +524,12 @@ func knowledgeSupersede(args []string) error {
 		if _, exists := findLive(live, op.ID); exists {
 			return fmt.Errorf("retitled id %s collides with a live entry; pick another title", op.ID)
 		}
+	}
+	if err := validateKnowledgeContent(op.Title, op.Body, op.Why); err != nil {
+		return err
+	}
+	if err := encryptSensitiveOp(&op); err != nil {
+		return err
 	}
 	return commitKnowledgeWithSources(op, f.captures, "supersede "+predID+" → "+op.ID)
 }
@@ -939,7 +966,7 @@ func knowledgeList(args []string) int {
 func knowledgeShow(args []string) int {
 	f, err := parseKnowledgeFlags(args)
 	if err != nil || len(f.positional) != 1 {
-		i18n.Sae("usage: gtmux knowledge show <id> [--lang zh|en] [--json]", "用法：gtmux knowledge show <id> [--lang zh|en] [--json]")
+		i18n.Sae("usage: gtmux knowledge show <id> [--lang zh|en] [--reveal] [--json]", "用法：gtmux knowledge show <id> [--lang zh|en] [--reveal] [--json]")
 		return 2
 	}
 	args = f.positional
@@ -962,21 +989,35 @@ func knowledgeShow(args []string) int {
 		i18n.Sae("("+fate+")", "（"+fate+"）")
 		op = old
 	}
+	storedRev := entryRevision(op)
+	encrypted := HasEncryptedContent(op)
+	if encrypted && f.reveal {
+		revealed, decErr := revealEntry(op)
+		if decErr != nil {
+			i18n.Sae("gtmux knowledge show: cannot decrypt "+op.ID+": "+decErr.Error(),
+				"gtmux knowledge show: 无法解密 "+op.ID+"："+decErr.Error())
+			return 1
+		}
+		op = revealed
+	}
 	if f.jsonOut {
-		if err := json.NewEncoder(os.Stdout).Encode(readEntry(op)); err != nil {
+		if err := json.NewEncoder(os.Stdout).Encode(entryRead{knowledgeOp: op, Revision: storedRev}); err != nil {
 			i18n.Sae(err.Error(), err.Error())
 			return 1
 		}
 		return 0
 	}
-	title, body, tag := pick(op, readerLang(f.lang))
+	lang := readerLang(f.lang)
+	title, body, tag := pick(op, lang)
 	if tag != "" {
 		// The reader asked for a language this entry does not have; say so, once.
-		i18n.Sae("(written in "+tag+"; no "+readerLang(f.lang)+" half yet; write it with `gtmux knowledge alt "+op.ID+" --lang "+readerLang(f.lang)+" --title …`)",
-			"（原文是 "+tag+"，还没有 "+readerLang(f.lang)+" 的那一半，可用 `gtmux knowledge alt "+op.ID+" --lang "+readerLang(f.lang)+" --title …`）")
+		i18n.Sae("(written in "+tag+"; no "+lang+" half yet; write it with `gtmux knowledge alt "+op.ID+" --lang "+lang+" --title …`)",
+			"（原文是 "+tag+"，还没有 "+lang+" 的那一半，可用 `gtmux knowledge alt "+op.ID+" --lang "+lang+" --title …`）")
 	}
 	fmt.Println("# " + title)
-	if strings.TrimSpace(body) != "" {
+	if encrypted && !f.reveal {
+		fmt.Println("\n" + encryptedPlaceholder(op.ID, lang))
+	} else if strings.TrimSpace(body) != "" {
 		fmt.Println("\n" + body)
 	}
 	fmt.Println("\n· " + provenanceFooter(op))
@@ -1006,17 +1047,19 @@ func knowledgeUsage() int {
   withdraw  <id> --why "<reason>"              # the entry was right, the promotion was not
   sync      [--force] [--repo <path>] [--json] # refresh every agent's knowledge block (or one repo's)
   carriers  [--json]                           # each agent's instruction file and whether it is in sync
-  lint      [--json]                           # issues, similar-pair review candidates, standalone-entry info
+  lint      [--detail] [--json]                # issues, escalation-due & review candidates (backlog summarized unless --detail)
   style     [--json]                           # how an entry should read: every rule with a before and an after
   search    "<text>" [--topic t] [--kind k] [--json]   # ask the base a question in words
-  consult   --query "task" [--action action] [--repo path] [--budget 1200] # scoped, bounded cards; read-only
+  consult   --query "task" [--action action] [--repo path] [--budget 1200] # scoped, bounded cards + tools; read-only
   review    export|diff <vault> | check|apply <proposal.json> # Markdown review with revision checks
   usage     record <receipt.json> | summary # explicit self-reported stages; never increments hit
   dream     plan <request.json>             # bounded review packet for HQ; no model call or token spending
+  vault     status|init|export-key|import-key|encrypt          # cross-OS age encryption for --sensitive entries
+  compact                                                      # prune already-settled candidates from .pending-distill.jsonl
   neighbours <id> | --capture <key> | --text "…"   # the closest live entries (kind, then keyword overlap)
   promotions [--json]                                      # the pending export queue
   mine      [--dry-run] [--since <Nd>|all] [--status]      # mine session logs into the spool
-  list      [--topic <t>] [--kind <k>] [--lang zh|en] [--summary] [--json]     show <id> [--lang zh|en] [--json]     render [--check]
+  list      [--topic <t>] [--kind <k>] [--lang zh|en] [--summary] [--json]     show <id> [--lang zh|en] [--reveal] [--json]     render [--check]
   The knowledge base's authority is an append-only ledger; topic .md files are
   rendered from it, entries carry provenance (seq/pane/task/capture), and every
   mutation is journaled. A charter-level lesson exits through promote → a brief
@@ -1050,17 +1093,19 @@ func knowledgeUsage() int {
   withdraw  <id> --why "<原因>"                 # 撤回分发，保留知识条目
   sync      [--force] [--repo <路径>] [--json]  # 同步各助手或指定仓库的知识引导
   carriers  [--json]                            # 查看各助手的引导文件及同步状态
-  lint      [--json]                            # 检查条目关联、链接、重复、过期及待确认分类
+  lint      [--detail] [--json]                 # 检查问题、待晋升项与重复；默认折叠长尾统计，--detail 展开全部
   style     [--json]                            # 查看写作规范和修改示例
   search    "<要找什么>" [--topic 主题] [--kind 种类] [--json]  # 检索知识条目
-  consult   --query "任务" [--action 动作] [--repo 路径] [--budget 1200] # 按范围与预算取卡片；只读
+  consult   --query "任务" [--action 动作] [--repo 路径] [--budget 1200] # 按范围与预算取卡片和自建工具；只读
   review    export|diff <vault> | check|apply <proposal.json> # Markdown 审阅与版本校验
   usage     record <receipt.json> | summary # 明确自报的使用阶段；不增加 hit
   dream     plan <request.json>             # 给 HQ 的有界审阅包；不调用模型、不花费 token
+  vault     status|init|export-key|import-key|encrypt          # 敏感条目的跨系统 age 加密密钥管理
+  compact                                                      # 清理 .pending-distill.jsonl 中已处理的候选记录
   neighbours <id> | --capture <键> | --text "…"    # 查找相似条目（按分类和关键词匹配）
   promotions [--json]                                 # 查看待分发条目
   mine      [--dry-run] [--since <N>d|all] [--status] # 从会话记录提取待整理的经验候选
-  list      [--topic <主题>] [--kind <种类>] [--lang zh|en] [--summary] [--json]     show <id> [--lang zh|en] [--json]     render [--check]
+  list      [--topic <主题>] [--kind <种类>] [--lang zh|en] [--summary] [--json]     show <id> [--lang zh|en] [--reveal] [--json]     render [--check]
   知识库以只追加的台账为准，主题 .md 文件由台账生成。条目保留来源
   （seq/pane/task/capture），变更操作记入事件流。
   需要分发的条目先用 promote 设置范围，再用 land 写入或登记分发结果。
@@ -1230,6 +1275,50 @@ func knowledgeSensitive(args []string) error {
 	}
 	op := knowledgeOp{Op: knowledgeOpSensitive, ID: id, Sensitive: !f.off, Confirmed: strings.TrimSpace(f.confirmed),
 		At: time.Now().Unix(), Seq: events.LatestSeq()}
+	if !f.off {
+		hadPlain := false
+		if cur.Body != "" {
+			enc, err := encryptVaultString(cur.Body)
+			if err != nil {
+				return err
+			}
+			op.BodyEnc = enc
+			hadPlain = true
+		}
+		if cur.Alt != nil && cur.Alt.Body != "" {
+			enc, err := encryptVaultString(cur.Alt.Body)
+			if err != nil {
+				return err
+			}
+			alt := *cur.Alt
+			alt.Body = ""
+			alt.BodyEnc = enc
+			op.Alt = &alt
+			hadPlain = true
+		}
+		if hadPlain {
+			i18n.Sae("  note: historical plaintext lines remain in .ledger.jsonl until you run `gtmux knowledge vault encrypt`",
+				"  提示：历史明文记录仍在 .ledger.jsonl 中，运行 `gtmux knowledge vault encrypt` 可就地清理")
+		}
+	} else {
+		if cur.BodyEnc != "" {
+			plain, err := decryptVaultString(cur.BodyEnc)
+			if err != nil {
+				return fmt.Errorf("cannot decrypt %s while unmarking sensitive: %w", id, err)
+			}
+			op.Body = plain
+		}
+		if cur.Alt != nil && cur.Alt.BodyEnc != "" {
+			plain, err := decryptVaultString(cur.Alt.BodyEnc)
+			if err != nil {
+				return fmt.Errorf("cannot decrypt %s alt while unmarking sensitive: %w", id, err)
+			}
+			alt := *cur.Alt
+			alt.Body = plain
+			alt.BodyEnc = ""
+			op.Alt = &alt
+		}
+	}
 	note := "sensitive " + id
 	if f.off {
 		note += " --off"
@@ -1268,6 +1357,14 @@ func knowledgeAlt(args []string) error {
 	}
 	if err := validateAxes(op); err != nil {
 		return err
+	}
+	if cur.Sensitive && op.Alt != nil && op.Alt.Body != "" {
+		enc, err := encryptVaultString(op.Alt.Body)
+		if err != nil {
+			return err
+		}
+		op.Alt.BodyEnc = enc
+		op.Alt.Body = ""
 	}
 	return commitKnowledgeOp(op, "alt "+id+" ("+f.lang+")")
 }
@@ -1366,7 +1463,7 @@ func historyOf(id string) (op knowledgeOp, fate string, found bool) {
 	return op, fate, found
 }
 
-// knowledgeLint implements `gtmux knowledge lint [--json]`. It never edits.
+// knowledgeLint implements `gtmux knowledge lint [--detail] [--json]`. It never edits.
 func knowledgeLint(args []string) int {
 	f, err := parseKnowledgeFlags(args)
 	if err != nil {
@@ -1391,10 +1488,43 @@ func knowledgeLint(args []string) int {
 		return 0
 	}
 	fmt.Println(rep.Summary())
+	backlogChecks := map[string]bool{"orphan": true, "monolingual": true, "assumed-kind": true}
+	var suppressed []string
 	for _, x := range rep.Findings {
-		fmt.Printf("  %-14s %-6s %-50s %s\n", x.Check, "["+x.Severity+"]", x.ID, x.Detail)
+		if !f.detail && backlogChecks[x.Check] {
+			continue
+		}
+		fmt.Printf("  %-18s %-8s %-50s %s\n", x.Check, "["+x.Severity+"]", x.ID, x.Detail)
+	}
+	if !f.detail {
+		for _, k := range []string{"orphan", "monolingual", "assumed-kind"} {
+			if n := rep.Counts[k]; n > 0 {
+				suppressed = append(suppressed, fmt.Sprintf("%d %s", n, k))
+			}
+		}
+		if len(suppressed) > 0 {
+			i18n.Say("  + backlog summarized: "+strings.Join(suppressed, ", ")+" — pass --detail to list all",
+				"  + 已折叠长尾统计："+strings.Join(suppressed, "、")+" — 加 --detail 可展开全部")
+		}
 	}
 	return 0
+}
+
+func knowledgeCompact(args []string) error {
+	f, err := parseKnowledgeFlags(args)
+	if err != nil {
+		return err
+	}
+	if len(f.positional) != 0 {
+		return fmt.Errorf("compact takes no positional arguments")
+	}
+	kept, removed, err := CompactCandidates()
+	if err != nil {
+		return err
+	}
+	i18n.Say(fmt.Sprintf("✓ spool compacted: %d pending kept, %d settled removed", kept, removed),
+		fmt.Sprintf("✓ 候选池已压缩：保留 %d 条待处理，清理 %d 条已处理", kept, removed))
+	return nil
 }
 
 // knowledgeStyle implements `gtmux knowledge style [--json]`: the writing rules, printed.

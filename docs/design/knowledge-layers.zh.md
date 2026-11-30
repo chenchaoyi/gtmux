@@ -131,7 +131,7 @@ change `kb-bilingual`，2026-09-14。
 **不进入分发**：`promote` 对它只接受
 `hq`，`machine.md` 和仓库块永远不渲染它，每个界面都显示一把锁。`lint` 的 `unmarked-sensitive` 报的是长得像凭据
 却没打标的条目，需要人工核查，不能据此断定当时有没有征得同意。别人的密钥照旧不进库，最多记一下它放在哪。
-gtmux 不给盘上的知识库加密。导出默认要求口令（hq-export-passphrase）；明确指定 `--plain` 则会生成未加密档案。
+敏感条目的正文（`Body` 与 `Alt.Body`）在写入 `.ledger.jsonl` 时会使用无 cgo 的 `age` X25519 静态加密为 `body_enc`，渲染的主题 `.md` 文件以 `0600` 权限脱敏保存；密钥由跨系统平台适配器托管（macOS Keychain、Linux Secret Service，或自动回退 `0600` 密钥文件，也支持 `GTMUX_KB_KEY` 覆盖）。导出默认要求口令（hq-export-passphrase）；明确指定 `--plain` 则会生成未加密档案。
 
 ## 出口：promote → land，或 withdraw
 

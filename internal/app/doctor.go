@@ -454,6 +454,33 @@ func hqMaintenanceChecks(now int64) []dcheck {
 	}
 }
 
+// vaultRow reports the sensitive-entry KB vault health (key custody and encryption coverage).
+func vaultRow() dcheck {
+	label := i18n.Tr("HQ sensitive vault", "HQ 敏感知识加密库")
+	st := knowledge.VaultStatus()
+	if st.SensitiveTotal == 0 && !st.Initialized {
+		return dcheck{stInfo, label, i18n.Tr("not initialized", "未初始化"),
+			i18n.Tr("created automatically on the first --sensitive entry, or run `gtmux knowledge vault init`",
+				"写入首条 --sensitive 条目时自动创建，或运行 `gtmux knowledge vault init`")}
+	}
+	if st.SensitiveEncrypted > 0 && !st.KeyReachable {
+		return dcheck{stMiss, label,
+			fmt.Sprintf(i18n.Tr("key missing · %d encrypted", "缺少密钥 · %d 条已加密"), st.SensitiveEncrypted),
+			i18n.Tr("import your recovery key with `gtmux knowledge vault import-key` or set GTMUX_KB_KEY",
+				"请运行 `gtmux knowledge vault import-key` 导入恢复密钥，或设置 GTMUX_KB_KEY")}
+	}
+	if st.SensitivePlaintext > 0 {
+		return dcheck{stRec, label,
+			fmt.Sprintf(i18n.Tr("%d plaintext · %d encrypted", "%d 条明文 · %d 条已加密"), st.SensitivePlaintext, st.SensitiveEncrypted),
+			i18n.Tr("run `gtmux knowledge vault encrypt` from HQ home to encrypt sensitive entries at rest",
+				"请在 HQ 目录运行 `gtmux knowledge vault encrypt` 将敏感条目落盘加密")}
+	}
+	val := fmt.Sprintf("%s · %d %s", st.Backend, st.SensitiveEncrypted, i18n.Tr("encrypted", "条已加密"))
+	return dcheck{stOK, label, val,
+		i18n.Tr("sensitive entries encrypted at rest (pub "+st.PublicKeyFingerprint+")",
+			"敏感条目已静态加密（公钥指纹 "+st.PublicKeyFingerprint+"）")}
+}
+
 // localCharterRow reports HQ's LOCAL.md footprint against the 24 KiB always-loaded budget.
 func localCharterRow() dcheck {
 	label := i18n.Tr("HQ local charter", "HQ 本地守则")
@@ -1572,6 +1599,7 @@ func hqChecks(now int64) []dcheck {
 		{stOK, i18n.Tr("home", "家目录"), i18n.Tr("present", "存在"), state.HQHome()},
 		rowHQBoard(now),
 		rowHQKnowledge(),
+		vaultRow(),
 		localCharterRow(),
 		hqConsumptionCheck(now),
 		hqSessionHealthCheck(now),

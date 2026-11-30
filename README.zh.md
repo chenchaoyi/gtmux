@@ -106,9 +106,18 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 从另一台电脑操作时，在那台电脑安装 CLI，执行主机上 `gtmux pair` 打印的 `gtmux attach '…'` 命令。以后用 `gtmux attach <host>` 选择 pane。按 `Ctrl-]` 或 tmux 的 `Ctrl-b d` 断开，远端会话继续运行。[远程终端操作](docs/guides/attach-from-anywhere.zh.md)。
 
-<a id="hq中控" data-doc-heading="终端：查看状态和接回会话"></a>
+<a id="hq中控" data-doc-heading="HQ：统筹多会话并持续积累经验"></a>
 
-需要跨会话摘要时，运行 `gtmux digest`；需要一个 agent 协调任务时，运行 `gtmux hq`，它使用你已安装的 agent CLI 和对应账号。[用 HQ 协调任务](docs/guides/hq-supervisor.zh.md)。
+### HQ：统筹多会话并持续积累经验
+
+同时跑多个 agent 时，`gtmux digest` 不调用模型即可汇总各会话进展；`gtmux hq` 则用你已安装的 agent CLI 起一个常驻中控会话。它不只是一次性对话，而会在日常协作中越用越顺手：
+
+- **态势板与带核验派活**：HQ 用 `notes/board.md` 跨重置记住每个窗格的任务与阻塞点，用 `gtmux spawn` 派活并确认消息真正送达，用 `gtmux reap` 安全回收已合并的 worktree；可逆低风险事项自行推进，只有需要你拍板的事才交回给你。
+- **主动式知识库与自建工具**：你的纠正、worker 随手记下的候选（`gtmux capture`）以及每日免模型日志挖掘（`gtmux knowledge mine`）都会汇入带出处的知识台账。派活或排查前，`gtmux knowledge consult` 和 `gtmux spawn --inject-kb` 会按项目范围取出简短规则，并直接带出 HQ 在 `knowledge/tools/` 下沉淀的可复用脚本。
+- **跨系统加密的个人敏感信息库**：经你同意记录的敏感事实（账号、环境 IP、SSH 密钥路径等，`--sensitive`）默认使用无 cgo 的 `age` X25519 静态加密落盘（自动适配 macOS Keychain、Linux Secret Service 与 `0600` 密钥文件回退），渲染文件自动脱敏且权限收紧为 `0600`，绝不泄露给普通分发块，只有显式执行 `gtmux knowledge show <id> --reveal` 或机主本人查看详情时才解密。
+- **你的规矩永远归你**：常设要求写在 `LOCAL.md`（升级不覆盖，并受 24 KiB 常驻预算守护），反复踩中的通用经验可一键晋升并同步到本机各 agent 或指定仓库的指令文件。
+
+[用 HQ 协调任务](docs/guides/hq-supervisor.zh.md) · [HQ 知识库](docs/knowledge.zh.md)。
 
 ### Mac 菜单栏：打开等待回复的会话
 

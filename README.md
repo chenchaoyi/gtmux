@@ -106,9 +106,18 @@ jump: gtmux focus <pane>   (e.g. gtmux focus %7)
 
 To work from another computer, install the CLI there and run the `gtmux attach '…'` command printed by `gtmux pair` on the host. Later, use `gtmux attach <host>` and choose a pane. Detach with `Ctrl-]` or tmux's `Ctrl-b d`; the remote session keeps running. [Remote terminal walkthrough](docs/guides/attach-from-anywhere.md).
 
-<a id="hq-the-supervisor" data-doc-heading="Terminal: inspect and attach"></a>
+<a id="hq-the-supervisor" data-doc-heading="HQ: coordinate tasks and learn over time"></a>
 
-For a summary across sessions, run `gtmux digest`. To have an agent coordinate tasks, start `gtmux hq`; it uses one of your installed agent CLIs and its account. [Coordinate work with HQ](docs/guides/hq-supervisor.md).
+### HQ: coordinate tasks and learn over time
+
+When several agents run at once, `gtmux digest` summarizes them without calling a model, and `gtmux hq` starts a standing supervisor session using one of your installed agent CLIs. Instead of acting as a one-off chat, HQ keeps persistent state and gets sharper as you work:
+
+- **Situation board & verified dispatch**: HQ tracks every active pane and blocker in `notes/board.md` across context resets, dispatches work with `gtmux spawn` (confirming delivery before returning), and reclaims merged worktrees with `gtmux reap` — escalating only irreversible or out-of-scope decisions to you.
+- **Active knowledge base & self-built tools**: Corrections, worker notes (`gtmux capture`), and daily model-free log mining (`gtmux knowledge mine`) feed a curated ledger. Before acting or spawning work, `gtmux knowledge consult` and `gtmux spawn --inject-kb` surface scoped, non-sensitive rules and HQ's reusable scripts in `knowledge/tools/` right when they matter.
+- **Cross-OS encrypted personal vault**: Sensitive entries you approve (`--sensitive` for accounts, host IPs, or SSH key paths) are encrypted at rest with cgo-free `age` X25519 (macOS Keychain, Linux Secret Service, or a `0600` key file fallback), redacted in rendered files, excluded from shared agent instructions, and decrypted only on explicit reveal (`gtmux knowledge show <id> --reveal`).
+- **Your rules stay yours**: Standing preferences live in `LOCAL.md` (untouched by upgrades and guarded by a 24 KiB always-loaded budget), while recurring lessons can be promoted into machine-wide or per-repo agent instructions.
+
+[Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge base](docs/knowledge.md).
 
 ### Mac menu bar: open the session that needs you
 

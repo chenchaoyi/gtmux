@@ -295,6 +295,33 @@ func TestDryRunLeavesNoLedger(t *testing.T) {
 	}
 }
 
+func TestErrorDenyDropsGenericPythonAndShellProbeNoise(t *testing.T) {
+	for _, noisy := range []string{
+		"AttributeError: 'NoneType' object has no attribute 'get'",
+		"json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+		"ValueError: substring not found",
+		"KeyError: 'missing_key'",
+		"ls: /tmp/does-not-exist: No such file or directory",
+		"stat: /tmp/nope: No such file or directory",
+		"cat: /tmp/missing.txt: No such file or directory",
+		"grep: /tmp/absent.log: No such file or directory",
+	} {
+		if sig, ok := errorSignature(noisy); ok {
+			t.Errorf("noisy dev/shell error should be filtered by errorDeny: %q -> %q", noisy, sig)
+		}
+	}
+	// Real operational failures must still pass through.
+	for _, realErr := range []string{
+		"fatal: not a git repository (or any of the parent directories): .git",
+		"bash: wrangler: command not found",
+		"ssh: connect to host 10.0.0.1 port 22: Connection refused",
+	} {
+		if _, ok := errorSignature(realErr); !ok {
+			t.Errorf("real operational error should not be filtered: %q", realErr)
+		}
+	}
+}
+
 func mustRead(t *testing.T, p string) []byte {
 	t.Helper()
 	b, err := os.ReadFile(p)

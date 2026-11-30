@@ -158,9 +158,12 @@ the ledger refuses a sensitive write with no words, but cannot verify who actual
 `hq` for it, `machine.md` and the repo blocks never render it, and every surface shows a lock.
 `lint` reports `unmarked-sensitive` for an entry that reads like a credential without the
 mark; this calls for review, and does not prove whether consent was obtained. Other people's secrets are still out of scope:
-the ledger may hold a pointer to where they live, never the secret itself. Nothing is
-encrypted on disk by gtmux. Export normally requires a passphrase (hq-export-passphrase);
-the explicit `--plain` option writes an unencrypted archive instead.
+the ledger may hold a pointer to where they live, never the secret itself. Sensitive entries'
+bodies (`Body` and `Alt.Body`) are encrypted at rest in `.ledger.jsonl` with cgo-free `age`
+X25519 (`body_enc`), redacted in `0600` rendered topic `.md` files, and custody of the vault
+key is handled by OS adapters (macOS Keychain, Linux Secret Service, or a `0600` key file
+fallback, overridable via `GTMUX_KB_KEY`). Export normally requires a passphrase
+(hq-export-passphrase); the explicit `--plain` option writes an unencrypted archive instead.
 
 ## The exit: promote → land, or withdraw
 
