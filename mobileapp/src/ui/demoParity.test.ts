@@ -63,6 +63,25 @@ describe.each(['en', 'zh'] as const)('demo consistency (%s)', lang => {
     expect(u.history?.activity?.series).toHaveLength(7);
   });
 
+  test('DAG-001 built-in demo covers Antigravity in radar sessions, sources, history, and quota windows', async () => {
+    const c = makeDemoClient(lang);
+    const fleet = await c.agents();
+    const u = (await c.usage())!;
+    expect(fleet.some(a => a.source === 'tmux' && a.agent === 'Antigravity')).toBe(true);
+    expect(u.sessions?.some(s => s.agent === 'Antigravity' && s.agent_key === 'agy')).toBe(true);
+    expect(u.sources?.map(s => s.agent)).toEqual(['claude', 'codex', 'agy']);
+    expect(u.history?.by_agent?.some(a => a.agent_key === 'agy' && a.agent_name === 'Antigravity' && a.week_out > 0)).toBe(true);
+    for (const day of u.history?.days ?? []) {
+      const agy = day.by_agent?.agy;
+      expect(agy?.out).toBeGreaterThan(0);
+      expect(day.out).toBe((day.by_agent?.claude?.out ?? 0) + (day.by_agent?.codex?.out ?? 0) + (agy?.out ?? 0));
+    }
+    const agyWindows = (u.limits?.windows ?? []).filter(w => w.agent === 'agy');
+    expect(agyWindows.some(w => w.kind === 'week-model' && w.model === 'Gemini')).toBe(true);
+    expect(agyWindows.some(w => w.kind === 'session-model' && w.model === 'Gemini')).toBe(true);
+    expect(agyWindows.some(w => w.kind === 'week-model' && w.model === 'Claude & GPT')).toBe(true);
+  });
+
   test('knowledge counts match entries and the body explains the selected lesson', async () => {
     const c = makeDemoClient(lang);
     const k = await c.hqKnowledge();

@@ -1,0 +1,1 @@
+- Include Antigravity sessions, subscription quota windows, and multi-agent usage comparisons in the built-in demo.

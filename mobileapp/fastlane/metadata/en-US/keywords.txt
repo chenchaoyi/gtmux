@@ -1,1 +1,1 @@
-terminal,cli,coding,claude,codex,radar,supervisor,monitor,remote,ssh,session,developer,devops
+terminal,cli,coding,claude,codex,antigravity,radar,monitor,remote,ssh,session,developer,devops

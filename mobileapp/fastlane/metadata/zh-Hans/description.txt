@@ -1,4 +1,4 @@
-支持 Claude Code、Codex、DeepSeek Harness 等编码 Agent，也可查看和操作普通 tmux 终端窗格。
+支持 Claude Code、Codex、Antigravity、DeepSeek Harness 等编码 Agent，也可查看和操作普通 tmux 终端窗格。
 
 会话与回复
 • 查看 Agent 状态和等待你处理的请求。

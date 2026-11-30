@@ -12,6 +12,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.216',
+    en: [
+      '- Include Antigravity sessions, subscription quota windows, and multi-agent usage comparisons in the built-in demo.',
+    ],
+    zh: [
+      '- 内置演示新增 Antigravity 会话、多模型订阅配额窗口与多 Agent 用量横向对比。',
+    ],
+  },
+  {
     version: '1.0.211',
     en: [
       '- Display Antigravity (agy) subscription quota windows (Gemini and Claude & GPT weekly + 5-hour limits, reset countdowns, and pace ticks) across Usage cards, comparative analysis, and Usage Widgets.',

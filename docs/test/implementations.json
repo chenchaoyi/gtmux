@@ -6988,5 +6988,21 @@
     "selectors": [
       "TestExportValidatesRestoredWorkspaceGrowth"
     ]
+  },
+  "mobileapp/src/ui/demoParity.test.ts": {
+    "cases": [
+      "DAG-001"
+    ],
+    "selectors": [
+      "DAG-001 built-in demo covers Antigravity in radar sessions, sources, history, and quota windows"
+    ]
+  },
+  "mobileapp/e2e/fake-serve/icons.test.ts": {
+    "cases": [
+      "DAG-002"
+    ],
+    "selectors": [
+      "DAG-002 over the demo world, with a directory that has all four marks, every agent row has one"
+    ]
   }
 }

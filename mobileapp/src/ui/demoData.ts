@@ -39,7 +39,7 @@ export function sampleAgents(): Agent[] {
       status: 'idle', task: 'add retry backoff', source: 'tmux', latest: true, since: now - 720},
     {...base, pane_id: '%3', session: 'docs', loc: 'docs:0.0', agent: 'Gemini',
       status: 'idle', task: 'draft the API reference', source: 'tmux', since: now - 5400},
-    {...base, pane_id: '%9', session: 'app', loc: 'app:0.0', agent: 'Claude Code',
+    {...base, pane_id: '%9', session: 'app', loc: 'app:0.0', agent: 'Antigravity',
       status: 'idle', task: 'wire up the dashboard', source: 'tmux', since: now - 130,
       bg: true, bg_count: 1, bg_text: 'npm run dev'},
     {...base, pane_id: '%5', session: 'infra', loc: 'infra:0.0', agent: 'Claude Code',
