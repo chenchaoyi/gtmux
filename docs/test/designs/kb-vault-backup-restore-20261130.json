@@ -1,0 +1,46 @@
+{
+  "id": "kb-vault-backup-restore-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Cover passphrase-encrypted recovery bundle roundtrip, silent clipboard backup with hash-checked auto-clear, clipboard restore, password-manager stdin handoff, and backup status metadata",
+    "notes": "All tests run in isolated temp homes with file backend and injected clipboard/CLI hooks so host Keychain, host clipboard, and external password managers are never touched."
+  },
+  "cases": [
+    {
+      "id": "KVB-001",
+      "layer": "L2",
+      "description": "Passphrase-encrypted recovery bundle backs up 0600 armored age ciphertext, records backup metadata, rejects wrong passphrase, and restores across hosts",
+      "setup": "Isolated HQ home with an initialized sensitive vault and an encrypted sensitive accounts entry; second isolated host home with only the copied encrypted ledger.",
+      "action": "Run `vault backup --file <bundle.age> --passphrase-file <pw>` on host A; inspect bundle permissions and content; inspect `vault status --json`; attempt `vault restore` with a short/wrong passphrase on host B; run `vault restore <bundle.age> --passphrase-file <pw>` on host B and read the sensitive entry.",
+      "expected": "Bundle is 0600 armored age ciphertext with zero plaintext secret key; host A status records last_backup_at and method=file; short passphrase on backup and wrong passphrase on restore both fail cleanly; right passphrase restores the key and unlocks the encrypted entry on host B.",
+      "planned_files": [
+        "internal/knowledge/secretvault_test.go"
+      ]
+    },
+    {
+      "id": "KVB-002",
+      "layer": "L2",
+      "description": "Silent clipboard backup never prints plaintext key and hash-checked clear wipes only unchanged clipboard content",
+      "setup": "Isolated HQ home with initialized vault and stubbed clipboard read/write and auto-clear scheduler hooks.",
+      "action": "Run `vault backup --copy --no-open --clear-after 45`; verify stdout/stderr and scheduled clear arguments; run the hash-checked clear helper twice: once while clipboard still holds the key and once after the clipboard is replaced with unrelated text.",
+      "expected": "Stdout and stderr contain no AGE-SECRET-KEY-1 prefix; clipboard holds the key; scheduled clear receives only the SHA-256 hash and 45s delay; hash-checked clear wipes matching clipboard content and preserves replaced clipboard content.",
+      "planned_files": [
+        "internal/knowledge/secretvault_test.go"
+      ]
+    },
+    {
+      "id": "KVB-003",
+      "layer": "L2",
+      "description": "Clipboard restore imports raw or annotated key and immediately clears clipboard; password-manager CLI handoff passes secret via stdin only",
+      "setup": "Isolated HQ home on host A with stubbed external stdin CLI runner for 1password and pass; fresh host B with copied encrypted ledger and stubbed clipboard holding the recovery key.",
+      "action": "Run `vault backup --to 1password` and `vault backup --to pass` on host A; inspect captured argv and stdin; run `vault restore --from-clipboard` on host B and verify decryption and clipboard clearing.",
+      "expected": "Neither 1password nor pass argv contains AGE-SECRET-KEY-1 while stdin receives the recovery key; `.vault-meta.json` records each method; host B imports the key from clipboard, unlocks the encrypted entry, and clears the clipboard immediately.",
+      "planned_files": [
+        "internal/knowledge/secretvault_test.go"
+      ]
+    }
+  ],
+  "seal": "16f79a8943daabcd60dcc4c50f1e9d7127a3799ae979661466de3555d73c7bad"
+}
