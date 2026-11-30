@@ -76,8 +76,8 @@ export function HQCard({
     Alert.alert(
       zh ? 'gtmux HQ 尚未启动' : 'gtmux HQ is not running',
       zh
-        ? '在你的电脑终端里运行 `gtmux hq` 即可启动参谋长会话，用来巡检全局、沉淀知识库并在移动端统一调度。'
-        : 'Run `gtmux hq` in a terminal on your server to start the chief-of-staff session for fleet oversight and remote coordination.',
+        ? '在你的电脑终端里运行 `gtmux hq` 即可启动 HQ 会话，用来巡检全局、沉淀知识库并在移动端统一调度。'
+        : 'Run `gtmux hq` in a terminal on your server to start the HQ session for fleet oversight and remote coordination.',
     );
   };
   return (
