@@ -129,9 +129,34 @@ func consultEligible(e knowledgeOp, q ConsultRequest, now int64) (string, []stri
 	return "", nil
 }
 
+const legacyCardMaxRunes = 180
+
+func compactLegacyBody(body string) (string, bool) {
+	trimmed := strings.TrimSpace(body)
+	if trimmed == "" {
+		return "", false
+	}
+	r := []rune(trimmed)
+	if len(r) <= legacyCardMaxRunes {
+		return trimmed, false
+	}
+	cut := strings.TrimSpace(string(r[:legacyCardMaxRunes]))
+	if cut == "" {
+		return "", false
+	}
+	return cut + "…", true
+}
+
 func memoryCard(e knowledgeOp) string {
 	if e.Memory == nil {
-		return e.Title + "\n" + e.Body
+		snippet, truncated := compactLegacyBody(e.Body)
+		if snippet == "" {
+			return e.Title
+		}
+		if truncated {
+			return e.Title + "\n" + snippet + "\nFull entry: gtmux knowledge show " + e.ID
+		}
+		return e.Title + "\n" + snippet
 	}
 	m := e.Memory
 	s := e.Title + "\n" + m.Summary
@@ -139,6 +164,15 @@ func memoryCard(e knowledgeOp) string {
 		s += "\nException: " + exception
 	}
 	return s
+}
+
+func snapshotOps(ops []knowledgeOp) string {
+	h := sha256.New()
+	enc := json.NewEncoder(h)
+	for i := range ops {
+		_ = enc.Encode(&ops[i])
+	}
+	return fmt.Sprintf("%x", h.Sum(nil))
 }
 
 func consultEntries(ops []knowledgeOp, q ConsultRequest, now int64) (ConsultResult, error) {
@@ -167,8 +201,7 @@ func consultEntries(ops []knowledgeOp, q ConsultRequest, now int64) (ConsultResu
 	if q.IncludeLegacy && q.Role != "hq" {
 		return r, fmt.Errorf("legacy investigation requires the explicit hq role")
 	}
-	b, _ := json.Marshal(ops)
-	r.Snapshot = fmt.Sprintf("%x", sha256.Sum256(b))
+	r.Snapshot = snapshotOps(ops)
 	live := foldKnowledge(ops)
 	var eligible []knowledgeOp
 	needs := map[string][]string{}
@@ -240,7 +273,7 @@ func consultEntries(ops []knowledgeOp, q ConsultRequest, now int64) (ConsultResu
 		r.Items = append(r.Items, ConsultItem{ID: e.ID, Revision: entryRevision(e), Title: e.Title, Card: card, ContentHash: fmt.Sprintf("%x", sha256.Sum256([]byte(card))), Why: rank.why, NeedsVerify: needs[e.ID], EstimatedTokens: cost})
 		r.EstimatedTokens += cost
 	}
-	b, _ = json.Marshal(struct {
+	b, _ := json.Marshal(struct {
 		Request ConsultRequest
 		Result  ConsultResult
 	}{q, r})

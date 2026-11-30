@@ -1,6 +1,8 @@
 package knowledge
 
 import (
+	"bufio"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -152,28 +154,40 @@ func validateAxes(op knowledgeOp) error {
 }
 
 // ledgerBackupOnce copies the v1 ledger aside before the first v2 record lands, so the
-// migration is reversible by hand. It runs once: the marker is the backup's existence.
+// migration is reversible by hand. It runs once: the marker is the backup's existence
+// or any v2+ record already in the ledger.
 func ledgerBackupOnce() error {
 	src := knowledgeLedgerPath()
-	b, err := os.ReadFile(src)
+	dst := src + ".bak-v1"
+	if _, err := os.Stat(dst); err == nil {
+		return nil
+	}
+	f, err := os.Open(src)
 	if os.IsNotExist(err) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	ops, err := readKnowledgeOps()
-	if err != nil {
-		return err
-	}
-	for _, op := range ops {
-		if op.V >= 2 {
-			return nil
+	hasV2 := false
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for sc.Scan() {
+		var hdr struct {
+			V int `json:"v"`
+		}
+		if json.Unmarshal(sc.Bytes(), &hdr) == nil && hdr.V >= 2 {
+			hasV2 = true
+			break
 		}
 	}
-	dst := src + ".bak-v1"
-	if _, err := os.Stat(dst); err == nil {
+	_ = f.Close()
+	if hasV2 {
 		return nil
+	}
+	b, err := os.ReadFile(src)
+	if err != nil {
+		return err
 	}
 	return state.WriteFile(dst, b, 0o600)
 }

@@ -108,7 +108,11 @@ struct HQKnowledgeView: View {
             KnowledgeUsageGuide(l10n: l10n, p: p)
         case .entry(let id):
             if let e = store.entries.first(where: { $0.id == id }) {
-                entryDetail(e, p)
+                let resolved = store.resolvedEntry(e)
+                entryDetail(resolved, loadingBody: store.loadingEntryIDs.contains(e.id), p)
+                    .task(id: "\(e.id)|\(e.revision ?? "")") {
+                        store.loadEntryDetail(e)
+                    }
             } else {
                 // The entry went away under the reader (a retire, or HQ superseded it).
                 // Saying so beats an empty pane with a back button.
@@ -357,7 +361,7 @@ struct HQKnowledgeView: View {
     }
 
     /// One entry, opened: its prose, its lifecycle, and the judgments available on it.
-    @ViewBuilder private func entryDetail(_ e: KBEntry, _ p: Theme.Palette) -> some View {
+    @ViewBuilder private func entryDetail(_ e: KBEntry, loadingBody: Bool = false, _ p: Theme.Palette) -> some View {
         VStack(spacing: 0) {
             // No back control: the list is beside this, not behind it. The topic line
             // stays because it says WHERE this entry lives, which the list only implies.
@@ -389,6 +393,10 @@ struct HQKnowledgeView: View {
                         // entries. Printed raw it was the reader's job to parse them —
                         // and the links, which are the base's structure, read as noise.
                         MarkdownBody(markdown: body, p: p)
+                    } else if loadingBody {
+                        ProgressView()
+                            .controlSize(.small)
+                            .padding(.vertical, 4)
                     }
 
                     DisclosureGroup(l10n.tr("Record details", "记录详情")) {

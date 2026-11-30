@@ -1,6 +1,7 @@
 package knowledge
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -616,5 +617,109 @@ func TestABlankReasonIsNoReason(t *testing.T) {
 	}
 	if b, err := os.ReadFile(LocalPath()); err == nil && strings.Contains(string(b), "blank ref lesson") {
 		t.Error("a blank or empty --ref carried the entry into LOCAL.md")
+	}
+}
+
+func TestKnowledgeAddAndSupersedeScopedMemoryRule(t *testing.T) {
+	asHQ(t)
+	if err := knowledgeAdd([]string{
+		"--topic", "pitfalls",
+		"--title", "scoped release guard",
+		"--scope", "project",
+		"--project", "/repo/alpha",
+		"--summary", "Always preserve regional access policy.",
+		"--actions", "release,deploy",
+	}); err != nil {
+		t.Fatalf("scoped add failed: %v", err)
+	}
+	id := "pitfalls/" + Slug("scoped release guard")
+	resA, err := Consult(ConsultRequest{Action: "release", Project: "/repo/alpha"})
+	if err != nil || len(resA.Items) != 1 || resA.Items[0].ID != id {
+		t.Fatalf("expected scoped rule for /repo/alpha, got %+v %v", resA, err)
+	}
+	resB, err := Consult(ConsultRequest{Action: "release", Project: "/repo/beta"})
+	if err != nil || len(resB.Items) != 0 {
+		t.Fatalf("scoped rule must not match /repo/beta, got %+v %v", resB, err)
+	}
+	// Supersede inherits project scope when --scope is omitted and updates summary/actions.
+	if err := knowledgeSupersede([]string{
+		id,
+		"--title", "scoped release guard v2",
+		"--summary", "Check regional rules and tag before publish.",
+		"--actions", "release",
+	}); err != nil {
+		t.Fatalf("scoped supersede failed: %v", err)
+	}
+	id2 := "pitfalls/" + Slug("scoped release guard v2")
+	resA2, err := Consult(ConsultRequest{Action: "release", Project: "/repo/alpha"})
+	if err != nil || len(resA2.Items) != 1 || resA2.Items[0].ID != id2 {
+		t.Fatalf("superseded rule should retain /repo/alpha scope, got %+v %v", resA2, err)
+	}
+	if !strings.Contains(resA2.Items[0].Card, "Check regional rules and tag before publish.") {
+		t.Fatalf("updated summary missing from card: %s", resA2.Items[0].Card)
+	}
+}
+
+func TestKnowledgeMutationsAcceptHQSubtree(t *testing.T) {
+	asHQ(t)
+	notesDir := filepath.Join(state.HQHome(), "notes")
+	if err := os.MkdirAll(notesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(notesDir)
+	if rc := CmdKnowledge([]string{"add", "--topic", "pitfalls", "--title", "written from hq notes"}); rc != 0 {
+		t.Fatalf("write from HQ subdirectory should succeed, got rc=%d", rc)
+	}
+	// Writing from outside HQ must still be refused.
+	t.Chdir(t.TempDir())
+	if rc := CmdKnowledge([]string{"add", "--topic", "pitfalls", "--title", "written from outside hq"}); rc == 0 {
+		t.Fatal("write from outside HQ home must still be refused")
+	}
+}
+
+func TestKnowledgeListSummaryOmitsBodiesPreservesRevision(t *testing.T) {
+	asHQ(t)
+	writeOps(t, knowledgeOp{
+		V:     2,
+		Op:    knowledgeOpAdd,
+		ID:    "pitfalls/summary-check",
+		Topic: "pitfalls",
+		Title: "summary check entry",
+		Body:  "this full body must not appear in summary mode",
+		Alt:   &altHalf{Lang: "zh", Title: "摘要检查条目", Body: "完整中文正文不应出现在摘要模式"},
+		Sources: []Candidate{{
+			ID:     "cand-1",
+			Key:    "pitfalls/summary-check",
+			Lesson: "captured evidence",
+		}},
+		At:   100,
+		Seq:  1,
+		Kind: KindPitfalls,
+		Lang: "en",
+	})
+	full, ok := KnowledgeEntry("pitfalls/summary-check")
+	if !ok {
+		t.Fatal("full entry missing")
+	}
+	out := captureStdout(t, func() {
+		if rc := CmdKnowledge([]string{"list", "--summary", "--json"}); rc != 0 {
+			t.Fatalf("list --summary --json failed with rc=%d", rc)
+		}
+	})
+	if strings.Contains(out, "this full body must not appear") || strings.Contains(out, "完整中文正文") || strings.Contains(out, `"sources"`) {
+		t.Fatalf("summary output leaked body or sources: %s", out)
+	}
+	var rows []entryRead
+	if err := json.Unmarshal([]byte(out), &rows); err != nil {
+		t.Fatalf("decode summary json: %v\n%s", err, out)
+	}
+	if len(rows) != 1 || rows[0].ID != "pitfalls/summary-check" {
+		t.Fatalf("unexpected rows: %+v", rows)
+	}
+	if rows[0].Revision != full.Revision {
+		t.Fatalf("summary revision = %q, want full revision %q", rows[0].Revision, full.Revision)
+	}
+	if rows[0].Alt == nil || rows[0].Alt.Title != "摘要检查条目" || rows[0].Alt.Body != "" {
+		t.Fatalf("summary alt should keep title and omit body: %+v", rows[0].Alt)
 	}
 }

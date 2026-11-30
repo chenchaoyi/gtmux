@@ -36,9 +36,12 @@ final class ResourceReadFake: @unchecked Sendable {
         switch args {
         case ["hq", "--board", "--json"]:
             json = ###"{"exists":true,"text":"## Current work\nFixture board","updated_at":100}"###
-        case ["knowledge", "list", "--json"]:
+        case ["knowledge", "list", "--summary", "--json"]:
             json =
-                ###"[{"id":"fixture/lesson","topic":"fixture","title":"Fixture lesson","body":"Knowledge detail","at":100}]"###
+                ###"[{"id":"fixture/lesson","revision":"rev-1","topic":"fixture","title":"Fixture lesson","at":100}]"###
+        case ["knowledge", "show", "fixture/lesson", "--json"]:
+            json =
+                ###"{"id":"fixture/lesson","revision":"rev-1","topic":"fixture","title":"Fixture lesson","body":"Knowledge detail","at":100}"###
         case ["capture", "--list", "--json"], ["agents", "--json"]: json = "[]"
         case ["hq", "--records", "--json"]:
             json =
@@ -78,7 +81,7 @@ final class ResourceReadFake: @unchecked Sendable {
                 XCTAssertEqual(
                     calls,
                     [
-                        ["knowledge", "list", "--json"], ["capture", "--list", "--json"],
+                        ["knowledge", "list", "--summary", "--json"], ["capture", "--list", "--json"],
                         ["hq", "--records", "--json"],
                     ])
             case .machine: XCTAssertEqual(calls, [["resource", "--json"], ["agents", "--json"]])
@@ -128,6 +131,37 @@ final class ResourceReadFake: @unchecked Sendable {
         XCTAssertEqual(store.usage?.limits?.windows?.first?.pctUsed, 35)
         XCTAssertNotNil(store.board)
         XCTAssertEqual(fake.calls.filter { $0 == ["hq", "--board", "--json"] }.count, 1)
+        store.stop()
+    }
+
+    func testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand() async throws {
+        let fake = ResourceReadFake()
+        let store = HQResourceStore(read: fake.read)
+        store.start(page: .knowledge)
+        try await settled(store)
+
+        XCTAssertEqual(store.topics.map(\.name), ["fixture"])
+        guard let summary = store.entries.first else {
+            return XCTFail("expected fixture entry")
+        }
+        XCTAssertNil(summary.body)
+
+        store.loadEntryDetail(summary)
+        for _ in 0..<200 {
+            if !store.loadingEntryIDs.contains(summary.id) && store.entryDetails[summary.id] != nil {
+                break
+            }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertEqual(store.resolvedEntry(summary).body, "Knowledge detail")
+        XCTAssertEqual(
+            fake.calls.filter { $0 == ["knowledge", "show", "fixture/lesson", "--json"] }.count, 1)
+
+        // Second request for the same revision must hit cache without invoking CLI again.
+        store.loadEntryDetail(summary)
+        try await Task.sleep(nanoseconds: 20_000_000)
+        XCTAssertEqual(
+            fake.calls.filter { $0 == ["knowledge", "show", "fixture/lesson", "--json"] }.count, 1)
         store.stop()
     }
 }

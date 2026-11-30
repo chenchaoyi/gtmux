@@ -5,6 +5,9 @@ import Foundation
 final class HQResourceStore: ObservableObject {
     @Published private(set) var board: BoardDoc?
     @Published private(set) var entries: [KBEntry] = []
+    @Published private(set) var topics: [KBTopic] = []
+    @Published private(set) var entryDetails: [String: KBEntry] = [:]
+    @Published private(set) var loadingEntryIDs: Set<String> = []
     @Published private(set) var candidates: [KBCandidateGroup] = []
     @Published private(set) var resource: ResourceReport?
     @Published private(set) var paneNames: [String: String] = [:]
@@ -15,7 +18,6 @@ final class HQResourceStore: ObservableObject {
     @Published private(set) var failedPages: Set<HQResourcePage> = []
     let knowledgeNavigation = HQKnowledgeNavigation()
     let usageNavigation = HQUsageNavigation()
-    var topics: [KBTopic] { knowledgeTopics(entries) }
     var loading: Bool { refreshingPages.contains(.knowledge) }
     private(set) var activePage: HQResourcePage?
     var isPolling: Bool { timer != nil }
@@ -63,6 +65,12 @@ final class HQResourceStore: ObservableObject {
                 }
                 if let rows = result.entries, Self.stamp(self.entries) != Self.stamp(rows) {
                     self.entries = rows
+                    self.topics = knowledgeTopics(rows)
+                    let revs = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.revision) })
+                    self.entryDetails = self.entryDetails.filter { id, detail in
+                        guard let currentRev = revs[id] else { return false }
+                        return currentRev == nil || detail.revision == currentRev
+                    }
                 }
                 if let groups = result.candidates, Self.stamp(self.candidates) != Self.stamp(groups) {
                     self.candidates = groups
@@ -82,7 +90,7 @@ final class HQResourceStore: ObservableObject {
     /// landed a promotion would have watched the entry sit in "waiting on you" until
     /// something unrelated happened to shift an id.
     static func stamp(_ rows: [KBEntry]) -> [String] {
-        rows.map { "\($0.id)|\($0.promotedAt ?? 0)|\($0.landedAt ?? 0)" }
+        rows.map { "\($0.id)|\($0.revision ?? "")|\($0.promotedAt ?? 0)|\($0.landedAt ?? 0)" }
     }
 
     static func stamp(_ groups: [KBCandidateGroup]) -> [String] {
@@ -90,8 +98,44 @@ final class HQResourceStore: ObservableObject {
     }
 
     /// Test seam: the rows normally arrive from the CLI, off the main queue.
-    func setEntriesForTest(_ rows: [KBEntry]) { entries = rows }
+    func setEntriesForTest(_ rows: [KBEntry]) {
+        entries = rows
+        topics = knowledgeTopics(rows)
+    }
     func setCandidatesForTest(_ groups: [KBCandidateGroup]) { candidates = groups }
+
+    /// Returns cached full entry detail when available for the current revision.
+    func resolvedEntry(_ entry: KBEntry) -> KBEntry {
+        guard let detail = entryDetails[entry.id] else { return entry }
+        if let rev = entry.revision, !rev.isEmpty, detail.revision != rev { return entry }
+        return detail
+    }
+
+    /// Fetches full entry body on demand via `gtmux knowledge show <id> --json` and caches it.
+    func loadEntryDetail(_ entry: KBEntry) {
+        if let body = entry.body, !body.isEmpty { return }
+        if let altBody = entry.alt?.body, !altBody.isEmpty { return }
+        if let cached = entryDetails[entry.id],
+            entry.revision == nil || entry.revision?.isEmpty == true || cached.revision == entry.revision
+        {
+            return
+        }
+        guard !loadingEntryIDs.contains(entry.id) else { return }
+        loadingEntryIDs.insert(entry.id)
+        let id = entry.id
+        let read = read
+        DispatchQueue.global(qos: .userInitiated).async {
+            let detail: KBEntry? = read(["knowledge", "show", id, "--json"]).flatMap {
+                try? JSONDecoder().decode(KBEntry.self, from: $0)
+            }
+            DispatchQueue.main.async {
+                self.loadingEntryIDs.remove(id)
+                if let detail {
+                    self.entryDetails[id] = detail
+                }
+            }
+        }
+    }
 
     /// What the commander owes, oldest first — the debt, not the newest news.
     var pending: [KBEntry] {
@@ -178,7 +222,7 @@ private struct HQResourceRead {
             board = decode(["hq", "--board", "--json"])
             failed = board == nil
         case .knowledge:
-            let rows: [KBEntry]? = decode(["knowledge", "list", "--json"])
+            let rows: [KBEntry]? = decode(["knowledge", "list", "--summary", "--json"])
             let leads: [KBCandidate]? = decode(["capture", "--list", "--json"])
             entries = rows.map { Array($0.reversed()) }
             candidates = leads.map(groupCandidates)

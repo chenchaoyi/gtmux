@@ -102,3 +102,39 @@ func TestLintNamesACredentialWrittenWithoutAsking(t *testing.T) {
 		}
 	}
 }
+
+func TestSensitiveNeverEntersMachineRenderOrLandedMachine(t *testing.T) {
+	asHQ(t)
+	// renderMachine must omit any sensitive entry even if it carries AudienceMachine.
+	ops := []knowledgeOp{
+		{Op: knowledgeOpAdd, ID: "pitfalls/pub", Topic: "pitfalls", Title: "public rule", Body: "safe", At: 1, Audience: AudienceMachine, PromotedAt: 2, Lang: "en"},
+		{Op: knowledgeOpAdd, ID: "accounts/sec", Topic: "accounts", Title: "private cred", Body: "secret", At: 1, Audience: AudienceMachine, PromotedAt: 2, Sensitive: true, Lang: "en"},
+	}
+	rendered := renderMachine(foldKnowledge(ops))
+	if !strings.Contains(rendered, "public rule") {
+		t.Fatalf("renderMachine dropped public machine entry:\n%s", rendered)
+	}
+	if strings.Contains(rendered, "private cred") || strings.Contains(rendered, "secret") {
+		t.Fatalf("renderMachine leaked a sensitive entry:\n%s", rendered)
+	}
+
+	// An already-landed machine entry must refuse marking sensitive until withdrawn.
+	if err := knowledgeAdd([]string{"--topic", "pitfalls", "--title", "shared machine pitfall"}); err != nil {
+		t.Fatal(err)
+	}
+	id := "pitfalls/" + Slug("shared machine pitfall")
+	if err := knowledgePromote([]string{id, "--why", "shared", "--for", AudienceMachine}); err != nil {
+		t.Fatal(err)
+	}
+	e, ok := KnowledgeEntry(id)
+	if !ok {
+		t.Fatal("entry missing")
+	}
+	if err := KnowledgeLand(id, "machine.md", e.Revision); err != nil {
+		t.Fatalf("land failed: %v", err)
+	}
+	err := knowledgeSensitive([]string{id, "--confirmed", "make it private"})
+	if err == nil || !strings.Contains(err.Error(), "withdraw") {
+		t.Fatalf("marking an already-landed machine entry sensitive must require withdraw, got %v", err)
+	}
+}

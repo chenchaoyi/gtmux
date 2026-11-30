@@ -95,3 +95,25 @@ func TestMatchKnowledgeCapsLines(t *testing.T) {
 		t.Errorf("echo has %d hit lines, want ≤ %d", n, knowledgeEchoMaxLines)
 	}
 }
+
+func TestMatchKnowledgeSkipsSensitiveAndHypothesis(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	pub := kadd("pitfalls", "release proxy tls reset", "retry once on tls reset")
+	sec := kadd("pitfalls", "release proxy secret token", "do not leak this secret token")
+	sec.Sensitive = true
+	sec.Confirmed = "keep local"
+	hyp := kadd("pitfalls", "release proxy hypothesis check", "unverified guess about tls reset")
+	hyp.Status = StatusHypothesis
+	writeOps(t, pub, sec, hyp)
+
+	out := MatchKnowledge("/tmp/x", "release proxy tls reset")
+	if !strings.Contains(out, "release proxy tls reset") {
+		t.Fatalf("expected public entry to match; got %q", out)
+	}
+	if strings.Contains(out, "secret token") {
+		t.Fatalf("sensitive entry leaked into dispatch echo: %q", out)
+	}
+	if strings.Contains(out, "hypothesis check") {
+		t.Fatalf("hypothesis entry leaked into dispatch echo: %q", out)
+	}
+}

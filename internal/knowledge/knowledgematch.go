@@ -55,7 +55,14 @@ func MatchKnowledge(cwd, goal string) string {
 	if text == "" {
 		return ""
 	}
-	live, _ := liveKnowledge() // no ledger is not an error here; legacy may still answer
+	rawLive, _ := liveKnowledge() // no ledger is not an error here; legacy may still answer
+	live := make([]knowledgeOp, 0, len(rawLive))
+	for _, op := range rawLive {
+		if op.Sensitive || op.Status == StatusHypothesis {
+			continue
+		}
+		live = append(live, op)
+	}
 	topics := echoTopics()
 	live = append(live, legacyEntries(topics)...)
 	hits := search(live, Query{Text: text, Topics: topics, N: knowledgeEchoMaxLines})

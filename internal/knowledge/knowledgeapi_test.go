@@ -128,3 +128,26 @@ func TestKnowledgeRemoteVerbsMatchTheCLI(t *testing.T) {
 		t.Error("retiring what is already gone must fail")
 	}
 }
+
+func TestKnowledgeIndexPopulatesCustomTopicDesc(t *testing.T) {
+	asHQ(t)
+	if rc := CmdKnowledge([]string{"topic", "datasets", "--desc", "eval dataset contracts"}); rc != 0 {
+		t.Fatal("topic declare failed")
+	}
+	idx := KnowledgeIndex(time.Now().Unix())
+	found := false
+	for _, tp := range idx.Topics {
+		if tp.Name == "datasets" {
+			found = true
+			if tp.Desc != "eval dataset contracts" {
+				t.Fatalf("custom topic desc = %q, want %q", tp.Desc, "eval dataset contracts")
+			}
+			if tp.Builtin {
+				t.Fatal("custom topic must not be marked builtin")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("custom topic datasets missing from KnowledgeIndex")
+	}
+}

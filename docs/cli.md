@@ -1486,11 +1486,11 @@ gtmux knowledge confirm <id>                               # a hypothesis held u
 gtmux knowledge alt <id> --lang <zh|en> --title … [--body-file -]   # write or replace the entry's other-language half
 gtmux knowledge add … --sensitive --confirmed "<their words>"   # the commander's own detail: stays on this machine, written after asking
 gtmux knowledge sensitive <id> [--off] --confirmed "<their words>"   # mark (or unmark) an existing entry
-# add/supersede also take --kind, --tags a,b, --provenance <correction|recurrence|mined|capture|self>, --hypothesis
+# add/supersede also take --kind, --tags a,b, --provenance <correction|recurrence|mined|capture|self>, --hypothesis, --scope <project|hq|local|global>, --project <path>, --summary "…", --actions a,b
 gtmux knowledge topic <name> --desc "…"                      # declare your own topic (clients, datasets, …)
 gtmux knowledge land <id> --ref "<pr/spec>"                  # close the loop when it lands
 gtmux knowledge promotions [--json]                          # the pending export queue
-gtmux knowledge list [--topic t] [--json]  ·  show <id> [--json]  ·  render [--check]
+gtmux knowledge list [--topic t] [--summary] [--json]  ·  show <id> [--json]  ·  render [--check]
 ```
 
 A reader's tour of all this — where it sits, how a lesson travels, what you can change —
@@ -1505,8 +1505,8 @@ pane/seq/task and key. `add --capture <key>` consumes every pending same-key can
 into one entry; `dismiss` removes them with a journal trace. Every mutation appends one
 `gtmux:audit:knowledge` record to the event journal.
 
-Mutations are accepted only from the HQ home itself; workers record candidates
-with `gtmux capture`. `list`/`show`
+Mutations are accepted from the HQ home or any subdirectory beneath it; workers record candidates
+with `gtmux capture`. `list`/`show` (`list --summary --json` omits bodies and sources while preserving `revision`)
 work anywhere. A second, narrower door exists for the commander: `gtmux serve` exposes
 the base to an owner-authenticated client (`GET /api/hq/knowledge`, the index without
 bodies; `GET /api/hq/knowledge/entry?id=`; `POST /api/hq/knowledge/act`) and accepts

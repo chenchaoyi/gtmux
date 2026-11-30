@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"github.com/chenchaoyi/gtmux/internal/humanize"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -138,11 +139,27 @@ func knowledgeMutation(run func() error) int {
 // hqHomeForMessage names the HQ home in refusal messages.
 func hqHomeForMessage() string { return state.HQHome() }
 
-// fromHQHome is the cwd-keyed role rule: only a process whose cwd IS the HQ home writes
-// knowledge (the same rule the radar and the pull stamp use).
+// fromHQHome is the cwd-keyed role rule: only a process whose cwd is the HQ home or
+// a subdirectory beneath it (e.g. notes/, knowledge/) writes knowledge, matching the
+// HQ-subtree rule used by `events --since-seq`.
 func fromHQHome() bool {
 	cwd, err := os.Getwd()
-	return err == nil && cwd == state.HQHome()
+	if err != nil {
+		return false
+	}
+	home := state.HQHome()
+	if cwd == home {
+		return true
+	}
+	if r, err := filepath.EvalSymlinks(cwd); err == nil {
+		cwd = r
+	}
+	if r, err := filepath.EvalSymlinks(home); err == nil {
+		home = r
+	}
+	cwd = filepath.Clean(cwd)
+	home = filepath.Clean(home)
+	return cwd == home || strings.HasPrefix(cwd, home+string(os.PathSeparator))
 }
 
 // knowledgeFlags is the shared flag set of the content-carrying verbs.
@@ -178,6 +195,13 @@ type knowledgeFlags struct {
 	altLang     string
 	altTitle    string
 	altBodyFile string
+	// kb-scaling-and-consult: optional structured MemoryRule authoring on add/supersede
+	// and lightweight index projection on list.
+	scope       string
+	project     string
+	summaryText string
+	summaryOnly bool
+	actions     []string
 }
 
 func parseKnowledgeFlags(args []string) (knowledgeFlags, error) {
@@ -285,6 +309,29 @@ func parseKnowledgeFlags(args []string) (knowledgeFlags, error) {
 			f.repo, err = take(&i, a)
 		case strings.HasPrefix(a, "--repo="):
 			f.repo = strings.TrimPrefix(a, "--repo=")
+		case a == "--scope":
+			f.scope, err = take(&i, a)
+		case strings.HasPrefix(a, "--scope="):
+			f.scope = strings.TrimPrefix(a, "--scope=")
+		case a == "--project":
+			f.project, err = take(&i, a)
+		case strings.HasPrefix(a, "--project="):
+			f.project = strings.TrimPrefix(a, "--project=")
+		case a == "--summary":
+			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "--") {
+				i++
+				f.summaryText = args[i]
+			} else {
+				f.summaryOnly = true
+			}
+		case strings.HasPrefix(a, "--summary="):
+			f.summaryText = strings.TrimPrefix(a, "--summary=")
+		case a == "--actions":
+			var v string
+			v, err = take(&i, a)
+			f.actions = append(f.actions, splitKeys(v)...)
+		case strings.HasPrefix(a, "--actions="):
+			f.actions = append(f.actions, splitKeys(strings.TrimPrefix(a, "--actions="))...)
 		case a == "--for":
 			var v string
 			v, err = take(&i, a)
@@ -383,6 +430,9 @@ func knowledgeAdd(args []string) error {
 	if err := setSensitive(&op, f); err != nil {
 		return err
 	}
+	if err := setMemoryRule(&op, f, nil); err != nil {
+		return err
+	}
 	if f.hypothesis {
 		op.Status = StatusHypothesis
 	}
@@ -441,6 +491,9 @@ func knowledgeSupersede(args []string) error {
 		return err
 	}
 	if err := setSensitive(&op, f); err != nil {
+		return err
+	}
+	if err := setMemoryRule(&op, f, &pred); err != nil {
 		return err
 	}
 	if f.hypothesis {
@@ -858,7 +911,13 @@ func knowledgeList(args []string) int {
 		}
 	}
 	if f.jsonOut {
-		b, _ := json.Marshal(readEntries(out))
+		var rows []entryRead
+		if f.summaryOnly {
+			rows = readEntrySummaries(out)
+		} else {
+			rows = readEntries(out)
+		}
+		b, _ := json.Marshal(rows)
 		fmt.Println(string(b))
 		return 0
 	}
@@ -935,6 +994,7 @@ func knowledgeUsage() int {
             add/supersede also take --kind <facts|howto|pitfalls|judgment|decisions>
             and the other language's half: --lang <zh|en> --alt-lang <en|zh> --alt-title … [--alt-body-file -]
             [--tags a,b] [--provenance <correction|recurrence|mined|capture|self>] [--hypothesis]
+            [--scope <local|project|hq|global>] [--project <path>] [--summary "<one line>"] [--actions a,b]
             [--sensitive --confirmed "<the commander's words>"]   # their own detail: stays on this machine, recorded after asking
   kind      <id> <kind>                                    # confirm or correct an entry's kind
   sensitive <id> [--off] --confirmed "<their words>"       # mark (or unmark) an entry as the commander's own detail
@@ -956,7 +1016,7 @@ func knowledgeUsage() int {
   neighbours <id> | --capture <key> | --text "…"   # the closest live entries (kind, then keyword overlap)
   promotions [--json]                                      # the pending export queue
   mine      [--dry-run] [--since <Nd>|all] [--status]      # mine session logs into the spool
-  list      [--topic <t>] [--kind <k>] [--lang zh|en] [--json]     show <id> [--lang zh|en] [--json]     render [--check]
+  list      [--topic <t>] [--kind <k>] [--lang zh|en] [--summary] [--json]     show <id> [--lang zh|en] [--json]     render [--check]
   The knowledge base's authority is an append-only ledger; topic .md files are
   rendered from it, entries carry provenance (seq/pane/task/capture), and every
   mutation is journaled. A charter-level lesson exits through promote → a brief
@@ -978,6 +1038,7 @@ func knowledgeUsage() int {
             add 和 supersede 支持 --kind <facts|howto|pitfalls|judgment|decisions>
             另一语言版本使用：--lang <zh|en> --alt-lang <en|zh> --alt-title … [--alt-body-file -]
             [--tags a,b] [--provenance <correction|recurrence|mined|capture|self>] [--hypothesis]
+            [--scope <local|project|hq|global>] [--project <路径>] [--summary "<一句话>"] [--actions a,b]
             [--sensitive --confirmed "<用户原话>"]   # 用户的个人敏感信息仅保存在本机，须事先确认
   kind      <id> <种类>                               # 确认或修改条目分类
   sensitive <id> [--off] --confirmed "<原话>"         # 标记或取消个人敏感信息标记
@@ -999,7 +1060,7 @@ func knowledgeUsage() int {
   neighbours <id> | --capture <键> | --text "…"    # 查找相似条目（按分类和关键词匹配）
   promotions [--json]                                 # 查看待分发条目
   mine      [--dry-run] [--since <N>d|all] [--status] # 从会话记录提取待整理的经验候选
-  list      [--topic <主题>] [--kind <种类>] [--lang zh|en] [--json]     show <id> [--lang zh|en] [--json]     render [--check]
+  list      [--topic <主题>] [--kind <种类>] [--lang zh|en] [--summary] [--json]     show <id> [--lang zh|en] [--json]     render [--check]
   知识库以只追加的台账为准，主题 .md 文件由台账生成。条目保留来源
   （seq/pane/task/capture），变更操作记入事件流。
   需要分发的条目先用 promote 设置范围，再用 land 写入或登记分发结果。
@@ -1085,6 +1146,62 @@ func setSensitive(op *knowledgeOp, f knowledgeFlags) error {
 	return nil
 }
 
+// setMemoryRule populates op.Memory when any structured consult flag (--scope,
+// --project, --summary, --actions) is passed on add or supersede. On supersede,
+// omitted fields inherit from pred.Memory so updating a summary or action keeps
+// the entry's scope and evidence intact.
+func setMemoryRule(op *knowledgeOp, f knowledgeFlags, pred *knowledgeOp) error {
+	anySet := f.scope != "" || f.project != "" || f.summaryText != "" || len(f.actions) > 0
+	if !anySet {
+		return nil
+	}
+	var m MemoryRule
+	if pred != nil && pred.Memory != nil {
+		m = *pred.Memory
+		m.Actions = append([]string(nil), pred.Memory.Actions...)
+		m.Exceptions = append([]string(nil), pred.Memory.Exceptions...)
+		m.Evidence = append([]string(nil), pred.Memory.Evidence...)
+	}
+	if f.scope != "" {
+		m.Scope = strings.TrimSpace(f.scope)
+		if m.Scope != "project" {
+			m.Project = ""
+		}
+	}
+	if f.project != "" {
+		m.Project = cleanRepo(f.project)
+	}
+	if f.summaryText != "" {
+		m.Summary = strings.TrimSpace(f.summaryText)
+	}
+	if len(f.actions) > 0 {
+		m.Actions = append([]string(nil), f.actions...)
+	}
+	if m.Scope == "" {
+		return fmt.Errorf("--scope <local|project|hq|global> is required when setting --project, --summary, or --actions")
+	}
+	if m.Scope == "project" && m.Project == "" {
+		return fmt.Errorf("--scope project requires --project <path>")
+	}
+	if strings.TrimSpace(m.Summary) == "" {
+		m.Summary = op.Title
+	}
+	if len(m.Actions) == 0 {
+		m.Actions = []string{"general"}
+	}
+	if m.Confidence == "" {
+		m.Confidence = "reported"
+	}
+	if len(m.Evidence) == 0 {
+		m.Evidence = []string{"cli:" + op.ID}
+	}
+	if err := validateMemory(&m); err != nil {
+		return err
+	}
+	op.Memory = &m
+	return nil
+}
+
 // knowledgeSensitive marks a live entry as sensitive, or unmarks it with --off. Both
 // need the commander's confirmation: marking because the detail now stays here, unmarking
 // because it may then travel.
@@ -1108,8 +1225,8 @@ func knowledgeSensitive(args []string) error {
 	if !ok {
 		return fmt.Errorf("no live entry %q (gtmux knowledge list)", id)
 	}
-	if !f.off && promotionPending(cur) && cur.Audience != "" && cur.Audience != AudienceHQ {
-		return fmt.Errorf("%s is promoted for %s; run `gtmux knowledge withdraw %s --why …` first, because a sensitive entry does not travel", id, cur.Audience, id)
+	if !f.off && cur.Audience != "" && cur.Audience != AudienceHQ {
+		return fmt.Errorf("%s has audience %s; run `gtmux knowledge withdraw %s --why …` first, because a sensitive entry does not travel", id, cur.Audience, id)
 	}
 	op := knowledgeOp{Op: knowledgeOpSensitive, ID: id, Sensitive: !f.off, Confirmed: strings.TrimSpace(f.confirmed),
 		At: time.Now().Unix(), Seq: events.LatestSeq()}

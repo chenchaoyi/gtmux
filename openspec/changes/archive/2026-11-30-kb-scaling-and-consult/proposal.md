@@ -14,8 +14,8 @@ A live single-machine gtmux HQ knowledge base has grown past 900 active entries 
 - Update mobile (`api/client.ts` `If-None-Match` ETag cache + `KnowledgeSheet.tsx` `FlatList` virtualization) and macOS (`HQResourceStore.swift` `--summary` polling + on-demand `knowledge show` detail fetch + cached `topics`).
 
 ## Surfaces
-- **Terminal**: New optional CLI flags (`--scope`, `--project`, `--summary`, `--actions` on `add`/`supersede`; `--summary` on `list`), HQ-subtree mutation CWD support, privacy-filtered `spawn` KB echo, compact legacy cards in `consult`, faster writes/lint.
-- **Menubar**: `HQResourceStore` switches 20s KB polling from full-body `knowledge list --json` to `knowledge list --summary --json` (~10× smaller), caches grouped `topics`, and loads full entry body on demand via `knowledge show <id> --json`.
-- **Phone**: `GtmuxClient.hqKnowledge` sends `If-None-Match` and reuses cached `KnowledgeIndex` on `304 Not Modified`; `KnowledgeSheet` virtualizes topic and search entry lists with `FlatList`.
+- **terminal**: New optional CLI flags (`--scope`, `--project`, `--summary`, `--actions` on `add`/`supersede`; `--summary` on `list`), HQ-subtree mutation CWD support, privacy-filtered `spawn` KB echo, compact legacy cards in `consult`, faster writes/lint.
+- **menubar**: `HQResourceStore` switches 20s KB polling from full-body `knowledge list --json` to `knowledge list --summary --json` (~10× smaller), caches grouped `topics`, and loads full entry body on demand via `knowledge show <id> --json`.
+- **phone**: `GtmuxClient.hqKnowledge` sends `If-None-Match` and reuses cached `KnowledgeIndex` on `304 Not Modified`; `KnowledgeSheet` virtualizes topic and search entry lists with `FlatList`.
 - **iPad**: Same `If-None-Match`/`304` polling optimization and virtualized `FlatList` in the Knowledge split-view list column.
 - **Web**: No UI change; `GET /api/hq/knowledge` remains backward-compatible and adds `ETag`, `Cache-Control: no-store`, gzip, and optional query filtering for any HTTP consumer.

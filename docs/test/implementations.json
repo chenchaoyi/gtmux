@@ -1782,11 +1782,13 @@
   },
   "internal/knowledge/consult_test.go": {
     "cases": [
-      "KBMEM-CONSULT"
+      "KBMEM-CONSULT",
+      "KBS-002"
     ],
     "selectors": [
       "TestConsultScopeVersionAndEvidenceBoundaries",
-      "TestConsultWholeCardsProtectedOverflowAndNegativeQuery"
+      "TestConsultWholeCardsProtectedOverflowAndNegativeQuery",
+      "TestConsultCompactLegacyCardsPreserveStructuredExceptions"
     ]
   },
   "internal/knowledge/dream_test.go": {
@@ -1834,19 +1836,26 @@
   },
   "internal/knowledge/knowledgeapi_test.go": {
     "cases": [
-      "KBCARRIER-REVISION"
+      "KBCARRIER-REVISION",
+      "KBS-003"
     ],
     "selectors": [
-      "TestKnowledgeRemoteVerbsMatchTheCLI"
+      "TestKnowledgeRemoteVerbsMatchTheCLI",
+      "TestKnowledgeIndexPopulatesCustomTopicDesc"
     ]
   },
   "internal/knowledge/knowledgecmd_test.go": {
     "cases": [
-      "KBCARRIER-REVISION"
+      "KBCARRIER-REVISION",
+      "KBS-002",
+      "KBS-003"
     ],
     "selectors": [
       "TestKnowledgePromotionVerbChain",
-      "TestABlankReasonIsNoReason"
+      "TestABlankReasonIsNoReason",
+      "TestKnowledgeAddAndSupersedeScopedMemoryRule",
+      "TestKnowledgeMutationsAcceptHQSubtree",
+      "TestKnowledgeListSummaryOmitsBodiesPreservesRevision"
     ]
   },
   "internal/knowledge/landing_revision_test.go": {
@@ -1947,10 +1956,12 @@
   },
   "internal/knowledge/testdata/golden/api/index.json.golden": {
     "cases": [
-      "KBL-GOLDEN"
+      "KBL-GOLDEN",
+      "KBS-003"
     ],
     "selectors": [
-      "\"task\":\"t-9\""
+      "\"task\":\"t-9\"",
+      "\"desc\":\"where the eval sets live\""
     ]
   },
   "internal/knowledge/testdata/golden/cli/list.json.golden": {
@@ -2330,10 +2341,12 @@
   },
   "internal/server/hq_test.go": {
     "cases": [
-      "KBCARRIER-REVISION"
+      "KBCARRIER-REVISION",
+      "KBS-004"
     ],
     "selectors": [
-      "TestHQKnowledgeActClosesTheVerbList"
+      "TestHQKnowledgeActClosesTheVerbList",
+      "TestHQKnowledgeETagGzipAndFiltering"
     ]
   },
   "internal/server/observed_conversation_test.go": {
@@ -3110,11 +3123,13 @@
   "mobileapp/src/api/client.test.ts": {
     "cases": [
       "UR-002",
-      "RDR-004"
+      "RDR-004",
+      "KBS-005"
     ],
     "selectors": [
       "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
-      "rejects a body that is not an array"
+      "rejects a body that is not an array",
+      "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified"
     ]
   },
   "mobileapp/src/api/conversation.test.ts": {
@@ -3289,7 +3304,8 @@
     "cases": [
       "KBCARRIER-REVISION",
       "KRD-003",
-      "KRD-004"
+      "KRD-004",
+      "KBS-005"
     ],
     "selectors": [
       "landing preserves the viewed revision even when the entry changes during confirmation",
@@ -3312,7 +3328,8 @@
       "write-it-in sends carry with no text, after one confirmation",
       "withdrawing asks why and sends it; everyone opens the issue instead of carrying",
       "knowledge navigation and search expose readable actions",
-      "an in-flight write cannot be submitted twice, and completion keeps the entry open"
+      "an in-flight write cannot be submitted twice, and completion keeps the entry open",
+      "search results render through a virtualized FlatList with expected entry rows"
     ]
   },
   "mobileapp/src/screens/LivePreviewScope.test.tsx": {
@@ -7003,6 +7020,39 @@
     ],
     "selectors": [
       "DAG-002 over the demo world, with a directory that has all four marks, every agent row has one"
+    ]
+  },
+  "internal/knowledge/sensitive_test.go": {
+    "cases": [
+      "KBS-001"
+    ],
+    "selectors": [
+      "TestSensitiveNeverEntersMachineRenderOrLandedMachine"
+    ]
+  },
+  "internal/knowledge/knowledgematch_test.go": {
+    "cases": [
+      "KBS-001"
+    ],
+    "selectors": [
+      "TestMatchKnowledgeSkipsSensitiveAndHypothesis"
+    ]
+  },
+  "internal/knowledge/lint_test.go": {
+    "cases": [
+      "KBS-003"
+    ],
+    "selectors": [
+      "TestLintIndexedLinkAndNearDuplicateParity"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
+    "cases": [
+      "KBS-006"
+    ],
+    "selectors": [
+      "testOnlySelectedDestinationReadsAndStartIsIdempotent",
+      "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand"
     ]
   }
 }

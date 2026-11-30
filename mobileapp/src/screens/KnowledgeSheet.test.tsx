@@ -1,7 +1,6 @@
 import React from 'react';
-import {Linking, Modal} from 'react-native';
+import {FlatList, Linking, Modal, Text} from 'react-native';
 import {AnchoredMenu} from '../ui/AnchoredMenu';
-import {Text} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import {KnowledgeSheet} from './KnowledgeSheet';
 import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex} from '../api/client';
@@ -396,4 +395,14 @@ test('an in-flight write cannot be submitted twice, and completion keeps the ent
   });
   expect(t.root.findAll(n => typeof n.type === 'string' && n.props.testID === 'knowledge-use-summary')).toHaveLength(1);
   expect(strings(t.root as unknown as Node).join(' ')).toContain('Application recorded');
+});
+
+test('search results render through a virtualized FlatList with expected entry rows', () => {
+  const t = render(index());
+  const find = t.root.findByProps({testID: 'knowledge-find'});
+  act(() => find.props.onChangeText('office'));
+  const lists = t.root.findAllByType(FlatList);
+  expect(lists.length).toBeGreaterThanOrEqual(1);
+  expect(t.root.findByProps({testID: 'knowledge-entry-list'})).toBeTruthy();
+  expect(t.root.findByProps({testID: 'knowledge-entry-pitfalls/x'})).toBeTruthy();
 });
