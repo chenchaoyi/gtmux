@@ -42,6 +42,8 @@ type VaultStatusReport struct {
 	SensitiveTotal       int    `json:"sensitive_total"`
 	SensitiveEncrypted   int    `json:"sensitive_encrypted"`
 	SensitivePlaintext   int    `json:"sensitive_plaintext"`
+	LastBackupAt         int64  `json:"last_backup_at,omitempty"`
+	LastBackupMethod     string `json:"last_backup_method,omitempty"`
 }
 
 func vaultPubPath() string { return filepath.Join(Dir(), ".vault.pub") }
@@ -241,8 +243,8 @@ func encryptVaultString(plain string) (string, error) {
 		return "", err
 	}
 	if created {
-		i18n.Sae("  initialized sensitive KB vault ("+backend+"); back up recovery key with `gtmux knowledge vault export-key`",
-			"  已自动初始化敏感知识库密钥（"+backend+"）；可用 `gtmux knowledge vault export-key` 备份恢复密钥")
+		i18n.Sae("  initialized sensitive KB vault in local "+backend+" (zero daily prompts); for machine migration run `gtmux knowledge vault backup`",
+			"  敏感知识库密钥已自动存入本机 "+backend+"（日常免操作）；换机/重装备份请运行 `gtmux knowledge vault backup`")
 	}
 	return encryptWithRecipient(plain, recipient)
 }
@@ -348,6 +350,10 @@ func VaultStatus() VaultStatusReport {
 	} else if rep.Backend == "" {
 		rep.Backend = "none"
 	}
+	if meta := readVaultMeta(); meta.LastBackupAt > 0 && (meta.PublicKeyFingerprint == "" || meta.PublicKeyFingerprint == rep.PublicKeyFingerprint) {
+		rep.LastBackupAt = meta.LastBackupAt
+		rep.LastBackupMethod = meta.LastBackupMethod
+	}
 	live, err := liveKnowledge()
 	if err == nil {
 		for _, op := range live {
@@ -395,7 +401,11 @@ func ImportVaultKey(raw string) (VaultStatusReport, error) {
 	if trimmed == "" {
 		return VaultStatusReport{}, fmt.Errorf("empty vault key")
 	}
-	id, err := age.ParseX25519Identity(trimmed)
+	extracted, err := extractAgeSecretKey(trimmed)
+	if err != nil {
+		return VaultStatusReport{}, fmt.Errorf("invalid age secret key: %w", err)
+	}
+	id, err := age.ParseX25519Identity(extracted)
 	if err != nil {
 		return VaultStatusReport{}, fmt.Errorf("invalid age secret key: %w", err)
 	}
@@ -569,6 +579,8 @@ func knowledgeVault(args []string) int {
 	switch sub {
 	case "-h", "--help":
 		return knowledgeVaultUsage()
+	case "--clear-clipboard-if-hash":
+		return knowledgeVaultClearClipboard(args)
 	case "status":
 		f, err := parseKnowledgeFlags(rest)
 		if err != nil {
@@ -584,12 +596,20 @@ func knowledgeVault(args []string) int {
 			i18n.Say("vault: not initialized (created automatically on the first --sensitive entry, or run `gtmux knowledge vault init`)",
 				"密钥库：尚未初始化（写入第一条 --sensitive 条目时自动创建，或运行 `gtmux knowledge vault init`）")
 		} else {
-			keyState := i18n.Tr("key reachable", "密钥可用")
+			keyState := i18n.Tr("stored in local "+rep.Backend+" (zero daily prompts)", "已存入本机 "+rep.Backend+"（日常免操作）")
 			if !rep.KeyReachable {
-				keyState = i18n.Tr("key missing (import recovery key or set GTMUX_KB_KEY)", "缺少私钥（请导入恢复密钥或设置 GTMUX_KB_KEY）")
+				keyState = i18n.Tr("key missing (run `gtmux knowledge vault restore` or set GTMUX_KB_KEY)", "缺少私钥（请运行 `gtmux knowledge vault restore` 或设置 GTMUX_KB_KEY）")
 			}
-			i18n.Say(fmt.Sprintf("vault: ready · backend %s · %s · pub %s", rep.Backend, keyState, rep.PublicKeyFingerprint),
-				fmt.Sprintf("密钥库：已就绪 · 存储后端 %s · %s · 公钥指纹 %s", rep.Backend, keyState, rep.PublicKeyFingerprint))
+			i18n.Say(fmt.Sprintf("vault: ready · %s · pub %s", keyState, rep.PublicKeyFingerprint),
+				fmt.Sprintf("密钥库：已就绪 · %s · 公钥指纹 %s", keyState, rep.PublicKeyFingerprint))
+			if rep.LastBackupAt > 0 {
+				when := time.Unix(rep.LastBackupAt, 0).Format("2006-01-02")
+				i18n.Say(fmt.Sprintf("off-device backup: recorded (%s · %s)", when, rep.LastBackupMethod),
+					fmt.Sprintf("异地备份：已记录（%s · %s）", when, rep.LastBackupMethod))
+			} else if rep.KeyReachable {
+				i18n.Say("off-device backup: none recorded yet (only needed for machine migration/reinstall — run `gtmux knowledge vault backup`)",
+					"异地备份：尚未备份（仅换机/重装时需要 — 运行 `gtmux knowledge vault backup` 一键备份）")
+			}
 		}
 		i18n.Say(fmt.Sprintf("sensitive entries: %d total · %d encrypted · %d plaintext",
 			rep.SensitiveTotal, rep.SensitiveEncrypted, rep.SensitivePlaintext),
@@ -607,24 +627,28 @@ func knowledgeVault(args []string) int {
 				return err
 			}
 			if created {
-				i18n.Say(fmt.Sprintf("✓ vault initialized (%s · pub %s); back up recovery key with `gtmux knowledge vault export-key`",
+				i18n.Say(fmt.Sprintf("✓ vault initialized in local %s (pub %s · zero daily prompts); for machine migration backup run `gtmux knowledge vault backup`",
 					rep.Backend, rep.PublicKeyFingerprint),
-					fmt.Sprintf("✓ 密钥库已初始化（%s · 公钥指纹 %s）；请运行 `gtmux knowledge vault export-key` 备份恢复密钥",
+					fmt.Sprintf("✓ 密钥已自动存入本机 %s（公钥指纹 %s · 日常免操作）；如需换机/重装备份请运行 `gtmux knowledge vault backup`",
 						rep.Backend, rep.PublicKeyFingerprint))
 			} else {
-				i18n.Say(fmt.Sprintf("vault already initialized (%s · pub %s)", rep.Backend, rep.PublicKeyFingerprint),
-					fmt.Sprintf("密钥库已存在（%s · 公钥指纹 %s）", rep.Backend, rep.PublicKeyFingerprint))
+				i18n.Say(fmt.Sprintf("vault already initialized in local %s (pub %s)", rep.Backend, rep.PublicKeyFingerprint),
+					fmt.Sprintf("密钥库已在本机 %s 就绪（公钥指纹 %s）", rep.Backend, rep.PublicKeyFingerprint))
 			}
 			return nil
 		})
+	case "backup":
+		return knowledgeVaultBackup(rest)
+	case "restore":
+		return knowledgeVaultRestore(rest)
 	case "export-key":
 		id, backend, err := loadVaultIdentity()
 		if err != nil {
 			i18n.Sae("gtmux knowledge vault export-key: "+err.Error(), "gtmux knowledge vault export-key: "+err.Error())
 			return 1
 		}
-		i18n.Sae("WARNING: store this age recovery key in your password manager (loaded from "+backend+"). Anyone with it can decrypt your sensitive KB entries.",
-			"警告：请把下面这行 age 恢复密钥妥善存进密码管理器（来源："+backend+"）。拿到它即可解密你的敏感知识库条目。")
+		i18n.Sae("WARNING: raw age recovery key loaded from "+backend+". For a safer interactive backup (clipboard auto-clear or encrypted .age file), use `gtmux knowledge vault backup`.",
+			"警告：以下为原始 age 恢复密钥（来源："+backend+"）。如需更省心且不留终端记录的备份，建议改用 `gtmux knowledge vault backup`。")
 		fmt.Println(id.String())
 		return 0
 	case "import-key":
@@ -679,16 +703,20 @@ func knowledgeVault(args []string) int {
 
 func knowledgeVaultUsage() int {
 	i18n.Say(`usage: gtmux knowledge vault <subcommand>
-  status [--json]                     # show key backend, fingerprint, and sensitive entry encryption state
-  init                                # initialize a new X25519 vault key (auto-runs on first --sensitive write)
-  export-key                          # print the age recovery key for backup in a password manager
-  import-key [--key-file <path|->]    # import a recovery key from stdin or file (never argv)
-  encrypt                             # encrypt existing plaintext sensitive entries and scrub ledger history`,
+  status [--json]                     # show local keystore backend, backup status, and encrypted counts
+  init                                # initialize a new X25519 vault key in your local OS keystore
+  backup [--copy | --file <path> | --to <target>] # guided off-device backup (clipboard, encrypted .age file, 1password, pass)
+  restore [<file> | --from-clipboard] # restore a recovery bundle or key into this host's keystore
+  encrypt                             # encrypt existing plaintext sensitive entries and scrub ledger history
+  export-key                          # raw stdout export of the age recovery key (for scripts/pipes)
+  import-key [--key-file <path|->]    # raw import of an age recovery key from stdin or file (never argv)`,
 		`用法：gtmux knowledge vault <子命令>
-  status [--json]                     # 查看密钥存储后端、公钥指纹和敏感条目加密状态
-  init                                # 初始化新的 X25519 密钥（写入首条 --sensitive 时也会自动创建）
-  export-key                          # 导出 age 恢复密钥，便于保存到密码管理器
-  import-key [--key-file <路径|->]     # 从标准输入或文件导入恢复密钥（不通过命令行参数传递）
-  encrypt                             # 将已有明文敏感条目就地加密并清理台账历史明文`)
+  status [--json]                     # 查看本机密钥库状态、异地备份记录与敏感条目加密统计
+  init                                # 初始化 X25519 密钥并自动存入本机密钥库（日常免操作）
+  backup [--copy | --file <路径> | --to <目标>] # 一键异地备份（静默剪贴板、加密 .age 文件、1password、pass）
+  restore [<文件> | --from-clipboard] # 从加密恢复文件或剪贴板还原密钥到本机密钥库
+  encrypt                             # 将已有明文敏感条目就地加密并清理台账历史明文
+  export-key                          # 原始标准输出导出 age 恢复密钥（脚本/管道用）
+  import-key [--key-file <路径|->]     # 从标准输入或文件导入原始恢复密钥（不通过命令行参数传递）`)
 	return 2
 }

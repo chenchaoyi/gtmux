@@ -1256,7 +1256,7 @@ gtmux knowledge withdraw <id> --why "…"                    # 撤回提升安�
 gtmux knowledge sync [--force] [--repo <path>]             # 刷新各 agent 指令文件中的知识区块
 gtmux knowledge carriers                                   # 查看各 agent 指令文件及其同步状态
 gtmux knowledge lint [--detail] [--json]                   # 体检：问题、待晋升项（escalation-due）、相似复核及 >24 KiB 载体预算告警（默认折叠长尾统计，--detail 展开）
-gtmux knowledge vault status|init|export-key|import-key|encrypt   # 敏感条目的跨系统 age 加密密钥管理与存量加密
+gtmux knowledge vault status|init|backup|restore|encrypt|export-key|import-key   # 敏感条目的跨系统 age 加密、一键异地备份恢复与存量加密
 gtmux knowledge compact                                    # 清理 .pending-distill.jsonl 中已处理的候选记录
 gtmux knowledge style [--json]                             # 条目该怎么写：每条规则配一组改前改后
 gtmux knowledge search "<要找什么>" [--topic 主题] [--kind 种类]  # 用一句话问知识库，中英都行
@@ -1308,8 +1308,10 @@ issue 用英文。`lint` 报 `monolingual` 计数；gtmux 自己不翻译，两�
 `.ledger.jsonl` 时正文（含 `Alt.Body`）会自动以无 cgo 的 `age` X25519 静态加密为 `body_enc`，
 渲染的主题 `.md` 文件以 `0600` 权限脱敏保存，`gtmux knowledge show <id>` 默认隐藏正文，加 `--reveal`
 才解密。密钥在首次写入敏感条目时自动创建，由平台适配器按系统托管（macOS Keychain、Linux `secret-tool`，
-或自动回退 `0600` 密钥文件，也支持 `GTMUX_KB_KEY` 覆盖）。使用 `gtmux knowledge vault status|init|export-key|import-key|encrypt`
-可查看状态、备份/导入恢复密钥或就地加密存量明文敏感条目；`gtmux doctor` 也会报告敏感知识加密库健康状态。
+或自动回退 `0600` 密钥文件，也支持 `GTMUX_KB_KEY` 覆盖）。使用 `gtmux knowledge vault backup`
+（交互式向导、`--copy` 静默剪贴板并 60 秒自动清空、`--file` 口令加密 `.age` 恢复文件或
+`--to 1password|pass`）与 `gtmux knowledge vault restore <文件|--from-clipboard>` 完成跨机备份恢复，
+也提供 `status|init|encrypt|export-key|import-key`；`gtmux doctor` 也会报告敏感知识加密库健康状态。
 它不进入本机全局或仓库的分发（`promote` 只接受 `hq`，`machine.md`、`consult`、`spawn --inject-kb` 和仓库块均跳过它）。
 整个 HQ 的导出仍包含台账和其中的敏感条目，所以要私下保管归档。Mac 和手机上显示一把锁并在机主点开时按需解密。
 `lint` 的 `unmarked-sensitive` 报长得像凭据却没打标的条目，且 `accounts` 和敏感条目豁免 `monolingual` 检查。别人的密钥照旧不进库：

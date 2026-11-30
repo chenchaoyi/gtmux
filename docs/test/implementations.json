@@ -7106,12 +7106,18 @@
   "internal/knowledge/secretvault_test.go": {
     "cases": [
       "KBV-001",
-      "KBV-002"
+      "KBV-002",
+      "KVB-001",
+      "KVB-002",
+      "KVB-003"
     ],
     "selectors": [
       "TestSensitiveEntryEncryptedAtRestAndRevealedExplicitly",
       "TestVaultLifecycleInitExportImportAndEncryptLegacy",
-      "TestVaultEnvKeyOverrideAndZeroLeakage"
+      "TestVaultEnvKeyOverrideAndZeroLeakage",
+      "TestVaultBackupAndRestorePassphraseBundle",
+      "TestVaultBackupClipboardSilentAndHashCheckedClear",
+      "TestVaultRestoreClipboardAndPasswordManagerStdin"
     ]
   },
   "internal/mine/mine_test.go": {

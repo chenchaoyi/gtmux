@@ -2537,6 +2537,9 @@ MAP-99965bdacab5,L2,reviewed implementation,internal/knowledge/review_test.go,79
 MAP-853730e4a5a3,L1,reviewed implementation,internal/knowledge/secretvault_test.go,13,reviewed-selector,TestSensitiveEntryEncryptedAtRestAndRevealedExplicitly,False,"KBV-001,KBV-002"
 MAP-f5e77d0c82a9,L1,reviewed implementation,internal/knowledge/secretvault_test.go,160,reviewed-selector,TestVaultLifecycleInitExportImportAndEncryptLegacy,False,"KBV-001,KBV-002"
 MAP-8e517a72de8a,L1,reviewed implementation,internal/knowledge/secretvault_test.go,236,reviewed-selector,TestVaultEnvKeyOverrideAndZeroLeakage,False,"KBV-001,KBV-002"
+MAP-ada84bd7776b,L1,reviewed implementation,internal/knowledge/secretvault_test.go,271,reviewed-selector,TestVaultBackupAndRestorePassphraseBundle,False,"KBV-001,KBV-002,KVB-001,KVB-002,KVB-003"
+MAP-10039ef5f573,L1,reviewed implementation,internal/knowledge/secretvault_test.go,365,reviewed-selector,TestVaultBackupClipboardSilentAndHashCheckedClear,False,"KBV-001,KBV-002,KVB-001,KVB-002,KVB-003"
+MAP-f3a670f6f87f,L1,reviewed implementation,internal/knowledge/secretvault_test.go,432,reviewed-selector,TestVaultRestoreClipboardAndPasswordManagerStdin,False,"KBV-001,KBV-002,KVB-001,KVB-002,KVB-003"
 LEG-af82b006f9d1,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,11,Test,TestASensitiveWriteNeedsTheCommandersWords,False,legacy-not-retrospectively-reviewed
 LEG-8b1ecde3115f,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,33,Test,TestASensitiveEntryDoesNotTravel,False,legacy-not-retrospectively-reviewed
 LEG-d6b1859d0bad,L1,Go core / CLI / server,internal/knowledge/sensitive_test.go,58,Test,TestSupersedeKeepsTheMarkAndTheVerbFlipsIt,False,legacy-not-retrospectively-reviewed

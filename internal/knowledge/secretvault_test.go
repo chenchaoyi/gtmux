@@ -267,3 +267,259 @@ func TestVaultEnvKeyOverrideAndZeroLeakage(t *testing.T) {
 		t.Fatalf("MatchKnowledge leaked sensitive entry: %q", echo)
 	}
 }
+
+func TestVaultBackupAndRestorePassphraseBundle(t *testing.T) {
+	asHQ(t)
+	prevWF := scryptWorkFactor
+	scryptWorkFactor = 10
+	t.Cleanup(func() { scryptWorkFactor = prevWF })
+
+	secretBody := "prod-db-token=bundle-roundtrip-778899"
+	bodyFile := filepath.Join(t.TempDir(), "body.txt")
+	if err := os.WriteFile(bodyFile, []byte(secretBody), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := knowledgeAdd([]string{
+		"--topic", "accounts", "--title", "bundle-secret", "--body-file", bodyFile,
+		"--sensitive", "--confirmed", "yes",
+	}); err != nil {
+		t.Fatalf("sensitive add failed: %v", err)
+	}
+
+	// Short passphrase must be refused cleanly.
+	shortPW := filepath.Join(t.TempDir(), "short.pw")
+	if err := os.WriteFile(shortPW, []byte("short\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	bundlePath := filepath.Join(t.TempDir(), "recovery.age")
+	if rc := CmdKnowledge([]string{"vault", "backup", "--file", bundlePath, "--passphrase-file", shortPW}); rc == 0 {
+		t.Fatalf("backup with short passphrase must fail")
+	}
+
+	// Valid passphrase writes 0600 armored age bundle with zero plaintext key.
+	goodPW := filepath.Join(t.TempDir(), "good.pw")
+	if err := os.WriteFile(goodPW, []byte("correct-horse-battery-staple\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if rc := CmdKnowledge([]string{"vault", "backup", "--file", bundlePath, "--passphrase-file", goodPW}); rc != 0 {
+		t.Fatalf("vault backup --file failed: rc=%d", rc)
+	}
+	st, err := os.Stat(bundlePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Mode().Perm() != 0o600 {
+		t.Fatalf("bundle perm = %o, want 0600", st.Mode().Perm())
+	}
+	bundleBytes, err := os.ReadFile(bundlePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(bundleBytes), "BEGIN AGE ENCRYPTED FILE") {
+		t.Fatalf("expected armored age bundle, got:\n%s", string(bundleBytes))
+	}
+	if strings.Contains(string(bundleBytes), "AGE-SECRET-KEY-1") {
+		t.Fatalf("recovery bundle leaked plaintext age secret key")
+	}
+
+	// VaultStatus records non-secret backup metadata.
+	vs := VaultStatus()
+	if vs.LastBackupAt == 0 || vs.LastBackupMethod != "file" {
+		t.Fatalf("expected backup metadata recorded, got: %+v", vs)
+	}
+
+	// Copy encrypted ledger to a fresh host without the key.
+	rawLedger, err := os.ReadFile(knowledgeLedgerPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	host2 := t.TempDir()
+	t.Setenv("HOME", host2)
+	t.Setenv("GTMUX_KB_VAULT_BACKEND", "file")
+	if err := os.MkdirAll(Dir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(knowledgeLedgerPath(), rawLedger, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Wrong passphrase fails cleanly.
+	wrongPW := filepath.Join(t.TempDir(), "wrong.pw")
+	if err := os.WriteFile(wrongPW, []byte("wrong-passphrase-1234\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if rc := CmdKnowledge([]string{"vault", "restore", bundlePath, "--passphrase-file", wrongPW}); rc == 0 {
+		t.Fatalf("restore with wrong passphrase must fail")
+	}
+
+	// Right passphrase restores key and unlocks encrypted entry.
+	if rc := CmdKnowledge([]string{"vault", "restore", bundlePath, "--passphrase-file", goodPW}); rc != 0 {
+		t.Fatalf("restore with valid passphrase failed: rc=%d", rc)
+	}
+	unlocked, ok := KnowledgeEntry("accounts/" + Slug("bundle-secret"))
+	if !ok || unlocked.Body != secretBody {
+		t.Fatalf("after bundle restore KnowledgeEntry = %q, want %q", unlocked.Body, secretBody)
+	}
+}
+
+func TestVaultBackupClipboardSilentAndHashCheckedClear(t *testing.T) {
+	asHQ(t)
+	if rc := CmdKnowledge([]string{"vault", "init"}); rc != 0 {
+		t.Fatalf("vault init rc=%d", rc)
+	}
+
+	var (
+		clipBuf      string
+		schedHash    string
+		schedDelay   int
+		origRead     = clipboardReadFn
+		origWrite    = clipboardWriteFn
+		origSchedule = scheduleClipboardClearFn
+		origHasPass  = hasPasswordsAppFn
+		origOpenPass = openPasswordsAppFn
+	)
+	t.Cleanup(func() {
+		clipboardReadFn = origRead
+		clipboardWriteFn = origWrite
+		scheduleClipboardClearFn = origSchedule
+		hasPasswordsAppFn = origHasPass
+		openPasswordsAppFn = origOpenPass
+	})
+	clipboardReadFn = func() (string, error) { return clipBuf, nil }
+	clipboardWriteFn = func(s string) error { clipBuf = s; return nil }
+	scheduleClipboardClearFn = func(h string, sec int) error {
+		schedHash = h
+		schedDelay = sec
+		return nil
+	}
+	hasPasswordsAppFn = func() bool { return false }
+	openPasswordsAppFn = func() bool { return false }
+
+	out := captureStdout(t, func() {
+		if rc := CmdKnowledge([]string{"vault", "backup", "--copy", "--no-open", "--clear-after", "45"}); rc != 0 {
+			t.Fatalf("vault backup --copy failed: rc=%d", rc)
+		}
+	})
+	if strings.Contains(out, "AGE-SECRET-KEY-1") {
+		t.Fatalf("vault backup --copy leaked plaintext key to stdout:\n%s", out)
+	}
+	if !strings.HasPrefix(strings.TrimSpace(clipBuf), "AGE-SECRET-KEY-1") {
+		t.Fatalf("clipboard did not receive recovery key: %q", clipBuf)
+	}
+	if schedDelay != 45 || schedHash != clipboardSHA256(clipBuf) || strings.Contains(schedHash, "AGE-SECRET-KEY-1") {
+		t.Fatalf("unexpected scheduled clear args: hash=%q delay=%d", schedHash, schedDelay)
+	}
+
+	// If operator copied something else afterward, hash-checked clear must preserve it.
+	clipBuf = "something else the user copied"
+	cleared, err := clearClipboardIfHashMatches(schedHash)
+	if err != nil || cleared || clipBuf != "something else the user copied" {
+		t.Fatalf("clear should preserve changed clipboard: cleared=%v err=%v buf=%q", cleared, err, clipBuf)
+	}
+
+	// When clipboard still holds the recovery key, hash-checked clear wipes it.
+	id, _, err := loadVaultIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	clipBuf = id.String()
+	cleared, err = clearClipboardIfHashMatches(schedHash)
+	if err != nil || !cleared || clipBuf != "" {
+		t.Fatalf("clear should wipe matching clipboard: cleared=%v err=%v buf=%q", cleared, err, clipBuf)
+	}
+}
+
+func TestVaultRestoreClipboardAndPasswordManagerStdin(t *testing.T) {
+	asHQ(t)
+	secretBody := "api-secret=pm-handoff-5566"
+	bodyFile := filepath.Join(t.TempDir(), "body.txt")
+	if err := os.WriteFile(bodyFile, []byte(secretBody), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := knowledgeAdd([]string{
+		"--topic", "accounts", "--title", "pm-handoff", "--body-file", bodyFile,
+		"--sensitive", "--confirmed", "yes",
+	}); err != nil {
+		t.Fatalf("sensitive add failed: %v", err)
+	}
+
+	type cliCall struct {
+		bin   string
+		args  []string
+		stdin string
+	}
+	var (
+		calls     []cliCall
+		clipBuf   string
+		origRun   = runExternalStdinFn
+		origLook  = lookPathFn
+		origRead  = clipboardReadFn
+		origWrite = clipboardWriteFn
+	)
+	t.Cleanup(func() {
+		runExternalStdinFn = origRun
+		lookPathFn = origLook
+		clipboardReadFn = origRead
+		clipboardWriteFn = origWrite
+	})
+	lookPathFn = func(name string) (string, error) { return "/usr/local/bin/" + name, nil }
+	runExternalStdinFn = func(bin string, args []string, stdin string) error {
+		calls = append(calls, cliCall{bin: bin, args: args, stdin: stdin})
+		return nil
+	}
+	clipboardReadFn = func() (string, error) { return clipBuf, nil }
+	clipboardWriteFn = func(s string) error { clipBuf = s; return nil }
+
+	if rc := CmdKnowledge([]string{"vault", "backup", "--to", "1password"}); rc != 0 {
+		t.Fatalf("backup --to 1password rc=%d", rc)
+	}
+	if rc := CmdKnowledge([]string{"vault", "backup", "--to", "pass"}); rc != 0 {
+		t.Fatalf("backup --to pass rc=%d", rc)
+	}
+	if len(calls) != 2 {
+		t.Fatalf("expected 2 external CLI calls, got %d", len(calls))
+	}
+	for _, c := range calls {
+		joinedArgs := strings.Join(c.args, " ")
+		if strings.Contains(joinedArgs, "AGE-SECRET-KEY-1") {
+			t.Fatalf("external CLI argv leaked secret key: %s %s", c.bin, joinedArgs)
+		}
+		if !strings.Contains(c.stdin, "AGE-SECRET-KEY-1") {
+			t.Fatalf("external CLI stdin missing recovery key for %s", c.bin)
+		}
+	}
+	if st := VaultStatus(); st.LastBackupMethod != "pass" || st.LastBackupAt == 0 {
+		t.Fatalf("expected backup metadata method=pass, got: %+v", st)
+	}
+
+	// Copy encrypted ledger to host2 and restore via --from-clipboard.
+	id, _, err := loadVaultIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawLedger, err := os.ReadFile(knowledgeLedgerPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	host2 := t.TempDir()
+	t.Setenv("HOME", host2)
+	t.Setenv("GTMUX_KB_VAULT_BACKEND", "file")
+	if err := os.MkdirAll(Dir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(knowledgeLedgerPath(), rawLedger, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	clipBuf = id.String()
+	if rc := CmdKnowledge([]string{"vault", "restore", "--from-clipboard"}); rc != 0 {
+		t.Fatalf("vault restore --from-clipboard rc=%d", rc)
+	}
+	if clipBuf != "" {
+		t.Fatalf("clipboard must be cleared immediately after --from-clipboard restore, got: %q", clipBuf)
+	}
+	unlocked, ok := KnowledgeEntry("accounts/" + Slug("pm-handoff"))
+	if !ok || unlocked.Body != secretBody {
+		t.Fatalf("after clipboard restore KnowledgeEntry = %q, want %q", unlocked.Body, secretBody)
+	}
+}

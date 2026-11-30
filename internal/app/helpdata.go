@@ -241,7 +241,7 @@ var helpCommands = []command{
 			{Name: "list [--topic t] [--summary]", EN: "every live entry (--summary omits bodies/sources)", ZH: "列出知识库条目（--summary 省略正文与来源）"},
 			{Name: "show <id> [--reveal]", EN: "one entry in full (--reveal decrypts sensitive entries)", ZH: "读取条目全文（--reveal 解密敏感条目）"},
 			{Name: "lint [--detail] [--json]", EN: "audit the base: issues, escalation-due and review hints (--detail expands backlog)", ZH: "检查知识库质量与待晋升项（--detail 展开全部长尾统计）"},
-			{Name: "vault <subcommand>", EN: "status|init|export-key|import-key|encrypt — cross-OS age encryption for --sensitive entries", ZH: "status|init|export-key|import-key|encrypt — 敏感条目的跨系统 age 加密密钥管理"},
+			{Name: "vault <subcommand>", EN: "status|init|backup|restore|encrypt — cross-OS age encryption and guided backup/restore for --sensitive entries", ZH: "status|init|backup|restore|encrypt — 敏感条目的跨系统 age 加密与一键备份恢复"},
 			{Name: "compact", EN: "prune already-settled candidates from .pending-distill.jsonl", ZH: "清理 .pending-distill.jsonl 中已处理的候选记录"},
 			{Name: "style [--json]", EN: "how an entry should read, with an example for each rule", ZH: "查看条目编写规则及修改示例"},
 			{Name: "search \"<text>\"", EN: "ask the base a question in words, in either language", ZH: "用一句话问知识库，中英都行"},

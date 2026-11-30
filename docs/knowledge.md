@@ -176,7 +176,7 @@ yourself:
 ```sh
 gtmux knowledge retire <id> --why "the office network was fixed"
 gtmux knowledge sensitive <id> --confirmed "<your own words>"   # keep it encrypted on this host
-gtmux knowledge vault export-key                                # back up the age recovery key
+gtmux knowledge vault backup                                    # guided off-device backup (clipboard or encrypted .age file)
 gtmux knowledge sync                                            # push the machine block out again
 ```
 
@@ -203,10 +203,13 @@ as a hard rule:
 - **Seamless key custody**: gtmux auto-provisions the key on first sensitive write and
   stores it in macOS Keychain on macOS or Secret Service (`secret-tool`) on Linux when
   available, falling back cleanly to a `0600` key file (`knowledge/.vault.key`) on
-  headless hosts or when `GTMUX_KB_KEY` is provided. Back up your recovery key with
-  `gtmux knowledge vault export-key` and restore it on another host with
-  `gtmux knowledge vault import-key`. Run `gtmux knowledge vault encrypt` to encrypt any
-  legacy plaintext sensitive entries and scrub their historical plaintext lines.
+  headless hosts or when `GTMUX_KB_KEY` is provided. Day-to-day decryption needs zero
+  prompts. For machine migration or reinstall, run `gtmux knowledge vault backup` (silent
+  clipboard handoff with 60s auto-clear + Apple Passwords prompt, passphrase-encrypted
+  `.age` bundle via `--file`, or direct `--to 1password|pass`) and restore on a new host
+  with `gtmux knowledge vault restore <file|--from-clipboard>`. Raw `export-key` /
+  `import-key` remain available for scripts. Run `gtmux knowledge vault encrypt` to
+  encrypt any legacy plaintext sensitive entries and scrub their historical plaintext lines.
 - **Explicit reveal & strict boundaries**: Sensitive entries are never rendered into
   `machine.md`, never written into repository blocks, never returned by `consult` or
   `spawn --inject-kb`, and never part of an exported brief. In the terminal,

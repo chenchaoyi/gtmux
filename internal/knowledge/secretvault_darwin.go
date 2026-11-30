@@ -5,6 +5,7 @@ package knowledge
 import (
 	"bytes"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 )
@@ -43,4 +44,33 @@ func osKeystoreStore(account, secret string) (backend string, ok bool, err error
 		return darwinKeychainBackend, false, fmt.Errorf("macOS Keychain store failed: %w (%s)", runErr, strings.TrimSpace(stderr.String()))
 	}
 	return darwinKeychainBackend, true, nil
+}
+
+func osClipboardRead() (string, error) {
+	out, err := exec.Command("/usr/bin/pbpaste").Output()
+	if err != nil {
+		return "", fmt.Errorf("pbpaste failed: %w", err)
+	}
+	return string(out), nil
+}
+
+func osClipboardWrite(text string) error {
+	cmd := exec.Command("/usr/bin/pbcopy")
+	cmd.Stdin = strings.NewReader(text)
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("pbcopy failed: %w", err)
+	}
+	return nil
+}
+
+func osHasPasswordsApp() bool {
+	_, err := os.Stat("/System/Applications/Passwords.app")
+	return err == nil
+}
+
+func osOpenPasswordsApp() bool {
+	if !osHasPasswordsApp() {
+		return false
+	}
+	return exec.Command("/usr/bin/open", "-a", "Passwords").Start() == nil
 }
