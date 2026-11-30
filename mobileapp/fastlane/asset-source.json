@@ -1,69 +1,69 @@
 {
-  "app_sha256": "c027673a3b631d9aa5c8af6c480de834536e8e14ea40a19464d9033cfc143f2f",
+  "app_sha256": "9ec543ba237b94dbb25850645d08df6f76657be7950e2259b71f803e21169fbf",
   "capture_attempts": [
     {
-      "app_sha256": "c027673a3b631d9aa5c8af6c480de834536e8e14ea40a19464d9033cfc143f2f",
-      "capture_harness_commit": "a1da87acdf948430e65e1043053504aea1f298e8",
+      "app_sha256": "9ec543ba237b94dbb25850645d08df6f76657be7950e2259b71f803e21169fbf",
+      "capture_harness_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d",
       "capture_harness_files": {
         "__tests__/appstore-shots-ipad.test.ts": "8e23f2611c35995c8d3088af6344b76eca236573698bcf636e3ae2ed41ff3557",
         "__tests__/appstore-shots.test.ts": "0cc981e8727419e489e4aefb556d86d1314de911371d4ded14133e03f36bcbd3",
-        "setup/capabilities.ts": "de4150af2c466890fd509f274e72c018e6a154a7dd7f7fe037ed398d95be2eab",
+        "setup/capabilities.ts": "dd52aee47b2cd8e2f5d1c2b7394cf7253115ab27af64fe5fbecdafb5bb5787b2",
         "setup/demoEntry.ts": "d6fad6f6d3834f6e4dcb89e0bddc8ddb674ad67ea2f006cc9d9ecdbe8ce316b1",
-        "setup/global-setup.ts": "3aa72d1b9912cb06951f95a2ab7aafbaafc76f0695d1ee0f708dd1f462f6a49d"
+        "setup/global-setup.ts": "896542032c62452fe14b3d856a37c3794615a22379bf0bca7e83a979c5348326"
       },
       "capture_tool_files": {
-        "capture-store-assets.py": "899c2392e33700d8f6286bd455d00a7e0fa32f66de922e2d530ae5a4c5032b68",
-        "store_artifacts.py": "f9126e29315ee4574d69769e57b9906c28cf1466616715645d35005f380e4a4c"
+        "capture-store-assets.py": "db72b7810dc92a0b2db4c412d46fa5540487e30b2580e8a24a3f44b9797afa54",
+        "store_artifacts.py": "64a1f6d68075ada25574e1952bc2ea72e98ba0e10aa5807e817521563fbfd560"
       },
       "devices": {
         "ipad": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB",
         "phone": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max"
       },
-      "release_tag": "v1.0.183",
+      "release_tag": "v1.0.216",
       "review_capture": true,
-      "run_id": "43857407234",
-      "runtime": "26.5",
+      "run_id": "46342575705",
+      "runtime": "26.2",
       "runtime_identity": {
-        "buildversion": "23F77",
-        "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
-        "version": "26.5"
+        "buildversion": "23C54",
+        "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+        "version": "26.2"
       },
-      "source_commit": "c66855db584d00308755fa9a9280e0b4bcea7735",
+      "source_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d",
       "submitted": false,
       "synthetic_demo_only": true,
-      "workflow_commit": "a1da87acdf948430e65e1043053504aea1f298e8",
-      "xcode": "Xcode 26.6\nBuild version 17F113"
+      "workflow_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d",
+      "xcode": "Xcode 26.3\nBuild version 17C529"
     }
   ],
-  "capture_checkpoint_sha256": "2092f8dc893a8f2b2e048c1f90b2fc7db10b445563005de2887021d494f06ee1",
+  "capture_checkpoint_sha256": "3451186625e4abfecf678f47b3f50563195ab1e469323299b37ca1c8da015061",
   "capture_harness_files": {
     "__tests__/appstore-shots-ipad.test.ts": "8e23f2611c35995c8d3088af6344b76eca236573698bcf636e3ae2ed41ff3557",
     "__tests__/appstore-shots.test.ts": "0cc981e8727419e489e4aefb556d86d1314de911371d4ded14133e03f36bcbd3",
-    "setup/capabilities.ts": "de4150af2c466890fd509f274e72c018e6a154a7dd7f7fe037ed398d95be2eab",
+    "setup/capabilities.ts": "dd52aee47b2cd8e2f5d1c2b7394cf7253115ab27af64fe5fbecdafb5bb5787b2",
     "setup/demoEntry.ts": "d6fad6f6d3834f6e4dcb89e0bddc8ddb674ad67ea2f006cc9d9ecdbe8ce316b1",
-    "setup/global-setup.ts": "3aa72d1b9912cb06951f95a2ab7aafbaafc76f0695d1ee0f708dd1f462f6a49d"
+    "setup/global-setup.ts": "896542032c62452fe14b3d856a37c3794615a22379bf0bca7e83a979c5348326"
   },
   "capture_origins": {
     "ipad-en": {
-      "run_id": "43857407234",
-      "workflow_commit": "a1da87acdf948430e65e1043053504aea1f298e8"
+      "run_id": "46342575705",
+      "workflow_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d"
     },
     "ipad-zh": {
-      "run_id": "43857407234",
-      "workflow_commit": "a1da87acdf948430e65e1043053504aea1f298e8"
+      "run_id": "46342575705",
+      "workflow_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d"
     },
     "phone-en": {
-      "run_id": "43857407234",
-      "workflow_commit": "a1da87acdf948430e65e1043053504aea1f298e8"
+      "run_id": "46342575705",
+      "workflow_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d"
     },
     "phone-zh": {
-      "run_id": "43857407234",
-      "workflow_commit": "a1da87acdf948430e65e1043053504aea1f298e8"
+      "run_id": "46342575705",
+      "workflow_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d"
     }
   },
   "capture_tool_files": {
-    "capture-store-assets.py": "899c2392e33700d8f6286bd455d00a7e0fa32f66de922e2d530ae5a4c5032b68",
-    "store_artifacts.py": "f9126e29315ee4574d69769e57b9906c28cf1466616715645d35005f380e4a4c"
+    "capture-store-assets.py": "db72b7810dc92a0b2db4c412d46fa5540487e30b2580e8a24a3f44b9797afa54",
+    "store_artifacts.py": "64a1f6d68075ada25574e1952bc2ea72e98ba0e10aa5807e817521563fbfd560"
   },
   "devices": {
     "ipad": "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB",
@@ -71,495 +71,495 @@
   },
   "images": [
     {
-      "bytes": 257877,
+      "bytes": 299406,
       "file": "creative/en-US/header-21x9.png",
-      "sha256": "b5a2fec00c1ce75f9fd6be7ae592b4f5154578173092286609695d4ec927796c",
+      "sha256": "d9de9353c2c8c3797cc5abc5cee770eacf94e2c79e6a43fa54907aa5505713c5",
       "size": [
         3840,
         1646
       ]
     },
     {
-      "bytes": 359301,
+      "bytes": 424016,
       "file": "creative/en-US/search-3x2.png",
-      "sha256": "50f5c3eeb4760dbf01b966a6ab66668ad89046010eceab2387ddf3f51d90f028",
+      "sha256": "8a50c0799796697b6488e2efad608179b46d0cbf221306bb88ad974a9cdb73a0",
       "size": [
         3840,
         2560
       ]
     },
     {
-      "bytes": 254489,
+      "bytes": 312407,
       "file": "creative/zh-Hans/header-21x9.png",
-      "sha256": "565bb8b8a6ef3cf58bb7f564816c337a59f035c188f5433da1f0819c2d19ac4f",
+      "sha256": "58804cfeac6fa81a30529534423aeb450f8f2120487c07ecb3939c7e133627dd",
       "size": [
         3840,
         1646
       ]
     },
     {
-      "bytes": 339029,
+      "bytes": 409271,
       "file": "creative/zh-Hans/search-3x2.png",
-      "sha256": "75ce4a5c03e956c1cac67fec9791b9f2a880b17bfafbd8df6137dca7b179a7af",
+      "sha256": "20cad47136180b332021820376382fc41a84451abeb2836e76992a410df1f4b1",
       "size": [
         3840,
         2560
       ]
     },
     {
-      "bytes": 192781,
+      "bytes": 197077,
       "file": "raw/en/00-demo-entry.png",
-      "sha256": "5a2ebb19b8a549c68d5b77c5014b890b2ed80220fd7d22377775df672f656c18",
+      "sha256": "9358dfb9f14bce00f3d2f9d19ee5317a25601f9774a9994a95f33ec46b8ad3d7",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 328718,
+      "bytes": 336665,
       "file": "raw/en/01-radar.png",
-      "sha256": "822f0793edbb3deea9aa846d7cba97989d97ed567551e8a34cfae9713515f945",
+      "sha256": "8f2012707fa858baf7f7632872bafd162b43a0eb3abeae3bf79e9e5e4f8f0f53",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 692048,
+      "bytes": 691938,
       "file": "raw/en/02-lockscreen.png",
-      "sha256": "68a3aeb512ef291c32d87a8612d06b2dad3f299e8abba6e1c8d420fa8a724781",
+      "sha256": "91d8921698db72d2a91a52b91d1e08eea921ff2056527de2a01c7f6d1f84e8c9",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 247301,
+      "bytes": 249672,
       "file": "raw/en/02-terminal-approval.png",
-      "sha256": "f4a2ca71c78846cdbb3fc0cb15d43204e80f654150b454c3986e5c3548cdea18",
+      "sha256": "bdee9297fdfe66bd06d3ae1b35e821dfb148a9e929a038ab966baa6d148f6cac",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 292869,
+      "bytes": 298396,
       "file": "raw/en/03-hq.png",
-      "sha256": "5577d2bc30273f0ae2cfca285f24907778f0f56624fbdb379361ae3753f97c1d",
+      "sha256": "d1560bfacaee644077fc90525b2d48fc2d6cfcce82a70f690cdae105c5aaf7a4",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 254003,
+      "bytes": 261998,
       "file": "raw/en/04-console.png",
-      "sha256": "0b218a121ac854379c153a991c46b19467007905ff77e5ea7abaf0ba8b6089da",
+      "sha256": "93572e343896a388d783fd9b69125b8d7de86c018bb6bb0d0548c9e877773d4b",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 321989,
+      "bytes": 405482,
       "file": "raw/en/05-usage.png",
-      "sha256": "342c02384e7eb00851bf05d7ba9844816f5e2a4ae715a770e1533c42f7617525",
+      "sha256": "d89e98e2a7f5bb50538e83d21962b076c2443b2aad8d76c3c3e080f96cfc1c99",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 191456,
+      "bytes": 193654,
       "file": "raw/en/06-servers.png",
-      "sha256": "4849f514b502d2f4a1a35c0e9d88fe66835f466152f9a3fbf19c398e5fa4d37b",
+      "sha256": "fa809ef25be6257175d0c544a97bf2b3f24c542f4ef2d7c9c1510beb2e55be0a",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 192642,
+      "bytes": 197239,
       "file": "raw/ipad-en/00-demo-entry.png",
-      "sha256": "6237b97d660cfb50ea360103b2b4bf1c2abc98da9d3c6fb9eb7d7b82f84b8ef1",
+      "sha256": "7e4f4d634b37815620ab4a9f34457dd9d2ad51ab9154cb919588516f9e3c18f3",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 391824,
+      "bytes": 399779,
       "file": "raw/ipad-en/01-split.png",
-      "sha256": "e547f0d76d1c9b227d6355fa06bcfe5b27de2f0614f41f4efe27b839ba3bd9bc",
+      "sha256": "1ec33e8b8b6c1870037a93dd4193287b769e6e0c4309df5acf781204386c20b5",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 441417,
+      "bytes": 454527,
       "file": "raw/ipad-en/02-hq.png",
-      "sha256": "053ddb5d79b05a41fb3ed9241dc0fabe06fb2f0270a34b8ed864a240c906ee8f",
+      "sha256": "1c7401d89bcff161f021da1e14586e8ca4d7bc8caf1f0560ac91b63e9e29a11d",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 411181,
+      "bytes": 423478,
       "file": "raw/ipad-en/03-panes.png",
-      "sha256": "6be6c5811f046f80f8ca80262864c723c743ba5e2fae2aac7c07a7f4c0947f1e",
+      "sha256": "315d22aad84d37804e227c1f7c43e930f6a4e9ca1fc3213dc0a85b35ce0c7a62",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 577692,
+      "bytes": 596951,
       "file": "raw/ipad-en/04-knowledge.png",
-      "sha256": "75235e9e6c50600c24b170ea430449c4e5f3d7a5c9eadcf1d8db26f98b537800",
+      "sha256": "3752b1e2eaa47734a2ce508542512298e6c83cae113ffea309dfc6c621ef857b",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 202467,
+      "bytes": 207849,
       "file": "raw/ipad-zh/00-demo-entry.png",
-      "sha256": "55ee5df5de970b0822da4bc855bbf13cdc6db09d4ecd21e03fc00c8f681d57a8",
+      "sha256": "6f47a0b122fdc36da01805d9d72a126a0ea1cc0547cec931b0fe89f0c30b79f6",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 396174,
+      "bytes": 405658,
       "file": "raw/ipad-zh/01-split.png",
-      "sha256": "f89cbc9f6aa54f34bda2f24f6e5be8a8c018e4337c6b72510d0ba2850fbd9d7d",
+      "sha256": "20c53d83eb0cda222edd44a0086a3183da4106a6ac715404849f80f797cdfb73",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 462689,
+      "bytes": 478045,
       "file": "raw/ipad-zh/02-hq.png",
-      "sha256": "2070f1dd46eb9a8ccd48ec8c297d39395879f90a3c52f0376b7be3607c5cf98b",
+      "sha256": "120aa37150bb4bacbb545485eef032677d1664e817c222f6add9471071d06b02",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 418753,
+      "bytes": 431573,
       "file": "raw/ipad-zh/03-panes.png",
-      "sha256": "c664bc8c757584858493255feeca6c3b1376a9ab289c504b0fe307cc748eb137",
+      "sha256": "191814c7ad521846bdf927e85776e1ee360dec9aa8ccda6c6a6455e2c8d7e678",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 587289,
+      "bytes": 605827,
       "file": "raw/ipad-zh/04-knowledge.png",
-      "sha256": "ed7817097b82a5b516620cb65638c8eabc5f0271561f1b70c3fb8c5fc0b02000",
+      "sha256": "c128bef7f25d34918a1737b2ccd640e2c45b40e2644101d1da0fb158ec8f22ed",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 204999,
+      "bytes": 211519,
       "file": "raw/zh/00-demo-entry.png",
-      "sha256": "4452b4440dbab46ee7e19411508397bfc21ab549cd593a9bb68fc1dd357c9c3e",
+      "sha256": "3c56d43f0a4e88dadbe6593817f8f7b7728cdaafa7a4cde76a0feb0b115b3d3c",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 334041,
+      "bytes": 343991,
       "file": "raw/zh/01-radar.png",
-      "sha256": "05f6b56799fb57d3dbc16d8873b488559d87c8cd98471b2e40b6d81142382297",
+      "sha256": "4fe436757e42d1f4c79908695a87a9e5299086bf13e698ceb70163544f10f149",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 683960,
+      "bytes": 684299,
       "file": "raw/zh/02-lockscreen.png",
-      "sha256": "646cdc65b8494b113e90d2a46f2c91b02b4a80f0a9769196ba05ea2f565903cc",
+      "sha256": "0685330ba0243e875fe76e5735c3901f6d7d7574e59e4fe1496ab9c5113086c0",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 248786,
+      "bytes": 251026,
       "file": "raw/zh/02-terminal-approval.png",
-      "sha256": "2c467c0cee6eee4d740cd707154c5f80b68a05e3dbb7b907658fea127aa950b6",
+      "sha256": "ba88d0121313ffebbad750e887f64898de82caa72f09fad2e2412a58430300cb",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 334198,
+      "bytes": 345104,
       "file": "raw/zh/03-hq.png",
-      "sha256": "8fd73fb624b13aec00cd77b08d35148b44862b2fb8d06b256abc568543cc336e",
+      "sha256": "8cb076986e50192661f4a5580b9cf95f057492b6ed7768959b0be779aaeb45aa",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 262407,
+      "bytes": 269322,
       "file": "raw/zh/04-console.png",
-      "sha256": "d5e29f767e992e4fe28fcb42e4c2d77e3c24d42eeb497646a1e2b78f9c6f67fb",
+      "sha256": "054ae04b5ce0674536ad536738d1dfa7c223c7da971496bcb059efea54041bf8",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 314101,
+      "bytes": 439946,
       "file": "raw/zh/05-usage.png",
-      "sha256": "d88d1e19dd8d6164418d465fe9e2966572cf5158d3062019228fc9f3079a3bd4",
+      "sha256": "b657e0ab14bff9cf11d68f4391f8957f1fd8ec1b28cc6c111ec1ff3026c69898",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 212840,
+      "bytes": 216739,
       "file": "raw/zh/06-servers.png",
-      "sha256": "d9354582379f3bada7862ecb48778e2f4dfa512580a7d4dfeb9168803ad9a358",
+      "sha256": "9e6daf460d1296d0f6b9b520362b14c6a270165ff8a1fd4999728e7cf7dec08b",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 377976,
+      "bytes": 388023,
       "file": "screenshots/en-US/01.png",
-      "sha256": "97c56556078a99045d41edd51e3bcde79c754e6b38122de2af538060ee3ae4cc",
+      "sha256": "cc1732c627b25553d4750e34b9c8d75cf09577b2b9258838a91f8abb9f268923",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 332443,
+      "bytes": 335874,
       "file": "screenshots/en-US/02.png",
-      "sha256": "a08c6d213ad8ea601f05cee42a6362ef5acf978c75216d8de7cdb64213359507",
+      "sha256": "50814a9c882a5b563973e910c05e69cb6616b715e1bafd24849339f0601e9158",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 390025,
+      "bytes": 398025,
       "file": "screenshots/en-US/03.png",
-      "sha256": "47e5f3c0bcb9cff7dbdf8c7a8529a1350ad0570297aebf2d96028c1e4ca6b207",
+      "sha256": "0c09cb0640d3f00e0552daea48a0c110956c859369c482bb12054832669d2ba3",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 686692,
+      "bytes": 686682,
       "file": "screenshots/en-US/04.png",
-      "sha256": "6fb2ec0441e4c52b4f2dce68c10edab31c7fcdba063c64e13eed24b623ca1d0c",
+      "sha256": "136b350cf58110e465a308f0c0b8c233d7bd891d81f33c1dca1ee07b9f032d94",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 397074,
+      "bytes": 506327,
       "file": "screenshots/en-US/05.png",
-      "sha256": "385824106a14fa30e2d4d63359e58786eba25653cb301757b093488e11935dba",
+      "sha256": "3e32acb5f4a2c9af79dd901e1c0ccbc8c95c6e050792697e7761a4017ee30a11",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 259025,
+      "bytes": 264686,
       "file": "screenshots/en-US/06.png",
-      "sha256": "80eeb44775ea45dfbc1a29c5c5792c327b21ba4a2b48aad28e83f5cf86bc2d67",
+      "sha256": "003276c350e8b9491f6bc3a410c595cc58d00c86dd645c94cbcfc883b8486f7f",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 254185,
+      "bytes": 262812,
       "file": "screenshots/en-US/07.png",
-      "sha256": "37bd18ec48b57919b09a4d26a3ecd82d8a994a0d9552ce8b076e1a41593ca4b8",
+      "sha256": "74203b5fa519c5a3c0a42869248f5e33e2454f56011fc3e10ad6eb500eb74a49",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 452292,
+      "bytes": 461672,
       "file": "screenshots/en-US/ipad-01.png",
-      "sha256": "fe84cbc7a190f8243293f3068b641ad8cc73c230d04bf70a2656ff2914d400d3",
+      "sha256": "141760124586c626359f1c4bf389f7ea24fc5b37cb03b81beedb91cac564dda5",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 517594,
+      "bytes": 534990,
       "file": "screenshots/en-US/ipad-02.png",
-      "sha256": "6bf49dc1531e125cc651f948a8f0ea1217df489e530fb0fb483cfd94594b4c74",
+      "sha256": "c52afd39964807660f4706fd3cb0bdf5275cfbcda79f5fda5674936d0544adf0",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 468168,
+      "bytes": 484757,
       "file": "screenshots/en-US/ipad-03.png",
-      "sha256": "6d9f2bb9a7541cb9ac96a4e3413befaacd8cb463b4bdd53ab0544d707e9110a4",
+      "sha256": "d7f6ad7cb04b1ec80325277a58b0d3e4c6508c58e9fa99b6e2c96e96b053105a",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 652303,
+      "bytes": 676262,
       "file": "screenshots/en-US/ipad-04.png",
-      "sha256": "371d4ea0c577db0f66366f3097094dc2f16d8930ec141890e85505644d19e941",
+      "sha256": "4942178ae03b20ba542879ffe792a1e0ee394453755bbfbba9e6a0508ae2873a",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 373811,
+      "bytes": 383811,
       "file": "screenshots/zh-Hans/01.png",
-      "sha256": "7dd34042a531ef924183c7c9ccaeb12af83e5bba6504bc1629ce1dac928b6492",
+      "sha256": "ef51d16a0f4854d03b328e908a1526ba0eb689d10ccdc80c73d6b4b3c12b909d",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 323811,
+      "bytes": 327169,
       "file": "screenshots/zh-Hans/02.png",
-      "sha256": "220088472f76895d8d6669b33b1a510eaa2cb2b760af6b8d666334a76d336f43",
+      "sha256": "81c1903934d692fe6bb45b78468cbae55532c12bc160099fe73e5851ba8b865e",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 382695,
+      "bytes": 393357,
       "file": "screenshots/zh-Hans/03.png",
-      "sha256": "6405fb8cd3419831792ef8158587d4b18bd33248b596cd0031dc4e6475e18bfa",
+      "sha256": "5874aecaa7a721acdf8149e043f30bce228b16312501137fa487dd2a209a4f96",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 683364,
+      "bytes": 683568,
       "file": "screenshots/zh-Hans/04.png",
-      "sha256": "a0a5f042a3d67e34924e5afb1fd74ca4040f8a25c6f896f3f675dae8bb043211",
+      "sha256": "7a9236a0c4ad286b6c91619d9a37aa85bf88579279534fd6ef1522f16428d4e5",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 369281,
+      "bytes": 492784,
       "file": "screenshots/zh-Hans/05.png",
-      "sha256": "1f1444052ac01ad36818628b7ad65fcd2c03d50cae05caf80634235dda40d27a",
+      "sha256": "821e0baa831d134f39b0909cb33b3d3777292707562855e14037ec8c27e6cc45",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 267559,
+      "bytes": 273167,
       "file": "screenshots/zh-Hans/06.png",
-      "sha256": "7f9e503c4aab3267e52be501937794459d0c4a6e8ad9d22e2e3f0223fa6a32b9",
+      "sha256": "bc2e35e898409d076532c2ecfa9b543a2f3dfd4bf58bb28ae8c945fa22c18160",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 250017,
+      "bytes": 257678,
       "file": "screenshots/zh-Hans/07.png",
-      "sha256": "e69d61aa098111a28f28d984d0294e7016cda81cbfa604cb862c20b966ea0185",
+      "sha256": "5999ce8a9d06965691a883e1504b0b0decf585681fc2e9231f0e6b6d5611a081",
       "size": [
         1320,
         2868
       ]
     },
     {
-      "bytes": 446793,
+      "bytes": 455961,
       "file": "screenshots/zh-Hans/ipad-01.png",
-      "sha256": "d9d59ee179f6619d72c0d5584e5526c634d22733c4a7caae777d01837b0cc67d",
+      "sha256": "6008d4d8707b8c93fb54c98d9f45b7f3889d7ff7e84294b290324ffe5120cafc",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 499956,
+      "bytes": 519026,
       "file": "screenshots/zh-Hans/ipad-02.png",
-      "sha256": "3fe9bbb5bdf834b3a6500d52ed994bcf42984a734da226387eedc11cb99c498c",
+      "sha256": "6c0abc5db5e393a83490f8f46fffdc97987afbe3c949de660344861cddffee63",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 466720,
+      "bytes": 482872,
       "file": "screenshots/zh-Hans/ipad-03.png",
-      "sha256": "cc7ee11bd8195142d7efd498a25e1a42a363c830ad11821e4f9e86aed261ba46",
+      "sha256": "790e657edb4d3da2d013a05451f439cbd81bea7046c5ac2e49ebbcdaae60911a",
       "size": [
         2752,
         2064
       ]
     },
     {
-      "bytes": 597469,
+      "bytes": 617525,
       "file": "screenshots/zh-Hans/ipad-04.png",
-      "sha256": "98ea695e42390c7ec34450d86e391906bef7368fcf84d6f26d5a1575bef3216d",
+      "sha256": "9ee3bc70f0951ebb8b683713ce1c8c5e143a181c3877e2a09c3d6447cf414e0c",
       "size": [
         2752,
         2064
       ]
     }
   ],
-  "release_tag": "v1.0.183",
-  "render_commit": "a1da87acdf948430e65e1043053504aea1f298e8",
+  "release_tag": "v1.0.216",
+  "render_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d",
   "render_files": {
-    "creative-captions.json": "3e114166af5721e06545432e70292a5fa1b4629cb4575e06a9073ec8147cb3ed",
-    "creative-layout.mjs": "688d1a806918b0f816f1e27a8629f410baabd417db694cf9de19ba6a3ac94ad4",
+    "creative-captions.json": "2fcb4601e1fe72ff8114ec90d46ff676e0ca5924ba5b7c84b20c58acdaf5adbd",
+    "creative-layout.mjs": "f9372b78fd257a1ab90355275dfc693148208ac57968118bda03026e679985fc",
     "frame-creative.mjs": "57ce49c5093700ef15cfd771eefd5752a82376ca4ecda1719a2bd07809cc68b0",
     "frame-shots.mjs": "7278470dd5b24c75dd5212499520e3610c7e35d1f166184976811d8565521132",
-    "render-store-creative.mjs": "d92b9f6fec16ea8171be51cc8bb5d8763ee63a476469f204a6fc1f8c09bddfa0",
+    "render-store-creative.mjs": "9a8cc182f801b65c830ed23b978f238dc6c1439b02ccc9ef1396ace74782e4f1",
     "shot-captions.json": "6fea181ab1cb855b9c1c638ff72b700241fd2b5207eff5630c690ba786da0ddd"
   },
   "review_capture": true,
-  "runtime": "26.5",
+  "runtime": "26.2",
   "runtime_identity": {
-    "buildversion": "23F77",
-    "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-5",
-    "version": "26.5"
+    "buildversion": "23C54",
+    "identifier": "com.apple.CoreSimulator.SimRuntime.iOS-26-2",
+    "version": "26.2"
   },
   "schema": 1,
-  "source_commit": "c66855db584d00308755fa9a9280e0b4bcea7735",
+  "source_commit": "18d16987299c6f0e98f8f0fbf7fad9e646b5a46d",
   "submitted": false,
   "synthetic_demo_only": true,
   "visual_review_required": true,
-  "xcode": "Xcode 26.6\nBuild version 17F113"
+  "xcode": "Xcode 26.3\nBuild version 17C529"
 }

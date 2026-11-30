@@ -10,47 +10,86 @@
       "height": 661
     },
     "brand": {
-      "x": 1125,
-      "y": 695,
-      "width": 520,
-      "height": 300
+      "x": 1120,
+      "y": 650,
+      "width": 760,
+      "height": 370
     },
     "stage": {
-      "x": 1715,
-      "y": 512,
-      "width": 1000,
-      "height": 620
+      "x": 1940,
+      "y": 0,
+      "width": 1900,
+      "height": 1580
     },
-    "phone": 266,
-    "tablet": 672,
-    "tabletLeft": 296,
-    "tabletTop": 42
+    "phone": 440,
+    "phoneTop": 490,
+    "tablet": 1480,
+    "tabletLeft": 340,
+    "tabletTop": 200,
+    "phoneFocus": 0.58
+  },
+  "phoneStorySourceBounds": {
+    "x": 40,
+    "y": 190,
+    "width": 1240,
+    "height": 1730
   },
   "rectangles": {
     "name": {
-      "x": 1125,
-      "y": 695,
-      "width": 520,
-      "height": 162.796875
+      "x": 1120,
+      "y": 650,
+      "width": 760,
+      "height": 242
     },
     "label": {
-      "x": 1125,
-      "y": 889.796875,
-      "width": 520,
-      "height": 59.796875
+      "x": 1120,
+      "y": 924,
+      "width": 760,
+      "height": 109.1875
     },
-    "tablet": {
-      "x": 2011,
-      "y": 554,
-      "width": 704,
-      "height": 536
+    "phone-focus": {
+      "x": 1950,
+      "y": 500,
+      "width": 440,
+      "height": 554.46875
     },
-    "phone": {
-      "x": 1715,
-      "y": 534.0625,
-      "width": 286,
-      "height": 597.9375
+    "phone-story": {
+      "x": 1963.328125,
+      "y": 563.328125,
+      "width": 413.328125,
+      "height": 576.65625
     }
   },
-  "overflow": false
+  "auxiliary": {
+    "tablet": {
+      "x": 2280,
+      "y": 200,
+      "width": 1512,
+      "height": 1142
+    },
+    "phone": {
+      "x": 1940,
+      "y": 490,
+      "width": 460,
+      "height": 976
+    }
+  },
+  "overflow": false,
+  "finalOutput": {
+    "width": 3840,
+    "height": 1646,
+    "coordinateOrigin": "untransformed final PNG",
+    "anchors": {
+      "phone": {
+        "x": 2170,
+        "expectedY": 490,
+        "actualY": 490
+      },
+      "tablet": {
+        "x": 3036,
+        "expectedY": 200,
+        "actualY": 200
+      }
+    }
+  }
 }

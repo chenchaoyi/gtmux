@@ -12,51 +12,90 @@
     "brand": {
       "x": 884,
       "y": 965,
-      "width": 700,
-      "height": 650
+      "width": 820,
+      "height": 760
     },
     "stage": {
-      "x": 1700,
-      "y": 805,
-      "width": 1240,
-      "height": 940
+      "x": 1760,
+      "y": 240,
+      "width": 2080,
+      "height": 2080
     },
-    "phone": 358,
-    "tablet": 870,
-    "tabletLeft": 300,
-    "tabletTop": 88
+    "phone": 600,
+    "phoneTop": 650,
+    "tablet": 1640,
+    "tabletLeft": 350,
+    "tabletTop": 220,
+    "phoneFocus": 0.58
+  },
+  "phoneStorySourceBounds": {
+    "x": 40,
+    "y": 190,
+    "width": 1240,
+    "height": 1730
   },
   "rectangles": {
     "name": {
       "x": 884,
       "y": 965,
-      "width": 700,
-      "height": 70.390625
+      "width": 820,
+      "height": 92.390625
     },
     "title": {
       "x": 884,
-      "y": 1063.390625,
-      "width": 700,
-      "height": 203.375
+      "y": 1085.390625,
+      "width": 820,
+      "height": 284.75
     },
     "sub": {
       "x": 884,
-      "y": 1298.765625,
-      "width": 700,
-      "height": 61.59375
+      "y": 1402.140625,
+      "width": 820,
+      "height": 145.59375
     },
-    "tablet": {
-      "x": 2000,
-      "y": 893,
-      "width": 902,
-      "height": 684.5
+    "phone-focus": {
+      "x": 1770,
+      "y": 900,
+      "width": 600,
+      "height": 756.3125
     },
-    "phone": {
-      "x": 1700,
-      "y": 947.171875,
-      "width": 378,
-      "height": 797.828125
+    "phone-story": {
+      "x": 1788.171875,
+      "y": 986.359375,
+      "width": 563.625,
+      "height": 786.359375
     }
   },
-  "overflow": false
+  "auxiliary": {
+    "tablet": {
+      "x": 2110,
+      "y": 460,
+      "width": 1672,
+      "height": 1262
+    },
+    "phone": {
+      "x": 1760,
+      "y": 890,
+      "width": 620,
+      "height": 1323.625
+    }
+  },
+  "overflow": false,
+  "finalOutput": {
+    "width": 3840,
+    "height": 2560,
+    "coordinateOrigin": "untransformed final PNG",
+    "anchors": {
+      "phone": {
+        "x": 2070,
+        "expectedY": 890,
+        "actualY": 890
+      },
+      "tablet": {
+        "x": 2946,
+        "expectedY": 460,
+        "actualY": 460
+      }
+    }
+  }
 }
