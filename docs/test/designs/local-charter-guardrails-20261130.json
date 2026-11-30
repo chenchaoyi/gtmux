@@ -1,0 +1,36 @@
+{
+  "id": "local-charter-guardrails-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity agent, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Verify LOCAL.md supersede ancestor replacement, hand-edit conflict preservation, and 24 KiB carrier budget warnings in lint and doctor",
+    "notes": "All tests run in isolated temporary HQ directories; no production ~/.config/gtmux files are touched."
+  },
+  "cases": [
+    {
+      "id": "LCG-001",
+      "layer": "L1",
+      "description": "carryIntoLocal replaces a superseded ancestor section in place when untouched, and refuses without overwriting if the ancestor section was hand-edited",
+      "setup": "Isolated HQ ledger with an entry landed into LOCAL.md, superseded under a new title/ID, and landed again (once untouched, once after operator hand edit).",
+      "action": "Run knowledge supersede with a new title, promote --for hq, and land into LOCAL.md.",
+      "expected": "Untouched ancestor section is replaced in place with the new section and marker (no orphan old section); hand-edited ancestor section returns a conflict error leaving LOCAL.md intact.",
+      "planned_files": [
+        "internal/knowledge/distribute_test.go"
+      ]
+    },
+    {
+      "id": "LCG-002",
+      "layer": "L1",
+      "description": "gtmux knowledge lint and gtmux doctor flag oversized LOCAL.md and machine.md carriers above the 24 KiB budget",
+      "setup": "Isolated HQ home with LOCAL.md below 24 KiB and above 24 KiB (and oversized machine.md).",
+      "action": "Run knowledge.Lint(now) and localCharterRow() in internal/app/doctor.go.",
+      "expected": "Below 24 KiB produces no carrier-budget finding and stOK in doctor; above 24 KiB produces a review-severity carrier-budget finding in Lint and stRec in doctor.",
+      "planned_files": [
+        "internal/knowledge/lint_test.go",
+        "internal/app/doctor_test.go"
+      ]
+    }
+  ],
+  "seal": "47a2c7481b5d1082d1b529e71c33def15f4631aefffb7f5659ca1541424fd136"
+}
