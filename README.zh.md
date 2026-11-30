@@ -69,19 +69,19 @@ gtmux tunnel
 
 ## 选择你的入口
 
-点击截图可查看原图。
+gtmux 将日常多 Agent 协作按五大场景组织。点击截图可查看原图。
 
-<a id="雷达" data-doc-heading="终端：查看状态和接回会话"></a>
+<a id="雷达" data-doc-heading="1. 一屏盯紧所有 Agent，一键直达待处理窗格"></a><a id="终端查看状态和接回会话" data-doc-heading="1. 一屏盯紧所有 Agent，一键直达待处理窗格"></a><a id="mac-菜单栏打开等待回复的会话" data-doc-heading="1. 一屏盯紧所有 Agent，一键直达待处理窗格"></a>
 
-### 终端：查看状态和接回会话
+### 1. 一屏盯紧所有 Agent，一键直达待处理窗格
 
-需要紧凑的状态列表，或要完整操作 tmux 会话时，用终端。每个 agent 各占一个 pane，例如用 `tmux new -s api 'claude'` 启动，再另开终端查看雷达：
+每个 agent 跑在独立的 tmux pane 中（例如 `tmux new -s api 'claude'`），然后在终端或原生 Mac 菜单栏中实时监控全局：
 
 ```sh
 gtmux agents --watch
 ```
 
-用 ↑/↓ 选择，按回车打开 pane。红色在等你，青色正在工作，绿色空闲，灰色表示已识别 agent、但回合状态未知。桌面跳转支持 Ghostty 1.3+、iTerm2 和 cmux；Warp 尽力支持。[启动 agent、查看状态与恢复会话](docs/guides/watch-a-fleet.zh.md)。
+用 ↑/↓ 选择，按回车直达目标 pane。红色表示在等你，青色正在工作，绿色空闲，灰色表示已识别 agent、但回合状态未知。在 Mac 菜单栏（`gtmux app`，快捷键 `⌘⌥G`）点击会话或桌面通知即可聚焦对应终端（支持 Ghostty 1.3+、iTerm2、cmux，Warp 尽力支持）。iOS 主屏幕、锁屏与原生 Mac [用量小组件](docs/widgets.zh.md)可随时一瞥额度、余额与本地输出统计。
 
 [![终端渲染的 gtmux agents 输出，以示例会话展示等输入、运行中、空闲等状态](docs/guides/img/terminal-agents-zh.png)](docs/guides/img/terminal-agents-zh.png)
 
@@ -104,52 +104,54 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 </details>
 
-从另一台电脑操作时，在那台电脑安装 CLI，执行主机上 `gtmux pair` 打印的 `gtmux attach '…'` 命令。以后用 `gtmux attach <host>` 选择 pane。按 `Ctrl-]` 或 tmux 的 `Ctrl-b d` 断开，远端会话继续运行。[远程终端操作](docs/guides/attach-from-anywhere.zh.md)。
+[![原生 Mac 菜单栏面板，显示等待回复、运行中和空闲的示例会话，以及本机工作台入口](docs/guides/img/menubar-agents-zh.png)](docs/guides/img/menubar-agents-zh.png)
 
-<a id="hq中控" data-doc-heading="HQ：统筹多会话并持续积累经验"></a>
+图为 2026-10-30 使用示例会话采集的原生菜单栏。[启动 agent、查看状态与恢复会话](docs/guides/watch-a-fleet.zh.md) · [用量小组件](docs/widgets.zh.md)。
 
-### HQ：统筹多会话并持续积累经验
+<a id="iphone离开电脑后回复" data-doc-heading="2. 离开电脑继续指挥，按需安全分享给协作者"></a><a id="ipad并排查看会话" data-doc-heading="2. 离开电脑继续指挥，按需安全分享给协作者"></a><a id="web在浏览器打开工作台" data-doc-heading="2. 离开电脑继续指挥，按需安全分享给协作者"></a>
+
+### 2. 离开电脑继续指挥，按需安全分享给协作者
+
+完成[设备连接](#3-连接手机或浏览器)后，随时在 **iPhone**、**iPad**、**浏览器**或**另一台电脑的终端**接管工作：
+
+- **iPhone**：点雷达中的 agent 查看对话或终端，直接点选给出的选项或输入回复；开启 iOS 通知，在 agent 等你或跑完时第一时间获知。
+- **iPad**：同一个 App Store 应用，宽屏自动切换为侧栏 + 主区双栏工作台，支持外接键盘快捷键、自适应「所有 pane」多列网格与并排阅读。
+- **Web 工作台**：在 Mac 菜单栏底部点「打开本机工作台」（免隧道直连），或在另一台电脑打开新的浏览器配对链接。把多个会话拖进看板并排盯盘，回车换行、Ctrl/Cmd+回车发送。
+- **远程终端**：在另一台电脑运行 `gtmux attach <host>` 将远端 tmux pane 的 PTY 直接接进本地终端（`Ctrl-]` 断开，远端会话继续运行）。
+- **受控协作分享**：**Pair（配对）**留给自己的设备；给协作者发送可随时吊销的 **Share（分享）**链接，精确控制可见窗格与是否允许输入。
+
+<a href="docs/guides/img/watch-a-fleet-radar-zh.jpg"><img src="docs/guides/img/watch-a-fleet-radar-zh.jpg" width="360" alt="iPhone 雷达，等待回复的 agent 排在最上面，其后是正在工作和空闲的会话" /></a>
+
+[![iPad 侧栏保留雷达，主区打开所有 pane](docs/guides/img/watch-a-fleet-panes-zh.jpg)](docs/guides/img/watch-a-fleet-panes-zh.jpg)
+
+[![浏览器工作台，左侧为雷达，右侧看板打开一个会话](docs/guides/img/web-workspace-zh.png)](docs/guides/img/web-workspace-zh.png)
+
+iPhone 和 iPad 图使用 App 模拟器中的示例会话，采集于 2026-10-08。[用手机、iPad 和浏览器管理](docs/guides/phone-and-web.zh.md) · [从任意电脑接回会话](docs/guides/attach-from-anywhere.zh.md)。
+
+### 3. 深度审阅对话、调用轨迹与截图上下文
+
+在整洁的**对话**历史、原始**终端**画面和按需展开的**实时画面**之间即时切换。打开**轨迹（Trace）**按序检索用户输入、回复与工具调用，查看当前会话的 **Git Diff**，或通过 Mac 菜单栏 `⌥⌘4` 截图标注及本地 `gtmux screenshot` CLI 把视觉上下文准确投递给指定会话。
+
+[给本地 agent 使用的截图能力](docs/guides/agent-screenshots.zh.md) · [浏览器操作与轨迹](docs/guides/phone-and-web.zh.md#网页操作)。
+
+<a id="hq中控" data-doc-heading="4. 用 HQ 参谋长统筹全局、派活与加密记忆"></a>
+
+### 4. 用 HQ 参谋长统筹全局、派活与加密记忆
 
 同时跑多个 agent 时，`gtmux digest` 不调用模型即可汇总各会话进展；`gtmux hq` 则用你已安装的 agent CLI 起一个常驻中控会话。它不只是一次性对话，而会在日常协作中越用越顺手：
 
 - **态势板与带核验派活**：HQ 用 `notes/board.md` 跨重置记住每个窗格的任务与阻塞点，用 `gtmux spawn` 派活并确认消息真正送达，用 `gtmux reap` 安全回收已合并的 worktree；可逆低风险事项自行推进，只有需要你拍板的事才交回给你。
 - **主动式知识库与自建工具**：你的纠正、worker 随手记下的候选（`gtmux capture`）以及每日免模型日志挖掘（`gtmux knowledge mine`）都会汇入带出处的知识台账。派活或排查前，`gtmux knowledge consult` 和 `gtmux spawn --inject-kb` 会按项目范围取出简短规则，并直接带出 HQ 在 `knowledge/tools/` 下沉淀的可复用脚本。
-- **跨系统加密的个人敏感信息库**：经你同意记录的敏感事实（账号、环境 IP、SSH 密钥路径等，`--sensitive`）默认使用无 cgo 的 `age` X25519 静态加密落盘（自动适配 macOS Keychain、Linux Secret Service 与 `0600` 密钥文件回退），渲染文件自动脱敏且权限收紧为 `0600`，绝不泄露给普通分发块，只有显式执行 `gtmux knowledge show <id> --reveal` 或机主本人查看详情时才解密。
+- **跨系统加密的个人敏感信息库**：经你同意记录的敏感事实（账号、环境 IP、SSH 密钥路径等，`--sensitive`）默认使用无 cgo 的 `age` X25519 静态加密落盘（自动适配 macOS Keychain、Linux Secret Service 与 `0600` 密钥文件回退），渲染文件自动脱敏且权限收紧为 `0600`，支持 `gtmux knowledge vault backup` 一键安全备份，绝不泄露给普通分发块，只有显式执行 `gtmux knowledge show <id> --reveal` 或机主本人查看详情时才解密。
 - **你的规矩永远归你**：常设要求写在 `LOCAL.md`（升级不覆盖，并受 24 KiB 常驻预算守护），反复踩中的通用经验可一键晋升并同步到本机各 agent 或指定仓库的指令文件。
 
-[用 HQ 协调任务](docs/guides/hq-supervisor.zh.md) · [HQ 知识库](docs/knowledge.zh.md)。
+[使用 HQ 协调任务](docs/guides/hq-supervisor.zh.md) · [HQ 知识库](docs/knowledge.zh.md) · [使用与审阅知识](docs/guides/knowledge-review.zh.md)。
 
-### Mac 菜单栏：打开等待回复的会话
+### 5. 多 Agent 统一接入与排障
 
-运行 `gtmux app`，点击菜单栏标记或按 `⌘⌥G` 打开面板。选择 tmux agent，即可切到对应终端 pane。桌面通知也能打开对应 pane，需要 App 保持运行，并允许 macOS 通知。
+gtmux 支持统一识别与接入 **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）** 与 **DeepSeek Harness（`dsh`）**。进程识别、hook 事件上报、历史对话读取与终端控制按适配器解耦，运行 `gtmux doctor --fix` 即可自动配置，不中断正在运行的会话。
 
-[![原生 Mac 菜单栏面板，显示等待回复、运行中和空闲的示例会话，以及本机工作台入口](docs/guides/img/menubar-agents-zh.png)](docs/guides/img/menubar-agents-zh.png)
-
-图为 2026-10-30 使用示例会话采集的原生菜单栏，底部可以打开浏览器工作台。按 `⌥⌘4` 可以截图、标注并发送给 agent。[菜单栏操作与会话跳转](docs/guides/watch-a-fleet.zh.md#跳到在等你的那个)。
-
-### iPhone：离开电脑后回复
-
-[连上设备](#3-连接手机或浏览器)后，点雷达中的 agent，阅读对话或终端，选择给出的答案或输入回复。允许 iOS 通知后，可以在 agent 等你或完成时收到提醒。
-
-<a href="docs/guides/img/watch-a-fleet-radar-zh.jpg"><img src="docs/guides/img/watch-a-fleet-radar-zh.jpg" width="360" alt="iPhone 雷达，等待回复的 agent 排在最上面，其后是正在工作和空闲的会话" /></a>
-
-回复、附件、通知和协作者权限，见[手机操作与分享](docs/guides/phone-and-web.zh.md#在-app-里操作)。
-
-### iPad：并排查看会话
-
-安装同一个 App Store App，为 iPad 生成新码配对。宽窗口下，雷达留在侧栏，选中的会话显示在主区。打开「所有 pane」还可以看到 shell 和编辑器；窄窗口使用手机布局。
-
-[![iPad 侧栏保留雷达，主区打开所有 pane](docs/guides/img/watch-a-fleet-panes-zh.jpg)](docs/guides/img/watch-a-fleet-panes-zh.jpg)
-
-共用操作见 [App 指南](docs/guides/phone-and-web.zh.md#在-app-里操作)。iPhone 和 iPad 图使用 App 模拟器中的示例会话，采集于 2026-10-08。
-
-### Web：在浏览器打开工作台
-
-在 Mac 菜单栏面板底部选择「打开本机工作台」，会在本机浏览器直接打开已配对的工作台，无需隧道。从另一台设备访问时，打开[第 3 步](#3-连接手机或浏览器)生成的新浏览器配对链接。
-
-[![浏览器工作台，左侧为雷达，右侧看板打开一个会话](docs/guides/img/web-workspace-zh.png)](docs/guides/img/web-workspace-zh.png)
-
-双击 tmux 行或将它拖入看板，再选择「对话」「终端」或「轨迹」。回车换行，Ctrl/Cmd+回车发送。支持读取的外部会话可以查看，但不能向 pane 输入。[浏览器操作与布局](docs/guides/phone-and-web.zh.md#网页操作)。
+[各 Agent 如何接入 gtmux](docs/guides/agent-integrations.zh.md) · [DeepSeek Harness 接入](docs/guides/deepseek-harness.zh.md)。
 
 <a id="docs" data-doc-heading="按需查阅"></a><a id="参考" data-doc-heading="按需查阅"></a>
 
@@ -157,13 +159,8 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 - [安装、更新与卸载](docs/install.zh.md)：PATH、Homebrew、指定版本和换 Mac。
 - [连接排障](docs/phone.zh.md)：网络选择、常驻隧道、配对、权限与通知。
-- [Agent 接入与支持范围](docs/guides/agent-integrations.zh.md)：hook、历史读取及各 agent 的边界。
-- [给本地 agent 使用的截图能力](docs/guides/agent-screenshots.zh.md)：截取、查看、标注并投递到准确会话。
-- [查看命令帮助](docs/guides/cli-help.zh.md)：查找常用命令、切换语言，以及供脚本读取的帮助目录。
-- [CLI 参考](docs/cli.zh.md)：命令参数、语言与持久设置。
-- [HQ 知识库](docs/knowledge.zh.md)：档案、知识和你自己的规则。
-- [使用与审阅知识](docs/guides/knowledge-review.zh.md)：查阅相关条目、审阅 Markdown 修改，以及续跑 Dreaming 批次。
-- [DeepSeek Harness 接入](docs/guides/deepseek-harness.zh.md)：终端和历史集成。
+- [CLI 参考](docs/cli.zh.md)：常用命令速查、结构化 `--help --json`、命令参数、语言与持久设置。
+- [HQ 知识库](docs/knowledge.zh.md)：档案、加密敏感库、备份恢复与你自己的规则。
 - [用量小组件](docs/widgets.zh.md)：主屏幕、锁屏与原生 Mac 上的额度、余额及 Token 小组件。
 
 参与开发可看 [CONTRIBUTING.md](CONTRIBUTING.md) 和[设计文档](docs/design/README.zh.md)。

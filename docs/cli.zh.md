@@ -20,6 +20,16 @@
 把 `%7` 换成 `gtmux panes` 列出的 pane。配对前需开启并能访问远程连接；第一次连接可先看
 [手机与浏览器指南](guides/phone-and-web.zh.md)。
 
+## 命令帮助与结构化目录
+
+`gtmux --help` 按用途列出常用命令：状态与用量、会话与终端、HQ、远程访问、安装更新，以及截图与标注。更少使用的命令保留在“更多命令”中。
+
+- `gtmux <命令> --help`：查看该命令的完整参数。
+- `gtmux --help --json`：读取结构化命令目录，适合脚本和助手使用。
+- `gtmux --lang=zh --help`：使用中文帮助；也可指定 `--lang=en`。
+
+截图能力（`gtmux screenshot --help` 与 `gtmux screenshot capabilities`）将截取、标注与发送拆分为独立操作，完整示例见[给本地 agent 使用的截图能力](guides/agent-screenshots.zh.md)。
+
 ### `gtmux codex`
 
 `gtmux codex -- [Codex 参数]` 为符合条件的本机交互式 Codex 核实终端与会话归属。`gtmux install hooks --agent codex` 和 `gtmux doctor --fix` 提供可移除的 Bash/zsh 配置段，使新开的 tmux 终端直接输入 `codex` 也使用同一路径。现有别名、函数和运行中的客户端保持原样；卸载只移除该配置段。

@@ -1,7 +1,8 @@
 ---
 title: How each agent connects to gtmux
 description: The implementation, setup and limits of every built-in agent integration.
-order: 6
+order: 7
+category: agents
 ---
 
 **English** · [中文](agent-integrations.zh.md)

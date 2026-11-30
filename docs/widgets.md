@@ -100,6 +100,9 @@ real sharing. A source build or unsigned CI compilation alone does not prove sys
 registration, gallery rendering, click routing or notarization. Apple's iPhone-widget
 Continuity is a separate system feature and does not count as this native extension.
 
+<details>
+<summary>Developer, signing and build notes</summary>
+
 ## iOS delivery
 
 For the next signed iOS delivery, the app and `GtmuxWidget` identifiers must both
@@ -124,3 +127,5 @@ Presentation research used [Moshi's agent usage documentation](https://getmoshi.
 Platform behavior follows Apple's [configurable widgets](https://developer.apple.com/documentation/widgetkit/making-a-configurable-widget),
 [refresh budgets](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
 and [App Group container guidance](https://developer.apple.com/documentation/xcode/accessing-app-group-containers).
+
+</details>

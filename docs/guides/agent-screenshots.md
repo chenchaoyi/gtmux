@@ -1,7 +1,8 @@
 ---
 title: Screenshots for local agents
 description: Capture, inspect, annotate and deliver screenshots to an exact agent conversation through the CLI.
-order: 7
+order: 4
+category: inspect
 ---
 
 **English** · [中文](agent-screenshots.zh.md)

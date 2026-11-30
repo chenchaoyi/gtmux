@@ -1,7 +1,8 @@
 ---
 title: 使用与审阅知识
 description: 行动前查找适用规则，并审阅知识库的修改提案。
-order: 19
+order: 6
+category: hq
 ---
 
 [English](knowledge-review.md) · **中文**

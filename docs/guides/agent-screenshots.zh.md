@@ -1,7 +1,8 @@
 ---
 title: 给本地 agent 使用的截图能力
 description: 通过 CLI 截取、查看、标注截图，并投递到准确的 agent 会话。
-order: 7
+order: 4
+category: inspect
 ---
 
 [English](agent-screenshots.md) · **中文**

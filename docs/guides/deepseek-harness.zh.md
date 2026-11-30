@@ -1,7 +1,8 @@
 ---
 title: DeepSeek Harness 对话
 description: 读取 Web 历史，管理已核验的 DeepSeek Harness 终端会话。
-order: 18
+order: 8
+category: agents
 ---
 
 [English](deepseek-harness.md) · **中文**

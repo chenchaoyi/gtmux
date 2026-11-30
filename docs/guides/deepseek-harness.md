@@ -1,7 +1,8 @@
 ---
 title: DeepSeek Harness conversations
 description: Read Web histories and manage verified DeepSeek Harness terminal sessions.
-order: 18
+order: 8
+category: agents
 ---
 
 **English** · [中文](deepseek-harness.zh.md)

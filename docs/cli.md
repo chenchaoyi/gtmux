@@ -21,6 +21,16 @@ run `gtmux <command> --help`.
 Replace `%7` with a pane from `gtmux panes`. Pairing needs reachable remote access;
 start with [the phone and browser guide](guides/phone-and-web.md) if this is your first connection.
 
+## Command help and structured catalogue
+
+`gtmux --help` groups commands by purpose: status and usage, sessions and terminals, HQ, remote access, setup, and screenshots. Less frequently used commands remain under **ALSO**.
+
+- `gtmux <command> --help` shows that command's complete options.
+- `gtmux --help --json` returns the structured command catalogue for scripts and agents.
+- `gtmux --lang=zh --help` selects Chinese; use `--lang=en` for English.
+
+For agent-driven screenshots (`gtmux screenshot --help` and `gtmux screenshot capabilities`), capture, annotation and delivery are separate operations; see the [agent screenshot guide](guides/agent-screenshots.md).
+
 ### `gtmux codex`
 
 `gtmux codex -- [Codex arguments]` launches an eligible local interactive Codex with verified frontend identity. `gtmux install hooks --agent codex` and `gtmux doctor --fix` offer a removable Bash/zsh block so ordinary `codex` in new tmux shells uses the same route. Existing aliases/functions and running clients are preserved; uninstall removes only the managed block.

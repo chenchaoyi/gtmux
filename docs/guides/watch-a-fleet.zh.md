@@ -2,6 +2,7 @@
 title: 管理多个 coding agent
 description: 在 tmux 中启动 coding agent，配置状态上报，并打开需要回复的会话。
 order: 1
+category: fleet
 ---
 
 [English](watch-a-fleet.md) · **中文**

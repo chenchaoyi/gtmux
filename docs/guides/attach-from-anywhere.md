@@ -1,7 +1,8 @@
 ---
 title: Attach to your Mac from any computer
 description: Use gtmux attach to work inside your Mac's tmux session from another computer's terminal, over the local network or a tunnel, and detach without stopping anything.
-order: 4
+order: 3
+category: remote
 ---
 
 **English** · [中文](attach-from-anywhere.zh.md)

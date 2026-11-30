@@ -1,7 +1,8 @@
 ---
 title: Coordinate tasks with HQ
 description: Start HQ and configure event notifications, task dispatch, decision scope, knowledge and migration.
-order: 2
+order: 5
+category: hq
 ---
 
 **English** · [中文](hq-supervisor.zh.md)

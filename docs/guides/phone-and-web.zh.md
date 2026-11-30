@@ -1,7 +1,8 @@
 ---
 title: 用手机、iPad 和浏览器管理
 description: 用 Pair 连接自己的设备，随时回复 agent；用 Share 把指定 pane 开给协作者。
-order: 3
+order: 2
+category: remote
 ---
 
 [English](phone-and-web.md) · **中文**
@@ -79,10 +80,6 @@ gtmux share new --label alice --view %7 --expires 24h
 
 自己的设备丢失时，要在 **Mac 上**吊销：`gtmux devices` 查看设备 ID，`gtmux devices revoke <id>` 移除访问权限。配对码和分享链接都不要公开。
 
----
-
-选择连接方式或排查问题：[远程访问参考](../phone.zh.md)。想在另一台电脑上直接用终端：[从任意电脑接回会话](attach-from-anywhere.zh.md)。完整参数：[Pair](../cli.zh.md#gtmux-pair接入你自己的设备全权) · [Share](../cli.zh.md#gtmux-share给协作者的受限可吊销访问)。
-
 ## 区分已配对的设备
 
 在 Mac **偏好设置 → 我的设备 · 配对** 中，点击设备旁的铅笔编辑名称。
@@ -152,3 +149,7 @@ Codex 会话中的 HQ 回信在 App 和浏览器中使用 HQ 发送者标识，�
 通过菜单栏显式附加截图发送给正在工作的 Codex 时，gtmux 会在后端明确支持且能核实当前轮次时，将图片补充到当前任务。普通文字和 HQ 协作消息仍沿原来的队列发送；旧版本或空闲会话也保留队列行为。已有待处理图片不会被自动重发或移出队列。
 
 浮层分别显示“已补充到当前任务”“截图已排队”和“截图已发送”。排队表示等待下一轮处理，不能当作已在终端出现。等待确认时仍拒绝发送，回执不确定时保留编辑内容并防止重复投递。成功确认后的快速关闭和半透明反馈保持不变。
+
+---
+
+选择连接方式或排查问题：[远程访问参考](../phone.zh.md)。想在另一台电脑上直接用终端：[从任意电脑接回会话](attach-from-anywhere.zh.md)。完整参数：[Pair](../cli.zh.md#gtmux-pair接入你自己的设备全权) · [Share](../cli.zh.md#gtmux-share给协作者的受限可吊销访问)。
