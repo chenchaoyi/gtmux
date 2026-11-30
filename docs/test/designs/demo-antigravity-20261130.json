@@ -1,0 +1,35 @@
+{
+  "id": "demo-antigravity-20261130",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity agent, self-review before implementation",
+    "date": "2026-11-30",
+    "decision": "Verify Antigravity session, icon seeding, and quota coverage in the built-in mobile demo without changing real-server usage contracts",
+    "notes": "Synthetic Jest coverage exercises makeDemoClient in both en and zh locales and fake-serve icon seeding over the demo world to verify Antigravity appears in the demo radar, icon hints, usage sources, per-agent 7-day history, and multi-model quota windows alongside existing demo agents. Cloud simulator screenshots and physical-device acceptance are verified separately after publishing the tagged build."
+  },
+  "cases": [
+    {
+      "id": "DAG-001",
+      "layer": "L1",
+      "description": "Built-in mobile demo includes Antigravity across radar sessions, usage sources, daily breakdown, and quota windows",
+      "setup": "Create synthetic demo clients via makeDemoClient('en') and makeDemoClient('zh').",
+      "action": "Read agents() and usage() from the demo client.",
+      "expected": "The demo fleet includes an Antigravity tmux session mapped to agent_key 'agy'; usage.sources lists claude, codex, and agy with quota capability; history.by_agent and each day's by_agent include agy and sum to daily and weekly totals; limits.windows includes Antigravity weekly and 5-hour quota windows alongside Claude Code and Codex.",
+      "planned_files": [
+        "mobileapp/src/ui/demoParity.test.ts"
+      ]
+    },
+    {
+      "id": "DAG-002",
+      "layer": "L2",
+      "description": "Fake-serve demo icon seeding serves marks for all four demo agent types including Antigravity",
+      "setup": "Create a temporary icon directory containing claude, codex, gemini, and agy PNGs and seed the fake server with the English demo world.",
+      "action": "Call fake.world.seedIcons(), fetch /api/agents, /api/panes, and /api/icon for each demo agent.",
+      "expected": "seedIcons() returns Claude Code, Codex, Gemini, and Antigravity; every demo agent row and agent-tier pane carries an icon hint; plain panes carry none; /api/icon returns HTTP 200 for all four agents.",
+      "planned_files": [
+        "mobileapp/e2e/fake-serve/icons.test.ts"
+      ]
+    }
+  ],
+  "seal": "b90a6fd45675fbada1ce9c8f943b754bb96a36cb01782d185226b9534a041d3a"
+}
