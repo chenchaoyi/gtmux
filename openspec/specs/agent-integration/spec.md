@@ -453,7 +453,7 @@ records.
 
 ### Requirement: Antigravity hooks isolate subagents, record launch chains, and preserve concrete models
 
-Antigravity hook handling SHALL ignore subagent callbacks where `rootConversationId` differs from `conversationId`, classify raw hook events before detachment so `PreInvocation` and `PostToolUse` capture verified launch-process chains, skip `"modelName": "auto"` so concrete `PLANNER_RESPONSE.model` facts remain intact, and strip standalone `<SYSTEM_MESSAGE>` injections from user prompts.
+Antigravity hook handling SHALL ignore subagent callbacks — whether identified by a differing `rootConversationId`/`parentConversationId`, a parent pane transcript recording `invoke_subagent` for that child ID, or a promptless subagent transcript opening with `SYSTEM_MESSAGE` — classify raw hook events before detachment so `PreInvocation` and `PostToolUse` capture verified launch-process chains, skip `"modelName": "auto"` so concrete `PLANNER_RESPONSE.model` facts remain intact, and strip standalone `<SYSTEM_MESSAGE>` injections from user prompts. `ownsPane` SHALL require at least one non-empty user prompt before an `agy` transcript may displace an incumbent conversation.
 
 #### Scenario: Mid-session Antigravity hook captures launch processes and ignores auto model placeholder
 
@@ -462,8 +462,8 @@ Antigravity hook handling SHALL ignore subagent callbacks where `rootConversatio
 
 #### Scenario: Antigravity subagent hook does not overwrite parent session state
 
-- **WHEN** an `agy` hook arrives with non-empty `rootConversationId` different from `conversationId`
-- **THEN** the hook emits its required JSON stdout and exits without mutating the parent pane's resume binding, turn state, or participant profile
+- **WHEN** an `agy` subagent hook arrives (with differing `rootConversationId`, or omitting `rootConversationId` when spawned by the parent pane's conversation or backed by a promptless `SYSTEM_MESSAGE` transcript)
+- **THEN** the hook emits its required JSON stdout and exits without mutating the parent pane's resume binding, turn state, event stream, or participant profile
 
 #### Scenario: System wakeup messages and search_web calls normalize cleanly in transcripts
 
