@@ -11,14 +11,15 @@
 // small floating button over the main pane brings it back.
 
 import React, {useEffect, useState} from 'react';
-import {StyleSheet, TouchableOpacity, View, useWindowDimensions} from 'react-native';
+import {StyleSheet, View, useWindowDimensions} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {agentId, paneRowToAgent} from '../api/types';
+import {agentId, paneRowToAgent, sameAgent} from '../api/types';
 import {useAgents} from '../state/AgentsContext';
 import {useApp} from '../state/AppContext';
 import {initialSelection, useWorkspace} from '../state/WorkspaceContext';
+import {HoverPressable} from '../ui/HoverPressable';
 import {SidebarIcon} from '../ui/Icons';
 import {hqInspectorFits, sidebarWidth} from '../ui/layout';
 import {TestIds} from '../constants/testIds';
@@ -38,6 +39,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const {selection, select} = useWorkspace();
   const {width} = useWindowDimensions();
   const [hidden, setHidden] = useState(false);
+  const [detailFullscreen, setDetailFullscreen] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(SIDEBAR_KEY).then(raw => raw === '1' && setHidden(true));
@@ -60,27 +62,53 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
 
   // The selected pane, live: `selection.agent` is the snapshot the row was tapped with,
   // and the main pane's key follows the identity so a switch remounts the detail.
+  // Match with `sameAgent` so native desktop conversations (empty `pane_id`) match their
+  // own `session_id` rather than the first native row in the roster.
   const selectedPane =
-    selection?.kind === 'pane' ? agents.find(a => a.pane_id === selection.agent.pane_id) ?? selection.agent : undefined;
-  const sidebarSelectedId =
-    selection?.kind === 'pane' && selectedPane ? agentId(selectedPane) : undefined;
+    selection?.kind === 'pane' ? agents.find(a => sameAgent(a, selection.agent)) ?? selection.agent : undefined;
+  const selectedPaneKey = selectedPane ? agentId(selectedPane) : '';
+  const sidebarSelectedId = selection?.kind === 'pane' && selectedPane ? selectedPaneKey : undefined;
+
+  useEffect(() => {
+    setDetailFullscreen(false);
+  }, [selection?.kind, selectedPaneKey]);
+
+  const effectiveHidden = hidden || detailFullscreen;
+  const onShowSidebar = hidden && !detailFullscreen ? () => setSidebar(false) : undefined;
+  let hasMainHeader = false;
 
   let main: React.ReactNode;
   if (selection?.kind === 'pane' && selectedPane) {
+    hasMainHeader = true;
     main = (
       <DetailView
-        key={agentId(selectedPane)}
+        key={selectedPaneKey}
         agent={selectedPane}
+        layout="regular"
         initialMode={selection.mode}
         openDiff={selection.openDiff}
+        onShowSidebar={onShowSidebar}
+        onFullscreenChange={setDetailFullscreen}
         onOpenPane={row => select({kind: 'pane', agent: paneRowToAgent(row)})}
         onOpenTaskPane={a => select({kind: 'pane', agent: a})}
       />
     );
   } else if (selection?.kind === 'hq') {
-    main = <HQView key="hq" agent={selection.agent} prefill={selection.prefill} openResource={selection.openResource} layout="regular" showInspector={hqInspectorFits(width, hidden)} />;
+    hasMainHeader = true;
+    main = (
+      <HQView
+        key="hq"
+        agent={selection.agent}
+        prefill={selection.prefill}
+        openResource={selection.openResource}
+        layout="regular"
+        showInspector={hqInspectorFits(width, effectiveHidden)}
+        onShowSidebar={onShowSidebar}
+      />
+    );
   } else if (selection?.kind === 'panes') {
-    main = <PaneBrowserView key="panes" layout="regular" />;
+    hasMainHeader = true;
+    main = <PaneBrowserView key="panes" layout="regular" onShowSidebar={onShowSidebar} />;
   } else {
     main = (
       <RadarReadState read={read ?? {hasValue: false, refreshing: false, error: null}} conn={conn ?? 'connecting'}
@@ -92,23 +120,25 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']} testID={TestIds.radar.split}>
+    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={detailFullscreen ? [] : ['top']} testID={TestIds.radar.split}>
       <View style={styles.row}>
-        {!hidden && (
+        {!effectiveHidden && (
           <View style={[styles.sidebar, {width: sidebarWidth(width), borderRightColor: pal.divLoud}]}>
-            <RadarPanel variant="sidebar" selectedId={sidebarSelectedId} onHideSidebar={() => setSidebar(true)} demo={demo} />
+            <RadarPanel variant="sidebar" selectedId={sidebarSelectedId} activeSection={selection?.kind === 'hq' ? 'hq' : selection?.kind === 'panes' ? 'panes' : 'pane'} onHideSidebar={() => setSidebar(true)} demo={demo} />
           </View>
         )}
         <View style={styles.main}>
           {main}
-          {hidden && (
-            <TouchableOpacity
+          {onShowSidebar && !hasMainHeader && (
+            <HoverPressable
               testID={TestIds.radar.showSidebar}
+              accessibilityRole="button"
               accessibilityLabel={lang === 'zh' ? '显示侧栏' : 'Show sidebar'}
-              onPress={() => setSidebar(false)}
+              hoverColor={pal.rowSelected}
+              onPress={onShowSidebar}
               style={[styles.showSidebar, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
               <SidebarIcon size={18} color={pal.fg2} />
-            </TouchableOpacity>
+            </HoverPressable>
           )}
         </View>
       </View>
@@ -122,7 +152,7 @@ const styles = StyleSheet.create({
   sidebar: {borderRightWidth: StyleSheet.hairlineWidth},
   main: {flex: 1},
   showSidebar: {
-    position: 'absolute', left: 10, top: 10, width: 36, height: 36, borderRadius: 10,
+    position: 'absolute', left: 10, top: 10, width: 44, height: 44, borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', zIndex: 20,
   },
 });

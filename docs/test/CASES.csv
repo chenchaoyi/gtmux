@@ -5290,6 +5290,7 @@ LEG-13622890bf3c,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,127,it,
 LEG-25644facbd3c,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,132,it,"returns """" for an empty status",False,legacy-not-retrospectively-reviewed
 LEG-b34d0827c1b9,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,141,it,"says it in both languages, for the manual pair and the code redeem",False,legacy-not-retrospectively-reviewed
 LEG-4e6b696a9d4c,L1,RN / mobile harness,mobileapp/src/keys/KeyCommandBridge.test.ts,11,test,orderedRows follows the sections,False,legacy-not-retrospectively-reviewed
+MAP-652a636494ac,L2,RN / mobile harness,mobileapp/src/keys/KeyCommandBridge.test.ts,11,reviewed-selector,orderedRows follows the sections and includes readable desktop conversations for owners,False,IPD-003
 LEG-76bd9f80f417,L1,RN / mobile harness,mobileapp/src/keys/keymap.test.ts,10,test,every id is unique and every key combination is bound once,False,legacy-not-retrospectively-reviewed
 LEG-8c7318e26e6d,L1,RN / mobile harness,mobileapp/src/keys/keymap.test.ts,17,test,every command has a title in both languages and an owner,False,legacy-not-retrospectively-reviewed
 LEG-538475c4c172,L1,RN / mobile harness,mobileapp/src/keys/keymap.test.ts,25,test,the bindings the design promised are all there,False,legacy-not-retrospectively-reviewed
@@ -5968,6 +5969,9 @@ LEG-9f6564d03db3,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,15
 LEG-d9f5afff191f,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,174,it,"is the sessions mid-turn, and only those",False,legacy-not-retrospectively-reviewed
 LEG-36d30dc198fa,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,179,it,puts the one that started most recently first,False,legacy-not-retrospectively-reviewed
 LEG-ab265e78dca2,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,184,it,"says nothing when nothing is running, rather than inventing a row",False,legacy-not-retrospectively-reviewed
+MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,37,reviewed-selector,IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection,False,"IPD-001,IPD-002,IPD-003"
+MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003"
+MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,151,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003"
 LEG-3a8b9b641364,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,15,test,retire uses the same plain action name in the button and confirmation,False,legacy-not-retrospectively-reviewed
 LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,43,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
 LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,47,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed
@@ -6049,7 +6053,7 @@ LEG-e40be0a333eb,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts
 LEG-69c55dfda2cf,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,19,it,renders the radar list in exactly one file,False,legacy-not-retrospectively-reviewed
 LEG-051c87e3b1b3,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,30,it,"has both shells render RadarPanel, with only props between them",False,legacy-not-retrospectively-reviewed
 LEG-63d236ec0387,G,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,39,it,lets only the shell read the window to choose a layout,False,legacy-not-retrospectively-reviewed
-LEG-def4d240cd49,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,48,it,"opens things through the workspace, not a navigator",False,legacy-not-retrospectively-reviewed
+LEG-def4d240cd49,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,50,it,"opens things through the workspace, not a navigator",False,legacy-not-retrospectively-reviewed
 LEG-c489562d570d,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,26,it,"carries the plan, the per-agent totals, the sessions and the machine",False,legacy-not-retrospectively-reviewed
 LEG-923d72b8d9b7,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,34,it,survives an empty report rather than throwing,False,legacy-not-retrospectively-reviewed
 LEG-37ad79f5264e,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,41,it,"puts what the core warned about first, however small it is",False,legacy-not-retrospectively-reviewed
@@ -6509,8 +6513,9 @@ LEG-e1120af9573d,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,2
 LEG-c63cab8036f8,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,41,it,"shares its accent with the other floating control, and with the palette",False,legacy-not-retrospectively-reviewed
 LEG-da0fe5a3e36e,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,47,it,renders nothing when you are already at the bottom,False,legacy-not-retrospectively-reviewed
 MAP-e129168cc06f,L2,reviewed implementation,mobileapp/src/ui/LiveProgress.chunks.test.tsx,13,reviewed-selector,"LVR-006 1,000-line Live scrollback partitions into bounded column chunks below GPU texture limits",False,"LVR-006,LVR-007"
-MAP-373cb5908d9b,L2,reviewed implementation,mobileapp/src/ui/LiveProgress.chunks.test.tsx,64,reviewed-selector,LVR-007 normal wide rows stay unwrapped while pathological overwide lines split at 320 cells,False,"LVR-006,LVR-007"
+MAP-373cb5908d9b,L2,reviewed implementation,mobileapp/src/ui/LiveProgress.chunks.test.tsx,71,reviewed-selector,LVR-007 normal wide rows stay unwrapped while pathological overwide lines split at 320 cells,False,"LVR-006,LVR-007"
 MAP-496865bad8ad,L2,reviewed implementation,mobileapp/src/ui/LiveProgress.resizeFollow.test.tsx,12,reviewed-selector,a measured %s change resumes Live when the held frame fits,False,LVR-005
+MAP-8085d31adf5c,L2,reviewed implementation,mobileapp/src/ui/LiveViewPerf.test.tsx,56,reviewed-selector,LVP-001 Live View mounts tail-first and hydrates older scrollback without re-rendering ChatView turns,False,LVP-001
 MAP-2a9c1d7d589d,L2,reviewed implementation,mobileapp/src/ui/LoadingMark.motion.test.tsx,33,reviewed-selector,BLP-001 cyan focus visits all three fixed panes and wraps continuously (%s),False,"BLP-001,BLP-002,BLP-003"
 MAP-745c98cb52b9,L2,reviewed implementation,mobileapp/src/ui/LoadingMark.motion.test.tsx,51,reviewed-selector,BLP-002 unresolved and live Reduce Motion settings govern foreground-only motion,False,"BLP-001,BLP-002,BLP-003"
 MAP-7267566ac671,L2,reviewed implementation,mobileapp/src/ui/LoadingMark.motion.test.tsx,66,reviewed-selector,BLP-002 a failed or late initial preference cannot start a hidden or unmounted indicator,False,"BLP-001,BLP-002,BLP-003"

@@ -6,7 +6,7 @@
 // Everything else is re-emitted on the key bus for the view that owns it.
 
 import {useCallback, useEffect, useRef} from 'react';
-import {Agent, agentId} from '../api/types';
+import {Agent, agentId, canReadConversation} from '../api/types';
 import {useAgents} from '../state/AgentsContext';
 import {useApp} from '../state/AppContext';
 import {Debug} from '../debug';
@@ -16,18 +16,20 @@ import {KeyBus} from './bus';
 import {jumpIndex} from './keymap';
 import {useKeyCommands} from './useKeyCommands';
 
-/** The radar's rows in the order a reader sees them. */
-export function orderedRows(agents: Agent[]): Agent[] {
-  return sections(agents).flatMap(s => s.agents).filter(a => a.source !== 'native');
+/** The radar's rows in the order a reader sees them (tmux rows + readable desktop conversations). */
+export function orderedRows(agents: Agent[], isGuest = false): Agent[] {
+  return sections(agents)
+    .flatMap(s => s.agents)
+    .filter(a => a.source !== 'native' || (!isGuest && canReadConversation(a) && !!a.session_id));
 }
 
-export function KeyCommandBridge() {
-  const {agents} = useAgents();
+export function KeyCommandBridge({navRef}: {navRef?: any} = {}) {
+  const {agents, isGuest} = useAgents();
   const {lang} = useApp();
   const {mode, selection, cursor, setCursor, select} = useWorkspace();
   // Refs so the handler is stable and always reads the current roster / selection.
   const rowsRef = useRef<Agent[]>([]);
-  rowsRef.current = orderedRows(agents);
+  rowsRef.current = orderedRows(agents, isGuest);
   const stateRef = useRef({mode, selection, cursor});
   stateRef.current = {mode, selection, cursor};
 
@@ -70,7 +72,16 @@ export function KeyCommandBridge() {
         select({kind: 'panes'});
         return;
       }
+      if (id === 'settings.open') {
+        if (navRef?.isReady?.()) navRef.navigate('Settings');
+        return;
+      }
       if (id === 'panes.search') {
+        // An open modal (e.g. KnowledgeSheet) may capture ⌘F for its own search field.
+        if (KeyBus.hasCapture('panes.search')) {
+          KeyBus.emit('panes.search');
+          return;
+        }
         // Open the browser first; its search field subscribes and takes focus on mount.
         if (sel?.kind !== 'panes') select({kind: 'panes'});
         setTimeout(() => KeyBus.emit('panes.search'), 50);
@@ -78,7 +89,7 @@ export function KeyCommandBridge() {
       }
       KeyBus.emit(id);
     },
-    [agents, select, setCursor],
+    [agents, navRef, select, setCursor],
   );
   useKeyCommands(lang, onCommand);
   // A cursor pointing at a row that left the roster is stale: drop it.

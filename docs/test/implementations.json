@@ -5816,7 +5816,8 @@
       "LVR-001",
       "LVR-002",
       "LVR-004",
-      "LRP-002"
+      "LRP-002",
+      "LVP-001"
     ],
     "selectors": [
       "dragging the live grip reveals more terminal lines and respects the available height",
@@ -6343,7 +6344,8 @@
   "mobileapp/src/ui/LiveProgress.chunks.test.tsx": {
     "cases": [
       "LVR-006",
-      "LVR-007"
+      "LVR-007",
+      "LVP-001"
     ],
     "selectors": [
       "LVR-006 1,000-line Live scrollback partitions into bounded column chunks below GPU texture limits",
@@ -7144,6 +7146,50 @@
     ],
     "selectors": [
       "TestBuildSpawnKBInjectionBoundedAndNonSensitive"
+    ]
+  },
+  "mobileapp/src/ui/LiveViewPerf.test.tsx": {
+    "cases": [
+      "LVP-001"
+    ],
+    "selectors": [
+      "LVP-001 Live View mounts tail-first and hydrates older scrollback without re-rendering ChatView turns"
+    ]
+  },
+  "mobileapp/src/screens/iPadShellPolish.test.tsx": {
+    "cases": [
+      "IPD-001",
+      "IPD-002",
+      "IPD-003"
+    ],
+    "selectors": [
+      "IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection",
+      "IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",
+      "IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts"
+    ]
+  },
+  "mobileapp/src/screens/shellDrift.test.ts": {
+    "cases": [
+      "IPD-001"
+    ],
+    "selectors": [
+      "lets only the shell read the window to choose a layout"
+    ]
+  },
+  "mobileapp/src/keys/keymap.test.ts": {
+    "cases": [
+      "IPD-003"
+    ],
+    "selectors": [
+      "the bindings the design promised are all there"
+    ]
+  },
+  "mobileapp/src/keys/KeyCommandBridge.test.ts": {
+    "cases": [
+      "IPD-003"
+    ],
+    "selectors": [
+      "orderedRows follows the sections and includes readable desktop conversations for owners"
     ]
   }
 }

@@ -20,6 +20,7 @@ import {linesOf, noteItems} from '../state/whatsnew';
 import {BrandMark} from './BrandMark';
 import {Palette} from './theme';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 export function WhatsNewModal({
   visible,
@@ -39,6 +40,7 @@ export function WhatsNewModal({
   onClose: () => void;
 }) {
   const zh = lang === 'zh';
+  useModalEscape(visible, onClose);
   // The newest version is open; every older one is folded to its heading and a count,
   // and opens in place (whatsnew-fold-older, 2026-09-14: 「whats new 会越来越多，比较旧版本
   // 的信息应该默认折叠」). This replaces the eight-item cap: a reader who skipped versions

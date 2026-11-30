@@ -13,9 +13,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Agent, nativeEvidenceLabel, primary, secondary } from '../api/types';
 import { Lang } from '../i18n';
 import { ChromeText } from './ChromeText';
-import { Chevron } from './Icons';
+import { HoverPressable } from './HoverPressable';
+import { Chevron, SidebarIcon } from './Icons';
 import { MODAL_ORIENTATIONS } from './modalOrientations';
 import { Palette } from './theme';
+import { TestIds } from '../constants/testIds';
+import { useModalEscape } from '../keys/useModalEscape';
 
 type Props = { agent: Agent; pal: Palette; lang: Lang };
 
@@ -25,11 +28,13 @@ export function ExternalConversationHeader({
   lang,
   demo,
   onBack,
+  onShowSidebar,
   onDetails,
   children,
 }: Props & {
   demo?: boolean;
   onBack?: () => void;
+  onShowSidebar?: () => void;
   onDetails: () => void;
   children?: React.ReactNode;
 }) {
@@ -40,6 +45,18 @@ export function ExternalConversationHeader({
       testID="external-conversation-header"
       style={[s.header, { borderBottomColor: pal.divider }]}
     >
+      {onShowSidebar && (
+        <HoverPressable
+          testID={TestIds.radar.showSidebar}
+          onPress={onShowSidebar}
+          accessibilityRole="button"
+          accessibilityLabel={zh ? '显示侧栏' : 'Show sidebar'}
+          hoverColor={pal.rowSelected}
+          style={s.sidebarBtn}
+        >
+          <SidebarIcon size={19} color={pal.fg2} />
+        </HoverPressable>
+      )}
       {onBack && (
         <TouchableOpacity
           onPress={onBack}
@@ -91,6 +108,7 @@ export function ExternalConversationDetails({
   lang,
   onClose,
 }: Props & { onClose: () => void }) {
+  useModalEscape(true, onClose);
   const zh = lang === 'zh';
   const { height } = useWindowDimensions();
   const inset = useSafeAreaInsets();
@@ -190,6 +208,13 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  sidebarBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   back: {
     width: 44,

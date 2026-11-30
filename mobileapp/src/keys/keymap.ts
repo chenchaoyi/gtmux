@@ -35,6 +35,8 @@ export const KEYMAP: KeyBinding[] = [
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(jump),
   {id: 'open.hq', input: 'h', modifiers: ['cmd', 'shift'], title: {en: 'gtmux HQ', zh: 'gtmux HQ'}, owner: 'shell'},
   {id: 'open.panes', input: 'p', modifiers: ['cmd', 'shift'], title: {en: 'All panes', zh: '所有 pane'}, owner: 'shell'},
+  {id: 'session.new', input: 'n', modifiers: ['cmd', 'shift'], title: {en: 'New session', zh: '新建会话'}, owner: 'shell'},
+  {id: 'settings.open', input: ',', modifiers: ['cmd'], title: {en: 'Settings', zh: '设置'}, owner: 'shell'},
   {id: 'sidebar.toggle', input: 's', modifiers: ['cmd', 'ctrl'], title: {en: 'Show or hide the sidebar', zh: '显示 / 收起侧栏'}, owner: 'shell'},
   {id: 'panes.search', input: 'f', modifiers: ['cmd'], title: {en: 'Search panes', zh: '搜索 pane'}, owner: 'panes'},
   {id: 'composer.focus', input: 'k', modifiers: ['cmd'], title: {en: 'Type a message', zh: '输入'}, owner: 'composer'},

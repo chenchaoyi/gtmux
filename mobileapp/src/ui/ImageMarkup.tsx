@@ -33,6 +33,7 @@ import {Lang} from '../i18n';
 import {captureSize, exportPixels, exportPoints, fitSize, MARKUP_JPEG_QUALITY, MARKUP_SCALED_EDGE, Size} from './markupGeometry';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {useModalDismiss} from './useModalDismiss';
+import {useModalEscape} from '../keys/useModalEscape';
 import {AndroidImageCanvas} from './AndroidImageCanvas';
 
 type Tool = 'brush' | 'arrow' | 'box' | 'redact' | 'pan';
@@ -130,6 +131,7 @@ export function ImageMarkup({
   onDismiss?: () => void;
 }) {
   const dismissed = useModalDismiss(visible, onDismiss);
+  useModalEscape(visible, onCancel);
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [tool, setToolState] = useState<Tool>('brush');
   const [color, setColorState] = useState(PALETTE[0]);

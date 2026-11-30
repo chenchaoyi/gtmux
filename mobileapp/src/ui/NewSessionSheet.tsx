@@ -7,6 +7,7 @@ import {Lang} from '../i18n';
 import {Palette, StatusColor} from './theme';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {useModalDismiss} from './useModalDismiss';
+import {useModalEscape} from '../keys/useModalEscape';
 
 const SESSION_NAME_LIMIT = 80;
 
@@ -49,6 +50,7 @@ export function NewSessionSheet({visible, client, macName, lang, pal, layout = '
   onClose: () => void; onCreated: (result: SessionCreated) => void; onDismiss: () => void; onCheckSessions: () => void;
 }) {
   const dismissed = useModalDismiss(visible, onDismiss);
+  useModalEscape(visible, onClose);
   const zh = lang === 'zh';
   const regular = layout === 'regular';
   const {height} = useWindowDimensions();

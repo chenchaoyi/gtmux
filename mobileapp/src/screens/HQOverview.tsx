@@ -73,7 +73,7 @@ export function HQOverview({
       next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
-  const card = (item: HQOverviewItem) => {
+  const card = (item: HQOverviewItem, solo: boolean) => {
     const matter = matters.get(item.matter_id);
     if (!matter) return null;
     const assessment = matterPreview(matter.assessment ?? '');
@@ -96,6 +96,7 @@ export function HQOverview({
         pal={pal}
         zh={zh}
         wide={wide}
+        solo={solo}
         byline={byline}
         onPress={() => onMatter(matter.id)}
       />
@@ -145,7 +146,7 @@ export function HQOverview({
           </View>
           <View style={[styles.cards, wide && styles.currentGrid]}>
             {group.items.length === 0 && <Text style={[s.empty, {color: pal.fg2}]}>{group.empty}</Text>}
-            {group.items.map(card)}
+            {group.items.map(item => card(item, group.items.length === 1))}
           </View>
           {more(group)}
         </View>
@@ -173,6 +174,7 @@ export function HQOverview({
               pal={pal}
               zh={zh}
               wide={wide}
+              solo={data.overview.recent.length === 1}
               byline={`${recentChange(
                 change.kind,
                 change.state,

@@ -16,6 +16,11 @@ import {serverNowSec} from '../api/clock';
 export const COLLAPSED_LIVE_ROW_HEIGHT = 48;
 export const LIVE_CHUNK_MAX_ROWS = 32;
 export const LIVE_CHUNK_MAX_COLS = 320;
+// Render only the trailing tail on initial expand so the preview opens in one frame
+// even when the pane carries 1,000 lines of scrollback; older lines load on demand.
+export const LIVE_INITIAL_TAIL_LINES = 64;
+export const LIVE_LOAD_MORE_STEP = 160;
+const LIVE_LOAD_TOP_THRESHOLD = 120;
 const DEFAULT_LIVE_PREVIEW_HEIGHT = 220;
 const MIN_LIVE_PREVIEW_HEIGHT = 132;
 const LIVE_RESIZE_STEP = 56;
@@ -202,7 +207,7 @@ export function LiveProgress({avatar, label, workingSince, hasLiveOutput, lines,
     </View>
     {height > 0 && <View testID={TestIds.detail.chatLivePreview} style={styles.preview}>
       {lines.length ? <LiveScrollback lines={lines} height={height} fontSize={fontSize} lineHeight={lineHeight}
-        fontFamily={fontFamily} /> : <Text style={historyStyles.empty}>{problem === 'denied' ? (lang === 'zh' ? '无权查看此窗格' : 'Access to this pane was denied')
+        fontFamily={fontFamily} lang={lang} /> : <Text style={historyStyles.empty}>{problem === 'denied' ? (lang === 'zh' ? '无权查看此窗格' : 'Access to this pane was denied')
           : problem === 'missing' ? (lang === 'zh' ? '此窗格已不存在' : 'This pane no longer exists')
           : (lang === 'zh' ? '尚无实时输出' : 'No terminal output yet')}</Text>}
     </View>}
@@ -235,21 +240,55 @@ const LiveChunk = React.memo(function LiveChunk({rows, fontSize, lineHeight, fon
 
 // The viewport can resize independently of the bounded capture. Keep the displayed
 // frame while browsing: a rotating buffer can otherwise replace the row under a finger.
-const LiveScrollback = React.memo(function LiveScrollback({lines, height, fontSize, lineHeight, fontFamily}: {
-  lines: AnsiLine[]; height: number; fontSize: number; lineHeight: number; fontFamily?: string;
+// Mount only the trailing tail window initially so opening Live View never blocks on
+// laying out 1,000 lines of selectable native text; older scrollback hydrates on demand
+// when scrolling upward or tapping the earlier-output header.
+const LiveScrollback = React.memo(function LiveScrollback({lines, height, fontSize, lineHeight, fontFamily, lang}: {
+  lines: AnsiLine[]; height: number; fontSize: number; lineHeight: number; fontFamily?: string; lang: Lang;
 }) {
   const live = React.useMemo(() => lines.length > MOBILE_SCROLLBACK_LINES ? lines.slice(-MOBILE_SCROLLBACK_LINES) : lines, [lines]);
   const [held, setHeld] = React.useState<AnsiLine[] | null>(null);
+  const [visibleLimit, setVisibleLimit] = React.useState(LIVE_INITIAL_TAIL_LINES);
   const viewport = React.useRef<ScrollView>(null);
   const following = React.useRef(true);
-  const measured = React.useRef({viewport: 0, content: 0});
+  const measured = React.useRef({viewport: 0, content: 0, offsetY: 0});
+  const prependAnchor = React.useRef<{content: number; y: number} | null>(null);
   const displayed = held ?? live;
-  const chunks = React.useMemo(() => partitionLiveRows(displayed), [displayed]);
+  // Align the tail window start to a chunk boundary so streaming new lines only updates
+  // the last chunk while earlier visible chunks remain memoized.
+  const windowed = React.useMemo(() => {
+    if (displayed.length <= visibleLimit) return displayed;
+    const rawStart = displayed.length - visibleLimit;
+    const alignedStart = Math.floor(rawStart / LIVE_CHUNK_MAX_ROWS) * LIVE_CHUNK_MAX_ROWS;
+    return alignedStart > 0 ? displayed.slice(alignedStart) : displayed;
+  }, [displayed, visibleLimit]);
+  const hiddenEarlier = Math.max(0, displayed.length - windowed.length);
+  const chunks = React.useMemo(() => partitionLiveRows(windowed), [windowed]);
+  const loadEarlier = React.useCallback((currentOffsetY?: number) => {
+    if (displayed.length <= visibleLimit) return;
+    following.current = false;
+    setHeld(prev => prev ?? displayed);
+    prependAnchor.current = {
+      content: measured.current.content,
+      y: currentOffsetY ?? measured.current.offsetY,
+    };
+    setVisibleLimit(prev => Math.min(displayed.length, prev + LIVE_LOAD_MORE_STEP));
+  }, [displayed, visibleLimit]);
   const resume = () => {
     following.current = true;
+    prependAnchor.current = null;
     setHeld(null);
+    setVisibleLimit(LIVE_INITIAL_TAIL_LINES);
   };
   const reconcileSize = () => {
+    const anchor = prependAnchor.current;
+    if (anchor && measured.current.content > anchor.content) {
+      prependAnchor.current = null;
+      const nextY = Math.max(0, anchor.y + (measured.current.content - anchor.content));
+      measured.current.offsetY = nextY;
+      viewport.current?.scrollTo({y: nextY, animated: false});
+      return;
+    }
     if (!following.current) {
       // A resize can remove the last scrollable row without a scroll-end event.
       const {viewport: visible, content} = measured.current;
@@ -260,14 +299,28 @@ const LiveScrollback = React.memo(function LiveScrollback({lines, height, fontSi
   };
   const settle = ({nativeEvent: {contentSize, layoutMeasurement, contentOffset}}: NativeSyntheticEvent<NativeScrollEvent>) => {
     const content = contentSize.height, visible = layoutMeasurement.height;
-    measured.current = {content, viewport: visible};
-    if (content > 0 && visible > 0 && content - visible - contentOffset.y <= 1) resume();
+    measured.current = {content, viewport: visible, offsetY: contentOffset.y};
+    if (content > 0 && visible > 0 && content - visible - contentOffset.y <= 1) {
+      resume();
+      return;
+    }
+    if (hiddenEarlier > 0 && contentOffset.y <= LIVE_LOAD_TOP_THRESHOLD) {
+      loadEarlier(contentOffset.y);
+    }
   };
   return <ScrollView ref={viewport} style={{...historyStyles.viewport, height, maxHeight: height}} nestedScrollEnabled
     onContentSizeChange={(_width, content) => {measured.current.content = content; reconcileSize();}}
     onLayout={({nativeEvent: {layout}}) => {measured.current.viewport = layout.height; reconcileSize();}}
-    onScrollBeginDrag={() => {following.current = false; setHeld(displayed);}}
+    onScrollBeginDrag={() => {following.current = false; setHeld(prev => prev ?? displayed);}}
     onScrollEndDrag={settle} onMomentumScrollEnd={settle}>
+    {hiddenEarlier > 0 && (
+      <TouchableOpacity testID="chat-live-load-earlier" accessibilityRole="button"
+        onPress={() => loadEarlier(measured.current.offsetY)} activeOpacity={0.7} style={historyStyles.earlierBar}>
+        <ChromeText style={historyStyles.earlierText}>
+          {lang === 'zh' ? `↑ 加载更早输出（还有 ${hiddenEarlier} 行）` : `↑ Load earlier output (${hiddenEarlier} more lines)`}
+        </ChromeText>
+      </TouchableOpacity>
+    )}
     <ScrollView horizontal nestedScrollEnabled contentContainerStyle={historyStyles.screen}>
       <View testID="chat-live-column" style={historyStyles.column}>
         {chunks.map((rows, i) => <LiveChunk key={i} rows={rows} fontSize={fontSize} lineHeight={lineHeight} fontFamily={fontFamily} />)}
@@ -300,4 +353,6 @@ const historyStyles = StyleSheet.create({
   column: {flexDirection: 'column'},
   mono: {color: '#D6D6DA'},
   empty: {padding: 12, backgroundColor: '#17171A', color: 'rgba(235,235,245,0.6)', fontSize: 12},
+  earlierBar: {alignItems: 'center', justifyContent: 'center', minHeight: 36, paddingHorizontal: 10, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.12)'},
+  earlierText: {color: '#88C3CD', fontSize: 12, fontWeight: '500'},
 });

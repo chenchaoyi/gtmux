@@ -199,6 +199,7 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
           </TouchableOpacity>
         )}
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <View style={styles.column}>
           <BrandMark size={48} neutral={pal.fg3} />
           <Text style={[styles.brand, {color: pal.fg}]}>gtmux</Text>
           <Text style={[styles.title, {color: pal.fg}]}>{t('addMac')}</Text>
@@ -298,6 +299,7 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
               <Text style={[styles.demoChevron, {color: pal.fg3}]}>›</Text>
             </TouchableOpacity>
           )}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
       {/* A Modal renders OUTSIDE the app's SafeAreaProvider, so the scanner's own
@@ -327,6 +329,7 @@ const styles = StyleSheet.create({
   cancel: {paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2},
   cancelText: {fontSize: 16, fontWeight: '500'},
   container: {padding: 24, paddingTop: 18},
+  column: {width: '100%', maxWidth: 560, alignSelf: 'center'},
   brand: {fontSize: 15, fontWeight: '700', opacity: 0.6, marginTop: 14, marginBottom: 4},
   title: {fontSize: 28, fontWeight: '700', marginBottom: 10},
   subtitle: {fontSize: 13.5, lineHeight: 19, marginBottom: 26},

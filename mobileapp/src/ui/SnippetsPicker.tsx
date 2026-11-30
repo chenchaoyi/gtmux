@@ -4,11 +4,12 @@
 // is developer jargon); the file/testID/internal names deliberately keep `snippets`.
 
 import React from 'react';
-import {Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Modal, ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View} from 'react-native';
 import {Lang} from '../i18n';
 import {Palette} from './theme';
 import {TestIds} from '../constants/testIds';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 export function SnippetsPicker({
   visible,
@@ -27,6 +28,8 @@ export function SnippetsPicker({
   onManage: () => void;
   onClose: () => void;
 }) {
+  const {height: screenH} = useWindowDimensions();
+  useModalEscape(visible, onClose);
   return (
     <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       {/* accessible={false} on both touchables: they're tap-catchers (dismiss /
@@ -34,7 +37,7 @@ export function SnippetsPicker({
           opt-out the whole sheet merged into ONE unreadable element (the same
           PickerSheet a11y bug). The title/rows below stay individual elements. */}
       <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose} testID={TestIds.composer.snippetSheet}>
-        <TouchableOpacity accessible={false} activeOpacity={1} style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
+        <TouchableOpacity accessible={false} activeOpacity={1} style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud, maxHeight: Math.round(screenH * 0.72)}]}>
           <View style={styles.head}>
             <Text style={[styles.title, {color: pal.fg}]}>{lang === 'zh' ? '常用语' : 'Quick replies'}</Text>
             <TouchableOpacity onPress={onManage} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
@@ -67,8 +70,8 @@ export function SnippetsPicker({
 }
 
 const styles = StyleSheet.create({
-  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end'},
-  sheet: {borderTopLeftRadius: 16, borderTopRightRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, maxHeight: '70%'},
+  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', alignItems: 'center'},
+  sheet: {width: '100%', maxWidth: 560, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28},
   head: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8},
   title: {fontSize: 16, fontWeight: '700'},
   manage: {fontSize: 13, fontWeight: '600'},

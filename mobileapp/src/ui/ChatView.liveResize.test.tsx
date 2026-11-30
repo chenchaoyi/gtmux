@@ -111,6 +111,12 @@ test('browsing an older Live capture survives polling and resizing until the rea
   const next = [[{text: 'new frame', color: '#fff'}]];
   act(() => tree.update(view(agent, 'working', history)));
   press();
+  // Initial expand mounts only the trailing tail; load earlier scrollback to reach the 1,000-line floor.
+  expect(shown()).toContain('row[1049]');
+  const loadMore = () => tree.root.findAll(n => n.props.testID === 'chat-live-load-earlier' && typeof n.props.onPress === 'function')[0];
+  while (loadMore()) {
+    act(() => loadMore().props.onPress());
+  }
   expect(shown()).toContain('row[50]');
   expect(shown()).not.toContain('row[49]');
   expect(shown()).toContain('row[1049]');

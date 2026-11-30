@@ -12,10 +12,21 @@ import {ConversationReload} from '../ui/ConversationReload';
 import {SessionToolsMenu} from '../ui/SessionToolsMenu';
 import {ExternalConversationDetails, ExternalConversationHeader} from '../ui/ExternalConversationHeader';
 import {TraceModal} from '../trace/TraceModal';
-import {READING_WIDTH, useSizeClass} from '../ui/layout';
-import {DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
+import {READING_WIDTH, SizeClass} from '../ui/layout';
+import {KeyBus} from '../keys/bus';
+import {adjustSessionFont, DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 
-export function DesktopConversationView({agent, onBack}: {agent: Agent; onBack?: () => void}) {
+export function DesktopConversationView({
+  agent,
+  onBack,
+  onShowSidebar,
+  layout = 'compact',
+}: {
+  agent: Agent;
+  onBack?: () => void;
+  onShowSidebar?: () => void;
+  layout?: SizeClass;
+}) {
   const {client, agents, isGuest, demo} = useAgents();
   const {pal, lang, fontPref} = useApp();
   const navigation = useContext(NavigationContext);
@@ -47,17 +58,37 @@ export function DesktopConversationView({agent, onBack}: {agent: Agent; onBack?:
       alive = false;
     };
   }, []);
+  useEffect(() => {
+    const up = KeyBus.on('font.up', () => {
+      setFontSize(s => {
+        const next = adjustSessionFont(s, 1);
+        AsyncStorage.setItem(SESSION_FONT_KEY, String(next)).catch(() => {});
+        return next;
+      });
+    });
+    const down = KeyBus.on('font.down', () => {
+      setFontSize(s => {
+        const next = adjustSessionFont(s, -1);
+        AsyncStorage.setItem(SESSION_FONT_KEY, String(next)).catch(() => {});
+        return next;
+      });
+    });
+    return () => {
+      up();
+      down();
+    };
+  }, []);
   useEffect(() => {setTraceOpen(false); setDetailsOpen(false);}, [client, agent.session_id, agent.home_id, isGuest]);
   useEffect(() => {if (state.error === 401 || state.error === 403) {setTraceOpen(false); setDetailsOpen(false);}}, [state.error]);
   const zh = lang === 'zh';
-  const wide = useSizeClass() === 'regular';
+  const wide = layout === 'regular';
   const failed = state.error !== undefined;
   const message = isGuest ? (zh ? '此会话仅限已配对设备查看。' : 'Pair this device to read the conversation.')
     : state.error === 404 || state.error === 503 ? (zh ? '请更新服务器上的 gtmux 后查看对话。' : 'Update gtmux on the server to read conversations.')
     : state.error === 422 ? (zh ? '此对话已不可用。' : 'This conversation is no longer available.')
     : (zh ? '暂时无法更新对话。' : 'Could not update the conversation.');
-  return <SafeAreaView edges={['top', 'left', 'right']} style={[styles.root, {backgroundColor: pal.bg}]}>
-    <ExternalConversationHeader agent={live} pal={pal} lang={lang} demo={demo} onBack={onBack} onDetails={() => setDetailsOpen(true)}>
+  return <SafeAreaView edges={wide ? ['left', 'right'] : ['top', 'left', 'right']} style={[styles.root, {backgroundColor: pal.bg}]}>
+    <ExternalConversationHeader agent={live} pal={pal} lang={lang} demo={demo} onBack={onBack} onShowSidebar={onShowSidebar} onDetails={() => setDetailsOpen(true)}>
       <SessionToolsMenu pal={pal} lang={lang} onTrace={!isGuest ? () => setTraceOpen(true) : undefined} />
     </ExternalConversationHeader>
     {detailsOpen && <ExternalConversationDetails agent={live} pal={pal} lang={lang} onClose={() => setDetailsOpen(false)} />}

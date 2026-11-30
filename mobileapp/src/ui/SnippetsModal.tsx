@@ -4,11 +4,12 @@
 // "Snippets" is developer jargon); file/testID/internal names keep `snippets`.
 
 import React, {useState} from 'react';
-import {KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
+import {KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, useWindowDimensions, View} from 'react-native';
 import {Lang} from '../i18n';
 import {Palette} from './theme';
 import {addSnippet, removeSnippet} from '../state/snippets';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 const ACCENT = '#06B6D4';
 const hit = {top: 10, bottom: 10, left: 10, right: 10};
@@ -29,6 +30,8 @@ export function SnippetsModal({
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState('');
+  const {height: screenH} = useWindowDimensions();
+  useModalEscape(visible, onClose);
   const add = () => {
     onChange(addSnippet(snippets, draft));
     setDraft('');
@@ -43,7 +46,7 @@ export function SnippetsModal({
         <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>
           <View
             onStartShouldSetResponder={() => true}
-            style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
+            style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud, maxHeight: Math.round(screenH * 0.72)}]}>
             <View style={styles.headerRow}>
               <Text style={[styles.title, {color: pal.fg}]}>{lang === 'zh' ? '常用语' : 'Quick replies'}</Text>
               <TouchableOpacity onPress={onClose} hitSlop={hit} accessibilityRole="button">
@@ -96,15 +99,16 @@ export function SnippetsModal({
 }
 
 const styles = StyleSheet.create({
-  backdrop: {flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)'},
+  backdrop: {flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.55)'},
   sheet: {
+    width: '100%',
+    maxWidth: 560,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 28,
-    maxHeight: '70%',
   },
   headerRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12},
   title: {fontSize: 17, fontWeight: '700'},

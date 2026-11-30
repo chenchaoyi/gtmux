@@ -26,6 +26,7 @@ import {knowledgeTopic, knowledgeUsage} from './knowledgePresentation';
 import {
   FlatList,
   Keyboard,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -35,13 +36,16 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {HoverPressable} from '../ui/HoverPressable';
 import {LoadingMark} from '../ui/LoadingMark';
 import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex} from '../api/client';
 import {KnowledgeEntryReader} from './KnowledgeEntryReader';
 import {useKnowledgeEntryRead} from './useKnowledgeEntryRead';
-import {ERRORED_COLOR, MONO_FONT, Palette, StatusColor} from '../ui/theme';
+import {BRAND, ERRORED_COLOR, MONO_FONT, Palette, StatusColor} from '../ui/theme';
 import {relTime} from './hqZones';
 import {SizeClass} from '../ui/layout';
+import {KeyBus} from '../keys/bus';
+import {useModalEscape} from '../keys/useModalEscape';
 import {KnowledgeView, buildKnowledgeView, entriesOfTopic, landPrompt, withdrawPrompt, carryPrompt, matchEntries, retirePrompt, splitTitleKey, displayTitle} from './knowledgeModel';
 import {MODAL_ORIENTATIONS} from '../ui/modalOrientations';
 
@@ -128,10 +132,18 @@ export interface KnowledgeSheetProps {
   layout?: SizeClass;
 }
 
+/** Two-column KnowledgeSheet needs at least 780pt of sheet width so the reading column stays comfortable. */
+export function knowledgeSplitFits(layout: SizeClass, sheetWidth: number): boolean {
+  return layout === 'regular' && (sheetWidth === 0 || sheetWidth >= 780);
+}
+
 export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadEntry, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
-  // The regular shell (D11): the list stays on the left and the open entry reads on the
-  // right, the menu-bar window's layout — no back button, no pane swap.
+  // The regular shell (D11): when the presented sheet itself is wide enough (>=780pt),
+  // keep the list on the left and the open entry on the right; a narrower pageSheet
+  // falls back to single-column navigation so the reading pane is never cramped.
   const regular = layout === 'regular';
+  const [sheetWidth, setSheetWidth] = React.useState(0);
+  const split = knowledgeSplitFits(layout, sheetWidth);
   const t = (en: string, cn: string) => (zh ? cn : en);
   const [pane, setPane] = React.useState<Pane>({kind: 'index'});
   const {value: entry, loading, error: entryError, read: readEntry, clear: clearEntry} = useKnowledgeEntryRead(loadEntry, readScope, visible);
@@ -141,6 +153,14 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
   // What someone typed. Non-empty replaces the index with results — the index IS the
   // browse affordance, so showing both would be two answers to one question.
   const [query, setQuery] = React.useState('');
+  const findRef = React.useRef<TextInput>(null);
+  React.useEffect(() => {
+    if (!visible) return;
+    return KeyBus.capture('panes.search', () => {
+      setPane(p => (p.kind === 'entry' ? {...p, from: {kind: 'index'}} : {kind: 'index'}));
+      requestAnimationFrame(() => findRef.current?.focus());
+    });
+  }, [visible]);
   // The explainer under "waiting on you" is four lines about what a promotion IS. It is
   // read once; standing there forever it is just height. Closed by default, one tap away.
   const [whyOpen, setWhyOpen] = React.useState(false);
@@ -180,7 +200,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
   const flatScroller = React.useRef<FlatList<KnowledgeEntry>>(null);
   const offsets = React.useRef<Record<string, number>>({});
   const paneKey = (p: Pane) => (p.kind === 'topic' ? 'topic:' + p.name : p.kind);
-  const here = paneKey(regular && pane.kind === 'entry' ? pane.from : pane);
+  const here = paneKey(split && pane.kind === 'entry' ? pane.from : pane);
   React.useEffect(() => {
     const y = offsets.current[here] ?? 0;
     const id = requestAnimationFrame(() => {
@@ -191,12 +211,17 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
   }, [here]);
 
   // Back goes where you came FROM, not to the top of the index.
-  // What the list column shows on the regular shell: the pane an entry was opened FROM.
+  // What the list column shows in split mode: the pane an entry was opened FROM.
   const listPane: Pane = pane.kind === 'entry' ? pane.from : pane;
   const goBack = React.useCallback(() => {
+    if (split) {
+      // Return the left column from a topic back to the index while keeping any open entry visible.
+      setPane(p => (p.kind === 'entry' ? {...p, from: {kind: 'index'}} : {kind: 'index'}));
+      return;
+    }
     clearEntry();
     setPane(p => (p.kind === 'entry' ? p.from : {kind: 'index'}));
-  }, [clearEntry]);
+  }, [clearEntry, split]);
 
   // Which topics are expanded in the index. A topic is a list you want to glance into,
   // and drilling in for a look cost a screen change and lost your place in the index.
@@ -284,30 +309,70 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
 
   const ageOf = (secs?: number) => (secs ? relTime(secs, nowSecs) + (zh ? '前' : ' ago') : '');
   const activePending = pending && pending.scope === readScope && pane.kind === 'entry' && pending.id === pane.id ? pending : null;
+  const selectedEntryId = split && pane.kind === 'entry' ? pane.id : undefined;
+  useModalEscape(visible, () => {
+    if (activePending) {
+      setPending(null);
+      setError(null);
+    } else {
+      onClose();
+    }
+  });
   const reader = <KnowledgeEntryReader entry={entry} loading={loading} error={entryError} pal={pal} zh={zh} scope={readScope}
     actionPending={!!activePending} ageOf={ageOf} onRetry={() => {if (pane.kind === 'entry') readEntry(pane.id, true);}}
     onAct={(kind, id, revision) => {setPending({kind, id, revision, scope: readScope}); setDraft(''); setError(null);}} />;
 
-  return (
-    <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <View style={[styles.root, {backgroundColor: pal.bg}]}>
+  const headerPane = split ? listPane : pane;
+  const showBack = split ? listPane.kind === 'topic' : pane.kind !== 'index';
+  const listColWidth = sheetWidth > 0 ? Math.min(300, Math.round(sheetWidth * 0.36)) : 300;
+  const findBar = !indexLoading && !indexError && (
+    <View style={[styles.find, {backgroundColor: pal.surface}]}>
+      <Text style={[styles.findIcon, {color: pal.fg3}]}>⌕</Text>
+      <TextInput
+        ref={findRef}
+        testID="knowledge-find"
+        accessibilityLabel={t('Search knowledge base', '搜索知识库')}
+        value={query}
+        onChangeText={setQuery}
+        placeholder={zh ? `在 ${view.entries.length} 条里找` : `Find in ${view.entries.length} entr${view.entries.length === 1 ? 'y' : 'ies'}`}
+        placeholderTextColor={pal.fg3}
+        autoCorrect={false}
+        autoCapitalize="none"
+        style={[styles.findInput, {color: pal.fg}]}
+      />
+      {searching && (
+        <TouchableOpacity testID="knowledge-find-clear" accessibilityRole="button" accessibilityLabel={t('Clear search', '清除搜索')} onPress={() => setQuery('')} hitSlop={hit}>
+          <Text style={[styles.findIcon, {color: pal.fg3}]}>✕</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+
+  const sheetBody = (
+      <View
+        testID="knowledge-root"
+        style={[styles.root, {backgroundColor: pal.bg}]}
+        onLayout={e => {
+          const w = Math.floor(e.nativeEvent.layout.width);
+          if (w > 0 && Math.abs(w - sheetWidth) > 2) setSheetWidth(w);
+        }}>
         <View style={[styles.head, {borderBottomColor: pal.divider}]}>
-          {pane.kind !== 'index' && !(regular && pane.kind === 'entry') ? (
+          {showBack ? (
             <TouchableOpacity accessibilityRole="button" testID="knowledge-back" accessibilityLabel={zh ? '返回' : 'Back'} onPress={goBack} hitSlop={hit}>
               <Text style={[styles.back, {color: pal.fg2}]}>‹</Text>
             </TouchableOpacity>
           ) : null}
           <View style={styles.headText}>
             <Text style={[styles.title, {color: pal.fg}]} numberOfLines={1}>
-              {pane.kind === 'topic' ? knowledgeTopic(pane.name, zh) : t('Knowledge', '知识库')}
+              {headerPane.kind === 'topic' ? knowledgeTopic(headerPane.name, zh) : t('Knowledge', '知识库')}
             </Text>
             <Text style={[styles.sub, {color: pal.fg3}]} numberOfLines={1}>
-              {indexLoading || indexError ? '' : pane.kind === 'index'
+              {indexLoading || indexError ? '' : headerPane.kind === 'index'
                 ? zh
                   ? `${view.entries.length} 条 · ${view.topics.length} 个主题`
                   : `${view.entries.length} entr${view.entries.length === 1 ? 'y' : 'ies'} · ${view.topics.length} topic${view.topics.length === 1 ? '' : 's'}`
-                : pane.kind === 'topic'
-                  ? `${entriesOfTopic(view, pane.name).length}`
+                : headerPane.kind === 'topic'
+                  ? `${entriesOfTopic(view, headerPane.name).length}`
                   : (entry ? knowledgeTopic(entry.topic, zh) : '')}
             </Text>
           </View>
@@ -316,31 +381,8 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
           </TouchableOpacity>
         </View>
 
-        {/* Find. 396 entries across 7 topics, and until now the only way in was knowing
-            which topic holds the one you want — that is knowledge about the knowledge
-            base, not about your machine. Only on the index: inside a topic or an entry
-            the question has already been narrowed. */}
-        {!indexLoading && !indexError && (pane.kind === 'index' || (regular && pane.kind === 'entry' && pane.from.kind === 'index')) && (
-          <View style={[styles.find, {backgroundColor: pal.surface}]}>
-            <Text style={[styles.findIcon, {color: pal.fg3}]}>⌕</Text>
-            <TextInput
-              testID="knowledge-find"
-              accessibilityLabel={t('Search knowledge base', '搜索知识库')}
-              value={query}
-              onChangeText={setQuery}
-              placeholder={zh ? `在 ${view.entries.length} 条里找` : `Find in ${view.entries.length} entr${view.entries.length === 1 ? 'y' : 'ies'}`}
-              placeholderTextColor={pal.fg3}
-              autoCorrect={false}
-              autoCapitalize="none"
-              style={[styles.findInput, {color: pal.fg}]}
-            />
-            {searching && (
-              <TouchableOpacity testID="knowledge-find-clear" accessibilityRole="button" accessibilityLabel={t('Clear search', '清除搜索')} onPress={() => setQuery('')} hitSlop={hit}>
-                <Text style={[styles.findIcon, {color: pal.fg3}]}>✕</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
+        {/* Single-column mode renders the search bar under the header; split mode places it inside listCol. */}
+        {!split && pane.kind === 'index' && findBar}
 
         {done ? (
           <View style={[styles.toast, {backgroundColor: pal.surface, borderBottomColor: pal.divider}]}>
@@ -351,13 +393,15 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
         {indexLoading || indexError ? <View testID="knowledge-load-state" style={styles.loadState}>
           {indexLoading && <LoadingMark color={pal.fg2} />}
           <Text accessibilityRole={indexError ? 'alert' : undefined} style={{color: pal.fg2}}>{indexLoading ? t('Loading knowledge base…', '正在加载知识库…') : t('Could not load knowledge base. Retrying…', '无法加载知识库，正在重试…')}</Text>
-        </View> : regular ? (
-          <View style={styles.columns}>
-            <View style={[styles.listCol, {borderRightColor: pal.divLoud}]}>
+        </View> : split ? (
+          <View testID="knowledge-split" style={styles.columns}>
+            <View testID="knowledge-list-col" style={[styles.listCol, {width: listColWidth, borderRightColor: pal.divLoud}]}>
+              {listPane.kind === 'index' && findBar}
               {(listPane.kind === 'index' && searching && results.length > 0) || listPane.kind === 'topic' ? (
                 <VirtualizedEntryList
                   listRef={flatScroller}
                   entries={listPane.kind === 'topic' ? entriesOfTopic(view, listPane.name) : results}
+                  selectedId={selectedEntryId}
                   pal={pal}
                   zh={zh}
                   ageOf={ageOf}
@@ -383,6 +427,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
                   {listPane.kind === 'index' && !searching && (
                     <IndexPane
                       view={view}
+                      selectedId={selectedEntryId}
                       pal={pal}
                       zh={zh}
                       t={t}
@@ -454,7 +499,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
 
         {activePending ? (
           <ActBar
-            bottom={kbHeight}
+            bottom={regular ? 0 : kbHeight}
             kind={activePending.kind}
             busy={busy}
             pal={pal}
@@ -471,15 +516,25 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
           />
         ) : null}
       </View>
+  );
+
+  return (
+    <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      {regular ? (
+        <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          {sheetBody}
+        </KeyboardAvoidingView>
+      ) : sheetBody}
     </Modal>
   );
 }
 
 /** The index: what is owed, what is new, where everything is. */
 function IndexPane({
-  view, pal, zh, t, ageOf, onOpen, onTopic, openTopics, onToggleTopic, whyOpen, onToggleWhy,
+  view, selectedId, pal, zh, t, ageOf, onOpen, onTopic, openTopics, onToggleTopic, whyOpen, onToggleWhy,
 }: {
   view: KnowledgeView;
+  selectedId?: string;
   pal: Palette;
   zh: boolean;
   t: (en: string, cn: string) => string;
@@ -581,7 +636,7 @@ function IndexPane({
         {t('Recent entries across all topics; also available under their topics.',
           '显示全部主题的最新条目，也可按下方主题浏览。')}
       </Text>
-      <EntryList entries={view.recent} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+      <EntryList entries={view.recent} selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
 
       <SectionLabel pal={pal} text={t('topics', '主题')} />
       {view.topics.map(tp => {
@@ -592,10 +647,11 @@ function IndexPane({
         const peek = entriesOfTopic(view, tp.name).slice(0, TOPIC_PEEK);
         return (
           <View key={tp.name}>
-            <TouchableOpacity accessibilityRole="button"
+            <HoverPressable accessibilityRole="button"
               testID={`knowledge-topic-${tp.name}`}
               accessibilityLabel={zh ? `主题：${knowledgeTopic(tp.name, zh)}` : `Topic: ${knowledgeTopic(tp.name, zh)}`}
               accessibilityState={{expanded: open}}
+              hoverColor={pal.rowSelected}
               activeOpacity={0.6}
               onPress={() => onToggleTopic(tp.name)}
               style={[styles.row, {borderBottomColor: pal.divider}]}>
@@ -604,14 +660,15 @@ function IndexPane({
               </Text>
               <Text style={[styles.rowMeta, {color: pal.fg3}]}>{tp.count}</Text>
               <Text style={[styles.chev, {color: pal.fg3}]}>{open ? '⌄' : '›'}</Text>
-            </TouchableOpacity>
+            </HoverPressable>
             {open && (
               <View style={styles.peek}>
-                <EntryList entries={peek} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+                <EntryList entries={peek} selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
                 {tp.count > peek.length && (
-                  <TouchableOpacity accessibilityRole="button"
+                  <HoverPressable accessibilityRole="button"
                     testID={`knowledge-topic-all-${tp.name}`}
                     accessibilityLabel={zh ? `查看 ${knowledgeTopic(tp.name, zh)} 的全部条目` : `View all in ${knowledgeTopic(tp.name, zh)}`}
+                    hoverColor={pal.rowSelected}
                     activeOpacity={0.6}
                     onPress={() => onTopic(tp.name)}
                     style={[styles.row, {borderBottomColor: pal.divider}]}>
@@ -619,7 +676,7 @@ function IndexPane({
                       {zh ? `全部 ${tp.count} 条` : `All ${tp.count}`}
                     </Text>
                     <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>
-                  </TouchableOpacity>
+                  </HoverPressable>
                 )}
               </View>
             )}
@@ -639,21 +696,25 @@ function IndexPane({
 }
 
 function EntryRow({
-  entry: e, pal, zh, ageOf, onOpen,
+  entry: e, selected = false, pal, zh, ageOf, onOpen,
 }: {
   entry: KnowledgeEntry;
+  selected?: boolean;
   pal: Palette;
   zh: boolean;
   ageOf: (s?: number) => string;
   onOpen: (id: string) => void;
 }) {
   return (
-    <TouchableOpacity accessibilityRole="button"
+    <HoverPressable accessibilityRole="button"
       testID={`knowledge-entry-${e.id}`}
       accessibilityLabel={displayTitle(e, zh)}
+      accessibilityState={{selected}}
+      hoverColor={pal.rowSelected}
       activeOpacity={0.6}
       onPress={() => onOpen(e.id)}
-      style={[styles.row, {borderBottomColor: pal.divider}]}>
+      style={[styles.row, {borderBottomColor: pal.divider}, selected && {backgroundColor: pal.rowSelected}]}>
+      {selected && <View style={styles.rowAccent} />}
       <View style={styles.rowText}>
         <EntryTitle
           title={displayTitle(e, zh)}
@@ -670,14 +731,15 @@ function EntryRow({
         </Text>
       </View>
       <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>
-    </TouchableOpacity>
+    </HoverPressable>
   );
 }
 
 function EntryList({
-  entries, pal, zh, ageOf, onOpen,
+  entries, selectedId, pal, zh, ageOf, onOpen,
 }: {
   entries: KnowledgeEntry[];
+  selectedId?: string;
   pal: Palette;
   zh: boolean;
   ageOf: (s?: number) => string;
@@ -686,17 +748,18 @@ function EntryList({
   return (
     <>
       {entries.map(e => (
-        <EntryRow key={e.id} entry={e} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+        <EntryRow key={e.id} entry={e} selected={selectedId === e.id} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
       ))}
     </>
   );
 }
 
 function VirtualizedEntryList({
-  listRef, entries, pal, zh, ageOf, onOpen, onScrollY,
+  listRef, entries, selectedId, pal, zh, ageOf, onOpen, onScrollY,
 }: {
   listRef: React.RefObject<FlatList<KnowledgeEntry> | null>;
   entries: KnowledgeEntry[];
+  selectedId?: string;
   pal: Palette;
   zh: boolean;
   ageOf: (s?: number) => string;
@@ -710,7 +773,7 @@ function VirtualizedEntryList({
       data={entries}
       keyExtractor={e => e.id}
       renderItem={({item}) => (
-        <EntryRow entry={item} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+        <EntryRow entry={item} selected={selectedId === item.id} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
       )}
       initialNumToRender={20}
       maxToRenderPerBatch={20}
@@ -838,7 +901,8 @@ const styles = StyleSheet.create({
   cardWhy: {fontSize: 12.5, lineHeight: 18},
   cardTarget: {fontSize: 12},
 
-  row: {flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth},
+  row: {position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth},
+  rowAccent: {position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 1.5, backgroundColor: BRAND},
   rowText: {flex: 1},
   rowTitle: {fontSize: 14, lineHeight: 19},
   rowMeta: {fontSize: 11.5, marginTop: 2},

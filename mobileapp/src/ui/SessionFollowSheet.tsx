@@ -11,6 +11,7 @@ import {AgentAvatar} from './AgentAvatar';
 import {Palette} from './theme';
 import {CHROME_MAX_SCALE} from './textScale';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
+import {useModalEscape} from '../keys/useModalEscape';
 
 type Operation = 'loading' | 'saving' | null;
 type Capability = 'hq' | 'notify' | 'knowledge';
@@ -21,6 +22,7 @@ export function SessionFollowSheet({agent, client, lang, pal, onClose, onSaved}:
 }) {
   const {height} = useWindowDimensions();
   const inset = useSafeAreaInsets();
+  useModalEscape(true, onClose);
   const tr = (en: string, zh: string) => lang === 'zh' ? zh : en;
   const [settings, setSettings] = React.useState<SessionFollowSettings | null>(null);
   const confirmed = React.useRef<SessionFollowSettings | null>(null);

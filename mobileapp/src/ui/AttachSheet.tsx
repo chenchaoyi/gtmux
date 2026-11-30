@@ -11,6 +11,7 @@ import {Palette} from './theme';
 import {PhotoLibraryIcon, CameraIcon, FileIcon, PasteIcon} from './Icons';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {useModalDismiss} from './useModalDismiss';
+import {useModalEscape} from '../keys/useModalEscape';
 
 type Row = {
   icon: React.ComponentType<{size?: number; color?: string}>;
@@ -39,6 +40,7 @@ export function AttachSheet({
   onPaste: () => void | Promise<void>;
 }) {
   const zh = lang === 'zh';
+  useModalEscape(visible, onClose);
   // Defer the chosen action until AFTER this sheet has fully dismissed. Presenting a
   // picker (photo library / camera / document) while this Modal is still animating out
   // silently fails on iOS ("attempt to present while being dismissed") — which is why
@@ -86,7 +88,7 @@ export function AttachSheet({
       animationType={instant ? 'none' : 'slide'}
       onRequestClose={onClose}
       onDismiss={dismissed}>
-      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
+      <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>
         <View
           testID={TestIds.composer.attachSheet}
           onStartShouldSetResponder={() => true}
@@ -120,8 +122,8 @@ export function AttachSheet({
 }
 
 const styles = StyleSheet.create({
-  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end'},
-  sheet: {borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30},
+  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', alignItems: 'center'},
+  sheet: {width: '100%', maxWidth: 520, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30},
   grabber: {width: 38, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 14, opacity: 0.9},
   title: {fontSize: 22, fontWeight: '700', marginBottom: 14, marginLeft: 2},
   card: {flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, marginBottom: 10},
