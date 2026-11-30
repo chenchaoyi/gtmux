@@ -3,6 +3,8 @@ package knowledge
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -118,5 +120,99 @@ func TestConsultCompactLegacyCardsPreserveStructuredExceptions(t *testing.T) {
 	}
 	if !strings.Contains(r2.Items[0].Card, "Exception A: explicit commander override with ticket ID.") {
 		t.Fatalf("structured exception was truncated or dropped: %s", r2.Items[0].Card)
+	}
+}
+
+func TestConsultSurfacesSelfBuiltToolsAndBoostsHowto(t *testing.T) {
+	toolHowto := knowledgeOp{
+		Op:    knowledgeOpAdd,
+		ID:    "workflows/disk-triage-tool",
+		Topic: "workflows",
+		Kind:  KindHowto,
+		Title: "Run disk triage script before reclaiming space",
+		Body:  "Before cleaning caches, run tools/sys-disk-triage.sh to inspect disk pressure.",
+		Lang:  "en",
+	}
+	genericNote := knowledgeOp{
+		Op:       knowledgeOpAdd,
+		ID:       "pitfalls/disk-triage-note",
+		Topic:    "pitfalls",
+		Kind:     KindPitfalls,
+		Title:    "Disk triage pressure warning",
+		Body:     "Disk pressure grows when caches accumulate during builds.",
+		Audience: AudienceMachine,
+		Lang:     "en",
+	}
+	res, err := consultEntries([]knowledgeOp{genericNote, toolHowto}, ConsultRequest{
+		Query:  "diagnose disk triage pressure script",
+		Action: "diagnose",
+		Role:   "hq",
+	}, 100)
+	if err != nil {
+		t.Fatalf("consult error: %v", err)
+	}
+	if len(res.Items) == 0 || res.Items[0].ID != toolHowto.ID {
+		t.Fatalf("tool-linked howto should rank first for diagnostic query, got %+v", res.Items)
+	}
+	if len(res.Items[0].Tools) != 1 || res.Items[0].Tools[0] != "knowledge/tools/sys-disk-triage.sh" {
+		t.Fatalf("ConsultItem.Tools = %+v, want [knowledge/tools/sys-disk-triage.sh]", res.Items[0].Tools)
+	}
+	if !strings.Contains(res.Items[0].Card, "tools/sys-disk-triage.sh") {
+		t.Fatalf("card should reference tool path: %s", res.Items[0].Card)
+	}
+}
+
+func TestConsultForSpawnCapsCardsAndExcludesPrivate(t *testing.T) {
+	asHQ(t)
+	project := cleanRepo("/tmp/demo-app")
+	for _, n := range []string{"rule-one", "rule-two", "rule-three", "rule-four"} {
+		if err := knowledgeAdd([]string{
+			"--topic", "workflows",
+			"--title", "dispatch " + n + " check",
+			"--scope", "project",
+			"--project", project,
+			"--summary", "Verify " + n + " before dispatch in demo-app.",
+			"--actions", "dispatch",
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bodyFile := filepath.Join(t.TempDir(), "s.txt")
+	if err := os.WriteFile(bodyFile, []byte("secret-token=abcdef123456"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := knowledgeAdd([]string{
+		"--topic", "accounts",
+		"--title", "dispatch secret token",
+		"--body-file", bodyFile,
+		"--sensitive", "--confirmed", "yes",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := knowledgeAdd([]string{
+		"--topic", "pitfalls",
+		"--title", "dispatch hypothesis rumor",
+		"--scope", "project",
+		"--project", project,
+		"--actions", "dispatch",
+		"--hypothesis",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	res, preflight := ConsultForSpawn(project, "dispatch demo-app check", 300)
+	if len(res.Items) == 0 || len(res.Items) > SpawnConsultMaxItems {
+		t.Fatalf("ConsultForSpawn returned %d items, want 1..%d: %+v", len(res.Items), SpawnConsultMaxItems, res.Items)
+	}
+	if res.EstimatedTokens > 300 {
+		t.Fatalf("ConsultForSpawn exceeded 300 token budget: %d", res.EstimatedTokens)
+	}
+	for _, it := range res.Items {
+		if strings.Contains(it.ID, "secret") || strings.Contains(it.ID, "hypothesis") {
+			t.Fatalf("ConsultForSpawn leaked excluded entry: %+v", it)
+		}
+	}
+	if !strings.Contains(preflight, "KB consult for this dispatch") {
+		t.Fatalf("unexpected preflight output:\n%s", preflight)
 	}
 }

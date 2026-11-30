@@ -131,7 +131,11 @@ a sync. Other agent types currently have no global knowledge distribution channe
 
 Use `gtmux knowledge consult` before making a decision that may be covered by an
 existing rule. Give it the task and your project directory. HQ can add `--role hq` so
-its results reflect the rules that apply to HQ.
+its results reflect the rules that apply to HQ and surface reusable scripts in
+`knowledge/tools/` directly inside matching cards. When dispatching a worker,
+`gtmux spawn` prints matching `consult` cards in preflight, and `gtmux spawn --inject-kb`
+attaches up to three scoped, non-sensitive cards (at most 300 estimated tokens) to the
+dispatched goal.
 
 ```sh
 gtmux knowledge consult --query "publish a new version using the existing access policy" --action release --repo .
@@ -159,18 +163,20 @@ From the terminal:
 ```sh
 gtmux knowledge list                 # every live entry
 gtmux knowledge list --topic pitfalls
-gtmux knowledge show <id>            # one entry in full
-gtmux knowledge lint                 # issues and clearly labeled review/info hints; never edits
+gtmux knowledge show <id>            # one entry in full (add --reveal to decrypt a sensitive entry)
+gtmux knowledge lint                 # issues, escalation-due and review hints (--detail expands backlog counts)
+gtmux knowledge vault status         # check key backend and sensitive-entry encryption status
 gtmux knowledge carriers             # which agents have the machine block, and is it current
 gtmux knowledge promotions           # what is promoted and waiting to be carried
 ```
 
-Changing it is HQ's job and those verbs are its tools. Three of them you may want
+Changing it is HQ's job and those verbs are its tools. Four of them you may want
 yourself:
 
 ```sh
 gtmux knowledge retire <id> --why "the office network was fixed"
-gtmux knowledge sensitive <id> --confirmed "<your own words>"   # keep it on this Mac
+gtmux knowledge sensitive <id> --confirmed "<your own words>"   # keep it encrypted on this host
+gtmux knowledge vault export-key                                # back up the age recovery key
 gtmux knowledge sync                                            # push the machine block out again
 ```
 
@@ -187,11 +193,26 @@ counted backlog, never a reason not to record something.
 
 ## Your own information
 
-You can ask HQ to keep something personal: an account you use, a path that is yours, a
-preference. Those entries are marked sensitive, and gtmux treats the mark as a hard rule:
-they are never rendered into `machine.md`, never written into a repository block, never
-part of an exported brief, and every surface shows them with a lock. HQ only marks an
-entry sensitive after you say so, in your words, and it records your words.
+You can ask HQ to keep something personal: an account you use, an environment IP, an SSH
+key path, or a preference. Those entries are marked sensitive, and gtmux treats the mark
+as a hard rule:
+
+- **Encrypted at rest across operating systems**: Sensitive bodies are encrypted with
+  cgo-free `age` X25519 before being appended to `.ledger.jsonl`. Rendered topic files
+  are written with `0600` permissions and display a lock placeholder instead of the body.
+- **Seamless key custody**: gtmux auto-provisions the key on first sensitive write and
+  stores it in macOS Keychain on macOS or Secret Service (`secret-tool`) on Linux when
+  available, falling back cleanly to a `0600` key file (`knowledge/.vault.key`) on
+  headless hosts or when `GTMUX_KB_KEY` is provided. Back up your recovery key with
+  `gtmux knowledge vault export-key` and restore it on another host with
+  `gtmux knowledge vault import-key`. Run `gtmux knowledge vault encrypt` to encrypt any
+  legacy plaintext sensitive entries and scrub their historical plaintext lines.
+- **Explicit reveal & strict boundaries**: Sensitive entries are never rendered into
+  `machine.md`, never written into repository blocks, never returned by `consult` or
+  `spawn --inject-kb`, and never part of an exported brief. In the terminal,
+  `gtmux knowledge show <id>` keeps the body hidden until you pass `--reveal`; the Mac
+  menu-bar app and owner-authenticated phone/iPad/Web detail views decrypt on demand.
+  HQ only marks an entry sensitive after you say so, in your words, and records them.
 
 gtmux does not upload the knowledge base automatically. `gtmux hq --export` creates an
 encrypted backup you can save or transfer; `gtmux hq --memory` reports its size. In the

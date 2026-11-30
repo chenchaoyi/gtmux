@@ -26,6 +26,7 @@ type ConsultItem struct {
 	Revision        string   `json:"revision"`
 	Title           string   `json:"title"`
 	Card            string   `json:"card"`
+	Tools           []string `json:"tools,omitempty"`
 	ContentHash     string   `json:"content_hash"`
 	Why             []string `json:"why_selected"`
 	NeedsVerify     []string `json:"needs_verify,omitempty"`
@@ -76,6 +77,39 @@ func consultText(q ConsultRequest) string {
 	return s
 }
 
+// entryToolPaths returns deduplicated, sorted normalized paths (`knowledge/tools/<script>`)
+// referenced by an entry so HQ and workers can locate self-built tools directly from consult cards.
+func entryToolPaths(e knowledgeOp) []string {
+	refs := toolRefs(e.Title + "\n" + e.Body + "\n" + altText(e))
+	if len(refs) == 0 {
+		return nil
+	}
+	seen := map[string]bool{}
+	out := make([]string, 0, len(refs))
+	for _, r := range refs {
+		p := "knowledge/tools/" + r
+		if !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func isToolQuery(q ConsultRequest) bool {
+	if q.Action == "diagnose" || q.Action == "dispatch" {
+		return true
+	}
+	low := strings.ToLower(q.Query)
+	for _, kw := range []string{"tool", "script", "diagnose", "triage", "check", "cleanup", "disk", "工具", "脚本", "排查", "诊断", "检查", "清理"} {
+		if strings.Contains(low, kw) {
+			return true
+		}
+	}
+	return false
+}
+
 func consultEligible(e knowledgeOp, q ConsultRequest, now int64) (string, []string) {
 	if e.Sensitive || e.Topic == "accounts" {
 		return "private", nil
@@ -97,6 +131,9 @@ func consultEligible(e knowledgeOp, q ConsultRequest, now int64) (string, []stri
 				return "", []string{"legacy rule: verify current applicability"}
 			}
 		default:
+			if q.Role == "hq" && e.Kind == KindHowto && len(entryToolPaths(e)) > 0 {
+				return "", []string{"tool-linked howto: verify script flags before running"}
+			}
 			if q.Role == "hq" && q.IncludeLegacy {
 				return "", []string{"scope unknown; investigation only"}
 			}
@@ -148,20 +185,35 @@ func compactLegacyBody(body string) (string, bool) {
 }
 
 func memoryCard(e knowledgeOp) string {
+	var s string
 	if e.Memory == nil {
 		snippet, truncated := compactLegacyBody(e.Body)
-		if snippet == "" {
-			return e.Title
+		switch {
+		case snippet == "":
+			s = e.Title
+		case truncated:
+			s = e.Title + "\n" + snippet + "\nFull entry: gtmux knowledge show " + e.ID
+		default:
+			s = e.Title + "\n" + snippet
 		}
-		if truncated {
-			return e.Title + "\n" + snippet + "\nFull entry: gtmux knowledge show " + e.ID
+	} else {
+		m := e.Memory
+		s = e.Title + "\n" + m.Summary
+		for _, exception := range m.Exceptions {
+			s += "\nException: " + exception
 		}
-		return e.Title + "\n" + snippet
 	}
-	m := e.Memory
-	s := e.Title + "\n" + m.Summary
-	for _, exception := range m.Exceptions {
-		s += "\nException: " + exception
+	if tools := entryToolPaths(e); len(tools) > 0 {
+		var missing []string
+		for _, tp := range tools {
+			short := strings.TrimPrefix(tp, "knowledge/")
+			if !strings.Contains(s, short) {
+				missing = append(missing, tp)
+			}
+		}
+		if len(missing) > 0 {
+			s += "\nTools: " + strings.Join(missing, ", ")
+		}
 	}
 	return s
 }
@@ -234,6 +286,7 @@ func consultEntries(ops []knowledgeOp, q ConsultRequest, now int64) (ConsultResu
 		required bool
 	}
 	var ranks []ranked
+	toolQuery := isToolQuery(q)
 	for i, e := range eligible {
 		score := c.score(probe, i)
 		reasons := []string{"text relevance"}
@@ -246,6 +299,10 @@ func consultEntries(ops []knowledgeOp, q ConsultRequest, now int64) (ConsultResu
 			continue
 		}
 		score += 0.2 * overlap(probe, tokens(e.Title))
+		if e.Kind == KindHowto && len(entryToolPaths(e)) > 0 && toolQuery {
+			score += 0.35
+			reasons = append(reasons, "self-built tool")
+		}
 		required := protectedEntry(e) && (actionMatch || e.Memory == nil)
 		if required {
 			score += 2
@@ -270,7 +327,7 @@ func consultEntries(ops []knowledgeOp, q ConsultRequest, now int64) (ConsultResu
 			}
 			continue
 		}
-		r.Items = append(r.Items, ConsultItem{ID: e.ID, Revision: entryRevision(e), Title: e.Title, Card: card, ContentHash: fmt.Sprintf("%x", sha256.Sum256([]byte(card))), Why: rank.why, NeedsVerify: needs[e.ID], EstimatedTokens: cost})
+		r.Items = append(r.Items, ConsultItem{ID: e.ID, Revision: entryRevision(e), Title: e.Title, Card: card, Tools: entryToolPaths(e), ContentHash: fmt.Sprintf("%x", sha256.Sum256([]byte(card))), Why: rank.why, NeedsVerify: needs[e.ID], EstimatedTokens: cost})
 		r.EstimatedTokens += cost
 	}
 	b, _ := json.Marshal(struct {

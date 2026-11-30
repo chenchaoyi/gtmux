@@ -477,3 +477,63 @@ func TestLintFlagsOversizedCarriers(t *testing.T) {
 		}
 	}
 }
+
+func TestLintEscalationDueAndMonolingualExemption(t *testing.T) {
+	ops := []knowledgeOp{
+		{V: 2, Op: knowledgeOpAdd, ID: "pitfalls/recurring-unpromoted", Topic: "pitfalls", Kind: KindPitfalls, Title: "Recurring unpromoted pitfall", Body: "happens repeatedly", Hits: 3, At: 1, Lang: "en"},
+		{V: 2, Op: knowledgeOpAdd, ID: "pitfalls/recurring-promoted", Topic: "pitfalls", Kind: KindPitfalls, Title: "Recurring promoted pitfall", Body: "still happening", Hits: 6, Audience: AudienceMachine, At: 2, Lang: "en"},
+		{V: 2, Op: knowledgeOpAdd, ID: "accounts/my-login", Topic: "accounts", Kind: KindFacts, Title: "My login username", Body: "user=demo", At: 3, Lang: "en"},
+		{V: 2, Op: knowledgeOpAdd, ID: "environment/private-host", Topic: "environment", Kind: KindFacts, Title: "Private host ip", Body: "", BodyEnc: "age-b64:abc", Sensitive: true, At: 4, Lang: "en"},
+	}
+	rep := lintWith(ops, 100, nil)
+	esc := findings(rep, "escalation-due")
+	if len(esc) != 2 {
+		t.Fatalf("escalation-due = %+v, want 2 findings", esc)
+	}
+	for _, f := range esc {
+		if f.Severity != "review" {
+			t.Errorf("escalation-due severity = %q, want review", f.Severity)
+		}
+	}
+	mono := findings(rep, "monolingual")
+	for _, f := range mono {
+		if f.ID == "accounts/my-login" || f.ID == "environment/private-host" {
+			t.Errorf("accounts/sensitive entry must be exempt from monolingual: %+v", f)
+		}
+	}
+}
+
+func TestLintCLIAggregatesBacklogUnlessDetail(t *testing.T) {
+	asHQ(t)
+	if err := knowledgeAdd([]string{"--topic", "pitfalls", "--title", "standalone backlog item", "--lang", "en"}); err != nil {
+		t.Fatal(err)
+	}
+	id := "pitfalls/" + Slug("standalone backlog item")
+	if err := knowledgeHit([]string{id, "--n", "3"}); err != nil {
+		t.Fatal(err)
+	}
+
+	compactOut := captureStdout(t, func() {
+		if rc := CmdKnowledge([]string{"lint"}); rc != 0 {
+			t.Fatalf("lint rc=%d", rc)
+		}
+	})
+	if !strings.Contains(compactOut, "escalation-due") {
+		t.Fatalf("default lint must still show escalation-due:\n%s", compactOut)
+	}
+	if !strings.Contains(compactOut, "--detail") {
+		t.Fatalf("default lint must summarize backlog with --detail hint:\n%s", compactOut)
+	}
+	if strings.Contains(compactOut, "standalone entry with no [[link]]") {
+		t.Fatalf("default lint should not print per-entry orphan line:\n%s", compactOut)
+	}
+
+	detailOut := captureStdout(t, func() {
+		if rc := CmdKnowledge([]string{"lint", "--detail"}); rc != 0 {
+			t.Fatalf("lint --detail rc=%d", rc)
+		}
+	})
+	if !strings.Contains(detailOut, "standalone entry with no [[link]]") {
+		t.Fatalf("lint --detail must expand orphan lines:\n%s", detailOut)
+	}
+}

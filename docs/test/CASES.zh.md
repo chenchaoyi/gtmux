@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1585 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1587 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3893 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3905 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2884 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -541,6 +541,11 @@
 | SIM272-009 | Reject nonunique/unavailable records |
 | SIM272-010 | The same exact UDID is used by the simctl container lookup and WebDriver; runtime and name match the inventory, noReset is true, and implicit discovery leaves the explicit override unset |
 | SIM272-011 | Reject before reclaimBefore, writeDebugFlags, Appium spawn or remote connection |
+| KBV-001 | Ledger lines store body_enc with empty plaintext body; rendered topic and promotion .md files have 0600 mode and lock placeholders; default show hides plaintext; show --reveal and owner KnowledgeEntry decrypt exact prose; sensitive --off restores plaintext; consult and machine.md never leak secrets. |
+| KBV-002 | vault encrypt encrypts all live sensitive entries, scrubs historical plaintext bodies for currently-sensitive IDs, re-renders 0600 topic files, and the exported key imported on another host decrypts the entries cleanly. |
+| KBV-003 | Consult returns normalized knowledge/tools/<script> paths and boosts tool-linked howto entries; spawn injection attaches at most 3 non-sensitive, non-hypothesis cards within 300 tokens and never includes sensitive, accounts, or hypothesis entries. |
+| KBV-004 | Lint reports escalation-due (review) and omits monolingual for accounts/sensitive; default CLI lint aggregates orphan/monolingual/assumed-kind while --detail lists all; errorSignature rejects AttributeError, JSONDecodeError, and ls/stat/cat No such file noise; compact removes only settled candidates. |
+| KBV-005 | Non-sensitive entry invokes `knowledge show <id> --json`; sensitive entry invokes `knowledge show <id> --json --reveal`. |
 | KBCARRIER-COMPAT | Manual landing succeeds with the exact read token. Everyone remains manual-only; other audiences keep their own exit. Generated manual instructions name the required revision; legacy receipts still fold. |
 | KBCARRIER-REVISION | Stale/missing new receipts append nothing and leave R1 pending; old publication cannot overwrite an already landed R1. Carry publication and settlement share the existing ledger lock. Review following successful R0 carry leaves R1 pending. Current manual ref succeeds; clients propagate the read version and do not silently fetch a new version for an old confirmation. |
 | KBCARRIER-ATOMIC | Successful publication yields complete new content and 0600 private mode while pinned readers retain complete original content. Failure before publish leaves original bytes/mode intact and cannot settle landing. File fsync precedes publication and parent sync follows it; errors propagate. Existing manually changed or duplicate sections stay conflicts. No claim of real power-loss simulation. |

@@ -16,7 +16,7 @@ gtmux knowledge consult --query '发布新版本，沿用访问限制' --action 
 
 结果为 JSON：完整卡片、版本、选择理由、待核验项及估算 token。预算范围 1–2000，最多 6 张；不会截掉例外来凑预算。`missing_required` 非空表示相关保护规则因过期、待复核或预算不足未能提供，先处理缺口。查询本身不写 hit 或使用记录。
 
-`--tool name=version` 可重复；有版本约束的卡片必须精确匹配。`--role hq` 选择 HQ 内容，不授予写权限。旧条目没有范围时默认不推送；HQ 调查可加 `--include-legacy`，结果明确提示范围未知。原 `search` 仍可供人工广泛查找。`--purpose audit|evaluation` 标明审计或评测目的；HQ 的新版种子指令已接入编写 goal 前的 consult；现有 spawn 自动提示未被替换，worker 调用者仍须主动读取。源码修改不会更新活动 HQ 指令，须经正常版本升级与 seed 生效。
+`--tool name=version` 可重复；有版本约束的卡片必须精确匹配。`--role hq` 选择 HQ 内容，不授予写权限，并在返回卡片和 `tools` 字段中直接带出 HQ 在 `knowledge/tools/` 下的自建脚本路径。旧条目没有范围时默认不推送；HQ 调查可加 `--include-legacy`，结果明确提示范围未知。原 `search` 仍可供人工广泛查找。`--purpose audit|evaluation` 标明审计或评测目的。`gtmux spawn` 预检优先展示匹配的 `consult` 卡片（无命中时回退旧提示），并支持通过 `--inject-kb` 将最多 3 张非敏感、非假设卡片（上限 300 估算 token）附带进 worker 任务正文，同时尽力记录一条 `shown` 使用回执。源码修改不会更新活动 HQ 指令，须经正常版本升级与 seed 生效。
 
 ## 在 Obsidian 中查看与编辑
 

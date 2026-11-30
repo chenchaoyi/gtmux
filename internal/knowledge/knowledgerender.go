@@ -130,7 +130,7 @@ func renderPromotions(live []knowledgeOp) error {
 	for _, op := range pending {
 		path := promotionBriefPath(op)
 		expected[filepath.Base(path)] = true
-		if err := state.WriteFile(path, []byte(renderPromotionBrief(op)), 0o644); err != nil {
+		if err := state.WriteFile(path, []byte(renderPromotionBrief(op)), 0o600); err != nil {
 			return err
 		}
 	}
@@ -193,6 +193,11 @@ func renderEntry(b *strings.Builder, op knowledgeOp, lang string) {
 		title, rawBody, tag := pick(op, lang)
 		if tag != "" {
 			title += " [" + tag + "]"
+		}
+		if HasEncryptedContent(op) {
+			b.WriteString("- **" + title + "** — " + encryptedPlaceholder(op.ID, lang) + "\n")
+			b.WriteString("  · " + provenanceFooter(op) + "\n")
+			return
 		}
 		body := strings.TrimSpace(rawBody)
 		if body != "" && !strings.Contains(body, "\n") && len(body) <= knowledgeInlineBodyMax {
@@ -313,7 +318,7 @@ func writeTopicRender(topic, desc string, live []knowledgeOp, now int64) error {
 	if err := migrateTopicFile(topic, now); err != nil {
 		return err
 	}
-	return state.WriteFile(topicPath(topic), []byte(renderTopic(topic, desc, live)), 0o644)
+	return state.WriteFile(topicPath(topic), []byte(renderTopic(topic, desc, live)), 0o600)
 }
 
 // renderAllTopics re-renders every BUILT-IN topic that has live entries OR

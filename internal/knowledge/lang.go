@@ -24,9 +24,10 @@ func validLang(l string) bool { return contains(Langs, l) }
 
 // knowledgeAlt is the other language's half of an entry.
 type altHalf struct {
-	Lang  string `json:"lang"`
-	Title string `json:"title"`
-	Body  string `json:"body,omitempty"`
+	Lang    string `json:"lang"`
+	Title   string `json:"title"`
+	Body    string `json:"body,omitempty"`
+	BodyEnc string `json:"body_enc,omitempty"`
 }
 
 // reviewAlternate copies a replacement or the current live half during preparation,

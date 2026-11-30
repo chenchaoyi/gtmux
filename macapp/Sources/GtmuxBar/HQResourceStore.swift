@@ -123,9 +123,14 @@ final class HQResourceStore: ObservableObject {
         guard !loadingEntryIDs.contains(entry.id) else { return }
         loadingEntryIDs.insert(entry.id)
         let id = entry.id
+        let needsReveal = entry.sensitive == true
         let read = read
         DispatchQueue.global(qos: .userInitiated).async {
-            let detail: KBEntry? = read(["knowledge", "show", id, "--json"]).flatMap {
+            var args = ["knowledge", "show", id, "--json"]
+            if needsReveal {
+                args.append("--reveal")
+            }
+            let detail: KBEntry? = read(args).flatMap {
                 try? JSONDecoder().decode(KBEntry.self, from: $0)
             }
             DispatchQueue.main.async {

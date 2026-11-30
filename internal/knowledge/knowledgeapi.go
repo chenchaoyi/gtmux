@@ -66,6 +66,7 @@ type KnowledgeEntryRow struct {
 	// Sensitive (kb-sensitive-entries): the commander's own detail, kept on this machine.
 	// Surfaces show a lock; nothing else changes for a reader on their own device.
 	Sensitive bool `json:"sensitive,omitempty"`
+	Encrypted bool `json:"encrypted,omitempty"`
 }
 
 // KnowledgeEntryFull is one entry WITH its body, for the detail read.
@@ -111,7 +112,7 @@ func rowOf(op knowledgeOp) KnowledgeEntryRow {
 		Kind: op.Kind, KindAssumed: op.KindAssumed, Tags: op.Tags, Provenance: op.Provenance,
 		Hits: op.Hits, HitLast: op.HitLast, Audience: op.Audience, AudienceRepo: op.AudienceRepo, Status: op.Status,
 		IssueURL: op.IssueURL, Lang: op.Lang, LangAssumed: op.LangAssumed,
-		Sensitive: op.Sensitive,
+		Sensitive: op.Sensitive, Encrypted: HasEncryptedContent(op),
 	}
 	if op.Alt != nil {
 		row.AltLang, row.AltTitle = op.Alt.Lang, op.Alt.Title
@@ -281,11 +282,26 @@ func KnowledgeEntry(id string) (KnowledgeEntryFull, bool) {
 	if !ok {
 		return KnowledgeEntryFull{}, false
 	}
-	full := KnowledgeEntryFull{KnowledgeEntryRow: rowOf(op), Body: op.Body, Sources: op.Sources}
+	row := rowOf(op)
+	body := op.Body
+	altBody := ""
 	if op.Alt != nil {
-		full.AltBody = op.Alt.Body
+		altBody = op.Alt.Body
 	}
-	return full, true
+	if HasEncryptedContent(op) {
+		if revealed, decErr := revealEntry(op); decErr == nil {
+			body = revealed.Body
+			if revealed.Alt != nil {
+				altBody = revealed.Alt.Body
+			}
+		} else {
+			body = vaultUnavailablePlaceholder(op.ID, op.Lang)
+			if op.Alt != nil && op.Alt.BodyEnc != "" {
+				altBody = vaultUnavailablePlaceholder(op.ID, op.Alt.Lang)
+			}
+		}
+	}
+	return KnowledgeEntryFull{KnowledgeEntryRow: row, Body: body, AltBody: altBody, Sources: op.Sources}, true
 }
 
 // KnowledgeEntryJSON is KnowledgeEntry marshaled, for the serve dep.
@@ -387,10 +403,12 @@ func readEntry(op knowledgeOp) entryRead { return entryRead{op, entryRevision(op
 func readEntrySummary(op knowledgeOp) entryRead {
 	rev := entryRevision(op)
 	op.Body = ""
+	op.BodyEnc = ""
 	op.Sources = nil
 	if op.Alt != nil {
 		alt := *op.Alt
 		alt.Body = ""
+		alt.BodyEnc = ""
 		op.Alt = &alt
 	}
 	return entryRead{op, rev}

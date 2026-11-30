@@ -75,14 +75,15 @@ const (
 // path always stamps Seq (the event high-water mark) so every entry can at least
 // be placed on the stream.
 type knowledgeOp struct {
-	V     int    `json:"v"`
-	Op    string `json:"op"`
-	ID    string `json:"id"`
-	OpID  string `json:"op_id,omitempty"` // joins this mutation to event and diagnostic receipts
-	Topic string `json:"topic"`
-	Title string `json:"title,omitempty"`
-	Body  string `json:"body,omitempty"`
-	At    int64  `json:"at"`
+	V       int    `json:"v"`
+	Op      string `json:"op"`
+	ID      string `json:"id"`
+	OpID    string `json:"op_id,omitempty"` // joins this mutation to event and diagnostic receipts
+	Topic   string `json:"topic"`
+	Title   string `json:"title,omitempty"`
+	Body    string `json:"body,omitempty"`
+	BodyEnc string `json:"body_enc,omitempty"`
+	At      int64  `json:"at"`
 	// Provenance: where this lesson came from.
 	Seq             int64       `json:"seq"`                        // event high-water mark at write
 	SeqRange        string      `json:"seq_range,omitempty"`        // the distill delta, "a..b"
@@ -436,7 +437,32 @@ func foldKnowledge(ops []knowledgeOp) []knowledgeOp {
 			mark(op.ID, func(e *knowledgeOp) { e.Kind, e.KindAssumed = o.Kind, false })
 		case knowledgeOpSensitive:
 			o := op
-			mark(op.ID, func(e *knowledgeOp) { e.Sensitive, e.Confirmed = o.Sensitive, o.Confirmed })
+			mark(op.ID, func(e *knowledgeOp) {
+				e.Sensitive, e.Confirmed = o.Sensitive, o.Confirmed
+				if o.Sensitive {
+					if o.BodyEnc != "" {
+						e.Body = ""
+						e.BodyEnc = o.BodyEnc
+					}
+					if o.Alt != nil && o.Alt.BodyEnc != "" && e.Alt != nil {
+						alt := *e.Alt
+						alt.Body = ""
+						alt.BodyEnc = o.Alt.BodyEnc
+						e.Alt = &alt
+					}
+				} else {
+					if o.Body != "" {
+						e.Body = o.Body
+						e.BodyEnc = ""
+					}
+					if o.Alt != nil && o.Alt.Body != "" && e.Alt != nil {
+						alt := *e.Alt
+						alt.Body = o.Alt.Body
+						alt.BodyEnc = ""
+						e.Alt = &alt
+					}
+				}
+			})
 		case knowledgeOpAlt:
 			o := op
 			mark(op.ID, func(e *knowledgeOp) {

@@ -164,4 +164,37 @@ final class ResourceReadFake: @unchecked Sendable {
             fake.calls.filter { $0 == ["knowledge", "show", "fixture/lesson", "--json"] }.count, 1)
         store.stop()
     }
+
+    @MainActor
+    func testLoadEntryDetailPassesRevealOnlyForSensitiveEntries() async throws {
+        let lock = NSLock()
+        var recorded: [[String]] = []
+        let store = HQResourceStore(
+            read: { args in
+                lock.lock()
+                recorded.append(args)
+                lock.unlock()
+                if args == ["knowledge", "show", "accounts/ssh", "--json", "--reveal"] {
+                    return Data(#"{"id":"accounts/ssh","topic":"accounts","title":"SSH","body":"ssh deploy@host","at":2,"sensitive":true,"revision":"rev-sec"}"#.utf8)
+                }
+                return nil
+            }
+        )
+        let summary = try JSONDecoder().decode(
+            KBEntry.self,
+            from: Data(#"{"id":"accounts/ssh","topic":"accounts","title":"SSH","at":2,"sensitive":true,"revision":"rev-sec"}"#.utf8)
+        )
+        store.loadEntryDetail(summary)
+        for _ in 0..<200 {
+            if !store.loadingEntryIDs.contains(summary.id) && store.entryDetails[summary.id] != nil {
+                break
+            }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertEqual(store.resolvedEntry(summary).body, "ssh deploy@host")
+        lock.lock()
+        let count = recorded.filter { $0 == ["knowledge", "show", "accounts/ssh", "--json", "--reveal"] }.count
+        lock.unlock()
+        XCTAssertEqual(count, 1)
+    }
 }

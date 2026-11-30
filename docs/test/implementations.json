@@ -1785,12 +1785,15 @@
   "internal/knowledge/consult_test.go": {
     "cases": [
       "KBMEM-CONSULT",
-      "KBS-002"
+      "KBS-002",
+      "KBV-003"
     ],
     "selectors": [
       "TestConsultScopeVersionAndEvidenceBoundaries",
       "TestConsultWholeCardsProtectedOverflowAndNegativeQuery",
-      "TestConsultCompactLegacyCardsPreserveStructuredExceptions"
+      "TestConsultCompactLegacyCardsPreserveStructuredExceptions",
+      "TestConsultSurfacesSelfBuiltToolsAndBoostsHowto",
+      "TestConsultForSpawnCapsCardsAndExcludesPrivate"
     ]
   },
   "internal/knowledge/dream_test.go": {
@@ -1850,14 +1853,16 @@
     "cases": [
       "KBCARRIER-REVISION",
       "KBS-002",
-      "KBS-003"
+      "KBS-003",
+      "KBV-004"
     ],
     "selectors": [
       "TestKnowledgePromotionVerbChain",
       "TestABlankReasonIsNoReason",
       "TestKnowledgeAddAndSupersedeScopedMemoryRule",
       "TestKnowledgeMutationsAcceptHQSubtree",
-      "TestKnowledgeListSummaryOmitsBodiesPreservesRevision"
+      "TestKnowledgeListSummaryOmitsBodiesPreservesRevision",
+      "TestKnowledgeCompactPrunesSettledCandidates"
     ]
   },
   "internal/knowledge/landing_revision_test.go": {
@@ -7043,20 +7048,25 @@
   "internal/knowledge/lint_test.go": {
     "cases": [
       "KBS-003",
-      "LCG-002"
+      "LCG-002",
+      "KBV-004"
     ],
     "selectors": [
       "TestLintIndexedLinkAndNearDuplicateParity",
-      "TestLintFlagsOversizedCarriers"
+      "TestLintFlagsOversizedCarriers",
+      "TestLintEscalationDueAndMonolingualExemption",
+      "TestLintCLIAggregatesBacklogUnlessDetail"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
     "cases": [
-      "KBS-006"
+      "KBS-006",
+      "KBV-005"
     ],
     "selectors": [
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
-      "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand"
+      "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
+      "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries"
     ]
   },
   "internal/radar/taskmatch_test.go": {
@@ -7085,10 +7095,39 @@
   },
   "internal/app/doctor_test.go": {
     "cases": [
-      "LCG-002"
+      "LCG-002",
+      "KBV-002"
     ],
     "selectors": [
-      "TestLocalCharterRowFlagsOversizedLocal"
+      "TestLocalCharterRowFlagsOversizedLocal",
+      "TestVaultRowReportsVaultHealthStates"
+    ]
+  },
+  "internal/knowledge/secretvault_test.go": {
+    "cases": [
+      "KBV-001",
+      "KBV-002"
+    ],
+    "selectors": [
+      "TestSensitiveEntryEncryptedAtRestAndRevealedExplicitly",
+      "TestVaultLifecycleInitExportImportAndEncryptLegacy",
+      "TestVaultEnvKeyOverrideAndZeroLeakage"
+    ]
+  },
+  "internal/mine/mine_test.go": {
+    "cases": [
+      "KBV-004"
+    ],
+    "selectors": [
+      "TestErrorDenyDropsGenericPythonAndShellProbeNoise"
+    ]
+  },
+  "internal/app/spawn_kb_test.go": {
+    "cases": [
+      "KBV-003"
+    ],
+    "selectors": [
+      "TestBuildSpawnKBInjectionBoundedAndNonSensitive"
     ]
   }
 }

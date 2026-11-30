@@ -186,9 +186,9 @@ HQ 在知识库中记录可供后续任务参考的经验，例如登录方法�
 
 - 你纠正了 HQ、某个 agent 崩了、或者同一个坑踩到第二次时，HQ 要么记下一条经验（`⟣ 📓 captured`），要么用一句话说明为什么没有值得留的东西。
 - 任何 agent 都能投一条候选：`gtmux capture "wrangler TLS-resets on the office network; retry @pitfalls"`。gtmux 每天还会读一遍各 agent 的会话日志（不调用模型），把你纠正 agent 的地方和反复失败的工具排进队列。大约每周一次（`distill`），HQ 逐条归档或驳回，并写明理由。
-- 给你建议或派活之前，HQ 先查知识库，并说出它的建议依据哪一条。`gtmux spawn` 派活前也会列出相关条目。
-- 超出这台机器的经验会被提升：进 `LOCAL.md`、给这台 Mac 上的所有 agent、进某个仓库的 `AGENTS.md`，或者以预填好的 issue 交给 gtmux 本身。
-- 你自己的信息（账号、个人情况）只有在 HQ 把原文给你看过、你点头之后才会记。
+- 给你建议或派活之前，HQ 先用 `gtmux knowledge consult --role hq` 查阅范围规则，并直接带出 `knowledge/tools/` 下自建的可复用脚本。`gtmux spawn` 派活前也会优先显示匹配的 `consult` 卡片；加 `--inject-kb` 可把最多 3 张非敏感卡片（上限 300 token）直接附带进 worker 任务正文。
+- 超出这台机器的经验会被提升：进 `LOCAL.md`、给这台主机上的所有 agent、进某个仓库的 `AGENTS.md`，或者以预填好的 issue 交给 gtmux 本身。`gtmux knowledge lint` 会标出反复踩中却尚未晋升或需要收紧的条目（`escalation-due`）。
+- 你自己的信息（账号、环境 IP、SSH 密钥路径等）只有在 HQ 把原文给你看过、你点头之后才会记；敏感条目落盘前即用 `age` X25519 静态加密（自动适配 macOS Keychain、Linux Secret Service 与 `0600` 密钥文件回退），渲染文件以 `0600` 权限脱敏保存，需要时用 `gtmux knowledge show <id> --reveal` 解密。
 
 知识库存在哪、有哪些命令、你自己能改什么，见 [HQ 知识库](../knowledge.zh.md)。
 

@@ -723,3 +723,31 @@ func TestKnowledgeListSummaryOmitsBodiesPreservesRevision(t *testing.T) {
 		t.Fatalf("summary alt should keep title and omit body: %+v", rows[0].Alt)
 	}
 }
+
+func TestKnowledgeCompactPrunesSettledCandidates(t *testing.T) {
+	asHQ(t)
+	if err := AppendCandidate(Candidate{At: 100, Topic: "pitfalls", Key: "pitfalls/settled-one", Lesson: "settled lesson", Seq: 10}); err != nil {
+		t.Fatal(err)
+	}
+	if err := AppendCandidate(Candidate{At: 101, Topic: "pitfalls", Key: "pitfalls/pending-one", Lesson: "pending lesson", Seq: 11}); err != nil {
+		t.Fatal(err)
+	}
+	if rc := CmdKnowledge([]string{"dismiss", "--capture", "pitfalls/settled-one", "--why", "already covered"}); rc != 0 {
+		t.Fatalf("dismiss rc=%d", rc)
+	}
+	before, _ := readCandidateSources()
+	if len(before) != 2 {
+		t.Fatalf("before compact raw spool = %d, want 2", len(before))
+	}
+	if rc := CmdKnowledge([]string{"compact"}); rc != 0 {
+		t.Fatalf("compact rc=%d", rc)
+	}
+	after, _ := readCandidateSources()
+	if len(after) != 1 || after[0].Key != "pitfalls/pending-one" {
+		t.Fatalf("after compact raw spool = %+v, want only pending-one", after)
+	}
+	pending, _ := readCandidates()
+	if len(pending) != 1 || pending[0].Key != "pitfalls/pending-one" {
+		t.Fatalf("after compact pending view = %+v, want only pending-one", pending)
+	}
+}

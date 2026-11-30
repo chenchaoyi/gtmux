@@ -1,6 +1,7 @@
 package app
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"github.com/chenchaoyi/gtmux/internal/diag"
@@ -75,7 +76,7 @@ var spawnActed bool
 func spawnRun(args []string) int {
 	var (
 		paneFlag, worktree, model, agent, cwd, title, goalFile, matter string
-		noOpen, headless, oneshot, force, asJSON                       bool
+		noOpen, headless, oneshot, force, asJSON, injectKB             bool
 		timeout                                                        time.Duration
 		goalParts                                                      []string
 	)
@@ -220,6 +221,8 @@ func spawnRun(args []string) int {
 			oneshot = true
 		case a == "--force":
 			force = true
+		case a == "--inject-kb":
+			injectKB = true
 		case a == "--json":
 			asJSON = true
 		case a == "--timeout":
@@ -325,13 +328,30 @@ func spawnRun(args []string) int {
 	}
 
 	// Pre-flight (advisory — warns, never blocks). Silenced in --json mode.
+	var injectedKB knowledge.ConsultResult
+	dispatchGoal := goal
+	if injectKB {
+		var block string
+		injectedKB, block = buildSpawnKBInjection(cwd, goal)
+		if block != "" {
+			dispatchGoal = goal + "\n\n" + block
+			if !asJSON {
+				ids := make([]string, 0, len(injectedKB.Items))
+				for _, it := range injectedKB.Items {
+					ids = append(ids, it.ID)
+				}
+				i18n.Say("• injected KB context ("+strconv.Itoa(len(ids))+" card(s)): "+strings.Join(ids, ", "),
+					"• 已附带知识库上下文（"+strconv.Itoa(len(ids))+" 张卡片）："+strings.Join(ids, ", "))
+			}
+		}
+	}
 	if !asJSON {
 		spawnPreflight(model, cwd, goal)
 	}
 
 	// Target a pane: reuse --pane, RESUME a previous attempt's undelivered session, or
 	// create a fresh session (optionally in a worktree).
-	pane, session, ownSession, wtPath, branch, resumeID, rc, launchErr := spawnTarget(paneFlag, worktree, cwd, goal, agent, model, title, noOpen, headless, oneshot, asJSON, matter)
+	pane, session, ownSession, wtPath, branch, resumeID, rc, launchErr := spawnTarget(paneFlag, worktree, cwd, dispatchGoal, agent, model, title, noOpen, headless, oneshot, asJSON, matter)
 	if rc != 0 {
 		return rc
 	}
@@ -395,7 +415,7 @@ func spawnRun(args []string) int {
 	// swallowed Enter without a blind re-paste. Reused as-is (send-submit-reliability);
 	// it now runs against a READY composer, so a "fragment" verdict is a real drop, not
 	// a mid-boot repaint.
-	payload := spawnBindingPayload(pane, agent, goal+"\n\n"+relayContext)
+	payload := spawnBindingPayload(pane, agent, dispatchGoal+"\n\n"+relayContext)
 	bindingToken = transcript.SessionBindingToken(payload)
 	res := dispatch.Deliver(dispatchbridge.DispatchIO(pane, agent), dispatchbridge.DeliverOpts(pane, agent, force, tune), payload)
 	// The sender's side of the story, exactly as `gtmux send` records it
@@ -420,6 +440,9 @@ func spawnRun(args []string) int {
 			Delivered: res.Delivered, State: string(res.State), OwnSession: ownSession,
 			Source: dispatch.SourceHQDispatched,
 		})
+	}
+	if res.Delivered && len(injectedKB.Items) > 0 {
+		recordSpawnKBUsage(taskID, pane, injectedKB)
 	}
 
 	return spawnReport(asJSON, taskID, pane, session, res)
@@ -826,9 +849,57 @@ func spawnPreflight(model, cwd, goal string) {
 				"• 订阅额度紧张（"+r.Warn+"）；可考虑 --model sonnet/haiku")
 		}
 	}
-	if kb := knowledge.MatchKnowledge(cwd, goal); kb != "" {
+	if _, kb := knowledge.ConsultForSpawn(cwd, goal, 300); kb != "" {
 		fmt.Println(kb)
 	}
+}
+
+// buildSpawnKBInjection queries scoped, non-sensitive, non-hypothesis worker cards
+// (<=300 estimated tokens, at most 3 cards) and formats a bounded context block for
+// `gtmux spawn --inject-kb`. Returns an empty block when no scoped cards match.
+func buildSpawnKBInjection(cwd, goal string) (knowledge.ConsultResult, string) {
+	res, _ := knowledge.ConsultForSpawn(cwd, goal, 300)
+	if len(res.Items) == 0 {
+		return knowledge.ConsultResult{}, ""
+	}
+	var b strings.Builder
+	b.WriteString("<!-- gtmux:kb-context -->\n")
+	b.WriteString("Relevant workspace knowledge (non-sensitive, bounded):\n")
+	for _, it := range res.Items {
+		b.WriteString("- [" + it.ID + "] " + strings.ReplaceAll(strings.TrimSpace(it.Card), "\n", " · ") + "\n")
+	}
+	b.WriteString("<!-- /gtmux:kb-context -->")
+	return res, b.String()
+}
+
+// recordSpawnKBUsage records a best-effort self-reported `shown` usage receipt for
+// cards attached via `--inject-kb`. Errors are ignored so usage telemetry never blocks spawn.
+func recordSpawnKBUsage(taskID, pane string, res knowledge.ConsultResult) {
+	if len(res.Items) == 0 || res.PlanID == "" {
+		return
+	}
+	keySource := taskID
+	if keySource == "" {
+		keySource = pane + ":" + strconv.FormatInt(time.Now().Unix(), 10)
+	}
+	taskKey := fmt.Sprintf("%x", sha256.Sum256([]byte(keySource)))
+	items := make([]knowledge.UsageItem, 0, len(res.Items))
+	for _, it := range res.Items {
+		items = append(items, knowledge.UsageItem{
+			ID:          it.ID,
+			Revision:    it.Revision,
+			ContentHash: it.ContentHash,
+		})
+	}
+	_, _ = knowledge.RecordUsage(knowledge.UsageReceipt{
+		Version:     1,
+		TaskKey:     taskKey,
+		PlanID:      res.PlanID,
+		Purpose:     "task",
+		Stage:       "shown",
+		Observation: "self_report",
+		Items:       items,
+	})
 }
 
 // spawnSessionName derives a tmux session name from the branch, else the goal head.
@@ -1077,15 +1148,17 @@ func commitsEN(n int) string {
 }
 
 func spawnHelp(w io.Writer) {
-	en := "usage: gtmux spawn [--pane <id>] [--worktree <branch>] [--title <slug>] [--matter <id>] [--model <m>] [--agent <cmd>] [--cwd <dir>] [--timeout <dur>] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <path|-> | <goal…>)\n" +
+	en := "usage: gtmux spawn [--pane <id>] [--worktree <branch>] [--title <slug>] [--matter <id>] [--model <m>] [--agent <cmd>] [--cwd <dir>] [--timeout <dur>] [--inject-kb] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <path|-> | <goal…>)\n" +
 		"  --goal-file reads the goal from a file (or - for stdin). Use it for any goal that is\n" +
 		"  more than one short line: a goal passed as an argument must survive shell parsing first,\n" +
 		"  and backticks/$/quotes/newlines do not.\n" +
+		"  --inject-kb  attach up to 3 scoped, non-sensitive KB cards (<=300 tokens) to the dispatched goal.\n" +
 		"  --matter <id>  explicitly associate this dispatch with an HQ workspace matter.\n" +
 		"  --timeout <dur>  override the delivery confirmation timeout (e.g. 45s, 2m)."
-	zh := "用法：gtmux spawn [--pane <id>] [--worktree <分支>] [--title <名>] [--matter <id>] [--model <模型>] [--agent <命令>] [--cwd <目录>] [--timeout <时长>] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <文件|-> | <任务…>)\n" +
+	zh := "用法：gtmux spawn [--pane <id>] [--worktree <分支>] [--title <名>] [--matter <id>] [--model <模型>] [--agent <命令>] [--cwd <目录>] [--timeout <时长>] [--inject-kb] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <文件|-> | <任务…>)\n" +
 		"  --goal-file 从文件（或 - 即 stdin）读取任务内容；凡是超过一行的指令都用它：\n" +
 		"  作为命令行参数传的任务必须先过 shell 解析，反引号/$/引号/换行都活不下来。\n" +
+		"  --inject-kb  自动附带最多 3 条匹配的非敏感、非假设知识库卡片（<=300 tokens）到任务正文。\n" +
 		"  --matter <id>  显式将本次派发关联到指定的 HQ 工作台事项。\n" +
 		"  --timeout <时长>  覆盖投递确认超时时间（如 45s、2m）。"
 	fmt.Fprintln(w, i18n.Tr(en, zh))

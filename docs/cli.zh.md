@@ -1255,7 +1255,9 @@ gtmux knowledge land <id> --ref "<issue url>"              # everyone：填入�
 gtmux knowledge withdraw <id> --why "…"                    # 撤回提升安排，保留知识条目本身
 gtmux knowledge sync [--force] [--repo <path>]             # 刷新各 agent 指令文件中的知识区块
 gtmux knowledge carriers                                   # 查看各 agent 指令文件及其同步状态
-gtmux knowledge lint [--json]                              # 体检：问题、独立条目信息提示、相似条目复核候选及 >24 KiB 载体预算告警；只报不改
+gtmux knowledge lint [--detail] [--json]                   # 体检：问题、待晋升项（escalation-due）、相似复核及 >24 KiB 载体预算告警（默认折叠长尾统计，--detail 展开）
+gtmux knowledge vault status|init|export-key|import-key|encrypt   # 敏感条目的跨系统 age 加密密钥管理与存量加密
+gtmux knowledge compact                                    # 清理 .pending-distill.jsonl 中已处理的候选记录
 gtmux knowledge style [--json]                             # 条目该怎么写：每条规则配一组改前改后
 gtmux knowledge search "<要找什么>" [--topic 主题] [--kind 种类]  # 用一句话问知识库，中英都行
 gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # 查找最相近的有效条目；`add` 写入前会显示，`capture --list` 按此分组
@@ -1269,7 +1271,7 @@ gtmux knowledge sensitive <id> [--off] --confirmed "<their words>"   # 为已有
 gtmux knowledge topic <name> --desc "…"                      # 声明自定义主题（如 clients、datasets 等）
 gtmux knowledge land <id> --ref "<pr/spec>"                  # 落地后填入 PR 或规格引用完成闭环
 gtmux knowledge promotions [--json]                          # 查看待导出的提升队列
-gtmux knowledge list [--topic t] [--summary] [--json]  ·  show <id> [--json]  ·  render [--check]
+gtmux knowledge list [--topic t] [--summary] [--json]  ·  show <id> [--reveal] [--json]  ·  render [--check]
 ```
 
 写给使用者的那一份导览（存在哪、一条经验怎么走完、你能改什么）在 [docs/knowledge.zh.md](knowledge.zh.md)。
@@ -1301,11 +1303,16 @@ pitfalls/workflows 一起出现；accounts / corrections / environment 不进派
 `GTMUX_LANG`（`--lang` 覆盖），本机文件按台账的多数语言渲染，`everyone` 的简报和
 issue 用英文。`lint` 报 `monolingual` 计数；gtmux 自己不翻译，两半都由 HQ 写。
 
-敏感条目是指挥官自己的信息（账号、个人情况、他自己决定放进来的凭据）。写入必须带
-`--confirmed "<their own words>"`，也就是 HQ 把条目给他看过、他点头的记录。它不进入
-本机全局或仓库的分发（`promote` 只接受 `hq`，`machine.md` 和仓库块跳过它）。
-整个 HQ 的导出仍包含台账和其中的敏感条目，所以要私下保管归档。Mac 和手机上显示一把锁。
-`lint` 的 `unmarked-sensitive` 报长得像凭据却没打标的条目。别人的密钥照旧不进库：
+敏感条目是指挥官自己的信息（账号、环境 IP、SSH 密钥路径或个人凭据）。写入必须带
+`--confirmed "<their own words>"`，也就是 HQ 把条目给他看过、他点头的记录。写入
+`.ledger.jsonl` 时正文（含 `Alt.Body`）会自动以无 cgo 的 `age` X25519 静态加密为 `body_enc`，
+渲染的主题 `.md` 文件以 `0600` 权限脱敏保存，`gtmux knowledge show <id>` 默认隐藏正文，加 `--reveal`
+才解密。密钥在首次写入敏感条目时自动创建，由平台适配器按系统托管（macOS Keychain、Linux `secret-tool`，
+或自动回退 `0600` 密钥文件，也支持 `GTMUX_KB_KEY` 覆盖）。使用 `gtmux knowledge vault status|init|export-key|import-key|encrypt`
+可查看状态、备份/导入恢复密钥或就地加密存量明文敏感条目；`gtmux doctor` 也会报告敏感知识加密库健康状态。
+它不进入本机全局或仓库的分发（`promote` 只接受 `hq`，`machine.md`、`consult`、`spawn --inject-kb` 和仓库块均跳过它）。
+整个 HQ 的导出仍包含台账和其中的敏感条目，所以要私下保管归档。Mac 和手机上显示一把锁并在机主点开时按需解密。
+`lint` 的 `unmarked-sensitive` 报长得像凭据却没打标的条目，且 `accounts` 和敏感条目豁免 `monolingual` 检查。别人的密钥照旧不进库：
 只记在哪，不记本身。
 
 `lint` 还核对脚本和条目的配对：`knowledge/tools/` 下没有条目指向的脚本报
@@ -1392,6 +1399,7 @@ gtmux 直接启动的 Codex 默认使用 `--no-alt-screen`，覆盖 spawn、HQ �
 ```
 gtmux spawn "add a --dry-run flag to the deploy script"
 gtmux spawn --title fix-auth-mw --worktree feat/dry-run --model opus "add a --dry-run flag"
+gtmux spawn --cwd ~/src/app --inject-kb "deploy payment migration"   # 附带最多 3 条匹配的非敏感 KB 卡片（<=300 token）
 gtmux spawn --pane %14 "keep going, then run the tests"
 gtmux spawn --json "…"   # 输出包含 task_id、pane_id、loc、title、session、delivered、state、judged_by、evidence 的 JSON
 ```

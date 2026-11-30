@@ -9,6 +9,8 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
+	"github.com/chenchaoyi/gtmux/internal/knowledge"
+	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 // TestRenderSectionsTally checks the ok/recommended/blocking tally across status
@@ -537,5 +539,44 @@ func TestLocalCharterRowFlagsOversizedLocal(t *testing.T) {
 	}
 	if d := localCharterRow(); d.status != stRec || !strings.Contains(d.note, "24 KiB") {
 		t.Fatalf("oversized LOCAL.md = %+v, want stRec mentioning 24 KiB", d)
+	}
+}
+
+func TestVaultRowReportsVaultHealthStates(t *testing.T) {
+	forceEnglish(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("GTMUX_KB_VAULT_BACKEND", "file")
+	if err := os.MkdirAll(state.HQHome(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(state.HQHome())
+
+	// Uninitialized vault with no sensitive entries -> stInfo.
+	if d := vaultRow(); d.status != stInfo {
+		t.Fatalf("empty vaultRow = %+v, want stInfo", d)
+	}
+
+	// Adding an encrypted sensitive entry -> stOK.
+	bodyFile := filepath.Join(t.TempDir(), "s.txt")
+	if err := os.WriteFile(bodyFile, []byte("token=abc123456"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if rc := knowledge.CmdKnowledge([]string{
+		"add", "--topic", "accounts", "--title", "doctor-vault-check",
+		"--body-file", bodyFile, "--sensitive", "--confirmed", "yes",
+	}); rc != 0 {
+		t.Fatalf("add sensitive failed: rc=%d", rc)
+	}
+	if d := vaultRow(); d.status != stOK {
+		t.Fatalf("encrypted vaultRow = %+v, want stOK", d)
+	}
+
+	// Removing local private key while encrypted entry exists -> stMiss.
+	if err := os.Remove(filepath.Join(knowledge.Dir(), ".vault.key")); err != nil {
+		t.Fatal(err)
+	}
+	if d := vaultRow(); d.status != stMiss {
+		t.Fatalf("missing-key vaultRow = %+v, want stMiss", d)
 	}
 }

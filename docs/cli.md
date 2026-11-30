@@ -1476,7 +1476,9 @@ gtmux knowledge land <id> --ref "<issue url>"              # everyone: you opene
 gtmux knowledge withdraw <id> --why "…"                    # the entry was right, the promotion was not
 gtmux knowledge sync [--force] [--repo <path>]             # refresh the knowledge block in each agent's instruction file
 gtmux knowledge carriers                                   # each agent's instruction file and whether it is in sync
-gtmux knowledge lint [--json]                              # audit: issues plus standalone-entry info, similar-pair review candidates, and >24 KiB carrier-budget warnings (reports, never edits)
+gtmux knowledge lint [--detail] [--json]                   # audit: issues, escalation-due, similar-pair review, >24 KiB carrier-budget warnings (backlog summarized unless --detail)
+gtmux knowledge vault status|init|export-key|import-key|encrypt   # cross-OS age encryption for --sensitive entries
+gtmux knowledge compact                                    # prune already-settled candidates from .pending-distill.jsonl
 gtmux knowledge style [--json]                             # how an entry should read: every rule with a before and an after
 gtmux knowledge search "<text>" [--topic t] [--kind k]     # ask the base a question in words, in either language
 gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # the closest live entries; `add` shows them before writing; `capture --list` groups the pool by them
@@ -1490,7 +1492,7 @@ gtmux knowledge sensitive <id> [--off] --confirmed "<their words>"   # mark (or 
 gtmux knowledge topic <name> --desc "…"                      # declare your own topic (clients, datasets, …)
 gtmux knowledge land <id> --ref "<pr/spec>"                  # close the loop when it lands
 gtmux knowledge promotions [--json]                          # the pending export queue
-gtmux knowledge list [--topic t] [--summary] [--json]  ·  show <id> [--json]  ·  render [--check]
+gtmux knowledge list [--topic t] [--summary] [--json]  ·  show <id> [--reveal] [--json]  ·  render [--check]
 ```
 
 A reader's tour of all this — where it sits, how a lesson travels, what you can change —
@@ -1532,11 +1534,19 @@ majority language, the `everyone` brief and its issue go out in English. `lint` 
 
 A sensitive entry is the commander's own detail (an account, a personal fact, a
 credential they chose to keep here). It goes in only with `--confirmed "<their own
-words>"`, the record that HQ showed them the entry and they said yes. It is excluded from machine/repo distribution (`promote` accepts `hq` only;
-`machine.md` and repo blocks skip it). A whole-HQ export still includes the ledger,
+words>"`, the record that HQ showed them the entry and they said yes. Its `Body` (and
+`Alt.Body`) is encrypted at rest in `.ledger.jsonl` with cgo-free `age` X25519
+(`body_enc`), rendered topic `.md` files are written with `0600` mode and a lock
+placeholder, and `gtmux knowledge show <id>` hides the body until `--reveal` is passed.
+Vault keys are auto-provisioned on first sensitive write and stored via platform adapters
+(macOS Keychain, Linux Secret Service via `secret-tool`, or a `0600` key file fallback,
+overridable via `GTMUX_KB_KEY`). Use `gtmux knowledge vault status|init|export-key|import-key|encrypt`
+to inspect, back up, transfer, or migrate legacy plaintext sensitive entries; `gtmux doctor`
+also reports sensitive vault health. It is excluded from machine/repo distribution (`promote` accepts `hq` only;
+`machine.md`, `consult`, `spawn --inject-kb`, and repo blocks skip it). A whole-HQ export still includes the ledger,
 including sensitive entries, so keep that archive private. The
-Mac and the phone show a lock. `lint` reports `unmarked-sensitive` for an entry that
-reads like a credential without the mark. Other people's secrets still stay out: a
+Mac and the phone show a lock and decrypt on demand for the owner. `lint` reports `unmarked-sensitive` for an entry that
+reads like a credential without the mark, and exempts `accounts` and sensitive entries from `monolingual`. Other people's secrets still stay out: a
 pointer, never the thing.
 
 `lint` also pairs scripts with entries: a script under `knowledge/tools/` that no live
@@ -1645,6 +1655,7 @@ Direct Codex terminals launched by gtmux default to `--no-alt-screen`, including
 ```
 gtmux spawn "add a --dry-run flag to the deploy script"
 gtmux spawn --title fix-auth-mw --worktree feat/dry-run --model opus "add a --dry-run flag"
+gtmux spawn --cwd ~/src/app --inject-kb "deploy payment migration"   # attaches <=3 scoped non-sensitive KB cards (<=300 tokens)
 gtmux spawn --pane %14 "keep going, then run the tests"
 gtmux spawn --json "…"   # → {task_id, pane_id, loc, title, session, delivered, state, judged_by, evidence}
 ```

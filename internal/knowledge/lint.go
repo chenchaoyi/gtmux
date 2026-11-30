@@ -338,7 +338,7 @@ func lintWith(ops []knowledgeOp, now int64, tools []string) LintReport {
 		switch check {
 		case "orphan":
 			severity = "info"
-		case "near-duplicate", "ai-voice", "title-unreadable", "monolingual", "assumed-kind", "unmarked-sensitive", "outdated-link":
+		case "near-duplicate", "ai-voice", "title-unreadable", "monolingual", "assumed-kind", "unmarked-sensitive", "outdated-link", "escalation-due":
 			severity = "review"
 		}
 		rep.Findings = append(rep.Findings, Finding{Check: check, ID: id, Detail: detail, Severity: severity})
@@ -416,12 +416,21 @@ func lintWith(ops []knowledgeOp, now int64, tools []string) LintReport {
 		}
 		// kb-bilingual: an entry with no other-language half. Never auto-fixed — the half
 		// is prose HQ writes — but counted, so the backfill has a number to work down.
-		if op.Alt == nil {
+		// Personal accounts and sensitive entries stay machine-local and do not need translation.
+		if op.Alt == nil && !op.Sensitive && op.Topic != "accounts" {
 			other := "en"
 			if op.Lang == "en" {
 				other = "zh"
 			}
 			add("monolingual", op.ID, "no "+other+" half — `gtmux knowledge alt "+op.ID+" --lang "+other+" --title …`")
+		}
+		if !op.Sensitive && op.Status != StatusHypothesis {
+			switch {
+			case op.Hits >= 3 && op.Audience == "":
+				add("escalation-due", op.ID, fmt.Sprintf("hit ×%d without promotion — promote with `gtmux knowledge promote %s --for <hq|machine|repo:<path>|everyone> --why …` or add --scope so it surfaces before work starts", op.Hits, op.ID))
+			case op.Hits >= 6 && op.Audience != "":
+				add("escalation-due", op.ID, fmt.Sprintf("hit ×%d despite audience %s — the carrier or rule wording is not preventing recurrence; review and tighten it", op.Hits, op.Audience))
+			}
 		}
 		if op.Status == StatusHypothesis && now-op.At >= hypothesisFloorSec {
 			add("stale", op.ID, fmt.Sprintf("hypothesis for %dd — confirm, supersede or retire", (now-op.At)/86400))
@@ -526,6 +535,8 @@ func (r LintReport) Summary() string {
 			label = "standalone entries (info)"
 		case "near-duplicate":
 			label = "similar pairs (review)"
+		case "escalation-due":
+			label = "escalation-due (review)"
 		}
 		parts = append(parts, fmt.Sprintf("%d %s", r.Counts[k], label))
 	}

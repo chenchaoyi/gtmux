@@ -2307,13 +2307,13 @@
       ]
     },
     "internal/app/doctor_test.go": {
-      "sha256": "e3701f05f1a164793dcec077d53ceaeae9376dafc6c1b3bb2b4fbbd046dd76b9",
+      "sha256": "331b97979ba4ab8dd8e81b1ab69e55a8e36d3096a4a7a498124a43fada339370",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-11f8f7133cba",
-          "line": 14,
+          "line": 16,
           "kind": "Test",
           "name": "TestRenderSectionsTally",
           "dynamic": false,
@@ -2321,7 +2321,7 @@
         },
         {
           "id": "LEG-0f94dea29a8c",
-          "line": 30,
+          "line": 32,
           "kind": "Test",
           "name": "TestAdvisoryRemaining",
           "dynamic": false,
@@ -2329,7 +2329,7 @@
         },
         {
           "id": "LEG-7a93b0f03c02",
-          "line": 55,
+          "line": 57,
           "kind": "Test",
           "name": "TestIsUTF8Locale",
           "dynamic": false,
@@ -2337,7 +2337,7 @@
         },
         {
           "id": "LEG-a1342c13a37d",
-          "line": 81,
+          "line": 83,
           "kind": "Test",
           "name": "TestRowLocaleReadsTheServer",
           "dynamic": false,
@@ -2353,7 +2353,7 @@
         },
         {
           "id": "LEG-0d0a398e4d9e",
-          "line": 111,
+          "line": 113,
           "kind": "Test",
           "name": "TestParseTmuxEnv",
           "dynamic": false,
@@ -2361,7 +2361,7 @@
         },
         {
           "id": "LEG-e2317a6cc950",
-          "line": 124,
+          "line": 126,
           "kind": "Test",
           "name": "TestClaudeHookInstalled",
           "dynamic": false,
@@ -2369,7 +2369,7 @@
         },
         {
           "id": "LEG-98a26a725940",
-          "line": 154,
+          "line": 156,
           "kind": "Test",
           "name": "TestCodexNotifyIsGtmux",
           "dynamic": false,
@@ -2377,7 +2377,7 @@
         },
         {
           "id": "LEG-c902460ea9f6",
-          "line": 186,
+          "line": 188,
           "kind": "Test",
           "name": "TestHQMaintenanceChecks",
           "dynamic": false,
@@ -2385,7 +2385,7 @@
         },
         {
           "id": "LEG-87dd5850d2c5",
-          "line": 243,
+          "line": 245,
           "kind": "Test",
           "name": "TestHQConsumptionCheck",
           "dynamic": false,
@@ -2393,7 +2393,7 @@
         },
         {
           "id": "LEG-879ff820536c",
-          "line": 276,
+          "line": 278,
           "kind": "Test",
           "name": "TestRowConfig",
           "dynamic": false,
@@ -2401,7 +2401,7 @@
         },
         {
           "id": "LEG-57495e6dac57",
-          "line": 301,
+          "line": 303,
           "kind": "Test",
           "name": "TestDirCountSize",
           "dynamic": false,
@@ -2409,7 +2409,7 @@
         },
         {
           "id": "LEG-e14f419adf85",
-          "line": 327,
+          "line": 329,
           "kind": "Test",
           "name": "TestRowTerminalHonestPerHost",
           "dynamic": false,
@@ -2417,7 +2417,7 @@
         },
         {
           "id": "LEG-b0449179f9e3",
-          "line": 360,
+          "line": 362,
           "kind": "Test",
           "name": "TestOtherTerminalsWarpBestEffort",
           "dynamic": false,
@@ -2425,7 +2425,7 @@
         },
         {
           "id": "LEG-638af28bc75f",
-          "line": 377,
+          "line": 379,
           "kind": "Test",
           "name": "TestTerminalInstalled",
           "dynamic": false,
@@ -2433,7 +2433,7 @@
         },
         {
           "id": "LEG-2f59a298ff54",
-          "line": 395,
+          "line": 397,
           "kind": "Test",
           "name": "TestStoreWriteProbeChangesNothing",
           "dynamic": false,
@@ -2441,7 +2441,7 @@
         },
         {
           "id": "LEG-ced75bd64141",
-          "line": 440,
+          "line": 442,
           "kind": "Test",
           "name": "TestStepLocaleLeavesWhatItCannotFix",
           "dynamic": false,
@@ -2457,7 +2457,7 @@
         },
         {
           "id": "LEG-091d69ea5645",
-          "line": 469,
+          "line": 471,
           "kind": "Test",
           "name": "TestStoreWriteProbeStopsAtWhatBlocksTheWriter",
           "dynamic": false,
@@ -2465,12 +2465,21 @@
         },
         {
           "id": "MAP-8f17c2d0d86e",
-          "line": 511,
+          "line": 513,
           "kind": "reviewed-selector",
           "name": "TestLocalCharterRowFlagsOversizedLocal",
           "dynamic": false,
           "layer": "L1",
           "design": "LCG-002"
+        },
+        {
+          "id": "MAP-531e0a29db79",
+          "line": 545,
+          "kind": "reviewed-selector",
+          "name": "TestVaultRowReportsVaultHealthStates",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "LCG-002,KBV-002"
         }
       ]
     },
@@ -19680,7 +19689,7 @@
       "cases": [
         {
           "id": "MAP-1022c99343fa",
-          "line": 14,
+          "line": 16,
           "kind": "reviewed-selector",
           "name": "TestConsultScopeVersionAndEvidenceBoundaries",
           "dynamic": false,
@@ -19689,7 +19698,7 @@
         },
         {
           "id": "MAP-a90ab6e921bd",
-          "line": 59,
+          "line": 61,
           "kind": "reviewed-selector",
           "name": "TestConsultWholeCardsProtectedOverflowAndNegativeQuery",
           "dynamic": false,
@@ -19698,15 +19707,33 @@
         },
         {
           "id": "MAP-e08b45686e0a",
-          "line": 88,
+          "line": 90,
           "kind": "reviewed-selector",
           "name": "TestConsultCompactLegacyCardsPreserveStructuredExceptions",
           "dynamic": false,
           "layer": "L1",
           "design": "KBMEM-CONSULT,KBS-002"
+        },
+        {
+          "id": "MAP-5d2a31a44a2e",
+          "line": 126,
+          "kind": "reviewed-selector",
+          "name": "TestConsultSurfacesSelfBuiltToolsAndBoostsHowto",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBMEM-CONSULT,KBS-002,KBV-003"
+        },
+        {
+          "id": "MAP-a10b73787c03",
+          "line": 165,
+          "kind": "reviewed-selector",
+          "name": "TestConsultForSpawnCapsCardsAndExcludesPrivate",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBMEM-CONSULT,KBS-002,KBV-003"
         }
       ],
-      "sha256": "c4f78b54c22444e065c41a8ab1e1dbbc351ff4f981f16e0b61bb5fdcd7a61681"
+      "sha256": "3bf75e397ce7814a682a5d8a8f9574af5f45d18782c7a6604d60646137584a6f"
     },
     "internal/knowledge/distribute_test.go": {
       "sha256": "13ac1339e1cca2402a80e7b6a4139d56b0322fcb73addade33218f85e22b557c",
@@ -20091,7 +20118,7 @@
       ]
     },
     "internal/knowledge/knowledgecmd_test.go": {
-      "sha256": "147216b3042199b04bfa07db70036847cb767d03493759d0f3be323501b0efb9",
+      "sha256": "372d056971cd392b7ca5920149441424ff3ff0bed555296d04669e2df87c88c8",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20241,6 +20268,15 @@
           "dynamic": false,
           "layer": "L2",
           "design": "KBCARRIER-REVISION,KBS-002,KBS-003"
+        },
+        {
+          "id": "MAP-9601cf35efde",
+          "line": 727,
+          "kind": "reviewed-selector",
+          "name": "TestKnowledgeCompactPrunesSettledCandidates",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
         }
       ]
     },
@@ -20463,7 +20499,7 @@
       ]
     },
     "internal/knowledge/lint_test.go": {
-      "sha256": "9206fa6f118f378cf78149fcdf8b1f0e93d58933445fada0f7420bf92b955873",
+      "sha256": "ed262ae850f9b04b09bf2c1d5f07e779bc0cd3173143479c5fb2526473d711c9",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20620,6 +20656,24 @@
           "dynamic": false,
           "layer": "L1",
           "design": "KBS-003,LCG-002"
+        },
+        {
+          "id": "MAP-a3e972ccaa64",
+          "line": 481,
+          "kind": "reviewed-selector",
+          "name": "TestLintEscalationDueAndMonolingualExemption",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-003,LCG-002,KBV-004"
+        },
+        {
+          "id": "MAP-564d243a42ec",
+          "line": 506,
+          "kind": "reviewed-selector",
+          "name": "TestLintCLIAggregatesBacklogUnlessDetail",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-003,LCG-002,KBV-004"
         }
       ]
     },
@@ -22162,7 +22216,7 @@
       ]
     },
     "internal/mine/mine_test.go": {
-      "sha256": "ca5be1e055b6539002512941f4374492dcb3773fd35467c2d09a6a5b4def502c",
+      "sha256": "bc2cd7483273286ccc5be1283e094ee727926986601e5e1665ee5be4355e0d92",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -22237,6 +22291,15 @@
           "name": "TestDryRunLeavesNoLedger",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-a35ed185dd57",
+          "line": 298,
+          "kind": "reviewed-selector",
+          "name": "TestErrorDenyDropsGenericPythonAndShellProbeNoise",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBV-004"
         }
       ]
     },
@@ -36041,7 +36104,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
-      "sha256": "e0968a5548f3be4571a805a0f582653972941c3ffac507fd39c3adda64c5179b",
+      "sha256": "c2dea3dfbd154b1fcd410b20728afd2845bba24d79a4776773e3bb408b4e1605",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -36077,6 +36140,15 @@
           "dynamic": false,
           "layer": "L1",
           "design": "KBS-006"
+        },
+        {
+          "id": "MAP-c8e16782f03b",
+          "line": 169,
+          "kind": "reviewed-selector",
+          "name": "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-006,KBV-005"
         }
       ]
     },
@@ -73801,6 +73873,56 @@
         }
       ],
       "sha256": "d175908bf6d714821d4b23a38ac762672470f2be6cdfd4ea9450aa29fcbab3c3"
+    },
+    "internal/app/spawn_kb_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-cc068eef2a9a",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestBuildSpawnKBInjectionBoundedAndNonSensitive",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBV-003"
+        }
+      ],
+      "sha256": "8fe43955e4592c75e0ff73f101519a37d36200df07b886888baba9d3719c4b7d"
+    },
+    "internal/knowledge/secretvault_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-853730e4a5a3",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestSensitiveEntryEncryptedAtRestAndRevealedExplicitly",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBV-001,KBV-002"
+        },
+        {
+          "id": "MAP-f5e77d0c82a9",
+          "line": 160,
+          "kind": "reviewed-selector",
+          "name": "TestVaultLifecycleInitExportImportAndEncryptLegacy",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBV-001,KBV-002"
+        },
+        {
+          "id": "MAP-8e517a72de8a",
+          "line": 236,
+          "kind": "reviewed-selector",
+          "name": "TestVaultEnvKeyOverrideAndZeroLeakage",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBV-001,KBV-002"
+        }
+      ],
+      "sha256": "e1c7c829e071a7aa6007d9a1d3f5f8e31b3004206df3a38903c0d6d82f15d7e7"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

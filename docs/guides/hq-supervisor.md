@@ -267,12 +267,11 @@ a footgun someone already paid for.
   `gtmux capture "wrangler TLS-resets on the office network; retry @pitfalls"`. Once a day
   gtmux also reads the agents' session logs, with no model, and queues the places where you
   corrected an agent or a tool failed again and again. About once a week (`distill`) HQ files or dismisses each candidate, with a reason.
-- Before it advises you or dispatches work, HQ searches the base and names the entry its
-  advice rests on. `gtmux spawn` prints matching entries before it dispatches.
+- Before it advises you or dispatches work, HQ consults the base (`gtmux knowledge consult --role hq`), surfacing scoped rules and any reusable scripts HQ wrote in `knowledge/tools/`. `gtmux spawn` prints matching `consult` cards before it dispatches, and `gtmux spawn --inject-kb` optionally attaches up to three non-sensitive cards (at most 300 tokens) directly to the worker goal.
 - A lesson bigger than this machine gets promoted: into `LOCAL.md`, to every agent on this
-  Mac, into one repository's `AGENTS.md`, or to gtmux itself as a pre-filled issue.
-- Your own details, such as an account or a personal fact, go in only after HQ shows you
-  the exact text and you say yes.
+  Mac, into one repository's `AGENTS.md`, or to gtmux itself as a pre-filled issue. `gtmux knowledge lint` flags recurring lessons (`escalation-due`) that keep hitting before they are promoted or tightened.
+- Your own details, such as an account, environment IP, or SSH key path, go in only after HQ shows you
+  the exact text and you say yes. Sensitive entries are encrypted at rest with `age` X25519 (macOS Keychain, Linux Secret Service, or a `0600` key file fallback), redacted in rendered `.md` files (`0600`), and decrypted on demand with `gtmux knowledge show <id> --reveal`.
 
 Where the base lives, the commands, and what you can change yourself:
 [What HQ remembers](../knowledge.md).

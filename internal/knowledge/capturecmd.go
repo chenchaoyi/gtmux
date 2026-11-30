@@ -22,6 +22,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
+	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 // The capture vocabulary is the knowledge vocabulary (hq-open-topics): built-ins
@@ -319,6 +320,81 @@ func PendingCandidateCount() int {
 		return 0
 	}
 	return len(cands)
+}
+
+// CompactCandidates rewrites .pending-distill.jsonl atomically to retain only
+// unsettled candidate records whose IDs do not already have committed receipts in
+// .ledger.jsonl. Normal add/dismiss writes retain sources; compaction is explicit.
+func CompactCandidates() (kept, removed int, err error) {
+	err = withKnowledgeLock(func() error {
+		path := pendingDistillPath()
+		all, err := readCandidateSourcesFrom(path)
+		if err != nil {
+			return err
+		}
+		if len(all) == 0 {
+			return nil
+		}
+		ops, err := readKnowledgeOps()
+		if err != nil {
+			return err
+		}
+		settled := map[string]bool{}
+		for _, op := range ops {
+			if op.CandidateResult != "accepted" && op.CandidateResult != "dismissed" {
+				continue
+			}
+			for _, c := range op.Sources {
+				settled[c.ID] = true
+			}
+		}
+		var pending []Candidate
+		for _, c := range all {
+			if settled[c.ID] {
+				removed++
+				continue
+			}
+			pending = append(pending, c)
+		}
+		kept = len(pending)
+		if removed == 0 {
+			return nil
+		}
+		tmp, err := state.CreateTemp(filepath.Dir(path), ".pending-compact-*")
+		if err != nil {
+			return err
+		}
+		defer os.Remove(tmp.Name())
+		defer tmp.Close()
+		if err := tmp.Chmod(0o600); err != nil {
+			return err
+		}
+		for _, c := range pending {
+			b, err := json.Marshal(c)
+			if err != nil {
+				return err
+			}
+			if _, err := tmp.Write(append(b, '\n')); err != nil {
+				return err
+			}
+		}
+		if err := tmp.Sync(); err != nil {
+			return err
+		}
+		if err := tmp.Close(); err != nil {
+			return err
+		}
+		if err := os.Rename(tmp.Name(), path); err != nil {
+			return err
+		}
+		if dir, err := os.Open(filepath.Dir(path)); err == nil {
+			_ = dir.Sync()
+			_ = dir.Close()
+		}
+		events.AuditKnowledgeOutcome(fmt.Sprintf("compact spool: kept %d pending, pruned %d settled", kept, removed), time.Now().Unix(), "", "committed", "spool")
+		return nil
+	})
+	return kept, removed, err
 }
 
 // captureList renders the pending-distill queue, headed by when the queue was last
