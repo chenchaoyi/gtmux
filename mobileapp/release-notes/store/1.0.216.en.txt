@@ -1,0 +1,28 @@
+Since the last App Store release (1.0.183):
+
+Antigravity
+- View Antigravity session status and official icons, including "in the background" indicators when background commands or subagents are still running on an idle session.
+- Track Antigravity subscription limits (Gemini and Claude & GPT weekly and 5-hour windows, reset countdowns, and pace) in Usage and on Home Screen and Lock Screen widgets.
+- Added Antigravity sessions and quota examples to "View demo".
+
+Usage
+- Choose which agents to show on each device and filter them quickly from the top bar.
+- Display limit cards tailored to each agent: subscription windows, account balances, or session context capacity.
+- Compare agents side by side across 7-day totals, today, input/output ratio, and current limits.
+
+Live terminal
+- Tap anywhere on the Live bar to open it, drag it upward over the conversation for more lines, and collapse back to the same reading position.
+- Scroll back through earlier terminal output while staying in Chat; expanding enough to fit your reading position resumes live following, and height and scroll position stay put across refreshes.
+- Render long terminal scrollback in chunks so expanding Live no longer shows a blank view.
+
+Conversations and files
+- Fixed opening conversation file previews with file:// URLs, #L line anchors, spaces, Chinese characters, or parentheses, with clearer guidance and preserved context when retrying unavailable files.
+- Keep unsent drafts and staged attachments while a session finishes connecting, open diffs directly from "See the changes" in long-press menus, and open readable external desktop sessions from push notifications.
+- Open any access history entry for full device and HTTP details, with wrapped filter labels.
+
+Other improvements
+- Improved iPad usage heatmap sizing, split-view task navigation, full-screen safe areas, light-mode contrast, and VoiceOver labels.
+- Session restore now reports startup timeouts alongside earlier send issues and resumes Codex sessions serially.
+- Reduced background polling during active turns and fixed many smaller bugs.
+
+Update your gtmux server as well to use Antigravity limits, background task indicators, and other server-supported features.
