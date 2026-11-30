@@ -160,7 +160,7 @@ gtmux knowledge promotions           # 已晋升、还等着被带走的
 ```sh
 gtmux knowledge retire <id> --why "办公网已经修好了"
 gtmux knowledge sensitive <id> --confirmed "<你自己的原话>"   # 加密并只留本机
-gtmux knowledge vault export-key                              # 导出 age 恢复密钥备存
+gtmux knowledge vault backup                                  # 一键异地备份恢复密钥（剪贴板自动清空或加密 .age 文件）
 gtmux knowledge sync                                          # 把本机块重新推一遍
 ```
 
@@ -181,9 +181,12 @@ gtmux 把这个标记当硬规矩：
   渲染出的主题 `.md` 文件以 `0600` 权限保存，且正文替换为锁定占位提示，绝不落盘明文。
 - **无感密钥托管**：首次写入 `--sensitive` 条目时自动创建密钥；macOS 优先存入系统 Keychain，
   Linux 优先使用 Secret Service（`secret-tool`），无桌面环境自动回退到本地 `0600` 密钥文件
-  （`knowledge/.vault.key`），也支持通过环境变量 `GTMUX_KB_KEY` 覆盖。可用
-  `gtmux knowledge vault export-key` 备份恢复密钥到密码管理器，换机时用
-  `gtmux knowledge vault import-key` 导入；旧的明文敏感条目可用 `gtmux knowledge vault encrypt` 一键就地加密并清理历史明文。
+  （`knowledge/.vault.key`），也支持通过环境变量 `GTMUX_KB_KEY` 覆盖。本机日常使用无需任何操作；
+  仅换机或重装时需要异地备份，运行 `gtmux knowledge vault backup` 即可交互式选择静默复制到剪贴板
+  （60 秒自动清空并打开系统「密码」App）、生成口令加密 `.age` 恢复文件（`--file`），或直连
+  `--to 1password|pass`；换新机器运行 `gtmux knowledge vault restore <文件|--from-clipboard>`
+  即可还原。原始 `export-key` / `import-key` 仍保留供脚本使用；旧的明文敏感条目可用
+  `gtmux knowledge vault encrypt` 一键就地加密并清理历史明文。
 - **显式解密与严格边界**：敏感条目不渲染进 `machine.md`、不写进任何仓库指令块、不进入 `consult` 与
   `spawn --inject-kb`、也不进导出简报。终端里 `gtmux knowledge show <id>` 默认隐藏正文，加 `--reveal`
   才解密显示；Mac 菜单栏与已认证的手机／iPad／Web 详情页在机主点开时按需解密。HQ 只有在你明确同意后才打标，并原样记录你的确认原话。

@@ -57,3 +57,45 @@ func osKeystoreStore(account, secret string) (backend string, ok bool, err error
 	}
 	return linuxSecretToolBackend, true, nil
 }
+
+func osClipboardRead() (string, error) {
+	candidates := [][]string{
+		{"wl-paste", "--no-newline"},
+		{"xclip", "-o", "-selection", "clipboard"},
+		{"xsel", "--clipboard", "--output"},
+	}
+	for _, argv := range candidates {
+		bin, err := exec.LookPath(argv[0])
+		if err != nil {
+			continue
+		}
+		out, err := exec.Command(bin, argv[1:]...).Output()
+		if err == nil {
+			return string(out), nil
+		}
+	}
+	return "", fmt.Errorf("no clipboard reader found (install wl-clipboard, xclip, or xsel)")
+}
+
+func osClipboardWrite(text string) error {
+	candidates := [][]string{
+		{"wl-copy"},
+		{"xclip", "-selection", "clipboard"},
+		{"xsel", "--clipboard", "--input"},
+	}
+	for _, argv := range candidates {
+		bin, err := exec.LookPath(argv[0])
+		if err != nil {
+			continue
+		}
+		cmd := exec.Command(bin, argv[1:]...)
+		cmd.Stdin = strings.NewReader(text)
+		if err := cmd.Run(); err == nil {
+			return nil
+		}
+	}
+	return fmt.Errorf("no clipboard writer found (install wl-clipboard, xclip, or xsel)")
+}
+
+func osHasPasswordsApp() bool  { return false }
+func osOpenPasswordsApp() bool { return false }
