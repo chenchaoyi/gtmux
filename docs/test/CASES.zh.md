@@ -6,12 +6,12 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3955 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2903 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 3962 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2888 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 541 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 539 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -310,6 +310,9 @@
 | DPC-006 | Both source failures are observed; messages accurately mention size-or-file-count safety limits (128MiB/10000 files), rather than asserting a size-only cause. Snapshot64MiB retention budget and directory size are not substituted. Existing destination and source files remain unchanged; no production export/import occurs. |
 | DWI-001 | Count each entry in its stage, including known refusals and legacy unconfirmed attempts. Count the occupied slot with distinct files once, leaving the hard-link pair out of the conflict count. Unrecognized or nonregular entries remain protected. Neither body contents nor changes to files are needed for inspection. |
 | DWI-002 | The row reports separate stage counts and simultaneously advises preserved unknown outcomes, same-slot records and actual unrecognized entries. Refusals alone have informational status and no unclassified warning. |
+| ENG-001 | ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries. |
+| ENG-002 | refresh_catalogue updates reviewed-selector entries when mappings change, removes orphaned reviewed-selector entries, and assigns accurate stack labels instead of 'reviewed implementation'. |
+| ENG-003 | All tests pass cleanly with zero unawaited act warnings and safe afterEach fake-timer teardown. |
 | FOCUS-001 | Literal and decorated versions of the complete session match; differently quoted, truncated, unrelated, wrong-separator and empty identities do not. Existing ordinary/decorated titles and bare trailing-whitespace tolerance remain supported. |
 | FOCUS-002 | A literal match wins across all tabs before tolerant decoration fallback. With only a decorated match it is selected. The chosen record, indices and trailing title bytes remain unchanged; no match and empty session return false. Multiple literal tabs retain first-match order. |
 | GSS-001 | Each owned source moves by inode to its declared group and back. No duplicate or regenerated receipt. Preview and legacy path lookup are side effect free. Stable and unknown entries are untouched. |

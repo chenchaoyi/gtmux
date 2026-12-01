@@ -36,4 +36,14 @@ check() { # check <package> <forbidden package>...
 }
 check mine knowledge
 check knowledge app hq radar dispatchbridge mine
+check radar hq app
+check hq app
+check dispatchbridge hq radar app
+for dir in internal/*/; do
+  pkg="$(basename "$dir")"
+  [ "$pkg" = "app" ] && continue
+  if [ -n "$(find "$dir" -maxdepth 1 -name '*.go' ! -name '*_test.go' -print -quit)" ]; then
+    check "$pkg" app
+  fi
+done
 exit "$fail"

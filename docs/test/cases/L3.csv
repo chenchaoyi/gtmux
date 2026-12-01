@@ -2,11 +2,11 @@ id,layer,stack,file,line,kind,description,dynamic,design
 MAP-12689bc816c9,L3,reviewed implementation,internal/app/diff_context_test.go,12,reviewed-selector,TestDTV004DiffNamesActualLinkedWorktreeFromNestedCwd,False,DTV-004
 MAP-9c141e3d8865,L3,reviewed implementation,internal/app/doctor_codex_guidance_current_agent_test.go,12,reviewed-selector,TestDBR004DoctorDoesNotSuggestCodexForAReusedPane,False,DBR-004
 MAP-161532ea4950,L3,reviewed implementation,internal/app/doctor_codex_guidance_test.go,18,reviewed-selector,TestDBR003DoctorCodexGuidanceCoversUnavailableStates,False,DBR-003
-MAP-6c44c0313e74,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,334,reviewed-selector,TestWorkspaceDraftKeepsBothWakeQueues,False,"HPC-004,HPC-005"
-MAP-69d66d9f9a98,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,97,reviewed-selector,TestWorkspaceContinuationCLI,False,"HPC-004,HPC-005"
-MAP-0e82e0de8675,L3,reviewed implementation,internal/app/hqworkspace_continuation_test.go,23,reviewed-selector,TestWorkspaceContinuationIncidentReplay,False,HPC-002
+MAP-6c44c0313e74,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,334,reviewed-selector,TestWorkspaceDraftKeepsBothWakeQueues,False,HWA-016
+MAP-69d66d9f9a98,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,97,reviewed-selector,TestWorkspaceContinuationCLI,False,HWA-016
+MAP-0e82e0de8675,L3,reviewed implementation,internal/app/hqworkspace_continuation_test.go,23,reviewed-selector,TestWorkspaceContinuationIncidentReplay,False,HWA-016
 MAP-e69b385b8aa2,L3,reviewed implementation,internal/app/hqworkspace_goal_runtime_test.go,48,reviewed-selector,TestGoalRuntimeCLIStopServeCallbackAndGuardedDispatch,False,HGD-009
-MAP-4472b7512a0d,L3,reviewed implementation,internal/app/hqworkspace_triage_cli_test.go,27,reviewed-selector,TestWorkspaceTriageCLI,False,HPT-003
+MAP-4472b7512a0d,L3,reviewed implementation,internal/app/hqworkspace_triage_cli_test.go,27,reviewed-selector,TestWorkspaceTriageCLI,False,HWA-019
 MAP-6ef74dd1c8b6,L3,reviewed implementation,internal/app/hqworkspace_triage_late_role_test.go,14,reviewed-selector,TestWorkspaceTriageLateWorkerCannotClaimSupervisorRole,False,HPT-005
 MAP-1fb5ea2421ed,L3,reviewed implementation,internal/app/hqworkspace_triage_role_test.go,18,reviewed-selector,TestWorkspaceTriageRoleAfterPaneReuse,False,HPT-004
 MAP-ad442623e007,L3,reviewed implementation,internal/app/observed_conversation_test.go,15,reviewed-selector,TestSID005ObservedReaderKeepsBoundedWindowAndExactCursor,False,SID-005
@@ -28,11 +28,11 @@ MAP-861b36c25077,L3,reviewed implementation,internal/server/web/activity-action-
 MAP-6acf30600cc5,L3,reviewed implementation,internal/server/web/activity-semantics.test.cjs,8,reviewed-selector,AOP001 generated browser presenter shows read/search while retaining actual calls,False,"AOP-001,AOP-002,AOP-003"
 MAP-9ce52cb7c368,L3,reviewed implementation,internal/server/web/activity-semantics.test.cjs,16,reviewed-selector,AOP002 browser command preview unwraps complete shell argv only for display,False,"AOP-001,AOP-002,AOP-003"
 MAP-86b06e4fbd45,L3,reviewed implementation,internal/server/web/activity-semantics.test.cjs,23,reviewed-selector,AOP003 compact density is pointer-scoped and focus/overflow affordances remain,False,"AOP-001,AOP-002,AOP-003"
-MAP-e2feefc515a3,L3,Browser,internal/server/web/app.test.cjs,1370,reviewed-selector,CAS004 focused and tile chats disclose association failures and recover without losing messages,False,CAS-004
-MAP-328002d4dfc3,L3,Browser,internal/server/web/app.test.cjs,1397,reviewed-selector,CAS004 stale tile association failure cannot repaint a changed target,False,CAS-004
-MAP-452a61a1d04e,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,25,reviewed-selector,AOP004 Restore layout occupies the actual header before the title,False,AOP-004
-MAP-cd44b26604d6,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,31,reviewed-selector,AOP004 switching and restoring keep one control and restore prior dimensions,False,AOP-004
-MAP-f159c36e253b,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,38,reviewed-selector,AOP004 maximized header reserves grid space and names its narrow icon,False,AOP-004
+MAP-e2feefc515a3,L3,Browser,internal/server/web/app.test.cjs,1370,reviewed-selector,CAS004 focused and tile chats disclose association failures and recover without losing messages,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
+MAP-328002d4dfc3,L3,Browser,internal/server/web/app.test.cjs,1397,reviewed-selector,CAS004 stale tile association failure cannot repaint a changed target,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
+MAP-452a61a1d04e,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,25,reviewed-selector,AOP004 Restore layout occupies the actual header before the title,False,"AOP-004,AOP-006"
+MAP-cd44b26604d6,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,31,reviewed-selector,AOP004 switching and restoring keep one control and restore prior dimensions,False,"AOP-004,AOP-006"
+MAP-f159c36e253b,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,38,reviewed-selector,AOP004 maximized header reserves grid space and names its narrow icon,False,"AOP-004,AOP-006"
 MAP-97d5f314aecb,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,46,reviewed-selector,AOP006 real identity wrapper occupies the flexible maximized column,False,"AOP-004,AOP-006"
 MAP-07e13a073c16,L3,reviewed implementation,internal/server/web/observed_identity.test.cjs,16,reviewed-selector,SID007 focused and tile history cannot dispatch input or become an external row,False,SID-007
 MAP-c43ef369cf61,L3,reviewed implementation,macapp/Tests/GtmuxBarTests/BrandProgressMarkTests.swift,29,reviewed-selector,testMBL001RenderedFocusMovesWithoutMovingPanes,False,MBL-001
@@ -45,12 +45,12 @@ MAP-9a63f420f1ec,L3,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOvervie
 MAP-f0ea1c518382,L3,reviewed implementation,mobileapp/src/api/conversation.test.ts,5,reviewed-selector,CAS005 transcript rejects association and source failures instead of returning empty history,False,CAS-005
 MAP-2c624a8ebee0,L3,reviewed implementation,mobileapp/src/api/observed-client-contract.test.ts,3,reviewed-selector,SID009 ordinary reads stay compatible while UI history explicitly opts in,False,SID-009
 MAP-51014f850982,L3,reviewed implementation,mobileapp/src/api/observed-history.test.ts,4,reviewed-selector,SID006 observed history stays separate from current session authority and survives 304,False,SID-006
-MAP-d9561a5b54f1,L3,reviewed implementation,mobileapp/src/screens/DetailObserved.test.tsx,13,reviewed-selector,SID006 mounted Detail fences historical chat and clears restriction after verified refresh,False,SID-006
+MAP-d9561a5b54f1,L3,reviewed implementation,mobileapp/src/screens/DetailObserved.test.tsx,13,reviewed-selector,SID006 mounted Detail fences historical chat and clears restriction after verified refresh,False,"SID-006,CKD-002,CKD-003"
 MAP-108bcc59dc3f,L3,reviewed implementation,mobileapp/src/screens/DetailObserved.test.tsx,30,reviewed-selector,CKD003 Detail keeps the pending draft scope when the same conversation is verified,False,"SID-006,CKD-002,CKD-003"
-MAP-4811f4f9249d,L3,RN / mobile harness,mobileapp/src/screens/DetailTrace.test.tsx,150,reviewed-selector,"CAS005 Detail propagates association failures, preserves history and clears on retry",False,CAS-005
-MAP-761f8dca626a,L3,RN / mobile harness,mobileapp/src/screens/DetailTrace.test.tsx,160,reviewed-selector,CAS007 unchanged transcript polls reuse the ChatView element,False,"CAS-005,CAS-007"
+MAP-4811f4f9249d,L3,RN / mobile harness,mobileapp/src/screens/DetailTrace.test.tsx,150,reviewed-selector,"CAS005 Detail propagates association failures, preserves history and clears on retry",False,"CAS-005,CAS-007,CRX-001,CRX-002"
+MAP-761f8dca626a,L3,RN / mobile harness,mobileapp/src/screens/DetailTrace.test.tsx,160,reviewed-selector,CAS007 unchanged transcript polls reuse the ChatView element,False,"CAS-005,CAS-007,CRX-001,CRX-002"
 MAP-104c84ca28d9,L3,reviewed implementation,mobileapp/src/screens/HQScreen.association.test.tsx,26,reviewed-selector,CAS008 HQ association failure keeps history and clears after retry,False,CAS-008
-MAP-3c318e90a20b,L3,reviewed implementation,mobileapp/src/screens/HQScreen.observed.test.tsx,17,reviewed-selector,SID006 mounted HQ cannot send from last-known history and resets on verified response,False,SID-006
+MAP-3c318e90a20b,L3,reviewed implementation,mobileapp/src/screens/HQScreen.observed.test.tsx,17,reviewed-selector,SID006 mounted HQ cannot send from last-known history and resets on verified response,False,"SID-006,CKD-002,CKD-003"
 MAP-5327be537213,L3,reviewed implementation,mobileapp/src/screens/HQScreen.observed.test.tsx,30,reviewed-selector,CKD003 HQ keeps the pending draft scope when the same conversation is verified,False,"SID-006,CKD-002,CKD-003"
 MAP-21ca1ef67e70,L3,reviewed implementation,mobileapp/src/screens/LivePreviewScope.test.tsx,19,reviewed-selector,LPV002,False,LPV-002
 MAP-22e8f7f44f76,L3,reviewed implementation,mobileapp/src/trace/semantic-title.test.ts,5,reviewed-selector,AOP001 Trace preserves every real call while labels follow normalized actions,False,AOP-001

@@ -104,6 +104,7 @@ test('a narrow iPad HQ uses zone tabs while keeping its resource sheets regular'
 afterEach(() => {
   if (tree) act(() => tree!.unmount());
   tree = undefined;
+  jest.clearAllTimers();
   jest.useRealTimers();
   jest.restoreAllMocks();
 });

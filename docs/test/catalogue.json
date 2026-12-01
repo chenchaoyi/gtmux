@@ -608,7 +608,7 @@
           "name": "TestMSD011DurablePendingKeepsOneIdentityAcrossRetryAndPrune",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-011"
+          "design": "MSD-011,SPL-016"
         },
         {
           "id": "MAP-daaea5392f1c",
@@ -617,7 +617,7 @@
           "name": "TestMSD011PrunedOrReplacedNativePendingCannotRegainAuthority",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-011"
+          "design": "MSD-011,SPL-016"
         }
       ],
       "sha256": "5c2787ef8364828f55a6d746b8a4fbb207125db9f68e02fdb8c7d47b915fd2a1"
@@ -1575,7 +1575,7 @@
           "name": "TestClientHTTPContracts",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP"
+          "design": "CT-HTTP,HITL-008"
         }
       ],
       "sha256": "6caa8c0640a12c7ca03df877635fa8b63f282fbdd84d2b7cce94602dddc381d1"
@@ -2470,7 +2470,7 @@
           "name": "TestLocalCharterRowFlagsOversizedLocal",
           "dynamic": false,
           "layer": "L1",
-          "design": "LCG-002"
+          "design": "LCG-002,KBV-002"
         },
         {
           "id": "MAP-531e0a29db79",
@@ -3844,7 +3844,7 @@
           "name": "TestPhase1WorkspaceIngestionRecoveryAndReadIndependence",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-005,HPC-004"
         },
         {
           "id": "MAP-4a6d3760f38d",
@@ -3853,7 +3853,7 @@
           "name": "TestPhase1WorkspaceActionAuthorizationAndCompatibility",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-005,HPC-004"
         },
         {
           "id": "MAP-c7c7feed6e2a",
@@ -3862,7 +3862,7 @@
           "name": "TestPhase1HQCanClaimDryRunAndCommit",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-005,HPC-004"
         }
       ],
       "sha256": "5e2a9c1beff9e633fa5f9671a25faf809b7aa9825ee4e1e6caf413fb3df12b66"
@@ -5787,67 +5787,13 @@
       "stack": "reviewed implementation",
       "cases": [
         {
-          "id": "MAP-fbaec0f3be47",
-          "line": 26,
-          "kind": "reviewed-selector",
-          "name": "TestRemotePreviewOnlyMissingAndBindsProducerInputs",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "RSR-003,RSR-004,RSR-005"
-        },
-        {
-          "id": "MAP-807debf9711a",
-          "line": 66,
-          "kind": "reviewed-selector",
-          "name": "TestRemoteWorkerRejectsStaleAndBusyBeforeMutating",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "RSR-003,RSR-004,RSR-005"
-        },
-        {
-          "id": "MAP-bc3fb043f111",
-          "line": 116,
-          "kind": "reviewed-selector",
-          "name": "TestRemoteWorkerKeepsPartialAndConfirmedResultsSeparate",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "RSR-003,RSR-004,RSR-005"
-        },
-        {
-          "id": "MAP-11ad15161c7e",
-          "line": 141,
-          "kind": "reviewed-selector",
-          "name": "TestRemotePaneGuardRechecksExactShellWithoutTouchingOthers",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "RSR-003,RSR-004,RSR-005"
-        },
-        {
-          "id": "MAP-e7599bd04950",
-          "line": 161,
-          "kind": "reviewed-selector",
-          "name": "TestRestoreExecutionLeaseIsProcessOwnedAndFailsClosed",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "RSR-003,RSR-004,RSR-005"
-        },
-        {
           "id": "MAP-912002a39f12",
           "line": 189,
           "kind": "reviewed-selector",
           "name": "TestRemoteAgentProducerKeepsApprovedIdentityAndSkipsOtherSessions",
           "dynamic": false,
           "layer": "L2",
-          "design": "RSR-003,RSR-004,RSR-005"
-        },
-        {
-          "id": "MAP-d06f94a439ec",
-          "line": 257,
-          "kind": "reviewed-selector",
-          "name": "TestRemotePreviewRejectsLargeSaveBeforeHistoryOrTopology",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "RSR-003,RSR-004,RSR-005"
+          "design": "RRB-R6"
         }
       ],
       "sha256": "f66cc2cc15d1ebd28ebc7b5f4e6ee0bf7bc38dcebd1ed393514271e8daf87898"
@@ -16003,7 +15949,7 @@
           "name": "TestStorageBoundaryUpgradePreservesLocalRulesAndExistingRecords",
           "dynamic": false,
           "layer": "L2",
-          "design": "STOR-002"
+          "design": "HQIL-001,HQIL-002"
         },
         {
           "id": "MAP-49d3148748c4",
@@ -16191,7 +16137,7 @@
           "name": "TestKnowledgeWorkflowUsesBoundedReviewWithoutManufacturedReuse",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBMEM-HQ-WORKFLOW"
+          "design": "HQIL-003"
         }
       ],
       "sha256": "6eea8a26cf2ff169f927185d383d6fae4412e4610c40985457b4cd6a26eef16c"
@@ -17060,7 +17006,7 @@
           "name": "TestHQR001RefreshOnlyUpdatesManagedRules",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+          "design": "HQIL-001,HQIL-002"
         },
         {
           "id": "MAP-f3c6fa0664ed",
@@ -17069,7 +17015,7 @@
           "name": "TestHQR002RefreshKeepsLanguageAndConverges",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+          "design": "HQIL-001,HQIL-002"
         },
         {
           "id": "MAP-26c222f9b436",
@@ -17078,7 +17024,7 @@
           "name": "TestHQR003RefreshRejectsConflictingOptions",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+          "design": "HQIL-001,HQIL-002"
         },
         {
           "id": "MAP-27e9b5f03486",
@@ -17087,7 +17033,7 @@
           "name": "TestHQR004RefreshUsesExistingApplyLock",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+          "design": "HQIL-001,HQIL-002"
         },
         {
           "id": "MAP-564acb685125",
@@ -17096,7 +17042,7 @@
           "name": "TestHQR005RefreshRefusesUnsafeManagedFiles",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+          "design": "HQIL-001,HQIL-002"
         },
         {
           "id": "MAP-1b8457abb5dd",
@@ -17105,7 +17051,7 @@
           "name": "TestHQR006RefreshPreservesBackupNamesAndFailsSafely",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+          "design": "HQIL-001,HQIL-002"
         }
       ],
       "sha256": "5e3d7baf39a189d76020b7497d25abe90475807103fe646e91337ded6d49365a"
@@ -17890,7 +17836,7 @@
           "name": "TestHRW003ReservationReadsAreBoundedPrivateAndDoNotAuthorize",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRW-003"
+          "design": "HRW-003,HRB-005"
         },
         {
           "id": "MAP-e492c26b62e3",
@@ -18536,49 +18482,13 @@
       "stack": "reviewed implementation",
       "cases": [
         {
-          "id": "MAP-0983f7043ede",
-          "line": 17,
-          "kind": "reviewed-selector",
-          "name": "TestHRW009NativeOutcomeCrashCannotRebatchOldInput",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HRW-009,HRW-010"
-        },
-        {
           "id": "MAP-10606a0f2e3f",
           "line": 113,
           "kind": "reviewed-selector",
           "name": "TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRW-009,HRW-010"
-        },
-        {
-          "id": "MAP-0d1dc15a6a6e",
-          "line": 167,
-          "kind": "reviewed-selector",
-          "name": "TestHRW009JournalFailuresAndForeignReplacementHoldWithoutMutation",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HRW-009,HRW-010"
-        },
-        {
-          "id": "MAP-62be7306061f",
-          "line": 277,
-          "kind": "reviewed-selector",
-          "name": "TestHRW010ClaimReturnPreservesForeignConflictAndInterruptedPublication",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HRW-009,HRW-010"
-        },
-        {
-          "id": "MAP-cbf26a49e444",
-          "line": 317,
-          "kind": "reviewed-selector",
-          "name": "TestHRW010RecoveryAfterReturnPublicationKeepsConcurrentKeyUpdate",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HRW-009,HRW-010"
+          "design": "HWA-011"
         }
       ],
       "sha256": "e6a91ca5e233ab943705a95f949300b1b9025a5078228cbb2108451c46587e5e"
@@ -18617,16 +18527,7 @@
           "name": "TestHRW004PublicChannelsHoldBehindRotationAndPreservePriority",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRW-004,HRW-005,HRW-008"
-        },
-        {
-          "id": "MAP-89ffb5925672",
-          "line": 89,
-          "kind": "reviewed-selector",
-          "name": "TestHRW004RotationDoesNotSubmitOrRepairUserDraft",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HRW-004,HRW-005,HRW-008"
+          "design": "HWA-012"
         },
         {
           "id": "MAP-ad61e9898864",
@@ -18635,7 +18536,7 @@
           "name": "TestHRW004ExactOwnStrandedRepairPrecedesReservation",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRW-004,HRW-005,HRW-008"
+          "design": "HWA-012"
         },
         {
           "id": "MAP-62d7c36b98c4",
@@ -18644,7 +18545,7 @@
           "name": "TestHRW005AutomaticProducerSetsPolicyAndKeepsHQIdentity",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRW-004,HRW-005,HRW-008"
+          "design": "HWA-012"
         },
         {
           "id": "MAP-f6f7a40c985c",
@@ -18653,7 +18554,7 @@
           "name": "TestHRW008BusyRetentionAndAcceptedReceiptDoNotConsumeImportantSource",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRW-004,HRW-005,HRW-008"
+          "design": "HWA-012"
         }
       ],
       "sha256": "c9457e159480d543b9c2dc605f6e2e0cbabc72cf42f43e70d28bdef7b511d90c"
@@ -19181,7 +19082,7 @@
           "name": "TestPhase1ReportsPreserveCompletedAndQuestion",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
         },
         {
           "id": "MAP-8d3525e25015",
@@ -19190,7 +19091,7 @@
           "name": "TestPhase1TransitionCASAndQuestionIdentity",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
         },
         {
           "id": "MAP-8c722e686be5",
@@ -19199,7 +19100,7 @@
           "name": "TestPhase1RecoveryFencingAtomicAssessment",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
         },
         {
           "id": "MAP-6cde1202d0f1",
@@ -19208,7 +19109,7 @@
           "name": "TestPhase1OldObservationDeferralAndSchemaMigration",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
         },
         {
           "id": "MAP-05f8c00db7ff",
@@ -19217,7 +19118,7 @@
           "name": "TestPhase1ExactAttributionAndAmbiguity",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008"
+          "design": "HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
         }
       ],
       "sha256": "7084622cd0800ceb0ca2f232413e0c0e3e936d56241e85801031aefaaefb74fa"
@@ -19712,7 +19613,7 @@
           "name": "TestConsultScopeVersionAndEvidenceBoundaries",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBMEM-CONSULT"
+          "design": "KBMEM-CONSULT,KBS-002,KBV-003"
         },
         {
           "id": "MAP-a90ab6e921bd",
@@ -19721,7 +19622,7 @@
           "name": "TestConsultWholeCardsProtectedOverflowAndNegativeQuery",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBMEM-CONSULT"
+          "design": "KBMEM-CONSULT,KBS-002,KBV-003"
         },
         {
           "id": "MAP-e08b45686e0a",
@@ -19730,7 +19631,7 @@
           "name": "TestConsultCompactLegacyCardsPreserveStructuredExceptions",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBMEM-CONSULT,KBS-002"
+          "design": "KBMEM-CONSULT,KBS-002,KBV-003"
         },
         {
           "id": "MAP-5d2a31a44a2e",
@@ -19821,7 +19722,7 @@
           "name": "TestBuiltinStorageBoundariesReachEveryCarrierWithoutPromotions",
           "dynamic": false,
           "layer": "L2",
-          "design": "STOR-001"
+          "design": "AGY-007,LCG-001"
         },
         {
           "id": "MAP-5e8a6f6e7ad4",
@@ -20267,7 +20168,7 @@
           "name": "TestKnowledgeAddAndSupersedeScopedMemoryRule",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KBS-002,KBS-003"
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
         },
         {
           "id": "MAP-860e10be7ff2",
@@ -20276,7 +20177,7 @@
           "name": "TestKnowledgeMutationsAcceptHQSubtree",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KBS-002,KBS-003"
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
         },
         {
           "id": "MAP-4d9e654ac6d6",
@@ -20285,7 +20186,7 @@
           "name": "TestKnowledgeListSummaryOmitsBodiesPreservesRevision",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KBS-002,KBS-003"
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
         },
         {
           "id": "MAP-9601cf35efde",
@@ -20664,7 +20565,7 @@
           "name": "TestLintIndexedLinkAndNearDuplicateParity",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-003"
+          "design": "KBS-003,LCG-002,KBV-004"
         },
         {
           "id": "MAP-d275eabed897",
@@ -20673,7 +20574,7 @@
           "name": "TestLintFlagsOversizedCarriers",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-003,LCG-002"
+          "design": "KBS-003,LCG-002,KBV-004"
         },
         {
           "id": "MAP-a3e972ccaa64",
@@ -21057,7 +20958,7 @@
           "name": "TestReviewAltJSONTransaction",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBA-001,KBA-002,KBA-003"
+          "design": "KBA-001,KBA-002"
         },
         {
           "id": "MAP-03c21bf26182",
@@ -21066,7 +20967,7 @@
           "name": "TestReviewAltInvalidBatch",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBA-001,KBA-002,KBA-003"
+          "design": "KBA-001,KBA-002"
         }
       ],
       "sha256": "b5b9cad26524208d59a8fea96060b94ec408f8fa63388378f84f7d6c6ddb5954"
@@ -21182,7 +21083,7 @@
           "name": "TestSourceLineageOrdinarySupersede",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-001,KBL-002,KBL-003,KBL-004"
+          "design": "KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
         },
         {
           "id": "MAP-612f85bd86d7",
@@ -21191,7 +21092,7 @@
           "name": "TestSourceLineageReviewApply",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-001,KBL-002,KBL-003,KBL-004"
+          "design": "KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
         },
         {
           "id": "MAP-653639d05776",
@@ -21200,7 +21101,7 @@
           "name": "TestSourceLineageReplay",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-001,KBL-002,KBL-003,KBL-004"
+          "design": "KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
         },
         {
           "id": "MAP-01de870ed64f",
@@ -21209,7 +21110,7 @@
           "name": "TestSourceLineageNewCapture",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-001,KBL-002,KBL-003,KBL-004"
+          "design": "KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
         }
       ],
       "sha256": "e368fd6052ce192a447669809efe43706a74cdd923e374766c4d620f18be1d77"
@@ -21225,7 +21126,7 @@
           "name": "TestPublicSyncSerializesSnapshotAndPublication",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBSYNC-SERIALIZATION"
+          "design": "AGY-007"
         },
         {
           "id": "MAP-59a004277dc8",
@@ -21234,7 +21135,7 @@
           "name": "TestPublicSyncReleasesLockOnErrorAndRefusal",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBSYNC-SERIALIZATION"
+          "design": "AGY-007"
         }
       ],
       "sha256": "0a63d6058c802bb13d6f60a8116d536e9c25fb6d04d70eb3160c6ffcfa579000"
@@ -21266,7 +21167,7 @@
           "name": "\"task\":\"t-9\"",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-GOLDEN"
+          "design": "KBL-GOLDEN,KBS-003,KBU-001"
         },
         {
           "id": "MAP-9b246423c4b0",
@@ -27679,7 +27580,7 @@
           "name": "TestHQKnowledgeETagGzipAndFiltering",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KBS-004"
+          "design": "KBCARRIER-REVISION,KBS-004,KBU-001"
         },
         {
           "id": "MAP-bc15eb3e19ac",
@@ -29978,7 +29879,7 @@
           "name": "CAS004 focused and tile chats disclose association failures and recover without losing messages",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-328002d4dfc3",
@@ -29987,7 +29888,7 @@
           "name": "CAS004 stale tile association failure cannot repaint a changed target",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-58ebad908f81",
@@ -29996,7 +29897,7 @@
           "name": "live preview keeps up to 2,000 captured rows and removes terminal control sequences",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-f2006bf17fc8",
@@ -30005,7 +29906,7 @@
           "name": "CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-a0ed9c78b238",
@@ -30014,7 +29915,7 @@
           "name": "CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-eb97b288bf74",
@@ -30023,7 +29924,7 @@
           "name": "a taller bar refits the terminal in flex flow without inline top offsets",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-6dea74dbe0c5",
@@ -30032,7 +29933,7 @@
           "name": "UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-e7b77d5745bd",
@@ -30041,7 +29942,7 @@
           "name": "UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-5fbffa59c8ad",
@@ -30050,7 +29951,7 @@
           "name": "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-64dc4ed231c5",
@@ -30059,7 +29960,7 @@
           "name": "CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-0a95c0696f93",
@@ -30068,7 +29969,7 @@
           "name": "SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-ee4f6246f06f",
@@ -30077,7 +29978,7 @@
           "name": "SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-d871712e316b",
@@ -30086,7 +29987,7 @@
           "name": "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-2238cb72873b",
@@ -30095,7 +29996,7 @@
           "name": "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-a6fcfb22ca57",
@@ -30104,7 +30005,7 @@
           "name": "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         },
         {
           "id": "MAP-4015313003d2",
@@ -30175,7 +30076,7 @@
           "name": "AOP004 Restore layout occupies the actual header before the title",
           "dynamic": false,
           "layer": "L3",
-          "design": "AOP-004"
+          "design": "AOP-004,AOP-006"
         },
         {
           "id": "MAP-cd44b26604d6",
@@ -30184,7 +30085,7 @@
           "name": "AOP004 switching and restoring keep one control and restore prior dimensions",
           "dynamic": false,
           "layer": "L3",
-          "design": "AOP-004"
+          "design": "AOP-004,AOP-006"
         },
         {
           "id": "MAP-f159c36e253b",
@@ -30193,7 +30094,7 @@
           "name": "AOP004 maximized header reserves grid space and names its narrow icon",
           "dynamic": false,
           "layer": "L3",
-          "design": "AOP-004"
+          "design": "AOP-004,AOP-006"
         },
         {
           "id": "MAP-97d5f314aecb",
@@ -32185,7 +32086,7 @@
           "name": "TestASA001RecordedSkillIdentityAcrossFiveAdapters",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASA-001,ASA-002,ASA-003"
+          "design": "AGY-UX-006"
         },
         {
           "id": "MAP-005983dcced4",
@@ -32194,7 +32095,7 @@
           "name": "TestASA001ShellTextAndBareNamesDoNotInventSkillReads",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASA-001,ASA-002,ASA-003"
+          "design": "AGY-UX-006"
         },
         {
           "id": "MAP-6f4234fa9eea",
@@ -32203,7 +32104,7 @@
           "name": "TestASA002WebIntentUsesExplicitMethodsOrCompleteActions",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASA-001,ASA-002,ASA-003"
+          "design": "AGY-UX-006"
         },
         {
           "id": "MAP-86e4d7539d34",
@@ -32212,7 +32113,7 @@
           "name": "TestASA003NativeTargetCountEnrichesOneCallAndKeepsScopedInput",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASA-001,ASA-002,ASA-003"
+          "design": "AGY-UX-006"
         },
         {
           "id": "MAP-4ebad51532c4",
@@ -32221,7 +32122,7 @@
           "name": "TestASA003NativeTargetsStayDistinctWithoutGuessingMixedCommands",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASA-001,ASA-002,ASA-003"
+          "design": "AGY-UX-006"
         },
         {
           "id": "MAP-82d0542c06e1",
@@ -32230,7 +32131,7 @@
           "name": "TestASA003ActionMetadataParticipatesInRetentionBudget",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASA-001,ASA-002,ASA-003"
+          "design": "AGY-UX-006"
         }
       ],
       "sha256": "3c43384283e93560fa2f28cc38a38016403890c25252ebe32d998c7f4ec9270a"
@@ -36256,7 +36157,7 @@
           "name": "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006"
+          "design": "KBS-006,KBV-005"
         },
         {
           "id": "MAP-c8e16782f03b",
@@ -37515,7 +37416,7 @@
           "name": "testHQAttentionUpdatesItsIdentityAndWithdrawsLateAcceptance",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-003"
+          "design": "HND-003,CPH-007,HQW-003"
         },
         {
           "id": "MAP-1a382996af6d",
@@ -37524,7 +37425,7 @@
           "name": "testHQAttentionRestartWithdrawsOwnedLegacyAndResolvedNoticesOnly",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-003"
+          "design": "HND-003,CPH-007,HQW-003"
         },
         {
           "id": "MAP-63df7f9b4531",
@@ -37533,7 +37434,7 @@
           "name": "testInputNotificationResolvesOptionsOffMainActorBeforePosting",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-003,CPH-007"
+          "design": "HND-003,CPH-007,HQW-003"
         },
         {
           "id": "MAP-f6c0e2667f72",
@@ -38484,7 +38385,7 @@
           "name": "testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct",
           "dynamic": false,
           "layer": "L2",
-          "design": "SSI-003"
+          "design": "SCW-003"
         },
         {
           "id": "MAP-f5d04607e020",
@@ -38493,7 +38394,7 @@
           "name": "testSSI003BothLanguagesDescribeQueuedAndActiveInputTruthfully",
           "dynamic": false,
           "layer": "L2",
-          "design": "SSI-003"
+          "design": "SCW-003"
         }
       ],
       "sha256": "10335f97aa839176bb9a8d45e6123a871d83825705f03d2e148c6ae9a5e10c7e"
@@ -39915,7 +39816,7 @@
           "name": "CPG005 %s explicit Retry recovers quiet history after authorized 304",
           "dynamic": false,
           "layer": "L2",
-          "design": "CPG-005,CPG-006,CPG-007"
+          "design": "CPG-005,CPG-006,CPG-007,RFD-002"
         },
         {
           "id": "MAP-a05144919f81",
@@ -39924,7 +39825,7 @@
           "name": "CPG006 %s failed Retry stays denied and retires a pending conditional poll",
           "dynamic": false,
           "layer": "L2",
-          "design": "CPG-005,CPG-006,CPG-007"
+          "design": "CPG-005,CPG-006,CPG-007,RFD-002"
         },
         {
           "id": "MAP-bc6bb62c04c3",
@@ -39933,7 +39834,7 @@
           "name": "CPG007 %s reader switch ignores a late recovery response",
           "dynamic": false,
           "layer": "L2",
-          "design": "CPG-005,CPG-006,CPG-007"
+          "design": "CPG-005,CPG-006,CPG-007,RFD-002"
         }
       ],
       "sha256": "45a8c9fb1a57134b09eb98b08eb938514a07cb452783e66f2aa463f0de5025e5"
@@ -39949,7 +39850,7 @@
           "name": "LCL-003 %s requests recent data and exposes a working error/retry action",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         },
         {
           "id": "MAP-c954781c8bf5",
@@ -39958,7 +39859,7 @@
           "name": "LCL-003 earlier source pages survive latest polling and a failed page keeps the content",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         },
         {
           "id": "MAP-b0c34596f9cc",
@@ -39967,7 +39868,7 @@
           "name": "LCL-003 target changes reject late history and noncooperative history reads stop showing loading after 15 seconds",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         },
         {
           "id": "MAP-cd4f6ec38c32",
@@ -39976,7 +39877,7 @@
           "name": "LCL-003 actual client recent query is opt-in and record identity survives prepending",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         },
         {
           "id": "MAP-1833b21d2dee",
@@ -39985,7 +39886,7 @@
           "name": "LCL-003 authorization loss retires the paged snapshot until a new source snapshot arrives",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         },
         {
           "id": "MAP-01f7dd155465",
@@ -39994,7 +39895,7 @@
           "name": "LCL-003 HQ predecessor stitch stays chronological and a source page mounts at most twenty more turns",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         },
         {
           "id": "MAP-493affc05225",
@@ -40003,7 +39904,7 @@
           "name": "LCL-003 expanded history stays visible while newer turns wait behind the live edge control",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         },
         {
           "id": "MAP-3d83fcb9be78",
@@ -40012,7 +39913,7 @@
           "name": "LCL-003 unmount cancels the deadline even when a history reader ignores AbortSignal",
           "dynamic": false,
           "layer": "L2",
-          "design": "LCL-003"
+          "design": "LCL-003,RFD-002"
         }
       ],
       "sha256": "3a0c7b0b91e66ee58010ab0eda5bb984e61fe082e4ad75134e5ef893851432ea"
@@ -41519,7 +41420,7 @@
           "name": "async function check",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
         },
         {
           "id": "MAP-c6dfe48e744e",
@@ -41528,7 +41429,7 @@
           "name": "async function run",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
         },
         {
           "id": "MAP-24f51091f511",
@@ -41537,7 +41438,7 @@
           "name": "await check('21-camera-permission-denial'",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
         }
       ]
     },
@@ -41553,6 +41454,15 @@
           "name": "opens the disclosure",
           "dynamic": false,
           "layer": "M"
+        },
+        {
+          "id": "MAP-b7861a3a01d5",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "gated(",
+          "dynamic": false,
+          "layer": "G",
+          "design": "DG-001"
         }
       ]
     },
@@ -41592,6 +41502,15 @@
           "name": "types into the pane search with mobile: keys",
           "dynamic": false,
           "layer": "M"
+        },
+        {
+          "id": "MAP-836da7d1fbb2",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "gated(",
+          "dynamic": false,
+          "layer": "G",
+          "design": "DG-001"
         }
       ]
     },
@@ -41602,11 +41521,20 @@
       "cases": [
         {
           "id": "LEG-f17f27ea8cb4",
-          "line": 21,
+          "line": 15,
           "kind": "it",
           "name": "types + sends 继续 and reports whether a failed-send bar appears",
           "dynamic": false,
           "layer": "M"
+        },
+        {
+          "id": "MAP-e9938e82864f",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "gated(",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DG-002,DG-003"
         }
       ]
     },
@@ -42153,7 +42081,7 @@
           "name": "startFake",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP"
+          "design": "CT-HTTP,HITL-008"
         }
       ],
       "sha256": "c4c36ec8a01e28529b3cba7be0de9fe4c9e809ede8a7e20fbc88ce9642ffc726"
@@ -42505,6 +42433,15 @@
           "dynamic": false,
           "layer": "L1",
           "design": "ND-001"
+        },
+        {
+          "id": "MAP-3a202730b407",
+          "line": 2,
+          "kind": "reviewed-selector",
+          "name": "@main struct DocumentHTMLChecks",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ND-001"
         }
       ]
     },
@@ -42518,6 +42455,15 @@
           "line": 3,
           "kind": "native-procedural-oracle",
           "name": "DocumentMarkdown production Foundation checks",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ND-002"
+        },
+        {
+          "id": "MAP-21d8f7a46a84",
+          "line": 3,
+          "kind": "reviewed-selector",
+          "name": "@main struct DocumentMarkdownChecks",
           "dynamic": false,
           "layer": "L1",
           "design": "ND-002"
@@ -44596,7 +44542,7 @@
           "name": "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002"
+          "design": "UR-002,RDR-004,KBS-005"
         },
         {
           "id": "MAP-2b86bce5e2ac",
@@ -44605,7 +44551,7 @@
           "name": "rejects a body that is not an array",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004"
+          "design": "UR-002,RDR-004,KBS-005"
         },
         {
           "id": "MAP-33cc6813ca02",
@@ -47485,7 +47431,7 @@
           "name": "SID006 mounted Detail fences historical chat and clears restriction after verified refresh",
           "dynamic": false,
           "layer": "L3",
-          "design": "SID-006"
+          "design": "SID-006,CKD-002,CKD-003"
         },
         {
           "id": "MAP-108bcc59dc3f",
@@ -47767,7 +47713,7 @@
           "name": "CAS005 Detail propagates association failures, preserves history and clears on retry",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-005"
+          "design": "CAS-005,CAS-007,CRX-001,CRX-002"
         },
         {
           "id": "MAP-761f8dca626a",
@@ -47776,7 +47722,7 @@
           "name": "CAS007 unchanged transcript polls reuse the ChatView element",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-005,CAS-007"
+          "design": "CAS-005,CAS-007,CRX-001,CRX-002"
         },
         {
           "id": "MAP-38405ffb484b",
@@ -48173,7 +48119,7 @@
           "name": "SID006 mounted HQ cannot send from last-known history and resets on verified response",
           "dynamic": false,
           "layer": "L3",
-          "design": "SID-006"
+          "design": "SID-006,CKD-002,CKD-003"
         },
         {
           "id": "MAP-5327be537213",
@@ -48188,7 +48134,7 @@
       "sha256": "64a7d326c8e647ec955732cb4ba97c082f7b5ba7cea555cfd1d4e3a182351a52"
     },
     "mobileapp/src/screens/HQScreen.poll.test.tsx": {
-      "sha256": "869aaea30b1b7a1a365d56b576c64427c3dd8eefcbdd71e362b75836673cdc6c",
+      "sha256": "e53fa3de2cf7765d60b9bc2b53e7e5f6759e6aff9c2f350ff12c7bf40db125ba",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -48202,7 +48148,7 @@
         },
         {
           "id": "LEG-23fa02d36e37",
-          "line": 111,
+          "line": 112,
           "kind": "test",
           "name": "the software keyboard hides HQ chrome and secondary composer rows, then restores them",
           "dynamic": false,
@@ -48210,7 +48156,7 @@
         },
         {
           "id": "LEG-075f3c52f53f",
-          "line": 146,
+          "line": 147,
           "kind": "test",
           "name": "HQ zone tabs expose their selected state and change the active zone",
           "dynamic": false,
@@ -48218,7 +48164,7 @@
         },
         {
           "id": "LEG-3d2fa1e7243b",
-          "line": 158,
+          "line": 159,
           "kind": "test",
           "name": "a waiting card keeps its selection and two actions as separate buttons",
           "dynamic": false,
@@ -48226,7 +48172,7 @@
         },
         {
           "id": "LEG-9f961df44df5",
-          "line": 192,
+          "line": 193,
           "kind": "test.each()",
           "name": "%s: a new reply arrives with no status change",
           "dynamic": true,
@@ -48234,7 +48180,7 @@
         },
         {
           "id": "LEG-a4d364d801ca",
-          "line": 210,
+          "line": 211,
           "kind": "test",
           "name": "an unchanged conversation keeps its turns, and the next request carries the ETag",
           "dynamic": false,
@@ -48242,7 +48188,7 @@
         },
         {
           "id": "LEG-c3df8c71c705",
-          "line": 230,
+          "line": 231,
           "kind": "test",
           "name": "a slow request is not stacked: one at a time",
           "dynamic": false,
@@ -48250,7 +48196,7 @@
         },
         {
           "id": "LEG-876a8b37b9ec",
-          "line": 244,
+          "line": 245,
           "kind": "test",
           "name": "nothing is asked or set after the console goes away",
           "dynamic": false,
@@ -48258,7 +48204,7 @@
         },
         {
           "id": "LEG-f1a1d6bffc3e",
-          "line": 260,
+          "line": 261,
           "kind": "test.each()",
           "name": "shortcut opens only %s and can be requested again on an existing HQ view",
           "dynamic": true,
@@ -48266,7 +48212,7 @@
         },
         {
           "id": "LEG-a05453cae3da",
-          "line": 292,
+          "line": 293,
           "kind": "test.each()",
           "name": "%s shortcut distinguishes loading and failed reads from an empty resource",
           "dynamic": true,
@@ -48282,7 +48228,7 @@
         },
         {
           "id": "LEG-d449ecd3adde",
-          "line": 384,
+          "line": 385,
           "kind": "test",
           "name": "HQ Trace shares the existing transcript and preserves it when closed",
           "dynamic": false,
@@ -48290,7 +48236,7 @@
         },
         {
           "id": "LEG-e3123164a4d4",
-          "line": 405,
+          "line": 406,
           "kind": "test.each()",
           "name": "HQ denial %s closes Trace and clears cached records",
           "dynamic": true,
@@ -48298,7 +48244,7 @@
         },
         {
           "id": "LEG-c9dff54f6859",
-          "line": 426,
+          "line": 427,
           "kind": "test",
           "name": "HQ can load an earlier session from Trace through the existing read lane",
           "dynamic": false,
@@ -48306,7 +48252,7 @@
         },
         {
           "id": "LEG-59f95e7c83e4",
-          "line": 461,
+          "line": 462,
           "kind": "test",
           "name": "workspace-backed conversations use the same matters and keep them current without legacy tabs",
           "dynamic": false,
@@ -48314,48 +48260,57 @@
         },
         {
           "id": "MAP-70f5d7f57ea0",
-          "line": 328,
+          "line": 329,
           "kind": "reviewed-selector",
           "name": "a slow HQ usage answer is kept when the Mac takes longer than 15 seconds",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-001"
+          "design": "UR-001,CPH-003,ENG-003"
         },
         {
           "id": "MAP-8a3e8378dfee",
-          "line": 354,
+          "line": 355,
           "kind": "reviewed-selector",
           "name": "a stalled usage read retires at its own deadline, then a new read recovers",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-001"
+          "design": "UR-001,CPH-003,ENG-003"
         },
         {
           "id": "MAP-517de42c0dfa",
-          "line": 292,
+          "line": 293,
           "kind": "reviewed-selector",
           "name": "shortcut distinguishes loading and failed reads from an empty resource",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-001"
+          "design": "UR-001,CPH-003,ENG-003"
         },
         {
           "id": "MAP-ec30d4e015f6",
-          "line": 369,
+          "line": 370,
           "kind": "reviewed-selector",
           "name": "the Usage sheet retry action starts a new read immediately after failure",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-001"
+          "design": "UR-001,CPH-003,ENG-003"
         },
         {
           "id": "MAP-0bcfcec88caa",
-          "line": 524,
+          "line": 525,
           "kind": "reviewed-selector",
           "name": "HQ console decouples 30s resource reads from 6s digest reads and keeps failed text recovery across control keys",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-001,CPH-003"
+          "design": "UR-001,CPH-003,ENG-003"
+        },
+        {
+          "id": "MAP-3e8719553f64",
+          "line": 107,
+          "kind": "reviewed-selector",
+          "name": "jest.clearAllTimers()",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "UR-001,CPH-003,ENG-003"
         }
       ]
     },
@@ -48582,7 +48537,7 @@
           "name": "pending HQ question opens the original matter",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-DRAFT,CT-HQ"
+          "design": "CT-DRAFT,CT-HQ,MSD-010"
         },
         {
           "id": "MAP-f119dbaabb64",
@@ -48591,7 +48546,7 @@
           "name": "late HQ overview and matter responses",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-DRAFT,CT-HQ"
+          "design": "CT-DRAFT,CT-HQ,MSD-010"
         },
         {
           "id": "MAP-acb5ed213eb0",
@@ -48600,7 +48555,7 @@
           "name": "a prepared HQ question stays scoped",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-DRAFT,CT-HQ"
+          "design": "CT-DRAFT,CT-HQ,MSD-010"
         }
       ],
       "sha256": "9c626499c441712ab149719bfd9d233c342baad60124f31d6963f5758071d418"
@@ -48785,7 +48740,7 @@
           "name": "landing preserves the viewed revision even when the entry changes during confirmation",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION"
+          "design": "KBCARRIER-REVISION,KRD-003,KRD-004,KBS-005"
         },
         {
           "id": "MAP-cde3a006fd7b",
@@ -48794,7 +48749,7 @@
           "name": "a refusal shows the server",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KRD-003,KRD-004"
+          "design": "KBCARRIER-REVISION,KRD-003,KRD-004,KBS-005"
         },
         {
           "id": "MAP-eec566351a95",
@@ -53948,13 +53903,13 @@
       ]
     },
     "mobileapp/src/ui/AgentAvatar.test.tsx": {
-      "sha256": "238bb16ad2958f62755b0707698fe3e5cc4030d2b0639783d0c694d692a45299",
+      "sha256": "a71b70f6db1a0a518b66365223d8929850663f91c41d9f9a5b37fc9788980394",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-a6e4b2a53ee9",
-          "line": 11,
+          "line": 16,
           "kind": "test",
           "name": "renders without an AgentsProvider (Demo screen path)",
           "dynamic": false,
@@ -53962,7 +53917,7 @@
         },
         {
           "id": "LEG-108d77318755",
-          "line": 39,
+          "line": 44,
           "kind": "test.each()",
           "name": "the official %s whale has a white margin without shrinking the avatar",
           "dynamic": true,
@@ -53970,7 +53925,7 @@
         },
         {
           "id": "LEG-82adc3f63fd0",
-          "line": 48,
+          "line": 53,
           "kind": "test",
           "name": "other agents retain their image size, and an unavailable whale retains the normal fallback",
           "dynamic": false,
@@ -53978,7 +53933,7 @@
         },
         {
           "id": "LEG-38af3501a84b",
-          "line": 87,
+          "line": 92,
           "kind": "test",
           "name": "a failed icon request is retried, not treated as a verdict",
           "dynamic": false,
@@ -53986,7 +53941,7 @@
         },
         {
           "id": "LEG-eaf382984682",
-          "line": 107,
+          "line": 112,
           "kind": "test",
           "name": "an icon that never loads stops asking and settles on the monogram",
           "dynamic": false,
@@ -53994,7 +53949,7 @@
         },
         {
           "id": "LEG-36120e8537e0",
-          "line": 126,
+          "line": 131,
           "kind": "test",
           "name": "a different agent is a fresh question, not the previous verdict",
           "dynamic": false,
@@ -54002,7 +53957,7 @@
         },
         {
           "id": "LEG-6fcf53c2c751",
-          "line": 148,
+          "line": 153,
           "kind": "test",
           "name": "a changed icon hint for the same agent is a fresh question",
           "dynamic": false,
@@ -54010,11 +53965,20 @@
         },
         {
           "id": "LEG-0d5f2103c641",
-          "line": 169,
+          "line": 174,
           "kind": "test",
           "name": "Android uses the authenticated image-source array path; iOS keeps its existing source",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-5391c4745730",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "jest.clearAllTimers()",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ENG-003"
         }
       ]
     },
@@ -54511,7 +54475,7 @@
           "name": "MCE-002 %s Live has one outlined disclosure and an emphasized action",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCE-002"
+          "design": "MCE-002,LRP-002"
         },
         {
           "id": "MAP-7214e4ff3d37",
@@ -54525,13 +54489,13 @@
       ]
     },
     "mobileapp/src/ui/ChatView.liveElapsed.test.tsx": {
-      "sha256": "d35be5efbd43ad7242812cfc7e2ba54d06c82f0d64548663e755938aa6857b9c",
+      "sha256": "3e1ed6e9b37a91c5cbcb5f7cb64104aa2ba39ac31b73993b1dca119642eefc78",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-2e1f3eeb5351",
-          "line": 32,
+          "line": 39,
           "kind": "test.each()",
           "name": "%s: the elapsed time is there with and without output",
           "dynamic": true,
@@ -54539,7 +54503,7 @@
         },
         {
           "id": "LEG-63a0f74f75c3",
-          "line": 43,
+          "line": 47,
           "kind": "test",
           "name": "an unknown start shows no duration on the Live card",
           "dynamic": false,
@@ -54547,11 +54511,20 @@
         },
         {
           "id": "LEG-717b753fc16c",
-          "line": 49,
+          "line": 53,
           "kind": "test",
           "name": "the duration on the Live card moves with the clock",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-0ba7c8f984ef",
+          "line": 32,
+          "kind": "reviewed-selector",
+          "name": "jest.clearAllTimers()",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ENG-003"
         }
       ]
     },
@@ -60501,7 +60474,7 @@
           "name": "MSD-005 receipt wording distinguishes queueing and acceptance without claiming execution",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-005"
+          "design": "MSD-005,CRX-004"
         }
       ],
       "sha256": "f3fe1b06a1857e84b9ab5006235d5a997c2cb241c5c48150a66a2d1d4cb79125"
@@ -62440,40 +62413,13 @@
       "stack": "reviewed implementation",
       "cases": [
         {
-          "id": "MAP-41a5bc78e4e8",
-          "line": 85,
-          "kind": "reviewed-selector",
-          "name": "confirmed_unit_test_isolation",
-          "dynamic": false,
-          "layer": "G",
-          "design": "CT-SCOPE"
-        },
-        {
-          "id": "MAP-74a0218bed87",
-          "line": 13,
-          "kind": "reviewed-selector",
-          "name": "ANDROID_JOBS",
-          "dynamic": false,
-          "layer": "G",
-          "design": "CT-SCOPE,ACS-001"
-        },
-        {
           "id": "MAP-a4f326b77fc6",
           "line": 44,
           "kind": "reviewed-selector",
           "name": "document",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-004"
-        },
-        {
-          "id": "MAP-43e91d565746",
-          "line": 25,
-          "kind": "reviewed-selector",
-          "name": "DOC_FILES",
-          "dynamic": false,
-          "layer": "L1",
-          "design": "WFG-004"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
         },
         {
           "id": "MAP-95b2d459c856",
@@ -62482,7 +62428,7 @@
           "name": "QUALITY_ONLY_SCRIPTS",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
         },
         {
           "id": "MAP-38dd12ab9f25",
@@ -62491,7 +62437,7 @@
           "name": "GO_GATE_SCRIPTS",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
         },
         {
           "id": "MAP-515053c33d08",
@@ -62500,13 +62446,13 @@
           "name": "classify",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
         }
       ],
       "sha256": "7342f66498af7fe693d4e0010181895f505c0698087d9592f43dcf0b7b05953f"
     },
     "scripts/ci_test.py": {
-      "sha256": "8fb55880ff59b15276f79b7e14738f57927d8999ec60445308cdc18f944e7ff3",
+      "sha256": "3a41ed41cd4ef2c28f9d70e8800091f7ce1f0df930d8f2bd65261017caa76e0a",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -62623,40 +62569,13 @@
           "layer": "G"
         },
         {
-          "id": "MAP-349a1f57f0b7",
-          "line": 43,
-          "kind": "reviewed-selector",
-          "name": "test_reviewed_test_records_are_policy_only_without_hiding_test_changes",
-          "dynamic": false,
-          "layer": "G",
-          "design": "TD-006"
-        },
-        {
-          "id": "MAP-5f57607e8e0e",
-          "line": 17,
-          "kind": "reviewed-selector",
-          "name": "test_unit_test_scope_requires_immutable_product_exclusion",
-          "dynamic": false,
-          "layer": "G",
-          "design": "CT-SCOPE"
-        },
-        {
-          "id": "MAP-1d7d386ae4bf",
-          "line": 279,
-          "kind": "reviewed-selector",
-          "name": "test_android_aggregation_requires_the_entire_job_family",
-          "dynamic": false,
-          "layer": "G",
-          "design": "CT-SCOPE,ACS-001"
-        },
-        {
           "id": "MAP-1897df85f0b4",
           "line": 51,
           "kind": "reviewed-selector",
           "name": "test_harness_instructions_and_openspec_skills_are_policy_only",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-004"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
         },
         {
           "id": "MAP-abc39513e700",
@@ -62665,7 +62584,7 @@
           "name": "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
         },
         {
           "id": "MAP-871c9155622c",
@@ -62674,7 +62593,7 @@
           "name": "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
         },
         {
           "id": "MAP-9986bcf32af7",
@@ -62683,7 +62602,7 @@
           "name": "test_RWN_002_release_source_guard_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
         },
         {
           "id": "MAP-a24f6708dac6",
@@ -62692,7 +62611,16 @@
           "name": "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
+        },
+        {
+          "id": "MAP-3aa7ae8dc30b",
+          "line": 349,
+          "kind": "reviewed-selector",
+          "name": "test_ENG_001_workflow_timeouts_and_design_gates",
+          "dynamic": false,
+          "layer": "G",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
         }
       ]
     },
@@ -63262,7 +63190,7 @@
           "name": "def validate(",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
         },
         {
           "id": "MAP-0fe56134bb6e",
@@ -63271,22 +63199,31 @@
           "name": "def history_errors(",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
         },
         {
           "id": "MAP-c8a2197482da",
-          "line": 188,
+          "line": 210,
           "kind": "reviewed-selector",
           "name": "def refresh_catalogue(",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+        },
+        {
+          "id": "MAP-1208c2119eb8",
+          "line": 188,
+          "kind": "reviewed-selector",
+          "name": "def infer_stack",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
         }
       ],
-      "sha256": "a06a2043c1cd9838ecae926d36c9c85d4ecf7ba342ddee0e92909a5112a163b9"
+      "sha256": "e0fb1718c0abfbe69a1a565c1d569fb30736f14b4508d57cf40a63c49491a30a"
     },
     "scripts/test_design_test.py": {
-      "sha256": "dc3fee005906e36408f5780100c209e7b46c7dc2016df431be59499c580bcf81",
+      "sha256": "8a713c571c3a225d567248711264b3891f3cfba1fa3368ca3c2d0e9c1a1ec590",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -63351,7 +63288,16 @@
           "name": "test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
+        },
+        {
+          "id": "MAP-832186a00fd3",
+          "line": 187,
+          "kind": "reviewed-selector",
+          "name": "test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
         }
       ]
     },
@@ -63541,7 +63487,7 @@
           "name": "testSessionWindowUsesFiveHourLimitCopy",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003"
+          "design": "UCP-003,AGY-LMT-002"
         },
         {
           "id": "MAP-bad097db268d",
@@ -63941,7 +63887,7 @@
           "name": "async function start",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP"
+          "design": "CT-HTTP,HITL-008"
         }
       ],
       "sha256": "bdcc28c1c67579b315a2fc5dbb8883990da55a85d707dc7bc5edd653a91c1000"
@@ -64221,7 +64167,7 @@
           "name": "Compact settings expose direct appearance choices and bounded call rows at ${width}",
           "dynamic": false,
           "layer": "L4",
-          "design": "AOP-005"
+          "design": "AOP-005,DTV-003"
         },
         {
           "id": "MAP-fa13c1acffbc",
@@ -64539,7 +64485,7 @@
           "name": "Structured activity at ${width}px",
           "dynamic": false,
           "layer": "L4",
-          "design": "AOP-005"
+          "design": "AOP-005,DTV-003,WHS-008,LRP-001"
         },
         {
           "id": "MAP-57dbbd511453",
@@ -64548,7 +64494,7 @@
           "name": "DTV003 Diff tree and worktree context at ${width}px",
           "dynamic": false,
           "layer": "L4",
-          "design": "AOP-005,DTV-003"
+          "design": "AOP-005,DTV-003,WHS-008,LRP-001"
         },
         {
           "id": "MAP-47f4ffb1700f",
@@ -64557,7 +64503,7 @@
           "name": "Compact tile controls stay readable in ${locale}",
           "dynamic": false,
           "layer": "L4",
-          "design": "AOP-005,DTV-003,WHS-008"
+          "design": "AOP-005,DTV-003,WHS-008,LRP-001"
         },
         {
           "id": "MAP-756a48ad34a9",
@@ -64566,7 +64512,7 @@
           "name": "WHS-008 compact tile actions retire on layout switch",
           "dynamic": false,
           "layer": "L4",
-          "design": "AOP-005,DTV-003,WHS-008"
+          "design": "AOP-005,DTV-003,WHS-008,LRP-001"
         },
         {
           "id": "MAP-54f1c843f8d1",
@@ -65375,7 +65321,7 @@
           "name": "CRR-001",
           "dynamic": false,
           "layer": "L2",
-          "design": "CRR-001"
+          "design": "CAR-003"
         }
       ],
       "sha256": "21f2d0ce38cb02ec0164e33f553e06685a64777a69732e01e8a0b749fe13364b"
@@ -65487,7 +65433,7 @@
           "name": "PCP-001 missing timestamp keeps message facts absent but reads exact source processes",
           "dynamic": false,
           "layer": "L2",
-          "design": "PCP-001"
+          "design": "PCP-001,RFD-002"
         },
         {
           "id": "MAP-50967dc9cb48",
@@ -65496,7 +65442,7 @@
           "name": "PCP-001 missing timestamp never accepts a different process source",
           "dynamic": false,
           "layer": "L2",
-          "design": "PCP-001"
+          "design": "PCP-001,RFD-002"
         },
         {
           "id": "MAP-733317a650cd",
@@ -65505,7 +65451,7 @@
           "name": "PCP-001 unknown message agent cannot borrow the current radar identity or offer a futile read",
           "dynamic": false,
           "layer": "L2",
-          "design": "PCP-001"
+          "design": "PCP-001,RFD-002"
         },
         {
           "id": "MAP-8617ba16602d",
@@ -65514,7 +65460,7 @@
           "name": "PCP-001 retry immediately becomes busy, bounds an uncooperative read and ignores its late answer",
           "dynamic": false,
           "layer": "L2",
-          "design": "PCP-001"
+          "design": "PCP-001,RFD-002"
         },
         {
           "id": "MAP-e9af5471b57e",
@@ -65523,7 +65469,7 @@
           "name": "PCP-001 switching message source and client retires the previous process read",
           "dynamic": false,
           "layer": "L2",
-          "design": "PCP-001"
+          "design": "PCP-001,RFD-002"
         },
         {
           "id": "MAP-f9c74c004f5e",
@@ -65576,22 +65522,13 @@
       "stack": "reviewed implementation",
       "cases": [
         {
-          "id": "MAP-0d5551b8fb45",
-          "line": 22,
-          "kind": "reviewed-selector",
-          "name": "upload status names the active file and hides percent during preparation and saving",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "MPU-004"
-        },
-        {
           "id": "MAP-a80d799158ea",
           "line": 41,
           "kind": "reviewed-selector",
           "name": "Reduce Motion presents measured values without starting progress animation",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-004"
+          "design": "MEX-004"
         },
         {
           "id": "MAP-0539f7a138fa",
@@ -65600,7 +65537,7 @@
           "name": "progress animation only targets the latest measured byte fraction",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-004"
+          "design": "MEX-004"
         },
         {
           "id": "MAP-424b86d74eaa",
@@ -65609,7 +65546,7 @@
           "name": "thumbnail status names its file and keeps queued preparation and saving indeterminate",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-004,MEX-004"
+          "design": "MEX-004"
         },
         {
           "id": "MAP-b67f20be93e4",
@@ -65618,7 +65555,7 @@
           "name": "a failed thumbnail retries only on explicit action and respects send availability",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-004,MEX-004"
+          "design": "MEX-004"
         }
       ],
       "sha256": "55b4f6cf972fb577a3ecffbd3de84cecaa6da6600ed3576195ab275c078251a9"
@@ -65634,7 +65571,7 @@
           "name": "batch photos stage in picker order and one edit replaces only its thumbnail",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-001,MPU-002,MPU-004"
+          "design": "MEX-004"
         },
         {
           "id": "MAP-88c2a76e87c4",
@@ -65643,7 +65580,7 @@
           "name": "cancelling or failing a later selection preserves caption and staged batch",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-001,MPU-002,MPU-004"
+          "design": "MEX-004"
         },
         {
           "id": "MAP-0e806a0076e7",
@@ -65652,7 +65589,7 @@
           "name": "a late picker result after unmount cannot stage or submit images",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-001,MPU-002,MPU-004"
+          "design": "MEX-004"
         },
         {
           "id": "MAP-948f3ef4f0e9",
@@ -65661,7 +65598,7 @@
           "name": "upload phases keep the batch and caption on failure until an explicit successful retry",
           "dynamic": false,
           "layer": "L2",
-          "design": "MPU-001,MPU-002,MPU-004"
+          "design": "MEX-004"
         }
       ],
       "sha256": "fe88da868adf5c6b6650ea1dc7b2becb231e9e5117ab3be52ca9e56bc2574389"
@@ -65966,7 +65903,7 @@
           "name": "TestSFR001PhoneRefusalNeedsExplicitNativeQuestion",
           "dynamic": false,
           "layer": "L1",
-          "design": "SFR-001"
+          "design": "SFR-001,SPL-009,SPL-015"
         }
       ],
       "sha256": "63a0555decaa84eeb3497a879087fb5db50053bc61c82fca1ba27f6724bb2423"
@@ -66295,7 +66232,7 @@
           "name": "a cached read failure remains visible when SSE reconnects before the next result: %s",
           "dynamic": false,
           "layer": "L2",
-          "design": "RDRC-002"
+          "design": "MEX-003"
         },
         {
           "id": "MAP-6e4f9ec5d357",
@@ -66304,7 +66241,7 @@
           "name": "changing the client drops cached failure and rejects a late old reread",
           "dynamic": false,
           "layer": "L2",
-          "design": "RDRC-002"
+          "design": "MEX-003"
         },
         {
           "id": "MAP-fe0ae75b4bd3",
@@ -66313,7 +66250,7 @@
           "name": "cached access failure stays visible across reconnect with the existing %s authority",
           "dynamic": false,
           "layer": "L2",
-          "design": "RDRC-002"
+          "design": "MEX-003"
         },
         {
           "id": "MAP-797dd9b30da0",
@@ -66322,7 +66259,7 @@
           "name": "manual cached-list retry ends at its deadline even when an automatic read follows",
           "dynamic": false,
           "layer": "L2",
-          "design": "RDRC-002,MEX-003"
+          "design": "MEX-003"
         }
       ],
       "sha256": "5bcdd7aaf66f4edadb0175cc6b1778a50fdf2db28ed4654922f46b2c9fb5f987"
@@ -66919,7 +66856,7 @@
           "name": "\"hq-overview\"",
           "dynamic": false,
           "layer": "L2",
-          "design": "HGD-007"
+          "design": "HGD-007,HITL-008"
         },
         {
           "id": "MAP-233816800d4e",
@@ -66928,7 +66865,7 @@
           "name": "\"hq-detail-page\"",
           "dynamic": false,
           "layer": "L2",
-          "design": "HGD-007"
+          "design": "HGD-007,HITL-008"
         }
       ],
       "sha256": "04443661713c00d6b4c53e18e6d587d56bf597ecd5ca00f8a5cf1395723dcb5f"
@@ -68097,7 +68034,7 @@
           "name": "TestSPL003CapacityRefusesBeforeRPC",
           "dynamic": false,
           "layer": "L2",
-          "design": "SPL-003,SPL-008,SPL-014"
+          "design": "SPL-003,SPL-008,SPL-014,SPL-INCIDENT-004"
         },
         {
           "id": "MAP-ef188f69cbff",
@@ -68106,7 +68043,7 @@
           "name": "TestSPL008CodexSeparatesRefusalFromUnresolvedSubmission",
           "dynamic": false,
           "layer": "L2",
-          "design": "SPL-003,SPL-008,SPL-014"
+          "design": "SPL-003,SPL-008,SPL-014,SPL-INCIDENT-004"
         },
         {
           "id": "MAP-2139dd816fa1",
@@ -68115,7 +68052,7 @@
           "name": "TestSPL014MissingCodexFrontendKeepsPriorOutcomeUnknown",
           "dynamic": false,
           "layer": "L2",
-          "design": "SPL-003,SPL-008,SPL-014"
+          "design": "SPL-003,SPL-008,SPL-014,SPL-INCIDENT-004"
         }
       ],
       "sha256": "7cd31e40e088f8630b1e5fc8db684fbdf12112f89906b79dca384d87757a2279"
@@ -68324,7 +68261,7 @@
           "name": "TestWorkspaceDraftKeepsBothWakeQueues",
           "dynamic": false,
           "layer": "L3",
-          "design": "HPC-004,HPC-005"
+          "design": "HWA-016"
         },
         {
           "id": "MAP-69d66d9f9a98",
@@ -68333,7 +68270,7 @@
           "name": "TestWorkspaceContinuationCLI",
           "dynamic": false,
           "layer": "L3",
-          "design": "HPC-004,HPC-005"
+          "design": "HWA-016"
         }
       ],
       "sha256": "e813464fd362d238261f91ecd7b4767729d4191ae6a033f68a481c4e82d5b442"
@@ -68349,7 +68286,7 @@
           "name": "TestWorkspaceContinuationIncidentReplay",
           "dynamic": false,
           "layer": "L3",
-          "design": "HPC-002"
+          "design": "HWA-016"
         }
       ],
       "sha256": "55cdca8493f5442af4736bac693e8699f943b6821bace59f956db97c2dc00871"
@@ -68547,7 +68484,7 @@
           "name": "TestWorkspaceTriageCLI",
           "dynamic": false,
           "layer": "L3",
-          "design": "HPT-003"
+          "design": "HWA-019"
         }
       ],
       "sha256": "028a13dd25f6d34ec2c8aa8f70715c5fa39a61073021a39d9b3076002349b41a"
@@ -69378,22 +69315,13 @@
       "stack": "reviewed implementation",
       "cases": [
         {
-          "id": "MAP-73f59a730485",
-          "line": 14,
-          "kind": "reviewed-selector",
-          "name": "TestHWA001AttributableParkCollisionKeepsIndependentDelivery",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HWA-001,HWA-002"
-        },
-        {
           "id": "MAP-160c471f4831",
           "line": 98,
           "kind": "reviewed-selector",
           "name": "TestHWA002KeyedMergePreservesOnlyCurrentPendingIncarnation",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-001,HWA-002"
+          "design": "HWA-011"
         }
       ],
       "sha256": "04eb469d303d5e272143119ae1f50edc9673004207b0a9a48db54be834054563"
@@ -69434,7 +69362,7 @@
           "name": "TestHWA005DeadlineIsOwedUntilOriginalMatterSettles",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-005"
+          "design": "HWA-005,HND-001"
         }
       ],
       "sha256": "84735901c00e5b2c4149d1152b7b0f3a2bf8d9925673483be48caa8b7fe92038"
@@ -69450,7 +69378,7 @@
           "name": "TestHWA004WakeNoticesRespondToChangedCauseAndOverdueMatter",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-004"
+          "design": "HWA-004,WNR-003"
         },
         {
           "id": "MAP-fb32a730b2aa",
@@ -69693,7 +69621,7 @@
           "name": "TestHRA003ProspectiveRelayAttentionUsesExactSourceAndRealClaim",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRA-002,HRA-003,HRA-004"
+          "design": "HRA-002,HRA-003,HRA-004,HND-002"
         },
         {
           "id": "MAP-70f381b3e425",
@@ -69702,7 +69630,7 @@
           "name": "TestHRA004BlockedExactRelayAlertsIndependentlyAndClearsOnClaim",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRA-002,HRA-003,HRA-004"
+          "design": "HRA-002,HRA-003,HRA-004,HND-002"
         },
         {
           "id": "MAP-9a2267e34534",
@@ -70039,33 +69967,6 @@
       "stack": "reviewed implementation",
       "cases": [
         {
-          "id": "MAP-69577470f44b",
-          "line": 13,
-          "kind": "reviewed-selector",
-          "name": "TestHQRootTitleBeforeBinding",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HCT-001,HCT-002"
-        },
-        {
-          "id": "MAP-d71c389a67a0",
-          "line": 39,
-          "kind": "reviewed-selector",
-          "name": "TestHQRootTitlePreservesUnownedOrNamedFrames",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HCT-001,HCT-002"
-        },
-        {
-          "id": "MAP-f7089e0a2fbd",
-          "line": 73,
-          "kind": "reviewed-selector",
-          "name": "TestHQTitleRequiresExactStampedPane",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "HCT-001,HCT-002"
-        },
-        {
           "id": "MAP-eafea2f78a37",
           "line": 61,
           "kind": "reviewed-selector",
@@ -70097,7 +69998,7 @@
           "name": "TestHQAgentTaskUsesCurrentCodexName",
           "dynamic": false,
           "layer": "L2",
-          "design": "HCT-003"
+          "design": "HCO-003"
         }
       ],
       "sha256": "f4cc2fe9d95af37b1024e3d8cf6bbd77f207df93d685a6ef8d4570be5ba0fa98"
@@ -70211,7 +70112,7 @@
           "name": "dragging the live grip reveals more terminal lines and respects the available height",
           "dynamic": false,
           "layer": "L2",
-          "design": "LVR-001,LVR-002"
+          "design": "LVR-001,LVR-002,LVR-004,LRP-002,LVP-001"
         },
         {
           "id": "MAP-e9dd481a4da5",
@@ -70220,7 +70121,7 @@
           "name": "preview sizing survives updates, folding and idle but starts fresh on another pane",
           "dynamic": false,
           "layer": "L2",
-          "design": "LVR-001,LVR-002"
+          "design": "LVR-001,LVR-002,LVR-004,LRP-002,LVP-001"
         },
         {
           "id": "MAP-8589824d0d41",
@@ -70229,7 +70130,7 @@
           "name": "browsing an older Live capture survives polling and resizing until the reader returns to the tail",
           "dynamic": false,
           "layer": "L2",
-          "design": "LVR-001,LVR-002,LVR-004"
+          "design": "LVR-001,LVR-002,LVR-004,LRP-002,LVP-001"
         }
       ],
       "sha256": "f132cf163fc769d0cb5749f802418b634603c1529a61debfc69c00a74f86ffcb"
@@ -70357,10 +70258,19 @@
           "name": "MCE-006 preserves raw query parameters and the paired file destination",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCE-006"
+          "design": "MCE-006,ENG-003"
+        },
+        {
+          "id": "MAP-a90a965a020e",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "MCE-006 preserves raw query parameters",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MCE-006,ENG-003"
         }
       ],
-      "sha256": "02cd05c7b4ebb003f6fb7b925291fdb872cbc0ecd60036fe2e52b6f492a211d8"
+      "sha256": "acbfae2d1785568b806b0ffafcb4f509d40386bfb57cbbd51f753ed524ccee7f"
     },
     "mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx": {
       "layer": "L2",
@@ -70373,10 +70283,19 @@
           "name": "MCE-007 requires strict external protocols before either opener",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCE-007"
+          "design": "MCE-007,ENG-003"
+        },
+        {
+          "id": "MAP-dc32bee72f1c",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "MCE-007 requires strict external protocols",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MCE-007,ENG-003"
         }
       ],
-      "sha256": "55a820bccf9d3af972ebd3a0b7d0c126038ed42dfb1d0bd937d11ce595961220"
+      "sha256": "3efc5472d7fe902d2038b038ea7c961399732bde88e53984d6ddd8fba3f83667"
     },
     "mobileapp/src/ui/NewSessionSheet.compat.test.tsx": {
       "layer": "L2",
@@ -70414,7 +70333,7 @@
           "name": "def partition(",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-fcac16e78fa4",
@@ -70423,7 +70342,7 @@
           "name": "def shard_attempts(",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-775883bcc017",
@@ -70432,7 +70351,7 @@
           "name": "def verify_device(",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-28da3d8816ef",
@@ -70441,7 +70360,7 @@
           "name": "def verify_lane(",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         }
       ],
       "sha256": "cebe70e4b60951516eb5920128d996688ea90210ab29060bdbd849b7f19f2061"
@@ -70457,7 +70376,7 @@
           "name": "test_failed_only_rerun_binds_the_actual_execution_attempt",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-43c035de2a63",
@@ -70466,7 +70385,7 @@
           "name": "test_current_failure_skip_cancel_incomplete_or_missing_never_uses_an_older_pass",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-3554c47a11e8",
@@ -70475,7 +70394,7 @@
           "name": "test_duplicate_or_foreign_job_history_is_rejected",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-1804588ff80b",
@@ -70484,7 +70403,7 @@
           "name": "test_both_device_suites_require_each_case_once_on_the_original_qa_package",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-64f8f0c39654",
@@ -70493,7 +70412,7 @@
           "name": "test_missing_or_invalid_case_and_lane_receipts_fail",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-676f6d60af7f",
@@ -70502,7 +70421,7 @@
           "name": "test_partition_rejects_crossing_setup_groups_or_prerequisites",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-7773ba2378e8",
@@ -70511,7 +70430,7 @@
           "name": "test_full_phone_rejects_any_selection_or_missing_scenario",
           "dynamic": false,
           "layer": "G",
-          "design": "ACS-002,ACS-003"
+          "design": "ACS-002,ACS-003,WFH-003"
         },
         {
           "id": "MAP-b90545d8b845",
@@ -70899,7 +70818,7 @@
           "name": "TestHRB001RotationBriefBindsOriginalRecipient",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRB-001,HRB-002"
+          "design": "HRB-001,HRB-002,HRB-005,HRB-006"
         },
         {
           "id": "MAP-974764f4f5ce",
@@ -70908,7 +70827,7 @@
           "name": "TestHRB002RotationBriefNeverRetriesOrJoinsOrdinaryWake",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRB-001,HRB-002"
+          "design": "HRB-001,HRB-002,HRB-005,HRB-006"
         },
         {
           "id": "MAP-3e2e3fefb84f",
@@ -70995,15 +70914,6 @@
           "dynamic": false,
           "layer": "L2",
           "design": "DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003"
-        },
-        {
-          "id": "MAP-8617ecb8335d",
-          "line": 103,
-          "kind": "reviewed-selector",
-          "name": "TestRetentionMarkerRearmsDiskFullWarning",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003,DIAG-TERM-005"
         }
       ],
       "sha256": "a7a1b41f16b01174bf3f2713be41055e883559d2c73c113fb5db46ef43b67965"
@@ -71869,7 +71779,7 @@
           "name": "TestGSW003DoctorStorageMaintenanceWindow",
           "dynamic": false,
           "layer": "L2",
-          "design": "GSW-003,GSW-004"
+          "design": "GSW-003,GSW-004,DWI-002"
         },
         {
           "id": "MAP-cac9795bd1ab",
@@ -71878,7 +71788,7 @@
           "name": "TestGSW004DoctorCacheCleanupProtectsDeliveryState",
           "dynamic": false,
           "layer": "L2",
-          "design": "GSW-003,GSW-004"
+          "design": "GSW-003,GSW-004,DWI-002"
         },
         {
           "id": "MAP-b4cd96101fe3",
@@ -71903,7 +71813,7 @@
           "name": "TestGSW004WakeStorageInventory",
           "dynamic": false,
           "layer": "L2",
-          "design": "GSW-004"
+          "design": "GSW-004,DWI-001"
         }
       ],
       "sha256": "ab810e14bdc72f01bc32e08396a34749a6ca1f108d9ac39acf3858d3b195f9f9"
@@ -72458,7 +72368,7 @@
           "name": "TestAgyProfileHookAndTranscript",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-006"
+          "design": "AGY-UX-005"
         },
         {
           "id": "MAP-0c742b9b0429",
@@ -72467,7 +72377,7 @@
           "name": "TestAgyAutoModelRouterGuardAndHomeIsolation",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-006,AGY-UX-005"
+          "design": "AGY-UX-005"
         }
       ],
       "sha256": "f87796aab1c16a510d60fe62c071907998a3c886b81d081182a6d51974995847"
@@ -72508,7 +72418,7 @@
           "name": "TestAgyClassifyPayload",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-003"
+          "design": "AGY-UX-004,ASI-001"
         },
         {
           "id": "MAP-ba3519dd7ee0",
@@ -72517,7 +72427,7 @@
           "name": "TestAgyHookRunEmitsContractJSONAndRecordsState",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-003"
+          "design": "AGY-UX-004,ASI-001"
         },
         {
           "id": "MAP-f6a4b269ba75",
@@ -72526,7 +72436,7 @@
           "name": "TestAgySubagentHookIgnoredWithoutMutatingParent",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-003,AGY-UX-004"
+          "design": "AGY-UX-004,ASI-001"
         },
         {
           "id": "MAP-c198c413b198",
@@ -72567,7 +72477,7 @@
           "name": "TestAgyTranscriptLoadAndMetadata",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-004"
+          "design": "AGY-UX-002,AGY-UX-006"
         },
         {
           "id": "MAP-9ded5f3706ea",
@@ -72576,7 +72486,7 @@
           "name": "TestAgyTranscriptErrorAndPathTraversalGuard",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-004"
+          "design": "AGY-UX-002,AGY-UX-006"
         },
         {
           "id": "MAP-0525b4b3f08a",
@@ -72585,7 +72495,7 @@
           "name": "TestAgySessionTitlePbtxtEscapesAndSafety",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-004,AGY-UX-002,AGY-UX-006"
+          "design": "AGY-UX-002,AGY-UX-006"
         },
         {
           "id": "MAP-e190428c9de3",
@@ -72594,7 +72504,7 @@
           "name": "TestAgySystemMessageFilteringAndToolActions",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-004,AGY-UX-002,AGY-UX-006"
+          "design": "AGY-UX-002,AGY-UX-006"
         }
       ],
       "sha256": "59b9844d5b3a4de23b2860e20d79c00a7deed5c2dfa63b95979302e9ddb2345f"
@@ -72642,7 +72552,7 @@
           "name": "TestUsageSourcesDeclareAgyTokenCoverage",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-009"
+          "design": "AGY-009,AGY-LMT-001"
         }
       ],
       "sha256": "2e9ca2ec2dd07498c6149e4e1c0218007ce8ba4a6d36395179cdca51f1fbda9b"
@@ -72674,7 +72584,7 @@
           "name": "test_real_repo_passes_workflow_guard",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-001,WFG-002,WFG-003"
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
         },
         {
           "id": "MAP-767be48b9bde",
@@ -72683,7 +72593,7 @@
           "name": "test_rejects_missing_symlinked_or_bloated_instructions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-001,WFG-002,WFG-003"
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
         },
         {
           "id": "MAP-dacff1eecb4d",
@@ -72692,7 +72602,7 @@
           "name": "test_rejects_missing_or_empty_cross_harness_openspec_skills",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-001,WFG-002,WFG-003"
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
         },
         {
           "id": "MAP-c390d7b5b37c",
@@ -72769,7 +72679,7 @@
           "name": "LVR-006 1,000-line Live scrollback partitions into bounded column chunks below GPU texture limits",
           "dynamic": false,
           "layer": "L2",
-          "design": "LVR-006,LVR-007"
+          "design": "LVR-006,LVR-007,LVP-001"
         },
         {
           "id": "MAP-373cb5908d9b",
@@ -72778,7 +72688,7 @@
           "name": "LVR-007 normal wide rows stay unwrapped while pathological overwide lines split at 320 cells",
           "dynamic": false,
           "layer": "L2",
-          "design": "LVR-006,LVR-007"
+          "design": "LVR-006,LVR-007,LVP-001"
         }
       ],
       "sha256": "01853e69ca15e4ba5bc477d998d00f9414f72e1d18ddd613a5e431774bde650a"
@@ -73537,7 +73447,7 @@
           "name": "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001"
+          "design": "AGY-BG-001,CBT-001"
         },
         {
           "id": "MAP-620b36d2077b",
@@ -73635,7 +73545,7 @@
           "name": "testUSGCMP004_AgentScopeAndComparativeInsights",
           "dynamic": false,
           "layer": "L2",
-          "design": "USG-CMP-004"
+          "design": "USG-CMP-004,AGY-LMT-002"
         },
         {
           "id": "MAP-17f0cdea925f",
@@ -73660,7 +73570,7 @@
           "name": "USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",
           "dynamic": false,
           "layer": "L2",
-          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004"
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
         },
         {
           "id": "MAP-dfb0a6e504f2",
@@ -73669,7 +73579,7 @@
           "name": "USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",
           "dynamic": false,
           "layer": "L2",
-          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004"
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
         },
         {
           "id": "MAP-3d90041d6617",
@@ -73678,7 +73588,7 @@
           "name": "USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",
           "dynamic": false,
           "layer": "L2",
-          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004"
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
         },
         {
           "id": "MAP-f93ac8116925",
@@ -74063,7 +73973,7 @@
           "name": "TestSensitiveEntryEncryptedAtRestAndRevealedExplicitly",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBV-001,KBV-002"
+          "design": "KBV-001,KBV-002,KVB-001,KVB-002,KVB-003"
         },
         {
           "id": "MAP-f5e77d0c82a9",
@@ -74072,7 +73982,7 @@
           "name": "TestVaultLifecycleInitExportImportAndEncryptLegacy",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBV-001,KBV-002"
+          "design": "KBV-001,KBV-002,KVB-001,KVB-002,KVB-003"
         },
         {
           "id": "MAP-8e517a72de8a",
@@ -74081,7 +73991,7 @@
           "name": "TestVaultEnvKeyOverrideAndZeroLeakage",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBV-001,KBV-002"
+          "design": "KBV-001,KBV-002,KVB-001,KVB-002,KVB-003"
         },
         {
           "id": "MAP-ada84bd7776b",
@@ -74335,7 +74245,7 @@
           "name": "HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH",
           "dynamic": false,
           "layer": "L2",
-          "design": "HITL-007"
+          "design": "HITL-007,HCS-005"
         },
         {
           "id": "MAP-aeb3eacd9176",
@@ -74344,7 +74254,7 @@
           "name": "HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",
           "dynamic": false,
           "layer": "L2",
-          "design": "HITL-007"
+          "design": "HITL-007,HCS-005"
         },
         {
           "id": "MAP-e73758978a96",
@@ -74353,7 +74263,7 @@
           "name": "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable",
           "dynamic": false,
           "layer": "L2",
-          "design": "HITL-007"
+          "design": "HITL-007,HCS-005"
         },
         {
           "id": "MAP-e4fdf4c72cbb",

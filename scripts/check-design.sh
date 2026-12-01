@@ -26,9 +26,17 @@ THEME=macapp/Sources/GtmuxBar/Theme.swift
 fail=0
 note() { echo "design-check: $*"; }
 
-# App and browser identity copy/field order must not drift. No runtime Node dependency.
+# App and browser identity/document/reading/trace artifacts must not drift.
+# Scripts that only use Node builtins always run; TypeScript-backed generators run when mobileapp/node_modules is present (and unconditionally in CI's mobile job).
 if node mobileapp/scripts/gen-participant-web.cjs --check; then :; else fail=1; fi
 if node mobileapp/scripts/gen-prompt-identity-web.cjs --check; then :; else fail=1; fi
+if node mobileapp/scripts/gen-document-style.cjs --check; then :; else fail=1; fi
+if [ -d mobileapp/node_modules/typescript ]; then
+  if node mobileapp/scripts/gen-code-format.cjs --check; then :; else fail=1; fi
+  if node mobileapp/scripts/gen-reading-web.cjs --check; then :; else fail=1; fi
+  if node mobileapp/scripts/gen-conversation-web.cjs --check; then :; else fail=1; fi
+  if node mobileapp/scripts/gen-trace-web.cjs --check; then :; else fail=1; fi
+fi
 
 # Exact private identifiers belong in CI/local configuration, never in this
 # public checker or its diagnostics. Do this before any build/spec helpers.
@@ -94,10 +102,10 @@ fi
 APP=internal/app/app.go
 HIDDEN=" tunnel-client save-tab-order options app oneshot-run server-mode install-hooks uninstall-hooks uninstall-app "   # internal plumbing + back-compat aliases, not user commands
 cmds=$(grep -oE 'case "[a-z][a-z0-9-]*"' "$APP" | sed 's/case "//;s/"$//' | sort -u)
-# The command list is "Commands: `a`, `b`, … `uninstall-app`." — grab exactly that,
-# truncating the prose that follows `uninstall-app` on the same line (else a command
+# The command list is "Commands: `a`, `b`, … `uninstall`." — grab exactly that,
+# truncating the prose that follows `uninstall` on the same line (else a command
 # named in the description would falsely count as "listed").
-listblock=$(awk '/Commands:/{f=1} f{print} /uninstall-app`\./{exit}' AGENTS.md | sed -E 's/`uninstall-app`\..*/`uninstall-app`./')
+listblock=$(awk '/Commands:/{f=1} f{print} /`uninstall`\./{exit}' AGENTS.md | sed -E 's/`uninstall`\..*/`uninstall`./')
 for cmd in $cmds; do
   case "$HIDDEN" in *" $cmd "*) continue ;; esac
   needle=$(printf '`%s`' "$cmd")
@@ -108,10 +116,12 @@ for cmd in $cmds; do
     note "CLI command '$cmd' (dispatched in $APP) is NOT in the AGENTS.md command list — add it there (and weigh 'gtmux --help' usage + a docs/cli.md section)"; fail=1
   }
 done
-for cmd in $(grep -oE '^## `gtmux [a-z][a-z0-9-]*`' docs/cli.md | sed -E 's/^## `gtmux ([a-z0-9-]+)`/\1/'); do
-  grep -qxF "$cmd" <<<"$cmds" || {
-    note "docs/cli.md documents 'gtmux $cmd' but it is not a dispatched command (renamed/removed → stale doc)"; fail=1
-  }
+for clidoc in docs/cli.md docs/cli.zh.md; do
+  for cmd in $(grep -oE '^## `gtmux [a-z][a-z0-9-]*`' "$clidoc" | sed -E 's/^## `gtmux ([a-z0-9-]+)`/\1/'); do
+    grep -qxF "$cmd" <<<"$cmds" || {
+      note "$clidoc documents 'gtmux $cmd' but it is not a dispatched command (renamed/removed → stale doc)"; fail=1
+    }
+  done
 done
 
 # 7. Check emitted wake vocabulary against both CLI docs and the on-demand
@@ -366,7 +376,8 @@ fi
 if [ -f mobileapp/scripts/widget-tokens.mjs ]; then
   node mobileapp/scripts/widget-tokens.mjs --check >/dev/null || {
     node mobileapp/scripts/widget-tokens.mjs --check 2>&1 | head -4
-    fail "the Live Activity card moved but the store's drawn screenshot did not"
+    note "the Live Activity card moved but the store's drawn screenshot did not"
+    fail=1
   }
 fi
 

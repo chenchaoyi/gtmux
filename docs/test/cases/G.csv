@@ -232,7 +232,9 @@ LEG-b62962745e7c,G,Go core / CLI / server,internal/userservice/service_test.go,9
 LEG-cb98946c10d3,G,Go core / CLI / server,internal/userservice/service_test.go,137,Test,TestServiceDescriptorsPrepareManagedCapturePrivately,False,legacy-not-retrospectively-reviewed
 LEG-3bdc2df08ae7,G,Go core / CLI / server,internal/userservice/systemd_integration_test.go,15,Test,TestSystemdUserManagerLifecycle,False,legacy-not-retrospectively-reviewed
 LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,287,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
+MAP-b7861a3a01d5,G,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,14,reviewed-selector,gated(,False,DG-001
 MAP-38c67a93a00d,G,RN / mobile harness,mobileapp/e2e/capture/knowledge-shot.test.ts,13,reviewed-selector,gated(,False,DG-001
+MAP-836da7d1fbb2,G,RN / mobile harness,mobileapp/e2e/diagnostics/ipad-keys-probe.test.ts,11,reviewed-selector,gated(,False,DG-001
 LEG-6e50b6aefc3c,G,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,42,test,"serves the repo's built-in PNG, by label or by key, as a real serve does",False,legacy-not-retrospectively-reviewed
 LEG-1a72cb709a2f,G,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,101,test,is the Go registry's (internal/agents/registry.go),False,legacy-not-retrospectively-reviewed
 MAP-befb8569059f,G,reviewed implementation,mobileapp/e2e/jest.config.manual.js,2,reviewed-selector,manualMode(process.env),False,"DG-001,DG-002"
@@ -397,17 +399,17 @@ LEG-4832b59a1b49,G,Go core / CLI / server,relay/fcm_test.go,22,Test,TestFCMContr
 LEG-efd03aa8174a,G,CI / tooling,scripts/android_ci_package_test.py,18,unittest,test_same_package_and_failed_only_rerun,False,legacy-not-retrospectively-reviewed
 LEG-c0ea3c38a060,G,CI / tooling,scripts/android_ci_package_test.py,24,unittest,test_wrong_source_run_future_attempt_and_corruption,True,legacy-not-retrospectively-reviewed
 LEG-7ff6d4ffd479,G,CI / tooling,scripts/android_ci_package_test.py,33,unittest,test_missing_malformed_and_symlink,True,legacy-not-retrospectively-reviewed
-MAP-003c224cbc09,G,reviewed implementation,scripts/android_ci_results.py,18,reviewed-selector,def partition(,False,"ACS-002,ACS-003"
-MAP-fcac16e78fa4,G,reviewed implementation,scripts/android_ci_results.py,48,reviewed-selector,def shard_attempts(,False,"ACS-002,ACS-003"
-MAP-775883bcc017,G,reviewed implementation,scripts/android_ci_results.py,143,reviewed-selector,def verify_device(,False,"ACS-002,ACS-003"
-MAP-28da3d8816ef,G,reviewed implementation,scripts/android_ci_results.py,103,reviewed-selector,def verify_lane(,False,"ACS-002,ACS-003"
-MAP-ebf7c48a416d,G,reviewed implementation,scripts/android_ci_results_test.py,24,reviewed-selector,test_failed_only_rerun_binds_the_actual_execution_attempt,False,"ACS-002,ACS-003"
-MAP-43c035de2a63,G,reviewed implementation,scripts/android_ci_results_test.py,37,reviewed-selector,test_current_failure_skip_cancel_incomplete_or_missing_never_uses_an_older_pass,False,"ACS-002,ACS-003"
-MAP-3554c47a11e8,G,reviewed implementation,scripts/android_ci_results_test.py,45,reviewed-selector,test_duplicate_or_foreign_job_history_is_rejected,False,"ACS-002,ACS-003"
-MAP-1804588ff80b,G,reviewed implementation,scripts/android_ci_results_test.py,110,reviewed-selector,test_both_device_suites_require_each_case_once_on_the_original_qa_package,False,"ACS-002,ACS-003"
-MAP-64f8f0c39654,G,reviewed implementation,scripts/android_ci_results_test.py,117,reviewed-selector,test_missing_or_invalid_case_and_lane_receipts_fail,False,"ACS-002,ACS-003"
-MAP-676f6d60af7f,G,reviewed implementation,scripts/android_ci_results_test.py,156,reviewed-selector,test_partition_rejects_crossing_setup_groups_or_prerequisites,False,"ACS-002,ACS-003"
-MAP-7773ba2378e8,G,reviewed implementation,scripts/android_ci_results_test.py,144,reviewed-selector,test_full_phone_rejects_any_selection_or_missing_scenario,False,"ACS-002,ACS-003"
+MAP-003c224cbc09,G,reviewed implementation,scripts/android_ci_results.py,18,reviewed-selector,def partition(,False,"ACS-002,ACS-003,WFH-003"
+MAP-fcac16e78fa4,G,reviewed implementation,scripts/android_ci_results.py,48,reviewed-selector,def shard_attempts(,False,"ACS-002,ACS-003,WFH-003"
+MAP-775883bcc017,G,reviewed implementation,scripts/android_ci_results.py,143,reviewed-selector,def verify_device(,False,"ACS-002,ACS-003,WFH-003"
+MAP-28da3d8816ef,G,reviewed implementation,scripts/android_ci_results.py,103,reviewed-selector,def verify_lane(,False,"ACS-002,ACS-003,WFH-003"
+MAP-ebf7c48a416d,G,reviewed implementation,scripts/android_ci_results_test.py,24,reviewed-selector,test_failed_only_rerun_binds_the_actual_execution_attempt,False,"ACS-002,ACS-003,WFH-003"
+MAP-43c035de2a63,G,reviewed implementation,scripts/android_ci_results_test.py,37,reviewed-selector,test_current_failure_skip_cancel_incomplete_or_missing_never_uses_an_older_pass,False,"ACS-002,ACS-003,WFH-003"
+MAP-3554c47a11e8,G,reviewed implementation,scripts/android_ci_results_test.py,45,reviewed-selector,test_duplicate_or_foreign_job_history_is_rejected,False,"ACS-002,ACS-003,WFH-003"
+MAP-1804588ff80b,G,reviewed implementation,scripts/android_ci_results_test.py,110,reviewed-selector,test_both_device_suites_require_each_case_once_on_the_original_qa_package,False,"ACS-002,ACS-003,WFH-003"
+MAP-64f8f0c39654,G,reviewed implementation,scripts/android_ci_results_test.py,117,reviewed-selector,test_missing_or_invalid_case_and_lane_receipts_fail,False,"ACS-002,ACS-003,WFH-003"
+MAP-676f6d60af7f,G,reviewed implementation,scripts/android_ci_results_test.py,156,reviewed-selector,test_partition_rejects_crossing_setup_groups_or_prerequisites,False,"ACS-002,ACS-003,WFH-003"
+MAP-7773ba2378e8,G,reviewed implementation,scripts/android_ci_results_test.py,144,reviewed-selector,test_full_phone_rejects_any_selection_or_missing_scenario,False,"ACS-002,ACS-003,WFH-003"
 MAP-b90545d8b845,G,reviewed implementation,scripts/android_ci_results_test.py,96,reviewed-selector,test_WFH_003_both_device_suites_verify_sharded_coverage_on_the_original_qa_package,False,"ACS-002,ACS-003,WFH-003"
 LEG-e408f7c2349a,G,CI / tooling,scripts/check_delivery_retention_test.py,19,unittest,test_valid_scope_and_no_payload_read_or_deletion,False,legacy-not-retrospectively-reviewed
 LEG-547bfb37ddbf,G,CI / tooling,scripts/check_delivery_retention_test.py,31,unittest,test_unknown_private_metadata_and_auto_delete_refused,False,legacy-not-retrospectively-reviewed
@@ -424,11 +426,9 @@ LEG-c77bc44423da,G,CI / tooling,scripts/check_private_source_test.py,48,unittest
 LEG-3a0cbcd63152,G,CI / tooling,scripts/check_private_source_test.py,55,unittest,test_private_filenames_fail_without_repeating_the_name_in_diagnostics,False,legacy-not-retrospectively-reviewed
 LEG-36acddae2fe2,G,CI / tooling,scripts/check_private_source_test.py,63,unittest,test_unreadable_source_fails_and_exception_text_never_reaches_output,False,legacy-not-retrospectively-reviewed
 LEG-046c8bb3bdbc,G,CI / tooling,scripts/check_private_source_test.py,71,unittest,test_wrapper_clears_private_environment_before_build_or_spec_helpers,False,legacy-not-retrospectively-reviewed
-MAP-41a5bc78e4e8,G,reviewed implementation,scripts/ci.py,85,reviewed-selector,confirmed_unit_test_isolation,False,CT-SCOPE
-MAP-74a0218bed87,G,reviewed implementation,scripts/ci.py,13,reviewed-selector,ANDROID_JOBS,False,"CT-SCOPE,ACS-001"
-MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004"
-MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004"
-MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,102,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004"
+MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
+MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
+MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,102,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
 LEG-bb0f4dd7bc8b,G,CI / tooling,scripts/ci_test.py,35,unittest,test_docs_only_and_mixed_changes,False,legacy-not-retrospectively-reviewed
 LEG-5e8793132c96,G,CI / tooling,scripts/ci_test.py,106,unittest,test_shared_or_unknown_impact_is_full,True,legacy-not-retrospectively-reviewed
 LEG-7bbcfe8992be,G,CI / tooling,scripts/ci_test.py,117,unittest,test_recognized_modules_include_consumers,False,legacy-not-retrospectively-reviewed
@@ -443,13 +443,11 @@ LEG-ecfb4bf818ba,G,CI / tooling,scripts/ci_test.py,270,unittest,test_missing_ski
 LEG-252965413bf3,G,CI / tooling,scripts/ci_test.py,289,unittest,test_bad_plans_or_unselected_failure_are_rejected,False,legacy-not-retrospectively-reviewed
 LEG-8a6a845c7484,G,CI / tooling,scripts/ci_test.py,299,unittest,test_mac_host_keeps_both_architectures_and_native_checks,False,legacy-not-retrospectively-reviewed
 LEG-28f4d1551b14,G,CI / tooling,scripts/ci_test.py,282,unittest,test_ios_delivery_pins_the_same_arm_toolchain_and_keeps_protection,False,legacy-not-retrospectively-reviewed
-MAP-349a1f57f0b7,G,CI / tooling,scripts/ci_test.py,43,reviewed-selector,test_reviewed_test_records_are_policy_only_without_hiding_test_changes,False,TD-006
-MAP-5f57607e8e0e,G,CI / tooling,scripts/ci_test.py,17,reviewed-selector,test_unit_test_scope_requires_immutable_product_exclusion,False,CT-SCOPE
-MAP-1d7d386ae4bf,G,CI / tooling,scripts/ci_test.py,279,reviewed-selector,test_android_aggregation_requires_the_entire_job_family,False,"CT-SCOPE,ACS-001"
-MAP-abc39513e700,G,CI / tooling,scripts/ci_test.py,91,reviewed-selector,test_WFH_002_mobile_release_metadata_and_web_shared_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003"
-MAP-871c9155622c,G,CI / tooling,scripts/ci_test.py,317,reviewed-selector,test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003"
-MAP-9986bcf32af7,G,CI / tooling,scripts/ci_test.py,78,reviewed-selector,test_RWN_002_release_source_guard_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002"
-MAP-a24f6708dac6,G,CI / tooling,scripts/ci_test.py,83,reviewed-selector,test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003"
+MAP-abc39513e700,G,CI / tooling,scripts/ci_test.py,91,reviewed-selector,test_WFH_002_mobile_release_metadata_and_web_shared_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
+MAP-871c9155622c,G,CI / tooling,scripts/ci_test.py,317,reviewed-selector,test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
+MAP-9986bcf32af7,G,CI / tooling,scripts/ci_test.py,78,reviewed-selector,test_RWN_002_release_source_guard_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
+MAP-a24f6708dac6,G,CI / tooling,scripts/ci_test.py,83,reviewed-selector,test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
+MAP-3aa7ae8dc30b,G,CI / tooling,scripts/ci_test.py,349,reviewed-selector,test_ENG_001_workflow_timeouts_and_design_gates,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
 LEG-0a1ce627fdd1,G,CI / tooling,scripts/install_platform_test.py,70,unittest,test_linux_archives_install_without_any_mac_application,True,legacy-not-retrospectively-reviewed
 LEG-8ccffb001b09,G,CI / tooling,scripts/install_platform_test.py,80,unittest,test_checksum_failure_never_installs,False,legacy-not-retrospectively-reviewed
 LEG-c81cb29009cc,G,CI / tooling,scripts/install_platform_test.py,86,unittest,test_existing_optional_client_is_updated_only_by_capable_release,True,legacy-not-retrospectively-reviewed
@@ -519,16 +517,16 @@ LEG-3b2a0a11f0dd,G,CI / tooling,scripts/release_feed_test.py,128,unittest,test_p
 LEG-3ec2e6ea4c71,G,CI / tooling,scripts/release_feed_test.py,144,unittest,test_latest_failed_build_cannot_reuse_an_old_pass,False,legacy-not-retrospectively-reviewed
 LEG-f96cb8fa1137,G,CI / tooling,scripts/release_feed_test.py,154,unittest,test_frozen_recovery_source_requires_identical_current_installer_bytes,False,legacy-not-retrospectively-reviewed
 LEG-a773f7b44f33,G,CI / tooling,scripts/release_feed_test.py,167,unittest,test_slow_trickling_public_readback_stops_at_total_deadline,False,legacy-not-retrospectively-reviewed
-MAP-253bbd74b924,G,reviewed implementation,scripts/test_design.py,51,reviewed-selector,def validate(,False,"TD-001,TD-002,TD-003,TD-004,TD-005"
-MAP-0fe56134bb6e,G,reviewed implementation,scripts/test_design.py,102,reviewed-selector,def history_errors(,False,"TD-001,TD-002,TD-003,TD-004,TD-005"
-MAP-c8a2197482da,G,reviewed implementation,scripts/test_design.py,188,reviewed-selector,def refresh_catalogue(,False,"TD-001,TD-002,TD-003,TD-004,TD-005"
+MAP-253bbd74b924,G,reviewed implementation,scripts/test_design.py,51,reviewed-selector,def validate(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+MAP-0fe56134bb6e,G,reviewed implementation,scripts/test_design.py,102,reviewed-selector,def history_errors(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+MAP-c8a2197482da,G,reviewed implementation,scripts/test_design.py,210,reviewed-selector,def refresh_catalogue(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
 TD-001-bb7e1e,G,CI / tooling,scripts/test_design_test.py,29,test,test_TD_001_valid_review_and_changed_source_guard,False,TD-001
 TD-002-bb7e1e,G,CI / tooling,scripts/test_design_test.py,41,test,test_TD_002_seal_required_fields_layers_paths,False,TD-002
 TD-003-bb7e1e,G,CI / tooling,scripts/test_design_test.py,54,test,test_TD_003_unlisted_test_missing_source_and_missing_case,False,TD-003
 TD-004-bb7e1e,G,CI / tooling,scripts/test_design_test.py,71,test,test_TD_004_history_rejects_same_commit_review_and_accepts_prior_review,False,TD-004
 TD-005-bb7e1e,G,CI / tooling,scripts/test_design_test.py,103,test,test_TD_005_removal_requires_rationale_and_absence,False,TD-005
 ND-003-bb7e1e,G,CI / tooling,scripts/test_design_test.py,128,test,test_ND_003_native_runner_uses_production_sources_and_propagates_failures,False,ND-003
-MAP-569c13220e50,G,CI / tooling,scripts/test_design_test.py,150,reviewed-selector,test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001"
+MAP-569c13220e50,G,CI / tooling,scripts/test_design_test.py,150,reviewed-selector,test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
 LEG-96cb2ba94045,G,CI / tooling,scripts/vulncheck_test.py,24,unittest,test_execution_failure_even_with_partial_output_fails,False,legacy-not-retrospectively-reviewed
 LEG-fecadf66518e,G,CI / tooling,scripts/vulncheck_test.py,31,unittest,test_empty_malformed_or_missing_protocol_fails,True,legacy-not-retrospectively-reviewed
 LEG-b709631fda46,G,CI / tooling,scripts/vulncheck_test.py,36,unittest,test_valid_scan_without_findings_passes,False,legacy-not-retrospectively-reviewed

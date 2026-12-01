@@ -5,7 +5,7 @@ import {MarkdownView} from './MarkdownView';
 
 const colors = {text: '#000', dim: '#888', code: '#111', codeBg: '#fff', border: '#ccc', link: '#06f'};
 
-test('MCE-007 requires strict external protocols before either opener', () => {
+test('MCE-007 requires strict external protocols before either opener', async () => {
   const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   const openFile = jest.fn();
   const source = [
@@ -22,7 +22,11 @@ test('MCE-007 requires strict external protocols before either opener', () => {
   try {
     act(() => { tree = renderer.create(<MarkdownView source={source} colors={colors} openFile={openFile} />); });
     const links = tree.root.findAllByType(Text).filter(node => node.props.accessibilityRole === 'link');
-    links.forEach(node => act(() => node.props.onPress()));
+    for (const node of links) {
+      await act(async () => {
+        await node.props.onPress();
+      });
+    }
     expect(openURL.mock.calls).toEqual([
       ['https://example.test/?q=qa&region=cn'],
       ['mailto:reader@example.test?subject=QA&copy=1'],

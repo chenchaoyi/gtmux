@@ -31,6 +31,7 @@ concurrency:
 jobs:
   trusted-source:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       commit: ${{ steps.release.outputs.commit }}
       version: ${{ steps.release.outputs.version }}

@@ -4,6 +4,11 @@ import {AgentAvatar} from './AgentAvatar';
 import {Agent} from '../api/types';
 import {Platform, StyleSheet, View} from 'react-native';
 
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
+
 // Regression: AgentAvatar must render OUTSIDE an AgentsProvider — the pre-pairing
 // Demo screen (the App Store reviewer's fallback) reuses the radar row, which
 // renders AgentAvatar with no provider. Before the useAgentsOptional fix this
