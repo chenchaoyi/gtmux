@@ -1,0 +1,3 @@
+- Web UI reliability & polish: fixed Expand all steps, Workbench waiting-option replies, tile removal layout restore, and Trace jump-to-chat targeting; refined mobile bottom-sheet sizing, contrast, compose close order, and bilingual copy.
+- Mobile (Phone & iPad) fixes: fixed Dynamic Type header height scaling, iPad orientation re-clamping for the floating HQ disc, Manage Mac load error + retry, Android modal keyboard avoidance, empty-state guards, dark-mode contrast, and Chinese phrasing.
+- CLI & macOS menu bar polish: clean `server-mode --json` stdout, human-readable `limits` timestamps, CJK-aligned `usage --activity` ruler, complete `knowledge vault --help`, localized menu bar tooltips/notifications, and popover auto-dismiss when opening HQ.

@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.224',
+    en: [
+      '- Web UI reliability & polish: fixed Expand all steps, Workbench waiting-option replies, tile removal layout restore, and Trace jump-to-chat targeting; refined mobile bottom-sheet sizing, contrast, compose close order, and bilingual copy.',
+      '- Mobile (Phone & iPad) fixes: fixed Dynamic Type header height scaling, iPad orientation re-clamping for the floating HQ disc, Manage Mac load error + retry, Android modal keyboard avoidance, empty-state guards, dark-mode contrast, and Chinese phrasing.',
+      '- CLI & macOS menu bar polish: clean `server-mode --json` stdout, human-readable `limits` timestamps, CJK-aligned `usage --activity` ruler, complete `knowledge vault --help`, localized menu bar tooltips/notifications, and popover auto-dismiss when opening HQ.',
+    ],
+    zh: [
+      '- 浏览器端核心修复与打磨：修复全部展开步骤、Workbench 等待项回复路由、移除分屏恢复布局与轨迹跳回对话定位；优化小屏弹窗宽度、浅深色对比度、关闭顺序与中英文文案。',
+      '- 手机与 iPad 端体验修复：修复大字体模式下头部高度缩放异常、iPad 旋转后悬浮球位置越界、Mac 管理页加载报错与重试、Android 弹窗键盘避让、空态兜底、暗色对比度与中文措辞。',
+      '- CLI 与 macOS 菜单栏优化：修复 `server-mode --json` 输出污染、`limits` 时间显示、`usage --activity` 中文标尺对齐与 `knowledge vault --help` 路由，补齐菜单栏提示语和中文通知撤回，打开 HQ 时自动收起弹窗。',
+    ],
+  },
+  {
     version: '1.0.223',
     en: [
       '- Complete Antigravity conversations & queued prompts: transcripts now prefer full logs so long replies never truncate mid-message, and queued Antigravity prompts render visibly as Queued bubbles in Mobile and Web Chat.',
