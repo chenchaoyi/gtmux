@@ -111,6 +111,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
+      expandAllSteps, collapseAllSteps, maximizeTile, removeTile, jumpToChatTurn, relTime, maxedTile: () => maxedTile, chatExpanded: () => chatExpanded, setLastTurns: t => {lastTurns = t;},
       onDraw: fn => {drawChat = fn;},
       setWorkbenchAgents: rows => {WB.agents = rows;},
       setTiles: tiles => {WB.tiles = tiles;},
@@ -1892,4 +1893,147 @@ test('AQM-003 Web focused and tile Chat render agent.queued_prompts as queued us
   h.api.renderTileChat(tile, turns);
   const tileQueued = allNodes(tile.body).filter(n => n.classList && n.classList.contains('chat-queued'));
   assert.equal(tileQueued.length, 2, 'Tile Chat must render both queued prompts');
+});
+
+test('WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup', async () => {
+  const h = harness({ok: true, status: 200, headers: {get: () => ''}, json: async () => ({ok: true}), text: async () => ''}, 'en-US');
+  const agent = {pane_id: '%9', agent: 'Claude Code', status: 'waiting', session_id: 'sess-9'};
+  const turns = [
+    {
+      session_id: 'sess-9',
+      record_id: 'r1',
+      prompt: 'Fix tests',
+      segments: [{text: 'Done.', steps: [{kind: 'tool', name: 'Bash', detail: 'go test ./...'}]}],
+      time: '2026-12-02T01:00:00Z',
+    },
+    {
+      session_id: 'sess-9',
+      record_id: 'r2',
+      prompt: 'Check build',
+      segments: [{text: 'Green.', steps: [{kind: 'tool', name: 'Bash', detail: 'make build'}]}],
+      time: '2026-12-02T01:05:00Z',
+    },
+  ];
+
+  // 1. Expand all opens every tool group using shared turnKeyFor() and flips to Collapse all.
+  h.api.setAgents([agent]);
+  h.api.setPin('%9', agent, 'chat', turns);
+  h.api.setLastTurns(turns);
+  h.api.drawChat(turns);
+  const expandBtn = allNodes(h.node('chat')).find(n => n.className === 'chat-collapse');
+  assert.ok(expandBtn);
+  assert.equal(expandBtn.textContent, 'Expand all');
+  expandBtn.onclick();
+  const expandedKeys = Object.keys(h.api.chatExpanded()).filter(k => h.api.chatExpanded()[k]);
+  assert.equal(expandedKeys.length, 2, 'Expand all must open both turns tool groups');
+  const stepLists = allNodes(h.node('chat')).filter(n => n.className === 'steps-list');
+  assert.equal(stepLists.length, 2, 'Expanded tool lists must actually render in DOM');
+  const collapseBtn = allNodes(h.node('chat')).find(n => n.className === 'chat-collapse');
+  assert.equal(collapseBtn.textContent, 'Collapse all');
+  collapseBtn.onclick();
+  assert.equal(allNodes(h.node('chat')).filter(n => n.className === 'steps-list').length, 0);
+
+  // 2. Workbench tile waiting-option fallback calls postSend(pane, ...) without throwing TypeError.
+  h.api.share().known = true;
+  h.api.share().input = true;
+  h.api.share().all = true;
+  const tile = {
+    id: '%9',
+    agent,
+    mode: 'chat',
+    el: h.node('tile-aud-el'),
+    body: h.node('tile-aud-body'),
+    interactionEl: h.node('tile-aud-inter'),
+    lastTurns: turns,
+    w: 500,
+    h: 400,
+  };
+  const tileHead = h.context.document.createElement('div');
+  tileHead.className = 'tile-head';
+  tile.el.appendChild(tileHead);
+  h.api.renderTileInteraction(tile, [{n: 1, label: 'Approve'}]);
+  const apprBtn = allNodes(tile.interactionEl).find(n => n.className === 'appr-btn');
+  assert.ok(apprBtn);
+  const beforeSend = h.requests.length;
+  assert.doesNotThrow(() => apprBtn.onclick({stopPropagation() {}}));
+  await Promise.resolve();
+  assert.ok(h.requests.length > beforeSend && h.requests[h.requests.length - 1].url.includes('/api/send'));
+
+  // 3. Removing a maximized Workbench tile calls restoreBoard() and clears #board.maximized.
+  h.node('board').getBoundingClientRect = () => ({width: 1000, height: 800});
+  h.api.setTiles([tile]);
+  h.api.maximizeTile(tile);
+  assert.equal(h.node('board').classList.contains('maximized'), true);
+  h.api.removeTile(tile);
+  assert.equal(h.node('board').classList.contains('maximized'), false);
+  assert.equal(h.api.maxedTile(), null);
+
+  // 4. Trace Jump to chat locates sourceIndex even after async drawChat render.
+  h.node('chat').innerHTML = '';
+  h.node('chat').querySelectorAll = sel => sel === '.cturn' ? allNodes(h.node('chat')).filter(n => n.className && n.className.split(' ').includes('cturn')) : [];
+  h.api.setPin('%9', agent, 'term', turns);
+  h.api.jumpToChatTurn(agent, null, {sourceIndex: 1, turn: 99, turnKey: 'mismatched-hash'});
+  h.api.drawChat(turns);
+  const jumpedNodes = allNodes(h.node('chat')).filter(n => n.className && n.className.split(' ').includes('cturn'));
+  assert.equal(jumpedNodes.length, 2);
+  assert.equal(jumpedNodes[1].classList.contains('turn-jump-highlight'), true);
+
+  // 5. Closing expanded Compose editor returns textarea before .cx-desktop-tools.
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const el = origCreate(tag);
+    if (tag === 'dialog') { el.showModal = () => {}; el.close = () => {}; }
+    return el;
+  };
+  const composer = h.api.makeComposer(() => '%9', () => {}, false);
+  const cxRow = allNodes(composer.el).find(n => n.className === 'cx-row');
+  const expandTrigger = allNodes(composer.el).find(n => n.className === 'cx-expand');
+  const ta = allNodes(composer.el).find(n => n.tagName === 'textarea' || n.tagName === 'TEXTAREA');
+  const desktopTools = allNodes(composer.el).find(n => n.className === 'cx-desktop-tools');
+  expandTrigger.onclick();
+  const doneBtn = allNodes(bodyNode).find(n => n.className === 'dialog-secondary' && n.textContent === 'Done');
+  assert.ok(doneBtn);
+  doneBtn.onclick();
+  assert.ok(cxRow.children.indexOf(ta) >= 0 && cxRow.children.indexOf(ta) < cxRow.children.indexOf(desktopTools), 'textarea must stay before desktopTools after closing compose editor');
+
+  // 6. gate('expired') removes stored token from localStorage.
+  h.api.setCredential('secret-tok');
+  assert.equal(h.context.localStorage.getItem('gtmux.token'), 'secret-tok');
+  h.api.gate('expired');
+  assert.equal(h.context.localStorage.getItem('gtmux.token') ?? null, null);
+});
+
+test('WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.match(css, /\.appr-btn,\s*\.step-load-full\s*\{/);
+  assert.match(css, /\.rb-chip\s*\{/);
+  assert.match(css, /\.browser-dialog\.hq-matters-dialog\s*\{[^}]*width:\s*100%/);
+  assert.match(css, /\[data-theme="dark"\]\s*\.session-diff\s*\.add\s*\{/);
+
+  // EN singular plurals + button fold header
+  const hEn = harness({ok: true}, 'en-US');
+  hEn.api.setAgents([{pane_id: '%1', status: 'waiting', agent: 'Claude Code'}]);
+  hEn.api.setPanes([{pane_id: '%1', session: 'work', win_id: '@1', tier: 'agent', status: 'waiting', agent: 'Claude Code'}]);
+  hEn.api.renderPanes();
+  const countText = allNodes(hEn.node('panes-count')).map(n => n.textContent).join('');
+  assert.match(countText, /1 pane · 1 session/);
+  assert.match(countText, /1 need attention/);
+  const foldHdr = allNodes(hEn.node('panes-list')).find(n => n.className && n.className.includes('pb-session'));
+  assert.ok(foldHdr);
+  assert.equal(String(foldHdr.tagName).toUpperCase(), 'BUTTON');
+
+  // ZH relTime localization
+  const hZh = harness({ok: true}, 'zh-CN');
+  const nowSec = Math.floor(Date.now() / 1000);
+  assert.match(hZh.api.relTime(nowSec - 180), /^\d+分$/);
+  assert.match(hZh.api.relTime(nowSec - 7200), /^\d+小时$/);
+
+  // hq-matter briefing copy avoids jargon
+  const hqMatter = require('./hq-matter.js');
+  const zhPrompt = hqMatter.statusCheckPrompt('发版检查', true);
+  const enPrompt = hqMatter.statusCheckPrompt('Release check', false);
+  assert.doesNotMatch(zhPrompt, /人话简报/);
+  assert.doesNotMatch(enPrompt, /Human-in-the-Loop briefing/);
 });

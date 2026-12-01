@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3962 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3964 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2888 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -911,6 +911,8 @@
 | WHS-003 | The keyboard outline is visible and distinct from state. The title and pane ID share one line inside the narrow tile; the status remains available to assistive readers and through the existing tint and badge. Controls fit. Message copy uses a 15-pixel icon with the existing desktop and touch hit targets; clicking copies the complete synthetic reply and reports success. Focused labels and ordinary text meet 4.5:1 in both themes. Drafts, reading nodes, tools and read-only boundaries remain. Terminal follows live roster state without transcript reads for hidden Chat. |
 | WHS-004 | Home and the gate have no conversation tint after the late request settles. Reduced motion stops decorative transitions and status animation. Native identity and access rules continue to apply. No send occurs. |
 | WHS-005 | The two in-flight lanes each issue one request. Roster completion paints the header without writing terminal content or fetching or drawing hidden Chat. Existing capture outputs remain first, second and newest, discarding the outdated capture. A deferred roster reply for a retired view cannot repaint it after completion. |
+| WEB-AUD-001 | All tool groups expand and toggle back cleanly; waiting-option fallback posts to pane without TypeError; board.maximized clears when maximized tile closes; jumpToChatTurn highlights target turn after async drawChat; textarea returns before desktopTools; TOKEN_KEY is removed on 401. |
+| WEB-AUD-002 | style.css defines .appr-btn/.rb-chip/.step-load-full and full-width <=600px bottom sheets; All-Panes fold headers are button elements with singular/plural EN counts; ZH relTime uses Chinese units; briefing copy avoids jargon. |
 | WWP-001 | Both panels remain visible and separate without moving the first. The 1024-pixel layout uses the room below. Chat histories and drafts stay with their own pane. The fixture receives exactly one request for the selected pane. |
 | WWP-002 | The two saved geometries stay exact while a third tile chooses open space. The fixture receives no message. |
 | WKH-001 | Concurrent redeems, moves, and revocations preserve every non-revoked account without cross-PoP overwrites, duplicate ports, or KV 429 failures; legacy registry:v1 imports once into SQLite storage while uninitialized deployments still omit X-Gtmux-Authfile; and scheduled sweeps persist reap:cursor cleanly and still run reconcileActiveCount when the time budget expires. |

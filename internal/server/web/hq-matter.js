@@ -188,8 +188,8 @@
 
   function statusCheckPrompt(title, zh) {
     return zh
-      ? '请核查事项「' + title + '」的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简明人话简报。'
-      : 'Please check the latest status of “' + title + '” and reply with a concise Human-in-the-Loop briefing: goal & verdict, current progress & blockers, and whether my input is needed.';
+      ? '请核查事项「' + title + '」的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简洁进展简报。'
+      : 'Please check the latest status of “' + title + '” and reply with a concise status briefing: goal & verdict, current progress & blockers, and whether my input is needed.';
   }
 
   function guidancePrompt(title, zh) {
@@ -364,7 +364,7 @@
         'p',
         'hq-briefing-summary',
         briefing.summaryText ||
-          t(zh, 'No summary recorded yet. Use Check latest status to ask HQ for a briefing.', '尚无当前评估，可点击「核查最新进度」向 HQ 获取最新人话简报。'),
+          t(zh, 'No summary recorded yet. Use Check latest status to ask HQ for a briefing.', '尚无当前评估，可点击「核查最新进度」向 HQ 获取最新进展简报。'),
       ),
     );
     if (briefing.nextStep) {
