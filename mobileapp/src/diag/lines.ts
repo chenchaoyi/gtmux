@@ -102,9 +102,10 @@ export function describeEntry(e: Entry, zh: boolean): {title: string; detail?: s
         return {title: zh ? '内容未变化' : 'Content unchanged', detail: `${route} · HTTP 304`};
       }
       const timeout = a.reason === 'timeout';
+      const suspended = a.reason === 'suspended';
       const answered = status
         ? `${route} · HTTP ${status}`
-        : timeout
+        : timeout || suspended
         ? join(route, deadline === undefined ? undefined : zh ? `超时限制 ${secs(deadline, zh)}` : `deadline ${secs(deadline, zh)}`,
             ms === undefined ? undefined : zh ? `经过 ${secs(ms, zh)}` : `elapsed ${secs(ms, zh)}`)
         : zh ? `${route} · 未收到响应${ms === undefined ? '' : `（${secs(ms, zh)}）`}`
@@ -119,6 +120,7 @@ export function describeEntry(e: Entry, zh: boolean): {title: string; detail?: s
           : status && /^POST .*\/api\/push\/(register|unregister)$/.test(route)
           ? (zh ? '通知设置尚未同步' : 'Notification settings not synced')
           : status ? (zh ? '服务器请求失败' : 'Server request failed')
+          : suspended ? (zh ? '应用挂起期间中断' : 'Interrupted while suspended')
           : timeout ? (zh ? '请求超时' : 'Request timed out')
           : (zh ? '请求未完成' : 'Request did not complete'),
         detail: join(str(a.origin), answered, again),

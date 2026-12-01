@@ -244,7 +244,7 @@ export const diagBuffer = new DiagBuffer(AsyncStorage as unknown as Store);
 // success after failures is written once, with how many there were. Each origin and
 // method/path has its own state; another server's success cannot clear it.
 export class ApiWatch {
-  private failing = new Map<string, {since: number; count: number; total: number; signature: string; lastWritten: number}>();
+  private failing = new Map<string, {since: number; count: number; total: number; writes: number; signature: string; lastWritten: number}>();
 
   constructor(
     private buf: DiagBuffer,
@@ -271,20 +271,36 @@ export class ApiWatch {
     return ApiWatch.server(url)?.match(/^https?:\/\/[^/]+/)?.[0];
   }
 
-  failed(route: string, what: {status?: number; error?: string; reason?: 'timeout' | 'network'; timeoutMs?: number}, ms: number, source?: string): void {
+  failed(route: string, what: {status?: number; error?: string; reason?: 'timeout' | 'network' | 'suspended'; timeoutMs?: number}, ms: number, source?: string): void {
     const origin = source ? ApiWatch.origin(source) : undefined;
+    if (what.reason === 'suspended') {
+      this.buf.record({
+        level: 'info', kind: 'diag', event: 'api.failed', msg: 'a request was interrupted while the app was suspended',
+        attrs: {
+          route, ms, ...(origin ? {origin} : {}),
+          ...(what.timeoutMs !== undefined ? {timeout_ms: what.timeoutMs} : {}),
+          reason: 'suspended',
+        },
+      });
+      return;
+    }
     const key = JSON.stringify([origin ?? null, route]);
     const t = this.now();
     const f = this.failing.get(key);
     // An authentication error must not disappear behind a recent gateway error.
     const signature = JSON.stringify([what.status ?? null, what.reason ?? null, what.timeoutMs ?? null, what.error ?? null]);
-    if (f && f.signature === signature && t - f.lastWritten < this.quietMs) {
+    const sameSignature = !!f && f.signature === signature;
+    // Widen the quiet window exponentially for persistent identical failures
+    // (1m -> 2m -> 4m -> 8m -> 16m -> 32m -> 64m) while keeping repeats counted.
+    const quiet = sameSignature ? this.quietMs * 2 ** Math.min(Math.max(0, f.writes - 1), 6) : this.quietMs;
+    if (sameSignature && t - f.lastWritten < quiet) {
       f.count++;
       f.total++;
       return;
     }
     const repeats = f ? f.count : 0;
-    this.failing.set(key, {since: f?.since ?? t, count: 0, total: (f?.total ?? 0) + 1, signature, lastWritten: t});
+    const writes = sameSignature ? f.writes + 1 : 1;
+    this.failing.set(key, {since: f?.since ?? t, count: 0, total: (f?.total ?? 0) + 1, writes, signature, lastWritten: t});
     this.buf.record({
       level: 'warn', kind: 'diag', event: 'api.failed', msg: 'a request to the server did not succeed',
       attrs: {

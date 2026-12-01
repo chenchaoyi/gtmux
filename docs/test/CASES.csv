@@ -5300,6 +5300,7 @@ LEG-957cb13d5609,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,155,tes
 LEG-d60e39c11b12,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,162,test,a delayed callback does not turn elapsed wall time into a configured timeout,False,legacy-not-retrospectively-reviewed
 LEG-77f04b7fd089,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,171,test.each(),request and push descriptions identify their server without inventing legacy origins (zh=%s),True,legacy-not-retrospectively-reviewed
 LEG-c3096f48dbc0,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,186,test.each(),gateway errors describe the connection and recovery keeps failure counts (zh=%s),True,legacy-not-retrospectively-reviewed
+MAP-bad029f2ca06,L1,reviewed implementation,mobileapp/src/diag/quietAndSuspend.test.ts,7,reviewed-selector,PDS-002 ApiWatch exponentially widens quiet window on persistent failures and classifies suspended timeouts as info,False,PDS-002
 MAP-5cee3909c2b1,L2,reviewed implementation,mobileapp/src/documents/availability.test.ts,3,reviewed-selector,unavailable attachment explains scope,False,DFC-009
 MAP-2a69d818015d,L2,reviewed implementation,mobileapp/src/documents/availability.test.ts,10,reviewed-selector,clearer recovery text preserves strict session,False,DFC-009
 LEG-ca6b3a4df0d0,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,3,test,local report destinations remain data instead of launchable OS URLs,False,legacy-not-retrospectively-reviewed
@@ -5454,6 +5455,7 @@ LEG-83c398034235,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,11,te
 LEG-3410a0b99aa3,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,15,test,"FCM token refresh, one-use cold tap and live tap share lifecycle without executing digits",False,legacy-not-retrospectively-reviewed
 LEG-c0039196e4f2,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,29,test,"the launch notification is acted on once, not on every server switch",False,legacy-not-retrospectively-reviewed
 LEG-a79023052203,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,39,test,a launch with no notification taps nothing,False,legacy-not-retrospectively-reviewed
+MAP-e58e96011773,L1,reviewed implementation,mobileapp/src/push/sync.backoff.test.ts,3,reviewed-selector,PDS-001 PushSyncPolicy escalates offline backoff up to 6 hours and prefers hydrated working route,False,PDS-001
 MAP-f109448b40b4,L2,reviewed implementation,mobileapp/src/push/sync.routes.test.ts,5,reviewed-selector,PFR-004 a verified reported alternate is preferred without retrying a dead primary,False,PFR-004
 MAP-18ea154f509f,L2,reviewed implementation,mobileapp/src/push/sync.routes.test.ts,11,reviewed-selector,PFR-004 an unknown route is never attempted and background work cannot record route success,False,PFR-004
 LEG-fbb65bc19bd8,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,9,it,"registers a selected Mac and unregisters a muted Mac, including silent badge pushes",False,legacy-not-retrospectively-reviewed

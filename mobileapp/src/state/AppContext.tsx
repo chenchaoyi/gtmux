@@ -97,6 +97,7 @@ const Ctx = createContext<AppContextValue | null>(null);
 const LANG_KEY = 'gtmux.langPref';
 const PUSH_KEY = 'gtmux.pushEnabled';
 const PUSH_KINDS_KEY = 'gtmux.pushKinds';
+const PUSH_ROUTES_KEY = 'gtmux.pushRoutes.v1';
 const FONT_KEY = 'gtmux.fontPref';
 const RETURN_KEY = 'gtmux.returnSends';
 const DETAIL_MODE_KEY = 'gtmux.defaultDetailMode';
@@ -123,6 +124,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
   const [pushRetry, setPushRetry] = useState(0);
   const pushQueues = useRef(new Map<string, PushSyncQueue>());
   const pushPolicies = useRef(new Map<string, PushSyncPolicy>());
+  const pushRoutes = useRef<Record<string, string>>({});
   const pushRetryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pushRetryRequest = useRef<{url?: string; force?: boolean} | undefined>(undefined);
   const retryPushSync = useCallback((options?: {url?: string; force?: boolean}) => {
@@ -136,16 +138,31 @@ export function AppProvider({children}: {children: React.ReactNode}) {
 
   useEffect(() => {
     (async () => {
-      const [store, lp, pe, pk, fp, rs, dm, th] = await Promise.all([
+      const [store, lp, pe, pk, pr, fp, rs, dm, th] = await Promise.all([
         loadServers(),
         AsyncStorage.getItem(LANG_KEY),
         AsyncStorage.getItem(PUSH_KEY),
         AsyncStorage.getItem(PUSH_KINDS_KEY),
+        AsyncStorage.getItem(PUSH_ROUTES_KEY),
         AsyncStorage.getItem(FONT_KEY),
         AsyncStorage.getItem(RETURN_KEY),
         AsyncStorage.getItem(DETAIL_MODE_KEY),
         AsyncStorage.getItem(THEME_KEY),
       ]);
+      if (pr) {
+        try {
+          const parsed = JSON.parse(pr);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            const valid: Record<string, string> = {};
+            for (const [k, v] of Object.entries(parsed)) {
+              if (typeof v === 'string' && /^https?:\/\//.test(v)) valid[k] = v;
+            }
+            pushRoutes.current = valid;
+          }
+        } catch {
+          /* ignore malformed persisted push routes */
+        }
+      }
       if (Debug.logNet) Debug.reset();
       // e2e only: a test file starts from the fixture view state (F18). Before anything
       // renders, so the radar reads the cleared folds.
@@ -258,7 +275,12 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         pushQueues.current.set(server.url, queue);
       }
       let policy = pushPolicies.current.get(server.url);
-      if (!policy) {policy = new PushSyncPolicy(); pushPolicies.current.set(server.url, policy);}
+      if (!policy) {
+        policy = new PushSyncPolicy(pushRoutes.current[server.url]);
+        pushPolicies.current.set(server.url, policy);
+      } else {
+        policy.hydratePreferredUrl(pushRoutes.current[server.url]);
+      }
       const enabled = mayNotify(pushEnabled, pushKinds, server);
       // Include credentials and desired subscription, never display metadata.
       // Address order alone cannot create a new intent or discard a good route.
@@ -276,6 +298,10 @@ export function AppProvider({children}: {children: React.ReactNode}) {
           server, pushToken, enabled, kinds, env, undefined,
           {preferredUrl: currentPolicy.preferredUrl, onSuccess: url => {route = url;}},
         );
+        if (ok && route && pushRoutes.current[server.url] !== route) {
+          pushRoutes.current = {...pushRoutes.current, [server.url]: route};
+          AsyncStorage.setItem(PUSH_ROUTES_KEY, JSON.stringify(pushRoutes.current)).catch(() => {});
+        }
         if (current() && currentPolicy.complete(intent, ok, route)) {
           setPushSync(prev => ({...prev, [server.url]: ok ? 'synced' : 'pending'}));
         }

@@ -29,6 +29,8 @@ export type PushSyncState = 'syncing' | 'pending' | 'synced';
 
 // Intent and successful route stay in memory, scoped to one pairing. Unrelated
 // list edits must not replay a write or invalidate its only current result.
+export const PUSH_RETRY_MAX_MS = 6 * 60 * 60 * 1000;
+
 export class PushSyncPolicy {
   private intent = '';
   private phase: PushSyncState = 'pending';
@@ -36,13 +38,23 @@ export class PushSyncPolicy {
   private retryAt = 0;
   private route?: string;
 
+  constructor(preferredUrl?: string) {
+    this.route = preferredUrl;
+  }
+
   get status(): PushSyncState {return this.phase;}
   get preferredUrl(): string | undefined {return this.route;}
   get pendingRetryAt(): number | undefined {return this.phase === 'pending' ? this.retryAt : undefined;}
 
+  hydratePreferredUrl(url?: string): void {
+    if (!this.route && url) this.route = url;
+  }
+
   claim(intent: string, force = false, now = Date.now(), foreground = true): boolean {
     if (intent !== this.intent) {
+      const savedRoute = this.route;
       this.invalidate();
+      this.route = savedRoute;
       this.intent = intent;
     }
     if (!foreground || this.phase === 'syncing' || !force && now < this.retryAt) return false;
@@ -59,7 +71,9 @@ export class PushSyncPolicy {
       this.route = route;
     } else {
       this.failures++;
-      this.retryAt = now + Math.min(30000 * 2 ** Math.min(this.failures - 1, 4), 5 * 60 * 1000);
+      // Escalate from 30s -> 1m -> 2m -> 4m -> 8m -> 16m -> 32m -> 64m -> 2h -> 4h -> 6h
+      // so an offline paired Mac does not hammer dead tunnel routes every 5 minutes.
+      this.retryAt = now + Math.min(30000 * 2 ** Math.min(this.failures - 1, 10), PUSH_RETRY_MAX_MS);
     }
     return true;
   }
