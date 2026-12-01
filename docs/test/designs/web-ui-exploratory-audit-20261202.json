@@ -1,0 +1,35 @@
+{
+  "id": "web-ui-exploratory-audit-20261202",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Fix four P0 Web UI runtime bugs (Expand all tool steps key mismatch, Workbench waiting-option sendPane TypeError, closing maximized tile leaving remaining tiles hidden, Trace Jump to chat identity mismatch and async race) plus Compose close toolbar order, mobile bottom-sheet/header layout, unstyled controls, WCAG AA contrast, 401 token cleanup, keyboard accessibility, and EN/ZH copy polish.",
+    "notes": "Two L1 browser harness cases (WEB-AUD-001 runtime interaction fixes, WEB-AUD-002 CSS/accessibility/localization polish) in internal/server/web/app.test.cjs."
+  },
+  "cases": [
+    {
+      "id": "WEB-AUD-001",
+      "layer": "L1",
+      "description": "Web Expand all opens tool groups via shared turnKey, Workbench waiting option uses postSend safely, removing a maximized tile restores the board, Trace Jump to chat locates sourceIndex across async chat loads, Compose close preserves toolbar order, and 401 clears stored token",
+      "setup": "Web app harness running Focused Chat, Workbench tiles, Trace view, and Compose editor.",
+      "action": "Invoke Expand all, click tile waiting-option fallback, remove a maximized tile, trigger jumpToChatTurn from Terminal mode, close expanded Compose editor, and receive 401.",
+      "expected": "All tool groups expand and toggle back cleanly; waiting-option fallback posts to pane without TypeError; board.maximized clears when maximized tile closes; jumpToChatTurn highlights target turn after async drawChat; textarea returns before desktopTools; TOKEN_KEY is removed on 401.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "WEB-AUD-002",
+      "layer": "L1",
+      "description": "Web UI styles dynamic tile/tool controls, preserves mobile bottom-sheet full width and WCAG contrast, uses accessible button fold headers, and renders localized relTime, correct EN plurals, and clean briefing copy",
+      "setup": "Web style.css, app.js (EN and ZH modes), and hq-matter.js.",
+      "action": "Inspect CSS rules, All-Panes headers/plurals, relTime formatting in ZH, and hq-matter statusCheckPrompt.",
+      "expected": "style.css defines .appr-btn/.rb-chip/.step-load-full and full-width <=600px bottom sheets; All-Panes fold headers are button elements with singular/plural EN counts; ZH relTime uses Chinese units; briefing copy avoids jargon.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "a3f00d3df8bfb98b21d6b06ff1c88bf933353d7adf9e80f27b2915d83127b0de"
+}
