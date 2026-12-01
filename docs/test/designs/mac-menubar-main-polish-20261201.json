@@ -1,0 +1,58 @@
+{
+  "id": "mac-menubar-main-polish-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Align menubar header summary 1-to-1 with visible sections, replace full HQ auto-expand on red machine tier with a 1-line inline alert strip + clickable HQ acts, tier environment health banner by blocking vs advisory severity, compact local workspace and version onto the single bottom bar, add hover/search/Ctrl+N/P polish, and add AgentRowView context menu with targeted screenshot preselection",
+    "notes": "Keep HQCardReportTests untouched (hqReportRows .did door remains nil at model level; MenuView routes .did to .activity). Update SessionFollowTests for the exact section-aligned summary arithmetic."
+  },
+  "cases": [
+    {
+      "id": "MBP-001",
+      "layer": "L1",
+      "description": "MenuView.summaryText aligns 1-to-1 with visible tmux sections (waiting, errored, working, idle) and external/elsewhere sections without inflating idle counts",
+      "setup": "AgentStore configured with HQ supervisor, errored/working/idle tmux agents, followed external sessions, and status-only desktop rows in both en and zh locales.",
+      "action": "Evaluate MenuView.summaryText across empty, desktop-only, native-terminal, and mixed tmux+external fleets.",
+      "expected": "Status-only desktop keeps 'External conversations \u00b7 HQ off'; mixed fleet reports exact errored/working/idle/external counts matching the rendered section headers in both en and zh.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift",
+        "macapp/Tests/GtmuxBarTests/SessionFollowTests.swift"
+      ]
+    },
+    {
+      "id": "MBP-002",
+      "layer": "L1",
+      "description": "HQ card collapsed alert strip surfaces only the red machine row on resource bottleneck, hides duplicate banner icons when expanded, and maps HQ acts clicks to HQWorkspaceSelection.activity",
+      "setup": "ResourceReport with red machine tier plus HQReportRow values for machine, knowledge, and did.",
+      "action": "Evaluate MenuView.collapsedHQAlertRow, MenuView.showsHQBannerDoors(expanded:), and MenuView.hqRowDestination(for:).",
+      "expected": "Collapsed alert returns only the red machine row when tier is red and nil when healthy; banner doors hide when expanded and show when collapsed; .did maps to .activity while .machine maps to .resource(.machine).",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift"
+      ]
+    },
+    {
+      "id": "MBP-003",
+      "layer": "L1",
+      "description": "Environment health display mode tiers blocking/checking/failed to full banner and advisory-only findings to compact badge, and footer version label stays concise",
+      "setup": "EnvironmentReport fixtures with 0 findings, recommended-only findings, and blocking findings, plus Updater states.",
+      "action": "Evaluate MenuView.environmentDisplayMode(checking:failed:report:) and MenuView.formatVersionLabel(version:state:l10n:).",
+      "expected": "Checking, failed, and blocking > 0 return .fullBanner; recommended-only returns .compactBadge(n); zero findings returns .hidden; idle version label is concise vX.Y.Z without 'by ccy'.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift"
+      ]
+    },
+    {
+      "id": "MBP-004",
+      "layer": "L1",
+      "description": "Targeted screenshot preselection prefers the explicitly requested tmux pane when available and falls back to defaultTarget otherwise",
+      "setup": "List of shareable tmux Agent candidates and viewedAt timestamps.",
+      "action": "Call ScreenshotController.resolveTargetPane(preferredPaneID:candidates:viewedAt:last:) with a valid preferred pane, an absent pane, and nil.",
+      "expected": "Valid preferredPaneID wins over recently viewed/last target; absent or nil preferredPaneID falls back cleanly to ScreenshotTargets.defaultTarget.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift"
+      ]
+    }
+  ],
+  "seal": "8a9484733642b3b4b63cec8773b229993b93edc7c4da37c7cd0dd0c1970813f7"
+}
