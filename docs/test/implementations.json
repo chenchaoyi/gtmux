@@ -2444,7 +2444,9 @@
       "SPP-003",
       "SPP-006",
       "TER-006",
-      "AQM-003"
+      "AQM-003",
+      "WEB-AUD-001",
+      "WEB-AUD-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2465,7 +2467,9 @@
       "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
       "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1",
       "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
-      "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts"
+      "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts",
+      "WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",
+      "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {

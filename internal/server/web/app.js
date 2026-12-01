@@ -324,7 +324,11 @@
   function gate(which) {
     if (fullInputCache) fullInputCache.clear();
     retireComposeData();
-    if (which === 'expired') clearSavedComposeData();
+    if (which === 'expired') {
+      token = null;
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      clearSavedComposeData();
+    }
     document.querySelectorAll('.browser-dialog').forEach(function (dialog) { if (dialog.retire) dialog.retire(); else { dialog.close(); dialog.remove(); } });
     var g = GATE[which] || GATE.unpaired;
     var state = $('gate-state'), steps = $('gate-steps');
@@ -433,10 +437,10 @@
   function relTime(since) {
     if (!since) return '';
     var s = Math.max(0, Math.floor(Date.now() / 1000) - since);
-    if (s < 60) return s + 's';
-    if (s < 3600) return Math.floor(s / 60) + 'm';
-    if (s < 86400) return Math.floor(s / 3600) + 'h';
-    return Math.floor(s / 86400) + 'd';
+    if (s < 60) return s + T('s', '秒');
+    if (s < 3600) return Math.floor(s / 60) + T('m', '分');
+    if (s < 86400) return Math.floor(s / 3600) + T('h', '小时');
+    return Math.floor(s / 86400) + T('d', '天');
   }
   // status badge — the triple-encoded mark (color+shape+glyph), same as the app.
   function badgeSVG(st, errored) {
@@ -760,7 +764,11 @@
       }
       if (!$('workbench').hidden) {
         if (e.key === 'Escape' && maxedTile) { e.preventDefault(); restoreBoard(); }
-        else if (e.key === '/') { e.preventDefault(); $('rail-search').focus(); }
+        else if (e.key === '/') {
+          e.preventDefault();
+          if (WB.railCollapsed) { WB.railCollapsed = false; applyRail(); wbSave(); }
+          $('rail-search').focus();
+        }
         else if (e.key === 'g') { e.preventDefault(); $('wb-snap').click(); }
         else if (e.key === 'f') { e.preventDefault(); focusTopTile(); }
         else if (e.key === '[') { e.preventDefault(); cyclePreset(-1); }
@@ -937,8 +945,10 @@
     var needYou = panesRows.filter(function (p) { return paneStatus(p) === 'waiting'; }).length;
     var count = $('panes-count'); count.innerHTML = '';
     var ct = document.createElement('span');
+    var paneCount = q ? shown : panesRows.length;
     ct.textContent = (q ? shown + '/' + panesRows.length : String(panesRows.length)) +
-      T(' panes · ', ' 个窗格 · ') + order.length + T(' sessions', ' 个会话') +
+      (ZH ? ' 个窗格 · ' : (paneCount === 1 ? ' pane · ' : ' panes · ')) +
+      order.length + (ZH ? ' 个会话' : (order.length === 1 ? ' session' : ' sessions')) +
       (panesFailed ? T(' · not refreshed', ' · 刷新失败') : '');
     count.appendChild(ct);
     if (needYou) {
@@ -968,8 +978,7 @@
       var folded = !q && panesFolded.indexOf(sess) >= 0;
       var roll = {waiting: 0, working: 0, idle: 0, running: 0};
       list.forEach(function (p) { var st = paneStatus(p); if (roll[st] != null) roll[st]++; });
-      var hd = document.createElement('div'); hd.className = 'pb-session' + (folded ? ' folded' : '');
-      hd.setAttribute('role', 'button');
+      var hd = document.createElement('button'); hd.type = 'button'; hd.className = 'pb-session' + (folded ? ' folded' : '');
       hd.setAttribute('aria-expanded', String(!folded));
       hd.onclick = function () {
         setFolded(panesFolded.indexOf(sess) >= 0 ? panesFolded.filter(function (s) { return s !== sess; }) : panesFolded.concat([sess]));
@@ -2106,7 +2115,7 @@
       if (editor || draft.busy) return; expanded = true; editor = browserDialog(T('Compose', '撰写')); editor.el.classList.add('compose-editor'); editor.body.appendChild(ta); editor.foot.hidden = false;
       var done = document.createElement('button'); done.type = 'button'; done.className = 'dialog-secondary'; done.textContent = T('Done', '收起'); done.onclick = function () { editor.close(); }; editor.foot.appendChild(done);
       var submitButton = document.createElement('button'); submitButton.type = 'button'; submitButton.className = 'dialog-primary'; submitButton.innerHTML = uiIcon('send') + T('Send', '发送'); submitButton.onclick = submit; editor.sendButton = submitButton; editor.foot.appendChild(submitButton);
-      editor.onClose = function () { row.insertBefore(ta, expand); editor = null; update(); grow(); }; update(); ta.focus();
+      editor.onClose = function () { row.insertBefore(ta, desktopTools); editor = null; update(); grow(); }; update(); ta.focus();
     };
     history.onclick = function () { recall(false); }; snippets.onclick = function () { recall(true); };
     function recall(savedPhrases) {
@@ -2604,7 +2613,7 @@
     else if (a.bg && a.bg_text) lb.title = a.bg_text;
     stl.appendChild(lb);
     stx.appendChild(stl); sr.appendChild(stx); col.appendChild(sr);
-    if (turns.some(function (t) { return (t.segments || []).some(function (s) { return s.steps && s.steps.length; }); })) {
+    if (turns.some(function (t) { return turnSegments(t).some(function (s) { return s.steps && s.steps.length; }); })) {
       var anyStepsOpen = Object.keys(chatExpanded).some(function (k) { return !!chatExpanded[k]; });
       var collapse = el('button', 'chat-collapse', anyStepsOpen ? T('Collapse all', '折叠全部') : T('Expand all', '展开全部'));
       collapse.type = 'button'; collapse.dataset.chatFocus = 'collapse';
@@ -2659,6 +2668,7 @@
     if (prepended || !atBottom) restoreReadingAnchor(scroll, anchor);
     syncChatJump();
     if (curTurnIdx >= turns.length) curTurnIdx = Math.max(0, turns.length - 1);
+    if (pendingChatJump && applyChatJump(root, pendingChatJump)) pendingChatJump = null;
     root.querySelectorAll('[data-chat-focus]').forEach(function (node) {
       var key = node.dataset.chatFocus, pos = inputScroll[key];
       if (pos) { node.scrollLeft = pos[0]; node.scrollTop = pos[1]; }
@@ -3404,6 +3414,10 @@
   function turnSegments(t) {
     return (t.segments && t.segments.length ? t.segments : [{text: t.response || '', steps: t.steps || []}]).filter(function (segment) { return segment.text || segment.steps && segment.steps.length; });
   }
+  function turnKeyFor(t, currentAgent, idx) {
+    var stable = window.GtmuxTrace && window.GtmuxTrace.turnBookmarkKey && window.GtmuxTrace.turnBookmarkKey(t, currentAgent || {});
+    return stable || (t.session_id || (currentAgent && currentAgent.pane_id) || 'legacy') + '-' + (t.record_id || t.time || idx);
+  }
   function conversationIdentity(t,agent) { var stable=window.GtmuxTrace && window.GtmuxTrace.turnBookmarkKey && window.GtmuxTrace.turnBookmarkKey(t,agent||{});return stable||JSON.stringify([t.session_id||'',t.record_id||t.time||t.turn_ordinal||t.prompt||'']); }
   function readingAnchor(scroll) {
     if(!scroll)return null;
@@ -3420,9 +3434,8 @@
     if(node)scroll.scrollTop+=node.getBoundingClientRect().top-scroll.getBoundingClientRect().top-anchor.offset;
   }
   function conversationTurn(t, currentAgent, idx, expanded, separator, focused, onUpdate) {
-    var stable=window.GtmuxTrace && window.GtmuxTrace.turnBookmarkKey && window.GtmuxTrace.turnBookmarkKey(t,currentAgent||{});
-    var turnKey=stable || (t.session_id||currentAgent.pane_id||'legacy')+'-'+(t.record_id||t.time||idx);
-    var ct = document.createElement('article'); ct.className = 'cturn'; ct.dataset.turnIdentity=conversationIdentity(t,currentAgent); if (focused) ct.id = 'cturn-' + idx;
+    var turnKey = turnKeyFor(t, currentAgent, idx);
+    var ct = document.createElement('article'); ct.className = 'cturn'; ct.dataset.turnIdentity=conversationIdentity(t,currentAgent); ct.dataset.turnIndex = String(idx); if (focused) ct.id = 'cturn-' + idx;
     if (separator) ct.appendChild(sepEl(separator));
     if (t.prompt) {
       var ur = document.createElement('div'); ur.className = 'urow';
@@ -3797,27 +3810,42 @@
     var button = el('button'); button.type = 'button'; button.title = label; button.setAttribute('aria-label', label); button.innerHTML = uiIcon(icon);
     button.onclick = function (event) { event.stopPropagation(); action(); }; return button;
   }
+  var pendingChatJump = null;
+  function applyChatJump(container, event) {
+    if (!container || !event) return false;
+    var nodes = Array.from(container.querySelectorAll('.cturn'));
+    if (!nodes.length) return false;
+    var match = null;
+    if (typeof event.sourceIndex === 'number' && event.sourceIndex >= 0 && nodes[event.sourceIndex]) {
+      match = nodes[event.sourceIndex];
+    }
+    if (!match && event.turnKey) {
+      match = nodes.find(function (node) { return node.dataset.turnIdentity === event.turnKey; }) || null;
+    }
+    if (!match && event.turn > 0 && nodes[event.turn - 1]) match = nodes[event.turn - 1];
+    if (!match) return false;
+    if (match.scrollIntoView) match.scrollIntoView({block: 'center', behavior: 'smooth'});
+    match.classList.add('turn-jump-highlight');
+    setTimeout(function () { match.classList.remove('turn-jump-highlight'); }, 1500);
+    match.tabIndex = -1;
+    if (match.focus) match.focus({preventScroll: true});
+    return true;
+  }
   function jumpToChatTurn(agent, tile, event) {
     if (!event) return;
     if (tile) {
+      tile.pendingChatJump = event;
       if (tile.mode !== 'chat') setTileMode(tile, 'chat');
-    } else if (paneMode !== 'chat') {
-      setMode('chat');
+    } else {
+      pendingChatJump = event;
+      if (paneMode !== 'chat') setMode('chat');
     }
     var container = tile ? tile.body : $('chat');
     function locate() {
-      if (!container) return;
-      var nodes = Array.from(container.querySelectorAll('.cturn'));
-      var match = nodes.find(function (node) {
-        return event.turnKey && node.dataset.turnIdentity === event.turnKey;
-      });
-      if (!match && event.turn > 0 && nodes[event.turn - 1]) match = nodes[event.turn - 1];
-      if (!match) return;
-      if (match.scrollIntoView) match.scrollIntoView({block: 'center', behavior: 'smooth'});
-      match.classList.add('turn-jump-highlight');
-      setTimeout(function () { match.classList.remove('turn-jump-highlight'); }, 1500);
-      match.tabIndex = -1;
-      if (match.focus) match.focus({preventScroll: true});
+      if (applyChatJump(container, event)) {
+        if (tile) tile.pendingChatJump = null;
+        else pendingChatJump = null;
+      }
     }
     setTimeout(locate, 40);
   }
@@ -4033,10 +4061,11 @@
   function collapseAllSteps() { chatExpanded = {}; drawChat(lastTurns); }
   function expandAllSteps() {
     var next = {};
+    var a = curAgent || {};
     (lastTurns || []).forEach(function (t, idx) {
-      var segs = t.segments && t.segments.length ? t.segments : [];
-      segs.forEach(function (s, si) {
-        if (s.steps && s.steps.length) next[idx + '-' + si] = true;
+      var tk = turnKeyFor(t, a, idx);
+      turnSegments(t).forEach(function (s, si) {
+        if (s.steps && s.steps.length) next[tk + '-' + si] = true;
       });
     });
     chatExpanded = next;
@@ -4610,6 +4639,7 @@
   }
   var zTop = 10;
   function removeTile(t) {
+    if (maxedTile === t) restoreBoard();
     cancelRead('tile:' + t.id);
     cancelRead('live:' + t.id);
     if(t.history) cancelRead('chat-history:' + t.history.scope);
@@ -4757,7 +4787,10 @@
           b.onclick = function (e) {
             e.stopPropagation();
             if (t.composer && t.composer.keys && t.composer.keys.digit) t.composer.keys.digit(o.n);
-            else sendPane(pane, {text: String(o.n)});
+            else postSend(pane, {text: String(o.n)}).then(function (r) {
+              if (r && r.status === 401) { gate('expired'); return; }
+              if (r && r.ok) tilePollChat(t);
+            }).catch(function () {});
           };
           list.appendChild(b);
         } else {
@@ -4943,6 +4976,7 @@
     t.conversationMapDispose = window.GtmuxConversationMap ? window.GtmuxConversationMap.mount(main,wrap,turns,T,mdPreview,mapOptions(t.agent,mapState)) : null;
     wrap.scrollTop = atBottom && !prepended ? wrap.scrollHeight : top;
     if(prepended || !atBottom)restoreReadingAnchor(wrap,anchor);
+    if (t.pendingChatJump && applyChatJump(t.body, t.pendingChatJump)) t.pendingChatJump = null;
   }
   // Drag the header or resize the frame, with optional snap-to-grid.
   function dragMove(t, handle) {
