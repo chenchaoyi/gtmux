@@ -39,16 +39,16 @@ export function workspaceSummary(
   zh: boolean,
   separator = ' · ',
 ): string {
-  return (
-    zh
-      ? [`${counts.needsInput} 项待处理`, `${counts.following} 项跟进中`]
-      : [
-          `${counts.needsInput} need${
-            counts.needsInput === 1 ? 's' : ''
-          } input`,
-          `${counts.following} ongoing`,
-        ]
-  ).join(separator);
+  const parts = zh
+    ? [`${counts.needsInput} 项待处理`, `${counts.following} 项跟进中`]
+    : [
+        `${counts.needsInput} need${counts.needsInput === 1 ? 's' : ''} input`,
+        `${counts.following} ongoing`,
+      ];
+  if (counts.onHold && counts.onHold > 0) {
+    parts.push(zh ? `${counts.onHold} 项暂缓` : `${counts.onHold} on hold`);
+  }
+  return parts.join(separator);
 }
 export function consoleHeaderModel(
   base: HeaderModel,
@@ -165,6 +165,59 @@ export function matterPreview(source: string): string {
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * boardCardBrief builds a readable summary for the HQ Overview Board card.
+ * Unlike matterPreview(), it never flattens Markdown table headers/cells into
+ * garbled inline prose; table-only sections summarize row counts instead.
+ */
+export function boardCardBrief(
+  sectionBody: string,
+  fallbackTitle: string,
+  ageText: string,
+  zh: boolean,
+): string {
+  const spans = (items: Inline[]) =>
+    items.map(i => (i.t === 'br' ? ' ' : i.s)).join('');
+  const blocks = parseBlocks(sectionBody);
+  const prose = blocks
+    .map(block => {
+      switch (block.t) {
+        case 'p':
+        case 'quote':
+          return spans(block.spans);
+        case 'ul':
+        case 'ol':
+          return block.items.map(spans).join(' ');
+        default:
+          return '';
+      }
+    })
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (prose) return prose;
+  const table = blocks.find(
+    (b): b is Extract<(typeof blocks)[number], { t: 'table' }> =>
+      b.t === 'table',
+  );
+  if (table && table.rows.length > 0) {
+    const headerText = table.header.map(spans).join(' ').toLowerCase();
+    const isPanes = /\bpane\b|窗格/.test(headerText);
+    const n = table.rows.length;
+    const countLabel = isPanes
+      ? zh
+        ? `已记录 ${n} 个窗格`
+        : `${n} tracked pane${n === 1 ? '' : 's'}`
+      : zh
+      ? `已记录 ${n} 项态势`
+      : `${n} tracked item${n === 1 ? '' : 's'}`;
+    return ageText ? `${countLabel} · ${ageText}` : countLabel;
+  }
+  const cleanTitle = fallbackTitle.replace(/^#+\s*/, '').trim();
+  if (cleanTitle && ageText) return `${cleanTitle} · ${ageText}`;
+  return cleanTitle || ageText;
 }
 
 const STALE_NO_SESSION_SECONDS = 24 * 3600;

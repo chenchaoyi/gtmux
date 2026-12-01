@@ -1,6 +1,6 @@
 import React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { Text, TouchableOpacity } from 'react-native';
+import { Text } from 'react-native';
 import type { ResourceReport } from '../api/client';
 import { demoHQWorkspace } from '../ui/demoHQWorkspace';
 import { DisclosureChevron } from '../ui/DisclosureChevron';
@@ -53,21 +53,96 @@ afterEach(() => {
   open.mockClear();
 });
 
-test('Board is a static briefing while Knowledge and Usage retain their own destinations', () => {
+test('Board opens the Board sheet alongside Knowledge and Usage', () => {
   const board = mount();
   expect(text(board)).toContain('Verify compatibility before merging.');
   expect(text(board)).toContain('1 needs input');
-  expect(board.props.onPress).toBeUndefined();
-  expect(board.props.accessibilityRole).not.toBe('button');
-  expect(board.findAllByType(TouchableOpacity)).toHaveLength(0);
-  expect(board.findAllByType(DisclosureChevron)).toHaveLength(0);
-  for (const key of ['knowledge', 'usage']) {
+  expect(board.props.accessibilityRole).toBe('button');
+  expect(board.findAllByType(DisclosureChevron)).toHaveLength(1);
+  for (const key of ['board', 'knowledge', 'usage']) {
     const card = tree.root
       .findAllByProps({ testID: 'hq-resource-' + key })
       .find(n => typeof n.props.onPress === 'function')!;
     act(() => card.props.onPress());
     expect(open).toHaveBeenLastCalledWith(key);
   }
+});
+
+test('HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note', () => {
+  const data = demoHQWorkspace(false);
+  const proto = data.matters.find(m => m.state === 'open')!;
+  data.matters = [
+    ...data.matters,
+    {
+      ...proto,
+      id: 'held-1',
+      title: 'Waiting on review',
+      responsibility: { hold: { kind: 'external-wait' } },
+    },
+    {
+      ...proto,
+      id: 'held-2',
+      title: 'Paused experiment',
+      responsibility: { hold: { kind: 'paused' } },
+    },
+  ];
+  const readings: HQResourceReadings = {
+    board: {
+      value: {
+        exists: true,
+        updated_at: data.overview.generated_at - 1800,
+        text: [
+          '# 态势板',
+          '',
+          '## ① 现状 — 在跑的 pane',
+          '| pane | loc | 在做什么 | 谁派的 | 状态 | 等你定 |',
+          '|---|---|---|---|---|---|',
+          '| %18 | Gtmux HQ:0.0 | 舰队中控 | 用户启动 | Playbook v73 | |',
+          '| %12 | gtmux:0.0 | 修复中 | 用户直派 | working | |',
+          '| %7 | web:0.0 | 验收通过 | 用户直派 | idle | |',
+        ].join('\n'),
+      },
+    },
+    knowledge: {},
+    usage: {
+      value: {
+        history: { today_out: 2_900_000, week_out: 16_900_000 },
+        limits: {
+          windows: [
+            { label: '5h', pct_used: 16, reset_at: '2026-12-01T18:00:00Z', agent: 'codex' },
+            { label: 'week', pct_used: 5, reset_at: '2026-12-08T00:00:00Z', agent: 'antigravity' },
+          ],
+        },
+      },
+    },
+  };
+  act(() => {
+    tree = renderer.create(
+      <HQResourceCards
+        data={data}
+        readings={readings}
+        pal={paletteFor('dark')}
+        zh={false}
+        wide={false}
+        width={390}
+        onOpen={open}
+      />,
+    );
+  });
+  const board = tree.root.findAllByProps({ testID: 'hq-resource-board' })[0];
+  const boardText = text(board);
+  expect(boardText).not.toContain('pane loc');
+  expect(boardText).not.toContain('在做什么');
+  expect(boardText).toContain('3 tracked panes');
+  expect(boardText).toContain('2 on hold');
+  act(() => board.props.onPress());
+  expect(open).toHaveBeenCalledWith('board');
+
+  const usage = tree.root.findAllByProps({ testID: 'hq-resource-usage' })[0];
+  const usageText = text(usage);
+  expect(usageText).toContain('today 2.9M');
+  expect(usageText).toContain('16%');
+  expect(usageText).toContain('5%');
 });
 
 test.each([

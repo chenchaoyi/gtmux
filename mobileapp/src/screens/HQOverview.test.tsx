@@ -56,3 +56,29 @@ test('stale overview IDs cannot hide canonical matters or inflate visible counts
   expect(words).toContain('已显示 3 / 5 项 · 正在跟进');expect(words).toContain('展开剩余 2 项');
   act(()=>tree.unmount());
 });
+
+test('HOB-002 Needs input cards inside HQOverview omit redundant Your reply needed stamp while preserving question, reason, and tap', () => {
+  const data = demoHQWorkspace(false);
+  const needs = data.matters.find(m => m.state === 'needs-input' && m.user_input)!;
+  needs.user_input = {
+    ...needs.user_input!,
+    prompt: 'Approve cleanup scope?',
+    why: 'Freeing 30 GB keeps builds healthy.',
+  };
+  const onMatter = jest.fn();
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <HQOverview data={data} pal={paletteFor('dark')} zh={false} wide={false} onMatter={onMatter} />,
+    );
+  });
+  const card = tree.root.findByProps({testID: `hq-matter-${needs.id}`});
+  const cardText = card.findAllByType(Text).map(n => [n.props.children].flat(Infinity).join('')).join(' ');
+  expect(cardText).not.toContain('Your reply needed');
+  expect(cardText).toContain(needs.title);
+  expect(cardText).toContain('Approve cleanup scope?');
+  expect(cardText).toContain('Freeing 30 GB keeps builds healthy.');
+  act(() => card.props.onPress());
+  expect(onMatter).toHaveBeenCalledWith(needs.id);
+  act(() => tree.unmount());
+});
