@@ -1050,10 +1050,15 @@ export const Composer = React.memo(function Composer({
                     if (ok) setFullCompose(false);
                   }}>
                   <ChromeText style={[styles.fcAction, {color: enabled && canSend ? ACCENT : pal.fg3, fontWeight: '700'}]}>
-                    {lang === 'zh' ? '发送' : 'Send'}
+                    {sending ? (lang === 'zh' ? '发送中…' : 'Sending…') : (lang === 'zh' ? '发送' : 'Send')}
                   </ChromeText>
                 </TouchableOpacity>
               </View>
+              {!!sendError && (
+                <View testID="composer-full-error" accessibilityRole="alert" style={{paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: pal.divider}}>
+                  <ChromeText style={{color: StatusColor.waiting, fontSize: 12.5}}>{sendError}</ChromeText>
+                </View>
+              )}
               <TextInput
                 value={text}
                 onChangeText={t => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import type { HQMatter } from '../api/hqWorkspace';
 import type { Palette } from '../ui/theme';
@@ -16,6 +16,9 @@ export function HQHumanInputCard({
   onReply: (body: string) => void;
 }) {
   const [impact, setImpact] = useState(false);
+  useEffect(() => {
+    setImpact(false);
+  }, [matter.id]);
   if (matter.state !== 'needs-input') return null;
   const q = matter.user_input;
   const label = q?.answer_id
@@ -54,19 +57,23 @@ export function HQHumanInputCard({
       </Text>
       {q && !q.answer_id && (
         <>
-          <Text style={[s.body, { color: pal.fg }]}>{q.why}</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityState={{ expanded: impact }}
-            onPress={() => setImpact(!impact)}
-            style={s.button}
-          >
-            <Text style={{ color: pal.fg2 }}>
-              {zh ? '范围与影响' : 'Scope and impact'} {impact ? '⌃' : '⌄'}
-            </Text>
-          </TouchableOpacity>
-          {impact && (
-            <Text style={[s.body, { color: pal.fg2 }]}>{q.impact}</Text>
+          {!!q.why && <Text style={[s.body, { color: pal.fg }]}>{q.why}</Text>}
+          {!!q.impact && (
+            <>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ expanded: impact }}
+                onPress={() => setImpact(!impact)}
+                style={s.button}
+              >
+                <Text style={{ color: pal.fg2 }}>
+                  {zh ? '范围与影响' : 'Scope and impact'} {impact ? '⌃' : '⌄'}
+                </Text>
+              </TouchableOpacity>
+              {impact && (
+                <Text style={[s.body, { color: pal.fg2 }]}>{q.impact}</Text>
+              )}
+            </>
           )}
           <View style={s.choices}>
             {[...(q.choices || []), zh ? '自行答复' : 'Write a reply'].map(

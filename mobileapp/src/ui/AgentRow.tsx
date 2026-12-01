@@ -8,7 +8,7 @@
 import React from 'react';
 import {Animated, Pressable, StyleSheet, View} from 'react-native';
 import {ChromeText as Text} from './ChromeText';
-import {Agent, primary, secondary} from '../api/types';
+import {Agent, canReadConversation, primary, secondary} from '../api/types';
 import {Lang, statusLabel} from '../i18n';
 import {AgentAvatar} from './AgentAvatar';
 import {ERRORED_COLOR, MONO_FONT, Palette, Size, StatusColor} from './theme';
@@ -191,10 +191,10 @@ export function AgentRow({
         </View>
       </View>
 
-      {/* right column: time + chevron (native rows aren't jump targets → no chevron) */}
+      {/* right column: time + chevron (tappable panes and readable external conversations get a chevron) */}
       <View style={styles.right}>
         {!!time && <Text style={[styles.time, {color: pal.fg3}]}>{time}</Text>}
-        {agent.source !== 'native' && <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>}
+        {(agent.source !== 'native' || (canReadConversation(agent) && !!agent.session_id)) && <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>}
       </View>
     </Pressable>
     </Animated.View>

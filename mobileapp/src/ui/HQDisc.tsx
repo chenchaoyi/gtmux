@@ -202,6 +202,15 @@ export function HQDisc({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Re-clamp the floating disc inside visible bounds on screen rotation or inset changes.
+  useEffect(() => {
+    const c = clamp(posRef.current.x, posRef.current.y);
+    if (c.x !== posRef.current.x || c.y !== posRef.current.y) {
+      posRef.current = c;
+      pan.setValue(c);
+    }
+  }, [width, height, insets.top, insets.bottom, pan]);
+
   const responder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,

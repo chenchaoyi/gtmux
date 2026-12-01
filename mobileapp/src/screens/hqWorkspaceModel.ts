@@ -427,8 +427,8 @@ export function decisionBadgeLabel(
 
 export function statusCheckPrompt(title: string, zh: boolean): string {
   return zh
-    ? `请核查事项「${title}」的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简明人话简报。`
-    : `Please check the latest status of “${title}” and reply with a concise Human-in-the-Loop briefing: goal & verdict, current progress & blockers, and whether my input is needed.`;
+    ? `请核查事项「${title}」的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简洁进展简报。`
+    : `Please check the latest status of “${title}” and reply with a concise status briefing: goal & verdict, current progress & blockers, and whether my input is needed.`;
 }
 
 export function guidancePrompt(title: string, zh: boolean): string {

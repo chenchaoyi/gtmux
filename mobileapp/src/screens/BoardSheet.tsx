@@ -85,6 +85,11 @@ export function BoardSheet({
   // whatever the reader had opened, mid-read, for no reason visible to them.
   const seeded = useRef(false);
   useEffect(() => {
+    if (!visible) {
+      seeded.current = false;
+    }
+  }, [visible]);
+  useEffect(() => {
     if (seeded.current) return;
     const first = outline.find(x => x.title !== '');
     if (!first) return;
@@ -108,7 +113,9 @@ export function BoardSheet({
                 under a title that already says it, so the sheet read «Situation board»
                 over «situation board · 50m ago». */}
             <Text style={[styles.sub, {color: pal.fg2}]} numberOfLines={1}>
-              {age} · {t('read-only', '只读')}
+              {age}
+              {age ? ' · ' : ''}
+              {t('read-only', '只读')}
             </Text>
           </View>
           {/* A labelled button, not a bare ✕: the way out of a full-screen reader has to
@@ -125,6 +132,11 @@ export function BoardSheet({
         </View>
 
         <ScrollView contentContainerStyle={styles.pad}>
+          {(!ask || ask.body.trim() === '') && outline.length === 0 && (
+            <Text testID="hq-board-empty" style={[styles.sub, {color: pal.fg2, textAlign: 'center', paddingVertical: 32}]}>
+              {t('No situation board notes yet.', '态势板暂时没有记录。')}
+            </Text>
+          )}
           {/* The commander's own section, lifted. Everything else here is HQ's posture;
               this is the part with a claim on HIS attention, and it was a `###` inside ①
               — visible only after expanding the section above it (2026-09-09). Absent or

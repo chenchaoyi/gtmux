@@ -7541,5 +7541,15 @@
     "selectors": [
       "testMACAUD001PlanLabelKindAndStatusTooltip"
     ]
+  },
+  "mobileapp/src/screens/MobileAudit.test.tsx": {
+    "cases": [
+      "MOB-AUD-001",
+      "MOB-AUD-002"
+    ],
+    "selectors": [
+      "MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type",
+      "MOB-AUD-002 UsageSheet empty weekBars"
+    ]
   }
 }

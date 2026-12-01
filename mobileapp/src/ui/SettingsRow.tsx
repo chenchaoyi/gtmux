@@ -5,7 +5,7 @@
 // opens a PickerSheet, instead of spilling a long inline radio list.
 
 import React, {useEffect, useRef, useState} from 'react';
-import {Animated, Easing, Modal, Pressable, StyleSheet, Switch, Text, TouchableOpacity, useWindowDimensions, View} from 'react-native';
+import {Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, useWindowDimensions, View} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {SIcon, IconName} from './SettingsIcons';
 import {TestIds} from '../constants/testIds';
@@ -319,22 +319,24 @@ export function InfoSheet({
           <Text style={[styles.infoDone, {color: ACCENT}]}>{doneLabel}</Text>
         </TouchableOpacity>
       </View>
-      {!!lead && <Text style={[styles.infoLead, {color: pal.fg2}]}>{lead}</Text>}
-      <View style={styles.infoItems}>
-        {items.map(it => (
-          <View key={it.label} style={styles.infoItem}>
-            <View style={styles.textWrap}>
-              <Text style={[styles.infoItemLabel, {color: pal.fg}]}>{it.label}</Text>
-              <Text style={[styles.infoItemBody, {color: pal.fg2}]}>{it.body}</Text>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {!!lead && <Text style={[styles.infoLead, {color: pal.fg2}]}>{lead}</Text>}
+        <View style={styles.infoItems}>
+          {items.map(it => (
+            <View key={it.label} style={styles.infoItem}>
+              <View style={styles.textWrap}>
+                <Text style={[styles.infoItemLabel, {color: pal.fg}]}>{it.label}</Text>
+                <Text style={[styles.infoItemBody, {color: pal.fg2}]}>{it.body}</Text>
+              </View>
             </View>
-          </View>
-        ))}
-      </View>
-      {!!note && (
-        <View style={[styles.infoNote, {borderColor: pal.divider}]}>
-          <Text style={[styles.infoItemBody, {color: pal.fg2}]}>{note}</Text>
+          ))}
         </View>
-      )}
+        {!!note && (
+          <View style={[styles.infoNote, {borderColor: pal.divider}]}>
+            <Text style={[styles.infoItemBody, {color: pal.fg2}]}>{note}</Text>
+          </View>
+        )}
+      </ScrollView>
     </SheetShell>
   );
 }

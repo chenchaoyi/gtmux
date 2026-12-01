@@ -256,7 +256,7 @@ export function RowSheet({
                           <Text
                             style={[
                               styles.actionTitle,
-                              {color: act.disabled ? pal.fg3 : loud ? LOUD_TEXT : pal.fg},
+                              {color: act.disabled ? pal.fg3 : loud ? (pal.bg.toLowerCase() === '#ffffff' || pal.bg.toLowerCase() === '#f2f2f7' ? LOUD_TEXT : ERRORED_COLOR) : pal.fg},
                             ]}>
                             {act.title}
                           </Text>

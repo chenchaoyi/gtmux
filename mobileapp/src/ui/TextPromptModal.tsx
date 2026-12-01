@@ -62,7 +62,7 @@ export function TextPromptModal({
       supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onCancel}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.flex}>
         <Pressable
           accessible={false}

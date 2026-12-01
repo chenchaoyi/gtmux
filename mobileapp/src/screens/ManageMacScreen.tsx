@@ -171,6 +171,8 @@ export function ManageMacScreen({navigation}: any) {
     );
   }, [client]);
 
+  const [loadErr, setLoadErr] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const load = useCallback(async () => {
     const sm = readServerMode();
     try {
@@ -178,8 +180,10 @@ export function ManageMacScreen({navigation}: any) {
       setCfg(c);
       setGuests(d.guests);
       setDevices(d.devices);
+      setLoadErr(false);
+      setLoadedOnce(true);
     } catch {
-      // An auth/network blip leaves the last-known state; the pull-to-retry is a re-open.
+      setLoadErr(true);
     }
     await sm;
   }, [client, readServerMode]);
@@ -249,12 +253,20 @@ export function ManageMacScreen({navigation}: any) {
   // before codes existed answers with the 64-character token instead, and that link
   // opens the same page, so the panel works either way.
   const openDelivery = async (g: GuestLink) => {
-    const got = await client.shareLink(g.id);
-    if (!got || !mac) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const got = await client.shareLink(g.id);
+      if (!got || !mac) {
+        Alert.alert(zh ? '分享链接' : 'Share link', zh ? '无法获取链接。' : "Couldn't fetch the link.");
+        return;
+      }
+      setDeliver({label: g.label, url: linkURL(got.code, got.token)});
+    } catch {
       Alert.alert(zh ? '分享链接' : 'Share link', zh ? '无法获取链接。' : "Couldn't fetch the link.");
-      return;
+    } finally {
+      setBusy(false);
     }
-    setDeliver({label: g.label, url: linkURL(got.code, got.token)});
   };
 
   const revoke = (g: GuestLink) =>
@@ -300,6 +312,16 @@ export function ManageMacScreen({navigation}: any) {
                 <Text style={[styles.failRetry, {color: pal.fg}]}>{zh ? '重试' : 'Retry'}</Text>
               </TouchableOpacity>
             )}
+          </View>
+        )}
+        {loadErr && !loadedOnce && (
+          <View testID="manage-mac-load-error" accessibilityRole="alert" style={[styles.failBar, {borderColor: pal.divider}]}>
+            <Text style={[styles.failText, {color: StatusColor.waiting}]}>
+              {zh ? '无法加载分享与设备配置。' : 'Could not load sharing and device settings.'}
+            </Text>
+            <TouchableOpacity testID="manage-mac-retry" onPress={() => void load()} disabled={busy} hitSlop={hit} accessibilityRole="button">
+              <Text style={[styles.failRetry, {color: pal.fg}]}>{zh ? '重试' : 'Retry'}</Text>
+            </TouchableOpacity>
           </View>
         )}
       </ContentColumn>
@@ -476,7 +498,7 @@ export function ManageMacScreen({navigation}: any) {
                 : 'Manage device revocation and remote access on the server.'}
             </Text>
           </SettingsGroup>
-        </ContentColumn>
+      </ContentColumn>
       </ScrollView>
       <ShareDeliverySheet
         visible={!!deliver}

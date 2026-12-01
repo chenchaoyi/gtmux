@@ -73,9 +73,9 @@ export function UsageComparison({
       if (r.peakCtxPct > 0) parts.push(`${t('Peak ctx', '峰值上下文')} ${r.peakCtxPct}%`);
       if (r.liveRate > 0) parts.push(`${compactTok(r.liveRate)}/m`);
     } else {
-      if (r.dailyAvgOut > 0) parts.push(`${t('Avg', '日均')} ${compactTok(r.dailyAvgOut)}/${t('d', '天')}`);
+      if (r.dailyAvgOut > 0) parts.push(zh ? `日均 ${compactTok(r.dailyAvgOut)}` : `Avg ${compactTok(r.dailyAvgOut)}/d`);
       if (r.todayVsAvgRatio >= 1.25) {
-        parts.push(`${r.todayVsAvgRatio.toFixed(1)}× ${t('7d avg', '高于日均')}`);
+        parts.push(zh ? `日均 ${r.todayVsAvgRatio.toFixed(1)}×` : `${r.todayVsAvgRatio.toFixed(1)}× 7d avg`);
       }
       if (r.tightestQuotaLeftPct !== undefined) {
         parts.push(t(`Quota ${r.tightestQuotaLeftPct}% left`, `额度剩 ${r.tightestQuotaLeftPct}%`));

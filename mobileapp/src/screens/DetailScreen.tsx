@@ -593,7 +593,14 @@ function PaneDetailView({
         })
         .catch(() => {
           if (!recovery.isCurrent() || !lane?.isActive() || paneRead.current !== lane || (attempt !== sendAttempt.current && pendingEcho.current?.id !== p.send_id)) return;
-          recovery.record(p, 'Send status unknown. Check the conversation before retrying.', undefined, 'outcome-unconfirmed');
+          recovery.record(
+            p,
+            lang === 'zh'
+              ? '发送结果未确认，请先查看对话。'
+              : 'Send status unknown. Check the conversation before retrying.',
+            undefined,
+            'outcome-unconfirmed',
+          );
           clearEcho();
         })
         .finally(bumpPane);
