@@ -263,8 +263,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         dbg("hotkey fired → toggle command palette")
         CommandPaletteController.shared.toggle(
             store: store, l10n: l10n,
-            onJump: { agent in GtmuxCLI.spawn(agent.jumpArgs()) },
-            onSend: { [weak self] agent, n in self?.sendReply(agent, n) })
+            onJump: { [weak self] agent in
+                guard let self else { return }
+                if agent.readableConversation && !agent.sessionID.isEmpty {
+                    DesktopConversationController.shared.show(agent: agent, l10n: self.l10n)
+                } else {
+                    GtmuxCLI.spawn(agent.jumpArgs())
+                }
+            },
+            onSecondary: { [weak self] agent in
+                guard let self else { return }
+                if agent.isSupervisor {
+                    Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n) }
+                } else if agent.readableConversation && !agent.sessionID.isEmpty {
+                    DesktopConversationController.shared.show(agent: agent, l10n: self.l10n)
+                } else {
+                    GtmuxCLI.spawn(agent.jumpArgs())
+                }
+            },
+            onSend: { [weak self] agent, n in self?.sendReply(agent, n) },
+            onCommand: { [weak self] cmd in self?.performPaletteCommand(cmd) })
+    }
+
+    private func performPaletteCommand(_ command: PaletteCommandID) {
+        switch command {
+        case .newSession:  perform(.newSession)
+        case .screenshot:  startScreenshot()
+        case .hqWorkspace: Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n) }
+        case .hqBoard:     Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n, selection: .resource(.board)) }
+        case .hqKnowledge: Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n, selection: .resource(.knowledge)) }
+        case .hqUsage:     Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n, selection: .resource(.usage)) }
+        case .browsePanes: perform(.browsePanes)
+        case .restore:     perform(.restore)
+        case .doctor:      perform(.environmentHealth)
+        case .pairPhone:   perform(.pairPhone)
+        case .preferences: perform(.preferences)
+        }
     }
 
     private func startTabOrderTimer() {

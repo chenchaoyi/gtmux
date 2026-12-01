@@ -543,6 +543,12 @@ final class AgentStore: ObservableObject {
             .sorted { $0.loc.localizedCaseInsensitiveCompare($1.loc) == .orderedAscending }
     }
 
+    /// Matching supervisor (HQ) session when present and matching `query`.
+    func matchingSupervisor(query: String) -> Agent? {
+        guard let sup = supervisor, matches(sup, query) else { return nil }
+        return sup
+    }
+
     /// Panes eligible for the web-shared-input allowlist (Preferences → Shared
     /// input). Real tmux panes only — a guest types via `tmux send-keys`, so
     /// native/hook-less rows can't be targets. Ordered like the radar (state
@@ -565,11 +571,61 @@ final class AgentStore: ObservableObject {
 
     /// Fuzzy match over session/project/window/task/agent/pane (DESIGN §4).
     func matches(_ a: Agent, _ query: String) -> Bool {
+        searchScore(a, query) > 0
+    }
+
+    /// Relevance score for search ranking: exact > prefix > primary substring >
+    /// secondary substring > subsequence fuzzy match. Returns 0 when unmatched.
+    func searchScore(_ a: Agent, _ query: String) -> Int {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        if q.isEmpty { return true }
-        let hay = [a.session, a.project, a.window, a.terminal, a.tab, a.task, a.agent, a.paneID]
-            .joined(separator: " ").lowercased()
-        return Self.fuzzy(q, in: hay)
+        if q.isEmpty { return 1 }
+        var primaryFields = [a.primary, a.session, a.paneID]
+        if a.isSupervisor { primaryFields.append("hq") }
+        let normalizedPrimary = primaryFields
+            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { !$0.isEmpty }
+        if normalizedPrimary.contains(where: { $0 == q }) { return 100 }
+        if normalizedPrimary.contains(where: { $0.hasPrefix(q) }) { return 80 }
+        if normalizedPrimary.contains(where: { $0.contains(q) }) { return 60 }
+
+        var secondaryFields = [a.project, a.window, a.terminal, a.tab, a.task, a.agent, a.errorText, a.bgText]
+        if a.isSupervisor { secondaryFields.append("supervisor") }
+        let normalizedSecondary = secondaryFields
+            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            .filter { !$0.isEmpty }
+        if normalizedSecondary.contains(where: { $0.contains(q) }) { return 40 }
+
+        let hay = (normalizedPrimary + normalizedSecondary).joined(separator: " ")
+        return Self.fuzzy(q, in: hay) ? 20 : 0
+    }
+
+    /// Relevance score for text/keyword entries such as built-in palette commands.
+    static func textSearchScore(primary: [String], keywords: [String], query: String) -> Int {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        if q.isEmpty { return 1 }
+        let pNorm = primary.map { $0.lowercased() }.filter { !$0.isEmpty }
+        if pNorm.contains(where: { $0 == q }) { return 100 }
+        if pNorm.contains(where: { $0.hasPrefix(q) }) { return 80 }
+        if pNorm.contains(where: { $0.contains(q) }) { return 60 }
+        let kNorm = keywords.map { $0.lowercased() }.filter { !$0.isEmpty }
+        if kNorm.contains(where: { $0 == q }) { return 75 }
+        if kNorm.contains(where: { $0.hasPrefix(q) }) { return 55 }
+        if kNorm.contains(where: { $0.contains(q) }) { return 40 }
+        let hay = (pNorm + kNorm).joined(separator: " ")
+        return Self.fuzzy(q, in: hay) ? 20 : 0
+    }
+
+    /// Sort an already-ordered agent array by descending search relevance when `query` is
+    /// non-empty, preserving relative order on ties (used by Command Palette search).
+    func rankBySearch(_ rows: [Agent], query: String) -> [Agent] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return rows }
+        return rows.enumerated().sorted { l, r in
+            let ls = searchScore(l.element, q)
+            let rs = searchScore(r.element, q)
+            if ls != rs { return ls > rs }
+            return l.offset < r.offset
+        }.map(\.element)
     }
 
     /// Subsequence fuzzy match (all chars of needle appear in order).

@@ -1234,6 +1234,8 @@ struct WaitingReplyView: View {
     @ObservedObject var l10n: L10n
     var onSend: (Int) -> Void
     var onJump: () -> Void
+    var showCollapseHint: Bool = true
+    var onOptionsLoaded: ([ReplyOption]) -> Void = { _ in }
     @State private var options: [ReplyOption]? // nil = still loading
     @Environment(\.colorScheme) private var scheme
 
@@ -1244,7 +1246,7 @@ struct WaitingReplyView: View {
                 ForEach(opts) { o in
                     Button { onSend(o.n) } label: { optionLabel(o, p) }.buttonStyle(.plain)
                 }
-                Text(l10n.tr("1/2/3 send · ⏎ jump · ← close", "1/2/3 发送 · ⏎ 跳转 · ← 收起"))
+                Text(Self.hintText(l10n: l10n, showCollapseHint: showCollapseHint))
                     .font(.system(size: 9)).foregroundStyle(p.fg3).padding(.top, 1)
             } else if options == nil {
                 HStack(spacing: 6) {
@@ -1261,6 +1263,13 @@ struct WaitingReplyView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 53).padding(.trailing, 16).padding(.bottom, 7)
         .task(id: agent.paneID) { await load() }
+    }
+
+    static func hintText(l10n: L10n, showCollapseHint: Bool) -> String {
+        if showCollapseHint {
+            return l10n.tr("1/2/3 send · ⏎ jump · ← close", "1/2/3 发送 · ⏎ 跳转 · ← 收起")
+        }
+        return l10n.tr("1/2/3 send · ⏎ jump", "1/2/3 发送 · ⏎ 跳转")
     }
 
     private func optionLabel(_ o: ReplyOption, _ p: Theme.Palette) -> some View {
@@ -1281,7 +1290,9 @@ struct WaitingReplyView: View {
     private func load() async {
         let pane = agent.paneID
         let data = await Task.detached { GtmuxCLI.capture(["options", pane]) ?? Data("[]".utf8) }.value
-        options = (try? JSONDecoder().decode([ReplyOption].self, from: data)) ?? []
+        let decoded = (try? JSONDecoder().decode([ReplyOption].self, from: data)) ?? []
+        options = decoded
+        onOptionsLoaded(decoded)
     }
 }
 

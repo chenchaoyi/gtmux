@@ -7191,5 +7191,19 @@
     "selectors": [
       "orderedRows follows the sections and includes readable desktop conversations for owners"
     ]
+  },
+  "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift": {
+    "cases": [
+      "MCP-001",
+      "MCP-002",
+      "MCP-003",
+      "MCP-004"
+    ],
+    "selectors": [
+      "testKeyRouterIMEGuardEscapeCtrlNavCmdShortcutsAndVerifiedReplies",
+      "testLayoutTargetsPointerScreenAnchorsTopEdgeAndResetIncrementsFocusNonce",
+      "testModelSurfacesHQWatchedExternalCommandsRanksRelevanceAndStabilizesSelection",
+      "testViewItemIdentityLightDarkBorderAndWaitingHintFidelity"
+    ]
   }
 }
