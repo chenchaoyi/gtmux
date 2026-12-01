@@ -2459,6 +2459,7 @@ LEG-56fd929bfb15,L1,Go core / CLI / server,internal/toolpath/toolpath_test.go,29
 LEG-208e026e1468,L1,Go core / CLI / server,internal/toolpath/toolpath_test.go,47,Test,TestLookToolReportsAGenuinelyAbsentTool,False,legacy-not-retrospectively-reviewed
 LEG-fc7d6bd84d17,L1,Go core / CLI / server,internal/toolpath/toolpath_test.go,56,Test,TestLookToolIgnoresANonExecutable,False,legacy-not-retrospectively-reviewed
 LEG-6fcc51131be5,L1,Go core / CLI / server,internal/toolpath/toolpath_test.go,72,Test,TestNVMDiscoveryUsesDefaultThenNumericVersionOrder,False,legacy-not-retrospectively-reviewed
+MAP-487e1d8ab538,L1,reviewed implementation,internal/transcript/agy_full_test.go,14,reviewed-selector,TestAGYFULL001_PreferFullTranscriptOverCompact,False,AGY-FULL-001
 LEG-7f066e9629ff,L1,Go core / CLI / server,internal/transcript/cache_budget_test.go,23,Test,TestTranscriptCacheEvictsSessionsAndReadsThemAgain,False,legacy-not-retrospectively-reviewed
 LEG-78cf0a18e433,L1,Go core / CLI / server,internal/transcript/cache_budget_test.go,60,Test,TestTranscriptCacheHasByteBudget,False,legacy-not-retrospectively-reviewed
 LEG-29e9ae4eccad,L1,Go core / CLI / server,internal/transcript/cache_budget_test.go,82,Test,TestTranscriptCacheKeepsRecentlyUsedAndExpiresIdle,False,legacy-not-retrospectively-reviewed

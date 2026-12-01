@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1609 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1610 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3943 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3944 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2900 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -61,6 +61,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | AGY-010 | The agy model window resolves to the 1M tier instead of the 200k guess, and the backfill does not rescan logs written afterwards. |
 | AGY-011 | agy is installable; it is detected and gets an Antigravity hook doctor row only when discoverable; the fix step writes a healthy gtmux entry in hooks.json. |
 | AGY-ICON-001 | AgentIcon('agy') and existing committed keys return non-empty PNG bytes; unknown and empty keys return nil. |
+| AGY-FULL-001 | Session with populated transcript_full.jsonl resolves to transcript_full.jsonl and returns the complete response without <truncated>; sessions without or with empty transcript_full.jsonl fall back cleanly to transcript.jsonl. |
 | AGY-LMT-001 | Emits week-model and session-model windows for agy with accurate pct_used (clamping 0.2% remaining to 99%), omits epoch-zero reset_at/reset_unix, skips disabled buckets, refreshes agy despite Claude backoff, preserves last-good agy cache on transient failure, honors limitsCommand='', and reports account='quota' in usageSources. |
 | AGY-LMT-002 | session-model windows format as '5h (Gemini)' / '5 小时（Gemini）' (and 'Gemini · 5h limit' / 'Gemini · 5 小时额度' in widgets), compute 5-hour pace ticks, keep unstarted 0% windows in widget snapshots, and do not displace weekly windows as the primary weekly cap. |
 | AGY-SEL-001 | WaitingOptions and ParseOptions extract all four complete unwrapped Antigravity choices and mark them OptionsReplyable; Markdown blockquotes without menu navigation chrome and answered menus above a redrawn composer return nil; and Do you trust the contents of this project? matches IsStartupGate for agy. |
