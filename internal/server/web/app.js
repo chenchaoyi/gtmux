@@ -697,7 +697,7 @@
 
   function renderRadar(agents) {
     // only repaint when something actually changed (avoids list flicker every poll)
-    var sig = JSON.stringify(agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text]; }));
+    var sig = JSON.stringify(agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.queued_prompts]; }));
     if (sig === lastSig) return;
     lastSig = sig;
     // tmux agents bucket by status; native (non-tmux) agents are SENSED read-only, so
@@ -2280,7 +2280,7 @@
           syncFocusSessionHeader(true);
           return;
         }
-        var changed = next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
+        var changed = next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || JSON.stringify(next.queued_prompts || []) !== JSON.stringify(a.queued_prompts || []) || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
         if (chatScope(next) === chatScope(a)) next.history_read_only = a.history_read_only;
         curAgent = next; syncFocusSessionHeader(true);
         if (isNative(next) && !readableConversation(next)) {lastTurns = []; externalSettings = null;}
@@ -2614,7 +2614,7 @@
 
     if (observedReadOnly(a)) col.appendChild(lastKnownBanner());
     if (chatReadFailure) col.appendChild(chatReadBanner(chatReadFailure, reloadConversation, chatReload && chatReload.scope === chatScope(curAgent) && chatReload.credential === token ? chatReload : null));
-    if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length) {
+    if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length && !((a && a.queued_prompts) || []).length) {
       var e = document.createElement('div'); e.className = 'chat-empty';
       e.textContent = readableConversation(a) ? T('No messages yet.','暂无消息。') : T('No messages yet. Start a conversation.', '暂无对话，开始聊聊吧。');
       col.appendChild(e);
@@ -2831,10 +2831,24 @@
     refreshPendingConversation(id);
   }
   function appendPendingPrompts(host, id, agent) {
-    (pendingPrompts[id] || []).forEach(function (echo) {
+    var local = pendingPrompts[id] || [];
+    local.forEach(function (echo) {
       var turn = conversationTurn({prompt: echo.text}, agent, -1, {}, '', false); turn.classList.add('pending-prompt');
       var status = document.createElement('span'); status.className = 'pending-prompt-note'; status.textContent = echo.delivered ? T('Sent', '已发送') : T('Sending…', '正在发送…');
       var footer = turn.querySelector('.message-meta'); footer.insertBefore(status, footer.firstChild); host.appendChild(turn);
+    });
+    var normPrompt = function (s) { return String(s || '').replace(/\s+/g, ' ').replace(/(?:\.\.\.|…)+$/, '').trim(); };
+    var localNorms = local.map(function (e) { return normPrompt(e.text); }).filter(Boolean);
+    ((agent && agent.queued_prompts) || []).forEach(function (text) {
+      var qn = normPrompt(text);
+      if (!qn) return;
+      if (localNorms.some(function (ln) { return ln.indexOf(qn) === 0 || qn.indexOf(ln) === 0; })) return;
+      var turn = conversationTurn({prompt: text}, agent, -1, {}, '', false);
+      turn.classList.add('pending-prompt');
+      turn.classList.add('chat-queued');
+      var status = document.createElement('span'); status.className = 'pending-prompt-note chat-queued-note'; status.textContent = T('Queued', '排队中');
+      var footer = turn.querySelector('.message-meta'); if (footer) footer.insertBefore(status, footer.firstChild);
+      host.appendChild(turn);
     });
   }
 
@@ -4905,7 +4919,7 @@
     var wrap = document.createElement('div'); wrap.className = 'tile-chat';
     if (observedReadOnly(t.agent)) wrap.appendChild(lastKnownBanner());
     if (t.chatReadFailure) wrap.appendChild(chatReadBanner(t.chatReadFailure, function () { reloadTileConversation(t); }, t.chatReload));
-    if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
+    if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length && !((t.agent && t.agent.queued_prompts) || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
     var history = chatHistoryControl(t.history, t.agent, function () { t.chatSig = JSON.stringify(t.history.turns); renderTileChat(t, t.history.turns); }, function () { return WB.on && !t.removed && t.mode === 'chat' && t.history && t.history.scope === chatScope(t.agent); });
     if(history) wrap.appendChild(history);
     if(readableConversation(t.agent) && t.dropped > 0 && !(turns[0] && turns[0].history_before)) wrap.appendChild(el('p', 'chat-source-note', T('Earlier messages omitted by the source: ', '源记录省略了更早消息：') + t.dropped));

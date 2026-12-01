@@ -1852,3 +1852,44 @@ test('TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner
   h.api.renderTileChat(tile, turns);
   assert.equal(allNodes(tile.body).some(n => n.className === 'chat-error'), false);
 });
+
+test('AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts', () => {
+  const h = harness({ok: true, status: 200, headers: {get: () => ''}, json: async () => ({ok: true}), text: async () => ''}, 'zh-CN');
+  const queuedAgent = {
+    pane_id: '%12',
+    agent: 'Antigravity',
+    status: 'working',
+    queued_prompts: [
+      'board 这一段话不知所云，做好优化...',
+      '请再检查一下错误日志根因',
+    ],
+  };
+  const turns = [{prompt: 'Check KB page', response: 'Working on it.', time: '2026-12-01T15:20:00Z'}];
+
+  // 1. Focused Chat renders both queued prompts with .chat-queued and 排队中 label.
+  h.api.setAgents([queuedAgent]);
+  h.api.setPin('%12', queuedAgent, 'chat', turns);
+  h.api.drawChat(turns);
+  const focusedQueued = allNodes(h.node('chat')).filter(n => n.classList && n.classList.contains('chat-queued'));
+  assert.equal(focusedQueued.length, 2, 'Focused Chat must render both queued prompts');
+  const focusedNotes = focusedQueued.map(n => n.querySelector('.message-meta').children[0]).filter(Boolean);
+  assert.equal(focusedNotes.length, 2);
+  assert.equal(focusedNotes[0].textContent, '排队中');
+
+  // 2. Workbench Tile Chat renders both queued prompts too.
+  h.context.Terminal = class { loadAddon() {} open() {} dispose() {} };
+  h.context.FitAddon = {FitAddon: class { fit() {} }};
+  const tile = {
+    id: '%12',
+    agent: queuedAgent,
+    mode: 'chat',
+    el: h.node('tile-q-el'),
+    body: h.node('tile-q-body'),
+    inRow: h.node('tile-q-inrow'),
+    capChip: h.node('tile-q-cap'),
+    lastTurns: turns,
+  };
+  h.api.renderTileChat(tile, turns);
+  const tileQueued = allNodes(tile.body).filter(n => n.classList && n.classList.contains('chat-queued'));
+  assert.equal(tileQueued.length, 2, 'Tile Chat must render both queued prompts');
+});

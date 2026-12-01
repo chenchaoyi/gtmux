@@ -29367,7 +29367,7 @@
       ]
     },
     "internal/server/web/app.test.cjs": {
-      "sha256": "23c513b47d67f02fce4a8b5274799f8897937503d310760e718a118176374fe0",
+      "sha256": "bcedc282a76240e02f4c83593bdd6f3dca0d73816c4e480a7313099973856c6f",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -30105,6 +30105,15 @@
           "dynamic": false,
           "layer": "L1",
           "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006"
+        },
+        {
+          "id": "MAP-4015313003d2",
+          "line": 1856,
+          "kind": "reviewed-selector",
+          "name": "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
         }
       ]
     },
@@ -74706,6 +74715,38 @@
         }
       ],
       "sha256": "58914134485ec19dc9a26fa72f13c3a0ccbf769f126fec608e3cb9ab432c6207"
+    },
+    "internal/radar/agy_queued_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-a7a1fb94c48b",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestAQM001ParseAgyQueuedMessages",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AQM-001"
+        }
+      ],
+      "sha256": "8e687a4cc161d5b201a19d9db9493dbbd7738b27cdfc99e7caf18a767e28069c"
+    },
+    "mobileapp/src/ui/ChatView.queued.test.tsx": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-73e750912d52",
+          "line": 17,
+          "kind": "reviewed-selector",
+          "name": "AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AQM-002"
+        }
+      ],
+      "sha256": "ef3136e6cfb9361825f6e8d3c1e65582e5388f21e949d88e586718ebfec2a9a4"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
