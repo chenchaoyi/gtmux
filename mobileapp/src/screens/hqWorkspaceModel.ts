@@ -2,7 +2,10 @@ import { parseBlocks, type Inline } from '../ui/markdown';
 import { agentName } from '../trace/model';
 import type { Agent } from '../api/types';
 import type {
+  DecisionStatus,
   HQAssociation,
+  HQMatterBriefing,
+  HQMatterMessage,
   MatterState,
   HQWorkspace,
   HQMatter,
@@ -147,4 +150,239 @@ export function matterPreview(source: string): string {
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const STALE_NO_SESSION_SECONDS = 24 * 3600;
+const STALE_DEFAULT_SECONDS = 48 * 3600;
+
+export interface MatterBriefingViewModel {
+  statusLine: string;
+  health: string;
+  isStale: boolean;
+  isNeedsInput: boolean;
+  isActive: boolean;
+  humanActionNeeded: boolean;
+  summaryText?: string;
+  nextStep?: string;
+}
+
+export function formatBriefingAge(seconds: number, zh: boolean): string {
+  const clamped = Math.max(0, Math.floor(seconds));
+  if (clamped < 60) return zh ? '刚刚' : 'just now';
+  if (clamped < 3600) {
+    const mins = Math.floor(clamped / 60);
+    return zh ? `${mins} 分钟` : `${mins}m`;
+  }
+  if (clamped < 86400) {
+    const hours = Math.floor(clamped / 3600);
+    return zh ? `${hours} 小时` : `${hours}h`;
+  }
+  const days = Math.floor(clamped / 86400);
+  return zh ? `${days} 天` : `${days}d`;
+}
+
+export function summarizeMatterBriefing(
+  matter: HQMatter,
+  briefing: HQMatterBriefing | undefined,
+  agents: Agent[],
+  zh: boolean,
+  now = Math.floor(Date.now() / 1000),
+): MatterBriefingViewModel {
+  const ongoingExec = matter.participants.filter(
+    a => a.role === 'execution' && !a.until && !a.removed_at,
+  );
+  const matchedLive = ongoingExec
+    .map(a => liveParticipant(a, agents))
+    .filter((a): a is Agent => !!a);
+  const liveKnown =
+    (briefing?.live_sessions_known ?? false) || ongoingExec.length === 0 || agents.length > 0;
+  const activeCount = briefing?.live_sessions_known
+    ? briefing.active_session_count
+    : matchedLive.length;
+  const workingCount = briefing?.live_sessions_known
+    ? briefing.working_session_count
+    : matchedLive.filter(a => a.status === 'working').length;
+  const waitingCount = briefing?.live_sessions_known
+    ? briefing.waiting_session_count
+    : matchedLive.filter(a => a.status === 'waiting').length;
+
+  const lastAt = briefing?.last_activity_at ?? matter.updated_at;
+  const idleSec =
+    briefing?.idle_seconds !== undefined && briefing?.last_activity_at
+      ? Math.max(0, briefing.idle_seconds)
+      : lastAt > 0 && now > lastAt
+      ? now - lastAt
+      : 0;
+
+  let health: string;
+  let isStale: boolean;
+  let humanActionNeeded: boolean;
+  if (briefing) {
+    health = briefing.health;
+    isStale = !!briefing.stale;
+    humanActionNeeded = !!briefing.human_action_needed;
+  } else if (matter.state === 'completed' || matter.state === 'closed') {
+    health = 'terminal';
+    isStale = false;
+    humanActionNeeded = false;
+  } else if (matter.state === 'needs-input') {
+    const unanswered = !!matter.user_input && !matter.user_input.answer_id;
+    health = unanswered ? 'needs-input' : 'quiet';
+    isStale = unanswered && idleSec >= STALE_NO_SESSION_SECONDS;
+    humanActionNeeded = unanswered;
+  } else if (workingCount > 0 || waitingCount > 0) {
+    health = 'active';
+    isStale = false;
+    humanActionNeeded = waitingCount > 0;
+  } else if (
+    (liveKnown && activeCount === 0 && idleSec >= STALE_NO_SESSION_SECONDS) ||
+    idleSec >= STALE_DEFAULT_SECONDS
+  ) {
+    health = 'stale';
+    isStale = true;
+    humanActionNeeded = true;
+  } else {
+    health = 'quiet';
+    isStale = false;
+    humanActionNeeded = false;
+  }
+
+  const parts: string[] = [matterStatus(matter, zh)];
+  if (health === 'held') {
+    parts.push(zh ? '等待外部条件' : 'Held on external condition');
+  }
+  const followingLike =
+    matter.state === 'open' ||
+    (matter.state === 'needs-input' && !!matter.user_input?.answer_id);
+  if (followingLike) {
+    if (isStale && lastAt > 0) {
+      const age = formatBriefingAge(idleSec, zh);
+      parts.push(zh ? `${age}无更新` : `No updates for ${age}`);
+    }
+    if (liveKnown) {
+      if (workingCount > 0) {
+        parts.push(
+          zh
+            ? `${workingCount} 个会话工作中`
+            : `${workingCount} session${workingCount === 1 ? '' : 's'} working`,
+        );
+      } else if (waitingCount > 0) {
+        parts.push(
+          zh
+            ? `${waitingCount} 个会话等待输入`
+            : `${waitingCount} session${waitingCount === 1 ? '' : 's'} waiting`,
+        );
+      } else if (activeCount > 0) {
+        parts.push(
+          zh
+            ? `${activeCount} 个活跃会话`
+            : `${activeCount} active session${activeCount === 1 ? '' : 's'}`,
+        );
+      } else {
+        parts.push(zh ? '无活跃会话' : 'No active sessions');
+      }
+    }
+    if (!isStale && lastAt > 0) {
+      const age = formatBriefingAge(idleSec, zh);
+      parts.push(
+        idleSec < 60
+          ? zh
+            ? '刚刚更新'
+            : 'Updated just now'
+          : zh
+          ? `${age}前更新`
+          : `Updated ${age} ago`,
+      );
+    }
+  } else if (lastAt > 0 && health !== 'terminal') {
+    const age = formatBriefingAge(idleSec, zh);
+    parts.push(
+      idleSec < 60
+        ? zh
+          ? '刚刚更新'
+          : 'Updated just now'
+        : zh
+        ? `${age}前更新`
+        : `Updated ${age} ago`,
+    );
+  }
+
+  const rawSummary = (briefing?.summary ?? matter.assessment ?? '').trim();
+  const summaryText = rawSummary || undefined;
+  const rawNext = (briefing?.next_step ?? '').trim();
+  const nextStep = rawNext && rawNext !== summaryText ? rawNext : undefined;
+
+  return {
+    statusLine: parts.join(' · '),
+    health,
+    isStale,
+    isNeedsInput: health === 'needs-input',
+    isActive: health === 'active',
+    humanActionNeeded,
+    summaryText,
+    nextStep,
+  };
+}
+
+export function resolveDecisionStatus(
+  message: HQMatterMessage,
+  matter: HQMatter,
+  messages: HQMatterMessage[],
+): DecisionStatus | undefined {
+  if (message.decision_status) return message.decision_status;
+  if (message.speaker !== 'hq' || message.kind !== 'decision') return undefined;
+  if (matter.state === 'needs-input' && matter.user_input?.id === message.id) {
+    return matter.user_input.answer_id ? 'answered' : 'active';
+  }
+  if (
+    messages.some(
+      m => m.speaker === 'user' && m.delivery !== 'cancelled' && m.reply_to === message.id,
+    )
+  ) {
+    return 'answered';
+  }
+  if (messages.some(m => m.speaker === 'hq' && m.reply_to === message.id)) {
+    return 'withdrawn';
+  }
+  return 'superseded';
+}
+
+export function decisionBadgeLabel(
+  status: DecisionStatus | undefined,
+  zh: boolean,
+): string | undefined {
+  if (status === 'withdrawn') return zh ? '已撤回' : 'Withdrawn';
+  if (status === 'answered') return zh ? '已答复' : 'Answered';
+  if (status === 'superseded') return zh ? '已处理' : 'Resolved';
+  return undefined;
+}
+
+export function statusCheckPrompt(title: string, zh: boolean): string {
+  return zh
+    ? `请核查事项「${title}」的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简明人话简报。`
+    : `Please check the latest status of “${title}” and reply with a concise Human-in-the-Loop briefing: goal & verdict, current progress & blockers, and whether my input is needed.`;
+}
+
+export function guidancePrompt(title: string, zh: boolean): string {
+  return zh ? `关于「${title}」的补充指示：` : `Guidance for “${title}”: `;
+}
+
+export function lifecyclePrompt(
+  title: string,
+  target: 'completed' | 'closed' | 'open',
+  zh: boolean,
+): string {
+  if (target === 'completed') {
+    return zh
+      ? `请核验并将事项「${title}」标记为已完成。`
+      : `Please verify and mark matter “${title}” as completed.`;
+  }
+  if (target === 'closed') {
+    return zh
+      ? `请结束事项「${title}」，不再继续跟进。`
+      : `Please close matter “${title}” and stop following up.`;
+  }
+  return zh
+    ? `请重新开启并继续跟进事项「${title}」。`
+    : `Please reopen and continue following matter “${title}”.`;
 }

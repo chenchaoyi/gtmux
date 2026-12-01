@@ -35,3 +35,21 @@ func TestBothChartersTeachUsableExistingGoalRegistration(t *testing.T) {
 		})
 	}
 }
+
+func TestBothChartersTeachHITLHumanReadableReporting(t *testing.T) {
+	if hqPlaybookVersion < 71 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 71", hqPlaybookVersion)
+	}
+	en := playbookText("en", "workspace.md")
+	for _, needle := range []string{"Human-in-the-Loop", "Goal and current verdict", "Whether user action is needed", "Refs:"} {
+		if !strings.Contains(en, needle) {
+			t.Errorf("en/workspace.md missing HITL reporting guidance %q", needle)
+		}
+	}
+	zh := playbookText("zh", "workspace.md")
+	for _, needle := range []string{"目标与结论", "是否需要你介入", "参考：", "首句"} {
+		if !strings.Contains(zh, needle) {
+			t.Errorf("zh/workspace.md missing HITL reporting guidance %q", needle)
+		}
+	}
+}

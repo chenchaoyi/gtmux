@@ -70,6 +70,35 @@ export interface HQWorkspace {
     recent_total: number;
   };
 }
+export interface HQGoalStatus {
+  followup_id: string;
+  state: string;
+  reason: string;
+  observation_id?: string;
+  next_check?: number;
+}
+export interface HQMatterBriefing {
+  health: 'active' | 'quiet' | 'stale' | 'needs-input' | 'held' | 'terminal' | string;
+  stale?: boolean;
+  last_activity_at?: number;
+  idle_seconds?: number;
+  active_session_count: number;
+  working_session_count: number;
+  waiting_session_count: number;
+  live_sessions_known: boolean;
+  human_action_needed: boolean;
+  summary?: string;
+  summary_kind?: string;
+  summary_at?: number;
+  next_step?: string;
+}
+export interface HQMatterProjection {
+  assessment?: HQPreview;
+  latest_receipt?: HQPreview;
+  next_responsibility: HQGoalStatus;
+  briefing?: HQMatterBriefing;
+}
+export type DecisionStatus = 'active' | 'answered' | 'withdrawn' | 'superseded';
 export interface HQMatterMessage {
   id: string;
   seq: number;
@@ -77,13 +106,18 @@ export interface HQMatterMessage {
   kind: string;
   body: string;
   at: number;
+  reply_to?: string;
   delivery?: string;
   reply?: TranscriptTurn;
   target?: HQConversation;
+  decision_status?: DecisionStatus;
+  resolved_by?: string;
+  resolved_at?: number;
 }
 export interface HQMatterDetail {
   schema: 1;
   matter: HQMatter;
+  projection?: HQMatterProjection;
   messages: HQMatterMessage[];
   message_earlier_available: boolean;
   earlier_before?: number;

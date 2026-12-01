@@ -5699,10 +5699,12 @@
   },
   "internal/hq/workspace_playbook_test.go": {
     "cases": [
-      "HQIL-003"
+      "HQIL-003",
+      "HITL-004"
     ],
     "selectors": [
-      "TestBothChartersTeachUsableExistingGoalRegistration"
+      "TestBothChartersTeachUsableExistingGoalRegistration",
+      "TestBothChartersTeachHITLHumanReadableReporting"
     ]
   },
   "mobileapp/src/screens/boardSections.test.ts": {
@@ -7240,6 +7242,54 @@
       "CBT-002 idle+bg shows amber background task bar and opens Live View on press",
       "CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",
       "CBT-002 read-only background task bar renders as non-pressable View"
+    ]
+  },
+  "internal/hqworkspace/briefing_test.go": {
+    "cases": [
+      "HITL-001",
+      "HITL-002"
+    ],
+    "selectors": [
+      "TestMatterBriefingDeterministicHealthAndStaleness",
+      "TestAnnotateMessageDecisionsLifecycle"
+    ]
+  },
+  "internal/app/hqworkspace_briefing_test.go": {
+    "cases": [
+      "HITL-003"
+    ],
+    "selectors": [
+      "TestWorkspaceDetailAndHTTPReadExposeBriefingAndDecisionStatus"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift": {
+    "cases": [
+      "HITL-005"
+    ],
+    "selectors": [
+      "testStaleAndActiveBriefingPresentationInBothLanguages",
+      "testDecisionStatusResolutionUsesCoreAnnotationAndFallback",
+      "testStatusCheckAndGuidancePreserveUnsentDraft",
+      "testBriefingCardAndActionBarRenderForActiveAndClosedMatters"
+    ]
+  },
+  "mobileapp/src/screens/HQMatterBriefing.test.tsx": {
+    "cases": [
+      "HITL-006"
+    ],
+    "selectors": [
+      "renders stale Situation Briefing Card, HITL prefill actions with closure Alert confirmation, and collapsed withdrawn decisions",
+      "renders healthy active working session briefing in English without staleness warning"
+    ]
+  },
+  "internal/server/web/hq-matter.test.cjs": {
+    "cases": [
+      "HITL-007"
+    ],
+    "selectors": [
+      "HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH",
+      "HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",
+      "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable"
     ]
   }
 }

@@ -308,6 +308,23 @@ final class HQWorkspaceStore: ObservableObject {
         return draft.hasPrefix(prefix) ? String(draft.dropFirst(prefix.count)) : nil
     }
 
+    /// Sends a dedicated scoped status-check request to HQ without touching the user's unsent draft.
+    func requestStatusCheck(for matter: HQMatter, zh: Bool) {
+        guard !acting, matter.state != "closed" else { return }
+        let prompt = HQMatterBriefingPresentation.statusCheckPrompt(title: matter.title, zh: zh)
+        let action = HQWorkspaceAction(
+            op: "send", id: UUID().uuidString.lowercased(), matter: matter.id, body: prompt)
+        perform(action) { [weak self] in
+            self?.refresh()
+            self?.attemptPending()
+        }
+    }
+
+    /// Focuses the composer for the current matter without overwriting any existing draft text.
+    func focusComposerForGuidance() {
+        composerFocusSerial &+= 1
+    }
+
     func send() {
         guard canSend else { return }
         let text = draft

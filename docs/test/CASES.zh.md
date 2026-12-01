@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1592 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1597 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3922 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2890 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 3926 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2899 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -356,6 +356,13 @@
 | HGD-008 | Unchanged held/queued premises preserve owner/generation/lease and permit current assessment; real premise changes, expiry and old generation reject stale assessments. |
 | HGD-009 | Stop marks a bounded scan; no-event/quiet still leaves HQ debt; actual dispatch guard queues once only for the exact empty composer, refuses draft/identity without input, and the registered premise probe drops the obsolete goal reminder after explicit completion. Background work is joined before restoring test globals. |
 | HGD-010 | Historically accurate reports durably reserve the original action even when already expired; current duty remains HQ verification, never live driving, and send count stays zero across reopen/restore. Wrong identity/intent/ambiguous interval/future or pre-intent time/unknown state/invalid deadline/ask never creates driver history. |
+| HITL-001 | Open silent matter (>=24h, 0 active sessions, unheld) projects health=stale, stale=true, human_action_needed=true; open matter with exact matching working session projects health=active, working_session_count=1, stale=false; held and terminal matters are never stale; mismatched/reused panes are not counted; metadata-only rename does not reset last_activity_at; missing AssessmentAt does not fabricate summary_at; future timestamps clamp idle_seconds to 0. |
+| HITL-002 | Unanswered current user_input is active; non-cancelled user reply marks answered with reply ID/time; HQ ClearInput without user answer marks withdrawn with clear message ID/time; legacy or closed-matter decisions mark superseded; non-decision messages are unannotated. |
+| HITL-003 | Wire schema stays 1; matter detail includes projection.briefing and per-message decision_status/resolved_by/resolved_at; store revision and messages remain unmodified by reads. |
+| HITL-004 | hqPlaybookVersion >= 71 with matching fingerprint; both en and zh workspace.md specify plain-language goal/verdict, progress/blockers, whether user action is needed, and keeping internal IDs out of opening sentences. |
+| HITL-005 | Stale open matter surfaces amber staleness summary and zero-active-session copy; active matter shows working count and recent update age without amber warning; requestStatusCheck submits a scoped check message without altering store.draft; focusComposerForGuidance increments composerFocusSerial without overwriting draft; historical withdrawn/answered decisions render explicit badges and default-collapsed presentation while keeping full text expandable and copyable. |
+| HITL-006 | Briefing card displays assessment and stale/active health signals; Check latest status and Add guidance prefill HQ console via onTalk without HTTP writes; Mark completed and Close matter prompt Alert confirmation before prefilling closure instruction; withdrawn/answered decisions show explicit status badges and expand/collapse cleanly without deleting content. |
+| HITL-007 | Owner-only gate hides HQ Matters for guests; briefing renders exact staleness/active health and assessment; withdrawn and answered decision messages render explicit badges inside collapsed details elements; HITL actions invoke read-only prefill callbacks without calling any workspace write API. |
 | HQIL-001 | Short entry retains local precedence, includes only the existing LOCAL import, publishes files under the matching version and language, and leaves prior files, tasks and sessions alone. |
 | HQIL-002 | Recreate only missing managed files, keep active personal files and old backups intact, refuse a conflicting runbook, and retain the previous entry on failed publication. |
 | HQIL-003 | Use matching board sections, register without replay, respect known versus unknown usage, resolve approved review and capture from sourced leads. |

@@ -16,11 +16,19 @@ import { createReadTask, startReadPolling } from '../state/readTask';
 import { nativeDocumentPreview } from '../documents/nativePreview';
 import { DocumentError, documentErrorMessage } from '../documents/references';
 import { MarkdownView } from '../ui/MarkdownView';
-import { BRAND, Palette } from '../ui/theme';
+import { BRAND, ERRORED_COLOR, StatusColor, Palette } from '../ui/theme';
 import { MODAL_ORIENTATIONS } from '../ui/modalOrientations';
 import { useModalEscape } from '../keys/useModalEscape';
 import { HQHumanInputCard } from './HQHumanInputCard';
-import { matterStatus, liveParticipant } from './hqWorkspaceModel';
+import {
+  decisionBadgeLabel,
+  guidancePrompt,
+  lifecyclePrompt,
+  liveParticipant,
+  resolveDecisionStatus,
+  statusCheckPrompt,
+  summarizeMatterBriefing,
+} from './hqWorkspaceModel';
 import { HQWorkspaceStyles as s } from './hqWorkspaceStyles';
 
 export function HQMatterSheet({
@@ -46,7 +54,10 @@ export function HQMatterSheet({
   const [expandedReports, setExpandedReports] = useState<Set<string>>(
     new Set(),
   );
-  const [showAssessment, setShowAssessment] = useState(false);
+  const [expandedDecisions, setExpandedDecisions] = useState<Set<string>>(
+    new Set(),
+  );
+  const [expandBriefing, setExpandBriefing] = useState(false);
   const [failed, setFailed] = useState(false),
     [before, setBefore] = useState(0);
   const retry = useRef<() => void>(() => {});
@@ -173,13 +184,72 @@ export function HQMatterSheet({
           {!detail && !failed && (
             <LoadingMark color={pal.fg2} style={s.loading} />
           )}
-          {detail && (
+          {detail && (() => {
+            const briefing = summarizeMatterBriefing(
+              detail.matter,
+              detail.projection?.briefing,
+              agents,
+              zh,
+            );
+            const accent = briefing.isNeedsInput
+              ? StatusColor.waiting
+              : briefing.isStale
+              ? ERRORED_COLOR
+              : briefing.isActive
+              ? BRAND
+              : briefing.health === 'terminal'
+              ? StatusColor.idle
+              : pal.fg2;
+            const actionBadge = briefing.isNeedsInput
+              ? t('Decision needed', '请你拍板')
+              : briefing.humanActionNeeded
+              ? t('Review suggested', '建议你介入')
+              : briefing.health === 'terminal'
+              ? t('Ended', '已收口')
+              : t('No action needed', '暂无需介入');
+            const isActiveMatter =
+              detail.matter.state === 'open' ||
+              detail.matter.state === 'needs-input';
+            const confirmLifecycle = (target: 'completed' | 'closed') => {
+              const title =
+                target === 'completed'
+                  ? t(
+                      `Mark “${detail.matter.title}” as completed?`,
+                      `确认将「${detail.matter.title}」标记为已完成？`,
+                    )
+                  : t(
+                      `Close “${detail.matter.title}”?`,
+                      `确认结束事项「${detail.matter.title}」？`,
+                    );
+              const body =
+                target === 'completed'
+                  ? t(
+                      'This prepares a completion instruction in HQ chat for you to review and send.',
+                      '这会在 HQ 对话输入框填入标记完成指令，由你确认后发送。',
+                    )
+                  : t(
+                      'This prepares a close instruction in HQ chat for you to review and send.',
+                      '这会在 HQ 对话输入框填入结束事项指令，由你确认后发送。',
+                    );
+              Alert.alert(title, body, [
+                { text: t('Cancel', '取消'), style: 'cancel' },
+                {
+                  text:
+                    target === 'completed'
+                      ? t('Mark completed', '标记完成')
+                      : t('Close matter', '结束事项'),
+                  style: target === 'closed' ? 'destructive' : 'default',
+                  onPress: () =>
+                    onTalk(lifecyclePrompt(detail.matter.title, target, zh)),
+                },
+              ]);
+            };
+            const briefingBody = briefing.summaryText;
+            const longBriefing = !!briefingBody && briefingBody.length > 240;
+            return (
             <>
               <Text style={[s.heroTitle, { color: pal.fg }]}>
                 {detail.matter.title}
-              </Text>
-              <Text style={[s.meta, { color: pal.fg2 }]}>
-                {matterStatus(detail.matter, zh)}
               </Text>
               <HQHumanInputCard
                 matter={detail.matter}
@@ -187,31 +257,172 @@ export function HQMatterSheet({
                 zh={zh}
                 onReply={text => onTalk(text)}
               />
-              {!!detail.matter.assessment && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: showAssessment }}
-                  onPress={() => setShowAssessment(!showAssessment)}
-                  style={s.more}
-                >
-                  <Text style={{ color: pal.fg2 }}>
-                    {showAssessment
-                      ? t('Hide assessment', '收起最近结论')
-                      : t('Latest assessment', '最近结论')}
+              <View
+                testID="hq-matter-briefing-card"
+                style={[
+                  s.briefingCard,
+                  {
+                    backgroundColor: pal.surface,
+                    borderColor:
+                      briefing.isStale || briefing.isNeedsInput
+                        ? accent
+                        : pal.divider,
+                  },
+                ]}
+              >
+                <View style={s.briefingHead}>
+                  <Text
+                    testID="hq-briefing-status-line"
+                    style={[
+                      s.briefingStatus,
+                      {
+                        color:
+                          briefing.isStale || briefing.isNeedsInput
+                            ? accent
+                            : pal.fg,
+                      },
+                    ]}
+                  >
+                    {briefing.statusLine}
                   </Text>
-                </TouchableOpacity>
-              )}
-              {!!detail.matter.assessment && showAssessment && (
-                <View style={[s.assessment, { backgroundColor: pal.surface }]}>
-                  <MarkdownView
-                    source={detail.matter.assessment}
-                    openFile={ref => openFile(ref)}
-                    colors={colors}
-                    fontSize={16}
-                    calmEmphasis
-                  />
+                  <View
+                    style={[
+                      s.badge,
+                      { borderColor: briefing.humanActionNeeded ? accent : pal.divider },
+                    ]}
+                  >
+                    <Text
+                      testID="hq-briefing-action-badge"
+                      style={[
+                        s.badgeText,
+                        { color: briefing.humanActionNeeded ? accent : pal.fg2 },
+                      ]}
+                    >
+                      {actionBadge}
+                    </Text>
+                  </View>
                 </View>
-              )}
+                {briefingBody ? (
+                  <>
+                    <MarkdownView
+                      source={
+                        longBriefing && !expandBriefing
+                          ? clipMarkdownPreview(briefingBody, 240)
+                          : briefingBody
+                      }
+                      openFile={ref => openFile(ref)}
+                      colors={colors}
+                      fontSize={15}
+                      calmEmphasis
+                    />
+                    {longBriefing && (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: expandBriefing }}
+                        onPress={() => setExpandBriefing(!expandBriefing)}
+                        style={s.more}
+                      >
+                        <Text style={{ color: pal.fg2 }}>
+                          {expandBriefing
+                            ? t('Show less', '收起简报')
+                            : t('Show full briefing', '展开完整简报')}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </>
+                ) : (
+                  <Text style={[s.meta, { color: pal.fg2 }]}>
+                    {t(
+                      'No summary recorded yet. Tap Check latest status to ask HQ for a briefing.',
+                      '尚无当前评估，可点击「核查最新进度」向 HQ 获取最新人话简报。',
+                    )}
+                  </Text>
+                )}
+                {!!briefing.nextStep && (
+                  <Text style={[s.meta, { color: pal.fg2 }]}>
+                    {t('Next: ', '下一步：')}
+                    {briefing.nextStep}
+                  </Text>
+                )}
+              </View>
+              <View testID="hq-matter-action-bar" style={s.actionBar}>
+                {isActiveMatter ? (
+                  <>
+                    <TouchableOpacity
+                      testID="hq-action-check-status"
+                      accessibilityRole="button"
+                      onPress={() =>
+                        onTalk(statusCheckPrompt(detail.matter.title, zh))
+                      }
+                      style={[
+                        s.actionButton,
+                        { backgroundColor: pal.surface, borderColor: pal.divider },
+                      ]}
+                    >
+                      <Text style={[s.actionText, { color: pal.fg }]}>
+                        {t('Check latest status', '核查最新进度')}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      testID="hq-action-add-guidance"
+                      accessibilityRole="button"
+                      onPress={() =>
+                        onTalk(guidancePrompt(detail.matter.title, zh))
+                      }
+                      style={[
+                        s.actionButton,
+                        { backgroundColor: pal.surface, borderColor: pal.divider },
+                      ]}
+                    >
+                      <Text style={[s.actionText, { color: pal.fg }]}>
+                        {t('Add guidance', '补充指示')}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      testID="hq-action-mark-completed"
+                      accessibilityRole="button"
+                      onPress={() => confirmLifecycle('completed')}
+                      style={[
+                        s.actionButton,
+                        { backgroundColor: pal.surface, borderColor: pal.divider },
+                      ]}
+                    >
+                      <Text style={[s.actionText, { color: pal.fg }]}>
+                        {t('Mark completed', '标记完成')}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      testID="hq-action-close-matter"
+                      accessibilityRole="button"
+                      onPress={() => confirmLifecycle('closed')}
+                      style={[
+                        s.actionButton,
+                        { backgroundColor: pal.surface, borderColor: pal.divider },
+                      ]}
+                    >
+                      <Text style={[s.actionText, { color: pal.fg2 }]}>
+                        {t('Close matter', '结束事项')}
+                      </Text>
+                    </TouchableOpacity>
+                  </>
+                ) : (
+                  <TouchableOpacity
+                    testID="hq-action-reopen-matter"
+                    accessibilityRole="button"
+                    onPress={() =>
+                      onTalk(lifecyclePrompt(detail.matter.title, 'open', zh))
+                    }
+                    style={[
+                      s.actionButton,
+                      { backgroundColor: pal.surface, borderColor: pal.divider },
+                    ]}
+                  >
+                    <Text style={[s.actionText, { color: pal.fg }]}>
+                      {t('Continue following', '继续跟进')}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
               <Text
                 accessibilityRole="header"
                 style={[s.sectionTitle, { color: pal.fg }]}
@@ -307,7 +518,94 @@ export function HQMatterSheet({
                   {t('No updates recorded yet.', '暂无进展记录。')}
                 </Text>
               )}
-              {detail.messages.map(message => (
+              {detail.messages.map(message => {
+                const decStatus = resolveDecisionStatus(
+                  message,
+                  detail.matter,
+                  detail.messages,
+                );
+                const decBadge = decisionBadgeLabel(decStatus, zh);
+                if (decBadge) {
+                  const isExpanded = expandedDecisions.has(message.id);
+                  const firstLine =
+                    message.body
+                      .split('\n')
+                      .map(line => line.trim())
+                      .find(Boolean) ?? message.body;
+                  return (
+                    <View
+                      key={message.id}
+                      testID={`hq-historical-decision-${message.id}`}
+                      style={[
+                        s.historicalDecision,
+                        {
+                          backgroundColor: pal.surface,
+                          borderColor: pal.divider,
+                        },
+                      ]}
+                    >
+                      <View style={s.briefingHead}>
+                        <View style={[s.badge, { borderColor: pal.divider }]}>
+                          <Text style={[s.badgeText, { color: pal.fg2 }]}>
+                            {decBadge}
+                          </Text>
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          style={[s.meta, s.flex, s.noTopMargin, { color: pal.fg2 }]}
+                        >
+                          {firstLine}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: isExpanded }}
+                        onPress={() =>
+                          setExpandedDecisions(prev => {
+                            const next = new Set(prev);
+                            next.has(message.id)
+                              ? next.delete(message.id)
+                              : next.add(message.id);
+                            return next;
+                          })
+                        }
+                        style={s.more}
+                      >
+                        <Text style={{ color: pal.fg2 }}>
+                          {isExpanded
+                            ? t('Hide old decision', '收起旧选择')
+                            : t('Show old decision', '展开旧选择')}
+                        </Text>
+                      </TouchableOpacity>
+                      {isExpanded && (
+                        <View style={s.mutedDecisionBody}>
+                          <MarkdownView
+                            source={message.body}
+                            openFile={ref =>
+                              openFile(
+                                ref,
+                                message.target?.session_id
+                                  ? message.target
+                                  : undefined,
+                              )
+                            }
+                            colors={colors}
+                            fontSize={15}
+                            selectable
+                            clampProse
+                            calmEmphasis
+                          />
+                        </View>
+                      )}
+                      <Text style={[s.meta, { color: pal.fg2 }]}>
+                        {new Date(message.at * 1000).toLocaleString(
+                          zh ? 'zh-CN' : 'en-US',
+                        )}
+                      </Text>
+                    </View>
+                  );
+                }
+                return (
                 <View
                   key={message.id}
                   style={[s.update, { borderBottomColor: pal.divider }]}
@@ -382,7 +680,8 @@ export function HQMatterSheet({
                     )}
                   </Text>
                 </View>
-              ))}
+                );
+              })}
               {detail.warnings.length > 0 && (
                 <Text style={[s.footnote, { color: pal.fg2 }]}>
                   {t(
@@ -392,7 +691,8 @@ export function HQMatterSheet({
                 </Text>
               )}
             </>
-          )}
+            );
+          })()}
         </ScrollView>
       </View>
     </Modal>

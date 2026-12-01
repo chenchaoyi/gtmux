@@ -132,6 +132,37 @@ struct HQChatTurn: Decodable {
     var signal: Bool?
 }
 
+struct HQGoalStatus: Decodable {
+    var followupId: String
+    var state: String
+    var reason: String
+    var observationId: String?
+    var nextCheck: Int64?
+}
+
+struct HQMatterBriefing: Decodable {
+    var health: String
+    var stale: Bool?
+    var lastActivityAt: Int64?
+    var idleSeconds: Int64?
+    var activeSessionCount: Int
+    var workingSessionCount: Int
+    var waitingSessionCount: Int
+    var liveSessionsKnown: Bool
+    var humanActionNeeded: Bool
+    var summary: String?
+    var summaryKind: String?
+    var summaryAt: Int64?
+    var nextStep: String?
+}
+
+struct HQMatterProjection: Decodable {
+    var assessment: HQOverviewPreview?
+    var latestReceipt: HQOverviewPreview?
+    var nextResponsibility: HQGoalStatus
+    var briefing: HQMatterBriefing?
+}
+
 struct HQWorkspaceMessage: Decodable, Identifiable {
     var id: String
     var matterId: String?
@@ -146,6 +177,9 @@ struct HQWorkspaceMessage: Decodable, Identifiable {
     var reply: HQChatTurn?
     var evidence: String?
     var target: HQConversation?
+    var decisionStatus: String? = nil
+    var resolvedBy: String? = nil
+    var resolvedAt: Int64? = nil
 }
 
 struct HQWorkspaceChange: Decodable, Identifiable {
@@ -182,6 +216,7 @@ struct HQWorkspaceDetail: Decodable {
     var changes: [HQWorkspaceChange]
     var events: [HQWorkspaceEvent]
     var warnings: [String]
+    var projection: HQMatterProjection? = nil
 }
 
 struct HQWorkspaceAction: Encodable {
