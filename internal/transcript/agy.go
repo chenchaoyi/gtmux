@@ -41,12 +41,25 @@ func agyLogPath(sessionID string) string {
 		return ""
 	}
 	base := filepath.Join(agyHome(), "brain", sessionID, ".system_generated", "logs")
-	for _, name := range []string{"transcript.jsonl", "transcript_full.jsonl"} {
+	// Prefer non-empty transcript_full.jsonl over compact transcript.jsonl so long
+	// replies are never mid-message truncated with "<truncated N bytes>".
+	names := []string{"transcript_full.jsonl", "transcript.jsonl"}
+	for _, name := range names {
+		if p := filepath.Join(base, name); nonEmptyFile(p) {
+			return p
+		}
+	}
+	for _, name := range names {
 		if p := filepath.Join(base, name); fileExists(p) {
 			return p
 		}
 	}
 	return ""
+}
+
+func nonEmptyFile(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && !fi.IsDir() && fi.Size() > 0
 }
 
 type agyToolCall struct {
@@ -68,6 +81,10 @@ type agyLine struct {
 }
 
 func agyStep(line string, st *parseState) {
+	// Skip large GENERIC tool-output and SYSTEM records before JSON decoding.
+	if !strings.Contains(line, `"USER_INPUT"`) && !strings.Contains(line, `"PLANNER_RESPONSE"`) {
+		return
+	}
 	var r agyLine
 	if json.Unmarshal([]byte(line), &r) != nil {
 		return
@@ -456,7 +473,7 @@ func agyLastMessageError(path string) (bool, string) {
 	if err != nil {
 		return false, ""
 	}
-	const tail = 64 << 10
+	const tail = 256 << 10
 	start := int64(0)
 	if fi.Size() > tail {
 		start = fi.Size() - tail

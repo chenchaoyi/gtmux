@@ -74563,6 +74563,22 @@
         }
       ],
       "sha256": "ca6c512024780e7e5bae9f279debb8dbe4406937f03e0e3e941c89ad50791072"
+    },
+    "internal/transcript/agy_full_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-487e1d8ab538",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "TestAGYFULL001_PreferFullTranscriptOverCompact",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-FULL-001"
+        }
+      ],
+      "sha256": "42f8f03abde8999495e7cf7232633c51deb3fbda658ba1d7db93bd8e882df41a"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

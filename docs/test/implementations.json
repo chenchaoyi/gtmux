@@ -7405,5 +7405,13 @@
     "selectors": [
       "HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold"
     ]
+  },
+  "internal/transcript/agy_full_test.go": {
+    "cases": [
+      "AGY-FULL-001"
+    ],
+    "selectors": [
+      "TestAGYFULL001_PreferFullTranscriptOverCompact"
+    ]
   }
 }
