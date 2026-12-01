@@ -1969,6 +1969,7 @@ LEG-7ec3020f9c60,L1,Go core / CLI / server,internal/hq/mine_test.go,44,Test,Test
 LEG-82208d1311f7,L1,Go core / CLI / server,internal/hq/mine_test.go,82,Test,TestParseSinceArg,False,legacy-not-retrospectively-reviewed
 LEG-7aa06d916ba2,L1,Go core / CLI / server,internal/hq/mine_test.go,96,Test,TestPlaybookTeachesTranscriptLeadsInBothLanguages,False,legacy-not-retrospectively-reviewed
 MAP-b07a4b75d0d1,L2,reviewed implementation,internal/hq/observation_contract_test.go,12,reviewed-selector,TestDPC005UncertainObservationsStayInEveryCoreSelection,False,DPC-005
+MAP-a8b67966da91,L1,reviewed implementation,internal/hq/playbook_closure_discipline_test.go,10,reviewed-selector,TestHCS002_HQPlaybookTeachesClosureDisciplineAndExternalHoldCap,False,HCS-002
 MAP-93ac3136ee0d,L2,reviewed implementation,internal/hq/playbook_layout_test.go,13,reviewed-selector,TestHQPlaybookBudgetLinksAndImports,False,"HQIL-001,HQIL-002"
 MAP-a223febc4970,L2,reviewed implementation,internal/hq/playbook_layout_test.go,77,reviewed-selector,TestHQRunbooksRepairWithoutRewritingEntry,False,"HQIL-001,HQIL-002"
 MAP-16719f9f18d6,L2,reviewed implementation,internal/hq/playbook_layout_test.go,99,reviewed-selector,TestHQRunbookConflictKeepsEntryAndLocal,False,"HQIL-001,HQIL-002"
@@ -2324,6 +2325,7 @@ MAP-a57b8672c536,L2,reviewed implementation,internal/hqworkspace/followup_test.g
 MAP-f1b186d4ddd4,L2,reviewed implementation,internal/hqworkspace/followup_test.go,493,reviewed-selector,TestGoalExpiredExternalProofDoesNotPermitFirstSend,False,"HGD-001,HGD-002,HGD-003,HGD-004,HGD-005,HGD-006"
 MAP-92c2b1822b08,L2,reviewed implementation,internal/hqworkspace/goal_lease_test.go,31,reviewed-selector,TestCoveredGoalScanKeepsValidUnchangedLease,False,HGD-008
 MAP-85ae92e4dd88,L2,reviewed implementation,internal/hqworkspace/goal_lease_test.go,48,reviewed-selector,TestCoveredGoalActualPremiseChangeAndExpiryFenceOldClaim,False,HGD-008
+MAP-5991e0318ec5,L1,reviewed implementation,internal/hqworkspace/hold_closure_audit_test.go,11,reviewed-selector,TestHCS001_ExternalHoldTrackingClosureAuditAndOverviewOnHoldSplit,False,HCS-001
 LEG-248c36874d14,L1,Go core / CLI / server,internal/hqworkspace/input_test.go,5,Test,TestHumanQuestionRemainsSeparateFromReportsAndGoal,False,legacy-not-retrospectively-reviewed
 LEG-4bec66d1ff87,L1,Go core / CLI / server,internal/hqworkspace/input_test.go,48,Test,TestHumanRequestBoundsAndStaleReply,False,legacy-not-retrospectively-reviewed
 LEG-42c54b35aabd,L1,Go core / CLI / server,internal/hqworkspace/input_test.go,63,Test,TestOverviewSeparatesHumanQuestionsFromHQClarificationAndSavedReplies,False,legacy-not-retrospectively-reviewed
@@ -3552,6 +3554,7 @@ MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,HITL-007
 MAP-aeb3eacd9176,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,94,reviewed-selector,"HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",False,HITL-007
 MAP-e73758978a96,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,180,reviewed-selector,HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable,False,HITL-007
+MAP-e4fdf4c72cbb,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,193,reviewed-selector,HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels,False,"HITL-007,HCS-005"
 MAP-452a61a1d04e,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,25,reviewed-selector,AOP004 Restore layout occupies the actual header before the title,False,AOP-004
 MAP-cd44b26604d6,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,31,reviewed-selector,AOP004 switching and restoring keep one control and restore prior dimensions,False,AOP-004
 MAP-f159c36e253b,L3,reviewed implementation,internal/server/web/maximize-layout.test.cjs,38,reviewed-selector,AOP004 maximized header reserves grid space and names its narrow icon,False,AOP-004
@@ -4223,6 +4226,7 @@ MAP-0df995bbdfb6,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterB
 MAP-bc169ce05c9e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,62,reviewed-selector,testDecisionStatusResolutionUsesCoreAnnotationAndFallback,False,HITL-005
 MAP-13000f6f2e66,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,95,reviewed-selector,testStatusCheckAndGuidancePreserveUnsentDraft,False,HITL-005
 MAP-4c7b07ad7d86,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,126,reviewed-selector,testBriefingCardAndActionBarRenderForActiveAndClosedMatters,False,HITL-005
+MAP-f4f30cc95607,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOnHoldGroupingTests.swift,10,reviewed-selector,testHCS003_HeldOpenMattersRouteToCollapsedOnHoldGroupWithDistinctLabels,False,HCS-003
 MAP-b4f647d0a506,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,44,reviewed-selector,testCanonicalGroupsAndHiddenCountIgnoreEndedMergedStaleAndDuplicateRows,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
 MAP-67fdd9c30f6e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,63,reviewed-selector,testCurrentAssessmentTakesPriorityWithoutBorrowingReceiptOrMetadataTime,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
 MAP-80be9bb61842,L3,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewMoreWindowTests.swift,27,reviewed-selector,testBottomRemainingControlOpensAllAndSelectsHiddenGoalWithoutSending,False,MC-HQ-OVERVIEW-MORE
@@ -5579,6 +5583,7 @@ LEG-cf5b5be89d03,L2,RN / mobile harness,mobileapp/src/screens/HQHumanInputCard.t
 MAP-69af732bc29f,L2,reviewed implementation,mobileapp/src/screens/HQLiveEarlierReset.test.tsx,10,reviewed-selector,HQ retires the frozen live viewport on a new empty reset while reading an earlier session,False,HLS-001
 MAP-1763727d91ad,L2,reviewed implementation,mobileapp/src/screens/HQMatterBriefing.test.tsx,45,reviewed-selector,"renders stale Situation Briefing Card, HITL prefill actions with closure Alert confirmation, and collapsed withdrawn decisions",False,HITL-006
 MAP-dd8d104bf1d7,L2,reviewed implementation,mobileapp/src/screens/HQMatterBriefing.test.tsx,171,reviewed-selector,renders healthy active working session briefing in English without staleness warning,False,HITL-006
+MAP-8af14b50c2bd,L1,reviewed implementation,mobileapp/src/screens/HQOverview.onHold.test.tsx,13,reviewed-selector,HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold,False,HCS-004
 LEG-ba61977b1dfa,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,11,test.each(),HQ summary retains distinct question: $title / $prompt,True,legacy-not-retrospectively-reviewed
 LEG-bd72cd6835fc,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,15,test,`HQ card shows an identical question once and keeps its reason (${zh}/${mode})`,True,legacy-not-retrospectively-reviewed
 LEG-68a52ff962ec,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,28,test,`HQ remaining cards stay discoverable with fallback preview (wide=${wide})`,True,legacy-not-retrospectively-reviewed

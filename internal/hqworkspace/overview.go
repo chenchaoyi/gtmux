@@ -14,6 +14,7 @@ type Overview struct {
 	AwaitingHQ  []OverviewItem   `json:"awaiting_hq"`
 	NeedsInput  []OverviewItem   `json:"needs_input"`
 	Following   []OverviewItem   `json:"following"`
+	OnHold      []OverviewItem   `json:"on_hold,omitempty"`
 	Recent      []OverviewChange `json:"recent"`
 	RecentTotal int              `json:"recent_total"`
 }
@@ -50,7 +51,9 @@ func BuildOverview(d Database, now int64) Overview {
 		switch {
 		case m.State == "needs-input" && len(out.NeedsInput) < 3:
 			out.NeedsInput = append(out.NeedsInput, item)
-		case m.State == "open" && len(out.Following) < 3:
+		case m.State == "open" && IsHeld(m) && len(out.OnHold) < 3:
+			out.OnHold = append(out.OnHold, item)
+		case m.State == "open" && !IsHeld(m) && len(out.Following) < 3:
 			out.Following = append(out.Following, item)
 		default:
 			continue
@@ -101,7 +104,7 @@ func BuildOverview(d Database, now int64) Overview {
 			latest[id] = msg
 		}
 	}
-	for _, items := range [][]OverviewItem{out.NeedsInput, out.Following, out.HumanInput, out.AwaitingHQ} {
+	for _, items := range [][]OverviewItem{out.NeedsInput, out.Following, out.OnHold, out.HumanInput, out.AwaitingHQ} {
 		for i := range items {
 			items[i].MatterProjection = ProjectMatter(d, d.Matters[items[i].MatterID], now)
 			if q := d.Matters[items[i].MatterID].UserInput; q != nil && d.Matters[items[i].MatterID].State == "needs-input" {

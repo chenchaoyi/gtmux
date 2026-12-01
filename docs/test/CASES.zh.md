@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1605 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1609 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3939 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2899 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 3943 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2900 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -469,6 +469,11 @@
 | HQP1-006 | Source ingestion uses exact conversation/time attribution, records ambiguous/unassigned observations and source gaps; cursor advances only with durable inbox. |
 | HQP1-007 | CLI operations enforce HQ authority and expose pending reconciliation; periodic ingestion/wake is independent from delivery and restart-safe. |
 | HQP1-008 | Schema 1 reads migrate without invented history, schema 2 prevents old writer loss, and seeded bilingual playbook explains safe processing. |
+| HCS-001 | GoalHold keeps original since and extensions==2, GoalStatus and Briefing set closure_audit=true, BuildOverview puts unheld open matter in following and held open matter in on_hold. |
+| HCS-002 | hqPlaybookVersion >= 73 and both en and zh workspace.md contain explicit closure rules for delivered work, newer-release superseding, and capping silent external-hold extensions at 2 rechecks / 7 days. |
+| HCS-003 | Unheld open matter maps to .following, held open matters map to .onHold with Waiting externally / Paused labels, .onHold starts collapsed while collapsedSections remains empty, and toggleSection expands/collapses it. |
+| HCS-004 | workspaceCounts.following counts only active unheld open matters and onHold counts held matters; HQOverview renders active matter under Following and hides held cards under collapsed On hold until toggled. |
+| HCS-005 | Following group contains only unheld open matters; On hold renders as a closed details element with held count and distinct Waiting externally / Paused labels. |
 | HPT-004 | The old worker evidence survives under its exact source and sequence, the new HQ Stop does not add an obligation, and the cursor advances after persistence. The journal records distinct terminal roles and exact identities. |
 | HPT-005 | Both late worker facts retain review status, even when the first hook wrote resume metadata. The separately bound real HQ Stop remains excluded and the cursor advances over the durably recorded evidence. |
 | HPT-001 | Source identity stays unchanged, unauthorized dispositions fail, and the target receipt retains the exact goal follow-up. Reassessment preserves user hold, unknown delivery and terminal state safeguards. |

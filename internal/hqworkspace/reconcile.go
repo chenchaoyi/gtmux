@@ -259,7 +259,7 @@ func assess(d *Database, a Assessment, at int64) (AssessmentReceipt, error) {
 		if q.Observation.Kind != "goal-followup" || a.Responsibility == nil || a.Revision == 0 {
 			return receipt, ErrConflict
 		}
-		if old := m.Responsibility; old != nil && old.Hold != nil && (old.Hold.Kind == "paused" || old.Hold.Kind == "refused") && !reflect.DeepEqual(old.Hold, a.Responsibility.Hold) {
+		if old := m.Responsibility; old != nil && old.Hold != nil && (old.Hold.Kind == "paused" || old.Hold.Kind == "refused") && !sameHoldCore(old.Hold, a.Responsibility.Hold) {
 			if _, e := text(a.ResumeRef, 2048); e != nil {
 				return receipt, errors.New("explicit user resume citation required to change pause/refusal")
 			}
@@ -267,7 +267,25 @@ func assess(d *Database, a Assessment, at int64) (AssessmentReceipt, error) {
 		if e := validateResponsibility(*d, m, *a.Responsibility, at); e != nil {
 			return receipt, e
 		}
-		m.Responsibility = a.Responsibility
+		nextResp := *a.Responsibility
+		if nextResp.Hold != nil && nextResp.Hold.Kind == "external" {
+			h := *nextResp.Hold
+			if old := m.Responsibility; old != nil && old.Hold != nil && old.Hold.Kind == "external" {
+				h.Since = holdOriginTime(m, old.Hold)
+				if h.Since <= 0 {
+					h.Since = at
+				}
+				h.Extensions = old.Hold.Extensions
+				if h.NextCheck > old.Hold.NextCheck {
+					h.Extensions++
+				}
+			} else {
+				h.Since = at
+				h.Extensions = 0
+			}
+			nextResp.Hold = &h
+		}
+		m.Responsibility = &nextResp
 		receipt.ReviewedEventCursor = q.ReviewedEventCursor
 		q.State = "pending"
 	case "no-followup":

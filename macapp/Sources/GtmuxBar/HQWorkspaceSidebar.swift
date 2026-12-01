@@ -63,7 +63,7 @@ struct HQWorkspaceSidebar: View {
         _ title: String, count: Int, section: HQSidebarSection,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        let expanded = !store.collapsedSections.contains(section)
+        let expanded = store.isSectionExpanded(section)
         return VStack(alignment: .leading, spacing: 2) {
             Button {
                 store.toggleSection(section)

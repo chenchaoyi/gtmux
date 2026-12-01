@@ -189,3 +189,54 @@ test('HITL-007 Web read-only mode disables HITL prefill actions when HQ composer
   assert.equal(checkBtn.disabled, true);
   assert.match(allText(tree), /Read-only view/);
 });
+
+test('HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels', () => {
+  const doc = fakeDoc();
+  const workspace = {
+    matters: [
+      { id: 'active-1', title: 'Active PR work', state: 'open', updated_at: 200, revision: 2, participants: [] },
+      {
+        id: 'ext-1',
+        title: 'Old icon check',
+        state: 'open',
+        updated_at: 150,
+        revision: 4,
+        participants: [],
+        responsibility: { hold: { kind: 'external', condition: 'Waiting for device check' } },
+      },
+      {
+        id: 'paused-1',
+        title: 'Deferred migration',
+        state: 'open',
+        updated_at: 120,
+        revision: 1,
+        participants: [],
+        responsibility: { hold: { kind: 'paused', condition: 'Paused by user' } },
+      },
+    ],
+  };
+
+  const zhTree = hqMatter.renderMatterList(doc, workspace, { zh: true });
+  const zhNodes = collect(zhTree);
+  const followingSec = zhNodes.find(n => n.attrs['data-group'] === 'open');
+  const heldSec = zhNodes.find(n => n.attrs['data-group'] === 'on-hold');
+  assert.ok(followingSec && followingSec.tagName === 'SECTION');
+  assert.ok(heldSec && heldSec.tagName === 'DETAILS', 'On hold group must render as collapsible <details>');
+  assert.equal(heldSec.attrs.open, undefined, 'On hold <details> must start collapsed');
+
+  assert.match(allText(followingSec), /正在跟进 \(1\)/);
+  assert.match(allText(followingSec), /Active PR work/);
+  assert.doesNotMatch(allText(followingSec), /Old icon check/);
+
+  assert.match(allText(heldSec), /等待与暂缓 \(2\)/);
+  assert.match(allText(heldSec), /Old icon check/);
+  assert.match(allText(heldSec), /等待外部/);
+  assert.match(allText(heldSec), /Deferred migration/);
+  assert.match(allText(heldSec), /已暂缓/);
+
+  const enTree = hqMatter.renderMatterList(doc, workspace, { zh: false });
+  const enHeld = collect(enTree).find(n => n.attrs['data-group'] === 'on-hold');
+  assert.match(allText(enHeld), /On hold \(2\)/);
+  assert.match(allText(enHeld), /Waiting externally/);
+  assert.match(allText(enHeld), /Paused/);
+});

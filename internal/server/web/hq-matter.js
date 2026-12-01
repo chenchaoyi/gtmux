@@ -16,6 +16,10 @@
     return zh ? cn : en;
   }
 
+  function isHeldMatter(matter) {
+    return !!(matter && matter.state === 'open' && matter.responsibility && matter.responsibility.hold);
+  }
+
   function matterStatusLabel(matter, zh) {
     if (!matter) return '';
     if (matter.state === 'needs-input') {
@@ -26,7 +30,15 @@
     }
     if (matter.state === 'completed') return t(zh, 'Completed', '已完成');
     if (matter.state === 'closed') return t(zh, 'Closed', '已结束');
-    if (matter.state === 'open') return t(zh, 'Following', '跟进中');
+    if (matter.state === 'open') {
+      var hold = matter.responsibility && matter.responsibility.hold;
+      if (hold) {
+        if (hold.kind === 'paused') return t(zh, 'Paused', '已暂缓');
+        if (hold.kind === 'refused') return t(zh, 'On hold', '已暂停');
+        return t(zh, 'Waiting externally', '等待外部');
+      }
+      return t(zh, 'Following', '跟进中');
+    }
     return matter.state || '';
   }
 
@@ -212,19 +224,28 @@
       return root;
     }
     var groups = [
-      { key: 'needs-input', label: t(zh, 'Needs your input', '待你处理'), items: [] },
-      { key: 'open', label: t(zh, 'Following', '正在跟进'), items: [] },
-      { key: 'ended', label: t(zh, 'Recently ended', '最近结束'), items: [] },
+      { key: 'needs-input', label: t(zh, 'Needs your input', '待你处理'), collapsible: false, items: [] },
+      { key: 'open', label: t(zh, 'Following', '正在跟进'), collapsible: false, items: [] },
+      { key: 'on-hold', label: t(zh, 'On hold', '等待与暂缓'), collapsible: true, items: [] },
+      { key: 'ended', label: t(zh, 'Recently ended', '最近结束'), collapsible: false, items: [] },
     ];
     matters.forEach(function (m) {
       if (m.state === 'needs-input' && m.user_input && !m.user_input.answer_id) groups[0].items.push(m);
+      else if (isHeldMatter(m)) groups[2].items.push(m);
       else if (m.state === 'open' || m.state === 'needs-input') groups[1].items.push(m);
-      else groups[2].items.push(m);
+      else groups[3].items.push(m);
     });
     groups.forEach(function (g) {
       if (!g.items.length) return;
-      var sec = makeEl(doc, 'section', 'hq-matters-group');
-      sec.appendChild(makeEl(doc, 'h4', 'hq-matters-group-title', g.label + ' (' + g.items.length + ')'));
+      var sec = g.collapsible
+        ? makeEl(doc, 'details', 'hq-matters-group hq-matters-group-held')
+        : makeEl(doc, 'section', 'hq-matters-group');
+      sec.setAttribute('data-group', g.key);
+      if (g.collapsible) {
+        sec.appendChild(makeEl(doc, 'summary', 'hq-matters-group-title hq-matters-group-summary', g.label + ' (' + g.items.length + ')'));
+      } else {
+        sec.appendChild(makeEl(doc, 'h4', 'hq-matters-group-title', g.label + ' (' + g.items.length + ')'));
+      }
       g.items.forEach(function (m) {
         var btn = makeEl(doc, 'button', 'hq-matter-row');
         btn.type = 'button';

@@ -20,6 +20,7 @@ final class HQWorkspaceStore: ObservableObject {
     @Published private(set) var sourcesLoading = false
     @Published private(set) var sourcesError: String?
     @Published private(set) var collapsedSections: Set<HQSidebarSection> = []
+    @Published private(set) var expandedSections: Set<HQSidebarSection> = []
     let resources: HQResourceStore
     private let client: HQWorkspaceServing
     private let queue = DispatchQueue(label: "gtmux.hq-workspace", qos: .userInitiated)
@@ -43,9 +44,18 @@ final class HQWorkspaceStore: ObservableObject {
         return HQReadPhase(loaded: loaded, failed: error != nil && !loading)
     }
 
+    func isSectionExpanded(_ section: HQSidebarSection) -> Bool {
+        section.expandedByDefault ? !collapsedSections.contains(section) : expandedSections.contains(section)
+    }
+
     func toggleSection(_ section: HQSidebarSection) {
-        if collapsedSections.contains(section) { collapsedSections.remove(section) }
-        else { collapsedSections.insert(section) }
+        if section.expandedByDefault {
+            if collapsedSections.contains(section) { collapsedSections.remove(section) }
+            else { collapsedSections.insert(section) }
+        } else {
+            if expandedSections.contains(section) { expandedSections.remove(section) }
+            else { expandedSections.insert(section) }
+        }
     }
 
     var currentMatter: HQMatter? {
