@@ -1126,6 +1126,7 @@ button.appr-opt { width: 100%; background: transparent; color: inherit; text-ali
 .live-source { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
 .live-resume { margin-left: auto; min-height: 32px; border: 0; border-radius: 8px; background: rgba(39,199,230,.12); color: #81e7f7; padding: 4px 10px; font: inherit; cursor: pointer; }
 .live-output { flex: 1 1 auto; min-height: 0; margin: 0; padding: 8px 18px 16px; overflow: auto; overscroll-behavior: contain; white-space: pre; color: var(--live-terminal-fg); background: var(--terminal-bg); font-family: var(--term-font-family, ui-monospace, Menlo, monospace); font-size: var(--term-font-size, 12px); line-height: 1.4; tab-size: 4; }
+.chat-live.live-compact .live-output { font-size: min(var(--term-font-size, 12px), 12px); }
 .live-note { margin: 0; padding: 0 18px 8px; color: #f6c975; font-size: 12px; }
 /* The compact sheet can cover the tile header; the reading map stays inside the chat body. */
 .tile-body:has(.chat-live.live-compact) { overflow: visible; }
@@ -1658,7 +1659,7 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .tile-interaction { flex: none; border-top: 1px solid var(--divider); padding: 6px 10px; background: var(--surface); }
 .tile-appr-card { margin: 0; padding: 6px 8px; }
 .tile-appr-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.trace-jump-chat { min-height: 34px; padding: 4px 10px; border: 1px solid var(--divider); border-radius: 8px; background: var(--surface); color: var(--accent-ink); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.trace-jump-chat { min-height: 44px; min-width: 44px; padding: 4px 10px; border: 1px solid var(--divider); border-radius: 8px; background: var(--surface); color: var(--accent-ink); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .trace-jump-chat:hover { border-color: var(--accent-ink); }
 .cturn.turn-jump-highlight { outline: 2px solid var(--accent-ink); outline-offset: 4px; border-radius: 10px; }
 .session-state[data-bg="1"] { color: #b45309; }

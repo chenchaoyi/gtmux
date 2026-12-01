@@ -122,11 +122,11 @@
       else if (options.codePanel) { content.appendChild(options.codePanel(event.body, {className:'trace-source', copy:false, hint: detailMode === 'raw' ? 'text' : event.step && event.step.inputKind === 'code' ? 'javascript' : event.step && event.step.inputKind === 'command' ? 'shell' : event.step && event.step.inputKind, formatted: detailMode === 'preview', allowFormat: detailMode === 'preview', embedded: detailMode === 'preview', disabled: inputPending.has(inputKey) || !!(event.step && event.step.truncated)})); }
       else { var code = el('pre', 'trace-source' + (event.step && !event.step.input ? ' trace-summary' : ''), (detailMode === 'preview' ? options.formatCode ? options.formatCode(model.previewText(event), {input_kind:event.step && event.step.inputKind,operation:event.step && event.step.operation}) : model.previewText(event) : event.body) || T('No detail recorded.', '未记录详情。')); if(options.renderCode) options.renderCode(code, code.textContent, event.step && event.step.inputKind === 'code' ? 'javascript' : event.step && event.step.inputKind); code.tabIndex = 0; content.appendChild(code); }
       var detailActions = [];
-      if (options.onJumpToTurn && (event.turnKey || event.turn)) {
-        detailActions.push(button('trace-jump-chat', T('Jump to chat', '跳到对话'), function () { options.onJumpToTurn(event); }));
-      }
       if (!(inputPending.has(inputKey) || inputFailed.has(inputKey) || event.step && (event.step.truncated || event.step.call && !event.step.call.loaded))) {
         detailActions.push(options.actions(detailMode === 'origin' ? JSON.stringify(model.sourceInfo(event), null, 2) : event.step && event.step.call ? model.callRaw(model.recordedStep(event)) : event.body || label(event)));
+      }
+      if (options.onJumpToTurn && (event.turnKey || event.turn)) {
+        detailActions.push(button('trace-jump-chat', T('Jump to chat', '跳到对话'), function () { options.onJumpToTurn(event); }));
       }
       actions.replaceChildren.apply(actions, detailActions); detail.scrollTop = scroll;
     }
