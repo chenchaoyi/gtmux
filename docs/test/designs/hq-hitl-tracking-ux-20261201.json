@@ -1,0 +1,133 @@
+{
+  "id": "hq-hitl-tracking-ux-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner (self-review, not independent approval)",
+    "date": "2026-12-01",
+    "decision": "Proceed after design review",
+    "notes": "Self-reviewed HITL briefing determinism, clock honesty, draft preservation, confirmation gates, timeline decision denoising, playbook v71 teaching, and owner-only read boundaries across Go core, macOS, Mobile (Phone/iPad), and Web. Uses synthetic isolated stores and fixtures only; no live HQ mutations, device installation, or spoken VoiceOver acceptance claimed."
+  },
+  "cases": [
+    {
+      "id": "HITL-001",
+      "layer": "L1",
+      "description": "Deterministic MatterBriefing computes health, staleness, exact live execution session counts, last-activity age without fabricated clocks, and human-action signals",
+      "setup": "Isolated in-memory hqworkspace.Database with synthetic matters across open-stale, open-active, open-held, needs-input, terminal, future-clock, and metadata-renamed states plus exact and mismatched LiveSession fixtures.",
+      "action": "Invoke ProjectMatterWithSessions and ProjectMatter across each synthetic state and boundary.",
+      "expected": "Open silent matter (>=24h, 0 active sessions, unheld) projects health=stale, stale=true, human_action_needed=true; open matter with exact matching working session projects health=active, working_session_count=1, stale=false; held and terminal matters are never stale; mismatched/reused panes are not counted; metadata-only rename does not reset last_activity_at; missing AssessmentAt does not fabricate summary_at; future timestamps clamp idle_seconds to 0.",
+      "planned_files": [
+        "internal/hqworkspace/briefing_test.go"
+      ],
+      "surfaces": [
+        "Go core / CLI"
+      ]
+    },
+    {
+      "id": "HITL-002",
+      "layer": "L1",
+      "description": "Deterministic AnnotateMessageDecisions classifies active, answered, withdrawn, and superseded HQ decision messages across the full store",
+      "setup": "Isolated hqworkspace.Store executing RequestInput, SubmitReplyVersion, Cancel, ClearInput, and state transitions on synthetic matters.",
+      "action": "Call AnnotateMessageDecisions on active decisions, user-answered decisions, HQ-withdrawn decisions, cancelled-reply-then-withdrawn decisions, and closed-matter legacy decisions.",
+      "expected": "Unanswered current user_input is active; non-cancelled user reply marks answered with reply ID/time; HQ ClearInput without user answer marks withdrawn with clear message ID/time; legacy or closed-matter decisions mark superseded; non-decision messages are unannotated.",
+      "planned_files": [
+        "internal/hqworkspace/briefing_test.go"
+      ],
+      "surfaces": [
+        "Go core / CLI"
+      ]
+    },
+    {
+      "id": "HITL-003",
+      "layer": "L1",
+      "description": "workspaceDetail and workspaceHTTPRead emit additive projection.briefing and decision_status under WireSchema 1 while keeping stored reads discovery-free and read-only",
+      "setup": "Isolated temp HOME and workspaceStore with synthetic open, withdrawn-decision, and answered-decision matters; empty PATH verifying no external discovery crash.",
+      "action": "Invoke workspaceDetail and workspaceHTTPRead for list and matter detail, decode JSON wire payload, and verify store revision unchanged.",
+      "expected": "Wire schema stays 1; matter detail includes projection.briefing and per-message decision_status/resolved_by/resolved_at; store revision and messages remain unmodified by reads.",
+      "planned_files": [
+        "internal/app/hqworkspace_briefing_test.go"
+      ],
+      "surfaces": [
+        "Go core / CLI / HTTP API"
+      ]
+    },
+    {
+      "id": "HITL-004",
+      "layer": "L1",
+      "description": "Playbook v71+ teaches human-in-the-loop assessment/report ordering and trailing internal references in both English and Chinese",
+      "setup": "Embedded managed playbook files in internal/hq/playbook/{en,zh}/ and hqPlaybookVersion fingerprint table.",
+      "action": "Inspect rendered en/zh workspace runbooks and verify charter fingerprint and version.",
+      "expected": "hqPlaybookVersion >= 71 with matching fingerprint; both en and zh workspace.md specify plain-language goal/verdict, progress/blockers, whether user action is needed, and keeping internal IDs out of opening sentences.",
+      "planned_files": [
+        "internal/hq/workspace_playbook_test.go"
+      ],
+      "surfaces": [
+        "Go core / HQ playbook"
+      ]
+    },
+    {
+      "id": "HITL-005",
+      "layer": "L2",
+      "description": "macOS Situation Briefing Card, HITL action bar, draft-preserving status check, confirmation-gated closure, and withdrawn/answered decision timeline denoising",
+      "setup": "Synthetic HQWorkspaceStore backed by fake HQWorkspaceServing client with stale-open, active-open, needs-input, closed matters, and withdrawn/answered decision messages in both EN and ZH.",
+      "action": "Render HQWorkspaceView and HQMatterBriefingCard, invoke requestStatusCheck while an unsent draft exists, invoke focusComposerForGuidance, exercise confirmation gating for mark completed/close, and inspect historical decision presentation and expansion.",
+      "expected": "Stale open matter surfaces amber staleness summary and zero-active-session copy; active matter shows working count and recent update age without amber warning; requestStatusCheck submits a scoped check message without altering store.draft; focusComposerForGuidance increments composerFocusSerial without overwriting draft; historical withdrawn/answered decisions render explicit badges and default-collapsed presentation while keeping full text expandable and copyable.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift"
+      ],
+      "surfaces": [
+        "macOS menu-bar workspace"
+      ]
+    },
+    {
+      "id": "HITL-006",
+      "layer": "L2",
+      "description": "Mobile Phone/iPad HQMatterSheet renders Situation Briefing Card, read-only HITL prefill actions with closure confirmation, and denoised historical decision timeline",
+      "setup": "React Native test renderer with mocked HQ client returning synthetic stale, active, needs-input, and withdrawn-decision matter details in EN and ZH.",
+      "action": "Mount HQMatterSheet, inspect briefing health/staleness and assessment card, trigger Check latest status, Add guidance, Alert-confirmed closure prefill, and toggle historical withdrawn decision expansion.",
+      "expected": "Briefing card displays assessment and stale/active health signals; Check latest status and Add guidance prefill HQ console via onTalk without HTTP writes; Mark completed and Close matter prompt Alert confirmation before prefilling closure instruction; withdrawn/answered decisions show explicit status badges and expand/collapse cleanly without deleting content.",
+      "planned_files": [
+        "mobileapp/src/screens/HQMatterBriefing.test.tsx",
+        "mobileapp/src/screens/HQWorkspaceView.test.tsx"
+      ],
+      "surfaces": [
+        "Phone",
+        "iPad"
+      ]
+    },
+    {
+      "id": "HITL-007",
+      "layer": "L2",
+      "description": "Web HQ Matters helper renders owner-only Situation Briefing Card, pending human input, read-only HITL prefill actions, and denoised historical decisions while excluding guests",
+      "setup": "Node test harness loading internal/server/web/hq-matter.js and web app ownership gate with synthetic workspace list and matter detail payloads in EN and ZH.",
+      "action": "Format briefing health/staleness lines, render matter detail DOM nodes for stale/active/needs-input/withdrawn-decision fixtures, trigger prefill callbacks, and check guest-scope exclusion.",
+      "expected": "Owner-only gate hides HQ Matters for guests; briefing renders exact staleness/active health and assessment; withdrawn and answered decision messages render explicit badges inside collapsed details elements; HITL actions invoke read-only prefill callbacks without calling any workspace write API.",
+      "planned_files": [
+        "internal/server/web/hq-matter.test.cjs"
+      ],
+      "surfaces": [
+        "Web"
+      ]
+    },
+    {
+      "id": "HITL-008",
+      "layer": "L2",
+      "description": "Shared HTTP wire contract and Mobile/Web fake servers carry additive projection.briefing for hq-overview and hq-detail-page with normalized volatile idle_seconds",
+      "setup": "Existing synthetic http-contract.json seed and real Go HTTP handler plus Mobile fake-serve and Web fixture servers; no real HOME/session.",
+      "action": "Run TestClientHTTPContracts with normalized volatile briefing.idle_seconds, regenerate http-contract.json from the real Go handler, and verify both Web and Mobile fake-serve contract suites against the updated golden.",
+      "expected": "Go real handler, Web fixture server, and Mobile fake-serve server all emit identical additive projection.briefing shapes for hq-overview and hq-detail-page under schema 1.",
+      "planned_files": [
+        "internal/app/client_contract_test.go",
+        "tests/contracts/http-contract.json",
+        "mobileapp/e2e/fake-serve/server.ts",
+        "tests/web/fixture.cjs"
+      ],
+      "surfaces": [
+        "Go core / CLI / HTTP API",
+        "Phone",
+        "iPad",
+        "Web"
+      ]
+    }
+  ],
+  "seal": "1944459bd0aaaa3725b8aed6a578dc04880724129908fdda414e0d72ec0d08f7"
+}

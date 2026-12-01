@@ -1578,7 +1578,7 @@
           "design": "CT-HTTP"
         }
       ],
-      "sha256": "fa696ba17a2fd2935e8b3ca825f74cf8eea19036aace4793e1035b83674ccb5a"
+      "sha256": "6caa8c0640a12c7ca03df877635fa8b63f282fbdd84d2b7cce94602dddc381d1"
     },
     "internal/app/cloudflared_security_test.go": {
       "sha256": "5041ea5afe125952ba197c624473db682fd1c83ac8d7fedae8828e6922534125",
@@ -17833,7 +17833,7 @@
       ]
     },
     "internal/hq/workspace_playbook_test.go": {
-      "sha256": "1ce2bdfc63df7d8653b117f48187124717b7fdc5f533de01cbd1fe7a1b57e17b",
+      "sha256": "2d10f95ad1fe507a1cf2efb8fddcc2bb6d8f4fd1b6295cf6da86b303e3d3f672",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -17844,6 +17844,15 @@
           "name": "TestBothChartersTeachUsableExistingGoalRegistration",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-f53cfe91b099",
+          "line": 39,
+          "kind": "reviewed-selector",
+          "name": "TestBothChartersTeachHITLHumanReadableReporting",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQIL-003,HITL-004"
         }
       ]
     },
@@ -42049,7 +42058,7 @@
       "cases": [
         {
           "id": "MAP-f2ed2637baa9",
-          "line": 112,
+          "line": 139,
           "kind": "reviewed-selector",
           "name": "startFake",
           "dynamic": false,
@@ -42057,7 +42066,7 @@
           "design": "CT-HTTP"
         }
       ],
-      "sha256": "1498020976c07f0f601d2d9a4fcd3f6068ad393b869f62135a158c961462947c"
+      "sha256": "c4c36ec8a01e28529b3cba7be0de9fe4c9e809ede8a7e20fbc88ce9642ffc726"
     },
     "mobileapp/e2e/fake-serve/verdict.test.ts": {
       "sha256": "466b40dc8d9f58a6ea36925cb8403906250465356cddcd05a89dae55b77f5f12",
@@ -63819,7 +63828,7 @@
       "cases": [
         {
           "id": "MAP-c9d3762e7230",
-          "line": 32,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "async function start",
           "dynamic": false,
@@ -63827,7 +63836,7 @@
           "design": "CT-HTTP"
         }
       ],
-      "sha256": "c8b677199f1391e4d5c977d5d3e5dcd30662f147f66c225c6e27a9ead7d51066"
+      "sha256": "bdcc28c1c67579b315a2fc5dbb8883990da55a85d707dc7bc5edd653a91c1000"
     },
     "tests/web/full-input.test.cjs": {
       "sha256": "95eb1ce8fd86c4884441e694932d1fd3b1e69ebd20beebb8bf9be62ee3e13c6b",
@@ -66806,7 +66815,7 @@
         },
         {
           "id": "MAP-233816800d4e",
-          "line": 387,
+          "line": 413,
           "kind": "reviewed-selector",
           "name": "\"hq-detail-page\"",
           "dynamic": false,
@@ -66814,7 +66823,7 @@
           "design": "HGD-007"
         }
       ],
-      "sha256": "2b3a9970b8ae577515c130ee2aa5f6e390e42605c1e84c76aa8c9b8efd086cdd"
+      "sha256": "04443661713c00d6b4c53e18e6d587d56bf597ecd5ca00f8a5cf1395723dcb5f"
     },
     "internal/hqworkspace/goal_lease_test.go": {
       "layer": "L2",
@@ -74165,6 +74174,149 @@
         }
       ],
       "sha256": "b4e4ba1e6f809f2786a35c5b1c4049d044814ea4ec243a747888736fe724704c"
+    },
+    "internal/app/hqworkspace_briefing_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-18b33fb21366",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestWorkspaceDetailAndHTTPReadExposeBriefingAndDecisionStatus",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HITL-003"
+        }
+      ],
+      "sha256": "ba83bd810bc787b5067fe0dfea0955b422367fa4faaa09d059930272a545cf3f"
+    },
+    "internal/hqworkspace/briefing_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-ee7edc4b525f",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestMatterBriefingDeterministicHealthAndStaleness",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HITL-001,HITL-002"
+        },
+        {
+          "id": "MAP-441ab799562f",
+          "line": 119,
+          "kind": "reviewed-selector",
+          "name": "TestAnnotateMessageDecisionsLifecycle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HITL-001,HITL-002"
+        }
+      ],
+      "sha256": "b01f84a45666d27ea71bfbad0ad718b408315baff385e8196b9e1c783425bd54"
+    },
+    "internal/server/web/hq-matter.test.cjs": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-d8a43e052824",
+          "line": 39,
+          "kind": "reviewed-selector",
+          "name": "HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-007"
+        },
+        {
+          "id": "MAP-aeb3eacd9176",
+          "line": 94,
+          "kind": "reviewed-selector",
+          "name": "HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-007"
+        },
+        {
+          "id": "MAP-e73758978a96",
+          "line": 180,
+          "kind": "reviewed-selector",
+          "name": "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-007"
+        }
+      ],
+      "sha256": "e4d76b2f4ae69ce00a915a257f60d6c8519dc0a38dc48ae9921262d9c988c441"
+    },
+    "macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-0df995bbdfb6",
+          "line": 25,
+          "kind": "reviewed-selector",
+          "name": "testStaleAndActiveBriefingPresentationInBothLanguages",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-005"
+        },
+        {
+          "id": "MAP-bc169ce05c9e",
+          "line": 62,
+          "kind": "reviewed-selector",
+          "name": "testDecisionStatusResolutionUsesCoreAnnotationAndFallback",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-005"
+        },
+        {
+          "id": "MAP-13000f6f2e66",
+          "line": 95,
+          "kind": "reviewed-selector",
+          "name": "testStatusCheckAndGuidancePreserveUnsentDraft",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-005"
+        },
+        {
+          "id": "MAP-4c7b07ad7d86",
+          "line": 126,
+          "kind": "reviewed-selector",
+          "name": "testBriefingCardAndActionBarRenderForActiveAndClosedMatters",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-005"
+        }
+      ],
+      "sha256": "6b497af0787f90fc131e2bdedad2e9c7aa5d14b04da133842447d7c054094e57"
+    },
+    "mobileapp/src/screens/HQMatterBriefing.test.tsx": {
+      "layer": "L2",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-1763727d91ad",
+          "line": 45,
+          "kind": "reviewed-selector",
+          "name": "renders stale Situation Briefing Card, HITL prefill actions with closure Alert confirmation, and collapsed withdrawn decisions",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-006"
+        },
+        {
+          "id": "MAP-dd8d104bf1d7",
+          "line": 171,
+          "kind": "reviewed-selector",
+          "name": "renders healthy active working session briefing in English without staleness warning",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HITL-006"
+        }
+      ],
+      "sha256": "915698c81285c846c566e276858205df0cd638eab299e56da7d299cced13b674"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

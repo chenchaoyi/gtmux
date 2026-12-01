@@ -6,7 +6,7 @@
 > 契约（`/api/agents · /api/pane · /api/transcript · /api/diff · /api/icon`），浏览器轮询视图数据，按需获取图标。
 > 获准的输入使用 `/api/send` 和 `/api/upload`；权限和选项使用 `/api/share` 和 `/api/options`。
 > 其他 pane、外观和配对流程使用 `/api/panes`、`/api/theme` 和 `/api/enroll`。
-> 所有者资料卡读取 `/api/participant-profile`；可读的外部会话通过 `/api/session/transcript` 读取，始终绑定确切的 session/home。
+> 所有者资料卡读取 `/api/participant-profile`；所有者专用的 HQ 事项详情弹窗读取 `/api/hq/workspace`（只读态势简报卡、降噪时间线与预填 HQ 输入框动作，不新增工作台 HTTP 写入）；可读的外部会话通过 `/api/session/transcript` 读取，始终绑定确切的 session/home。
 
 上传通过 `POST /api/upload?id=<pane_id>` 提交 multipart `file`。Guest 链接须同时满足主机输入授权、pane 授权未失效、该链接拥有目标 pane 的输入权限，与 `/api/send` 一致。主人及其配对设备仍支持不带 `id` 的上传。
 

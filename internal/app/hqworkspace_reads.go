@@ -158,7 +158,10 @@ type workspaceTurn struct {
 
 type workspaceMessage struct {
 	hqworkspace.Message
-	Reply *transcript.Turn `json:"reply,omitempty"`
+	Reply          *transcript.Turn `json:"reply,omitempty"`
+	DecisionStatus string           `json:"decision_status,omitempty"`
+	ResolvedBy     string           `json:"resolved_by,omitempty"`
+	ResolvedAt     int64            `json:"resolved_at,omitempty"`
 }
 
 type workspaceDetailReport struct {
@@ -197,6 +200,7 @@ func workspaceDetail(s *hqworkspace.Store, scope string, before uint64, earlier 
 		return out, nil
 	}
 	matter := scope
+	var decisionMeta map[string]hqworkspace.DecisionMeta
 	if scope == "global" {
 		matter = ""
 	} else {
@@ -205,8 +209,25 @@ func workspaceDetail(s *hqworkspace.Store, scope string, before uint64, earlier 
 			return out, hqworkspace.ErrNotFound
 		}
 		out.Matter = &m
-		projection := hqworkspace.ProjectMatter(d, m, time.Now().Unix())
+		var live []hqworkspace.LiveSession
+		hasOngoingExec := false
+		for _, a := range m.Participants {
+			if a.RemovedAt == 0 && a.Role == "execution" && a.Until == 0 {
+				hasOngoingExec = true
+				break
+			}
+		}
+		if hasOngoingExec {
+			for _, c := range workspaceCandidates() {
+				if c.Supervisor {
+					continue
+				}
+				live = append(live, hqworkspace.LiveSession{Conversation: c.Conversation, Status: c.Status})
+			}
+		}
+		projection := hqworkspace.ProjectMatterWithSessions(d, m, time.Now().Unix(), live, true)
 		out.Projection = &projection
+		decisionMeta = hqworkspace.AnnotateMessageDecisions(d, scope)
 	}
 	messages, more := hqworkspace.MessagePage(d, matter, before, 60)
 	out.MessageEarlierAvailable = more
@@ -257,7 +278,13 @@ func workspaceDetail(s *hqworkspace.Store, scope string, before uint64, earlier 
 		}
 	}
 	for _, m := range messages {
-		out.Messages = append(out.Messages, workspaceMessage{Message: m, Reply: replies[m.ID]})
+		wm := workspaceMessage{Message: m, Reply: replies[m.ID]}
+		if meta, ok := decisionMeta[m.ID]; ok {
+			wm.DecisionStatus = meta.Status
+			wm.ResolvedBy = meta.ResolvedBy
+			wm.ResolvedAt = meta.ResolvedAt
+		}
+		out.Messages = append(out.Messages, wm)
 	}
 
 	if scope == "global" {

@@ -710,6 +710,10 @@
       list.forEach(function (a) { body.appendChild(rowEl(a)); });
     }
     section('hq', T('Headquarters', 'HQ'), supervisors);
+    if (supervisors.length && SHARE.all) {
+      var hqHead = root.querySelector('[data-section="hq"]');
+      if (hqHead && hqHead.parentElement) hqHead.parentElement.appendChild(hqMattersButton());
+    }
     ORDER.forEach(function (st) { section(st, LABEL[st], by[st]); });
     section('native', T('Elsewhere', '不在 tmux'), natives);
     section('external', T('External conversations', '外部会话'), desktops);
@@ -3380,6 +3384,91 @@
     meta.appendChild(bubbleActions(value)); return meta;
   }
   var dialogSequence = 0;
+  function hqMattersButton() {
+    var btn = el('button', 'hq-matters-btn', T('Matters', '事项'));
+    btn.type = 'button';
+    btn.setAttribute('aria-label', T('HQ matters', 'HQ 事项'));
+    btn.onclick = function (e) { e.stopPropagation(); openHQMatters(); };
+    return btn;
+  }
+  function prefillHQComposer(text) {
+    var supervisors = lastAgents.filter(isHQPane);
+    var hq = supervisors[0];
+    if (!hq || !paneCanInput(hq.pane_id)) return false;
+    openAgent(hq, 'chat');
+    if (paneComposer && paneComposer.el) {
+      var ta = paneComposer.el.querySelector('textarea');
+      if (ta) {
+        if (!ta.value || !ta.value.trim()) {
+          ta.value = text;
+          ta.dispatchEvent(new Event('input', {bubbles: true}));
+        }
+        ta.focus();
+      }
+    }
+    return true;
+  }
+  function openHQMatters(initialMatterID) {
+    if (!SHARE.all || !window.GtmuxHQMatter) return;
+    var sheet = browserDialog(T('HQ matters', 'HQ 事项'));
+    sheet.el.classList.add('hq-matters-dialog');
+    var credential = token, closed = false, requestSeq = 0;
+    sheet.onClose = function () { closed = true; requestSeq++; };
+    function alive(seq) { return !closed && sheet.el.open && credential === token && seq === requestSeq; }
+    function loadList() {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading HQ matters…', '正在加载 HQ 事项…')));
+      api('/api/hq/workspace').then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (data) {
+        if (!data || !alive(seq)) return;
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(window.GtmuxHQMatter.renderMatterList(document, data, {
+          zh: ZH,
+          onSelect: function (id) { loadMatter(id); },
+        }));
+      }).catch(function () {
+        if (!alive(seq)) return;
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(el('p', 'hq-matters-empty', T('Unable to load HQ matters.', '暂时无法读取 HQ 事项。')));
+      });
+    }
+    function loadMatter(id) {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading matter…', '正在加载事项…')));
+      api('/api/hq/workspace?matter=' + encodeURIComponent(id)).then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (detail) {
+        if (!detail || !alive(seq)) return;
+        var supervisors = lastAgents.filter(isHQPane);
+        var canPrefill = !!(supervisors[0] && paneCanInput(supervisors[0].pane_id));
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(window.GtmuxHQMatter.renderMatterDetail(document, detail, {
+          zh: ZH,
+          canPrefill: canPrefill,
+          onBack: loadList,
+          onPrefill: function (text) {
+            sheet.el.close();
+            prefillHQComposer(text);
+          },
+        }));
+      }).catch(function () {
+        if (!alive(seq)) return;
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(el('p', 'hq-matters-empty', T('Unable to load this matter.', '暂时无法读取该事项。')));
+      });
+    }
+    if (initialMatterID) loadMatter(initialMatterID); else loadList();
+  }
+
   function browserDialog(title) {
     var previousFocus = document.activeElement, dialog = document.createElement('dialog'); dialog.className = 'browser-dialog';
     var head = document.createElement('header'); head.className = 'dialog-head';
@@ -3434,6 +3523,12 @@
           var currentHQ = el('details', 'profile-provenance'); currentHQ.appendChild(el('summary', '', T('Current HQ', '当前 HQ')));
           var supervisors = lastAgents.filter(isHQPane); currentHQ.appendChild(el('p', '', supervisors.length === 1 ? supervisors[0].agent : T('No confirmed connected instance', '暂无已确认的在线实例')));
           currentHQ.appendChild(el('p', '', T('Current information; the agent at delivery may differ.', '当前信息；发信时的 Agent 可能不同。'))); sheet.body.appendChild(currentHQ);
+        }
+        if (SHARE.all) {
+          var openMattersBtn = el('button', 'dialog-secondary hq-matters-open', T('HQ matters', '查看 HQ 事项'));
+          openMattersBtn.type = 'button';
+          openMattersBtn.onclick = function () { sheet.el.close(); openHQMatters(); };
+          sheet.body.appendChild(openMattersBtn);
         }
       }
       if (kind === 'agent') loadSpeakerFacts(sheet, source, heading);
@@ -4220,6 +4315,7 @@
       var hq = rosterSection(root, 'hq', T('Headquarters', 'HQ'), supervisors.length, true, 'tree-hq');
       hq.parentElement.setAttribute('aria-label', 'gtmux HQ');
       supervisors.forEach(function (a) { hq.appendChild(treeRow(a, false)); });
+      if (SHARE.all) hq.parentElement.appendChild(hqMattersButton());
     }
     var nWait = (by.waiting || []).length + supervisors.filter(function (a) { return a.status === 'waiting'; }).length;
     $('rail-tab-n').textContent = nWait ? nWait : '';

@@ -6,6 +6,7 @@ struct HQWorkspaceView: View {
     @State private var manage = false
     @State private var rename = false
     @State private var titleDraft = ""
+    @State private var pendingLifecycleState: String? = nil
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var headerHeight: CGFloat = 0
 
@@ -89,21 +90,69 @@ struct HQWorkspaceView: View {
         }
         .onAppear { store.start() }
         .onDisappear { store.stop() }
+        .confirmationDialog(
+            lifecycleConfirmationTitle,
+            isPresented: Binding(
+                get: { pendingLifecycleState != nil },
+                set: { if !$0 { pendingLifecycleState = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let targetState = pendingLifecycleState, let matter = store.currentMatter {
+                Button(
+                    targetState == "completed"
+                        ? l10n.tr("Mark completed", "确认标记完成")
+                        : l10n.tr("Close matter", "确认结束事项"),
+                    role: targetState == "closed" ? .destructive : nil
+                ) {
+                    store.perform(
+                        HQWorkspaceAction(
+                            op: "update", matter: matter.id, state: targetState,
+                            revision: matter.revision))
+                    pendingLifecycleState = nil
+                }
+            }
+            Button(l10n.tr("Cancel", "取消"), role: .cancel) { pendingLifecycleState = nil }
+        } message: {
+            Text(lifecycleConfirmationMessage)
+        }
         .environment(\.hqWorkspaceSheetSize, HQWorkspaceSheet.size(in: bounds.size))
         }
+    }
+
+    private var lifecycleConfirmationTitle: String {
+        guard let matter = store.currentMatter, let state = pendingLifecycleState else { return "" }
+        if state == "completed" {
+            return l10n.tr("Mark “\(matter.title)” as completed?", "确认将「\(matter.title)」标记为已完成？")
+        }
+        return l10n.tr("Close “\(matter.title)”?", "确认结束事项「\(matter.title)」？")
+    }
+
+    private var lifecycleConfirmationMessage: String {
+        if pendingLifecycleState == "closed" {
+            return l10n.tr(
+                "Closing stops pending instructions from being delivered. History and linked records remain readable, and you can reopen the matter later.",
+                "结束事项后将暂停待送达指令；历史记录和关联对话仍保留，后续可随时选择「继续跟进」。")
+        }
+        return l10n.tr(
+            "Marks this matter completed in the workspace. Linked conversations and history remain intact.",
+            "将该事项在工作台中标记为已完成；关联对话和历史记录均保留不变。")
     }
 
     private func detailBody(headerLimit: CGFloat) -> some View {
         VStack(spacing: 0) {
         if let matter = store.currentMatter {
+            let liveWorkers = HQOverviewModel.workers(matter, in: store.snapshot)
+            let briefing = HQMatterBriefingPresentation.summarize(
+                matter: matter,
+                briefing: store.detail?.projection?.briefing,
+                liveWorkers: liveWorkers,
+                sourcesKnown: store.sourcesKnown,
+                l10n: l10n)
             ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(matter.title).font(HQTypography.title).lineLimit(2).textSelection(.enabled)
-                        Text(matter.stateLabel(l10n)).font(HQTypography.body)
-                            .foregroundStyle(
-                                HQMatterGroup.of(matter).status.color)
                         if let origin = matter.origin {
                             HQMatterSource(l10n: l10n, origin: origin)
                         }
@@ -114,23 +163,20 @@ struct HQWorkspaceView: View {
                             titleDraft = matter.title
                             rename = true
                         }
-                        Button(l10n.tr("Mark completed", "标记完成")) {
-                            store.perform(
-                                HQWorkspaceAction(
-                                    op: "update", matter: matter.id, state: "completed",
-                                    revision: matter.revision))
-                        }
-                        Button(l10n.tr("Continue following", "继续跟进")) {
-                            store.perform(
-                                HQWorkspaceAction(
-                                    op: "update", matter: matter.id, state: "open", revision: matter.revision)
-                            )
-                        }
-                        Button(l10n.tr("Close matter", "结束事项")) {
-                            store.perform(
-                                HQWorkspaceAction(
-                                    op: "update", matter: matter.id, state: "closed",
-                                    revision: matter.revision))
+                        if matter.state == "open" || matter.state == "needs-input" {
+                            Button(l10n.tr("Mark completed…", "标记完成…")) {
+                                pendingLifecycleState = "completed"
+                            }
+                            Button(l10n.tr("Close matter…", "结束事项…")) {
+                                pendingLifecycleState = "closed"
+                            }
+                        } else {
+                            Button(l10n.tr("Continue following", "继续跟进")) {
+                                store.perform(
+                                    HQWorkspaceAction(
+                                        op: "update", matter: matter.id, state: "open", revision: matter.revision)
+                                )
+                            }
                         }
                     } label: {
                         Image(systemName: "ellipsis")
@@ -140,6 +186,20 @@ struct HQWorkspaceView: View {
                 HQHumanInputCard(l10n: l10n, matter: matter, preparedChoice: store.preparedHumanChoice) { question, choice in
                     store.prepareHumanReply(question, choice: choice)
                 }
+                HQMatterBriefingCard(l10n: l10n, matter: matter, summary: briefing)
+                HQMatterActionBar(
+                    l10n: l10n,
+                    matter: matter,
+                    acting: store.acting,
+                    onCheckStatus: { store.requestStatusCheck(for: matter, zh: l10n.lang == "zh") },
+                    onAddGuidance: { store.focusComposerForGuidance() },
+                    onRequestComplete: { pendingLifecycleState = "completed" },
+                    onRequestClose: { pendingLifecycleState = "closed" },
+                    onReopen: {
+                        store.perform(
+                            HQWorkspaceAction(
+                                op: "update", matter: matter.id, state: "open", revision: matter.revision))
+                    })
                 HStack {
                     Text(l10n.tr("Agent conversations", "Agent 对话")).font(HQTypography.rowTitle)
                     Spacer()

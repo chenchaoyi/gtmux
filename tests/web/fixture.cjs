@@ -20,6 +20,33 @@ function legacyResponsibility(matter) {
     ? 'HQ must clarify the legacy unstructured question'
     : 'HQ must verify authority and next responsibility; legacy records do not authorize execution'};
 }
+
+function legacyBriefing(matter) {
+  const terminal = !!matter.merged_into || ['completed', 'closed'].includes(matter.state);
+  const unanswered = matter.state === 'needs-input' && !!matter.user_input && !matter.user_input.answer_id;
+  const lastAt = matter.updated_at || 0;
+  const summary = (matter.assessment || '').trim();
+  const hasOngoingExec = (matter.participants || []).some(p => !p.removed_at && p.role === 'execution' && !p.until);
+  const out = {
+    health: terminal ? 'terminal' : unanswered ? 'needs-input' : 'quiet',
+    active_session_count: 0,
+    working_session_count: 0,
+    waiting_session_count: 0,
+    live_sessions_known: !hasOngoingExec,
+    human_action_needed: unanswered,
+    summary_kind: summary ? 'assessment' : 'empty',
+  };
+  if (lastAt > 0) {
+    out.last_activity_at = lastAt;
+    out.idle_seconds = 86400;
+  }
+  if (unanswered) {
+    out.stale = true;
+    out.next_step = matter.user_input.prompt.trim();
+  }
+  if (summary) out.summary = summary;
+  return out;
+}
 const agents = [
   {pane_id: '%901', session: 'Web QA', agent: 'Codex', task: 'Investigate retries', status: 'working', since: now, source: 'tmux'},
   {pane_id: '%902', session: 'Web QA', agent: 'Claude Code', task: 'Review notes', status: 'waiting', since: now, source: 'tmux'},
@@ -72,14 +99,14 @@ async function start() {
             const snapshot=structuredClone(state.workspace);
             for(const key of ['human_input','needs_input'])for(const item of snapshot.overview[key]||[]) {
               const source=snapshot.matters.find(row=>row.id===item.matter_id);
-              if(source)item.next_responsibility=legacyResponsibility(source);
+              if(source){item.next_responsibility=legacyResponsibility(source);item.briefing=legacyBriefing(source);}
               const question=source?.user_input;
               if(question&&!question.answer_id)item.preview={message_id:question.id,kind:'question',body:question.prompt,at:question.at};
             }
             return json(res,200,snapshot);
           }
           const detail=state.matters[matter];
-          return json(res,detail?200:404,detail?{...detail,projection:{next_responsibility:legacyResponsibility(detail.matter)}}:{error:'matter not found'});
+          return json(res,detail?200:404,detail?{...detail,projection:{next_responsibility:legacyResponsibility(detail.matter),briefing:legacyBriefing(detail.matter)}}:{error:'matter not found'});
         }
         if (state.documents && (p === '/api/artifacts/resolve' || p === '/api/artifacts/content')) {
           if(!state.share.all)return json(res,403,{error:'forbidden: not shared'});

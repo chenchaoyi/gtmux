@@ -52,6 +52,7 @@ struct HQWorkspaceConversationView: View {
     @State private var newContent = false
     @State private var uncertain: HQWorkspaceMessage?
     @State private var expandedReports: Set<String> = []
+    @State private var expandedDecisions: Set<String> = []
     var body: some View {
         let rows = HQConversationRow.rows(store.detail)
         let separators = HQChatTimeline.separators(rows.map { $0.at })
@@ -164,6 +165,54 @@ struct HQWorkspaceConversationView: View {
     }
 
     @ViewBuilder private func messageRow(_ message: HQWorkspaceMessage) -> some View {
+        let decisionStatus = HQMatterBriefingPresentation.resolveDecisionStatus(
+            message, matter: store.currentMatter, messages: store.detail?.messages ?? [])
+        if let status = decisionStatus, let badge = HQMatterBriefingPresentation.decisionBadge(status, l10n: l10n) {
+            historicalDecisionRow(message, badge: badge)
+        } else {
+            standardMessageRow(message)
+        }
+    }
+
+    @ViewBuilder private func historicalDecisionRow(_ message: HQWorkspaceMessage, badge: String) -> some View {
+        let isExpanded = expandedDecisions.contains(message.id)
+        let firstLine = message.body.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? message.body
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(badge)
+                    .font(HQTypography.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Color.primary.opacity(0.08), in: Capsule())
+                    .accessibilityIdentifier("hq-decision-badge-\(message.id)")
+                Text(firstLine)
+                    .font(HQTypography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Button(l10n.tr(isExpanded ? "Hide old decision" : "Show old decision", isExpanded ? "收起旧选择" : "展开旧选择")) {
+                    if isExpanded { expandedDecisions.remove(message.id) }
+                    else { expandedDecisions.insert(message.id) }
+                }
+                .buttonStyle(.borderless)
+                .font(HQTypography.caption)
+                .accessibilityIdentifier("hq-decision-toggle-\(message.id)")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.08)))
+            .accessibilityIdentifier("hq-historical-decision-\(message.id)")
+
+            if isExpanded {
+                HQChatBubble(l10n: l10n, user: false, label: "HQ", bodyText: message.body)
+                    .opacity(0.78)
+            }
+        }
+    }
+
+    @ViewBuilder private func standardMessageRow(_ message: HQWorkspaceMessage) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HQChatBubble(
                 l10n: l10n, user: message.speaker == "user",

@@ -4,8 +4,8 @@
 
 The menu-bar HQ card opens a native sidebar/detail workspace. Its context is a
 **matter**: a durable goal independent of a pane or a supervisor conversation.
-Phone and iPad also offer a matter overview over an owner-only read adapter;
-Web keeps its existing HQ interface. No workspace HTTP write endpoint or guest/share access is added. The terminal exposes the same local
+Phone, iPad and owner-scope Web also offer a matter overview/detail surface over an owner-only read adapter;
+guest share links never see HQ matters or access `/api/hq/workspace`. No workspace HTTP write endpoint or guest/share access is added. The terminal exposes the same local
 protocol with `gtmux hq workspace`. Existing board, knowledge, machine and usage
 features share this one window and retain their existing data sources.
 
@@ -33,8 +33,8 @@ number. A missing or ambiguous current pane is an error, while its stored source
 can remain readable. Linked conversation cards show agent, exact current pane/location
 and status. A saved locator without a matching current identity is labelled Last pane;
 a reused pane cannot supply another conversation’s status. The full session ID is
-selectable in the source reader. The duplicate HQ assessment disclosure is removed
-from the header; stored assessments and full conversation remain intact. The toolbar
+selectable in the source reader. Above the timeline, matter detail shows a compact
+**Situation Briefing Card** (plain-language assessment or latest report fallback, deterministic health/staleness signal such as silent duration and live execution session count, next step, and whether human intervention is needed) without duplicating the full conversation history. Directly below the briefing card sits an explicit **Human-in-the-Loop action bar** (`Check latest status`, `Add guidance`, confirmed `Mark completed` / `Close matter`, or `Continue following` when terminal; remote Phone/iPad/Web surfaces prefill the HQ composer without adding HTTP write endpoints). Historical withdrawn, answered, or superseded decision requests in the timeline carry explicit status badges, muted visual styling, and collapse by default while preserving stored text and Copy. Playbook v71 instructs HQ to write assessments and reports in plain HITL order (`goal/verdict -> progress & blockers -> whether user action is needed`) with internal audit IDs moved to trailing references. The toolbar
 provides refresh and an explicit Terminal escape hatch. The HQ card context menu also opens Terminal.
 
 New task requires only an instruction: its first line supplies an editable title.
