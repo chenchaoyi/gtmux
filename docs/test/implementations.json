@@ -7429,5 +7429,21 @@
     "selectors": [
       "TOM-002 generated Web trace-model emits dominant priority and trace-view renders semantic .trace-mark classes"
     ]
+  },
+  "mobileapp/src/screens/HQResourceCards.test.tsx": {
+    "cases": [
+      "HOB-001"
+    ],
+    "selectors": [
+      "HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note"
+    ]
+  },
+  "mobileapp/src/screens/HQOverview.test.tsx": {
+    "cases": [
+      "HOB-002"
+    ],
+    "selectors": [
+      "HOB-002 Needs input cards inside HQOverview omit redundant Your reply needed stamp while preserving question, reason, and tap"
+    ]
   }
 }

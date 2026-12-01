@@ -47943,7 +47943,7 @@
       ]
     },
     "mobileapp/src/screens/HQOverview.test.tsx": {
-      "sha256": "5f099b89886c77fc149b591c1153dbd5d818f6627d7d1ae5b41a8eb7bac39639",
+      "sha256": "4886f040f7a8025ddd24224c9ad9912a78bd8bfef68f31ff5b451ff3f61dba31",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -47978,6 +47978,15 @@
           "name": "stale overview IDs cannot hide canonical matters or inflate visible counts",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-7b1133d96020",
+          "line": 60,
+          "kind": "reviewed-selector",
+          "name": "HOB-002 Needs input cards inside HQOverview omit redundant Your reply needed stamp while preserving question, reason, and tap",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HOB-002"
         }
       ]
     },
@@ -48007,7 +48016,7 @@
       "sha256": "5672b44aa50f55d48c20d64608b8e4ca4c8eecee2641a527f01d9e50ecd0105d"
     },
     "mobileapp/src/screens/HQResourceCards.test.tsx": {
-      "sha256": "71189cf39a11e084e117aea14016b0b83c42eada8487c9f6a7d7ae396a1941d4",
+      "sha256": "5ac692724cebe20c6f1c7e887fc95d9bd627a240c99b27c4e7d600c7ee20c132",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -48021,7 +48030,7 @@
         },
         {
           "id": "LEG-676004ffc6bc",
-          "line": 73,
+          "line": 152,
           "kind": "test.each()",
           "name": "machine %s warning is visible in Board rather than the token card",
           "dynamic": true,
@@ -48029,7 +48038,7 @@
         },
         {
           "id": "LEG-57bed87db168",
-          "line": 91,
+          "line": 166,
           "kind": "test",
           "name": "a retained resource warning stays labelled as a previous reading after refresh failure",
           "dynamic": false,
@@ -48037,11 +48046,20 @@
         },
         {
           "id": "LEG-8a79b39c6646",
-          "line": 99,
+          "line": 175,
           "kind": "test.each()",
           "name": "missing or unwarned machine readings do not invent a warning or healthy verdict",
           "dynamic": true,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-ce4b9f99f200",
+          "line": 71,
+          "kind": "reviewed-selector",
+          "name": "HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HOB-001"
         }
       ]
     },

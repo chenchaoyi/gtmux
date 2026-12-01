@@ -12,14 +12,14 @@ import { DisclosureChevron } from '../ui/DisclosureChevron';
 import { SIcon, IconName } from '../ui/SettingsIcons';
 import { ERRORED_COLOR, StatusColor, type Palette } from '../ui/theme';
 import { parseBoardSections } from './boardSections';
-import { usageDoorValue } from './hqHeaderModel';
+import { tightestPerPlan, usageDoorValue } from './hqHeaderModel';
 import { knowledgeValue } from './knowledgeModel';
 import {
-  matterPreview,
+  boardCardBrief,
   workspaceCounts,
   workspaceSummary,
 } from './hqWorkspaceModel';
-import { boardAge } from './hqZones';
+import { boardAge, planLabel } from './hqZones';
 import { machineWarn } from './usageModel';
 import type { HQResourceReadings } from './useHQResourceSummaries';
 
@@ -38,30 +38,40 @@ export function HQResourceCards({
   zh: boolean;
   wide: boolean;
   width: number;
-  onOpen: (page: Exclude<HQResourceRequest['page'], 'board'>) => void;
+  onOpen: (page: HQResourceRequest['page']) => void;
 }) {
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale > 1.3 || width < 350;
   const t = (en: string, cn: string) => (zh ? cn : en);
   const board = readings.board.value;
+  const boardUpdated = board?.exists
+    ? boardAge(board.updated_at, data.overview.generated_at, zh)
+    : '';
   const boardBrief = useMemo(() => {
     const first = parseBoardSections(board?.text ?? '')[0];
     return first
-      ? matterPreview(
-          first.body || first.title || first.children[0]?.title || '',
+      ? boardCardBrief(
+          first.body || '',
+          first.title || first.children[0]?.title || '',
+          boardUpdated,
+          zh,
         )
       : '';
-  }, [board?.text]);
+  }, [board?.text, boardUpdated, zh]);
   const counts = workspaceCounts(data);
   const knowledge = readings.knowledge.value;
   const usage = readings.usage.value;
-  const usageText = usageDoorValue(
-    (usage?.limits?.windows ?? [])
-      .filter(w => !w.stale)
-      .map(w => ({ label: w.label, pct: w.pct_used, agent: w.agent })),
-    zh,
-    usage?.history,
-  );
+  const activeWindows = (usage?.limits?.windows ?? [])
+    .filter(w => !w.stale)
+    .map(w => ({ label: w.label, pct: w.pct_used, agent: w.agent }));
+  const usageText = usageDoorValue(activeWindows, zh, usage?.history);
+  const hasTokenHistory =
+    !!usage?.history &&
+    ((usage.history.week_out ?? 0) > 0 || (usage.history.today_out ?? 0) > 0);
+  const quotaParts = hasTokenHistory
+    ? tightestPerPlan(activeWindows).map(w => `${planLabel(w, zh)} ${w.pct}%`)
+    : [];
+  const usageQuotaNote = quotaParts.length > 0 ? quotaParts.join(' · ') : undefined;
   const machine = usage?.resource?.machine;
   const warning =
     machine?.tier === 'amber' || machine?.tier === 'red'
@@ -128,6 +138,7 @@ export function HQResourceCards({
         (usage === undefined
           ? unavailable(readings.usage.failed)
           : t('No usage recorded', '暂无用量记录')),
+      note: usageQuotaNote,
       failed: readings.usage.failed,
       loaded: usage !== undefined,
     },
@@ -161,9 +172,7 @@ export function HQResourceCards({
               <Text style={[s.label, { color: pal.fg2 }]}>
                 {resource.title}
               </Text>
-              {resource.key !== 'board' && (
-                <DisclosureChevron open={false} color={pal.fg2} />
-              )}
+              <DisclosureChevron open={false} color={pal.fg2} />
             </View>
             <Text style={[s.value, { color: pal.fg }]}>
               {resource.value.replace(
@@ -195,18 +204,7 @@ export function HQResourceCards({
             )}
           </>
         );
-        // Matters are already below: the board is a briefing, not another door.
-        return page === 'board' ? (
-          <View
-            key={resource.key}
-            testID="hq-resource-board"
-            accessible
-            accessibilityLabel={label}
-            style={style}
-          >
-            {content}
-          </View>
-        ) : (
+        return (
           <TouchableOpacity
             key={resource.key}
             testID={`hq-resource-${resource.key}`}

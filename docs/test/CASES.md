@@ -6,7 +6,7 @@ The catalogue covers 1611 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3946 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3948 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2900 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -383,6 +383,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HND-005 | No orphan request is issued while state cannot publish. Repair makes the still-active alert immediately eligible once; no duplicate follows. |
 | HND-006 | The active workspace cannot be implicitly initialized from an outage and the relay notices remain live while their parent is unavailable. A genuinely new workspace can initialize. Exact confirmed resolution only retracts its own notice. No delivery intent is executed. |
 | HND-007 | Unknown state does not clear either notice. Recovery retries cleanup and removes only the resolved notice. No extra alert is posted. |
+| HOB-001 | Board card never renders raw column headers like 'pane loc 在做什么'; shows clean tracked pane count and board age, opens 'board' on tap, shows on-hold count, and Usage card renders plan quota note. |
+| HOB-002 | Cards inside the Needs input group do not repeat the redundant Your reply needed stamp line, saving vertical space while keeping question, why, and tap navigation intact. |
 | MC-HQ-OVERVIEW-STATE | Overview groups exclude completed/closed/merged matters even with stale projection IDs; a stage-result body never changes an open goal. Valid saved rows fill a bounded three-item preview and hidden counts match unique displayed records. |
 | MC-HQ-OVERVIEW-MORE | At the bottom of each truncated native HQ section an explicit remaining/total control opens all matters and can select a hidden record without writes; no extra control when all records fit. Complete minimum/wide light/dark bilingual fixtures preserve text/viewport geometry. |
 | MC-HQ-OVERVIEW-BRIEF | The native row presents canonical current assessment before historical receipt text, explicitly names the unfinished goal state and never treats unavailable source metadata as an idle/completed worker; no guessed human decision or completion from titles, Stop or report prose. |
