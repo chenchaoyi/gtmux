@@ -1,0 +1,3 @@
+- HQ Human-in-the-Loop briefing & actions: open HQ tracking matters now show a structured Situation Briefing card (goal, live session state, staleness/next step) with one-tap intervention actions (check progress, send guidance, take over, or mark resolved) and denoised timeline history.
+- Unified session page & Diff polish: light-mode Diff theming with selectable code, Expand/Collapse all, manual Refresh, and saved Wrap preference; persisted terminal layout; desktop conversation display & fullscreen controls; scoped history clear; and detached-HEAD Diff access.
+- Trace Inspector upgrades: timeline overview minimap, sectioned Record type / Session filters, calibrated light-mode links, Copy path fallback for file previews, and Jump to chat directly to the matching turn.
