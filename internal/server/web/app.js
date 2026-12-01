@@ -3084,6 +3084,12 @@
     if (sid) state.session = sid;
     return redraw;
   }
+  function chatBackgroundLabel(agent) {
+    var n = agent && agent.bg_count > 1 ? agent.bg_count : 1;
+    return n > 1
+      ? T('⧗ ' + n + ' background tasks running', '⧗ ' + n + ' 个后台任务运行中')
+      : T('⧗ Background task running', '⧗ 后台任务运行中');
+  }
   function syncChatLive(host, agent, valid) {
     var id = agent && agent.pane_id, panel = host.querySelector('.chat-live');
     if (panel && panel.dataset.pane !== id) { panel.remove(); panel = null; }
@@ -3093,7 +3099,7 @@
     var observation = agent.observed_conversation;
     var scope = livePaneScope(agent);
     var observed = observation && JSON.stringify([observation.home_id, observation.session_id]);
-    var state = chatLive[id], working = agent.status === 'working';
+    var state = chatLive[id], working = agent.status === 'working', bg = !!agent.bg;
     if (!state || state.scope !== scope || (observed && observed !== state.observed)) {
       state = freshLiveReader(id, scope, observed);
     }
@@ -3121,13 +3127,15 @@
       if (panel) panel.remove();
       return;
     }
-    if (!working && !state.open) { if (panel) panel.remove(); return; }
+    if (!working && !bg && !state.open) { if (panel) panel.remove(); return; }
     if (!panel) {
       panel = el('details', 'chat-live'); panel.dataset.pane = id; panel.liveState = state;
       var summary = el('summary', 'live-summary'); summary.dataset.chatFocus = 'live-summary';
       var dot = el('span', 'live-dot'); dot.setAttribute('aria-hidden', 'true'); summary.appendChild(dot);
       panel.statusLabel = el('strong'); summary.appendChild(panel.statusLabel);
       panel.clock = el('span', 'live-clock'); summary.appendChild(panel.clock);
+      panel.bgBadge = el('span', 'live-bg-badge'); panel.bgBadge.hidden = true; summary.appendChild(panel.bgBadge);
+      panel.bgDetail = el('span', 'live-bg-detail'); panel.bgDetail.hidden = true; summary.appendChild(panel.bgDetail);
       panel.action = el('span', 'live-action'); summary.appendChild(panel.action);
       var chevron = el('span', 'live-chevron'); chevron.innerHTML = uiIcon('chevron'); summary.appendChild(chevron);
       panel.grip = el('div', 'live-resize'); panel.grip.dataset.chatFocus = 'live-resize';
@@ -3170,7 +3178,7 @@
         if (open) pollChatLive(id);
         else {
           cancelRead('live:' + id);
-          if (state.status !== 'working') panel.remove();
+          if (state.status !== 'working' && !(state.agent && state.agent.bg)) panel.remove();
         }
       }
       summary.onclick = function (event) {
@@ -3197,9 +3205,27 @@
     panel.tools.hidden = !pendingHistory && !state.frozen;
   }
   function paintLive(panel, state) {
+    var bg = !!(state.agent && state.agent.bg);
     panel.dataset.status = state.status;
-    panel.statusLabel.textContent = LABEL[state.status] || state.status;
-    panel.clock.textContent = liveDuration(state.agent);
+    if (bg) panel.dataset.bg = '1'; else delete panel.dataset.bg;
+    if (state.status !== 'working' && bg) {
+      panel.statusLabel.textContent = chatBackgroundLabel(state.agent);
+      panel.clock.textContent = '';
+      if (panel.bgBadge) { panel.bgBadge.hidden = true; panel.bgBadge.textContent = ''; }
+    } else {
+      panel.statusLabel.textContent = LABEL[state.status] || state.status;
+      panel.clock.textContent = liveDuration(state.agent);
+      if (panel.bgBadge) {
+        panel.bgBadge.hidden = !bg;
+        panel.bgBadge.textContent = bg ? chatBackgroundLabel(state.agent) : '';
+      }
+    }
+    if (panel.bgDetail) {
+      var bgText = bg && state.agent.bg_text ? state.agent.bg_text : '';
+      panel.bgDetail.hidden = !bgText;
+      panel.bgDetail.textContent = bgText;
+      panel.bgDetail.title = bgText;
+    }
     panel.action.textContent = state.open ? T('Collapse', '收起') : T('Live output', '展开实时输出');
     freezeLiveSelection(panel, state);
     paintLiveTools(panel, state);

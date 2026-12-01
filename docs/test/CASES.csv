@@ -2785,6 +2785,7 @@ LEG-afdda8c6ed08,L1,Go core / CLI / server,internal/radar/agents_test.go,313,Tes
 LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
 MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,AGY-BG-001
+MAP-620b36d2077b,L1,reviewed implementation,internal/radar/agy_bg_test.go,98,reviewed-selector,TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask,False,"AGY-BG-001,CBT-001"
 MAP-e248f9628d3a,L2,reviewed implementation,internal/radar/agy_wait_test.go,13,reviewed-selector,TestAGYSEL002_AntigravityScreenWaitLifecycleAndDigest,False,AGY-SEL-002
 MAP-e88c0ded5ae1,L2,reviewed implementation,internal/radar/closed_frontend_test.go,18,reviewed-selector,TestClosedBoundResumedWorkerHistoryAndPreservation,False,HXF-002
 MAP-c49705115ac9,L3,reviewed implementation,internal/radar/codex_completed_marker_test.go,15,reviewed-selector,TestGatherCompletedOwnTurnSurvivesLateActiveMarker,False,"CET-002,CET-003"
@@ -3438,89 +3439,90 @@ LEG-1b433e4e5c31,L2,Browser,internal/server/web/activity.test.cjs,18,test,activi
 LEG-a01ff337ffdb,L2,Browser,internal/server/web/activity.test.cjs,28,test,delegation and wait previews explain only explicit recorded parameters,False,legacy-not-retrospectively-reviewed
 LEG-ad0634dff277,L2,Browser,internal/server/web/activity.test.cjs,51,test,previews bound whitespace and spoken length without splitting a surrogate pair,False,legacy-not-retrospectively-reviewed
 LEG-5d9d3e1cd25a,L2,Browser,internal/server/web/app.test.cjs,15,test,browser and native attachment prompt identities share the same contract,False,legacy-not-retrospectively-reviewed
-LEG-927e0ef77975,L2,Browser,internal/server/web/app.test.cjs,139,test,"stale share reaches guest scope and every empty radar, then recovers on a roster poll",False,legacy-not-retrospectively-reviewed
-LEG-914a035f442f,L2,Browser,internal/server/web/app.test.cjs,178,test,owner and ordinary empty guest scopes do not claim expired access,False,legacy-not-retrospectively-reviewed
-LEG-367af905ddd6,L2,Browser,internal/server/web/app.test.cjs,190,test,"manual code uses the Mac path prefix, enrolls, and clears the code",False,legacy-not-retrospectively-reviewed
-LEG-2775e91b17b6,G,Browser,internal/server/web/app.test.cjs,202,test,browser entry resolves every asset and API inside the same Mac path,False,legacy-not-retrospectively-reviewed
-LEG-9f03db7b4523,L2,Browser,internal/server/web/app.test.cjs,238,test,rejected code stays editable and shows a clear error,False,legacy-not-retrospectively-reviewed
-LEG-7c5b615be7de,L2,Browser,internal/server/web/app.test.cjs,248,test,the rejected-code message also applies to the owner pairing a browser,False,legacy-not-retrospectively-reviewed
-LEG-b1dd8dd77e02,L2,Browser,internal/server/web/app.test.cjs,255,test,connection badge distinguishes one retry from offline,False,legacy-not-retrospectively-reviewed
-LEG-476be0e7250e,L2,Browser,internal/server/web/app.test.cjs,265,test,composer restores a refused message and shows the server reason,False,legacy-not-retrospectively-reviewed
-LEG-0314700bd33d,L2,Browser,internal/server/web/app.test.cjs,281,test,attachments name the pane and preserve the input refusal,False,legacy-not-retrospectively-reviewed
-LEG-6664266b2957,L2,Browser,internal/server/web/app.test.cjs,310,test,"pane browser HQ identity uses role, preserves custom names and raw targets",False,legacy-not-retrospectively-reviewed
-LEG-3ec6e796e605,L2,Browser,internal/server/web/app.test.cjs,327,test,"real pane renderer marks HQ groups and rows, including a filtered sibling",False,legacy-not-retrospectively-reviewed
-LEG-f299b6edf339,L2,Browser,internal/server/web/app.test.cjs,363,test,"the header counts every non-zero agent state, running included",False,legacy-not-retrospectively-reviewed
-LEG-0057ed494fc4,L2,Browser,internal/server/web/app.test.cjs,373,test,"before the first read the browser says it is reading, and a failed read is not an empty Mac",False,legacy-not-retrospectively-reviewed
-LEG-49e15db0851c,L2,Browser,internal/server/web/app.test.cjs,392,test,a failed refresh keeps the rows and says they were not refreshed; an empty list is still empty,False,legacy-not-retrospectively-reviewed
-LEG-2973273ca39b,L2,Browser,internal/server/web/app.test.cjs,405,test,"agent rows carry their real radar status, and the header rolls it up",False,legacy-not-retrospectively-reviewed
-LEG-6f7fb92603c6,L2,Browser,internal/server/web/app.test.cjs,424,test,"a folded session keeps its rollup, the fold is remembered, and a search looks inside it",False,legacy-not-retrospectively-reviewed
+LEG-927e0ef77975,L2,Browser,internal/server/web/app.test.cjs,140,test,"stale share reaches guest scope and every empty radar, then recovers on a roster poll",False,legacy-not-retrospectively-reviewed
+LEG-914a035f442f,L2,Browser,internal/server/web/app.test.cjs,179,test,owner and ordinary empty guest scopes do not claim expired access,False,legacy-not-retrospectively-reviewed
+LEG-367af905ddd6,L2,Browser,internal/server/web/app.test.cjs,191,test,"manual code uses the Mac path prefix, enrolls, and clears the code",False,legacy-not-retrospectively-reviewed
+LEG-2775e91b17b6,G,Browser,internal/server/web/app.test.cjs,203,test,browser entry resolves every asset and API inside the same Mac path,False,legacy-not-retrospectively-reviewed
+LEG-9f03db7b4523,L2,Browser,internal/server/web/app.test.cjs,239,test,rejected code stays editable and shows a clear error,False,legacy-not-retrospectively-reviewed
+LEG-7c5b615be7de,L2,Browser,internal/server/web/app.test.cjs,249,test,the rejected-code message also applies to the owner pairing a browser,False,legacy-not-retrospectively-reviewed
+LEG-b1dd8dd77e02,L2,Browser,internal/server/web/app.test.cjs,256,test,connection badge distinguishes one retry from offline,False,legacy-not-retrospectively-reviewed
+LEG-476be0e7250e,L2,Browser,internal/server/web/app.test.cjs,266,test,composer restores a refused message and shows the server reason,False,legacy-not-retrospectively-reviewed
+LEG-0314700bd33d,L2,Browser,internal/server/web/app.test.cjs,282,test,attachments name the pane and preserve the input refusal,False,legacy-not-retrospectively-reviewed
+LEG-6664266b2957,L2,Browser,internal/server/web/app.test.cjs,311,test,"pane browser HQ identity uses role, preserves custom names and raw targets",False,legacy-not-retrospectively-reviewed
+LEG-3ec6e796e605,L2,Browser,internal/server/web/app.test.cjs,328,test,"real pane renderer marks HQ groups and rows, including a filtered sibling",False,legacy-not-retrospectively-reviewed
+LEG-f299b6edf339,L2,Browser,internal/server/web/app.test.cjs,364,test,"the header counts every non-zero agent state, running included",False,legacy-not-retrospectively-reviewed
+LEG-0057ed494fc4,L2,Browser,internal/server/web/app.test.cjs,374,test,"before the first read the browser says it is reading, and a failed read is not an empty Mac",False,legacy-not-retrospectively-reviewed
+LEG-49e15db0851c,L2,Browser,internal/server/web/app.test.cjs,393,test,a failed refresh keeps the rows and says they were not refreshed; an empty list is still empty,False,legacy-not-retrospectively-reviewed
+LEG-2973273ca39b,L2,Browser,internal/server/web/app.test.cjs,406,test,"agent rows carry their real radar status, and the header rolls it up",False,legacy-not-retrospectively-reviewed
+LEG-6f7fb92603c6,L2,Browser,internal/server/web/app.test.cjs,425,test,"a folded session keeps its rollup, the fold is remembered, and a search looks inside it",False,legacy-not-retrospectively-reviewed
 LEG-75849b0de514,L2,Browser,internal/server/web/app.test.cjs,448,test,the browser matcher gives the phone's answer for every shared case,False,legacy-not-retrospectively-reviewed
 LEG-f091ef91ee97,G,Browser,internal/server/web/app.test.cjs,457,test,the browser costs characters with the phone's tmux-measured widths,False,legacy-not-retrospectively-reviewed
-LEG-cffde14bf2aa,L2,Browser,internal/server/web/app.test.cjs,486,test,the pane view moves a recognised row into the bar and leaves everything else alone,False,legacy-not-retrospectively-reviewed
-LEG-d77851769356,L2,Browser,internal/server/web/app.test.cjs,507,test,"an unexplained cut row asks the log, at most once per 4 s, then shows the bar",False,legacy-not-retrospectively-reviewed
-LEG-c733bada1237,L2,Browser,internal/server/web/app.test.cjs,524,test,chat mode never takes the row,False,legacy-not-retrospectively-reviewed
-LEG-188a56d517ad,G,Browser,internal/server/web/app.test.cjs,535,test,"the bar is two real buttons, and each does its own thing",False,legacy-not-retrospectively-reviewed
+LEG-cffde14bf2aa,L2,Browser,internal/server/web/app.test.cjs,487,test,the pane view moves a recognised row into the bar and leaves everything else alone,False,legacy-not-retrospectively-reviewed
+LEG-d77851769356,L2,Browser,internal/server/web/app.test.cjs,508,test,"an unexplained cut row asks the log, at most once per 4 s, then shows the bar",False,legacy-not-retrospectively-reviewed
+LEG-c733bada1237,L2,Browser,internal/server/web/app.test.cjs,525,test,chat mode never takes the row,False,legacy-not-retrospectively-reviewed
+LEG-188a56d517ad,G,Browser,internal/server/web/app.test.cjs,536,test,"the bar is two real buttons, and each does its own thing",False,legacy-not-retrospectively-reviewed
 LEG-25ff00791f7b,L2,Browser,internal/server/web/app.test.cjs,564,test,a taller bar moves the terminal down,False,legacy-not-retrospectively-reviewed
-LEG-8cb281e187d0,L2,Browser,internal/server/web/app.test.cjs,584,test,the log is asked again only with the ETag it last gave,False,legacy-not-retrospectively-reviewed
-LEG-cb3890d2c3e4,L2,Browser,internal/server/web/app.test.cjs,601,test,"a refused or unanswered send keeps the text and says why, without resending",False,legacy-not-retrospectively-reviewed
-LEG-225b8df3d1dc,L2,Browser,internal/server/web/app.test.cjs,630,test,"no parsed choices, no number buttons",False,legacy-not-retrospectively-reviewed
-LEG-3b7282184433,L2,Browser,internal/server/web/app.test.cjs,653,test,a failed options request clears the choices it had shown,False,legacy-not-retrospectively-reviewed
-LEG-e1c0c2cb31db,L2,Browser,internal/server/web/app.test.cjs,676,test,desktop work conversations have a distinct group and saved follow badge,False,legacy-not-retrospectively-reviewed
-LEG-006018049aa3,L2,Browser,internal/server/web/app.test.cjs,689,test,`pane browser icon retains its accessible name and SVG in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-6f5d411e6e12,L2,Browser,internal/server/web/app.test.cjs,701,test,`conversation controls match app order and omit Chat for shell panes in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-123b7c39e2f4,L2,Browser,internal/server/web/app.test.cjs,715,test,opening a shell hides Chat without overwriting the saved agent layout,False,legacy-not-retrospectively-reviewed
-LEG-5f74591b0b97,L2,Browser,internal/server/web/app.test.cjs,726,test,a plain pane keeps its roster label when opened in focus,False,legacy-not-retrospectively-reviewed
-LEG-867e608e0fae,G,Browser,internal/server/web/app.test.cjs,735,test,focus HTML preserves Chat before Terminal alongside the real tile controls,False,legacy-not-retrospectively-reviewed
-LEG-6781c16bf8da,L2,Browser,internal/server/web/app.test.cjs,742,test,`pane status accessible names match shared labels in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-214216561ba3,L2,Browser,internal/server/web/app.test.cjs,753,test,both Chat surfaces render user markdown without altering transcript or executing HTML,False,legacy-not-retrospectively-reviewed
-LEG-1613974e808a,L2,Browser,internal/server/web/app.test.cjs,771,test,nested Markdown links retain their destination and emphasis in the composed DOM,False,legacy-not-retrospectively-reviewed
-LEG-bb9e09d0bab2,L2,Browser,internal/server/web/app.test.cjs,781,test,markdown links only allow web and email destinations,False,legacy-not-retrospectively-reviewed
-LEG-16f233c82355,L2,Browser,internal/server/web/app.test.cjs,787,test,native rows are status-only on the workbench and cannot create a tile or focus,False,legacy-not-retrospectively-reviewed
-LEG-404d4ad0ae04,L2,Browser,internal/server/web/app.test.cjs,809,test,previous and next pane navigation skips native sessions,False,legacy-not-retrospectively-reviewed
-LEG-1be9d2260ef7,L2,Browser,internal/server/web/app.test.cjs,821,test,cycling focused panes preserves the workbench return destination,False,legacy-not-retrospectively-reviewed
-LEG-04e0b94ddc07,L2,Browser,internal/server/web/app.test.cjs,833,test,IME confirmation and Return preserve the draft; modified Enter sends once,False,legacy-not-retrospectively-reviewed
-LEG-0954effc37e5,L2,Browser,internal/server/web/app.test.cjs,858,test,`a delayed terminal ${status} response cannot affect another pane`,True,legacy-not-retrospectively-reviewed
-LEG-8ad4e27cd013,L2,Browser,internal/server/web/app.test.cjs,873,test,returning to the same pane and mode still discards its previous request,False,legacy-not-retrospectively-reviewed
-LEG-78d9a99fd201,L2,Browser,internal/server/web/app.test.cjs,883,test,slow reads coalesce and a later completed read replaces them,False,legacy-not-retrospectively-reviewed
-LEG-e469d5ea47b9,L2,Browser,internal/server/web/app.test.cjs,914,test,a delayed transcript body cannot replace the new pane conversation,False,legacy-not-retrospectively-reviewed
-LEG-33eb40895081,L2,Browser,internal/server/web/app.test.cjs,925,test,chat refreshes step details and segment text without a turn/count change,False,legacy-not-retrospectively-reviewed
-LEG-ee73b8700d57,L2,Browser,internal/server/web/app.test.cjs,936,test,tile chat refreshes segments even when prompt and response stay unchanged,False,legacy-not-retrospectively-reviewed
-LEG-2923dc925823,L2,Browser,internal/server/web/app.test.cjs,947,test,revocation clears focus and capability chrome and allows a fresh code,False,legacy-not-retrospectively-reviewed
-LEG-fbe14661bcac,L2,Browser,internal/server/web/app.test.cjs,963,test,revocation disposes cached tiles while retaining layout for scoped restoration,False,legacy-not-retrospectively-reviewed
-LEG-ae2f8264ea02,L2,Browser,internal/server/web/app.test.cjs,977,test,a late roster authorization failure cannot replace a focused view with a gate,False,legacy-not-retrospectively-reviewed
-LEG-ecafb173782a,L2,Browser,internal/server/web/app.test.cjs,987,test,a late tile transcript cannot repaint a removed tile or a later mode instance,False,legacy-not-retrospectively-reviewed
-LEG-9eaa37420614,L2,Browser,internal/server/web/app.test.cjs,999,test,radar polls coalesce slow reads; a view change aborts the old scope,False,legacy-not-retrospectively-reviewed
-LEG-1a02b7edcb57,L2,Browser,internal/server/web/app.test.cjs,1011,test,read deadline releases its slot even when the transport ignores abort,False,legacy-not-retrospectively-reviewed
-LEG-b4d5158372c5,L2,Browser,internal/server/web/app.test.cjs,1025,test,busy delivery feedback expires without an idle transition and never dismisses a later failure,False,legacy-not-retrospectively-reviewed
-LEG-9c73b34c2255,L2,Browser,internal/server/web/app.test.cjs,1057,test,"DSH external history has scoped requests, read-only chrome and independent grants",False,legacy-not-retrospectively-reviewed
-LEG-db8c43aad41a,L2,Browser,internal/server/web/app.test.cjs,1074,test,a late external conversation cannot repaint another home or a closed reader,False,legacy-not-retrospectively-reviewed
-LEG-22477449e996,L2,Browser,internal/server/web/app.test.cjs,1085,test,external reader retries a failed body without accepting its validator,False,legacy-not-retrospectively-reviewed
-LEG-e01f783f4f7b,L2,Browser,internal/server/web/app.test.cjs,1095,test,native host presentation retains uncertainty and read-only routing in both languages,False,legacy-not-retrospectively-reviewed
-LEG-3477972cf0a2,L2,Browser,internal/server/web/app.test.cjs,1109,test,`neutral and completed agents share the existing quiet group in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-0933790bc2ef,L2,Browser,internal/server/web/app.test.cjs,1130,test,single-pane input sync uses the composer created during focus setup,False,legacy-not-retrospectively-reviewed
-LEG-2c216599ada0,L2,Browser,internal/server/web/app.test.cjs,1139,test,activity counts repeated tools and renders ordered plain-text details,False,legacy-not-retrospectively-reviewed
-LEG-cfa9ad3db0dd,L2,Browser,internal/server/web/app.test.cjs,1162,test,focused radar buttons keep Enter even when a different row is selected,False,legacy-not-retrospectively-reviewed
-LEG-52bff5800956,L2,Browser,internal/server/web/app.test.cjs,1178,test,"chat shortcuts leave modified keys, composition and interactive targets alone",False,legacy-not-retrospectively-reviewed
-LEG-c02806f0a60c,L2,Browser,internal/server/web/app.test.cjs,1203,test,the explicit workbench palette shortcut stays available without taking other combinations,False,legacy-not-retrospectively-reviewed
-LEG-9c5790923661,L2,Browser,internal/server/web/app.test.cjs,1224,test,'copy uses its fallback when the Clipboard API is ' + failure,True,legacy-not-retrospectively-reviewed
-LEG-b04978c9c0ea,L2,Browser,internal/server/web/app.test.cjs,1237,test,clipboard failure never reports copied and repeated pending clicks are coalesced,False,legacy-not-retrospectively-reviewed
-LEG-ad4977637db7,L2,Browser,internal/server/web/app.test.cjs,1252,test,a focused composer keeps a separate draft per pane and restores failures to their original pane,False,legacy-not-retrospectively-reviewed
-LEG-b2734f8d8149,L2,Browser,internal/server/web/app.test.cjs,1272,test,resetting a composer clears every pane draft and ignores a late send failure,False,legacy-not-retrospectively-reviewed
+LEG-8cb281e187d0,L2,Browser,internal/server/web/app.test.cjs,585,test,the log is asked again only with the ETag it last gave,False,legacy-not-retrospectively-reviewed
+LEG-cb3890d2c3e4,L2,Browser,internal/server/web/app.test.cjs,602,test,"a refused or unanswered send keeps the text and says why, without resending",False,legacy-not-retrospectively-reviewed
+LEG-225b8df3d1dc,L2,Browser,internal/server/web/app.test.cjs,631,test,"no parsed choices, no number buttons",False,legacy-not-retrospectively-reviewed
+LEG-3b7282184433,L2,Browser,internal/server/web/app.test.cjs,654,test,a failed options request clears the choices it had shown,False,legacy-not-retrospectively-reviewed
+LEG-e1c0c2cb31db,L2,Browser,internal/server/web/app.test.cjs,677,test,desktop work conversations have a distinct group and saved follow badge,False,legacy-not-retrospectively-reviewed
+LEG-006018049aa3,L2,Browser,internal/server/web/app.test.cjs,690,test,`pane browser icon retains its accessible name and SVG in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-6f5d411e6e12,L2,Browser,internal/server/web/app.test.cjs,702,test,`conversation controls match app order and omit Chat for shell panes in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-123b7c39e2f4,L2,Browser,internal/server/web/app.test.cjs,716,test,opening a shell hides Chat without overwriting the saved agent layout,False,legacy-not-retrospectively-reviewed
+LEG-5f74591b0b97,L2,Browser,internal/server/web/app.test.cjs,727,test,a plain pane keeps its roster label when opened in focus,False,legacy-not-retrospectively-reviewed
+LEG-867e608e0fae,G,Browser,internal/server/web/app.test.cjs,736,test,focus HTML preserves Chat before Terminal alongside the real tile controls,False,legacy-not-retrospectively-reviewed
+LEG-6781c16bf8da,L2,Browser,internal/server/web/app.test.cjs,743,test,`pane status accessible names match shared labels in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-214216561ba3,L2,Browser,internal/server/web/app.test.cjs,754,test,both Chat surfaces render user markdown without altering transcript or executing HTML,False,legacy-not-retrospectively-reviewed
+LEG-1613974e808a,L2,Browser,internal/server/web/app.test.cjs,772,test,nested Markdown links retain their destination and emphasis in the composed DOM,False,legacy-not-retrospectively-reviewed
+LEG-bb9e09d0bab2,L2,Browser,internal/server/web/app.test.cjs,782,test,markdown links only allow web and email destinations,False,legacy-not-retrospectively-reviewed
+LEG-16f233c82355,L2,Browser,internal/server/web/app.test.cjs,788,test,native rows are status-only on the workbench and cannot create a tile or focus,False,legacy-not-retrospectively-reviewed
+LEG-404d4ad0ae04,L2,Browser,internal/server/web/app.test.cjs,810,test,previous and next pane navigation skips native sessions,False,legacy-not-retrospectively-reviewed
+LEG-1be9d2260ef7,L2,Browser,internal/server/web/app.test.cjs,822,test,cycling focused panes preserves the workbench return destination,False,legacy-not-retrospectively-reviewed
+LEG-04e0b94ddc07,L2,Browser,internal/server/web/app.test.cjs,834,test,IME confirmation and Return preserve the draft; modified Enter sends once,False,legacy-not-retrospectively-reviewed
+LEG-0954effc37e5,L2,Browser,internal/server/web/app.test.cjs,859,test,`a delayed terminal ${status} response cannot affect another pane`,True,legacy-not-retrospectively-reviewed
+LEG-8ad4e27cd013,L2,Browser,internal/server/web/app.test.cjs,874,test,returning to the same pane and mode still discards its previous request,False,legacy-not-retrospectively-reviewed
+LEG-78d9a99fd201,L2,Browser,internal/server/web/app.test.cjs,884,test,slow reads coalesce and a later completed read replaces them,False,legacy-not-retrospectively-reviewed
+LEG-e469d5ea47b9,L2,Browser,internal/server/web/app.test.cjs,915,test,a delayed transcript body cannot replace the new pane conversation,False,legacy-not-retrospectively-reviewed
+LEG-33eb40895081,L2,Browser,internal/server/web/app.test.cjs,926,test,chat refreshes step details and segment text without a turn/count change,False,legacy-not-retrospectively-reviewed
+LEG-ee73b8700d57,L2,Browser,internal/server/web/app.test.cjs,937,test,tile chat refreshes segments even when prompt and response stay unchanged,False,legacy-not-retrospectively-reviewed
+LEG-2923dc925823,L2,Browser,internal/server/web/app.test.cjs,948,test,revocation clears focus and capability chrome and allows a fresh code,False,legacy-not-retrospectively-reviewed
+LEG-fbe14661bcac,L2,Browser,internal/server/web/app.test.cjs,964,test,revocation disposes cached tiles while retaining layout for scoped restoration,False,legacy-not-retrospectively-reviewed
+LEG-ae2f8264ea02,L2,Browser,internal/server/web/app.test.cjs,978,test,a late roster authorization failure cannot replace a focused view with a gate,False,legacy-not-retrospectively-reviewed
+LEG-ecafb173782a,L2,Browser,internal/server/web/app.test.cjs,988,test,a late tile transcript cannot repaint a removed tile or a later mode instance,False,legacy-not-retrospectively-reviewed
+LEG-9eaa37420614,L2,Browser,internal/server/web/app.test.cjs,1000,test,radar polls coalesce slow reads; a view change aborts the old scope,False,legacy-not-retrospectively-reviewed
+LEG-1a02b7edcb57,L2,Browser,internal/server/web/app.test.cjs,1012,test,read deadline releases its slot even when the transport ignores abort,False,legacy-not-retrospectively-reviewed
+LEG-b4d5158372c5,L2,Browser,internal/server/web/app.test.cjs,1026,test,busy delivery feedback expires without an idle transition and never dismisses a later failure,False,legacy-not-retrospectively-reviewed
+LEG-9c73b34c2255,L2,Browser,internal/server/web/app.test.cjs,1058,test,"DSH external history has scoped requests, read-only chrome and independent grants",False,legacy-not-retrospectively-reviewed
+LEG-db8c43aad41a,L2,Browser,internal/server/web/app.test.cjs,1075,test,a late external conversation cannot repaint another home or a closed reader,False,legacy-not-retrospectively-reviewed
+LEG-22477449e996,L2,Browser,internal/server/web/app.test.cjs,1086,test,external reader retries a failed body without accepting its validator,False,legacy-not-retrospectively-reviewed
+LEG-e01f783f4f7b,L2,Browser,internal/server/web/app.test.cjs,1096,test,native host presentation retains uncertainty and read-only routing in both languages,False,legacy-not-retrospectively-reviewed
+LEG-3477972cf0a2,L2,Browser,internal/server/web/app.test.cjs,1110,test,`neutral and completed agents share the existing quiet group in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-0933790bc2ef,L2,Browser,internal/server/web/app.test.cjs,1131,test,single-pane input sync uses the composer created during focus setup,False,legacy-not-retrospectively-reviewed
+LEG-2c216599ada0,L2,Browser,internal/server/web/app.test.cjs,1140,test,activity counts repeated tools and renders ordered plain-text details,False,legacy-not-retrospectively-reviewed
+LEG-cfa9ad3db0dd,L2,Browser,internal/server/web/app.test.cjs,1163,test,focused radar buttons keep Enter even when a different row is selected,False,legacy-not-retrospectively-reviewed
+LEG-52bff5800956,L2,Browser,internal/server/web/app.test.cjs,1179,test,"chat shortcuts leave modified keys, composition and interactive targets alone",False,legacy-not-retrospectively-reviewed
+LEG-c02806f0a60c,L2,Browser,internal/server/web/app.test.cjs,1204,test,the explicit workbench palette shortcut stays available without taking other combinations,False,legacy-not-retrospectively-reviewed
+LEG-9c5790923661,L2,Browser,internal/server/web/app.test.cjs,1225,test,'copy uses its fallback when the Clipboard API is ' + failure,True,legacy-not-retrospectively-reviewed
+LEG-b04978c9c0ea,L2,Browser,internal/server/web/app.test.cjs,1238,test,clipboard failure never reports copied and repeated pending clicks are coalesced,False,legacy-not-retrospectively-reviewed
+LEG-ad4977637db7,L2,Browser,internal/server/web/app.test.cjs,1253,test,a focused composer keeps a separate draft per pane and restores failures to their original pane,False,legacy-not-retrospectively-reviewed
+LEG-b2734f8d8149,L2,Browser,internal/server/web/app.test.cjs,1273,test,resetting a composer clears every pane draft and ignores a late send failure,False,legacy-not-retrospectively-reviewed
 LEG-fbaa0fe75e31,L2,Browser,internal/server/web/app.test.cjs,1268,test,live preview uses the last fourteen captured rows and removes terminal control sequences,False,legacy-not-retrospectively-reviewed
-LEG-db13d973fbff,L2,Browser,internal/server/web/app.test.cjs,1297,test,composer persists a scoped draft and isolates another credential on the same pane,False,legacy-not-retrospectively-reviewed
-LEG-4fd9f327715a,L2,Browser,internal/server/web/app.test.cjs,1311,test,Return sends only after opting in; composition and repeated keys cannot double-submit,False,legacy-not-retrospectively-reviewed
-LEG-3eddecec9a49,L2,Browser,internal/server/web/app.test.cjs,1324,test,"pending prompts require a newly recorded occurrence, including identical messages without clocks",False,legacy-not-retrospectively-reviewed
-LEG-46dcc46b1b27,L2,Browser,internal/server/web/app.test.cjs,1334,test,an unchanged retry keeps its send id while a new acknowledged message gets a new id,False,legacy-not-retrospectively-reviewed
-LEG-1307ca617db3,L2,Browser,internal/server/web/app.test.cjs,1348,test,radar keyboard selection skips rows inside a collapsed section,False,legacy-not-retrospectively-reviewed
-MAP-e2feefc515a3,L3,Browser,internal/server/web/app.test.cjs,1359,reviewed-selector,CAS004 focused and tile chats disclose association failures and recover without losing messages,False,CAS-004
-MAP-328002d4dfc3,L3,Browser,internal/server/web/app.test.cjs,1386,reviewed-selector,CAS004 stale tile association failure cannot repaint a changed target,False,CAS-004
-MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1289,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005"
-MAP-f2006bf17fc8,L2,Browser,internal/server/web/app.test.cjs,1395,reviewed-selector,CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006"
-MAP-a0ed9c78b238,L2,Browser,internal/server/web/app.test.cjs,1454,reviewed-selector,CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006"
-MAP-eb97b288bf74,L2,Browser,internal/server/web/app.test.cjs,567,reviewed-selector,a taller bar refits the terminal in flex flow without inline top offsets,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
-MAP-6dea74dbe0c5,L2,Browser,internal/server/web/app.test.cjs,1520,reviewed-selector,UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
-MAP-e7b77d5745bd,L2,Browser,internal/server/web/app.test.cjs,1555,reviewed-selector,UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
-MAP-5fbffa59c8ad,L2,Browser,internal/server/web/app.test.cjs,1577,reviewed-selector,UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+LEG-db13d973fbff,L2,Browser,internal/server/web/app.test.cjs,1298,test,composer persists a scoped draft and isolates another credential on the same pane,False,legacy-not-retrospectively-reviewed
+LEG-4fd9f327715a,L2,Browser,internal/server/web/app.test.cjs,1312,test,Return sends only after opting in; composition and repeated keys cannot double-submit,False,legacy-not-retrospectively-reviewed
+LEG-3eddecec9a49,L2,Browser,internal/server/web/app.test.cjs,1325,test,"pending prompts require a newly recorded occurrence, including identical messages without clocks",False,legacy-not-retrospectively-reviewed
+LEG-46dcc46b1b27,L2,Browser,internal/server/web/app.test.cjs,1335,test,an unchanged retry keeps its send id while a new acknowledged message gets a new id,False,legacy-not-retrospectively-reviewed
+LEG-1307ca617db3,L2,Browser,internal/server/web/app.test.cjs,1349,test,radar keyboard selection skips rows inside a collapsed section,False,legacy-not-retrospectively-reviewed
+MAP-e2feefc515a3,L3,Browser,internal/server/web/app.test.cjs,1360,reviewed-selector,CAS004 focused and tile chats disclose association failures and recover without losing messages,False,CAS-004
+MAP-328002d4dfc3,L3,Browser,internal/server/web/app.test.cjs,1387,reviewed-selector,CAS004 stale tile association failure cannot repaint a changed target,False,CAS-004
+MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1290,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005"
+MAP-f2006bf17fc8,L2,Browser,internal/server/web/app.test.cjs,1396,reviewed-selector,CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006"
+MAP-a0ed9c78b238,L2,Browser,internal/server/web/app.test.cjs,1455,reviewed-selector,CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006"
+MAP-eb97b288bf74,L2,Browser,internal/server/web/app.test.cjs,568,reviewed-selector,a taller bar refits the terminal in flex flow without inline top offsets,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+MAP-6dea74dbe0c5,L2,Browser,internal/server/web/app.test.cjs,1521,reviewed-selector,UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+MAP-e7b77d5745bd,L2,Browser,internal/server/web/app.test.cjs,1556,reviewed-selector,UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+MAP-5fbffa59c8ad,L2,Browser,internal/server/web/app.test.cjs,1578,reviewed-selector,UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002"
+MAP-64dc4ed231c5,L1,Browser,internal/server/web/app.test.cjs,1590,reviewed-selector,CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003"
 MAP-3bd1a5cb9551,L1,reviewed implementation,internal/server/web/argv-reading.test.cjs,2,reviewed-selector,ARGV-001 browser uses,False,ARGV-001
 MAP-837adcf0e185,L2,reviewed implementation,internal/server/web/artifact-open.test.cjs,5,reviewed-selector,LAP-003 canonical startup keeps the original scope and pairing stays separate,False,LAP-003
 MAP-e4b832555966,L2,reviewed implementation,internal/server/web/artifact-open.test.cjs,10,reviewed-selector,LAP-003 rejects ambiguous or malformed ,False,LAP-003
@@ -6342,6 +6344,9 @@ MAP-ca6228d2bf6a,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test
 MAP-bc8cc6baa2e3,L2,reviewed implementation,mobileapp/src/ui/ChatEchoHandoff.test.tsx,9,reviewed-selector,CRX-004 %s confirmed echo keeps the same mounted bubble,False,CRX-004
 MAP-2641a502533a,L2,reviewed implementation,mobileapp/src/ui/ChatReceiptPresentation.test.tsx,20,reviewed-selector,CAR-003,False,CAR-003
 MAP-23737a6180b1,L3,reviewed implementation,mobileapp/src/ui/ChatView.association.test.tsx,8,reviewed-selector,CAS005 association banner preserves messages and retries without claiming empty history,False,CAS-005
+MAP-3136794a8381,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,51,reviewed-selector,CBT-002 idle+bg shows amber background task bar and opens Live View on press,False,CBT-002
+MAP-123ba4bb00eb,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,81,reviewed-selector,"CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",False,CBT-002
+MAP-69ffb1b660d4,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,124,reviewed-selector,CBT-002 read-only background task bar renders as non-pressable View,False,CBT-002
 LEG-10b2f4580849,L2,RN / mobile harness,mobileapp/src/ui/ChatView.follow.test.tsx,45,test,"a new turn does not drag a reader out of history, nor tell the host it did",False,legacy-not-retrospectively-reviewed
 LEG-067d2f8bfcb3,L2,RN / mobile harness,mobileapp/src/ui/ChatView.follow.test.tsx,71,test,a new turn DOES follow for a reader sitting at the tail,False,legacy-not-retrospectively-reviewed
 LEG-dc47da40588f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.follow.test.tsx,89,test,the host revealing its chrome does not count as leaving the tail,False,legacy-not-retrospectively-reviewed

@@ -91,3 +91,96 @@ func TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear(t *testing.T) {
 		}
 	})
 }
+
+// CBT-001: Antigravity panes that are actively working or waiting still surface
+// live background tasks from their TUI footer/banner without altering primary status
+// or prematurely clearing background state.
+func TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("AGY_HOME", t.TempDir())
+
+	now := time.Now().Unix()
+	_ = state.Touch(state.ActivePath("%21"))
+
+	workingWithTaskFrame := strings.Join([]string{
+		"Generating...",
+		"──────────────────────────────────────────────",
+		">",
+		"──────────────────────────────────────────────",
+		"  ● [10:25:42] cd /Users/ccy/meituan/chenchaoyi/gtmux/.worktrees/mac-menubar-main-po",
+		"lish && FULL_SHA=$(git rev-parse HEAD) && for i in 1 2 3 4 5 6; do RID=$(gh run list",
+		" --branch feat/mac-menubar-main-polish --com... running",
+		"──────────────────────────────────────────────",
+		"esc to cancel",
+		"",
+		"     auto · Gemini 4 Neon · high · 1 task(s) · /tasks",
+	}, "\n")
+
+	workingNoTaskFrame := strings.Join([]string{
+		"Generating...",
+		"──────────────────────────────────────────────",
+		">",
+		"──────────────────────────────────────────────",
+		"esc to cancel",
+		"",
+		"     auto · Gemini 4 Neon · high",
+	}, "\n")
+
+	waitingWithTwoTasksFrame := strings.Join([]string{
+		"Approve tool call?",
+		"❯ 1. Yes",
+		"  2. No",
+		"  ● [10:26:10] make check running",
+		"──────────────────────────────────────────────",
+		"     auto · Gemini 4 Neon · high · 2 task(s) · /tasks",
+	}, "\n")
+
+	currentFrame := workingWithTaskFrame
+	origCapture := paneCapture
+	paneCapture = func(id string) string {
+		if id == "%21" {
+			return currentFrame
+		}
+		return ""
+	}
+	defer func() { paneCapture = origCapture }()
+
+	line := strings.Join([]string{
+		"%21", "gtmux antigravity", "0", "0",
+		"agy", "agy", "0", strconv.FormatInt(now-2, 10), "4243", t.TempDir(), "0", "", "1",
+	}, "\t")
+
+	withFixture(t, []string{line}, func() {
+		panes := GatherAgents()
+		if len(panes) != 1 {
+			t.Fatalf("GatherAgents len = %d, want 1", len(panes))
+		}
+		if panes[0].Status != "working" {
+			t.Fatalf("Status = %q, want working", panes[0].Status)
+		}
+		if !panes[0].Bg || panes[0].BgCount != 1 || !strings.Contains(panes[0].BgText, "mac-menubar-main-polish") || strings.Contains(panes[0].BgText, "running") {
+			t.Fatalf("working bg = (bg=%v count=%d text=%q), want (true, 1, command without trailing 'running')",
+				panes[0].Bg, panes[0].BgCount, panes[0].BgText)
+		}
+
+		currentFrame = workingNoTaskFrame
+		panes = GatherAgents()
+		if panes[0].Status != "working" {
+			t.Fatalf("Status without task = %q, want working", panes[0].Status)
+		}
+		if panes[0].Bg || panes[0].BgCount != 0 || panes[0].BgText != "" {
+			t.Fatalf("working without task bg = (%v, %d, %q), want cleared", panes[0].Bg, panes[0].BgCount, panes[0].BgText)
+		}
+
+		state.Remove(state.ActivePath("%21"))
+		_ = state.WriteMarker(state.WaitingPath("%21"), "approval")
+		currentFrame = waitingWithTwoTasksFrame
+		panes = GatherAgents()
+		if panes[0].Status != "waiting" {
+			t.Fatalf("Status while waiting = %q, want waiting", panes[0].Status)
+		}
+		if !panes[0].Bg || panes[0].BgCount != 2 || !strings.Contains(panes[0].BgText, "make check") {
+			t.Fatalf("waiting bg = (%v, %d, %q), want (true, 2, make check)", panes[0].Bg, panes[0].BgCount, panes[0].BgText)
+		}
+	})
+}

@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1591 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1592 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3917 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3922 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2890 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -103,6 +103,9 @@
 | CAS-005 | API rejects structured failures instead of returning empty turns. Shared chat presents a concise load/update failure and retry, keeps the structured reason internally, suppresses empty state and preserves already loaded content, then clears after a successful read. Detail and HQ propagate the reason scoped to chat identity; old responses cannot overwrite a new identity. User copy does not need the internal association term. |
 | CAS-006 | Screenshot has a visible described row, localized operation guidance and valid examples. Long command arguments cannot collide with descriptions; rows wrap within terminal width, command tokens remain intact, full flags stay available through command help/JSON. Chinese summaries use clear product language. Dispatch, accepted flags, mutation/access semantics and English meaning remain unchanged. Existing help width and registry tests remain. |
 | CAS-007 | The actual shared ChatView props object is reused for unchanged periodic reads. Association error/recovery and explicit pending-state transitions repaint. A whole-chat-record dependency must still fail the identity assertion, not setup or timing. |
+| CBT-001 | Working pane with live TUI task footer keeps status='working' while setting bg=true, bg_count=1, and extracted bg_text without trailing 'running'; working pane without tasks footer keeps bg=false. |
+| CBT-002 | Amber bar displays count and bg_text for both idle+bg and working+bg, is omitted when bg is false, and pressing it opens chat-live-overlay with the background status label while idle. |
+| CBT-003 | idle+bg mounts .chat-live with data-bg='1' and bg_text and survives closing the disclosure; working+bg preserves working status while showing inline background text; idle with bg=false removes .chat-live when closed. |
 | LCL-004 | Observed turns102..145 remain unique and ordered with the paged prefix. A gap between known ordinals is not rendered as adjacent content: the existing older reader stays visible and Jump to bottom remains available. Explicit Jump selects recent20 with the authoritative before cursor and can page earlier; it does not invent missing records. Identity/auth rejection and original prepend window/abort cases remain valid. Against f38 production, the rolling-window missing-record assertion fails; restore exact bytes after the old negative control. |
 | LCL-001 | The full300-turn request returns every available requested complete turn unchanged, while a cache entry remains within32MiB by retaining only whole recent turns. An unchanged20-turn read reuses that entry rather than rescanning; a later300-turn request beyond its coverage returns full requested history by parsing again, never falsely claims a complete cache hit. Latest content, original ordinals and record IDs remain exact. Append resumes safely when coverage suffices and preserves prior returned snapshots; older source turns remain readable by valid cursor and reads never modify source bytes. A single individually oversized turn stays complete even if uncached. Old behavior must fail the large-entry-retained assertion, not normalization/setup/timeout. No global history truncation or cache budget increase. |
 | CPG-001 | At refusal the current content is retired, denied/failed visible and loading false; only subsequent fresh source data for the same reader restores content, without resurrecting cached prefix. Network errors retain current content; stale reader errors never erase a new reader. |

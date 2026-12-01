@@ -36,6 +36,7 @@ import {separatorLabels} from './time';
 import {nativeFontFamily} from './term';
 import {BrandLoader} from './BrandLoader';
 import {ChromeText} from './ChromeText';
+import {Chevron} from './Icons';
 import {COLLAPSED_LIVE_ROW_HEIGHT, LiveProgress} from './LiveProgress';
 import {segmentKey, stepsOpen} from './chatSteps';
 import {ToolSteps} from './ToolSteps';
@@ -168,6 +169,14 @@ export function liveLabel(since: number | undefined, nowSec: number, lang: Lang)
   const base = lang === 'zh' ? '正在工作' : 'Working';
   const el = elapsedText(since, nowSec);
   return el ? `${base} · ${el}` : base;
+}
+
+export function backgroundTaskLabel(count: number | undefined, lang: Lang): string {
+  const n = count && count > 1 ? count : 1;
+  if (lang === 'zh') {
+    return n > 1 ? `⧗ ${n} 个后台任务运行中` : '⧗ 后台任务运行中';
+  }
+  return n > 1 ? `⧗ ${n} background tasks running` : '⧗ Background task running';
 }
 
 export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth}: Props) {
@@ -608,12 +617,53 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     MD_COLORS, expanded, client, stepToggleFor,
   ]);
 
+  const bgTitle = agent.bg ? backgroundTaskLabel(agent.bg_count, lang) : '';
+  const bgBannerContent = agent.bg && (
+    <>
+      <View style={styles.bgHeader}>
+        <ChromeText style={styles.bgTitle} numberOfLines={1}>{bgTitle}</ChromeText>
+        {inspectAvailable && status !== 'working' && (
+          <View style={styles.bgAction}>
+            <ChromeText style={styles.bgActionText}>{lang === 'zh' ? '查看实时画面' : 'Live view'}</ChromeText>
+            <Chevron open={false} size={13} color={readingColors(pal).link} />
+          </View>
+        )}
+      </View>
+      {!!agent.bg_text && (
+        <Text style={[styles.bgDetail, {fontFamily}]} numberOfLines={2} ellipsizeMode="tail">
+          {agent.bg_text}
+        </Text>
+      )}
+    </>
+  );
+  const bgBanner = agent.bg && !liveOverlay ? (
+    inspectAvailable ? (
+      <TouchableOpacity
+        testID={TestIds.detail.chatBackground}
+        accessibilityRole="button"
+        accessibilityLabel={[bgTitle, agent.bg_text, lang === 'zh' ? '展开实时画面' : 'Show live view'].filter(Boolean).join(', ')}
+        onPress={toggleLiveOverlay}
+        activeOpacity={0.7}
+        style={styles.bgCard}>
+        {bgBannerContent}
+      </TouchableOpacity>
+    ) : (
+      <View
+        testID={TestIds.detail.chatBackground}
+        accessible
+        accessibilityLabel={[bgTitle, agent.bg_text].filter(Boolean).join(', ')}
+        style={styles.bgCard}>
+        {bgBannerContent}
+      </View>
+    )
+  ) : null;
+
   const liveProgress = (status === 'working' || liveOverlay) && <LiveProgress key={liveScope}
     open={liveOverlay} onToggle={toggleLiveOverlay}
     heightLimit={liveHeightLimit} savedHeight={liveSize.current.height}
     onResize={height => {if (liveSize.current.scope === liveScope) liveSize.current.height = height;}}
     avatar={avatar(<AgentAvatar agent={agent} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent})}
-    label={status !== 'working' ? statusLabel(status, lang) : undefined}
+    label={status !== 'working' ? (agent.bg ? bgTitle : statusLabel(status, lang)) : undefined}
     workingSince={workingSince}
     hasLiveOutput={hasLiveOutput ?? liveShown.length > 0}
     inspectAvailable={inspectAvailable} working={status === 'working'}
@@ -770,6 +820,9 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       {/* the conversation: prompt → interleaved (text bubble / step group) segments */}
       {turnsTree}
 
+      {/* In-flight background task indicator (amber modifier, tappable to inspect live output). */}
+      {bgBanner}
+
       {/* Keep the compact row's measured space while Live covers the conversation. */}
       {liveProgress && <View testID="chat-live-anchor" style={[styles.liveRow, liveOverlay && {height: liveRowHeight}]}
         onLayout={liveOverlay ? undefined : event => setLiveRowHeight(event.nativeEvent.layout.height)}>
@@ -808,6 +861,24 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   body: {flex: 1, backgroundColor: pal.bg},
   content: {padding: 10, gap: 8},
   liveRow: {marginTop: 6},
+  bgCard: {
+    marginLeft: 48,
+    marginTop: 2,
+    minHeight: 44,
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: 'rgba(245,158,11,0.34)',
+    backgroundColor: pal.surface,
+  },
+  bgHeader: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8},
+  bgTitle: {flex: 1, fontSize: 12.5, fontWeight: '600', color: ERRORED_COLOR},
+  bgAction: {flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0},
+  bgActionText: {fontSize: 12, fontWeight: '500', color: readingColors(pal).link},
+  bgDetail: {fontSize: 11.5, lineHeight: 16, color: pal.fg2},
   pendingBinding: {opacity: 0},
   liveOverlay: {position: 'absolute', left: LIVE_PANEL_INSET, right: LIVE_PANEL_INSET, bottom: LIVE_PANEL_INSET, zIndex: 1},
   terminalLink: {alignSelf: 'center', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center'},
