@@ -1,0 +1,35 @@
+{
+  "id": "hq-overview-board-ux-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Replace raw flattened Markdown table headers in HQ Overview Board card with a clean human-readable summary, make Board card tappable to open BoardSheet, surface on-hold count in Board summary, show tightest quota windows as Usage card note, and trim redundant Your reply needed header inside Needs input section.",
+    "notes": "Two L1 tests (HOB-001 Board table-free summary + tappable Board + Usage quota note, HOB-002 compact Needs input card inside Needs input section)."
+  },
+  "cases": [
+    {
+      "id": "HOB-001",
+      "layer": "L1",
+      "description": "Board card summarizes table-leading board.md without leaking raw column headers, opens BoardSheet on tap, includes on-hold count, and Usage card surfaces tightest plan quota",
+      "setup": "HQResourceCards mounted with a board.md whose first section is a Markdown table of active panes, workspace containing on-hold matters, and usage response containing both token history and non-stale subscription windows.",
+      "action": "Inspect Board card text and press it; inspect Usage card note text.",
+      "expected": "Board card never renders raw column headers like 'pane loc \u5728\u505a\u4ec0\u4e48'; shows clean tracked pane count and board age, opens 'board' on tap, shows on-hold count, and Usage card renders plan quota note.",
+      "planned_files": [
+        "mobileapp/src/screens/HQResourceCards.test.tsx"
+      ]
+    },
+    {
+      "id": "HOB-002",
+      "layer": "L1",
+      "description": "Needs input cards inside HQOverview omit redundant Your reply needed header line while preserving title, distinct question, reason, and tap-to-open",
+      "setup": "HQOverview mounted with two needs-input matters having distinct prompt and why text.",
+      "action": "Render HQOverview and inspect card text and press handlers.",
+      "expected": "Cards inside the Needs input group do not repeat the redundant Your reply needed stamp line, saving vertical space while keeping question, why, and tap navigation intact.",
+      "planned_files": [
+        "mobileapp/src/screens/HQOverview.test.tsx"
+      ]
+    }
+  ],
+  "seal": "8f1c192e68f414632f16b10c67f7aae6bd7de9ede127f26af74c4fcd0d0412d4"
+}
