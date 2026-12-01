@@ -189,6 +189,20 @@ export function backgroundTaskLabel(count: number | undefined, lang: Lang): stri
   return n > 1 ? `⧗ ${n} background tasks running` : '⧗ Background task running';
 }
 
+// Deduplicate server-observed TUI queued prompts (which may be truncated with `...`)
+// against the local optimistic pendingPrompt bubble so the user never sees two copies.
+export function visibleQueuedPrompts(queued: string[] | undefined, pendingPrompt?: string): string[] {
+  if (!queued || queued.length === 0) return [];
+  const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/(?:\.\.\.|…)+$/, '').trim();
+  const pendingNorm = pendingPrompt ? norm(pendingPrompt) : '';
+  return queued.filter(item => {
+    const qNorm = norm(item);
+    if (!qNorm) return false;
+    if (!pendingNorm) return true;
+    return !(pendingNorm.startsWith(qNorm) || qNorm.startsWith(pendingNorm));
+  });
+}
+
 export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onRetryTurn, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget}: Props) {
   const styles = useMemo(() => makeStyles(pal), [pal]);
   const {markdown: MD_COLORS, userMarkdown: USER_MD_COLORS} = useMemo(() => readingColors(pal), [pal]);
@@ -764,6 +778,37 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     )
   ) : null;
 
+  const queuedPrompts = useMemo(
+    () => visibleQueuedPrompts(agent.queued_prompts, pendingKey ? pendingPrompt : undefined),
+    [agent.queued_prompts, pendingKey, pendingPrompt],
+  );
+  const queuedBanner = queuedPrompts.length > 0 ? (
+    <View testID="chat-queued-prompts" style={styles.queuedList}>
+      {queuedPrompts.map((promptText, idx) => (
+        <View key={`queued:${idx}:${promptText.slice(0, 24)}`} testID="chat-queued-prompt" style={styles.turn}>
+          <View testID="chat-user-row" style={styles.userRow}>
+            <View testID="chat-user-bubble" style={[styles.userBubble, styles.markdownBubble, styles.userBubblePending]}>
+              <MarkdownView
+                openFile={ref => openFile(ref, agent.session_id || '')}
+                source={promptText}
+                colors={USER_MD_COLORS}
+                fontSize={fontSize}
+                fontFamily={fontFamily}
+                lang={lang}
+                selectable
+                selectionColor={SEL_COLOR}
+              />
+            </View>
+            <View testID="chat-user-avatar" style={styles.userIdentity}>
+              {avatar(<UserAvatar size={26} />, {kind: 'human', agent}, 'outgoing')}
+              <MessageReceipt delivery="queued" delivered zh={lang === 'zh'} />
+            </View>
+          </View>
+        </View>
+      ))}
+    </View>
+  ) : null;
+
   const liveProgress = (status === 'working' || liveOverlay) && <LiveProgress key={liveScope}
     open={liveOverlay} onToggle={toggleLiveOverlay}
     heightLimit={liveHeightLimit} savedHeight={liveSize.current.height}
@@ -874,7 +919,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         </View>
       )}
 
-      {!loading && !failed && !associationFailed && !history.failed && turns.length === 0 && (
+      {!loading && !failed && !associationFailed && !history.failed && turns.length === 0 && queuedPrompts.length === 0 && (
         <Text style={[styles.empty, {color: pal.fg2}]}>
           {lang === 'zh'
             ? (conversationReadOnly ? '暂无消息。' : '暂无对话，开始聊聊吧。')
@@ -938,6 +983,9 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         onLayout={liveOverlay ? undefined : event => setLiveRowHeight(event.nativeEvent.layout.height)}>
         {!liveOverlay && liveProgress}
       </View>}
+
+      {/* Queued user messages observed inside Antigravity's TUI while a turn is active. */}
+      {queuedBanner}
     </ScrollView>
       {/* branded loader over the list while collapse/expand-all re-renders. */}
       {busy && (
@@ -977,6 +1025,7 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   body: {flex: 1, backgroundColor: pal.bg},
   content: {padding: 10, gap: 8},
   liveRow: {marginTop: 6},
+  queuedList: {gap: 8, marginTop: 4},
   bgCard: {
     marginLeft: 48,
     marginTop: 2,

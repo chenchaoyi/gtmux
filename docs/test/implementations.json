@@ -2441,7 +2441,8 @@
       "SPP-002",
       "SPP-003",
       "SPP-006",
-      "TER-006"
+      "TER-006",
+      "AQM-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2461,7 +2462,8 @@
       "SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all",
       "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
       "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1",
-      "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions"
+      "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
+      "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -7474,6 +7476,22 @@
     "selectors": [
       "KBU-002 Mobile KnowledgeSheet separates language badge from title",
       "KBU-003 Mobile KnowledgeSheet expands pending candidates to ask HQ"
+    ]
+  },
+  "internal/radar/agy_queued_test.go": {
+    "cases": [
+      "AQM-001"
+    ],
+    "selectors": [
+      "TestAQM001ParseAgyQueuedMessages"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.queued.test.tsx": {
+    "cases": [
+      "AQM-002"
+    ],
+    "selectors": [
+      "AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt"
     ]
   }
 }

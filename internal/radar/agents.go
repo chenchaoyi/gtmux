@@ -371,11 +371,12 @@ type Pane struct {
 	EndReason string // interrupted | error; retained for the independent alert poller
 	// Confirmed gates completion alerts. An idle state inferred only from
 	// screen/CPU quiet is displayable, but must not be presented as a finished turn.
-	Confirmed    bool
-	CompletionID string // lifecycle generation, never inferred from display activity
-	CompletedAt  int64  // Unix nanoseconds of that lifecycle boundary
-	Instance     string // notification identity, independent of the pane's display title
-	BgText       string
+	Confirmed     bool
+	CompletionID  string // lifecycle generation, never inferred from display activity
+	CompletedAt   int64  // Unix nanoseconds of that lifecycle boundary
+	Instance      string // notification identity, independent of the pane's display title
+	BgText        string
+	QueuedPrompts []string
 	// usage-watch modifier: this session breached (or projects into) a usage
 	// layer — content of the usagewarn marker, e.g. "ctx 86%". Amber, like bg.
 	usageWarn string
@@ -452,6 +453,9 @@ type agentJSON struct {
 	Bg      bool   `json:"bg,omitempty"`
 	BgCount int    `json:"bg_count,omitempty"`
 	BgText  string `json:"bg_text,omitempty"` // short label (e.g. the shell command)
+	// queued_prompts: user messages queued inside the agent's TUI while the current turn
+	// runs (e.g. Antigravity's `▸ ... (alt+m to send immediately)` banner), not yet in transcript.
+	QueuedPrompts []string `json:"queued_prompts,omitempty"`
 	// usage-watch modifier (usage-watch change): a breached/projected usage layer,
 	// e.g. "ctx 86%" / "burn→5M in ~12m". Amber modifier, never a status.
 	UsageWarn string `json:"usage_warn,omitempty"`
@@ -1435,6 +1439,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		var bg bool
 		var bgCount int
 		var bgText string
+		var queuedPrompts []string
 		if !nativeLifecycle {
 			switch status {
 			case "working":
@@ -1486,7 +1491,9 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 					bg, bgCount, bgText = true, n, label
 				}
 				if agents.KeyForLabel(agent) == "agy" {
-					bg, bgCount, bgText = reconcileAgyBackground(id, capture(id), bg, bgCount, bgText)
+					frame := capture(id)
+					bg, bgCount, bgText = reconcileAgyBackground(id, frame, bg, bgCount, bgText)
+					queuedPrompts = parseAgyQueuedMessages(frame)
 				}
 			}
 		}
@@ -1571,13 +1578,14 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			EndReason:      endReason,
 			ErrorText:      errorText,
 			Confirmed:      completionID != "", CompletionID: completionID, CompletedAt: completedAt, Instance: instance,
-			Bg:        bg,
-			BgCount:   bgCount,
-			BgText:    bgText,
-			usageWarn: usageWarn,
-			inMode:    inMode,
-			detached:  detached,
-			pid:       panePid,
+			Bg:            bg,
+			BgCount:       bgCount,
+			BgText:        bgText,
+			QueuedPrompts: queuedPrompts,
+			usageWarn:     usageWarn,
+			inMode:        inMode,
+			detached:      detached,
+			pid:           panePid,
 		})
 	}
 	// Sensed non-tmux (native) sessions: hook-tracked, no pane to view/jump/send.
@@ -2245,10 +2253,11 @@ func agentsJSONBytes(panes []Pane) ([]byte, error) {
 			ObservedConversation: p.observedConversation, SessionID: p.sessionID, Adoptable: p.adoptable, Follow: p.Follow,
 			Error: p.Errored, ErrorText: p.ErrorText,
 			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText,
-			UsageWarn: p.usageWarn,
-			InMode:    p.inMode,
-			Detached:  p.detached,
-			Watched:   p.Watched,
+			QueuedPrompts: p.QueuedPrompts,
+			UsageWarn:     p.usageWarn,
+			InMode:        p.inMode,
+			Detached:      p.detached,
+			Watched:       p.Watched,
 		})
 	}
 	return json.MarshalIndent(out, "", "  ")

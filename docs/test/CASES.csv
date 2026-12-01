@@ -2796,6 +2796,7 @@ LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,sub
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
 MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,AGY-BG-001
 MAP-620b36d2077b,L1,reviewed implementation,internal/radar/agy_bg_test.go,98,reviewed-selector,TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask,False,"AGY-BG-001,CBT-001"
+MAP-a7a1fb94c48b,L1,reviewed implementation,internal/radar/agy_queued_test.go,8,reviewed-selector,TestAQM001ParseAgyQueuedMessages,False,AQM-001
 MAP-e248f9628d3a,L2,reviewed implementation,internal/radar/agy_wait_test.go,13,reviewed-selector,TestAGYSEL002_AntigravityScreenWaitLifecycleAndDigest,False,AGY-SEL-002
 MAP-e88c0ded5ae1,L2,reviewed implementation,internal/radar/closed_frontend_test.go,18,reviewed-selector,TestClosedBoundResumedWorkerHistoryAndPreservation,False,HXF-002
 MAP-c49705115ac9,L3,reviewed implementation,internal/radar/codex_completed_marker_test.go,15,reviewed-selector,TestGatherCompletedOwnTurnSurvivesLateActiveMarker,False,"CET-002,CET-003"
@@ -3541,6 +3542,7 @@ MAP-ee4f6246f06f,L1,Browser,internal/server/web/app.test.cjs,1705,reviewed-selec
 MAP-d871712e316b,L1,Browser,internal/server/web/app.test.cjs,1728,reviewed-selector,"SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
 MAP-2238cb72873b,L1,Browser,internal/server/web/app.test.cjs,1763,reviewed-selector,SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
 MAP-a6fcfb22ca57,L1,Browser,internal/server/web/app.test.cjs,1787,reviewed-selector,TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006"
+MAP-4015313003d2,L1,Browser,internal/server/web/app.test.cjs,1856,reviewed-selector,AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003"
 MAP-3bd1a5cb9551,L1,reviewed implementation,internal/server/web/argv-reading.test.cjs,2,reviewed-selector,ARGV-001 browser uses,False,ARGV-001
 MAP-837adcf0e185,L2,reviewed implementation,internal/server/web/artifact-open.test.cjs,5,reviewed-selector,LAP-003 canonical startup keeps the original scope and pairing stays separate,False,LAP-003
 MAP-e4b832555966,L2,reviewed implementation,internal/server/web/artifact-open.test.cjs,10,reviewed-selector,LAP-003 rejects ambiguous or malformed ,False,LAP-003
@@ -6426,6 +6428,7 @@ LEG-a9597d6f59dc,L2,RN / mobile harness,mobileapp/src/ui/ChatView.markdown.test.
 MAP-eee81c4abb59,L3,reviewed implementation,mobileapp/src/ui/ChatView.observed.test.tsx,7,reviewed-selector,SID006 last-known history is explicitly read only in both languages,False,SID-006
 MAP-23239eea42c8,L3,reviewed implementation,mobileapp/src/ui/ChatView.pendingLive.test.tsx,13,reviewed-selector,LPV001,False,LPV-001
 MAP-6dbc7dd010a0,L2,reviewed implementation,mobileapp/src/ui/ChatView.perf.test.tsx,43,reviewed-selector,1-second working elapsed timer updates LiveProgress without re-rendering historical MarkdownView or ToolSteps,False,CPH-005
+MAP-73e750912d52,L1,reviewed implementation,mobileapp/src/ui/ChatView.queued.test.tsx,17,reviewed-selector,AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt,False,AQM-002
 LEG-24dc79367b63,L2,RN / mobile harness,mobileapp/src/ui/ChatView.seam.test.tsx,33,test,no seam under the session-start line when the break is on the first shown turn,False,legacy-not-retrospectively-reviewed
 LEG-203affee0cef,L2,RN / mobile harness,mobileapp/src/ui/ChatView.seam.test.tsx,37,test,a seam between two shown turns when the later one began a session,False,legacy-not-retrospectively-reviewed
 LEG-b2b057903399,L2,RN / mobile harness,mobileapp/src/ui/ChatView.seam.test.tsx,41,test,HQ history keeps Claude and Codex replies under their own agents,False,legacy-not-retrospectively-reviewed
