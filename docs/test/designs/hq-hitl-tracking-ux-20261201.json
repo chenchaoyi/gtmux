@@ -107,7 +107,27 @@
       "surfaces": [
         "Web"
       ]
+    },
+    {
+      "id": "HITL-008",
+      "layer": "L2",
+      "description": "Shared HTTP wire contract and Mobile/Web fake servers carry additive projection.briefing for hq-overview and hq-detail-page with normalized volatile idle_seconds",
+      "setup": "Existing synthetic http-contract.json seed and real Go HTTP handler plus Mobile fake-serve and Web fixture servers; no real HOME/session.",
+      "action": "Run TestClientHTTPContracts with normalized volatile briefing.idle_seconds, regenerate http-contract.json from the real Go handler, and verify both Web and Mobile fake-serve contract suites against the updated golden.",
+      "expected": "Go real handler, Web fixture server, and Mobile fake-serve server all emit identical additive projection.briefing shapes for hq-overview and hq-detail-page under schema 1.",
+      "planned_files": [
+        "internal/app/client_contract_test.go",
+        "tests/contracts/http-contract.json",
+        "mobileapp/e2e/fake-serve/server.ts",
+        "tests/web/fixture.cjs"
+      ],
+      "surfaces": [
+        "Go core / CLI / HTTP API",
+        "Phone",
+        "iPad",
+        "Web"
+      ]
     }
   ],
-  "seal": "9e0516a495df6404d2bd5fae1e3b5dc94a622c7427c8d0b680256fa60412cae9"
+  "seal": "1944459bd0aaaa3725b8aed6a578dc04880724129908fdda414e0d72ec0d08f7"
 }
