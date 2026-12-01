@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.222',
+    en: [
+      '- Turn error surfacing & one-tap recovery: hook-recorded failures (such as upstream 404/network crashes without transcript errors) now show amber errored status, trigger desktop and mobile error notifications, and display a trailing error card in Mobile and Web Chat with one-tap Retry and View Terminal actions.',
+      '- HQ transient crash auto-retry (Playbook v72) & closure discipline (Playbook v73): HQ now performs a single bounded auto-retry on clear transient network crashes at an empty composer, closes delivered or release-superseded work cleanly, and flags stale external holds after 2 extensions or 7 days.',
+      '- Cleaner HQ task lists across macOS, Mobile, and Web: active Following matters are separated from a default-collapsed On hold section for paused and externally waiting items with distinct status labels.',
+    ],
+    zh: [
+      '- 异常中断全链路显化与一键恢复：Hook 捕获到的轮次异常（如未写入对话日志的上游 404/网络报错）现在会在雷达标为琥珀色异常态、推送桌面与移动端告警，并在手机与浏览器对话页末尾展示错误卡片，支持一键「重试（继续）」与「查看终端」。',
+      '- HQ 瞬时网络单次自动重试（v72）与收口判定优化（v73）：遇到明确瞬时网络崩溃且输入框为空时由 HQ 有界自动续跑一次；明确交付即完成与新版覆盖结案边界，并对连续顺延 ≥2 次或超过 7 天的外部等待自动触发收口审计。',
+      '- 三端 HQ 事项列表分层减噪（macOS / 移动端 / 浏览器）：将真正推进中的「正在跟进」与外部等待/暂缓的「等待与暂缓」（默认折叠）分离展示，并区分显示等待外部 / 已暂缓状态。',
+    ],
+  },
+  {
     version: '1.0.221',
     en: [
       '- HQ Human-in-the-Loop briefing & actions: open HQ tracking matters now show a structured Situation Briefing card (goal, live session state, staleness/next step) with one-tap intervention actions (check progress, send guidance, take over, or mark resolved) and denoised timeline history.',
