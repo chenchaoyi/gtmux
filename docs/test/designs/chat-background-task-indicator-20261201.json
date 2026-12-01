@@ -1,0 +1,46 @@
+{
+  "id": "chat-background-task-indicator-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Expose live bg/bg_count/bg_text across idle, working, and waiting radar states without mutating primary status, and render an amber background-task bar in Mobile ChatView and Web conversation live strip with one-tap Live View inspection",
+    "notes": "Keep hook UserPromptSubmit marker clearing intact (TestRunNextTurnClearsBackgroundMarker) and DetailHeaderBg working-state status text intact."
+  },
+  "cases": [
+    {
+      "id": "CBT-001",
+      "layer": "L1",
+      "description": "Radar surfaces live Antigravity background tasks (bg, bg_count, bg_text) during working and waiting states without changing primary status or prematurely clearing markers",
+      "setup": "Antigravity tmux pane fixture marked active (status=working) whose captured TUI contains 'esc to cancel', a wrapped '\u25cf [10:25:42] ... running' banner, and '1 task(s) \u00b7 /tasks', plus a second working pane with no tasks footer.",
+      "action": "Run GatherAgents() for both frames and verify working-with-task vs working-without-task output.",
+      "expected": "Working pane with live TUI task footer keeps status='working' while setting bg=true, bg_count=1, and extracted bg_text without trailing 'running'; working pane without tasks footer keeps bg=false.",
+      "planned_files": [
+        "internal/radar/agy_bg_test.go"
+      ]
+    },
+    {
+      "id": "CBT-002",
+      "layer": "L1",
+      "description": "Mobile ChatView renders an amber background-task bar below turns for idle+bg and working+bg agents, omits it when bg is false, and opens Live View on press",
+      "setup": "ChatView rendered with an idle agent with bg=true/bg_count=2/bg_text, a working agent with bg=true/bg_text, and a plain idle agent with bg=false.",
+      "action": "Inspect rendered testID detail-chat-background text and press it when inspectable to toggle Live View.",
+      "expected": "Amber bar displays count and bg_text for both idle+bg and working+bg, is omitted when bg is false, and pressing it opens chat-live-overlay with the background status label while idle.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.backgroundTask.test.tsx"
+      ]
+    },
+    {
+      "id": "CBT-003",
+      "layer": "L1",
+      "description": "Web syncChatLive renders and retains the bottom live strip for idle+bg and working+bg sessions with amber background metadata and removes it once idle without bg",
+      "setup": "Web app.js VM harness invoking syncChatLive on a conversation host with idle+bg, working+bg, and idle-without-bg agent payloads.",
+      "action": "Mount, toggle open/close, and transition agent.bg from true to false.",
+      "expected": "idle+bg mounts .chat-live with data-bg='1' and bg_text and survives closing the disclosure; working+bg preserves working status while showing inline background text; idle with bg=false removes .chat-live when closed.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "3d19ef9d479cb81862adc64f3023ffe2d522c28119474dc393efb1b75603aaf1"
+}
