@@ -33,7 +33,7 @@ import (
 // only day-to-day command that ever carried a hyphen, which is why it was shortened.
 func cmdServerMode(invokedAs string, args []string) int {
 	if invokedAs == "server-mode" {
-		i18n.Say("note: `gtmux server-mode` is now `gtmux awake` (the old name still works).",
+		i18n.Sae("note: `gtmux server-mode` is now `gtmux awake` (the old name still works).",
 			"提示：`gtmux server-mode` 已改名为 `gtmux awake`（旧名仍可用）。")
 	}
 	jsonOut, yes := false, false

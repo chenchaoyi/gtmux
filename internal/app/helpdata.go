@@ -253,7 +253,7 @@ var helpCommands = []command{
 			{Name: "show <id> --json", EN: "entry detail with retained sources", ZH: "条目详情与保留的来源"},
 			{Name: "carriers", EN: "which agents carry the machine block, and is it current", ZH: "查看各助手的本机引导安装状态与版本"},
 			{Name: "add --topic <t> --title \"…\"", EN: "record one lesson (HQ home or subdirectory)", ZH: "新增经验条目（HQ 目录或其子目录）"},
-			{Name: "--scope <s|project|hq|local|global>", EN: "scoped consult visibility on add/supersede (pair project with --project)", ZH: "add/supersede 的 consult 范围（project 需配 --project）",
+			{Name: "--scope <project|hq|local|global>", EN: "scoped consult visibility on add/supersede (pair project with --project)", ZH: "add/supersede 的 consult 范围（project 需配 --project）",
 				Values: []string{"project", "hq", "local", "global"}},
 			{Name: "--project <path>", EN: "project path for --scope project", ZH: "--scope project 对应的项目路径"},
 			{Name: "--summary \"…\"", EN: "short consult card summary on add/supersede (or omit bodies on list)", ZH: "add/supersede 的简短 consult 卡片摘要（list 时省略正文）"},

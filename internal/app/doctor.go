@@ -1270,10 +1270,43 @@ func versionChecks() []dcheck {
 			i18n.Tr("menu-bar app matches the CLI", "菜单栏 app 与 CLI 一致")})
 	default:
 		rows = append(rows, dcheck{stRec, i18n.Tr("app", "app"), "v" + app,
-			i18n.Tr("menu-bar app is behind the CLI (v"+cli+"); run `gtmux update`",
-				"菜单栏 app 落后于 CLI（v"+cli+"），跑 `gtmux update`")})
+			appVersionMismatchNote(app, cli)})
 	}
 	return append(rows, rowConfig())
+}
+
+// compareSemverStrings compares dotted numeric version strings (e.g. "1.0.223").
+func compareSemverStrings(a, b string) int {
+	pa, pb := strings.Split(strings.TrimPrefix(a, "v"), "."), strings.Split(strings.TrimPrefix(b, "v"), ".")
+	n := len(pa)
+	if len(pb) > n {
+		n = len(pb)
+	}
+	for i := 0; i < n; i++ {
+		var va, vb int
+		if i < len(pa) {
+			fmt.Sscanf(pa[i], "%d", &va)
+		}
+		if i < len(pb) {
+			fmt.Sscanf(pb[i], "%d", &vb)
+		}
+		if va < vb {
+			return -1
+		}
+		if va > vb {
+			return 1
+		}
+	}
+	return 0
+}
+
+func appVersionMismatchNote(app, cli string) string {
+	if compareSemverStrings(app, cli) > 0 {
+		return i18n.Tr("menu-bar app (v"+app+") is newer than the CLI (v"+cli+"); run `gtmux update`",
+			"菜单栏 app（v"+app+"）新于 CLI（v"+cli+"），跑 `gtmux update` 保持一致")
+	}
+	return i18n.Tr("menu-bar app is behind the CLI (v"+cli+"); run `gtmux update`",
+		"菜单栏 app 落后于 CLI（v"+cli+"），跑 `gtmux update`")
 }
 
 // cliPathNote is the on-disk location of the running gtmux binary (falls back to the
@@ -1412,9 +1445,15 @@ func appChecks() []dcheck {
 	}
 	cli := strings.TrimPrefix(Version, "v")
 	if app != "" && cli != "" && app != cli {
-		rows = append(rows, dcheck{stRec, i18n.Tr("up to date", "是否最新"), i18n.Tr("behind CLI", "落后 CLI"),
-			i18n.Tr("app v"+app+" < CLI v"+cli+"; `gtmux update` refreshes it",
-				"app v"+app+" < CLI v"+cli+"，`gtmux update` 能更新滞后的 app")})
+		if compareSemverStrings(app, cli) > 0 {
+			rows = append(rows, dcheck{stRec, i18n.Tr("up to date", "是否最新"), i18n.Tr("ahead of CLI", "新于 CLI"),
+				i18n.Tr("app v"+app+" > CLI v"+cli+"; `gtmux update` aligns both",
+					"app v"+app+" > CLI v"+cli+"，`gtmux update` 可同步两者版本")})
+		} else {
+			rows = append(rows, dcheck{stRec, i18n.Tr("up to date", "是否最新"), i18n.Tr("behind CLI", "落后 CLI"),
+				i18n.Tr("app v"+app+" < CLI v"+cli+"; `gtmux update` refreshes it",
+					"app v"+app+" < CLI v"+cli+"，`gtmux update` 能更新滞后的 app")})
+		}
 	}
 	return rows
 }
@@ -1544,8 +1583,12 @@ func rowTunnel() (dcheck, bool) {
 			i18n.Tr("checked end to end, the way the phone connects", "按手机连接的路径端到端验证过")}, true
 	case tunnelDown:
 		errText, _ := st.Detail["lastError"].(string)
+		note := i18n.Tr("`gtmux logs --component tunnel` has the history", "`gtmux logs --component tunnel` 有来龙去脉")
+		if strings.TrimSpace(errText) != "" {
+			note = errText + " · " + note
+		}
 		return dcheck{stRec, label, fmt.Sprintf("%s · %s %s", backend, i18n.Tr("down since", "断开，自"), since),
-			errText + i18n.Tr(" · `gtmux logs --component tunnel` has the history", " · `gtmux logs --component tunnel` 有来龙去脉")}, true
+			note}, true
 	}
 	return dcheck{stInfo, label, backend + i18n.Tr(" · connecting", " · 连接中"), ""}, true
 }

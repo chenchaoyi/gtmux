@@ -139,6 +139,7 @@ LEG-d36b540ed269,L1,Go core / CLI / server,internal/app/changelog_test.go,172,Te
 LEG-b45933fe6cff,L1,Go core / CLI / server,internal/app/changelog_test.go,193,Test,TestBlocksTolerateEitherOrderAndNoSeparator,False,legacy-not-retrospectively-reviewed
 LEG-77965dd1546f,L1,Go core / CLI / server,internal/app/changelog_test.go,210,Test,TestZhMarkerLineCarriesInlineContent,False,legacy-not-retrospectively-reviewed
 LEG-378fcaff96c3,L1,Go core / CLI / server,internal/app/changelog_test.go,218,Test,TestUserLinesFollowsTheResolvedLanguage,False,legacy-not-retrospectively-reviewed
+MAP-34a74d3e9533,L1,go:internal,internal/app/cli_audit_test.go,16,reviewed-selector,TestCLIAUD001ExploratoryAuditFixes,False,CLI-AUD-001
 LEG-8b6e06ad887c,L1,Go core / CLI / server,internal/app/cloudflared_security_test.go,15,Test,TestCloudflaredSecurityFloor,False,legacy-not-retrospectively-reviewed
 LEG-8f77fa14f8cd,L1,Go core / CLI / server,internal/app/cloudflared_security_test.go,70,Test,TestCloudflaredRunnerRejectsOldClientBeforeLaunching,False,legacy-not-retrospectively-reviewed
 LEG-7f9836727e2b,L1,Go core / CLI / server,internal/app/cloudflared_security_test.go,94,Test,TestCloudflaredProbeIsBoundedAndMatchesItsHomebrew,False,legacy-not-retrospectively-reviewed
@@ -2798,23 +2799,24 @@ LEG-9af236398bdc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHi
 LEG-cbbaff620b45,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,22,XCTest,testLegacyArchivesAreNotPresentedAsVerifiedAutomaticPoints,False,legacy-not-retrospectively-reviewed
 LEG-2a9b0534c565,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,30,XCTest,testOlderCoreKeepsUnknownValidity,False,legacy-not-retrospectively-reviewed
 LEG-206bfa2b8f12,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,20,XCTest,testAPlanWindowsTierComesFromTheCore,False,legacy-not-retrospectively-reviewed
-LEG-557844f50caa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,31,XCTest,testTheResourceReportDecodesTheWholeSnapshot,False,legacy-not-retrospectively-reviewed
-LEG-87c2a37bf663,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,52,XCTest,testARedMachineLeadsAndMayWrap,False,legacy-not-retrospectively-reviewed
-LEG-3370aa2fc78f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,68,XCTest,testAHealthyMachineSitsAfterTheDoorsInGrey,False,legacy-not-retrospectively-reviewed
-LEG-17de8ba54f20,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,83,XCTest,testTheKnowledgeRowCarriesTheDebtAndTurnsAmberOnlyPastTwoWeeks,False,legacy-not-retrospectively-reviewed
-LEG-558f8d785cfd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,98,XCTest,testARowWithNothingToSayIsAbsent,False,legacy-not-retrospectively-reviewed
-LEG-f43f5e6f4af4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,109,XCTest,testTheDidRowIsTheLastDaysTallyInTheFixedOrder,False,legacy-not-retrospectively-reviewed
-LEG-1ad8799cad95,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,134,XCTest,testTheCardOpensItselfOnEnteringRedAndOnlyThen,False,legacy-not-retrospectively-reviewed
-LEG-a0721b899c1d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,151,XCTest,testOneWindowPerPlanTheTightest,False,legacy-not-retrospectively-reviewed
-LEG-620bd2c0f163,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,175,XCTest,testTheUsageRowSitsAfterTheDoorsAndBeforeTheMachine,False,legacy-not-retrospectively-reviewed
+LEG-557844f50caa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,32,XCTest,testTheResourceReportDecodesTheWholeSnapshot,False,legacy-not-retrospectively-reviewed
+LEG-87c2a37bf663,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,53,XCTest,testARedMachineLeadsAndMayWrap,False,legacy-not-retrospectively-reviewed
+LEG-3370aa2fc78f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,69,XCTest,testAHealthyMachineSitsAfterTheDoorsInGrey,False,legacy-not-retrospectively-reviewed
+LEG-17de8ba54f20,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,84,XCTest,testTheKnowledgeRowCarriesTheDebtAndTurnsAmberOnlyPastTwoWeeks,False,legacy-not-retrospectively-reviewed
+LEG-558f8d785cfd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,99,XCTest,testARowWithNothingToSayIsAbsent,False,legacy-not-retrospectively-reviewed
+LEG-f43f5e6f4af4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,110,XCTest,testTheDidRowIsTheLastDaysTallyInTheFixedOrder,False,legacy-not-retrospectively-reviewed
+LEG-1ad8799cad95,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,135,XCTest,testTheCardOpensItselfOnEnteringRedAndOnlyThen,False,legacy-not-retrospectively-reviewed
+LEG-a0721b899c1d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,152,XCTest,testOneWindowPerPlanTheTightest,False,legacy-not-retrospectively-reviewed
+LEG-620bd2c0f163,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,176,XCTest,testTheUsageRowSitsAfterTheDoorsAndBeforeTheMachine,False,legacy-not-retrospectively-reviewed
 LEG-f6f6b0f46ddf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,191,XCTest,testSevenBarsLabelTodayAndTheTallest,False,legacy-not-retrospectively-reviewed
 LEG-b922115258e9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,219,XCTest,testWordsAWindowByKindInChinese,False,legacy-not-retrospectively-reviewed
-LEG-9c21207086be,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,230,XCTest,testResetIsALocalDateInChineseWhenTheEpochIsKnown,False,legacy-not-retrospectively-reviewed
-LEG-0b04669acb97,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,255,XCTest,testLevelsAgainstThePeak,False,legacy-not-retrospectively-reviewed
-LEG-3cdc9631ea35,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,263,XCTest,testLaysTheWeeksOutMondayDownAndEndsOnToday,False,legacy-not-retrospectively-reviewed
-LEG-5ea90e7fab1b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,277,XCTest,testWeeksAndTheReadoutInChinese,False,legacy-not-retrospectively-reviewed
-LEG-6fddebd6b5a7,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,292,XCTest,testStaleQuotaAndNativeBalanceRemainDifferentMetrics,False,legacy-not-retrospectively-reviewed
-LEG-d80a29fc9f82,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,306,XCTest,testNativeRowsHaveTitlesAndScopedIdentity,False,legacy-not-retrospectively-reviewed
+LEG-9c21207086be,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,231,XCTest,testResetIsALocalDateInChineseWhenTheEpochIsKnown,False,legacy-not-retrospectively-reviewed
+LEG-0b04669acb97,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,271,XCTest,testLevelsAgainstThePeak,False,legacy-not-retrospectively-reviewed
+LEG-3cdc9631ea35,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,279,XCTest,testLaysTheWeeksOutMondayDownAndEndsOnToday,False,legacy-not-retrospectively-reviewed
+LEG-5ea90e7fab1b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,293,XCTest,testWeeksAndTheReadoutInChinese,False,legacy-not-retrospectively-reviewed
+LEG-6fddebd6b5a7,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,307,XCTest,testStaleQuotaAndNativeBalanceRemainDifferentMetrics,False,legacy-not-retrospectively-reviewed
+LEG-d80a29fc9f82,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,321,XCTest,testNativeRowsHaveTitlesAndScopedIdentity,False,legacy-not-retrospectively-reviewed
+MAP-e6db25ebcbce,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,238,reviewed-selector,testMACAUD001PlanLabelKindAndStatusTooltip,False,MAC-AUD-001
 LEG-4b94f6b95bf0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQChatPresentationTests.swift,15,XCTest,testSeparatorsUseSuccessiveValidSourceTimesAndFifteenMinuteBoundary,False,legacy-not-retrospectively-reviewed
 LEG-f2657f3a6fbf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQChatPresentationTests.swift,27,XCTest,testMidnightCreatesSeparatorWithoutInventingClocksForUnknownRows,False,legacy-not-retrospectively-reviewed
 LEG-377de6fd68df,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQChatPresentationTests.swift,38,XCTest,testCopyPreservesFullMarkdownAndFeedbackResetsAndReportsFailure,False,legacy-not-retrospectively-reviewed

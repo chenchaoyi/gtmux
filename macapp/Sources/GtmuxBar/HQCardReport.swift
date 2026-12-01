@@ -477,20 +477,57 @@ func hqResetTitle(_ w: HQUsageWindow, zh: Bool) -> String {
 func hqPlanLabel(_ w: HQUsageWindow, zh: Bool) -> String {
     let win = hqWindowName(w)
     var short: String
-    if win.contains("all models") {
-        short = zh ? "周" : "wk"
-    } else if let open = win.firstIndex(of: "("), let close = win.firstIndex(of: ")"), open < close {
-        let inner = String(win[win.index(after: open)..<close])
-        short = inner.prefix(1).uppercased() + inner.dropFirst()
-    } else if win.hasPrefix("session") {
-        short = "5h"
-    } else if win.hasPrefix("week") {
-        short = zh ? "周" : "wk"
+    if let kind = w.kind, !kind.isEmpty {
+        switch kind {
+        case "session", "session-model":
+            if let model = w.model, !model.isEmpty {
+                short = model
+            } else {
+                short = "5h"
+            }
+        case "week", "week-all":
+            short = zh ? "周" : "wk"
+        case "week-model":
+            short = (w.model?.isEmpty == false) ? w.model! : (zh ? "周" : "wk")
+        default:
+            short = ""
+        }
     } else {
-        short = win
+        short = ""
+    }
+    if short.isEmpty {
+        if win.contains("all models") {
+            short = zh ? "周" : "wk"
+        } else if let open = win.firstIndex(of: "("), let close = win.firstIndex(of: ")"), open < close {
+            let inner = String(win[win.index(after: open)..<close])
+            short = inner.prefix(1).uppercased() + inner.dropFirst()
+        } else if win.hasPrefix("session") || win.contains("current session") {
+            short = "5h"
+        } else if win.hasPrefix("week") {
+            short = zh ? "周" : "wk"
+        } else {
+            short = win
+        }
     }
     if let a = w.agent, !a.isEmpty { return a + " " + short }
     return short
+}
+
+/// Concise localized hover summary for the macOS menu-bar status item.
+func statusItemTooltip(waiting: Int, working: Int, total: Int, awake: Bool, zh: Bool) -> String {
+    var parts: [String] = []
+    if waiting > 0 { parts.append(zh ? "\(waiting) 个待输入" : "\(waiting) waiting") }
+    if working > 0 { parts.append(zh ? "\(working) 个运行中" : "\(working) working") }
+    if parts.isEmpty {
+        if total > 0 {
+            parts.append(zh ? "\(total) 个空闲" : "\(total) idle")
+        } else {
+            parts.append(zh ? "暂无运行中的会话" : "No active sessions")
+        }
+    }
+    if awake { parts.append(zh ? "防休眠已开启" : "Awake on") }
+    parts.append("⌥⌘G")
+    return "gtmux · " + parts.joined(separator: " · ")
 }
 
 /// hqTightestPerPlan keeps one window per plan — the one that runs out first — the

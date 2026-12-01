@@ -573,12 +573,12 @@ func rewriteLedgerAtomic(ops []knowledgeOp) error {
 
 func knowledgeVault(args []string) int {
 	if len(args) == 0 {
-		return knowledgeVaultUsage()
+		return knowledgeVaultUsage(0)
 	}
 	sub, rest := args[0], args[1:]
 	switch sub {
 	case "-h", "--help":
-		return knowledgeVaultUsage()
+		return knowledgeVaultUsage(0)
 	case "--clear-clipboard-if-hash":
 		return knowledgeVaultClearClipboard(args)
 	case "status":
@@ -697,26 +697,31 @@ func knowledgeVault(args []string) int {
 		})
 	default:
 		i18n.Sae("gtmux knowledge vault: unknown subcommand '"+sub+"'", "gtmux knowledge vault: 未知子命令 '"+sub+"'")
-		return knowledgeVaultUsage()
+		return knowledgeVaultUsage(2)
 	}
 }
 
-func knowledgeVaultUsage() int {
-	i18n.Say(`usage: gtmux knowledge vault <subcommand>
+func knowledgeVaultUsage(exitCode int) int {
+	en := `usage: gtmux knowledge vault <subcommand>
   status [--json]                     # show local keystore backend, backup status, and encrypted counts
   init                                # initialize a new X25519 vault key in your local OS keystore
   backup [--copy | --file <path> | --to <target>] # guided off-device backup (clipboard, encrypted .age file, 1password, pass)
   restore [<file> | --from-clipboard] # restore a recovery bundle or key into this host's keystore
   encrypt                             # encrypt existing plaintext sensitive entries and scrub ledger history
   export-key                          # raw stdout export of the age recovery key (for scripts/pipes)
-  import-key [--key-file <path|->]    # raw import of an age recovery key from stdin or file (never argv)`,
-		`用法：gtmux knowledge vault <子命令>
+  import-key [--key-file <path|->]    # raw import of an age recovery key from stdin or file (never argv)`
+	zh := `用法：gtmux knowledge vault <子命令>
   status [--json]                     # 查看本机密钥库状态、异地备份记录与敏感条目加密统计
   init                                # 初始化 X25519 密钥并自动存入本机密钥库（日常免操作）
   backup [--copy | --file <路径> | --to <目标>] # 一键异地备份（静默剪贴板、加密 .age 文件、1password、pass）
   restore [<文件> | --from-clipboard] # 从加密恢复文件或剪贴板还原密钥到本机密钥库
   encrypt                             # 将已有明文敏感条目就地加密并清理台账历史明文
   export-key                          # 原始标准输出导出 age 恢复密钥（脚本/管道用）
-  import-key [--key-file <路径|->]     # 从标准输入或文件导入原始恢复密钥（不通过命令行参数传递）`)
-	return 2
+  import-key [--key-file <路径|->]     # 从标准输入或文件导入原始恢复密钥（不通过命令行参数传递）`
+	if exitCode != 0 {
+		i18n.Sae(en, zh)
+	} else {
+		i18n.Say(en, zh)
+	}
+	return exitCode
 }

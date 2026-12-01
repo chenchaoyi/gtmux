@@ -111,12 +111,13 @@ func cmdLimits(args []string) int {
 		fmt.Println("  " + line)
 	}
 	if r.At > 0 {
-		age := int(time.Since(time.Unix(r.At, 0)).Minutes())
-		if age <= 0 {
-			i18n.Say(i18n.Dim+"read just now"+i18n.Reset, i18n.Dim+"刚读的"+i18n.Reset)
+		delta := now.Sub(time.Unix(r.At, 0))
+		if delta < time.Minute {
+			i18n.Say(i18n.Dim+"read just now"+i18n.Reset, i18n.Dim+"刚刚读取"+i18n.Reset)
 		} else {
-			i18n.Say(fmt.Sprintf("%sread %dm ago%s", i18n.Dim, age, i18n.Reset),
-				fmt.Sprintf("%s%d 分钟前读的%s", i18n.Dim, age, i18n.Reset))
+			age := humanize.AgeShort(int64(delta.Seconds()))
+			i18n.Say(fmt.Sprintf("%sread %s ago%s", i18n.Dim, age, i18n.Reset),
+				fmt.Sprintf("%s%s 前读取%s", i18n.Dim, age, i18n.Reset))
 		}
 	}
 	return 0

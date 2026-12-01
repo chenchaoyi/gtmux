@@ -66,6 +66,8 @@ var doctorPurposes = []doctorPurpose{
 	{"home", "家目录", "HQ working directory", "HQ 工作目录", "Checks whether the HQ working directory exists.", "检查 HQ 工作目录是否存在。"},
 	{"board", "看板", "Situation board", "态势板", "Checks the board's update time and whether its cells exceed the reading budget.", "检查态势板更新时间，以及单元格内容是否过长。"},
 	{"knowledge base", "知识库", "Knowledge base", "知识库", "Counts knowledge topics and records pending distillation.", "统计知识主题数量，以及等待整理的知识条目。"},
+	{"HQ sensitive vault", "HQ 敏感知识加密库", "HQ sensitive vault", "HQ 敏感知识加密库", "Checks whether the OS keystore holds the X25519 key protecting encrypted sensitive knowledge entries.", "检查系统密钥库中用于加密保护敏感知识条目的 X25519 密钥状态。"},
+	{"HQ local charter", "HQ 本地守则", "HQ local charter", "HQ 本地守则", "Checks the size of LOCAL.md against HQ's standing prompt budget.", "检查 LOCAL.md 本地守则是否处于 HQ 常驻提示词预算内。"},
 	{"event consumption", "事件消费", "HQ event follow-up", "HQ 事件跟进", "Checks whether HQ has consumed recent events or is falling behind the event stream.", "检查 HQ 是否已读取近期事件，以及是否存在积压。"},
 	{"HQ conversation health", "HQ 对话健康", "HQ conversation capacity", "HQ 对话容量", "Checks HQ context usage, conversation age and turn count against rotation thresholds.", "检查 HQ 上下文用量、对话时长和轮数是否达到轮换阈值。"},
 	{"knowledge distill", "知识蒸馏", "Knowledge distillation", "知识蒸馏", "Checks whether HQ is reviewing accumulated knowledge on its configured schedule.", "检查 HQ 是否按配置周期整理积累的知识。"},

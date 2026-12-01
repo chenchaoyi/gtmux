@@ -9,7 +9,7 @@ final class PreferencesController {
     func show(l10n: L10n, store: AgentStore) {
         if window == nil {
             let w = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 460, height: 560),
+                contentRect: NSRect(x: 0, y: 0, width: 460, height: 640),
                 styleMask: [.titled, .closable], backing: .buffered, defer: false)
             w.contentViewController = NSHostingController(
                 rootView: PreferencesView(l10n: l10n, settings: AppSettings.shared, store: store))
@@ -237,7 +237,7 @@ struct PreferencesView: View {
                 }
                 LabeledContent {
                     VStack(alignment: .leading, spacing: 6) {
-                        hotkeyRow("⌘⌥G", l10n.tr("opens the command palette", "打开命令面板"))
+                        hotkeyRow("⌥⌘G", l10n.tr("opens the command palette", "打开命令面板"))
                         hotkeyRow("⌥⌘4", l10n.tr("screenshot to an agent", "截图发给 agent"))
                     }
                 } label: {

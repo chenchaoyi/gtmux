@@ -267,14 +267,16 @@ struct MenuView: View {
             parts.append(l10n.tr("\(idle) idle", "\(idle) 空闲"))
         } else {
             let nativeManaged = store.managedAgents.filter { !$0.isSupervisor && !$0.isDesktop }
-            let waiting = nativeManaged.filter { $0.state == .waiting }.count
-            let errored = nativeManaged.filter { $0.state == .idle && $0.errored }.count
-            let working = nativeManaged.filter { $0.state == .working }.count
-            let idle = nativeManaged.filter { $0.state.section == .idle && !$0.errored }.count
-            if waiting > 0 { parts.append(l10n.tr("\(waiting) awaiting input", "\(waiting) 待输入")) }
-            if errored > 0 { parts.append(l10n.tr("\(errored) errored", "\(errored) 出错")) }
-            parts.append(l10n.tr("\(working) working", "\(working) 运行中"))
-            parts.append(l10n.tr("\(idle) idle", "\(idle) 空闲"))
+            if !nativeManaged.isEmpty {
+                let waiting = nativeManaged.filter { $0.state == .waiting }.count
+                let errored = nativeManaged.filter { $0.state == .idle && $0.errored }.count
+                let working = nativeManaged.filter { $0.state == .working }.count
+                let idle = nativeManaged.filter { $0.state.section == .idle && !$0.errored }.count
+                if waiting > 0 { parts.append(l10n.tr("\(waiting) awaiting input", "\(waiting) 待输入")) }
+                if errored > 0 { parts.append(l10n.tr("\(errored) errored", "\(errored) 出错")) }
+                parts.append(l10n.tr("\(working) working", "\(working) 运行中"))
+                parts.append(l10n.tr("\(idle) idle", "\(idle) 空闲"))
+            }
         }
         if !elsewhereRows.isEmpty && !tmuxRows.isEmpty {
             parts.append(l10n.tr("\(elsewhereRows.count) elsewhere", "\(elsewhereRows.count) 不在 tmux"))
@@ -337,7 +339,7 @@ struct MenuView: View {
                             // The head opens goal-oriented interaction. The adjacent disclosure
                             // remains a separate report target; Terminal is an explicit
                             // secondary action rather than the default conversation surface.
-                            Button { HQWorkspaceController.shared.show(l10n: l10n) } label: {
+                            Button { onClose(); HQWorkspaceController.shared.show(l10n: l10n) } label: {
                                 HStack(spacing: 11) {
                                     HQMedallion(state: state, waitingCount: store.workerWaiting, size: 30, badgeBG: p.bg)
                                     VStack(alignment: .leading, spacing: 2) {
@@ -378,7 +380,7 @@ struct MenuView: View {
                     .onChange(of: hqExpanded) { syncReportPolling() }
                     .onChange(of: visibility.visible) { syncReportPolling() }
                 } else {
-                    Button { HQWorkspaceController.shared.show(l10n: l10n) } label: {
+                    Button { onClose(); HQWorkspaceController.shared.show(l10n: l10n) } label: {
                         HStack(spacing: 11) {
                             HQMedallion(state: .absent, size: 30, badgeBG: p.bg)
                             Text(l10n.tr("gtmux HQ · Not running", "gtmux HQ · 未运行"))
@@ -478,7 +480,8 @@ struct MenuView: View {
                 .font(.system(size: 10, weight: .bold, design: .monospaced))
                 .textCase(zh ? nil : .uppercase).kerning(0.5)
                 .foregroundStyle(p.fg3)
-                .frame(width: zh ? 48 : 80, alignment: .leading)
+                .lineLimit(1).minimumScaleFactor(0.85)
+                .frame(width: zh ? 54 : 86, alignment: .leading)
                 .padding(.top, 1)
             Text(row.value)
                 .font(.system(size: 11)).foregroundStyle(color)
@@ -495,7 +498,7 @@ struct MenuView: View {
         .padding(.horizontal, 11).padding(.vertical, 4)
         .contentShape(Rectangle())
         if let destination {
-            Button { HQWorkspaceController.shared.show(l10n: l10n, selection: destination) } label: { body }
+            Button { onClose(); HQWorkspaceController.shared.show(l10n: l10n, selection: destination) } label: { body }
                 .buttonStyle(.plain)
                 .modifier(MenuHoverChrome(hoverFill: p.rowSelected, cornerRadius: 6))
                 .help(l10n.tr("Open", "打开"))
@@ -507,7 +510,7 @@ struct MenuView: View {
     /// One of the supervisor's two document entrances, as a mark in the role banner.
     @ViewBuilder private func hqReaderButton(_ p: Theme.Palette, help: String,
                                              tab: HQResourcePage) -> some View {
-        Button { HQWorkspaceController.shared.show(l10n: l10n, selection: tab.workspaceShortcut) } label: {
+        Button { onClose(); HQWorkspaceController.shared.show(l10n: l10n, selection: tab.workspaceShortcut) } label: {
             Image(systemName: tab.shortcutSymbol)
                 .font(.system(size: 12)) // DESIGN §16 floor — and these carry no label
                 .foregroundStyle(p.fg3)
@@ -1326,12 +1329,14 @@ private struct AgentRowView: View {
 
     private func tag(_ text: String, _ p: Theme.Palette) -> some View {
         Text(text).font(.system(size: 8.5, weight: .medium)).foregroundStyle(p.fg3)
+            .lineLimit(1).fixedSize()
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 3).fill(scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)))
     }
 
     private func erroredPill(_ p: Theme.Palette) -> some View {
         Text(l10n.tr("errored", "报错")).font(.system(size: 8.5, weight: .semibold))
+            .lineLimit(1).fixedSize()
             .foregroundStyle(Theme.Status.errored)
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 3).fill(Theme.Status.errored.opacity(0.16)))
@@ -1343,6 +1348,7 @@ private struct AgentRowView: View {
         let n = agent.bgCount > 1 ? "\(agent.bgCount) " : ""
         return Text("⧗ " + n + l10n.tr("background running", "后台运行中"))
             .font(.system(size: 8.5, weight: .semibold))
+            .lineLimit(1).fixedSize()
             .foregroundStyle(Theme.Status.errored)
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 3).fill(Theme.Status.errored.opacity(0.16)))
@@ -1359,6 +1365,7 @@ private struct AgentRowView: View {
     /// ones. Clicking opens a tab for it, which the tooltip says.
     private func detachedPill(_ p: Theme.Palette) -> some View {
         Text(l10n.tr("no window", "无窗口")).font(.system(size: 8.5, weight: .semibold))
+            .lineLimit(1).fixedSize()
             .foregroundStyle(p.fg2)
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 3).fill(p.fg.opacity(0.08)))
@@ -1368,6 +1375,7 @@ private struct AgentRowView: View {
 
     private func latestPill(_ p: Theme.Palette) -> some View {
         Text(l10n.tr("latest", "最近完成")).font(.system(size: 8.5, weight: .semibold))
+            .lineLimit(1).fixedSize()
             .foregroundStyle(Theme.Status.idle)
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 3).fill(Theme.Status.idle.opacity(0.14)))

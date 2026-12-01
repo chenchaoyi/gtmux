@@ -338,28 +338,7 @@ func printActivity(h uwatch.History, now time.Time) {
 	fmt.Printf("%s   %s\n", i18n.Tr("Token activity", "Token 活动"), i18n.Tr(fmt.Sprintf("last %d weeks", weeks), fmt.Sprintf("最近 %d 周", weeks)))
 	fmt.Printf("%s %s · %s %s · %s\n\n", i18n.Tr("all", "累计"), compact(a.AllOut), i18n.Tr("peak", "峰值"), compact(a.PeakOut),
 		i18n.Tr(fmt.Sprintf("streak %dd (best %dd)", a.Streak, a.BestStreak), fmt.Sprintf("连续 %d 天（最长 %d 天）", a.Streak, a.BestStreak)))
-	// Month labels: one where a week's Monday starts a new month, written into a
-	// two-cells-a-week ruler so a wide label ("Jan", "3月") never overlaps the next.
-	ruler := []rune(strings.Repeat(" ", weeks*2+2))
-	lastM := time.Month(0)
-	cursor := 0
-	for w := 0; w < weeks; w++ {
-		d := start.AddDate(0, 0, w*7)
-		if d.Month() == lastM || (w == 0 && d.Day() > 7) {
-			lastM = d.Month()
-			continue
-		}
-		lastM = d.Month()
-		label := i18n.Tr(d.Format("Jan"), fmt.Sprintf("%d月", int(d.Month())))
-		col := w * 2
-		if col < cursor {
-			continue
-		}
-		lr := []rune(label)
-		copy(ruler[col:], lr)
-		cursor = col + i18n.DispWidth(label) + 1
-	}
-	months := "    " + strings.TrimRight(string(ruler), " ")
+	months := "    " + formatActivityMonthRuler(start, weeks)
 	fmt.Println(months)
 	labels := [7]string{i18n.Tr("Mo", "一"), "  ", i18n.Tr("We", "三"), "  ", i18n.Tr("Fr", "五"), "  ", i18n.Tr("Su", "日")}
 	for r := 0; r < 7; r++ {
@@ -389,4 +368,35 @@ func printActivity(h uwatch.History, now time.Time) {
 		}
 	}
 	fmt.Println(legend + i18n.Tr("More", "多"))
+}
+
+// formatActivityMonthRuler builds the activity heatmap month header tracking real
+// display columns so wide CJK month labels ("7月", "10月") never push subsequent
+// months past their week columns.
+func formatActivityMonthRuler(start time.Time, weeks int) string {
+	var b strings.Builder
+	lastM := time.Month(0)
+	curCol := 0
+	for w := 0; w < weeks; w++ {
+		d := start.AddDate(0, 0, w*7)
+		if d.Month() == lastM || (w == 0 && d.Day() > 7) {
+			lastM = d.Month()
+			continue
+		}
+		lastM = d.Month()
+		label := i18n.Tr(d.Format("Jan"), fmt.Sprintf("%d月", int(d.Month())))
+		col := w * 2
+		if col < curCol {
+			continue
+		}
+		if col > curCol {
+			b.WriteString(strings.Repeat(" ", col-curCol))
+			curCol = col
+		}
+		b.WriteString(label)
+		curCol += i18n.DispWidth(label)
+		b.WriteByte(' ')
+		curCol++
+	}
+	return strings.TrimRight(b.String(), " ")
 }

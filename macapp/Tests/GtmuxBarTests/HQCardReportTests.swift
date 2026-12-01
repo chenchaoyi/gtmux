@@ -234,6 +234,21 @@ final class HQUsageWindowTitleTests: XCTestCase {
         XCTAssertTrue(s.contains("月") && s.contains("日") && s.contains(":"), s)
         XCTAssertEqual(hqResetTitle(w, zh: false), "Sep 18 at 10:59pm")
     }
+
+    func testMACAUD001PlanLabelKindAndStatusTooltip() {
+        let session = HQUsageWindow(label: "claude current session", pctUsed: 42, resetAt: "", agent: "claude", agentName: "Claude Code", resetUnix: nil, kind: "session", model: nil)
+        XCTAssertEqual(hqPlanLabel(session, zh: true), "claude 5h")
+        XCTAssertEqual(hqPlanLabel(session, zh: false), "claude 5h")
+
+        let week = HQUsageWindow(label: "codex current week", pctUsed: 16, resetAt: "", agent: "codex", agentName: "Codex", resetUnix: nil, kind: "week", model: nil)
+        XCTAssertEqual(hqPlanLabel(week, zh: true), "codex 周")
+        XCTAssertEqual(hqPlanLabel(week, zh: false), "codex wk")
+
+        let tipZh = statusItemTooltip(waiting: 2, working: 3, total: 8, awake: true, zh: true)
+        XCTAssertTrue(tipZh.contains("2 个待输入") && tipZh.contains("3 个运行中") && tipZh.contains("防休眠已开启") && tipZh.contains("⌥⌘G"), tipZh)
+        let tipEn = statusItemTooltip(waiting: 0, working: 0, total: 0, awake: false, zh: false)
+        XCTAssertTrue(tipEn.contains("No active sessions") && tipEn.contains("⌥⌘G"), tipEn)
+    }
 }
 
 final class HQActivityTests: XCTestCase {

@@ -199,7 +199,7 @@ func renderTasks(w io.Writer, rows []taskJSON, verbose, color bool) {
 		if r.Source != dispatch.SourceHQDispatched { // only tag the notable channels
 			src = paint(i18n.Dim, " ["+r.Source+"]", color)
 		}
-		fmt.Fprintf(w, "%s %s  %s  %s%s%s%s\n", glyph, i18n.PadRight(label, 8), i18n.PadRight(loc, 22), r.Goal, src, snooze, verboseTail(r, verbose, color))
+		fmt.Fprintf(w, "%s %s  %s  %s%s%s%s\n", glyph, i18n.PadRight(label, 11), i18n.PadRight(loc, 22), r.Goal, src, snooze, verboseTail(r, verbose, color))
 		if r.Worktree != "" {
 			fmt.Fprintf(w, "    %s\n", paint(i18n.Dim, i18n.Tr("wt:", "worktree:")+" "+r.Worktree+" ("+r.Branch+")", color))
 		}
