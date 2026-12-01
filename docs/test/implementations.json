@@ -2430,7 +2430,8 @@
       "WHS-005",
       "WLI-005",
       "CPH-006",
-      "UCP-002"
+      "UCP-002",
+      "CBT-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2444,7 +2445,8 @@
       "a taller bar refits the terminal in flex flow without inline top offsets",
       "UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance",
       "UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels",
-      "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables"
+      "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables",
+      "CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -6811,10 +6813,12 @@
   },
   "internal/radar/agy_bg_test.go": {
     "cases": [
-      "AGY-BG-001"
+      "AGY-BG-001",
+      "CBT-001"
     ],
     "selectors": [
-      "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear"
+      "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
+      "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask"
     ]
   },
   "mobileapp/src/screens/DetailHeaderBg.test.ts": {
@@ -7226,6 +7230,16 @@
     ],
     "selectors": [
       "testDesktopOnlyListRemainsReachableAndDoesNotInflateSummary"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.backgroundTask.test.tsx": {
+    "cases": [
+      "CBT-002"
+    ],
+    "selectors": [
+      "CBT-002 idle+bg shows amber background task bar and opens Live View on press",
+      "CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",
+      "CBT-002 read-only background task bar renders as non-pressable View"
     ]
   }
 }

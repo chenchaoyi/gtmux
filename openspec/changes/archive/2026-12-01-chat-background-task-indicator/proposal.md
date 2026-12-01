@@ -16,7 +16,7 @@ When an agent (such as Antigravity or Claude Code) has a long-running background
 ## Surfaces
 
 - **Terminal / CLI**: `gtmux agents --json` now carries `bg`, `bg_count`, and `bg_text` during `working` and `waiting` (in addition to `idle`) when live background tasks are detected; primary status remains unchanged.
-- **macOS menu-bar**: Existing `AgentRowView` and `CommandPalette` already render the amber `⧗` pill and `bgText` independently of section status, so `working + bg` rows automatically surface background tasks while staying in the Working section.
+- **macOS menubar**: Existing `AgentRowView` and `CommandPalette` already render the amber `⧗` pill and `bgText` independently of section status, so `working + bg` rows automatically surface background tasks while staying in the Working section.
 - **Phone**: Conversation view shows a compact amber background-task bar below the latest turn whenever `agent.bg` is true; tapping opens Live View when inspectable.
 - **iPad**: Same conversation background-task bar inside the split/full-screen reading column, keeping the amber modifier distinct from `waiting` red.
 - **Web**: Conversation bottom live strip displays the amber background-task indicator and summary in both `idle + bg` and `working + bg`, expanding live terminal output on click.

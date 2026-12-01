@@ -1474,10 +1474,14 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 						errored, errorText = true, txt
 					}
 				}
-				// background-running: the Stop hook stamped bg/<pane> because the turn
-				// ended with background work still in flight → mark the idle row ⧗ (not ✓).
-				// Antigravity (`agy`) also exposes live task count/banner in its idle TUI
-				// footer (`N task(s) · /tasks`), reconciling tasks that finish while idle.
+			}
+			// background-running: surface in-flight background work across active
+			// states (idle, working, waiting) without altering the primary status.
+			// On idle panes, Stop hooks stamp bg/<pane>; Antigravity (`agy`) also
+			// exposes live task count/banner in its TUI footer (`N task(s) · /tasks`)
+			// during both idle and active turns, clearing stale markers only once
+			// the idle TUI positively settles with zero tasks.
+			if status == "idle" || status == "working" || status == "waiting" {
 				if n, label := state.ReadBackground(id); n > 0 {
 					bg, bgCount, bgText = true, n, label
 				}

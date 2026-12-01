@@ -31,12 +31,13 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   const element = (tagName) => ({
     tagName,
     dataset: {}, hidden: false, disabled: false, value: '', textContent: '',
-    style: {}, scrollHeight: 38, children: [],
+    style: {setProperty() {}, removeProperty() {}}, scrollHeight: 38, children: [],
     get innerHTML() {
       return this.html ?? String(this.textContent).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     },
     set innerHTML(value) { this.html = value; this.children = []; },
     appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+    append(...children) { for (const child of children) this.appendChild(child); },
     prepend(child) { child.parentElement = this; this.children.unshift(child); },
     replaceWith(child) {
       const parent = this.parentElement;
@@ -82,7 +83,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     document: {documentElement: {dataset:{}}, readyState: 'loading', getElementById: node, createElement: element, createElementNS: (_, name) => element(name), createDocumentFragment: () => element("fragment"),
       createTextNode: text => Object.assign(element("text"), {textContent: text}), addEventListener: (name, fn) => documentHandlers.set(name, fn),
       querySelector: sel => node('query:' + sel), querySelectorAll: () => []},
-    window: {addEventListener() {}, innerWidth: 1280, GtmuxActivity: require('./activity.js'), GtmuxPromptIdentity: require('./prompt-identity.js'),GtmuxCodeFormat:formattingContext.GtmuxCodeFormat,GtmuxCodeReading:require('./code-reading.js'),GtmuxTrace:require('./trace-model.js')},
+    window: {addEventListener() {}, getSelection() { return null; }, innerWidth: 1280, GtmuxActivity: require('./activity.js'), GtmuxPromptIdentity: require('./prompt-identity.js'),GtmuxCodeFormat:formattingContext.GtmuxCodeFormat,GtmuxCodeReading:require('./code-reading.js'),GtmuxTrace:require('./trace-model.js')},
     navigator: {language, clipboard: {writeText: s => { copied.push(s); return Promise.resolve(); }}},
     ResizeObserver: class { constructor(cb) { context.__resized = cb; } observe(el) { context.__observed = el; } },
     setTimeout: (fn, ms) => setTimeout(fn, ms).unref(),
@@ -99,7 +100,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
       promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
-      show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
+      show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       onDraw: fn => {drawChat = fn;},
       setWorkbenchAgents: rows => {WB.agents = rows;},
       setTiles: tiles => {WB.tiles = tiles;},
@@ -1584,4 +1585,57 @@ test('UCP-002 style.css stacks #pane in flex flow without dead offsets and uses 
   assert.doesNotMatch(css, /var\(--border\b|var\(--fg-dim\b|var\(--bg-raised\b/);
   assert.match(css, /#bar:has\(#back:not\(\[hidden\]\)\) #conn\s*\{[^}]*font-size:\s*0;/);
   assert.doesNotMatch(css, /#bar:has\(#back:not\(\[hidden\]\)\) :is\(#identity, #focus-nav, #cap\)\s*\{\s*display:\s*none;/);
+});
+
+test('CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared', () => {
+  const h = harness({ok: true, json: async () => ({text: '1 task(s) · /tasks'})}, 'zh-CN');
+  const host = {
+    children: [],
+    clientHeight: 600,
+    style: {setProperty() {}, removeProperty() {}},
+    parentElement: {closest() { return null; }, clientHeight: 600},
+    closest() { return null; },
+    appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+    querySelector(sel) {
+      if (sel === '.chat-live') return this.children.find(c => !c.removed && c.className === 'chat-live') || null;
+      return null;
+    },
+  };
+  const valid = () => true;
+
+  // 1. Idle with background task mounts .chat-live with data-bg="1" and bg_text.
+  const idleBg = {pane_id: '%12', agent: 'Antigravity', status: 'idle', bg: true, bg_count: 2, bg_text: 'gh run watch 46560935073'};
+  h.api.syncChatLive(host, idleBg, valid);
+  let panel = host.querySelector('.chat-live');
+  assert.ok(panel, 'idle+bg should mount .chat-live');
+  assert.equal(panel.dataset.bg, '1');
+  assert.equal(panel.statusLabel.textContent, '⧗ 2 个后台任务运行中');
+  assert.equal(panel.bgDetail.hidden, false);
+  assert.equal(panel.bgDetail.textContent, 'gh run watch 46560935073');
+  assert.equal(panel.bgBadge.hidden, true);
+
+  // Opening and closing while idle+bg keeps the strip mounted.
+  const summary = panel.children[0];
+  summary.onclick({preventDefault() {}});
+  assert.equal(panel.open, true);
+  summary.onclick({preventDefault() {}});
+  assert.equal(panel.open, false);
+  assert.ok(!panel.removed, 'closing live view while bg=true must retain the strip');
+
+  // 2. Working with background task preserves working label and displays inline bg badge + detail.
+  const workingBg = {pane_id: '%12', agent: 'Antigravity', status: 'working', since: Math.floor(Date.now() / 1000) - 10, bg: true, bg_count: 1, bg_text: 'make check'};
+  h.api.syncChatLive(host, workingBg, valid);
+  panel = host.querySelector('.chat-live');
+  assert.ok(panel);
+  assert.equal(panel.dataset.bg, '1');
+  assert.notEqual(panel.statusLabel.textContent, '⧗ 后台任务运行中');
+  assert.equal(panel.bgBadge.hidden, false);
+  assert.equal(panel.bgBadge.textContent, '⧗ 后台任务运行中');
+  assert.equal(panel.bgDetail.hidden, false);
+  assert.equal(panel.bgDetail.textContent, 'make check');
+
+  // 3. Idle with bg cleared removes the strip when closed.
+  const idleClean = {pane_id: '%12', agent: 'Antigravity', status: 'idle', bg: false};
+  h.api.syncChatLive(host, idleClean, valid);
+  assert.equal(host.querySelector('.chat-live'), null);
 });
