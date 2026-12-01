@@ -1,0 +1,51 @@
+{
+  "id": "engineering-ci-test-hygiene-20261202",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Harden CI workflow reliability, design/import gates, test_design.py selector pruning and stack inference, and Mobile Jest timeout/fake-timer/act hygiene.",
+    "notes": "Three L1/G cases (ENG-001 CI/gate contracts, ENG-002 test_design refresh pruning & stack inference, ENG-003 Mobile Jest timeout, afterEach timer cleanup, and awaited async act)."
+  },
+  "cases": [
+    {
+      "id": "ENG-001",
+      "layer": "G",
+      "description": "CI workflows preserve main push runs, bound release/delivery job timeouts, and check-design.sh / import-boundaries.sh enforce all generated artifacts and code-architecture boundaries",
+      "setup": "Repository workflows (.github/workflows/ci.yml, release.yml, ios-test-delivery.yml, ios-store-assets.yml), scripts/check-design.sh, and scripts/import-boundaries.sh.",
+      "action": "Inspect workflow concurrency/timeout directives, check-design.sh generator/CLI guards, and import-boundaries.sh package checks.",
+      "expected": "ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "ENG-002",
+      "layer": "L1",
+      "description": "test_design.py refresh_catalogue refreshes selector changes without file SHA changes, prunes removed reviewed-selector entries, and infers stack from path",
+      "setup": "Synthetic test_design repository fixture with reviewed mappings and new/modified test files.",
+      "action": "Modify mappings selectors without changing source bytes, remove a previously mapped selector, and add a new Go/Mobile test file.",
+      "expected": "refresh_catalogue updates reviewed-selector entries when mappings change, removes orphaned reviewed-selector entries, and assigns accurate stack labels instead of 'reviewed implementation'.",
+      "planned_files": [
+        "scripts/test_design.py",
+        "scripts/test_design_test.py"
+      ]
+    },
+    {
+      "id": "ENG-003",
+      "layer": "L1",
+      "description": "Mobile Jest suites clean fake timers in afterEach and await async act callbacks without timing out under parallel load",
+      "setup": "Mobile Jest configuration (testTimeout >= 15000) and hardened suites HQScreen.poll, AgentAvatar, ChatView.liveElapsed, MarkdownView.externalLinks, MarkdownView.externalProtocol.",
+      "action": "Execute the hardened Mobile Jest suites.",
+      "expected": "All tests pass cleanly with zero unawaited act warnings and safe afterEach fake-timer teardown.",
+      "planned_files": [
+        "mobileapp/src/screens/HQScreen.poll.test.tsx",
+        "mobileapp/src/ui/AgentAvatar.test.tsx",
+        "mobileapp/src/ui/ChatView.liveElapsed.test.tsx",
+        "mobileapp/src/ui/MarkdownView.externalLinks.test.tsx",
+        "mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx"
+      ]
+    }
+  ],
+  "seal": "57fd3bc6c308132c930cf4f9fa320a5c8f1e69f3cd05febffba322d5fe13764d"
+}
