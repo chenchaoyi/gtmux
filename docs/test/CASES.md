@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1610 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1611 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3944 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3946 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2900 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -857,6 +857,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | TSV-002 | Preview strips actual controls and recognized paired terminal SGR; lone literal markers and JSON/raw results stay unchanged. Exact raw/copy source remains original. Only local file URI converts to decoded path; unknown/foreign URI stays literal |
 | CRX-007 | Only labels/selectors updated for clear Reload conversation and short actionable code error; click exercises real read; no lower assertion/authorization/empty-state guard weakened |
 | TSV-003 | Command is initial preview when static extraction is safe; one command has no redundant outline; parameter/raw data and original full-copy remain accessible; unknown/dynamic inputs retain original. Default Markdown code reader behavior unchanged Actual rendered DOM, no horizontal overflow or send mutation. |
+| TOM-001 | Mixed buckets containing user/assistant events preserve kind='mixed' and set dominant='user'/'assistant'; TraceModal renders distinct colors (never collapsing tool and mixed into one grey) and distinct heights per dominant kind. |
+| TOM-002 | Buckets expose dominant in user > assistant > tool > context priority while keeping kind='mixed', and .trace-mark nodes receive semantic user/assistant/tool classes instead of unstyled mixed. |
 | TER-001 | turn-outcome is error, turn-error holds the clamped 404 summary, exactly one desktop attention request is enqueued for %7, and UserPromptSubmit clears both markers. |
 | TER-002 | Returned Pane has Status=idle, Errored=true, EndReason=error, ErrorText containing HTTP 404, and Latest=false. |
 | TER-003 | Hub emits Alert{Kind: 'error', ErrorText} once on fresh transition (not repeated on unchanged tick) and PushManager forwards PushIntent with kind='error' and options=0. |

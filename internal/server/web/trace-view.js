@@ -276,7 +276,7 @@
         control.setAttribute('aria-label', control.title); control.setAttribute('aria-expanded', String(open));
         control.disabled = searching() || !filtered.length || value[3] === 'calls' && !filtered.some(function (event) { return event.kind === 'tool'; });
       });
-      updateStatus(); map.replaceChildren(); model.overview(filtered, 120).forEach(function (bucket) { map.appendChild(el('span', 'trace-mark ' + bucket.kind)); });
+      updateStatus(); map.replaceChildren(); model.overview(filtered, 120).forEach(function (bucket) { map.appendChild(el('span', 'trace-mark ' + (bucket.dominant || bucket.kind))); });
       scrub.max = String(Math.max(0, filtered.length - 1)); scrub.disabled = !filtered.length; overview.hidden = filtered.length < 2;
       renderList(scrollToSelected); inspect(filtered[position], false);
       if (!filtered.length) { panel(false); detail.hidden = true; toggle.disabled = true; }

@@ -30300,7 +30300,7 @@
       ]
     },
     "internal/server/web/trace-model.test.cjs": {
-      "sha256": "05d98ef6c619630bf47ef97c1fd01d68bce88980924b2573a4db5a76aaf21e02",
+      "sha256": "348d1e5152f49a86dcfbbeaab2c7b82ce50c3bd425117c2627dd110e2843ae9f",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -30375,6 +30375,15 @@
           "name": "the generated asset identifies the current canonical typed source",
           "dynamic": false,
           "layer": "G"
+        },
+        {
+          "id": "MAP-a1f79c407a77",
+          "line": 86,
+          "kind": "reviewed-selector",
+          "name": "TOM-002 generated Web trace-model emits dominant priority and trace-view renders semantic .trace-mark classes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TOM-002"
         }
       ]
     },
@@ -74579,6 +74588,22 @@
         }
       ],
       "sha256": "42f8f03abde8999495e7cf7232633c51deb3fbda658ba1d7db93bd8e882df41a"
+    },
+    "mobileapp/src/trace/TraceOverviewColors.test.tsx": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-8727df6ed6e2",
+          "line": 57,
+          "kind": "reviewed-selector",
+          "name": "TOM-001 Mobile overview computes dominant kind and TraceModal renders distinct semantic colors and heights in light and dark modes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TOM-001"
+        }
+      ],
+      "sha256": "89141c587b74758033076a0c03fe161ccc41bc6e058c624924c5400411be4164"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

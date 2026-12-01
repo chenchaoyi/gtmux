@@ -840,14 +840,28 @@ export function TraceReader({
           ]}
         >
           {buckets.map((bucket, idx) => {
+            const isDark = darkCodeBackground(pal.surface);
+            const dominant = bucket.dominant;
             const barColor =
-              bucket.kind === 'user'
+              dominant === 'user'
                 ? linkColor
-                : bucket.kind === 'assistant'
-                ? BRAND
-                : bucket.kind === 'context'
-                ? pal.fg3
-                : pal.fg2;
+                : dominant === 'assistant'
+                ? isDark
+                  ? '#B4A3D2'
+                  : '#7555A1'
+                : dominant === 'tool'
+                ? isDark
+                  ? '#C5B897'
+                  : '#8B6424'
+                : pal.fg3;
+            const barHeight =
+              dominant === 'user'
+                ? 14
+                : dominant === 'assistant'
+                ? 11
+                : dominant === 'tool'
+                ? 8
+                : 6;
             return (
               <TouchableOpacity
                 key={`${bucket.from}-${idx}`}
@@ -865,13 +879,14 @@ export function TraceReader({
                   style={[
                     styles.overviewBar,
                     {
+                      height: barHeight,
                       backgroundColor: barColor,
                       opacity:
                         chosen &&
                         chosen.event.sourceIndex >= bucket.from &&
                         chosen.event.sourceIndex < bucket.to
                           ? 1
-                          : 0.65,
+                          : 0.72,
                     },
                   ]}
                 />
@@ -1589,8 +1604,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     gap: 1,
   },
-  overviewHit: { flex: 1, minWidth: 2, justifyContent: 'center' },
-  overviewBar: { flex: 1, borderRadius: 2 },
+  overviewHit: { flex: 1, minWidth: 2, justifyContent: 'flex-end' },
+  overviewBar: { width: '100%', borderRadius: 2 },
   jumpChat: {
     minHeight: 34,
     paddingHorizontal: 10,
