@@ -1,0 +1,47 @@
+{
+  "id": "kb-reading-search-candidates-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Upgrade Knowledge Base across Go backend and Mobile UI: body full-text search on /api/hq/knowledge?q=, candidate_items on index payload, search-bar divider, language pill + reader toggle, default HQ-reference suppression, humanized custom topic display, hits badge + Most used sort + filter chips + in-topic search, expandable pending candidates, and Ask HQ to revise action.",
+    "notes": "Three L1 tests covering Go backend (KBU-001) and Mobile P0/P1/P2 (KBU-002, KBU-003)."
+  },
+  "cases": [
+    {
+      "id": "KBU-001",
+      "layer": "L1",
+      "description": "GET /api/hq/knowledge?q= matches plaintext entry body keywords and KnowledgeIndex includes bounded candidate_items",
+      "setup": "Knowledge base containing entries with unique body-only keywords and pending capture candidates.",
+      "action": "Query KnowledgeIndex and GET /api/hq/knowledge?q=<body-keyword>.",
+      "expected": "Body-only query returns the matching entry while non-matching entries are excluded, and KnowledgeIndexPayload.CandidateItems exposes pending candidate summaries.",
+      "planned_files": [
+        "internal/server/hq_test.go",
+        "internal/knowledge/testdata/golden/api/index.json.golden"
+      ]
+    },
+    {
+      "id": "KBU-002",
+      "layer": "L1",
+      "description": "Mobile KnowledgeSheet separates language badge from title, hides default HQ reference noise, humanizes custom topic slugs, displays hits, supports Most used sort, filter chips, topic search, and server body search",
+      "setup": "KnowledgeSheet mounted with zh-only entries, standing rules, high-hit entries, sensitive entries, and a custom kebab-case topic.",
+      "action": "Inspect row titles/metadata, switch to Most used, tap filter chips, drill into a topic and search, and run debounced body search.",
+      "expected": "Titles contain no inline [zh]; ZH badge and \u00d7hits render in metadata; default HQ reference is suppressed while HQ standing rules shows; custom topic renders humanized; Most used orders by hits; filter chips, topic search, and server body search return expected entries.",
+      "planned_files": [
+        "mobileapp/src/screens/KnowledgeSheet.ux.test.tsx"
+      ]
+    },
+    {
+      "id": "KBU-003",
+      "layer": "L1",
+      "description": "Mobile KnowledgeSheet expands pending candidates to ask HQ to write up, and KnowledgeEntryReader toggles original/translated text and offers Ask HQ to revise",
+      "setup": "KnowledgeSheet with candidate_items and a bilingual entry, wired with onAskHQ callback.",
+      "action": "Expand pending candidates and tap Ask HQ to write up; open bilingual entry, toggle language, and invoke Ask HQ to revise from More menu.",
+      "expected": "Expanding pending notes shows candidate lesson and invokes onAskHQ; language toggle switches between original and translated body; Ask HQ to revise invokes onAskHQ with entry id.",
+      "planned_files": [
+        "mobileapp/src/screens/KnowledgeSheet.ux.test.tsx"
+      ]
+    }
+  ],
+  "seal": "4f05c3fc856a73be05c0d72ef9b95bb1301025925736976c03a3ff0dd972dc99"
+}
