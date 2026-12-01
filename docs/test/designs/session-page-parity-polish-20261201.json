@@ -1,0 +1,81 @@
+{
+  "id": "session-page-parity-polish-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Unify App and Web session pages across desktop composer keys, state-preserving light/dark Diff, Workbench Tile approvals and chat echo, header bg/error consistency, display persistence, and Trace overview + Jump-to-Chat",
+    "notes": "All three review batches combined into one cohesive cross-surface PR with 6 targeted L1 test cases covering every functional and UI invariant."
+  },
+  "cases": [
+    {
+      "id": "SPP-001",
+      "layer": "L1",
+      "description": "Web exposes composer quick-tools on desktop pointer:fine and preserves Diff expanded paths, wrap preference, and scroll across polls with Expand/Collapse all and Retry",
+      "setup": "Web style.css and app.js harness opening Diff modal with multi-directory diff payload and subsequent poll update, plus initial load failure.",
+      "action": "Check desktop CSS visibility for .cx-keys, expand a diff directory/file and disable wrap, apply a diff poll update, toggle Expand/Collapse all, and test failed diff load.",
+      "expected": ".cx-keys is not hidden on desktop; expanded diff paths and wrap=false survive poll re-renders; Expand/Collapse all toggles cleanly; failed diff renders a Retry button.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "SPP-002",
+      "layer": "L1",
+      "description": "Web focused status polling syncs bg/error/since and server clock, keeps header and .chat-state consistent on errored/bg panes, and Chat offers Jump-to-Bottom and Expand/Collapse all",
+      "setup": "Web app.js harness with focused errored idle pane and bg idle pane, plus multi-turn Chat history.",
+      "action": "Run pollConversationStatus and renderChat across errored/bg states and toggle chat collapse button.",
+      "expected": "pollConversationStatus detects error/bg/since changes and refreshes UI; .chat-state reflects errored state rather than green idle; Chat renders jump-to-bottom control and toggles Collapse all / Expand all.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "SPP-003",
+      "layer": "L1",
+      "description": "Web workbench tiles render waiting approval controls, refresh tile chat on send, include readable native sessions in cmdk, and Focused Terminal arrows do not switch panes",
+      "setup": "Web app.js harness with workbench tiles in waiting and chat modes, a readable native conversation, and a focused terminal session.",
+      "action": "Render waiting tile interaction, submit chat input from tile composer, open cmdk list, and press ArrowUp in focused terminal.",
+      "expected": "Tile mounts approval interaction options when waiting; chat send triggers tilePollChat; cmdk lists readable native sessions; ArrowUp in focused terminal does not cycle panes.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "SPP-004",
+      "layer": "L1",
+      "description": "Mobile DiffModal adapts to light mode without hardcoded dark chrome, enables code selection, toggles Expand/Collapse all, supports manual refresh, and persists wrap preference",
+      "setup": "DiffModal mounted with light palette and mocked client.diff returning a multi-file diff.",
+      "action": "Inspect light-mode styles, CodeText selectable prop, Expand/Collapse all toggle, Refresh button press, and Wrap toggle persistence.",
+      "expected": "Light surfaces and dark={false} syntax colors are used; code text is selectable; Expand/Collapse toggles folded state; Refresh re-invokes client.diff; Wrap toggle persists to AsyncStorage.",
+      "planned_files": [
+        "mobileapp/src/ui/DiffModal.polish.test.tsx",
+        "mobileapp/src/ui/DiffModal.test.tsx"
+      ]
+    },
+    {
+      "id": "SPP-005",
+      "layer": "L1",
+      "description": "Mobile persists terminal wrap layout, exposes display/fullscreen controls on DesktopConversationView, styles light Chat fullscreen with pal, exposes Diff without branch, and scopes HistoryModal clear",
+      "setup": "fontSettings storage helper, DesktopConversationView, DetailScreen in light mode fullscreen Chat with detached-HEAD tmux pane, and HistoryModal with scoped entries.",
+      "action": "Save/load terminal layout, inspect DesktopConversationView header controls, inspect light fullscreen bar and SessionToolsMenu Diff availability, and trigger Clear in HistoryModal.",
+      "expected": "terminalLayout persists via AsyncStorage; DesktopConversationView renders display menu and fullscreen button; light Chat fullscreen bar uses pal.surface; Diff is enabled for detached-HEAD tmux panes; HistoryModal clear offers scoped vs all-projects choice.",
+      "planned_files": [
+        "mobileapp/src/screens/SessionDisplayParity.test.tsx"
+      ]
+    },
+    {
+      "id": "SPP-006",
+      "layer": "L1",
+      "description": "Mobile and Web Trace render overview minimap, fix contrast/filters/ETag/context-param hygiene, and jump directly back to the matching turn in Chat",
+      "setup": "Mobile TraceModal with light palette and multiple sessions/turns plus onJumpToTurn callback; Web trace-view.js harness with onJumpToTurn callback.",
+      "action": "Inspect Mobile Trace overview bar, FilterMenu sections, light link color, and press Jump to chat on both Mobile and Web Trace inspectors.",
+      "expected": "Mobile Trace renders overview bar, splits Kind and Session into separate sections, uses readingColors(pal).link, and calls onJumpToTurn; Web Trace calls onJumpToTurn, omits duplicate context=1, and uses ETag polling.",
+      "planned_files": [
+        "mobileapp/src/trace/TraceParity.test.tsx",
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "ae7d2169feb1b3f96d16ddc0960b47cbb1d25d6edbc7e493d4feff832f2c49ad"
+}
