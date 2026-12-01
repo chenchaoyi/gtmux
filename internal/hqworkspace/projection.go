@@ -35,6 +35,9 @@ type MatterBriefing struct {
 	SummaryKind         string `json:"summary_kind,omitempty"` // assessment | report | progress | result | decision | error | empty
 	SummaryAt           int64  `json:"summary_at,omitempty"`
 	NextStep            string `json:"next_step,omitempty"`
+	HoldKind            string `json:"hold_kind,omitempty"`
+	HoldExtensions      int    `json:"hold_extensions,omitempty"`
+	ClosureAudit        bool   `json:"closure_audit,omitempty"`
 }
 
 // DecisionMeta classifies the current lifecycle status of an HQ decision message
@@ -194,6 +197,12 @@ func buildMatterBriefing(d Database, m Matter, now int64, nextResp GoalStatus, l
 		}
 	}
 
+	if m.State == "open" && m.Responsibility != nil && m.Responsibility.Hold != nil {
+		b.HoldKind = m.Responsibility.Hold.Kind
+		b.HoldExtensions = m.Responsibility.Hold.Extensions
+		b.ClosureAudit = holdNeedsClosureAudit(m, m.Responsibility.Hold, now)
+	}
+
 	// Deterministic health and staleness verdict.
 	switch {
 	case m.MergedInto != "" || m.State == "completed" || m.State == "closed":
@@ -206,7 +215,7 @@ func buildMatterBriefing(d Database, m Matter, now int64, nextResp GoalStatus, l
 		b.HumanActionNeeded = true
 	case nextResp.State == "held":
 		b.Health = "held"
-		b.Stale = false
+		b.Stale = b.ClosureAudit
 		b.HumanActionNeeded = false
 	case m.State == "open" && (workingCount > 0 || waitingCount > 0):
 		b.Health = "active"

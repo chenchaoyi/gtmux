@@ -12,17 +12,26 @@ import type {
 } from '../api/hqWorkspace';
 import type { HeaderModel } from './hqHeaderModel';
 
-export type HQMatterCounts = { needsInput: number; following: number };
+export type HQMatterCounts = {
+  needsInput: number;
+  following: number;
+  onHold?: number;
+};
+export function isHeldMatter(matter: Pick<HQMatter, 'state' | 'responsibility'>): boolean {
+  return matter.state === 'open' && !!matter.responsibility?.hold;
+}
 export function workspaceCounts(
   data: Pick<HQWorkspace, 'matters'>,
 ): HQMatterCounts {
   const matters = data.matters.filter(m => !m.merged_into);
+  const onHold = matters.filter(m => isHeldMatter(m)).length;
   return {
     needsInput: matters.filter(
       m =>
         m.state === 'needs-input' && !!m.user_input && !m.user_input.answer_id,
     ).length,
-    following: matters.filter(m => m.state === 'open').length,
+    following: matters.filter(m => m.state === 'open' && !isHeldMatter(m)).length,
+    ...(onHold > 0 ? { onHold } : {}),
   };
 }
 export function workspaceSummary(
@@ -65,6 +74,12 @@ export function consoleHeaderModel(
 }
 
 export function matterStatus(matter: HQMatter, zh: boolean): string {
+  if (matter.state === 'open' && matter.responsibility?.hold) {
+    const kind = matter.responsibility.hold.kind;
+    if (kind === 'paused') return zh ? '已暂缓' : 'Paused';
+    if (kind === 'refused') return zh ? '已暂停' : 'On hold';
+    return zh ? '等待外部' : 'Waiting externally';
+  }
   if (matter.state !== 'needs-input') return matterState(matter.state, zh);
   if (!matter.user_input) return zh ? '待 HQ 明确问题' : 'HQ needs to clarify';
   return matter.user_input.answer_id

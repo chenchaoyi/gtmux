@@ -33,6 +33,21 @@ struct HQWorkspaceOverview: View {
                             matterSection(.following)
                         }
                         if !HQMatterGroup.awaitingHQ.matters(in: store.snapshot).isEmpty { matterSection(.awaitingHQ) }
+                        let heldMatters = HQMatterGroup.onHold.matters(in: store.snapshot)
+                        if !heldMatters.isEmpty {
+                            HStack(spacing: 8) {
+                                StatusBadge(status: HQMatterGroup.onHold.status, size: 15).accessibilityHidden(true)
+                                Text(l10n.tr(
+                                    "On hold · \(heldMatters.count)",
+                                    "等待与暂缓 · \(heldMatters.count) 项"
+                                )).font(HQTypography.body).foregroundStyle(.secondary)
+                                Spacer(minLength: 4)
+                                Button(l10n.tr("View all", "查看全部")) { allMatters = .onHold }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityIdentifier("hq-overview-on-hold-all")
+                            }.padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                        }
                         recentChanges
                     }
                     Divider()

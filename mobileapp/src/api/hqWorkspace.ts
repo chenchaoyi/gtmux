@@ -27,8 +27,20 @@ export interface HQHumanInput {
   answer_id?: string;
   at: number;
 }
+export interface HQGoalHold {
+  kind: 'external' | 'paused' | 'refused' | string;
+  source_ref?: string;
+  condition?: string;
+  next_check?: number;
+  since?: number;
+  extensions?: number;
+}
+export interface HQResponsibility {
+  hold?: HQGoalHold;
+}
 export interface HQMatter {
   user_input?: HQHumanInput;
+  responsibility?: HQResponsibility;
   id: string;
   title: string;
   state: MatterState;
@@ -60,6 +72,7 @@ export interface HQWorkspace {
     awaiting_hq?: HQOverviewItem[];
     needs_input: HQOverviewItem[];
     following: HQOverviewItem[];
+    on_hold?: HQOverviewItem[];
     recent: {
       matter_id: string;
       kind: string;
@@ -76,6 +89,7 @@ export interface HQGoalStatus {
   reason: string;
   observation_id?: string;
   next_check?: number;
+  closure_audit?: boolean;
 }
 export interface HQMatterBriefing {
   health: 'active' | 'quiet' | 'stale' | 'needs-input' | 'held' | 'terminal' | string;
@@ -91,6 +105,9 @@ export interface HQMatterBriefing {
   summary_kind?: string;
   summary_at?: number;
   next_step?: string;
+  hold_kind?: string;
+  hold_extensions?: number;
+  closure_audit?: boolean;
 }
 export interface HQMatterProjection {
   assessment?: HQPreview;

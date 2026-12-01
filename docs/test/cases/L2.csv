@@ -1041,6 +1041,7 @@ MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,HITL-007
 MAP-aeb3eacd9176,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,94,reviewed-selector,"HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",False,HITL-007
 MAP-e73758978a96,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,180,reviewed-selector,HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable,False,HITL-007
+MAP-e4fdf4c72cbb,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,193,reviewed-selector,HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels,False,"HITL-007,HCS-005"
 MAP-9ae55673f21a,L2,reviewed implementation,internal/server/web/session-header.test.cjs,21,reviewed-selector,WHS-001 canonical states,False,WHS-001
 MAP-b9a18ce7b270,L2,reviewed implementation,internal/server/web/session-header.test.cjs,37,reviewed-selector,WHS-001 unchanged polls,False,WHS-001
 MAP-f83b75552847,L2,reviewed implementation,internal/server/web/session-header.test.cjs,52,reviewed-selector,WHS-001 focused state,False,WHS-001

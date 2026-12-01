@@ -7300,12 +7300,14 @@
   },
   "internal/server/web/hq-matter.test.cjs": {
     "cases": [
-      "HITL-007"
+      "HITL-007",
+      "HCS-005"
     ],
     "selectors": [
       "HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH",
       "HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",
-      "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable"
+      "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable",
+      "HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels"
     ]
   },
   "mobileapp/src/ui/DiffModal.polish.test.tsx": {
@@ -7370,6 +7372,38 @@
     ],
     "selectors": [
       "TER-005 ChatView renders trailing error card with error_text, invokes Retry and View Terminal, and hides when cleared"
+    ]
+  },
+  "internal/hqworkspace/hold_closure_audit_test.go": {
+    "cases": [
+      "HCS-001"
+    ],
+    "selectors": [
+      "TestHCS001_ExternalHoldTrackingClosureAuditAndOverviewOnHoldSplit"
+    ]
+  },
+  "internal/hq/playbook_closure_discipline_test.go": {
+    "cases": [
+      "HCS-002"
+    ],
+    "selectors": [
+      "TestHCS002_HQPlaybookTeachesClosureDisciplineAndExternalHoldCap"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQOnHoldGroupingTests.swift": {
+    "cases": [
+      "HCS-003"
+    ],
+    "selectors": [
+      "testHCS003_HeldOpenMattersRouteToCollapsedOnHoldGroupWithDistinctLabels"
+    ]
+  },
+  "mobileapp/src/screens/HQOverview.onHold.test.tsx": {
+    "cases": [
+      "HCS-004"
+    ],
+    "selectors": [
+      "HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold"
     ]
   }
 }

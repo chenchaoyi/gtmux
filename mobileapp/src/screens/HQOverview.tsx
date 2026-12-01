@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { HQWorkspace, HQOverviewItem } from '../api/hqWorkspace';
 import { BRAND, type Palette } from '../ui/theme';
 import { relativePast, updatedAgo } from './hqZones';
-import { recentChange, matterPreview } from './hqWorkspaceModel';
+import { isHeldMatter, recentChange, matterPreview } from './hqWorkspaceModel';
 import { HQBriefCard } from './HQBriefCard';
 import { SIcon } from '../ui/SettingsIcons';
 import { HQWorkspaceStyles as s } from './hqWorkspaceStyles';
@@ -58,6 +58,8 @@ export function HQOverview({
           (!m.user_input || !!m.user_input.answer_id)
         : group.key === 'needs-input'
         ? m.state === 'needs-input' && !!m.user_input && !m.user_input.answer_id
+        : group.key === 'open'
+        ? m.state === 'open' && !isHeldMatter(m)
         : m.state === group.key,
     );
     const preview: HQOverviewItem[] = group.items.filter(i => all.some(m => m.id === i.matter_id));
@@ -67,6 +69,16 @@ export function HQOverview({
       : initial;
     return { ...group, all, items, previewCount: initial.length };
   });
+  const onHoldAll = [...matters.values()].filter(m => isHeldMatter(m));
+  const onHoldOpen = expanded.has('on-hold');
+  const onHoldPreview = (data.overview.on_hold ?? []).filter(i =>
+    onHoldAll.some(m => m.id === i.matter_id),
+  );
+  const onHoldItems: HQOverviewItem[] = onHoldOpen
+    ? onHoldAll.map(
+        m => onHoldPreview.find(i => i.matter_id === m.id) ?? { matter_id: m.id },
+      )
+    : [];
   const toggle = (key: string) =>
     setExpanded(prev => {
       const next = new Set(prev);
@@ -151,6 +163,49 @@ export function HQOverview({
           {more(group)}
         </View>
       ))}
+      {onHoldAll.length > 0 && (
+        <View key="on-hold">
+          <TouchableOpacity
+            testID="hq-overview-toggle-on-hold"
+            accessibilityRole="button"
+            accessibilityLabel={t(
+              `On hold (${onHoldAll.length})`,
+              `等待与暂缓 (${onHoldAll.length})`,
+            )}
+            accessibilityState={{ expanded: onHoldOpen }}
+            onPress={() => toggle('on-hold')}
+            style={[
+              styles.more,
+              { backgroundColor: pal.surface, borderColor: pal.divider },
+            ]}
+          >
+            <View style={styles.moreText}>
+              <Text style={[s.buttonText, { color: pal.fg, fontWeight: '600' }]}>
+                {t('On hold', '等待与暂缓')}
+              </Text>
+              <Text style={[s.footnote, styles.moreCaption, { color: pal.fg2 }]}>
+                {onHoldOpen
+                  ? t(
+                      `Showing all ${onHoldAll.length} paused or externally waiting matters`,
+                      `已展开全部 ${onHoldAll.length} 项等待外部或暂缓事项`,
+                    )
+                  : t(
+                      `${onHoldAll.length} paused or externally waiting · Tap to inspect`,
+                      `${onHoldAll.length} 项等待外部或已暂缓 · 点击展开查看`,
+                    )}
+              </Text>
+            </View>
+            <View style={onHoldOpen ? styles.up : undefined}>
+              <SIcon name="chevronDown" size={22} color={BRAND} />
+            </View>
+          </TouchableOpacity>
+          {onHoldOpen && (
+            <View style={[styles.cards, styles.onHoldCards, wide && styles.currentGrid]}>
+              {onHoldItems.map(item => card(item, onHoldItems.length === 1))}
+            </View>
+          )}
+        </View>
+      )}
       <View style={s.sectionHead}>
         <Text
           accessibilityRole="header"
@@ -198,6 +253,7 @@ export function HQOverview({
 }
 const styles = StyleSheet.create({
   cards: { gap: 10 },
+  onHoldCards: { marginTop: 10 },
   currentGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   more: {minHeight: 56, marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
   moreText: {flex: 1, gap: 3},

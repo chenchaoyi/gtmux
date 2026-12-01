@@ -44,11 +44,22 @@ type DriveProof struct {
 	NextCheck int64  `json:"next_check"`
 }
 
+const (
+	// HoldAuditMaxExtensions flags an external hold for closure audit once HQ
+	// has rolled next_check forward this many times without resolving it.
+	HoldAuditMaxExtensions = 2
+	// HoldAuditMaxAgeSeconds flags an external hold for closure audit once it
+	// has persisted for 7 days.
+	HoldAuditMaxAgeSeconds int64 = 7 * 24 * 3600
+)
+
 type GoalHold struct {
-	Kind      string `json:"kind"` // paused | refused | external
-	SourceRef string `json:"source_ref"`
-	Condition string `json:"condition"`
-	NextCheck int64  `json:"next_check,omitempty"`
+	Kind       string `json:"kind"` // paused | refused | external
+	SourceRef  string `json:"source_ref"`
+	Condition  string `json:"condition"`
+	NextCheck  int64  `json:"next_check,omitempty"`
+	Since      int64  `json:"since,omitempty"`
+	Extensions int    `json:"extensions,omitempty"`
 }
 
 type GoalStatus struct {
@@ -57,6 +68,44 @@ type GoalStatus struct {
 	Reason        string `json:"reason"`
 	ObservationID string `json:"observation_id,omitempty"`
 	NextCheck     int64  `json:"next_check,omitempty"`
+	ClosureAudit  bool   `json:"closure_audit,omitempty"`
+}
+
+// IsHeld reports whether an open matter is currently parked under an explicit
+// external wait, user pause, or user refusal rather than actively executing.
+func IsHeld(m Matter) bool {
+	return m.State == "open" && m.Responsibility != nil && m.Responsibility.Hold != nil
+}
+
+func holdOriginTime(m Matter, h *GoalHold) int64 {
+	if h != nil && h.Since > 0 {
+		return h.Since
+	}
+	if m.AssessmentAt > 0 {
+		return m.AssessmentAt
+	}
+	if m.CreatedAt > 0 {
+		return m.CreatedAt
+	}
+	return m.UpdatedAt
+}
+
+func holdNeedsClosureAudit(m Matter, h *GoalHold, now int64) bool {
+	if h == nil || h.Kind != "external" {
+		return false
+	}
+	if h.Extensions >= HoldAuditMaxExtensions {
+		return true
+	}
+	since := holdOriginTime(m, h)
+	return since > 0 && now > since && now-since >= HoldAuditMaxAgeSeconds
+}
+
+func sameHoldCore(a, b *GoalHold) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Kind == b.Kind && a.SourceRef == b.SourceRef && a.Condition == b.Condition && a.NextCheck == b.NextCheck
 }
 
 func goalKey(m Matter) string {
@@ -98,7 +147,10 @@ func GoalResponsibility(d Database, m Matter, now int64) (out GoalStatus) {
 			return GoalStatus{State: "held", Reason: h.Kind + ": " + h.Condition}
 		}
 		if h.Kind == "external" && h.NextCheck > now {
-			return GoalStatus{State: "held", Reason: h.Condition, NextCheck: h.NextCheck}
+			return GoalStatus{State: "held", Reason: h.Condition, NextCheck: h.NextCheck, ClosureAudit: holdNeedsClosureAudit(m, h, now)}
+		}
+		if holdNeedsClosureAudit(m, h, now) {
+			return GoalStatus{State: "owes-hq", ClosureAudit: true, Reason: "external hold has persisted without change; audit for completion, superseding release, or batched user archive instead of extending again"}
 		}
 		return GoalStatus{State: "owes-hq", Reason: "HQ must recheck the external condition; elapsed time is not permission"}
 	}

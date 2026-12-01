@@ -1595,6 +1595,8 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .hq-matters-empty { font-size: 13px; color: var(--fg2); margin: 12px 0; }
 .hq-matters-group { margin: 12px 0; }
 .hq-matters-group-title { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--fg2); }
+.hq-matters-group-summary { cursor: pointer; user-select: none; }
+.hq-matters-group-held[open] > .hq-matters-group-summary { margin-bottom: 8px; }
 .hq-matter-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border: 1px solid var(--divider); border-radius: 9px; background: var(--surface); color: var(--fg); cursor: pointer; }
 .hq-matter-row:hover { border-color: var(--fg3); }
 .hq-matter-row-title { font-size: 14px; font-weight: 600; }

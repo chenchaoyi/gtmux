@@ -31,8 +31,22 @@ struct HQHumanInput: Codable {
     var at: Int64
 }
 
+struct HQGoalHold: Codable {
+    var kind: String
+    var sourceRef: String?
+    var condition: String?
+    var nextCheck: Int64?
+    var since: Int64?
+    var extensions: Int?
+}
+
+struct HQResponsibility: Codable {
+    var hold: HQGoalHold?
+}
+
 struct HQMatter: Codable, Identifiable {
     var userInput: HQHumanInput? = nil
+    var responsibility: HQResponsibility? = nil
     var id: String
     var title: String
     var state: String
@@ -45,6 +59,7 @@ struct HQMatter: Codable, Identifiable {
     var mergedInto: String?
     var origin: HQMatterOrigin?
     var activeParticipants: [HQParticipant] { participants.filter(\.active) }
+    var isHeld: Bool { state == "open" && responsibility?.hold != nil }
     func stateLabel(_ l: L10n) -> String {
         switch state {
         case "needs-input":
@@ -52,7 +67,15 @@ struct HQMatter: Codable, Identifiable {
             return userInput == nil ? l.tr("HQ needs to clarify", "待 HQ 明确问题") : l.tr("Your reply needed", "请你答复")
         case "completed": return l.tr("Completed", "已完成")
         case "closed": return l.tr("Closed", "已结束")
-        case "open": return l.tr("Following", "跟进中")
+        case "open":
+            if let kind = responsibility?.hold?.kind {
+                switch kind {
+                case "paused": return l.tr("Paused", "已暂缓")
+                case "refused": return l.tr("On hold", "已暂停")
+                default: return l.tr("Waiting externally", "等待外部")
+                }
+            }
+            return l.tr("Following", "跟进中")
         default: return l.tr("Status unavailable", "状态未知")
         }
     }

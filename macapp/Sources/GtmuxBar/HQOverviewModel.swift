@@ -3,6 +3,7 @@ import Foundation
 struct HQOverviewSnapshot: Decodable {
     var humanInput: [HQOverviewItem]? = nil
     var awaitingHq: [HQOverviewItem]? = nil
+    var onHold: [HQOverviewItem]? = nil
     var generatedAt: Int64
     var since: Int64
     var needsInput: [HQOverviewItem]
@@ -57,6 +58,7 @@ enum HQOverviewModel {
         switch group {
         case .needsInput: records = snapshot?.overview?.humanInput
         case .awaitingHQ: records = snapshot?.overview?.awaitingHq
+        case .onHold: records = snapshot?.overview?.onHold
         default: records = snapshot?.overview?.following
         }
         let ids = Set(explicit.map(\.id))
