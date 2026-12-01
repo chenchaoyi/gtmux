@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1613 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1614 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3950 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2900 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 3952 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2903 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -588,6 +588,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | KBMEM-USAGE | Record reported stages with card/revision identity; no hits update; deduplicate, bounded size and strict input, audit excluded |
 | KBMEM-DREAM | Deterministic candidates and fingerprint; budget split input/generation; spent and unknown usage explicit; no session collection, model call or mutation |
 | KBMEM-HQ-WORKFLOW | Both seeds teach scoped consult, explicit missing_required handling, durable evidence admission, existing dream plan and review check/apply workflow, non-causal self reports and unknown-usage disclosure, HQ-selected CLI execution, persisted per-item progress and interruption inspection. Charter version is greater than installed 62. |
+| KBU-001 | Body-only query returns the matching entry while non-matching entries are excluded, and KnowledgeIndexPayload.CandidateItems exposes pending candidate summaries. |
+| KBU-002 | Titles contain no inline [zh]; ZH badge and ×hits render in metadata; default HQ reference is suppressed while HQ standing rules shows; custom topic renders humanized; Most used orders by hits; filter chips, topic search, and server body search return expected entries. |
+| KBU-003 | Expanding pending notes shows candidate lesson and invokes onAskHQ; language toggle switches between original and translated body; Ask HQ to revise invokes onAskHQ with entry id. |
 | KBA-001 | Exact alternate lang/title/body survives when absent or null, no-Alt remains nil. Dry run changes no files; ledger stores preserved Alt, input is immutable, identity/receipts remain normal; identical retry does not append and stale CAS changes no bytes. |
 | KBA-002 | New alternate replaces every field exactly and contributes to proposal digest. Unknown fields remain errors; invalid alternates and an Alt attached to retire are refused rather than ignored. Omitted/null preserves and does not mean deletion; no clear API invented. New bytes reach pick/API readers; CAS, batch atomicity and idempotence remain. |
 | KBA-003 | Retired after the independent P1 on Q6afe22bc: historical nil supersedes must not restore old translations. Corrected historical fallback, future explicit persistence and replay boundaries live in KBAR-001 through KBAR-003; the rejected old expectation and source remain auditable in earlier Git and package snapshots. |

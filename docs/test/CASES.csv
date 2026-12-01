@@ -2563,6 +2563,8 @@ MAP-e5314cedb7a1,L2,reviewed implementation,internal/knowledge/sync_serializatio
 MAP-59a004277dc8,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,218,reviewed-selector,TestPublicSyncReleasesLockOnErrorAndRefusal,False,KBSYNC-SERIALIZATION
 MAP-e7a25aaee18c,L2,reviewed implementation,internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
 MAP-a5ff1afcf8f7,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
+MAP-9b246423c4b0,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""desc"":""where the eval sets live""",False,"KBL-GOLDEN,KBS-003,KBU-001"
+MAP-b541bb3d213d,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""candidate_items""",False,"KBL-GOLDEN,KBS-003,KBU-001"
 MAP-15ee1ca5c9f4,L2,reviewed implementation,internal/knowledge/testdata/golden/cli/list.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
 MAP-9d783e31fb73,L2,reviewed implementation,internal/knowledge/testdata/golden/cli/show.txt.golden,8,reviewed-selector,task t-9,False,KBL-GOLDEN
 MAP-dca3e881bb09,L2,reviewed implementation,internal/knowledge/testdata/golden/render/workflows.md.golden,9,reviewed-selector,task t-9,False,KBL-GOLDEN
@@ -3274,6 +3276,7 @@ LEG-9e21f165c34f,L2,Go core / CLI / server,internal/server/hq_test.go,357,Test,T
 LEG-999cbe994014,L2,Go core / CLI / server,internal/server/hq_test.go,378,Test,TestHQKnowledgeActClosesTheVerbList,False,legacy-not-retrospectively-reviewed
 LEG-e2adf69aeafa,L2,Go core / CLI / server,internal/server/hq_test.go,432,Test,TestTranscriptStitchesEarlierSessionsOnRequest,False,legacy-not-retrospectively-reviewed
 MAP-6083d468d173,L2,Go core / CLI / server,internal/server/hq_test.go,451,reviewed-selector,TestHQKnowledgeETagGzipAndFiltering,False,"KBCARRIER-REVISION,KBS-004"
+MAP-bc15eb3e19ac,L2,Go core / CLI / server,internal/server/hq_test.go,544,reviewed-selector,TestKBU001KnowledgeBodySearchAndCandidates,False,"KBCARRIER-REVISION,KBS-004,KBU-001"
 LEG-e9aaa583dc91,L2,Go core / CLI / server,internal/server/hqmemory_test.go,16,Test,TestHQMemoryStreamsAnArchiveToTheOwner,False,legacy-not-retrospectively-reviewed
 LEG-2bd02dda27e0,L2,Go core / CLI / server,internal/server/hqmemory_test.go,58,Test,TestHQMemoryOnAMachineWithNoSupervisor,False,legacy-not-retrospectively-reviewed
 LEG-72a7828cf6f0,L2,Go core / CLI / server,internal/server/hqworkspace_test.go,13,Test,TestHQWorkspaceReadBoundary,False,legacy-not-retrospectively-reviewed
@@ -5690,6 +5693,8 @@ LEG-01caacff2459,L2,RN / mobile harness,mobileapp/src/screens/KnowledgeSheet.tes
 MAP-c2bb7e3c4204,L2,RN / mobile harness,mobileapp/src/screens/KnowledgeSheet.test.tsx,119,reviewed-selector,landing preserves the viewed revision even when the entry changes during confirmation,False,KBCARRIER-REVISION
 MAP-cde3a006fd7b,L2,RN / mobile harness,mobileapp/src/screens/KnowledgeSheet.test.tsx,141,reviewed-selector,a refusal shows the server,False,"KBCARRIER-REVISION,KRD-003,KRD-004"
 MAP-eec566351a95,L2,RN / mobile harness,mobileapp/src/screens/KnowledgeSheet.test.tsx,400,reviewed-selector,search results render through a virtualized FlatList with expected entry rows,False,"KBCARRIER-REVISION,KRD-003,KRD-004,KBS-005"
+MAP-885a4dc607a2,L1,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.ux.test.tsx,30,reviewed-selector,KBU-002 Mobile KnowledgeSheet separates language badge from title,False,"KBU-002,KBU-003"
+MAP-23f3e495e9cb,L1,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.ux.test.tsx,149,reviewed-selector,KBU-003 Mobile KnowledgeSheet expands pending candidates to ask HQ,False,"KBU-002,KBU-003"
 MAP-481aba785a6c,L2,reviewed implementation,mobileapp/src/screens/LiveBindingProof.test.tsx,6,reviewed-selector,LRG-001 only matching proof resumes the frozen reader (%s),False,LRG-001
 MAP-fbe570e34aef,L2,reviewed implementation,mobileapp/src/screens/LiveBindingRecovery.test.tsx,6,reviewed-selector,%s keeps the reader when an ordinary empty transcript gets its first turn,False,LBR-001
 MAP-cb08df3232cf,L2,reviewed implementation,mobileapp/src/screens/LiveBindingRecovery.test.tsx,36,reviewed-selector,%s recovers the same bound reader after a transient transcript error,False,LBR-001

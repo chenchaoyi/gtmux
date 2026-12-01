@@ -955,6 +955,12 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         openAt={knowledgeOpenAt}
         readScope={client}
         loadEntry={(id, signal) => client.hqKnowledgeEntry(id, signal)}
+        searchEntries={demo ? undefined : (q, signal) => client.hqKnowledgeSearch(q, signal)}
+        onAskHQ={demo ? undefined : text => {
+          setKnowledgeOpen(false);
+          onResourceExit?.('console');
+          setPrefill({text, at: Date.now()});
+        }}
         act={async a => {
           const r = await client.hqKnowledgeAct(a);
           // A mutation changes the base, so the index a reader is looking at is stale the

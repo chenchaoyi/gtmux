@@ -20,6 +20,16 @@ const uses: Record<string, [string, string]> = {
 };
 const word = (table: Record<string, [string, string]>, value: string, zh: boolean) => table[value]?.[zh ? 1 : 0] ?? value;
 export const knowledgeTopic = (value: string, zh: boolean) => word(topics, value, zh);
+/** Humanize unmapped kebab/snake topic slugs on display while keeping known topic translations. */
+export function formatTopicDisplay(value: string, zh: boolean): string {
+  if (topics[value]) return topics[value][zh ? 1 : 0];
+  const cleaned = value.replace(/[-_]+/g, ' ').trim();
+  if (!cleaned) return value;
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+export function isStandingKnowledgeUse(e: KnowledgeEntry): boolean {
+  return !!(e.audience || e.promoted_at || e.landed_at);
+}
 export const knowledgeKind = (value: string, zh: boolean) => word(kinds, value, zh);
 export const knowledgeProvenance = (value: string, zh: boolean) => word(origins, value, zh);
 export const knowledgeUse = (value: string, zh: boolean) => word(uses, value, zh);

@@ -222,11 +222,21 @@ export interface KnowledgeQueue {
   oldest_sec?: number;
 }
 
+export interface KnowledgeCandidateItem {
+  key: string;
+  topic: string;
+  lesson: string;
+  source?: string;
+  pane?: string;
+  at: number;
+}
+
 export interface KnowledgeIndex {
   entries: KnowledgeEntry[];
   topics: KnowledgeTopic[];
   promotions: KnowledgeQueue;
   candidates: KnowledgeQueue;
+  candidate_items?: KnowledgeCandidateItem[];
 }
 
 /** The two mutations a phone can honestly perform, each one short line of text. */
@@ -1137,10 +1147,27 @@ export class GtmuxClient {
       topics: Array.isArray(k.topics) ? k.topics : [],
       promotions: k.promotions ?? {pending: 0},
       candidates: k.candidates ?? {pending: 0},
+      ...(Array.isArray(k.candidate_items) ? {candidate_items: k.candidate_items} : {}),
     };
     const etag = r.headers?.get?.('ETag') || r.headers?.get?.('etag') || '';
     if (etag) this.kbCache = {etag, value};
     return value;
+  }
+
+  // hqKnowledgeSearch queries GET /api/hq/knowledge?q=... so full-text body matches
+  // supplement instant client-side index filtering.
+  async hqKnowledgeSearch(q: string, signal?: AbortSignal): Promise<KnowledgeEntry[]> {
+    const trimmed = q.trim();
+    if (!trimmed) return [];
+    const r = await tfetch(`${this.base}/api/hq/knowledge?q=${encodeURIComponent(trimmed)}`, {
+      headers: this.h(),
+      ...(signal ? {signal} : {}),
+    });
+    if (definitelyNone(r)) return [];
+    const j = await unreadAnswer(r, 'hq/knowledge?q');
+    if (!j || typeof j !== 'object') return [];
+    const k = j as Partial<KnowledgeIndex>;
+    return Array.isArray(k.entries) ? k.entries : [];
   }
 
   // hqKnowledgeEntry: one entry with its body. null when it is gone (retired entries
