@@ -1,0 +1,24 @@
+{
+  "id": "agy-prefer-full-transcript-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Prefer non-empty transcript_full.jsonl over compact transcript.jsonl in agyLogPath so Antigravity chat replies are never mid-message truncated with <truncated N bytes>, fast-skip GENERIC lines before JSON unmarshal, and widen agyLastMessageError tail window.",
+    "notes": "One L1 unit test (AGY-FULL-001) verifying full transcript preference, fallback when transcript_full.jsonl is absent or empty, and fast skip of large GENERIC lines."
+  },
+  "cases": [
+    {
+      "id": "AGY-FULL-001",
+      "layer": "L1",
+      "description": "agyLogPath and Load prefer non-empty transcript_full.jsonl over compact transcript.jsonl to avoid <truncated N bytes> loss, fall back when full log is absent or empty, and safely skip large GENERIC lines",
+      "setup": "Isolated AGY_HOME with compact transcript.jsonl containing a <truncated 1659 bytes> reply alongside full transcript_full.jsonl containing the complete response and a large GENERIC tool output line; plus a second session with only transcript.jsonl and a third with a 0-byte transcript_full.jsonl.",
+      "action": "Resolve LogPath and Load turns for all three sessions.",
+      "expected": "Session with populated transcript_full.jsonl resolves to transcript_full.jsonl and returns the complete response without <truncated>; sessions without or with empty transcript_full.jsonl fall back cleanly to transcript.jsonl.",
+      "planned_files": [
+        "internal/transcript/agy_full_test.go"
+      ]
+    }
+  ],
+  "seal": "e012f44c599d0a1b7e307dcd250911fdd4eb4d5c2b543f7dcd178f7e73402628"
+}
