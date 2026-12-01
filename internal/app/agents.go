@@ -194,9 +194,18 @@ func agentsTable(panes []radar.Pane) string {
 			i18n.Bold, i18n.PadRight(location, 22), i18n.Reset,
 			task, dot, i18n.Dim+" "+p.PaneID+i18n.Reset, done)
 	}
-	fmt.Fprintf(&b, "\n%s%s%s\n", i18n.Dim,
-		i18n.Tr("jump: gtmux focus <pane>   (e.g. gtmux focus "+panes[0].PaneID+")",
-			"跳转：gtmux focus <pane>   （例如 gtmux focus "+panes[0].PaneID+"）"), i18n.Reset)
+	examplePane := ""
+	for _, p := range panes {
+		if p.PaneID != "" {
+			examplePane = p.PaneID
+			break
+		}
+	}
+	if examplePane != "" {
+		fmt.Fprintf(&b, "\n%s%s%s\n", i18n.Dim,
+			i18n.Tr("jump: gtmux focus <pane>   (e.g. gtmux focus "+examplePane+")",
+				"跳转：gtmux focus <pane>   （例如 gtmux focus "+examplePane+"）"), i18n.Reset)
+	}
 	return b.String()
 }
 

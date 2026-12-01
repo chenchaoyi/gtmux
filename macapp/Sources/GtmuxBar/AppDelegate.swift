@@ -389,6 +389,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let badge = displayMode == .dot ? "" : store.badge
         button.title = badge.isEmpty ? "" : " \(badge)"
         button.imagePosition = badge.isEmpty ? .imageOnly : .imageLeft
+        button.toolTip = statusItemTooltip(
+            waiting: store.waiting,
+            working: store.working,
+            total: store.total,
+            awake: awake,
+            zh: L10n.shared.lang == "zh")
     }
 
     /// Install a minimal main menu with a standard Edit submenu so ⌘X/⌘C/⌘V/⌘A route

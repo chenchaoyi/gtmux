@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1616 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1617 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3964 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3966 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2888 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -131,6 +131,8 @@
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |
 | CIS-004 | Shared/uncertain paths select all CI jobs and any non-success required job fails ci.verdict. |
+| CLI-AUD-001 | No prose on stdout for server-mode --json; agents hint omits empty PaneID; doctor distinguishes app > cli from app < cli and describes vault/charter rows; ZH month ruler stays within grid columns; limits age formats with humanize.Age; tasks uses canonical glyphs and help marks tasks/events as Writes; vault --help prints vault usage. |
+| MAC-AUD-001 | hqPlanLabel returns 'claude 5h' instead of leaking 'current session' in ZH; statusItemTooltip produces non-empty localized hover summaries. |
 | CPH-001 | Valid local file URIs and local paths resolve to decoded fragment-free paths even under the broken RN URL polyfill; remote authorities, file queries, non-file schemes, and fragmented gtmux-file IDs return null or remain literal in displayWorkdir. |
 | CPH-002 | SHA256 matches references.ts; anchored file:// and local paths return clean decoded paths and filenames while remote hosts, queries, javascript: URLs, and fragmented gtmux-file IDs return null. |
 | CPH-003 | HQ polls usage/board/knowledge at 30s and digest/events at 6s (skipping digest/events in workspaceMode), HQWorkspaceView pauses periodic polling on console and refreshes on return to overview, unfocused screens pause polling and resume on focus, and control keys never clear held failed text prompts. |

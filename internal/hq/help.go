@@ -79,7 +79,7 @@ func HelpText(width int, all bool) string {
 	b.WriteString(choose("gtmux hq [options]\n", "gtmux hq [参数]\n"))
 	paragraph(choose("HQ follows your agents, reports progress and acts within your authorization.", "HQ 跟进 agent、汇报进展，并在你的授权范围内处理事务。"), 0)
 	paragraph(choose("Run gtmux hq to open HQ, or start it if needed.", "运行 gtmux hq 打开 HQ；尚未启动时会自动创建。"), 0)
-	sections := [][2]string{{"Start HQ", "启动位置与 agent"}, {"View information", "查看信息"}, {"Backup and migration", "备份与换机"}, {"HQ maintenance", "HQ 维护"}, {"Advanced options", "高级参数"}, {"HQ maintenance", "HQ 内部维护"}}
+	sections := [][2]string{{"Start HQ", "启动位置与 agent"}, {"View information", "查看信息"}, {"Backup and migration", "备份与换机"}, {"HQ maintenance", "HQ 维护"}, {"Advanced options", "高级参数"}, {"HQ internal maintenance", "HQ 内部维护"}}
 	flags := HelpFlags()
 	for section, title := range sections {
 		if section >= 4 && !all {

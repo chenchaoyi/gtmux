@@ -1,0 +1,35 @@
+{
+  "id": "cli-menubar-exploratory-audit-20261202",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Fix verified CLI and macOS Menubar UX/copy/localization defects from exploratory audit: stderr deprecation for server-mode --json, accurate app-vs-CLI version direction in doctor, missing doctorPurposes entries and tunnel note separator, non-empty pane jump hint in agents, CJK display-width month ruler in usage --activity, humanized age in limits, canonical glyphs and Writes flags for tasks/events, reachable knowledge vault --help, distinct hq --help-all headings; plus Menubar popover dismissal before HQ window, status bar tooltip, hqPlanLabel w.kind mapping, legacy ZH notification withdrawal, summaryText zero-count guard, pill lineLimit, and Preferences polish.",
+    "notes": "Two L1 cases: CLI-AUD-001 (Go CLI regressions in internal/app/cli_audit_test.go) and MAC-AUD-001 (Swift Menubar regressions in macapp/Tests/GtmuxBarTests/HQCardReportTests.swift)."
+  },
+  "cases": [
+    {
+      "id": "CLI-AUD-001",
+      "layer": "L1",
+      "description": "CLI fixes preserve valid JSON on server-mode --json, pick non-empty PaneID in agents jump hint, accurately describe app vs CLI version mismatch and vault/charter doctor descriptions, align ZH activity month headers by display width, humanize limits age, use canonical tasks glyphs and help metadata, and route knowledge vault --help",
+      "setup": "Synthetic agents, version strings, doctor labels, activity dates, limits timestamp, help metadata, and knowledge vault --help invocation.",
+      "action": "Invoke each CLI helper and command entry point under EN and ZH locales.",
+      "expected": "No prose on stdout for server-mode --json; agents hint omits empty PaneID; doctor distinguishes app > cli from app < cli and describes vault/charter rows; ZH month ruler stays within grid columns; limits age formats with humanize.Age; tasks uses canonical glyphs and help marks tasks/events as Writes; vault --help prints vault usage.",
+      "planned_files": [
+        "internal/app/cli_audit_test.go"
+      ]
+    },
+    {
+      "id": "MAC-AUD-001",
+      "layer": "L1",
+      "description": "Menubar hqPlanLabel maps w.kind before prefix fallback so current-session windows localize cleanly, and statusItemTooltip formats localized waiting/working summaries",
+      "setup": "HQUsageWindow with kind='session' and label='claude current session', plus sample fleet counts in EN and ZH.",
+      "action": "Call hqPlanLabel(window, zh: true/false) and statusItemTooltip(...).",
+      "expected": "hqPlanLabel returns 'claude 5h' instead of leaking 'current session' in ZH; statusItemTooltip produces non-empty localized hover summaries.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQCardReportTests.swift"
+      ]
+    }
+  ],
+  "seal": "afdac622cc0998344c55d6770dbba7caa6b828a558bee880b900c00ce476a2ea"
+}

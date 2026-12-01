@@ -420,7 +420,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
             return checked.contains("workspace")
         case "HQ wake delivery needs attention", "HQ 唤醒投递需要处理":
             return checked.contains("channel")
-        case "HQ report still needs attention":
+        case "HQ report still needs attention", "HQ 汇报仍待处理":
             guard checked.contains("relay"),
                   let command = body.range(of: "gtmux relay show ", options: .backwards),
                   let report = body[command.upperBound...].split(separator: " ").first else { return false }

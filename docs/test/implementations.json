@@ -7525,5 +7525,21 @@
     "selectors": [
       "jest.clearAllTimers()"
     ]
+  },
+  "internal/app/cli_audit_test.go": {
+    "cases": [
+      "CLI-AUD-001"
+    ],
+    "selectors": [
+      "TestCLIAUD001ExploratoryAuditFixes"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQCardReportTests.swift": {
+    "cases": [
+      "MAC-AUD-001"
+    ],
+    "selectors": [
+      "testMACAUD001PlanLabelKindAndStatusTooltip"
+    ]
   }
 }
