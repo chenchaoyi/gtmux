@@ -5709,6 +5709,8 @@ LEG-def340cfb1ce,L2,RN / mobile harness,mobileapp/src/screens/ManageMacScreen.te
 LEG-171a1d1667f3,L2,RN / mobile harness,mobileapp/src/screens/ManageMacScreen.test.tsx,160,test,an older server-mode read that answers last does not undo a newer one,False,legacy-not-retrospectively-reviewed
 LEG-06e0836de5d8,L2,RN / mobile harness,mobileapp/src/screens/ManageMacScreen.test.tsx,173,test,the newer read lands whichever answers first,False,legacy-not-retrospectively-reviewed
 LEG-74c189cc1077,L2,RN / mobile harness,mobileapp/src/screens/ManageMacScreen.test.tsx,186,test,a read in flight for the previous Mac never lands,False,legacy-not-retrospectively-reviewed
+MAP-8ba6e369b276,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,23,reviewed-selector,MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type,False,"MOB-AUD-001,MOB-AUD-002"
+MAP-d988dabc293f,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,60,reviewed-selector,MOB-AUD-002 UsageSheet empty weekBars,False,"MOB-AUD-001,MOB-AUD-002"
 LEG-d831ea83c3d9,G,RN / mobile harness,mobileapp/src/screens/PairingScreen.demo.test.tsx,20,test.each(),capture selector matches the real %s demo button and visible action,True,legacy-not-retrospectively-reviewed
 LEG-0ddd58175ffe,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.demo.test.tsx,40,test,capture refuses an unsupported language instead of taking the wrong localized image,False,legacy-not-retrospectively-reviewed
 LEG-0f072ea2b339,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.empty.test.tsx,33,test.each(),"address %j, token %j: names the field and tries nothing",True,legacy-not-retrospectively-reviewed

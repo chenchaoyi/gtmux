@@ -334,7 +334,7 @@ export function HQMatterSheet({
                   <Text style={[s.meta, { color: pal.fg2 }]}>
                     {t(
                       'No summary recorded yet. Tap Check latest status to ask HQ for a briefing.',
-                      '尚无当前评估，可点击「核查最新进度」向 HQ 获取最新人话简报。',
+                      '尚无当前评估，可点击「核查最新进度」向 HQ 获取最新进展简报。',
                     )}
                   </Text>
                 )}

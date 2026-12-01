@@ -40,7 +40,7 @@ export function SnippetsModal({
 
   return (
     <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{flex: 1}}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{flex: 1}}>
         {/* accessible={false}: tap-catchers must not merge the sheet's children
             into one AX element (the PickerSheet a11y bug, same class). */}
         <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>

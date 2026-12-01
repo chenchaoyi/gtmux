@@ -58,7 +58,7 @@ export function SettingsScreen({navigation}: any) {
     shareCopy(memCopy).catch(() => Alert.alert(lang === 'zh' ? '导出失败' : 'Export failed', lang === 'zh' ? '请重试。' : 'Please try again.'));
   };
 
-  const [androidPush, setAndroidPush] = useState('');
+  const [androidPush, setAndroidPush] = useState('loading');
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     let live = true;
@@ -69,7 +69,7 @@ export function SettingsScreen({navigation}: any) {
     const sub = AppState.addEventListener('change', state => {if (state === 'active') refresh();});
     return () => {live = false; sub.remove();};
   }, []);
-  const pushUnavailable = Platform.OS === 'android' && androidPush !== 'ready';
+  const pushUnavailable = Platform.OS === 'android' && androidPush !== 'loading' && androidPush !== 'ready';
   const pushExplanation = androidPush === 'not-configured'
     ? (lang === 'zh' ? '此安装包尚未配置 Android 推送' : 'Android push is not configured in this build')
     : androidPush === 'google-services-unavailable'
@@ -264,12 +264,16 @@ export function SettingsScreen({navigation}: any) {
               icon="share"
               label={lang === 'zh' ? '导出副本' : 'Export copy'}
               sub={
-                lang === 'zh'
-                  ? '导出的文件未加密，请妥善保存'
-                  : 'The exported file is unencrypted; store it securely'
+                memCopy
+                  ? lang === 'zh'
+                    ? '导出的文件未加密，请妥善保存'
+                    : 'The exported file is unencrypted; store it securely'
+                  : lang === 'zh'
+                  ? '请先下载本地副本'
+                  : 'Download a local copy first'
               }
               pal={pal}
-              chevron
+              chevron={!!memCopy}
               onPress={memCopy ? shareMemory : undefined}
             />
           </SettingsGroup>

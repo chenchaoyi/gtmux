@@ -89,11 +89,13 @@ export function RestoreSessionsSheet({mac, pal, lang, onClose, client: injected}
     } catch (e) {if (valid(n)) setError(e instanceof RestoreError ? e.code : 'unavailable');}
     finally {if (valid(n)) {setBusy(false); action.current = false;}}
   };
+  const checkRef = useRef(check);
+  checkRef.current = check;
   useEffect(() => {
     if (!mac || !active || !job || restoreTerminal(job.phase)) return;
-    const timer = setInterval(() => {check().catch(() => {});}, 2000);
+    const timer = setInterval(() => {checkRef.current().catch(() => {});}, 2000);
     return () => clearInterval(timer);
-  });
+  }, [mac, active, job]);
 
   const start = async () => {
     if (!client || !mac || !localReadReady.current || mac.scope === 'guest' || !plan || action.current || (job && !restoreTerminal(job.phase))) return;
@@ -157,7 +159,7 @@ export function RestoreSessionsSheet({mac, pal, lang, onClose, client: injected}
         <Text style={[styles.note, {color: pal.fg2}]}>{say('Restore saved sessions that are not running.', '恢复服务器上尚未运行的存档会话。')}</Text>
         {!!plan.saved_at && <Text style={[styles.note, {color: pal.fg2}]}>{say('Saved: ', '存档时间：')}{new Date(plan.saved_at * 1000).toLocaleString(lang)}</Text>}
         {plan.sessions.map(s => <View key={s.name} style={[styles.row, {borderColor: pal.divider}]}><Text style={[styles.rowTitle, {color: pal.fg}]}>{s.name}</Text><Text style={{color: pal.fg2}}>{say(`${enCount(s.windows, 'window')} · ${enCount(s.panes, 'pane')} · ${s.resumable}/${s.agents} ${s.agents === 1 ? 'conversation' : 'conversations'} available`, `${s.windows} 个窗口 · ${s.panes} 个窗格 · ${s.resumable}/${s.agents} 个对话可恢复`)}</Text></View>)}
-        <Text style={[styles.note, {color: pal.fg2}]}>{plan.resume_mode === 'auto' ? say('Starting restores saved agent conversations; it does not send a new task.', '开始后会启动存档中的助手对话，不会发送新任务。') : plan.resume_mode === 'type' ? say('Press Enter in each terminal to start the agent.', '命令已预填，请在对应终端按 Enter 启动。') : say('Server settings restore the layout only, without starting agents.', '服务器设置为仅恢复布局，不启动助手。')}</Text>
+        <Text style={[styles.note, {color: pal.fg2}]}>{plan.resume_mode === 'auto' ? say('Starting restores saved agent conversations; it does not send a new task.', '开始后会启动存档中的 Agent 对话，不会发送新任务。') : plan.resume_mode === 'type' ? say('Press Enter in each terminal to start the agent.', '恢复后会预填启动命令，请在对应终端按 Enter 启动。') : say('Server settings restore the layout only, without starting agents.', '服务器设置为仅恢复布局，不启动 Agent。')}</Text>
         {!plan.sessions.length && <Text style={[styles.subtitle, {color: pal.fg}]}>{say('No missing saved sessions', '没有待恢复的存档会话')}</Text>}
         {control('restore-start', pending ? say('Retry the same request', '重试同一请求') : say(`Restore ${enCount(plan.sessions.length, 'session')}`, `恢复 ${plan.sessions.length} 个会话`), start, busy || plan.sessions.length === 0 || mac?.scope === 'guest' || error === 'local_record' || stalePlan, true)}
         {!stalePlan && control('restore-check', pending ? say('Check status', '核对状态') : say('Refresh preview', '刷新预览'), check, busy)}

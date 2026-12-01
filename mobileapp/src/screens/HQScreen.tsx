@@ -527,13 +527,15 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   );
   const onLoadKeys = useCallback((version?: number, boot?: string) => client.inputCapabilities(hq.pane_id, version, boot), [client, hq.pane_id]);
   const onSendKey = useCallback(async (payload: SendPayload) => {
-    if (!sendMounted.current || sendIdentity.current !== chatIdentity) return {ok: false as const, reason: 'Input target changed'};
+    if (!sendMounted.current || sendIdentity.current !== chatIdentity) {
+      return {ok: false as const, reason: zh ? '输入目标已切换' : 'Input target changed'};
+    }
     const attempt = ++sendAttempt.current;
     const generation = captureGeneration.current;
     const result = await client.sendResult(hq.pane_id, payload);
     if (sendMounted.current && sendIdentity.current === chatIdentity && generation === captureGeneration.current && attempt === sendAttempt.current && result.ok && result.pane) setPaneText(result.pane.text ?? '');
     return result;
-  }, [client, hq.pane_id, chatIdentity]);
+  }, [client, hq.pane_id, chatIdentity, zh]);
   const command = useCallback((text: string) => sendHQ({text, enter: true}), [sendHQ]);
   // What the composer opens with: the radar's pane mention on arrival, or a board
   // item's quote when the commander chose to word a decision himself (board-ask-reply).

@@ -578,14 +578,16 @@ export function UsageSheet({
                           ) : null,
                         )}
                       </View>
-                      <Text style={[styles.readout, {color: pal.fg2}]} numberOfLines={1}>
-                        {(() => {
-                          const top = activity.weekBars.reduce((a, b) => (b.out > a.out ? b : a));
-                          const d = new Date(top.start + 'T12:00:00');
-                          const when = zh ? `${d.getMonth() + 1}月${d.getDate()}日` : `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getDate()}`;
-                          return t(`week of ${when} highest · ${compactTok(top.out)} · ringed = this week`, `${when}那周最高 · ${compactTok(top.out)} · 描边的是本周`);
-                        })()}
-                      </Text>
+                      {activity.weekBars.length > 0 && (
+                        <Text style={[styles.readout, {color: pal.fg2}]} numberOfLines={1}>
+                          {(() => {
+                            const top = activity.weekBars.reduce((a, b) => (b.out > a.out ? b : a));
+                            const d = new Date(top.start + 'T12:00:00');
+                            const when = zh ? `${d.getMonth() + 1}月${d.getDate()}日` : `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${d.getDate()}`;
+                            return t(`week of ${when} highest · ${compactTok(top.out)} · ringed = this week`, `${when}那周最高 · ${compactTok(top.out)} · 描边的是本周`);
+                          })()}
+                        </Text>
+                      )}
                     </View>
                   )}
                   {mode === 'cum' && (

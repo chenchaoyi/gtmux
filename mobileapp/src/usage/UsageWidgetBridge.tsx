@@ -5,6 +5,7 @@ import {AppState, Linking, NativeModules, Platform} from 'react-native';
 import {useApp} from '../state/AppContext';
 import {useAgents} from '../state/AgentsContext';
 import {UsageSheet} from '../screens/UsageSheet';
+import {usageFailure, type UsageFailure} from '../screens/usageFailure';
 import {GtmuxClient, UsageReport} from '../api/client';
 import {quotaWindowLabel} from '../screens/usageModel';
 import {useSizeClass} from '../ui/layout';
@@ -64,6 +65,8 @@ export function UsageWidgetBridge() {
   const usage = result?.client === client ? result.usage : null;
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<UsageFailure | undefined>(undefined);
+  const [retryTick, setRetryTick] = useState(0);
   useEffect(() => {
     let live = true;
     const open = (url: string | null) => {
@@ -81,15 +84,20 @@ export function UsageWidgetBridge() {
     let live = true;
     const abort = new AbortController();
     const deadline = setTimeout(() => abort.abort(), 15000);
-    setLoading(true); setFailed(false);
+    setLoading(true); setFailed(false); setFailure(undefined);
     void client.usage(abort.signal).then(value => {
-      if (live) { setResult({client, usage: value}); setFailed(!value); }
-    }).catch(() => { if (live) setFailed(true); }).finally(() => {
+      if (live) { setResult({client, usage: value}); setFailed(false); setFailure(undefined); }
+    }).catch(error => {
+      if (live) { setFailed(true); setFailure(usageFailure(error)); }
+    }).finally(() => {
       clearTimeout(deadline); if (live) setLoading(false);
     });
     return () => { live = false; clearTimeout(deadline); abort.abort(); };
-  }, [visible, client, isGuest, demo]);
+  }, [visible, client, isGuest, demo, retryTick]);
+  const unsupported = result?.client === client && result.usage === null && !failed && !loading;
   return <UsageSheet visible={visible && !isGuest && !demo} usage={usage} agents={agents}
     pal={pal} lang={lang} layout={layout} loading={loading && !usage} loadError={failed && !usage}
+    failure={failed ? failure : undefined} unsupported={unsupported}
+    onRetry={() => setRetryTick(n => n + 1)}
     onClose={() => setOpenedFor(null)} />;
 }

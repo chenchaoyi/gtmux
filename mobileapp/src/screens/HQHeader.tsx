@@ -251,7 +251,7 @@ export function HQHeader({
           </Text>
         </TouchableOpacity>
 
-        {open && <ScrollView testID="hq-context" style={{maxHeight: Math.min(height * 0.45, 360) / Math.min(fontScale, 2)}} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+        {open && <ScrollView testID="hq-context" style={{maxHeight: Math.min(height * 0.55, 420)}} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
         {/* Critical information remains in the compact headline while the expanded
             context carries the full warning and resource readers. */}
         {open && model.standing && (
