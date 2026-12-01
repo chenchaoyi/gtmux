@@ -1,0 +1,46 @@
+{
+  "id": "agy-queued-messages-chat-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Parse queued user prompts from Antigravity TUI screen frames (\u25b8 ... (alt+m to send immediately) / Press up to edit queued messages), expose them as Agent.QueuedPrompts (queued_prompts) in radar, and render them in Mobile ChatView and Web Chat (focused + tile) as Queued user bubbles deduplicated against local pendingEcho/pendingPrompts.",
+    "notes": "Three L1 tests (AQM-001 Go radar parser, AQM-002 Mobile ChatView rendering + dedup, AQM-003 Web appendPendingPrompts rendering + dedup)."
+  },
+  "cases": [
+    {
+      "id": "AQM-001",
+      "layer": "L1",
+      "description": "parseAgyQueuedMessages extracts single and multiple soft-wrapped queued prompts from Antigravity TUI frames and ignores ordinary tool output",
+      "setup": "Synthetic Antigravity TUI frames containing soft-wrapped \u25b8 queued messages with (alt+m to send immediately) and Press up to edit queued messages, plus frames with no queued messages.",
+      "action": "Invoke parseAgyQueuedMessages on each frame.",
+      "expected": "Extracts clean prompt text stripped of \u25b8 and (alt+m to send immediately), handles multi-line wrapping and multiple queued prompts, and returns nil on non-queued frames.",
+      "planned_files": [
+        "internal/radar/agy_queued_test.go"
+      ]
+    },
+    {
+      "id": "AQM-002",
+      "layer": "L1",
+      "description": "Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates against matching pendingPrompt",
+      "setup": "ChatView rendered with an Antigravity agent carrying queued_prompts, both with and without a matching local pendingPrompt.",
+      "action": "Inspect rendered user bubbles and Queued receipt indicators.",
+      "expected": "Queued prompts render visibly as user bubbles with Queued badge in EN/ZH; when local pendingPrompt matches a queued prompt's prefix, it is not rendered twice.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.queued.test.tsx"
+      ]
+    },
+    {
+      "id": "AQM-003",
+      "layer": "L1",
+      "description": "Web focused and tile Chat render agent.queued_prompts as queued user bubbles and deduplicate against local pendingPrompts",
+      "setup": "Web app harness drawing Chat with an Antigravity agent having queued_prompts.",
+      "action": "Render focused Chat and tile Chat with queued_prompts and verify DOM nodes.",
+      "expected": "Queued user messages render with .chat-queued / Queued status label and never duplicate matching local pendingPrompts.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "94512f55fb832e4b5c973f8c7a26eeb5c8fe40ee8cedb47ec784fbbf5c1eaf41"
+}
