@@ -1,0 +1,35 @@
+{
+  "id": "trace-overview-minimap-colors-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Preserve overview() bucket.kind ('mixed' on heterogeneous buckets) while adding semantic bucket.dominant (user > assistant > tool > context), and map Mobile TraceModal and Web trace-view overview marks to distinct calibrated colors and heights per dominant kind.",
+    "notes": "Two L1 tests (TOM-001 Mobile, TOM-002 Web) covering dominant bucket classification and distinct minimap rendering across tool-heavy multi-turn sessions."
+  },
+  "cases": [
+    {
+      "id": "TOM-001",
+      "layer": "L1",
+      "description": "Mobile overview() computes dominant kind (user > assistant > tool > context) alongside mixed kind, and TraceModal renders distinct calibrated colors and heights for user, assistant, tool, and context buckets in light and dark modes",
+      "setup": "Tool-heavy multi-turn trace with 9 turns and hundreds of tool calls (so buckets are mixed or tool-only), rendered in TraceModal in dark and light themes.",
+      "action": "Inspect overview() buckets and TraceModal overview bar styles.",
+      "expected": "Mixed buckets containing user/assistant events preserve kind='mixed' and set dominant='user'/'assistant'; TraceModal renders distinct colors (never collapsing tool and mixed into one grey) and distinct heights per dominant kind.",
+      "planned_files": [
+        "mobileapp/src/trace/TraceOverviewColors.test.tsx"
+      ]
+    },
+    {
+      "id": "TOM-002",
+      "layer": "L1",
+      "description": "Generated Web trace-model.js emits dominant priority on overview buckets and trace-view.js applies bucket.dominant class to .trace-mark elements",
+      "setup": "Mixed user/assistant/tool trace passed to generated trace-model.js overview() and rendered via trace-view.js.",
+      "action": "Check overview() dominant fields and inspect .trace-mark class names produced by trace-view.js.",
+      "expected": "Buckets expose dominant in user > assistant > tool > context priority while keeping kind='mixed', and .trace-mark nodes receive semantic user/assistant/tool classes instead of unstyled mixed.",
+      "planned_files": [
+        "internal/server/web/trace-model.test.cjs"
+      ]
+    }
+  ],
+  "seal": "f8c37bf862322609bfdf71bc00bb5af303b1c5df35543b2293af2d30ffb37ddc"
+}
