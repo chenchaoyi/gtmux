@@ -1179,7 +1179,7 @@ MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,CT-HTTP
 MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,CT-HTTP
 MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
-MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,112,reviewed-selector,startFake,False,CT-HTTP
+MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,139,reviewed-selector,startFake,False,CT-HTTP
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
 MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"
@@ -2830,9 +2830,9 @@ MAP-69f30d171c6b,L2,Go core / CLI / server,relay/relay_test.go,211,reviewed-sele
 MAP-2a8e1df3263e,L2,reviewed implementation,tests/contracts/http-contract.cjs,5,reviewed-selector,async function observe,False,CT-HTTP
 MAP-c856d62bb0c7,L2,reviewed implementation,tests/contracts/http-contract.cjs,36,reviewed-selector,function verify,False,CT-HTTP
 MAP-aeaadc032b3b,L2,reviewed implementation,tests/contracts/http-contract.json,307,reviewed-selector,"""hq-overview""",False,HGD-007
-MAP-233816800d4e,L2,reviewed implementation,tests/contracts/http-contract.json,387,reviewed-selector,"""hq-detail-page""",False,HGD-007
+MAP-233816800d4e,L2,reviewed implementation,tests/contracts/http-contract.json,413,reviewed-selector,"""hq-detail-page""",False,HGD-007
 MAP-184f052913f1,L2,reviewed implementation,tests/web/backend-contract.test.cjs,34,reviewed-selector,Web fake / Go contract:,False,CT-HTTP
-MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,32,reviewed-selector,async function start,False,CT-HTTP
+MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,59,reviewed-selector,async function start,False,CT-HTTP
 MAP-e5604b1208c7,L2,reviewed implementation,tests/web/http-contract-validator.test.cjs,4,reviewed-selector,"wire contract rejects type, permission, ordinal, omission and security-header drift",False,CT-HTTP
 MAP-7c302e814600,L2,reviewed implementation,tests/web/workbench-placement.test.cjs,15,reviewed-selector,WWP001 Opens two actionable workbench tiles,False,"WWP-001,WWP-002"
 MAP-6967230278b1,L2,reviewed implementation,tests/web/workbench-placement.test.cjs,57,reviewed-selector,WWP002 Preserves saved freeform geometry while placing a new tile,False,"WWP-001,WWP-002"

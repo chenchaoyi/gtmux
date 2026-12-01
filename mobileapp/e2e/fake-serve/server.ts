@@ -41,6 +41,33 @@ function legacyResponsibility(matter: HQMatter) {
     : 'HQ must verify authority and next responsibility; legacy records do not authorize execution'};
 }
 
+function legacyBriefing(matter: HQMatter) {
+  const terminal = !!matter.merged_into || ['completed', 'closed'].includes(matter.state);
+  const unanswered = matter.state === 'needs-input' && !!matter.user_input && !matter.user_input.answer_id;
+  const lastAt = matter.updated_at || 0;
+  const summary = (matter.assessment || '').trim();
+  const hasOngoingExec = (matter.participants || []).some(p => !p.removed_at && p.role === 'execution' && !p.until);
+  const out: Record<string, unknown> = {
+    health: terminal ? 'terminal' : unanswered ? 'needs-input' : 'quiet',
+    active_session_count: 0,
+    working_session_count: 0,
+    waiting_session_count: 0,
+    live_sessions_known: !hasOngoingExec,
+    human_action_needed: unanswered,
+    summary_kind: summary ? 'assessment' : 'empty',
+  };
+  if (lastAt > 0) {
+    out.last_activity_at = lastAt;
+    out.idle_seconds = 86400;
+  }
+  if (unanswered) {
+    out.stale = true;
+    out.next_step = matter.user_input!.prompt.trim();
+  }
+  if (summary) out.summary = summary;
+  return out;
+}
+
 /**
  * A guest link's two allowlists, kept separate because the real serve keeps them separate:
  * `view` gates what may be SEEN (/api/agents, /api/panes, /api/pane, /api/attach) and
@@ -172,14 +199,14 @@ export async function startFake(opts: {guest?: boolean; port?: number; token?: s
         const value=JSON.parse(JSON.stringify(world.workspace)) as typeof world.workspace;
         for(const group of [value.overview.human_input,value.overview.needs_input])for(const item of group||[]) {
           const source=value.matters.find(m=>m.id===item.matter_id);
-          if(source)Object.assign(item,{next_responsibility:legacyResponsibility(source)});
+          if(source)Object.assign(item,{next_responsibility:legacyResponsibility(source),briefing:legacyBriefing(source)});
           const input=source?.user_input;
           if(input && !input.answer_id)item.preview={message_id:input.id,kind:'question',body:input.prompt,at:input.at};
         }
         return json(res,200,value);
       }
       const detail=world.matters.get(matter);
-      return json(res,detail?200:404,detail ? {...detail,projection:{next_responsibility:legacyResponsibility(detail.matter)}} : {error:'matter not found'});
+      return json(res,detail?200:404,detail ? {...detail,projection:{next_responsibility:legacyResponsibility(detail.matter),briefing:legacyBriefing(detail.matter)}} : {error:'matter not found'});
     }
 
     if (path.startsWith('/api/artifacts/')) {

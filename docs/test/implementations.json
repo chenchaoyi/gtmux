@@ -817,7 +817,8 @@
   },
   "internal/app/client_contract_test.go": {
     "cases": [
-      "CT-HTTP"
+      "CT-HTTP",
+      "HITL-008"
     ],
     "selectors": [
       "TestClientHTTPContracts"
@@ -3033,7 +3034,8 @@
   },
   "mobileapp/e2e/fake-serve/server.ts": {
     "cases": [
-      "CT-HTTP"
+      "CT-HTTP",
+      "HITL-008"
     ],
     "selectors": [
       "startFake"
@@ -3853,7 +3855,8 @@
   },
   "tests/web/fixture.cjs": {
     "cases": [
-      "CT-HTTP"
+      "CT-HTTP",
+      "HITL-008"
     ],
     "selectors": [
       "async function start"
@@ -4553,7 +4556,8 @@
   },
   "tests/contracts/http-contract.json": {
     "cases": [
-      "HGD-007"
+      "HGD-007",
+      "HITL-008"
     ],
     "selectors": [
       "\"hq-overview\"",

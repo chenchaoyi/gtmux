@@ -339,33 +339,59 @@
             "generated_at": 1700000000,
             "human_input": [
               {
+                "briefing": {
+                  "active_session_count": 0,
+                  "health": "needs-input",
+                  "human_action_needed": true,
+                  "idle_seconds": 86400,
+                  "last_activity_at": 1700000000,
+                  "live_sessions_known": true,
+                  "next_step": "Which scope?",
+                  "stale": true,
+                  "summary_kind": "empty",
+                  "waiting_session_count": 0,
+                  "working_session_count": 0
+                },
                 "matter_id": "contract-matter",
+                "next_responsibility": {
+                  "followup_id": "goal-52bf742ec325915964d39e3ed566c04c3441dff790573dc241d2db1c11b7b43d",
+                  "reason": "Which scope?",
+                  "state": "waiting-user"
+                },
                 "preview": {
                   "at": 1700000000,
                   "body": "Which scope?",
                   "kind": "question",
                   "message_id": "contract-question"
-                },
-                "next_responsibility": {
-                  "followup_id": "goal-52bf742ec325915964d39e3ed566c04c3441dff790573dc241d2db1c11b7b43d",
-                  "reason": "Which scope?",
-                  "state": "waiting-user"
                 }
               }
             ],
             "needs_input": [
               {
+                "briefing": {
+                  "active_session_count": 0,
+                  "health": "needs-input",
+                  "human_action_needed": true,
+                  "idle_seconds": 86400,
+                  "last_activity_at": 1700000000,
+                  "live_sessions_known": true,
+                  "next_step": "Which scope?",
+                  "stale": true,
+                  "summary_kind": "empty",
+                  "waiting_session_count": 0,
+                  "working_session_count": 0
+                },
                 "matter_id": "contract-matter",
+                "next_responsibility": {
+                  "followup_id": "goal-52bf742ec325915964d39e3ed566c04c3441dff790573dc241d2db1c11b7b43d",
+                  "reason": "Which scope?",
+                  "state": "waiting-user"
+                },
                 "preview": {
                   "at": 1700000000,
                   "body": "Which scope?",
                   "kind": "question",
                   "message_id": "contract-question"
-                },
-                "next_responsibility": {
-                  "followup_id": "goal-52bf742ec325915964d39e3ed566c04c3441dff790573dc241d2db1c11b7b43d",
-                  "reason": "Which scope?",
-                  "state": "waiting-user"
                 }
               }
             ],
@@ -416,17 +442,30 @@
           },
           "message_earlier_available": false,
           "messages": [],
-          "schema": 1,
-          "transcript_earlier_available": false,
-          "turns": [],
-          "warnings": [],
           "projection": {
+            "briefing": {
+              "active_session_count": 0,
+              "health": "needs-input",
+              "human_action_needed": true,
+              "idle_seconds": 86400,
+              "last_activity_at": 1700000000,
+              "live_sessions_known": true,
+              "next_step": "Which scope?",
+              "stale": true,
+              "summary_kind": "empty",
+              "waiting_session_count": 0,
+              "working_session_count": 0
+            },
             "next_responsibility": {
               "followup_id": "goal-52bf742ec325915964d39e3ed566c04c3441dff790573dc241d2db1c11b7b43d",
               "reason": "Which scope?",
               "state": "waiting-user"
             }
-          }
+          },
+          "schema": 1,
+          "transcript_earlier_available": false,
+          "turns": [],
+          "warnings": []
         },
         "headers": {
           "cache-control": "no-store",

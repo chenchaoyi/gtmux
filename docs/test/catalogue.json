@@ -1578,7 +1578,7 @@
           "design": "CT-HTTP"
         }
       ],
-      "sha256": "fa696ba17a2fd2935e8b3ca825f74cf8eea19036aace4793e1035b83674ccb5a"
+      "sha256": "6caa8c0640a12c7ca03df877635fa8b63f282fbdd84d2b7cce94602dddc381d1"
     },
     "internal/app/cloudflared_security_test.go": {
       "sha256": "5041ea5afe125952ba197c624473db682fd1c83ac8d7fedae8828e6922534125",
@@ -42058,7 +42058,7 @@
       "cases": [
         {
           "id": "MAP-f2ed2637baa9",
-          "line": 112,
+          "line": 139,
           "kind": "reviewed-selector",
           "name": "startFake",
           "dynamic": false,
@@ -42066,7 +42066,7 @@
           "design": "CT-HTTP"
         }
       ],
-      "sha256": "1498020976c07f0f601d2d9a4fcd3f6068ad393b869f62135a158c961462947c"
+      "sha256": "c4c36ec8a01e28529b3cba7be0de9fe4c9e809ede8a7e20fbc88ce9642ffc726"
     },
     "mobileapp/e2e/fake-serve/verdict.test.ts": {
       "sha256": "466b40dc8d9f58a6ea36925cb8403906250465356cddcd05a89dae55b77f5f12",
@@ -63828,7 +63828,7 @@
       "cases": [
         {
           "id": "MAP-c9d3762e7230",
-          "line": 32,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "async function start",
           "dynamic": false,
@@ -63836,7 +63836,7 @@
           "design": "CT-HTTP"
         }
       ],
-      "sha256": "c8b677199f1391e4d5c977d5d3e5dcd30662f147f66c225c6e27a9ead7d51066"
+      "sha256": "bdcc28c1c67579b315a2fc5dbb8883990da55a85d707dc7bc5edd653a91c1000"
     },
     "tests/web/full-input.test.cjs": {
       "sha256": "95eb1ce8fd86c4884441e694932d1fd3b1e69ebd20beebb8bf9be62ee3e13c6b",
@@ -66815,7 +66815,7 @@
         },
         {
           "id": "MAP-233816800d4e",
-          "line": 387,
+          "line": 413,
           "kind": "reviewed-selector",
           "name": "\"hq-detail-page\"",
           "dynamic": false,
@@ -66823,7 +66823,7 @@
           "design": "HGD-007"
         }
       ],
-      "sha256": "2b3a9970b8ae577515c130ee2aa5f6e390e42605c1e84c76aa8c9b8efd086cdd"
+      "sha256": "04443661713c00d6b4c53e18e6d587d56bf597ecd5ca00f8a5cf1395723dcb5f"
     },
     "internal/hqworkspace/goal_lease_test.go": {
       "layer": "L2",

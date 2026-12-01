@@ -163,12 +163,31 @@ func TestClientHTTPContracts(t *testing.T) {
 					body = w.Body.String()
 				}
 			}
-			// Only the two volatile overview clocks are normalized. All projection fields
-			// and optional/empty values still come from production workspaceHTTPRead.
+			// Only the volatile overview and briefing elapsed clocks are normalized.
+			// All projection fields and optional/empty values still come from production workspaceHTTPRead.
+			normalizeBriefing := func(m map[string]any) {
+				if b, ok := m["briefing"].(map[string]any); ok {
+					if _, hasIdle := b["idle_seconds"]; hasIdle {
+						b["idle_seconds"] = float64(86400)
+					}
+				}
+			}
 			if payload, ok := body.(map[string]any); ok {
 				if overview, ok := payload["overview"].(map[string]any); ok {
 					overview["generated_at"] = float64(1700000000)
 					overview["since"] = float64(1699913600)
+					for _, key := range []string{"human_input", "needs_input", "following", "awaiting_hq"} {
+						if items, ok := overview[key].([]any); ok {
+							for _, raw := range items {
+								if item, ok := raw.(map[string]any); ok {
+									normalizeBriefing(item)
+								}
+							}
+						}
+					}
+				}
+				if proj, ok := payload["projection"].(map[string]any); ok {
+					normalizeBriefing(proj)
 				}
 			}
 			actual := map[string]any{"status": float64(w.Code), "headers": headers, "body": body}
