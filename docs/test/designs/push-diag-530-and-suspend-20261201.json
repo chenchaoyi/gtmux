@@ -1,0 +1,35 @@
+{
+  "id": "push-diag-530-and-suspend-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Cap offline PushSyncPolicy backoff at 6 hours instead of 5 minutes, persist working preferredUrl across restarts, apply exponential quiet-window deduplication in ApiWatch for persistent identical errors, and classify iOS background-suspended timeouts separately from network timeouts.",
+    "notes": "Two L1 tests (PDS-001 push backoff & preferredUrl persistence, PDS-002 ApiWatch exponential quiet window & suspended-timeout classification)."
+  },
+  "cases": [
+    {
+      "id": "PDS-001",
+      "layer": "L1",
+      "description": "PushSyncPolicy escalates backoff beyond 5 minutes up to 6 hours on persistent offline failures and remembers preferredUrl across restarts",
+      "setup": "Offline paired Mac failing push registration repeatedly, and multi-route paired Mac whose alternate URL succeeds.",
+      "action": "Advance failure count past 5 minutes and hydrate PushSyncPolicy from persisted preferredUrl on fresh mount.",
+      "expected": "Backoff climbs smoothly from 30s to 6h instead of looping every 5m, and hydrated preferredUrl is attempted first before dead primary URL.",
+      "planned_files": [
+        "mobileapp/src/push/sync.backoff.test.ts"
+      ]
+    },
+    {
+      "id": "PDS-002",
+      "layer": "L1",
+      "description": "ApiWatch exponentially widens quiet window on repeated identical failures and tfetch/lines classify app-suspended timeouts as non-problem info",
+      "setup": "Repeated identical HTTP 530 failures over hours and an in-flight timed request interrupted while AppState transitions through background.",
+      "action": "Record persistent failures in ApiWatch and abort a request whose AppState backgrounded during flight.",
+      "expected": "ApiWatch keeps 60s initial quiet window then doubles up to 64m while accumulating repeats, and suspended timeout logs as suspended info (problem=false) instead of Request timed out warn.",
+      "planned_files": [
+        "mobileapp/src/diag/quietAndSuspend.test.ts"
+      ]
+    }
+  ],
+  "seal": "a5f8239c73acbd9f1ad4aac6665b356d3ad5de2f41398949cd10129a8c14dd2b"
+}

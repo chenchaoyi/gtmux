@@ -3553,6 +3553,7 @@ LEG-957cb13d5609,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,155,tes
 LEG-d60e39c11b12,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,162,test,a delayed callback does not turn elapsed wall time into a configured timeout,False,legacy-not-retrospectively-reviewed
 LEG-77f04b7fd089,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,171,test.each(),request and push descriptions identify their server without inventing legacy origins (zh=%s),True,legacy-not-retrospectively-reviewed
 LEG-c3096f48dbc0,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,186,test.each(),gateway errors describe the connection and recovery keeps failure counts (zh=%s),True,legacy-not-retrospectively-reviewed
+MAP-bad029f2ca06,L1,reviewed implementation,mobileapp/src/diag/quietAndSuspend.test.ts,7,reviewed-selector,PDS-002 ApiWatch exponentially widens quiet window on persistent failures and classifies suspended timeouts as info,False,PDS-002
 LEG-ca6b3a4df0d0,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,3,test,local report destinations remain data instead of launchable OS URLs,False,legacy-not-retrospectively-reviewed
 LEG-cca6fc710d75,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,13,test,download metadata must match conversation identity and a bounded content hash,False,legacy-not-retrospectively-reviewed
 MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,5,reviewed-selector,parseFileURI resolves empty and localhost authorities and strips fragments before decoding,False,CPH-001
@@ -3704,6 +3705,7 @@ LEG-83c398034235,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,11,te
 LEG-3410a0b99aa3,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,15,test,"FCM token refresh, one-use cold tap and live tap share lifecycle without executing digits",False,legacy-not-retrospectively-reviewed
 LEG-c0039196e4f2,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,29,test,"the launch notification is acted on once, not on every server switch",False,legacy-not-retrospectively-reviewed
 LEG-a79023052203,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,39,test,a launch with no notification taps nothing,False,legacy-not-retrospectively-reviewed
+MAP-e58e96011773,L1,reviewed implementation,mobileapp/src/push/sync.backoff.test.ts,3,reviewed-selector,PDS-001 PushSyncPolicy escalates offline backoff up to 6 hours and prefers hydrated working route,False,PDS-001
 LEG-fbb65bc19bd8,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,9,it,"registers a selected Mac and unregisters a muted Mac, including silent badge pushes",False,legacy-not-retrospectively-reviewed
 LEG-c01ee8fb12d3,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,20,it,tries a reported alternate route and leaves a failed sync pending,False,legacy-not-retrospectively-reviewed
 LEG-7719b4cb3445,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,31,it,never registers a guest or an unknown token,False,legacy-not-retrospectively-reviewed

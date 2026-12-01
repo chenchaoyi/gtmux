@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1611 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1613 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3948 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3950 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2900 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -751,6 +751,8 @@
 | PSP-001 | Valid owner-owned logs and uploads compatibility symlinks report Wide=0 and Unverified=0 (while wide permissions on their target directories are still reported directly), whereas redirected, non-directory, or nested symlinks continue to be reported as Unverified. |
 | PSP-002 | Forward purpose migration unlinks the empty unheld lease-wake-proof-archive.lock and removes the now-empty layout-v3 directory tree completely, while a non-empty file or actively held lock is preserved untouched without failing migration. |
 | PSP-003 | Idle Antigravity composer frames return structured=true with draft="" and Reach returns ok=true, while unstyled user drafts, pasted wake payloads, and plain-text copies of the placeholder string still return non-empty drafts and ReachDraft. |
+| PDS-001 | Backoff climbs smoothly from 30s to 6h instead of looping every 5m, and hydrated preferredUrl is attempted first before dead primary URL. |
+| PDS-002 | ApiWatch keeps 60s initial quiet window then doubles up to 64m while accumulating repeats, and suspended timeout logs as suspended info (problem=false) instead of Request timed out warn. |
 | PWR-001 | One production collection per producer tick, no extra REST collections within freshness; explicit next producer bypasses TTL; clone ownership preserved; failure/oversize never turns stale bytes into success; scopes never cross |
 | PWR-002 | Frame probes within one pass share exact text; each pane is captured at most once, no frame survives into next gather; new approval becomes waiting without invented done; unrelated non-Codex states retained |
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |

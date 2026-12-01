@@ -7445,5 +7445,21 @@
     "selectors": [
       "HOB-002 Needs input cards inside HQOverview omit redundant Your reply needed stamp while preserving question, reason, and tap"
     ]
+  },
+  "mobileapp/src/push/sync.backoff.test.ts": {
+    "cases": [
+      "PDS-001"
+    ],
+    "selectors": [
+      "PDS-001 PushSyncPolicy escalates offline backoff up to 6 hours and prefers hydrated working route"
+    ]
+  },
+  "mobileapp/src/diag/quietAndSuspend.test.ts": {
+    "cases": [
+      "PDS-002"
+    ],
+    "selectors": [
+      "PDS-002 ApiWatch exponentially widens quiet window on persistent failures and classifies suspended timeouts as info"
+    ]
   }
 }

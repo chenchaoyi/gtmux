@@ -11,7 +11,7 @@ import {parseInputCapabilities, type InputCapabilities, type InputContext, type 
 // Mirrors api/contract.md. `focus` selects a pane; `send` types into one (a WRITE
 // gated only by the bearer token).
 
-import {Platform} from 'react-native';
+import {AppState, Platform} from 'react-native';
 import {Agent, PaneResponse, PaneRow, ReplyOption, PaneInteraction, ServerMode, TermTheme, toAgent, HostAnswer, HostInfo, SessionFollowSettings} from './types';
 import {SessionReset} from '../ui/chatWindow';
 import {Debug} from '../debug';
@@ -515,20 +515,40 @@ async function tfetch(url: string, init?: RequestInit): Promise<Response> {
   const route = ApiWatch.route(method, url);
   const origin = ApiWatch.origin(url);
   const t0 = Date.now();
+  let backgrounded = AppState?.currentState === 'background' || AppState?.currentState === 'inactive';
+  const appStateSub = typeof AppState?.addEventListener === 'function'
+    ? AppState.addEventListener('change', next => {
+        if (next !== 'active') backgrounded = true;
+      })
+    : undefined;
   let r: Response;
   try {
     r = await fetch(url, init);
   } catch (e: any) {
+    appStateSub?.remove();
+    const elapsed = Date.now() - t0;
     const abort = requestAbortKind(init?.signal);
     if (abort !== 'cancelled') {
-      apiWatch.failed(route, {error: String(e?.message || e), reason: abort ?? 'network', ...(abort === 'timeout' ? {timeoutMs: requestTimeoutMs(init?.signal)} : {})}, Date.now() - t0, origin);
+      const timeoutMs = abort === 'timeout' ? requestTimeoutMs(init?.signal) : undefined;
+      const suspended = abort === 'timeout' && backgrounded;
+      apiWatch.failed(
+        route,
+        {
+          error: String(e?.message || e),
+          reason: suspended ? 'suspended' : (abort ?? 'network'),
+          ...(timeoutMs !== undefined ? {timeoutMs} : {}),
+        },
+        elapsed,
+        origin,
+      );
     }
     if (Debug.logNet) {
       const path = url.replace(/^https?:\/\/[^/]+/, '').replace(/([?&](?:token|id)=)[^&]*/g, '$1…');
-      Debug.record({event: 'net', method, path, error: String(e?.message || e), ms: Date.now() - t0});
+      Debug.record({event: 'net', method, path, error: String(e?.message || e), ms: elapsed});
     }
     throw e;
   }
+  appStateSub?.remove();
   noteServerDate(r.headers.get('date')); // keep the server's clock in view (api/clock)
   if (r.ok || (r.status === 304 && (method === 'GET' || method === 'HEAD'))) apiWatch.ok(route, origin);
   else apiWatch.failed(route, {status: r.status}, Date.now() - t0, origin);

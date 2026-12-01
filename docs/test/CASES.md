@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1611 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1613 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3948 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3950 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2900 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -751,6 +751,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PSP-001 | Valid owner-owned logs and uploads compatibility symlinks report Wide=0 and Unverified=0 (while wide permissions on their target directories are still reported directly), whereas redirected, non-directory, or nested symlinks continue to be reported as Unverified. |
 | PSP-002 | Forward purpose migration unlinks the empty unheld lease-wake-proof-archive.lock and removes the now-empty layout-v3 directory tree completely, while a non-empty file or actively held lock is preserved untouched without failing migration. |
 | PSP-003 | Idle Antigravity composer frames return structured=true with draft="" and Reach returns ok=true, while unstyled user drafts, pasted wake payloads, and plain-text copies of the placeholder string still return non-empty drafts and ReachDraft. |
+| PDS-001 | Backoff climbs smoothly from 30s to 6h instead of looping every 5m, and hydrated preferredUrl is attempted first before dead primary URL. |
+| PDS-002 | ApiWatch keeps 60s initial quiet window then doubles up to 64m while accumulating repeats, and suspended timeout logs as suspended info (problem=false) instead of Request timed out warn. |
 | PWR-001 | One production collection per producer tick, no extra REST collections within freshness; explicit next producer bypasses TTL; clone ownership preserved; failure/oversize never turns stale bytes into success; scopes never cross |
 | PWR-002 | Frame probes within one pass share exact text; each pane is captured at most once, no frame survives into next gather; new approval becomes waiting without invented done; unrelated non-Codex states retained |
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |
