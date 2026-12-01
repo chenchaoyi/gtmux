@@ -4317,6 +4317,10 @@ LEG-fe16e58fbc04,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTes
 LEG-842792a8fccd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,137,XCTest,testHandlesSeveralAndAMultiLineOne,False,legacy-not-retrospectively-reviewed
 LEG-34820aa4f491,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,141,XCTest,testKeepsTheTextAfterAnUnterminatedComment,False,legacy-not-retrospectively-reviewed
 LEG-38921a88e371,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,147,XCTest,testLeavesOrdinaryAngleBracketsAlone,False,legacy-not-retrospectively-reviewed
+MAP-3360bdd67a0d,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift,15,reviewed-selector,testSummaryTextAlignsWithVisibleSectionsInEnAndZh,False,"MBP-001,MBP-002,MBP-003,MBP-004"
+MAP-d12b54a41fde,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift,41,reviewed-selector,testHQCollapsedAlertStripBannerDoorsAndClickableActs,False,"MBP-001,MBP-002,MBP-003,MBP-004"
+MAP-73714449071c,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift,68,reviewed-selector,testEnvironmentHealthSeverityTiersAndConciseVersionLabel,False,"MBP-001,MBP-002,MBP-003,MBP-004"
+MAP-8b0a05381987,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift,101,reviewed-selector,testScreenshotResolveTargetPrefersExplicitPaneThenFallsBack,False,"MBP-001,MBP-002,MBP-003,MBP-004"
 LEG-a4009ff4ba19,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MenuPopoverPresentationTests.swift,24,XCTest,testRestoreKeepsMenuUntilExplicitCloseAndNextOpeningIsTransient,False,legacy-not-retrospectively-reviewed
 LEG-072a63844ed2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MenuPopoverPresentationTests.swift,46,XCTest,testAutomaticReaderDoesNotReplaceMenuAndItsClicksAreAllowed,False,legacy-not-retrospectively-reviewed
 LEG-d7bc7d59230c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MenuPopoverPresentationTests.swift,72,XCTest,testEscapeInMenuClosesTheProtectedPresentation,False,legacy-not-retrospectively-reviewed
@@ -4580,12 +4584,12 @@ LEG-66d5e5e6fc2d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeS
 LEG-73cdff864dbd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,25,XCTest,testUnreadableWithNothingOfGtmuxsStaysQuiet,False,legacy-not-retrospectively-reviewed
 LEG-ade16eac4540,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,31,XCTest,testAReadingIsUnchanged,False,legacy-not-retrospectively-reviewed
 LEG-69cda6f82c24,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,7,XCTest,testDesktopDetectionDoesNotGrantFollowAndOtherClientsRetainCounts,False,legacy-not-retrospectively-reviewed
-LEG-95f6d0910ee6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,25,XCTest,testUnconfirmedControlUsesCapabilityAndHomeIdentity,False,legacy-not-retrospectively-reviewed
-LEG-589df5369f27,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,37,XCTest,testSettingsTargetTheVerifiedIDAndPreserveTheReadRevision,False,legacy-not-retrospectively-reviewed
-LEG-88855da4f1d0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,46,XCTest,testDesktopOnlyListRemainsReachableAndDoesNotInflateSummary,False,legacy-not-retrospectively-reviewed
-LEG-265eee475b99,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,63,XCTest,testInitialReadFailureCannotSaveDefaults,False,legacy-not-retrospectively-reviewed
-LEG-7e239fd0d941,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,80,XCTest,testDraftStopAndReenableDoesNotRestoreOptionalPermissions,False,legacy-not-retrospectively-reviewed
-LEG-bda9b52b74da,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,96,XCTest,testCompactFormRendersBothLanguagesAndThemes,False,legacy-not-retrospectively-reviewed
+LEG-95f6d0910ee6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,26,XCTest,testUnconfirmedControlUsesCapabilityAndHomeIdentity,False,legacy-not-retrospectively-reviewed
+LEG-589df5369f27,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,38,XCTest,testSettingsTargetTheVerifiedIDAndPreserveTheReadRevision,False,legacy-not-retrospectively-reviewed
+LEG-88855da4f1d0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,47,XCTest,testDesktopOnlyListRemainsReachableAndDoesNotInflateSummary,False,legacy-not-retrospectively-reviewed
+LEG-265eee475b99,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,64,XCTest,testInitialReadFailureCannotSaveDefaults,False,legacy-not-retrospectively-reviewed
+LEG-7e239fd0d941,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,81,XCTest,testDraftStopAndReenableDoesNotRestoreOptionalPermissions,False,legacy-not-retrospectively-reviewed
+LEG-bda9b52b74da,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SessionFollowTests.swift,97,XCTest,testCompactFormRendersBothLanguagesAndThemes,False,legacy-not-retrospectively-reviewed
 LEG-36f0e9bbcd36,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ShareStoreTests.swift,9,XCTest,testParseStatus,False,legacy-not-retrospectively-reviewed
 LEG-edbd37be68fd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ShareStoreTests.swift,38,XCTest,testParseStatusEmpty,False,legacy-not-retrospectively-reviewed
 LEG-779ca693d972,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ShareStoreTests.swift,49,XCTest,testParseStatusMalformed,False,legacy-not-retrospectively-reviewed

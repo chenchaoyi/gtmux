@@ -14,9 +14,21 @@ final class ScreenshotController {
     private var capturing = false
     private static let requestedKey = "screenshot.permissionRequested"
 
+    /// Pick the explicitly requested pane when still shareable, else fall back to
+    /// the standard most-recently-viewed / last-used default target.
+    static func resolveTargetPane(preferredPaneID: String?, candidates: [Agent],
+                                  viewedAt: [String: Int64], last: ScreenshotTarget?) -> Agent? {
+        if let preferredPaneID, !preferredPaneID.isEmpty,
+           let match = candidates.first(where: { $0.paneID == preferredPaneID }) {
+            return match
+        }
+        return ScreenshotTargets.defaultTarget(candidates: candidates, viewedAt: viewedAt, last: last)
+    }
+
     /// Prepare only after permission and reentry checks. Finish on every capture
     /// outcome, before alerts or the editor can change focus.
-    func start(store: AgentStore, l10n: L10n, prepareSurfaces: @escaping () -> Void,
+    func start(store: AgentStore, l10n: L10n, preferredPaneID: String? = nil,
+               prepareSurfaces: @escaping () -> Void,
                finishSurfaces: @escaping (CaptureOutcome) -> Void) {
         if !ScreenshotEditors.shared.hasCapacity {
             presentAlert(l10n.tr("Screenshot limit reached", "截图窗口已达上限"), ScreenshotEditors.capacityMessage(l10n))
@@ -64,7 +76,8 @@ final class ScreenshotController {
                     lookup.notify(queue: .main) {
                         self?.capturing = false
                         let candidates = store.shareablePanes
-                        let target = ScreenshotTargets.defaultTarget(
+                        let target = Self.resolveTargetPane(
+                            preferredPaneID: preferredPaneID,
                             candidates: candidates, viewedAt: viewed, last: ScreenshotTarget.load())
                         let opened = ScreenshotEditors.shared.open(
                             doc: doc, captureFile: url, target: target?.paneID,
