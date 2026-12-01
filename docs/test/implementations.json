@@ -2436,7 +2436,8 @@
       "SPP-001",
       "SPP-002",
       "SPP-003",
-      "SPP-006"
+      "SPP-006",
+      "TER-006"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2455,7 +2456,8 @@
       "SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls",
       "SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all",
       "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
-      "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1"
+      "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1",
+      "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -7328,6 +7330,46 @@
     ],
     "selectors": [
       "SPP-006 Mobile Trace renders overview minimap, splits FilterMenu into sections, fixes light link color and file preview appearance/copy-path, and jumps to chat turn"
+    ]
+  },
+  "internal/hook/turn_error_test.go": {
+    "cases": [
+      "TER-001"
+    ],
+    "selectors": [
+      "TestTER001_StopFailurePersistsTurnErrorAndBurstGatesDesktopAttention"
+    ]
+  },
+  "internal/radar/turn_error_test.go": {
+    "cases": [
+      "TER-002"
+    ],
+    "selectors": [
+      "TestTER002_RadarPropagatesTurnErrorMarkerWithoutTranscriptError"
+    ]
+  },
+  "internal/server/error_alert_test.go": {
+    "cases": [
+      "TER-003"
+    ],
+    "selectors": [
+      "TestTER003_HubEmitsErrorAlertAndPushManagerRoutesToWaitingTokens"
+    ]
+  },
+  "internal/hq/playbook_transient_retry_test.go": {
+    "cases": [
+      "TER-004"
+    ],
+    "selectors": [
+      "TestTER004_HQPlaybookTeachesBoundedTransientCrashRetry"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.error.test.tsx": {
+    "cases": [
+      "TER-005"
+    ],
+    "selectors": [
+      "TER-005 ChatView renders trailing error card with error_text, invokes Retry and View Terminal, and hides when cleared"
     ]
   }
 }

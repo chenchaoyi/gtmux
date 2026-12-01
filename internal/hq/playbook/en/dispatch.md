@@ -14,6 +14,10 @@ Write the message file first. Fetch a fresh identity, activity and current instr
 
 Verify delivery with an exact receipt or the target's source history. A queued or uncertain submission remains pending while you reconcile the original attempt. Re-send only after confirming the original action did not land and checking current scope and input again. A receipt may prove submission before it proves work. Separate identity, receipt, work, result and acceptance. If a Stop promises future work, look for a live native goal, a scheduled completion callback, or a named driver. Keep active work undisturbed. Otherwise arrange a verified next step or explicit hold using the workspace runbook. A slash command, worker error or lost link alone does not establish completion. Report the observed result, unresolved gap and next owner.
 
+### Crash recovery on transient network errors
+
+On `crash` (`StopFailure`), inspect the pane with `tmux capture-pane -e` and verify the recorded error summary. When the failure is a clear transient upstream or network transport error (HTTP 404/429/500/502/503/504, `NOT_FOUND`, `EOF`, timeout, connection lost/reset, or transport error), the pane is idle at an empty composer with no user draft, and the same interrupted turn has not already been auto-retried once, send one bounded resume nudge (`continue` / `继续`) via `gtmux send --message-file` and report the auto-retry concisely. Never retry in a loop, never overwrite a user draft, and never auto-retry non-transient quota, auth, permission, or tool-logic failures; hold and escalate with the exact error instead.
+
 ## Resource limits and reclaim
 
 Check disk, memory, CPU, battery and subscription limits before adding load. Hold high-write work at red disk. Coordinate a bounded low-write inventory, prioritize known regenerable and unused material within authorization and re-measure actual space. Route unresolved retention choices to the user. Avoid stale or repetitive suggestions. A low, draining battery needs a timely request to plug in. Use a real resource reading and current impact.

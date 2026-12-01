@@ -1331,6 +1331,7 @@ LEG-618bd1c008c1,L1,Go core / CLI / server,internal/hook/summary_test.go,193,Tes
 LEG-082be2bda7b6,L1,Go core / CLI / server,internal/hook/summary_test.go,205,Test,TestClassify_PreCompactIsStateNeutralLifecycle,False,legacy-not-retrospectively-reviewed
 LEG-3ebe2fb6944a,L1,Go core / CLI / server,internal/hook/terminal_lifecycle_test.go,14,Test,TestNativeTerminalLifecyclePublishedOnlyForVerifiedSender,False,legacy-not-retrospectively-reviewed
 LEG-f061d6414bcf,L1,Go core / CLI / server,internal/hook/terminal_lifecycle_test.go,16,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-a243ec22f7cf,L1,reviewed implementation,internal/hook/turn_error_test.go,16,reviewed-selector,TestTER001_StopFailurePersistsTurnErrorAndBurstGatesDesktopAttention,False,TER-001
 LEG-4d968b1aeff1,L1,Go core / CLI / server,internal/hook/usagewatch_audit_test.go,25,Test,TestAudit_UsageBurnRepeatsWhenCtxDithers,False,legacy-not-retrospectively-reviewed
 LEG-24d3c84a465a,L1,Go core / CLI / server,internal/hook/usagewatch_audit_test.go,83,Test,TestBurnAlarmsOnRateAndCanClear,False,legacy-not-retrospectively-reviewed
 LEG-f3aa2cccb3e3,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,8,Test,TestParsers,False,legacy-not-retrospectively-reviewed
@@ -1472,6 +1473,7 @@ LEG-b0b8c65cb838,L1,Go core / CLI / server,internal/hq/mine_test.go,18,Test,Test
 LEG-7ec3020f9c60,L1,Go core / CLI / server,internal/hq/mine_test.go,44,Test,TestMineSensorGates,False,legacy-not-retrospectively-reviewed
 LEG-82208d1311f7,L1,Go core / CLI / server,internal/hq/mine_test.go,82,Test,TestParseSinceArg,False,legacy-not-retrospectively-reviewed
 LEG-7aa06d916ba2,L1,Go core / CLI / server,internal/hq/mine_test.go,96,Test,TestPlaybookTeachesTranscriptLeadsInBothLanguages,False,legacy-not-retrospectively-reviewed
+MAP-3db00dc74303,L1,reviewed implementation,internal/hq/playbook_transient_retry_test.go,10,reviewed-selector,TestTER004_HQPlaybookTeachesBoundedTransientCrashRetry,False,TER-004
 LEG-48e101d4acbd,L1,Go core / CLI / server,internal/hq/playbook_version_test.go,27,Test,TestChangingTheCharterBumpsTheVersion,False,legacy-not-retrospectively-reviewed
 LEG-76bdb76577ec,L1,Go core / CLI / server,internal/hq/revalidate_test.go,12,Test,TestResourceWarnProbe_PassesThroughWhatItDoesNotOwn,False,legacy-not-retrospectively-reviewed
 LEG-c834fd9e88b8,L1,Go core / CLI / server,internal/hq/revalidate_test.go,29,Test,TestRevalidatorChainDefaultsToIdentity,False,legacy-not-retrospectively-reviewed
@@ -2166,6 +2168,7 @@ LEG-395ece729caa,L1,Go core / CLI / server,internal/radar/terminalstate_test.go,
 LEG-9b0e0abee130,L1,Go core / CLI / server,internal/radar/terminalstate_test.go,123,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-dc49af73d557,L1,Go core / CLI / server,internal/radar/terminaltitle_test.go,11,Test,TestTerminalTitleUsesExactSavedSessionAndPaneFallback,False,legacy-not-retrospectively-reviewed
 LEG-bf6a4817334c,L1,Go core / CLI / server,internal/radar/terminaltitle_test.go,49,Test,TestGatherVerifiedTerminalRetainsTitleWithoutChangingPhase,False,legacy-not-retrospectively-reviewed
+MAP-75ea1146def0,L1,reviewed implementation,internal/radar/turn_error_test.go,15,reviewed-selector,TestTER002_RadarPropagatesTurnErrorMarkerWithoutTranscriptError,False,TER-002
 LEG-eb592069bc30,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,27,Test,TestTurnInProgressFollowsTheMarker,False,legacy-not-retrospectively-reviewed
 LEG-158752f1c4df,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,43,Test,TestTurnInProgressStopsBelievingAQuietPane,False,legacy-not-retrospectively-reviewed
 LEG-998a95a13df6,L1,Go core / CLI / server,internal/radar/turninprogress_test.go,57,Test,TestTurnInProgressWithNoActivityClock,False,legacy-not-retrospectively-reviewed
@@ -2270,12 +2273,14 @@ LEG-b0a1825d3753,L1,Go core / CLI / server,internal/resume/resume_test.go,82,Tes
 LEG-ae717c54896f,L1,Go core / CLI / server,internal/resume/resume_test.go,95,Test,TestCommandNotResumable,False,legacy-not-retrospectively-reviewed
 LEG-8901edae106c,L1,Go core / CLI / server,internal/resume/resume_test.go,107,Test,TestCommandQuoteEscape,False,legacy-not-retrospectively-reviewed
 LEG-0c7cae9aa015,L1,Go core / CLI / server,internal/resume/resume_test.go,117,Test,TestAllLocatedRecoversLocator,False,legacy-not-retrospectively-reviewed
+MAP-6eba1c7c4673,L1,reviewed implementation,internal/server/error_alert_test.go,13,reviewed-selector,TestTER003_HubEmitsErrorAlertAndPushManagerRoutesToWaitingTokens,False,TER-003
 MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1300,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005"
 MAP-64dc4ed231c5,L1,Browser,internal/server/web/app.test.cjs,1600,reviewed-selector,CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003"
 MAP-0a95c0696f93,L1,Browser,internal/server/web/app.test.cjs,1653,reviewed-selector,SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
 MAP-ee4f6246f06f,L1,Browser,internal/server/web/app.test.cjs,1705,reviewed-selector,SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
 MAP-d871712e316b,L1,Browser,internal/server/web/app.test.cjs,1728,reviewed-selector,"SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
 MAP-2238cb72873b,L1,Browser,internal/server/web/app.test.cjs,1763,reviewed-selector,SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
+MAP-a6fcfb22ca57,L1,Browser,internal/server/web/app.test.cjs,1787,reviewed-selector,TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006"
 MAP-3bd1a5cb9551,L1,reviewed implementation,internal/server/web/argv-reading.test.cjs,2,reviewed-selector,ARGV-001 browser uses,False,ARGV-001
 MAP-2351b58dcd18,L1,Browser,internal/server/web/terminal-keys.test.cjs,104,reviewed-selector,"UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",False,UCP-002
 MAP-29a70fcdd8dd,L1,Browser,internal/server/web/terminal-keys.test.cjs,154,reviewed-selector,UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors,False,UCP-002
@@ -3870,6 +3875,7 @@ MAP-14b7fe9de0a8,L1,RN / mobile harness,mobileapp/src/ui/AgentRow.test.tsx,148,r
 MAP-3136794a8381,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,51,reviewed-selector,CBT-002 idle+bg shows amber background task bar and opens Live View on press,False,CBT-002
 MAP-123ba4bb00eb,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,81,reviewed-selector,"CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",False,CBT-002
 MAP-69ffb1b660d4,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,124,reviewed-selector,CBT-002 read-only background task bar renders as non-pressable View,False,CBT-002
+MAP-32c479f05777,L1,reviewed implementation,mobileapp/src/ui/ChatView.error.test.tsx,22,reviewed-selector,"TER-005 ChatView renders trailing error card with error_text, invokes Retry and View Terminal, and hides when cleared",False,TER-005
 MAP-cd7486f056d1,L1,reviewed implementation,mobileapp/src/ui/DiffModal.polish.test.tsx,46,reviewed-selector,"SPP-004 DiffModal adapts to light theme, enables selection, toggles expand/collapse, refreshes, and persists wrap",False,SPP-004
 MAP-d17546f317ae,L1,reviewed implementation,mobileapp/src/ui/LoadingUsage.test.ts,8,reviewed-selector,BLP-004 App-owned loading views share the brand engine instead of native ActivityIndicator,False,BLP-004
 MAP-35f4d0652f42,L1,RN / mobile harness,mobileapp/src/ui/SessionDisplayMenu.test.tsx,116,reviewed-selector,UCP-004 original width option uses polished sentence-case English and spacing-clean Chinese copy,False,UCP-004

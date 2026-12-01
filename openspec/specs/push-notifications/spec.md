@@ -468,3 +468,10 @@ Both push relay implementations SHALL compare bearer tokens in constant time ove
 
 - **WHEN** the push relay returns APNs `410` or `400` `BadDeviceToken` for an iOS token versus `400` `PayloadTooLarge` or `502`
 - **THEN** the dead token is unregistered and persisted while transient or payload-shape errors retain the token
+
+### Requirement: Worker StopFailure triggers burst-gated desktop attention and mobile error push alerts
+When a non-supervisor worker transitions into errored idle (`StopFailure`), gtmux SHALL emit a burst-gated desktop `attention` notification when not viewed and a `kind: "error"` SSE/push alert routed to devices wanting `error`, `waiting`, or all kinds.
+
+#### Scenario: Fresh errored-idle transition pushes alert with error summary
+- **WHEN** a worker pane transitions from working to idle with `Errored: true` and `ErrorText`
+- **THEN** the server hub emits `Alert{Kind: "error", ErrorText}` and `PushManager` delivers it to eligible tokens subscribed to `waiting` or all kinds with `options: 0`

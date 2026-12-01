@@ -29340,7 +29340,7 @@
       ]
     },
     "internal/server/web/app.test.cjs": {
-      "sha256": "12fb343483553206f10a89bc374ced91d4587adfa9ba22033a1f68a3ebccffa3",
+      "sha256": "23c513b47d67f02fce4a8b5274799f8897937503d310760e718a118176374fe0",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -30069,6 +30069,15 @@
           "dynamic": false,
           "layer": "L1",
           "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006"
+        },
+        {
+          "id": "MAP-a6fcfb22ca57",
+          "line": 1787,
+          "kind": "reviewed-selector",
+          "name": "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006"
         }
       ]
     },
@@ -74401,6 +74410,86 @@
         }
       ],
       "sha256": "b95e2d21989c843849ad701d581aed551fd63b36238bbc136edaa2fff427b9ce"
+    },
+    "internal/hook/turn_error_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-a243ec22f7cf",
+          "line": 16,
+          "kind": "reviewed-selector",
+          "name": "TestTER001_StopFailurePersistsTurnErrorAndBurstGatesDesktopAttention",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TER-001"
+        }
+      ],
+      "sha256": "c05ff4571f1490484dc10649d9104d8ebb73a14179c8f6bf5390484eedcdd63b"
+    },
+    "internal/hq/playbook_transient_retry_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-3db00dc74303",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestTER004_HQPlaybookTeachesBoundedTransientCrashRetry",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TER-004"
+        }
+      ],
+      "sha256": "cfca7c7b08ff76a7c1ff901df67d6739d62c987bc930a31d9af9f917e882b40b"
+    },
+    "internal/radar/turn_error_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-75ea1146def0",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestTER002_RadarPropagatesTurnErrorMarkerWithoutTranscriptError",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TER-002"
+        }
+      ],
+      "sha256": "1f506c73488fedefcb51ba8e41371af5a0b4e5dee29a711727ad8e9237b0cb50"
+    },
+    "internal/server/error_alert_test.go": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-6eba1c7c4673",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestTER003_HubEmitsErrorAlertAndPushManagerRoutesToWaitingTokens",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TER-003"
+        }
+      ],
+      "sha256": "3e84964627c46b75a0e83f0a679c481c3070cdd174369a87af34d390d6350849"
+    },
+    "mobileapp/src/ui/ChatView.error.test.tsx": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-32c479f05777",
+          "line": 22,
+          "kind": "reviewed-selector",
+          "name": "TER-005 ChatView renders trailing error card with error_text, invokes Retry and View Terminal, and hides when cleared",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "TER-005"
+        }
+      ],
+      "sha256": "bd86590b586c39775465273a2c65478d9457b39212778d1ceadb73d3ca3b977c"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
