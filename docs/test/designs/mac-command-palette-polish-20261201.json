@@ -1,0 +1,57 @@
+{
+  "id": "mac-command-palette-polish-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Upgrade macOS Command Palette (\u2318\u2325G) with IME-safe key routing, pointer-screen top-anchored dynamic sizing, stable selection across refreshes, safe option-verified 1-9 replies, HQ/watched/external session coverage, row status parity, calibrated light/dark styling, relevance-ranked search, and built-in quick commands",
+    "notes": "Preserve existing ModelTests (PaletteModel.results / wrap / followScroll) and UICopyPolishTests (hidle-true/hidle-false IDs and sectionTitle strings). Keep all user-facing HQ copy strictly using 'HQ'."
+  },
+  "cases": [
+    {
+      "id": "MCP-001",
+      "layer": "L1",
+      "description": "CommandPaletteKeyRouter preserves IME composition, handles two-stage Escape, Ctrl+N/P, strict Cmd+1-9, Cmd+Return secondary open, safe Cmd+C copy, and option-verified plain digit replies",
+      "setup": "Synthetic key inputs with varying hasMarkedText, query, modifiers, search selection length, selected waiting agent state, and loaded option numbers.",
+      "action": "Evaluate CommandPaletteKeyRouter.route across IME composition, Escape with/without query, Ctrl+N/P, Cmd+1..9 with/without extra modifiers, Cmd+Return, Cmd+C with/without text selection, and plain digits 1..9 with loaded/unloaded/missing options.",
+      "expected": "IME always passes through; Escape clears non-empty query before hiding; Ctrl+N/P move +1/-1; Cmd+1-9 requires command-only; Cmd+C copies only when search selection length is 0; plain digit sends reply only when query is empty and matching option is loaded on a waiting tmux agent.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift"
+      ]
+    },
+    {
+      "id": "MCP-002",
+      "layer": "L1",
+      "description": "PaletteLayout picks the pointer display, caps measured list height to screen budget, anchors panel top edge on resize, and PaletteModel increments focusNonce on reset",
+      "setup": "Two synthetic display frames, mouse coordinates on secondary display, initial panel rect, and resized height.",
+      "action": "Call PaletteLayout.targetScreen, PaletteLayout.listHeight, PaletteLayout.anchoredFrame, and PaletteModel.reset().",
+      "expected": "Pointer display is selected over main display, list height scales and caps to display budget, top edge (maxY) stays anchored while clamped within visibleFrame, and focusNonce increments on every reset.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift"
+      ]
+    },
+    {
+      "id": "MCP-003",
+      "layer": "L1",
+      "description": "PaletteModel surfaces HQ, watched panes, external/native sessions, and quick commands (> mode, keyword match, empty fleet), ranks search matches by relevance, and preserves selection across live refreshes",
+      "setup": "AgentStore containing an HQ supervisor, waiting/errored/working/idle tmux agents, a watched pane, a readable external desktop session, and a native session.",
+      "action": "Query empty string, 'hq', '>new', 'screenshot', an exact/prefix session name vs scattered fuzzy match, an empty store, and refresh the store while an entry is selected.",
+      "expected": "HQ, watched, and external/native sessions are searchable and navigable; '>' shows commands only; empty fleet exposes quick commands; prefix/substring matches outrank scattered fuzzy matches; live refresh keeps selection on the same entry ID and clamps safely when removed.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift"
+      ]
+    },
+    {
+      "id": "MCP-004",
+      "layer": "L2",
+      "description": "CommandPaletteView renders calibrated borders, section counts, HQ/status/errored/bg/detached/latest modifiers, and preserves distinct errored/idle section IDs",
+      "setup": "CommandPaletteView hosted with HQ, waiting, errored, bg, detached, latest, watched, and external agents under light and dark color schemes.",
+      "action": "Inspect CommandPaletteView items, section titles, border contrast helper, and WaitingReplyView showCollapseHint flag.",
+      "expected": "All SwiftUI item IDs are unique (preserving hidle-true and hidle-false), light mode uses a dark hairline border instead of white, waiting reply options omit the unsupported collapse hint in palette mode, and copy passes user-facing HQ naming rules.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift"
+      ]
+    }
+  ],
+  "seal": "97328cdcbe4a0a3c95f096ec8e4fca6de17bcc31cc37d21732ce79387f88ce96"
+}
