@@ -1,0 +1,35 @@
+{
+  "id": "mobile-exploratory-audit-20261202",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Fix verified Mobile (Phone + iPad) P0/P1 UX, layout, state, contrast, and copy defects: HQHeader Dynamic Type maxHeight division bug, ManageMacScreen silent load failure & double-tap guard, UsageWidgetBridge missing onRetry/failure/unsupported, Composer fullCompose sendError display + disabled Quick replies when !enabled, HQDisc rotation re-clamping, Android KeyboardAvoidingView & MONO_FONT fixes, InfoSheet scrolling, UsageSheet empty weekBars guard & server/ctx copy, BoardSheet seeded reset/separator/empty state, HQHumanInputCard empty impact guard, RestoreSessionsSheet polling effect deps & tense fix, SettingsScreen disabled Export copy chevron/dividers/Android push initial loading state, RowSheet dark-mode LOUD_TEXT contrast, AgentRow readable external chevron, HQScreen Trace Jump to chat & ZH error copy, DetailScreen ZH send-unknown copy, and clean briefing/comparison copy.",
+    "notes": "Two L1 Jest suites (MOB-AUD-001 P0 layout/state/modal fixes, MOB-AUD-002 P1 contrast/copy/state fixes) in mobileapp/src/screens/MobileAudit.test.tsx."
+  },
+  "cases": [
+    {
+      "id": "MOB-AUD-001",
+      "layer": "L1",
+      "description": "HQHeader preserves expanded ScrollView height under Dynamic Type, ManageMacScreen surfaces load errors with Retry instead of false-empty UI, UsageWidgetBridge passes retry/failure/unsupported to UsageSheet, and Composer renders sendError inside fullCompose",
+      "setup": "Mounted HQHeader at fontScale=2, ManageMacScreen with failing shareConfig/devices, UsageWidgetBridge with failed usage fetch, and Composer with fullCompose open and sendError.",
+      "action": "Inspect HQHeader maxHeight, ManageMacScreen error/retry UI, UsageWidgetBridge UsageSheet props, and Composer fullCompose alert.",
+      "expected": "HQHeader maxHeight does not shrink below base under fontScale=2; ManageMacScreen shows retryable error instead of false-empty state; UsageWidgetBridge passes onRetry, failure, and unsupported; Composer displays sendError inside fullCompose.",
+      "planned_files": [
+        "mobileapp/src/screens/MobileAudit.test.tsx"
+      ]
+    },
+    {
+      "id": "MOB-AUD-002",
+      "layer": "L1",
+      "description": "UsageSheet handles empty weekBars without throwing, BoardSheet omits stray separator when age is empty and resets seeded state, HQHumanInputCard hides empty impact toggle, AgentRow shows chevron on readable external conversations, RowSheet uses high-contrast dark LOUD_TEXT, and ZH copy avoids jargon and redundant units",
+      "setup": "Rendered UsageSheet weekly mode with empty weekBars, BoardSheet with empty age/sections, HQHumanInputCard without impact, AgentRow with readable native conversation, RowSheet in dark mode, and UsageComparison/hqWorkspaceModel helpers.",
+      "action": "Render each component and call copy helpers.",
+      "expected": "UsageSheet renders without throwing; BoardSheet displays clean subtitle and empty text; HQHumanInputCard hides Scope and impact toggle; AgentRow renders chevron; RowSheet dark loud text uses #F59E0B; briefing/comparison copy avoids jargon and redundant /\u5929.",
+      "planned_files": [
+        "mobileapp/src/screens/MobileAudit.test.tsx"
+      ]
+    }
+  ],
+  "seal": "55b8b8c83582a2980bee29e2fc19f34078726ef549391b12b63296cdba744917"
+}
