@@ -1,0 +1,68 @@
+{
+  "id": "hq-tracking-closure-and-split-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Prevent zombie external-hold accumulation by tracking hold age/extensions with closure_audit, adding Playbook v73 closure discipline, and splitting active Following from default-collapsed On hold across macOS, Mobile, and Web.",
+    "notes": "Five targeted L1 tests (HCS-001..HCS-005) covering hqworkspace backend, HQ playbook v73, macOS Swift grouping/disclosure, Mobile HQOverview, and Web hq-matter."
+  },
+  "cases": [
+    {
+      "id": "HCS-001",
+      "layer": "L1",
+      "description": "GoalHold preserves since, increments extensions across external hold rollovers, flags closure_audit at >=2 extensions or >=7d age, and BuildOverview separates held open matters into on_hold",
+      "setup": "hqworkspace Store with one unheld open matter and one open matter placed on hold=external and rolled forward twice.",
+      "action": "Apply responsibility assessments extending next_check twice, expire the hold, inspect GoalResponsibility, ProjectMatter, and BuildOverview.",
+      "expected": "GoalHold keeps original since and extensions==2, GoalStatus and Briefing set closure_audit=true, BuildOverview puts unheld open matter in following and held open matter in on_hold.",
+      "planned_files": [
+        "internal/hqworkspace/hold_closure_audit_test.go"
+      ]
+    },
+    {
+      "id": "HCS-002",
+      "layer": "L1",
+      "description": "HQ playbook v73 en and zh workspace runbooks teach delivery-completes-goal boundary, superseding-release closure, and 2-recheck/7-day cap on silent external-hold extensions",
+      "setup": "Embedded HQ playbook templates for en and zh.",
+      "action": "Inspect hqPlaybookVersion and workspace.md runbook content in both languages.",
+      "expected": "hqPlaybookVersion >= 73 and both en and zh workspace.md contain explicit closure rules for delivered work, newer-release superseding, and capping silent external-hold extensions at 2 rechecks / 7 days.",
+      "planned_files": [
+        "internal/hq/playbook_closure_discipline_test.go"
+      ]
+    },
+    {
+      "id": "HCS-003",
+      "layer": "L1",
+      "description": "macOS HQMatter decodes responsibility.hold, HQMatterGroup separates held open matters into .onHold with distinct labels, and HQWorkspaceStore defaults .onHold to collapsed without polluting collapsedSections",
+      "setup": "Workspace snapshot JSON with one unheld open matter, one external-held open matter, and one paused open matter.",
+      "action": "Decode snapshot, evaluate HQMatterGroup.of, stateLabel, and HQWorkspaceStore.isSectionExpanded/toggleSection for .matters(.onHold).",
+      "expected": "Unheld open matter maps to .following, held open matters map to .onHold with Waiting externally / Paused labels, .onHold starts collapsed while collapsedSections remains empty, and toggleSection expands/collapses it.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQOnHoldGroupingTests.swift"
+      ]
+    },
+    {
+      "id": "HCS-004",
+      "layer": "L1",
+      "description": "Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold section with count and distinct hold labels",
+      "setup": "HQWorkspace fixture with active open matter and held open matters (external and paused).",
+      "action": "Check workspaceCounts, render HQOverview in zh and en, verify On hold starts collapsed with count, tap to expand and verify held matter cards and status labels.",
+      "expected": "workspaceCounts.following counts only active unheld open matters and onHold counts held matters; HQOverview renders active matter under Following and hides held cards under collapsed On hold until toggled.",
+      "planned_files": [
+        "mobileapp/src/screens/HQOverview.onHold.test.tsx"
+      ]
+    },
+    {
+      "id": "HCS-005",
+      "layer": "L1",
+      "description": "Web hq-matter renderMatterList splits active Following from default-collapsed On hold details group and labels held matters distinctly",
+      "setup": "Web hq-matter.js loaded in node test harness with unheld open, external-held open, and paused open matters.",
+      "action": "Render matter list in en and zh and inspect groups, counts, collapsed default, and status labels.",
+      "expected": "Following group contains only unheld open matters; On hold renders as a closed details element with held count and distinct Waiting externally / Paused labels.",
+      "planned_files": [
+        "internal/server/web/hq-matter.test.cjs"
+      ]
+    }
+  ],
+  "seal": "d2275f04fe21737bfa21cc04c22661a44f50b439eba49567826747aee683920d"
+}
