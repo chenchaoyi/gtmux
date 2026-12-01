@@ -1,0 +1,79 @@
+{
+  "id": "turn-error-surfacing-and-retry-20261201",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-01",
+    "decision": "Close all four StopFailure surfacing gaps: hook turn-error persistence + desktop attention notify, radar errored propagation, server error SSE/push alerts, Mobile/Web Chat error cards, and HQ v72 transient network single-retry playbook",
+    "notes": "Six targeted L1 tests (TER-001..TER-006) covering hook, radar, server push, HQ playbook, Mobile ChatView, and Web Chat."
+  },
+  "cases": [
+    {
+      "id": "TER-001",
+      "layer": "L1",
+      "description": "StopFailure hook persists turn-error summary, clears it on subsequent prompt/stop/interrupt, and emits a burst-gated desktop attention notification for worker panes",
+      "setup": "Isolated state/notify directories with synthetic tmux pane %7 and Antigravity Stop payload carrying terminationReason=ERROR and HTTP 404 summary.",
+      "action": "Invoke hook StopFailure twice within burst window, verify turn-outcome and turn-error markers and single desktop attention notification, then invoke UserPromptSubmit.",
+      "expected": "turn-outcome is error, turn-error holds the clamped 404 summary, exactly one desktop attention request is enqueued for %7, and UserPromptSubmit clears both markers.",
+      "planned_files": [
+        "internal/hook/turn_error_test.go"
+      ]
+    },
+    {
+      "id": "TER-002",
+      "layer": "L1",
+      "description": "Radar propagates turn-outcome=error and turn-error marker to Pane.Errored and Pane.ErrorText on idle tmux panes even without a transcript error record",
+      "setup": "Synthetic tmux idle Antigravity pane with turn-outcome=error and turn-error=HTTP 404 summary, plus last-finished pointing to the pane and clean transcript.",
+      "action": "Run GatherAgents for the pane.",
+      "expected": "Returned Pane has Status=idle, Errored=true, EndReason=error, ErrorText containing HTTP 404, and Latest=false.",
+      "planned_files": [
+        "internal/radar/turn_error_test.go"
+      ]
+    },
+    {
+      "id": "TER-003",
+      "layer": "L1",
+      "description": "Server hub emits kind=error SSE alert and PushManager delivers error pushes to tokens subscribed to waiting or all kinds with error_text copy",
+      "setup": "Server hub with fake status snapshots transitioning a worker pane from working to idle+errored, wired to PushManager with a device token subscribed to ['waiting'].",
+      "action": "Tick working snapshot then errored-idle snapshot, and check SSE alert and relayed PushIntent.",
+      "expected": "Hub emits Alert{Kind: 'error', ErrorText} once on fresh transition (not repeated on unchanged tick) and PushManager forwards PushIntent with kind='error' and options=0.",
+      "planned_files": [
+        "internal/server/error_alert_test.go"
+      ]
+    },
+    {
+      "id": "TER-004",
+      "layer": "L1",
+      "description": "HQ playbook v72 en and zh runbooks teach single bounded auto-retry on clear transient network/API crashes with empty-composer guard and no retry loops",
+      "setup": "Embedded HQ playbook templates for en and zh.",
+      "action": "Inspect hqPlaybookVersion and dispatch runbook text in both languages.",
+      "expected": "hqPlaybookVersion >= 72 and both en and zh dispatch runbooks explicitly cover single auto-retry on transient network/404/5xx errors, empty-composer check, and escalating without looping on repeat or non-transient errors.",
+      "planned_files": [
+        "internal/hq/playbook_transient_retry_test.go"
+      ]
+    },
+    {
+      "id": "TER-005",
+      "layer": "L1",
+      "description": "Mobile ChatView renders trailing error card with error_text and invokes Retry and View Terminal callbacks",
+      "setup": "ChatView rendered with an idle tmux agent having error=true and error_text='NOT_FOUND (code 404)', plus mocked onRetryTurn and onOpenTerminal callbacks.",
+      "action": "Verify chat-error-card text and press chat-error-retry and chat-error-terminal; also verify card disappears when error=false.",
+      "expected": "Error card displays error_text, tapping Retry invokes onRetryTurn, tapping View Terminal invokes onOpenTerminal, and clearing error hides the card.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.error.test.tsx"
+      ]
+    },
+    {
+      "id": "TER-006",
+      "layer": "L1",
+      "description": "Web Focused Chat and Workbench Tile Chat render .chat-error banner with error_text and trigger Retry and Terminal actions",
+      "setup": "Web app.js harness with an errored idle agent in Focused Chat and Workbench Tile Chat.",
+      "action": "Render errored agent in Chat, inspect .chat-error text, click Retry and Terminal buttons, then re-render with error=false.",
+      "expected": ".chat-error displays error_text, Retry triggers send with resume prompt, Terminal switches mode to term, and clearing error removes the banner.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "e233019c749511a2eb47b2e11736a8aec33ceda746595282b9680a12081682b3"
+}
