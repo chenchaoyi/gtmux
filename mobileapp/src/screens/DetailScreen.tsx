@@ -45,7 +45,7 @@ import {MOBILE_SCROLLBACK_LINES, hasPaneOutput} from '../ui/term';
 import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
 import {Composer} from '../ui/Composer';
 import {ExitFullScreenIcon} from '../ui/Icons';
-import {ChatView} from '../ui/ChatView';
+import {ChatView, type ChatJumpTarget} from '../ui/ChatView';
 import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionReset} from '../ui/chatWindow';
 import {SendFailedBar} from '../ui/SendFailedBar';
@@ -65,7 +65,7 @@ import {hasCodexCutRow, splitCodexPinned} from '../ui/codexPinned';
 import {PinnedPrompt} from '../ui/PinnedPrompt';
 import {DiffModal} from '../ui/DiffModal';
 import {SessionToolsMenu} from '../ui/SessionToolsMenu';
-import {TraceModal} from '../trace/TraceModal';
+import {TraceModal, type TraceJumpTarget} from '../trace/TraceModal';
 import {agentLabel} from './PaneBrowserScreen';
 import {BRAND, StatusColor, paletteFor} from '../ui/theme';
 import {TestIds} from '../constants/testIds';
@@ -76,7 +76,7 @@ import {KeyBus} from '../keys/bus';
 import {draftKeyFor} from '../state/drafts';
 import {historyScope} from '../state/history';
 import {CHROME_ANIM_MS, ChromeState, chromeDecision} from '../ui/liveEdge';
-import {adjustSessionFont, restoreSessionFont, MIN_SESSION_FONT, MAX_SESSION_FONT, DEFAULT_SESSION_FONT, SESSION_FONT_KEY, LEGACY_FONT_KEY} from '../ui/fontSettings';
+import {adjustSessionFont, restoreSessionFont, restoreTerminalLayout, MIN_SESSION_FONT, MAX_SESSION_FONT, DEFAULT_SESSION_FONT, SESSION_FONT_KEY, LEGACY_FONT_KEY, TERMINAL_LAYOUT_KEY} from '../ui/fontSettings';
 import {useKeyboardChrome} from '../ui/useKeyboardChrome';
 
 // Shared by BOTH the terminal renderer and the chat view (A−/A+ adjusts both, in
@@ -148,6 +148,7 @@ export function DetailView(props: Parameters<typeof PaneDetailView>[0]) {
         layout={props.layout}
         onBack={props.onBack}
         onShowSidebar={props.onShowSidebar}
+        onFullscreenChange={props.onFullscreenChange}
       />
     );
   }
@@ -344,6 +345,8 @@ function PaneDetailView({
   const echoAttempts = useRef(new Map<string, PendingChatEcho>());
   const [diffOpen, setDiffOpen] = useState(!!openDiff);
   const [traceOpen, setTraceOpen] = useState(false);
+  const [chatJumpTarget, setChatJumpTarget] = useState<ChatJumpTarget | null>(null);
+  const jumpSeq = useRef(0);
   useEffect(() => {
     if (openDiff) setDiffOpen(true);
   }, [openDiff]);
@@ -491,16 +494,27 @@ function PaneDetailView({
     return () => { alive = false; };
   }, [client]);
 
-  // Load the remembered global font size once; persist on every change. Both modes
-  // read the same fontSize, so this is the single source of truth for either A−/A+.
+  // Load remembered global font size and terminal layout once; persist on change.
   useEffect(() => {
     let alive = true;
-    Promise.all([AsyncStorage.getItem(SESSION_FONT_KEY), AsyncStorage.getItem(LEGACY_FONT_KEY)]).then(([value, legacy]) => {
-      if (alive) { setFontSize(restoreSessionFont(value, legacy)); setFontReady(true); }
+    Promise.all([
+      AsyncStorage.getItem(SESSION_FONT_KEY),
+      AsyncStorage.getItem(LEGACY_FONT_KEY),
+      AsyncStorage.getItem(TERMINAL_LAYOUT_KEY),
+    ]).then(([value, legacy, layoutValue]) => {
+      if (alive) {
+        setFontSize(restoreSessionFont(value, legacy));
+        if (layoutValue !== null) setTerminalLayout(restoreTerminalLayout(layoutValue));
+        setFontReady(true);
+      }
     }).catch(() => { if (alive) setFontReady(true); });
     return () => { alive = false; };
   }, []);
   useEffect(() => { if (fontReady) AsyncStorage.setItem(SESSION_FONT_KEY, String(fontSize)).catch(() => {}); }, [fontReady, fontSize]);
+  const changeTerminalLayout = useCallback((next: TerminalLayout) => {
+    setTerminalLayout(next);
+    AsyncStorage.setItem(TERMINAL_LAYOUT_KEY, next).catch(() => {});
+  }, []);
   const smaller = () => setFontSize(n => adjustSessionFont(n, -1));
   const bigger = () => setFontSize(n => adjustSessionFont(n, 1));
 
@@ -758,9 +772,9 @@ function PaneDetailView({
   // trees in JS even when nothing changed — that was the "停顿 on unchanging content".
   const chatEl = useMemo(
     () => (
-      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]})} maxWidth={isWide ? READING_WIDTH : undefined} />
+      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]})} maxWidth={isWide ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} />
     ),
-    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, fullscreen, insets.top, isWide, collapse],
+    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, fullscreen, insets.top, isWide, collapse, chatJumpTarget],
   );
   // Codex pins the prompt of the turn on screen to the top row, cut to the pane's width
   // (ui/codexPinned). When that row is recognised, the full prompt from the conversation
@@ -915,11 +929,12 @@ function PaneDetailView({
               the words stay in the accessibility label where a screen reader still gets
               them. The brand cyan is the whole point of the colour: it has to be findable
               against a full screen of terminal output. */}
-          <SessionToolsMenu presentation="direct" pal={paletteFor('dark')} lang={lang}
+          <SessionToolsMenu presentation="direct" pal={mode === 'chat' ? pal : paletteFor('dark')} lang={lang}
             onTrace={!isPlainPane && !isNative ? () => {Keyboard.dismiss(); setTraceOpen(true);} : undefined}
-            onDiff={live.branch ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} />
+            onDiff={!isNative && !!live.pane_id ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} />
           <FsBtn
             bare
+            pal={mode === 'chat' ? pal : undefined}
             label={lang === 'zh' ? '退出全屏' : 'Exit full screen'}
             onPress={() => setFullscreen(false)}
             testID={TestIds.detail.fsExit}
@@ -1123,9 +1138,9 @@ function PaneDetailView({
           <View style={styles.ctlRight}>
             <SessionToolsMenu pal={pal} lang={lang}
               onTrace={!isPlainPane && !isNative ? () => {Keyboard.dismiss(); setTraceOpen(true);} : undefined}
-              onDiff={live.branch ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} />
+              onDiff={!isNative && !!live.pane_id ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} />
             {/* font size + full-screen both apply to either mode (consistent behavior). */}
-            <SessionDisplayMenu pal={pal} lang={lang} mode={mode} layout={terminalLayout} onLayoutChange={setTerminalLayout}
+            <SessionDisplayMenu pal={pal} lang={lang} mode={mode} layout={terminalLayout} onLayoutChange={changeTerminalLayout}
               selectionActive={mode === 'terminal' && terminalSelection} smaller={smaller} bigger={bigger} fontSize={fontSize}
               canShrink={fontSize > MIN_SESSION_FONT} canGrow={fontSize < MAX_SESSION_FONT} />
             <Ctl
@@ -1241,7 +1256,32 @@ function PaneDetailView({
         }}
       />
 
-      <TraceModal visible={traceOpen && !isPlainPane && !isNative} agent={live} client={isGuest ? undefined : client} turns={turns} loading={!chatLoaded} failed={chatFailed} retrying={retrying} retryFailed={retryFailed} onRetry={() => retryTurnsRef.current()} dropped={droppedTurns} pal={pal} lang={lang} fontSize={fontSize} onClose={() => setTraceOpen(false)} />
+      <TraceModal
+        visible={traceOpen && !isPlainPane && !isNative}
+        agent={live}
+        client={isGuest ? undefined : client}
+        turns={turns}
+        loading={!chatLoaded}
+        failed={chatFailed}
+        retrying={retrying}
+        retryFailed={retryFailed}
+        onRetry={() => retryTurnsRef.current()}
+        dropped={droppedTurns}
+        pal={pal}
+        lang={lang}
+        fontSize={fontSize}
+        onClose={() => setTraceOpen(false)}
+        onJumpToTurn={(target: TraceJumpTarget) => {
+          setTraceOpen(false);
+          if (modeRef.current !== 'chat') pickModeRef.current('chat');
+          setChatJumpTarget({
+            recordId: target.recordId,
+            turnOrdinal: target.turnOrdinal,
+            sourceIndex: target.sourceIndex,
+            seq: ++jumpSeq.current,
+          });
+        }}
+      />
       <DiffModal
         fontSize={fontSize}
         visible={diffOpen}
@@ -1320,15 +1360,16 @@ function Ctl({
   );
 }
 
-// FsBtn — a button in the floating full-screen control pill (over the terminal).
-function FsBtn({label, onPress, testID, bare = false}: {label: string; onPress: () => void; testID?: string; bare?: boolean}) {
+// FsBtn — a button in the floating full-screen control pill.
+function FsBtn({label, onPress, testID, bare = false, pal}: {label: string; onPress: () => void; testID?: string; bare?: boolean; pal?: any}) {
+  const themedBare = bare && pal ? {backgroundColor: pal.surface, borderColor: pal.divider, borderWidth: StyleSheet.hairlineWidth} : undefined;
   return (
     <TouchableOpacity
       testID={testID}
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
-      style={[styles.fsBtn, bare && styles.fsBareBtn]}
+      style={[styles.fsBtn, bare && styles.fsBareBtn, themedBare]}
       hitSlop={hit}>
       <ExitFullScreenIcon size={bare ? 20 : 15} color={FS_ACCENT} />
     </TouchableOpacity>

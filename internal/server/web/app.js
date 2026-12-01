@@ -475,14 +475,23 @@
       return;
     }
     var state = sessionHeaderState(agent, conversation);
-    var label = state === 'terminal' ? T('terminal', '终端') : state === 'unknown' ? T('status unavailable', '状态未知') : LABEL[state];
+    var bgIdle = state === 'idle' && !!agent.bg && !agent.error;
+    var bgCount = agent.bg_count && agent.bg_count > 1 ? String(agent.bg_count) : '';
+    var label = state === 'terminal' ? T('terminal', '终端')
+      : state === 'unknown' ? T('status unavailable', '状态未知')
+      : bgIdle ? (T('⧗' + bgCount + ' in the background', '⧗' + bgCount + ' 后台运行中'))
+      : LABEL[state];
     root.dataset.sessionState = state;
     caption.hidden = false;
-    if (caption.dataset.sessionState !== state || caption.textContent !== label) {
+    if (bgIdle || (agent.bg && !agent.error)) caption.dataset.bg = '1'; else delete caption.dataset.bg;
+    var detailTip = agent.error && agent.error_text ? ' · ' + agent.error_text
+      : agent.bg && agent.bg_text ? ' · ⧗ ' + agent.bg_text : '';
+    var titleText = T('Session status: ', '会话状态：') + label + detailTip;
+    if (caption.dataset.sessionState !== state || caption.textContent !== label || caption.title !== titleText) {
       caption.dataset.sessionState = state;
       caption.textContent = label;
       var symbol = document.createElement('i'); symbol.className = 'session-state-symbol'; symbol.setAttribute('aria-hidden', 'true'); caption.appendChild(symbol);
-      caption.title = T('Session status: ', '会话状态：') + label;
+      caption.title = titleText;
     }
     return state;
   }
@@ -771,9 +780,9 @@
         else if (e.key === 't') { e.preventDefault(); setMode('term'); }
         // in chat: c = collapse all step groups (mockup §03); in term: c = switch to chat.
         else if (e.key === 'c') { e.preventDefault(); if (inChat) collapseAllSteps(); else setMode('chat'); }
-        // in chat: j/k walks the turn outline; in term: j/k cycles panes.
-        else if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); inChat ? selectTurn(curTurnIdx + 1, true) : cyclePane(1); }
-        else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); inChat ? selectTurn(curTurnIdx - 1, true) : cyclePane(-1); }
+        // in chat: j/k/Arrow walks the turn outline; in term: j/k cycles panes (Arrow scrolls terminal).
+        else if (e.key === 'j' || (inChat && e.key === 'ArrowDown')) { e.preventDefault(); inChat ? selectTurn(curTurnIdx + 1, true) : cyclePane(1); }
+        else if (e.key === 'k' || (inChat && e.key === 'ArrowUp')) { e.preventDefault(); inChat ? selectTurn(curTurnIdx - 1, true) : cyclePane(-1); }
       }
     });
   }
@@ -1161,6 +1170,8 @@
   function termSize() { return sizePref || (theme && theme.fontSize) || 14; }
   function applyAppearance() {
     document.documentElement.style.setProperty('--chat-text-size', chatSizePref + 'px');
+    document.documentElement.style.setProperty('--term-font-family', resolveFont());
+    document.documentElement.style.setProperty('--term-font-size', termSize() + 'px');
     var preview = document.querySelector('.terminal-font-preview'); if (preview) { preview.style.fontFamily = resolveFont(); preview.style.fontSize = termSize() + 'px'; }
     applyLiveColors(document.documentElement, liveColors);
     if (term) {
@@ -1933,8 +1944,17 @@
     });
     var snippets = iconButton('snippets', T('Quick replies', '常用语'), 'cx-snippets'); var snippetsLabel = document.createElement('span'); snippetsLabel.textContent = T('Quick replies', '常用语'); snippets.appendChild(snippetsLabel); keys.appendChild(snippets);
     var history = iconButton('history', T('Input history', '输入历史'), 'cx-history'); keys.appendChild(history);
+    var desktopTools = document.createElement('div'); desktopTools.className = 'cx-desktop-tools'; desktopTools.setAttribute('aria-label', T('Input tools', '输入工具'));
+    var desktopSnippets = iconButton('snippets', T('Quick replies', '常用语'), 'cx-desktop-snippets'); desktopSnippets.onclick = function (e) { e.stopPropagation(); snippets.click(); }; desktopTools.appendChild(desktopSnippets);
+    var desktopHistory = iconButton('history', T('Input history', '输入历史'), 'cx-desktop-history'); desktopHistory.onclick = function (e) { e.stopPropagation(); history.click(); }; desktopTools.appendChild(desktopHistory);
+    var desktopKeys = null;
+    if (terminalKeyboard) {
+      desktopKeys = iconButton('terminal', T('Terminal keys', '终端按键'), 'cx-desktop-keys');
+      desktopKeys.onclick = function (e) { e.stopPropagation(); terminalKeyboard.open(); };
+      desktopTools.appendChild(desktopKeys);
+    }
     var note = document.createElement('div'); note.className = 'cx-note'; note.hidden = true; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
-    row.appendChild(attach); row.appendChild(file); row.appendChild(ta); row.appendChild(expand); row.appendChild(send);
+    row.appendChild(attach); row.appendChild(file); row.appendChild(ta); row.appendChild(desktopTools); row.appendChild(expand); row.appendChild(send);
     root.appendChild(keys); root.appendChild(attachments); root.appendChild(row); root.appendChild(note);
     function iconButton(icon, label, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = uiIcon(icon); b.title = label; b.setAttribute('aria-label', label); return b; }
     function valid(context, version) { return !context.revoked && context.credential === token && generation === version; }
@@ -1952,7 +1972,7 @@
     function update() {
       var busy = !!(draft && draft.busy), canSend = !!(draft && (ta.value.trim() || draft.files.length));
       row.hidden = !expanded && !editor; keyboard.setAttribute('aria-expanded', String(expanded)); keyboard.title = expanded ? T('Hide input', '收起输入框') : T('Show input', '展开输入框'); keyboard.setAttribute('aria-label', keyboard.title);
-      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; snippets.disabled = history.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
+      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; snippets.disabled = history.disabled = desktopSnippets.disabled = desktopHistory.disabled = busy; if (desktopKeys) desktopKeys.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
       if (send.dataset.busy !== String(busy)) {
         send.dataset.busy = String(busy); send.innerHTML = '';
         if (busy) { var loading = brandLoaderEl(null); loading.classList.add('brandload-compact'); send.appendChild(loading); }
@@ -2249,16 +2269,18 @@
       var current = currentRead('conversation-status', signal), a = curAgent;
       return api('/api/agents', {signal: signal}).then(function (r) {
         if (!r.ok) throw new Error('status');
+        rememberServerClock(r);
         return r.json();
       }).then(function (rows) {
         if (!current(true) || !Array.isArray(rows)) return;
+        lastAgents = rows;
         var next = rows.find(function (row) {return isNative(a) ? row.source === 'native' && row.session_id === a.session_id && row.home_id === a.home_id : row.pane_id === a.pane_id;});
         if (!next) {
           curAgent = withoutRosterState(a);
           syncFocusSessionHeader(true);
           return;
         }
-        var changed = next.status !== a.status || next.task !== a.task || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
+        var changed = next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
         if (chatScope(next) === chatScope(a)) next.history_read_only = a.history_read_only;
         curAgent = next; syncFocusSessionHeader(true);
         if (isNative(next) && !readableConversation(next)) {lastTurns = []; externalSettings = null;}
@@ -2574,12 +2596,20 @@
     var stx = document.createElement('div'); stx.className = 'cs-text';
     var nm = document.createElement('div'); nm.className = 'cs-name'; nm.textContent = a.agent || ''; stx.appendChild(nm);
     var stl = document.createElement('div'); stl.className = 'cs-status';
-    var dot = document.createElement('span'); dot.className = 'cs-dot'; dot.style.background = COLORS[a.status] || COLORS.running; stl.appendChild(dot);
-    var lb = document.createElement('span'); lb.textContent = LABEL[a.status] || a.status || ''; stl.appendChild(lb);
+    var isErr = !!a.error, isIdleBg = !isErr && a.status === 'idle' && !!a.bg;
+    var dot = document.createElement('span'); dot.className = 'cs-dot'; dot.style.background = (isErr || isIdleBg) ? '#F59E0B' : (COLORS[a.status] || COLORS.running); stl.appendChild(dot);
+    var lb = document.createElement('span');
+    lb.textContent = isErr ? LABEL.errored : isIdleBg ? chatBackgroundLabel(a) : (LABEL[a.status] || a.status || '');
+    if (isErr && a.error_text) lb.title = a.error_text;
+    else if (a.bg && a.bg_text) lb.title = a.bg_text;
+    stl.appendChild(lb);
     stx.appendChild(stl); sr.appendChild(stx); col.appendChild(sr);
     if (turns.some(function (t) { return (t.segments || []).some(function (s) { return s.steps && s.steps.length; }); })) {
-      var collapse = el('button', 'chat-collapse', T('Collapse all', '折叠全部'));
-      collapse.type = 'button'; collapse.dataset.chatFocus = 'collapse'; collapse.onclick = collapseAllSteps; sr.appendChild(collapse);
+      var anyStepsOpen = Object.keys(chatExpanded).some(function (k) { return !!chatExpanded[k]; });
+      var collapse = el('button', 'chat-collapse', anyStepsOpen ? T('Collapse all', '折叠全部') : T('Expand all', '展开全部'));
+      collapse.type = 'button'; collapse.dataset.chatFocus = 'collapse';
+      collapse.onclick = function () { if (anyStepsOpen) collapseAllSteps(); else expandAllSteps(); };
+      sr.appendChild(collapse);
     }
 
     if (observedReadOnly(a)) col.appendChild(lastKnownBanner());
@@ -2598,12 +2628,26 @@
     // waiting → an inline approval card (read-only 1/2/3 from /api/options).
     scroll.appendChild(col);
     var main = mountConversationScroll(root, scroll);
+    var oldJump = main.querySelector(':scope > .chat-jump');
+    if (oldJump) oldJump.remove();
+    var chatJump = el('button', 'chat-jump', T('↓ Latest', '↓ 最新消息'));
+    chatJump.type = 'button'; chatJump.hidden = true;
+    chatJump.setAttribute('aria-label', T('Jump to latest messages', '跳到最新消息'));
+    chatJump.onclick = function () { scroll.scrollTop = scroll.scrollHeight; chatJump.hidden = true; };
+    function syncChatJump() {
+      if (!turns.length) { chatJump.hidden = true; return; }
+      var liveOpen = !!main.querySelector('.chat-live[open]');
+      chatJump.hidden = liveOpen || (scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 64);
+    }
+    scroll.addEventListener('scroll', syncChatJump, {passive: true});
+    main.appendChild(chatJump);
     renderChatInteraction();
     syncChatLive(main, a, function () { return !$('chat').hidden && paneMode === 'chat' && curPane === a.pane_id && curAgent && !!curAgent.status; });
     restoreCodeState(root,preserved);
     root.conversationMapDispose = window.GtmuxConversationMap ? window.GtmuxConversationMap.mount(main,scroll,turns,T,mdPreview,mapOptions(a,mapState)) : null;
     scroll.scrollTop = atBottom && !prepended ? scroll.scrollHeight : prevTop;
     if (prepended || !atBottom) restoreReadingAnchor(scroll, anchor);
+    syncChatJump();
     if (curTurnIdx >= turns.length) curTurnIdx = Math.max(0, turns.length - 1);
     root.querySelectorAll('[data-chat-focus]').forEach(function (node) {
       var key = node.dataset.chatFocus, pos = inputScroll[key];
@@ -3297,25 +3341,6 @@
       if (state.open && state.status && state.valid()) { state.loading = false; state.error = true; paintLivePanels(id, state); }
     });
   }
-  function pollChatStatus() {
-    if ($('chat').hidden || !curPane || !curAgent) return;
-    runRead('chat-status', function (signal) {
-      var asked = curPane, current = currentRead('chat-status', signal);
-      return api('/api/agents', {signal: signal}).then(function (r) {
-        if (!current()) return null;
-        if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
-        if (!r.ok) throw new Error('chat status'); rememberServerClock(r); return r.json();
-      }).then(function (agents) {
-        if (!Array.isArray(agents) || !current(true) || asked !== curPane) return;
-        var next = byId(agents, asked), changed = !next || next.status !== curAgent.status || next.since !== curAgent.since;
-        lastAgents = agents; curAgent = next || withoutRosterState(curAgent); syncFocusSessionHeader(true);
-        if (paneMode === 'chat') {
-          if (changed && $('chat').querySelector('.conversation-main')) drawChat(lastTurns);
-          else { var host = $('chat').querySelector('.conversation-main'); if (host) syncChatLive(host, curAgent, function () { return !$('chat').hidden && paneMode === 'chat' && curPane === asked && curAgent && !!curAgent.status; }); }
-        }
-      }).catch(function () { if (current()) setConn(false); });
-    });
-  }
 
   // Keyboard navigation stays in the conversation reading column.
   var curTurnIdx = 0;
@@ -3721,13 +3746,37 @@
     var button = el('button'); button.type = 'button'; button.title = label; button.setAttribute('aria-label', label); button.innerHTML = uiIcon(icon);
     button.onclick = function (event) { event.stopPropagation(); action(); }; return button;
   }
+  function jumpToChatTurn(agent, tile, event) {
+    if (!event) return;
+    if (tile) {
+      if (tile.mode !== 'chat') setTileMode(tile, 'chat');
+    } else if (paneMode !== 'chat') {
+      setMode('chat');
+    }
+    var container = tile ? tile.body : $('chat');
+    function locate() {
+      if (!container) return;
+      var nodes = Array.from(container.querySelectorAll('.cturn'));
+      var match = nodes.find(function (node) {
+        return event.turnKey && node.dataset.turnIdentity === event.turnKey;
+      });
+      if (!match && event.turn > 0 && nodes[event.turn - 1]) match = nodes[event.turn - 1];
+      if (!match) return;
+      if (match.scrollIntoView) match.scrollIntoView({block: 'center', behavior: 'smooth'});
+      match.classList.add('turn-jump-highlight');
+      setTimeout(function () { match.classList.remove('turn-jump-highlight'); }, 1500);
+      match.tabIndex = -1;
+      if (match.focus) match.focus({preventScroll: true});
+    }
+    setTimeout(locate, 40);
+  }
   // Tools sit above a session. The base Chat/Terminal DOM, draft and scroll stay mounted.
   function showSessionTools(agent, tile, kind) {
     if (!agent || !hasPane(agent) && !readableConversation(agent)) return;
     if (kind === 'diff' && !hasPane(agent) || kind === 'trace' && !agent.agent && !readableConversation(agent)) return;
     if (activeSessionTool) activeSessionTool.sheet.el.retire();
     var sheet = browserDialog(T('Session tools', '会话工具'));
-    var state = {sheet: sheet, trace: {}, closed: false, kind: '', agent: Object.assign({}, agent), tile: tile};
+    var state = {sheet: sheet, trace: {}, diffState: {openPaths: new Set(), wrap: true}, traceEtag: '', closed: false, kind: '', agent: Object.assign({}, agent), tile: tile};
     activeSessionTool = state;
     var epoch = viewEpoch, credential = token, timer = null, signature = '';
     sheet.onClose = function () {
@@ -3743,9 +3792,20 @@
       var next = JSON.stringify(value); if (signature === next) return; signature = next;
       if (state.kind === 'trace') {
         var roster = tile ? tile.agent : curAgent;
-        var view = traceView(value, state.trace, Object.assign({}, roster || agent, {width: sheet.body.clientWidth, dropped: readableConversation(agent) ? tile ? tile.dropped || 0 : externalDropped : 0}));
+        var view = traceView(value, state.trace, Object.assign({}, roster || agent, {width: sheet.body.clientWidth, dropped: readableConversation(agent) ? tile ? tile.dropped || 0 : externalDropped : 0}), function (ev) {
+          sheet.el.retire();
+          jumpToChatTurn(roster || agent, tile, ev);
+        });
         if (view.parentNode !== sheet.body) { sheet.body.replaceChildren(view); }
-      } else renderDiff(sheet.body, value.diff || '');
+      } else renderDiff(sheet.body, value.diff || '', state.diffState);
+    }
+    function renderToolError() {
+      var box = el('div', 'chat-empty');
+      box.appendChild(el('p', '', T('Could not load records.', '暂时无法读取。')));
+      var retry = el('button', 'conversation-reload', T('Retry', '重试'));
+      retry.type = 'button'; retry.onclick = function () { signature = ''; state.traceEtag = ''; sheet.body.replaceChildren(brandLoaderEl(null)); poll(); };
+      box.appendChild(retry);
+      sheet.body.replaceChildren(box);
     }
     function poll() {
       if (!valid()) { sheet.el.retire(); return; }
@@ -3756,15 +3816,21 @@
       runRead('session-tool', function (signal) {
         var path = state.kind === 'diff' ? '/api/diff?id=' + encodeURIComponent(agent.pane_id)
           : hasPane(agent) ? '/api/transcript?id=' + encodeURIComponent(agent.pane_id) : '/api/session/transcript' + conversationQuery(agent);
-        return api(path, {signal: signal}).then(function (response) {
+        var headers = state.kind === 'trace' && state.traceEtag ? {'If-None-Match': state.traceEtag} : {};
+        return api(path, {signal: signal, headers: headers}).then(function (response) {
           if (!valid() || signal.aborted) return null;
           if (response.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
           if (response.status === 403) { sheet.body.replaceChildren(el('p', 'chat-empty', T('This connection cannot view these records.', '当前连接没有查看权限。'))); state.trace = resetTrace(state.trace); clearInterval(timer); return null; }
+          if (response.status === 304) return null;
           if (response.status === 404 && state.kind === 'trace') return [];
           if (!response.ok) throw new Error('tool unavailable');
+          if (state.kind === 'trace' && response.headers && response.headers.get) {
+            var tag = response.headers.get('ETag');
+            if (tag) state.traceEtag = tag;
+          }
           return response.json();
         }).then(function (value) { if (value !== null && valid() && !signal.aborted) present(value); })
-          .catch(function () { if (valid() && !signature) sheet.body.replaceChildren(el('p', 'chat-empty', T('Could not load records. Close and try again.', '暂时无法读取，请关闭后重试。'))); });
+          .catch(function () { if (valid() && !signature) renderToolError(); });
       });
     }
     function choose(kind) {
@@ -3834,7 +3900,9 @@
     node.replaceChildren();
     reading.codeTokens(source, reading.codeLanguage(source, hint)).forEach(function (token) { var span = el('span', '', token.text); span.style.color = colors[token.kind]; node.appendChild(span); });
   }
-  function renderDiff(host, diff) {
+  function renderDiff(host, diff, state) {
+    state = state || {openPaths: new Set(), wrap: true};
+    var prevScroll = host.scrollTop || 0;
     var root = el('div', 'session-diff diff-view'); root.tabIndex = 0; root.setAttribute('aria-label', T('Working tree changes', '工作区改动'));
     if (!diff) { root.textContent = T('No changes, or this session is outside a Git repository.', '没有改动，或当前会话不在 Git 仓库中。'); host.replaceChildren(root); return; }
     var model=window.GtmuxDiffModel, context=model.diffContext(diff), files=model.diffFiles(diff);
@@ -3843,44 +3911,66 @@
     if (!files.length) { var body=model.diffTreePresentation(diff).lines.join('\n');if(!body.trim()){root.appendChild(el('p','diff-meta',T('No changes in this worktree.','当前工作树没有改动。')));host.replaceChildren(root);return;}var raw = el('pre', ''); body.split('\n').forEach(function(line){raw.appendChild(el('span',line[0]==='+'?'add':line[0]==='-'?'del':'',line+'\n'));}); root.appendChild(raw); host.replaceChildren(root); return; }
     var maximumLine = 1; files.forEach(function(file){file.rows.forEach(function(row){maximumLine=Math.max(maximumLine,row.meta.old||0,row.meta.next||0);});}); root.style.setProperty('--diff-gutter',Math.max(26,String(maximumLine).length*7+6)+'px');
     var stats = el('div', 'diff-summary'); stats.appendChild(el('span', '', T('Working tree', '工作区改动') + ' · ' + files.length + T(files.length === 1 ? ' file' : ' files', ' 个文件'))); stats.appendChild(el('span', 'diff-added', '+' + files.reduce(function(n,f){return n+f.added;},0))); stats.appendChild(el('span', 'diff-removed', '−' + files.reduce(function(n,f){return n+f.removed;},0))); stats.appendChild(clipboardAction(T('Copy complete diff', '复制完整改动'), '', diff));
-    var wrap = el('button', 'diff-wrap', T('Wrap lines', '自动换行')); wrap.type = 'button';wrap.setAttribute('aria-pressed','true');var wrapped=true;wrap.onclick=function(){wrapped=!wrapped;root.classList.toggle('diff-no-wrap',!wrapped);wrap.setAttribute('aria-pressed',String(wrapped));};stats.appendChild(wrap);
+    var wrapped = state.wrap !== false;
+    root.classList.toggle('diff-no-wrap', !wrapped);
+    var wrap = el('button', 'diff-wrap', T('Wrap lines', '自动换行')); wrap.type = 'button';wrap.setAttribute('aria-pressed',String(wrapped));wrap.onclick=function(){wrapped=!wrapped;state.wrap=wrapped;root.classList.toggle('diff-no-wrap',!wrapped);wrap.setAttribute('aria-pressed',String(wrapped));};stats.appendChild(wrap);
     root.appendChild(stats);
+    var allDetails = [];
+    function trackDetail(node, key, onOpen) {
+      node.dataset.diffPath = key;
+      node.open = state.openPaths.has(key);
+      node.ontoggle = function () {
+        if (node.open) { state.openPaths.add(key); if (onOpen) onOpen(); }
+        else state.openPaths.delete(key);
+        syncFoldButton();
+      };
+      allDetails.push({node: node, key: key, onOpen: onOpen});
+      if (node.open && onOpen) onOpen();
+    }
     function fileCard(file){
-      var card=el('details','diff-file');card.open=false;
+      var card=el('details','diff-file');
       var heading=el('summary','diff-file-heading'),names=el('span','diff-file-names');names.appendChild(el('strong','',file.path.split('/').pop()));names.appendChild(el('small','',file.untracked?T('Untracked · line count unavailable','未跟踪 · 未计入增删行数'):file.path.split('/').slice(0,-1).join('/')||'.'));heading.appendChild(names);heading.appendChild(el('span','diff-added','+'+file.added));heading.appendChild(el('span','diff-removed','−'+file.removed));card.appendChild(heading);
-      var current = null;
+      trackDetail(card, 'file:' + file.path);
+      var current = null, hunkIdx = 0;
       file.rows.forEach(function(row){
         if(row.meta.kind==='hunk'){
-          current={node:el('details','diff-hunk'),rows:[],mounted:0};current.node.open=false;
+          current={node:el('details','diff-hunk'),rows:[],mounted:0};
           var hunkTitle=el('summary','diff-hunk-heading',T('Lines ','行 ')+window.GtmuxDiffModel.hunkRange(row.text));hunkTitle.appendChild(el('span','diff-hunk-count','+'+row.meta.added+' −'+row.meta.removed));current.node.appendChild(hunkTitle);
-          var hunk=current;
+          var hunk=current, hKey='hunk:'+file.path+':'+(hunkIdx++);
           function fill(){var end=Math.min(hunk.rows.length,hunk.mounted+400);for(;hunk.mounted<end;hunk.mounted++)appendRow(hunk.node,hunk.rows[hunk.mounted]);if(hunk.more)hunk.more.remove();if(hunk.mounted<hunk.rows.length){hunk.more=el('button','diff-more',T('Show more lines','展开更多行')+' · '+hunk.mounted+'/'+hunk.rows.length);hunk.more.onclick=fill;hunk.node.appendChild(hunk.more);}}
-          hunk.fill=fill;hunk.node.ontoggle=function(){if(hunk.node.open&&!hunk.mounted)fill();};card.appendChild(hunk.node);
+          hunk.fill=fill;
+          trackDetail(hunk.node, hKey, function () { if (!hunk.mounted) fill(); });
+          card.appendChild(hunk.node);
         }else if(current)current.rows.push(row);else card.appendChild(el('pre','diff-meta',row.text));
       });
-      if(current&&current.node.open)current.fill();
-      // Earlier open hunks are filled by their toggle after insertion.
+      // Fill any restored open hunks after all rows have been attached.
+      allDetails.forEach(function (item) { if (item.key.indexOf('hunk:' + file.path + ':') === 0 && item.node.open && item.onOpen) item.onOpen(); });
       if(file.untracked)card.appendChild(el('p','diff-meta',T('Untracked file. Contents are not included in this diff.','未跟踪文件，当前 diff 未包含文件内容。')));
       return card;
       function appendRow(parent,row){var line=el('div','diff-line '+(row.meta.role||'meta'));var number=row.meta.role==='del'?row.meta.old:row.meta.next;line.appendChild(el('span','diff-line-number',number===undefined?'':String(number)));line.appendChild(el('span','diff-sign',row.meta.role?row.text[0]:''));var code=el('code','diff-code');renderCode(code,row.meta.role?row.text.slice(1):row.text,file.path.split('.').pop());line.appendChild(code);parent.appendChild(line);}
     }
-    function appendTree(parent,nodes){nodes.forEach(function(node){if(node.file){parent.appendChild(fileCard(node.file));return;}var folder=el('details','diff-directory'),heading=el('summary','diff-directory-heading');heading.appendChild(el('strong','',node.name+'/'));heading.appendChild(el('span','diff-folder-count',String(node.fileCount)));heading.appendChild(el('span','diff-added','+'+node.added));heading.appendChild(el('span','diff-removed','−'+node.removed));folder.appendChild(heading);var children=el('div','diff-directory-children');appendTree(children,node.children);folder.appendChild(children);parent.appendChild(folder);});}
-    var collapse=el('button','diff-collapse',T('Collapse all','全部折叠'));collapse.type='button';collapse.onclick=function(){root.querySelectorAll('details').forEach(function(node){node.open=false;});};stats.appendChild(collapse);
+    function appendTree(parent,nodes,prefix){nodes.forEach(function(node){if(node.file){parent.appendChild(fileCard(node.file));return;}var dirPath=(prefix?prefix+'/':'')+node.name;var folder=el('details','diff-directory'),heading=el('summary','diff-directory-heading');heading.appendChild(el('strong','',node.name+'/'));heading.appendChild(el('span','diff-folder-count',String(node.fileCount)));heading.appendChild(el('span','diff-added','+'+node.added));heading.appendChild(el('span','diff-removed','−'+node.removed));folder.appendChild(heading);trackDetail(folder,'dir:'+dirPath);var children=el('div','diff-directory-children');appendTree(children,node.children,dirPath);folder.appendChild(children);parent.appendChild(folder);});}
+    var collapse=el('button','diff-collapse',T('Expand all','全部展开'));collapse.type='button';
+    function syncFoldButton(){var anyOpen=allDetails.some(function(item){return item.node.open;});collapse.textContent=anyOpen?T('Collapse all','全部折叠'):T('Expand all','全部展开');}
+    collapse.onclick=function(){var anyOpen=allDetails.some(function(item){return item.node.open;});allDetails.forEach(function(item){item.node.open=!anyOpen;if(!anyOpen){state.openPaths.add(item.key);if(item.onOpen)item.onOpen();}else state.openPaths.delete(item.key);});syncFoldButton();};
+    stats.appendChild(collapse);
     var untracked=files.filter(function(file){return file.untracked;}).length;if(untracked)stats.appendChild(el('span','diff-folder-count',untracked+T(' untracked',' 个未跟踪')));
-    appendTree(root,model.diffTree(files));
+    appendTree(root,model.diffTree(files),'');
+    syncFoldButton();
     host.replaceChildren(root);
+    host.scrollTop = prevScroll;
   }
   function resetTrace(state) { if (state && state.view) state.view.dispose(); return {}; }
-  function traceView(turns, state, context) {
+  function traceView(turns, state, context, onJumpToTurn) {
     if (!state.view) {
-      state.view = window.GtmuxTraceView.create({T: T, markdown: mdRender, actions: bubbleActions, icon: uiIcon, activityIcon: activityIcon, senderAvatar: senderAvatarEl, sessionTitle: primary, profileAvatar: function (event, agent) {
+      state.view = window.GtmuxTraceView.create({T: T, markdown: mdRender, actions: bubbleActions, icon: uiIcon, activityIcon: activityIcon, senderAvatar: senderAvatarEl, sessionTitle: primary, onJumpToTurn: onJumpToTurn, profileAvatar: function (event, agent) {
         var from = event.kind === 'user' ? event.from : null;
         var source = from || Object.assign({}, agent, {agent:event.agent, session_id:event.session, profileTurn:true});
         return speakerAvatar(event.kind === 'user' ? from ? from.kind : 'user' : 'agent', source, event.kind === 'user' ? from ? senderAvatarEl(from,28) : userAvatarEl(28) : avatarEl(source,28,false));
       }, formatTime: sepTime, toolInput: readToolInput, toolDetails: toolDetailsEl, formatCode: formatToolInput, renderCode: renderCode, codePanel: codePanelEl, history: function (before, agent) {
         var epoch = viewEpoch, credential = token;
         var path = hasPane(agent) ? '/api/transcript?id=' + encodeURIComponent(agent.pane_id) : '/api/session/transcript' + conversationQuery(agent);
-        return api(path + '&context=1&before=' + encodeURIComponent(before)).then(function(r) {
+        return api(path + '&before=' + encodeURIComponent(before)).then(function(r) {
           if(epoch!==viewEpoch || credential!==token || !r.ok || r.headers.get('X-Gtmux-History-Page')!=='1') throw Object.assign(new Error('history unavailable'),{status:r.status});
           return r.json();
         });
@@ -3890,6 +3980,17 @@
     state.view.update(turns, context || curAgent || {}); return state.el;
   }
   function collapseAllSteps() { chatExpanded = {}; drawChat(lastTurns); }
+  function expandAllSteps() {
+    var next = {};
+    (lastTurns || []).forEach(function (t, idx) {
+      var segs = t.segments && t.segments.length ? t.segments : [];
+      segs.forEach(function (s, si) {
+        if (s.steps && s.steps.length) next[idx + '-' + si] = true;
+      });
+    });
+    chatExpanded = next;
+    drawChat(lastTurns);
+  }
   // waiting approval card — shows the agent's 1/2/3 options (from /api/options).
   // When this caller may type into the pane (WEB §11), the rows are LIVE — one
   // click sends the digit (no Enter, like the phone's ApprovalCard). Otherwise
@@ -4523,10 +4624,16 @@
     head.appendChild(windowControls); head.appendChild(controls); head.appendChild(actions);
     el.appendChild(head);
     var body = document.createElement('div'); body.className = 'tile-body'; t.body = body; el.appendChild(body);
+    var tileInteraction = document.createElement('div'); tileInteraction.className = 'tile-interaction'; tileInteraction.hidden = true; t.interactionEl = tileInteraction; el.appendChild(tileInteraction);
     // shared-input row (web-shared-input): the SAME composer as the single-pane view,
-    // in its compact variant — shown for a term-mode tile the host allowed.
+    // in its compact variant — shown for a pane the host allowed.
     if (hasPane(t.agent)) {
-      var tc = makeComposer((function (tid) { return function () { return tid; }; })(t.agent.pane_id), function (text) { if (t.term) tileWrite(t, text); }, true);
+      var tc = makeComposer((function (tid) { return function () { return tid; }; })(t.agent.pane_id), function (text) {
+        if (t.term) tileWrite(t, text);
+        if (t.mode === 'chat') tilePollChat(t);
+      }, true, function (action) {
+        if (action && action.id === 'codex.view-question' && t.mode !== 'term') setTileMode(t, 'term');
+      });
       tc.el.hidden = true; t.inputEl = tc.el; t.composer = tc; t.inputSync = tc.sync; t.inputDispose = tc.dispose;
       el.appendChild(tc.el);
     }
@@ -4575,6 +4682,61 @@
     }
     var host = t.body && t.body.querySelector('.conversation-main');
     if (t.mode === 'chat' && host) syncChatLive(host, t.agent, function () { return WB.on && !t.removed && t.mode === 'chat' && !!t.agent.status; });
+    syncTileInteraction(t);
+  }
+  function renderTileInteraction(t, opts) {
+    if (!t.interactionEl) return;
+    var pane = hasPane(t.agent) ? t.agent.pane_id : '';
+    var visible = !!pane && t.agent && t.agent.status === 'waiting';
+    t.interactionEl.hidden = !visible;
+    if (!visible) { t.interactionEl.replaceChildren(); t.interactionSig = ''; return; }
+    var can = paneCanInput(pane);
+    var items = Array.isArray(opts) ? opts : (t.waitingOpts || []);
+    var sig = JSON.stringify([pane, can, items]);
+    if (sig === t.interactionSig) return;
+    t.interactionSig = sig;
+    var bar = el('div', 'appr-card tile-appr-card' + (can ? ' appr-live' : ''));
+    bar.appendChild(el('div', 'appr-head', T('Needs your reply', '需要你回应')));
+    if (items.length) {
+      var list = el('div', 'tile-appr-opts');
+      items.forEach(function (o) {
+        if (can) {
+          var b = el('button', 'appr-btn', o.n + ' · ' + (o.label || ''));
+          b.type = 'button';
+          b.onclick = function (e) {
+            e.stopPropagation();
+            if (t.composer && t.composer.keys && t.composer.keys.digit) t.composer.keys.digit(o.n);
+            else sendPane(pane, {text: String(o.n)});
+          };
+          list.appendChild(b);
+        } else {
+          list.appendChild(el('span', 'rb-chip', o.n + ' · ' + (o.label || '')));
+        }
+      });
+      bar.appendChild(list);
+    } else if (!can) {
+      bar.appendChild(el('span', 'rb-hint', T('Read-only.', '当前为只读。')));
+    }
+    t.interactionEl.replaceChildren(bar);
+  }
+  function syncTileInteraction(t) {
+    if (!t || t.removed || !t.interactionEl) return;
+    var pane = hasPane(t.agent) ? t.agent.pane_id : '';
+    if (!pane || t.agent.status !== 'waiting') {
+      t.waitingOpts = [];
+      t.waitingOptsAt = 0;
+      renderTileInteraction(t, []);
+      return;
+    }
+    renderTileInteraction(t, t.waitingOpts || []);
+    var now = Date.now();
+    if (t.waitingOptsAt && now - t.waitingOptsAt < 1800) return;
+    t.waitingOptsAt = now;
+    api('/api/options?id=' + encodeURIComponent(pane)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (t.removed || !d || !t.agent || t.agent.status !== 'waiting') return;
+      t.waitingOpts = d.options || [];
+      renderTileInteraction(t, t.waitingOpts);
+    }).catch(function () {});
   }
   function setTileMode(t, m) {
     if (m === t.mode && t.body && t.body.querySelector(m === 'term' ? '.xt' : '.tile-chat')) return;
@@ -4605,6 +4767,7 @@
     t.termBoundsDispose = observeTerminalBounds(xt, t.term, t.fit);
     var mark = function () { t.scrolling = true; clearTimeout(t.scrollIdle); t.scrollIdle = setTimeout(function () { t.scrolling = false; if (t.pending !== null) { var x = t.pending; t.pending = null; tileWrite(t, x); } }, 900); };
     xt.addEventListener('wheel', mark, {passive: true});
+    xt.addEventListener('touchmove', mark, {passive: true});
     setTimeout(function () { if(t.removed || !t.term || !t.term.element || !t.term.element.isConnected || t.mode !== 'term') return; try { t.fit.fit(); } catch (e) {} }, 0);
     tilePollPane(t); t.timer = setInterval(function () { tilePollPane(t); }, 1300);
   }
@@ -4789,7 +4952,6 @@
   }
 
   // ---- focus pane (§02): toolbar + jump-to-latest + read-only reply bar ----
-  function persistSize() { try { localStorage.setItem('gtmux.fontSize', String(sizePref)); } catch (e) {} }
   function focusVisibleText() {
     var b = term.buffer.active, out = [];
     for (var i = 0; i < term.rows; i++) { var ln = b.getLine(b.viewportY + i); if (ln) out.push(ln.translateToString(true).replace(/\s+$/, '')); }
@@ -5017,7 +5179,7 @@
   function renderCmdk(q) {
     q = (q || '').trim().toLowerCase();
     var list = $('cmdk-list'); list.innerHTML = '';
-    cmdkRows = (WB.agents || []).filter(hasPane).filter(function (a) {
+    cmdkRows = (WB.agents || []).filter(function (a) { return hasPane(a) || readableConversation(a); }).filter(function (a) {
       return !q || (primary(a) + ' ' + (a.agent || '') + ' ' + (a.session || '') + ' ' + (a.pane_id || '')).toLowerCase().indexOf(q) !== -1;
     }).slice(0, 50);
     if (cmdkSel >= cmdkRows.length) cmdkSel = Math.max(0, cmdkRows.length - 1);
@@ -5027,7 +5189,7 @@
       row.appendChild(avatarEl(a, 22, true));
       var tx = document.createElement('div'); tx.className = 'ck-tx';
       var nm = document.createElement('div'); nm.className = 'ck-nm'; nm.textContent = primary(a); tx.appendChild(nm);
-      var sb = document.createElement('div'); sb.className = 'ck-sb'; sb.textContent = a.pane_id + ' · ' + (a.agent || '') + ' · ' + (LABEL[a.status] || a.status || ''); tx.appendChild(sb);
+      var sb = document.createElement('div'); sb.className = 'ck-sb'; sb.textContent = (a.pane_id || nativeSourceLabel(a)) + ' · ' + (a.agent || '') + ' · ' + (a.error ? LABEL.errored : LABEL[a.status] || a.status || ''); tx.appendChild(sb);
       row.appendChild(tx);
       var dot = document.createElement('span'); dot.className = 'ck-dot'; dot.style.background = COLORS[a.status] || COLORS.running; row.appendChild(dot);
       row.onmousemove = function () { if (cmdkSel !== i) { cmdkSel = i; markCmdk(); } };

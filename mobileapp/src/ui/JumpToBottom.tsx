@@ -17,20 +17,34 @@
 import React from 'react';
 import {StyleSheet, TouchableOpacity} from 'react-native';
 import {ArrowToBottomIcon} from './Icons';
-import {BRAND} from './theme';
+import {BRAND, Palette} from './theme';
 import {TestIds} from '../constants/testIds';
 
-export function JumpToBottom({visible, onPress, lang = 'en'}: {visible: boolean; onPress: () => void; lang?: string}) {
+export function JumpToBottom({
+  visible,
+  onPress,
+  lang = 'en',
+  pal,
+  rightOffset,
+}: {
+  visible: boolean;
+  onPress: () => void;
+  lang?: string;
+  pal?: Palette;
+  rightOffset?: number;
+}) {
   if (!visible) return null;
+  const themed = pal ? {backgroundColor: pal.surface, borderColor: pal.divider} : undefined;
+  const positioned = rightOffset !== undefined ? {right: rightOffset} : undefined;
   return (
     <TouchableOpacity
-      style={styles.fab}
+      style={[styles.fab, themed, positioned]}
       onPress={onPress}
       activeOpacity={0.8}
       testID={TestIds.detail.jumpBottom}
       accessibilityLabel={lang === 'zh' ? '跳到底部' : 'Jump to bottom'}
       hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}>
-      <ArrowToBottomIcon size={19} color={BRAND} />
+      <ArrowToBottomIcon size={20} color={BRAND} />
     </TouchableOpacity>
   );
 }
@@ -38,18 +52,18 @@ export function JumpToBottom({visible, onPress, lang = 'en'}: {visible: boolean;
 const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
-    right: 14,
+    right: 16,
     bottom: 16,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(20,20,22,0.94)',
     borderWidth: 1,
     borderColor: 'rgba(6,182,212,0.55)', // BRAND at 55%
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.25,
     shadowRadius: 6,
     shadowOffset: {width: 0, height: 2},
     elevation: 6,

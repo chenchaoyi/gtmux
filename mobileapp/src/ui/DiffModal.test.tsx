@@ -133,7 +133,7 @@ test('wide diffs keep a contrasting position indicator in a fixed viewport gutte
   expect(position()).toBeCloseTo(592 - thumb.props.style[1].height);
   expect(list().props.style.width).toBeGreaterThan(300);
   expect(list().props.showsVerticalScrollIndicator).toBe(false);
-  expect(horizontal().props.indicatorStyle).toBe('white');
+  expect(horizontal().props.indicatorStyle).toBe('black');
   expect(tree.root.findAllByType(Text).length).toBeLessThan(200);
   act(() =>
     horizontal().props.onLayout({

@@ -53,6 +53,13 @@ import {useChatHistory} from './useChatHistory';
 import {ReadFeedback} from './ReadFeedback';
 import {beginChatEcho, chatEchoRecord, type PendingChatEcho} from '../screens/pendingChatEcho';
 
+export interface ChatJumpTarget {
+  recordId?: string;
+  turnOrdinal?: number;
+  sourceIndex?: number;
+  seq: number;
+}
+
 interface Props {
   client?: GtmuxClient;
   agent: Agent;
@@ -122,6 +129,8 @@ interface Props {
   /** A reading width on a wide canvas: the content column centres at this width while the
    * scroll view keeps the whole pane (MOBILE §5). */
   maxWidth?: number;
+  /** Optional turn jump requested from Trace inspector. */
+  jumpTarget?: ChatJumpTarget | null;
 }
 
 // Android range-selection tint; iOS Copy feedback is owned by CopyableText.
@@ -179,7 +188,7 @@ export function backgroundTaskLabel(count: number | undefined, lang: Lang): stri
   return n > 1 ? `⧗ ${n} background tasks running` : '⧗ Background task running';
 }
 
-export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth}: Props) {
+export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget}: Props) {
   const styles = useMemo(() => makeStyles(pal), [pal]);
   const {markdown: MD_COLORS, userMarkdown: USER_MD_COLORS} = useMemo(() => readingColors(pal), [pal]);
   const CHAT_FG = pal.fg, CHAT_FG_DIM = pal.fg2;
@@ -196,6 +205,11 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const liveSize = React.useRef<{scope: string; height?: number}>({scope: liveScope});
   if (liveSize.current.scope !== liveScope) liveSize.current = {scope: liveScope};
   const [viewportHeight, setViewportHeight] = useState<number>();
+  const [viewportWidth, setViewportWidth] = useState<number>();
+  const [highlightedTurn, setHighlightedTurn] = useState<string | null>(null);
+  const turnOffsets = React.useRef<Record<string, number>>({});
+  const pendingJumpKey = React.useRef<string | null>(null);
+  const highlightTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [liveRowHeight, setLiveRowHeight] = useState(COLLAPSED_LIVE_ROW_HEIGHT);
   const [profileTarget, setProfileTarget] = useState<ProfileTarget | null>(null);
   const avatar = React.useCallback((content: React.ReactNode, target: ProfileTarget, placement?: 'incoming' | 'outgoing') => <TouchableOpacity testID="participant-avatar" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '查看参与者资料' : 'View participant profile'} style={[styles.avatarButton, placement === 'outgoing' && styles.messageAvatar, placement === 'incoming' && styles.incomingAvatar]} onPress={() => setProfileTarget(target)}>{content}</TouchableOpacity>, [lang, styles]);
@@ -252,6 +266,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     for (const id of frames.current) cancelAnimationFrame(id);
     frames.current.clear();
     if (busyTimer.current !== null) clearTimeout(busyTimer.current);
+    if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
   }, []);
 
   const selectedText = React.useRef(new Set<string>());
@@ -370,6 +385,42 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     setTurnOpen({});
   });
   const toggleTurn = React.useCallback((key: string, open: boolean) => setTurnOpen(o => ({...o, [key]: !open})), []);
+
+  React.useEffect(() => {
+    if (!jumpTarget || !turns.length) return;
+    let targetIndex = -1;
+    if (jumpTarget.recordId) {
+      targetIndex = turns.findIndex(t => t.record_id === jumpTarget.recordId);
+    }
+    if (targetIndex < 0 && jumpTarget.turnOrdinal) {
+      targetIndex = turns.findIndex(t => t.turn_ordinal === jumpTarget.turnOrdinal);
+    }
+    if (targetIndex < 0 && jumpTarget.sourceIndex !== undefined && jumpTarget.sourceIndex >= 0 && jumpTarget.sourceIndex < turns.length) {
+      targetIndex = jumpTarget.sourceIndex;
+    }
+    if (targetIndex < 0) return;
+    const sourceKey = turnIdentity(turns[targetIndex], targetIndex);
+    const targetKey = echoState.aliases.get(sourceKey)?.key ?? sourceKey;
+    stick.current = false;
+    setAtBottom(false);
+    setHistoryEnd(undefined);
+    const neededWindow = turns.length - targetIndex;
+    setWindowSize(current => Math.max(current, neededWindow));
+    setTurnOpen(o => ({...o, [targetKey]: true}));
+    setHighlightedTurn(targetKey);
+    if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => {
+      highlightTimer.current = null;
+      setHighlightedTurn(null);
+    }, 1800);
+    const knownY = turnOffsets.current[targetKey];
+    if (knownY !== undefined) {
+      pendingJumpKey.current = null;
+      scrollRef.current?.scrollTo({y: Math.max(0, knownY - Math.max(topPad, controlsTop ?? 0) - 12), animated: true});
+    } else {
+      pendingJumpKey.current = targetKey;
+    }
+  }, [jumpTarget, turns, echoState, topPad, controlsTop]);
 
   // Follow the newest turn — but ONLY if you were already at the tail.
   //
@@ -508,7 +559,18 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
             })()
           : '';
         return (
-          <View key={turnKey} style={styles.turn}>
+          <View
+            key={turnKey}
+            testID={highlightedTurn === turnKey ? 'chat-turn-highlighted' : undefined}
+            onLayout={event => {
+              const y = event.nativeEvent.layout.y;
+              turnOffsets.current[turnKey] = y;
+              if (pendingJumpKey.current === turnKey) {
+                pendingJumpKey.current = null;
+                scrollRef.current?.scrollTo({y: Math.max(0, y - Math.max(topPad, controlsTop ?? 0) - 12), animated: true});
+              }
+            }}
+            style={[styles.turn, highlightedTurn === turnKey && styles.turnHighlighted]}>
             {!isPending && actRows(placed.before[w])}
             {!!seam && (
               <View testID="chat-session-seam" style={styles.seamRow}>
@@ -614,7 +676,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     displayTurns, shown.length, offset, turns, echoState, pendingKey, pendingDelivered, pendingDelivery, receiptExpiresAt,
     turnOpen, collapsedAll, lang, toggleTurn, agent, styles, actRows, placed, timeLabels, promptOpen,
     fontFamily, fontSize, lineHeight, openFile, USER_MD_COLORS, avatar, togglePrompt, pal.surface, pal.fg2,
-    MD_COLORS, expanded, client, stepToggleFor,
+    MD_COLORS, expanded, client, stepToggleFor, highlightedTurn, topPad, controlsTop,
   ]);
 
   const bgTitle = agent.bg ? backgroundTaskLabel(agent.bg_count, lang) : '';
@@ -715,6 +777,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       }}
       onLayout={event => {
         setViewportHeight(Math.floor(event.nativeEvent.layout.height));
+        setViewportWidth(Math.floor(event.nativeEvent.layout.width));
         onBodyLayout();
       }}
       // The CONTENT can change size under a reader at the tail too — the host's `topPad`
@@ -835,7 +898,13 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           <BrandLoader size={40} neutral={pal.fg3} />
         </View>
       )}
-      <JumpToBottom visible={!liveOverlay && (!atBottom || hiddenAfter > 0 || history.disconnected) && turns.length > 0} onPress={jumpToBottom} lang={lang} />
+      <JumpToBottom
+        visible={!liveOverlay && (!atBottom || hiddenAfter > 0 || history.disconnected) && turns.length > 0}
+        onPress={jumpToBottom}
+        lang={lang}
+        pal={pal}
+        rightOffset={maxWidth && viewportWidth && viewportWidth > maxWidth ? Math.floor((viewportWidth - maxWidth) / 2) + 16 : undefined}
+      />
       {liveOverlay && <View testID="chat-live-overlay" pointerEvents={liveBindingPending ? 'none' : 'box-none'}
         accessibilityElementsHidden={liveBindingPending}
         importantForAccessibility={liveBindingPending ? 'no-hide-descendants' : 'auto'}
@@ -911,6 +980,12 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   statusText: {fontSize: 12, flexShrink: 1},
 
   turn: {gap: 4},
+  turnHighlighted: {
+    borderRadius: 12,
+    backgroundColor: pal.rowSelected,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+  },
   // centered time separator above a turn (chat-app style), deliberately quiet.
   timeLabel: {fontSize: 10.5, color: pal.fg2, textAlign: 'center', alignSelf: 'center', letterSpacing: 0.3, marginTop: 2},
   // user prompt — right-aligned accent bubble + the human avatar on the right.

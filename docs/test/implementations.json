@@ -2432,7 +2432,11 @@
       "WLI-005",
       "CPH-006",
       "UCP-002",
-      "CBT-003"
+      "CBT-003",
+      "SPP-001",
+      "SPP-002",
+      "SPP-003",
+      "SPP-006"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2447,7 +2451,11 @@
       "UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance",
       "UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels",
       "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables",
-      "CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared"
+      "CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared",
+      "SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls",
+      "SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all",
+      "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
+      "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -3566,12 +3574,14 @@
   },
   "mobileapp/src/ui/DiffModal.test.tsx": {
     "cases": [
-      "DTV-002"
+      "DTV-002",
+      "SPP-004"
     ],
     "selectors": [
       "file cards, hunk folding, line numbers and full source reader share the original diff",
       "large Dynamic Type keeps chrome and six-digit line numbers within the wrapped viewport",
-      "wrapping preserves recorded layout and code rows use one compact source gutter"
+      "wrapping preserves recorded layout and code rows use one compact source gutter",
+      "wide diffs keep a contrasting position indicator in a fixed viewport gutter"
     ]
   },
   "mobileapp/src/ui/DiffTreeModal.test.tsx": {
@@ -7294,6 +7304,30 @@
       "HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH",
       "HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",
       "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable"
+    ]
+  },
+  "mobileapp/src/ui/DiffModal.polish.test.tsx": {
+    "cases": [
+      "SPP-004"
+    ],
+    "selectors": [
+      "SPP-004 DiffModal adapts to light theme, enables selection, toggles expand/collapse, refreshes, and persists wrap"
+    ]
+  },
+  "mobileapp/src/screens/SessionDisplayParity.test.tsx": {
+    "cases": [
+      "SPP-005"
+    ],
+    "selectors": [
+      "SPP-005 display persistence helpers and DesktopConversationView controls + DetailScreen detached-HEAD diff & light fullscreen + HistoryModal scoped clear"
+    ]
+  },
+  "mobileapp/src/trace/TraceParity.test.tsx": {
+    "cases": [
+      "SPP-006"
+    ],
+    "selectors": [
+      "SPP-006 Mobile Trace renders overview minimap, splits FilterMenu into sections, fixes light link color and file preview appearance/copy-path, and jumps to chat turn"
     ]
   }
 }

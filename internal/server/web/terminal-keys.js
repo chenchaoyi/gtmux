@@ -122,7 +122,7 @@
     document.addEventListener('visibilitychange', visibility);
     function dispose() {generation++; clearInterval(timer); document.removeEventListener('visibilitychange', visibility); close();}
 
-    var timer = setInterval(function () {if (!button.isConnected) {dispose();return;} if (document.hidden) {mods = [];return;} if (getTarget() !== target) clearTarget(); if (!opts.canInput()) close(); if (button.offsetParent !== null) refresh();}, 8000);
+    var timer = setInterval(function () {if (!button.isConnected) {dispose();return;} if (document.hidden) {mods = [];return;} if (getTarget() !== target) clearTarget(); if (!opts.canInput()) close(); if (button.offsetParent !== null || (notice.parentElement && notice.parentElement.offsetParent !== null)) refresh();}, 8000);
     Promise.resolve().then(function () {if (button.isConnected) refresh();});
     function sync(visible) {var changed = getTarget() !== target;if (changed) clearTarget();if (visible && opts.canInput() && changed) refresh();if (!visible || !opts.canInput()) {mods = []; close(); drawNotice();}}
     return {open: open, key: function (event) {if (!usable()) return false;fire(event);return true;}, sync: sync, button: button, notice: notice, blocked: blocked, refresh: refresh, dispose: dispose,

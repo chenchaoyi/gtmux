@@ -28,14 +28,29 @@ const DELETE_W = 78; // revealed delete-button width
 // `danger`). Fixed, not theme-derived: it must stay red in both themes.
 const DANGER = '#EF4444';
 
-// Clearing ALL history is destructive → confirm first.
-function confirmClear(lang: Lang, onClear: () => void) {
+// Clearing history is destructive → confirm first and state scope explicitly.
+function confirmClear(lang: Lang, onClear: () => void, onClearScope?: () => void, scopeLabel?: string) {
+  if (onClearScope) {
+    const scopeName = scopeLabel ? (lang === 'zh' ? `「${scopeLabel}」` : `"${scopeLabel}"`) : (lang === 'zh' ? '当前项目' : 'this project');
+    Alert.alert(
+      lang === 'zh' ? '清空输入历史？' : 'Clear input history?',
+      lang === 'zh'
+        ? `仅清空 ${scopeName} 的历史，或清空所有项目的输入历史。此操作不可撤销。`
+        : `Clear only ${scopeName}, or clear history across all projects. This cannot be undone.`,
+      [
+        {text: lang === 'zh' ? '仅清空当前项目' : 'Clear this project', style: 'destructive', onPress: onClearScope},
+        {text: lang === 'zh' ? '清空全部项目' : 'Clear all projects', style: 'destructive', onPress: onClear},
+        {text: lang === 'zh' ? '取消' : 'Cancel', style: 'cancel'},
+      ],
+    );
+    return;
+  }
   Alert.alert(
-    lang === 'zh' ? '清空全部历史？' : 'Clear all history?',
-    lang === 'zh' ? '此操作不可撤销。' : 'This cannot be undone.',
+    lang === 'zh' ? '清空全部项目的历史？' : 'Clear history for all projects?',
+    lang === 'zh' ? '将清空所有项目的输入历史，此操作不可撤销。' : 'This removes saved history across all projects and cannot be undone.',
     [
       {text: lang === 'zh' ? '取消' : 'Cancel', style: 'cancel'},
-      {text: lang === 'zh' ? '清空' : 'Clear', style: 'destructive', onPress: onClear},
+      {text: lang === 'zh' ? '清空全部' : 'Clear all', style: 'destructive', onPress: onClear},
     ],
   );
 }
@@ -110,18 +125,22 @@ export function HistoryModal({
   history,
   pal,
   lang,
+  scopeLabel,
   onPick,
   onDelete,
   onClear,
+  onClearScope,
   onClose,
 }: {
   visible: boolean;
   history: string[];
   pal: Palette;
   lang: Lang;
+  scopeLabel?: string;
   onPick: (text: string) => void;
   onDelete: (index: number) => void;
   onClear: () => void;
+  onClearScope?: () => void;
   onClose: () => void;
 }) {
   const {height: screenH} = useWindowDimensions();
@@ -134,7 +153,7 @@ export function HistoryModal({
             <Text style={[styles.title, {color: pal.fg}]}>{lang === 'zh' ? '历史' : 'History'}</Text>
             {history.length > 0 && (
               <TouchableOpacity
-                onPress={() => confirmClear(lang, onClear)}
+                onPress={() => confirmClear(lang, onClear, onClearScope, scopeLabel)}
                 hitSlop={hit}
                 accessibilityRole="button"
                 testID="history-clear">

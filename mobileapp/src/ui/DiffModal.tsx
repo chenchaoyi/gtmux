@@ -16,24 +16,26 @@ import {
   Modal,
   PixelRatio,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   useWindowDimensions,
   View,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {LoadingMark} from './LoadingMark';
 import { GtmuxClient } from '../api/client';
 import { Lang } from '../i18n';
 import { MONO_FONT, Palette } from './theme';
 import { diffLineColor, diffRows } from './diff';
-import { diffContext, diffDisplayRows, diffTreePresentation, hunkRange } from './diffModel';
+import { diffContext, diffDisplayRows, diffTreePresentation, DiffTreeNode, hunkRange } from './diffModel';
 import { ChromeText } from './ChromeText';
 import { CHROME_MAX_SCALE } from './textScale';
 import { CodeText } from './CodeText';
 import { CodeReaderModal } from './CodeReaderModal';
+import { darkCodeBackground } from './codeReading';
+import { DIFF_WRAP_KEY, restoreDiffWrap } from './fontSettings';
 import { CopyIcon, Chevron, ExpandIcon } from './Icons';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { MODAL_ORIENTATIONS } from './modalOrientations';
@@ -61,6 +63,43 @@ export function DiffModal({
   const [wrapLines, setWrapLines] = useState(true);
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState(false);
+  const dark = darkCodeBackground(pal.surface);
+  const themeColors = useMemo(
+    () => ({
+      bg: pal.bg,
+      surface: pal.surface,
+      raised: pal.raised,
+      divider: pal.divider,
+      fg: pal.fg,
+      fg2: pal.fg2,
+      fg3: pal.fg3,
+      addBg: dark ? '#153323' : '#E7F7EC',
+      delBg: dark ? '#392025' : '#FCE9EC',
+      ctxBg: dark ? '#101013' : pal.surface,
+      addFg: dark ? '#A8C997' : '#15803D',
+      delFg: dark ? '#EEA3AC' : '#B91C1C',
+      hunkFg: dark ? '#9FC7E9' : '#006F82',
+    }),
+    [pal, dark],
+  );
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(DIFF_WRAP_KEY)
+      .then(saved => {
+        if (alive && saved !== null) setWrapLines(restoreDiffWrap(saved));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const toggleWrap = useCallback(() => {
+    setWrapLines(v => {
+      const next = !v;
+      AsyncStorage.setItem(DIFF_WRAP_KEY, next ? '1' : '0').catch(() => {});
+      return next;
+    });
+  }, []);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -118,6 +157,39 @@ export function DiffModal({
     () => diffTreePresentation(text ?? '', folded),
     [text, folded],
   );
+  const expandableKeys = useMemo(() => {
+    const keys: string[] = [];
+    const visit = (nodes: DiffTreeNode[]) => {
+      for (const node of nodes) {
+        if (!node.file) {
+          keys.push(node.key);
+          visit(node.children);
+        }
+      }
+    };
+    visit(structured.tree);
+    for (const file of structured.files) {
+      if (file.untracked) continue;
+      keys.push(file.key);
+      for (const row of file.rows) {
+        if (row.meta.kind === 'hunk') keys.push(row.meta.key);
+      }
+    }
+    return keys;
+  }, [structured]);
+  const anyExpanded = useMemo(
+    () => Object.values(folded).some(v => v === false),
+    [folded],
+  );
+  const toggleExpandAll = useCallback(() => {
+    if (anyExpanded) {
+      setFolded({});
+      return;
+    }
+    const next: Record<string, boolean> = {};
+    for (const key of expandableKeys) next[key] = false;
+    setFolded(next);
+  }, [anyExpanded, expandableKeys]);
   const context = useMemo(() => diffContext(text ?? ''), [text]);
   const rows = useMemo(
     () => structured.files.length
@@ -169,13 +241,13 @@ export function DiffModal({
         return (
           <TouchableOpacity testID={'diff-directory-' + meta.key} accessibilityRole="button"
             accessibilityState={{expanded: !!meta.open}}
-            style={[styles.hunk, {width: Math.max(1, viewportWidth - 24 - indent), marginLeft: indent, height: hunkHeight}]}
+            style={[styles.hunk, {backgroundColor: themeColors.raised, width: Math.max(1, viewportWidth - 24 - indent), marginLeft: indent, height: hunkHeight}]}
             onPress={() => setFolded(v => ({...v, [meta.key]: !!meta.open}))}>
-            <Chevron open={!!meta.open} color="#B5B5BE" size={14} />
-            <ChromeText numberOfLines={1} style={[styles.hunkText, {fontWeight:'600'}]}>{item}/</ChromeText>
-            <ChromeText style={styles.filePath}>{meta.fileCount}</ChromeText>
-            <ChromeText style={styles.added}>+{meta.added}</ChromeText>
-            <ChromeText style={styles.removed}>−{meta.removed}</ChromeText>
+            <Chevron open={!!meta.open} color={themeColors.fg2} size={14} />
+            <ChromeText numberOfLines={1} style={[styles.hunkText, {color: themeColors.hunkFg, fontWeight:'600'}]}>{item}/</ChromeText>
+            <ChromeText style={[styles.filePath, {color: themeColors.fg2}]}>{meta.fileCount}</ChromeText>
+            <ChromeText style={[styles.added, {color: themeColors.addFg}]}>+{meta.added}</ChromeText>
+            <ChromeText style={[styles.removed, {color: themeColors.delFg}]}>−{meta.removed}</ChromeText>
           </TouchableOpacity>
         );
       if (meta?.kind === 'file')
@@ -183,7 +255,7 @@ export function DiffModal({
           <View
             style={[
               styles.fileCard,
-              { width: Math.max(1, viewportWidth - 24 - indent), height: fileHeight, marginLeft: indent },
+              { backgroundColor: themeColors.surface, borderTopColor: themeColors.bg, width: Math.max(1, viewportWidth - 24 - indent), height: fileHeight, marginLeft: indent },
             ]}
           >
             <TouchableOpacity
@@ -196,17 +268,17 @@ export function DiffModal({
               }
               style={styles.fileTitle}
             >
-              {!meta.untracked && <Chevron open={!!meta.open} color="#B5B5BE" size={14} />}
+              {!meta.untracked && <Chevron open={!!meta.open} color={themeColors.fg2} size={14} />}
               <View style={{ flex: 1, minWidth: 0 }}>
-                <ChromeText numberOfLines={1} style={styles.fileName}>
+                <ChromeText numberOfLines={1} style={[styles.fileName, {color: themeColors.fg}]}>
                   {meta.path?.split('/').pop()}
                 </ChromeText>
-                <ChromeText numberOfLines={1} style={styles.filePath}>
+                <ChromeText numberOfLines={1} style={[styles.filePath, {color: themeColors.fg2}]}>
                   {meta.untracked ? (lang === 'zh' ? '未跟踪 · 未计入增删行数' : 'Untracked · line count unavailable') : meta.path?.split('/').slice(0, -1).join('/') || '.'}
                 </ChromeText>
               </View>
-              {!meta.untracked && <ChromeText style={styles.added}>+{meta.added}</ChromeText>}
-              {!meta.untracked && <ChromeText style={styles.removed}>−{meta.removed}</ChromeText>}
+              {!meta.untracked && <ChromeText style={[styles.added, {color: themeColors.addFg}]}>+{meta.added}</ChromeText>}
+              {!meta.untracked && <ChromeText style={[styles.removed, {color: themeColors.delFg}]}>−{meta.removed}</ChromeText>}
             </TouchableOpacity>
             {!meta.untracked && <TouchableOpacity
               accessibilityRole="button"
@@ -224,7 +296,7 @@ export function DiffModal({
                 })
               }
             >
-              <ExpandIcon size={20} color="#B5B5BE" />
+              <ExpandIcon size={20} color={themeColors.fg2} />
             </TouchableOpacity>}
           </View>
         );
@@ -236,17 +308,17 @@ export function DiffModal({
             accessibilityState={{ expanded: meta.open }}
             style={[
               styles.hunk,
-              { width: Math.max(1, viewportWidth - 24), height: hunkHeight },
+              { backgroundColor: themeColors.raised, width: Math.max(1, viewportWidth - 24), height: hunkHeight },
             ]}
             onPress={() => setFolded(v => ({ ...v, [meta.key]: !!meta.open }))}
           >
-            <Chevron open={!!meta.open} color="#B5B5BE" size={13} />
-            <ChromeText numberOfLines={1} style={styles.hunkText}>
+            <Chevron open={!!meta.open} color={themeColors.fg2} size={13} />
+            <ChromeText numberOfLines={1} style={[styles.hunkText, {color: themeColors.hunkFg}]}>
               {lang === 'zh' ? '行 ' : 'Lines '}
               {hunkRange(item)}
             </ChromeText>
-            <ChromeText style={styles.added}>+{meta.added}</ChromeText>
-            <ChromeText style={styles.removed}>−{meta.removed}</ChromeText>
+            <ChromeText style={[styles.added, {color: themeColors.addFg}]}>+{meta.added}</ChromeText>
+            <ChromeText style={[styles.removed, {color: themeColors.delFg}]}>−{meta.removed}</ChromeText>
           </TouchableOpacity>
         );
       if (meta?.kind === 'code')
@@ -259,10 +331,10 @@ export function DiffModal({
                 minHeight: rowHeight,
                 backgroundColor:
                   meta.role === 'add'
-                    ? '#153323'
+                    ? themeColors.addBg
                     : meta.role === 'del'
-                    ? '#392025'
-                    : '#101013',
+                    ? themeColors.delBg
+                    : themeColors.ctxBg,
               },
             ]}
           >
@@ -272,6 +344,7 @@ export function DiffModal({
               style={[
                 styles.lineNumber,
                 {
+                  color: themeColors.fg2,
                   fontSize: gutterFont,
                   width: gutterWidth,
                   lineHeight: (baseLineHeight * scale) / chromeScale,
@@ -288,10 +361,10 @@ export function DiffModal({
                   lineHeight: baseLineHeight,
                   color:
                     meta.role === 'add'
-                      ? '#A8C997'
+                      ? themeColors.addFg
                       : meta.role === 'del'
-                      ? '#EEA3AC'
-                      : '#B5B5BE',
+                      ? themeColors.delFg
+                      : themeColors.fg2,
                 },
               ]}
             >
@@ -301,9 +374,10 @@ export function DiffModal({
               <CodeText
                 source={item.slice(1)}
                 hint={hint}
+                dark={dark}
                 fontSize={fontSize}
                 maxLines={wrapLines ? undefined : 1}
-                selectable={false}
+                selectable
                 style={{ lineHeight: baseLineHeight }}
               />
             </View>
@@ -318,7 +392,15 @@ export function DiffModal({
               fontSize,
               height: rowHeight,
               lineHeight: baseLineHeight,
-              color: diffLineColor(item),
+              color: dark
+                ? diffLineColor(item)
+                : item.startsWith('+')
+                ? themeColors.addFg
+                : item.startsWith('-')
+                ? themeColors.delFg
+                : item.startsWith('@@')
+                ? themeColors.hunkFg
+                : themeColors.fg,
             },
           ]}
         >
@@ -341,6 +423,8 @@ export function DiffModal({
       baseLineHeight,
       scale,
       chromeScale,
+      dark,
+      themeColors,
     ],
   );
   const trackHeight = Math.max(0, viewportHeight - 8);
@@ -363,7 +447,6 @@ export function DiffModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <StatusBar hidden />
       <SafeAreaProvider>
         <SafeAreaView style={[styles.root, { backgroundColor: pal.bg }]}>
           <View style={[styles.bar, { borderBottomColor: pal.divider }]}>
@@ -374,16 +457,23 @@ export function DiffModal({
               {context.worktree ? context.worktree.split('/').filter(Boolean).pop() || '/' : lang === 'zh' ? '工作区改动' : 'Working tree'}
             </ChromeText>
             <TouchableOpacity
+              testID="diff-refresh"
+              onPress={() => setAttempt(value => value + 1)}
+              hitSlop={hit}
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '刷新改动' : 'Refresh changes'}
+              style={styles.barAction}
+            >
+              <ChromeText style={[styles.refresh, { color: pal.fg2 }]}>
+                {lang === 'zh' ? '刷新' : 'Refresh'}
+              </ChromeText>
+            </TouchableOpacity>
+            <TouchableOpacity
               onPress={onClose}
               hitSlop={hit}
               accessibilityRole="button"
               accessibilityLabel={lang === 'zh' ? '关闭改动' : 'Close changes'}
-              style={{
-                minHeight: 44,
-                minWidth: 44,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+              style={styles.barAction}
             >
               <ChromeText style={styles.done}>
                 {lang === 'zh' ? '完成' : 'Done'}
@@ -398,16 +488,30 @@ export function DiffModal({
           {context.truncated && <ChromeText style={[styles.notice, {color: pal.fg2}]}>{lang === 'zh' ? '仅加载了部分改动，以下统计不包含未加载内容。' : 'Partial diff loaded. Counts exclude content not loaded.'}</ChromeText>}
 
           {!!structured.files.length && (
-            <View style={styles.summary}>
-              <ChromeText style={styles.filePath}>
+            <View testID="diff-summary" style={[styles.summary, {backgroundColor: themeColors.surface, borderBottomColor: themeColors.divider}]}>
+              <ChromeText style={[styles.filePath, {color: themeColors.fg2}]}>
                 {structured.files.length} {lang === 'zh' ? '个文件' : structured.files.length === 1 ? 'file' : 'files'}
               </ChromeText>
-              <ChromeText style={styles.added}>+{structured.added}</ChromeText>
-              <ChromeText style={styles.removed}>
+              <ChromeText style={[styles.added, {color: themeColors.addFg}]}>+{structured.added}</ChromeText>
+              <ChromeText style={[styles.removed, {color: themeColors.delFg}]}>
                 −{structured.removed}
               </ChromeText>
-              <TouchableOpacity testID="diff-collapse-all" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '全部折叠' : 'Collapse all'} style={[styles.fileAction, {paddingHorizontal:6}]} onPress={() => setFolded({})}>
-                <ChromeText style={styles.filePath}>{lang === 'zh' ? '全部折叠' : 'Collapse all'}</ChromeText>
+              <TouchableOpacity
+                testID="diff-collapse-all"
+                accessibilityRole="button"
+                accessibilityLabel={
+                  anyExpanded
+                    ? lang === 'zh' ? '全部折叠' : 'Collapse all'
+                    : lang === 'zh' ? '全部展开' : 'Expand all'
+                }
+                style={[styles.fileAction, {paddingHorizontal:6}]}
+                onPress={toggleExpandAll}
+              >
+                <ChromeText style={[styles.filePath, {color: themeColors.fg2}]}>
+                  {anyExpanded
+                    ? lang === 'zh' ? '全部折叠' : 'Collapse all'
+                    : lang === 'zh' ? '全部展开' : 'Expand all'}
+                </ChromeText>
               </TouchableOpacity>
               <TouchableOpacity
                 testID="diff-wrap"
@@ -415,11 +519,11 @@ export function DiffModal({
                 accessibilityState={{ selected: wrapLines }}
                 accessibilityLabel={lang === 'zh' ? '自动换行' : 'Wrap lines'}
                 style={styles.fileAction}
-                onPress={() => setWrapLines(v => !v)}
+                onPress={toggleWrap}
               >
                 <ChromeText
                   style={{
-                    color: wrapLines ? '#9FC7E9' : '#B5B5BE',
+                    color: wrapLines ? themeColors.hunkFg : themeColors.fg2,
                     fontSize: 12,
                   }}
                 >
@@ -444,11 +548,11 @@ export function DiffModal({
                 }}
               >
                 {copied ? (
-                  <ChromeText style={{color: '#A8C997', fontSize: 12}}>
+                  <ChromeText style={{color: themeColors.addFg, fontSize: 12}}>
                     {lang === 'zh' ? '已复制' : 'Copied'}
                   </ChromeText>
                 ) : (
-                  <CopyIcon size={20} color="#B5B5BE" />
+                  <CopyIcon size={20} color={themeColors.fg2} />
                 )}
               </TouchableOpacity>
             </View>
@@ -486,7 +590,7 @@ export function DiffModal({
               : 'No changes (or the directory isn’t a git repo).'}
           </Text>
         ) : (
-          <View style={styles.body}>
+          <View testID="diff-body" style={[styles.body, {backgroundColor: themeColors.bg}]}>
             {rows.shortened && (
               <TouchableOpacity
                 accessibilityRole="button"
@@ -494,7 +598,7 @@ export function DiffModal({
                   setReader({ source: text || '', title: 'Diff', hint: 'text' })
                 }
               >
-                <Text style={[styles.notice, {color: '#EBEBF5'}]}>
+                <Text style={[styles.notice, {color: themeColors.fg}]}>
                   {lang === 'zh'
                     ? '长行已缩短，点此阅读完整改动。'
                     : 'Long lines are shortened. Tap to read the complete diff.'}
@@ -508,7 +612,7 @@ export function DiffModal({
                 horizontal
                 contentContainerStyle={styles.hContent}
                 showsHorizontalScrollIndicator
-                indicatorStyle="white"
+                indicatorStyle={dark ? 'white' : 'black'}
                 onLayout={event => {
                   setViewportWidth(event.nativeEvent.layout.width);
                   setViewportHeight(event.nativeEvent.layout.height);
@@ -546,7 +650,7 @@ export function DiffModal({
                   pointerEvents="none"
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
-                  style={styles.scrollTrack}
+                  style={{...styles.scrollTrack, backgroundColor: themeColors.divider}}
                 >
                   <Animated.View
                     testID="diff-scroll-thumb"
@@ -554,6 +658,7 @@ export function DiffModal({
                       styles.scrollThumb,
                       {
                         height: thumbHeight,
+                        backgroundColor: themeColors.fg3,
                         transform: [{ translateY: indicatorTop }],
                       },
                     ]}
@@ -568,6 +673,7 @@ export function DiffModal({
       {reader && (
         <CodeReaderModal
           {...reader}
+          dark={dark}
           lang={lang}
           fontSize={fontSize}
           onClose={() => setReader(null)}
@@ -587,8 +693,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingLeft: 16,
-    backgroundColor: '#1C1C21',
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  barAction: {
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  refresh: { fontSize: 14, fontWeight: '600' },
   fileCard: {
     height: 64,
     flexDirection: 'row',

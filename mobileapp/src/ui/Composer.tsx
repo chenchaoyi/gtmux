@@ -51,7 +51,7 @@ import {AttachSheet} from './AttachSheet';
 import {HistoryModal} from './HistoryModal';
 import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon} from './Icons';
 import {loadSnippets, saveSnippets} from '../state/snippets';
-import {HistoryStore, emptyStore, historyFor, loadHistory, pushHistory, removeHistory, saveHistory} from '../state/history';
+import {HistoryStore, clearScopeHistory, emptyStore, historyFor, loadHistory, pushHistory, removeHistory, saveHistory} from '../state/history';
 import {demoInputHistory} from './demoData';
 import {Haptics} from '../native/haptics';
 import {cameraPermission} from '../native/cameraPermission';
@@ -948,6 +948,7 @@ export const Composer = React.memo(function Composer({
         history={history}
         pal={pal}
         lang={lang}
+        scopeLabel={historyScope}
         onPick={h => {
           typed.current = true;
           dirtyRef.current = true;
@@ -968,10 +969,18 @@ export const Composer = React.memo(function Composer({
             return next;
           });
         }}
+        onClearScope={
+          historyScope && (store.scopes[historyScope]?.list.length ?? 0) > 0
+            ? () => {
+                setStore(h => {
+                  const next = clearScopeHistory(h, historyScope);
+                  persistHistory(next);
+                  return next;
+                });
+              }
+            : undefined
+        }
         onClear={() => {
-          // Everything, not just this scope: clearing a scope alone would let the
-          // cross-scope tail top the list straight back up, which reads as a button
-          // that did nothing.
           const next = emptyStore();
           setStore(next);
           persistHistory(next);
