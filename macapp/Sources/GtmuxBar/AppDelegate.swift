@@ -533,6 +533,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 onAdopt: { [weak self] in self?.adopt($0) },
                 onSend: { [weak self] in self?.sendReply($0, $1) },
                 onUnwatch: { [weak self] in self?.unwatch($0) },
+                onScreenshot: { [weak self] agent in self?.startScreenshot(preferredPaneID: agent.paneID) },
                 onClose: { [weak self] in self?.popover.performClose(nil) }))
     }
 
@@ -690,8 +691,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Preserves the open menu so it can be captured. Capturing and annotating
     /// never touch a pane; only the editor's Send does, when the user presses it.
-    private func startScreenshot() {
-        ScreenshotController.shared.start(store: store, l10n: l10n, prepareSurfaces: { [weak self] in
+    private func startScreenshot(preferredPaneID: String? = nil) {
+        ScreenshotController.shared.start(store: store, l10n: l10n, preferredPaneID: preferredPaneID, prepareSurfaces: { [weak self] in
             self?.menuPresentation.screenshotStarted()
             CommandPaletteController.shared.dismiss()
         }, finishSurfaces: { [weak self] outcome in

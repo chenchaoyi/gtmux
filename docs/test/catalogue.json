@@ -39186,7 +39186,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/SessionFollowTests.swift": {
-      "sha256": "19f7d45ac578d930f7dc35235007847745a638cf7722eeb6e27fe625ba450b07",
+      "sha256": "ad991e39e7bb66c40df1bc78b80aa582a5fbdc04e83d28af01c7549264d9d3ec",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -39200,7 +39200,7 @@
         },
         {
           "id": "LEG-95f6d0910ee6",
-          "line": 25,
+          "line": 26,
           "kind": "XCTest",
           "name": "testUnconfirmedControlUsesCapabilityAndHomeIdentity",
           "dynamic": false,
@@ -39208,7 +39208,7 @@
         },
         {
           "id": "LEG-589df5369f27",
-          "line": 37,
+          "line": 38,
           "kind": "XCTest",
           "name": "testSettingsTargetTheVerifiedIDAndPreserveTheReadRevision",
           "dynamic": false,
@@ -39216,7 +39216,7 @@
         },
         {
           "id": "LEG-88855da4f1d0",
-          "line": 46,
+          "line": 47,
           "kind": "XCTest",
           "name": "testDesktopOnlyListRemainsReachableAndDoesNotInflateSummary",
           "dynamic": false,
@@ -39224,7 +39224,7 @@
         },
         {
           "id": "LEG-265eee475b99",
-          "line": 63,
+          "line": 64,
           "kind": "XCTest",
           "name": "testInitialReadFailureCannotSaveDefaults",
           "dynamic": false,
@@ -39232,7 +39232,7 @@
         },
         {
           "id": "LEG-7e239fd0d941",
-          "line": 80,
+          "line": 81,
           "kind": "XCTest",
           "name": "testDraftStopAndReenableDoesNotRestoreOptionalPermissions",
           "dynamic": false,
@@ -39240,7 +39240,7 @@
         },
         {
           "id": "LEG-bda9b52b74da",
-          "line": 96,
+          "line": 97,
           "kind": "XCTest",
           "name": "testCompactFormRendersBothLanguagesAndThemes",
           "dynamic": false,
@@ -74070,6 +74070,49 @@
         }
       ],
       "sha256": "20c63073a4d945d48ce7755ea8e20885edfc0f4d2522ab4df7f55d8248b23c79"
+    },
+    "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-3360bdd67a0d",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "testSummaryTextAlignsWithVisibleSectionsInEnAndZh",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MBP-001,MBP-002,MBP-003,MBP-004"
+        },
+        {
+          "id": "MAP-d12b54a41fde",
+          "line": 41,
+          "kind": "reviewed-selector",
+          "name": "testHQCollapsedAlertStripBannerDoorsAndClickableActs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MBP-001,MBP-002,MBP-003,MBP-004"
+        },
+        {
+          "id": "MAP-73714449071c",
+          "line": 68,
+          "kind": "reviewed-selector",
+          "name": "testEnvironmentHealthSeverityTiersAndConciseVersionLabel",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MBP-001,MBP-002,MBP-003,MBP-004"
+        },
+        {
+          "id": "MAP-8b0a05381987",
+          "line": 101,
+          "kind": "reviewed-selector",
+          "name": "testScreenshotResolveTargetPrefersExplicitPaneThenFallsBack",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MBP-001,MBP-002,MBP-003,MBP-004"
+        }
+      ],
+      "sha256": "acb5d3b5f8d1ec7781ca0d4a5d5e79075247f3e5b7d04e055a1262f77b2a1c55"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

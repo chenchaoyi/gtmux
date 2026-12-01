@@ -41,6 +41,7 @@ struct MenuView: View {
     var onAdopt: (Agent) -> Void = { _ in }
     var onSend: (Agent, Int) -> Void = { _, _ in }
     var onUnwatch: (Agent) -> Void = { _ in }
+    var onScreenshot: (Agent) -> Void = { _ in }
     var onClose: () -> Void = {}
 
     @State private var searchActive = false
@@ -128,8 +129,23 @@ struct MenuView: View {
         .onKeyPress(.leftArrow) { if expanded != nil { expanded = nil; return .handled }; return .ignored }
         .onKeyPress(.return) { jumpSelected(); return .handled }
         .onKeyPress(.escape) { onEscape(); return .handled }
-        // 1/2/3 reply when a waiting row is expanded (A1) — only digits, others pass through.
+        // 1/2/3 reply when a waiting row is expanded (A1), plus / and Ctrl+N/P navigation.
         .onKeyPress { press in
+            if !searchActive {
+                if press.modifiers == .control {
+                    let ch = press.characters.lowercased()
+                    if ch == "n" { move(1); return .handled }
+                    if ch == "p" { move(-1); return .handled }
+                }
+                if press.modifiers.isEmpty && press.characters == "/" {
+                    toggleSearch()
+                    return .handled
+                }
+            }
+            if press.modifiers == .command && press.characters.lowercased() == "f" {
+                if !searchActive { toggleSearch() } else { searchFocused = true }
+                return .handled
+            }
             guard let n = Int(press.characters), (1...9).contains(n),
                   let pane = expanded, let a = flat.first(where: { $0.paneID == pane })
             else { return .ignored }
@@ -144,33 +160,67 @@ struct MenuView: View {
 
     @ViewBuilder private func header(_ p: Theme.Palette) -> some View {
         VStack(spacing: 5) {
-            HStack(spacing: 7) {
+            HStack(spacing: 4) {
                 GtmuxLogo(size: 15)
                 Text("gtmux").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.fg)
+                    .padding(.leading, 3)
                 Spacer()
                 // Browse ALL panes (tiered-pane-control): a top-bar icon like the phone's,
-                // NOT buried in the ⚙ menu — reaching any pane is a first-class affordance,
+                // NOT buried in the gear menu — reaching any pane is a first-class affordance,
                 // not a low-frequency setting. Opens the separate browser window.
                 // Screenshot to an agent: capture, mark, copy or send (⌥⌘4).
                 Button { onAction(.screenshot) } label: {
                     Image(systemName: "camera.viewfinder").font(.system(size: 12))
                         .foregroundStyle(p.fg2)
+                        .frame(width: 24, height: 22)
                 }.buttonStyle(.plain)
+                    .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
                     .help(l10n.tr("Screenshot to an agent (⌥⌘4)", "截图发给 agent（⌥⌘4）"))
                 Button { onAction(.browsePanes) } label: {
                     Image(systemName: "rectangle.split.2x2").font(.system(size: 12))
                         .foregroundStyle(p.fg2)
+                        .frame(width: 24, height: 22)
                 }.buttonStyle(.plain)
+                    .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
                     .help(l10n.tr("Browse all panes", "浏览所有 pane"))
                 Button { toggleSearch() } label: {
                     Image(systemName: "magnifyingglass").font(.system(size: 12))
                         .foregroundStyle(searchActive ? Theme.Status.working : p.fg2)
+                        .frame(width: 24, height: 22)
                 }.buttonStyle(.plain)
+                    .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
+                    .help(l10n.tr("Search agents (/ or ⌘F)", "搜索 agent（/ 或 ⌘F）"))
             }
             if searchActive {
-                TextField(l10n.tr("Search agents…", "搜索 agent…"), text: $searchText)
-                    .textFieldStyle(.plain).font(.system(size: 12)).foregroundStyle(p.fg)
-                    .focused($searchFocused)
+                HStack(spacing: 6) {
+                    TextField(l10n.tr("Search agents…", "搜索 agent…"), text: $searchText)
+                        .textFieldStyle(.plain).font(.system(size: 12)).foregroundStyle(p.fg)
+                        .focused($searchFocused)
+                    if !searchText.isEmpty {
+                        Text("\(flat.count)")
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(p.fg3)
+                            .monospacedDigit()
+                    }
+                    Button {
+                        if !searchText.isEmpty {
+                            searchText = ""
+                            searchFocused = true
+                        } else {
+                            toggleSearch()
+                        }
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(p.fg3)
+                    }
+                    .buttonStyle(.plain)
+                    .help(searchText.isEmpty ? l10n.tr("Close search (Esc)", "关闭搜索（Esc）")
+                                             : l10n.tr("Clear search", "清空搜索"))
+                }
+                .padding(.horizontal, 7).padding(.vertical, 4)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(scheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.05)))
             } else {
                 HStack(spacing: 6) {
                     Text(summaryText).font(Theme.Font.summary).foregroundStyle(p.fg2)
@@ -198,21 +248,41 @@ struct MenuView: View {
             return store.agents.isEmpty ? l10n.tr("no agents", "没有 agent")
                 : l10n.tr("External conversations · HQ off", "外部会话 · 未开启 HQ 跟进")
         }
-        // Per-status counts describe the SECTIONS below, which exclude the
-        // supervisor (it renders as the HQ card) — exclude it here too so the
-        // summary and section headers agree. Status-only desktop rows are excluded; the
-        // status-item tint/badge (store.waiting/…) still include HQ on purpose
-        // (a waiting supervisor NEEDS you no less than any agent).
-        let rows = store.managedAgents.filter { !$0.isSupervisor }
-        let waiting = rows.filter { $0.state == .waiting }.count
-        let working = rows.filter { $0.state == .working }.count
-        let idle = rows.filter { $0.state.section == .idle && !$0.errored }.count
+        // Align counts 1-to-1 with the visible sections below: tmux worker sections
+        // (waiting, errored, working, idle) are never inflated by external/native rows,
+        // and external/elsewhere sections report their own counts when present.
+        let tmuxRows = store.agents.filter { !$0.isSupervisor && !$0.isNative && !$0.watched }
+        let elsewhereRows = store.nativeSessions(query: "")
+        let externalRows = store.nativeSessions(query: "", desktop: true)
+
         var parts: [String] = []
-        if waiting > 0 { parts.append(l10n.tr("\(waiting) awaiting input", "\(waiting) 待输入")) }
-        parts.append(l10n.tr("\(working) working", "\(working) 运行中"))
-        parts.append(l10n.tr("\(idle) idle", "\(idle) 空闲"))
-        let agents = l10n.tr("\(n) agent\(n == 1 ? "" : "s")", "\(n) 个 agent")
-        return agents + " · " + parts.joined(separator: " · ")
+        if !tmuxRows.isEmpty {
+            let waiting = tmuxRows.filter { $0.state == .waiting }.count
+            let errored = tmuxRows.filter { $0.state == .idle && $0.errored }.count
+            let working = tmuxRows.filter { $0.state == .working }.count
+            let idle = tmuxRows.filter { $0.state.section == .idle && !$0.errored }.count
+            if waiting > 0 { parts.append(l10n.tr("\(waiting) awaiting input", "\(waiting) 待输入")) }
+            if errored > 0 { parts.append(l10n.tr("\(errored) errored", "\(errored) 出错")) }
+            parts.append(l10n.tr("\(working) working", "\(working) 运行中"))
+            parts.append(l10n.tr("\(idle) idle", "\(idle) 空闲"))
+        } else {
+            let nativeManaged = store.managedAgents.filter { !$0.isSupervisor && !$0.isDesktop }
+            let waiting = nativeManaged.filter { $0.state == .waiting }.count
+            let errored = nativeManaged.filter { $0.state == .idle && $0.errored }.count
+            let working = nativeManaged.filter { $0.state == .working }.count
+            let idle = nativeManaged.filter { $0.state.section == .idle && !$0.errored }.count
+            if waiting > 0 { parts.append(l10n.tr("\(waiting) awaiting input", "\(waiting) 待输入")) }
+            if errored > 0 { parts.append(l10n.tr("\(errored) errored", "\(errored) 出错")) }
+            parts.append(l10n.tr("\(working) working", "\(working) 运行中"))
+            parts.append(l10n.tr("\(idle) idle", "\(idle) 空闲"))
+        }
+        if !elsewhereRows.isEmpty && !tmuxRows.isEmpty {
+            parts.append(l10n.tr("\(elsewhereRows.count) elsewhere", "\(elsewhereRows.count) 不在 tmux"))
+        }
+        if !externalRows.isEmpty {
+            parts.append(l10n.tr("\(externalRows.count) external", "\(externalRows.count) 外部"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: HQ card (hq-presentation change)
@@ -236,14 +306,14 @@ struct MenuView: View {
                         .font(.system(size: 9.5, weight: .semibold)).tracking(0.9)
                     Spacer(minLength: 6)
                     if store.supervisor != nil {
-                        // The supervisor's two documents ride the banner it already has.
-                        // As a pair of full-width buttons they cost a whole row of the most
-                        // expensive space in the popover (§12: the pixels above the list),
-                        // for two entrances that are not what the reader came for.
-                        hqReaderButton(p,
-                                       help: l10n.tr("Overview", "总览"), tab: .board)
-                        hqReaderButton(p,
-                                       help: l10n.tr("Knowledge base", "知识库"), tab: .knowledge)
+                        if Self.showsHQBannerDoors(expanded: hqExpanded) {
+                            // Keep compact banner doors only while the report table is collapsed
+                            // so expanded mode never duplicates the Knowledge / Board doors below.
+                            hqReaderButton(p,
+                                           help: l10n.tr("Overview", "总览"), tab: .board)
+                            hqReaderButton(p,
+                                           help: l10n.tr("Knowledge base", "知识库"), tab: .knowledge)
+                        }
                     } else {
                         Text(l10n.tr("watches all sessions", "统观全局"))
                             .font(.system(size: 9))
@@ -295,6 +365,11 @@ struct MenuView: View {
                         if hqExpanded {
                             Divider().padding(.horizontal, 11)
                             hqReportTable(p)
+                        } else if let alertRow = Self.collapsedHQAlertRow(
+                            state: state, resource: store.resource, zh: l10n.lang == "zh") {
+                            Divider().padding(.horizontal, 11)
+                            hqReportRowView(alertRow, zh: l10n.lang == "zh", p)
+                                .padding(.vertical, 3)
                         }
                     }
                     .background(hqPanel(p))
@@ -302,9 +377,6 @@ struct MenuView: View {
                     .onDisappear { hqCardData.stop() }
                     .onChange(of: hqExpanded) { syncReportPolling() }
                     .onChange(of: visibility.visible) { syncReportPolling() }
-                    .onChange(of: store.hqState) { old, new in
-                        if hqCardShouldAutoOpen(from: old, to: new) { hqExpanded = true }
-                    }
                 } else {
                     Button { HQWorkspaceController.shared.show(l10n: l10n) } label: {
                         HStack(spacing: 11) {
@@ -375,11 +447,30 @@ struct MenuView: View {
         .padding(.vertical, 3)
     }
 
+    static func showsHQBannerDoors(expanded: Bool) -> Bool { !expanded }
+
+    /// When collapsed on a red machine tier, surface only the red machine alert row
+    /// inline so the user sees the bottleneck immediately without expanding all routine rows.
+    static func collapsedHQAlertRow(state: HQState, resource: ResourceReport?, zh: Bool) -> HQReportRow? {
+        guard state == .resource, let resource, resource.machine.tier == "red" else { return nil }
+        let input = HQReportInput(machine: resource.machine, orphans: resource.orphans?.count ?? 0)
+        return hqReportRows(input, zh: zh).first { $0.key == .machine && $0.tone == .red }
+    }
+
+    /// Resolve the workspace destination for an HQ report row. `HQ acts` (.did) opens
+    /// HQ Workspace Activity while resource rows open their dedicated resource tab.
+    static func hqRowDestination(for row: HQReportRow) -> HQWorkspaceSelection? {
+        if let tab = row.door { return .resource(tab) }
+        if row.key == .did { return .activity }
+        return nil
+    }
+
     @ViewBuilder private func hqReportRowView(_ row: HQReportRow, zh: Bool, _ p: Theme.Palette) -> some View {
         // Red only for the machine at the red tier, amber only for a debt past its line —
         // the same two tones the phone's card allows itself. Everything else is prose.
         let color: Color = row.tone == .red ? Theme.Status.waiting
             : row.tone == .amber ? Theme.Status.errored : p.fg2
+        let destination = Self.hqRowDestination(for: row)
         let body = HStack(alignment: .top, spacing: 8) {
             // The key column's width is measured per language (the phone's rule: en 80 /
             // zh 48) — five rows sharing one width is what makes it a table.
@@ -393,7 +484,7 @@ struct MenuView: View {
                 .font(.system(size: 11)).foregroundStyle(color)
                 .lineLimit(row.wraps ? 2 : 1).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if row.door != nil {
+            if destination != nil {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold)).foregroundStyle(p.fg3)
                     .padding(.top, 1)
@@ -403,9 +494,10 @@ struct MenuView: View {
         }
         .padding(.horizontal, 11).padding(.vertical, 4)
         .contentShape(Rectangle())
-        if let tab = row.door {
-            Button { HQWorkspaceController.shared.show(l10n: l10n, selection: .resource(tab)) } label: { body }
+        if let destination {
+            Button { HQWorkspaceController.shared.show(l10n: l10n, selection: destination) } label: { body }
                 .buttonStyle(.plain)
+                .modifier(MenuHoverChrome(hoverFill: p.rowSelected, cornerRadius: 6))
                 .help(l10n.tr("Open", "打开"))
         } else {
             body
@@ -413,11 +505,6 @@ struct MenuView: View {
     }
 
     /// One of the supervisor's two document entrances, as a mark in the role banner.
-    ///
-    /// Icon only: these are ways IN, not controls, and the banner row already exists — a
-    /// labelled pair below the card spent a whole row of the popover's most expensive
-    /// space on them. The name survives as the tooltip and as the accessibility label, so
-    /// nothing is lost to a reader who needs it spelled out.
     @ViewBuilder private func hqReaderButton(_ p: Theme.Palette, help: String,
                                              tab: HQResourcePage) -> some View {
         Button { HQWorkspaceController.shared.show(l10n: l10n, selection: tab.workspaceShortcut) } label: {
@@ -428,6 +515,7 @@ struct MenuView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .modifier(MenuHoverChrome(hoverFill: p.rowSelected, cornerRadius: 4))
         .help(help)
         .accessibilityLabel(help)
     }
@@ -503,7 +591,10 @@ struct MenuView: View {
                                 AgentRowView(agent: agent, selected: idx == selected,
                                              expanded: expanded == agent.paneID,
                                              canReply: agent.state == .waiting, l10n: l10n,
-                                             onReply: { toggleExpand(agent) })
+                                             onReply: { toggleExpand(agent) },
+                                             onJump: { onJump(agent) },
+                                             onScreenshot: { onScreenshot(agent) },
+                                             onLocalWorkspace: { onAction(.localWorkspace) })
                                     .onHover { if $0 { selected = idx } }
                                     .onTapGesture { onJump(agent) }
                                 if agent.state == .waiting, expanded == agent.paneID {
@@ -629,50 +720,84 @@ struct MenuView: View {
 
     // MARK: footer
 
+    enum EnvironmentDisplayMode: Equatable {
+        case hidden
+        case compactBadge(Int)
+        case fullBanner
+    }
+
+    static func environmentDisplayMode(checking: Bool, failed: Bool, report: EnvironmentReport?) -> EnvironmentDisplayMode {
+        if checking || failed || (report?.counts["blocking"] ?? 0) > 0 {
+            return .fullBanner
+        }
+        if let rec = report?.counts["recommended"], rec > 0 {
+            return .compactBadge(rec)
+        }
+        return .hidden
+    }
+
+    static func formatVersionLabel(version: String, state: Updater.State, l10n: L10n) -> String {
+        switch state {
+        case .checking: return l10n.tr("v\(version) · checking…", "v\(version) · 检查中…")
+        case .upToDate: return l10n.tr("v\(version) · up to date", "v\(version) · 已是最新")
+        case .failed:   return l10n.tr("v\(version) · check failed", "v\(version) · 检查失败")
+        default:        return "v\(version)"
+        }
+    }
+
     @ViewBuilder private func footer(_ p: Theme.Palette) -> some View {
+        let envMode = Self.environmentDisplayMode(checking: health.checking, failed: health.failed, report: health.report)
         VStack(spacing: 0) {
             updateBanner(p)
-            environmentBanner(p)
+            if envMode == .fullBanner {
+                environmentBanner(p)
+                Divider()
+            }
             RestoreSection(store: store, l10n: l10n, onRestore: { onAction(.restore) })
-            // The single PERMANENT row (v3 §14): left ＋ New session, right = inline status
-            // (only when true) + version (dim mono, always) + the ⚙ menu. The old
-            // Restore/New/Pair three-cells and the standalone Preferences button are gone —
-            // Pair + Preferences + Check + Quit now live inside the ⚙ menu.
-            //
-            // GROUPED BY KIND, NOT STRUNG TOGETHER. Four different things live here — an
-            // action, a status, a version, a menu — and they used to be joined by "·"
-            // separators, which is punctuation for listing things of ONE kind. The eye
-            // read them as one run-on string of stuff. Proximity does that work now:
-            // controls at the two ends, statuses as a cluster, the version standing on its
-            // own as the ambient thing it is.
-            Button { onAction(.localWorkspace) } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "macwindow").font(Theme.Font.action)
-                    Text(localWorkspace.opening ? l10n.tr("Opening workspace…", "正在打开工作台…") : l10n.tr("Open local workspace", "打开本机工作台"))
-                        .font(Theme.Font.action)
-                    Spacer()
-                    Image(systemName: "arrow.up.right").font(.system(size: 12))
-                }.foregroundStyle(p.fg2)
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-            }.buttonStyle(.plain).disabled(localWorkspace.opening)
-                .help(l10n.tr("Manage agents in your browser via 127.0.0.1 · no tunnel", "通过 127.0.0.1 在浏览器管理 Agent · 无需隧道"))
-            Divider()
-            HStack(spacing: 12) {
+            // Single compact bottom bar: left = New session + Local workspace (macwindow),
+            // right = advisory health badge (when non-blocking) + remote/share + concise version + gear menu.
+            HStack(spacing: 8) {
                 Button { onAction(.newSession) } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
-                        Text(l10n.tr("New session", "新建会话")).font(Theme.Font.action)
-                    }.foregroundStyle(p.fg2)
-                }.buttonStyle(.plain).fixedSize()
-                Spacer(minLength: 8)
+                        Text(l10n.tr("New", "新建会话")).font(Theme.Font.action)
+                    }
+                    .foregroundStyle(p.fg2)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                }.buttonStyle(.plain)
+                    .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
+                    .fixedSize()
+                Button { onAction(.localWorkspace) } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "macwindow").font(.system(size: 12))
+                        Text(localWorkspace.opening ? l10n.tr("Opening…", "打开中…") : l10n.tr("Workspace", "工作台"))
+                            .font(Theme.Font.action)
+                    }
+                    .foregroundStyle(p.fg2)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                }.buttonStyle(.plain)
+                    .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
+                    .disabled(localWorkspace.opening)
+                    .help(l10n.tr("Open local workspace in browser via 127.0.0.1 · no tunnel",
+                                  "通过 127.0.0.1 在浏览器打开本机工作台 · 无需隧道"))
+                    .fixedSize()
+                Spacer(minLength: 6)
+                if case let .compactBadge(advisories) = envMode {
+                    Button { onAction(.environmentHealth) } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "stethoscope").font(.system(size: 12))
+                            Text("\(advisories)")
+                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .monospacedDigit()
+                        }
+                        .foregroundStyle(p.fg2)
+                        .padding(.horizontal, 5).padding(.vertical, 3)
+                    }.buttonStyle(.plain)
+                        .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
+                        .help(health.report?.summary(lang: l10n.lang) ?? l10n.tr("Environment check", "运行环境检查"))
+                        .fixedSize()
+                }
                 if remote.isOn {
-                    // ONE compact remote indicator (avoids the footer overflowing the
-                    // 320pt popover — showing "Remote on" + a separate phone cluster +
-                    // two separators clipped the version on the right). A live client
-                    // (green phone, the connection-indicator convention) is a stronger
-                    // exposure signal than "remote on", so it supersedes the globe
-                    // label when present; otherwise show "Remote on" (a standing
-                    // exposure should never be silent). Tap opens Preferences.
                     Button { onAction(.preferences) } label: {
                         HStack(spacing: 3) {
                             if remote.remoteClients > 0 {
@@ -682,38 +807,39 @@ struct MenuView: View {
                                 }
                             } else {
                                 Image(systemName: "globe").font(.system(size: 12))
-                                Text(l10n.tr("Remote on", "远程开启")).font(Theme.Font.action)
+                                Text(l10n.tr("Remote", "远程")).font(Theme.Font.action)
                             }
                         }
                         .foregroundStyle(remote.remoteClients > 0 ? Theme.Status.idle : p.fg2)
+                        .padding(.horizontal, 5).padding(.vertical, 3)
                     }.buttonStyle(.plain)
+                        .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
                         .help(remoteViewersHelp)
                         .fixedSize()
                 }
                 if share.isLive {
-                    // Shared input is LIVE (consent on + a pane allowed + a guest link):
-                    // a type-into-terminal exposure that must not be silent. Icon-only
-                    // (color stays a status-only channel — DESIGN §1 — so this uses the
-                    // neutral interactive tone, not a status color) + fixedSize so it
-                    // can't clip the version. Tap opens Preferences to manage it.
                     Button { onAction(.preferences) } label: {
                         Image(systemName: "keyboard").font(.system(size: 12)).foregroundStyle(p.fg2)
+                            .frame(width: 22, height: 22)
                     }.buttonStyle(.plain)
+                        .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
                         .help(l10n.tr("Shared input is on: a guest can type into allowed panes",
                                       "分享输入已开：访客可向允许的 pane 输入"))
                         .fixedSize()
                 }
-                // The version doubles as a tap-to-"check for updates" affordance and
-                // shows the check's result inline. Lowest layout priority so a longer
-                // locale truncates here instead of clipping at the popover edge.
                 Button { updater.check() } label: {
                     Text(versionLabel)
                         .font(Theme.Font.footer).foregroundStyle(p.fg3)
                         .lineLimit(1).truncationMode(.tail)
-                }.buttonStyle(.plain).layoutPriority(-1)
+                        .padding(.horizontal, 4).padding(.vertical, 3)
+                }.buttonStyle(.plain)
+                    .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
+                    .layoutPriority(-1)
                     .help(updater.lastError ?? l10n.tr("Check for updates", "检查更新"))
-                // ⚙ menu — the low-frequency actions fold in here so the bar stays one line.
                 Menu {
+                    Button(l10n.tr("Open local workspace", "打开本机工作台")) { onAction(.localWorkspace) }
+                    Button(l10n.tr("Environment check…", "运行环境检查…")) { onAction(.environmentHealth) }
+                    Divider()
                     Button(l10n.tr("Preferences…", "偏好设置…")) { onAction(.preferences) }
                         .keyboardShortcut(",", modifiers: .command)
                     Button(l10n.tr("Pair a device…", "配对设备…")) { onAction(.pairPhone) }
@@ -723,14 +849,13 @@ struct MenuView: View {
                         .keyboardShortcut("q", modifiers: .command)
                 } label: {
                     Image(systemName: "gearshape").font(.system(size: 12)).foregroundStyle(p.fg2)
+                        .frame(width: 22, height: 22)
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .menuStyle(.borderlessButton).menuIndicator(.hidden)
+                .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
+                .fixedSize()
             }
-            // 14 matches the header, so the footer's ends line up with everything above
-            // it. The BOTTOM is deliberately larger than the top: the popover's corner
-            // radius is 13, and 6pt put this row inside the curve — which is what reading
-            // as "too close to the edge" actually is.
-            .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 11)
+            .padding(.horizontal, 10).padding(.top, 7).padding(.bottom, 10)
         }
     }
 
@@ -817,12 +942,7 @@ struct MenuView: View {
     // `.available` case is intentionally NOT shown here — the prominent banner above
     // owns that state — so this stays "gtmux X · by ccy" until the user checks.
     private var versionLabel: String {
-        switch updater.state {
-        case .checking: return l10n.tr("gtmux \(appVersion) · checking…", "gtmux \(appVersion) · 检查中…")
-        case .upToDate: return l10n.tr("gtmux \(appVersion) · up to date", "gtmux \(appVersion) · 已是最新")
-        case .failed: return l10n.tr("gtmux \(appVersion) · check failed", "gtmux \(appVersion) · 检查失败")
-        default: return "gtmux \(appVersion) · by ccy"
-        }
+        Self.formatVersionLabel(version: appVersion, state: updater.state, l10n: l10n)
     }
 
     // Tooltip for the live-viewer indicator: enumerate WHO is connected (phone
@@ -971,21 +1091,25 @@ private struct NativeRowView: View {
     var onFollow: () -> Void
     var onConversation: () -> Void
     @Environment(\.colorScheme) private var scheme
+    @State private var hovering = false
     var body: some View {
         let p = Theme.Palette.of(scheme)
+        let readable = agent.readableConversation && !agent.sessionID.isEmpty
         HStack(spacing: Theme.Size.gap) {
             AgentAvatar(agent: agent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(agent.primary.isEmpty ? agent.agent : agent.primary)
                     .font(Theme.Font.session).foregroundStyle(p.fg).lineLimit(1).truncationMode(.tail)
+                    .help(agent.primary.isEmpty ? agent.agent : agent.primary)
                 Text(nativeOriginLabel(agent, l10n: l10n)).font(Theme.Font.window).foregroundStyle(p.fg3).lineLimit(1).truncationMode(.tail)
             }
             Spacer(minLength: 6)
             Text(agent.relativeTimeLabel).font(Theme.Font.mono).foregroundStyle(p.fg3).monospacedDigit()
             if agent.isDesktop && agent.follow != nil {
                 Button(action: onFollow) {
-                    Image(systemName: "slider.horizontal.3").foregroundStyle(p.fg2).frame(width: 28, height: 28)
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 12)).foregroundStyle(p.fg2).frame(width: 24, height: 24)
                 }.buttonStyle(.plain).disabled(agent.follow == nil)
+                    .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
                     .help(l10n.tr("Conversation follow settings", "会话跟进设置"))
             }
             if agent.adoptable && agent.agent.lowercased() != "codex" {
@@ -998,14 +1122,25 @@ private struct NativeRowView: View {
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).help(l10n.tr("Resume this session in a new tmux session", "在新的 tmux session 里恢复此会话"))
             }
+            if readable {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(hovering ? p.fg2 : p.fg3)
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 6)
         .frame(minHeight: Theme.Size.rowHeight)
-        .opacity(agent.statusOnlyDesktop ? 0.85 : 0.94)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Size.radiusRow, style: .continuous)
+                .fill(readable && hovering ? p.rowSelected : Color.clear)
+                .padding(.horizontal, 4)
+        )
+        .opacity(agent.statusOnlyDesktop ? 0.88 : 0.96)
         .contentShape(Rectangle())
-        .onTapGesture { if agent.readableConversation && !agent.sessionID.isEmpty { onConversation() } }
+        .onHover { hovering = $0 }
+        .onTapGesture { if readable { onConversation() } }
         .contextMenu {
-            if agent.readableConversation && !agent.sessionID.isEmpty {
+            if readable {
                 Button(l10n.tr("Read conversation", "查看对话"), action: onConversation)
                 if agent.follow != nil { Button(l10n.tr("Follow settings…", "跟进设置…"), action: onFollow) }
             }
@@ -1082,6 +1217,9 @@ private struct AgentRowView: View {
     var canReply = false
     @ObservedObject var l10n: L10n
     var onReply: () -> Void = {}
+    var onJump: () -> Void = {}
+    var onScreenshot: () -> Void = {}
+    var onLocalWorkspace: () -> Void = {}
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -1153,6 +1291,26 @@ private struct AgentRowView: View {
         .frame(minHeight: Theme.Size.rowHeight)
         .background(rowBackground(p))
         .contentShape(Rectangle())
+        .contextMenu {
+            Button(l10n.tr("Jump to Terminal", "跳到终端"), action: onJump)
+            if !agent.paneID.isEmpty {
+                Button(l10n.tr("Copy Pane ID (\(agent.paneID))", "复制窗格 ID（\(agent.paneID)）")) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(agent.paneID, forType: .string)
+                }
+            }
+            if !agent.primary.isEmpty {
+                Button(l10n.tr("Copy Session Name", "复制会话名")) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(agent.primary, forType: .string)
+                }
+            }
+            if !agent.isNative && !agent.paneID.isEmpty {
+                Divider()
+                Button(l10n.tr("Screenshot to This Agent", "截图发给此会话"), action: onScreenshot)
+                Button(l10n.tr("Open Local Workspace", "打开本机工作台"), action: onLocalWorkspace)
+            }
+        }
     }
 
     @ViewBuilder private func rowBackground(_ p: Theme.Palette) -> some View {
@@ -1317,5 +1475,22 @@ private struct RootHeight: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())
+    }
+}
+
+/// Subtle rounded hover background for plain toolbar and footer controls.
+private struct MenuHoverChrome: ViewModifier {
+    let hoverFill: Color
+    var cornerRadius: CGFloat = 5
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(hovering ? hoverFill : Color.clear)
+            )
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
     }
 }

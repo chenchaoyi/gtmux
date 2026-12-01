@@ -7205,5 +7205,27 @@
       "testModelSurfacesHQWatchedExternalCommandsRanksRelevanceAndStabilizesSelection",
       "testViewItemIdentityLightDarkBorderAndWaitingHintFidelity"
     ]
+  },
+  "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift": {
+    "cases": [
+      "MBP-001",
+      "MBP-002",
+      "MBP-003",
+      "MBP-004"
+    ],
+    "selectors": [
+      "testSummaryTextAlignsWithVisibleSectionsInEnAndZh",
+      "testHQCollapsedAlertStripBannerDoorsAndClickableActs",
+      "testEnvironmentHealthSeverityTiersAndConciseVersionLabel",
+      "testScreenshotResolveTargetPrefersExplicitPaneThenFallsBack"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/SessionFollowTests.swift": {
+    "cases": [
+      "MBP-001"
+    ],
+    "selectors": [
+      "testDesktopOnlyListRemainsReachableAndDoesNotInflateSummary"
+    ]
   }
 }

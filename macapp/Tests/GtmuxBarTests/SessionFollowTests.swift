@@ -58,7 +58,7 @@ final class SessionFollowTests: XCTestCase {
         XCTAssertEqual(view.summaryText, "External conversations · HQ off")
         store.setAgentsForTesting(rows)
         XCTAssertEqual(view.contentState, .list, "native-only sessions must not be mistaken for no search matches")
-        XCTAssertEqual(view.summaryText, "1 agent · 1 awaiting input · 0 working · 0 idle")
+        XCTAssertEqual(view.summaryText, "1 awaiting input · 0 working · 0 idle · 1 external")
     }
 
     @MainActor func testInitialReadFailureCannotSaveDefaults() async throws {
