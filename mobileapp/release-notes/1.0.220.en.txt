@@ -1,0 +1,2 @@
+- Show in-flight background tasks inside conversation view: an amber banner (`⧗`) below the latest reply displays the running task count and command summary in both idle and working states, and opens Live View on tap.
+- Keep live background-task status accurate while an agent is actively working or waiting (including Antigravity’s live task footer and running banner).

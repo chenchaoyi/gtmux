@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.220',
+    en: [
+      '- Show in-flight background tasks inside conversation view: an amber banner (`⧗`) below the latest reply displays the running task count and command summary in both idle and working states, and opens Live View on tap.',
+      '- Keep live background-task status accurate while an agent is actively working or waiting (including Antigravity’s live task footer and running banner).',
+    ],
+    zh: [
+      '- 对话页新增运行中后台任务提示条：在最新回复下方以琥珀色（⧗）展示后台任务数量与命令摘要，同时覆盖空闲等待与正在工作两种状态，点按即可直接展开实时画面。',
+      '- 同步上报活跃态（运行中 / 待输入）与空闲态的实时后台任务信息，完整识别 Antigravity 等会话的后台任务状态栏与命令横幅。',
+    ],
+  },
+  {
     version: '1.0.218',
     en: [
       '- Instant Live View expand: open the live terminal tail immediately without stalling on long scrollback, and stop chat history from re-rendering while live output streams.',
