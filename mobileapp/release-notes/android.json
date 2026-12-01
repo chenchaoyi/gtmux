@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.223",
+    "en": [
+      "Complete Antigravity conversations & queued prompts: transcripts now prefer full logs so long replies never truncate mid-message, and queued Antigravity prompts render visibly as Queued bubbles in Mobile and Web Chat.",
+      "Knowledge Base full upgrade: server-side plaintext body search, expandable pending capture candidates with one-tap Ask HQ to write up, clean language pills with original/translation reader toggle, Most used sorting, filter chips, hit badges, and Ask HQ to revise.",
+      "HQ Overview, Trace minimap & Diagnostics polish: clean tappable Board card summary, subscription quota hint on Usage, dominant-kind color coding in the Trace overview minimap, and root-cause fixes stopping offline HTTP 530 push retry spam and false background-suspend timeout warnings."
+    ],
+    "zh": [
+      "Antigravity 完整对话与排队消息展示：优先读取完整对话日志避免长回复中途截断，并在手机与浏览器对话页直观展示 Antigravity 排队中的消息气泡（自动去重）。",
+      "知识库全面升级：新增服务端正文全文检索、待整理候选展开查看与一键请 HQ 写入、语言标签与原文/译文切换、按最常用排序、筛选标签、命中次数展示与请 HQ 修订入口。",
+      "HQ 概览、轨迹概览条与诊断降噪：优化 Board 卡片摘要并支持点按进入、在用量卡片补齐配额提示、按主导事件类型区分轨迹概览条配色与高度，并根治离线 HTTP 530 推送重试刷屏及后台挂起导致的假超时告警。"
+    ]
+  },
+  {
     "version": "1.0.222",
     "en": [
       "Turn error surfacing & one-tap recovery: hook-recorded failures (such as upstream 404/network crashes without transcript errors) now show amber errored status, trigger desktop and mobile error notifications, and display a trailing error card in Mobile and Web Chat with one-tap Retry and View Terminal actions.",
