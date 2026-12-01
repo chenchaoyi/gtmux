@@ -6,12 +6,12 @@ The catalogue covers 1616 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3955 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2903 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 3962 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2888 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 541 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 539 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -310,6 +310,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | DPC-006 | Both source failures are observed; messages accurately mention size-or-file-count safety limits (128MiB/10000 files), rather than asserting a size-only cause. Snapshot64MiB retention budget and directory size are not substituted. Existing destination and source files remain unchanged; no production export/import occurs. |
 | DWI-001 | Count each entry in its stage, including known refusals and legacy unconfirmed attempts. Count the occupied slot with distinct files once, leaving the hard-link pair out of the conflict count. Unrecognized or nonregular entries remain protected. Neither body contents nor changes to files are needed for inspection. |
 | DWI-002 | The row reports separate stage counts and simultaneously advises preserved unknown outcomes, same-slot records and actual unrecognized entries. Refusals alone have informational status and no unclassified warning. |
+| ENG-001 | ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries. |
+| ENG-002 | refresh_catalogue updates reviewed-selector entries when mappings change, removes orphaned reviewed-selector entries, and assigns accurate stack labels instead of 'reviewed implementation'. |
+| ENG-003 | All tests pass cleanly with zero unawaited act warnings and safe afterEach fake-timer teardown. |
 | FOCUS-001 | Literal and decorated versions of the complete session match; differently quoted, truncated, unrelated, wrong-separator and empty identities do not. Existing ordinary/decorated titles and bare trailing-whitespace tolerance remain supported. |
 | FOCUS-002 | A literal match wins across all tabs before tolerant decoration fallback. With only a decorated match it is selected. The chosen record, indices and trailing title bytes remain unchanged; no match and empty session return false. Multiple literal tabs retain first-match order. |
 | GSS-001 | Each owned source moves by inode to its declared group and back. No duplicate or regenerated receipt. Preview and legacy path lookup are side effect free. Stable and unknown entries are untouched. |

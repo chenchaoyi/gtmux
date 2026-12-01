@@ -34,7 +34,8 @@
       "WFH-002",
       "WFH-003",
       "RWN-002",
-      "MDH-003"
+      "MDH-003",
+      "ENG-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -46,7 +47,8 @@
       "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
       "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
       "test_RWN_002_release_source_guard_scripts_are_policy_only",
-      "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only"
+      "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
+      "test_ENG_001_workflow_timeouts_and_design_gates"
     ]
   },
   "scripts/ci.py": {
@@ -3295,14 +3297,16 @@
   "mobileapp/src/screens/HQScreen.poll.test.tsx": {
     "cases": [
       "UR-001",
-      "CPH-003"
+      "CPH-003",
+      "ENG-003"
     ],
     "selectors": [
       "a slow HQ usage answer is kept when the Mac takes longer than 15 seconds",
       "a stalled usage read retires at its own deadline, then a new read recovers",
       "shortcut distinguishes loading and failed reads from an empty resource",
       "the Usage sheet retry action starts a new read immediately after failure",
-      "HQ console decouples 30s resource reads from 6s digest reads and keeps failed text recovery across control keys"
+      "HQ console decouples 30s resource reads from 6s digest reads and keeps failed text recovery across control keys",
+      "jest.clearAllTimers()"
     ]
   },
   "mobileapp/src/screens/HQSendOrdering.test.tsx": {
@@ -3769,12 +3773,14 @@
       "TD-003",
       "TD-004",
       "TD-005",
-      "WFH-001"
+      "WFH-001",
+      "ENG-002"
     ],
     "selectors": [
       "def validate(",
       "def history_errors(",
-      "def refresh_catalogue("
+      "def refresh_catalogue(",
+      "def infer_stack"
     ]
   },
   "scripts/test_design_test.py": {
@@ -3785,7 +3791,8 @@
       "TD-004",
       "TD-005",
       "ND-003",
-      "WFH-001"
+      "WFH-001",
+      "ENG-002"
     ],
     "selectors": [
       "test_TD_001_valid_review_and_changed_source_guard",
@@ -3794,7 +3801,8 @@
       "test_TD_004_history_rejects_same_commit_review_and_accepts_prior_review",
       "test_TD_005_removal_requires_rationale_and_absence",
       "test_ND_003_native_runner_uses_production_sources_and_propagates_failures",
-      "test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases"
+      "test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases",
+      "test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack"
     ]
   },
   "tests/contracts/http-contract.cjs": {
@@ -5905,18 +5913,22 @@
   },
   "mobileapp/src/ui/MarkdownView.externalLinks.test.tsx": {
     "cases": [
-      "MCE-006"
+      "MCE-006",
+      "ENG-003"
     ],
     "selectors": [
-      "MCE-006 preserves raw query parameters and the paired file destination"
+      "MCE-006 preserves raw query parameters and the paired file destination",
+      "MCE-006 preserves raw query parameters"
     ]
   },
   "mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx": {
     "cases": [
-      "MCE-007"
+      "MCE-007",
+      "ENG-003"
     ],
     "selectors": [
-      "MCE-007 requires strict external protocols before either opener"
+      "MCE-007 requires strict external protocols before either opener",
+      "MCE-007 requires strict external protocols"
     ]
   },
   "internal/server/web/session-header.test.cjs": {
@@ -7492,6 +7504,22 @@
     ],
     "selectors": [
       "AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt"
+    ]
+  },
+  "mobileapp/src/ui/AgentAvatar.test.tsx": {
+    "cases": [
+      "ENG-003"
+    ],
+    "selectors": [
+      "jest.clearAllTimers()"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.liveElapsed.test.tsx": {
+    "cases": [
+      "ENG-003"
+    ],
+    "selectors": [
+      "jest.clearAllTimers()"
     ]
   }
 }

@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   scope:
@@ -221,6 +221,14 @@ jobs:
       # RN app's pure logic (pairing, ANSI parser, api client, i18n, theme) honest.
       - name: install deps
         run: cd mobileapp && npm ci
+
+      - name: generated web and document artifacts
+        run: |
+          node mobileapp/scripts/gen-document-style.cjs --check
+          node mobileapp/scripts/gen-code-format.cjs --check
+          node mobileapp/scripts/gen-reading-web.cjs --check
+          node mobileapp/scripts/gen-conversation-web.cjs --check
+          node mobileapp/scripts/gen-trace-web.cjs --check
 
       - name: typecheck (tsc)
         run: cd mobileapp && npx tsc --noEmit

@@ -184,6 +184,25 @@ class TestDesignTests(unittest.TestCase):
         unreviewed_head = self.commit()
         self.assertTrue(td.history_errors(self.root, head, unreviewed_head, merged_mappings, plans))
 
+    def test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack(self):
+        go_path = 'internal/radar/sample_test.go'
+        (self.root / go_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / go_path).write_text("package radar\nfunc TestA() {}\nfunc TestB() {}\n")
+        plan = copy.deepcopy(self.plan)
+        plan['cases'][0]['planned_files'] = [self.path, go_path]
+        plan['seal'] = td.seal(plan)
+        mappings = {
+            self.path: {'cases': ['S-1'], 'selectors': ['case A']},
+            go_path: {'cases': ['S-1'], 'selectors': ['TestA', 'TestB']},
+        }
+        refreshed = td.refresh_catalogue(self.root, self.catalogue, mappings, {self.plan_name: plan}, {self.path, go_path})
+        self.assertEqual(refreshed['files'][go_path]['stack'], 'go:internal')
+        self.assertEqual([c['name'] for c in refreshed['files'][go_path]['cases']], ['TestA', 'TestB'])
+        # Removing TestB from mappings without touching go_path bytes must prune the orphaned reviewed-selector.
+        mappings[go_path] = {'cases': ['S-1'], 'selectors': ['TestA']}
+        pruned = td.refresh_catalogue(self.root, refreshed, mappings, {self.plan_name: plan}, {self.path, go_path})
+        self.assertEqual([c['name'] for c in pruned['files'][go_path]['cases']], ['TestA'])
+
 
 if __name__ == '__main__':
     unittest.main()

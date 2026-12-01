@@ -32,6 +32,7 @@ jobs:
   source:
     name: Resolve release source
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -57,6 +58,7 @@ jobs:
     needs: source
     if: needs.source.outputs.recovery != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,6 +177,7 @@ jobs:
     name: menu-bar app (macOS)
     needs: source
     runs-on: macos-26
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: product

@@ -185,16 +185,45 @@ def render_summary(catalogue, plans, zh=False):
     return text
 
 
+def infer_stack(path):
+    if path.startswith('internal/') or path.startswith('cmd/') or path.startswith('relay/'):
+        return 'go:internal' if path.endswith('.go') else 'go:testdata'
+    if path.startswith('macapp/'):
+        return 'macapp:swift'
+    if path.startswith('mobileapp/ios/'):
+        return 'mobile:ios-native'
+    if path.startswith('mobileapp/android/'):
+        return 'mobile:android-native'
+    if path.startswith('mobileapp/e2e/'):
+        return 'mobile:e2e'
+    if path.startswith('mobileapp/'):
+        return 'mobile:jest'
+    if path.startswith('tests/web/') or path.startswith('internal/server/web/'):
+        return 'web:browser'
+    if path.startswith('relay-worker/') or path.startswith('tunnel-worker/') or path.startswith('download-worker/'):
+        return 'worker:js'
+    if path.startswith('scripts/'):
+        return 'scripts:python' if path.endswith('.py') else 'scripts:shell'
+    return 'reviewed implementation'
+
+
 def refresh_catalogue(root, catalogue, mappings, plans, paths):
     """Only mapped changes may update the baseline; existing records stay explicit."""
     result = json.loads(json.dumps(catalogue))
     for path in sorted(set(result['files']) | set(mappings) | {p for p in paths if is_test(p)}):
         file = root / path
         item = result['files'].get(path)
-        changed = not file.is_file() or item is None or item.get('sha256') != sha(file.read_bytes())
+        mapping = mappings.get(path)
+        mapped_selectors = list(mapping.get('selectors', [])) if mapping else []
+        mapped_design = ','.join(mapping.get('cases', [])) if mapping else ''
+        existing_reviewed = [c for c in (item.get('cases', []) if item else []) if c.get('kind') == 'reviewed-selector']
+        selectors_changed = bool(mapping) and (
+            [c.get('name') for c in existing_reviewed] != mapped_selectors
+            or any(c.get('design') != mapped_design for c in existing_reviewed)
+        )
+        changed = not file.is_file() or item is None or item.get('sha256') != sha(file.read_bytes()) or selectors_changed
         if not changed:
             continue
-        mapping = mappings.get(path)
         if not mapping or not mapping.get('cases'):
             raise ValueError('Refresh requires a reviewed mapping: ' + path)
         if not file.is_file():
@@ -207,21 +236,25 @@ def refresh_catalogue(root, catalogue, mappings, plans, paths):
         matched = [c for p in plans.values() for c in p.get('cases', []) if c.get('id') in mapping.get('cases', []) and path in c.get('planned_files', [])]
         if len(matched) != len(mapping.get('cases', [])):
             raise ValueError('Unknown/unplanned refresh case: ' + path)
-        item = result['files'].setdefault(path, {'layer': matched[0]['layer'], 'stack': 'reviewed implementation', 'cases': []})
+        item = result['files'].setdefault(path, {'layer': matched[0]['layer'], 'stack': infer_stack(path), 'cases': []})
         text = file.read_text()
         item['sha256'] = sha(file.read_bytes())
+        allowed_selectors = set(mapped_selectors)
+        item['cases'] = [c for c in item['cases'] if c.get('kind') != 'reviewed-selector' or c.get('name') in allowed_selectors]
         for case in item['cases']:
             lines = [i + 1 for i, line in enumerate(text.splitlines()) if case['name'] in line]
             if lines:
                 case['line'] = lines[0]
+            if case.get('kind') == 'reviewed-selector':
+                case['design'] = mapped_design
         # Reviewed selectors are a separate index kind; do not present them as
         # automatically discovered or expanded framework declarations.
-        for selector in mapping.get('selectors', []):
+        for selector in mapped_selectors:
             if not selector or selector not in text:
                 raise ValueError('Missing refresh selector: ' + path)
             key = 'MAP-' + sha((path + '|' + selector).encode())[:12]
             if not any(c.get('name') == selector for c in item['cases']):
-                item['cases'].append({'id': key, 'line': next(i + 1 for i, line in enumerate(text.splitlines()) if selector in line), 'kind': 'reviewed-selector', 'name': selector, 'dynamic': False, 'layer': matched[0]['layer'], 'design': ','.join(mapping['cases'])})
+                item['cases'].append({'id': key, 'line': next(i + 1 for i, line in enumerate(text.splitlines()) if selector in line), 'kind': 'reviewed-selector', 'name': selector, 'dynamic': False, 'layer': matched[0]['layer'], 'design': mapped_design})
     errors = validate(root, result, mappings, plans, paths)
     if errors:
         raise ValueError('; '.join(errors))

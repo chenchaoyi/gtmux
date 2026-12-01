@@ -1,6 +1,9 @@
 module.exports = {
   preset: '@react-native/jest-preset',
   setupFiles: ['<rootDir>/jest.setup.js'],
+  // Heavy full-screen suites (HQScreen, DetailView) can exceed Jest's 5s default
+  // on initial module load under parallel workers.
+  testTimeout: 15000,
   // e2e/ has its own runner (e2e/jest.config.e2e.js, Appium/Node); keep it out
   // of the RN unit-test pass.
   // The Appium-driven suites under e2e/__tests__ need a simulator and are run by

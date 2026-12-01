@@ -346,6 +346,34 @@ class MacHostContractTests(unittest.TestCase):
                 with self.subTest(workflow=wf.name, node_version=node_ver):
                     self.assertEqual(node_ver, "24")
 
+    def test_ENG_001_workflow_timeouts_and_design_gates(self):
+        root = Path(__file__).resolve().parents[1]
+        ci_wf = (root / ".github/workflows/ci.yml").read_text()
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", ci_wf)
+
+        rel_wf = (root / ".github/workflows/release.yml").read_text()
+        self.assertGreaterEqual(rel_wf.count("timeout-minutes:"), 3)
+        self.assertIn("timeout-minutes: 10", (root / ".github/workflows/ios-test-delivery.yml").read_text())
+        self.assertIn("timeout-minutes: 10", (root / ".github/workflows/ios-store-assets.yml").read_text())
+
+        design = (root / "scripts/check-design.sh").read_text()
+        self.assertNotIn('fail "the Live Activity card moved', design)
+        self.assertIn('/`uninstall`\\./{exit}', design)
+        self.assertIn('docs/cli.zh.md', design)
+        for gen in (
+            "gen-document-style.cjs",
+            "gen-code-format.cjs",
+            "gen-reading-web.cjs",
+            "gen-conversation-web.cjs",
+            "gen-trace-web.cjs",
+        ):
+            self.assertIn(gen, design)
+            self.assertIn(gen, ci_wf)
+
+        boundaries = (root / "scripts/import-boundaries.sh").read_text()
+        for rule in ("check radar hq app", "check hq app", "check dispatchbridge hq radar app"):
+            self.assertIn(rule, boundaries)
+
 
 if __name__ == "__main__":
     unittest.main()

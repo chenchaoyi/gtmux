@@ -28,6 +28,10 @@ function texts(lines: AnsiLine[], lang: 'en' | 'zh', since?: number): string {
 }
 
 beforeEach(() => clock.serverNowSec.mockReturnValue(2000));
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
 
 test.each([
   ['en', 'Thinking… 42s', 'Working · 42s'],
