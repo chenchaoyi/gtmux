@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.221",
+    "en": [
+      "HQ Human-in-the-Loop briefing & actions: open HQ tracking matters now show a structured Situation Briefing card (goal, live session state, staleness/next step) with one-tap intervention actions (check progress, send guidance, take over, or mark resolved) and denoised timeline history.",
+      "Unified session page & Diff polish: light-mode Diff theming with selectable code, Expand/Collapse all, manual Refresh, and saved Wrap preference; persisted terminal layout; desktop conversation display & fullscreen controls; scoped history clear; and detached-HEAD Diff access.",
+      "Trace Inspector upgrades: timeline overview minimap, sectioned Record type / Session filters, calibrated light-mode links, Copy path fallback for file previews, and Jump to chat directly to the matching turn."
+    ],
+    "zh": [
+      "HQ 跟进事项态势简报与人工介入操作栏：打开跟进中事项即可一眼看清目标、当前执行状态、静默/停滞提醒与下一步建议，支持一键查询进展、补充指导、介入会话或确认结项，并自动折叠已撤回记录降低噪音。",
+      "会话页与改动对比全面统一与打磨：Diff 支持浅色模式完整适配、代码选中复制、全部展开/折叠切换、手动刷新与换行偏好持久化；持久化终端换行设置，补齐外部只读会话的显示设置与全屏模式，优化历史清空作用域与 detached HEAD 改动查看。",
+      "轨迹查看器升级：新增时间线概览条、分组筛选（记录类型 / 会话）、浅色链接对比度校准、文件预览失败复制路径，并支持从轨迹详情一键「跳到对话」直达对应轮次。"
+    ]
+  },
+  {
     "version": "1.0.220",
     "en": [
       "Show in-flight background tasks inside conversation view: an amber banner (⧗) below the latest reply displays the running task count and command summary in both idle and working states, and opens Live View on tap.",
