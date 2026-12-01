@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1589 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1590 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3909 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3913 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2890 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -624,6 +624,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | LAP-012 | The pending change is saved in the old profile when the switch is processed, never in the new profile. |
 | LAP-013 | The mark and page-only feedback survive the redraw, removal works, and no bookmark is persisted. |
 | LAP-011 | No private composer data or bookmarks are restored. Normal credential changes still save drafts only for their original identity. |
+| MCP-001 | IME always passes through; Escape clears non-empty query before hiding; Ctrl+N/P move +1/-1; Cmd+1-9 requires command-only; Cmd+C copies only when search selection length is 0; plain digit sends reply only when query is empty and matching option is loaded on a waiting tmux agent. |
+| MCP-002 | Pointer display is selected over main display, list height scales and caps to display budget, top edge (maxY) stays anchored while clamped within visibleFrame, and focusNonce increments on every reset. |
+| MCP-003 | HQ, watched, and external/native sessions are searchable and navigable; '>' shows commands only; empty fleet exposes quick commands; prefix/substring matches outrank scattered fuzzy matches; live refresh keeps selection on the same entry ID and clamps safely when removed. |
+| MCP-004 | All SwiftUI item IDs are unique (preserving hidle-true and hidle-false), light mode uses a dark hairline border instead of white, waiting reply options omit the unsupported collapse hint in palette mode, and copy passes user-facing HQ naming rules. |
 | AOP-006 | Return button, avatar, tile-identity and window controls occupy separate columns with no overlap; the identity wrapper uses flexible remaining width (at least 180px in maximized fixtures), and the title and complete pane ID share one line. At the 180px resize limit the title can truncate, keeping the entire real pane ID, and the read-only chip and action controls all stay visible and clear of each other. Narrow actual board keeps the named return control. Restore removes maximized state and returns original dimensions. Production strings/source/raw records unchanged. No device/VO or real-session acceptance claimed. Both direct avatar forms occupy column2 without covering the return control. |
 | AHP-001 | Each summary exposes operation, target, source, time and outcome. Only one record can be expanded. Full details are available in the expanded row. A filter reset clears the open identity while preserving the existing request path. |
 | AHP-002 | Short category labels remain visible and the complete active value is readable outside the control. The full accessible control names, existing exact device selection, companion filters and clear action remain available. Controls can wrap as font scale grows. |

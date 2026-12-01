@@ -2681,6 +2681,10 @@ LEG-bddf8eda4993,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BrandMarkTe
 LEG-a8ac909e19ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BrandMarkTests.swift,65,XCTest,testTheBottomIsOneWidePane,False,legacy-not-retrospectively-reviewed
 LEG-fdee696b8dba,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BrandMarkTests.swift,98,XCTest,testTheShippedIconLightsTheTopRightPane,False,legacy-not-retrospectively-reviewed
 LEG-f1937c52659b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BrandMarkTests.swift,105,XCTest,testTheShippedIconHasClearCorners,False,legacy-not-retrospectively-reviewed
+MAP-4273b146179e,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,14,reviewed-selector,testKeyRouterIMEGuardEscapeCtrlNavCmdShortcutsAndVerifiedReplies,False,"MCP-001,MCP-002,MCP-003,MCP-004"
+MAP-a3ba53dd8057,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,122,reviewed-selector,testLayoutTargetsPointerScreenAnchorsTopEdgeAndResetIncrementsFocusNonce,False,"MCP-001,MCP-002,MCP-003,MCP-004"
+MAP-5ec46bb7bec9,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,167,reviewed-selector,testModelSurfacesHQWatchedExternalCommandsRanksRelevanceAndStabilizesSelection,False,"MCP-001,MCP-002,MCP-003,MCP-004"
+MAP-00f671ece596,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,229,reviewed-selector,testViewItemIdentityLightDarkBorderAndWaitingHintFidelity,False,"MCP-001,MCP-002,MCP-003,MCP-004"
 LEG-965628825a90,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/DeliveryCardLayoutTests.swift,55,XCTest,testTheCardHoldsItsWidthAndGrowsDownward,False,legacy-not-retrospectively-reviewed
 LEG-f0592dcd2ef6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/DeliveryCardLayoutTests.swift,72,XCTest,testTheCommandIsOnTheCard,False,legacy-not-retrospectively-reviewed
 LEG-5262405c577e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/DeliveryCardLayoutTests.swift,81,XCTest,testTheLinkIsOnTheCard,False,legacy-not-retrospectively-reviewed
