@@ -97,6 +97,7 @@ interface Props {
   liveSource?: {generation: number};
   liveBindingPending?: boolean;
   onRetry?: () => void;
+  onRetryTurn?: () => void;
   onOpenTerminal?: () => void;
   retrying?: boolean;
   retryFailed?: boolean;
@@ -188,7 +189,7 @@ export function backgroundTaskLabel(count: number | undefined, lang: Lang): stri
   return n > 1 ? `⧗ ${n} background tasks running` : '⧗ Background task running';
 }
 
-export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget}: Props) {
+export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onRetryTurn, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget}: Props) {
   const styles = useMemo(() => makeStyles(pal), [pal]);
   const {markdown: MD_COLORS, userMarkdown: USER_MD_COLORS} = useMemo(() => readingColors(pal), [pal]);
   const CHAT_FG = pal.fg, CHAT_FG_DIM = pal.fg2;
@@ -679,6 +680,49 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     MD_COLORS, expanded, client, stepToggleFor, highlightedTurn, topPad, controlsTop,
   ]);
 
+  const errorBanner = agent.error && !liveOverlay ? (
+    <View testID="chat-error-card" accessibilityRole="alert" style={styles.errorCard}>
+      <ChromeText style={styles.errorTitle}>
+        {lang === 'zh' ? '⚠ 上一轮执行异常中断' : '⚠ Previous turn ended with an error'}
+      </ChromeText>
+      {!!agent.error_text && (
+        <Text selectable style={[styles.errorDetail, {fontFamily}]}>
+          {agent.error_text}
+        </Text>
+      )}
+      {((!conversationReadOnly && onRetryTurn) || (onOpenTerminal && !readOnly)) && (
+        <View style={styles.errorActions}>
+          {!conversationReadOnly && onRetryTurn && (
+            <TouchableOpacity
+              testID="chat-error-retry"
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '重试继续' : 'Retry'}
+              onPress={onRetryTurn}
+              activeOpacity={0.7}
+              style={styles.errorBtnPrimary}>
+              <ChromeText style={styles.errorBtnPrimaryText}>
+                {lang === 'zh' ? '重试（继续）' : 'Retry'}
+              </ChromeText>
+            </TouchableOpacity>
+          )}
+          {onOpenTerminal && !readOnly && (
+            <TouchableOpacity
+              testID="chat-error-terminal"
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '查看终端' : 'View Terminal'}
+              onPress={onOpenTerminal}
+              activeOpacity={0.7}
+              style={styles.errorBtnSecondary}>
+              <ChromeText style={styles.errorBtnSecondaryText}>
+                {lang === 'zh' ? '查看终端' : 'View Terminal'}
+              </ChromeText>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+    </View>
+  ) : null;
+
   const bgTitle = agent.bg ? backgroundTaskLabel(agent.bg_count, lang) : '';
   const bgBannerContent = agent.bg && (
     <>
@@ -883,6 +927,9 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       {/* the conversation: prompt → interleaved (text bubble / step group) segments */}
       {turnsTree}
 
+      {/* Trailing error card when the previous turn died on an API/agent error. */}
+      {errorBanner}
+
       {/* In-flight background task indicator (amber modifier, tappable to inspect live output). */}
       {bgBanner}
 
@@ -948,6 +995,42 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   bgAction: {flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0},
   bgActionText: {fontSize: 12, fontWeight: '500', color: readingColors(pal).link},
   bgDetail: {fontSize: 11.5, lineHeight: 16, color: pal.fg2},
+  errorCard: {
+    marginLeft: 48,
+    marginTop: 2,
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: 'rgba(245,158,11,0.45)',
+    backgroundColor: pal.surface,
+  },
+  errorTitle: {fontSize: 13, fontWeight: '700', color: ERRORED_COLOR},
+  errorDetail: {fontSize: 12, lineHeight: 17, color: pal.fg},
+  errorActions: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2},
+  errorBtnPrimary: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(245,158,11,0.55)',
+    backgroundColor: 'rgba(245,158,11,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorBtnPrimaryText: {fontSize: 12.5, fontWeight: '600', color: ERRORED_COLOR},
+  errorBtnSecondary: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: pal.divider,
+    backgroundColor: pal.raised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorBtnSecondaryText: {fontSize: 12.5, fontWeight: '500', color: readingColors(pal).link},
   pendingBinding: {opacity: 0},
   liveOverlay: {position: 'absolute', left: LIVE_PANEL_INSET, right: LIVE_PANEL_INSET, bottom: LIVE_PANEL_INSET, zIndex: 1},
   terminalLink: {alignSelf: 'center', minHeight: 44, paddingHorizontal: 16, justifyContent: 'center'},

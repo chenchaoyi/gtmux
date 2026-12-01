@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1600 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1605 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3933 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3939 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2899 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -851,6 +851,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | TSV-002 | Preview strips actual controls and recognized paired terminal SGR; lone literal markers and JSON/raw results stay unchanged. Exact raw/copy source remains original. Only local file URI converts to decoded path; unknown/foreign URI stays literal |
 | CRX-007 | Only labels/selectors updated for clear Reload conversation and short actionable code error; click exercises real read; no lower assertion/authorization/empty-state guard weakened |
 | TSV-003 | Command is initial preview when static extraction is safe; one command has no redundant outline; parameter/raw data and original full-copy remain accessible; unknown/dynamic inputs retain original. Default Markdown code reader behavior unchanged Actual rendered DOM, no horizontal overflow or send mutation. |
+| TER-001 | turn-outcome is error, turn-error holds the clamped 404 summary, exactly one desktop attention request is enqueued for %7, and UserPromptSubmit clears both markers. |
+| TER-002 | Returned Pane has Status=idle, Errored=true, EndReason=error, ErrorText containing HTTP 404, and Latest=false. |
+| TER-003 | Hub emits Alert{Kind: 'error', ErrorText} once on fresh transition (not repeated on unchanged tick) and PushManager forwards PushIntent with kind='error' and options=0. |
+| TER-004 | hqPlaybookVersion >= 72 and both en and zh dispatch runbooks explicitly cover single auto-retry on transient network/404/5xx errors, empty-composer check, and escalating without looping on repeat or non-transient errors. |
+| TER-005 | Error card displays error_text, tapping Retry invokes onRetryTurn, tapping View Terminal invokes onOpenTerminal, and clearing error hides the card. |
+| TER-006 | .chat-error displays error_text, Retry triggers send with resume prompt, Terminal switches mode to term, and clearing error removes the banner. |
 | UCP-001 | Explicit -h/--help prints usage to stdout and exits 0 even without tmux; unknown options, missing values, empty '=' HQ flags, and reap --for without --snooze exit 2 without mutating state; reap --snooze --for 0 clears snooze; doctor recommends gtmux install app; help attach --token translates accurately in ZH and --help --json includes summary_zh; and no retired HQ name appears in Go, Swift, TS, or Web JS UI literals. |
 | UCP-002 | Legacy uncertainty renders Continue without retry without throwing TypeError when cap arrives and keeps the original key label on retry; structured send and key refusals render localized EN/ZH guidance instead of raw English server errors; #pane uses flex column layout without a 49px top dead band or 82px composer overlap; and light-mode reload/parameter styles use defined theme variables. |
 | UCP-003 | CommandPalette emits distinct section IDs and amber ERRORED/出错 labels for errored idle rows; ShareStore exposes localized lastError rendered in NewShareSheet and PreferencesView; agent-to-agent turns pass agent family names for icon lookup; session quota windows render as 5h limit / 5 小时额度; and check-design.sh enforces >=12pt on single-line SF Symbols and .md/.zh.md pairs across appstore/android/mobileapp docs. |

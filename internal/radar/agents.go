@@ -1498,7 +1498,13 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			}
 		}
 		endReason := failedTurnOutcome(outcome, errored)
-		latest := staleDisplayAt == 0 && foreignEnd == "" && id == lastFinished && status != "working" && status != "waiting"
+		if !nativeLifecycle && status == "idle" && endReason == "error" && staleDisplayAt == 0 && foreignEnd == "" {
+			errored = true
+			if errorText == "" {
+				errorText = state.ReadMarker(state.TurnErrorPath(id))
+			}
+		}
+		latest := staleDisplayAt == 0 && foreignEnd == "" && !errored && id == lastFinished && status != "working" && status != "waiting"
 		if nativeLifecycle {
 			native := terminalStatus(terminal[id], time.Unix(now, 0))
 			status, since, endReason = native.status, native.since, native.reason

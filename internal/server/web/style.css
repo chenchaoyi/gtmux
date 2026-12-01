@@ -1664,6 +1664,16 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .cturn.turn-jump-highlight { outline: 2px solid var(--accent-ink); outline-offset: 4px; border-radius: 10px; }
 .session-state[data-bg="1"] { color: #b45309; }
 [data-theme="dark"] .session-state[data-bg="1"] { color: #fbbf24; }
+.chat-error { margin: 10px 0 4px 36px; padding: 10px 12px; border: 1px solid rgba(245,158,11,.45); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.tile-chat .chat-error { margin-left: 0; }
+.chat-error-head { font-size: 13px; font-weight: 700; color: #b45309; }
+[data-theme="dark"] .chat-error-head { color: #fbbf24; }
+.chat-error-text { font-family: var(--term-font-family, ui-monospace, Menlo, monospace); font-size: 12px; line-height: 1.45; color: var(--fg); white-space: pre-wrap; word-break: break-word; }
+.chat-error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.chat-error-retry, .chat-error-term { min-height: 34px; padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.chat-error-retry { border: 1px solid rgba(245,158,11,.55); background: rgba(245,158,11,.12); color: #b45309; }
+[data-theme="dark"] .chat-error-retry { color: #fbbf24; }
+.chat-error-term { border: 1px solid var(--divider); background: var(--control); color: var(--accent-ink); }
 
 /* Trace detail sections share one content model across browser and App. */
 .trace-mark.context { background: var(--fg2); }

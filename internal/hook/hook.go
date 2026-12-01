@@ -51,6 +51,10 @@ import (
 // in install-hooks.
 var agentDisplay = agents.DisplayNames()
 
+// sendDesktopNotification routes desktop notifications; tests override it so
+// notification assertions remain deterministic across macOS and Linux.
+var sendDesktopNotification = notify.Send
+
 // extractEvent returns the raw event from a positional hook arg: the token
 // itself, or — when it's a JSON object (e.g. Codex's notify payload) — its
 // "type" field.
@@ -1152,7 +1156,7 @@ func Run(stdin io.Reader, args []string) int {
 			return 0
 		}
 		applyState(d, pane)
-		applyTurnOutcome(event, pane)
+		applyTurnOutcome(event, pane, errorText)
 		if d.setFinished {
 			if err := state.RecordCompletion(pane, agentKey, agentSession, payload.TurnID, time.Now()); err != nil {
 				diag.For("hook").Warn("completion.write_failed", "could not persist turn completion evidence", "error", err)
@@ -1288,9 +1292,33 @@ func Run(stdin io.Reader, args []string) int {
 		if event == "UserPromptSubmit" {
 			nudgeGoalChanged(pane, goal)
 		}
-		// A crashed turn (StopFailure) must never read as a finish — wake HQ as such.
+		// A crashed turn (StopFailure) must never read as a finish — wake HQ as such,
+		// and surface a burst-gated desktop attention banner for non-HQ worker panes.
 		if event == "StopFailure" {
-			nudgeCrash(pane, errorText)
+			if nudgeCrash(pane, errorText) && client != "unconfirmed" {
+				_, isHQ := hqpane.FindOther(pane)
+				if !isHQ && !(session != "" && terminal.ForSession(session).IsViewing(session)) {
+					title := session
+					if title == "" {
+						title = display
+					}
+					msg := i18n.Tr("Turn ended with an error. Open the session to inspect.", "本轮执行异常中断，打开会话查看。")
+					if clean := clampData(strings.TrimSpace(errorText), 140); clean != "" {
+						msg = "⚠ " + clean
+					}
+					sendDesktopNotification(notify.Options{
+						Kind:     "attention",
+						Title:    title,
+						Subtitle: notifySubtitle(pane, display),
+						Message:  msg,
+						Pane:     pane,
+						Session:  session,
+						IconPath: radar.BuiltinIconPath(agentKey),
+					})
+					diag.For("hook").Act("act.notify", "system", pane, diag.OK, "queued a desktop crash notification",
+						"kind", "attention", "agent", agentKey)
+				}
+			}
 		}
 		if event == "Stop" {
 			// ANY session's completion — tracked dispatch or user-direct alike — wakes
@@ -1373,7 +1401,7 @@ func Run(stdin io.Reader, args []string) int {
 	if title == "" {
 		title = display
 	}
-	notify.Send(notify.Options{
+	sendDesktopNotification(notify.Options{
 		Kind:     kind,
 		Title:    title,
 		Subtitle: notifySubtitle(pane, display),

@@ -1783,3 +1783,72 @@ test('SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTur
   // Check traceView source does not append duplicate &context=1 on history path.
   assert.doesNotMatch(source, /path \+ '&context=1&before='/);
 });
+
+test('TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions', async () => {
+  const h = harness({ok: true, status: 200, headers: {get: () => ''}, json: async () => ({ok: true}), text: async () => ''}, 'zh-CN');
+  h.api.setCredential('tok-err-test');
+  h.api.share().input = true;
+  h.api.share().all = true;
+  const erroredAgent = {
+    pane_id: '%7',
+    agent: 'Antigravity',
+    status: 'idle',
+    error: true,
+    end_reason: 'error',
+    error_text: 'NOT_FOUND (code 404): Requested entity was not found.',
+  };
+  const turns = [{prompt: 'Check deploy', response: 'Running check.', time: '2026-12-01T08:00:00Z'}];
+
+  // 1. Focused Chat renders .chat-error, Retry sends resume prompt, Terminal switches mode.
+  h.api.setAgents([erroredAgent]);
+  h.api.setPin('%7', erroredAgent, 'chat', turns);
+  h.api.drawChat(turns);
+  const focusedCard = allNodes(h.node('chat')).find(n => n.className === 'chat-error');
+  assert.ok(focusedCard, 'Focused Chat must render .chat-error when agent.error is true');
+  assert.ok(allNodes(focusedCard).some(n => String(n.textContent || '').includes('NOT_FOUND (code 404)')), 'Focused .chat-error must show error_text');
+  const focusedRetry = allNodes(focusedCard).find(n => n.className === 'chat-error-retry');
+  const focusedTerm = allNodes(focusedCard).find(n => n.className === 'chat-error-term');
+  assert.ok(focusedRetry && focusedTerm, 'Focused .chat-error must render Retry and Terminal buttons');
+  focusedRetry.onclick();
+  await Promise.resolve();
+  assert.ok(h.requests.some(r => String(r.url || '').includes('/api/send') && String(r.options && r.options.body || '').includes('继续')), 'Focused Retry must POST /api/send with resume text');
+
+  // 2. Workbench Tile Chat renders .chat-error with working Retry and Terminal buttons.
+  h.context.Terminal = class { loadAddon() {} open() {} dispose() {} };
+  h.context.FitAddon = {FitAddon: class { fit() {} }};
+  const tile = {
+    id: '%7',
+    agent: erroredAgent,
+    mode: 'chat',
+    el: h.node('tile-err-el'),
+    body: h.node('tile-err-body'),
+    inRow: h.node('tile-err-inrow'),
+    capChip: h.node('tile-err-cap'),
+    lastTurns: turns,
+  };
+  h.api.renderTileChat(tile, turns);
+  const tileCard = allNodes(tile.body).find(n => n.className === 'chat-error');
+  assert.ok(tileCard, 'Workbench Tile Chat must render .chat-error when agent.error is true');
+  assert.ok(allNodes(tileCard).some(n => String(n.textContent || '').includes('NOT_FOUND (code 404)')));
+  const tileRetry = allNodes(tileCard).find(n => n.className === 'chat-error-retry');
+  const tileTerm = allNodes(tileCard).find(n => n.className === 'chat-error-term');
+  assert.ok(tileRetry && tileTerm);
+  const reqBefore = h.requests.length;
+  tileRetry.onclick();
+  await Promise.resolve();
+  assert.ok(h.requests.length > reqBefore && h.requests[h.requests.length - 1].url.includes('/api/send'));
+  tileTerm.onclick();
+  assert.equal(tile.mode, 'term', 'Tile Terminal button must switch tile mode to term');
+  if (tile.timer) clearInterval(tile.timer);
+  tile.mode = 'chat';
+
+  // 3. Clearing agent.error removes .chat-error from both Focused Chat and Tile Chat.
+  const okAgent = {pane_id: '%7', agent: 'Antigravity', status: 'idle', error: false};
+  h.api.setAgents([okAgent]);
+  h.api.setPin('%7', okAgent, 'chat', turns);
+  h.api.drawChat(turns);
+  assert.equal(allNodes(h.node('chat')).some(n => n.className === 'chat-error'), false);
+  tile.agent = okAgent;
+  h.api.renderTileChat(tile, turns);
+  assert.equal(allNodes(tile.body).some(n => n.className === 'chat-error'), false);
+});

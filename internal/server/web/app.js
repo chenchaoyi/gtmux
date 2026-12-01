@@ -2625,6 +2625,16 @@
     var seps = sepLabels(turns);
     turns.forEach(function (t, idx) { col.appendChild(conversationTurn(t, a, idx, chatExpanded, seps[idx], true)); });
     appendPendingPrompts(col, curPane, a);
+    var focusErrCard = buildChatErrorCard(a, {
+      onRetry: function () {
+        var resumePrompt = T('continue', '继续');
+        postSend(curPane, {text: resumePrompt, enter: true}).then(function (r) {
+          if (r && r.ok) { pollChat(); }
+        }).catch(function () {});
+      },
+      onTerminal: function () { setMode('term'); },
+    });
+    if (focusErrCard) col.appendChild(focusErrCard);
     // waiting → an inline approval card (read-only 1/2/3 from /api/options).
     scroll.appendChild(col);
     var main = mountConversationScroll(root, scroll);
@@ -3132,6 +3142,33 @@
     if (sid) state.session = sid;
     return redraw;
   }
+  function buildChatErrorCard(agent, opts) {
+    if (!agent || !agent.error) return null;
+    var box = el('div', 'chat-error');
+    box.setAttribute('role', 'alert');
+    box.appendChild(el('div', 'chat-error-head', T('⚠ Previous turn ended with an error', '⚠ 上一轮执行异常中断')));
+    if (agent.error_text) box.appendChild(el('div', 'chat-error-text', agent.error_text));
+    var canRetry = opts && opts.onRetry && hasPane(agent) && paneCanInput(agent.pane_id) && !observedReadOnly(agent);
+    var canTerm = opts && opts.onTerminal && hasPane(agent);
+    if (canRetry || canTerm) {
+      var actions = el('div', 'chat-error-actions');
+      if (canRetry) {
+        var retry = el('button', 'chat-error-retry', T('Retry', '重试（继续）'));
+        retry.type = 'button';
+        retry.onclick = function () { opts.onRetry(); };
+        actions.appendChild(retry);
+      }
+      if (canTerm) {
+        var term = el('button', 'chat-error-term', T('View Terminal', '查看终端'));
+        term.type = 'button';
+        term.onclick = function () { opts.onTerminal(); };
+        actions.appendChild(term);
+      }
+      box.appendChild(actions);
+    }
+    return box;
+  }
+
   function chatBackgroundLabel(agent) {
     var n = agent && agent.bg_count > 1 ? agent.bg_count : 1;
     return n > 1
@@ -4875,6 +4912,16 @@
     var seps = sepLabels(turns);
     turns.forEach(function (tn, idx) { wrap.appendChild(conversationTurn(tn, t.agent || {}, idx, t.expanded || (t.expanded = {}), seps[idx], false, function () { renderTileChat(t, t.lastTurns || []); })); });
     appendPendingPrompts(wrap, t.id, t.agent || {});
+    var tileErrCard = buildChatErrorCard(t.agent || {}, {
+      onRetry: function () {
+        var resumePrompt = T('continue', '继续');
+        postSend(t.agent.pane_id, {text: resumePrompt, enter: true}).then(function (r) {
+          if (r && r.ok) { tilePollChat(t); }
+        }).catch(function () {});
+      },
+      onTerminal: function () { setTileMode(t, 'term'); },
+    });
+    if (tileErrCard) wrap.appendChild(tileErrCard);
     if(t.conversationMapDispose) t.conversationMapDispose();
     var main = mountConversationScroll(t.body, wrap);
     syncChatLive(main, t.agent || {}, function () { return WB.on && !t.removed && t.mode === 'chat' && !!t.agent.status; });

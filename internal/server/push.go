@@ -60,7 +60,7 @@ func (d DeviceToken) wants(kind string) bool {
 		return true
 	}
 	for _, k := range d.Kinds {
-		if k == kind {
+		if k == kind || (kind == "error" && k == "waiting") {
 			return true
 		}
 	}
@@ -634,6 +634,13 @@ func (p *PushManager) copy(a Alert) (string, string, int) {
 			return name + " still needs you", a.Task, -1
 		}
 		return name + " needs you", a.Task, -1
+	}
+	if a.Kind == "error" {
+		body := a.ErrorText
+		if body == "" {
+			body = a.Task
+		}
+		return name + " hit an error", body, 0
 	}
 	return name + " finished", a.Task, -1
 }

@@ -66,15 +66,23 @@ func hookError(raw json.RawMessage, fallback string) string {
 
 // A cancellation/error must survive the server's independent working-to-idle
 // poller. A subsequent actual turn clears it; queued input does not.
-func applyTurnOutcome(event, pane string) {
+func applyTurnOutcome(event, pane, errorText string) {
 	path := state.TurnOutcomePath(pane)
+	errPath := state.TurnErrorPath(pane)
 	switch event {
 	case "Interrupt":
 		_ = state.WriteMarker(path, "interrupted")
+		state.Remove(errPath)
 	case "StopFailure":
 		_ = state.WriteMarker(path, "error")
+		if msg := clampData(strings.TrimSpace(errorText), 160); msg != "" {
+			_ = state.WriteMarker(errPath, msg)
+		} else {
+			state.Remove(errPath)
+		}
 	case "Stop", "UserPromptSubmit", "TurnStarted", "SessionStart", "SessionEnd":
 		state.Remove(path)
+		state.Remove(errPath)
 	}
 }
 

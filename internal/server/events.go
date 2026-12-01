@@ -72,6 +72,8 @@ type AgentStatus struct {
 	StatusOnly     bool
 	Notify         bool
 	EndReason      string // interrupted | error suppress the successful-completion alert
+	Errored        bool   // true when the pane settled on an error (transcript or StopFailure)
+	ErrorText      string // short error summary for push and UI surfacing
 	// Confirmed is true only when the idle state has lifecycle evidence
 	// (a hook-written finish marker or a native transcript boundary). Screen/CPU
 	// inference is useful for the radar display, but is not enough to push "done".
@@ -105,10 +107,11 @@ func (a AgentStatus) key() string {
 // SSE `alert` event (for an in-app banner) and the trigger for a push (later).
 type Alert struct {
 	Pane         string `json:"pane"`
-	Kind         string `json:"kind"` // "waiting" | "done"
+	Kind         string `json:"kind"` // "waiting" | "done" | "error"
 	Agent        string `json:"agent"`
 	Loc          string `json:"loc"`
 	Task         string `json:"task"`
+	ErrorText    string `json:"error_text,omitempty"`
 	HomeID       string `json:"home_id,omitempty"`
 	SessionID    string `json:"session_id,omitempty"`
 	Client       string `json:"client,omitempty"`
@@ -449,6 +452,11 @@ func (h *hub) tick() {
 		}
 		if h.completionReady(a, p, existed) {
 			h.emitAlert(Alert{Pane: a.PaneID, Kind: "done", Agent: a.Agent, Loc: a.Loc, Task: a.Task, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client, CompletionID: a.CompletionID, Instance: a.Instance})
+		}
+		if prev != nil && a.Role != "supervisor" && !a.StatusOnly && (!a.explicitNotifyConsent() || a.Notify) &&
+			a.Status == "idle" && a.Errored &&
+			(!existed || !p.Errored) {
+			h.emitAlert(Alert{Pane: a.PaneID, Kind: "error", Agent: a.Agent, Loc: a.Loc, Task: a.Task, ErrorText: a.ErrorText, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client})
 		}
 		// ALERTS are worker events too. hq-meta-layer took the supervisor out of the
 		// tally and the headline but left this loop alerting for it, so HQ still pushed

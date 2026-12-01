@@ -327,7 +327,7 @@ func crashBurstMarker(pane, errHead string) string {
 // does not knock again. It is still journaled (the hook appends every StopFailure before
 // this runs), so HQ sees a storm by pulling the journal; no count reaches the wake line —
 // the marker's count is bookkeeping only.
-func nudgeCrash(pane, errHead string) {
+func nudgeCrash(pane, errHead string) bool {
 	field := "turn died (agent/API error)"
 	if e := clampData(errHead, 100); e != "" {
 		field = `err:"` + e + `"` // agent/runtime-authored → DATA
@@ -336,9 +336,10 @@ func nudgeCrash(pane, errHead string) {
 		// Inside the window: the incident is already announced. The marker counted the
 		// repeat and the journal has its record; HQ answers the incident, not each record.
 		_ = n
-		return
+		return false
 	}
 	nudgeHQ(pane, hqwake.Line(hqwake.ClassCrash, wakeHead(pane), field))
+	return true
 }
 
 // crashBurstCount records this failure and reports how many have landed in the window and

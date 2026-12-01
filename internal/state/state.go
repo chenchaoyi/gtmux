@@ -178,6 +178,9 @@ func ActivePath(pane string) string { return filepath.Join(ActiveDir(), pane) }
 // TurnOutcomePath retains an interrupted/failed turn for polling consumers.
 func TurnOutcomePath(pane string) string { return StorePath("turn-outcome", pane) }
 
+// TurnErrorPath retains the clamped StopFailure error summary for polling consumers.
+func TurnErrorPath(pane string) string { return StorePath("turn-error", pane) }
+
 // TurnIDPath is the upstream turn identity, when its hooks supply one.
 func TurnIDPath(pane string) string { return StorePath("turn-id", pane) }
 
@@ -197,7 +200,7 @@ func ReapOrphanTurnMarkers(live map[string]bool) int {
 	removed := 0
 	// watched/ is included: a watched plain pane is dropped from the radar the moment
 	// its pane closes (tiered-pane-control), the same lifecycle as the turn markers.
-	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), StorePath("turn-outcome"), StorePath("turn-id"), TerminalLifecycleDir()} {
+	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), StorePath("turn-outcome"), StorePath("turn-error"), StorePath("turn-id"), TerminalLifecycleDir()} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			continue

@@ -718,6 +718,12 @@ func pushCopy(a server.Alert, paneText func(string) (string, bool)) (string, str
 	if a.Pane != "" {
 		title = a.Pane + " · " + title
 	}
+	if a.Kind == "error" {
+		if a.ErrorText != "" {
+			return title, "⚠ " + a.ErrorText, 0
+		}
+		return title, i18n.Tr("⚠ Turn ended with an error", "⚠ 本轮执行异常中断"), 0
+	}
 	if a.Client == "chatgpt_desktop" {
 		if a.Kind == "waiting" {
 			return title, i18n.Tr("Needs your attention · continue in ChatGPT desktop", "需要处理，请在 ChatGPT 桌面版继续"), 0
@@ -1589,7 +1595,7 @@ func agentStatusesFromPanes(panes []radar.Pane) []server.AgentStatus {
 		}
 		out = append(out, server.AgentStatus{
 			FollowRevision: revision, PaneID: p.PaneID, Agent: p.Agent, Loc: p.Loc, Task: p.Task, Status: p.Status,
-			EndReason: p.EndReason, Confirmed: p.Confirmed, CompletionID: p.CompletionID, CompletedAt: p.CompletedAt, Instance: p.Instance,
+			EndReason: p.EndReason, Errored: p.Errored, ErrorText: p.ErrorText, Confirmed: p.Confirmed, CompletionID: p.CompletionID, CompletedAt: p.CompletedAt, Instance: p.Instance,
 			Since: p.Since, Role: p.Role(), SessionID: p.NativeSessionID(), HomeID: p.NativeHomeID(), Client: p.DesktopClient(), StatusOnly: p.StatusOnlyDesktop(), Notify: p.DesktopNotifications(),
 		})
 	}
