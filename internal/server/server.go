@@ -204,6 +204,10 @@ type Deps struct {
 	// Mac with no HQ home is an ordinary machine rather than a failure.
 	HQKnowledge func() ([]byte, error)
 
+	// HQKnowledgeBodyMatch returns live entry IDs whose plaintext body matches all
+	// whitespace-separated query terms in q. Optional: nil falls back to metadata-only q.
+	HQKnowledgeBodyMatch func(q string) (map[string]bool, error)
+
 	// HQMemory writes the supervisor's whole memory — board, knowledge base and the
 	// operator's LOCAL.md — as one archive.
 	//

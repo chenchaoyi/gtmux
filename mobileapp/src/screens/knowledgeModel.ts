@@ -16,8 +16,8 @@
 // The rules below are judgments (what leads, what counts as overdue, what a topic with no
 // entries means), which is why they live here and are tested, rather than in the view.
 
-import {knowledgeTopic, knowledgeKind, knowledgeProvenance, knowledgeUse} from './knowledgePresentation';
-import {KnowledgeEntry, KnowledgeIndex, KnowledgeTopic} from '../api/client';
+import {knowledgeTopic, knowledgeKind, knowledgeProvenance, knowledgeUse, isStandingKnowledgeUse} from './knowledgePresentation';
+import {KnowledgeCandidateItem, KnowledgeEntry, KnowledgeIndex, KnowledgeTopic} from '../api/client';
 
 /**
  * The age at which a pending promotion is overdue.
@@ -35,16 +35,23 @@ export interface PromotionRow {
   overdue: boolean;
 }
 
+export type KnowledgeFilter = 'all' | 'rules' | 'hits' | 'sensitive';
+export type KnowledgeSort = 'recent' | 'hits';
+
 export interface KnowledgeView {
   /** What the commander owes, oldest first — the debt, not the newest news. */
   promotions: PromotionRow[];
   /** The most recent writes, newest first. */
   recent: KnowledgeEntry[];
+  /** Highest-referenced entries, most hits first. */
+  mostUsed: KnowledgeEntry[];
   /** The vocabulary, biggest first, with empty topics dropped. */
   topics: KnowledgeTopic[];
   /** Every live entry, newest first — what a topic drill-down filters. */
   entries: KnowledgeEntry[];
   candidates: {pending: number; oldestSec: number};
+  /** Bounded pending capture/mined notes ready to inspect. */
+  candidateItems: KnowledgeCandidateItem[];
   /** True when there is nothing at all: no entries, no queue. */
   empty: boolean;
 }
@@ -70,16 +77,32 @@ export function buildKnowledgeView(idx: KnowledgeIndex, nowSecs: number, recentC
     })
     // Oldest first: this is a debt list, and the oldest debt is the one rotting.
     .sort((a, b) => b.ageSec - a.ageSec);
+  const mostUsed = [...entries]
+    .sort((a, b) => (b.hits ?? 0) - (a.hits ?? 0) || (b.at ?? 0) - (a.at ?? 0))
+    .slice(0, recentCount);
   return {
     promotions,
     recent: entries.slice(0, recentCount),
+    mostUsed,
     // Empty topics are vocabulary, not content — six built-ins ship with every install, so
     // listing them all would put five empty rows above the one that has 137 entries.
     topics: (idx.topics ?? []).filter(t => t.count > 0).sort((a, b) => b.count - a.count),
     entries,
     candidates: {pending: idx.candidates?.pending ?? 0, oldestSec: idx.candidates?.oldest_sec ?? 0},
+    candidateItems: idx.candidate_items ?? [],
     empty: entries.length === 0 && (idx.promotions?.pending ?? 0) === 0,
   };
+}
+
+export function filterEntriesByFacet(entries: KnowledgeEntry[], facet: KnowledgeFilter): KnowledgeEntry[] {
+  if (facet === 'all') return entries;
+  if (facet === 'rules') return entries.filter(isStandingKnowledgeUse);
+  if (facet === 'hits') {
+    return entries
+      .filter(e => (e.hits ?? 0) >= 2)
+      .sort((a, b) => (b.hits ?? 0) - (a.hits ?? 0) || (b.at ?? 0) - (a.at ?? 0));
+  }
+  return entries.filter(e => !!e.sensitive);
 }
 
 /** entriesOfTopic filters the live set, keeping the index's newest-first order. */

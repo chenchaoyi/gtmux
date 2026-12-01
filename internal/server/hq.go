@@ -128,7 +128,7 @@ type knowledgeAct struct {
 
 // filterKnowledgeIndex applies optional ?topic=, ?kind=, and ?q= filters to a marshaled
 // KnowledgeIndexPayload JSON while preserving all top-level metadata fields.
-func filterKnowledgeIndex(raw []byte, topic, kind, q string) ([]byte, error) {
+func filterKnowledgeIndex(raw []byte, topic, kind, q string, bodyMatches map[string]bool) ([]byte, error) {
 	if topic == "" && kind == "" && q == "" {
 		return raw, nil
 	}
@@ -140,7 +140,7 @@ func filterKnowledgeIndex(raw []byte, topic, kind, q string) ([]byte, error) {
 	if !ok {
 		return raw, nil
 	}
-	needle := strings.ToLower(strings.TrimSpace(q))
+	terms := strings.Fields(strings.ToLower(strings.TrimSpace(q)))
 	filtered := make([]any, 0, len(entries))
 	for _, item := range entries {
 		row, ok := item.(map[string]any)
@@ -157,21 +157,31 @@ func filterKnowledgeIndex(raw []byte, topic, kind, q string) ([]byte, error) {
 				continue
 			}
 		}
-		if needle != "" {
-			matched := false
-			for _, field := range []string{"id", "title", "alt_title", "topic", "kind"} {
-				if s, _ := row[field].(string); s != "" && strings.Contains(strings.ToLower(s), needle) {
-					matched = true
-					break
-				}
-			}
+		if len(terms) > 0 {
+			id, _ := row["id"].(string)
+			matched := bodyMatches != nil && bodyMatches[id]
 			if !matched {
+				var sb strings.Builder
+				for _, field := range []string{"id", "title", "alt_title", "topic", "kind"} {
+					if s, _ := row[field].(string); s != "" {
+						sb.WriteString(strings.ToLower(s))
+						sb.WriteByte(' ')
+					}
+				}
 				if tags, ok := row["tags"].([]any); ok {
 					for _, tv := range tags {
-						if s, _ := tv.(string); strings.Contains(strings.ToLower(s), needle) {
-							matched = true
-							break
+						if s, _ := tv.(string); s != "" {
+							sb.WriteString(strings.ToLower(s))
+							sb.WriteByte(' ')
 						}
+					}
+				}
+				hay := sb.String()
+				matched = true
+				for _, term := range terms {
+					if !strings.Contains(hay, term) {
+						matched = false
+						break
 					}
 				}
 			}
@@ -240,7 +250,14 @@ func (s *Server) handleHQKnowledge(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	q := r.URL.Query()
-	filtered, err := filterKnowledgeIndex(b, q.Get("topic"), q.Get("kind"), q.Get("q"))
+	queryText := strings.TrimSpace(q.Get("q"))
+	var bodyMatches map[string]bool
+	if queryText != "" && s.deps.HQKnowledgeBodyMatch != nil {
+		if m, err := s.deps.HQKnowledgeBodyMatch(queryText); err == nil {
+			bodyMatches = m
+		}
+	}
+	filtered, err := filterKnowledgeIndex(b, q.Get("topic"), q.Get("kind"), queryText, bodyMatches)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("knowledge unavailable"))
 		return

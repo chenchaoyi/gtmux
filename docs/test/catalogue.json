@@ -21267,9 +21267,27 @@
           "dynamic": false,
           "layer": "L2",
           "design": "KBL-GOLDEN"
+        },
+        {
+          "id": "MAP-9b246423c4b0",
+          "line": 1,
+          "kind": "reviewed-selector",
+          "name": "\"desc\":\"where the eval sets live\"",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBL-GOLDEN,KBS-003,KBU-001"
+        },
+        {
+          "id": "MAP-b541bb3d213d",
+          "line": 1,
+          "kind": "reviewed-selector",
+          "name": "\"candidate_items\"",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBL-GOLDEN,KBS-003,KBU-001"
         }
       ],
-      "sha256": "ca1d03b864462bf25313562c9db77e1615e2dfe0e67d7b28657607c692180dc3"
+      "sha256": "b30656ef8120c320e69134c54310db4349756b962f08d3ed313462e1bc5d752e"
     },
     "internal/knowledge/testdata/golden/cli/list.json.golden": {
       "layer": "L2",
@@ -27514,7 +27532,7 @@
       ]
     },
     "internal/server/hq_test.go": {
-      "sha256": "a7cec32b0e15b14581f3d4f77ed40cbd8955f198ef53e50a1c3498582d4df2aa",
+      "sha256": "ce2c37b2b5b1d3d0b52761ca9cd6520db9a8cb77045441697c81be34f9e76f9d",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -27662,6 +27680,15 @@
           "dynamic": false,
           "layer": "L2",
           "design": "KBCARRIER-REVISION,KBS-004"
+        },
+        {
+          "id": "MAP-bc15eb3e19ac",
+          "line": 544,
+          "kind": "reviewed-selector",
+          "name": "TestKBU001KnowledgeBodySearchAndCandidates",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KBCARRIER-REVISION,KBS-004,KBU-001"
         }
       ]
     },
@@ -74654,6 +74681,31 @@
         }
       ],
       "sha256": "14cd8609cdb11536d3322e0992db5697334eb460af1863bb3d0050677eb20a92"
+    },
+    "mobileapp/src/screens/KnowledgeSheet.ux.test.tsx": {
+      "layer": "L1",
+      "stack": "reviewed implementation",
+      "cases": [
+        {
+          "id": "MAP-885a4dc607a2",
+          "line": 30,
+          "kind": "reviewed-selector",
+          "name": "KBU-002 Mobile KnowledgeSheet separates language badge from title",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBU-002,KBU-003"
+        },
+        {
+          "id": "MAP-23f3e495e9cb",
+          "line": 149,
+          "kind": "reviewed-selector",
+          "name": "KBU-003 Mobile KnowledgeSheet expands pending candidates to ask HQ",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBU-002,KBU-003"
+        }
+      ],
+      "sha256": "58914134485ec19dc9a26fa72f13c3a0ccbf769f126fec608e3cb9ab432c6207"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

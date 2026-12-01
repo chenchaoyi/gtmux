@@ -1975,11 +1975,13 @@
   "internal/knowledge/testdata/golden/api/index.json.golden": {
     "cases": [
       "KBL-GOLDEN",
-      "KBS-003"
+      "KBS-003",
+      "KBU-001"
     ],
     "selectors": [
       "\"task\":\"t-9\"",
-      "\"desc\":\"where the eval sets live\""
+      "\"desc\":\"where the eval sets live\"",
+      "\"candidate_items\""
     ]
   },
   "internal/knowledge/testdata/golden/cli/list.json.golden": {
@@ -2360,11 +2362,13 @@
   "internal/server/hq_test.go": {
     "cases": [
       "KBCARRIER-REVISION",
-      "KBS-004"
+      "KBS-004",
+      "KBU-001"
     ],
     "selectors": [
       "TestHQKnowledgeActClosesTheVerbList",
-      "TestHQKnowledgeETagGzipAndFiltering"
+      "TestHQKnowledgeETagGzipAndFiltering",
+      "TestKBU001KnowledgeBodySearchAndCandidates"
     ]
   },
   "internal/server/observed_conversation_test.go": {
@@ -7460,6 +7464,16 @@
     ],
     "selectors": [
       "PDS-002 ApiWatch exponentially widens quiet window on persistent failures and classifies suspended timeouts as info"
+    ]
+  },
+  "mobileapp/src/screens/KnowledgeSheet.ux.test.tsx": {
+    "cases": [
+      "KBU-002",
+      "KBU-003"
+    ],
+    "selectors": [
+      "KBU-002 Mobile KnowledgeSheet separates language badge from title",
+      "KBU-003 Mobile KnowledgeSheet expands pending candidates to ask HQ"
     ]
   }
 }

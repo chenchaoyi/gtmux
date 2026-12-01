@@ -540,3 +540,72 @@ func TestHQKnowledgeETagGzipAndFiltering(t *testing.T) {
 		t.Fatalf("filtered entries = %+v; want only pitfalls/alias-noop", filtered.Entries)
 	}
 }
+
+func TestKBU001KnowledgeBodySearchAndCandidates(t *testing.T) {
+	payload := `{
+		"entries": [
+			{"id":"pitfalls/alpha","topic":"pitfalls","title":"Generic title","kind":"pitfalls"},
+			{"id":"workflows/beta","topic":"workflows","title":"Release checklist","kind":"howto"}
+		],
+		"topics": [
+			{"name":"pitfalls","count":1,"builtin":true},
+			{"name":"workflows","count":1,"builtin":true}
+		],
+		"promotions": {"pending":0},
+		"candidates": {"pending":2,"oldest_sec":120},
+		"candidate_items": [
+			{"key":"pitfalls/cand-1","topic":"pitfalls","lesson":"Check disk space before running jest","at":1796114000},
+			{"key":"workflows/cand-2","topic":"workflows","lesson":"Prefer transcript_full.jsonl for agy","at":1796114500}
+		]
+	}`
+	s := hqTestServer(t, Deps{
+		HQKnowledge: func() ([]byte, error) { return []byte(payload), nil },
+		HQKnowledgeBodyMatch: func(q string) (map[string]bool, error) {
+			if strings.Contains(strings.ToLower(q), "reconcile-flag") {
+				return map[string]bool{"pitfalls/alpha": true}, nil
+			}
+			return map[string]bool{}, nil
+		},
+	})
+
+	// 1. Body-only query matches pitfalls/alpha via HQKnowledgeBodyMatch even though its title has no match.
+	w := hqGet(t, s, "/api/hq/knowledge?q=reconcile-flag", "master")
+	if w.Code != http.StatusOK {
+		t.Fatalf("body search status = %d; want 200", w.Code)
+	}
+	var res struct {
+		Entries []struct {
+			ID string `json:"id"`
+		} `json:"entries"`
+		CandidateItems []struct {
+			Key    string `json:"key"`
+			Lesson string `json:"lesson"`
+		} `json:"candidate_items"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(res.Entries) != 1 || res.Entries[0].ID != "pitfalls/alpha" {
+		t.Fatalf("body search entries = %+v; want only pitfalls/alpha", res.Entries)
+	}
+	if len(res.CandidateItems) != 2 || res.CandidateItems[0].Key != "pitfalls/cand-1" {
+		t.Fatalf("candidate_items = %+v; want 2 items", res.CandidateItems)
+	}
+
+	// 2. Non-matching query excludes non-matching entries.
+	w2 := hqGet(t, s, "/api/hq/knowledge?q=unmatched-needle", "master")
+	if w2.Code != http.StatusOK {
+		t.Fatalf("unmatched status = %d; want 200", w2.Code)
+	}
+	var res2 struct {
+		Entries []struct {
+			ID string `json:"id"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(w2.Body.Bytes(), &res2); err != nil {
+		t.Fatalf("unmarshal2: %v", err)
+	}
+	if len(res2.Entries) != 0 {
+		t.Fatalf("unmatched entries = %+v; want empty", res2.Entries)
+	}
+}

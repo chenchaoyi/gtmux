@@ -25,6 +25,7 @@ export interface KnowledgeEntryReaderProps {
   ageOf: (at?: number) => string;
   onRetry: () => void;
   onAct: (kind: RecordAction, id: string, revision?: string) => void;
+  onAskHQ?: (prompt: string) => void;
 }
 
 function Disclosure({id, title, open, toggle, pal, children}: {
@@ -40,12 +41,13 @@ function Disclosure({id, title, open, toggle, pal, children}: {
   </View>;
 }
 
-export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct}: KnowledgeEntryReaderProps) {
+export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onAskHQ}: KnowledgeEntryReaderProps) {
   const insets = useSafeAreaInsets();
   const [bodyOpen, setBodyOpen] = React.useState(true);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [recordOpen, setRecordOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [preferOriginal, setPreferOriginal] = React.useState(false);
   const [anchor, setAnchor] = React.useState<MenuAnchor | null>(null);
   const more = React.useRef<View>(null);
   const mounted = React.useRef(true);
@@ -53,7 +55,7 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
   const current = React.useRef({entry: '', scope});
   current.current = {entry: JSON.stringify([entry?.id, entry?.revision]), scope};
   React.useEffect(() => {
-    setBodyOpen(true); setHistoryOpen(false); setRecordOpen(false); setMenuOpen(false);
+    setBodyOpen(true); setHistoryOpen(false); setRecordOpen(false); setMenuOpen(false); setPreferOriginal(false);
   }, [entry?.id, scope]);
   React.useEffect(() => setMenuOpen(false), [entry?.revision]);
   const t = (en: string, cn: string) => zh ? cn : en;
@@ -68,7 +70,13 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     </>}
   </View>;
 
-  const resolved = resolveEntry(entry, zh);
+  const hasAlternate = !!(entry.alt_title || entry.alt_body);
+  const baseResolved = resolveEntry(entry, zh);
+  const resolved = hasAlternate && preferOriginal
+    ? (baseResolved.title === entry.alt_title
+        ? {title: entry.title, body: entry.body, tag: entry.lang ?? ''}
+        : {title: entry.alt_title || entry.title, body: entry.alt_body ?? entry.body, tag: entry.alt_lang ?? ''})
+    : baseResolved;
   const parts = knowledgeReading(resolved.body);
   const use = knowledgeUsage(entry, zh);
   const actions = actsFor(entry);
@@ -86,16 +94,44 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     : action.kind === 'carry' ? t('Write instructions', '写入指令')
     : action.kind === 'land' ? t('Record result', '记录结果')
     : action.kind === 'withdraw' ? t('Cancel plan', '取消安排') : t('No longer applicable', '不再适用');
-  const items: MenuItem[] = secondary.map(action => ({key: action.kind, label: label(action),
-    icon: action.kind === 'land' ? 'check' : action.kind === 'withdraw' ? 'return' : 'trash',
-    danger: action.kind === 'retire', onPress: () => run(action)}));
+  const items: MenuItem[] = [
+    ...(onAskHQ ? [{
+      key: 'revise',
+      label: t('Ask HQ to revise', '请 HQ 修订'),
+      icon: 'pencil' as const,
+      danger: false,
+      onPress: () => onAskHQ(zh ? `请核对并修订知识条目 ${entryID}：` : `Please review and revise knowledge entry ${entryID}: `),
+    }] : []),
+    ...secondary.map(action => ({key: action.kind, label: label(action),
+      icon: (action.kind === 'land' ? 'check' : action.kind === 'withdraw' ? 'return' : 'trash') as 'check' | 'return' | 'trash',
+      danger: action.kind === 'retire', onPress: () => run(action)})),
+  ];
   const colors: MdColors = {text: pal.fg, dim: pal.fg2, code: pal.fg, codeBg: pal.surface, border: pal.divider, link: pal.fg};
   const markdown = (source: string) => <MarkdownView source={source} colors={colors} fontSize={16} selectable calmEmphasis />;
+  const altToggleLabel = hasAlternate
+    ? (resolved.title === entry.title
+        ? (entry.alt_lang === 'en' ? t('View English', '查看英文') : t('View translation', '查看译文'))
+        : (entry.lang === 'zh' ? t('View Chinese', '查看中文原文') : t('View original', '查看原文')))
+    : '';
   return <View style={styles.reader}>
     <ScrollView testID="knowledge-entry-reading" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
       <Text accessibilityRole="header" style={[styles.title, {color: pal.fg}]}>{splitTitleKey(resolved.title, entry.id).rest}</Text>
       <View style={styles.metadata}>
-        <View testID="knowledge-use-summary" style={styles.status}><Text style={[styles.meta, {color: pal.fg2}]}>{[ageOf(entry.at), use.state || use.title].filter(Boolean).join(' · ')}</Text></View>
+        <View testID="knowledge-use-summary" style={styles.status}>
+          <Text style={[styles.meta, {color: pal.fg2}]}>
+            {[ageOf(entry.at), (entry.hits ?? 0) >= 2 ? `×${entry.hits}` : '', use.state || use.title].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+        {hasAlternate && (
+          <TouchableOpacity
+            testID="knowledge-entry-lang-toggle"
+            accessibilityRole="button"
+            onPress={() => setPreferOriginal(v => !v)}
+            style={[styles.langToggle, {borderColor: pal.divider, backgroundColor: pal.surface}]}
+          >
+            <Text style={{fontSize: 12, fontWeight: '600', color: pal.fg2}}>{altToggleLabel}</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity ref={more} testID="knowledge-entry-more" accessibilityRole="button" accessibilityLabel={t('More entry actions', '更多条目操作')}
           accessibilityState={{expanded: menuOpen}} style={styles.more} onPress={() => {
             setAnchor(null); more.current?.measureInWindow((x, y, width, height) => setAnchor({x, y, width, height})); setMenuOpen(true);
@@ -145,6 +181,7 @@ const styles = StyleSheet.create({
   title: {fontSize: 21, lineHeight: 29, fontWeight: '700'},
   metadata: {flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 2},
   status: {flex: 1},
+  langToggle: {minHeight: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center'},
   more: {minHeight: 44, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 4},
   meta: {fontSize: 13, lineHeight: 20},
   guidance: {marginTop: 28, gap: 14, marginBottom: 8},

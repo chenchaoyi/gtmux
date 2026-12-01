@@ -93,13 +93,24 @@ type KnowledgeQueue struct {
 	OldestSec int64 `json:"oldest_sec,omitempty"`
 }
 
+// KnowledgeCandidateRow is one pending capture/mined note waiting for HQ to write up.
+type KnowledgeCandidateRow struct {
+	Key    string `json:"key"`
+	Topic  string `json:"topic"`
+	Lesson string `json:"lesson"`
+	Source string `json:"source,omitempty"`
+	Pane   string `json:"pane,omitempty"`
+	At     int64  `json:"at"`
+}
+
 // KnowledgeIndexPayload is the whole index: entries newest first, the vocabulary, and
 // the two maintenance figures.
 type KnowledgeIndexPayload struct {
-	Entries    []KnowledgeEntryRow `json:"entries"`
-	Topics     []KnowledgeTopicRow `json:"topics"`
-	Promotions KnowledgeQueue      `json:"promotions"`
-	Candidates KnowledgeQueue      `json:"candidates"`
+	Entries        []KnowledgeEntryRow     `json:"entries"`
+	Topics         []KnowledgeTopicRow     `json:"topics"`
+	Promotions     KnowledgeQueue          `json:"promotions"`
+	Candidates     KnowledgeQueue          `json:"candidates"`
+	CandidateItems []KnowledgeCandidateRow `json:"candidate_items,omitempty"`
 }
 
 // rowOf projects a folded live op onto the index row.
@@ -164,14 +175,15 @@ func stampOf(path string) fileStamp {
 }
 
 type indexCacheEntry struct {
-	ledger  fileStamp
-	pending fileStamp
-	entries []KnowledgeEntryRow
-	topics  []KnowledgeTopicRow
-	promN   int
-	promOld int64
-	candN   int
-	candOld int64
+	ledger    fileStamp
+	pending   fileStamp
+	entries   []KnowledgeEntryRow
+	topics    []KnowledgeTopicRow
+	promN     int
+	promOld   int64
+	candN     int
+	candOld   int64
+	candItems []KnowledgeCandidateRow
 }
 
 var (
@@ -219,6 +231,7 @@ func loadIndexCache() (*indexCacheEntry, bool) {
 	pending, oldestAt := pendingPromotions(live)
 	candN := 0
 	var candOld int64
+	var candItems []KnowledgeCandidateRow
 	if cands, err := readCandidates(); err == nil && len(cands) > 0 {
 		candN = len(cands)
 		candOld = cands[0].At
@@ -227,16 +240,26 @@ func loadIndexCache() (*indexCacheEntry, bool) {
 				candOld = c.At
 			}
 		}
+		// Keep up to 20 newest pending candidates for remote inspection.
+		const maxCandidateItems = 20
+		for i := len(cands) - 1; i >= 0 && len(candItems) < maxCandidateItems; i-- {
+			cd := cands[i]
+			candItems = append(candItems, KnowledgeCandidateRow{
+				Key: cd.Key, Topic: cd.Topic, Lesson: cd.Lesson,
+				Source: cd.Source, Pane: cd.Pane, At: cd.At,
+			})
+		}
 	}
 	c := &indexCacheEntry{
-		ledger:  stampOf(knowledgeLedgerPath()),
-		pending: stampOf(pendingDistillPath()),
-		entries: entries,
-		topics:  topics,
-		promN:   len(pending),
-		promOld: oldestAt,
-		candN:   candN,
-		candOld: candOld,
+		ledger:    stampOf(knowledgeLedgerPath()),
+		pending:   stampOf(pendingDistillPath()),
+		entries:   entries,
+		topics:    topics,
+		promN:     len(pending),
+		promOld:   oldestAt,
+		candN:     candN,
+		candOld:   candOld,
+		candItems: candItems,
 	}
 	indexCacheMu.Lock()
 	indexCache = c
@@ -265,7 +288,48 @@ func KnowledgeIndex(now int64) KnowledgeIndexPayload {
 	if c.candN > 0 && c.candOld > 0 {
 		out.Candidates.OldestSec = now - c.candOld
 	}
+	if len(c.candItems) > 0 {
+		out.CandidateItems = append([]KnowledgeCandidateRow(nil), c.candItems...)
+	}
 	return out
+}
+
+// KnowledgeBodyMatchIDs returns live entry IDs whose plaintext body (or alt body)
+// contains every whitespace-separated case-insensitive term in q. Encrypted entries
+// are skipped without invoking vault decryption.
+func KnowledgeBodyMatchIDs(q string) (map[string]bool, error) {
+	terms := strings.Fields(strings.ToLower(strings.TrimSpace(q)))
+	if len(terms) == 0 {
+		return nil, nil
+	}
+	live, err := liveKnowledge()
+	if err != nil {
+		return nil, err
+	}
+	matches := map[string]bool{}
+	for _, op := range live {
+		if HasEncryptedContent(op) {
+			continue
+		}
+		hay := strings.ToLower(op.Body)
+		if op.Alt != nil && op.Alt.Body != "" {
+			hay += "\n" + strings.ToLower(op.Alt.Body)
+		}
+		if hay == "" {
+			continue
+		}
+		ok := true
+		for _, term := range terms {
+			if !strings.Contains(hay, term) {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			matches[op.ID] = true
+		}
+	}
+	return matches, nil
 }
 
 // KnowledgeIndexJSON is KnowledgeIndex marshaled, for the serve dep.
