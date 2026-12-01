@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1597 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1600 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3926 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3933 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2899 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -795,6 +795,12 @@
 | SID-006 | Show bilingual last-known/read-only guidance, preserve visible turns, disable relevant chat send controls while this state applies and restore normal verified behavior afterward. Keep identity-scoped late-result guards and unchanged-poll memo behavior. No automatic resend, rebind or restore. |
 | SID-007 | One server conversation projection stays one row; association-pending and last-known-history labels are consistent and never described as confirmed external ownership. Unconfirmed history is visibly read-only and cannot dispatch send. Verified recovery removes the restriction; stale responses cannot affect a new target. Normal external and existing owner/guest boundaries stay unchanged. |
 | SID-008 | A missing verified session ID stays missing. Pending relation is labeled as such, distinct from confirmed external placement, and source row keys/targets retain existing meaning. No focus, input, installation or real screenshot is performed. |
+| SPP-001 | .cx-keys is not hidden on desktop; expanded diff paths and wrap=false survive poll re-renders; Expand/Collapse all toggles cleanly; failed diff renders a Retry button. |
+| SPP-002 | pollConversationStatus detects error/bg/since changes and refreshes UI; .chat-state reflects errored state rather than green idle; Chat renders jump-to-bottom control and toggles Collapse all / Expand all. |
+| SPP-003 | Tile mounts approval interaction options when waiting; chat send triggers tilePollChat; cmdk lists readable native sessions; ArrowUp in focused terminal does not cycle panes. |
+| SPP-004 | Light surfaces and dark={false} syntax colors are used; code text is selectable; Expand/Collapse toggles folded state; Refresh re-invokes client.diff; Wrap toggle persists to AsyncStorage. |
+| SPP-005 | terminalLayout persists via AsyncStorage; DesktopConversationView renders display menu and fullscreen button; light Chat fullscreen bar uses pal.surface; Diff is enabled for detached-HEAD tmux panes; HistoryModal clear offers scoped vs all-projects choice. |
+| SPP-006 | Mobile Trace renders overview bar, splits Kind and Session into separate sections, uses readingColors(pal).link, and calls onJumpToTurn; Web Trace calls onJumpToTurn, omits duplicate context=1, and uses ETag polling. |
 | WHS-008 | Normal height retains the direct controls and hides the compact entry. Visible controls keep their bounds and target sizes. Switching to radar retires the old modal, and no input is sent. |
 | STM-001 | Simulated APFS st_dev renumbering passes CheckStorageLayout, ReadStorageLayout, ChangePurposeLayout, agentclient.InputDir, Paths.storageLayoutForRoot, and DSH inputStore without fencing or /dev/null fallback, while altered Inode, Mode, or mismatched child device continues to fail closed. |
 | STM-002 | GuardStatus marks Healthy=false when sleepguard.sh watches an outdated state/revoke path; Revoke writes stand-down markers to both active RevokePath and owned legacy watched paths inside state.Dir(); and purpose migration stands down legacy sleepguard before moving server-mode and offers re-enabling on the new path. |

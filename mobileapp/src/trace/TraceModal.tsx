@@ -29,6 +29,7 @@ import { Agent, primary } from '../api/types';
 import { Lang, statusLabel } from '../i18n';
 import { useModalEscape } from '../keys/useModalEscape';
 import { Palette, BRAND } from '../ui/theme';
+import { readingColors } from '../ui/ReadingPalette';
 import { AnchoredMenu, MenuAnchor, MenuItem } from '../ui/AnchoredMenu';
 import { MODAL_ORIENTATIONS } from '../ui/modalOrientations';
 import { useTraceSplit } from '../ui/layout';
@@ -59,6 +60,7 @@ import {
   prependHistory,
   filter,
   groupTurns,
+  overview,
   sourceInfo,
   overviewFacts,
   previewText,
@@ -72,6 +74,13 @@ import {
   traceEventPreview,
 } from './TraceTimelineRow';
 
+export type TraceJumpTarget = {
+  recordId?: string;
+  turnOrdinal?: number;
+  sourceIndex: number;
+  turnKey: string;
+};
+
 type Props = {
   visible: boolean;
   agent: Agent;
@@ -83,6 +92,7 @@ type Props = {
   lang: Lang;
   fontSize?: number;
   onClose: () => void;
+  onJumpToTurn?: (target: TraceJumpTarget) => void;
   failed?: boolean;
   onRetry?: () => void;
   retrying?: boolean;
@@ -141,6 +151,7 @@ export function TraceReader({
   lang,
   fontSize = 15,
   onClose,
+  onJumpToTurn,
   failed,
   onRetry,
   retrying,
@@ -452,14 +463,15 @@ export function TraceReader({
   async function openFile(reference: string) {
     if (!client || !chosen) return;
     try {
-      await nativeDocumentPreview.open(
-        client.documentRequest(
+      await nativeDocumentPreview.open({
+        ...client.documentRequest(
           reference,
           chosen.event.session,
           agent.home_id || '',
           lang,
         ),
-      );
+        appearance: darkCodeBackground(pal.bg) ? 'dark' : 'light',
+      });
     } catch (error) {
       Alert.alert(
         zh ? '无法打开文件' : 'Could not open file',
@@ -467,6 +479,13 @@ export function TraceReader({
           error instanceof DocumentError ? error.reason : 'failed',
           zh,
         ),
+        [
+          {
+            text: zh ? '复制路径' : 'Copy path',
+            onPress: () => Clipboard.setString(reference),
+          },
+          { text: zh ? '关闭' : 'Close', style: 'cancel' },
+        ],
       );
     }
   }
@@ -504,14 +523,37 @@ export function TraceReader({
     copyTimer.current = setTimeout(() => setCopied(false), 1600);
     AccessibilityInfo.announceForAccessibility(zh ? '已复制' : 'Copied');
   }
+  const linkColor = readingColors(pal).link;
   const colors = {
     text: pal.fg,
     dim: pal.fg2,
     code: pal.fg,
     codeBg: pal.raised,
     border: pal.divider,
-    link: BRAND,
+    link: linkColor,
   };
+  const buckets = useMemo(
+    () => (events.length >= 2 ? overview(events, 60) : []),
+    [events],
+  );
+  function jumpToBucket(fromIndex: number) {
+    const targetEvent = events[fromIndex];
+    if (!targetEvent) return;
+    disclosureHold.current = true;
+    stopFollowing();
+    const rowIndex = timeline.findIndex(
+      row =>
+        (row.type === 'event' && row.event.key === targetEvent.key) ||
+        (row.type === 'turn' && row.group.key === targetEvent.turnKey),
+    );
+    if (rowIndex >= 0) {
+      list.current?.scrollToIndex({
+        index: rowIndex,
+        animated: true,
+        viewPosition: 0.15,
+      });
+    }
+  }
   const changed =
     !!chosen &&
     !!current &&
@@ -736,39 +778,106 @@ export function TraceReader({
             pal={pal}
             lang={lang}
             testID="trace-kind"
-            items={[
-              ...Object.entries(kindLabels).map(([value, names]) => ({
-                key: 'kind-' + value,
-                label: names[zh ? 1 : 0],
-                icon: 'history' as const,
-                selected: value === kind,
-                onPress: () =>
-                  changeFilter(() => setKind(value as TraceKind | 'all')),
-              })),
-              ...(index.sessions.length > 1
+            sectionLabels={
+              index.sessions.length > 1
+                ? [zh ? '记录类型' : 'Record type', zh ? '会话' : 'Session']
+                : undefined
+            }
+            sections={
+              index.sessions.length > 1
                 ? [
-                    {
-                      key: 'session-all',
-                      label: zh ? '全部会话' : 'All sessions',
+                    Object.entries(kindLabels).map(([value, names]) => ({
+                      key: 'kind-' + value,
+                      label: names[zh ? 1 : 0],
                       icon: 'history' as const,
-                      selected: session === 'all',
-                      onPress: () => changeFilter(() => setSession('all')),
-                    },
-                    ...index.sessions.map((value, i) => ({
-                      key: 'session-' + value.key,
-                      label:
-                        value.agent +
-                        ' · ' +
-                        (zh ? '会话 ' : 'Session ') +
-                        (i + 1),
+                      selected: value === kind,
+                      onPress: () =>
+                        changeFilter(() => setKind(value as TraceKind | 'all')),
+                    })),
+                    [
+                      {
+                        key: 'session-all',
+                        label: zh ? '全部会话' : 'All sessions',
+                        icon: 'history' as const,
+                        selected: session === 'all',
+                        onPress: () => changeFilter(() => setSession('all')),
+                      },
+                      ...index.sessions.map((value, i) => ({
+                        key: 'session-' + value.key,
+                        label:
+                          value.agent +
+                          ' · ' +
+                          (zh ? '会话 ' : 'Session ') +
+                          (i + 1),
+                        icon: 'history' as const,
+                        selected: value.key === session,
+                        onPress: () =>
+                          changeFilter(() => setSession(value.key)),
+                      })),
+                    ],
+                  ]
+                : [
+                    Object.entries(kindLabels).map(([value, names]) => ({
+                      key: 'kind-' + value,
+                      label: names[zh ? 1 : 0],
                       icon: 'history' as const,
-                      selected: value.key === session,
-                      onPress: () => changeFilter(() => setSession(value.key)),
+                      selected: value === kind,
+                      onPress: () =>
+                        changeFilter(() => setKind(value as TraceKind | 'all')),
                     })),
                   ]
-                : []),
-            ]}
+            }
           />
+        </View>
+      )}
+      {listVisible && buckets.length >= 2 && (
+        <View
+          testID="trace-overview"
+          accessibilityLabel={zh ? '时间线概览' : 'Timeline overview'}
+          style={[
+            styles.overview,
+            { backgroundColor: pal.surface, borderColor: pal.divider },
+          ]}
+        >
+          {buckets.map((bucket, idx) => {
+            const barColor =
+              bucket.kind === 'user'
+                ? linkColor
+                : bucket.kind === 'assistant'
+                ? BRAND
+                : bucket.kind === 'context'
+                ? pal.fg3
+                : pal.fg2;
+            return (
+              <TouchableOpacity
+                key={`${bucket.from}-${idx}`}
+                testID={`trace-overview-bucket-${idx}`}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  zh
+                    ? `跳到第 ${bucket.from + 1} 条记录`
+                    : `Jump to record ${bucket.from + 1}`
+                }
+                onPress={() => jumpToBucket(bucket.from)}
+                style={styles.overviewHit}
+              >
+                <View
+                  style={[
+                    styles.overviewBar,
+                    {
+                      backgroundColor: barColor,
+                      opacity:
+                        chosen &&
+                        chosen.event.sourceIndex >= bucket.from &&
+                        chosen.event.sourceIndex < bucket.to
+                          ? 1
+                          : 0.65,
+                    },
+                  ]}
+                />
+              </TouchableOpacity>
+            );
+          })}
         </View>
       )}
       {listVisible && remaining > 0 && (
@@ -1074,6 +1183,33 @@ export function TraceReader({
               >
                 {traceEventLabel(chosen.event, lang)}
               </ChromeText>
+              {onJumpToTurn && (
+                <TouchableOpacity
+                  testID="trace-jump-chat"
+                  accessibilityRole="button"
+                  accessibilityLabel={zh ? '跳到对话' : 'Jump to chat'}
+                  onPress={() =>
+                    onJumpToTurn({
+                      recordId: chosen.turn?.record_id,
+                      turnOrdinal:
+                        chosen.turn?.turn_ordinal ?? chosen.event.turn,
+                      sourceIndex: chosen.event.sourceIndex,
+                      turnKey: chosen.event.turnKey,
+                    })
+                  }
+                  style={[
+                    styles.jumpChat,
+                    { borderColor: pal.divider, backgroundColor: pal.raised },
+                  ]}
+                >
+                  <ChromeText
+                    numberOfLines={1}
+                    style={[styles.jumpChatText, { color: linkColor }]}
+                  >
+                    {zh ? '跳到对话' : 'Jump to chat'}
+                  </ChromeText>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
                 testID="trace-copy"
                 disabled={
@@ -1325,13 +1461,15 @@ function CloseIcon({ color }: { color: string }) {
 }
 function FilterMenu({
   label,
-  items,
+  sections,
+  sectionLabels,
   pal,
   lang,
   testID,
 }: {
   label: string;
-  items: MenuItem[];
+  sections: MenuItem[][];
+  sectionLabels?: string[];
   pal: Palette;
   lang: Lang;
   testID: string;
@@ -1367,7 +1505,8 @@ function FilterMenu({
         visible={visible}
         anchor={anchor}
         title={label}
-        sections={[items]}
+        sections={sections}
+        sectionLabels={sectionLabels}
         pal={pal}
         closeLabel={lang === 'zh' ? '关闭' : 'Close'}
         onClose={() => setVisible(false)}
@@ -1437,6 +1576,30 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
   },
+  overview: {
+    marginHorizontal: 12,
+    marginBottom: 6,
+    height: 18,
+    borderRadius: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    overflow: 'hidden',
+    paddingHorizontal: 2,
+    paddingVertical: 2,
+    gap: 1,
+  },
+  overviewHit: { flex: 1, minWidth: 2, justifyContent: 'center' },
+  overviewBar: { flex: 1, borderRadius: 2 },
+  jumpChat: {
+    minHeight: 34,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  jumpChatText: { fontSize: 12, fontWeight: '600' },
   search: {
     flexBasis: '100%',
     minHeight: 44,

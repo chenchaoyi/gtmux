@@ -134,6 +134,23 @@ export function removeHistory(store: HistoryStore, scope: string, text: string):
   return {scopes, recent: store.recent.filter(s => s !== text)};
 }
 
+/**
+ * clearScopeHistory removes only this scope's entries (and drops them from the
+ * cross-scope tail unless another scope still references them), leaving other
+ * projects' saved histories intact.
+ */
+export function clearScopeHistory(store: HistoryStore, scope: string): HistoryStore {
+  const gone = new Set(store.scopes[scope]?.list ?? []);
+  const scopes = {...store.scopes};
+  delete scopes[scope];
+  const keptInOthers = new Set<string>();
+  for (const s of Object.values(scopes)) {
+    for (const item of s.list) keptInOthers.add(item);
+  }
+  const recent = store.recent.filter(item => !gone.has(item) || keptInOthers.has(item));
+  return {scopes, recent};
+}
+
 export async function loadHistory(): Promise<HistoryStore> {
   try {
     const raw = await AsyncStorage.getItem(KEY);

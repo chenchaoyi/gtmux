@@ -39,6 +39,15 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
     append(...children) { for (const child of children) this.appendChild(child); },
     prepend(child) { child.parentElement = this; this.children.unshift(child); },
+    insertBefore(child, ref) {
+      const idx = ref ? this.children.indexOf(ref) : -1;
+      child.parentElement = this;
+      if (idx < 0) this.children.push(child); else this.children.splice(idx, 0, child);
+      return child;
+    },
+    get childNodes() { return this.children; },
+    get firstChild() { return this.children[0] || null; },
+    contains(target) { return this === target || this.children.some(c => c && c.contains && c.contains(target)); },
     replaceWith(child) {
       const parent = this.parentElement;
       parent.children[parent.children.indexOf(this)] = child;
@@ -54,6 +63,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     remove() { this.removed = true; },
     attrs: {}, offsetHeight: 42, parts: new Map(),
     setAttribute(k, v) { this.attrs[k] = v; },
+    removeAttribute(k) { delete this.attrs[k]; },
     getBoundingClientRect() { return {x: 0, y: 0, width: 1200, height: 800}; },
     getAttribute(k) { return this.attrs[k]; },
     querySelectorAll() { return []; },
@@ -100,7 +110,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
       promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
-      show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
+      show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       onDraw: fn => {drawChat = fn;},
       setWorkbenchAgents: rows => {WB.agents = rows;},
       setTiles: tiles => {WB.tiles = tiles;},
@@ -1638,4 +1648,138 @@ test('CBT-003 syncChatLive shows and retains amber background task strip for idl
   const idleClean = {pane_id: '%12', agent: 'Antigravity', status: 'idle', bg: false};
   h.api.syncChatLive(host, idleClean, valid);
   assert.equal(host.querySelector('.chat-live'), null);
+});
+
+test('SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.match(css, /\.cx-desktop-tools\s*\{\s*display:\s*inline-flex;/);
+  assert.match(css, /\.live-output\s*\{[^}]*var\(--term-font-family[^}]*var\(--term-font-size/);
+
+  const h = harness({ok: true}, 'zh-CN');
+  h.context.window.GtmuxDiffModel = require('./diff-model.js');
+  const composer = h.api.makeComposer(() => '%1', () => {}, false);
+  const desktopTools = allNodes(composer.el).find(n => n.className === 'cx-desktop-tools');
+  assert.ok(desktopTools, 'desktop composer must include .cx-desktop-tools');
+  assert.ok(allNodes(desktopTools).some(n => n.className === 'cx-desktop-snippets'));
+  assert.ok(allNodes(desktopTools).some(n => n.className === 'cx-desktop-history'));
+
+  const sampleDiff = [
+    'diff --git a/src/a.ts b/src/a.ts',
+    '--- a/src/a.ts',
+    '+++ b/src/a.ts',
+    '@@ -1,2 +1,2 @@',
+    '-oldLine',
+    '+newLine',
+  ].join('\n');
+  const host = h.node('diff-host');
+  const diffState = {openPaths: new Set(), wrap: true};
+  h.api.renderDiff(host, sampleDiff, diffState);
+  let root = host.children[0];
+  const fileNode = allNodes(root).find(n => n.className === 'diff-file');
+  const wrapBtn = allNodes(root).find(n => n.className === 'diff-wrap');
+  const foldBtn = allNodes(root).find(n => n.className === 'diff-collapse');
+  assert.equal(foldBtn.textContent, '全部展开');
+
+  // Expand file and disable wrap, then simulate a poll re-render.
+  fileNode.open = true; fileNode.ontoggle();
+  wrapBtn.onclick();
+  assert.equal(diffState.wrap, false);
+  host.scrollTop = 120;
+
+  h.api.renderDiff(host, sampleDiff + '\n+extraLine', diffState);
+  root = host.children[0];
+  const restoredFile = allNodes(root).find(n => n.className === 'diff-file');
+  const restoredWrap = allNodes(root).find(n => n.className === 'diff-wrap');
+  const restoredFold = allNodes(root).find(n => n.className === 'diff-collapse');
+  assert.equal(restoredFile.open, true, 'expanded file must survive poll re-render');
+  assert.equal(restoredWrap.getAttribute('aria-pressed'), 'false', 'wrap=false must survive poll re-render');
+  assert.equal(restoredFold.textContent, '全部折叠');
+  assert.equal(host.scrollTop, 120);
+
+  // Clicking Collapse all collapses everything and flips label to Expand all.
+  restoredFold.onclick();
+  assert.equal(restoredFile.open, false);
+  assert.equal(restoredFold.textContent, '全部展开');
+});
+
+test('SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all', () => {
+  const h = harness({ok: true}, 'zh-CN');
+  const bar = h.node('bar'), caption = h.node('session-state');
+  const bgAgent = {pane_id: '%5', agent: 'Antigravity', status: 'idle', bg: true, bg_count: 2, bg_text: 'make check'};
+  h.api.paintSessionHeader(bar, caption, bgAgent, false);
+  assert.equal(caption.dataset.bg, '1');
+  assert.match(caption.textContent, /⧗2 后台运行中/);
+  assert.match(caption.title, /make check/);
+
+  const erroredAgent = {pane_id: '%5', agent: 'Antigravity', status: 'idle', error: true, error_text: 'quota exceeded'};
+  h.api.setPin('%5', erroredAgent, 'chat', []);
+  h.node('chat').hidden = false;
+  const turns = [{prompt: 'hi', segments: [{text: 'done', steps: [{title: 'run', operation: 'command', input: 'ls'}]}]}];
+  h.api.drawChat(turns);
+  const chatState = allNodes(h.node('chat')).find(n => n.className === 'chat-state');
+  const dot = allNodes(chatState).find(n => n.className === 'cs-dot');
+  assert.equal(dot.style.background, '#F59E0B');
+  const collapseBtn = allNodes(h.node('chat')).find(n => n.className === 'chat-collapse');
+  assert.equal(collapseBtn.textContent, '展开全部');
+  const jumpBtn = allNodes(h.node('chat')).find(n => n.className === 'chat-jump');
+  assert.ok(jumpBtn, 'Chat must mount a .chat-jump control');
+});
+
+test('SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes', () => {
+  const h = harness({ok: true}, 'en-US');
+  // 1. Tile approval card renders waiting options.
+  const tile = {
+    id: '%9',
+    agent: {pane_id: '%9', agent: 'Codex', status: 'waiting'},
+    interactionEl: h.node('tile-int'),
+  };
+  h.api.renderTileInteraction(tile, [{n: 1, label: 'Approve'}, {n: 2, label: 'Reject'}]);
+  assert.equal(tile.interactionEl.hidden, false);
+  const text = allNodes(tile.interactionEl).map(n => n.textContent).join(' ');
+  assert.match(text, /Needs your reply/);
+  assert.match(text, /Approve/);
+
+  // 2. cmdk includes readable native conversations.
+  h.api.setWorkbenchAgents([
+    {pane_id: '%1', agent: 'Codex', status: 'idle', task: 'tmux work'},
+    {source: 'native', session_id: 'nat-1', home_id: 'h1', agent: 'Claude Code', status: 'idle', task: 'native readable', can_read_conversation: true},
+  ]);
+  h.api.renderCmdk('');
+  const cmdkText = allNodes(h.node('cmdk-list')).map(n => n.textContent).join(' ');
+  assert.match(cmdkText, /native readable/);
+
+  // 3. ArrowUp/ArrowDown in Focused Terminal do not cycle panes.
+  h.api.show('pane');
+  h.node('cmdk').hidden = true;
+  h.api.setAgents([{pane_id: '%1', agent: 'Codex', status: 'idle'}, {pane_id: '%2', agent: 'Claude', status: 'idle'}]);
+  h.api.setPin('%1', {pane_id: '%1', agent: 'Codex', status: 'idle'}, 'term', []);
+  h.api.setupKeyboard();
+  const keydown = h.documentHandlers.get('keydown');
+  let prevented = false;
+  keydown({key: 'ArrowDown', target: {tagName: 'BODY'}, preventDefault() { prevented = true; }});
+  assert.equal(prevented, false, 'ArrowDown in focused terminal must not be hijacked to cyclePane');
+});
+
+test('SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1', () => {
+  const h = harness({ok: true, headers: {get: () => '1'}, json: async () => []}, 'zh-CN');
+  h.context.window.GtmuxTraceView = (() => {
+    const scope = {window: {GtmuxTrace: h.context.window.GtmuxTrace, getSelection: () => null}, document: h.context.document, setTimeout, clearTimeout, ResizeObserver: h.context.ResizeObserver};
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'trace-view.js'), 'utf8'), scope);
+    return scope.window.GtmuxTraceView;
+  })();
+  let jumped = null;
+  const state = {};
+  const el = h.api.traceView(
+    [{prompt: 'Check build', response: 'Done', time: '2026-12-01T00:00:00Z'}],
+    state,
+    {pane_id: '%1', agent: 'Codex', status: 'idle', width: 900},
+    ev => { jumped = ev; },
+  );
+  const jumpBtn = allNodes(el).find(n => n.className === 'trace-jump-chat');
+  assert.ok(jumpBtn, 'Trace inspector must render Jump to chat button');
+  assert.equal(jumpBtn.textContent, '跳到对话');
+  jumpBtn.onclick();
+  assert.ok(jumped && jumped.turn === 1);
+  // Check traceView source does not append duplicate &context=1 on history path.
+  assert.doesNotMatch(source, /path \+ '&context=1&before='/);
 });
