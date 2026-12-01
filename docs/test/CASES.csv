@@ -3584,6 +3584,7 @@ LEG-f4d549bddbca,L2,Browser,internal/server/web/trace-model.test.cjs,49,test,"bo
 LEG-450e8ae683ba,L2,Browser,internal/server/web/trace-model.test.cjs,58,test,empty and malformed optional data never invents events or active content,False,legacy-not-retrospectively-reviewed
 LEG-48c1050764f9,L2,Browser,internal/server/web/trace-model.test.cjs,68,test,'shared native fixture: ' + fixture.name,True,legacy-not-retrospectively-reviewed
 LEG-beccbd42e1d4,G,Browser,internal/server/web/trace-model.test.cjs,74,test,the generated asset identifies the current canonical typed source,False,legacy-not-retrospectively-reviewed
+MAP-a1f79c407a77,L1,Browser,internal/server/web/trace-model.test.cjs,86,reviewed-selector,TOM-002 generated Web trace-model emits dominant priority and trace-view renders semantic .trace-mark classes,False,TOM-002
 LEG-9ba6285dc523,L2,Go core / CLI / server,internal/server/webui_test.go,16,Test,TestWebUIRouting,False,legacy-not-retrospectively-reviewed
 LEG-d0796bd9ffc4,L2,Go core / CLI / server,internal/server/webui_test.go,55,Test,TestWebHandlerCacheBusting,False,legacy-not-retrospectively-reviewed
 LEG-c815de5180bd,G,Go core / CLI / server,internal/server/webui_test.go,98,Test,TestWebChromeIsNotChineseOnly,False,legacy-not-retrospectively-reviewed
@@ -6306,6 +6307,7 @@ LEG-eabb49c764a1,L2,RN / mobile harness,mobileapp/src/trace/TraceModal.test.tsx,
 LEG-f6468f1c708a,L2,RN / mobile harness,mobileapp/src/trace/TraceModal.test.tsx,905,test,a changed history source offers an explicit latest refresh while retaining the reader,False,legacy-not-retrospectively-reviewed
 MAP-6249b500ee15,L2,reviewed implementation,mobileapp/src/trace/TraceModal.toolCall.test.tsx,104,reviewed-selector,Trace loads recorded query details and both Preview and Raw are useful,False,TCV-004
 MAP-d46d85f17b03,L2,reviewed implementation,mobileapp/src/trace/TraceModal.toolCall.test.tsx,139,reviewed-selector,"Chat reuses the same query details, failure retries and late reads retire on home change",False,TCV-004
+MAP-8727df6ed6e2,L1,reviewed implementation,mobileapp/src/trace/TraceOverviewColors.test.tsx,57,reviewed-selector,TOM-001 Mobile overview computes dominant kind and TraceModal renders distinct semantic colors and heights in light and dark modes,False,TOM-001
 MAP-15ba61430914,L1,reviewed implementation,mobileapp/src/trace/TraceParity.test.tsx,32,reviewed-selector,"SPP-006 Mobile Trace renders overview minimap, splits FilterMenu into sections, fixes light link color and file preview appearance/copy-path, and jumps to chat turn",False,SPP-006
 LEG-3d3a83b4f4a3,L1,RN / mobile harness,mobileapp/src/trace/history.test.ts,10,test,source ordinal is shared by all events and remains stable after prepend,False,legacy-not-retrospectively-reviewed
 LEG-0fee684e6e71,L1,RN / mobile harness,mobileapp/src/trace/history.test.ts,17,test,history keeps live streaming updates and does not join an unseen gap,False,legacy-not-retrospectively-reviewed

@@ -7413,5 +7413,21 @@
     "selectors": [
       "TestAGYFULL001_PreferFullTranscriptOverCompact"
     ]
+  },
+  "mobileapp/src/trace/TraceOverviewColors.test.tsx": {
+    "cases": [
+      "TOM-001"
+    ],
+    "selectors": [
+      "TOM-001 Mobile overview computes dominant kind and TraceModal renders distinct semantic colors and heights in light and dark modes"
+    ]
+  },
+  "internal/server/web/trace-model.test.cjs": {
+    "cases": [
+      "TOM-002"
+    ],
+    "selectors": [
+      "TOM-002 generated Web trace-model emits dominant priority and trace-view renders semantic .trace-mark classes"
+    ]
   }
 }

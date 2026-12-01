@@ -1285,8 +1285,12 @@ body { height: var(--viewport-height, 100dvh); }
 .trace-body > .trace-latest { position: absolute; z-index: 3; bottom: 16px; width: 44px; height: 44px; padding: 0; border-radius: 50%; color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
 .trace-latest svg { width: 22px; height: 22px; }
 .trace-overview { position: relative; flex: 0 0 44px; margin: 0 16px; }
-.trace-map { position: absolute; inset: 14px 0; min-height: 0; padding: 0; gap: 2px; pointer-events: none; }
-.trace-map .trace-mark { flex: 1 1 1px; max-width: none; min-width: 1px; height: 14px; opacity: .8; }
+.trace-map { position: absolute; inset: 14px 0; min-height: 0; padding: 0; gap: 2px; align-items: flex-end; pointer-events: none; }
+.trace-map .trace-mark { flex: 1 1 1px; max-width: none; min-width: 1px; height: 8px; opacity: .82; }
+.trace-map .trace-mark.user { height: 14px; }
+.trace-map .trace-mark.assistant { height: 11px; }
+.trace-map .trace-mark.tool { height: 8px; }
+.trace-map .trace-mark.context { height: 6px; }
 .trace-scrubber { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; opacity: .7; cursor: pointer; accent-color: var(--accent-ink); background: transparent; }
 .trace-body { position: relative; }
 .trace-list { flex: 1 1 50%; padding: 8px 12px 16px; overscroll-behavior: contain; }

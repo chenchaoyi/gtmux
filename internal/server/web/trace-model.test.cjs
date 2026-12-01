@@ -81,3 +81,108 @@ test('the generated asset identifies the current canonical typed source', () => 
   assert.ok(match, 'generated source/body hashes are required');
   assert.equal(crypto.createHash('sha256').update(match[2]).digest('hex'), match[1]);
 });
+
+const vm = require('node:vm');
+test('TOM-002 generated Web trace-model emits dominant priority and trace-view renders semantic .trace-mark classes', () => {
+  // 1. Generated trace-model.js preserves kind='mixed' and computes dominant by user > assistant > tool > context.
+  const mixed = [
+    {kind: 'context'}, {kind: 'tool'}, {kind: 'assistant'}, {kind: 'user'},
+  ];
+  assert.deepEqual(trace.overview(mixed, 1), [{from: 0, to: 4, kind: 'mixed', dominant: 'user'}]);
+  assert.deepEqual(trace.overview(mixed.slice(0, 3), 1), [{from: 0, to: 3, kind: 'mixed', dominant: 'assistant'}]);
+  assert.deepEqual(trace.overview(mixed.slice(0, 2), 1), [{from: 0, to: 2, kind: 'mixed', dominant: 'tool'}]);
+  assert.deepEqual(trace.overview([{kind: 'context'}, {kind: 'context'}], 1), [{from: 0, to: 2, kind: 'context', dominant: 'context'}]);
+
+  // 2. trace-view.js renders .trace-mark using bucket.dominant instead of unstyled mixed.
+  const makeNode = (tag) => {
+    const node = {
+      tagName: tag.toUpperCase(),
+      className: '',
+      textContent: '',
+      innerHTML: '',
+      value: '',
+      children: [],
+      get childNodes() { return this.children; },
+      dataset: {},
+      style: {setProperty() {}},
+      attrs: {},
+      classList: {
+        _set: new Set(),
+        toggle(cls, force) { if (force === undefined) { if (this._set.has(cls)) this._set.delete(cls); else this._set.add(cls); } else if (force) this._set.add(cls); else this._set.delete(cls); },
+        add(cls) { this._set.add(cls); },
+        remove(cls) { this._set.delete(cls); },
+        contains(cls) { return this._set.has(cls); },
+      },
+      appendChild(child) { this.children.push(child); return child; },
+      append(...items) { this.children.push(...items); },
+      insertBefore(child, ref) {
+        const idx = this.children.indexOf(ref);
+        if (idx >= 0) this.children.splice(idx, 0, child);
+        else this.children.push(child);
+        return child;
+      },
+      replaceChildren(...items) { this.children = items; },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k] ?? null; },
+      removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener() {},
+      removeEventListener() {},
+      querySelector(sel) {
+        const cls = sel.startsWith('.') ? sel.slice(1) : null;
+        for (const c of this.children) {
+          if (cls && String(c.className || '').split(/\s+/).includes(cls)) return c;
+          const nested = c.querySelector ? c.querySelector(sel) : null;
+          if (nested) return nested;
+        }
+        return null;
+      },
+      querySelectorAll() { return []; },
+      scrollIntoView() {},
+      focus() {},
+      getBoundingClientRect() { return {width: 960, height: 640}; },
+    };
+    return node;
+  };
+  const doc = {
+    createElement: makeNode,
+    createElementNS: (_ns, tag) => makeNode(tag),
+    createTextNode: text => ({textContent: String(text), children: []}),
+    activeElement: null,
+  };
+  const scope = {
+    window: {GtmuxTrace: trace, getSelection: () => null},
+    document: doc,
+    setTimeout,
+    clearTimeout,
+    ResizeObserver: class { observe() {} disconnect() {} },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'trace-view.js'), 'utf8'), scope);
+  const turns = Array.from({length: 4}, (_, i) => ({
+    session_id: 'web-sess',
+    agent: 'codex',
+    prompt: `Prompt ${i + 1}`,
+    time: `2026-12-01T10:0${i}:00Z`,
+    segments: [
+      {steps: Array.from({length: 40}, (_, j) => ({title: `Run ${j}`, detail: `cmd ${j}`}))},
+      {text: `Reply ${i + 1}`},
+    ],
+  }));
+  const view = scope.window.GtmuxTraceView.create({
+    T: (en) => en,
+    icon: () => '',
+    activityIcon: () => '',
+    formatTime: () => '',
+    markdown: () => makeNode('div'),
+    actions: () => makeNode('div'),
+    statusLabel: () => 'Idle',
+    statusColor: () => '#22C55E',
+  });
+  view.update(turns, {pane_id: '%1', agent: 'Codex', status: 'idle'});
+  const walk = (n, acc = []) => { acc.push(n); for (const c of n.children || []) walk(c, acc); return acc; };
+  const marks = walk(view.el).filter(n => typeof n.className === 'string' && n.className.startsWith('trace-mark '));
+  assert.ok(marks.length > 0, 'trace-view must render .trace-mark elements');
+  assert.ok(marks.every(m => !m.className.includes('mixed')), 'trace-mark must never fall back to unstyled mixed class');
+  assert.ok(marks.some(m => m.className === 'trace-mark user'), 'must render user mark');
+  assert.ok(marks.some(m => m.className === 'trace-mark assistant'), 'must render assistant mark');
+  assert.ok(marks.some(m => m.className === 'trace-mark tool'), 'must render tool mark');
+});

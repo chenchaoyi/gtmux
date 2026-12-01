@@ -1,5 +1,5 @@
-// Generated from shared App trace analysis and presentation; SHA256 cd660b4183739ac20ddcebdaf48a0d54c237592d61773a3dea8547afd748eb4f
-// Body SHA256 ca05d685b9639ceff6d17f8c97c145e3aa0410ce56d50ae1028d85f01c8c70a8
+// Generated from shared App trace analysis and presentation; SHA256 520f47e5ef880962a6f135a0c3eee3ad39b52aebba0acc259ae0cb531ed62acb
+// Body SHA256 3cd1e588d71e63da8b5608bb891e9766716bf771a016c866ac6617336e4e0595
 (function(root){var modules={"model":function(exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -327,17 +327,30 @@ function filter(events, query = '', kind = 'all', session = 'all') {
         (!session || session === 'all' || event.sessionKey === session) &&
         (!needle || event.search.includes(needle)));
 }
+const OVERVIEW_PRIORITY = {
+    user: 4,
+    assistant: 3,
+    tool: 2,
+    context: 1,
+};
 function overview(events, maximum = 120) {
     const total = events.length, size = Math.max(1, Math.min(240, maximum || 120)), out = [];
     for (let i = 0, count = Math.min(total, size); i < count; i++) {
         const from = Math.floor((i * total) / count), to = Math.floor(((i + 1) * total) / count);
         let kind = events[from].kind;
-        for (let j = from + 1; j < to; j++)
-            if (events[j].kind !== kind) {
+        let dominant = events[from].kind;
+        let best = OVERVIEW_PRIORITY[dominant] || 0;
+        for (let j = from + 1; j < to; j++) {
+            const current = events[j].kind;
+            if (current !== kind)
                 kind = 'mixed';
-                break;
+            const weight = OVERVIEW_PRIORITY[current] || 0;
+            if (weight > best) {
+                dominant = current;
+                best = weight;
             }
-        out.push({ from, to, kind });
+        }
+        out.push({ from, to, kind, dominant });
     }
     return out;
 }

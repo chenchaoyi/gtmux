@@ -438,23 +438,41 @@ export function filter(
       (!needle || event.search.includes(needle)),
   );
 }
+const OVERVIEW_PRIORITY: Record<TraceKind, number> = {
+  user: 4,
+  assistant: 3,
+  tool: 2,
+  context: 1,
+};
+export type OverviewBucket = {
+  from: number;
+  to: number;
+  kind: TraceKind | 'mixed';
+  dominant: TraceKind;
+};
 export function overview(
   events: TraceEvent[],
   maximum = 120,
-): { from: number; to: number; kind: TraceKind | 'mixed' }[] {
+): OverviewBucket[] {
   const total = events.length,
     size = Math.max(1, Math.min(240, maximum || 120)),
-    out: { from: number; to: number; kind: TraceKind | 'mixed' }[] = [];
+    out: OverviewBucket[] = [];
   for (let i = 0, count = Math.min(total, size); i < count; i++) {
     const from = Math.floor((i * total) / count),
       to = Math.floor(((i + 1) * total) / count);
     let kind: TraceKind | 'mixed' = events[from].kind;
-    for (let j = from + 1; j < to; j++)
-      if (events[j].kind !== kind) {
-        kind = 'mixed';
-        break;
+    let dominant: TraceKind = events[from].kind;
+    let best = OVERVIEW_PRIORITY[dominant] || 0;
+    for (let j = from + 1; j < to; j++) {
+      const current = events[j].kind;
+      if (current !== kind) kind = 'mixed';
+      const weight = OVERVIEW_PRIORITY[current] || 0;
+      if (weight > best) {
+        dominant = current;
+        best = weight;
       }
-    out.push({ from, to, kind });
+    }
+    out.push({ from, to, kind, dominant });
   }
   return out;
 }
