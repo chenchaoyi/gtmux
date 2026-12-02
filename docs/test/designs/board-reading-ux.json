@@ -1,0 +1,35 @@
+{
+  "id": "board-reading-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Enhance mobile BoardSheet with pure boardModel search/live-pane extraction, live pane quick-jump and expanded-row pane jump, pull-to-refresh, safe-area & centered wide reading layout with Escape dismissal, sub-entry counts & expand/collapse all, and high-contrast previewable links.",
+    "notes": "L1 Jest unit tests for boardModel.ts and L1 component tests in BoardSheet.test.tsx verifying search filtering and state restoration, live pane quick-jump priority ordering, section expand/collapse all, high-contrast link colors, and preview link forwarding while preserving all existing BoardSheet and MarkdownFold invariants."
+  },
+  "cases": [
+    {
+      "id": "BRU-001",
+      "layer": "L1",
+      "description": "Pure boardModel helpers filter decisions, sections, and ### entries case-insensitively and extract deduplicated live panes ordered waiting-first",
+      "setup": "Jest unit test suite for mobileapp/src/screens/boardModel.ts.",
+      "action": "Run filterBoardOutline across section titles, entry bodies, and ask items; run extractBoardLivePanes and extractPaneId against multi-pane boards and mixed waiting/working/idle/gone agents.",
+      "expected": "Matching sections, children, and ask items are returned with auto-expand keys; unmatched items are dropped; live panes are deduplicated, omit closed panes, and sort waiting before working before idle.",
+      "planned_files": [
+        "mobileapp/src/screens/boardModel.test.ts"
+      ]
+    },
+    {
+      "id": "BRU-002",
+      "layer": "L1",
+      "description": "BoardSheet renders search filtering with restored open state, live pane quick-jump chips and expanded-row pane jumps, expand/collapse all for multi-entry sections, pull-to-refresh, and high-contrast previewable links",
+      "setup": "Jest component test suite in mobileapp/src/screens/BoardSheet.test.tsx.",
+      "action": "Mount BoardSheet with sections, live agents, onOpenPane, onRefresh, openFile, and openPreview; type and clear search queries; press live pane chips and expand/collapse-all controls; inspect link colors and preview callbacks.",
+      "expected": "Search auto-expands matches and restores prior open state on clear; live pane chips invoke onOpenPane with waiting panes first; expand/collapse-all toggles all ### entries in a section; boardMdColors uses high-contrast reading link color and forwards file/localhost taps.",
+      "planned_files": [
+        "mobileapp/src/screens/BoardSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "4a74712fa0f861676a5ea028edcb3a93163c9d9e5a48dc1411a1426867ccc158"
+}

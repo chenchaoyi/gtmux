@@ -36,6 +36,8 @@ interface Props {
   lang?: Lang;
   openFile?: (reference: string) => void;
   openPreview?: (url: string) => void;
+  onOpenPane?: (paneId: string) => void;
+  livePaneIds?: ReadonlySet<string>;
   source: string;
   colors: MdColors;
   fontSize?: number;
@@ -551,6 +553,8 @@ function StackedTable({
   lang = 'en',
   openFile,
   openPreview,
+  onOpenPane,
+  livePaneIds,
 }: {
   b: Extract<Block, { t: 'table' }>;
   c: MdColors;
@@ -563,6 +567,8 @@ function StackedTable({
   lang?: Lang;
   openFile?: (reference: string) => void;
   openPreview?: (url: string) => void;
+  onOpenPane?: (paneId: string) => void;
+  livePaneIds?: ReadonlySet<string>;
 }) {
   const rows = stackRows(b.header, b.rows);
   // Keys identify rows, not positions: inserting a new pane during a poll must not
@@ -724,6 +730,25 @@ function StackedTable({
                   )}
                 </View>
               ))}
+            {!shut && onOpenPane && (() => {
+              const m = /^`?(%\d+)`?$/.exec(identity);
+              const pid = m ? m[1] : null;
+              if (!pid || (livePaneIds && !livePaneIds.has(pid))) return null;
+              return (
+                <TouchableOpacity
+                  testID={`md-stack-open-${pid}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={lang === 'zh' ? `打开窗格 ${pid}` : `Open pane ${pid}`}
+                  activeOpacity={0.6}
+                  onPress={() => onOpenPane(pid)}
+                  style={[styles.stackOpenPane, { borderColor: c.border }]}
+                >
+                  <Text style={[styles.stackOpenPaneText, { color: c.link }]}>
+                    {lang === 'zh' ? `打开 ${pid} ›` : `Open ${pid} ›`}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })()}
           </View>
         );
       })}
@@ -744,6 +769,8 @@ function BlockView({
   lang,
   openFile,
   openPreview,
+  onOpenPane,
+  livePaneIds,
 }: {
   b: Block;
   c: MdColors;
@@ -757,6 +784,8 @@ function BlockView({
   lang?: Lang;
   openFile?: (reference: string) => void;
   openPreview?: (url: string) => void;
+  onOpenPane?: (paneId: string) => void;
+  livePaneIds?: ReadonlySet<string>;
 }) {
   switch (b.t) {
     case 'h':
@@ -887,6 +916,8 @@ function BlockView({
             lang={lang}
             openFile={openFile}
             openPreview={openPreview}
+            onOpenPane={onOpenPane}
+            livePaneIds={livePaneIds}
           />
         );
       }
@@ -963,6 +994,8 @@ const MemoMarkdownBody = React.memo(
     lang,
     openFile,
     openPreview,
+    onOpenPane,
+    livePaneIds,
   }: Props) {
     const openFileRef = React.useRef(openFile);
     openFileRef.current = openFile;
@@ -978,6 +1011,13 @@ const MemoMarkdownBody = React.memo(
       [],
     );
     const activeOpenPreview = openPreview ? stableOpenPreview : undefined;
+    const openPaneRef = React.useRef(onOpenPane);
+    openPaneRef.current = onOpenPane;
+    const stableOpenPane = React.useCallback(
+      (paneId: string) => openPaneRef.current?.(paneId),
+      [],
+    );
+    const activeOpenPane = onOpenPane ? stableOpenPane : undefined;
     const blocks = React.useMemo(() => parseBlocks(source), [source]);
     const feedback = React.useContext(CopyFeedbackContext);
     const continuous =
@@ -1046,6 +1086,8 @@ const MemoMarkdownBody = React.memo(
                 lang={lang}
                 openFile={activeOpenFile}
                 openPreview={activeOpenPreview}
+                onOpenPane={activeOpenPane}
+                livePaneIds={livePaneIds}
               />
             ),
           )}
@@ -1065,7 +1107,9 @@ const MemoMarkdownBody = React.memo(
     prev.clampProse === next.clampProse &&
     prev.lang === next.lang &&
     Boolean(prev.openFile) === Boolean(next.openFile) &&
-    Boolean(prev.openPreview) === Boolean(next.openPreview),
+    Boolean(prev.openPreview) === Boolean(next.openPreview) &&
+    Boolean(prev.onOpenPane) === Boolean(next.onOpenPane) &&
+    prev.livePaneIds === next.livePaneIds,
 );
 
 export function MarkdownView(props: Props) {
@@ -1141,6 +1185,17 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   stackLabel: { minWidth: 58, fontVariant: ['tabular-nums'] },
+  stackOpenPane: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 7,
+    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+  },
+  stackOpenPaneText: { fontSize: 12.5, fontWeight: '600' },
   tr: { flexDirection: 'row' },
   td: {
     borderWidth: StyleSheet.hairlineWidth,

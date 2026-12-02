@@ -1,7 +1,8 @@
 import React from 'react';
-import {Text, StyleSheet} from 'react-native';
+import {RefreshControl, Text, StyleSheet} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
-import {BoardSheet} from './BoardSheet';
+import {Agent} from '../api/types';
+import {BoardSheet, boardMdColors} from './BoardSheet';
 import {parseBoardSections} from './boardSections';
 import {paletteFor} from '../ui/theme';
 
@@ -276,5 +277,142 @@ describe('clear board disclosures', () => {
     expect(strings(t)).toContain('正文 3');
     expect(strings(t)).not.toContain('正文 2');
     expect(strings(t)).not.toContain('New body');
+  });
+});
+
+describe('board reading UX upgrades', () => {
+  const RICH = [
+    '# 态势板',
+    '',
+    '## ① 现状',
+    '| pane | loc | 在做什么 | 状态 |',
+    '|---|---|---|---|',
+    '| %12 | Duo:0.0 | 双屏适配 | 工作中 |',
+    '| %7 | Site:0.0 | 部署网站 | 等你确认 |',
+    '',
+    '### 还等你定的',
+    '1. 确认发版 [方案](/tmp/plan.md) 和 `http://127.0.0.1:4321/preview` — 我建议发。',
+    '',
+    '## ② 交接记录',
+    '### 2026-12-02 午后接班',
+    '- 完成了双屏适配',
+    '- 完成了本地预览',
+    '',
+    '### 2026-12-01 晚间归档',
+    '- 精简了 doctor 诊断文案',
+  ].join('\n');
+
+  const AGENTS = [
+    {pane_id: '%12', session: 'gtmux duo', agent: 'Claude', status: 'working', source: 'tmux'},
+    {pane_id: '%7', session: 'website', agent: 'Codex', status: 'waiting', source: 'tmux'},
+  ] as Agent[];
+
+  it('filters sections, entries, and decisions by search query and restores prior open state on clear', () => {
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(
+        <BoardSheet
+          visible
+          sections={parseBoardSections(RICH)}
+          age="5m ago"
+          pal={paletteFor('dark')}
+          zh
+          onClose={() => {}}
+        />,
+      );
+    });
+    expect(strings(tree)).not.toContain('精简了 doctor 诊断文案');
+    const search = tree.root.findByProps({testID: 'hq-board-search'});
+    act(() => search.props.onChangeText('doctor'));
+    expect(strings(tree)).toContain('精简了 doctor 诊断文案');
+    expect(tree.root.findAllByProps({testID: 'hq-board-ask'})).toHaveLength(0);
+
+    act(() => search.props.onChangeText('no-such-keyword-xyz'));
+    expect(tree.root.findAllByProps({testID: 'hq-board-no-matches'}).length).toBeGreaterThan(0);
+
+    act(() => tree.root.findByProps({testID: 'hq-board-search-clear'}).props.onPress());
+    expect(strings(tree)).not.toContain('精简了 doctor 诊断文案');
+    expect(tree.root.findAllByProps({testID: 'hq-board-ask'}).length).toBeGreaterThan(0);
+  });
+
+  it('shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane', () => {
+    const onOpenPane = jest.fn();
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(
+        <BoardSheet
+          visible
+          sections={parseBoardSections(RICH)}
+          age="5m ago"
+          pal={paletteFor('dark')}
+          zh
+          agents={AGENTS}
+          onOpenPane={onOpenPane}
+          onClose={() => {}}
+        />,
+      );
+    });
+    const chips = [
+      ...new Set(
+        tree.root
+          .findAll(n => typeof n.props.testID === 'string' && n.props.testID.startsWith('hq-board-pane-'))
+          .map(n => n.props.testID as string),
+      ),
+    ];
+    expect(chips).toEqual(['hq-board-pane-%7', 'hq-board-pane-%12']);
+    press(tree, 'hq-board-pane-%7');
+    expect(onOpenPane).toHaveBeenCalledWith('%7');
+
+    // Expanding a pane table row reveals the inline jump button.
+    press(tree, 'md-stack-row-0');
+    press(tree, 'md-stack-open-%12');
+    expect(onOpenPane).toHaveBeenLastCalledWith('%12');
+  });
+
+  it('toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links', () => {
+    const onRefresh = jest.fn();
+    const openFile = jest.fn();
+    const openPreview = jest.fn();
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(
+        <BoardSheet
+          visible
+          sections={parseBoardSections(RICH)}
+          age="5m ago"
+          pal={paletteFor('dark')}
+          zh
+          onRefresh={onRefresh}
+          openFile={openFile}
+          openPreview={openPreview}
+          onClose={() => {}}
+        />,
+      );
+    });
+    expect(boardMdColors(paletteFor('dark')).link).not.toBe(paletteFor('dark').fg2);
+    expect(boardMdColors(paletteFor('light')).link).not.toBe(paletteFor('light').fg2);
+
+    const rc = tree.root.findByType(RefreshControl);
+    act(() => rc.props.onRefresh());
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    // Open section 1 and expand all ### entries, then collapse all.
+    press(tree, 'hq-board-section-1');
+    expect(strings(tree)).not.toContain('完成了双屏适配');
+    press(tree, 'hq-board-expand-all-1');
+    expect(strings(tree)).toContain('完成了双屏适配');
+    expect(strings(tree)).toContain('精简了 doctor 诊断文案');
+    press(tree, 'hq-board-expand-all-1');
+    expect(strings(tree)).not.toContain('完成了双屏适配');
+
+    // File and localhost links inside BoardSheet invoke preview handlers.
+    const linkPressables = tree.root
+      .findAllByType(Text)
+      .filter(n => typeof n.props.onPress === 'function');
+    for (const node of linkPressables) {
+      act(() => node.props.onPress());
+    }
+    expect(openFile).toHaveBeenCalledWith('/tmp/plan.md');
+    expect(openPreview).toHaveBeenCalledWith('http://127.0.0.1:4321/preview');
   });
 });
