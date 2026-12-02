@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.228",
+    "en": [
+      "In-app localhost web server preview: tap local dev server URLs (`127.0.0.1`, `localhost`, or `[::1]` with port) in Chat, Trace, or the Situation Board to open live sites inside an isolated viewer with root-relative assets, WebSocket HMR, mobile/desktop viewport toggle, predictive-back WebView navigation, and no exposed gtmux credentials.",
+      "Situation Board reading upgrades: multi-term search with reversible section toggles, waiting-first live pane quick-jump chips and expanded-row pane jumps, pull-to-refresh, centered wide reading layout with Escape dismissal, and sub-entry counts with Expand/Collapse all.",
+      "Security & foldable polish: hardened preview session isolation, redirect/proxy safety, clean storage reset between previews, and safe-area-aligned foldable crease gutters."
+    ],
+    "zh": [
+      "App 内直接预览本机 Web 服务：在对话、轨迹或态势板中点按带端口的本机地址（`127.0.0.1`、`localhost` 或 `[::1]`），即可在隔离预览器里实时查看本地开发站，完整支持根路径静态资源、WebSocket 热更新、移动/桌面视图切换与预测性返回导航，且不暴露 gtmux 凭证。",
+      "态势板阅读体验全面升级：支持多关键词实时搜索与可逆展开/收起、按待处理优先排序的在跑窗格快捷跳转栏、展开表格行直达窗格、下拉刷新、宽屏居中阅读栏与 Esc 关闭，以及子条目计数与全部展开/收起。",
+      "安全与折叠屏打磨：加固预览会话过期隔离边界与本机代理直连、切换预览时清理隔离存储，并优化折叠屏安全区折痕对齐。"
+    ]
+  },
+  {
     "version": "1.0.227",
     "en": [
       "Adaptive workspace continuity: resizing between phone and tablet layouts keeps the active session mounted so drafts, scroll position, Diff, and Trace stay intact, with live root viewport metrics and consistent horizontal safe-area insets across screens and modals.",
