@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1640 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1641 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4020 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4026 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -93,6 +93,8 @@
 | ARGV-003 | Typed derived tabs and compact syntax rendering visible, original JSON copy and Raw unchanged; no API sends or nested execution; existing layout can scroll without clipping |
 | AEC-001 | Matching complete ordered bare/rendered inventories count once per actual attachment; different body/path/order/count, malformed/remote links and fenced examples stay distinct. Repeated identical pre-existing history is never a new receipt. Source display text remains unchanged. Old production must fail the dual-representation positive cases. |
 | AEC-002 | One underlying send only. New recorded prompt is visible and no committed frame includes its optimistic duplicate; pending/awaiting status disappears at that same commit and late receipt cannot restore it. A historical identical occurrence still leaves a new send pending. Shared behavior applies independently to HQ and Detail; existing retry/ordering guards remain. Tests never contact a live server. |
+| BRU-001 | Matching sections, children, and ask items are returned with auto-expand keys; unmatched items are dropped; live panes are deduplicated, omit closed panes, and sort waiting before working before idle. |
+| BRU-002 | Search auto-expands matches and restores prior open state on clear; live pane chips invoke onOpenPane with waiting panes first; expand/collapse-all toggles all ### entries in a section; boardMdColors uses high-contrast reading link color and forwards file/localhost taps. |
 | STOR-004 | At most 256 new lock files outside the data root top level. Old per-session lock and profile bytes are untouched by new writes. New observations stay isolated during contention, mixed reads retain independent facts, stale model options or cleared mode do not reappear, and a new identity is never attached to foreign data. |
 | STOR-005 | Refuse before writing or verifying/downloading. Reuse existing successful task-owned staging tests and preserve old output on rejection. |
 | AOP-004 | Restore button belongs to tile header and precedes its other children, never floats over the title or terminal. Header grid reserves its column; narrow layout shows a named return icon and leaves title/actions usable. Only one restore control exists. Restoring removes it and restores prior tile dimensions; other tiles and existing terminal-fit/Escape behavior are unchanged. No real user session or service is driven. |

@@ -5518,23 +5518,26 @@ LEG-0ab7a482ddae,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScree
 LEG-a51bfdba3e04,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScreen.test.tsx,103,test,changing filters ignores a late unfiltered response,False,legacy-not-retrospectively-reviewed
 LEG-e4e766d1f5d6,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScreen.test.tsx,114,test,switching server resets identity filters instead of sending another server’s device ID,False,legacy-not-retrospectively-reviewed
 MAP-1377523bc209,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScreen.test.tsx,53,reviewed-selector,opens one access record with full selectable request details,False,AHP-001
-LEG-803e902f79d3,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,54,it,"lists every ### entry of a section, not just the section",False,legacy-not-retrospectively-reviewed
-LEG-067a76bb1796,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,65,it,shows an entry’s heading without its body until you open it,False,legacy-not-retrospectively-reviewed
-LEG-f06f34eae84c,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,75,it,costs a fraction of what rendering the whole section did,False,legacy-not-retrospectively-reviewed
-LEG-24c763c3980b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,93,it,"counts a section by its OWN content first, by its entries only when it has none",False,legacy-not-retrospectively-reviewed
-LEG-c7db94ff1e93,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,99,it,does not let sub-headings hide the number the title just promised,False,legacy-not-retrospectively-reviewed
-LEG-3e9a1868e0bb,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,115,it,survives a poll that re-parses an unchanged board,False,legacy-not-retrospectively-reviewed
-LEG-6c4135bedc82,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,138,it,"opens the pinned first section on arrival, and only that one",False,legacy-not-retrospectively-reviewed
-LEG-d775a5e5ef78,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,145,it,"lets you close the pinned section, and it stays closed",False,legacy-not-retrospectively-reviewed
-LEG-185843668319,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,166,it,"says how old the board is, and that it is read-only",False,legacy-not-retrospectively-reviewed
-LEG-36985dae5300,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,170,it,"has a labelled way out, not a bare glyph",False,legacy-not-retrospectively-reviewed
-LEG-4d6aa0327d65,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,174,it,renders a board with no headings at all rather than nothing,False,legacy-not-retrospectively-reviewed
-LEG-0e25640ef30a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,184,it,"renders one row per item, grouped, with tell HQ when a handler is given",False,legacy-not-retrospectively-reviewed
-LEG-ecb9af49ab18,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,200,it,"offers ""do as you suggest"" only for an item that suggests, and reports the choice",False,legacy-not-retrospectively-reviewed
-LEG-27a16899e05a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,224,it,"stays read-only without a handler, and a section with no items renders as before",False,legacy-not-retrospectively-reviewed
-LEG-4e45ff2dc33b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,245,it,omits empty decision headings and does not repeat lifted decisions in the outline,False,legacy-not-retrospectively-reviewed
-LEG-70364f9a7957,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,254,it,has whole-row buttons with readable labels and expanded state,False,legacy-not-retrospectively-reviewed
-LEG-478b726c4c25,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,270,it,keeps the open entry when another entry is inserted ahead of it on a poll,False,legacy-not-retrospectively-reviewed
+LEG-803e902f79d3,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,55,it,"lists every ### entry of a section, not just the section",False,legacy-not-retrospectively-reviewed
+LEG-067a76bb1796,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,66,it,shows an entry’s heading without its body until you open it,False,legacy-not-retrospectively-reviewed
+LEG-f06f34eae84c,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,76,it,costs a fraction of what rendering the whole section did,False,legacy-not-retrospectively-reviewed
+LEG-24c763c3980b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,94,it,"counts a section by its OWN content first, by its entries only when it has none",False,legacy-not-retrospectively-reviewed
+LEG-c7db94ff1e93,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,100,it,does not let sub-headings hide the number the title just promised,False,legacy-not-retrospectively-reviewed
+LEG-3e9a1868e0bb,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,116,it,survives a poll that re-parses an unchanged board,False,legacy-not-retrospectively-reviewed
+LEG-6c4135bedc82,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,139,it,"opens the pinned first section on arrival, and only that one",False,legacy-not-retrospectively-reviewed
+LEG-d775a5e5ef78,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,146,it,"lets you close the pinned section, and it stays closed",False,legacy-not-retrospectively-reviewed
+LEG-185843668319,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,167,it,"says how old the board is, and that it is read-only",False,legacy-not-retrospectively-reviewed
+LEG-36985dae5300,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,171,it,"has a labelled way out, not a bare glyph",False,legacy-not-retrospectively-reviewed
+LEG-4d6aa0327d65,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,175,it,renders a board with no headings at all rather than nothing,False,legacy-not-retrospectively-reviewed
+LEG-0e25640ef30a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,185,it,"renders one row per item, grouped, with tell HQ when a handler is given",False,legacy-not-retrospectively-reviewed
+LEG-ecb9af49ab18,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,201,it,"offers ""do as you suggest"" only for an item that suggests, and reports the choice",False,legacy-not-retrospectively-reviewed
+LEG-27a16899e05a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,225,it,"stays read-only without a handler, and a section with no items renders as before",False,legacy-not-retrospectively-reviewed
+LEG-4e45ff2dc33b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,246,it,omits empty decision headings and does not repeat lifted decisions in the outline,False,legacy-not-retrospectively-reviewed
+LEG-70364f9a7957,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,255,it,has whole-row buttons with readable labels and expanded state,False,legacy-not-retrospectively-reviewed
+LEG-478b726c4c25,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,271,it,keeps the open entry when another entry is inserted ahead of it on a poll,False,legacy-not-retrospectively-reviewed
+MAP-d0b92f02c3a9,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,310,reviewed-selector,"filters sections, entries, and decisions by search query and restores prior open state on clear",False,BRU-002
+MAP-b08f96dd2b62,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,338,reviewed-selector,shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane,False,BRU-002
+MAP-a0929d9db228,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,372,reviewed-selector,"toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",False,BRU-002
 LEG-317e581f5a92,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,27,test,"before the first read lands: the loading mark and what it is reading, never ""no panes""",False,legacy-not-retrospectively-reviewed
 LEG-15ad74d5c228,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,35,test,the caption reads in the reader language,False,legacy-not-retrospectively-reviewed
 LEG-fad576930dbf,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,39,test,"once read, an empty result is stated and the mark is gone",False,legacy-not-retrospectively-reviewed
@@ -5902,6 +5905,9 @@ MAP-7f66e0d7556c,L1,reviewed implementation,mobileapp/src/screens/attachmentEcho
 MAP-a18aa405051e,L2,reviewed implementation,mobileapp/src/screens/attachmentEchoReconciliation.test.tsx,63,reviewed-selector,AEC-002 %s retires image echo in its first recorded commit and ignores late receipt,False,AEC-002
 MAP-ccf9121e82e2,L2,reviewed implementation,mobileapp/src/screens/attachmentEchoReconciliation.test.tsx,79,reviewed-selector,AEC-002 %s keeps an old identical occurrence pending but retires a new one,False,AEC-002
 MAP-6021aa4402f5,L2,reviewed implementation,mobileapp/src/screens/attachmentEchoReconciliation.test.tsx,92,reviewed-selector,AEC-002 %s retires plain-text echo without one duplicate committed frame,False,AEC-002
+MAP-e07a2666aae4,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,33,reviewed-selector,matches single pane heads and rejects retired or grouped heads,False,BRU-001
+MAP-bf9392cdf068,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,43,reviewed-selector,extracts live non-supervisor panes referenced on board and sorts waiting first,False,BRU-001
+MAP-51427de5650d,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,60,reviewed-selector,"filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",False,BRU-001
 LEG-f7d329675b52,L2,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,6,it,splits at ## and keeps the heading text,False,legacy-not-retrospectively-reviewed
 LEG-a7119188bab4,L2,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,13,it,keeps content that comes before the first heading,False,legacy-not-retrospectively-reviewed
 LEG-0ea6bd6606ab,L2,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,20,it,does not split on a ## inside a fenced code block,False,legacy-not-retrospectively-reviewed

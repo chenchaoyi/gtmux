@@ -47081,13 +47081,13 @@
       ]
     },
     "mobileapp/src/screens/BoardSheet.test.tsx": {
-      "sha256": "59b5470ab8d5ce8abd522f29f28923765bb331a254bc50c028f437aec6c14376",
+      "sha256": "f47bf65131a086fbd99cc8a392ac1b1cf6305bbb4a6f8787e99dd4ba2f0e6d11",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-803e902f79d3",
-          "line": 54,
+          "line": 55,
           "kind": "it",
           "name": "lists every ### entry of a section, not just the section",
           "dynamic": false,
@@ -47095,7 +47095,7 @@
         },
         {
           "id": "LEG-067a76bb1796",
-          "line": 65,
+          "line": 66,
           "kind": "it",
           "name": "shows an entry’s heading without its body until you open it",
           "dynamic": false,
@@ -47103,7 +47103,7 @@
         },
         {
           "id": "LEG-f06f34eae84c",
-          "line": 75,
+          "line": 76,
           "kind": "it",
           "name": "costs a fraction of what rendering the whole section did",
           "dynamic": false,
@@ -47111,7 +47111,7 @@
         },
         {
           "id": "LEG-24c763c3980b",
-          "line": 93,
+          "line": 94,
           "kind": "it",
           "name": "counts a section by its OWN content first, by its entries only when it has none",
           "dynamic": false,
@@ -47119,7 +47119,7 @@
         },
         {
           "id": "LEG-c7db94ff1e93",
-          "line": 99,
+          "line": 100,
           "kind": "it",
           "name": "does not let sub-headings hide the number the title just promised",
           "dynamic": false,
@@ -47127,7 +47127,7 @@
         },
         {
           "id": "LEG-3e9a1868e0bb",
-          "line": 115,
+          "line": 116,
           "kind": "it",
           "name": "survives a poll that re-parses an unchanged board",
           "dynamic": false,
@@ -47135,7 +47135,7 @@
         },
         {
           "id": "LEG-6c4135bedc82",
-          "line": 138,
+          "line": 139,
           "kind": "it",
           "name": "opens the pinned first section on arrival, and only that one",
           "dynamic": false,
@@ -47143,7 +47143,7 @@
         },
         {
           "id": "LEG-d775a5e5ef78",
-          "line": 145,
+          "line": 146,
           "kind": "it",
           "name": "lets you close the pinned section, and it stays closed",
           "dynamic": false,
@@ -47151,7 +47151,7 @@
         },
         {
           "id": "LEG-185843668319",
-          "line": 166,
+          "line": 167,
           "kind": "it",
           "name": "says how old the board is, and that it is read-only",
           "dynamic": false,
@@ -47159,7 +47159,7 @@
         },
         {
           "id": "LEG-36985dae5300",
-          "line": 170,
+          "line": 171,
           "kind": "it",
           "name": "has a labelled way out, not a bare glyph",
           "dynamic": false,
@@ -47167,7 +47167,7 @@
         },
         {
           "id": "LEG-4d6aa0327d65",
-          "line": 174,
+          "line": 175,
           "kind": "it",
           "name": "renders a board with no headings at all rather than nothing",
           "dynamic": false,
@@ -47175,7 +47175,7 @@
         },
         {
           "id": "LEG-0e25640ef30a",
-          "line": 184,
+          "line": 185,
           "kind": "it",
           "name": "renders one row per item, grouped, with tell HQ when a handler is given",
           "dynamic": false,
@@ -47183,7 +47183,7 @@
         },
         {
           "id": "LEG-ecb9af49ab18",
-          "line": 200,
+          "line": 201,
           "kind": "it",
           "name": "offers \"do as you suggest\" only for an item that suggests, and reports the choice",
           "dynamic": false,
@@ -47191,7 +47191,7 @@
         },
         {
           "id": "LEG-27a16899e05a",
-          "line": 224,
+          "line": 225,
           "kind": "it",
           "name": "stays read-only without a handler, and a section with no items renders as before",
           "dynamic": false,
@@ -47199,7 +47199,7 @@
         },
         {
           "id": "LEG-4e45ff2dc33b",
-          "line": 245,
+          "line": 246,
           "kind": "it",
           "name": "omits empty decision headings and does not repeat lifted decisions in the outline",
           "dynamic": false,
@@ -47207,7 +47207,7 @@
         },
         {
           "id": "LEG-70364f9a7957",
-          "line": 254,
+          "line": 255,
           "kind": "it",
           "name": "has whole-row buttons with readable labels and expanded state",
           "dynamic": false,
@@ -47215,11 +47215,38 @@
         },
         {
           "id": "LEG-478b726c4c25",
-          "line": 270,
+          "line": 271,
           "kind": "it",
           "name": "keeps the open entry when another entry is inserted ahead of it on a poll",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-d0b92f02c3a9",
+          "line": 310,
+          "kind": "reviewed-selector",
+          "name": "filters sections, entries, and decisions by search query and restores prior open state on clear",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-002"
+        },
+        {
+          "id": "MAP-b08f96dd2b62",
+          "line": 338,
+          "kind": "reviewed-selector",
+          "name": "shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-002"
+        },
+        {
+          "id": "MAP-a0929d9db228",
+          "line": 372,
+          "kind": "reviewed-selector",
+          "name": "toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-002"
         }
       ]
     },
@@ -75356,6 +75383,40 @@
         }
       ],
       "sha256": "d8fd9fe4ac294f07471ce724c3da6dcf7dd44aa5000f969c031645efa6028f87"
+    },
+    "mobileapp/src/screens/boardModel.test.ts": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-e07a2666aae4",
+          "line": 33,
+          "kind": "reviewed-selector",
+          "name": "matches single pane heads and rejects retired or grouped heads",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-001"
+        },
+        {
+          "id": "MAP-bf9392cdf068",
+          "line": 43,
+          "kind": "reviewed-selector",
+          "name": "extracts live non-supervisor panes referenced on board and sorts waiting first",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-001"
+        },
+        {
+          "id": "MAP-51427de5650d",
+          "line": 60,
+          "kind": "reviewed-selector",
+          "name": "filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-001"
+        }
+      ],
+      "sha256": "0f152c32e5cc471468a1cbf4478cd8ccd0a4636dea869ca44ea2dad02408b808"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

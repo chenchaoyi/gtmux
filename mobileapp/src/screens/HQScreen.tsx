@@ -10,8 +10,9 @@ import {HQWorkspaceView} from './HQWorkspaceView';
 // also the complete fallback for older servers. No direct worker send is added.
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Animated, AppState, View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, KeyboardAvoidingView, Platform} from 'react-native';
+import {Alert, Animated, AppState, View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, KeyboardAvoidingView, Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Clipboard from '@react-native-clipboard/clipboard';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent} from '../api/types';
 import {Debug} from '../debug';
@@ -19,7 +20,7 @@ import {DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, T
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
-import {ERRORED_COLOR, MONO_FONT, StatusColor} from '../ui/theme';
+import {ERRORED_COLOR, MONO_FONT, paletteFor, StatusColor} from '../ui/theme';
 import {adjustSessionFont, DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 import {Composer} from '../ui/Composer';
 import {draftKeyFor} from '../state/drafts';
@@ -38,6 +39,10 @@ import {CHROME_ANIM_MS, ChromeState, chromeDecision} from '../ui/liveEdge';
 import {useKeyboardChrome} from '../ui/useKeyboardChrome';
 import {HQ_INSPECTOR_WIDTH, READING_WIDTH, SizeClass} from '../ui/layout';
 import {KeyBus} from '../keys/bus';
+import {nativeDocumentPreview} from '../documents/nativePreview';
+import {DocumentError, documentErrorMessage} from '../documents/references';
+import {nativeWebPreview} from '../preview/nativeWebPreview';
+import {WebPreviewError, webPreviewErrorMessage} from '../preview/localhostUrl';
 import {BoardSheet} from './BoardSheet';
 import {KnowledgeSheet} from './KnowledgeSheet';
 import {UsageSheet} from './UsageSheet';
@@ -108,6 +113,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const [usageUnsupported, setUsageUnsupported] = useState(false);
   const [usageReadAt, setUsageReadAt] = useState(0);
   const retryUsage = useRef<() => void>(() => {});
+  const refreshBoardRef = useRef<() => void>(() => {});
+  const [boardRefreshing, setBoardRefreshing] = useState(false);
   const [usageOpen, setUsageOpen] = useState(openResource?.page === 'usage');
   const [res, setRes] = useState<ResourceState | null>(null);
   const [board, setBoard] = useState<HQBoard>({exists: false});
@@ -338,16 +345,23 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       setDoorsPending(p => ({...p, usage: true}));
       usageTask.run();
     };
+    const boardTask = createReadTask(signal => client.hqBoard(signal), setBoard, {
+      onSettled: () => {settle('board'); setBoardRefreshing(false);},
+    });
+    refreshBoardRef.current = () => {
+      setBoardRefreshing(true);
+      boardTask.run();
+    };
     const resourceTasks = [
       usageTask,
-      createReadTask(signal => client.hqBoard(signal), setBoard, {onSettled: () => settle('board')}),
+      boardTask,
       createReadTask(signal => client.hqKnowledge(signal), k => {
         setKnowledge(k);
         setDoorsFailed(p => ({...p, knowledge: false}));
       }, {onError: () => setDoorsFailed(p => ({...p, knowledge: true})), onSettled: () => settle('knowledge')}),
     ];
     const stops = resourceTasks.map(task => startReadPolling(task, 30_000));
-    return () => {retryUsage.current = () => {}; stops.forEach(stop => stop());};
+    return () => {retryUsage.current = () => {}; refreshBoardRef.current = () => {}; stops.forEach(stop => stop());};
   }, [client, zh, focused]);
 
   useEffect(() => {
@@ -994,6 +1008,60 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         age={boardAge(board.updated_at, now, zh)}
         pal={pal}
         zh={zh}
+        agents={agents}
+        onOpenPane={pane => {
+          setBoardOpen(false);
+          openAct({kind: 'pane', id: pane});
+        }}
+        onRefresh={demo ? undefined : () => refreshBoardRef.current()}
+        refreshing={boardRefreshing}
+        openFile={
+          demo
+            ? undefined
+            : reference => {
+                const sid = live.session_id ?? '';
+                const showFailure = (error: unknown) => {
+                  const reason = error instanceof DocumentError ? error.reason : 'failed';
+                  Alert.alert(zh ? '文件预览' : 'File preview', documentErrorMessage(reason, zh), [
+                    {text: zh ? '复制路径' : 'Copy path', onPress: () => Clipboard.setString(reference)},
+                    {text: zh ? '关闭' : 'Close', style: 'cancel'},
+                  ]);
+                };
+                try {
+                  nativeDocumentPreview
+                    .open({
+                      ...client.documentRequest(reference, sid, live.home_id ?? '', lang),
+                      appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light',
+                    })
+                    .catch(showFailure);
+                } catch (error) {
+                  showFailure(error);
+                }
+              }
+        }
+        openPreview={
+          demo
+            ? undefined
+            : url => {
+                const showFailure = (error: unknown) => {
+                  const reason = error instanceof WebPreviewError ? error.reason : 'failed';
+                  Alert.alert(zh ? '本地服务预览' : 'Local preview', webPreviewErrorMessage(reason, zh), [
+                    {text: zh ? '复制地址' : 'Copy URL', onPress: () => Clipboard.setString(url)},
+                    {text: zh ? '关闭' : 'Close', style: 'cancel'},
+                  ]);
+                };
+                try {
+                  nativeWebPreview
+                    .open({
+                      ...client.webPreviewRequest(url, lang),
+                      appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light',
+                    })
+                    .catch(showFailure);
+                } catch (error) {
+                  showFailure(error);
+                }
+              }
+        }
         onClose={() => {setBoardOpen(false); if (openResource?.page === 'board') onResourceExit?.('overview');}}
         onTell={demo ? undefined : tellHQ}
       />

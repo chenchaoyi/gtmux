@@ -7786,5 +7786,25 @@
       "routes Markdown links, inline code spans, and bare loopback URLs to openPreview while preserving external links and plain code",
       "disables localhost preview links when openPreview is omitted (guest connections)"
     ]
+  },
+  "mobileapp/src/screens/boardModel.test.ts": {
+    "cases": [
+      "BRU-001"
+    ],
+    "selectors": [
+      "matches single pane heads and rejects retired or grouped heads",
+      "extracts live non-supervisor panes referenced on board and sorts waiting first",
+      "filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys"
+    ]
+  },
+  "mobileapp/src/screens/BoardSheet.test.tsx": {
+    "cases": [
+      "BRU-002"
+    ],
+    "selectors": [
+      "filters sections, entries, and decisions by search query and restores prior open state on clear",
+      "shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane",
+      "toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links"
+    ]
   }
 }
