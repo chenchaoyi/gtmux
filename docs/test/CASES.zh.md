@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1636 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1637 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4011 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4012 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -279,6 +279,7 @@
 | DCA-004 | Old exact main must fail target assertion. New producer reobserves full strict identity and publishes only its own same thread; reader5s gate unchanged; normal same-fresh path remains valid |
 | DCA-005 | All conflict/unknown/canceled controls stay refused with no resurrection/overwrite; no thread RPC, input, real process stop or real state mutation |
 | DCA-006 | No recursive lock/deadlock, no disk commit after cancellation; exact current producer only; new code performs no additional healthy heartbeat polling or diagnostic thread/history search |
+| DCH-001 | Zero-count categories are omitted when non-empty categories exist, OffMachineHint reports local-only backup plainly without literal 'carries it off this disk' phrasing, and all guidance remains accurate and read-only. |
 | DKC-001 | All-settled retained lines report0; mixed parsed unsettled rows report the exact remaining count, matching official capture semantics. Invalid JSON and blanks are ignored, legacy IDs remain read-time-only, and no source, ledger, receipt, lock or marker is created/modified/deleted. Missing sources are empty; real read failures are visibly unavailable rather than an invented pending count. Both English and Chinese notes remain concise. The old count must fail the genuine settled/mixed assertions; existing capture/sensor and translation/receipt contracts remain unchanged. |
 | DGS-001 | The receipt precedes the first launchd mutation. Only eligible jobs are paused, the original offline gate runs before moving data, and original launchd settings and loaded jobs are restored after verified layout readback. |
 | DGS-002 | A blocker is identified or consent is declined. No launchd mutation or storage move occurs. |

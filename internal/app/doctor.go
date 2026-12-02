@@ -424,13 +424,12 @@ func hqSessionHealthCheckFor(h hq.SessionHealthRow) dcheck {
 		// reason, and a reader who disputes it needs to see which line was crossed.
 		if !h.CanRotate {
 			return dcheck{stRec, label, h.Figures(),
-				i18n.Tr("over "+h.Over+". This HQ agent has no automatic reset command; bring the board and knowledge base current and start a fresh HQ conversation manually",
-					"越线 "+h.Over+"。当前 HQ agent 暂不支持自动轮换；请先把态势板与知识库写到最新，再手动开启新会话")}
+				i18n.Tr("Rotation threshold reached ("+h.Over+"). This HQ agent does not support automatic rotation; update the board and knowledge base, then start a new conversation manually.",
+					"已达轮换阈值（"+h.Over+"）。当前 HQ agent 不支持自动轮换，请先更新态势板和知识库，再手动开启新会话。")}
 		}
 		return dcheck{stRec, label, h.Figures(),
-			i18n.Tr("over "+h.Over+". HQ should bring its board and knowledge base current, "+
-				"hand off, then `gtmux hq --rotate`",
-				"越线 "+h.Over+"。HQ 应把态势板与知识库写到最新，交接后 `gtmux hq --rotate`")}
+			i18n.Tr("Rotation threshold reached ("+h.Over+"). Update the board and knowledge base, then run `gtmux hq --rotate` to start a new conversation.",
+				"已达轮换阈值（"+h.Over+"）。请先更新态势板和知识库，再运行 `gtmux hq --rotate` 开启新会话。")}
 	default:
 		return dcheck{stOK, label, h.Figures(),
 			i18n.Tr("context, age and turn count are all under their rotation thresholds",
@@ -597,17 +596,20 @@ func rowHQMemory() dcheck {
 		}
 	}
 	backup := hq.ReadSnapshotOverview()
-	note := fmt.Sprintf(i18n.Tr("Automatic backups: %d points · %d legacy archives (not revalidated) · policy: gtmux config snapshots", "自动备份：%d 份恢复点 · %d 份旧档案（未重新验包）· 规则：gtmux config snapshots"), backup.ManagedPoints, backup.LegacyArchives)
+	note := fmt.Sprintf(i18n.Tr("Auto-backup: %d recovery points (policy: gtmux config snapshots)", "自动备份：%d 份恢复点（策略见 gtmux config snapshots）"), backup.ManagedPoints)
+	if backup.LegacyArchives > 0 {
+		note += fmt.Sprintf(i18n.Tr(" · %d legacy archives", " · %d 份旧档案"), backup.LegacyArchives)
+	}
 	status := stOK
 	if !backup.Policy.Enabled {
 		status = stInfo
-		note += i18n.Tr(" · automatic backups off", " · 自动备份已关闭")
+		note += i18n.Tr(" · auto-backup off", " · 自动备份已关闭")
 	} else if backup.LastError != "" {
 		status = stRec
-		note += i18n.Tr(" · backup failed; prior points preserved: ", " · 备份失败，原恢复点保留：") + doctorSnapshotFailure(backup.LastError)
+		note += i18n.Tr(" · last backup failed (existing points kept): ", " · 上次备份失败（已保留现有恢复点）：") + doctorSnapshotFailure(backup.LastError)
 	} else if backup.ManagedPoints == 0 {
 		status = stRec
-		note += i18n.Tr(" · run gtmux serve for automatic recovery, or gtmux hq --export <path> for an explicit full export", " · 运行 gtmux serve 生成自动恢复点，或用 gtmux hq --export <路径> 显式全量导出")
+		note += i18n.Tr(" · run `gtmux serve` for auto-backups, or `gtmux hq --export <path>` to export manually", " · 运行 `gtmux serve` 开启自动备份，或用 `gtmux hq --export <路径>` 手动导出")
 	}
 	note += " · " + hq.OffMachineHint()
 	return dcheck{status, label, size + age, note}
@@ -615,7 +617,7 @@ func rowHQMemory() dcheck {
 
 func doctorSnapshotFailure(reason string) string {
 	if strings.HasPrefix(reason, "HQ records exceed restore limits") {
-		return i18n.Tr("Recovery package exceeds a safety limit (128 MiB or 10,000 files); review HQ storage and preserve unique records.", "恢复包超过安全上限（128 MiB 或 10,000 个文件）；先查看 HQ 存储分类，保留独有记录。")
+		return i18n.Tr("exceeds backup safety limit (128 MiB or 10,000 files); remove extra or temporary files from HQ and try again", "超过备份安全上限（128 MiB 或 10,000 个文件），请先清理 HQ 中的大文件或临时文件再试")
 	}
 	return reason
 }
@@ -628,17 +630,31 @@ func hqProcessMaterialsRow(s hq.ProcessMaterialState) dcheck {
 	label := i18n.Tr("Project material in HQ", "HQ 内的项目过程材料")
 	if s.Files == 0 && !s.Incomplete {
 		if s.UnclassifiedArchiveBytes > 0 {
-			return dcheck{stInfo, label, i18n.Tr("archives need classification", "有归档待核实"),
-				fmt.Sprintf(i18n.Tr("%s outside declared project areas. Confirm ownership and recovery value before moving or removing; retained for now.", "%s 归档位于已声明项目范围之外；先核实归属与恢复价值，保持保留。"), humanBytes(s.UnclassifiedArchiveBytes))}
+			return dcheck{stInfo, label, i18n.Tr("archives need review", "有归档待确认"),
+				fmt.Sprintf(i18n.Tr("%s of unclassified archives in HQ; check whether they are still needed before removing.", "HQ 中有 %s 未分类归档，清理前请先确认是否还需要。"), humanBytes(s.UnclassifiedArchiveBytes))}
 		}
 		return dcheck{stOK, label, i18n.Tr("none identified", "未发现"), ""}
 	}
-	note := fmt.Sprintf(i18n.Tr("Raw exports %s · attachments %s · source %s. Archive under the project; keep only summaries and references here. Review before removal; knowledge, workspace and recovery points are protected.", "原始导出 %s · 附件 %s · 源码 %s。材料归项目目录，HQ 只留摘要与索引；先核实再处理，知识库、事项及恢复点保持保护。"), humanBytes(s.RelayBytes), humanBytes(s.AttachmentBytes), humanBytes(s.SourceBytes))
+	var breakdown []string
+	if s.RelayBytes > 0 {
+		breakdown = append(breakdown, fmt.Sprintf(i18n.Tr("raw exports %s", "原始导出 %s"), humanBytes(s.RelayBytes)))
+	}
+	if s.AttachmentBytes > 0 {
+		breakdown = append(breakdown, fmt.Sprintf(i18n.Tr("attachments %s", "附件 %s"), humanBytes(s.AttachmentBytes)))
+	}
+	if s.SourceBytes > 0 {
+		breakdown = append(breakdown, fmt.Sprintf(i18n.Tr("source %s", "源码 %s"), humanBytes(s.SourceBytes)))
+	}
+	prefix := ""
+	if len(breakdown) > 0 {
+		prefix = strings.Join(breakdown, " · ") + i18n.Tr(". ", "。")
+	}
+	note := prefix + i18n.Tr("Move project files to their project directory and keep only summaries and references in HQ; confirm before deleting (knowledge, tasks, and backups are not touched).", "项目过程文件建议放到对应项目目录，HQ 只留摘要和索引；清理前请人工确认（不会动知识库、事项和备份）。")
 	if s.Incomplete {
-		note += i18n.Tr(" Inventory incomplete; unclassified files remain protected.", " 扫描未完成，未分类文件仍保留。")
+		note += i18n.Tr(" Scan incomplete; remaining files were left untouched.", " 扫描未完成，其余文件未改动。")
 	}
 	if s.UnclassifiedArchiveBytes > 0 {
-		note += i18n.Tr(" Other archives need separate ownership and recovery review.", " 其他归档须另行核实归属与恢复价值。")
+		note += i18n.Tr(" Other unclassified archives also need review before removal.", " 另有未分类归档，清理前请先确认。")
 	}
 	return dcheck{stRec, label, fmt.Sprintf(i18n.Tr("%s · %d files", "%s · %d 个文件"), humanBytes(s.Bytes), s.Files), note}
 }

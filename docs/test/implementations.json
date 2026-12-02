@@ -6286,7 +6286,8 @@
     "cases": [
       "GSW-003",
       "GSW-004",
-      "DWI-002"
+      "DWI-002",
+      "DCH-001"
     ],
     "selectors": [
       "TestGSW003DoctorStorageMaintenanceWindow",
@@ -7746,6 +7747,14 @@
     ],
     "selectors": [
       "SplitShell keeps standard 280pt sidebar on non-foldable 951x669 canvas and aligns to crease on flat-landscape Duo"
+    ]
+  },
+  "internal/app/doctor_copy_humanize_test.go": {
+    "cases": [
+      "DCH-001"
+    ],
+    "selectors": [
+      "TestDCH001DoctorStorageAndHQCopyOmitsZeroClutterAndTranslationese"
     ]
   }
 }

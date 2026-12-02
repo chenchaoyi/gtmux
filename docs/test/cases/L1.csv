@@ -182,6 +182,7 @@ LEG-bf23a9a5ae9d,L1,Go core / CLI / server,internal/app/doctor_claudetui_test.go
 LEG-dbcef5461fb3,L1,Go core / CLI / server,internal/app/doctor_claudetui_test.go,278,Test,TestClaudeTUIRowUnknownValueAndNothingToCheck,False,legacy-not-retrospectively-reviewed
 LEG-49d401eb0f91,L1,Go core / CLI / server,internal/app/doctor_claudetui_test.go,314,Test,TestFixReportsAFailedWrite,False,legacy-not-retrospectively-reviewed
 LEG-7bb100699073,L1,Go core / CLI / server,internal/app/doctor_claudetui_test.go,378,Test,TestCountClaudeAltPanes,False,legacy-not-retrospectively-reviewed
+MAP-4cbfeef2b965,L1,go:internal,internal/app/doctor_copy_humanize_test.go,11,reviewed-selector,TestDCH001DoctorStorageAndHQCopyOmitsZeroClutterAndTranslationese,False,DCH-001
 LEG-d32679597013,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,12,Test,TestRowDiskUsage,False,legacy-not-retrospectively-reviewed
 LEG-59e77ab9e3c1,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,43,Test,TestStorageSeparatesRetainedDeliverablesFromWorkingGrowth,False,legacy-not-retrospectively-reviewed
 LEG-b2647ff53c45,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,79,Test,TestStorageDoesNotFollowExternalSymlinks,False,legacy-not-retrospectively-reviewed

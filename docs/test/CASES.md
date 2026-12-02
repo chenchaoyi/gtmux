@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1636 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1637 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4011 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4012 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -279,6 +279,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | DCA-004 | Old exact main must fail target assertion. New producer reobserves full strict identity and publishes only its own same thread; reader5s gate unchanged; normal same-fresh path remains valid |
 | DCA-005 | All conflict/unknown/canceled controls stay refused with no resurrection/overwrite; no thread RPC, input, real process stop or real state mutation |
 | DCA-006 | No recursive lock/deadlock, no disk commit after cancellation; exact current producer only; new code performs no additional healthy heartbeat polling or diagnostic thread/history search |
+| DCH-001 | Zero-count categories are omitted when non-empty categories exist, OffMachineHint reports local-only backup plainly without literal 'carries it off this disk' phrasing, and all guidance remains accurate and read-only. |
 | DKC-001 | All-settled retained lines report0; mixed parsed unsettled rows report the exact remaining count, matching official capture semantics. Invalid JSON and blanks are ignored, legacy IDs remain read-time-only, and no source, ledger, receipt, lock or marker is created/modified/deleted. Missing sources are empty; real read failures are visibly unavailable rather than an invented pending count. Both English and Chinese notes remain concise. The old count must fail the genuine settled/mixed assertions; existing capture/sensor and translation/receipt contracts remain unchanged. |
 | DGS-001 | The receipt precedes the first launchd mutation. Only eligible jobs are paused, the original offline gate runs before moving data, and original launchd settings and loaded jobs are restored after verified layout readback. |
 | DGS-002 | A blocker is identified or consent is declined. No launchd mutation or storage move occurs. |

@@ -342,22 +342,42 @@ func rowWakeStorage() dcheck {
 	if err != nil {
 		return dcheck{stMiss, label, i18n.Tr("inspection incomplete", "盘点未完成"), err.Error()}
 	}
-	value := fmt.Sprintf(i18n.Tr("%d queued · %d claimed · %d refused and retained · %d unknown · %d awaiting proof · %d unrecognized",
-		"%d 待投递 · %d 已领取 · %d 已拒绝留存 · %d 结果未知 · %d 待送达核实 · %d 未识别"),
-		usage.Queued, usage.Claimed, usage.Refused, usage.Uncertain, usage.AwaitingProof, usage.Unclassified)
+	var counts []string
+	if usage.Queued > 0 {
+		counts = append(counts, fmt.Sprintf(i18n.Tr("%d queued", "%d 待发送"), usage.Queued))
+	}
+	if usage.Claimed > 0 {
+		counts = append(counts, fmt.Sprintf(i18n.Tr("%d in flight", "%d 发送中"), usage.Claimed))
+	}
+	if usage.Refused > 0 {
+		counts = append(counts, fmt.Sprintf(i18n.Tr("%d refused", "%d 已拒收"), usage.Refused))
+	}
+	if usage.Uncertain > 0 {
+		counts = append(counts, fmt.Sprintf(i18n.Tr("%d uncertain", "%d 状态不明"), usage.Uncertain))
+	}
+	if usage.AwaitingProof > 0 {
+		counts = append(counts, fmt.Sprintf(i18n.Tr("%d awaiting ack", "%d 待确认"), usage.AwaitingProof))
+	}
+	if usage.Unclassified > 0 {
+		counts = append(counts, fmt.Sprintf(i18n.Tr("%d unrecognized", "%d 未识别"), usage.Unclassified))
+	}
+	value := i18n.Tr("queue empty", "队列为空")
+	if len(counts) > 0 {
+		value = strings.Join(counts, " · ")
+	}
 	var notes []string
 	if usage.Uncertain > 0 {
-		notes = append(notes, i18n.Tr("Unknown outcomes remain on hold. Check delivery evidence for each batch.",
-			"结果未知的原件继续保留。请按批次核对送达证据。"))
+		notes = append(notes, i18n.Tr("Unconfirmed wake records are kept on disk to avoid losing messages; check delivery records by batch.",
+			"有未确认是否送达的唤醒记录，暂保留本地以免漏消息；可按批次核对送达记录。"))
 	}
 	if usage.ConflictingSlots > 0 {
 		slots := i18n.Pl(usage.ConflictingSlots, i18n.Tr("wake slot", "个投递槽位"))
-		notes = append(notes, fmt.Sprintf(i18n.Tr("Distinct claimed and retained files share %s. Keep both files.",
-			"%s同时存在不同的领取文件和留存文件。请保留两份原件。"), slots))
+		notes = append(notes, fmt.Sprintf(i18n.Tr("Both an in-flight file and a retained file exist for %s; keep both until reviewed.",
+			"%s同时存在发送中和留存两份文件，请先保留两份原件。"), slots))
 	}
 	if usage.Unclassified > 0 {
-		notes = append(notes, i18n.Tr("Verify ownership and delivery evidence for unrecognized entries.",
-			"请核对未识别条目的归属和投递证据。"))
+		notes = append(notes, i18n.Tr("Unrecognized files found; verify their origin before removing.",
+			"发现未识别文件，清理前请先确认来源。"))
 	}
 	if len(notes) > 0 {
 		return dcheck{stRec, label, value, strings.Join(notes, " ")}
