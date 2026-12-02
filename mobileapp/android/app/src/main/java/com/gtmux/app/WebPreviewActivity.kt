@@ -1,6 +1,5 @@
 package com.gtmux.app
 
-import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -29,6 +28,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -120,8 +121,13 @@ class WebPreviewModule(context: ReactApplicationContext) : ReactContextBaseJavaM
   }
 }
 
-class WebPreviewActivity : Activity() {
+class WebPreviewActivity : ComponentActivity() {
   private val worker = Executors.newSingleThreadExecutor()
+  private val webBackCallback = object : OnBackPressedCallback(false) {
+    override fun handleOnBackPressed() {
+      web?.goBack()
+    }
+  }
   private lateinit var request: WebPreviewRequest
   private lateinit var baseUri: Uri
   private var targetPort: Int = -1
@@ -269,6 +275,7 @@ class WebPreviewActivity : Activity() {
     root.addView(bottomBar)
 
     setContentView(root)
+    onBackPressedDispatcher.addCallback(this, webBackCallback)
     WindowCompat.getInsetsController(window, root).apply {
       isAppearanceLightStatusBars = !dark
       isAppearanceLightNavigationBars = !dark
@@ -493,11 +500,13 @@ class WebPreviewActivity : Activity() {
     }
     statusOverlay = box
     content.addView(box, FrameLayout.LayoutParams(-1, -1))
+    updateNavButtons()
   }
 
   private fun hideStatus() {
     statusOverlay?.let { content.removeView(it) }
     statusOverlay = null
+    updateNavButtons()
   }
 
   private fun toggleViewport() {
@@ -527,8 +536,10 @@ class WebPreviewActivity : Activity() {
   }
 
   private fun updateNavButtons() {
-    backBtn.isEnabled = web?.canGoBack() == true
+    val canBack = web?.canGoBack() == true
+    backBtn.isEnabled = canBack
     forwardBtn.isEnabled = web?.canGoForward() == true
+    webBackCallback.isEnabled = statusOverlay == null && canBack
   }
 
   private fun sameOrigin(uri: Uri): Boolean {
@@ -616,15 +627,6 @@ class WebPreviewActivity : Activity() {
     val id = activeSessionID ?: return
     activeSessionID = null
     sendRevokeAsync(id)
-  }
-
-  @Suppress("DEPRECATION")
-  override fun onBackPressed() {
-    if (statusOverlay == null && web?.canGoBack() == true) {
-      web?.goBack()
-      return
-    }
-    super.onBackPressed()
   }
 
   override fun onDestroy() {
