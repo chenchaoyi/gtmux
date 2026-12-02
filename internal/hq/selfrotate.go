@@ -35,6 +35,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqnudge"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
@@ -228,6 +229,15 @@ func hqSessionRef(pane string) (agent, sessionID string) {
 
 // Diagnostic evidence never replaces the existing session/driver predicates.
 func hqSessionEvidence(pane string, rotation *rotationRequest) (agent, sessionID, reason string) {
+	if a, ok := agentclient.ForPane(pane); ok && a.Agent == "dsh" && a.SessionID != "" {
+		return a.Agent, a.SessionID, ""
+	}
+	if agentclient.CandidatePane(pane) {
+		if rotation != nil {
+			return "dsh", "", "attachment-unavailable"
+		}
+		return "dsh", "", ""
+	}
 	loc := strings.TrimSpace(tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}"))
 	if loc == "" {
 		return "", "", "pane-location-unavailable"
@@ -235,10 +245,10 @@ func hqSessionEvidence(pane string, rotation *rotationRequest) (agent, sessionID
 	live := radar.AgentDriverKey(pane)
 	if live == "" {
 		// The process scan can miss a just-started agent. Tmux's foreground
-		// command is enough for the two agents with stable executable names.
+		// command is enough for agents with stable executable names.
 		cmd := tmux.Display(pane, "#{pane_current_command}")
 		switch cmd {
-		case "codex", "claude":
+		case "codex", "claude", "agy":
 			live = cmd
 		}
 	}
@@ -400,6 +410,13 @@ func selfRotateSensorForAgent(pane, agent, sessionID string, ctxFrac float64, fi
 		ageSec = now - st.StartedAt
 	}
 	breaches := rotateBreaches(ctxFrac, ageSec, st.Turns, cfg)
+	if agent != "" && rotateInput(agent) == "" {
+		// Keep turn/age tracking accurate for `gtmux doctor`, but do not emit
+		// futile `self-rotate` knocks telling HQ to run `gtmux hq --rotate`
+		// when this agent has no known reset command.
+		writeRotateState(st)
+		return
+	}
 	v, next := selfRotateDecide(now, breaches, st, cfg.SelfRotateRepeatSec, cfg.SelfRotateFloorSec)
 	writeRotateState(next)
 	if v != rotateKnock {
@@ -468,9 +485,9 @@ func rotateBreachText(bs []rotateBreach) string {
 // no command; sending a guessed slash command could become an ordinary user prompt.
 func rotateInput(agent string) string {
 	switch agent {
-	case "codex":
+	case "codex", "dsh":
 		return "/new"
-	case "claude":
+	case "claude", "agy":
 		return "/clear"
 	default:
 		return ""
@@ -485,9 +502,10 @@ type SessionHealthRow struct {
 	AgeSec  int64
 	// Turns is -1 when the sensor has not yet opened a health window for this session, so
 	// the count is genuinely unknown rather than zero.
-	Turns int
-	Over  string           // the crossed thresholds, "" when healthy
-	State MaintenanceState // Never (no HQ / no session yet) | OK | Slipped
+	Turns     int
+	Over      string           // the crossed thresholds, "" when healthy
+	State     MaintenanceState // Never (no HQ / no session yet) | OK | Slipped
+	CanRotate bool             // whether `gtmux hq --rotate` supports this HQ agent
 }
 
 // SessionHealthStatus reports whether the supervisor's own session is still fit to judge —
@@ -519,14 +537,16 @@ func SessionHealthStatus(now int64) SessionHealthRow {
 	if startedAt > 0 {
 		age = now - startedAt
 	}
-	return sessionHealthRow(ctxFracFor(agent, sess), age, turns, hqwake.Load())
+	row := sessionHealthRow(ctxFracFor(agent, sess), age, turns, hqwake.Load())
+	row.CanRotate = agent == "" || rotateInput(agent) != ""
+	return row
 }
 
 // sessionHealthRow is the PURE verdict over sensed figures (no clock, no disk — the testable
 // core), and it is the SAME rotateBreaches call the sensor makes, so the row and the knock
 // can never disagree about whether this session is worn out.
 func sessionHealthRow(ctxFrac float64, ageSec int64, turns int, cfg hqwake.Config) SessionHealthRow {
-	row := SessionHealthRow{CtxFrac: ctxFrac, AgeSec: ageSec, Turns: turns, State: MaintenanceOK}
+	row := SessionHealthRow{CtxFrac: ctxFrac, AgeSec: ageSec, Turns: turns, State: MaintenanceOK, CanRotate: true}
 	if bs := rotateBreaches(ctxFrac, ageSec, turns, cfg); len(bs) > 0 {
 		row.Over, row.State = rotateBreachText(bs), MaintenanceSlipped
 	}

@@ -60,7 +60,7 @@ func RotationWindow(pane string, now int64) (RotationOpportunity, error) {
 	if r.SentAt == 0 {
 		return RotationReset, nil
 	}
-	if r.Agent != "codex" || !r.ReserveBrief && r.BootstrapAt == 0 {
+	if r.Agent != "codex" && r.Agent != "dsh" && r.Agent != "agy" || !r.ReserveBrief && r.BootstrapAt == 0 {
 		return RotationUnreserved, nil
 	}
 	start, limit := r.SentAt, RotationSettleWait
@@ -87,7 +87,7 @@ type RotationBrief struct {
 }
 
 func (b RotationBrief) Valid() bool {
-	return b.Request != "" && b.Pane != "" && b.Agent == "codex" && b.Home != "" &&
+	return b.Request != "" && b.Pane != "" && (b.Agent == "codex" || b.Agent == "dsh") && b.Home != "" &&
 		b.Session != "" && b.Stamp != "" && b.Instance != "" && b.ClientPID > 0 && b.Deadline > 0
 }
 

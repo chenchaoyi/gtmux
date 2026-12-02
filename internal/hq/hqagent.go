@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agents"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -81,7 +82,20 @@ func resolveHQLaunchAgent(flagAgent string) string {
 func hqLaunchOptions(cmd string) string {
 	cmd = agents.InteractiveCommand(cmd)
 	fields := strings.Fields(cmd)
-	if len(fields) == 0 || filepath.Base(fields[0]) != "codex" {
+	if len(fields) == 0 {
+		return cmd
+	}
+	base := filepath.Base(strings.Trim(fields[0], `"'`))
+	// Bare `dsh` / `deepseek-harness` / `dst` expands to the declared interactive
+	// terminal client recipe (`DSH_HOME`, `DSH_TUI_NO_LAUNCHPAD=1`, `--backend dsh .`)
+	// so `gtmux hq --agent dsh`, `--agent dst`, and the interactive picker boot
+	// cleanly instead of printing bare CLI usage. Explicit arguments stay intact.
+	if len(fields) == 1 && (base == "dsh" || base == "deepseek-harness" || base == "dst") {
+		if expanded, ok := agentclient.Command("dsh", "dst", ""); ok {
+			return expanded
+		}
+	}
+	if base != "codex" {
 		return cmd
 	}
 	hasPermissions, hasNotifications := false, false
@@ -115,13 +129,16 @@ type hqAgentCandidate struct {
 }
 
 // hqLaunchBinary is the bare binary that starts a FRESH session for an agent (its resume
-// binary run with no resume args, a detect command, else the key).
+// binary run with no resume args, a detect command, a declared interactive terminal client,
+// else the key).
 func hqLaunchBinary(m agents.Manifest) string {
 	switch {
 	case len(m.Resume) > 0:
 		return m.Resume[0]
 	case len(m.Detect) > 0:
 		return m.Detect[0]
+	case len(m.TerminalClients) > 0:
+		return m.TerminalClients[0]
 	default:
 		return m.Key
 	}

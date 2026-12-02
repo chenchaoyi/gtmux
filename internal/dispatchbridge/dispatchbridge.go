@@ -1,6 +1,7 @@
 package dispatchbridge
 
 import (
+	"errors"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -120,6 +121,41 @@ func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
 	}
 	dio.PreflightError = func() error { return fallbackErr }
 	return dio
+}
+
+// RotationIO builds the live I/O for submitting an HQ rotation slash command
+// (`/new` or `/clear`). For DeepSeek Harness (`dst`), `/new` is a TUI slash
+// command and must NOT be wrapped into `/gtmux-send` (which invokes
+// agent.followup as a user prompt); instead it validates the live attachment
+// and composer readiness, normalizes `dst` chrome for BoxEmpty, and sends raw
+// Paste + Enter. All other agents reuse DispatchIO directly.
+func RotationIO(pane, agent string) dispatch.IO {
+	if agent != "dsh" {
+		return DispatchIO(pane, agent)
+	}
+	rawFrame := func() string { return tmux.CaptureFullColor(pane) }
+	return dispatch.IO{
+		Capture:      func() string { return agentclient.NormalizeFrame(tmux.CaptureFull(pane), false) },
+		CaptureColor: func() string { return agentclient.NormalizeFrame(tmux.CaptureFullColor(pane), true) },
+		Paste: func(text string) error {
+			if a, ok := agentclient.ForPane(pane); !ok || a.Agent != "dsh" {
+				return errors.New("DeepSeek Harness terminal attachment is unavailable for rotation")
+			}
+			if !prompt.IsComposerReady(rawFrame(), "dsh") {
+				return errors.New("DeepSeek Harness terminal composer is unavailable for rotation")
+			}
+			return tmux.Paste(pane, text)
+		},
+		Enter: func() error {
+			if a, ok := agentclient.ForPane(pane); !ok || a.Agent != "dsh" {
+				return errors.New("DeepSeek Harness terminal attachment changed before rotation submit")
+			}
+			return tmux.SendKey(pane, "Enter")
+		},
+		InMode: func() bool { return tmux.InMode(pane) },
+		Now:    func() int64 { return time.Now().Unix() },
+		Sleep:  func() { time.Sleep(pollInterval) },
+	}
 }
 
 // DeliverOpts builds the verify options for a pane + agent, applying tuning.
@@ -249,11 +285,17 @@ func readyBlockerSnapshot(cmd, capture, agent string, transport func() bool) str
 }
 
 var codexReadyTarget = resume.CodexFrontendForPane
+var dshReadyTarget = agentclient.ForPane
 
 func readyCommand(pane, command, wanted string) string {
 	if wanted == "codex" && (command == SelfCommand || ShellCommands[command]) {
 		if _, verified := codexReadyTarget(pane); verified {
 			return "codex"
+		}
+	}
+	if wanted == "dsh" {
+		if a, verified := dshReadyTarget(pane); verified && a.Agent == "dsh" {
+			return "dsh"
 		}
 	}
 	return command
@@ -360,14 +402,36 @@ func isRetiredCodexReplacedByOtherAgent(fg string, record resume.Record) bool {
 	return record.FrontendRetired && isNonCodexAgentCommand(fg)
 }
 
-// agentKey reduces a launch command ("claude --model …") to the basename used to key
-// the per-agent readiness signatures.
+// agentKey reduces a launch command ("claude --model …", or an env-wrapped
+// terminal client like `'env' 'DSH_HOME=...' '/path/dst' --backend dsh .`) to
+// the canonical agent key or command basename used by readiness and dispatch.
 func agentKey(agentCmd string) string {
-	f := strings.Fields(agentCmd)
-	if len(f) == 0 {
-		return ""
+	fields := strings.Fields(agentCmd)
+	for _, raw := range fields {
+		tok := strings.Trim(raw, `"'`)
+		if tok == "" {
+			continue
+		}
+		base := filepath.Base(tok)
+		if base == "env" || base == "exec" {
+			continue
+		}
+		if strings.Contains(tok, "=") && !strings.HasPrefix(tok, "-") && !strings.HasPrefix(tok, "/") {
+			continue
+		}
+		if m, ok := agents.For(base); ok {
+			return m.Key
+		}
+		for _, m := range agents.All() {
+			for _, tc := range m.TerminalClients {
+				if tc == base {
+					return m.Key
+				}
+			}
+		}
+		return base
 	}
-	return filepath.Base(f[0])
+	return ""
 }
 
 // TmuxServerStart is dispatch.PaneEpoch for the binary: when the running tmux server

@@ -1,0 +1,60 @@
+{
+  "id": "hq-agy-dsh-support",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Add full HQ support for Antigravity (agy) self-rotation and DeepSeek Harness (dsh/dst) launch, wake delivery, self-rotation, workspace targeting, and doctor/playbook parity, while stopping futile self-rotate knocks on unsupported agents.",
+    "notes": "Four L1 test cases covering launch/agentKey expansion (HQ-AD-001), agy/dsh self-rotation and unsupported-agent knock suppression (HQ-AD-002), hqnudge/hqinput native dsh wake and rotation-brief handling (HQ-AD-003), and hqworkspace dsh home-scoped resolution (HQ-AD-004)."
+  },
+  "cases": [
+    {
+      "id": "HQ-AD-001",
+      "layer": "L1",
+      "description": "DeepSeek Harness HQ launch resolves dst via TerminalClients, expands bare dsh/dst through agentclient.Command, and dispatchbridge.agentKey unwraps env-wrapped dst commands back to dsh",
+      "setup": "Manifest lookup for dsh, synthetic PATH with dst, and env-wrapped agentclient.Command launch strings.",
+      "action": "Call hqLaunchBinary, detectHQAgents, hqLaunchOptions, and dispatchbridge.agentKey / DeliverOpts.",
+      "expected": "hqLaunchBinary(dsh) returns 'dst'; detectHQAgents offers DeepSeek Harness when dst is on PATH; hqLaunchOptions('dsh') and ('dst') expand with DSH_HOME, DSH_TUI_NO_LAUNCHPAD=1, and --backend dsh; dispatchbridge recognizes the wrapped command as known agent 'dsh'.",
+      "planned_files": [
+        "internal/hq/dsh_launch_test.go",
+        "internal/dispatchbridge/dsh_agentkey_test.go"
+      ]
+    },
+    {
+      "id": "HQ-AD-002",
+      "layer": "L1",
+      "description": "HQ self-rotation supports agy (/clear + post-settle handoff brief) and dsh (/new + bound native RotationBrief), suppresses futile self-rotate knocks for unsupported agents, and reports CanRotate accurately in doctor",
+      "setup": "Synthetic rotate_pending state machines with fake clock/IO for agy and dsh, a breached session for an unsupported agent (gemini), and SessionHealthRow for doctor rendering.",
+      "action": "Run advanceHQRotationWithClock across agy and dsh handoff sequences, run selfRotateSensorForAgent for gemini, and call hqSessionHealthCheck.",
+      "expected": "rotateInput maps agy->'/clear' and dsh->'/new'; agy submits handoff brief once after /clear settles and confirms once a new session ID appears; dsh observes new session ID, queues bound RotationBrief, and confirms; unsupported agent updates turns/age without queuing a self-rotate wake and doctor omits the gtmux hq --rotate advice.",
+      "planned_files": [
+        "internal/hq/agy_dsh_rotation_test.go",
+        "internal/app/doctor_rotate_test.go"
+      ]
+    },
+    {
+      "id": "HQ-AD-003",
+      "layer": "L1",
+      "description": "hqnudge and hqinput support dsh native terminal-bridge wake delivery, frame normalization, and RotationBrief/RotationWindow validation",
+      "setup": "Synthetic dispatch.IO with Accepted hook (WrapIO shape), dst chrome capture frame, and RotationBrief / rotate-pending.json fixtures for dsh and agy.",
+      "action": "Call prepareNativeWakeFor, agentclient.NormalizeFrame, hqinput.RotationBrief.Valid, and hqinput.RotationWindow.",
+      "expected": "prepareNativeWakeFor accepts WrapIO (io.Accepted != nil) and delivers via dispatch.Deliver; NormalizeFrame strips dst chrome into standard empty/draft composer lines; RotationBrief.Valid accepts both codex and dsh; RotationWindow returns RotationHandoff for dsh and agy when ReserveBrief is set.",
+      "planned_files": [
+        "internal/hqnudge/dsh_wake_test.go",
+        "internal/hqinput/dsh_rotation_test.go"
+      ]
+    },
+    {
+      "id": "HQ-AD-004",
+      "layer": "L1",
+      "description": "hqworkspace resolves live dsh HQ conversations from verified agentclient attachments and enforces dsh.HomeID boundaries",
+      "setup": "Synthetic radar supervisor pane for dsh with verified attachment and matching/mismatched DSH_HOME records.",
+      "action": "Call workspaceConversationFor with matching and foreign dsh home IDs.",
+      "expected": "Matching dsh.HomeID resolves a valid hqworkspace.Conversation even before a resume record exists; foreign home IDs are rejected.",
+      "planned_files": [
+        "internal/app/hqworkspace_dsh_test.go"
+      ]
+    }
+  ],
+  "seal": "23411be7e86946b268f4a2b591780b8c501811c3899c5f871bc5672a254b863a"
+}

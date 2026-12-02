@@ -140,7 +140,7 @@ func briefPaneWorker(pane, agentCmd string) int {
 			"error", blocker, "agent", agentCmd)
 		return 1
 	}
-	res := deliverHQBriefingInput(dispatchbridge.DispatchIO(pane),
+	res := deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
 		dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
 	landed := briefLanded(res)
 	diag.Did("act.hq.brief", pane, briefOutcome(res), "delivered HQ's startup briefing",

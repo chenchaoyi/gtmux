@@ -4,9 +4,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agents"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/dispatchbridge"
+	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
 	"github.com/chenchaoyi/gtmux/internal/hqworkspace"
@@ -30,15 +32,40 @@ func workspaceInputHold(status string) string {
 }
 
 func workspaceConversation(p radar.Pane) (hqworkspace.Conversation, bool) {
+	return workspaceConversationFor(p, agentclient.ForPane, resume.LoadLive, func(pane string) string {
+		return tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}")
+	})
+}
+
+func workspaceConversationFor(
+	p radar.Pane,
+	attachLookup func(string) (agentclient.Attachment, bool),
+	resumeLookup func(string) (resume.Record, bool),
+	locLookup func(string) string,
+) (hqworkspace.Conversation, bool) {
 	if !strings.HasPrefix(p.PaneID, "%") || p.Loc == "" {
 		return hqworkspace.Conversation{}, false
 	}
-	r, ok := resume.LoadLive(p.Loc)
-	if !ok || r.SessionID == "" || r.Agent != agents.KeyForLabel(p.Agent) || r.Agent == "codex" && r.HomeID != "" && r.HomeID != transcript.CodexHomeID() {
+	wantAgent := agents.KeyForLabel(p.Agent)
+	// The live locator/foreground agent and hook ownership must agree.
+	if loc := locLookup(p.PaneID); loc != p.Loc {
 		return hqworkspace.Conversation{}, false
 	}
-	// The live locator/foreground agent and hook ownership must agree.
-	if loc := tmux.Display(p.PaneID, "#{session_name}:#{window_index}.#{pane_index}"); loc != p.Loc {
+	if wantAgent == "dsh" && attachLookup != nil {
+		if a, ok := attachLookup(p.PaneID); ok && a.Agent == "dsh" && a.SessionID != "" && a.HomeID != "" {
+			if a.HomeID != dsh.HomeID() {
+				return hqworkspace.Conversation{}, false
+			}
+			if sid := state.ReadMarker(state.ActivePath(p.PaneID)); sid != "" && sid != a.SessionID {
+				return hqworkspace.Conversation{}, false
+			}
+			return hqworkspace.Conversation{Agent: a.Agent, HomeID: a.HomeID, SessionID: a.SessionID, Name: p.Task, Pane: p.PaneID, Loc: p.Loc}, true
+		}
+	}
+	r, ok := resumeLookup(p.Loc)
+	if !ok || r.SessionID == "" || r.Agent != wantAgent ||
+		r.Agent == "codex" && r.HomeID != "" && r.HomeID != transcript.CodexHomeID() ||
+		r.Agent == "dsh" && r.HomeID != "" && r.HomeID != dsh.HomeID() {
 		return hqworkspace.Conversation{}, false
 	}
 	if sid := state.ReadMarker(state.ActivePath(p.PaneID)); sid != "" && sid != r.SessionID {
@@ -47,6 +74,8 @@ func workspaceConversation(p radar.Pane) (hqworkspace.Conversation, bool) {
 	home := r.HomeID
 	if r.Agent == "codex" && home == "" {
 		home = transcript.CodexHomeID()
+	} else if r.Agent == "dsh" && home == "" {
+		home = dsh.HomeID()
 	}
 	return hqworkspace.Conversation{Agent: r.Agent, HomeID: home, SessionID: r.SessionID, Name: p.Task, Pane: p.PaneID, Loc: p.Loc}, true
 }

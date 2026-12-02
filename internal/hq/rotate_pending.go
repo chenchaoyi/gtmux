@@ -10,9 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/dispatchbridge"
+	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
 	"github.com/chenchaoyi/gtmux/internal/hqnudge"
@@ -65,6 +67,15 @@ var rotationBootstrap = func(brief hqinput.RotationBrief) {
 }
 
 var rotationBriefFrontend = resume.CodexFrontendForPane
+var rotationDSHAttachment = agentclient.ForPane
+var rotationDSHLifecycle = agentclient.ReadLifecycle
+var rotationDSHSessionReady = func(id string, submittedAtNS int64) bool {
+	s, err := dsh.Sessions.Resolve(id)
+	if err != nil || s.ID != id {
+		return false
+	}
+	return s.HasMessages && (s.TurnAt*1_000_000 >= submittedAtNS || s.ActivityAt*1_000_000 >= submittedAtNS)
+}
 
 var rotationTargetStamp = tmux.PaneGeneration
 
@@ -223,7 +234,7 @@ func ProcessPendingHQRotation() {
 		failQueuedRotation(r, "HQ session changed before reset was sent", time.Now().Unix())
 		return
 	}
-	advanceHQRotationWithClock(r, pane, agent, sid, dispatchbridge.DispatchIO(pane), transcript.CodexLastTurnBoundary, time.Now, reason)
+	advanceHQRotationWithClock(r, pane, agent, sid, dispatchbridge.RotationIO(pane, r.Agent), transcript.CodexLastTurnBoundary, time.Now, reason)
 }
 
 func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io dispatch.IO,
@@ -293,8 +304,8 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 			}
 			kind := ""
 			var boundaryAt time.Time
-			ready := r.Agent != "codex"
-			if !ready {
+			ready := r.Agent != "codex" && !(r.Agent == "dsh" && r.ReserveBrief)
+			if r.Agent == "codex" {
 				kind, boundaryAt = boundary(sid)
 				submittedAt, cutoff := time.Unix(0, r.SubmittedAtNS), time.Unix(deadline, 0)
 				inWindow := func(at time.Time) bool { return !at.Before(submittedAt) && !at.After(cutoff) }
@@ -306,6 +317,16 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 						boundaryAt = transcript.CodexFirstTurnStart(sid)
 						ready = inWindow(boundaryAt)
 					}
+				}
+			} else if r.Agent == "dsh" && r.ReserveBrief && r.BootstrapAt > 0 {
+				if a, ok := rotationDSHAttachment(pane); ok && a.Agent == "dsh" && a.SessionID == sid {
+					if lc, ok := rotationDSHLifecycle(a, now); ok && lc.ObservedAt*1_000_000 >= r.SubmittedAtNS &&
+						(lc.Event == "UserPromptSubmit" || lc.Event == "TurnStarted" || lc.Event == "Stop") {
+						ready = true
+					}
+				}
+				if !ready && rotationDSHSessionReady(sid, r.SubmittedAtNS) {
+					ready = true
 				}
 			}
 			checkedAt := clock()
@@ -329,9 +350,24 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 			}
 			if r.BootstrapAt == 0 && kind == "" && hqBriefingEnabled() &&
 				!state.Exists(state.ActivePath(pane)) && !state.Exists(state.WaitingPath(pane)) && dispatch.BoxEmpty(io) {
-				frontend, bound := rotationBriefFrontend(pane)
-				if !bound || frontend.SessionID != sid || frontend.HomeID != transcript.CodexHomeID() ||
-					frontend.Instance == "" || frontend.PID <= 0 {
+				var bHome, bInstance string
+				var bPID int
+				switch r.Agent {
+				case "codex":
+					frontend, bound := rotationBriefFrontend(pane)
+					if !bound || frontend.SessionID != sid || frontend.HomeID != transcript.CodexHomeID() ||
+						frontend.Instance == "" || frontend.PID <= 0 {
+						return
+					}
+					bHome, bInstance, bPID = frontend.HomeID, frontend.Instance, frontend.PID
+				case "dsh":
+					a, bound := rotationDSHAttachment(pane)
+					if !bound || a.Agent != "dsh" || a.SessionID != sid || a.HomeID != dsh.HomeID() ||
+						a.Instance == "" || a.PID <= 0 || !a.InputReady {
+						return
+					}
+					bHome, bInstance, bPID = a.HomeID, a.Instance, a.PID
+				default:
 					return
 				}
 				bootstrapAt := clock().Unix()
@@ -340,8 +376,8 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 					return
 				}
 				r.BootstrapAt = bootstrapAt
-				r.BootstrapID, r.BootstrapHome = diag.NewOpID(), frontend.HomeID
-				r.BootstrapInstance, r.BootstrapPID = frontend.Instance, frontend.PID
+				r.BootstrapID, r.BootstrapHome = diag.NewOpID(), bHome
+				r.BootstrapInstance, r.BootstrapPID = bInstance, bPID
 				if err := writeRotationFile(r, false); err != nil {
 					diag.ReportStoreFailure("hq-rotation", err)
 					return
@@ -351,6 +387,23 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 					Session: r.Successor, Stamp: r.TargetStamp, Instance: r.BootstrapInstance,
 					ClientPID: r.BootstrapPID, Deadline: deadline,
 				}
+			}
+			return
+		}
+		// Antigravity (/clear) resets conversation context in-memory without emitting
+		// SessionStart until the next prompt is submitted. Submit the startup handoff
+		// briefing once after the reset settles so the fresh conversation starts and
+		// publishes its new conversationId.
+		if r.Agent == "agy" && r.BootstrapAt == 0 && hqBriefingEnabled() &&
+			now.UnixNano()-r.SubmittedAtNS >= int64(rotationReadyDelay) && now.Unix() < deadline &&
+			!state.Exists(state.ActivePath(pane)) && !state.Exists(state.WaitingPath(pane)) && dispatch.BoxEmpty(io) {
+			r.BootstrapAt = clock().Unix()
+			if err := writeRotationFile(r, false); err != nil {
+				diag.ReportStoreFailure("hq-rotation", err)
+				return
+			}
+			if err := io.Paste(hqBriefingPrompt()); err == nil {
+				_ = io.Enter()
 			}
 			return
 		}
@@ -404,7 +457,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 	// reset after Codex discards or submits the first draft. An uncertain attempt
 	// may time out as failed, but it is never retried automatically.
 	r.SentAt = clock().Unix()
-	r.ReserveBrief = r.Agent == "codex" && hqBriefingEnabled()
+	r.ReserveBrief = (r.Agent == "codex" || r.Agent == "dsh" || r.Agent == "agy") && hqBriefingEnabled()
 	if err := writeRotationFile(r, false); err != nil {
 		failRotation(r, "could not record reset attempt; no keys were sent", now.Unix())
 		return
@@ -445,6 +498,16 @@ func rotationTurnFinished(r rotationRequest, boundary func(string) (string, time
 	if r.Agent == "codex" {
 		kind, at := boundary(r.Retiring)
 		return kind == "task_complete" && !at.IsZero() && !at.After(now.Add(-rotationReadyDelay))
+	}
+	if r.Agent == "dsh" {
+		a, ok := rotationDSHAttachment(r.Pane)
+		if !ok || a.Agent != "dsh" || a.SessionID != r.Retiring || !a.InputReady {
+			return false
+		}
+		if lc, ok := rotationDSHLifecycle(a, now); ok {
+			return lc.Status() == "idle"
+		}
+		return state.Exists(state.FinishedPath(r.Pane))
 	}
 	// Other agents have no Codex-style task boundary. Require their Stop hook's
 	// finished marker; a visible composer alone is not turn completion evidence.
@@ -506,7 +569,7 @@ func failSentRotationTimeout(r rotationRequest, agent, sid, code string, now int
 // Only known, value-free observation codes enter persisted diagnostics or logs.
 func rotationIdentityCode(reason string) string {
 	switch reason {
-	case "", "pane-location-unavailable", "agent-driver-unavailable", "resume-record-unavailable",
+	case "", "pane-location-unavailable", "agent-driver-unavailable", "attachment-unavailable", "resume-record-unavailable",
 		"frontend-record-unavailable", "frontend-index-mismatch", "frontend-proof-unknown",
 		"proof-expired", "bridge-proof-unavailable", "bridge-changed", "pane-proof-unavailable", "pane-changed",
 		"backend-proof-unavailable", "backend-changed", "terminal-proof-unavailable", "terminal-changed", "frontend-retired", "legacy-pane-proof-unavailable":

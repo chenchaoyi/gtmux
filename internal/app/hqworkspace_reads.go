@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/conversation"
+	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
 	"github.com/chenchaoyi/gtmux/internal/hqworkspace"
@@ -96,12 +97,16 @@ func workspaceSnapshot(s *hqworkspace.Store, include bool, now int64) (workspace
 	}
 	titles := map[string]map[string]string{}
 	for _, r := range resume.AllLocated() {
-		if r.SessionID == "" || r.Agent == "" || r.Loc == "" || r.Agent == "codex" && r.HomeID != "" && r.HomeID != transcript.CodexHomeID() {
+		if r.SessionID == "" || r.Agent == "" || r.Loc == "" ||
+			r.Agent == "codex" && r.HomeID != "" && r.HomeID != transcript.CodexHomeID() ||
+			r.Agent == "dsh" && r.HomeID != "" && r.HomeID != dsh.HomeID() {
 			continue
 		}
 		home := r.HomeID
 		if r.Agent == "codex" && home == "" {
 			home = transcript.CodexHomeID()
+		} else if r.Agent == "dsh" && home == "" {
+			home = dsh.HomeID()
 		}
 		key := r.Agent + "/" + home + "/" + r.SessionID
 		if seen[key] {
@@ -323,7 +328,8 @@ func workspaceDetail(s *hqworkspace.Store, scope string, before uint64, earlier 
 }
 
 func workspaceLoad(c hqworkspace.Conversation, limit int) ([]transcript.Turn, error) {
-	if c.Agent == "codex" && c.HomeID != "" && c.HomeID != transcript.CodexHomeID() {
+	if c.Agent == "codex" && c.HomeID != "" && c.HomeID != transcript.CodexHomeID() ||
+		c.Agent == "dsh" && c.HomeID != "" && c.HomeID != dsh.HomeID() {
 		return nil, errors.New("conversation belongs to another agent home")
 	}
 	if transcript.LogPath(c.Agent, c.SessionID) == "" {
@@ -368,11 +374,14 @@ func workspaceKnownConversation(c hqworkspace.Conversation) bool {
 	if c.SessionID == "" || c.Agent == "" {
 		return false
 	}
-	if c.Agent == "codex" && c.HomeID != "" && c.HomeID != transcript.CodexHomeID() {
+	if c.Agent == "codex" && c.HomeID != "" && c.HomeID != transcript.CodexHomeID() ||
+		c.Agent == "dsh" && c.HomeID != "" && c.HomeID != dsh.HomeID() {
 		return false
 	}
 	for _, r := range resume.All() {
-		if r.Agent == c.Agent && r.SessionID == c.SessionID && (r.HomeID == c.HomeID || r.Agent == "codex" && r.HomeID == "" && c.HomeID == transcript.CodexHomeID()) {
+		if r.Agent == c.Agent && r.SessionID == c.SessionID &&
+			(r.HomeID == c.HomeID || r.Agent == "codex" && r.HomeID == "" && c.HomeID == transcript.CodexHomeID() ||
+				r.Agent == "dsh" && r.HomeID == "" && c.HomeID == dsh.HomeID()) {
 			return true
 		}
 	}
