@@ -1,0 +1,39 @@
+{
+  "id": "duo-adaptive-shell-hinge",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Adopt unified mounted SplitShell with horizontal safe areas across all devices and add isolated cross-SDK GtmuxHinge native bridge + src/duo/ posture classifier without forking ordinary phone/iPad code.",
+    "notes": "L1 Jest unit tests covering mounted SplitShell compact<->regular state preservation, WorkspaceContext inlineSelection, shellDrift guard, App.sceneLifecycle inline selection handoff, duo posture classification, and HingeProvider lifecycle."
+  },
+  "cases": [
+    {
+      "id": "DAH-001",
+      "layer": "L1",
+      "description": "Mounted adaptive SplitShell preserves active reader state across compact<->regular transitions while keeping drift guard and inline workspace handoff intact",
+      "setup": "Jest React Native harnesses for SplitShell, WorkspaceContext, shellDrift, and App.sceneLifecycle.",
+      "action": "Open a session, mutate reader state, resize across compact and regular boundaries, press back/reopen, and route cross-server notification taps.",
+      "expected": "Mounted DetailView state survives compact<->regular transitions; compact list visibility and Android back button behave accurately; inline selection routes cross-server taps cleanly without remount leaks.",
+      "planned_files": [
+        "mobileapp/src/screens/SplitShell.resize.test.tsx",
+        "mobileapp/src/screens/shellDrift.test.ts",
+        "mobileapp/src/state/WorkspaceContext.test.tsx",
+        "mobileapp/__tests__/App.sceneLifecycle.test.tsx"
+      ]
+    },
+    {
+      "id": "DAH-002",
+      "layer": "L1",
+      "description": "Isolated src/duo posture classifier and HingeProvider accurately classify foldable hinge states and crease geometry while remaining a no-op on non-hinge devices",
+      "setup": "Jest unit and component harnesses for mobileapp/src/duo/posture.ts and HingeContext.tsx.",
+      "action": "Evaluate classifyPosture across unavailable, closed, flat-landscape (951x669), flat-portrait (669x951), and tabletop partiallyOpen hinge inputs, and exercise HingeProvider with native events, absent module, and test override.",
+      "expected": "Non-hinge devices resolve to posture 'none' with isFoldable=false; foldable states report exact crease axis, offset, pane dimensions, and angleDeg; HingeProvider subscribes/unsubscribes cleanly.",
+      "planned_files": [
+        "mobileapp/src/duo/posture.test.ts",
+        "mobileapp/src/duo/HingeContext.test.tsx"
+      ]
+    }
+  ],
+  "seal": "a1ac8a9983b914642a2822af7e48d12cbb543a447db720f9f0c2d788e81dfabd"
+}

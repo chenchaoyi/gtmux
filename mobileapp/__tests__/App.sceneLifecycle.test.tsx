@@ -43,6 +43,14 @@ jest.mock('../src/state/AgentsContext', () => ({
     refresh: jest.fn(),
   }),
 }));
+jest.mock('../src/screens/DetailScreen', () => ({
+  DetailScreen: () => null,
+  DetailView: ({agent}: any) => {
+    const {activeUrl} = require('../src/state/AppContext').useApp();
+    require('react').useEffect(() => { mockOpened.push([activeUrl, agent.pane_id]); }, [activeUrl, agent.pane_id]);
+    return null;
+  },
+}));
 jest.mock('../src/usage/UsageWidgetBridge', () => ({
   UsageWidgetBridge: () => null,
   useUsageWidgetContext: () => { mockApp = require('../src/state/AppContext').useApp(); },
@@ -86,6 +94,7 @@ let mockApp: ReturnType<typeof useApp>;
 let mockAgents: any[] = [];
 const mockMounts: string[] = [];
 const mockUnmounts: string[] = [];
+const mockOpened: Array<[string | null, string]> = [];
 const mockNavigate = jest.fn();
 const mockReadyListeners = new Set<() => void>();
 const listeners: Record<string, (value: any) => void> = {};
@@ -102,6 +111,7 @@ beforeEach(() => {
   saves.length = 0;
   mockMounts.length = 0;
   mockUnmounts.length = 0;
+  mockOpened.length = 0;
   mockReadyListeners.clear();
   Dimensions.set({window: {...originalWindow, width: 393, height: 852}, screen: originalWindow});
   (loadServers as jest.Mock).mockResolvedValue({servers: [home, office, studio], activeUrl: home.url});
@@ -166,23 +176,18 @@ test('generation-checked cross-server handoff never routes on the old workspace 
   await tap('newer-studio', 'Studio', '%31');
   expect(saves).toHaveLength(1);
   expect(saves[0].store.activeUrl).toBe(office.url);
-  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockOpened).toEqual([]);
 
   await act(async () => saves[0].resolve());
   expect(saves).toHaveLength(2);
   expect(mockApp.activeUrl).toBe(office.url);
   await visual();
-  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockOpened).toEqual([]);
 
   await act(async () => saves[1].resolve());
   expect(mockApp.activeUrl).toBe(studio.url);
   await visual();
-  expect(mockNavigate).toHaveBeenCalledTimes(1);
-  expect(mockNavigate).toHaveBeenLastCalledWith(
-    studio.url,
-    'Detail',
-    expect.objectContaining({agent: expect.objectContaining({pane_id: '%31'})}),
-  );
+  expect(mockOpened).toEqual([[studio.url, '%31']]);
 });
 
 test('failed cross-server selection is discarded and cannot replay on a later manual switch', async () => {
@@ -191,14 +196,14 @@ test('failed cross-server selection is discarded and cannot replay on a later ma
   await act(async () => saves[0].reject(new Error('controlled Keychain failure')));
   expect(mockApp.activeUrl).toBe(home.url);
   await visual();
-  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockOpened).toEqual([]);
 
   let selection!: Promise<void>;
   await act(async () => { selection = mockApp.selectServer(office.url); });
   await act(async () => saves[1].resolve());
   await selection;
   await visual();
-  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockOpened).toEqual([]);
 });
 
 test('live root resize switches shell layout even when RN Dimensions stays at phone width', async () => {

@@ -1,12 +1,11 @@
 // WorkspaceContext — WHAT IS OPEN, as state (change ipad-universal-app, D4).
 //
-// A pane's detail, the HQ page or the All-panes browser is a selection. The compact
-// shell (the phone) turns a selection into navigation; the regular shell (the iPad's
-// sidebar + main pane) renders it in the main pane. Everything that opens something —
-// a radar row, a push deep-link, the HQ page's "open session", a pane-browser row, a key
-// command — calls `select()` and never addresses a shell. Before this, the phone used
-// route params and the split screen kept its own `selectedId` that no push or key
-// command could reach.
+// A pane's detail, the HQ page or the All-panes browser is a selection. When hosted inside
+// the adaptive SplitShell (`inlineSelection`), the selected reader stays mounted across
+// compact ↔ regular transitions; non-inline compact callers fall back to `navigate`.
+// Everything that opens something — a radar row, a push deep-link, the HQ page's
+// "open session", a pane-browser row, a key command — calls `select()` and never
+// addresses a shell directly.
 
 import React, {createContext, useCallback, useContext, useMemo, useState} from 'react';
 import {Agent, agentId} from '../api/types';
@@ -65,9 +64,12 @@ export function initialSelection(agents: Agent[]): Selection | null {
 
 interface Workspace {
   mode: SizeClass;
-  /** The current selection on the regular shell; the compact shell keeps it too, so a
-   * rotation that crosses the size line lands on what was open. */
+  /** The selected workspace item, independent of the current window size. */
   selection: Selection | null;
+  /** Monotonic counter incremented on explicit select() calls (not initial default). */
+  selectionRevision: number;
+  /** Sets the initial default selection when none exists yet without advancing selectionRevision. */
+  initialize: (sel: Selection) => void;
   select: (sel: Selection) => void;
   /** The keyboard's cursor over the radar (a row id), on the compact shell where moving
    * it must not open anything. Null when the keyboard has not moved it. */
@@ -95,27 +97,45 @@ export function routeFor(sel: Selection): [Parameters<Navigate>[0], Record<strin
 export function WorkspaceProvider({
   mode,
   navigate,
+  inlineSelection = false,
+  onInlineSelect,
   children,
 }: {
   mode: SizeClass;
-  /** How the compact shell opens a selection (the navigator's `navigate`). */
+  /** How non-inline compact shells open a selection (the navigator's `navigate`). */
   navigate: Navigate;
+  /** Keep selection inline inside the adaptive SplitShell across compact ↔ regular resizes. */
+  inlineSelection?: boolean;
+  /** Called when an explicit selection happens while inlineSelection is enabled (e.g. pop stack to Radar). */
+  onInlineSelect?: () => void;
   children: React.ReactNode;
 }) {
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [selectionRevision, setSelectionRevision] = useState(0);
   const [cursor, setCursor] = useState<string | null>(null);
+  const initialize = useCallback((sel: Selection) => {
+    setSelection(current => current ?? sel);
+  }, []);
   const select = useCallback(
     (sel: Selection) => {
       setSelection(sel);
+      setSelectionRevision(n => n + 1);
       setCursor(sel.kind === 'pane' ? agentId(sel.agent) : null);
+      if (inlineSelection) {
+        onInlineSelect?.();
+        return;
+      }
       if (mode === 'compact') {
         const [route, params] = routeFor(sel);
         navigate(route, params);
       }
     },
-    [mode, navigate],
+    [mode, navigate, inlineSelection, onInlineSelect],
   );
-  const value = useMemo(() => ({mode, selection, select, cursor, setCursor}), [mode, selection, select, cursor]);
+  const value = useMemo(
+    () => ({mode, selection, selectionRevision, initialize, select, cursor, setCursor}),
+    [mode, selection, selectionRevision, initialize, select, cursor],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

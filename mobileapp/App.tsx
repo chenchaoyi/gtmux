@@ -22,6 +22,7 @@ import {ReleaseNote} from './src/releaseNotes';
 import {useSizeClass} from './src/ui/layout';
 import {WindowMetricsProvider} from './src/ui/windowMetrics';
 import {WorkspaceSurface} from './src/ui/WorkspaceSurface';
+import {HingeProvider} from './src/duo/HingeContext';
 import {setupPush} from './src/push';
 import {Debug} from './src/debug';
 import {DetailScreen} from './src/screens/DetailScreen';
@@ -31,12 +32,11 @@ import {RouteScreen} from './src/screens/RouteScreen';
 import {AccessHistoryScreen} from './src/screens/AccessHistoryScreen';
 import {DiagScreen} from './src/screens/DiagScreen';
 import {PaneBrowserScreen} from './src/screens/PaneBrowserScreen';
-import {RadarScreen} from './src/screens/RadarScreen';
 import {ServersScreen} from './src/screens/ServersScreen';
 import {SettingsScreen} from './src/screens/SettingsScreen';
 import {SplitShell} from './src/screens/SplitShell';
 import {AgentsProvider, useAgents} from './src/state/AgentsContext';
-import {sizeClassTransitionAction, WorkspaceProvider, useWorkspace} from './src/state/WorkspaceContext';
+import {WorkspaceProvider, useWorkspace} from './src/state/WorkspaceContext';
 import {KeyCommandBridge} from './src/keys/KeyCommandBridge';
 import {AppProvider, useApp} from './src/state/AppContext';
 import {sourceForPush} from './src/pairing/store';
@@ -94,11 +94,10 @@ function WhatsNew() {
   );
 }
 
-// RadarRoute picks the SHELL by size class (MOBILE §5): the regular shell (sidebar +
-// main pane) on an iPad-sized window, else the phone's radar. The class is the one rule
-// in ui/layout; neither shell reads the window itself.
+// RadarRoute hosts the unified adaptive SplitShell across both compact and regular
+// windows so resizing, folding, or unfolding never unmounts the active reader.
 function RadarRoute() {
-  return useSizeClass() === 'regular' ? <SplitShell /> : <RadarScreen />;
+  return <SplitShell />;
 }
 
 type PaneIntent = {generation: number; target: string; pane: string; settled: boolean};
@@ -275,36 +274,21 @@ function PushBridge({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof 
   return null;
 }
 
-function SizeClassSync({navRef}: {navRef: any}) {
-  const {mode, selection} = useWorkspace();
-  const prevMode = useRef(mode);
-  const selectionRef = useRef(selection);
-  selectionRef.current = selection;
-
-  useEffect(() => {
-    const previous = prevMode.current;
-    prevMode.current = mode;
-    if (previous === mode || !navRef.isReady?.()) return;
-    const currentRoute = navRef.getCurrentRoute?.()?.name;
-    const action = sizeClassTransitionAction(previous, mode, selectionRef.current, currentRoute);
-    if (action.kind === 'popToRadar') {
-      navRef.dispatch(StackActions.popToTop());
-    } else if (action.kind === 'openSelection') {
-      navRef.navigate(action.route, action.params);
-    }
-  }, [mode, navRef]);
-
-  return null;
-}
-
 function Root() {
   const {ready, mac, pal, lang, scheme, rememberAddresses, followMove, removeServer, t, pushEnabled, pushKinds} = useApp();
   const navRef = useNavigationContainerRef();
   const paneIntent = usePaneIntent();
   const sizeClass = useSizeClass();
   useUsageWidgetContext();
-  // The compact shell opens a selection by navigating; the navigator ref is the one
-  // handle that outlives any screen.
+  // Inline selections keep the active reader mounted in SplitShell; if the user is
+  // currently on a secondary stack screen (e.g. Settings or a pushed neighbor pane),
+  // pop back to Radar so the selected item is immediately visible.
+  const returnToWorkspace = React.useCallback(() => {
+    if (!navRef.isReady?.()) return;
+    if ((navRef as any).getCurrentRoute?.()?.name !== 'Radar') {
+      navRef.dispatch(StackActions.popToTop());
+    }
+  }, [navRef]);
   const navigateSel = React.useCallback((route: string, params?: Record<string, unknown>) => {
     (navRef as any).navigate(route, params);
   }, [navRef]);
@@ -345,9 +329,8 @@ function Root() {
             }
           : undefined
       }>
-      <WorkspaceProvider mode={sizeClass} navigate={navigateSel}>
+      <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection onInlineSelect={returnToWorkspace}>
       <WorkspaceSurface background={<PushBridge navRef={navRef} handoff={paneIntent} />}>
-      <SizeClassSync navRef={navRef} />
       <KeyCommandBridge navRef={navRef} />
       <UsageWidgetBridge />
       <WhatsNew />
@@ -381,10 +364,12 @@ function ThemedStatusBar() {
 export default function App() {
   return (
     <WindowMetricsProvider>
-      <AppProvider>
-        <ThemedStatusBar />
-        <Root />
-      </AppProvider>
+      <HingeProvider>
+        <AppProvider>
+          <ThemedStatusBar />
+          <Root />
+        </AppProvider>
+      </HingeProvider>
     </WindowMetricsProvider>
   );
 }

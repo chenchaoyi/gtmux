@@ -133,6 +133,7 @@ export function DetailScreen({route, navigation}: any) {
       agent={route.params.agent}
       initialMode={route.params.mode}
       openDiff={route.params.openDiff}
+      openDiffRequest={route.params.openDiff ? 1 : undefined}
       onBack={() => navigation.goBack()}
       onOpenPane={row => navigation.push('Detail', {agent: paneRowToAgent(row)})}
       onOpenTaskPane={a => navigation.push('Detail', {agent: a})}
@@ -163,6 +164,7 @@ function PaneDetailView({
   layout = 'compact',
   initialMode,
   openDiff,
+  openDiffRequest,
   onOpenPane,
   onOpenTaskPane,
 }: {
@@ -173,6 +175,7 @@ function PaneDetailView({
   layout?: SizeClass;
   initialMode?: DetailMode;
   openDiff?: boolean;
+  openDiffRequest?: number;
   onOpenPane?: (row: PaneRow) => void;
   /** Go to a task's pane from the background-tasks sheet (chat-background-tasks). */
   onOpenTaskPane?: (agent: Agent) => void;
@@ -348,8 +351,8 @@ function PaneDetailView({
   const [chatJumpTarget, setChatJumpTarget] = useState<ChatJumpTarget | null>(null);
   const jumpSeq = useRef(0);
   useEffect(() => {
-    if (openDiff) setDiffOpen(true);
-  }, [openDiff]);
+    if (openDiff || openDiffRequest) setDiffOpen(true);
+  }, [openDiff, openDiffRequest]);
   // When an approval choice was just tapped (epoch ms). For a short settle window
   // after, the options poll ignores what it parses: the pane is mid-transition, so a
   // capture catches transient/redrawing frames (the just-answered menu lingering, or

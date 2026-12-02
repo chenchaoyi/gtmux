@@ -19,11 +19,11 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+import {useWindowDimensions} from './windowMetrics';
 import {LoadingMark} from './LoadingMark';
 import { GtmuxClient } from '../api/client';
 import { Lang } from '../i18n';

@@ -7217,10 +7217,12 @@
   },
   "mobileapp/src/screens/shellDrift.test.ts": {
     "cases": [
-      "IPD-001"
+      "IPD-001",
+      "DAH-001"
     ],
     "selectors": [
-      "lets only the shell read the window to choose a layout"
+      "lets only the shell read the window to choose a layout",
+      "has both shells render RadarPanel, with only props between them"
     ]
   },
   "mobileapp/src/keys/keymap.test.ts": {
@@ -7669,12 +7671,53 @@
   },
   "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {
     "cases": [
-      "ISL-003"
+      "ISL-003",
+      "DAH-001"
     ],
     "selectors": [
       "generation-checked cross-server handoff never routes on the old workspace and drops superseded intents",
       "failed cross-server selection is discarded and cannot replay on a later manual switch",
       "live root resize switches shell layout even when RN Dimensions stays at phone width"
+    ]
+  },
+  "mobileapp/src/screens/SplitShell.resize.test.tsx": {
+    "cases": [
+      "DAH-001"
+    ],
+    "selectors": [
+      "resizing keeps the mounted detail state and back/reopen remains usable",
+      "folding after the wide workspace chooses its first session keeps that reader visible",
+      "returning to the compact list survives expanding and folding the workspace",
+      "a hidden workspace does not consume Android back on another stack page"
+    ]
+  },
+  "mobileapp/src/state/WorkspaceContext.test.tsx": {
+    "cases": [
+      "DAH-001"
+    ],
+    "selectors": [
+      "inlineSelection keeps selection in state without navigating and separates initialize from select"
+    ]
+  },
+  "mobileapp/src/duo/posture.test.ts": {
+    "cases": [
+      "DAH-002"
+    ],
+    "selectors": [
+      "non-hinge or unknown hinge state resolves cleanly to posture none",
+      "closed foldable device resolves to closed posture without crease split",
+      "fullyOpen iPhone Duo inner landscape (951x669) computes vertical center crease and 50/50 halves",
+      "fullyOpen portrait (669x951) and partiallyOpen tabletop compute horizontal crease geometry"
+    ]
+  },
+  "mobileapp/src/duo/HingeContext.test.tsx": {
+    "cases": [
+      "DAH-002"
+    ],
+    "selectors": [
+      "HingeProvider is a complete no-op when native GtmuxHinge is absent",
+      "HingeProvider observes native GtmuxHinge state and live events on iOS and reacts to root resize",
+      "HingeProvider override lets tests simulate Duo postures deterministically"
     ]
   }
 }
