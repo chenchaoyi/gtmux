@@ -245,14 +245,14 @@ func parseLoopbackPreviewTarget(raw string, selfPorts map[int]bool) (parsedLoopb
 	if path == "" {
 		path = "/"
 	}
-	if !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") {
+	if !isSafeRelativePreviewPath(u.Path, path) {
 		return parsedLoopbackTarget{}, errors.New("invalid preview URL path")
 	}
 	if u.RawQuery != "" {
 		path += "?" + u.RawQuery
 	}
-	if u.Fragment != "" {
-		path += "#" + u.Fragment
+	if frag := u.EscapedFragment(); frag != "" {
+		path += "#" + frag
 	}
 
 	var candidates []string
@@ -422,19 +422,42 @@ func isRequestHTTPS(r *http.Request) bool {
 	return strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https")
 }
 
+func newLoopbackPreviewTransport() *http.Transport {
+	return &http.Transport{
+		// Never inherit HTTP_PROXY / HTTPS_PROXY for local loopback dev servers.
+		Proxy: nil,
+		DialContext: (&net.Dialer{
+			Timeout:   previewDialTimeout,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		ForceAttemptHTTP2:     false,
+		MaxIdleConns:          32,
+		IdleConnTimeout:       30 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+	}
+}
+
+func isSafeRelativePreviewPath(decodedPath, escapedPath string) bool {
+	return strings.HasPrefix(escapedPath, "/") &&
+		!strings.HasPrefix(escapedPath, "//") &&
+		!strings.HasPrefix(decodedPath, "//") &&
+		!strings.Contains(decodedPath, "\\") &&
+		!strings.Contains(escapedPath, "\\")
+}
+
 func (s *Server) handlePreviewEnter(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+	if r.Method != http.MethodGet {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
 	token := strings.TrimPrefix(r.URL.Path, previewEnterPrefix)
 	if token == "" || strings.Contains(token, "/") {
-		writePreviewExpired(w, r)
+		writePreviewExpired(w, r, false)
 		return
 	}
 	sess, ok := s.preview.redeemEnter(token, s.isPreviewDeviceAllowed)
 	if !ok {
-		writePreviewExpired(w, r)
+		writePreviewExpired(w, r, false)
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -449,16 +472,20 @@ func (s *Server) handlePreviewEnter(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, sess.initialPath, http.StatusFound)
 }
 
-func writePreviewExpired(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     previewCookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		SameSite: http.SameSiteLaxMode,
-		Secure:   isRequestHTTPS(r),
-	})
+func writePreviewExpired(w http.ResponseWriter, r *http.Request, keepBoundary bool) {
+	if keepBoundary {
+		// Keep a non-valid sentinel cookie instead of deleting it so subsequent
+		// navigations in the preview WebView continue hitting 410 Gone and can
+		// never fall through to gtmux's Web UI.
+		http.SetCookie(w, &http.Cookie{
+			Name:     previewCookieName,
+			Value:    "expired",
+			Path:     "/",
+			HttpOnly: true,
+			SameSite: http.SameSiteLaxMode,
+			Secure:   isRequestHTTPS(r),
+		})
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Gtmux-Preview-Status", "expired")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -485,7 +512,7 @@ func (s *Server) previewMiddleware(next http.Handler) http.Handler {
 		}
 		sess, ok := s.preview.touch(cookie.Value, s.isPreviewDeviceAllowed)
 		if !ok {
-			writePreviewExpired(w, r)
+			writePreviewExpired(w, r, true)
 			return
 		}
 		s.servePreviewProxy(w, r, sess)
@@ -495,14 +522,20 @@ func (s *Server) previewMiddleware(next http.Handler) http.Handler {
 func (s *Server) servePreviewProxy(w http.ResponseWriter, r *http.Request, sess *previewSession) {
 	targetURL := &url.URL{Scheme: "http", Host: sess.dialAddr}
 	incomingHost := r.Host
+	incomingHTTPS := isRequestHTTPS(r)
+	transport := s.previewTransport
+	if transport == nil {
+		transport = newLoopbackPreviewTransport()
+	}
 	proxy := &httputil.ReverseProxy{
+		Transport:     transport,
 		FlushInterval: -1,
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(targetURL)
 			pr.Out.Host = sess.hostHeader
 			stripPreviewCookie(pr.Out.Header)
-			rewriteUpstreamOrigin(pr.Out.Header, "Origin", incomingHost, sess.hostHeader, false)
-			rewriteUpstreamOrigin(pr.Out.Header, "Referer", incomingHost, sess.hostHeader, true)
+			rewriteUpstreamOrigin(pr.Out.Header, "Origin", incomingHost, incomingHTTPS, sess.hostHeader, false)
+			rewriteUpstreamOrigin(pr.Out.Header, "Referer", incomingHost, incomingHTTPS, sess.hostHeader, true)
 		},
 		ModifyResponse: func(resp *http.Response) error {
 			stripPreviewSetCookie(resp.Header)
@@ -569,13 +602,38 @@ func stripPreviewSetCookie(h http.Header) {
 	}
 }
 
-func rewriteUpstreamOrigin(h http.Header, headerName, incomingHost, targetHost string, keepPath bool) {
+func canonicalHostPort(hostport string, isHTTPS bool) string {
+	h := strings.TrimSpace(hostport)
+	if h == "" {
+		return ""
+	}
+	defaultPort := "80"
+	if isHTTPS {
+		defaultPort = "443"
+	}
+	host, port, err := net.SplitHostPort(h)
+	if err != nil {
+		// No explicit port; strip brackets for IPv6 literals if present.
+		host = strings.TrimPrefix(strings.TrimSuffix(h, "]"), "[")
+		port = defaultPort
+	}
+	if port == "" {
+		port = defaultPort
+	}
+	return net.JoinHostPort(strings.ToLower(host), port)
+}
+
+func rewriteUpstreamOrigin(h http.Header, headerName, incomingHost string, incomingHTTPS bool, targetHost string, keepPath bool) {
 	val := h.Get(headerName)
 	if val == "" || incomingHost == "" {
 		return
 	}
 	u, err := url.Parse(val)
-	if err != nil || !strings.EqualFold(u.Host, incomingHost) {
+	if err != nil || u.Host == "" {
+		return
+	}
+	originHTTPS := strings.EqualFold(u.Scheme, "https") || strings.EqualFold(u.Scheme, "wss")
+	if canonicalHostPort(u.Host, originHTTPS) != canonicalHostPort(incomingHost, incomingHTTPS) {
 		return
 	}
 	u.Scheme = "http"
@@ -595,14 +653,28 @@ func rewriteLoopbackLocation(h http.Header, port int) {
 		return
 	}
 	u, err := url.Parse(loc)
-	if err != nil || !strings.EqualFold(u.Scheme, "http") {
+	if err != nil {
+		return
+	}
+	if u.Scheme != "" && !strings.EqualFold(u.Scheme, "http") {
+		return
+	}
+	if u.Host == "" {
 		return
 	}
 	host := strings.ToLower(u.Hostname())
 	if host != "127.0.0.1" && host != "localhost" && host != "::1" {
 		return
 	}
-	p, err := strconv.Atoi(u.Port())
+	portStr := u.Port()
+	if portStr == "" {
+		if strings.EqualFold(u.Scheme, "http") {
+			portStr = "80"
+		} else {
+			return
+		}
+	}
+	p, err := strconv.Atoi(portStr)
 	if err != nil || p != port {
 		return
 	}
@@ -610,11 +682,14 @@ func rewriteLoopbackLocation(h http.Header, port int) {
 	if rel == "" {
 		rel = "/"
 	}
+	if !isSafeRelativePreviewPath(u.Path, rel) {
+		return
+	}
 	if u.RawQuery != "" {
 		rel += "?" + u.RawQuery
 	}
-	if u.Fragment != "" {
-		rel += "#" + u.Fragment
+	if frag := u.EscapedFragment(); frag != "" {
+		rel += "#" + frag
 	}
 	h.Set("Location", rel)
 }

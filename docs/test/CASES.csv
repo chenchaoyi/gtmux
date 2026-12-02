@@ -3290,8 +3290,9 @@ LEG-17f34aae2e3b,L2,Go core / CLI / server,internal/server/panereadscope_test.go
 LEG-4c38c12e6f90,L2,Go core / CLI / server,internal/server/panereadscope_test.go,70,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-26a4627abc8f,L2,Go core / CLI / server,internal/server/panereadscope_test.go,83,Test,TestTheOwnerReadsEveryPane,False,legacy-not-retrospectively-reviewed
 LEG-108c18dc885e,L2,Go core / CLI / server,internal/server/participantprofile_test.go,10,Test,TestParticipantProfileOwnerGateAndSafeFailures,False,legacy-not-retrospectively-reviewed
-MAP-15110b3634bc,L1,go:internal,internal/server/preview_test.go,40,reviewed-selector,TestPreviewSessionCreationSecurityAndValidation,False,"LWP-001,LWP-002"
-MAP-9e4d34d81dfc,L1,go:internal,internal/server/preview_test.go,145,reviewed-selector,TestPreviewProxyAssetsRedirectsWebSocketAndIsolation,False,"LWP-001,LWP-002"
+MAP-15110b3634bc,L1,go:internal,internal/server/preview_test.go,40,reviewed-selector,TestPreviewSessionCreationSecurityAndValidation,False,"LWP-001,LWP-002,AUD-001"
+MAP-9e4d34d81dfc,L1,go:internal,internal/server/preview_test.go,145,reviewed-selector,TestPreviewProxyAssetsRedirectsWebSocketAndIsolation,False,"LWP-001,LWP-002,AUD-001"
+MAP-65af79eb8b6c,L1,go:internal,internal/server/preview_test.go,361,reviewed-selector,TestPreviewHardeningBoundaryRedirectsAndProxyIsolation,False,"LWP-001,LWP-002,AUD-001"
 LEG-2b4a5870f316,L2,Go core / CLI / server,internal/server/push_scope_test.go,50,Test,TestPush_AShareLinkCannotRegister,False,legacy-not-retrospectively-reviewed
 LEG-68644f6f5086,L2,Go core / CLI / server,internal/server/push_scope_test.go,75,Test,TestPush_ATokenAShareLinkRegisteredEarlierIsNeverSentTo,False,legacy-not-retrospectively-reviewed
 LEG-e41d99e7d12a,L2,Go core / CLI / server,internal/server/push_scope_test.go,100,Test,TestPush_RevokingADeviceDropsItsActivityToken,False,legacy-not-retrospectively-reviewed
@@ -5479,10 +5480,12 @@ LEG-207fb0ffddd2,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,219,
 LEG-898df664b124,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,229,it,"keeps non-default ports, schemes, unknown host aliases and guest aliases separate",False,legacy-not-retrospectively-reviewed
 LEG-6f792759097e,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,237,it,duplicate healing preserves the selected credential and settings regardless of row order,False,legacy-not-retrospectively-reviewed
 LEG-2f070febef58,L1,RN / mobile harness,mobileapp/src/platformReleaseNotes.test.ts,6,test,iOS keeps its archive; Android never inherits iPhone-only historical releases,False,legacy-not-retrospectively-reviewed
-MAP-01a502e14fb2,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,8,reviewed-selector,"accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",False,LWP-003
-MAP-bbe06a94613e,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,36,reviewed-selector,"rejects non-loopback, https, userinfo, portless, out-of-range, and malformed URLs",False,LWP-003
-MAP-424b6c3786f3,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,59,reviewed-selector,extracts bare loopback URLs from English and Chinese prose without swallowing punctuation,False,LWP-003
-MAP-d3a2ad414736,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,93,reviewed-selector,keeps non-loopback text unchanged,False,LWP-003
+MAP-01a502e14fb2,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,10,reviewed-selector,"accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",False,"LWP-003,AUD-002"
+MAP-bbe06a94613e,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,61,reviewed-selector,"rejects non-loopback, https, userinfo, portless, out-of-range, and malformed URLs",False,"LWP-003,AUD-002"
+MAP-424b6c3786f3,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,84,reviewed-selector,extracts bare loopback URLs from English and Chinese prose without swallowing punctuation,False,"LWP-003,AUD-002"
+MAP-d3a2ad414736,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,118,reviewed-selector,keeps non-loopback text unchanged,False,"LWP-003,AUD-002"
+MAP-bd583b02c286,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,124,reviewed-selector,handles bracketed prose and query-only loopback URLs cleanly,False,"LWP-003,AUD-002"
+MAP-258c4c5a9ca9,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,158,reviewed-selector,fails closed on path-prefixed shared tunnels while allowing dedicated origins,False,"LWP-003,AUD-002"
 LEG-83c398034235,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,11,test,missing configuration does not create a fake registration,False,legacy-not-retrospectively-reviewed
 LEG-3410a0b99aa3,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,15,test,"FCM token refresh, one-use cold tap and live tap share lifecycle without executing digits",False,legacy-not-retrospectively-reviewed
 LEG-c0039196e4f2,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,32,test,"the launch notification is acted on once, not on every server switch",False,legacy-not-retrospectively-reviewed
@@ -5535,9 +5538,11 @@ LEG-27a16899e05a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.ts
 LEG-4e45ff2dc33b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,246,it,omits empty decision headings and does not repeat lifted decisions in the outline,False,legacy-not-retrospectively-reviewed
 LEG-70364f9a7957,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,255,it,has whole-row buttons with readable labels and expanded state,False,legacy-not-retrospectively-reviewed
 LEG-478b726c4c25,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,271,it,keeps the open entry when another entry is inserted ahead of it on a poll,False,legacy-not-retrospectively-reviewed
-MAP-d0b92f02c3a9,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,310,reviewed-selector,"filters sections, entries, and decisions by search query and restores prior open state on clear",False,BRU-002
-MAP-b08f96dd2b62,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,338,reviewed-selector,shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane,False,BRU-002
-MAP-a0929d9db228,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,372,reviewed-selector,"toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",False,BRU-002
+MAP-d0b92f02c3a9,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,310,reviewed-selector,"filters sections, entries, and decisions by search query and restores prior open state on clear",False,"BRU-002,AUD-003"
+MAP-b08f96dd2b62,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,338,reviewed-selector,shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane,False,"BRU-002,AUD-003"
+MAP-a0929d9db228,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,372,reviewed-selector,"toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",False,"BRU-002,AUD-003"
+MAP-7211e53ded92,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,419,reviewed-selector,"never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",False,"BRU-002,AUD-003"
+MAP-87b43653126a,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,476,reviewed-selector,"allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",False,"BRU-002,AUD-003"
 LEG-317e581f5a92,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,27,test,"before the first read lands: the loading mark and what it is reading, never ""no panes""",False,legacy-not-retrospectively-reviewed
 LEG-15ad74d5c228,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,35,test,the caption reads in the reader language,False,legacy-not-retrospectively-reviewed
 LEG-fad576930dbf,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,39,test,"once read, an empty result is stated and the mark is gone",False,legacy-not-retrospectively-reviewed
@@ -5905,9 +5910,11 @@ MAP-7f66e0d7556c,L1,reviewed implementation,mobileapp/src/screens/attachmentEcho
 MAP-a18aa405051e,L2,reviewed implementation,mobileapp/src/screens/attachmentEchoReconciliation.test.tsx,63,reviewed-selector,AEC-002 %s retires image echo in its first recorded commit and ignores late receipt,False,AEC-002
 MAP-ccf9121e82e2,L2,reviewed implementation,mobileapp/src/screens/attachmentEchoReconciliation.test.tsx,79,reviewed-selector,AEC-002 %s keeps an old identical occurrence pending but retires a new one,False,AEC-002
 MAP-6021aa4402f5,L2,reviewed implementation,mobileapp/src/screens/attachmentEchoReconciliation.test.tsx,92,reviewed-selector,AEC-002 %s retires plain-text echo without one duplicate committed frame,False,AEC-002
-MAP-e07a2666aae4,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,33,reviewed-selector,matches single pane heads and rejects retired or grouped heads,False,BRU-001
-MAP-bf9392cdf068,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,43,reviewed-selector,extracts live non-supervisor panes referenced on board and sorts waiting first,False,BRU-001
-MAP-51427de5650d,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,60,reviewed-selector,"filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",False,BRU-001
+MAP-e07a2666aae4,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,35,reviewed-selector,matches single pane heads and rejects retired or grouped heads,False,"BRU-001,AUD-003"
+MAP-bf9392cdf068,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,45,reviewed-selector,extracts live non-supervisor panes referenced on board and sorts waiting first,False,"BRU-001,AUD-003"
+MAP-51427de5650d,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,77,reviewed-selector,"filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",False,"BRU-001,AUD-003"
+MAP-3623d2bfb110,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,60,reviewed-selector,"ignores URL percent-encodings, native agents, and captures errored-idle state",False,"BRU-001,AUD-003"
+MAP-2b0fa6d1eae7,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,106,reviewed-selector,caps child auto-expansion when many entries match a broad query and filters live panes,False,"BRU-001,AUD-003"
 LEG-f7d329675b52,L2,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,6,it,splits at ## and keeps the heading text,False,legacy-not-retrospectively-reviewed
 LEG-a7119188bab4,L2,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,13,it,keeps content that comes before the first heading,False,legacy-not-retrospectively-reviewed
 LEG-0ea6bd6606ab,L2,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,20,it,does not split on a ## inside a fenced code block,False,legacy-not-retrospectively-reviewed
@@ -6642,8 +6649,9 @@ MAP-ea9a09cdf67e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.extern
 MAP-a90a965a020e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,8,reviewed-selector,MCE-006 preserves raw query parameters,False,"MCE-006,ENG-003"
 MAP-253416f4c3f0,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx,8,reviewed-selector,MCE-007 requires strict external protocols before either opener,False,"MCE-007,ENG-003"
 MAP-dc32bee72f1c,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx,8,reviewed-selector,MCE-007 requires strict external protocols,False,"MCE-007,ENG-003"
-MAP-05e57393ae1a,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,21,reviewed-selector,"routes Markdown links, inline code spans, and bare loopback URLs to openPreview while preserving external links and plain code",False,LWP-004
-MAP-93a1e8d10ed2,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,69,reviewed-selector,disables localhost preview links when openPreview is omitted (guest connections),False,LWP-004
+MAP-05e57393ae1a,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,21,reviewed-selector,"routes Markdown links, inline code spans, and bare loopback URLs to openPreview while preserving external links and plain code",False,"LWP-004,AUD-002"
+MAP-93a1e8d10ed2,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,69,reviewed-selector,disables localhost preview links when openPreview is omitted (guest connections),False,"LWP-004,AUD-002"
+MAP-cdd62e16434a,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,92,reviewed-selector,supports bold/italic bare loopback URLs and dispatches to updated openPreview after route switch,False,"LWP-004,AUD-002"
 LEG-17cea6d58228,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,39,it,wears no background under calmEmphasis — a page of prose filled with white chips,False,legacy-not-retrospectively-reviewed
 LEG-177e871affa2,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,45,it,"keeps its chip in chat, where a code span is rare and should stand out",False,legacy-not-retrospectively-reviewed
 LEG-7f7fcc25d98c,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,51,it,is set at 85% of the prose under calmEmphasis,False,legacy-not-retrospectively-reviewed

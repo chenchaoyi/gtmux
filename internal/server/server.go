@@ -319,11 +319,12 @@ type Server struct {
 	hub  *hub
 	// redeem bounds how fast a code can be guessed at the unauthenticated enroll door.
 	// A share link's code is short enough to read out loud only because of this.
-	redeem      *redeemLimiter
-	accessReads accessReads
-	keyInputs   keyInputs
-	preview     *previewStore
-	listenPort  atomic.Int32
+	redeem           *redeemLimiter
+	accessReads      accessReads
+	keyInputs        keyInputs
+	preview          *previewStore
+	previewTransport *http.Transport
+	listenPort       atomic.Int32
 }
 
 // New returns a Server. cfg.Token must be non-empty (callers generate one).
@@ -333,12 +334,13 @@ func New(cfg Config, deps Deps) *Server {
 		onAlert = deps.Push.OnAlert
 	}
 	s := &Server{
-		cfg:       cfg,
-		keyInputs: keyInputs{boot: newKeyBoot(), secret: newKeyBoot(), receipts: make(map[string]keyReceipt)},
-		deps:      deps,
-		redeem:    newRedeemLimiter(),
-		preview:   newPreviewStore(),
-		hub:       newHub(deps.AgentStatuses, eventsInterval, onAlert),
+		cfg:              cfg,
+		keyInputs:        keyInputs{boot: newKeyBoot(), secret: newKeyBoot(), receipts: make(map[string]keyReceipt)},
+		deps:             deps,
+		redeem:           newRedeemLimiter(),
+		preview:          newPreviewStore(),
+		previewTransport: newLoopbackPreviewTransport(),
+		hub:              newHub(deps.AgentStatuses, eventsInterval, onAlert),
 	}
 	if deps.Push != nil && deps.Enroll != nil {
 		// A push goes to the owner's devices only: an enrolled device that is not a

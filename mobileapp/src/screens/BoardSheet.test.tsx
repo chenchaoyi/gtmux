@@ -415,4 +415,127 @@ describe('board reading UX upgrades', () => {
     expect(openFile).toHaveBeenCalledWith('/tmp/plan.md');
     expect(openPreview).toHaveBeenCalledWith('http://127.0.0.1:4321/preview');
   });
+
+  it('never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live', () => {
+    const DEAD_BOARD = [
+      '## ① 现状',
+      '| pane | loc | 在做什么 | 状态 |',
+      '|---|---|---|---|',
+      '| %33 | HQ:0.0 | 中控 | 运行中 |',
+      '| %99 | Old:0.0 | 旧任务 | 已回收 |',
+      '| ~~%12~~ | Retired:0.0 | 已退役 | 已回收 |',
+    ].join('\n');
+    const onOpenPane = jest.fn();
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(
+        <BoardSheet
+          visible
+          sections={parseBoardSections(DEAD_BOARD)}
+          age="5m ago"
+          pal={paletteFor('dark')}
+          zh
+          agents={[
+            {pane_id: '%33', session: 'HQ', agent: 'Codex', status: 'working', role: 'supervisor', source: 'tmux'} as Agent,
+          ]}
+          onOpenPane={onOpenPane}
+          onClose={() => {}}
+        />,
+      );
+    });
+    // Expand all three table rows and assert zero Open %N buttons appear.
+    press(tree, 'md-stack-row-0');
+    press(tree, 'md-stack-row-1');
+    press(tree, 'md-stack-row-2');
+    const jumpBtns = tree.root.findAll(
+      n => typeof n.props.testID === 'string' && n.props.testID.startsWith('md-stack-open-'),
+    );
+    expect(jumpBtns).toHaveLength(0);
+
+    // Even when %12 IS live, a struck-through head row (~~%12~~) must not offer a jump button.
+    act(() => {
+      tree.update(
+        <BoardSheet
+          visible
+          sections={parseBoardSections(DEAD_BOARD)}
+          age="5m ago"
+          pal={paletteFor('dark')}
+          zh
+          agents={AGENTS}
+          onOpenPane={onOpenPane}
+          onClose={() => {}}
+        />,
+      );
+    });
+    const jumpBtnsAfter = tree.root.findAll(
+      n => typeof n.props.testID === 'string' && n.props.testID.startsWith('md-stack-open-'),
+    );
+    expect(jumpBtnsAfter).toHaveLength(0);
+  });
+
+  it('allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen', () => {
+    const initialSections = parseBoardSections(RICH);
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(
+        <BoardSheet
+          visible
+          sections={initialSections}
+          age="5m ago"
+          pal={paletteFor('dark')}
+          zh
+          agents={AGENTS}
+          onOpenPane={() => {}}
+          onClose={() => {}}
+        />,
+      );
+    });
+
+    // Search filters live pane chips (keeps %12 matching 'duo', drops %7).
+    const search = tree.root.findByProps({testID: 'hq-board-search'});
+    act(() => search.props.onChangeText('duo'));
+    expect(tree.root.findAllByProps({testID: 'hq-board-pane-%12'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'hq-board-pane-%7'})).toHaveLength(0);
+
+    // Search auto-expands matching ### entry; tapping it during search collapses it immediately.
+    act(() => search.props.onChangeText('双屏适配'));
+    expect(strings(tree)).toContain('完成了双屏适配');
+    press(tree, 'hq-board-entry-1-0');
+    expect(strings(tree)).not.toContain('完成了双屏适配');
+
+    // Clearing search restores pre-search state (section 1 stays closed).
+    act(() => tree.root.findByProps({testID: 'hq-board-search-clear'}).props.onPress());
+    expect(strings(tree)).not.toContain('完成了双屏适配');
+
+    // Close and reopen with identical `sections` ref, open section 1, then simulate a background poll:
+    // re-seeding must have happened on reopen so the subsequent poll does NOT collapse section 1!
+    act(() => {
+      tree.update(
+        <BoardSheet visible={false} sections={initialSections} age="5m ago" pal={paletteFor('dark')} zh onClose={() => {}} />,
+      );
+    });
+    act(() => {
+      tree.update(
+        <BoardSheet visible sections={initialSections} age="5m ago" pal={paletteFor('dark')} zh onClose={() => {}} />,
+      );
+    });
+    press(tree, 'hq-board-section-1');
+    press(tree, 'hq-board-entry-1-0');
+    expect(strings(tree)).toContain('完成了双屏适配');
+
+    // Background poll supplies a fresh sections array.
+    act(() => {
+      tree.update(
+        <BoardSheet
+          visible
+          sections={parseBoardSections(RICH + '\n- 新进展')}
+          age="now"
+          pal={paletteFor('dark')}
+          zh
+          onClose={() => {}}
+        />,
+      );
+    });
+    expect(strings(tree)).toContain('完成了双屏适配');
+  });
 });

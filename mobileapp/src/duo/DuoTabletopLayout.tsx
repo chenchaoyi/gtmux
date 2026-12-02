@@ -1,5 +1,6 @@
 import React from 'react';
 import {ScrollView, StyleSheet, TouchableOpacity, View} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Lang} from '../i18n';
 import {ChromeText} from '../ui/ChromeText';
 import {CHROME_MAX_SCALE} from '../ui/textScale';
@@ -46,6 +47,10 @@ export function DuoTabletopLayout({
   inputEnabled: boolean;
   onSendQuickKey?: (keyName: string) => void;
 }) {
+  const insets = useSafeAreaInsets();
+  // Account for the top safe-area inset applied by the surrounding SafeAreaView so
+  // the crease bar sits on the physical horizontal hinge.
+  const topHeight = Math.max(0, posture.primarySize - (insets.top > 0 ? insets.top : 0));
   const angleLabel = posture.angleDeg !== null
     ? lang === 'zh'
       ? `桌面操控 · ${posture.angleDeg}°`
@@ -56,7 +61,7 @@ export function DuoTabletopLayout({
 
   return (
     <View style={styles.column} testID="duo-tabletop-layout">
-      <View style={[styles.topHalf, {height: posture.primarySize}]} testID="duo-tabletop-top">
+      <View style={[styles.topHalf, {height: topHeight}]} testID="duo-tabletop-top">
         {topContent}
       </View>
 

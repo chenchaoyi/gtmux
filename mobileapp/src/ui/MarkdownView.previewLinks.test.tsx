@@ -79,6 +79,56 @@ describe('MarkdownView localhost web preview links', () => {
     expect(pressables).toHaveLength(0);
     expect(openURL).not.toHaveBeenCalled();
 
+    // Guest loopback links render plain muted text without clickable '▸ ' affordance.
+    const allText = tree.root
+      .findAllByType(Text)
+      .map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')))
+      .join('');
+    expect(allText).not.toContain('▸ ');
+
+    act(() => tree.unmount());
+  });
+
+  test('supports bold/italic bare loopback URLs and dispatches to updated openPreview after route switch', () => {
+    const firstPreview = jest.fn();
+    const secondPreview = jest.fn();
+    const source = 'Preview at **http://127.0.0.1:4321/bold** or *http://localhost:5173/italic*.';
+
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <MarkdownView source={source} colors={colors} openPreview={firstPreview} />,
+      );
+    });
+
+    const pressAll = () => {
+      const pressables = tree.root.findAllByType(Text).filter(n => typeof n.props.onPress === 'function');
+      expect(pressables).toHaveLength(2);
+      for (const node of pressables) {
+        act(() => {
+          node.props.onPress();
+        });
+      }
+    };
+
+    pressAll();
+    expect(firstPreview.mock.calls).toEqual([
+      ['http://127.0.0.1:4321/bold'],
+      ['http://localhost:5173/italic'],
+    ]);
+
+    // Rerender with identical source/colors but a fresh openPreview callback (e.g. LAN -> Tunnel switch).
+    act(() => {
+      tree.update(
+        <MarkdownView source={source} colors={colors} openPreview={secondPreview} />,
+      );
+    });
+    pressAll();
+    expect(secondPreview.mock.calls).toEqual([
+      ['http://127.0.0.1:4321/bold'],
+      ['http://localhost:5173/italic'],
+    ]);
+
     act(() => tree.unmount());
   });
 });

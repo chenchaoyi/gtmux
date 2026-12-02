@@ -1,0 +1,48 @@
+{
+  "id": "audit-preview-board-duo",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-audit review before implementation",
+    "date": "2026-12-03",
+    "decision": "Harden localhost web preview isolation/proxy/native viewers, fix BoardSheet P0/P1 state, search, performance, and pane-jump bugs, and fix iOS HingeBridge main-queue synchronization and Duo crease safe-area alignment.",
+    "notes": "Covers Go server preview boundary/proxy/open-redirect/HTTP_PROXY isolation tests, TypeScript localhostUrl/client path-prefix guard/MarkdownView tests, and boardModel/BoardSheet regression tests. Native iOS/Android preview and HingeBridge changes are also verified via swiftc -target arm64-apple-ios15.1-simulator and CI Xcode/Android builds."
+  },
+  "cases": [
+    {
+      "id": "AUD-001",
+      "layer": "L1",
+      "description": "Localhost preview server preserves closed 410 boundary on expiry/invalid enter, blocks open redirects and HEAD token burn, normalizes default ports, and bypasses HTTP_PROXY",
+      "setup": "Go unit/integration tests in internal/server/preview_test.go using httptest upstream and preview server.",
+      "action": "Send expired/invalid preview cookies and invalid /_gtmux/preview/enter/ requests, HEAD requests to enter URLs, open-redirect paths (//evil, /\\evil), protocol-relative and default-port Location/Origin headers, and requests under a bogus HTTP_PROXY env var.",
+      "expected": "Expired sessions return 410 with a non-deleting sentinel cookie so subsequent navigations stay 410 and never fall through to gtmux Web UI; invalid enter requests leave active cookies intact; HEAD is rejected with 405; open-redirect paths are rejected or not rewritten; default-port Origin/Location headers rewrite cleanly; loopback proxy succeeds even when HTTP_PROXY is set.",
+      "planned_files": [
+        "internal/server/preview_test.go"
+      ]
+    },
+    {
+      "id": "AUD-002",
+      "layer": "L1",
+      "description": "Localhost URL parser, path-prefixed tunnel fail-closed guard, and MarkdownView bold/guest/route-switch preview links behave accurately",
+      "setup": "Jest unit and component tests in mobileapp/src/preview/localhostUrl.test.ts and mobileapp/src/ui/MarkdownView.previewLinks.test.tsx.",
+      "action": "Parse loopback URLs with @ in path/query, query/fragment without leading slash, and bracketed prose; call GtmuxClient.webPreviewRequest with a path-prefixed tunnel base URL; render bold bare loopback URLs, guest loopback links, and rerender MarkdownView with an updated openPreview callback.",
+      "expected": "Valid @ paths, query/fragment shorthands, and bracketed prose URLs parse cleanly; path-prefixed base URLs fail closed with unsupported_route; bold bare URLs invoke openPreview; guest links omit clickable preview affordance; rerendering with a new openPreview callback invokes the latest callback.",
+      "planned_files": [
+        "mobileapp/src/preview/localhostUrl.test.ts",
+        "mobileapp/src/ui/MarkdownView.previewLinks.test.tsx"
+      ]
+    },
+    {
+      "id": "AUD-003",
+      "layer": "L1",
+      "description": "BoardSheet and boardModel enforce strict live-pane gating, multi-term search with capped auto-expand and reversible toggling, reopen re-seeding, and percent-encoding safety",
+      "setup": "Jest unit and component tests in mobileapp/src/screens/boardModel.test.ts and mobileapp/src/screens/BoardSheet.test.tsx.",
+      "action": "Run multi-term filterBoardOutline queries and broad queries across >5 entries; test URL percent-encodings (%20/%25) and errored-idle agents in extractBoardLivePanes; mount BoardSheet with zero live panes, struck-through retired rows, reopen cycles, and active search toggling.",
+      "expected": "Zero live panes and struck-through rows never render Open %N buttons; reopening BoardSheet re-seeds reliably so later section updates do not collapse user selections; toggling an auto-expanded section during search collapses it without mutating pre-search open state; multi-term queries match across fields and filter live pane chips.",
+      "planned_files": [
+        "mobileapp/src/screens/boardModel.test.ts",
+        "mobileapp/src/screens/BoardSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "ea2cb66e50cb331281f982ed339dfc194781a9a2bea8bd2687a86dae064a5146"
+}

@@ -357,3 +357,182 @@ func TestPreviewProxyAssetsRedirectsWebSocketAndIsolation(t *testing.T) {
 		t.Fatal("preview session remained valid after device revocation")
 	}
 }
+
+func TestPreviewHardeningBoundaryRedirectsAndProxyIsolation(t *testing.T) {
+	_, ts, _, ownerTok, _ := newTestPreviewServer(t)
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/ok":
+			w.Header().Set("X-Seen-Origin", r.Header.Get("Origin"))
+			_, _ = io.WriteString(w, "ok")
+		case "/open-redir":
+			w.Header().Set("Location", "http://"+r.Host+"//evil.example/phish")
+			w.WriteHeader(http.StatusFound)
+		case "/proto-rel":
+			w.Header().Set("Location", "//"+r.Host+"/next?a=1")
+			w.WriteHeader(http.StatusFound)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer upstream.Close()
+	upURL, _ := url.Parse(upstream.URL)
+
+	// 1. Open-redirect paths (//evil and /\evil) rejected on session creation
+	for _, bad := range []string{
+		upstream.URL + "//evil.example/phish",
+		upstream.URL + `/\evil.example/phish`,
+	} {
+		payload, _ := json.Marshal(map[string]string{"url": bad})
+		req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/preview/sessions", bytes.NewReader(payload))
+		req.Header.Set("Authorization", "Bearer "+ownerTok)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("bad path %q status=%d, want 400", bad, resp.StatusCode)
+		}
+	}
+
+	// Create a valid session
+	payload, _ := json.Marshal(map[string]string{"url": upstream.URL + "/ok"})
+	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/preview/sessions", bytes.NewReader(payload))
+	req.Header.Set("Authorization", "Bearer "+ownerTok)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sess struct {
+		ID       string `json:"id"`
+		EntryURL string `json:"entry_url"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&sess)
+	resp.Body.Close()
+
+	noRedirect := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+
+	// 2. HEAD on /_gtmux/preview/enter/<token> is refused (405) and does NOT burn the token
+	headReq, _ := http.NewRequest(http.MethodHead, ts.URL+sess.EntryURL, nil)
+	headResp, err := noRedirect.Do(headReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	headResp.Body.Close()
+	if headResp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("HEAD enter status = %d, want 405", headResp.StatusCode)
+	}
+	getResp, err := noRedirect.Get(ts.URL + sess.EntryURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	getResp.Body.Close()
+	if getResp.StatusCode != http.StatusFound {
+		t.Fatalf("GET enter after HEAD status = %d, want 302", getResp.StatusCode)
+	}
+
+	// 3. Invalid /enter/ request must NOT emit Set-Cookie that clears an active session
+	badEnterReq, _ := http.NewRequest(http.MethodGet, ts.URL+previewEnterPrefix+"invalid", nil)
+	badEnterReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	badEnterResp, err := noRedirect.Do(badEnterReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badEnterResp.Body.Close()
+	if badEnterResp.StatusCode != http.StatusGone {
+		t.Fatalf("invalid enter status = %d, want 410", badEnterResp.StatusCode)
+	}
+	for _, c := range badEnterResp.Cookies() {
+		if c.Name == previewCookieName {
+			t.Fatalf("invalid enter must not modify existing %s cookie: %+v", previewCookieName, c)
+		}
+	}
+
+	// 4. Loopback proxy bypasses HTTP_PROXY environment variable
+	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
+	t.Setenv("NO_PROXY", "")
+	okReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/ok", nil)
+	okReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	okResp, err := noRedirect.Do(okReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	okBody, _ := io.ReadAll(okResp.Body)
+	okResp.Body.Close()
+	if okResp.StatusCode != http.StatusOK || string(okBody) != "ok" {
+		t.Fatalf("proxy under HTTP_PROXY status=%d body=%q, want 200 ok", okResp.StatusCode, string(okBody))
+	}
+
+	// 5. Open-redirect Location is NOT rewritten to protocol-relative //evil.example
+	openRedirReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/open-redir", nil)
+	openRedirReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	openRedirResp, err := noRedirect.Do(openRedirReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	openRedirResp.Body.Close()
+	if loc := openRedirResp.Header.Get("Location"); strings.HasPrefix(loc, "//") {
+		t.Fatalf("Location was rewritten to protocol-relative open redirect %q", loc)
+	}
+
+	// 6. Protocol-relative same-port loopback redirect IS rewritten to relative path
+	protoRelReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/proto-rel", nil)
+	protoRelReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	protoRelResp, err := noRedirect.Do(protoRelReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	protoRelResp.Body.Close()
+	if loc := protoRelResp.Header.Get("Location"); loc != "/next?a=1" {
+		t.Fatalf("proto-rel Location = %q, want /next?a=1", loc)
+	}
+
+	// 7. Default-port Origin normalization and Location rewrite helpers
+	hdr := http.Header{"Origin": []string{"https://dev.example.com"}}
+	rewriteUpstreamOrigin(hdr, "Origin", "dev.example.com:443", true, upURL.Host, false)
+	if got := hdr.Get("Origin"); got != "http://"+upURL.Host {
+		t.Fatalf("normalized Origin = %q, want http://%s", got, upURL.Host)
+	}
+	locHdr := http.Header{"Location": []string{"http://localhost/home#sec%201"}}
+	rewriteLoopbackLocation(locHdr, 80)
+	if got := locHdr.Get("Location"); got != "/home#sec%201" {
+		t.Fatalf("port-80 Location = %q, want /home#sec%%201", got)
+	}
+
+	// 8. Expired cookie keeps sentinel (MaxAge >= 0, non-empty value) so next request stays 410, never Web UI
+	expReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/", nil)
+	expReq.Header.Set("Cookie", previewCookieName+"=does-not-exist")
+	expResp, err := noRedirect.Do(expReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expResp.Body.Close()
+	if expResp.StatusCode != http.StatusGone {
+		t.Fatalf("expired status = %d, want 410", expResp.StatusCode)
+	}
+	var sentinel *http.Cookie
+	for _, c := range expResp.Cookies() {
+		if c.Name == previewCookieName {
+			sentinel = c
+		}
+	}
+	if sentinel == nil || sentinel.MaxAge < 0 || sentinel.Value == "" {
+		t.Fatalf("expired response must set non-deleting sentinel cookie, got %+v", sentinel)
+	}
+	followReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/", nil)
+	followReq.Header.Set("Cookie", sentinel.Name+"="+sentinel.Value)
+	followResp, err := noRedirect.Do(followReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	followResp.Body.Close()
+	if followResp.StatusCode != http.StatusGone {
+		t.Fatalf("follow-up with sentinel cookie status = %d, want 410 (must not fall through to Web UI)", followResp.StatusCode)
+	}
+}

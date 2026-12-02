@@ -3,7 +3,9 @@ import {askItems, boardOutline, findAsk, parseBoardSections} from './boardSectio
 import {
   extractBoardLivePanes,
   extractPaneId,
+  filterBoardLivePanes,
   filterBoardOutline,
+  MAX_AUTO_EXPAND_CHILDREN,
 } from './boardModel';
 
 const SAMPLE_BOARD = [
@@ -50,8 +52,23 @@ describe('extractBoardLivePanes', () => {
     ] as Agent[];
 
     expect(extractBoardLivePanes(sections, agents)).toEqual([
-      {paneId: '%7', label: 'website', status: 'waiting'},
-      {paneId: '%12', label: 'gtmux duo', status: 'working'},
+      {paneId: '%7', label: 'website', status: 'waiting', errored: false},
+      {paneId: '%12', label: 'gtmux duo', status: 'working', errored: false},
+    ]);
+  });
+
+  test('ignores URL percent-encodings, native agents, and captures errored-idle state', () => {
+    const sections = parseBoardSections(
+      '## ① 现状\nLink https://example.com/a%20b?x=%25 and live pane %12 and errored %8.\n',
+    );
+    const agents = [
+      {pane_id: '%20', session: 'should-not-match', agent: 'Claude', status: 'working', source: 'tmux'},
+      {pane_id: '%25', session: 'also-url-encoded', agent: 'Claude', status: 'working', source: 'tmux'},
+      {pane_id: '%12', session: 'native-only', agent: 'Claude', status: 'working', source: 'native'},
+      {pane_id: '%8', session: 'broken', agent: 'Codex', status: 'idle', error: 'crashed', source: 'tmux'},
+    ] as Agent[];
+    expect(extractBoardLivePanes(sections, agents)).toEqual([
+      {paneId: '%8', label: 'broken', status: 'idle', errored: true},
     ]);
   });
 });
@@ -71,6 +88,11 @@ describe('filterBoardOutline', () => {
     expect(hitEntry.autoOpenKeys.has(hitEntry.outline[0].key)).toBe(true);
     expect(hitEntry.autoOpenKeys.has(hitEntry.outline[0].children[0].key)).toBe(true);
 
+    // Multi-term matching matches across section title and entry body.
+    const multiHit = filterBoardOutline(outline, ask, items, '交接 duo');
+    expect(multiHit.outline).toHaveLength(1);
+    expect(multiHit.outline[0].children.map(c => c.title)).toEqual(['2026-12-02 午后接班']);
+
     const hitAsk = filterBoardOutline(outline, ask, items, 'V1.0.228');
     expect(hitAsk.askItems.map(i => i.n)).toEqual(['1']);
     expect(hitAsk.outline).toHaveLength(0);
@@ -79,5 +101,26 @@ describe('filterBoardOutline', () => {
     expect(empty.askItems).toHaveLength(2);
     expect(empty.outline).toHaveLength(2);
     expect(empty.autoOpenKeys.size).toBe(0);
+  });
+
+  test('caps child auto-expansion when many entries match a broad query and filters live panes', () => {
+    const manyEntries = Array.from({length: MAX_AUTO_EXPAND_CHILDREN + 3}, (_, i) =>
+      `### Entry ${i}\nshared keyword item ${i}`,
+    ).join('\n\n');
+    const sections = parseBoardSections(`## ② Archive\n${manyEntries}`);
+    const outline = boardOutline(sections);
+
+    const broad = filterBoardOutline(outline, null, [], 'shared');
+    expect(broad.outline).toHaveLength(1);
+    expect(broad.outline[0].children).toHaveLength(MAX_AUTO_EXPAND_CHILDREN + 3);
+    // Parent section opens, but children stay folded to avoid synchronous mount stalls.
+    expect(broad.autoOpenKeys.has(broad.outline[0].key)).toBe(true);
+    expect(broad.autoOpenKeys.size).toBe(1);
+
+    const panes = [
+      {paneId: '%7', label: 'website', status: 'waiting' as const},
+      {paneId: '%12', label: 'gtmux duo', status: 'working' as const},
+    ];
+    expect(filterBoardLivePanes(panes, 'duo %12')).toEqual([panes[1]]);
   });
 });

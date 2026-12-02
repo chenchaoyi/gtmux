@@ -17,13 +17,18 @@ export interface SplitSidebarGeometry {
 export function duoSplitSidebarGeometry(
   posture: DevicePosture,
   standardSidebarWidth: number,
+  leftInset = 0,
 ): SplitSidebarGeometry {
   if (posture.kind === 'flat-landscape' && posture.creaseAxis === 'vertical' && posture.primarySize >= 260) {
-    return {
-      sidebarWidth: posture.primarySize,
-      gutterWidth: posture.gutterSize,
-      alignedToCrease: true,
-    };
+    const safeLeft = Number.isFinite(leftInset) && leftInset > 0 ? leftInset : 0;
+    const adjusted = Math.max(0, posture.primarySize - safeLeft);
+    if (adjusted >= 220) {
+      return {
+        sidebarWidth: adjusted,
+        gutterWidth: posture.gutterSize,
+        alignedToCrease: true,
+      };
+    }
   }
   return {
     sidebarWidth: standardSidebarWidth,

@@ -1,9 +1,9 @@
 package com.gtmux.app
 
-import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +18,7 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -27,6 +28,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -118,8 +121,13 @@ class WebPreviewModule(context: ReactApplicationContext) : ReactContextBaseJavaM
   }
 }
 
-class WebPreviewActivity : Activity() {
+class WebPreviewActivity : ComponentActivity() {
   private val worker = Executors.newSingleThreadExecutor()
+  private val webBackCallback = object : OnBackPressedCallback(false) {
+    override fun handleOnBackPressed() {
+      web?.goBack()
+    }
+  }
   private lateinit var request: WebPreviewRequest
   private lateinit var baseUri: Uri
   private var targetPort: Int = -1
@@ -128,6 +136,7 @@ class WebPreviewActivity : Activity() {
   private var activeSessionID: String? = null
   private var desktopMode = false
   private var retriedExpiry = false
+  private var mainFrameFailed = false
   private var defaultUserAgent: String = ""
 
   private lateinit var root: LinearLayout
@@ -162,8 +171,10 @@ class WebPreviewActivity : Activity() {
     baseUri = Uri.parse(request.baseURL)
     val targetUri = Uri.parse(request.url)
     targetPort = targetUri.port
-    targetHostPort = request.title.ifBlank { "${targetUri.host ?: "127.0.0.1"}:$targetPort" }
-    currentPath = buildPath(targetUri)
+    val rawHost = targetUri.host ?: "127.0.0.1"
+    val formattedHost = if (rawHost.contains(":") && !rawHost.startsWith("[")) "[$rawHost]" else rawHost
+    targetHostPort = request.title.ifBlank { "$formattedHost:$targetPort" }
+    currentPath = buildPath(targetUri) ?: "/"
 
     val background = if (dark) Color.rgb(17, 17, 20) else Color.WHITE
     val foreground = if (dark) Color.rgb(232, 232, 237) else Color.rgb(36, 38, 43)
@@ -264,6 +275,7 @@ class WebPreviewActivity : Activity() {
     root.addView(bottomBar)
 
     setContentView(root)
+    onBackPressedDispatcher.addCallback(this, webBackCallback)
     WindowCompat.getInsetsController(window, root).apply {
       isAppearanceLightStatusBars = !dark
       isAppearanceLightNavigationBars = !dark
@@ -274,9 +286,13 @@ class WebPreviewActivity : Activity() {
   }
 
   private fun setupWebView() {
-    clearPreviewCookie()
+    clearPreviewState()
     val wv = WebView(this)
     web = wv
+    runCatching {
+      CookieManager.getInstance().setAcceptCookie(true)
+      CookieManager.getInstance().setAcceptThirdPartyCookies(wv, false)
+    }
     defaultUserAgent = wv.settings.userAgentString
     wv.settings.apply {
       javaScriptEnabled = true
@@ -309,9 +325,15 @@ class WebPreviewActivity : Activity() {
         if (web === view) web = null
         view.destroy()
         if (!isFinishing && !isDestroyed) {
+          mainFrameFailed = true
           showStatus(tr("Preview stopped. Tap Retry to reload.", "预览已停止，请点击重试重新加载。"), allowRetry = true)
         }
         return true
+      }
+
+      override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+        super.onPageStarted(view, url, favicon)
+        mainFrameFailed = false
       }
 
       override fun shouldOverrideUrlLoading(view: WebView, nav: WebResourceRequest): Boolean {
@@ -333,7 +355,9 @@ class WebPreviewActivity : Activity() {
 
       override fun onPageFinished(view: WebView?, url: String?) {
         super.onPageFinished(view, url)
-        hideStatus()
+        if (!mainFrameFailed) {
+          hideStatus()
+        }
         updateNavButtons()
         if (url != null) syncPathFromUrl(Uri.parse(url))
       }
@@ -341,9 +365,11 @@ class WebPreviewActivity : Activity() {
       override fun onReceivedHttpError(view: WebView?, req: WebResourceRequest?, errorResponse: WebResourceResponse?) {
         if (req?.isForMainFrame != true || errorResponse == null) return
         val status = errorResponse.statusCode
-        val header = errorResponse.responseHeaders?.get("X-Gtmux-Preview-Status")
-          ?: errorResponse.responseHeaders?.get("x-gtmux-preview-status") ?: ""
+        val header = errorResponse.responseHeaders?.entries
+          ?.firstOrNull { it.key.equals("X-Gtmux-Preview-Status", ignoreCase = true) }
+          ?.value ?: ""
         if (status == 410 && header == "expired") {
+          mainFrameFailed = true
           if (!retriedExpiry) {
             retriedExpiry = true
             startPreview(currentPath)
@@ -351,6 +377,7 @@ class WebPreviewActivity : Activity() {
             showStatus(tr("Preview session expired. Tap Retry to reconnect.", "预览会话已过期，请点击重试重新连接。"), allowRetry = true)
           }
         } else if (status == 502 && header == "unreachable") {
+          mainFrameFailed = true
           showStatus(
             tr("Local server on $targetHostPort stopped responding. Check that it is still running.",
               "本机 $targetHostPort 已停止响应，请确认服务仍在运行。"),
@@ -361,6 +388,7 @@ class WebPreviewActivity : Activity() {
 
       override fun onReceivedError(view: WebView?, req: WebResourceRequest?, error: WebResourceError?) {
         if (req?.isForMainFrame == true) {
+          mainFrameFailed = true
           showStatus(tr("Could not load preview page. Check the connection and try again.", "页面未能加载，请检查连接后重试。"), allowRetry = true)
         }
       }
@@ -369,58 +397,78 @@ class WebPreviewActivity : Activity() {
   }
 
   private fun startPreview(path: String) {
+    if (isFinishing || isDestroyed || worker.isShutdown) return
+    revokeSession()
+    mainFrameFailed = false
     showStatus(tr("Connecting to $targetHostPort…", "正在连接 $targetHostPort…"), allowRetry = false)
     val normalized = if (path.startsWith("/")) path else "/$path"
     val fullTarget = "http://$targetHostPort$normalized"
-    worker.execute {
-      try {
-        val conn = (URL(request.sessionURL).openConnection() as HttpURLConnection).apply {
-          requestMethod = "POST"
-          connectTimeout = 15_000
-          readTimeout = 15_000
-          doOutput = true
-          instanceFollowRedirects = false
-          setRequestProperty("Content-Type", "application/json")
-          request.headers.forEach { (k, v) -> setRequestProperty(k, v) }
-        }
-        OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use {
-          it.write(JSONObject().put("url", fullTarget).toString())
-        }
-        val status = conn.responseCode
-        val stream = if (status in 200..299) conn.inputStream else conn.errorStream
-        val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
-        val parsed = runCatching { JSONObject(body) }.getOrNull()
-        runOnUiThread {
-          if (isFinishing || isDestroyed) return@runOnUiThread
-          when (status) {
-            200 -> {
-              val id = parsed?.optString("id", "") ?: ""
-              val entry = parsed?.optString("entry_url", "") ?: ""
-              if (id.isEmpty() || entry.isEmpty()) {
-                showStatus(tr("Invalid preview session response.", "预览会话响应无效。"), allowRetry = true)
-                return@runOnUiThread
-              }
-              activeSessionID = id
-              retriedExpiry = false
-              val entryURL = URL(URL(request.baseURL), entry).toString()
-              if (web == null) setupWebView()
-              web?.loadUrl(entryURL)
+    runCatching {
+      worker.execute {
+        var conn: HttpURLConnection? = null
+        try {
+          conn = (URL(request.sessionURL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 15_000
+            doOutput = true
+            instanceFollowRedirects = false
+            setRequestProperty("Content-Type", "application/json")
+            request.headers.forEach { (k, v) -> setRequestProperty(k, v) }
+          }
+          OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use {
+            it.write(JSONObject().put("url", fullTarget).toString())
+          }
+          val status = conn.responseCode
+          val stream = if (status in 200..299) conn.inputStream else conn.errorStream
+          val body = stream?.bufferedReader()?.use { it.readText() } ?: ""
+          val parsed = runCatching { JSONObject(body) }.getOrNull()
+          val mintedId = parsed?.optString("id", "") ?: ""
+          if ((isFinishing || isDestroyed) && status == 200 && mintedId.isNotEmpty()) {
+            sendRevokeRequest(mintedId)
+            return@execute
+          }
+          runOnUiThread {
+            if (isFinishing || isDestroyed) {
+              if (status == 200 && mintedId.isNotEmpty()) sendRevokeAsync(mintedId)
+              return@runOnUiThread
             }
-            403 -> showStatus(tr("Localhost preview is only available on paired owner devices.", "本地服务预览仅对已配对的本机设备开放。"), allowRetry = false)
-            404, 405, 501 -> showStatus(tr("Update gtmux on the host to preview local web servers.", "请升级主机上的 gtmux 以支持本地 Web 服务预览。"), allowRetry = false)
-            502 -> showStatus(
-              tr("No local web server is listening on $targetHostPort. Make sure it is still running.",
-                "本机 $targetHostPort 当前未响应，请确认服务仍在运行。"),
-              allowRetry = true
-            )
-            else -> showStatus(tr("Could not start preview (HTTP $status).", "无法启动预览（HTTP $status）。"), allowRetry = true)
+            when (status) {
+              200 -> {
+                val entry = parsed?.optString("entry_url", "") ?: ""
+                if (mintedId.isEmpty() || entry.isEmpty()) {
+                  showStatus(tr("Invalid preview session response.", "预览会话响应无效。"), allowRetry = true)
+                  return@runOnUiThread
+                }
+                val entryURL = URL(URL(request.baseURL), entry).toString()
+                if (!sameOrigin(Uri.parse(entryURL))) {
+                  sendRevokeAsync(mintedId)
+                  showStatus(tr("Invalid preview session response.", "预览会话响应无效。"), allowRetry = true)
+                  return@runOnUiThread
+                }
+                activeSessionID = mintedId
+                retriedExpiry = false
+                if (web == null) setupWebView()
+                web?.loadUrl(entryURL)
+              }
+              403 -> showStatus(tr("Localhost preview is only available on paired owner devices.", "本地服务预览仅对已配对的本机设备开放。"), allowRetry = false)
+              404, 405, 501 -> showStatus(tr("Update gtmux on the host to preview local web servers.", "请升级主机上的 gtmux 以支持本地 Web 服务预览。"), allowRetry = false)
+              502 -> showStatus(
+                tr("No local web server is listening on $targetHostPort. Make sure it is still running.",
+                  "本机 $targetHostPort 当前未响应，请确认服务仍在运行。"),
+                allowRetry = true
+              )
+              else -> showStatus(tr("Could not start preview (HTTP $status).", "无法启动预览（HTTP $status）。"), allowRetry = true)
+            }
           }
-        }
-      } catch (_: Exception) {
-        runOnUiThread {
-          if (!isFinishing && !isDestroyed) {
-            showStatus(tr("Could not reach the paired host. Check the connection and try again.", "无法连接到主机，请检查连接后重试。"), allowRetry = true)
+        } catch (_: Exception) {
+          runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+              showStatus(tr("Could not reach the paired host. Check the connection and try again.", "无法连接到主机，请检查连接后重试。"), allowRetry = true)
+            }
           }
+        } finally {
+          conn?.disconnect()
         }
       }
     }
@@ -452,11 +500,13 @@ class WebPreviewActivity : Activity() {
     }
     statusOverlay = box
     content.addView(box, FrameLayout.LayoutParams(-1, -1))
+    updateNavButtons()
   }
 
   private fun hideStatus() {
     statusOverlay?.let { content.removeView(it) }
     statusOverlay = null
+    updateNavButtons()
   }
 
   private fun toggleViewport() {
@@ -486,8 +536,10 @@ class WebPreviewActivity : Activity() {
   }
 
   private fun updateNavButtons() {
-    backBtn.isEnabled = web?.canGoBack() == true
+    val canBack = web?.canGoBack() == true
+    backBtn.isEnabled = canBack
     forwardBtn.isEnabled = web?.canGoForward() == true
+    webBackCallback.isEnabled = statusOverlay == null && canBack
   }
 
   private fun sameOrigin(uri: Uri): Boolean {
@@ -505,11 +557,19 @@ class WebPreviewActivity : Activity() {
     val host = uri.host?.lowercase() ?: return null
     if (host != "127.0.0.1" && host != "localhost" && host != "::1" && host != "[::1]") return null
     if (uri.port != targetPort) return null
-    return URL(URL(request.baseURL), buildPath(uri)).toString()
+    val safePath = buildPath(uri) ?: return null
+    val rewritten = URL(URL(request.baseURL), safePath).toString()
+    return if (sameOrigin(Uri.parse(rewritten))) rewritten else null
   }
 
-  private fun buildPath(uri: Uri): String {
-    var p = uri.encodedPath.orEmpty().ifEmpty { "/" }
+  private fun buildPath(uri: Uri): String? {
+    val encoded = uri.encodedPath.orEmpty().ifEmpty { "/" }
+    val decoded = uri.path.orEmpty()
+    if (!encoded.startsWith("/") || encoded.startsWith("//") || decoded.startsWith("//")
+      || encoded.contains("\\") || decoded.contains("\\")) {
+      return null
+    }
+    var p = encoded
     val q = uri.encodedQuery
     if (!q.isNullOrEmpty()) p += "?$q"
     val f = uri.encodedFragment
@@ -519,42 +579,59 @@ class WebPreviewActivity : Activity() {
 
   private fun syncPathFromUrl(uri: Uri) {
     if (!sameOrigin(uri)) return
-    val p = buildPath(uri)
+    val p = buildPath(uri) ?: return
     if (p.startsWith("/_gtmux/preview/enter/")) return
     currentPath = p
     subtitleView.text = p
   }
 
-  private fun clearPreviewCookie() {
+  private fun clearPreviewState() {
     runCatching {
       val cm = CookieManager.getInstance()
-      cm.setCookie(request.baseURL, "gtmux_preview=; Path=/; Max-Age=0")
+      cm.removeAllCookies(null)
       cm.flush()
+    }
+    runCatching {
+      WebStorage.getInstance().deleteOrigin(request.baseURL)
+    }
+    runCatching {
+      web?.clearCache(true)
+      web?.clearHistory()
+      web?.clearFormData()
     }
   }
 
-  private fun revokeSession() {
-    val id = activeSessionID ?: return
-    activeSessionID = null
-    val headers = request.headers
-    val urlStr = "${request.sessionURL}?id=${URLEncoder.encode(id, "UTF-8")}"
-    worker.execute {
-      runCatching {
-        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-          requestMethod = "DELETE"
-          connectTimeout = 5_000
-          readTimeout = 5_000
-          headers.forEach { (k, v) -> setRequestProperty(k, v) }
-        }
+  private fun sendRevokeRequest(id: String) {
+    runCatching {
+      val urlStr = "${request.sessionURL}?id=${URLEncoder.encode(id, "UTF-8")}"
+      val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+        requestMethod = "DELETE"
+        connectTimeout = 5_000
+        readTimeout = 5_000
+        instanceFollowRedirects = false
+        request.headers.forEach { (k, v) -> setRequestProperty(k, v) }
+      }
+      try {
         conn.responseCode
+      } finally {
         conn.disconnect()
       }
     }
   }
 
+  private fun sendRevokeAsync(id: String) {
+    Thread { sendRevokeRequest(id) }.apply { isDaemon = true }.start()
+  }
+
+  private fun revokeSession() {
+    val id = activeSessionID ?: return
+    activeSessionID = null
+    sendRevokeAsync(id)
+  }
+
   override fun onDestroy() {
     revokeSession()
-    clearPreviewCookie()
+    clearPreviewState()
     web?.stopLoading()
     web?.destroy()
     web = null

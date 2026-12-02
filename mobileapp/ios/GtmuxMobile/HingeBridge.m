@@ -51,22 +51,22 @@ RCT_EXPORT_MODULE();
 }
 
 - (void)startObserving {
-  _hasListeners = YES;
   dispatch_async(dispatch_get_main_queue(), ^{
+    self->_hasListeners = YES;
     [self attachIfNeeded];
   });
 }
 
 - (void)stopObserving {
-  _hasListeners = NO;
   dispatch_async(dispatch_get_main_queue(), ^{
+    self->_hasListeners = NO;
     [self detachInteraction];
   });
 }
 
 - (void)invalidate {
-  _hasListeners = NO;
   dispatch_async(dispatch_get_main_queue(), ^{
+    self->_hasListeners = NO;
     [self detachInteraction];
   });
   [super invalidate];
