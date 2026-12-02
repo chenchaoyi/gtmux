@@ -1,0 +1,48 @@
+{
+  "id": "ios-scene-lifecycle",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Adopt clean single-window iOS UIScene lifecycle, buffered notification/link handoff, live root WindowMetricsProvider, WorkspaceSurface safe-area separation, and generation-checked cross-server notification intent ownership without cloud Appium CI cruft.",
+    "notes": "L1 unit tests covering native Swift payload/buffer/completion contracts, WindowMetricsProvider, WorkspaceSurface, push drain/dedup/completion acknowledgement, UsageWidgetBridge scene links, and App scene handoff."
+  },
+  "cases": [
+    {
+      "id": "ISL-001",
+      "layer": "L1",
+      "description": "WindowMetricsProvider overrides native dimensions with live root layout while preserving scale and fontScale, and WorkspaceSurface starts background push before visual safe-area metrics settle",
+      "setup": "Jest React Native test harness for windowMetrics.tsx and WorkspaceSurface.tsx.",
+      "action": "Trigger root onLayout updates and resolve or reject native currentSceneMetrics on WorkspaceSurface.",
+      "expected": "useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers.",
+      "planned_files": [
+        "mobileapp/src/ui/windowMetrics.test.tsx",
+        "mobileapp/src/ui/WorkspaceSurface.test.tsx"
+      ]
+    },
+    {
+      "id": "ISL-002",
+      "layer": "L1",
+      "description": "setupPush drains buffered native responses, deduplicates identical response IDs across scene and delegate paths, waits for async quick replies before acknowledging, and honors AbortSignal teardown",
+      "setup": "Jest harness for mobileapp/src/push/index.ts with mocked PushNotificationIOS and GtmuxNotificationResponses.",
+      "action": "Deliver overlapping native drain, event, and initial notification payloads including async quick replies and aborted setup.",
+      "expected": "Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly.",
+      "planned_files": [
+        "mobileapp/src/push/launchNotification.test.ts"
+      ]
+    },
+    {
+      "id": "ISL-003",
+      "layer": "L1",
+      "description": "UsageWidgetBridge drains and acknowledges buffered scene links and consumes initial links cleanly on guest/demo; App generation-checked notification handoff prevents stale cross-server navigation",
+      "setup": "Jest harnesses for UsageWidgetBridge and App notification handoff.",
+      "action": "Emit buffered scene links and gtmuxSceneLinksAvailable events; trigger overlapping cross-server notification taps.",
+      "expected": "Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded.",
+      "planned_files": [
+        "mobileapp/src/usage/UsageWidgetBridge.test.tsx",
+        "mobileapp/__tests__/App.sceneLifecycle.test.tsx"
+      ]
+    }
+  ],
+  "seal": "cefea1eeb6d27107e8c9f9a024a15c301d42096d9a525983e0cd6a95606c91fc"
+}
