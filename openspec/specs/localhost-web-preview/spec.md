@@ -43,7 +43,7 @@ The HTTP server MUST exchange a single-use `entry_url` for an `HttpOnly` `gtmux_
 
 #### Scenario: Expired or deleted preview session does not fall through to gtmux Web UI
 - **WHEN** a preview session is deleted via `DELETE /api/preview/sessions?id=<id>` or expires, and a client sends a request with that `gtmux_preview` cookie (and no gtmux Bearer token)
-- **THEN** the server clears the `gtmux_preview` cookie and responds with HTTP 410 Gone instead of serving gtmux's Web UI
+- **THEN** the server preserves the closed preview boundary (marking `gtmux_preview` as an expired sentinel rather than deleting it) and responds with HTTP 410 Gone instead of serving gtmux's Web UI
 
 #### Scenario: Authenticated gtmux API requests are unaffected
 - **WHEN** a request carries a valid gtmux `Authorization: Bearer` token

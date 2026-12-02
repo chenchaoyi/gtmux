@@ -2,10 +2,23 @@ import UIKit
 import WebKit
 import SafariServices
 
+private final class PreviewNoRedirectDelegate: NSObject, URLSessionTaskDelegate {
+  func urlSession(
+    _ session: URLSession,
+    task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest,
+    completionHandler: @escaping (URLRequest?) -> Void
+  ) {
+    completionHandler(nil)
+  }
+}
+
 /// Isolated ephemeral WKWebView for previewing a local HTTP dev server on the paired host.
 /// Uses WKWebsiteDataStore.nonPersistent(), installs no JS-to-app bridge, and keeps
 /// gtmux Bearer credentials strictly in native URLSession calls outside WebKit.
 final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+  private static let allowedHeaders: Set<String> = ["authorization", "x-gtmux-client"]
   private let request: [String: Any]
   private let sessionEndpoint: URL
   private let baseURL: URL
@@ -48,46 +61,83 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
 
   private func tr(_ en: String, _ cn: String) -> String { zh ? cn : en }
 
+  private static func isHTTP(_ url: URL) -> Bool {
+    guard let scheme = url.scheme?.lowercased() else { return false }
+    return scheme == "http" || scheme == "https"
+  }
+
+  private static func encodedPathQueryFragment(of url: URL) -> String? {
+    guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+    let rawPath = comps.percentEncodedPath
+    let path = rawPath.isEmpty ? "/" : rawPath
+    let decodedPath = comps.path
+    if !path.hasPrefix("/") || path.hasPrefix("//") || decodedPath.hasPrefix("//")
+      || path.contains("\\") || decodedPath.contains("\\") {
+      return nil
+    }
+    var out = path
+    if let q = comps.percentEncodedQuery, !q.isEmpty { out += "?\(q)" }
+    if let f = comps.percentEncodedFragment, !f.isEmpty { out += "#\(f)" }
+    return out
+  }
+
+  private static func formatHostPort(_ host: String?, _ port: Int) -> String {
+    let h = (host?.isEmpty == false ? host! : "127.0.0.1")
+    if h.contains(":") && !h.hasPrefix("[") {
+      return "[\(h)]:\(port)"
+    }
+    return "\(h):\(port)"
+  }
+
   init?(request: [String: Any]) {
     guard let sessionStr = request["sessionURL"] as? String,
           let sessionURL = URL(string: sessionStr),
+          Self.isHTTP(sessionURL),
           let baseStr = request["baseURL"] as? String,
           let base = URL(string: baseStr),
+          Self.isHTTP(base),
           let targetStr = request["url"] as? String,
           let target = URL(string: targetStr),
-          let port = target.port, port >= 1, port <= 65535 else {
+          target.scheme?.lowercased() == "http",
+          let port = target.port, port >= 1, port <= 65535,
+          let initialPath = Self.encodedPathQueryFragment(of: target) else {
       return nil
     }
     self.request = request
     self.sessionEndpoint = sessionURL
     self.baseURL = base
-    self.headers = request["headers"] as? [String: String] ?? [:]
+    let rawHeaders = request["headers"] as? [String: String] ?? [:]
+    var filtered: [String: String] = [:]
+    for (k, v) in rawHeaders where Self.allowedHeaders.contains(k.lowercased()) && !v.isEmpty {
+      filtered[k] = v
+    }
+    self.headers = filtered
     self.initialTargetURL = target
     self.targetPort = port
     let rawTitle = (request["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    self.targetHostPort = rawTitle.isEmpty ? "\(target.host ?? "127.0.0.1"):\(port)" : rawTitle
+    self.targetHostPort = rawTitle.isEmpty ? Self.formatHostPort(target.host, port) : rawTitle
     self.zh = (request["lang"] as? String) == "zh"
     self.appearance = (request["appearance"] as? String) ?? ""
-    var path = target.path.isEmpty ? "/" : target.path
-    if let q = target.query, !q.isEmpty { path += "?\(q)" }
-    if let f = target.fragment, !f.isEmpty { path += "#\(f)" }
-    self.currentTargetPath = path
+    self.currentTargetPath = initialPath
 
     let cfg = URLSessionConfiguration.ephemeral
     cfg.timeoutIntervalForRequest = 15
     cfg.httpShouldSetCookies = false
-    self.urlSession = URLSession(configuration: cfg)
+    self.urlSession = URLSession(configuration: cfg, delegate: PreviewNoRedirectDelegate(), delegateQueue: nil)
     super.init(nibName: nil, bundle: nil)
   }
 
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
   deinit {
-    progressObservation?.invalidate()
-    urlObservation?.invalidate()
-    backObservation?.invalidate()
-    forwardObservation?.invalidate()
-    urlSession.invalidateAndCancel()
+    teardown()
+  }
+
+  override func viewDidDisappear(_ animated: Bool) {
+    super.viewDidDisappear(animated)
+    if isBeingDismissed || isMovingFromParent || navigationController?.isBeingDismissed == true {
+      teardown()
+    }
   }
 
   override func viewDidLoad() {
@@ -311,6 +361,7 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
 
   private func startPreview(forPath path: String) {
     guard !closing else { return }
+    revokeSession()
     showLoading()
     let targetURLString = "http://\(targetHostPort)\(path.hasPrefix("/") ? path : "/\(path)")"
     var req = URLRequest(url: sessionEndpoint)
@@ -319,9 +370,19 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
     req.httpBody = try? JSONSerialization.data(withJSONObject: ["url": targetURLString])
 
+    let sessionEndpoint = self.sessionEndpoint
+    let headers = self.headers
     let task = urlSession.dataTask(with: req) { [weak self] data, response, error in
+      let parsed = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+      let mintedID = parsed?["id"] as? String
       DispatchQueue.main.async {
-        guard let self, !self.closing else { return }
+        guard let self, !self.closing else {
+          if let http = response as? HTTPURLResponse, http.statusCode == 200,
+             let id = mintedID, !id.isEmpty {
+            Self.sendRevoke(id: id, endpoint: sessionEndpoint, headers: headers)
+          }
+          return
+        }
         if error != nil {
           self.showError(self.tr(
             "Could not reach the paired host. Check the connection and try again.",
@@ -333,13 +394,13 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
           self.showError(self.tr("Could not start preview.", "无法启动预览。"))
           return
         }
-        let parsed = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         let code = parsed?["code"] as? String ?? ""
         switch http.statusCode {
         case 200:
-          guard let id = parsed?["id"] as? String,
+          guard let id = mintedID, !id.isEmpty,
                 let entryPath = parsed?["entry_url"] as? String,
-                let entryURL = URL(string: entryPath, relativeTo: self.baseURL)?.absoluteURL else {
+                let entryURL = URL(string: entryPath, relativeTo: self.baseURL)?.absoluteURL,
+                self.sameOrigin(entryURL) else {
             self.showError(self.tr("Invalid preview session response.", "预览会话响应无效。"))
             return
           }
@@ -376,16 +437,43 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     task.resume()
   }
 
-  private func revokeSession() {
-    guard let id = activeSessionID, !id.isEmpty else { return }
-    activeSessionID = nil
-    guard var comps = URLComponents(url: sessionEndpoint, resolvingAgainstBaseURL: false) else { return }
+  private static func sendRevoke(id: String, endpoint: URL, headers: [String: String]) {
+    guard !id.isEmpty,
+          var comps = URLComponents(url: endpoint, resolvingAgainstBaseURL: false) else { return }
     comps.queryItems = [URLQueryItem(name: "id", value: id)]
     guard let delURL = comps.url else { return }
     var req = URLRequest(url: delURL)
     req.httpMethod = "DELETE"
     for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-    URLSession.shared.dataTask(with: req).resume()
+    let cfg = URLSessionConfiguration.ephemeral
+    cfg.timeoutIntervalForRequest = 5
+    cfg.httpShouldSetCookies = false
+    let sess = URLSession(configuration: cfg, delegate: PreviewNoRedirectDelegate(), delegateQueue: nil)
+    sess.dataTask(with: req).resume()
+    sess.finishTasksAndInvalidate()
+  }
+
+  private func revokeSession() {
+    guard let id = activeSessionID, !id.isEmpty else { return }
+    activeSessionID = nil
+    Self.sendRevoke(id: id, endpoint: sessionEndpoint, headers: headers)
+  }
+
+  private func teardown() {
+    closing = true
+    revokeSession()
+    progressObservation?.invalidate()
+    progressObservation = nil
+    urlObservation?.invalidate()
+    urlObservation = nil
+    backObservation?.invalidate()
+    backObservation = nil
+    forwardObservation?.invalidate()
+    forwardObservation = nil
+    webView?.stopLoading()
+    webView?.navigationDelegate = nil
+    webView?.uiDelegate = nil
+    urlSession.invalidateAndCancel()
   }
 
   private func sameOrigin(_ url: URL) -> Bool {
@@ -402,21 +490,19 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     guard let scheme = url.scheme?.lowercased(), scheme == "http",
           let host = url.host?.lowercased(),
           (host == "127.0.0.1" || host == "localhost" || host == "::1"),
-          url.port == targetPort else {
+          url.port == targetPort,
+          let path = Self.encodedPathQueryFragment(of: url),
+          let rewritten = URL(string: path, relativeTo: baseURL)?.absoluteURL,
+          sameOrigin(rewritten) else {
       return nil
     }
-    var path = url.path.isEmpty ? "/" : url.path
-    if let q = url.query, !q.isEmpty { path += "?\(q)" }
-    if let f = url.fragment, !f.isEmpty { path += "#\(f)" }
-    return URL(string: path, relativeTo: baseURL)?.absoluteURL
+    return rewritten
   }
 
   private func syncPathFromWebView(_ url: URL?) {
-    guard let url, sameOrigin(url) else { return }
-    if url.path.hasPrefix("/_gtmux/preview/enter/") { return }
-    var path = url.path.isEmpty ? "/" : url.path
-    if let q = url.query, !q.isEmpty { path += "?\(q)" }
-    if let f = url.fragment, !f.isEmpty { path += "#\(f)" }
+    guard let url, sameOrigin(url),
+          let path = Self.encodedPathQueryFragment(of: url) else { return }
+    if path.hasPrefix("/_gtmux/preview/enter/") { return }
     currentTargetPath = path
     subtitleLabel.text = path
   }
@@ -463,12 +549,16 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
   }
 
   @objc private func closePreview() {
-    closing = true
-    revokeSession()
-    webView?.stopLoading()
-    webView?.navigationDelegate = nil
-    webView?.uiDelegate = nil
+    teardown()
     dismiss(animated: true)
+  }
+
+  private func isCancelledOrPolicyInterrupt(_ error: Error) -> Bool {
+    let ns = error as NSError
+    if ns.code == NSURLErrorCancelled { return true }
+    // WebKitErrorDomain code 102 ("Frame load interrupted") fires when decidePolicyFor
+    // cancels a response (e.g. 410 expired auto-retry, 502 unreachable, or downloads).
+    return ns.domain == "WebKitErrorDomain" && ns.code == 102
   }
 
   // MARK: - WKNavigationDelegate
@@ -501,8 +591,10 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
       }
       if navigationAction.navigationType == .linkActivated && (scheme == "http" || scheme == "https") {
         decisionHandler(.cancel, preferences)
-        let safari = SFSafariViewController(url: url)
-        present(safari, animated: true)
+        if presentedViewController == nil {
+          let safari = SFSafariViewController(url: url)
+          present(safari, animated: true)
+        }
         return
       }
       decisionHandler(.cancel, preferences)
@@ -516,10 +608,13 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     decidePolicyFor navigationResponse: WKNavigationResponse,
     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
   ) {
+    if !navigationResponse.canShowMIMEType {
+      decisionHandler(.cancel)
+      return
+    }
     if navigationResponse.isForMainFrame,
        let http = navigationResponse.response as? HTTPURLResponse {
-      let statusHeader = (http.allHeaderFields["X-Gtmux-Preview-Status"] as? String)
-        ?? (http.allHeaderFields["x-gtmux-preview-status"] as? String) ?? ""
+      let statusHeader = http.value(forHTTPHeaderField: "X-Gtmux-Preview-Status") ?? ""
       if http.statusCode == 410 && statusHeader == "expired" {
         decisionHandler(.cancel)
         if !retriedExpiry {
@@ -548,13 +643,17 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
   }
 
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-    if (error as NSError).code == NSURLErrorCancelled { return }
+    if isCancelledOrPolicyInterrupt(error) { return }
     showError(tr("Could not load preview page. Check the connection and try again.", "页面未能加载，请检查连接后重试。"))
   }
 
   func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-    if (error as NSError).code == NSURLErrorCancelled { return }
+    if isCancelledOrPolicyInterrupt(error) { return }
     showError(tr("Could not load preview page. Check the connection and try again.", "页面未能加载，请检查连接后重试。"))
+  }
+
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    showError(tr("Preview stopped. Tap Retry to reload.", "预览已停止，请点击重试重新加载。"))
   }
 
   // MARK: - WKUIDelegate
@@ -570,7 +669,8 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
         webView.load(navigationAction.request)
       } else if let rewritten = rewrittenSamePortLoopback(url) {
         webView.load(URLRequest(url: rewritten))
-      } else if let scheme = url.scheme?.lowercased(), (scheme == "http" || scheme == "https") {
+      } else if let scheme = url.scheme?.lowercased(), (scheme == "http" || scheme == "https"),
+                presentedViewController == nil {
         present(SFSafariViewController(url: url), animated: true)
       }
     }

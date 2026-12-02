@@ -11,10 +11,10 @@ export interface LocalhostPreviewTarget {
 }
 
 const LOOPBACK_EXACT =
-  /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):(\d{1,5})(\/[^\s<>[\]`"'{}|\\^]*)?$/i;
+  /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):(\d{1,5})((?:\/|\?|#)[^\s<>[\]`"'{}|\\^]*)?$/i;
 
 const LOOPBACK_IN_TEXT =
-  /http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}(?:\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)?/gi;
+  /http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}(?:[/?#][A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)?/gi;
 
 const TRAILING_PUNCT = /[.,;:!?)'"，。；：！？、）】》」』]+$/;
 
@@ -25,6 +25,15 @@ function trimBalancedTrailing(raw: string): string {
     if (last === ')') {
       const opens = (s.match(/\(/g) ?? []).length;
       const closes = (s.match(/\)/g) ?? []).length;
+      if (closes > opens) {
+        s = s.slice(0, -1);
+        continue;
+      }
+      break;
+    }
+    if (last === ']') {
+      const opens = (s.match(/\[/g) ?? []).length;
+      const closes = (s.match(/\]/g) ?? []).length;
       if (closes > opens) {
         s = s.slice(0, -1);
         continue;
@@ -43,14 +52,20 @@ function trimBalancedTrailing(raw: string): string {
 export function parseLocalhostPreviewURL(raw: string): LocalhostPreviewTarget | null {
   if (!raw || raw.length > 4096 || /[\u0000-\u001f\u007f]/.test(raw)) return null;
   const trimmed = raw.trim();
-  if (trimmed.includes('@')) return null;
+  const authorityEnd = trimmed.indexOf('/', 7);
+  const queryStart = trimmed.indexOf('?', 7);
+  const hashStart = trimmed.indexOf('#', 7);
+  const cutPoints = [authorityEnd, queryStart, hashStart].filter(i => i >= 0);
+  const authority = cutPoints.length > 0 ? trimmed.slice(7, Math.min(...cutPoints)) : trimmed.slice(7);
+  if (authority.includes('@')) return null;
   const match = LOOPBACK_EXACT.exec(trimmed);
   if (!match) return null;
   const rawHost = match[1].toLowerCase() as LocalhostPreviewTarget['host'];
   const port = Number(match[2]);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535) return null;
-  const path = match[3] || '/';
-  if (path.startsWith('//')) return null;
+  const rawSuffix = match[3] || '/';
+  const path = rawSuffix.startsWith('/') ? rawSuffix : `/${rawSuffix}`;
+  if (path.startsWith('//') || path.startsWith('/\\')) return null;
   const hostPort = `${rawHost}:${port}`;
   return {
     url: `http://${hostPort}${path}`,
@@ -87,7 +102,9 @@ export function splitTextWithLocalhostURLs(text: string): LocalhostTextSegment[]
 }
 
 export class WebPreviewError extends Error {
-  constructor(public reason: 'unsupported' | 'forbidden' | 'invalid' | 'failed') {
+  constructor(
+    public reason: 'unsupported' | 'unsupported_route' | 'forbidden' | 'invalid' | 'failed',
+  ) {
     super(reason);
   }
 }
@@ -97,6 +114,11 @@ export function webPreviewErrorMessage(reason: WebPreviewError['reason'], zh: bo
     return zh
       ? '当前 App 版本暂不支持本地 Web 服务预览，可以复制地址。'
       : 'Local web server preview is unavailable in this app version. You can copy the URL.';
+  }
+  if (reason === 'unsupported_route') {
+    return zh
+      ? '当前连接是路径前缀共享隧道，暂不支持本地 Web 服务预览；请切到局域网或独立子域名隧道后重试。'
+      : 'Local web server preview requires a LAN address or dedicated-domain tunnel (path-prefixed shared tunnels are not supported).';
   }
   if (reason === 'forbidden') {
     return zh

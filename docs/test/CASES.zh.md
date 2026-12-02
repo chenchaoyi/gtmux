@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4026 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4034 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -93,6 +93,9 @@
 | ARGV-003 | Typed derived tabs and compact syntax rendering visible, original JSON copy and Raw unchanged; no API sends or nested execution; existing layout can scroll without clipping |
 | AEC-001 | Matching complete ordered bare/rendered inventories count once per actual attachment; different body/path/order/count, malformed/remote links and fenced examples stay distinct. Repeated identical pre-existing history is never a new receipt. Source display text remains unchanged. Old production must fail the dual-representation positive cases. |
 | AEC-002 | One underlying send only. New recorded prompt is visible and no committed frame includes its optimistic duplicate; pending/awaiting status disappears at that same commit and late receipt cannot restore it. A historical identical occurrence still leaves a new send pending. Shared behavior applies independently to HQ and Detail; existing retry/ordering guards remain. Tests never contact a live server. |
+| AUD-001 | Expired sessions return 410 with a non-deleting sentinel cookie so subsequent navigations stay 410 and never fall through to gtmux Web UI; invalid enter requests leave active cookies intact; HEAD is rejected with 405; open-redirect paths are rejected or not rewritten; default-port Origin/Location headers rewrite cleanly; loopback proxy succeeds even when HTTP_PROXY is set. |
+| AUD-002 | Valid @ paths, query/fragment shorthands, and bracketed prose URLs parse cleanly; path-prefixed base URLs fail closed with unsupported_route; bold bare URLs invoke openPreview; guest links omit clickable preview affordance; rerendering with a new openPreview callback invokes the latest callback. |
+| AUD-003 | Zero live panes and struck-through rows never render Open %N buttons; reopening BoardSheet re-seeds reliably so later section updates do not collapse user selections; toggling an auto-expanded section during search collapses it without mutating pre-search open state; multi-term queries match across fields and filter live pane chips. |
 | BRU-001 | Matching sections, children, and ask items are returned with auto-expand keys; unmatched items are dropped; live panes are deduplicated, omit closed panes, and sort waiting before working before idle. |
 | BRU-002 | Search auto-expands matches and restores prior open state on clear; live pane chips invoke onOpenPane with waiting panes first; expand/collapse-all toggles all ### entries in a section; boardMdColors uses high-contrast reading link color and forwards file/localhost taps. |
 | STOR-004 | At most 256 new lock files outside the data root top level. Old per-session lock and profile bytes are untouched by new writes. New observations stay isolated during contention, mixed reads retain independent facts, stale model options or cleared mode do not reappear, and a new identity is never attached to foreign data. |

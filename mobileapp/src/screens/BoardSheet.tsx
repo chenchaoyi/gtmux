@@ -5,7 +5,7 @@
 // dragging through everything to reach anything, so it was split into collapsible
 // sections down to `###` entries, keeping initial layout cost tiny (~3 ms).
 
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Alert,
   Modal,
@@ -27,11 +27,12 @@ import {READING_WIDTH} from '../ui/layout';
 import {MarkdownView, MdColors} from '../ui/MarkdownView';
 import {MODAL_ORIENTATIONS} from '../ui/modalOrientations';
 import {readingColors} from '../ui/ReadingPalette';
-import {Palette, StatusColor} from '../ui/theme';
-import {extractBoardLivePanes, filterBoardOutline} from './boardModel';
+import {ERRORED_COLOR, Palette, StatusColor} from '../ui/theme';
+import {extractBoardLivePanes, filterBoardLivePanes, filterBoardOutline} from './boardModel';
 import {AskItem, askItems, boardOutline, BoardSection, findAsk, parseBoardSections, sectionCount} from './boardSections';
 
 const hit = {top: 8, bottom: 8, left: 8, right: 8};
+const chipHit = {top: 4, bottom: 4, left: 4, right: 4};
 
 export function boardMdColors(pal: Palette): MdColors {
   return {
@@ -51,6 +52,7 @@ export function BoardSheet({
   pal,
   zh,
   onClose,
+  onDismiss,
   onTell,
   agents,
   onOpenPane,
@@ -66,6 +68,8 @@ export function BoardSheet({
   pal: Palette;
   zh: boolean;
   onClose: () => void;
+  /** Optional iOS modal onDismiss hook so deferred navigation runs cleanly after dismissal. */
+  onDismiss?: () => void;
   /**
    * The way out of a decision (board-ask-reply): the commander picked one of his items
    * and either takes HQ's recommendation as written (`accept`) or wants to word it
@@ -91,25 +95,38 @@ export function BoardSheet({
 
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  // Symmetric overrides applied on top of filtered.autoOpenKeys during active search,
+  // so auto-expanded sections can be collapsed without mutating pre-search `open` state.
+  const [searchToggled, setSearchToggled] = useState<Set<string>>(new Set());
+
   // The one section gtmux owns and both surfaces lift.
   const ask = useMemo(() => findAsk(sections), [sections]);
   const outline = useMemo(() => boardOutline(sections), [sections]);
   const items = useMemo(() => (ask ? askItems(ask.body) : []), [ask]);
   const mdColors = useMemo(() => boardMdColors(pal), [pal]);
 
+  const hasOpenPane = Boolean(onOpenPane);
   const livePanes = useMemo(
-    () => (onOpenPane ? extractBoardLivePanes(sections, agents) : []),
-    [sections, agents, onOpenPane],
+    () => (hasOpenPane ? extractBoardLivePanes(sections, agents) : []),
+    [sections, agents, hasOpenPane],
   );
+  // Always pass a concrete Set (possibly empty) so MarkdownView never treats an empty
+  // live roster as "allow every pane ID in the table".
+  const livePaneKey = useMemo(() => livePanes.map(p => p.paneId).join(','), [livePanes]);
   const livePaneIds = useMemo(
-    () => (livePanes.length > 0 ? new Set(livePanes.map(p => p.paneId)) : undefined),
-    [livePanes],
+    () => new Set(livePaneKey ? livePaneKey.split(',') : []),
+    [livePaneKey],
   );
 
-  const searching = query.trim() !== '';
+  const searching = deferredQuery.trim() !== '';
   const filtered = useMemo(
-    () => filterBoardOutline(outline, ask, items, query),
-    [outline, ask, items, query],
+    () => filterBoardOutline(outline, ask, items, deferredQuery),
+    [outline, ask, items, deferredQuery],
+  );
+  const shownLivePanes = useMemo(
+    () => (searching ? filterBoardLivePanes(livePanes, deferredQuery) : livePanes),
+    [livePanes, searching, deferredQuery],
   );
 
   // Tapping an item asks how to answer it. The two ways are the two things a commander
@@ -126,30 +143,43 @@ export function BoardSheet({
     Alert.alert(t(`#${item.n}`, `第 ${item.n} 条`), item.head, buttons);
   };
 
-  // Seeded ONCE, not on every parse. The board is polled, so `sections` is a new array
-  // every few minutes even when nothing in it changed — re-seeding on that snapped shut
-  // whatever the reader had opened, mid-read, for no reason visible to them.
+  // Seeded ONCE per open visit, not on every background poll. Re-seeding depends on
+  // `[visible, outline]` so reopening the sheet while `board.text` is unchanged still
+  // seeds cleanly and prevents the next poll from collapsing sections mid-read.
   const seeded = useRef(false);
   useEffect(() => {
     if (!visible) {
       seeded.current = false;
       setQuery('');
+      setSearchToggled(new Set());
     }
   }, [visible]);
   useEffect(() => {
-    if (seeded.current) return;
+    if (!visible || seeded.current) return;
     const first = outline.find(x => x.title !== '');
     if (!first) return;
     seeded.current = true;
     setOpen(new Set([first.key]));
-  }, [outline]);
+  }, [visible, outline]);
+  useEffect(() => {
+    setSearchToggled(new Set());
+  }, [deferredQuery]);
 
-  const toggle = (k: string) =>
+  const toggle = (k: string) => {
+    if (searching) {
+      setSearchToggled(prev => {
+        const next = new Set(prev);
+        next.has(k) ? next.delete(k) : next.add(k);
+        return next;
+      });
+      return;
+    }
     setOpen(prev => {
       const next = new Set(prev);
       next.has(k) ? next.delete(k) : next.add(k);
       return next;
     });
+  };
 
   const toggleChildren = (children: BoardSection[], allOpen: boolean) =>
     setOpen(prev => {
@@ -170,14 +200,23 @@ export function BoardSheet({
       : true);
   const shownAskItems = searching ? filtered.askItems : items;
   const shownOutline = searching ? filtered.outline : outline;
-  const isOpen = (key: string) => (searching ? filtered.autoOpenKeys.has(key) || open.has(key) : open.has(key));
+  const isOpen = (key: string) =>
+    searching
+      ? filtered.autoOpenKeys.has(key) !== searchToggled.has(key)
+      : open.has(key);
 
   // On iOS pageSheet modals, the system already insets the top edge; Android modals are
   // full-screen and need top safe-area padding so the header clears the status bar.
   const topInset = Platform.OS === 'android' ? insets.top : 0;
 
   return (
-    <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onDismiss={onDismiss}
+      onRequestClose={onClose}>
       <View
         style={[
           styles.root,
@@ -190,7 +229,9 @@ export function BoardSheet({
         ]}>
         <View style={[styles.head, {borderBottomColor: pal.divider}]}>
           <View style={styles.mid}>
-            <Text style={[styles.title, {color: pal.fg}]}>{t('Situation board', '态势板')}</Text>
+            <Text accessibilityRole="header" style={[styles.title, {color: pal.fg}]}>
+              {t('Situation board', '态势板')}
+            </Text>
             <Text style={[styles.sub, {color: pal.fg2}]} numberOfLines={1}>
               {age}
               {age ? ' · ' : ''}
@@ -214,6 +255,7 @@ export function BoardSheet({
               <View style={[styles.searchBox, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
                 <TextInput
                   testID="hq-board-search"
+                  accessibilityLabel={t('Filter situation board', '搜索态势板')}
                   value={query}
                   onChangeText={setQuery}
                   placeholder={t('Filter panes, projects, or notes…', '搜索窗格、项目或交接记录…')}
@@ -241,6 +283,7 @@ export function BoardSheet({
 
         <ScrollView
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           refreshControl={
             onRefresh ? (
               <RefreshControl
@@ -261,38 +304,41 @@ export function BoardSheet({
               </Text>
             )}
 
-            {hasContent && livePanes.length > 0 && onOpenPane && !searching && (
+            {hasContent && shownLivePanes.length > 0 && onOpenPane && (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 testID="hq-board-live-panes"
                 contentContainerStyle={styles.paneStrip}>
-                {livePanes.map(p => (
-                  <TouchableOpacity
-                    key={p.paneId}
-                    testID={`hq-board-pane-${p.paneId}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={t(`Open pane ${p.paneId} ${p.label}`, `打开窗格 ${p.paneId} ${p.label}`)}
-                    activeOpacity={0.65}
-                    onPress={() => onOpenPane(p.paneId)}
-                    style={[
-                      styles.paneChip,
-                      {
-                        backgroundColor: p.status === 'waiting' ? pal.waitingTint : pal.surface,
-                        borderColor: p.status === 'waiting' ? 'rgba(239,68,68,0.35)' : pal.divider,
-                      },
-                    ]}>
-                    <View style={[styles.paneDot, {backgroundColor: StatusColor[p.status]}]} />
-                    <Text style={[styles.paneChipId, {color: pal.fg}]}>{p.paneId}</Text>
-                    <Text style={[styles.paneChipLabel, {color: pal.fg2}]} numberOfLines={1}>
-                      {p.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                {shownLivePanes.map(p => {
+                  const dotColor = p.errored && p.status === 'idle' ? ERRORED_COLOR : StatusColor[p.status];
+                  return (
+                    <TouchableOpacity
+                      key={p.paneId}
+                      testID={`hq-board-pane-${p.paneId}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={t(`Open pane ${p.paneId} ${p.label}`, `打开窗格 ${p.paneId} ${p.label}`)}
+                      activeOpacity={0.65}
+                      hitSlop={chipHit}
+                      onPress={() => onOpenPane(p.paneId)}
+                      style={[
+                        styles.paneChip,
+                        p.status === 'waiting'
+                          ? [styles.paneChipWaiting, {backgroundColor: pal.waitingTint}]
+                          : {backgroundColor: pal.surface, borderColor: pal.divider},
+                      ]}>
+                      <View style={[styles.paneDot, {backgroundColor: dotColor}]} />
+                      <Text style={[styles.paneChipId, {color: pal.fg}]}>{p.paneId}</Text>
+                      <Text style={[styles.paneChipLabel, {color: pal.fg2}]} numberOfLines={1}>
+                        {p.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </ScrollView>
             )}
 
-            {searching && !showAsk && shownOutline.length === 0 && (
+            {searching && !showAsk && shownOutline.length === 0 && shownLivePanes.length === 0 && (
               <Text testID="hq-board-no-matches" style={[styles.sub, styles.emptyText, {color: pal.fg2}]}>
                 {t('No matching board entries.', '没有找到匹配的态势板内容。')}
               </Text>
@@ -530,6 +576,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     maxWidth: 190,
   },
+  paneChipWaiting: {borderColor: 'rgba(239,68,68,0.35)'},
   paneDot: {width: 7, height: 7, borderRadius: 4},
   paneChipId: {fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums']},
   paneChipLabel: {fontSize: 12, flexShrink: 1},

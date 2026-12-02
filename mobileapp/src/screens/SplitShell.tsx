@@ -6,7 +6,7 @@
 
 import React, {useContext, useEffect, useRef, useState} from 'react';
 import {BackHandler, StyleSheet, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {agentId, paneRowToAgent, sameAgent} from '../api/types';
@@ -40,6 +40,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const {mode, selection, selectionRevision, initialize, select} = useWorkspace();
   const regular = mode === 'regular';
   const {width} = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const posture = useDevicePosture();
 
   const [showList, setShowList] = useState(!regular);
@@ -108,7 +109,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const effectiveHidden = hidden || detailFullscreen || detailDuoWorkbench;
   const onShowSidebar = regular && hidden && !detailFullscreen && !detailDuoWorkbench ? () => setSidebar(false) : undefined;
   const onCompactBack = regular ? undefined : () => setShowList(true);
-  const sidebarGeo = duoSplitSidebarGeometry(posture, sidebarWidth(width));
+  const sidebarGeo = duoSplitSidebarGeometry(posture, sidebarWidth(width), insets.left);
   let hasMainHeader = false;
 
   let main: React.ReactNode;

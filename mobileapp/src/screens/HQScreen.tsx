@@ -352,6 +352,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       setBoardRefreshing(true);
       boardTask.run();
     };
+    const appStateSub = AppState.addEventListener('change', state => {
+      if (state !== 'active') setBoardRefreshing(false);
+    });
     const resourceTasks = [
       usageTask,
       boardTask,
@@ -361,7 +364,13 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       }, {onError: () => setDoorsFailed(p => ({...p, knowledge: true})), onSettled: () => settle('knowledge')}),
     ];
     const stops = resourceTasks.map(task => startReadPolling(task, 30_000));
-    return () => {retryUsage.current = () => {}; refreshBoardRef.current = () => {}; stops.forEach(stop => stop());};
+    return () => {
+      retryUsage.current = () => {};
+      refreshBoardRef.current = () => {};
+      setBoardRefreshing(false);
+      appStateSub.remove();
+      stops.forEach(stop => stop());
+    };
   }, [client, zh, focused]);
 
   useEffect(() => {
@@ -725,13 +734,76 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   // the knowledge entry a lesson wrote.
   const openAct = useCallback((link: {kind: 'pane'; id: string} | {kind: 'entry'; id: string}) => {
     if (link.kind === 'pane') {
-      const a = agents.find(x => x.pane_id === link.id);
+      const a = agents.find(x => x.pane_id === link.id && x.role !== 'supervisor' && x.source !== 'native');
       if (a) select({kind: 'pane', agent: a});
     } else {
       setKnowledgeOpenAt({id: link.id, at: Date.now()});
       setKnowledgeOpen(true);
     }
   }, [agents, select]);
+  const pendingBoardPaneRef = useRef<Agent | null>(null);
+  const onBoardOpenPane = useCallback((pane: string) => {
+    const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
+    if (!target) return;
+    if (Platform.OS === 'ios') {
+      pendingBoardPaneRef.current = target;
+      setBoardOpen(false);
+    } else {
+      setBoardOpen(false);
+      select({kind: 'pane', agent: target});
+    }
+  }, [agents, select]);
+  const onBoardDismiss = useCallback(() => {
+    const target = pendingBoardPaneRef.current;
+    pendingBoardPaneRef.current = null;
+    if (target) select({kind: 'pane', agent: target});
+  }, [select]);
+  const onBoardRefresh = useCallback(() => refreshBoardRef.current(), []);
+  const onBoardClose = useCallback(() => {
+    setBoardOpen(false);
+    if (openResource?.page === 'board') onResourceExit?.('overview');
+  }, [openResource?.page, onResourceExit]);
+  const boardAppearance = pal.bg === paletteFor('dark').bg ? 'dark' : 'light';
+  const boardSessionId = live.session_id || live.observed_conversation?.session_id || '';
+  const boardHomeId = live.home_id || live.observed_conversation?.home_id || '';
+  const onBoardOpenFile = useCallback((reference: string) => {
+    const showFailure = (error: unknown) => {
+      const reason = error instanceof DocumentError ? error.reason : 'failed';
+      Alert.alert(zh ? '文件预览' : 'File preview', documentErrorMessage(reason, zh), [
+        {text: zh ? '复制路径' : 'Copy path', onPress: () => Clipboard.setString(reference)},
+        {text: zh ? '关闭' : 'Close', style: 'cancel'},
+      ]);
+    };
+    try {
+      nativeDocumentPreview
+        .open({
+          ...client.documentRequest(reference, boardSessionId, boardHomeId, lang),
+          appearance: boardAppearance,
+        })
+        .catch(showFailure);
+    } catch (error) {
+      showFailure(error);
+    }
+  }, [client, boardSessionId, boardHomeId, lang, boardAppearance, zh]);
+  const onBoardOpenPreview = useCallback((url: string) => {
+    const showFailure = (error: unknown) => {
+      const reason = error instanceof WebPreviewError ? error.reason : 'failed';
+      Alert.alert(zh ? '本地服务预览' : 'Local preview', webPreviewErrorMessage(reason, zh), [
+        {text: zh ? '复制地址' : 'Copy URL', onPress: () => Clipboard.setString(url)},
+        {text: zh ? '关闭' : 'Close', style: 'cancel'},
+      ]);
+    };
+    try {
+      nativeWebPreview
+        .open({
+          ...client.webPreviewRequest(url, lang),
+          appearance: boardAppearance,
+        })
+        .catch(showFailure);
+    } catch (error) {
+      showFailure(error);
+    }
+  }, [client, lang, boardAppearance, zh]);
   const onRetryConsole = useCallback(() => traceRetry.current(), []);
   const [hqLiveFull, setHqLiveFull] = useState(false);
   useEffect(() => {
@@ -1009,60 +1081,13 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         pal={pal}
         zh={zh}
         agents={agents}
-        onOpenPane={pane => {
-          setBoardOpen(false);
-          openAct({kind: 'pane', id: pane});
-        }}
-        onRefresh={demo ? undefined : () => refreshBoardRef.current()}
+        onOpenPane={onBoardOpenPane}
+        onDismiss={onBoardDismiss}
+        onRefresh={demo ? undefined : onBoardRefresh}
         refreshing={boardRefreshing}
-        openFile={
-          demo
-            ? undefined
-            : reference => {
-                const sid = live.session_id ?? '';
-                const showFailure = (error: unknown) => {
-                  const reason = error instanceof DocumentError ? error.reason : 'failed';
-                  Alert.alert(zh ? '文件预览' : 'File preview', documentErrorMessage(reason, zh), [
-                    {text: zh ? '复制路径' : 'Copy path', onPress: () => Clipboard.setString(reference)},
-                    {text: zh ? '关闭' : 'Close', style: 'cancel'},
-                  ]);
-                };
-                try {
-                  nativeDocumentPreview
-                    .open({
-                      ...client.documentRequest(reference, sid, live.home_id ?? '', lang),
-                      appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light',
-                    })
-                    .catch(showFailure);
-                } catch (error) {
-                  showFailure(error);
-                }
-              }
-        }
-        openPreview={
-          demo
-            ? undefined
-            : url => {
-                const showFailure = (error: unknown) => {
-                  const reason = error instanceof WebPreviewError ? error.reason : 'failed';
-                  Alert.alert(zh ? '本地服务预览' : 'Local preview', webPreviewErrorMessage(reason, zh), [
-                    {text: zh ? '复制地址' : 'Copy URL', onPress: () => Clipboard.setString(url)},
-                    {text: zh ? '关闭' : 'Close', style: 'cancel'},
-                  ]);
-                };
-                try {
-                  nativeWebPreview
-                    .open({
-                      ...client.webPreviewRequest(url, lang),
-                      appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light',
-                    })
-                    .catch(showFailure);
-                } catch (error) {
-                  showFailure(error);
-                }
-              }
-        }
-        onClose={() => {setBoardOpen(false); if (openResource?.page === 'board') onResourceExit?.('overview');}}
+        openFile={demo || isGuest ? undefined : onBoardOpenFile}
+        openPreview={demo || isGuest ? undefined : onBoardOpenPreview}
+        onClose={onBoardClose}
         onTell={demo ? undefined : tellHQ}
       />
       <HQActsSheet

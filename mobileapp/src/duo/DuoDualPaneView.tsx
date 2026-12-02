@@ -1,5 +1,6 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Lang} from '../i18n';
 import {ChromeText} from '../ui/ChromeText';
 import {CHROME_MAX_SCALE} from '../ui/textScale';
@@ -26,9 +27,13 @@ export function DuoDualPaneView({
   primary: React.ReactNode;
   secondary: React.ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
+  // SafeAreaView insets the container by insets.left; subtract it so the gutter stays
+  // centered on the physical hinge crease rather than shifting right by the cutout width.
+  const leftWidth = Math.max(0, posture.primarySize - (insets.left > 0 ? insets.left : 0));
   return (
     <View style={styles.row} testID="duo-dual-pane">
-      <View style={[styles.pane, {width: posture.primarySize}]} testID="duo-dual-left">
+      <View style={[styles.pane, {width: leftWidth}]} testID="duo-dual-left">
         <View style={styles.paneBody}>{primary}</View>
         <View
           pointerEvents="none"

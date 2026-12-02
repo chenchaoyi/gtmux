@@ -1,6 +1,8 @@
+import {GtmuxClient} from '../api/client';
 import {
   parseLocalhostPreviewURL,
   splitTextWithLocalhostURLs,
+  WebPreviewError,
   webPreviewErrorMessage,
 } from './localhostUrl';
 
@@ -30,6 +32,29 @@ describe('parseLocalhostPreviewURL', () => {
       port: 3000,
       hostPort: '[::1]:3000',
       path: '/dashboard?tab=1#top',
+    });
+
+    // Supports @ in path/query and shorthand query/fragment without leading slash.
+    expect(parseLocalhostPreviewURL('http://127.0.0.1:5173/@vite/client?email=a@b.com')).toEqual({
+      url: 'http://127.0.0.1:5173/@vite/client?email=a@b.com',
+      host: '127.0.0.1',
+      port: 5173,
+      hostPort: '127.0.0.1:5173',
+      path: '/@vite/client?email=a@b.com',
+    });
+    expect(parseLocalhostPreviewURL('http://127.0.0.1:4321?draft=1')).toEqual({
+      url: 'http://127.0.0.1:4321/?draft=1',
+      host: '127.0.0.1',
+      port: 4321,
+      hostPort: '127.0.0.1:4321',
+      path: '/?draft=1',
+    });
+    expect(parseLocalhostPreviewURL('http://localhost:3000#section')).toEqual({
+      url: 'http://localhost:3000/#section',
+      host: 'localhost',
+      port: 3000,
+      hostPort: 'localhost:3000',
+      path: '/#section',
     });
   });
 
@@ -95,11 +120,65 @@ describe('splitTextWithLocalhostURLs', () => {
       {t: 'text', s: 'See https://example.com and http://localhost without port.'},
     ]);
   });
+
+  test('handles bracketed prose and query-only loopback URLs cleanly', () => {
+    expect(
+      splitTextWithLocalhostURLs('Check [http://127.0.0.1:4321/app] and http://localhost:5173?tab=2.'),
+    ).toEqual([
+      {t: 'text', s: 'Check ['},
+      {
+        t: 'preview',
+        raw: 'http://127.0.0.1:4321/app',
+        target: {
+          url: 'http://127.0.0.1:4321/app',
+          host: '127.0.0.1',
+          port: 4321,
+          hostPort: '127.0.0.1:4321',
+          path: '/app',
+        },
+      },
+      {t: 'text', s: '] and '},
+      {
+        t: 'preview',
+        raw: 'http://localhost:5173?tab=2',
+        target: {
+          url: 'http://localhost:5173/?tab=2',
+          host: 'localhost',
+          port: 5173,
+          hostPort: 'localhost:5173',
+          path: '/?tab=2',
+        },
+      },
+      {t: 'text', s: '.'},
+    ]);
+  });
+});
+
+describe('GtmuxClient.webPreviewRequest', () => {
+  test('fails closed on path-prefixed shared tunnels while allowing dedicated origins', () => {
+    const sharedTunnel = new GtmuxClient('https://tunnel.ccy.dev/p35047', 'tok');
+    expect(() => sharedTunnel.webPreviewRequest('http://127.0.0.1:4321/', 'en')).toThrow(WebPreviewError);
+    try {
+      sharedTunnel.webPreviewRequest('http://127.0.0.1:4321/', 'en');
+    } catch (err) {
+      expect((err as WebPreviewError).reason).toBe('unsupported_route');
+    }
+
+    const dedicated = new GtmuxClient('https://mac.gtmux.ccy.dev', 'tok');
+    expect(dedicated.webPreviewRequest('http://127.0.0.1:4321/app', 'zh')).toMatchObject({
+      sessionURL: 'https://mac.gtmux.ccy.dev/api/preview/sessions',
+      baseURL: 'https://mac.gtmux.ccy.dev',
+      url: 'http://127.0.0.1:4321/app',
+      title: '127.0.0.1:4321',
+      lang: 'zh',
+    });
+  });
 });
 
 describe('webPreviewErrorMessage', () => {
   test('returns localized messages for all reasons', () => {
     expect(webPreviewErrorMessage('unsupported', false)).toContain('unavailable');
+    expect(webPreviewErrorMessage('unsupported_route', true)).toContain('路径前缀');
     expect(webPreviewErrorMessage('forbidden', true)).toContain('已配对');
     expect(webPreviewErrorMessage('invalid', false)).toContain('127.0.0.1');
     expect(webPreviewErrorMessage('failed', true)).toContain('重试');

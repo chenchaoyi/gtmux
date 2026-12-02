@@ -89,7 +89,8 @@ function renderSpans(
   const nested = (text: string, linkLabel = inLink): React.ReactNode => {
     if (depth >= 12) return text;
     const spans = parseInline(text);
-    return spans.every(span => span.t === 'text')
+    const mayContainBareLocal = !linkLabel && Boolean(openPreview) && /http:\/\//i.test(text);
+    return !mayContainBareLocal && spans.every(span => span.t === 'text')
       ? text
       : renderSpans(spans, c, fs, calm, openFile, depth + 1, linkLabel, openPreview);
   };
@@ -214,13 +215,20 @@ function renderSpans(
           );
         const local = parseLocalhostPreviewURL(n.href);
         if (local) {
+          if (!openPreview) {
+            return (
+              <Text key={i} style={{ color: c.dim }}>
+                {nested(n.s, true)}
+              </Text>
+            );
+          }
           return (
             <Text
               key={i}
               style={{ color: c.link, textDecorationLine: 'underline' }}
-              accessibilityRole={openPreview ? 'link' : undefined}
+              accessibilityRole="link"
               accessibilityHint={local.hostPort}
-              onPress={openPreview ? () => openPreview(local.url) : undefined}
+              onPress={() => openPreview(local.url)}
             >
               {'▸ '}
               {nested(n.s, true)}
@@ -730,16 +738,18 @@ function StackedTable({
                   )}
                 </View>
               ))}
-            {!shut && onOpenPane && (() => {
+            {!shut && onOpenPane && livePaneIds && (() => {
+              if (r.head.some(n => n.t === 'del')) return null;
               const m = /^`?(%\d+)`?$/.exec(identity);
               const pid = m ? m[1] : null;
-              if (!pid || (livePaneIds && !livePaneIds.has(pid))) return null;
+              if (!pid || !livePaneIds.has(pid)) return null;
               return (
                 <TouchableOpacity
                   testID={`md-stack-open-${pid}`}
                   accessibilityRole="button"
                   accessibilityLabel={lang === 'zh' ? `打开窗格 ${pid}` : `Open pane ${pid}`}
                   activeOpacity={0.6}
+                  hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                   onPress={() => onOpenPane(pid)}
                   style={[styles.stackOpenPane, { borderColor: c.border }]}
                 >
@@ -980,6 +990,15 @@ function sameColors(a: MdColors, b: MdColors): boolean {
   );
 }
 
+function sameStringSet(a?: ReadonlySet<string>, b?: ReadonlySet<string>): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.size !== b.size) return false;
+  for (const item of a) {
+    if (!b.has(item)) return false;
+  }
+  return true;
+}
+
 const MemoMarkdownBody = React.memo(
   function MarkdownBody({
     source,
@@ -997,27 +1016,6 @@ const MemoMarkdownBody = React.memo(
     onOpenPane,
     livePaneIds,
   }: Props) {
-    const openFileRef = React.useRef(openFile);
-    openFileRef.current = openFile;
-    const stableOpenFile = React.useCallback(
-      (reference: string) => openFileRef.current?.(reference),
-      [],
-    );
-    const activeOpenFile = openFile ? stableOpenFile : undefined;
-    const openPreviewRef = React.useRef(openPreview);
-    openPreviewRef.current = openPreview;
-    const stableOpenPreview = React.useCallback(
-      (url: string) => openPreviewRef.current?.(url),
-      [],
-    );
-    const activeOpenPreview = openPreview ? stableOpenPreview : undefined;
-    const openPaneRef = React.useRef(onOpenPane);
-    openPaneRef.current = onOpenPane;
-    const stableOpenPane = React.useCallback(
-      (paneId: string) => openPaneRef.current?.(paneId),
-      [],
-    );
-    const activeOpenPane = onOpenPane ? stableOpenPane : undefined;
     const blocks = React.useMemo(() => parseBlocks(source), [source]);
     const feedback = React.useContext(CopyFeedbackContext);
     const continuous =
@@ -1062,10 +1060,10 @@ const MemoMarkdownBody = React.memo(
                         colors,
                         fontSize,
                         calmEmphasis,
-                        activeOpenFile,
+                        openFile,
                         0,
                         false,
-                        activeOpenPreview,
+                        openPreview,
                       )}
                     </Text>
                   ) : null,
@@ -1084,9 +1082,9 @@ const MemoMarkdownBody = React.memo(
                 fold={foldRows}
                 clampProse={clampProse}
                 lang={lang}
-                openFile={activeOpenFile}
-                openPreview={activeOpenPreview}
-                onOpenPane={activeOpenPane}
+                openFile={openFile}
+                openPreview={openPreview}
+                onOpenPane={onOpenPane}
                 livePaneIds={livePaneIds}
               />
             ),
@@ -1109,11 +1107,38 @@ const MemoMarkdownBody = React.memo(
     Boolean(prev.openFile) === Boolean(next.openFile) &&
     Boolean(prev.openPreview) === Boolean(next.openPreview) &&
     Boolean(prev.onOpenPane) === Boolean(next.onOpenPane) &&
-    prev.livePaneIds === next.livePaneIds,
+    sameStringSet(prev.livePaneIds, next.livePaneIds),
 );
 
 export function MarkdownView(props: Props) {
-  return <MemoMarkdownBody {...props} />;
+  // Keep callback refs outside React.memo so client route switches (e.g. LAN <-> Tunnel)
+  // always dispatch to the latest handler without re-parsing or re-rendering Markdown blocks.
+  const openFileRef = React.useRef(props.openFile);
+  openFileRef.current = props.openFile;
+  const stableOpenFile = React.useCallback(
+    (reference: string) => openFileRef.current?.(reference),
+    [],
+  );
+  const openPreviewRef = React.useRef(props.openPreview);
+  openPreviewRef.current = props.openPreview;
+  const stableOpenPreview = React.useCallback(
+    (url: string) => openPreviewRef.current?.(url),
+    [],
+  );
+  const openPaneRef = React.useRef(props.onOpenPane);
+  openPaneRef.current = props.onOpenPane;
+  const stableOpenPane = React.useCallback(
+    (paneId: string) => openPaneRef.current?.(paneId),
+    [],
+  );
+  return (
+    <MemoMarkdownBody
+      {...props}
+      openFile={props.openFile ? stableOpenFile : undefined}
+      openPreview={props.openPreview ? stableOpenPreview : undefined}
+      onOpenPane={props.onOpenPane ? stableOpenPane : undefined}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
