@@ -1681,6 +1681,15 @@ requires explicit per-file native consent; interactive scripts must not be repre
 as universally network-isolated (for example, WebRTC may use non-HTTP networking).
 See [native preview design](../docs/design/conversation-documents.md).
 
+## Localhost web preview
+
+Owner/full-scope only; guest share links receive 403. Enables isolated native mobile WebViews to preview local HTTP dev servers running on the paired host over LAN or tunnel without exposing gtmux Bearer credentials.
+
+- `POST /api/preview/sessions`: JSON `{"url":"http://127.0.0.1:<port>/path"}` (bounded to 4096 bytes). Requires `http://`, no userinfo, literal loopback host (`127.0.0.1`, `localhost`, or `[::1]`), and an explicit port (`1..65535`) that is not `gtmux serve`'s own listening port. Probes local TCP reachability (502 `code:"unreachable"` if closed) and returns `{id, target, path, entry_url, expires_at}`. Sessions are bounded (32 active, 30m idle TTL) and bound to the creating enrolled device so device revocation immediately invalidates them.
+- `DELETE /api/preview/sessions?id=ID`: Owner-only immediate session revocation.
+- `GET /_gtmux/preview/enter/<token>`: Single-use entry token (30s TTL) that sets `Cookie: gtmux_preview=<id>; Path=/; HttpOnly; SameSite=Lax` (plus `Secure` over HTTPS) and returns `302 Found` to the target path. Reused/expired tokens return `410 Gone`.
+- Subsequent requests carrying a valid `gtmux_preview` cookie (and no valid gtmux `Authorization: Bearer` header) are reverse-proxied — including root-relative assets, cookies (with `gtmux_preview` stripped), `Host`/`Origin`/`Location` rewriting, and WebSocket upgrades (HMR) — to the bound loopback port. Expired or revoked preview cookies return `410 Gone` (`X-Gtmux-Preview-Status: expired`) and clear the cookie rather than falling through to gtmux's Web UI. See [In-app conversation previews](../docs/guides/in-app-previews.md).
+
 ### GET /api/hq/workspace
 
 Owner/master or full paired device only; guests receive 403. Read-only, `Cache-Control: no-store`.

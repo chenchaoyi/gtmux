@@ -14,7 +14,7 @@ import org.json.JSONObject
 class GtmuxPackage : ReactPackage {
   override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> = buildList {
     add(HapticsModule(context)); add(KeyCommandsModule(context)); add(ClipboardImageModule(context))
-    add(HQMemoryModule(context)); add(DocumentsModule(context)); add(PushNotificationsModule(context)); add(UsageWidgetsModule(context))
+    add(HQMemoryModule(context)); add(DocumentsModule(context)); add(WebPreviewModule(context)); add(PushNotificationsModule(context)); add(UsageWidgetsModule(context))
     if (BuildConfig.QA_TESTING) add(DebugSettingsModule(context))
   }
   override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()

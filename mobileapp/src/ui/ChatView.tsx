@@ -27,6 +27,8 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {nativeDocumentPreview} from '../documents/nativePreview';
 import {useAndroidTextSelection} from '../native/useTextSelection';
 import {DocumentError, documentErrorMessage} from '../documents/references';
+import {nativeWebPreview} from '../preview/nativeWebPreview';
+import {WebPreviewError, webPreviewErrorMessage} from '../preview/localhostUrl';
 import {JumpToBottom} from './JumpToBottom';
 import {SenderAvatar} from './SenderAvatar';
 import {TimeSeparator} from './TimeSeparator';
@@ -303,6 +305,20 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       nativeDocumentPreview.open({...client.documentRequest(reference, session, agent.home_id ?? '', lang), appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light'}).catch(showFailure);
     } catch (error) { showFailure(error); }
   }, [lang, client, agent.home_id, pal.bg]);
+  const openPreview = React.useCallback((url: string) => {
+    const zh = lang === 'zh';
+    const showFailure = (error: unknown) => {
+      const reason = error instanceof WebPreviewError ? error.reason : 'failed';
+      Alert.alert(zh ? '本地服务预览' : 'Local preview', webPreviewErrorMessage(reason, zh), [
+        {text: zh ? '复制地址' : 'Copy URL', onPress: () => Clipboard.setString(url)},
+        {text: zh ? '关闭' : 'Close', style: 'cancel'},
+      ]);
+    };
+    try {
+      if (!client) throw new WebPreviewError('forbidden');
+      nativeWebPreview.open({...client.webPreviewRequest(url, lang), appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light'}).catch(showFailure);
+    } catch (error) { showFailure(error); }
+  }, [lang, client, pal.bg]);
 
   // Show the jump-to-bottom FAB once you've scrolled up away from the live tail.
   const [atBottom, setAtBottom] = React.useState(true);
@@ -610,7 +626,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                           {displayedPrompt}
                         </CopyableText>
                       ) : (
-                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={displayedPrompt} colors={USER_MD_COLORS} fontSize={fontSize}
+                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} openPreview={client ? openPreview : undefined} source={displayedPrompt} colors={USER_MD_COLORS} fontSize={fontSize}
                           fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
                       )}
                     </View>
@@ -664,7 +680,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                           follow-ups looking orphaned. */}
                       {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
                       <View style={[styles.agentBubble, styles.markdownBubble]}>
-                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={seg.text} colors={MD_COLORS} fontSize={fontSize} fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
+                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} openPreview={client ? openPreview : undefined} source={seg.text} colors={MD_COLORS} fontSize={fontSize} fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
                       </View>
                     </View>
                   )}
@@ -690,7 +706,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   ), [
     displayTurns, shown.length, offset, turns, echoState, pendingKey, pendingDelivered, pendingDelivery, receiptExpiresAt,
     turnOpen, collapsedAll, lang, toggleTurn, agent, styles, actRows, placed, timeLabels, promptOpen,
-    fontFamily, fontSize, lineHeight, openFile, USER_MD_COLORS, avatar, togglePrompt, pal.surface, pal.fg2,
+    fontFamily, fontSize, lineHeight, openFile, openPreview, USER_MD_COLORS, avatar, togglePrompt, pal.surface, pal.fg2,
     MD_COLORS, expanded, client, stepToggleFor, highlightedTurn, topPad, controlsTop,
   ]);
 
@@ -790,6 +806,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
             <View testID="chat-user-bubble" style={[styles.userBubble, styles.markdownBubble, styles.userBubblePending]}>
               <MarkdownView
                 openFile={ref => openFile(ref, agent.session_id || '')}
+                openPreview={client ? openPreview : undefined}
                 source={promptText}
                 colors={USER_MD_COLORS}
                 fontSize={fontSize}

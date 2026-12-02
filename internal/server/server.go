@@ -36,6 +36,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
@@ -321,6 +322,8 @@ type Server struct {
 	redeem      *redeemLimiter
 	accessReads accessReads
 	keyInputs   keyInputs
+	preview     *previewStore
+	listenPort  atomic.Int32
 }
 
 // New returns a Server. cfg.Token must be non-empty (callers generate one).
@@ -334,6 +337,7 @@ func New(cfg Config, deps Deps) *Server {
 		keyInputs: keyInputs{boot: newKeyBoot(), secret: newKeyBoot(), receipts: make(map[string]keyReceipt)},
 		deps:      deps,
 		redeem:    newRedeemLimiter(),
+		preview:   newPreviewStore(),
 		hub:       newHub(deps.AgentStatuses, eventsInterval, onAlert),
 	}
 	if deps.Push != nil && deps.Enroll != nil {
@@ -422,6 +426,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/transcript", s.auth(http.HandlerFunc(s.handleTranscript)))
 	mux.Handle("/api/artifacts/resolve", s.auth(http.HandlerFunc(s.handleArtifactResolve)))
 	mux.Handle("/api/artifacts/content", s.auth(http.HandlerFunc(s.handleArtifactContent)))
+	mux.Handle("/api/preview/sessions", s.auth(http.HandlerFunc(s.handlePreviewSessions)))
 	mux.Handle("/api/session/transcript", s.auth(http.HandlerFunc(s.handleSessionTranscript)))
 	mux.Handle("/api/participant-profile", s.auth(http.HandlerFunc(s.handleParticipantProfile)))
 	mux.Handle("/api/host", s.auth(http.HandlerFunc(s.handleHost)))
@@ -437,7 +442,7 @@ func (s *Server) Handler() http.Handler {
 	// at "/" so the specific /api/* patterns take precedence; this only ever serves
 	// non-API paths (index.html, app.js, style.css, vendor/*).
 	mux.Handle("/", webHandler())
-	return s.recoverPanics(mux)
+	return s.recoverPanics(s.previewMiddleware(mux))
 }
 
 // ListenAndServe binds before starting background work. Command entry points can
@@ -455,6 +460,9 @@ func (s *Server) ListenAndServe() error {
 }
 
 func (s *Server) Serve(listener net.Listener) error {
+	if tcp, ok := listener.Addr().(*net.TCPAddr); ok && tcp.Port > 0 {
+		s.listenPort.Store(int32(tcp.Port))
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go s.hub.run(ctx)

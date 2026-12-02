@@ -7756,5 +7756,35 @@
     "selectors": [
       "TestDCH001DoctorStorageAndHQCopyOmitsZeroClutterAndTranslationese"
     ]
+  },
+  "internal/server/preview_test.go": {
+    "cases": [
+      "LWP-001",
+      "LWP-002"
+    ],
+    "selectors": [
+      "TestPreviewSessionCreationSecurityAndValidation",
+      "TestPreviewProxyAssetsRedirectsWebSocketAndIsolation"
+    ]
+  },
+  "mobileapp/src/preview/localhostUrl.test.ts": {
+    "cases": [
+      "LWP-003"
+    ],
+    "selectors": [
+      "accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",
+      "rejects non-loopback, https, userinfo, portless, out-of-range, and malformed URLs",
+      "extracts bare loopback URLs from English and Chinese prose without swallowing punctuation",
+      "keeps non-loopback text unchanged"
+    ]
+  },
+  "mobileapp/src/ui/MarkdownView.previewLinks.test.tsx": {
+    "cases": [
+      "LWP-004"
+    ],
+    "selectors": [
+      "routes Markdown links, inline code spans, and bare loopback URLs to openPreview while preserving external links and plain code",
+      "disables localhost preview links when openPreview is omitted (guest connections)"
+    ]
   }
 }

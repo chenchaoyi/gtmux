@@ -17,6 +17,10 @@ import { DisclosureChevron } from './DisclosureChevron';
 import { CopyableText, CopyFeedbackContext } from './CopyableText';
 import { RangeSourceContext, nativeRangeAvailable } from './RangeText';
 import { documentReference } from '../documents/references';
+import {
+  parseLocalhostPreviewURL,
+  splitTextWithLocalhostURLs,
+} from '../preview/localhostUrl';
 import { Lang } from '../i18n';
 
 export interface MdColors {
@@ -31,6 +35,7 @@ export interface MdColors {
 interface Props {
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
   source: string;
   colors: MdColors;
   fontSize?: number;
@@ -77,13 +82,14 @@ function renderSpans(
   openFile?: (reference: string) => void,
   depth = 0,
   inLink = false,
+  openPreview?: (url: string) => void,
 ): React.ReactNode[] {
   const nested = (text: string, linkLabel = inLink): React.ReactNode => {
     if (depth >= 12) return text;
     const spans = parseInline(text);
     return spans.every(span => span.t === 'text')
       ? text
-      : renderSpans(spans, c, fs, calm, openFile, depth + 1, linkLabel);
+      : renderSpans(spans, c, fs, calm, openFile, depth + 1, linkLabel, openPreview);
   };
   return nodes.map((n, i) => {
     switch (n.t) {
@@ -99,7 +105,42 @@ function renderSpans(
             {nested(n.s)}
           </Text>
         );
-      case 'code':
+      case 'code': {
+        const local = !inLink && openPreview ? parseLocalhostPreviewURL(n.s) : null;
+        if (local && openPreview) {
+          const codeStyle = calm
+            ? [
+                styles.codeCalm,
+                {
+                  color: c.link,
+                  textDecorationLine: 'underline' as const,
+                  fontSize: Math.round(fs * CODE_IN_PROSE * 2) / 2,
+                },
+              ]
+            : [
+                styles.codeInline,
+                {
+                  color: c.link,
+                  backgroundColor: c.codeBg,
+                  textDecorationLine: 'underline' as const,
+                  fontSize: fs - 1,
+                },
+              ];
+          return (
+            <Text
+              key={i}
+              style={codeStyle}
+              accessibilityRole="link"
+              accessibilityHint={local.hostPort}
+              onPress={() => openPreview(local.url)}
+            >
+              {calm ? '' : ' '}
+              {'▸ '}
+              {n.s}
+              {calm ? '' : ' '}
+            </Text>
+          );
+        }
         // The chip (background + the spaces that fake its padding, since iOS ignores
         // padding on a nested <Text>) is right on the chat's dark surface, where a code
         // span is rare and wants to stand out.
@@ -142,6 +183,7 @@ function renderSpans(
             {n.s}{' '}
           </Text>
         );
+      }
       case 'del':
         return (
           <Text key={i} style={styles.del}>
@@ -168,6 +210,21 @@ function renderSpans(
               {!openFile && file.path ? ` (${file.path})` : ''}
             </Text>
           );
+        const local = parseLocalhostPreviewURL(n.href);
+        if (local) {
+          return (
+            <Text
+              key={i}
+              style={{ color: c.link, textDecorationLine: 'underline' }}
+              accessibilityRole={openPreview ? 'link' : undefined}
+              accessibilityHint={local.hostPort}
+              onPress={openPreview ? () => openPreview(local.url) : undefined}
+            >
+              {'▸ '}
+              {nested(n.s, true)}
+            </Text>
+          );
+        }
         if (!/^(https?:\/\/|mailto:)/i.test(n.href))
           return <Text key={i}>{nested(n.s, true)}</Text>;
         return (
@@ -181,8 +238,34 @@ function renderSpans(
           </Text>
         );
       }
-      default:
+      default: {
+        if (!inLink && openPreview) {
+          const parts = splitTextWithLocalhostURLs(n.s);
+          if (parts.some(p => p.t === 'preview')) {
+            return (
+              <Text key={i}>
+                {parts.map((part, idx) =>
+                  part.t === 'preview' ? (
+                    <Text
+                      key={idx}
+                      style={{ color: c.link, textDecorationLine: 'underline' }}
+                      accessibilityRole="link"
+                      accessibilityHint={part.target.hostPort}
+                      onPress={() => openPreview(part.target.url)}
+                    >
+                      {'▸ '}
+                      {part.raw}
+                    </Text>
+                  ) : (
+                    <Text key={idx}>{part.s}</Text>
+                  ),
+                )}
+              </Text>
+            );
+          }
+        }
         return <Text key={i}>{n.s}</Text>;
+      }
     }
   });
 }
@@ -218,6 +301,7 @@ function TableRow({
   calm,
   lang,
   openFile,
+  openPreview,
 }: {
   cells: Inline[][];
   align: import('./markdown').Align[];
@@ -230,6 +314,7 @@ function TableRow({
   calm?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
 }) {
   return (
     <View style={styles.tr}>
@@ -257,7 +342,7 @@ function TableRow({
               textAlign: align[i] ?? 'left',
             }}
           >
-            {renderSpans(cell, c, fs, calm, openFile)}
+            {renderSpans(cell, c, fs, calm, openFile, 0, false, openPreview)}
           </CopyableText>
         </View>
       ))}
@@ -287,6 +372,7 @@ function Paragraph({
   clamp,
   lang = 'en',
   openFile,
+  openPreview,
 }: {
   b: Extract<Block, { t: 'p' }>;
   c: MdColors;
@@ -298,6 +384,7 @@ function Paragraph({
   clamp?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
 }) {
   const long = clamp === true && plainLength(b.spans) > PROSE_CLAMP_CHARS;
   const [open, setOpen] = React.useState(false);
@@ -312,7 +399,7 @@ function Paragraph({
         { color: c.text, fontFamily: ff, fontSize: fs, lineHeight: fs * 1.45 },
       ]}
     >
-      {renderSpans(b.spans, c, fs, calm, openFile)}
+      {renderSpans(b.spans, c, fs, calm, openFile, 0, false, openPreview)}
     </CopyableText>
   );
   if (!long) return body;
@@ -463,6 +550,7 @@ function StackedTable({
   fold,
   lang = 'en',
   openFile,
+  openPreview,
 }: {
   b: Extract<Block, { t: 'table' }>;
   c: MdColors;
@@ -474,6 +562,7 @@ function StackedTable({
   fold?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
 }) {
   const rows = stackRows(b.header, b.rows);
   // Keys identify rows, not positions: inserting a new pane during a poll must not
@@ -547,7 +636,7 @@ function StackedTable({
                       lineHeight: fs * 1.4,
                     }}
                   >
-                    {summary || renderSpans(r.head, c, fs, calm, openFile)}
+                    {summary || renderSpans(r.head, c, fs, calm, openFile, 0, false, openPreview)}
                   </Text>
                   {(summary || subtitle) && (
                     <Text
@@ -586,7 +675,7 @@ function StackedTable({
                   marginBottom: 3,
                 }}
               >
-                {renderSpans(r.head, c, fs, calm, openFile)}
+                {renderSpans(r.head, c, fs, calm, openFile, 0, false, openPreview)}
               </CopyableText>
             )}
             {!shut &&
@@ -615,6 +704,7 @@ function StackedTable({
                       clamp
                       lang={lang}
                       openFile={openFile}
+                      openPreview={openPreview}
                     />
                   ) : (
                     <CopyableText
@@ -629,7 +719,7 @@ function StackedTable({
                         lineHeight: (fs - 1) * 1.4,
                       }}
                     >
-                      {renderSpans(f.value, c, fs - 1, calm, openFile)}
+                      {renderSpans(f.value, c, fs - 1, calm, openFile, 0, false, openPreview)}
                     </CopyableText>
                   )}
                 </View>
@@ -653,6 +743,7 @@ function BlockView({
   clampProse,
   lang,
   openFile,
+  openPreview,
 }: {
   b: Block;
   c: MdColors;
@@ -665,6 +756,7 @@ function BlockView({
   clampProse?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
 }) {
   switch (b.t) {
     case 'h':
@@ -686,7 +778,7 @@ function BlockView({
             },
           ]}
         >
-          {renderSpans(b.spans, c, fs, calm, openFile)}
+          {renderSpans(b.spans, c, fs, calm, openFile, 0, false, openPreview)}
         </CopyableText>
       );
     case 'p':
@@ -702,6 +794,7 @@ function BlockView({
           clamp={clampProse}
           lang={lang}
           openFile={openFile}
+          openPreview={openPreview}
         />
       );
     case 'code':
@@ -752,7 +845,7 @@ function BlockView({
                   },
                 ]}
               >
-                {renderSpans(item, c, fs, calm, openFile)}
+                {renderSpans(item, c, fs, calm, openFile, 0, false, openPreview)}
               </CopyableText>
             </View>
           ))}
@@ -773,7 +866,7 @@ function BlockView({
               fontStyle: 'italic',
             }}
           >
-            {renderSpans(b.spans, c, fs, calm, openFile)}
+            {renderSpans(b.spans, c, fs, calm, openFile, 0, false, openPreview)}
           </CopyableText>
         </View>
       );
@@ -793,6 +886,7 @@ function BlockView({
             fold={fold}
             lang={lang}
             openFile={openFile}
+            openPreview={openPreview}
           />
         );
       }
@@ -815,6 +909,7 @@ function BlockView({
               calm={calm}
               lang={lang}
               openFile={openFile}
+              openPreview={openPreview}
             />
             {b.rows.map((row, i) => (
               <TableRow
@@ -829,6 +924,7 @@ function BlockView({
                 calm={calm}
                 lang={lang}
                 openFile={openFile}
+                openPreview={openPreview}
               />
             ))}
           </View>
@@ -866,6 +962,7 @@ const MemoMarkdownBody = React.memo(
     clampProse,
     lang,
     openFile,
+    openPreview,
   }: Props) {
     const openFileRef = React.useRef(openFile);
     openFileRef.current = openFile;
@@ -874,6 +971,13 @@ const MemoMarkdownBody = React.memo(
       [],
     );
     const activeOpenFile = openFile ? stableOpenFile : undefined;
+    const openPreviewRef = React.useRef(openPreview);
+    openPreviewRef.current = openPreview;
+    const stableOpenPreview = React.useCallback(
+      (url: string) => openPreviewRef.current?.(url),
+      [],
+    );
+    const activeOpenPreview = openPreview ? stableOpenPreview : undefined;
     const blocks = React.useMemo(() => parseBlocks(source), [source]);
     const feedback = React.useContext(CopyFeedbackContext);
     const continuous =
@@ -919,6 +1023,9 @@ const MemoMarkdownBody = React.memo(
                         fontSize,
                         calmEmphasis,
                         activeOpenFile,
+                        0,
+                        false,
+                        activeOpenPreview,
                       )}
                     </Text>
                   ) : null,
@@ -938,6 +1045,7 @@ const MemoMarkdownBody = React.memo(
                 clampProse={clampProse}
                 lang={lang}
                 openFile={activeOpenFile}
+                openPreview={activeOpenPreview}
               />
             ),
           )}
@@ -956,7 +1064,8 @@ const MemoMarkdownBody = React.memo(
     prev.foldRows === next.foldRows &&
     prev.clampProse === next.clampProse &&
     prev.lang === next.lang &&
-    Boolean(prev.openFile) === Boolean(next.openFile),
+    Boolean(prev.openFile) === Boolean(next.openFile) &&
+    Boolean(prev.openPreview) === Boolean(next.openPreview),
 );
 
 export function MarkdownView(props: Props) {

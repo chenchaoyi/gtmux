@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1637 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1640 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4012 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4020 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -536,6 +536,10 @@
 | HSW-001 | The v1.0.193 tail proves the short capture and loses proof after growth. A single contiguous prefix after the verified metadata proves exact original times. The original receipt key gains one independent delivery audit and no extra input attempts, Paste or Enter. |
 | HSW-002 | Ineligible or ambiguous evidence cannot add a delivery audit. Active unverified and unknown input remain protected, expired evidence stays archived as its original receipt, and neither observation nor later drain resubmits it. The regular tail remains available for existing positive probes. |
 | HPC-006 | No early repeat. At the next eligible tick, the exact evidence remains pending and its second wake is enqueued without waiting for another full interval. |
+| LWP-001 | Guest receives 403; invalid/SSRF/self-port targets receive 400; closed loopback port receives 502 with code=unreachable; live backend returns 200 with session id, target, normalized path, single-use entry_url, and expires_at. |
+| LWP-002 | First entry sets HttpOnly gtmux_preview cookie and returns 302 to initial path; second entry returns 410; upstream receives rewritten Host/Origin and app cookie without gtmux_preview; loopback Location redirects become relative; WebSocket frames round-trip; Bearer API calls still reach gtmux mux; deleted/revoked session returns 410 and clears cookie without serving Web UI. |
+| LWP-003 | Valid explicit-port loopback HTTP URLs parse into normalized target objects and split cleanly out of surrounding English/Chinese prose; all non-loopback or malformed candidates return null / stay plain text. |
+| LWP-004 | When openPreview is provided, tapping each loopback link/code/bare URL invokes openPreview with the normalized URL and never calls Linking.openURL; external links still call Linking.openURL, non-URL code spans stay plain code, and omitting openPreview (guest mode) disables loopback preview links. |
 | SPL-026 | A stale temporary name can be recovered under the lease. The published record is a single-link file; earlier evidence still protects both native and raw routing. A verified new stable ID can publish and settle. A competing destination is preserved. |
 | SPL-023 | Overflow from the shared budget frees active slots, verified old keys never regain authority, and exhausted total budget and warning headroom are explicit. |
 | SPL-024 | Native and raw checks retain unknown on affected IDs; verified unrelated admissions remain available where their prefix and the catalogue are intact. Recovery preserves committed bytes and unrelated orphan records. |

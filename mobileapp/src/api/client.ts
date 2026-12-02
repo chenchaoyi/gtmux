@@ -4,6 +4,8 @@ import {withSendDeadline, type SendDelivery} from './sendDeadline';
 import type {HQWorkspace, HQMatterDetail} from './hqWorkspace';
 import {DocumentError, documentReference} from '../documents/references';
 import type {DocumentRequest} from '../documents/nativePreview';
+import {WebPreviewError, parseLocalhostPreviewURL} from '../preview/localhostUrl';
+import type {WebPreviewRequest} from '../preview/nativeWebPreview';
 import type {ParticipantProfile, ConversationObservation} from './types';
 import type {AccessPage, AccessFilter} from './accessHistory';
 import {parseInputCapabilities, type InputCapabilities, type InputContext, type TerminalKeyEvent} from './terminalKeys';
@@ -671,6 +673,19 @@ export class GtmuxClient {
     if (!target || !session) throw new DocumentError('unpublished');
     return {resolveURL: `${this.base}/api/artifacts/resolve`, headers: this.h(), reference: target.reference,
       session_id: session, home_id: home, name: target.name, lang};
+  }
+
+  webPreviewRequest(rawURL: string, lang: string): WebPreviewRequest {
+    const target = parseLocalhostPreviewURL(rawURL);
+    if (!target) throw new WebPreviewError('invalid');
+    return {
+      sessionURL: `${this.base}/api/preview/sessions`,
+      baseURL: this.base,
+      headers: this.h(),
+      url: target.url,
+      title: target.hostPort,
+      lang,
+    };
   }
 
   // Unauthenticated reachability check.

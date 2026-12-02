@@ -1,0 +1,359 @@
+package server
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gorilla/websocket"
+)
+
+func newTestPreviewServer(t *testing.T) (*Server, *httptest.Server, *EnrollManager, string, string) {
+	t.Helper()
+	enroll := NewEnrollManager(nil, nil)
+	code := enroll.Mint()
+	dev, ok := enroll.Redeem(code, "iPhone")
+	if !ok {
+		t.Fatal("failed to redeem owner device")
+	}
+	guest := enroll.MintGuest("alice", []string{"%1"}, nil, time.Now().Add(time.Hour).Unix())
+
+	srv := New(Config{Token: "master-token"}, Deps{
+		Enroll: enroll,
+		AgentsJSON: func() ([]byte, error) {
+			return []byte(`[{"pane_id":"%1","agent":"claude"}]`), nil
+		},
+	})
+	ts := httptest.NewServer(srv.Handler())
+	t.Cleanup(ts.Close)
+	return srv, ts, enroll, dev.Token, guest.Token
+}
+
+func TestPreviewSessionCreationSecurityAndValidation(t *testing.T) {
+	_, ts, _, ownerTok, guestTok := newTestPreviewServer(t)
+
+	// Local upstream dev server
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "hello dev")
+	}))
+	defer upstream.Close()
+	upURL, _ := url.Parse(upstream.URL)
+	tsURL, _ := url.Parse(ts.URL)
+
+	postSession := func(token, rawURL string) *http.Response {
+		t.Helper()
+		payload, _ := json.Marshal(map[string]string{"url": rawURL})
+		req, err := http.NewRequest(http.MethodPost, ts.URL+"/api/preview/sessions", bytes.NewReader(payload))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+
+	// 1. Unauthenticated -> 401
+	resp := postSession("", upstream.URL+"/")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated status = %d, want 401", resp.StatusCode)
+	}
+
+	// 2. Guest share link -> 403
+	resp = postSession(guestTok, upstream.URL+"/")
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("guest status = %d, want 403", resp.StatusCode)
+	}
+
+	// 3. Invalid / non-loopback / SSRF / self-port -> 400
+	badURLs := []string{
+		"",
+		"https://127.0.0.1:4321/",
+		"http://192.168.1.10:3000/",
+		"http://169.254.169.254:80/latest/meta-data",
+		"http://example.com:80/",
+		"http://localhost.evil.test:3000/",
+		"http://user:pass@127.0.0.1:4321/",
+		"http://127.0.0.1/",
+		"http://localhost/",
+		"http://127.0.0.1:0/",
+		"http://127.0.0.1:99999/",
+		"http://127.0.0.1:" + tsURL.Port() + "/api/health",
+		"http://localhost:" + tsURL.Port() + "/",
+	}
+	for _, u := range badURLs {
+		r := postSession(ownerTok, u)
+		r.Body.Close()
+		if r.StatusCode != http.StatusBadRequest {
+			t.Fatalf("bad URL %q status = %d, want 400", u, r.StatusCode)
+		}
+	}
+
+	// 4. Unreachable closed loopback port -> 502 with code=unreachable
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closedPort := ln.Addr().(*net.TCPAddr).Port
+	_ = ln.Close()
+	resp = postSession(ownerTok, fmt.Sprintf("http://127.0.0.1:%d/app", closedPort))
+	var unreachBody map[string]string
+	_ = json.NewDecoder(resp.Body).Decode(&unreachBody)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadGateway || unreachBody["code"] != "unreachable" {
+		t.Fatalf("unreachable status=%d body=%v, want 502 code=unreachable", resp.StatusCode, unreachBody)
+	}
+
+	// 5. Valid owner request -> 200 with session metadata
+	resp = postSession(ownerTok, fmt.Sprintf("http://127.0.0.1:%s/writing/post?draft=1", upURL.Port()))
+	var okBody struct {
+		ID        string `json:"id"`
+		Target    string `json:"target"`
+		Path      string `json:"path"`
+		EntryURL  string `json:"entry_url"`
+		ExpiresAt int64  `json:"expires_at"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&okBody)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("valid status = %d, want 200", resp.StatusCode)
+	}
+	if len(okBody.ID) != 64 || okBody.Target != "127.0.0.1:"+upURL.Port() || okBody.Path != "/writing/post?draft=1" {
+		t.Fatalf("unexpected session payload: %+v", okBody)
+	}
+	if !strings.HasPrefix(okBody.EntryURL, previewEnterPrefix) || okBody.ExpiresAt <= time.Now().Unix() {
+		t.Fatalf("unexpected entry_url/expires_at: %+v", okBody)
+	}
+}
+
+func TestPreviewProxyAssetsRedirectsWebSocketAndIsolation(t *testing.T) {
+	srv, ts, enroll, ownerTok, _ := newTestPreviewServer(t)
+
+	wsUpgrader := websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }}
+	var upstreamAddr string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/writing/post":
+			// Upstream must see rewritten Host and Origin, and must NOT see gtmux_preview cookie.
+			w.Header().Set("X-Seen-Host", r.Host)
+			w.Header().Set("X-Seen-Cookie", r.Header.Get("Cookie"))
+			w.Header().Set("X-Seen-Origin", r.Header.Get("Origin"))
+			w.Header().Set("Set-Cookie", "gtmux_preview=hijack; Path=/")
+			w.Header().Add("Set-Cookie", "app_sess=ok123; Path=/")
+			_, _ = io.WriteString(w, "<html><script src='/_astro/app.js'></script></html>")
+		case "/_astro/app.js":
+			w.Header().Set("Content-Type", "application/javascript")
+			_, _ = io.WriteString(w, "console.log('astro');")
+		case "/redir":
+			http.Redirect(w, r, "http://"+upstreamAddr+"/final?ok=1", http.StatusFound)
+		case "/hmr":
+			conn, err := wsUpgrader.Upgrade(w, r, nil)
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			mt, msg, err := conn.ReadMessage()
+			if err == nil {
+				_ = conn.WriteMessage(mt, append([]byte("hmr:"), msg...))
+			}
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer upstream.Close()
+	upURL, _ := url.Parse(upstream.URL)
+	upstreamAddr = upURL.Host
+
+	// Create session
+	payload, _ := json.Marshal(map[string]string{"url": upstream.URL + "/writing/post?draft=1"})
+	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/preview/sessions", bytes.NewReader(payload))
+	req.Header.Set("Authorization", "Bearer "+ownerTok)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sess struct {
+		ID       string `json:"id"`
+		EntryURL string `json:"entry_url"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&sess)
+	resp.Body.Close()
+
+	noRedirect := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+
+	// 1. First entry redeems token -> 302 + HttpOnly cookie
+	enterResp, err := noRedirect.Get(ts.URL + sess.EntryURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enterResp.Body.Close()
+	if enterResp.StatusCode != http.StatusFound || enterResp.Header.Get("Location") != "/writing/post?draft=1" {
+		t.Fatalf("enter status=%d loc=%q, want 302 /writing/post?draft=1", enterResp.StatusCode, enterResp.Header.Get("Location"))
+	}
+	var previewCookie *http.Cookie
+	for _, c := range enterResp.Cookies() {
+		if c.Name == previewCookieName {
+			previewCookie = c
+		}
+	}
+	if previewCookie == nil || !previewCookie.HttpOnly || previewCookie.Value != sess.ID || previewCookie.Path != "/" {
+		t.Fatalf("unexpected preview cookie: %+v", previewCookie)
+	}
+
+	// 2. Second entry with same token is rejected (single-use) -> 410
+	enterAgain, err := noRedirect.Get(ts.URL + sess.EntryURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enterAgain.Body.Close()
+	if enterAgain.StatusCode != http.StatusGone {
+		t.Fatalf("reused enter token status = %d, want 410", enterAgain.StatusCode)
+	}
+
+	// 3. Proxied page request rewrites Host/Origin, strips gtmux_preview cookie, keeps app cookie, blocks upstream Set-Cookie hijack
+	pageReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/writing/post", nil)
+	pageReq.Header.Set("Cookie", fmt.Sprintf("%s=%s; app_sess=fromclient", previewCookieName, sess.ID))
+	pageReq.Header.Set("Origin", ts.URL)
+	pageResp, err := noRedirect.Do(pageReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bodyBytes, _ := io.ReadAll(pageResp.Body)
+	pageResp.Body.Close()
+	if pageResp.StatusCode != http.StatusOK || !strings.Contains(string(bodyBytes), "/_astro/app.js") {
+		t.Fatalf("page status=%d body=%q", pageResp.StatusCode, string(bodyBytes))
+	}
+	if pageResp.Header.Get("X-Seen-Host") != upstreamAddr {
+		t.Fatalf("upstream Host = %q, want %q", pageResp.Header.Get("X-Seen-Host"), upstreamAddr)
+	}
+	if pageResp.Header.Get("X-Seen-Origin") != "http://"+upstreamAddr {
+		t.Fatalf("upstream Origin = %q, want %q", pageResp.Header.Get("X-Seen-Origin"), "http://"+upstreamAddr)
+	}
+	if pageResp.Header.Get("X-Seen-Cookie") != "app_sess=fromclient" {
+		t.Fatalf("upstream Cookie = %q, want app_sess=fromclient (gtmux_preview stripped)", pageResp.Header.Get("X-Seen-Cookie"))
+	}
+	for _, c := range pageResp.Cookies() {
+		if c.Name == previewCookieName {
+			t.Fatalf("upstream was allowed to set %s cookie", previewCookieName)
+		}
+	}
+
+	// 4. Root-relative asset works cleanly
+	assetReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/_astro/app.js", nil)
+	assetReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	assetResp, err := noRedirect.Do(assetReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assetBody, _ := io.ReadAll(assetResp.Body)
+	assetResp.Body.Close()
+	if assetResp.StatusCode != http.StatusOK || string(assetBody) != "console.log('astro');" {
+		t.Fatalf("asset status=%d body=%q", assetResp.StatusCode, string(assetBody))
+	}
+
+	// 5. Upstream loopback redirect is rewritten to relative path
+	redirReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/redir", nil)
+	redirReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	redirResp, err := noRedirect.Do(redirReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	redirResp.Body.Close()
+	if redirResp.StatusCode != http.StatusFound || redirResp.Header.Get("Location") != "/final?ok=1" {
+		t.Fatalf("redirect status=%d loc=%q, want 302 /final?ok=1", redirResp.StatusCode, redirResp.Header.Get("Location"))
+	}
+
+	// 6. WebSocket HMR upgrade tunnels bidirectionally
+	wsURL := "ws" + strings.TrimPrefix(ts.URL, "http") + "/hmr"
+	wsHeaders := http.Header{"Cookie": []string{previewCookieName + "=" + sess.ID}}
+	wsConn, _, err := websocket.DefaultDialer.Dial(wsURL, wsHeaders)
+	if err != nil {
+		t.Fatalf("websocket dial through preview proxy failed: %v", err)
+	}
+	if err := wsConn.WriteMessage(websocket.TextMessage, []byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	_, echo, err := wsConn.ReadMessage()
+	_ = wsConn.Close()
+	if err != nil || string(echo) != "hmr:ping" {
+		t.Fatalf("websocket echo = %q err=%v, want hmr:ping", string(echo), err)
+	}
+
+	// 7. Authenticated gtmux Bearer request is NOT hijacked even if preview cookie is attached
+	apiReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/agents", nil)
+	apiReq.Header.Set("Authorization", "Bearer "+ownerTok)
+	apiReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	apiResp, err := noRedirect.Do(apiReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apiBody, _ := io.ReadAll(apiResp.Body)
+	apiResp.Body.Close()
+	if apiResp.StatusCode != http.StatusOK || !strings.Contains(string(apiBody), `"pane_id":"%1"`) {
+		t.Fatalf("authenticated /api/agents was hijacked: status=%d body=%q", apiResp.StatusCode, string(apiBody))
+	}
+
+	// 8. DELETE revokes session; subsequent preview request gets 410 (never falls through to Web UI)
+	delReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/api/preview/sessions?id="+sess.ID, nil)
+	delReq.Header.Set("Authorization", "Bearer "+ownerTok)
+	delResp, err := http.DefaultClient.Do(delReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delResp.Body.Close()
+	if delResp.StatusCode != http.StatusOK {
+		t.Fatalf("delete status = %d, want 200", delResp.StatusCode)
+	}
+
+	afterReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/writing/post", nil)
+	afterReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	afterResp, err := noRedirect.Do(afterReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterResp.Body.Close()
+	if afterResp.StatusCode != http.StatusGone || afterResp.Header.Get("X-Gtmux-Preview-Status") != "expired" {
+		t.Fatalf("post-delete status=%d header=%q, want 410 expired", afterResp.StatusCode, afterResp.Header.Get("X-Gtmux-Preview-Status"))
+	}
+
+	// 9. Revoking the enrolled device immediately invalidates any active preview session it created
+	req2, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/preview/sessions", bytes.NewReader(payload))
+	req2.Header.Set("Authorization", "Bearer "+ownerTok)
+	req2.Header.Set("Content-Type", "application/json")
+	resp2, err := http.DefaultClient.Do(req2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sess2 struct {
+		ID string `json:"id"`
+	}
+	_ = json.NewDecoder(resp2.Body).Decode(&sess2)
+	resp2.Body.Close()
+	dev, ok := enroll.DeviceByToken(ownerTok)
+	if !ok {
+		t.Fatal("device missing")
+	}
+	enroll.Revoke(dev.ID)
+	if _, ok := srv.preview.touch(sess2.ID, srv.isPreviewDeviceAllowed); ok {
+		t.Fatal("preview session remained valid after device revocation")
+	}
+}
