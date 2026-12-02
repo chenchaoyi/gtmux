@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1627 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1630 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 3979 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 3992 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -574,6 +574,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SIM272-009 | Reject nonunique/unavailable records |
 | SIM272-010 | The same exact UDID is used by the simctl container lookup and WebDriver; runtime and name match the inventory, noReset is true, and implicit discovery leaves the explicit override unset |
 | SIM272-011 | Reject before reclaimBefore, writeDebugFlags, Appium spawn or remote connection |
+| ISL-001 | useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers. |
+| ISL-002 | Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly. |
+| ISL-003 | Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded. |
 | LVP-001 | Initial frame mounts only the bounded tail window (<= 3 chunks) instead of all 600 lines; full scrollback hydrates cleanly while keeping every chunk <= 32 rows; ChatView turns body stays memoized across live pane updates. |
 | IPD-001 | The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session. |
 | IPD-002 | KnowledgeSheet keeps the Back button to index and topic title while an entry is open on the right and highlights the selected row; PaneBrowserView picks 1 col (<680), 2 cols (680-1100), and 3 cols (>=1100). |

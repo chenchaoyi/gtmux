@@ -46801,13 +46801,13 @@
       ]
     },
     "mobileapp/src/push/launchNotification.test.ts": {
-      "sha256": "ba9f0f05894680fb220febaebd412e8818db9024e23d31f78384e6e2b92ae889",
+      "sha256": "e16113b274caddd1b094a0cda022e9851890489ff1032ab5885c1bdb8c291373",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-c0039196e4f2",
-          "line": 29,
+          "line": 32,
           "kind": "test",
           "name": "the launch notification is acted on once, not on every server switch",
           "dynamic": false,
@@ -46815,11 +46815,38 @@
         },
         {
           "id": "LEG-a79023052203",
-          "line": 39,
+          "line": 42,
           "kind": "test",
           "name": "a launch with no notification taps nothing",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-43a5acb09524",
+          "line": 123,
+          "kind": "reviewed-selector",
+          "name": "a buffered native response and the launch copy dispatch one quick reply",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-002"
+        },
+        {
+          "id": "MAP-6ff5b017e4f6",
+          "line": 135,
+          "kind": "reviewed-selector",
+          "name": "async quick reply waits to acknowledge until the send settles",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-002"
+        },
+        {
+          "id": "MAP-0ce9b50687bd",
+          "line": 205,
+          "kind": "reviewed-selector",
+          "name": "the initial action does not wait for notification permission and aborts cleanly",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-002"
         }
       ]
     },
@@ -61863,13 +61890,13 @@
       ]
     },
     "mobileapp/src/usage/UsageWidgetBridge.test.tsx": {
-      "sha256": "7e82bc7bddf5c255021efda617f4cde70e0160e939b3928842876155358d4ee6",
+      "sha256": "da3701da863d58687b0e547dbabcefcbe7782d345f0d3a97025db1da562e8713",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-3de06c104722",
-          "line": 22,
+          "line": 21,
           "kind": "test",
           "name": "pairing lifecycle sends only the current owner URL, including same-address token rotation",
           "dynamic": false,
@@ -61877,7 +61904,7 @@
         },
         {
           "id": "LEG-abfa9a8366d0",
-          "line": 46,
+          "line": 45,
           "kind": "test",
           "name": "a widget opens usage without HQ, dismisses, and ignores guest links and private URL parameters",
           "dynamic": false,
@@ -61885,7 +61912,7 @@
         },
         {
           "id": "LEG-7419b6327ede",
-          "line": 73,
+          "line": 80,
           "kind": "test",
           "name": "widget links cannot select a server or smuggle credentials",
           "dynamic": false,
@@ -61893,7 +61920,7 @@
         },
         {
           "id": "LEG-ba603cf68958",
-          "line": 81,
+          "line": 88,
           "kind": "test",
           "name": "changing a connection closes the old sheet and discards its late response",
           "dynamic": false,
@@ -61901,11 +61928,38 @@
         },
         {
           "id": "LEG-483418e96a4d",
-          "line": 106,
+          "line": 228,
           "kind": "test",
           "name": "Android snapshot labels handle unnamed plans and contain no pairing credential",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-732a597f88bf",
+          "line": 117,
+          "kind": "reviewed-selector",
+          "name": "a headless scene link is retained until the visual consumer opens and acknowledges it",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-003"
+        },
+        {
+          "id": "MAP-3001d0088bec",
+          "line": 141,
+          "kind": "reviewed-selector",
+          "name": "a queued scene link rejected for a guest cannot open after switching to owner",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-003"
+        },
+        {
+          "id": "MAP-68bf80153330",
+          "line": 194,
+          "kind": "reviewed-selector",
+          "name": "foreground recovery bypasses a stalled scene-link drain and suppresses its late copy",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-003"
         }
       ]
     },
@@ -74896,6 +74950,90 @@
         }
       ],
       "sha256": "4363a65b0b5bff6d46a6cfd2ad3519f5ae97c73fb648d48241f7c8367719ce5c"
+    },
+    "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-a2766961e428",
+          "line": 163,
+          "kind": "reviewed-selector",
+          "name": "generation-checked cross-server handoff never routes on the old workspace and drops superseded intents",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-003"
+        },
+        {
+          "id": "MAP-ed8d921a52e8",
+          "line": 188,
+          "kind": "reviewed-selector",
+          "name": "failed cross-server selection is discarded and cannot replay on a later manual switch",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-003"
+        },
+        {
+          "id": "MAP-adf67e162e3e",
+          "line": 204,
+          "kind": "reviewed-selector",
+          "name": "live root resize switches shell layout even when RN Dimensions stays at phone width",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-003"
+        }
+      ],
+      "sha256": "ec7d5bc1aa5b84439aee230a0f58f0a1305dbf73e44ba6436f4b720587e26b39"
+    },
+    "mobileapp/src/ui/WorkspaceSurface.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-501a6457c760",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "starts background handling before native insets and mounts the visual tree after measurement",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-001"
+        },
+        {
+          "id": "MAP-55c1766c1070",
+          "line": 35,
+          "kind": "reviewed-selector",
+          "name": "uses native currentSceneMetrics on iOS and falls back cleanly on error",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-001"
+        }
+      ],
+      "sha256": "5121b08da27ad8f16500ee929304a19094ded9d2e145ccdb98b48070df5a2d74"
+    },
+    "mobileapp/src/ui/windowMetrics.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-e3657e854bc3",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "root view resizes update the workspace even when native dimensions do not, without remounting the reader",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-001"
+        },
+        {
+          "id": "MAP-a4267ab4a51b",
+          "line": 28,
+          "kind": "reviewed-selector",
+          "name": "native fallback and scale stay current while only valid root width and height override dimensions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ISL-001"
+        }
+      ],
+      "sha256": "f2a3a0f5e7c06e9505abc251e0381558e9641b961444a2a0a4bcaa2ea72425b3"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

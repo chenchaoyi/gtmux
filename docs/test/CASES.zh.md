@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1627 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1630 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 3979 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 3992 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -574,6 +574,9 @@
 | SIM272-009 | Reject nonunique/unavailable records |
 | SIM272-010 | The same exact UDID is used by the simctl container lookup and WebDriver; runtime and name match the inventory, noReset is true, and implicit discovery leaves the explicit override unset |
 | SIM272-011 | Reject before reclaimBefore, writeDebugFlags, Appium spawn or remote connection |
+| ISL-001 | useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers. |
+| ISL-002 | Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly. |
+| ISL-003 | Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded. |
 | LVP-001 | Initial frame mounts only the bounded tail window (<= 3 chunks) instead of all 600 lines; full scrollback hydrates cleanly while keeping every chunk <= 32 rows; ChatView turns body stays memoized across live pane updates. |
 | IPD-001 | The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session. |
 | IPD-002 | KnowledgeSheet keeps the Back button to index and topic title while an entry is open on the right and highlights the selected row; PaneBrowserView picks 1 col (<680), 2 cols (680-1100), and 3 cols (>=1100). |

@@ -3261,6 +3261,9 @@ LEG-ee3efcf0121e,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTest
 LEG-5fde771eaebb,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,66,XCTest,testOnlySignerScopedMacContainerIsAccepted,False,legacy-not-retrospectively-reviewed
 LEG-450dbd890cc5,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,73,XCTest,testUsageShortcutCannotCarryAnAlternateActionOrCredentials,False,legacy-not-retrospectively-reviewed
 LEG-fbddf3db8aa3,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,80,XCTest,testNoPollingWithoutWidgetNoOverlapAndBoundedReloads,False,legacy-not-retrospectively-reviewed
+MAP-a2766961e428,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,163,reviewed-selector,generation-checked cross-server handoff never routes on the old workspace and drops superseded intents,False,ISL-003
+MAP-ed8d921a52e8,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,188,reviewed-selector,failed cross-server selection is discarded and cannot replay on a later manual switch,False,ISL-003
+MAP-adf67e162e3e,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,204,reviewed-selector,live root resize switches shell layout even when RN Dimensions stays at phone width,False,ISL-003
 LEG-a93ae72a5022,L1,RN / mobile harness,mobileapp/__tests__/App.test.tsx,9,test,renders correctly,False,legacy-not-retrospectively-reviewed
 LEG-43b35034f78d,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,7,JUnit,imageBoundsAreSharedByDocumentAndClipboardReaders,False,legacy-not-retrospectively-reviewed
 LEG-818e29919768,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,13,JUnit,resolverKeepsOriginAndRejectsCredentialOrQueryConfusion,False,legacy-not-retrospectively-reviewed
@@ -3723,8 +3726,11 @@ LEG-6f792759097e,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,237,
 LEG-2f070febef58,L1,RN / mobile harness,mobileapp/src/platformReleaseNotes.test.ts,6,test,iOS keeps its archive; Android never inherits iPhone-only historical releases,False,legacy-not-retrospectively-reviewed
 LEG-83c398034235,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,11,test,missing configuration does not create a fake registration,False,legacy-not-retrospectively-reviewed
 LEG-3410a0b99aa3,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,15,test,"FCM token refresh, one-use cold tap and live tap share lifecycle without executing digits",False,legacy-not-retrospectively-reviewed
-LEG-c0039196e4f2,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,29,test,"the launch notification is acted on once, not on every server switch",False,legacy-not-retrospectively-reviewed
-LEG-a79023052203,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,39,test,a launch with no notification taps nothing,False,legacy-not-retrospectively-reviewed
+LEG-c0039196e4f2,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,32,test,"the launch notification is acted on once, not on every server switch",False,legacy-not-retrospectively-reviewed
+LEG-a79023052203,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,42,test,a launch with no notification taps nothing,False,legacy-not-retrospectively-reviewed
+MAP-43a5acb09524,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,123,reviewed-selector,a buffered native response and the launch copy dispatch one quick reply,False,ISL-002
+MAP-6ff5b017e4f6,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,135,reviewed-selector,async quick reply waits to acknowledge until the send settles,False,ISL-002
+MAP-0ce9b50687bd,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,205,reviewed-selector,the initial action does not wait for notification permission and aborts cleanly,False,ISL-002
 MAP-e58e96011773,L1,reviewed implementation,mobileapp/src/push/sync.backoff.test.ts,3,reviewed-selector,PDS-001 PushSyncPolicy escalates offline backoff up to 6 hours and prefers hydrated working route,False,PDS-001
 LEG-fbb65bc19bd8,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,9,it,"registers a selected Mac and unregisters a muted Mac, including silent badge pushes",False,legacy-not-retrospectively-reviewed
 LEG-c01ee8fb12d3,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,20,it,tries a reported alternate route and leaves a failed sync pending,False,legacy-not-retrospectively-reviewed
@@ -3924,6 +3930,8 @@ MAP-909990f1977e,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.t
 MAP-1d5c81957c84,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,159,reviewed-selector,UCP-004 HQCard includes HQ-followed desktop sessions in worker attention count,False,UCP-004
 MAP-a21731f6ce34,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,195,reviewed-selector,UCP-004 clipMarkdownPreview avoids cutting mid-code-fence and updatedAgo formats natural EN and ZH ages,False,UCP-004
 MAP-628e8a7466c1,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,208,reviewed-selector,"UCP-004 localized copy, tools menu, external client prompt, memory tier, and server-neutral wording match spec",False,UCP-004
+MAP-501a6457c760,L1,mobile:jest,mobileapp/src/ui/WorkspaceSurface.test.tsx,13,reviewed-selector,starts background handling before native insets and mounts the visual tree after measurement,False,ISL-001
+MAP-55c1766c1070,L1,mobile:jest,mobileapp/src/ui/WorkspaceSurface.test.tsx,35,reviewed-selector,uses native currentSceneMetrics on iOS and falls back cleanly on error,False,ISL-001
 MAP-b958aa95a388,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts,5,reviewed-selector,ARGV-001 shell argv,False,ARGV-001
 MAP-952a93df29d6,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts,20,reviewed-selector,ARGV-001 cmd fields,False,ARGV-001
 MAP-c8ee897131ac,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts,40,reviewed-selector,ARGV-001 ordinary argv,False,ARGV-001
@@ -3934,11 +3942,16 @@ MAP-47222e9f745a,L1,reviewed implementation,mobileapp/src/ui/toolPresentation.te
 MAP-3813fdfe8df1,L1,reviewed implementation,mobileapp/src/ui/toolPresentation.test.ts,75,reviewed-selector,"command, file changes, waits, text/errors and missing/empty results stay distinct",False,TCV-003
 MAP-f94f19b784ef,L1,reviewed implementation,mobileapp/src/ui/toolPresentation.test.ts,152,reviewed-selector,full reads preserve original command and distinct native result references,False,TCV-003
 MAP-aedc42ce6351,L1,reviewed implementation,mobileapp/src/ui/toolPresentation.test.ts,190,reviewed-selector,large rendering pages disclose bounds and preserve all characters,False,TCV-003
-LEG-3de06c104722,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,22,test,"pairing lifecycle sends only the current owner URL, including same-address token rotation",False,legacy-not-retrospectively-reviewed
-LEG-abfa9a8366d0,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,46,test,"a widget opens usage without HQ, dismisses, and ignores guest links and private URL parameters",False,legacy-not-retrospectively-reviewed
-LEG-7419b6327ede,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,73,test,widget links cannot select a server or smuggle credentials,False,legacy-not-retrospectively-reviewed
-LEG-ba603cf68958,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,81,test,changing a connection closes the old sheet and discards its late response,False,legacy-not-retrospectively-reviewed
-LEG-483418e96a4d,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,106,test,Android snapshot labels handle unnamed plans and contain no pairing credential,False,legacy-not-retrospectively-reviewed
+MAP-e3657e854bc3,L1,mobile:jest,mobileapp/src/ui/windowMetrics.test.tsx,14,reviewed-selector,"root view resizes update the workspace even when native dimensions do not, without remounting the reader",False,ISL-001
+MAP-a4267ab4a51b,L1,mobile:jest,mobileapp/src/ui/windowMetrics.test.tsx,28,reviewed-selector,native fallback and scale stay current while only valid root width and height override dimensions,False,ISL-001
+LEG-3de06c104722,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,21,test,"pairing lifecycle sends only the current owner URL, including same-address token rotation",False,legacy-not-retrospectively-reviewed
+LEG-abfa9a8366d0,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,45,test,"a widget opens usage without HQ, dismisses, and ignores guest links and private URL parameters",False,legacy-not-retrospectively-reviewed
+LEG-7419b6327ede,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,80,test,widget links cannot select a server or smuggle credentials,False,legacy-not-retrospectively-reviewed
+LEG-ba603cf68958,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,88,test,changing a connection closes the old sheet and discards its late response,False,legacy-not-retrospectively-reviewed
+LEG-483418e96a4d,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,228,test,Android snapshot labels handle unnamed plans and contain no pairing credential,False,legacy-not-retrospectively-reviewed
+MAP-732a597f88bf,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,117,reviewed-selector,a headless scene link is retained until the visual consumer opens and acknowledges it,False,ISL-003
+MAP-3001d0088bec,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,141,reviewed-selector,a queued scene link rejected for a guest cannot open after switching to owner,False,ISL-003
+MAP-68bf80153330,L1,RN / mobile harness,mobileapp/src/usage/UsageWidgetBridge.test.tsx,194,reviewed-selector,foreground recovery bypasses a stalled scene-link drain and suppresses its late copy,False,ISL-003
 LEG-e694b8d31044,L1,Go core / CLI / server,relay/apns_contract_test.go,36,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-de09a2af7303,L1,Go core / CLI / server,relay/fcm_test.go,36,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-9437d12d0839,L1,Go core / CLI / server,relay/fcm_test.go,128,Test,TestFCMRejectsUnsupportedOrOverlongIntents,False,legacy-not-retrospectively-reviewed
