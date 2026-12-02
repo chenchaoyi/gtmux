@@ -3261,9 +3261,9 @@ LEG-ee3efcf0121e,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTest
 LEG-5fde771eaebb,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,66,XCTest,testOnlySignerScopedMacContainerIsAccepted,False,legacy-not-retrospectively-reviewed
 LEG-450dbd890cc5,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,73,XCTest,testUsageShortcutCannotCarryAnAlternateActionOrCredentials,False,legacy-not-retrospectively-reviewed
 LEG-fbddf3db8aa3,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,80,XCTest,testNoPollingWithoutWidgetNoOverlapAndBoundedReloads,False,legacy-not-retrospectively-reviewed
-MAP-a2766961e428,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,163,reviewed-selector,generation-checked cross-server handoff never routes on the old workspace and drops superseded intents,False,ISL-003
-MAP-ed8d921a52e8,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,188,reviewed-selector,failed cross-server selection is discarded and cannot replay on a later manual switch,False,ISL-003
-MAP-adf67e162e3e,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,204,reviewed-selector,live root resize switches shell layout even when RN Dimensions stays at phone width,False,ISL-003
+MAP-a2766961e428,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,173,reviewed-selector,generation-checked cross-server handoff never routes on the old workspace and drops superseded intents,False,"ISL-003,DAH-001"
+MAP-ed8d921a52e8,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,193,reviewed-selector,failed cross-server selection is discarded and cannot replay on a later manual switch,False,"ISL-003,DAH-001"
+MAP-adf67e162e3e,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,209,reviewed-selector,live root resize switches shell layout even when RN Dimensions stays at phone width,False,"ISL-003,DAH-001"
 LEG-a93ae72a5022,L1,RN / mobile harness,mobileapp/__tests__/App.test.tsx,9,test,renders correctly,False,legacy-not-retrospectively-reviewed
 LEG-43b35034f78d,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,7,JUnit,imageBoundsAreSharedByDocumentAndClipboardReaders,False,legacy-not-retrospectively-reviewed
 LEG-818e29919768,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,13,JUnit,resolverKeepsOriginAndRejectsCredentialOrQueryConfusion,False,legacy-not-retrospectively-reviewed
@@ -3583,6 +3583,13 @@ MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.
 MAP-8b88acd2d455,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,12,reviewed-selector,"parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",False,CPH-001
 MAP-150254dcab9a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,31,reviewed-selector,documentReference strips fragments on file:// and local paths while keeping gtmux-file strict,False,CPH-001
 MAP-493e57a067f1,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,59,reviewed-selector,documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug,False,CPH-001
+MAP-53d7f213aaec,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,21,reviewed-selector,HingeProvider is a complete no-op when native GtmuxHinge is absent,False,DAH-002
+MAP-a822a18e3029,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,40,reviewed-selector,HingeProvider observes native GtmuxHinge state and live events on iOS and reacts to root resize,False,DAH-002
+MAP-f53b18ebe256,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,86,reviewed-selector,HingeProvider override lets tests simulate Duo postures deterministically,False,DAH-002
+MAP-b55796611d49,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,3,reviewed-selector,non-hinge or unknown hinge state resolves cleanly to posture none,False,DAH-002
+MAP-4e11651cb370,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,25,reviewed-selector,closed foldable device resolves to closed posture without crease split,False,DAH-002
+MAP-693ecf0b2ad0,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,41,reviewed-selector,fullyOpen iPhone Duo inner landscape (951x669) computes vertical center crease and 50/50 halves,False,DAH-002
+MAP-6081aaa6be2f,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,59,reviewed-selector,fullyOpen portrait (669x951) and partiallyOpen tabletop compute horizontal crease geometry,False,DAH-002
 LEG-bc4c3f256c44,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,16,it,reads AppleLocale on iOS and maps zh* -> zh,False,legacy-not-retrospectively-reviewed
 LEG-d928ded3278e,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,22,it,falls back to AppleLanguages[0] on iOS,False,legacy-not-retrospectively-reviewed
 LEG-5bceac37bc98,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,28,it,maps any non-zh iOS locale to en,False,legacy-not-retrospectively-reviewed
@@ -3753,6 +3760,10 @@ MAP-23f3e495e9cb,L1,reviewed implementation,mobileapp/src/screens/KnowledgeSheet
 MAP-8ba6e369b276,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,23,reviewed-selector,MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type,False,"MOB-AUD-001,MOB-AUD-002"
 MAP-d988dabc293f,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,60,reviewed-selector,MOB-AUD-002 UsageSheet empty weekBars,False,"MOB-AUD-001,MOB-AUD-002"
 MAP-e2c1269d8b99,L1,reviewed implementation,mobileapp/src/screens/SessionDisplayParity.test.tsx,53,reviewed-selector,SPP-005 display persistence helpers and DesktopConversationView controls + DetailScreen detached-HEAD diff & light fullscreen + HistoryModal scoped clear,False,SPP-005
+MAP-dca558aadd46,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,58,reviewed-selector,resizing keeps the mounted detail state and back/reopen remains usable,False,DAH-001
+MAP-8eb16689bb98,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,76,reviewed-selector,folding after the wide workspace chooses its first session keeps that reader visible,False,DAH-001
+MAP-e8645aa44039,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,89,reviewed-selector,returning to the compact list survives expanding and folding the workspace,False,DAH-001
+MAP-add4c7e8de77,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,105,reviewed-selector,a hidden workspace does not consume Android back on another stack page,False,DAH-001
 MAP-f93ac8116925,L1,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,199,reviewed-selector,AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows,False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-7f66e0d7556c,L1,reviewed implementation,mobileapp/src/screens/attachmentEchoIdentity.test.ts,7,reviewed-selector,AEC-001 dual-representation identity preserves ordered attachment multiplicity,False,AEC-001
 MAP-e51f89ef8bda,L1,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,204,reviewed-selector,reads the shipped $lang legacy board example,False,HQBC-001
@@ -3805,6 +3816,7 @@ LEG-c5b917b9c9fe,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.tes
 LEG-a42deb38ffe3,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,50,test,"the compact shell navigates, and keeps the selection too",False,legacy-not-retrospectively-reviewed
 LEG-d28a3d986db7,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,57,test,the regular shell only records the selection,False,legacy-not-retrospectively-reviewed
 LEG-75daa035e2bc,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,67,test.each(),HQ %s shortcut keeps the current identity and destination in compact navigation,True,legacy-not-retrospectively-reviewed
+MAP-45c7a2eab478,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,72,reviewed-selector,inlineSelection keeps selection in state without navigating and separates initialize from select,False,DAH-001
 LEG-75b65933d631,L1,RN / mobile harness,mobileapp/src/state/activityItems.test.ts,21,it,"lists waiting first, then working, most-recent first, capped at 3 + more",False,legacy-not-retrospectively-reviewed
 LEG-aaf80031f5c9,L1,RN / mobile harness,mobileapp/src/state/activityItems.test.ts,37,it,falls back to session when task is empty,False,legacy-not-retrospectively-reviewed
 LEG-897ff1b3d6af,L1,RN / mobile harness,mobileapp/src/state/activityItems.test.ts,42,it,returns empty when nothing is in flight,False,legacy-not-retrospectively-reviewed

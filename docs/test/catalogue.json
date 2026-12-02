@@ -51937,7 +51937,7 @@
       ]
     },
     "mobileapp/src/screens/shellDrift.test.ts": {
-      "sha256": "7ae34466f5401fbcf8954e1024884885c40a64c1b0b4e599858f4f6e22d520b8",
+      "sha256": "4ffb5cf00f5c6e9e09f12d4358f25d1d46dffe63aefe1f045a99d6810e7020fa",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -51959,7 +51959,7 @@
         },
         {
           "id": "LEG-051c87e3b1b3",
-          "line": 30,
+          "line": 29,
           "kind": "it",
           "name": "has both shells render RadarPanel, with only props between them",
           "dynamic": false,
@@ -51967,7 +51967,7 @@
         },
         {
           "id": "LEG-63d236ec0387",
-          "line": 39,
+          "line": 38,
           "kind": "it",
           "name": "lets only the shell read the window to choose a layout",
           "dynamic": false,
@@ -51975,7 +51975,7 @@
         },
         {
           "id": "LEG-def4d240cd49",
-          "line": 50,
+          "line": 49,
           "kind": "it",
           "name": "opens things through the workspace, not a navigator",
           "dynamic": false,
@@ -52687,7 +52687,7 @@
       ]
     },
     "mobileapp/src/state/WorkspaceContext.test.tsx": {
-      "sha256": "51047ac4e1c8feda1b661e6ea6db32912b36c2a619a62d8da552c52a853723a1",
+      "sha256": "9b8fb460bb8c1d105e24efe1757759287965c019d51d2e3d0f8d714bf0a6d208",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -52730,6 +52730,15 @@
           "name": "HQ %s shortcut keeps the current identity and destination in compact navigation",
           "dynamic": true,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-45c7a2eab478",
+          "line": 72,
+          "kind": "reviewed-selector",
+          "name": "inlineSelection keeps selection in state without navigating and separates initialize from select",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-001"
         }
       ]
     },
@@ -74957,33 +74966,33 @@
       "cases": [
         {
           "id": "MAP-a2766961e428",
-          "line": 163,
+          "line": 173,
           "kind": "reviewed-selector",
           "name": "generation-checked cross-server handoff never routes on the old workspace and drops superseded intents",
           "dynamic": false,
           "layer": "L1",
-          "design": "ISL-003"
+          "design": "ISL-003,DAH-001"
         },
         {
           "id": "MAP-ed8d921a52e8",
-          "line": 188,
+          "line": 193,
           "kind": "reviewed-selector",
           "name": "failed cross-server selection is discarded and cannot replay on a later manual switch",
           "dynamic": false,
           "layer": "L1",
-          "design": "ISL-003"
+          "design": "ISL-003,DAH-001"
         },
         {
           "id": "MAP-adf67e162e3e",
-          "line": 204,
+          "line": 209,
           "kind": "reviewed-selector",
           "name": "live root resize switches shell layout even when RN Dimensions stays at phone width",
           "dynamic": false,
           "layer": "L1",
-          "design": "ISL-003"
+          "design": "ISL-003,DAH-001"
         }
       ],
-      "sha256": "ec7d5bc1aa5b84439aee230a0f58f0a1305dbf73e44ba6436f4b720587e26b39"
+      "sha256": "932b4ba80330ed37a9026321a030ebeafe51aac4d4bf51cb9befe458c2bbf3d0"
     },
     "mobileapp/src/ui/WorkspaceSurface.test.tsx": {
       "layer": "L1",
@@ -75034,6 +75043,126 @@
         }
       ],
       "sha256": "f2a3a0f5e7c06e9505abc251e0381558e9641b961444a2a0a4bcaa2ea72425b3"
+    },
+    "mobileapp/src/duo/HingeContext.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-53d7f213aaec",
+          "line": 21,
+          "kind": "reviewed-selector",
+          "name": "HingeProvider is a complete no-op when native GtmuxHinge is absent",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-002"
+        },
+        {
+          "id": "MAP-a822a18e3029",
+          "line": 40,
+          "kind": "reviewed-selector",
+          "name": "HingeProvider observes native GtmuxHinge state and live events on iOS and reacts to root resize",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-002"
+        },
+        {
+          "id": "MAP-f53b18ebe256",
+          "line": 86,
+          "kind": "reviewed-selector",
+          "name": "HingeProvider override lets tests simulate Duo postures deterministically",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-002"
+        }
+      ],
+      "sha256": "06513a8fdffc8ae59863ddd282a75c59d163ad0e1769d92124711dcaf4f7e871"
+    },
+    "mobileapp/src/duo/posture.test.ts": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-b55796611d49",
+          "line": 3,
+          "kind": "reviewed-selector",
+          "name": "non-hinge or unknown hinge state resolves cleanly to posture none",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-002"
+        },
+        {
+          "id": "MAP-4e11651cb370",
+          "line": 25,
+          "kind": "reviewed-selector",
+          "name": "closed foldable device resolves to closed posture without crease split",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-002"
+        },
+        {
+          "id": "MAP-693ecf0b2ad0",
+          "line": 41,
+          "kind": "reviewed-selector",
+          "name": "fullyOpen iPhone Duo inner landscape (951x669) computes vertical center crease and 50/50 halves",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-002"
+        },
+        {
+          "id": "MAP-6081aaa6be2f",
+          "line": 59,
+          "kind": "reviewed-selector",
+          "name": "fullyOpen portrait (669x951) and partiallyOpen tabletop compute horizontal crease geometry",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-002"
+        }
+      ],
+      "sha256": "2a5815d06f55db7ce8f413dd4ca307b97b98dd2cf85e2a8352cd311c4bc7142c"
+    },
+    "mobileapp/src/screens/SplitShell.resize.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-dca558aadd46",
+          "line": 58,
+          "kind": "reviewed-selector",
+          "name": "resizing keeps the mounted detail state and back/reopen remains usable",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-001"
+        },
+        {
+          "id": "MAP-8eb16689bb98",
+          "line": 76,
+          "kind": "reviewed-selector",
+          "name": "folding after the wide workspace chooses its first session keeps that reader visible",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-001"
+        },
+        {
+          "id": "MAP-e8645aa44039",
+          "line": 89,
+          "kind": "reviewed-selector",
+          "name": "returning to the compact list survives expanding and folding the workspace",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-001"
+        },
+        {
+          "id": "MAP-add4c7e8de77",
+          "line": 105,
+          "kind": "reviewed-selector",
+          "name": "a hidden workspace does not consume Android back on another stack page",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-001"
+        }
+      ],
+      "sha256": "07b1c116209c703a1ccae2f5f75efbea873f3508384f0d99ca50ac83a4a464ff"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

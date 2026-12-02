@@ -4673,9 +4673,9 @@ LEG-ee3efcf0121e,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTest
 LEG-5fde771eaebb,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,66,XCTest,testOnlySignerScopedMacContainerIsAccepted,False,legacy-not-retrospectively-reviewed
 LEG-450dbd890cc5,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,73,XCTest,testUsageShortcutCannotCarryAnAlternateActionOrCredentials,False,legacy-not-retrospectively-reviewed
 LEG-fbddf3db8aa3,L1,macOS / Widgets Swift,macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift,80,XCTest,testNoPollingWithoutWidgetNoOverlapAndBoundedReloads,False,legacy-not-retrospectively-reviewed
-MAP-a2766961e428,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,163,reviewed-selector,generation-checked cross-server handoff never routes on the old workspace and drops superseded intents,False,ISL-003
-MAP-ed8d921a52e8,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,188,reviewed-selector,failed cross-server selection is discarded and cannot replay on a later manual switch,False,ISL-003
-MAP-adf67e162e3e,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,204,reviewed-selector,live root resize switches shell layout even when RN Dimensions stays at phone width,False,ISL-003
+MAP-a2766961e428,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,173,reviewed-selector,generation-checked cross-server handoff never routes on the old workspace and drops superseded intents,False,"ISL-003,DAH-001"
+MAP-ed8d921a52e8,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,193,reviewed-selector,failed cross-server selection is discarded and cannot replay on a later manual switch,False,"ISL-003,DAH-001"
+MAP-adf67e162e3e,L1,mobile:jest,mobileapp/__tests__/App.sceneLifecycle.test.tsx,209,reviewed-selector,live root resize switches shell layout even when RN Dimensions stays at phone width,False,"ISL-003,DAH-001"
 LEG-a93ae72a5022,L1,RN / mobile harness,mobileapp/__tests__/App.test.tsx,9,test,renders correctly,False,legacy-not-retrospectively-reviewed
 MAP-8146b69754a9,L2,reviewed implementation,mobileapp/__tests__/chatAutoRefresh.test.tsx,37,reviewed-selector,CPG008 automatic cut-row refresh lets a six-second initial read finish,False,"CPG-008,CPG-009"
 MAP-0e35f06c8ffa,L2,reviewed implementation,mobileapp/__tests__/chatAutoRefresh.test.tsx,47,reviewed-selector,CPG009 automatic quiet refresh keeps ETag and coalesces a slow conditional read,False,"CPG-008,CPG-009"
@@ -5321,6 +5321,13 @@ MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.
 MAP-8b88acd2d455,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,12,reviewed-selector,"parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",False,CPH-001
 MAP-150254dcab9a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,31,reviewed-selector,documentReference strips fragments on file:// and local paths while keeping gtmux-file strict,False,CPH-001
 MAP-493e57a067f1,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,59,reviewed-selector,documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug,False,CPH-001
+MAP-53d7f213aaec,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,21,reviewed-selector,HingeProvider is a complete no-op when native GtmuxHinge is absent,False,DAH-002
+MAP-a822a18e3029,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,40,reviewed-selector,HingeProvider observes native GtmuxHinge state and live events on iOS and reacts to root resize,False,DAH-002
+MAP-f53b18ebe256,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,86,reviewed-selector,HingeProvider override lets tests simulate Duo postures deterministically,False,DAH-002
+MAP-b55796611d49,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,3,reviewed-selector,non-hinge or unknown hinge state resolves cleanly to posture none,False,DAH-002
+MAP-4e11651cb370,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,25,reviewed-selector,closed foldable device resolves to closed posture without crease split,False,DAH-002
+MAP-693ecf0b2ad0,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,41,reviewed-selector,fullyOpen iPhone Duo inner landscape (951x669) computes vertical center crease and 50/50 halves,False,DAH-002
+MAP-6081aaa6be2f,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,59,reviewed-selector,fullyOpen portrait (669x951) and partiallyOpen tabletop compute horizontal crease geometry,False,DAH-002
 LEG-bc4c3f256c44,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,16,it,reads AppleLocale on iOS and maps zh* -> zh,False,legacy-not-retrospectively-reviewed
 LEG-d928ded3278e,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,22,it,falls back to AppleLanguages[0] on iOS,False,legacy-not-retrospectively-reviewed
 LEG-5bceac37bc98,L1,RN / mobile harness,mobileapp/src/i18n/index.test.ts,28,it,maps any non-zh iOS locale to en,False,legacy-not-retrospectively-reviewed
@@ -5840,6 +5847,10 @@ MAP-8524f471c8a2,L2,reviewed implementation,mobileapp/src/screens/SplitShell.rea
 MAP-7c742f998d7d,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,62,reviewed-selector,hidden sidebar does not turn an unfinished main read into an empty fleet,False,RDRC-001
 MAP-6f2c71730f2c,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,70,reviewed-selector,unselected access and expired guest states retain shared guidance and no owner creation,False,RDRC-001
 MAP-e1527f7afcbf,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,77,reviewed-selector,only a successful empty main welcomes creation while a populated roster keeps automatic selection,False,RDRC-001
+MAP-dca558aadd46,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,58,reviewed-selector,resizing keeps the mounted detail state and back/reopen remains usable,False,DAH-001
+MAP-8eb16689bb98,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,76,reviewed-selector,folding after the wide workspace chooses its first session keeps that reader visible,False,DAH-001
+MAP-e8645aa44039,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,89,reviewed-selector,returning to the compact list survives expanding and folding the workspace,False,DAH-001
+MAP-add4c7e8de77,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,105,reviewed-selector,a hidden workspace does not consume Android back on another stack page,False,DAH-001
 MAP-6942966da3d2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,127,reviewed-selector,"USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-dfb0a6e504f2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,143,reviewed-selector,"USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-3d90041d6617,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,167,reviewed-selector,"USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
@@ -6115,9 +6126,9 @@ LEG-00edd2252ed1,L2,RN / mobile harness,mobileapp/src/screens/serverReachability
 LEG-dec9a4520bc9,L2,RN / mobile harness,mobileapp/src/screens/serverReachability.test.tsx,94,test,"a Mac not yet answered reads as checking, not as anything it may not be",False,legacy-not-retrospectively-reviewed
 LEG-e40be0a333eb,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,15,it,has no SplitScreen,False,legacy-not-retrospectively-reviewed
 LEG-69c55dfda2cf,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,19,it,renders the radar list in exactly one file,False,legacy-not-retrospectively-reviewed
-LEG-051c87e3b1b3,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,30,it,"has both shells render RadarPanel, with only props between them",False,legacy-not-retrospectively-reviewed
-LEG-63d236ec0387,G,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,39,it,lets only the shell read the window to choose a layout,False,legacy-not-retrospectively-reviewed
-LEG-def4d240cd49,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,50,it,"opens things through the workspace, not a navigator",False,legacy-not-retrospectively-reviewed
+LEG-051c87e3b1b3,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,29,it,"has both shells render RadarPanel, with only props between them",False,legacy-not-retrospectively-reviewed
+LEG-63d236ec0387,G,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,38,it,lets only the shell read the window to choose a layout,False,legacy-not-retrospectively-reviewed
+LEG-def4d240cd49,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,49,it,"opens things through the workspace, not a navigator",False,legacy-not-retrospectively-reviewed
 LEG-c489562d570d,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,26,it,"carries the plan, the per-agent totals, the sessions and the machine",False,legacy-not-retrospectively-reviewed
 LEG-923d72b8d9b7,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,34,it,survives an empty report rather than throwing,False,legacy-not-retrospectively-reviewed
 LEG-37ad79f5264e,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,41,it,"puts what the core warned about first, however small it is",False,legacy-not-retrospectively-reviewed
@@ -6217,6 +6228,7 @@ LEG-c5b917b9c9fe,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.tes
 LEG-a42deb38ffe3,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,50,test,"the compact shell navigates, and keeps the selection too",False,legacy-not-retrospectively-reviewed
 LEG-d28a3d986db7,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,57,test,the regular shell only records the selection,False,legacy-not-retrospectively-reviewed
 LEG-75daa035e2bc,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,67,test.each(),HQ %s shortcut keeps the current identity and destination in compact navigation,True,legacy-not-retrospectively-reviewed
+MAP-45c7a2eab478,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,72,reviewed-selector,inlineSelection keeps selection in state without navigating and separates initialize from select,False,DAH-001
 LEG-75b65933d631,L1,RN / mobile harness,mobileapp/src/state/activityItems.test.ts,21,it,"lists waiting first, then working, most-recent first, capped at 3 + more",False,legacy-not-retrospectively-reviewed
 LEG-aaf80031f5c9,L1,RN / mobile harness,mobileapp/src/state/activityItems.test.ts,37,it,falls back to session when task is empty,False,legacy-not-retrospectively-reviewed
 LEG-897ff1b3d6af,L1,RN / mobile harness,mobileapp/src/state/activityItems.test.ts,42,it,returns empty when nothing is in flight,False,legacy-not-retrospectively-reviewed

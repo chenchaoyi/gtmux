@@ -68,3 +68,28 @@ test.each(['usage', 'knowledge'] as const)('HQ %s shortcut keeps the current ide
   const hq = agent('%hq'); const openResource = {page, at: 42};
   expect(routeFor({kind: 'hq', agent: hq, openResource})).toEqual(['HQ', {agent: hq, prefill: undefined, openResource}]);
 });
+
+test('inlineSelection keeps selection in state without navigating and separates initialize from select', () => {
+  const navigate = jest.fn();
+  const onInlineSelect = jest.fn();
+  let ws!: ReturnType<typeof useWorkspace>;
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <WorkspaceProvider mode="compact" navigate={navigate} inlineSelection onInlineSelect={onInlineSelect}>
+        <Probe onReady={w => (ws = w)} />
+      </WorkspaceProvider>,
+    );
+  });
+  act(() => ws.initialize({kind: 'pane', agent: agent('%1')}));
+  expect(ws.selectionRevision).toBe(0);
+  expect(ws.selection?.kind).toBe('pane');
+  expect(navigate).not.toHaveBeenCalled();
+  expect(onInlineSelect).not.toHaveBeenCalled();
+
+  act(() => ws.select({kind: 'pane', agent: agent('%2')}));
+  expect(ws.selectionRevision).toBe(1);
+  expect(navigate).not.toHaveBeenCalled();
+  expect(onInlineSelect).toHaveBeenCalledTimes(1);
+  act(() => tree.unmount());
+});

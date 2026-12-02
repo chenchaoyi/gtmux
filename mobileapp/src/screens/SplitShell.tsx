@@ -1,17 +1,11 @@
-// SplitShell — the regular shell (MOBILE §5, change ipad-universal-app): the radar as a
-// sidebar beside a main pane that shows whatever is selected — a pane's detail, the HQ
-// page or the All-panes browser. It composes the phone's screens and adds nothing of its
-// own but the frame: the sidebar IS `RadarPanel`, the main pane IS `DetailView` /
-// `HQView` / `PaneBrowserView`. `SplitScreen` (2026-07) was a copy of the radar's chrome
-// instead, and drifted from the phone in every radar change since; this file must never
-// grow a list, a banner or a header of its own — `shellDrift.test.ts` reads it.
-//
-// The sidebar can be hidden (the header's button, persisted): a Stage Manager window
-// between 768 and 1000 wide, or a reader who wants the whole width for a terminal. A
-// small floating button over the main pane brings it back.
+// SplitShell — adaptive workspace shell (MOBILE §5): composes RadarPanel with the
+// selected reader (`DetailView` / `HQView` / `PaneBrowserView`) and keeps that reader
+// mounted as the window crosses the compact ↔ regular boundary. Selecting a different
+// item intentionally replaces the reader; resizing, folding, or unfolding does not.
+// This file must never grow a list, banner, or header of its own — `shellDrift.test.ts` guards it.
 
-import React, {useEffect, useState} from 'react';
-import {StyleSheet, View, useWindowDimensions} from 'react-native';
+import React, {useContext, useEffect, useRef, useState} from 'react';
+import {BackHandler, StyleSheet, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -22,6 +16,7 @@ import {initialSelection, useWorkspace} from '../state/WorkspaceContext';
 import {HoverPressable} from '../ui/HoverPressable';
 import {SidebarIcon} from '../ui/Icons';
 import {hqInspectorFits, sidebarWidth} from '../ui/layout';
+import {useWindowDimensions} from '../ui/windowMetrics';
 import {TestIds} from '../constants/testIds';
 import {KeyBus} from '../keys/bus';
 import {DetailView} from './DetailScreen';
@@ -35,11 +30,46 @@ const SIDEBAR_KEY = 'workspace.sidebarHidden';
 export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const {agents, read, conn, isGuest, shareStale, refresh} = useAgents();
   const {pal, lang} = useApp();
-  const navigation = React.useContext(NavigationContext) as {navigate: (route: string) => void} | undefined;
-  const {selection, select} = useWorkspace();
+  const navigation = useContext(NavigationContext) as {
+    navigate: (route: string) => void;
+    push?: (route: string, params: object) => void;
+    isFocused?: () => boolean;
+  } | undefined;
+  const {mode, selection, selectionRevision, initialize, select} = useWorkspace();
+  const regular = mode === 'regular';
   const {width} = useWindowDimensions();
+
+  const [showList, setShowList] = useState(!regular);
+  const wasRegular = useRef(regular);
+  const compactHadSelection = useRef(!regular && !!selection);
   const [hidden, setHidden] = useState(false);
   const [detailFullscreen, setDetailFullscreen] = useState(false);
+
+  useEffect(() => {
+    // Preserve whether the user was on the list or reader when they expanded.
+    // A compact list that had no selection cannot preserve a reader choice.
+    if (wasRegular.current && !regular && !compactHadSelection.current) setShowList(!selection);
+    if (!regular) compactHadSelection.current = !!selection;
+    wasRegular.current = regular;
+  }, [regular, selection]);
+
+  useEffect(() => {
+    if (selectionRevision) setShowList(false);
+  }, [selectionRevision]);
+
+  useEffect(() => {
+    if (!regular && !selection) setShowList(true);
+  }, [regular, selection]);
+
+  useEffect(() => {
+    if (regular || showList || !selection) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (navigation?.isFocused && !navigation.isFocused()) return false;
+      setShowList(true);
+      return true;
+    });
+    return () => sub.remove();
+  }, [regular, showList, selection, navigation]);
 
   useEffect(() => {
     AsyncStorage.getItem(SIDEBAR_KEY).then(raw => raw === '1' && setHidden(true));
@@ -50,20 +80,17 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   };
   useEffect(() => KeyBus.on('sidebar.toggle', () => setSidebar(!hidden)), [hidden]);
 
-  // Nothing selected yet: prefer the first ordinary session. The roster can lead with
-  // HQ, but HQ has a dedicated page; treating it as a generic pane makes the same HQ
-  // look like two unrelated places. Once only — roster changes must not yank the reader.
+  // Nothing selected yet on a regular canvas: prefer the first ordinary session.
+  // Once only — roster changes must not yank the reader or hide the compact list.
   useEffect(() => {
-    if (!selection) {
+    if (regular && !selection) {
       const first = initialSelection(agents);
-      if (first) select(first);
+      if (first) (initialize ?? select)(first);
     }
-  }, [selection, agents, select]);
+  }, [regular, selection, agents, initialize, select]);
 
   // The selected pane, live: `selection.agent` is the snapshot the row was tapped with,
   // and the main pane's key follows the identity so a switch remounts the detail.
-  // Match with `sameAgent` so native desktop conversations (empty `pane_id`) match their
-  // own `session_id` rather than the first native row in the roster.
   const selectedPane =
     selection?.kind === 'pane' ? agents.find(a => sameAgent(a, selection.agent)) ?? selection.agent : undefined;
   const selectedPaneKey = selectedPane ? agentId(selectedPane) : '';
@@ -74,7 +101,8 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   }, [selection?.kind, selectedPaneKey]);
 
   const effectiveHidden = hidden || detailFullscreen;
-  const onShowSidebar = hidden && !detailFullscreen ? () => setSidebar(false) : undefined;
+  const onShowSidebar = regular && hidden && !detailFullscreen ? () => setSidebar(false) : undefined;
+  const onCompactBack = regular ? undefined : () => setShowList(true);
   let hasMainHeader = false;
 
   let main: React.ReactNode;
@@ -84,13 +112,22 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
       <DetailView
         key={selectedPaneKey}
         agent={selectedPane}
-        layout="regular"
+        layout={regular ? 'regular' : 'compact'}
         initialMode={selection.mode}
         openDiff={selection.openDiff}
+        openDiffRequest={selection.openDiff ? selectionRevision : undefined}
+        onBack={onCompactBack}
         onShowSidebar={onShowSidebar}
         onFullscreenChange={setDetailFullscreen}
-        onOpenPane={row => select({kind: 'pane', agent: paneRowToAgent(row)})}
-        onOpenTaskPane={a => select({kind: 'pane', agent: a})}
+        onOpenPane={row => {
+          const agent = paneRowToAgent(row);
+          if (!regular && navigation?.push) navigation.push('Detail', {agent});
+          else select({kind: 'pane', agent});
+        }}
+        onOpenTaskPane={agent => {
+          if (!regular && navigation?.push) navigation.push('Detail', {agent});
+          else select({kind: 'pane', agent});
+        }}
       />
     );
   } else if (selection?.kind === 'hq') {
@@ -101,33 +138,69 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
         agent={selection.agent}
         prefill={selection.prefill}
         openResource={selection.openResource}
-        layout="regular"
+        layout={regular ? 'regular' : 'compact'}
         showInspector={hqInspectorFits(width, effectiveHidden)}
+        onBack={onCompactBack}
         onShowSidebar={onShowSidebar}
       />
     );
   } else if (selection?.kind === 'panes') {
     hasMainHeader = true;
-    main = <PaneBrowserView key="panes" layout="regular" onShowSidebar={onShowSidebar} />;
+    main = (
+      <PaneBrowserView
+        key="panes"
+        layout={regular ? 'regular' : 'compact'}
+        onBack={onCompactBack}
+        onShowSidebar={onShowSidebar}
+      />
+    );
   } else {
     main = (
-      <RadarReadState read={read ?? {hasValue: false, refreshing: false, error: null}} conn={conn ?? 'connecting'}
-        isGuest={isGuest} staleShare={shareStale} filtered={false} lang={lang} pal={pal} demo={!!demo}
-        hasSessions={agents.length > 0} showQuote={false}
-        onRetry={() => {void refresh();}} onConnections={navigation ? () => navigation.navigate('Servers') : undefined}
-        onShowAll={() => {}} />
+      <RadarReadState
+        read={read ?? {hasValue: false, refreshing: false, error: null}}
+        conn={conn ?? 'connecting'}
+        isGuest={isGuest}
+        staleShare={shareStale}
+        filtered={false}
+        lang={lang}
+        pal={pal}
+        demo={!!demo}
+        hasSessions={agents.length > 0}
+        showQuote={false}
+        onRetry={() => {void refresh();}}
+        onConnections={navigation ? () => navigation.navigate('Servers') : undefined}
+        onShowAll={() => {}}
+      />
     );
   }
 
   return (
-    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={detailFullscreen ? [] : ['top']} testID={TestIds.radar.split}>
+    <SafeAreaView
+      style={[styles.safe, {backgroundColor: pal.bg}]}
+      edges={detailFullscreen ? [] : ['left', 'right']}
+      testID={TestIds.radar.split}>
       <View style={styles.row}>
-        {!effectiveHidden && (
-          <View style={[styles.sidebar, {width: sidebarWidth(width), borderRightColor: pal.divLoud}]}>
-            <RadarPanel variant="sidebar" selectedId={sidebarSelectedId} activeSection={selection?.kind === 'hq' ? 'hq' : selection?.kind === 'panes' ? 'panes' : 'pane'} onHideSidebar={() => setSidebar(true)} demo={demo} />
-          </View>
+        {!(regular && effectiveHidden) && (
+          <SafeAreaView
+            testID="workspace-list"
+            edges={regular && !detailFullscreen ? ['top'] : []}
+            style={[
+              regular ? [styles.sidebar, {width: sidebarWidth(width), borderRightColor: pal.divLoud}] : styles.main,
+              !regular && !showList && styles.hidden,
+            ]}>
+            <RadarPanel
+              variant={regular ? 'sidebar' : 'screen'}
+              selectedId={sidebarSelectedId}
+              activeSection={selection?.kind === 'hq' ? 'hq' : selection?.kind === 'panes' ? 'panes' : 'pane'}
+              onHideSidebar={() => setSidebar(true)}
+              demo={demo}
+            />
+          </SafeAreaView>
         )}
-        <View style={styles.main}>
+        <SafeAreaView
+          testID="workspace-reader"
+          edges={regular && !detailFullscreen ? ['top'] : []}
+          style={[styles.main, !regular && showList && styles.hidden]}>
           {main}
           {onShowSidebar && !hasMainHeader && (
             <HoverPressable
@@ -140,7 +213,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
               <SidebarIcon size={18} color={pal.fg2} />
             </HoverPressable>
           )}
-        </View>
+        </SafeAreaView>
       </View>
     </SafeAreaView>
   );
@@ -151,6 +224,7 @@ const styles = StyleSheet.create({
   row: {flex: 1, flexDirection: 'row'},
   sidebar: {borderRightWidth: StyleSheet.hairlineWidth},
   main: {flex: 1},
+  hidden: {display: 'none'},
   showSidebar: {
     position: 'absolute', left: 10, top: 10, width: 44, height: 44, borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', zIndex: 20,

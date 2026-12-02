@@ -1790,8 +1790,8 @@ LEG-00edd2252ed1,L2,RN / mobile harness,mobileapp/src/screens/serverReachability
 LEG-dec9a4520bc9,L2,RN / mobile harness,mobileapp/src/screens/serverReachability.test.tsx,94,test,"a Mac not yet answered reads as checking, not as anything it may not be",False,legacy-not-retrospectively-reviewed
 LEG-e40be0a333eb,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,15,it,has no SplitScreen,False,legacy-not-retrospectively-reviewed
 LEG-69c55dfda2cf,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,19,it,renders the radar list in exactly one file,False,legacy-not-retrospectively-reviewed
-LEG-051c87e3b1b3,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,30,it,"has both shells render RadarPanel, with only props between them",False,legacy-not-retrospectively-reviewed
-LEG-def4d240cd49,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,50,it,"opens things through the workspace, not a navigator",False,legacy-not-retrospectively-reviewed
+LEG-051c87e3b1b3,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,29,it,"has both shells render RadarPanel, with only props between them",False,legacy-not-retrospectively-reviewed
+LEG-def4d240cd49,L2,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,49,it,"opens things through the workspace, not a navigator",False,legacy-not-retrospectively-reviewed
 LEG-c489562d570d,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,26,it,"carries the plan, the per-agent totals, the sessions and the machine",False,legacy-not-retrospectively-reviewed
 LEG-923d72b8d9b7,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,34,it,survives an empty report rather than throwing,False,legacy-not-retrospectively-reviewed
 LEG-37ad79f5264e,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,41,it,"puts what the core warned about first, however small it is",False,legacy-not-retrospectively-reviewed

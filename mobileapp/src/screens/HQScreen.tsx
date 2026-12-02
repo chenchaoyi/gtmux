@@ -1040,7 +1040,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   if (isRegular) {
     return (
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['bottom']}>
+      <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['bottom', 'left', 'right']}>
         {headerEl}
         {regular && !workspaceMode ? (
           <View style={styles.wide}>
@@ -1074,7 +1074,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-    <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
       {/* The stack: the zone underneath, the floating chrome over it (drawn last, so it
           is on top). See the collapse driver above for why the chrome does not live in
           the column. */}
