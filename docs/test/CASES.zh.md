@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1633 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1636 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4004 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4011 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -583,6 +583,9 @@
 | IPD-001 | The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session. |
 | IPD-002 | KnowledgeSheet keeps the Back button to index and topic title while an entry is open on the right and highlights the selected row; PaneBrowserView picks 1 col (<680), 2 cols (680-1100), and 3 cols (>=1100). |
 | IPD-003 | All targeted sheets center within 520-600pt on regular, AttachSheet backdrop sets accessible=false, new iPadOS shortcuts register cleanly, and KeyCommandBridge tracks readable native sessions without stale cursor jumps. |
+| DDU-001 | Non-foldable devices return standard sidebarWidth with no gutter and false for all Duo modes; flat-landscape aligns to posture.primarySize + gutter; tabletop enables only when partiallyOpen and not fullscreen. |
+| DDU-002 | Toggle returns null on non-foldable posture and toggles on flat-landscape; DuoDualPaneView aligns left/right halves around the vertical crease gutter; DuoTabletopLayout splits top content and bottom deck across the horizontal crease and sends Esc/Ctrl+C/Tab/Up/Down/Enter keys. |
+| DDU-003 | Ordinary 951x669 uses standard 280pt sidebar with no crease gutter; flat-landscape Duo aligns sidebar to 468pt with 16pt crease gutter; entering Duo Dual-Screen Workbench hides the sidebar cleanly and exiting restores it. |
 | KBV-001 | Ledger lines store body_enc with empty plaintext body; rendered topic and promotion .md files have 0600 mode and lock placeholders; default show hides plaintext; show --reveal and owner KnowledgeEntry decrypt exact prose; sensitive --off restores plaintext; consult and machine.md never leak secrets. |
 | KBV-002 | vault encrypt encrypts all live sensitive entries, scrubs historical plaintext bodies for currently-sensitive IDs, re-renders 0600 topic files, and the exported key imported on another host decrypts the entries cleanly. |
 | KBV-003 | Consult returns normalized knowledge/tools/<script> paths and boosts tool-linked howto entries; spawn injection attaches at most 3 non-sensitive, non-hypothesis cards within 300 tokens and never includes sensitive, accounts, or hypothesis entries. |

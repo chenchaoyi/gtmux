@@ -7719,5 +7719,33 @@
       "HingeProvider observes native GtmuxHinge state and live events on iOS and reacts to root resize",
       "HingeProvider override lets tests simulate Duo postures deterministically"
     ]
+  },
+  "mobileapp/src/duo/layout.test.ts": {
+    "cases": [
+      "DDU-001"
+    ],
+    "selectors": [
+      "non-foldable devices keep standard sidebar width with zero crease gutter and disable all Duo modes",
+      "unfolded flat-landscape Duo aligns sidebar to physical center crease and enables dual-screen only for tmux agents",
+      "half-folded tabletop Duo activates tabletop layout unless fullscreen and leaves sidebar standard"
+    ]
+  },
+  "mobileapp/src/duo/DuoLayouts.test.tsx": {
+    "cases": [
+      "DDU-002"
+    ],
+    "selectors": [
+      "DuoWorkbenchToggle renders null on non-foldable devices and toggles cleanly on flat-landscape Duo",
+      "DuoDualPaneView aligns Chat and Terminal halves around the vertical physical crease gutter",
+      "DuoTabletopLayout splits live display and ergonomic quick-key deck across the horizontal fold"
+    ]
+  },
+  "mobileapp/src/screens/SplitShell.duo.test.tsx": {
+    "cases": [
+      "DDU-003"
+    ],
+    "selectors": [
+      "SplitShell keeps standard 280pt sidebar on non-foldable 951x669 canvas and aligns to crease on flat-landscape Duo"
+    ]
   }
 }

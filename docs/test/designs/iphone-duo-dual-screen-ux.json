@@ -1,0 +1,46 @@
+{
+  "id": "iphone-duo-dual-screen-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Implement crease-aligned unfolded split, live Chat+Terminal dual-screen workbench, and half-folded tabletop control deck strictly isolated inside mobileapp/src/duo/ with zero chrome or behavior change on non-foldable devices.",
+    "notes": "L1 Jest tests verifying pure duo layout geometry, DuoWorkbenchToggle/DuoDualPaneView/DuoTabletopLayout rendering and key dispatch, and SplitShell crease alignment vs non-foldable invariance."
+  },
+  "cases": [
+    {
+      "id": "DDU-001",
+      "layer": "L1",
+      "description": "Pure Duo layout helpers compute crease-aligned sidebar geometry and gate dual-screen/tabletop eligibility strictly by foldable posture",
+      "setup": "Jest unit test suite for mobileapp/src/duo/layout.ts.",
+      "action": "Evaluate duoSplitSidebarGeometry, shouldUseDuoDualScreen, and shouldUseDuoTabletop across none, closed, flat-landscape, flat-portrait, tabletop, plain pane, native, and fullscreen states.",
+      "expected": "Non-foldable devices return standard sidebarWidth with no gutter and false for all Duo modes; flat-landscape aligns to posture.primarySize + gutter; tabletop enables only when partiallyOpen and not fullscreen.",
+      "planned_files": [
+        "mobileapp/src/duo/layout.test.ts"
+      ]
+    },
+    {
+      "id": "DDU-002",
+      "layer": "L1",
+      "description": "Isolated DuoDualPaneView, DuoTabletopLayout, and DuoWorkbenchToggle render crease-safe layouts, dispatch tabletop quick keys, and render nothing on non-foldable postures",
+      "setup": "Jest component test suite for mobileapp/src/duo/DuoDualPaneView.tsx, DuoTabletopLayout.tsx, and DuoWorkbenchToggle.tsx.",
+      "action": "Render toggle and layouts under none, flat-landscape (951x669), and tabletop (951x669, 110 deg) postures and press tabletop quick keys.",
+      "expected": "Toggle returns null on non-foldable posture and toggles on flat-landscape; DuoDualPaneView aligns left/right halves around the vertical crease gutter; DuoTabletopLayout splits top content and bottom deck across the horizontal crease and sends Esc/Ctrl+C/Tab/Up/Down/Enter keys.",
+      "planned_files": [
+        "mobileapp/src/duo/DuoLayouts.test.tsx"
+      ]
+    },
+    {
+      "id": "DDU-003",
+      "layer": "L1",
+      "description": "SplitShell aligns sidebar to the physical crease on flat-landscape Duo, auto-hides sidebar in Duo Dual-Screen Workbench, and leaves ordinary iPad/iPhone layout untouched",
+      "setup": "Jest component harness for SplitShell wrapped in WindowMetricsProvider and HingeProvider.",
+      "action": "Render SplitShell at 951x669 under posture 'none' (iPad/ordinary) vs 'flat-landscape' (iPhone Duo), and trigger onDuoWorkbenchChange(true/false).",
+      "expected": "Ordinary 951x669 uses standard 280pt sidebar with no crease gutter; flat-landscape Duo aligns sidebar to 468pt with 16pt crease gutter; entering Duo Dual-Screen Workbench hides the sidebar cleanly and exiting restores it.",
+      "planned_files": [
+        "mobileapp/src/screens/SplitShell.duo.test.tsx"
+      ]
+    }
+  ],
+  "seal": "08fd3d85bdcd16771e64b4c8a2a538f74bc6d54ec5e2f79c40d26465a99ed940"
+}

@@ -17,6 +17,8 @@ import {HoverPressable} from '../ui/HoverPressable';
 import {SidebarIcon} from '../ui/Icons';
 import {hqInspectorFits, sidebarWidth} from '../ui/layout';
 import {useWindowDimensions} from '../ui/windowMetrics';
+import {useDevicePosture} from '../duo/HingeContext';
+import {duoSplitSidebarGeometry} from '../duo/layout';
 import {TestIds} from '../constants/testIds';
 import {KeyBus} from '../keys/bus';
 import {DetailView} from './DetailScreen';
@@ -38,12 +40,14 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const {mode, selection, selectionRevision, initialize, select} = useWorkspace();
   const regular = mode === 'regular';
   const {width} = useWindowDimensions();
+  const posture = useDevicePosture();
 
   const [showList, setShowList] = useState(!regular);
   const wasRegular = useRef(regular);
   const compactHadSelection = useRef(!regular && !!selection);
   const [hidden, setHidden] = useState(false);
   const [detailFullscreen, setDetailFullscreen] = useState(false);
+  const [detailDuoWorkbench, setDetailDuoWorkbench] = useState(false);
 
   useEffect(() => {
     // Preserve whether the user was on the list or reader when they expanded.
@@ -98,11 +102,13 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
 
   useEffect(() => {
     setDetailFullscreen(false);
+    setDetailDuoWorkbench(false);
   }, [selection?.kind, selectedPaneKey]);
 
-  const effectiveHidden = hidden || detailFullscreen;
-  const onShowSidebar = regular && hidden && !detailFullscreen ? () => setSidebar(false) : undefined;
+  const effectiveHidden = hidden || detailFullscreen || detailDuoWorkbench;
+  const onShowSidebar = regular && hidden && !detailFullscreen && !detailDuoWorkbench ? () => setSidebar(false) : undefined;
   const onCompactBack = regular ? undefined : () => setShowList(true);
+  const sidebarGeo = duoSplitSidebarGeometry(posture, sidebarWidth(width));
   let hasMainHeader = false;
 
   let main: React.ReactNode;
@@ -119,6 +125,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
         onBack={onCompactBack}
         onShowSidebar={onShowSidebar}
         onFullscreenChange={setDetailFullscreen}
+        onDuoWorkbenchChange={setDetailDuoWorkbench}
         onOpenPane={row => {
           const agent = paneRowToAgent(row);
           if (!regular && navigation?.push) navigation.push('Detail', {agent});
@@ -185,7 +192,13 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
             testID="workspace-list"
             edges={regular && !detailFullscreen ? ['top'] : []}
             style={[
-              regular ? [styles.sidebar, {width: sidebarWidth(width), borderRightColor: pal.divLoud}] : styles.main,
+              regular
+                ? [
+                    styles.sidebar,
+                    {width: sidebarGeo.sidebarWidth, borderRightColor: pal.divLoud},
+                    sidebarGeo.alignedToCrease && styles.sidebarCreaseEdge,
+                  ]
+                : styles.main,
               !regular && !showList && styles.hidden,
             ]}>
             <RadarPanel
@@ -196,6 +209,14 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
               demo={demo}
             />
           </SafeAreaView>
+        )}
+        {regular && !effectiveHidden && sidebarGeo.gutterWidth > 0 && (
+          <View
+            testID="duo-split-crease-gutter"
+            pointerEvents="none"
+            style={[styles.creaseGutter, {width: sidebarGeo.gutterWidth, backgroundColor: pal.bg}]}>
+            <View style={[styles.creaseHairline, {backgroundColor: pal.divLoud}]} />
+          </View>
         )}
         <SafeAreaView
           testID="workspace-reader"
@@ -223,6 +244,9 @@ const styles = StyleSheet.create({
   safe: {flex: 1},
   row: {flex: 1, flexDirection: 'row'},
   sidebar: {borderRightWidth: StyleSheet.hairlineWidth},
+  sidebarCreaseEdge: {borderRightWidth: 0},
+  creaseGutter: {alignItems: 'center', justifyContent: 'center'},
+  creaseHairline: {width: StyleSheet.hairlineWidth, height: '100%'},
   main: {flex: 1},
   hidden: {display: 'none'},
   showSidebar: {

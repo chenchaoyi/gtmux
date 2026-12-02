@@ -3583,9 +3583,15 @@ MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.
 MAP-8b88acd2d455,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,12,reviewed-selector,"parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",False,CPH-001
 MAP-150254dcab9a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,31,reviewed-selector,documentReference strips fragments on file:// and local paths while keeping gtmux-file strict,False,CPH-001
 MAP-493e57a067f1,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,59,reviewed-selector,documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug,False,CPH-001
+MAP-8b21f75dda7c,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,12,reviewed-selector,DuoWorkbenchToggle renders null on non-foldable devices and toggles cleanly on flat-landscape Duo,False,DDU-002
+MAP-e50cdf740200,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,41,reviewed-selector,DuoDualPaneView aligns Chat and Terminal halves around the vertical physical crease gutter,False,DDU-002
+MAP-7000ecc955e3,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,67,reviewed-selector,DuoTabletopLayout splits live display and ergonomic quick-key deck across the horizontal fold,False,DDU-002
 MAP-53d7f213aaec,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,21,reviewed-selector,HingeProvider is a complete no-op when native GtmuxHinge is absent,False,DAH-002
 MAP-a822a18e3029,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,40,reviewed-selector,HingeProvider observes native GtmuxHinge state and live events on iOS and reacts to root resize,False,DAH-002
 MAP-f53b18ebe256,L1,mobile:jest,mobileapp/src/duo/HingeContext.test.tsx,86,reviewed-selector,HingeProvider override lets tests simulate Duo postures deterministically,False,DAH-002
+MAP-4f5e9bebe04f,L1,mobile:jest,mobileapp/src/duo/layout.test.ts,4,reviewed-selector,non-foldable devices keep standard sidebar width with zero crease gutter and disable all Duo modes,False,DDU-001
+MAP-b4a0041b5bfd,L1,mobile:jest,mobileapp/src/duo/layout.test.ts,16,reviewed-selector,unfolded flat-landscape Duo aligns sidebar to physical center crease and enables dual-screen only for tmux agents,False,DDU-001
+MAP-14327e842593,L1,mobile:jest,mobileapp/src/duo/layout.test.ts,35,reviewed-selector,half-folded tabletop Duo activates tabletop layout unless fullscreen and leaves sidebar standard,False,DDU-001
 MAP-b55796611d49,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,3,reviewed-selector,non-hinge or unknown hinge state resolves cleanly to posture none,False,DAH-002
 MAP-4e11651cb370,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,25,reviewed-selector,closed foldable device resolves to closed posture without crease split,False,DAH-002
 MAP-693ecf0b2ad0,L1,mobile:jest,mobileapp/src/duo/posture.test.ts,41,reviewed-selector,fullyOpen iPhone Duo inner landscape (951x669) computes vertical center crease and 50/50 halves,False,DAH-002
@@ -3760,6 +3766,7 @@ MAP-23f3e495e9cb,L1,reviewed implementation,mobileapp/src/screens/KnowledgeSheet
 MAP-8ba6e369b276,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,23,reviewed-selector,MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type,False,"MOB-AUD-001,MOB-AUD-002"
 MAP-d988dabc293f,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,60,reviewed-selector,MOB-AUD-002 UsageSheet empty weekBars,False,"MOB-AUD-001,MOB-AUD-002"
 MAP-e2c1269d8b99,L1,reviewed implementation,mobileapp/src/screens/SessionDisplayParity.test.tsx,53,reviewed-selector,SPP-005 display persistence helpers and DesktopConversationView controls + DetailScreen detached-HEAD diff & light fullscreen + HistoryModal scoped clear,False,SPP-005
+MAP-099da5408ab7,L1,mobile:jest,mobileapp/src/screens/SplitShell.duo.test.tsx,56,reviewed-selector,SplitShell keeps standard 280pt sidebar on non-foldable 951x669 canvas and aligns to crease on flat-landscape Duo,False,DDU-003
 MAP-dca558aadd46,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,58,reviewed-selector,resizing keeps the mounted detail state and back/reopen remains usable,False,DAH-001
 MAP-8eb16689bb98,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,76,reviewed-selector,folding after the wide workspace chooses its first session keeps that reader visible,False,DAH-001
 MAP-e8645aa44039,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,89,reviewed-selector,returning to the compact list survives expanding and folding the workspace,False,DAH-001

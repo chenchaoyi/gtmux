@@ -75163,6 +75163,90 @@
         }
       ],
       "sha256": "07b1c116209c703a1ccae2f5f75efbea873f3508384f0d99ca50ac83a4a464ff"
+    },
+    "mobileapp/src/duo/DuoLayouts.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-8b21f75dda7c",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "DuoWorkbenchToggle renders null on non-foldable devices and toggles cleanly on flat-landscape Duo",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DDU-002"
+        },
+        {
+          "id": "MAP-e50cdf740200",
+          "line": 41,
+          "kind": "reviewed-selector",
+          "name": "DuoDualPaneView aligns Chat and Terminal halves around the vertical physical crease gutter",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DDU-002"
+        },
+        {
+          "id": "MAP-7000ecc955e3",
+          "line": 67,
+          "kind": "reviewed-selector",
+          "name": "DuoTabletopLayout splits live display and ergonomic quick-key deck across the horizontal fold",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DDU-002"
+        }
+      ],
+      "sha256": "4b945c8fdaef6bdf56c444e35cef6964135c5c5c120ab6b32a020a4bb23eda8a"
+    },
+    "mobileapp/src/duo/layout.test.ts": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-4f5e9bebe04f",
+          "line": 4,
+          "kind": "reviewed-selector",
+          "name": "non-foldable devices keep standard sidebar width with zero crease gutter and disable all Duo modes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DDU-001"
+        },
+        {
+          "id": "MAP-b4a0041b5bfd",
+          "line": 16,
+          "kind": "reviewed-selector",
+          "name": "unfolded flat-landscape Duo aligns sidebar to physical center crease and enables dual-screen only for tmux agents",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DDU-001"
+        },
+        {
+          "id": "MAP-14327e842593",
+          "line": 35,
+          "kind": "reviewed-selector",
+          "name": "half-folded tabletop Duo activates tabletop layout unless fullscreen and leaves sidebar standard",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DDU-001"
+        }
+      ],
+      "sha256": "00ffcbec871c81eeccf5702fe52b98b31c11a50ae6eba74e29e544d6b7a53d35"
+    },
+    "mobileapp/src/screens/SplitShell.duo.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-099da5408ab7",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "SplitShell keeps standard 280pt sidebar on non-foldable 951x669 canvas and aligns to crease on flat-landscape Duo",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DDU-003"
+        }
+      ],
+      "sha256": "7f5c802e727ce01f26e0d3ee92144acc7e564e111822c8bcd4a3844a4e09f7c6"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
