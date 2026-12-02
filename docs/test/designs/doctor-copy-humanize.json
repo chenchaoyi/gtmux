@@ -1,0 +1,25 @@
+{
+  "id": "doctor-copy-humanize",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Replace literal translationese and redundant zero-count clutter in gtmux doctor storage/HQ warnings and OffMachineHint with plain, direct EN/ZH copy.",
+    "notes": "L1 Go unit tests verifying the updated doctor storage, wake queue, HQ memory, process materials, self-rotate, and OffMachineHint copy in EN and ZH."
+  },
+  "cases": [
+    {
+      "id": "DCH-001",
+      "layer": "L1",
+      "description": "Doctor storage, wake delivery, HQ records, process materials, self-rotate, and OffMachineHint emit plain EN/ZH copy without zero-count noise or literal translationese",
+      "setup": "Go unit test fixtures for rowWakeStorage, rowHQMemory, hqProcessMaterialsRow, rowHQSelfRotate, and OffMachineHint in both EN and ZH locales.",
+      "action": "Evaluate each doctor row and OffMachineHint under normal, uncertain/failed, and zero-count states.",
+      "expected": "Zero-count categories are omitted when non-empty categories exist, OffMachineHint reports local-only backup plainly without literal 'carries it off this disk' phrasing, and all guidance remains accurate and read-only.",
+      "planned_files": [
+        "internal/app/doctor_storage_workflow_test.go",
+        "internal/app/doctor_copy_humanize_test.go"
+      ]
+    }
+  ],
+  "seal": "1692b9a0b34aa12566288ec8324b918de85293f00913e1eb851ed0d0d3ea4e65"
+}

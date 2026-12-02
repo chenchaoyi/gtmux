@@ -88,9 +88,11 @@ func hqArchiveBackupHint(_ raw: String, _ l10n: L10n) -> String? {
     case "": return nil
     case "Time Machine is configured", "已配置 Time Machine":
         return l10n.tr("Time Machine is configured", "已配置 Time Machine")
-    case "a synced folder exists; put an export there", "有同步盘，导一份过去":
+    case "a synced folder exists; put an export there", "有同步盘，导一份过去",
+         "synced folder detected; export a copy there", "检测到云同步盘，建议导出备份到同步目录":
         return l10n.tr("A sync folder is available for an exported copy", "可将导出副本保存到同步文件夹")
-    case "nothing carries it off this disk", "没有任何东西把它带离这块盘":
+    case "nothing carries it off this disk", "没有任何东西把它带离这块盘",
+         "local disk only; no off-machine backup detected", "仅存本机，无异地备份":
         return l10n.tr("No backup destination detected", "未检测到备份位置")
     default: return raw
     }
