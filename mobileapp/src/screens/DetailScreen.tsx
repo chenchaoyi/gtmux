@@ -70,6 +70,11 @@ import {agentLabel} from './PaneBrowserScreen';
 import {BRAND, StatusColor, paletteFor} from '../ui/theme';
 import {TestIds} from '../constants/testIds';
 import {READING_WIDTH, SizeClass} from '../ui/layout';
+import {useDevicePosture} from '../duo/HingeContext';
+import {shouldUseDuoDualScreen, shouldUseDuoTabletop} from '../duo/layout';
+import {DuoWorkbenchToggle} from '../duo/DuoWorkbenchToggle';
+import {DuoDualPaneView} from '../duo/DuoDualPaneView';
+import {DuoTabletopLayout} from '../duo/DuoTabletopLayout';
 import {HoverPressable} from '../ui/HoverPressable';
 import {SidebarIcon} from '../ui/Icons';
 import {KeyBus} from '../keys/bus';
@@ -156,11 +161,14 @@ export function DetailView(props: Parameters<typeof PaneDetailView>[0]) {
   return <PaneDetailView {...props} />;
 }
 
+const DUO_DUAL_WORKBENCH_KEY = 'duo.dualWorkbench';
+
 function PaneDetailView({
   agent,
   onBack,
   onShowSidebar,
   onFullscreenChange,
+  onDuoWorkbenchChange,
   layout = 'compact',
   initialMode,
   openDiff,
@@ -172,6 +180,7 @@ function PaneDetailView({
   onBack?: () => void;
   onShowSidebar?: () => void;
   onFullscreenChange?: (fullscreen: boolean) => void;
+  onDuoWorkbenchChange?: (active: boolean) => void;
   layout?: SizeClass;
   initialMode?: DetailMode;
   openDiff?: boolean;
@@ -341,6 +350,22 @@ function PaneDetailView({
   const [terminalLayout, setTerminalLayout] = useState<TerminalLayout>('fit');
   const [terminalSelection, setTerminalSelection] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const posture = useDevicePosture();
+  const [duoDualPref, setDuoDualPref] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(DUO_DUAL_WORKBENCH_KEY).then(raw => {
+      if (raw === '1') setDuoDualPref(true);
+    }).catch(() => {});
+  }, []);
+  const toggleDuoDual = useCallback(() => {
+    setDuoDualPref(prev => {
+      const next = !prev;
+      AsyncStorage.setItem(DUO_DUAL_WORKBENCH_KEY, next ? '1' : '0').catch(() => {});
+      return next;
+    });
+  }, []);
+  const duoDualActive = shouldUseDuoDualScreen(posture, duoDualPref, isPlainPane, isNative, fullscreen);
+  const duoTabletopActive = shouldUseDuoTabletop(posture, fullscreen);
   const [pendingPrompt, setPendingPrompt] = useState('');
   const [pendingDelivered, setPendingDelivered] = useState(false);
   const [pendingDelivery, setPendingDelivery] = useState<SendDelivery | undefined>();
@@ -768,12 +793,19 @@ function PaneDetailView({
     () => captureIdentity === paneReadIdentity && hasPaneOutput(text),
     [text, captureIdentity, paneReadIdentity],
   );
-  const needChatLines = seenChat && mode === 'chat' && captureIdentity === paneReadIdentity && (live.status === 'working' || chatLiveOpen);
+  const needChatLines = seenChat && (mode === 'chat' || duoDualActive) && captureIdentity === paneReadIdentity && (live.status === 'working' || chatLiveOpen);
   const chatLineLimit = chatLiveOpen && chatLiveFull ? MOBILE_SCROLLBACK_LINES : LIVE_INITIAL_TAIL_LINES;
   const lines: AnsiLine[] = useMemo(
     () => (needChatLines ? parsePaneTextCached(text, chatLineCache.current, {}, chatLineLimit) : NO_LINES),
     [needChatLines, text, chatLineLimit],
   );
+
+  useEffect(() => {
+    if (duoDualActive) {
+      setSeenChat(true);
+      setSeenTerm(true);
+    }
+  }, [duoDualActive]);
 
   // Memoize the two HEAVY views by their real data deps so a mode switch (which
   // changes only `mode`/`switching`, not these deps) reuses the SAME element refs
@@ -782,9 +814,9 @@ function PaneDetailView({
   // trees in JS even when nothing changed — that was the "停顿 on unchanging content".
   const chatEl = useMemo(
     () => (
-      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]})} maxWidth={isWide ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} />
+      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]})} maxWidth={isWide && !duoDualActive ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} />
     ),
-    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, inputEnabled, sendPane, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, fullscreen, insets.top, isWide, collapse, chatJumpTarget],
+    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, inputEnabled, sendPane, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, duoDualActive, fullscreen, insets.top, isWide, collapse, chatJumpTarget],
   );
   // Codex pins the prompt of the turn on screen to the top row, cut to the pane's width
   // (ui/codexPinned). When that row is recognised, the full prompt from the conversation
@@ -852,40 +884,57 @@ function PaneDetailView({
     onFullscreenChange?.(fullscreen);
   }, [fullscreen, onFullscreenChange]);
 
-  const backdrop = fullscreen && mode === 'terminal' ? theme?.background || TERM_BG : pal.bg;
-  const dockWide = isWide && mode === 'chat';
+  useEffect(() => {
+    onDuoWorkbenchChange?.(duoDualActive);
+    return () => { onDuoWorkbenchChange?.(false); };
+  }, [duoDualActive, onDuoWorkbenchChange]);
 
-  return (
-    <KeyboardAvoidingView
-      testID={TestIds.detail.screen}
-      style={[styles.safe, {backgroundColor: backdrop}]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <StatusBar hidden={fullscreen} />
-      {/* Full-screen DROPS the top edge: the status bar is already hidden here, so that
-          inset was ~59pt of reserved nothing above a view whose whole point is reading
-          space, and the content layer then sat another 42pt below it. Both are reclaimed
-          — content runs to the physical top and the island crosses a SCROLLING region,
-          which you can always move. The exit control positions itself off the raw inset
-          instead (see `insets` above).
-          The HORIZONTAL edges stay in both modes: in landscape the notch is on a SIDE,
-          and without them the terminal and the chat run underneath it. They are 0 in
-          portrait, so they cost nothing there. */}
-      <SafeAreaView style={styles.safe} edges={safeAreaEdges(fullscreen, isWide)}>
-      {/* THE TOP CHROME FLOATS. It is drawn over the scroll view rather than above it in
-          the column, and folds by sliding out on `translateY` — the scroll view's frame
-          never changes. Three user reports came out of the version that animated HEIGHT
-          (the oscillation, the upward bounce, the scroll sticking at the fold point); all
-          three were consequences of resizing the viewport, so the mechanism is gone rather
-          than the symptoms patched. See `ui/liveEdge`.
-          The content underneath carries `topPad` = this height, so its OLDEST line can
-          still be scrolled clear of the chrome. */}
+  const backdrop = fullscreen && mode === 'terminal' ? theme?.background || TERM_BG : pal.bg;
+  const dockWide = isWide && mode === 'chat' && !duoDualActive && !duoTabletopActive;
+
+  const termPaneContent = (
+    <>
+      {termEl}
+      {/* D8: pane-loading feedback (until the first frame arrives) */}
+      {loading && !text && (
+        <View style={styles.loadingOverlay}>
+          <BrandLoader
+            size={40}
+            // This overlay sits ON the terminal, which is ALWAYS dark (#17171a),
+            // regardless of the app's light/dark theme. So it must use FIXED
+            // on-dark colors — NOT pal.fg/pal.fg2, which are near-black in light
+            // mode and made "Still connecting…" invisible on the dark terminal
+            // (the recurring dark-surface trap). Do not swap these back to pal.*.
+            neutral={TERM_LOADER_MARK}
+            label={
+              slow
+                ? lang === 'zh' ? '仍在连接…网络较慢' : 'Still connecting… slow network'
+                : lang === 'zh' ? '正在拉取屏幕…' : 'Loading screen…'
+            }
+            labelColor={TERM_LOADER_LABEL}
+          />
+        </View>
+      )}
+    </>
+  );
+
+  const mainStackEl = (
       <View style={styles.stack}>
-        {/* body: 对话 (glance) + 终端 (raw TUI). Both stay MOUNTED AND LAID OUT once
-            visited — they're absolutely stacked and we toggle only opacity/zIndex/
-            pointerEvents (compositor props, NO Yoga relayout), so after a mode's first
-            mount, switching is genuinely instant (display:none would relayout hundreds of
-            <Text> nodes — that was the lag). Each is lazily mounted. */}
+        {/* body: Chat (glance) + Terminal (raw TUI). Both stay mounted once visited so
+            switching is an instant compositor toggle. On unfolded flat-landscape iPhone Duo,
+            DuoDualPaneView displays both side-by-side across the physical center crease. */}
         <View style={styles.body}>
+      {duoDualActive ? (
+        <DuoDualPaneView
+          posture={posture}
+          pal={pal}
+          lang={lang}
+          badgeTop={chromeH + questionInset}
+          primary={chatEl}
+          secondary={<View style={styles.safe} testID={TestIds.detail.pane}>{termPaneContent}</View>}
+        />
+      ) : (
+        <>
       {seenChat && (
         <View
           style={[styles.layer, mode === 'chat' ? styles.layerOn : styles.layerOff]}
@@ -899,28 +948,10 @@ function PaneDetailView({
         style={[styles.layer, mode === 'terminal' ? styles.layerOn : styles.layerOff]}
         pointerEvents={mode === 'terminal' ? 'auto' : 'none'}
         testID={TestIds.detail.pane}>
-        {termEl}
-        {/* D8: pane-loading feedback (until the first frame arrives) */}
-        {loading && !text && (
-          <View style={styles.loadingOverlay}>
-            <BrandLoader
-              size={40}
-              // This overlay sits ON the terminal, which is ALWAYS dark (#17171a),
-              // regardless of the app's light/dark theme. So it must use FIXED
-              // on-dark colors — NOT pal.fg/pal.fg2, which are near-black in light
-              // mode and made "Still connecting…" invisible on the dark terminal
-              // (the recurring dark-surface trap). Do not swap these back to pal.*.
-              neutral={TERM_LOADER_MARK}
-              label={
-                slow
-                  ? lang === 'zh' ? '仍在连接…网络较慢' : 'Still connecting… slow network'
-                  : lang === 'zh' ? '正在拉取屏幕…' : 'Loading screen…'
-              }
-              labelColor={TERM_LOADER_LABEL}
-            />
-          </View>
-        )}
+        {termPaneContent}
       </View>
+      )}
+        </>
       )}
       {/* mode-switch loader — only the FIRST mount of a mode is slow (subsequent
           switches are an instant opacity toggle), so it covers just that. */}
@@ -1146,6 +1177,15 @@ function PaneDetailView({
             </View>
           )}
           <View style={styles.ctlRight}>
+            <DuoWorkbenchToggle
+              posture={posture}
+              active={duoDualActive}
+              isPlainPane={isPlainPane}
+              isNative={isNative}
+              pal={pal}
+              lang={lang}
+              onToggle={toggleDuoDual}
+            />
             <SessionToolsMenu pal={pal} lang={lang}
               onTrace={!isPlainPane && !isNative ? () => {Keyboard.dismiss(); setTraceOpen(true);} : undefined}
               onDiff={!isNative && !!live.pane_id ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} />
@@ -1171,8 +1211,9 @@ function PaneDetailView({
         </Animated.View>
       )}
       </View>
+  );
 
-      {/* approval card (B1): waiting → the agent's choices as number chips (1..N) */}
+  const bottomDockEl = (
       <View style={dockWide ? styles.dockColumn : undefined}>
       {isHQ && showRow(taskTally) && (
         <RunningRow tally={taskTally} lang={lang} restColor={pal.fg2} onOpen={() => setTasksOpen(true)} />
@@ -1246,6 +1287,31 @@ function PaneDetailView({
         />
       )}
       </View>
+  );
+
+  return (
+    <KeyboardAvoidingView
+      testID={TestIds.detail.screen}
+      style={[styles.safe, {backgroundColor: backdrop}]}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <StatusBar hidden={fullscreen} />
+      <SafeAreaView style={styles.safe} edges={safeAreaEdges(fullscreen, isWide)}>
+      {duoTabletopActive ? (
+        <DuoTabletopLayout
+          posture={posture}
+          pal={pal}
+          lang={lang}
+          topContent={mainStackEl}
+          bottomControls={bottomDockEl}
+          inputEnabled={inputEnabled}
+          onSendQuickKey={key => { void onSendKey({key}); }}
+        />
+      ) : (
+        <>
+          {mainStackEl}
+          {bottomDockEl}
+        </>
+      )}
 
       {/* "what did the agent change" — git diff of the pane's cwd */}
       <TasksSheet
