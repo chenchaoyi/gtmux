@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.227",
+    "en": [
+      "Adaptive workspace continuity: resizing between phone and tablet layouts keeps the active session mounted so drafts, scroll position, Diff, and Trace stay intact, with live root viewport metrics and consistent horizontal safe-area insets across screens and modals.",
+      "Clearer host diagnostics: `gtmux doctor` now reports storage, wake delivery, and HQ backup status in plain, concise language without redundant zero-count clutter."
+    ],
+    "zh": [
+      "自适应工作区无感切换：在手机与平板单双栏布局之间缩放时保持当前会话常驻不卸载，完整保留输入框草稿、滚动位置、Diff 与轨迹状态，并补齐实时视口尺寸与横屏安全区。",
+      "更清晰的主机诊断提示：`gtmux doctor` 精简了存储、唤醒队列与 HQ 备份状态文案，去掉冗余零计数和翻译腔表达。"
+    ]
+  },
+  {
     "version": "1.0.224",
     "en": [
       "Web UI reliability & polish: fixed Expand all steps, Workbench waiting-option replies, tile removal layout restore, and Trace jump-to-chat targeting; refined mobile bottom-sheet sizing, contrast, compose close order, and bilingual copy.",

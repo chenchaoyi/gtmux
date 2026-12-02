@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.227',
+    en: [
+      '- iPhone Duo & foldable dual-screen support: adopts the iOS UIWindowScene lifecycle with live viewport sizing, crease-aligned split layout, one-tap Chat + Terminal dual-screen workbench, and half-folded tabletop control deck with quick terminal keys.',
+      '- Adaptive workspace continuity: resizing, folding, or unfolding between compact and regular layouts keeps the active session mounted so drafts, scroll position, Diff, and Trace stay intact, with consistent horizontal safe-area insets across screens and modals.',
+      '- Clearer host diagnostics: `gtmux doctor` now reports storage, wake delivery, and HQ backup status in plain, concise language without redundant zero-count clutter.',
+    ],
+    zh: [
+      '- iPhone Duo 与折叠屏双屏适配：迁移至 iOS UIWindowScene 生命周期并实时同步窗口尺寸，支持折痕对齐分栏、对话与终端双屏联动工作台，以及半折桌面模式快捷操控台。',
+      '- 自适应工作区无感切换：在单栏与双栏之间缩放、折叠或展开时保持当前会话常驻不卸载，完整保留输入框草稿、滚动位置、Diff 与轨迹状态，并统一补齐横屏水平安全区。',
+      '- 更清晰的主机诊断提示：`gtmux doctor` 精简了存储、唤醒队列与 HQ 备份状态文案，去掉冗余零计数和翻译腔表达。',
+    ],
+  },
+  {
     version: '1.0.224',
     en: [
       '- Web UI reliability & polish: fixed Expand all steps, Workbench waiting-option replies, tile removal layout restore, and Trace jump-to-chat targeting; refined mobile bottom-sheet sizing, contrast, compose close order, and bilingual copy.',
