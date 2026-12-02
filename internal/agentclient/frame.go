@@ -5,6 +5,12 @@ import (
 	"strings"
 )
 
+// NormalizeFrame exposes dst composer chrome normalization so HQ wake and
+// rotation draft guards read DeepSeek Harness frames identically to WrapIO.
+func NormalizeFrame(frame string, colored bool) string {
+	return dstFrame(frame, colored)
+}
+
 // dst chrome is normalized only on the current compact composer row. The
 // shared draft guard still owns the decision; faint suggestions remain excluded.
 func dstFrame(frame string, colored bool) string {

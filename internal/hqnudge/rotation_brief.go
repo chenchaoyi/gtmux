@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
@@ -38,8 +39,17 @@ func liveRotationBriefTarget(pane string) rotationBriefTarget {
 	if hqpane.Find() != pane {
 		return rotationBriefTarget{}
 	}
-	f, err := resume.CodexFrontendForPaneReadiness(pane)
 	stamp := tmux.PaneGeneration(pane)
+	if a, ok := agentclient.ForPane(pane); ok && a.Agent == "dsh" {
+		return rotationBriefTarget{
+			Home: a.HomeID, Session: a.SessionID, Instance: a.Instance, PID: a.PID,
+			Stamp: stamp, MissingProof: stamp == "" || !a.InputReady,
+		}
+	}
+	if agentclient.CandidatePane(pane) {
+		return rotationBriefTarget{Stamp: stamp, MissingProof: true}
+	}
+	f, err := resume.CodexFrontendForPaneReadiness(pane)
 	var missing *resume.FrontendBindingError
 	target := rotationBriefTarget{
 		Home: f.HomeID, Session: f.SessionID, Instance: f.Instance, PID: f.PID,

@@ -192,6 +192,7 @@ MAP-e7f675c91bc6,L1,reviewed implementation,internal/app/doctor_layout_dsh_test.
 MAP-fe12560cb15e,L1,reviewed implementation,internal/app/doctor_layout_safety_test.go,13,reviewed-selector,TestGSS005CLIStorageAdmission,False,"GSS-005,GSS-007"
 MAP-2bcc26841705,L1,reviewed implementation,internal/app/doctor_layout_safety_test.go,49,reviewed-selector,TestGSS007DoctorRejectsPendingLayoutConflict,False,"GSS-005,GSS-007"
 MAP-fde505a4f21f,L1,reviewed implementation,internal/app/doctor_layout_test.go,15,reviewed-selector,TestGSS003CommandsGateInterruptedLayout,False,GSS-003
+MAP-9d785e03df41,L1,go:internal,internal/app/doctor_rotate_test.go,10,reviewed-selector,TestHQAD002DoctorSessionHealthReflectsCanRotate,False,HQ-AD-002
 LEG-11f8f7133cba,L1,Go core / CLI / server,internal/app/doctor_test.go,16,Test,TestRenderSectionsTally,False,legacy-not-retrospectively-reviewed
 LEG-0f94dea29a8c,L1,Go core / CLI / server,internal/app/doctor_test.go,32,Test,TestAdvisoryRemaining,False,legacy-not-retrospectively-reviewed
 LEG-7a93b0f03c02,L1,Go core / CLI / server,internal/app/doctor_test.go,57,Test,TestIsUTF8Locale,False,legacy-not-retrospectively-reviewed
@@ -325,6 +326,7 @@ LEG-22c10bb33192,L1,Go core / CLI / server,internal/app/hqmemory_row_test.go,30,
 LEG-7d78fb6a41eb,L1,Go core / CLI / server,internal/app/hqtranscript_agent_test.go,15,Test,TestStitchEarlierKeepsEachHQAgentsIdentity,False,legacy-not-retrospectively-reviewed
 LEG-150db10da0b7,L1,Go core / CLI / server,internal/app/hqtranscript_agent_test.go,45,Test,TestTranscriptOnlyStitchesSupervisorHistory,False,legacy-not-retrospectively-reviewed
 MAP-18b33fb21366,L1,reviewed implementation,internal/app/hqworkspace_briefing_test.go,11,reviewed-selector,TestWorkspaceDetailAndHTTPReadExposeBriefingAndDecisionStatus,False,HITL-003
+MAP-a9c0d17bd2e3,L1,go:internal,internal/app/hqworkspace_dsh_test.go,12,reviewed-selector,TestHQAD004WorkspaceConversationResolvesLiveDSHAndEnforcesHome,False,HQ-AD-004
 LEG-4658791c9323,L1,Go core / CLI / server,internal/app/hqworkspace_overview_test.go,10,Test,TestWorkspaceOverviewIsExplicitlyRequestedAndDoesNotEnlargeSidebarMatters,False,legacy-not-retrospectively-reviewed
 LEG-dc50bad5be70,L1,Go core / CLI / server,internal/app/hqworkspace_overview_test.go,41,Test,TestWorkspaceHTTPReadReusesExplicitStateWithoutWriting,False,legacy-not-retrospectively-reviewed
 LEG-70b4e7561792,L1,Go core / CLI / server,internal/app/hqworkspace_test.go,15,Test,TestWorkspaceWorkingHQAcceptsInputWithoutOverwritingDrafts,False,legacy-not-retrospectively-reviewed
@@ -1040,6 +1042,7 @@ LEG-246fbf77b84a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridg
 LEG-76341507a66a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,189,Test,TestReadyGate_NoPollWhileNotComposerReady,False,legacy-not-retrospectively-reviewed
 LEG-8ba16b7cfb3f,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,205,Test,TestReadyBlockerOf,False,legacy-not-retrospectively-reviewed
 LEG-6d4054d7d099,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,236,Test,TestReadyGate_GtmuxItselfIsNotTheAgent,False,legacy-not-retrospectively-reviewed
+MAP-379b55853827,L1,go:internal,internal/dispatchbridge/dsh_agentkey_test.go,10,reviewed-selector,TestHQAD001AgentKeyUnwrapsEnvAndTerminalClients,False,HQ-AD-001
 MAP-347092126c04,L1,reviewed implementation,internal/dispatchbridge/retired_codex_reused_pane_test.go,17,reviewed-selector,TestRCR001_DispatchIOSkipsRetiredCodexNativeSubmitForOtherKnownAgent,False,RCR-001
 LEG-aa275da099d8,L1,Go core / CLI / server,internal/dispatchbridge/terminal_ready_test.go,12,Test,TestTerminalReadinessWaitsForItsNativeReceiverAndGrant,False,legacy-not-retrospectively-reviewed
 LEG-c90a78f18b0d,L1,Go core / CLI / server,internal/docs/docs_test.go,87,Test,TestMarkedDocsAreFoundAtAnyDepth,False,legacy-not-retrospectively-reviewed
@@ -1338,6 +1341,7 @@ LEG-24d3c84a465a,L1,Go core / CLI / server,internal/hook/usagewatch_audit_test.g
 LEG-f3aa2cccb3e3,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,8,Test,TestParsers,False,legacy-not-retrospectively-reviewed
 LEG-35d57d559cde,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,27,Test,TestGatherUsesTheCommandsOutput,False,legacy-not-retrospectively-reviewed
 LEG-abe665dd20ef,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,60,Test,TestOSReleaseIsParsedAsData,False,legacy-not-retrospectively-reviewed
+MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,18,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,HQ-AD-002
 LEG-881c76198edb,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,13,Test,TestAutomaticGeneratedRelayVariants,False,legacy-not-retrospectively-reviewed
 LEG-618e86c9a264,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,126,Benchmark,BenchmarkSmallRecordArchive4800,False,legacy-not-retrospectively-reviewed
 LEG-01098dda3d23,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,127,Benchmark,BenchmarkSmallRecordArchive7000,False,legacy-not-retrospectively-reviewed
@@ -1371,6 +1375,7 @@ LEG-247cd98ca75c,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,150,T
 LEG-4c52936d0ced,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,229,Test,TestHygieneKeepsALivePanesMarkers,False,legacy-not-retrospectively-reviewed
 LEG-203ef54cdfff,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,243,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-4aac3058d408,L1,Go core / CLI / server,internal/hq/distill_test.go,5,Test,TestShouldDistill,False,legacy-not-retrospectively-reviewed
+MAP-76cd2f1defcb,L1,go:internal,internal/hq/dsh_launch_test.go,11,reviewed-selector,TestHQAD001DeepSeekHarnessLaunchResolution,False,HQ-AD-001
 LEG-b93c1dc8efc6,L1,Go core / CLI / server,internal/hq/eventsattr_test.go,13,Test,TestAttributedPaneFromSession,False,legacy-not-retrospectively-reviewed
 LEG-21646333b344,L1,Go core / CLI / server,internal/hq/eventsattr_test.go,25,Test,TestRecordedPaneIsNeverOverridden,False,legacy-not-retrospectively-reviewed
 LEG-885fbff68cea,L1,Go core / CLI / server,internal/hq/eventsattr_test.go,35,Test,TestNoSessionMeansNoAttribution,False,legacy-not-retrospectively-reviewed
@@ -1577,8 +1582,10 @@ LEG-4e5f8c43a6a8,L1,Go core / CLI / server,internal/hq/watchdog_test.go,42,Test,
 LEG-299a386d0b2e,L1,Go core / CLI / server,internal/hq/watchdog_test.go,64,Test,TestWatchdogMarker_OncePerEpisode,False,legacy-not-retrospectively-reviewed
 LEG-b69f5d669218,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,11,Test,TestBothChartersTeachUsableExistingGoalRegistration,False,legacy-not-retrospectively-reviewed
 MAP-f53cfe91b099,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,39,reviewed-selector,TestBothChartersTeachHITLHumanReadableReporting,False,"HQIL-003,HITL-004"
+MAP-5ea96f03b354,L1,go:internal,internal/hqinput/dsh_rotation_test.go,10,reviewed-selector,TestHQAD003RotationBriefAndWindowSupportDSHAndAgy,False,HQ-AD-003
 LEG-e3fbf38a42ec,L1,Go core / CLI / server,internal/hqinput/lease_test.go,9,Test,TestCompetingChannelsHoldRatherThanOverwriteAndResumeAfterRelease,False,legacy-not-retrospectively-reviewed
 LEG-fdd84b1b101f,L1,Go core / CLI / server,internal/hqinput/lease_test.go,29,Test,TestInputLeaseFailureIsExplicit,False,legacy-not-retrospectively-reviewed
+MAP-22e623f2ae67,L1,go:internal,internal/hqnudge/dsh_wake_test.go,11,reviewed-selector,TestHQAD003DSHNativeWakeAndFrameNormalization,False,HQ-AD-003
 LEG-091421d02382,L1,Go core / CLI / server,internal/hqnudge/hqinput_test.go,10,Test,TestPublicWakeChannelsKeepQueueWhileWorkspaceOwnsInput,False,legacy-not-retrospectively-reviewed
 LEG-1143100107a6,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,175,Test,TestDeliver_DraftPresent_QueuesNoSend,False,legacy-not-retrospectively-reviewed
 LEG-5feea82043db,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,190,Test,TestDeliver_EmptyBox_DeliversOnce,False,legacy-not-retrospectively-reviewed

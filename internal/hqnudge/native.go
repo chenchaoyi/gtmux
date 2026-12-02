@@ -21,7 +21,7 @@ func prepareNativeWake(pane string) func(payload, id string) (dispatch.Result, b
 
 func prepareNativeWakeFor(pane string, opts dispatch.Opts, hold func() string) func(payload, id string) (dispatch.Result, bool) {
 	io := nativeWakeIO(pane, "codex")
-	if io.SubmitNative == nil {
+	if io.SubmitNative == nil && io.Accepted == nil {
 		return nil
 	}
 	// An addressed briefing has its own exact binding and native admission.
@@ -42,6 +42,21 @@ func prepareNativeWakeFor(pane string, opts dispatch.Opts, hold func() string) f
 		return ""
 	}
 	opts.Pane, opts.HasComposer, opts.IdleWakeInput = pane, true, true
+	if io.SubmitNative == nil && io.Accepted != nil {
+		// Terminal-bridge agents (such as DeepSeek Harness via dst) verify via
+		// WrapIO's durable receipt rather than SubmitNative; configure bounded
+		// receipt-backed dispatch options without clobbering user drafts.
+		opts.HookEquipped = true
+		if opts.DeliverTimeout <= 0 {
+			opts.DeliverTimeout = 6
+		}
+		if opts.PasteRetries <= 0 {
+			opts.PasteRetries = 2
+		}
+		if opts.EnterRetries <= 0 {
+			opts.EnterRetries = 1
+		}
+	}
 	return func(payload, id string) (dispatch.Result, bool) {
 		delivery := opts
 		delivery.DeliveryID = "hq-wake-" + id

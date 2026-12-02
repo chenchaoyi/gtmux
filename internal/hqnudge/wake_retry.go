@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
@@ -97,6 +98,8 @@ func liveWakeIdentity(pane string) string {
 	var identity string
 	if f, ok := resume.CodexFrontendForPane(pane); ok {
 		identity = fmt.Sprintf("%s:%s:%s:%d:%s", f.HomeID, f.SessionID, f.Instance, f.BackendPID, f.BackendStart)
+	} else if a, ok := agentclient.ForPane(pane); ok {
+		identity = fmt.Sprintf("%s:%s:%s:%s:%d:%d", a.Agent, a.HomeID, a.SessionID, a.Instance, a.PID, a.BindingEpoch)
 	} else {
 		loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}")
 		r, ok := resume.LoadLive(loc)

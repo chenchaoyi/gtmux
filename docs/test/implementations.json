@@ -7551,5 +7551,61 @@
       "MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type",
       "MOB-AUD-002 UsageSheet empty weekBars"
     ]
+  },
+  "internal/hq/dsh_launch_test.go": {
+    "cases": [
+      "HQ-AD-001"
+    ],
+    "selectors": [
+      "TestHQAD001DeepSeekHarnessLaunchResolution"
+    ]
+  },
+  "internal/dispatchbridge/dsh_agentkey_test.go": {
+    "cases": [
+      "HQ-AD-001"
+    ],
+    "selectors": [
+      "TestHQAD001AgentKeyUnwrapsEnvAndTerminalClients"
+    ]
+  },
+  "internal/hq/agy_dsh_rotation_test.go": {
+    "cases": [
+      "HQ-AD-002"
+    ],
+    "selectors": [
+      "TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression"
+    ]
+  },
+  "internal/app/doctor_rotate_test.go": {
+    "cases": [
+      "HQ-AD-002"
+    ],
+    "selectors": [
+      "TestHQAD002DoctorSessionHealthReflectsCanRotate"
+    ]
+  },
+  "internal/hqnudge/dsh_wake_test.go": {
+    "cases": [
+      "HQ-AD-003"
+    ],
+    "selectors": [
+      "TestHQAD003DSHNativeWakeAndFrameNormalization"
+    ]
+  },
+  "internal/hqinput/dsh_rotation_test.go": {
+    "cases": [
+      "HQ-AD-003"
+    ],
+    "selectors": [
+      "TestHQAD003RotationBriefAndWindowSupportDSHAndAgy"
+    ]
+  },
+  "internal/app/hqworkspace_dsh_test.go": {
+    "cases": [
+      "HQ-AD-004"
+    ],
+    "selectors": [
+      "TestHQAD004WorkspaceConversationResolvesLiveDSHAndEnforcesHome"
+    ]
   }
 }

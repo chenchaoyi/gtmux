@@ -42,6 +42,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/driver"
@@ -141,16 +142,34 @@ var prod = io{
 		}
 		return false
 	},
-	capture:      tmux.CapturePane,
-	captureColor: tmux.CaptureFullColor,
-	captureFull:  tmux.CaptureFull,
-	paste:        tmux.Paste,
-	enter:        func(pane string) error { return tmux.SendKey(pane, "Enter") },
-	sleep:        func() { time.Sleep(twoFrameGap) },
-	nowNano:      func() int64 { return time.Now().UnixNano() },
-	inMode:       tmux.InMode,
+	capture: func(pane string) string {
+		frame := tmux.CapturePane(pane)
+		if _, ok := agentclient.ForPane(pane); ok || agentclient.CandidatePane(pane) {
+			return agentclient.NormalizeFrame(frame, false)
+		}
+		return frame
+	},
+	captureColor: func(pane string) string {
+		frame := tmux.CaptureFullColor(pane)
+		if _, ok := agentclient.ForPane(pane); ok || agentclient.CandidatePane(pane) {
+			return agentclient.NormalizeFrame(frame, true)
+		}
+		return frame
+	},
+	captureFull: tmux.CaptureFull,
+	paste:       tmux.Paste,
+	enter:       func(pane string) error { return tmux.SendKey(pane, "Enter") },
+	sleep:       func() { time.Sleep(twoFrameGap) },
+	nowNano:     func() int64 { return time.Now().UnixNano() },
+	inMode:      tmux.InMode,
 	receipt: func(pane, needle string, since int64) driver.Verdict {
-		d := driver.For(strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}")))
+		agent := strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
+		if _, ok := resume.CodexFrontendForPane(pane); ok {
+			agent = "codex"
+		} else if a, ok := agentclient.ForPane(pane); ok && a.Agent != "" {
+			agent = a.Agent
+		}
+		d := driver.For(agent)
 		if d.Receipt == nil {
 			return driver.NoEvidence
 		}
@@ -159,6 +178,9 @@ var prod = io{
 	foreground: func(pane string) string {
 		if _, ok := resume.CodexFrontendForPane(pane); ok {
 			return "codex"
+		}
+		if a, ok := agentclient.ForPane(pane); ok && a.Agent != "" {
+			return a.Agent
 		}
 		return strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
 	},

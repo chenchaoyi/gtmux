@@ -406,8 +406,11 @@ func hqConsumptionCheck(now int64) dcheck {
 // without a row here the only detector left is the commander noticing that HQ believed
 // something he never said. That is exactly how it surfaced on 2026-08-03.
 func hqSessionHealthCheck(now int64) dcheck {
+	return hqSessionHealthCheckFor(hq.SessionHealthStatus(now))
+}
+
+func hqSessionHealthCheckFor(h hq.SessionHealthRow) dcheck {
 	label := i18n.Tr("HQ conversation health", "HQ 对话健康")
-	h := hq.SessionHealthStatus(now)
 	switch h.State {
 	case hq.MaintenanceNever:
 		// No live HQ, or no session recorded for it yet. Informational, NOT a warning: an
@@ -419,6 +422,11 @@ func hqSessionHealthCheck(now int64) dcheck {
 		// The FIGURES stay in the value column (same shape as the healthy row, so the two
 		// are comparable at a glance) and the crossed threshold leads the note — it is the
 		// reason, and a reader who disputes it needs to see which line was crossed.
+		if !h.CanRotate {
+			return dcheck{stRec, label, h.Figures(),
+				i18n.Tr("over "+h.Over+". This HQ agent has no automatic reset command; bring the board and knowledge base current and start a fresh HQ conversation manually",
+					"越线 "+h.Over+"。当前 HQ agent 暂不支持自动轮换；请先把态势板与知识库写到最新，再手动开启新会话")}
+		}
 		return dcheck{stRec, label, h.Figures(),
 			i18n.Tr("over "+h.Over+". HQ should bring its board and knowledge base current, "+
 				"hand off, then `gtmux hq --rotate`",

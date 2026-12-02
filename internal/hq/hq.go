@@ -44,12 +44,13 @@ import (
 
 // Bump the version when the shipped entry or any runbook changes. History is
 // available in git; the fingerprint test covers both languages and every file.
-const hqPlaybookVersion = 73
+const hqPlaybookVersion = 74
 
 // playbookFingerprints files the charter text under the version that carries it, so an
 // edit that forgets to bump the number fails instead of shipping to nobody (see
 // playbook_version_test.go for why the floors above cannot catch that).
 var playbookFingerprints = map[int]string{
+	74: "d8d7412274a30fdd",
 	73: "c6293c362b3c8d0e",
 	72: "056a17024c42cf58",
 	71: "e77a70791a66f0bb",
@@ -1064,7 +1065,7 @@ func deliverHQBriefing(pane, agentCmd string) {
 	// Non-fatal, but not SILENT. A refusal here has a cause the operator can act on — most
 	// plainly a draft already sitting in the box — and swallowing it leaves an HQ that
 	// simply never briefs, with nothing on screen to explain why.
-	res := deliverHQBriefingInput(dispatchbridge.DispatchIO(pane),
+	res := deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
 		dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
 	diag.Did("act.hq.brief", pane, briefOutcome(res), "delivered HQ's startup briefing",
 		"state", string(res.State), "judgedBy", res.JudgedBy, "how", "inline",

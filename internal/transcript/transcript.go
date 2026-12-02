@@ -583,7 +583,7 @@ func AgentForSession(sessionID string) string {
 		return ""
 	}
 	var found string
-	for _, agent := range []string{"claude", "codex", "kimi", "opencode", "agy"} {
+	for _, agent := range []string{"claude", "codex", "kimi", "opencode", "agy", "dsh"} {
 		if LogPath(agent, sessionID) == "" {
 			continue
 		}
