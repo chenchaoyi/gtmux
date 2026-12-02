@@ -87,6 +87,64 @@ async function start() {
         }
         const id = url.searchParams.get('id');
         if (['/api/pane', '/api/transcript', '/api/diff'].includes(p) && !id) return json(res, 400, {error: 'missing id'});
+        if (p === '/api/hq/board') {
+          res.setHeader('Cache-Control', 'no-store');
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          return json(res, 200, state.hqBoard || {exists: true, updated_at: now - 120, text: '## Fleet Board\n\n- **Web QA** investigating retries\n- Release v1.0.225 healthy'});
+        }
+        if (p === '/api/hq/knowledge') {
+          res.setHeader('Cache-Control', 'no-store');
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          const base = state.hqKnowledge || {
+            entries: [
+              {id: 'pitfalls/alias-noop', topic: 'pitfalls', kind: 'pitfalls', title: 'Interactive alias skips rm', lang: 'en', alt_lang: 'zh', alt_title: '交互式别名跳过 rm', at: now - 300, hits: 4, promoted_at: now - 100},
+              {id: 'workflows/release-flow', topic: 'workflows', kind: 'howto', title: 'Release verification steps', lang: 'en', at: now - 3600, hits: 11, landed_at: now - 500, landed_ref: 'PR #2016'},
+            ],
+            topics: [
+              {name: 'pitfalls', count: 1, builtin: true},
+              {name: 'workflows', count: 1, builtin: true},
+            ],
+            promotions: {pending: 1},
+            candidates: {pending: 1},
+            candidate_items: [
+              {key: 'pitfalls/bin-rm', topic: 'pitfalls', lesson: 'Use /bin/rm in automation scripts', source: 'transcript', pane: '%901', at: now - 60},
+            ],
+          };
+          const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+          const topic = (url.searchParams.get('topic') || '').trim();
+          const entries = (base.entries || []).filter(e => {
+            if (topic && e.topic !== topic) return false;
+            if (!q) return true;
+            return [e.id, e.title, e.alt_title, e.topic, e.kind].some(v => String(v || '').toLowerCase().includes(q));
+          });
+          return json(res, 200, {...base, entries});
+        }
+        if (p === '/api/hq/knowledge/entry') {
+          res.setHeader('Cache-Control', 'no-store');
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          const entryId = url.searchParams.get('id') || '';
+          const map = state.hqKnowledgeEntries || {
+            'pitfalls/alias-noop': {id: 'pitfalls/alias-noop', topic: 'pitfalls', kind: 'pitfalls', title: 'Interactive alias skips rm', lang: 'en', alt_lang: 'zh', alt_title: '交互式别名跳过 rm', at: now - 300, hits: 4, body: 'Always call `/bin/rm` in non-interactive shells.', alt_body: '在非交互脚本中始终使用 `/bin/rm`。'},
+            'workflows/release-flow': {id: 'workflows/release-flow', topic: 'workflows', kind: 'howto', title: 'Release verification steps', lang: 'en', at: now - 3600, hits: 11, landed_ref: 'PR #2016', body: 'Run `make check` and verify local install.'},
+          };
+          const found = map[entryId];
+          return json(res, found ? 200 : 404, found || {error: 'no such entry'});
+        }
+        if (p === '/api/hq/events') {
+          res.setHeader('Cache-Control', 'no-store');
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          const allEvents = state.hqEvents || [
+            {event: 'Waiting', severity: 'important', agent: 'Claude Code', pane: '%902', session: 'Web QA', ts: now - 60, summary: 'Approve deploy plan'},
+            {event: 'Stop', severity: 'notable', agent: 'Codex', pane: '%901', session: 'Web QA', ts: now - 180, summary: 'Retries verified'},
+            {event: 'gtmux:audit:send', severity: 'routine', pane: '%901', ts: now - 240, outcome: 'landed'},
+          ];
+          const sev = url.searchParams.get('severity') || '';
+          const acts = url.searchParams.get('acts') === '1';
+          const rank = {routine: 0, notable: 1, important: 2};
+          const floor = rank[sev] || 0;
+          const rows = allEvents.filter(ev => (rank[ev.severity || 'routine'] || 0) >= floor && (!acts || String(ev.event || '').startsWith('gtmux:audit:')));
+          return json(res, 200, rows);
+        }
         if (p === '/api/hq/workspace') {
           res.setHeader('Cache-Control','no-store');
           if(!state.share.all)return json(res,403,{error:'forbidden: not shared'});

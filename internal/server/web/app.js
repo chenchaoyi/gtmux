@@ -186,6 +186,7 @@
     ['chat-ro', {text: T('Read-only · ask the owner to enable input for this pane.', '只读 · 可请分享者开启此窗格的输入。')}],
     ['pane-ro', {text: T('🔒 Input is not allowed in this pane', '🔒 此窗格不允许输入')}],
     ['wb-snap', {html: '<span class="wb-sw"></span>' + T('Snap to grid', '对齐网格'), title: T('Snap to grid', '对齐网格')}],
+    ['wb-panes', {html: uiIcon('layout') + T('All panes', '所有窗格'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
     ['wb-preset', {html: uiIcon('layout') + T('Layout', '布局') + '<span id="wb-preset-cur"></span>' + uiIcon('chevron'), title: T('Layout presets', '布局预设')}],
     // The focus bar, the appearance panel and the workbench rail (%12, 2026-10-06: these
     // stayed English on a Chinese page; the test above only caught the other direction).
@@ -215,6 +216,10 @@
     ['settings-terminal-hint', {text: T('Font and size for the terminal display.', '字体和字号仅用于终端画面。')}],
     ['settings-close', {html: uiIcon('close'), label: T('Close settings', '关闭设置'), title: T('Close settings', '关闭设置')}],
     ['settings-reset', {text: T('Reset', '恢复默认')}],
+    ['settings-disconnect', {text: T('Disconnect this browser', '断开此浏览器')}],
+    ['settings-disconnect-note', {text: T('Clears this browser’s saved credential and unsent drafts, and returns to the access screen. Other devices are unaffected.', '将清除当前浏览器保存的凭证与未发送草稿，并返回配对页面。不影响其他已配对设备。')}],
+    ['settings-disconnect-yes', {text: T('Confirm disconnect', '确认断开')}],
+    ['settings-disconnect-no', {text: T('Cancel', '取消')}],
     ['chat-size-lbl', {text: T('Text size', '正文字号')}],
     ['session-trace', {title: T('Trace', '轨迹'), html: uiIcon('trace') + T('Trace', '轨迹')}],
     ['session-diff', {title: 'Diff', html: uiIcon('diff') + 'Diff'}],
@@ -354,7 +359,7 @@
     $('settings').hidden = true; hidePresetMenu(); closeCmdk(); $('cmdk-list').textContent = ''; hideFocusChrome();
     ['identity', 'wb-identity', 'guest-scope'].forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
     SHARE = {known: false, input: false, all: false, panes: {}};
-    curPane = null; curAgent = null; lastAgents = [];
+    curPane = null; curAgent = null; lastAgents = []; panesFromWB = false;
     lastTurns = []; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
     if (paneComposer) paneComposer.reset();
     WB.agents = [];
@@ -858,7 +863,9 @@
       icon: p.tier === 'agent' ? p.icon : undefined,
     };
   }
+  var panesFromWB = false;
   function openPanes() {
+    panesFromWB = !!WB.on;
     show('panes'); $('bar').hidden = true;
     clearInterval(radarTimer); radarTimer = null;
     clearInterval(paneTimer); paneTimer = null; clearInterval(chatTimer); chatTimer = null;
@@ -1143,7 +1150,17 @@
     if (bits.length) sub.appendChild(document.createTextNode('  ·  ' + bits.join('  ·  ')));
     tx.appendChild(nm); tx.appendChild(sub); row.appendChild(tx);
     var ch = document.createElement('span'); ch.className = 'pb-chev'; ch.innerHTML = uiIcon('right'); row.appendChild(ch);
-    row.onclick = function () { var live = byId(lastAgents, p.pane_id); openAgent(live || a); };
+    row.onclick = function () {
+      var target = byId(lastAgents, p.pane_id) || a;
+      if (panesFromWB && isWide()) {
+        panesFromWB = false;
+        startWorkbench();
+        var tile = addTile(target);
+        flashTile(tile);
+      } else {
+        openAgent(target);
+      }
+    };
     keyboardLink(row, row.onclick);
     return row;
   }
@@ -3474,9 +3491,10 @@
   }
   var dialogSequence = 0;
   function hqMattersButton() {
-    var btn = el('button', 'hq-matters-btn', T('Matters', '事项'));
+    var btn = el('button', 'hq-matters-btn', T('HQ Hub', 'HQ 中心'));
     btn.type = 'button';
-    btn.setAttribute('aria-label', T('HQ matters', 'HQ 事项'));
+    btn.setAttribute('aria-label', T('Open HQ Hub', '打开 HQ 中心'));
+    btn.setAttribute('data-testid', 'hq-hub-btn');
     btn.onclick = function (e) { e.stopPropagation(); openHQMatters(); };
     return btn;
   }
@@ -3497,13 +3515,95 @@
     }
     return true;
   }
-  function openHQMatters(initialMatterID) {
-    if (!SHARE.all || !window.GtmuxHQMatter) return;
-    var sheet = browserDialog(T('HQ matters', 'HQ 事项'));
+  function openHQMatters(initialMatterID, initialTab) {
+    if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub)) return;
+    var sheet = browserDialog(T('HQ Hub', 'HQ 中心'));
     sheet.el.classList.add('hq-matters-dialog');
     var credential = token, closed = false, requestSeq = 0;
     sheet.onClose = function () { closed = true; requestSeq++; };
     function alive(seq) { return !closed && sheet.el.open && credential === token && seq === requestSeq; }
+
+    var tabs = [
+      {id: 'matters', label: T('Matters', '事项')},
+      {id: 'board', label: T('Board', '态势板')},
+      {id: 'knowledge', label: T('Knowledge', '知识库')},
+      {id: 'events', label: T('Events', '事件流')},
+    ];
+    var activeTab = initialTab && tabs.some(function (tb) { return tb.id === initialTab; }) ? initialTab : 'matters';
+    var kbState = {query: '', topic: '', sort: 'recent', data: null};
+    var eventsState = {severity: '', acts: false};
+
+    var tablist = document.createElement('div');
+    tablist.className = 'hq-hub-tabs';
+    tablist.setAttribute('role', 'tablist');
+    tablist.setAttribute('aria-label', T('HQ sections', 'HQ 分区'));
+    var panelId = 'hq-hub-panel-' + (++dialogSequence);
+    sheet.body.id = panelId;
+    sheet.body.setAttribute('role', 'tabpanel');
+
+    var tabButtons = {};
+    function syncTabState() {
+      tabs.forEach(function (tb) {
+        var btn = tabButtons[tb.id];
+        var on = tb.id === activeTab;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-selected', String(on));
+        btn.tabIndex = on ? 0 : -1;
+      });
+      if (tabButtons[activeTab]) {
+        sheet.body.setAttribute('aria-labelledby', tabButtons[activeTab].id);
+      }
+    }
+
+    function selectTab(id) {
+      activeTab = id;
+      syncTabState();
+      if (id === 'matters') loadList();
+      else if (id === 'board') loadBoard();
+      else if (id === 'knowledge') loadKnowledge();
+      else if (id === 'events') loadEvents();
+    }
+
+    tabs.forEach(function (tb, idx) {
+      var btn = el('button', 'hq-hub-tab', tb.label);
+      btn.type = 'button';
+      btn.id = panelId + '-tab-' + tb.id;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-controls', panelId);
+      btn.setAttribute('data-hq-tab', tb.id);
+      btn.onclick = function () { selectTab(tb.id); };
+      btn.onkeydown = function (e) {
+        var next = -1;
+        if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = tabs.length - 1;
+        if (next >= 0) {
+          e.preventDefault();
+          var target = tabButtons[tabs[next].id];
+          target.focus();
+          selectTab(tabs[next].id);
+        }
+      };
+      tabButtons[tb.id] = btn;
+      tablist.appendChild(btn);
+    });
+    sheet.el.insertBefore(tablist, sheet.body);
+    syncTabState();
+
+    function renderTabError(msg, retryFn) {
+      sheet.body.innerHTML = '';
+      var box = el('div', 'hq-hub-error');
+      box.appendChild(el('p', 'hq-matters-empty', msg));
+      if (typeof retryFn === 'function') {
+        var retry = el('button', 'dialog-secondary', T('Retry', '重试'));
+        retry.type = 'button';
+        retry.onclick = retryFn;
+        box.appendChild(retry);
+      }
+      sheet.body.appendChild(box);
+    }
+
     function loadList() {
       var seq = ++requestSeq;
       sheet.body.innerHTML = '';
@@ -3522,8 +3622,7 @@
         }));
       }).catch(function () {
         if (!alive(seq)) return;
-        sheet.body.innerHTML = '';
-        sheet.body.appendChild(el('p', 'hq-matters-empty', T('Unable to load HQ matters.', '暂时无法读取 HQ 事项。')));
+        renderTabError(T('Unable to load HQ matters.', '暂时无法读取 HQ 事项。'), loadList);
       });
     }
     function loadMatter(id) {
@@ -3551,11 +3650,120 @@
         }));
       }).catch(function () {
         if (!alive(seq)) return;
-        sheet.body.innerHTML = '';
-        sheet.body.appendChild(el('p', 'hq-matters-empty', T('Unable to load this matter.', '暂时无法读取该事项。')));
+        renderTabError(T('Unable to load this matter.', '暂时无法读取该事项。'), function () { loadMatter(id); });
       });
     }
-    if (initialMatterID) loadMatter(initialMatterID); else loadList();
+    function loadBoard() {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading situation board…', '正在加载态势板…')));
+      api('/api/hq/board').then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (data) {
+        if (!data || !alive(seq)) return;
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(window.GtmuxHQHub.renderBoardView(document, data, {
+          zh: ZH,
+          renderMarkdown: mdRender,
+          onRefresh: loadBoard,
+        }));
+      }).catch(function () {
+        if (!alive(seq)) return;
+        renderTabError(T('Unable to load situation board.', '暂时无法读取态势板。'), loadBoard);
+      });
+    }
+    function renderKnowledgeList(data) {
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(window.GtmuxHQHub.renderKnowledgeIndex(document, data, {
+        zh: ZH,
+        query: kbState.query,
+        topic: kbState.topic,
+        sort: kbState.sort,
+        onQueryChange: function (q) { kbState.query = q; loadKnowledge(); },
+        onTopicChange: function (tp) { kbState.topic = tp; loadKnowledge(); },
+        onSortChange: function (sort) { kbState.sort = sort; if (kbState.data) renderKnowledgeList(kbState.data); else loadKnowledge(); },
+        onRefresh: loadKnowledge,
+        onSelect: loadKnowledgeEntry,
+      }));
+    }
+    function loadKnowledge() {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading knowledge base…', '正在加载知识库…')));
+      var params = [];
+      if (kbState.query) params.push('q=' + encodeURIComponent(kbState.query));
+      if (kbState.topic) params.push('topic=' + encodeURIComponent(kbState.topic));
+      var url = '/api/hq/knowledge' + (params.length ? '?' + params.join('&') : '');
+      api(url).then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (data) {
+        if (!data || !alive(seq)) return;
+        kbState.data = data;
+        renderKnowledgeList(data);
+      }).catch(function () {
+        if (!alive(seq)) return;
+        renderTabError(T('Unable to load knowledge base.', '暂时无法读取知识库。'), loadKnowledge);
+      });
+    }
+    function loadKnowledgeEntry(id) {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading entry…', '正在加载知识条目…')));
+      api('/api/hq/knowledge/entry?id=' + encodeURIComponent(id)).then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (entry) {
+        if (!entry || !alive(seq)) return;
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(window.GtmuxHQHub.renderKnowledgeDetail(document, entry, {
+          zh: ZH,
+          renderMarkdown: mdRender,
+          onBack: function () { if (kbState.data) renderKnowledgeList(kbState.data); else loadKnowledge(); },
+        }));
+      }).catch(function () {
+        if (!alive(seq)) return;
+        renderTabError(T('Unable to load this entry.', '暂时无法读取该知识条目。'), function () { loadKnowledgeEntry(id); });
+      });
+    }
+    function loadEvents() {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading HQ events…', '正在加载 HQ 事件…')));
+      var params = ['limit=60'];
+      if (eventsState.severity) params.push('severity=' + encodeURIComponent(eventsState.severity));
+      if (eventsState.acts) params.push('acts=1');
+      api('/api/hq/events?' + params.join('&')).then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (rows) {
+        if (!rows || !alive(seq)) return;
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(window.GtmuxHQHub.renderEventsView(document, rows, {
+          zh: ZH,
+          severity: eventsState.severity,
+          acts: eventsState.acts,
+          onSeverityChange: function (sev) { eventsState.severity = sev; loadEvents(); },
+          onActsChange: function (nextActs) { eventsState.acts = nextActs; loadEvents(); },
+          onRefresh: loadEvents,
+        }));
+      }).catch(function () {
+        if (!alive(seq)) return;
+        renderTabError(T('Unable to load HQ events.', '暂时无法读取 HQ 事件。'), loadEvents);
+      });
+    }
+
+    if (initialMatterID) loadMatter(initialMatterID);
+    else selectTab(activeTab);
   }
 
   function browserDialog(title) {
@@ -3614,7 +3822,7 @@
           currentHQ.appendChild(el('p', '', T('Current information; the agent at delivery may differ.', '当前信息；发信时的 Agent 可能不同。'))); sheet.body.appendChild(currentHQ);
         }
         if (SHARE.all) {
-          var openMattersBtn = el('button', 'dialog-secondary hq-matters-open', T('HQ matters', '查看 HQ 事项'));
+          var openMattersBtn = el('button', 'dialog-secondary hq-matters-open', T('Open HQ Hub', '打开 HQ 中心'));
           openMattersBtn.type = 'button';
           openMattersBtn.onclick = function () { sheet.el.close(); openHQMatters(); };
           sheet.body.appendChild(openMattersBtn);
@@ -5237,6 +5445,70 @@
     var i = -1; for (var k = 0; k < ps.length; k++) if (ps[k].name === WB.presetCur) { i = k; break; }
     applyPreset(ps[(i + dir + ps.length) % ps.length]);
   }
+  function openSavePresetDialog(defaultName, onSave) {
+    hidePresetMenu();
+    var sheet = browserDialog(T('Save layout', '保存布局'));
+    sheet.el.classList.add('wb-preset-dialog');
+    var form = document.createElement('form');
+    form.className = 'wb-preset-form';
+    var inputId = 'wb-preset-name-input-' + (++dialogSequence);
+    var label = el('label', 'wb-preset-label', T('Layout name', '布局名称'));
+    label.setAttribute('for', inputId);
+    var input = document.createElement('input');
+    input.id = inputId;
+    input.type = 'text';
+    input.className = 'wb-preset-input';
+    input.maxLength = 64;
+    input.autocomplete = 'off';
+    input.value = defaultName || '';
+    input.setAttribute('data-testid', 'wb-preset-input');
+    var hint = el('p', 'wb-preset-hint', T('Existing layouts with the same name will be updated.', '同名布局将被覆盖更新。'));
+    var err = el('p', 'wb-preset-error', '');
+    err.setAttribute('role', 'alert');
+    err.hidden = true;
+    var actions = document.createElement('div');
+    actions.className = 'wb-preset-actions';
+    var cancelBtn = el('button', 'dialog-secondary', T('Cancel', '取消'));
+    cancelBtn.type = 'button';
+    cancelBtn.onclick = function () { sheet.el.close(); };
+    var submitBtn = el('button', 'dialog-primary', T('Save', '保存'));
+    submitBtn.type = 'submit';
+    submitBtn.setAttribute('data-testid', 'wb-preset-save-submit');
+    actions.appendChild(cancelBtn);
+    actions.appendChild(submitBtn);
+    form.appendChild(label);
+    form.appendChild(input);
+    form.appendChild(hint);
+    form.appendChild(err);
+    form.appendChild(actions);
+    input.oninput = function () {
+      if (!err.hidden) { err.hidden = true; err.textContent = ''; }
+    };
+    form.onsubmit = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var name = (input.value || '').trim();
+      if (!name) {
+        err.textContent = T('Please enter a layout name.', '请输入布局名称。');
+        err.hidden = false;
+        input.focus();
+        return;
+      }
+      if (typeof onSave === 'function') onSave(name);
+      sheet.el.close();
+    };
+    sheet.body.appendChild(form);
+    input.focus();
+    if (input.select) input.select();
+    return sheet;
+  }
+  function saveNamedPreset(name) {
+    var trimmed = String(name || '').trim();
+    if (!trimmed) return false;
+    var arr = loadPresets().filter(function (x) { return x.name !== trimmed; });
+    var lay = captureLayout(); lay.name = trimmed; arr.push(lay); savePresets(arr);
+    WB.presetCur = trimmed; updatePresetLabel(); renderPresetMenu();
+    return true;
+  }
   function renderPresetMenu() {
     var menu = $('wb-preset-menu'); menu.innerHTML = '';
     var ps = loadPresets();
@@ -5251,11 +5523,8 @@
     });
     var save = document.createElement('button'); save.type = 'button'; save.className = 'pm-save'; save.innerHTML = uiIcon('plus') + T('Save current layout…', '保存当前布局…');
     save.onclick = function () {
-      var name = (window.prompt(T('Layout name', '布局名称'), WB.presetCur || (T('Layout ', '布局 ') + (ps.length + 1))) || '').trim();
-      if (!name) return;
-      var arr = loadPresets().filter(function (x) { return x.name !== name; });
-      var lay = captureLayout(); lay.name = name; arr.push(lay); savePresets(arr);
-      WB.presetCur = name; updatePresetLabel(); renderPresetMenu(); hidePresetMenu();
+      var fallbackName = WB.presetCur || (T('Layout ', '布局 ') + (ps.length + 1));
+      openSavePresetDialog(fallbackName, saveNamedPreset);
     };
     menu.appendChild(save);
   }
@@ -5301,15 +5570,31 @@
   // ---- boot -------------------------------------------------------------
   // setupSettings wires the appearance panel (font + size), persisted locally.
   var settingsTrigger = null;
+  function resetDisconnectConfirm() {
+    var box = $('settings-disconnect-confirm'), btn = $('settings-disconnect');
+    if (box) box.hidden = true;
+    if (btn) btn.hidden = false;
+  }
+  function disconnectBrowser() {
+    resetDisconnectConfirm();
+    setSettingsOpen(false);
+    token = null;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    clearSavedComposeData();
+    gate('unpaired');
+  }
   function syncSettings() {
     $('size-rng').value = String(termSize()); $('size-val').textContent = termSize() + ' px'; $('size-rng').setAttribute('aria-valuetext', termSize() + ' px');
     $('chat-size-rng').value = String(chatSizePref); $('chat-size-val').textContent = chatSizePref + ' px'; $('chat-size-rng').setAttribute('aria-valuetext', chatSizePref + ' px');
     var hint = $('return-send-hint'); hint.textContent = '';
     var sends = $('return-sends').checked;
     hint.appendChild(el('kbd', '', sends ? 'Shift + Enter' : '⌘/Ctrl + Enter')); hint.appendChild(document.createTextNode(sends ? T(' new line', ' 换行') : T(' sends', ' 发送')));
+    var connActions = $('settings-connection-actions');
+    if (connActions) connActions.hidden = !token;
   }
   function setSettingsOpen(open, trigger) {
     $('settings').hidden = !open;
+    if (!open) resetDisconnectConfirm();
     if (trigger) settingsTrigger = trigger;
     ['gear', 'wb-gear'].forEach(function (id) { $(id).setAttribute('aria-expanded', String(open && $(id) === settingsTrigger)); });
   }
@@ -5345,6 +5630,27 @@
       ['gtmux.fontPref', 'gtmux.fontSize', 'gtmux.chatFontSize', 'gtmux.appearance', 'gtmux.returnSends'].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
       sel.value = fontPref; returnSend.checked = false; returnSend.onchange(); applyWebAppearance(); applyAppearance(); syncSettings();
     };
+    if ($('settings-disconnect')) {
+      $('settings-disconnect').onclick = function (e) {
+        e.stopPropagation();
+        $('settings-disconnect').hidden = true;
+        $('settings-disconnect-confirm').hidden = false;
+        $('settings-disconnect-yes').focus();
+      };
+    }
+    if ($('settings-disconnect-no')) {
+      $('settings-disconnect-no').onclick = function (e) {
+        e.stopPropagation();
+        resetDisconnectConfirm();
+        $('settings-disconnect').focus();
+      };
+    }
+    if ($('settings-disconnect-yes')) {
+      $('settings-disconnect-yes').onclick = function (e) {
+        e.stopPropagation();
+        disconnectBrowser();
+      };
+    }
     gear.onclick = function (e) { e.stopPropagation(); toggleSettings($('bar'), gear); syncSize(); };
     document.addEventListener('click', function (e) {
       if (!panel.hidden && !panel.contains(e.target) && e.target !== gear) setSettingsOpen(false);
@@ -5412,7 +5718,8 @@
     setupSettings();
     $('back').onclick = function () { if (focusFromWB && isWide()) startWorkbench(); else startRadar(); };
     $('panes-btn').onclick = function () { openPanes(); };
-    $('panes-back').onclick = function () { startRadar(); };
+    if ($('wb-panes')) $('wb-panes').onclick = function () { openPanes(); };
+    $('panes-back').onclick = function () { if (panesFromWB && isWide()) { panesFromWB = false; startWorkbench(); } else startRadar(); };
     $('panes-search').oninput = function () { panesSig = ''; renderPanes(); };
     setupKeyboard();
     setupPin();

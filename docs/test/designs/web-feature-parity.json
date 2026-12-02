@@ -1,0 +1,47 @@
+{
+  "id": "web-feature-parity",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Implement four Web browser parity capabilities: owner-only Web HQ Hub tabs (Matters/Board/Knowledge/Events), Desktop Workbench All-Panes switcher, Web Settings confirmation-gated Disconnect/Forget browser action, and an accessible in-app Layout Preset modal replacing window.prompt().",
+    "notes": "L1 unit tests in internal/server/web/hq-hub.test.cjs and internal/server/web/app.test.cjs plus L2 Playwright rendered browser flows in tests/web/web-feature-parity.test.cjs."
+  },
+  "cases": [
+    {
+      "id": "WFP-001",
+      "layer": "L1",
+      "description": "HQ Hub pure renderers safely render Situation Board, Knowledge Base (bilingual title/body resolution, topic filter, sort, pending candidate_items, detail view), and Events feed without raw HTML injection in EN and ZH",
+      "setup": "Node test harness importing internal/server/web/hq-hub.js with fake DOM and synthetic board/knowledge/events payloads including HTML-like untrusted strings.",
+      "action": "Render Board (exists and empty), Knowledge index with candidates and bilingual entries, Knowledge detail, and Events list across EN and ZH locales.",
+      "expected": "Untrusted markup is escaped via textContent/mdRender; bilingual title/body follows locale preference; pending candidates render inside collapsible details; empty and error states remain explicit.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "WFP-002",
+      "layer": "L1",
+      "description": "Web app.js wires Desktop Workbench All-Panes return/tile opening, Settings Disconnect browser token/draft cleanup, and zero window.prompt usage for layout preset saving",
+      "setup": "Node VM harness running internal/server/web/app.js in wide workbench and narrow radar configurations.",
+      "action": "Open All panes from workbench and select a plain shell pane or click Back; invoke disconnectBrowser with stored token and compose drafts; inspect save-preset flow.",
+      "expected": "Workbench All-Panes selection adds a terminal tile for plain panes and Back returns to workbench; disconnectBrowser clears TOKEN_KEY and gtmux.compose:* drafts and transitions to gate('unpaired'); app.js contains no window.prompt() calls and save-preset modal validates empty input.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "WFP-003",
+      "layer": "L2",
+      "description": "Rendered browser E2E verifies HQ Hub tabs (Board/Knowledge search+detail/Events filter), Desktop Workbench All-Panes plain tile opening, in-app Layout Preset modal, and Settings Disconnect returning to access gate",
+      "setup": "Playwright Chromium against tests/web/fixture.cjs serving real embedded Web assets and synthetic /api/hq/{workspace,board,knowledge,knowledge/entry,events} + /api/panes routes.",
+      "action": "On desktop (1280x900) open HQ Hub and traverse Matters, Board, Knowledge (search + candidate toggle + article detail), and Events (severity + acts filters); open All panes from Workbench top bar and add plain bash pane %904 as a tile; save a layout preset via the in-app modal (rejecting empty name, saving valid name); open Settings and confirm Disconnect.",
+      "expected": "All HQ Hub tabs render expected content with zero console/page errors; plain shell pane %904 opens on Workbench board; layout preset saves without native browser prompt; Disconnect clears localStorage token/drafts and lands on #gate with #gate-code-input visible.",
+      "planned_files": [
+        "tests/web/fixture.cjs",
+        "tests/web/web-feature-parity.test.cjs"
+      ]
+    }
+  ],
+  "seal": "a0d635da1f2a7c71c9d72aba29d073e6796b6b856817253db171770986378247"
+}

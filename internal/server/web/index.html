@@ -107,6 +107,16 @@
           <div class="setting-size"><label id="size-lbl" for="size-rng">字号</label><output id="size-val" for="size-rng"></output><input id="size-rng" type="range" min="10" max="22" step="1" /></div>
         </fieldset>
         <button id="settings-reset" class="settings-reset" type="button">恢复默认</button>
+        <div id="settings-connection-actions" class="settings-connection-actions" hidden>
+          <button id="settings-disconnect" class="settings-disconnect" type="button">断开此浏览器</button>
+          <div id="settings-disconnect-confirm" class="settings-disconnect-confirm" hidden>
+            <p id="settings-disconnect-note" class="settings-hint">将清除当前浏览器保存的凭证与草稿，并返回配对页面。</p>
+            <div class="settings-disconnect-btns">
+              <button id="settings-disconnect-yes" class="dialog-danger" type="button">确认断开</button>
+              <button id="settings-disconnect-no" class="dialog-secondary" type="button">取消</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -145,6 +155,7 @@
         <div id="wb-preset-menu" hidden></div>
       </span>
       <button id="wb-snap" class="wb-toggle" title="对齐网格"><span class="wb-sw"></span>对齐网格</button>
+      <button id="wb-panes" class="wb-toggle" type="button" title="所有窗格" aria-label="所有窗格">所有窗格</button>
       <span class="wb-spacer"></span>
       <span id="wb-conn" class="conn" title="连接"></span>
       <button id="wb-gear" title="设置" aria-controls="settings" aria-expanded="false">设置</button>
@@ -251,6 +262,7 @@
   <script data-src="participant-presentation.js"></script>
   <script data-src="artifact-open.js"></script>
   <script data-src="hq-matter.js"></script>
+  <script data-src="hq-hub.js"></script>
   <script data-src="app.js"></script>
   <script>
     Array.prototype.forEach.call(document.querySelectorAll('script[data-src]'), function (slot) {
