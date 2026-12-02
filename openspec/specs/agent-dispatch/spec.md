@@ -997,7 +997,9 @@ report it as `done`. `done` SHALL be reserved for a dispatch whose session actua
 completed a turn. The undelivered-draft state SHALL be judged from a COLOR-aware capture
 that EXCLUDES the agent's suggested-next-command GHOST text — the dim autosuggestion the
 agent renders faint (SGR 2), which needs a key to accept and is NOT user input — so a
-composer showing only a ghost suggestion is NOT read as an undelivered draft. A startup
+composer showing only a ghost suggestion is NOT read as an undelivered draft.
+Filtering faint text SHALL preserve row boundaries, including the blank row separating
+the composer from its status footer when faint styling spans a line break. A startup
 gate SHALL be judged the same way, from the same frame: faint text is the agent's
 placeholder, not a question it is asking.
 

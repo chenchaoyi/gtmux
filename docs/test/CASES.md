@@ -6,7 +6,7 @@ The catalogue covers 1637 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4012 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4014 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2889 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -318,6 +318,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | ENG-001 | ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries. |
 | ENG-002 | refresh_catalogue updates reviewed-selector entries when mappings change, removes orphaned reviewed-selector entries, and assigns accurate stack labels instead of 'reviewed implementation'. |
 | ENG-003 | All tests pass cleanly with zero unawaited act warnings and safe afterEach fake-timer teardown. |
+| FCR-001 | Only the row separators and the normal footer remain. |
+| FCR-002 | Both idle frames produce an empty structured draft. Both lines of the real draft survive exactly, excluding its ghost text and the status footer. |
 | FOCUS-001 | Literal and decorated versions of the complete session match; differently quoted, truncated, unrelated, wrong-separator and empty identities do not. Existing ordinary/decorated titles and bare trailing-whitespace tolerance remain supported. |
 | FOCUS-002 | A literal match wins across all tabs before tolerant decoration fallback. With only a decorated match it is selected. The chosen record, indices and trailing title bytes remain unchanged; no match and empty session return false. Multiple literal tabs retain first-match order. |
 | GSS-001 | Each owned source moves by inode to its declared group and back. No duplicate or regenerated receipt. Preview and legacy path lookup are side effect free. Stable and unknown entries are untouched. |
