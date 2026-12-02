@@ -39,6 +39,7 @@
         </intent-filter>
       </activity>
       <activity android:name=".DocumentActivity" android:exported="false" android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:theme="@style/AppTheme" />
+      <activity android:name=".WebPreviewActivity" android:exported="false" android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:theme="@style/AppTheme" />
       <receiver android:name=".UsageWidget" android:exported="false">
         <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
         <meta-data android:name="android.appwidget.provider" android:resource="@xml/usage_widget" />

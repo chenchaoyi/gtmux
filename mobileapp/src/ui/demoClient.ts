@@ -1,5 +1,6 @@
 import {demoHQWorkspace, demoHQMatter} from './demoHQWorkspace';
 import {DocumentError} from '../documents/references';
+import {WebPreviewError} from '../preview/localhostUrl';
 import {serverNowSec} from '../api/clock';
 // demoClient — a FAKE GtmuxClient for the Demo tour. It answers the handful of
 // methods DetailView / ChatView / NativeTerm / ApprovalCard / DiffModal / HQScreen
@@ -117,6 +118,7 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     async traceHistory() { throw new Error('Earlier records are unavailable in demo'); },
     async toolInput() { throw new Error('Full tool input is unavailable in demo'); },
     documentRequest() { throw new DocumentError('unsupported'); },
+    webPreviewRequest() { throw new WebPreviewError('unsupported'); },
     async participantProfile(target) {
       const agent = currentAgents().find(a => a.pane_id === target.id);
       return {agent: agent?.agent ?? 'Agent', name: agent?.agent ?? 'Agent', session_id: target.session_id ?? '', historical: !!target.at, facts: []};

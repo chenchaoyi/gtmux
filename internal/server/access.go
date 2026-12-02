@@ -50,6 +50,7 @@ func (a *accessReads) keep(key string, now time.Time) bool {
 var accessRoutes = map[string]string{
 	"/api/restore": "sessions", "/api/restore/job": "sessions",
 	"/api/artifacts/resolve": "document", "/api/artifacts/content": "document",
+	"/api/preview/sessions":    "document",
 	"/api/tool-input":          "conversation",
 	"/api/participant-profile": "conversation",
 	"/api/agents":              "sessions", "/api/panes": "sessions", "/api/digest": "hq",

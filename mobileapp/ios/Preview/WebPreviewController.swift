@@ -1,0 +1,590 @@
+import UIKit
+import WebKit
+import SafariServices
+
+/// Isolated ephemeral WKWebView for previewing a local HTTP dev server on the paired host.
+/// Uses WKWebsiteDataStore.nonPersistent(), installs no JS-to-app bridge, and keeps
+/// gtmux Bearer credentials strictly in native URLSession calls outside WebKit.
+final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+  private let request: [String: Any]
+  private let sessionEndpoint: URL
+  private let baseURL: URL
+  private let headers: [String: String]
+  private let initialTargetURL: URL
+  private let targetHostPort: String
+  private let targetPort: Int
+  private let zh: Bool
+  private let appearance: String
+
+  private var webView: WKWebView?
+  private var progressObservation: NSKeyValueObservation?
+  private var urlObservation: NSKeyValueObservation?
+  private var backObservation: NSKeyValueObservation?
+  private var forwardObservation: NSKeyValueObservation?
+
+  private var activeSessionID: String?
+  private var currentTargetPath: String
+  private var desktopMode = false
+  private var retriedExpiry = false
+  private var closing = false
+  private let urlSession: URLSession
+
+  private let progressBar = UIProgressView(progressViewStyle: .bar)
+  private let titleLabel = UILabel()
+  private let subtitleLabel = UILabel()
+  private let container = UIView()
+  private let overlay = UIView()
+  private let spinner = UIActivityIndicatorView(style: .medium)
+  private let messageLabel = UILabel()
+  private let retryButton = UIButton(type: .system)
+  private let copyOverlayButton = UIButton(type: .system)
+  private let bottomBar = UIToolbar()
+
+  private var backButton: UIBarButtonItem!
+  private var forwardButton: UIBarButtonItem!
+  private var reloadButton: UIBarButtonItem!
+  private var viewportButton: UIBarButtonItem!
+  private var copyButton: UIBarButtonItem!
+
+  private func tr(_ en: String, _ cn: String) -> String { zh ? cn : en }
+
+  init?(request: [String: Any]) {
+    guard let sessionStr = request["sessionURL"] as? String,
+          let sessionURL = URL(string: sessionStr),
+          let baseStr = request["baseURL"] as? String,
+          let base = URL(string: baseStr),
+          let targetStr = request["url"] as? String,
+          let target = URL(string: targetStr),
+          let port = target.port, port >= 1, port <= 65535 else {
+      return nil
+    }
+    self.request = request
+    self.sessionEndpoint = sessionURL
+    self.baseURL = base
+    self.headers = request["headers"] as? [String: String] ?? [:]
+    self.initialTargetURL = target
+    self.targetPort = port
+    let rawTitle = (request["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    self.targetHostPort = rawTitle.isEmpty ? "\(target.host ?? "127.0.0.1"):\(port)" : rawTitle
+    self.zh = (request["lang"] as? String) == "zh"
+    self.appearance = (request["appearance"] as? String) ?? ""
+    var path = target.path.isEmpty ? "/" : target.path
+    if let q = target.query, !q.isEmpty { path += "?\(q)" }
+    if let f = target.fragment, !f.isEmpty { path += "#\(f)" }
+    self.currentTargetPath = path
+
+    let cfg = URLSessionConfiguration.ephemeral
+    cfg.timeoutIntervalForRequest = 15
+    cfg.httpShouldSetCookies = false
+    self.urlSession = URLSession(configuration: cfg)
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+  deinit {
+    progressObservation?.invalidate()
+    urlObservation?.invalidate()
+    backObservation?.invalidate()
+    forwardObservation?.invalidate()
+    urlSession.invalidateAndCancel()
+  }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    if appearance == "dark" {
+      overrideUserInterfaceStyle = .dark
+    } else if appearance == "light" {
+      overrideUserInterfaceStyle = .light
+    }
+    view.backgroundColor = .systemBackground
+    configureNavigationBar()
+    configureLayout()
+    configureWebView()
+    startPreview(forPath: currentTargetPath)
+  }
+
+  private func configureNavigationBar() {
+    let closeBtn = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(closePreview))
+    closeBtn.accessibilityIdentifier = "web-preview-close"
+    closeBtn.accessibilityLabel = tr("Close preview", "关闭预览")
+    navigationItem.leftBarButtonItem = closeBtn
+
+    titleLabel.font = .preferredFont(forTextStyle: .subheadline)
+    titleLabel.textColor = .label
+    titleLabel.lineBreakMode = .byTruncatingMiddle
+    titleLabel.textAlignment = .center
+    titleLabel.text = targetHostPort
+
+    subtitleLabel.font = .preferredFont(forTextStyle: .caption2)
+    subtitleLabel.textColor = .secondaryLabel
+    subtitleLabel.lineBreakMode = .byTruncatingMiddle
+    subtitleLabel.textAlignment = .center
+    subtitleLabel.text = currentTargetPath
+
+    let titleStack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
+    titleStack.axis = .vertical
+    titleStack.alignment = .center
+    titleStack.spacing = 1
+    navigationItem.titleView = titleStack
+
+    viewportButton = UIBarButtonItem(
+      image: UIImage(systemName: "desktopcomputer"),
+      style: .plain,
+      target: self,
+      action: #selector(toggleViewport)
+    )
+    viewportButton.accessibilityIdentifier = "web-preview-viewport"
+    updateViewportButton()
+
+    copyButton = UIBarButtonItem(
+      image: UIImage(systemName: "doc.on.doc"),
+      style: .plain,
+      target: self,
+      action: #selector(copyCurrentURL)
+    )
+    copyButton.accessibilityIdentifier = "web-preview-copy"
+    copyButton.accessibilityLabel = tr("Copy URL", "复制地址")
+
+    navigationItem.rightBarButtonItems = [copyButton, viewportButton]
+  }
+
+  private func configureLayout() {
+    progressBar.translatesAutoresizingMaskIntoConstraints = false
+    progressBar.isHidden = true
+    container.translatesAutoresizingMaskIntoConstraints = false
+    bottomBar.translatesAutoresizingMaskIntoConstraints = false
+
+    backButton = UIBarButtonItem(
+      image: UIImage(systemName: "chevron.backward"),
+      style: .plain,
+      target: self,
+      action: #selector(goBack)
+    )
+    backButton.isEnabled = false
+    backButton.accessibilityLabel = tr("Back", "后退")
+
+    forwardButton = UIBarButtonItem(
+      image: UIImage(systemName: "chevron.forward"),
+      style: .plain,
+      target: self,
+      action: #selector(goForward)
+    )
+    forwardButton.isEnabled = false
+    forwardButton.accessibilityLabel = tr("Forward", "前进")
+
+    reloadButton = UIBarButtonItem(
+      image: UIImage(systemName: "arrow.clockwise"),
+      style: .plain,
+      target: self,
+      action: #selector(reloadPage)
+    )
+    reloadButton.accessibilityLabel = tr("Reload", "刷新")
+
+    let flex = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
+    let gap = UIBarButtonItem(barButtonSystemItem: .fixedSpace, target: nil, action: nil)
+    gap.width = 20
+    bottomBar.items = [backButton, gap, forwardButton, flex, reloadButton]
+
+    view.addSubview(progressBar)
+    view.addSubview(container)
+    view.addSubview(bottomBar)
+
+    NSLayoutConstraint.activate([
+      progressBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+      progressBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      progressBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      progressBar.heightAnchor.constraint(equalToConstant: 2),
+
+      container.topAnchor.constraint(equalTo: progressBar.bottomAnchor),
+      container.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      container.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      container.bottomAnchor.constraint(equalTo: bottomBar.topAnchor),
+
+      bottomBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      bottomBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      bottomBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+    ])
+
+    overlay.translatesAutoresizingMaskIntoConstraints = false
+    overlay.backgroundColor = .systemBackground
+    container.addSubview(overlay)
+    NSLayoutConstraint.activate([
+      overlay.topAnchor.constraint(equalTo: container.topAnchor),
+      overlay.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      overlay.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      overlay.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+    ])
+
+    messageLabel.numberOfLines = 0
+    messageLabel.textAlignment = .center
+    messageLabel.font = .preferredFont(forTextStyle: .body)
+    messageLabel.textColor = .secondaryLabel
+    messageLabel.adjustsFontForContentSizeCategory = true
+
+    retryButton.setTitle(tr("Retry", "重试"), for: .normal)
+    retryButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+    retryButton.addTarget(self, action: #selector(retryConnection), for: .touchUpInside)
+
+    copyOverlayButton.setTitle(tr("Copy URL", "复制地址"), for: .normal)
+    copyOverlayButton.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
+    copyOverlayButton.addTarget(self, action: #selector(copyCurrentURL), for: .touchUpInside)
+
+    let stack = UIStackView(arrangedSubviews: [spinner, messageLabel, retryButton, copyOverlayButton])
+    stack.axis = .vertical
+    stack.alignment = .center
+    stack.spacing = 12
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    overlay.addSubview(stack)
+    NSLayoutConstraint.activate([
+      stack.centerYAnchor.constraint(equalTo: overlay.centerYAnchor),
+      stack.leadingAnchor.constraint(equalTo: overlay.leadingAnchor, constant: 28),
+      stack.trailingAnchor.constraint(equalTo: overlay.trailingAnchor, constant: -28),
+    ])
+  }
+
+  private func configureWebView() {
+    let config = WKWebViewConfiguration()
+    config.websiteDataStore = .nonPersistent()
+    if #available(iOS 15.4, *) {
+      config.preferences.isElementFullscreenEnabled = false
+    }
+    config.allowsInlineMediaPlayback = true
+
+    let wv = WKWebView(frame: .zero, configuration: config)
+    wv.translatesAutoresizingMaskIntoConstraints = false
+    wv.navigationDelegate = self
+    wv.uiDelegate = self
+    wv.allowsBackForwardNavigationGestures = true
+    container.insertSubview(wv, belowSubview: overlay)
+    NSLayoutConstraint.activate([
+      wv.topAnchor.constraint(equalTo: container.topAnchor),
+      wv.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+      wv.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+      wv.bottomAnchor.constraint(equalTo: container.bottomAnchor),
+    ])
+    webView = wv
+
+    progressObservation = wv.observe(\.estimatedProgress, options: [.new]) { [weak self] view, _ in
+      DispatchQueue.main.async {
+        guard let self else { return }
+        let p = Float(view.estimatedProgress)
+        self.progressBar.isHidden = p >= 1.0 || p <= 0.0
+        self.progressBar.setProgress(p, animated: true)
+      }
+    }
+    urlObservation = wv.observe(\.url, options: [.new]) { [weak self] view, _ in
+      DispatchQueue.main.async {
+        self?.syncPathFromWebView(view.url)
+      }
+    }
+    backObservation = wv.observe(\.canGoBack, options: [.new]) { [weak self] view, _ in
+      DispatchQueue.main.async { self?.backButton.isEnabled = view.canGoBack }
+    }
+    forwardObservation = wv.observe(\.canGoForward, options: [.new]) { [weak self] view, _ in
+      DispatchQueue.main.async { self?.forwardButton.isEnabled = view.canGoForward }
+    }
+  }
+
+  private func showLoading() {
+    overlay.isHidden = false
+    spinner.isHidden = false
+    spinner.startAnimating()
+    messageLabel.text = tr("Connecting to \(targetHostPort)…", "正在连接 \(targetHostPort)…")
+    retryButton.isHidden = true
+    copyOverlayButton.isHidden = true
+  }
+
+  private func showError(_ message: String, allowRetry: Bool = true) {
+    overlay.isHidden = false
+    spinner.stopAnimating()
+    spinner.isHidden = true
+    messageLabel.text = message
+    retryButton.isHidden = !allowRetry
+    copyOverlayButton.isHidden = false
+  }
+
+  private func hideOverlay() {
+    spinner.stopAnimating()
+    overlay.isHidden = true
+  }
+
+  private func startPreview(forPath path: String) {
+    guard !closing else { return }
+    showLoading()
+    let targetURLString = "http://\(targetHostPort)\(path.hasPrefix("/") ? path : "/\(path)")"
+    var req = URLRequest(url: sessionEndpoint)
+    req.httpMethod = "POST"
+    req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+    req.httpBody = try? JSONSerialization.data(withJSONObject: ["url": targetURLString])
+
+    let task = urlSession.dataTask(with: req) { [weak self] data, response, error in
+      DispatchQueue.main.async {
+        guard let self, !self.closing else { return }
+        if error != nil {
+          self.showError(self.tr(
+            "Could not reach the paired host. Check the connection and try again.",
+            "无法连接到主机，请检查连接后重试。"
+          ))
+          return
+        }
+        guard let http = response as? HTTPURLResponse else {
+          self.showError(self.tr("Could not start preview.", "无法启动预览。"))
+          return
+        }
+        let parsed = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let code = parsed?["code"] as? String ?? ""
+        switch http.statusCode {
+        case 200:
+          guard let id = parsed?["id"] as? String,
+                let entryPath = parsed?["entry_url"] as? String,
+                let entryURL = URL(string: entryPath, relativeTo: self.baseURL)?.absoluteURL else {
+            self.showError(self.tr("Invalid preview session response.", "预览会话响应无效。"))
+            return
+          }
+          self.activeSessionID = id
+          self.retriedExpiry = false
+          self.webView?.load(URLRequest(url: entryURL))
+        case 403:
+          self.showError(self.tr(
+            "Localhost preview is only available on paired owner devices.",
+            "本地服务预览仅对已配对的本机设备开放。"
+          ), allowRetry: false)
+        case 404, 405, 501:
+          self.showError(self.tr(
+            "Update gtmux on the host to preview local web servers.",
+            "请升级主机上的 gtmux 以支持本地 Web 服务预览。"
+          ), allowRetry: false)
+        case 502:
+          if code == "unreachable" {
+            self.showError(self.tr(
+              "No local web server is listening on \(self.targetHostPort). Make sure it is still running.",
+              "本机 \(self.targetHostPort) 当前未响应，请确认服务仍在运行。"
+            ))
+          } else {
+            self.showError(self.tr("Local server failed to respond.", "本地服务响应失败。"))
+          }
+        default:
+          self.showError(self.tr(
+            "Could not start preview (HTTP \(http.statusCode)).",
+            "无法启动预览（HTTP \(http.statusCode)）。"
+          ))
+        }
+      }
+    }
+    task.resume()
+  }
+
+  private func revokeSession() {
+    guard let id = activeSessionID, !id.isEmpty else { return }
+    activeSessionID = nil
+    guard var comps = URLComponents(url: sessionEndpoint, resolvingAgainstBaseURL: false) else { return }
+    comps.queryItems = [URLQueryItem(name: "id", value: id)]
+    guard let delURL = comps.url else { return }
+    var req = URLRequest(url: delURL)
+    req.httpMethod = "DELETE"
+    for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+    URLSession.shared.dataTask(with: req).resume()
+  }
+
+  private func sameOrigin(_ url: URL) -> Bool {
+    guard let s1 = url.scheme?.lowercased(), let s2 = baseURL.scheme?.lowercased(), s1 == s2,
+          let h1 = url.host?.lowercased(), let h2 = baseURL.host?.lowercased(), h1 == h2 else {
+      return false
+    }
+    let p1 = url.port ?? (s1 == "https" ? 443 : 80)
+    let p2 = baseURL.port ?? (s2 == "https" ? 443 : 80)
+    return p1 == p2
+  }
+
+  private func rewrittenSamePortLoopback(_ url: URL) -> URL? {
+    guard let scheme = url.scheme?.lowercased(), scheme == "http",
+          let host = url.host?.lowercased(),
+          (host == "127.0.0.1" || host == "localhost" || host == "::1"),
+          url.port == targetPort else {
+      return nil
+    }
+    var path = url.path.isEmpty ? "/" : url.path
+    if let q = url.query, !q.isEmpty { path += "?\(q)" }
+    if let f = url.fragment, !f.isEmpty { path += "#\(f)" }
+    return URL(string: path, relativeTo: baseURL)?.absoluteURL
+  }
+
+  private func syncPathFromWebView(_ url: URL?) {
+    guard let url, sameOrigin(url) else { return }
+    if url.path.hasPrefix("/_gtmux/preview/enter/") { return }
+    var path = url.path.isEmpty ? "/" : url.path
+    if let q = url.query, !q.isEmpty { path += "?\(q)" }
+    if let f = url.fragment, !f.isEmpty { path += "#\(f)" }
+    currentTargetPath = path
+    subtitleLabel.text = path
+  }
+
+  private func updateViewportButton() {
+    viewportButton.image = UIImage(systemName: desktopMode ? "iphone" : "desktopcomputer")
+    viewportButton.accessibilityLabel = desktopMode
+      ? tr("Switch to mobile layout", "切换为移动视图")
+      : tr("Switch to desktop layout", "切换为桌面视图")
+  }
+
+  @objc private func toggleViewport() {
+    desktopMode.toggle()
+    updateViewportButton()
+    if let url = webView?.url {
+      webView?.load(URLRequest(url: url))
+    } else {
+      startPreview(forPath: currentTargetPath)
+    }
+  }
+
+  @objc private func goBack() { webView?.goBack() }
+  @objc private func goForward() { webView?.goForward() }
+
+  @objc private func reloadPage() {
+    if !overlay.isHidden || activeSessionID == nil {
+      startPreview(forPath: currentTargetPath)
+    } else {
+      webView?.reload()
+    }
+  }
+
+  @objc private func retryConnection() {
+    startPreview(forPath: currentTargetPath)
+  }
+
+  @objc private func copyCurrentURL() {
+    let full = "http://\(targetHostPort)\(currentTargetPath)"
+    UIPasteboard.general.string = full
+    copyButton.image = UIImage(systemName: "checkmark")
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+      self?.copyButton.image = UIImage(systemName: "doc.on.doc")
+    }
+  }
+
+  @objc private func closePreview() {
+    closing = true
+    revokeSession()
+    webView?.stopLoading()
+    webView?.navigationDelegate = nil
+    webView?.uiDelegate = nil
+    dismiss(animated: true)
+  }
+
+  // MARK: - WKNavigationDelegate
+
+  func webView(
+    _ webView: WKWebView,
+    decidePolicyFor navigationAction: WKNavigationAction,
+    preferences: WKWebpagePreferences,
+    decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
+  ) {
+    preferences.preferredContentMode = desktopMode ? .desktop : .mobile
+    guard let url = navigationAction.request.url else {
+      decisionHandler(.cancel, preferences)
+      return
+    }
+    let scheme = url.scheme?.lowercased() ?? ""
+    if scheme != "http" && scheme != "https" && scheme != "about" {
+      decisionHandler(.cancel, preferences)
+      return
+    }
+    if navigationAction.targetFrame?.isMainFrame == true {
+      if sameOrigin(url) {
+        decisionHandler(.allow, preferences)
+        return
+      }
+      if let rewritten = rewrittenSamePortLoopback(url) {
+        decisionHandler(.cancel, preferences)
+        webView.load(URLRequest(url: rewritten))
+        return
+      }
+      if navigationAction.navigationType == .linkActivated && (scheme == "http" || scheme == "https") {
+        decisionHandler(.cancel, preferences)
+        let safari = SFSafariViewController(url: url)
+        present(safari, animated: true)
+        return
+      }
+      decisionHandler(.cancel, preferences)
+      return
+    }
+    decisionHandler(.allow, preferences)
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    decidePolicyFor navigationResponse: WKNavigationResponse,
+    decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+  ) {
+    if navigationResponse.isForMainFrame,
+       let http = navigationResponse.response as? HTTPURLResponse {
+      let statusHeader = (http.allHeaderFields["X-Gtmux-Preview-Status"] as? String)
+        ?? (http.allHeaderFields["x-gtmux-preview-status"] as? String) ?? ""
+      if http.statusCode == 410 && statusHeader == "expired" {
+        decisionHandler(.cancel)
+        if !retriedExpiry {
+          retriedExpiry = true
+          startPreview(forPath: currentTargetPath)
+        } else {
+          showError(tr("Preview session expired. Tap Retry to reconnect.", "预览会话已过期，请点击重试重新连接。"))
+        }
+        return
+      }
+      if http.statusCode == 502 && statusHeader == "unreachable" {
+        decisionHandler(.cancel)
+        showError(tr(
+          "Local server on \(targetHostPort) stopped responding. Check that it is still running.",
+          "本机 \(targetHostPort) 已停止响应，请确认服务仍在运行。"
+        ))
+        return
+      }
+    }
+    decisionHandler(.allow)
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    hideOverlay()
+    syncPathFromWebView(webView.url)
+  }
+
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+    if (error as NSError).code == NSURLErrorCancelled { return }
+    showError(tr("Could not load preview page. Check the connection and try again.", "页面未能加载，请检查连接后重试。"))
+  }
+
+  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    if (error as NSError).code == NSURLErrorCancelled { return }
+    showError(tr("Could not load preview page. Check the connection and try again.", "页面未能加载，请检查连接后重试。"))
+  }
+
+  // MARK: - WKUIDelegate
+
+  func webView(
+    _ webView: WKWebView,
+    createWebViewWith configuration: WKWebViewConfiguration,
+    for navigationAction: WKNavigationAction,
+    windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if let url = navigationAction.request.url {
+      if sameOrigin(url) {
+        webView.load(navigationAction.request)
+      } else if let rewritten = rewrittenSamePortLoopback(url) {
+        webView.load(URLRequest(url: rewritten))
+      } else if let scheme = url.scheme?.lowercased(), (scheme == "http" || scheme == "https") {
+        present(SFSafariViewController(url: url), animated: true)
+      }
+    }
+    return nil
+  }
+
+  @available(iOS 15.0, *)
+  func webView(
+    _ webView: WKWebView,
+    requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo,
+    type: WKMediaCaptureType,
+    decisionHandler: @escaping (WKPermissionDecision) -> Void
+  ) {
+    decisionHandler(.deny)
+  }
+}

@@ -169,6 +169,7 @@ Feedback distinguishes **Added to the current task**, **Screenshot queued**, and
 ---
 
 Connection choices or a connection problem? [Remote access reference](../phone.md).
+Previewing local files, HTML reports, or localhost web dev servers in chat? [In-app conversation previews](in-app-previews.md).
 Want a full terminal on another computer? [Attach from any computer](attach-from-anywhere.md).
 Full parameters: [Pair](../cli.md#gtmux-pair-enroll-your-own-devices-full-control) ·
 [Share](../cli.md#gtmux-share-scoped-revocable-access-for-a-collaborator).
