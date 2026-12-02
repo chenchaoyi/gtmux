@@ -2446,7 +2446,8 @@
       "TER-006",
       "AQM-003",
       "WEB-AUD-001",
-      "WEB-AUD-002"
+      "WEB-AUD-002",
+      "WFP-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2469,7 +2470,8 @@
       "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
       "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts",
       "WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",
-      "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon"
+      "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",
+      "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -3886,7 +3888,8 @@
   "tests/web/fixture.cjs": {
     "cases": [
       "CT-HTTP",
-      "HITL-008"
+      "HITL-008",
+      "WFP-003"
     ],
     "selectors": [
       "async function start"
@@ -7606,6 +7609,24 @@
     ],
     "selectors": [
       "TestHQAD004WorkspaceConversationResolvesLiveDSHAndEnforcesHome"
+    ]
+  },
+  "internal/server/web/hq-hub.test.cjs": {
+    "cases": [
+      "WFP-001"
+    ],
+    "selectors": [
+      "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
+      "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
+      "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely"
+    ]
+  },
+  "tests/web/web-feature-parity.test.cjs": {
+    "cases": [
+      "WFP-003"
+    ],
+    "selectors": [
+      "WFP-003 Web HQ Hub tabs, Workbench All-Panes plain tile, in-app Layout Preset modal, and Settings Disconnect"
     ]
   }
 }

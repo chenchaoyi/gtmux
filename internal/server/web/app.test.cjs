@@ -112,6 +112,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       expandAllSteps, collapseAllSteps, maximizeTile, removeTile, jumpToChatTurn, relTime, maxedTile: () => maxedTile, chatExpanded: () => chatExpanded, setLastTurns: t => {lastTurns = t;},
+      openPanes, startWorkbench, disconnectBrowser, openSavePresetDialog, saveNamedPreset, loadPresets, panesFromWB: () => panesFromWB,
       onDraw: fn => {drawChat = fn;},
       setWorkbenchAgents: rows => {WB.agents = rows;},
       setTiles: tiles => {WB.tiles = tiles;},
@@ -2036,4 +2037,63 @@ test('WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-
   const enPrompt = hqMatter.statusCheckPrompt('Release check', false);
   assert.doesNotMatch(zhPrompt, /人话简报/);
   assert.doesNotMatch(enPrompt, /Human-in-the-Loop briefing/);
+});
+
+test('WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal', () => {
+  // 1. Zero window.prompt usage remains in app.js.
+  assert.doesNotMatch(source, /\bwindow\.prompt\s*\(/);
+
+  // 2. Desktop Workbench All-Panes tracks panesFromWB and opens plain panes as Workbench tiles.
+  const h = harness({ok: true}, 'en-US');
+  h.api.labelChrome();
+  assert.equal(h.node('wb-panes').title, 'All panes');
+  assert.equal(h.node('wb-panes').attrs['aria-label'], 'All panes');
+  assert.match(h.node('wb-panes').innerHTML, /<svg/);
+
+  h.api.startWorkbench();
+  assert.equal(h.api.workbench().on, true);
+  h.api.openPanes();
+  assert.equal(h.api.panesFromWB(), true);
+  h.api.setPanes([{pane_id: '%904', session: 'Shell', win_id: '@4', tier: 'plain', command: 'bash', cwd: '/tmp/work'}]);
+  h.api.renderPanes();
+  const plainRow = allNodes(h.node('panes-list')).find(n => n.className === 'pb-row');
+  assert.ok(plainRow);
+  plainRow.onclick();
+  assert.equal(h.api.workbench().on, true);
+  assert.equal(h.api.workbench().tiles.some(t => t.id === '%904' && t.mode === 'term'), true);
+
+  // 3. In-app layout preset dialog validates empty input and saves valid layout names cleanly.
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const el = origCreate(tag);
+    if (tag === 'dialog') { el.showModal = () => { el.open = true; }; el.close = () => { el.open = false; }; }
+    return el;
+  };
+  let savedName = null;
+  const sheet = h.api.openSavePresetDialog('Layout 1', name => { savedName = name; h.api.saveNamedPreset(name); });
+  const form = allNodes(sheet.body).find(n => n.className === 'wb-preset-form');
+  const input = allNodes(sheet.body).find(n => n.attrs['data-testid'] === 'wb-preset-input');
+  const err = allNodes(sheet.body).find(n => n.className === 'wb-preset-error');
+  assert.ok(form && input && err);
+  input.value = '   ';
+  form.onsubmit({preventDefault() {}});
+  assert.equal(err.hidden, false);
+  assert.equal(savedName, null);
+  input.value = 'Morning Ops';
+  form.onsubmit({preventDefault() {}});
+  assert.equal(savedName, 'Morning Ops');
+  assert.equal(h.api.workbench().presetCur, 'Morning Ops');
+  assert.equal(h.api.loadPresets().some(p => p.name === 'Morning Ops'), true);
+
+  // 4. disconnectBrowser clears TOKEN_KEY and current-base gtmux.compose:* drafts and lands on gate('unpaired').
+  h.api.setCredential('browser-tok');
+  h.context.localStorage.setItem('gtmux.compose:/p8765:scope-1', 'unsent text');
+  h.node('settings').hidden = false;
+  h.api.disconnectBrowser();
+  assert.equal(h.context.localStorage.getItem('gtmux.token') ?? null, null);
+  assert.equal(h.context.localStorage.getItem('gtmux.compose:/p8765:scope-1') ?? null, null);
+  assert.equal(h.node('settings').hidden, true);
+  assert.equal(h.node('gate').hidden, false);
 });
