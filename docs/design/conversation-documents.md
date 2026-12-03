@@ -52,10 +52,15 @@ With the local workspace running, include both Markdown links printed by `artifa
 
 The browser displays static HTML in an opaque, script-disabled frame. It preserves basic layout declarations, tables and disclosure controls. Raster images may be embedded PNG/JPEG data or image sources declared by the HTML within its directory tree. The reader resolves local images against the verified parent and checks their lengths and hashes. It checks raster format and dimensions before display, with up to 32 image references, 8 MiB per image and 16 MiB of image data per document. Over-budget images are omitted while the rest of the report stays readable. Stylesheets and inline styles support resource-free layout. PDF opens in a separate browser view when the reader selects **Preview PDF in browser**. Closing the dialog, changing the workspace layout or switching browser credentials retires the reader and cancels pending reads. A later open uses the current identity.
 
-`gtmux artifact list` prints private-copy metadata. `gtmux artifact remove ID` removes only
-that snapshot and stops future downloads; originals and already downloaded device copies
-remain. Storage is bounded to 256 copies / 240 MiB, 30 MiB each; limits do not trigger a
-historical scan or deletion of other files.
+`gtmux artifact list` prints private-copy metadata. `gtmux artifact prune` (and `gtmux doctor --fix`)
+reclaims superseded automatic link copies, missing temporary (`/tmp`) copies older than 7 days, and
+automatic copies older than 30 days whose source files still exist, without touching original files
+or explicit `artifact add` copies. `gtmux artifact remove ID` removes only that snapshot, records a
+revocation tombstone, and stops future downloads; originals and already downloaded device copies
+remain. Storage is bounded to 512 copies / 512 MiB, 30 MiB each; at capacity, automatic conversation-link
+snapshots evict superseded or recreatable automatic copies without recording revocations, while explicit
+`artifact add` copies stay pinned and return `507 document_storage_full` only when non-evictable copies
+exhaust the pool.
 
 ## Markdown reading
 

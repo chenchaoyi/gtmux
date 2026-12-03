@@ -22,7 +22,7 @@ struct ConversationDocument: Decodable {
   }
 }
 
-enum DocumentFailure: Error { case permission, unavailable, unsupported, network, invalid, tooLarge, format }
+enum DocumentFailure: Error { case permission, unavailable, unsupported, storageFull, network, invalid, tooLarge, format }
 
 /// Owns an ephemeral HTTP session and one private cache directory. No redirect
 /// inherits the pairing header, and downloaded bytes never cross the JS bridge.
@@ -145,6 +145,7 @@ final class DocumentTransport: NSObject, URLSessionDataDelegate, URLSessionDownl
     guard task is URLSessionDataTask else { return }
     if metadataStatus == 401 || metadataStatus == 403 { fail(.permission); return }
     if metadataStatus == 503 { fail(.unsupported); return }
+    if metadataStatus == 507 { fail(.storageFull); return }
     if metadataStatus == 413 { fail(.tooLarge); return }
     if metadataStatus >= 500 { fail(.network); return }
     if metadataStatus == 404 {

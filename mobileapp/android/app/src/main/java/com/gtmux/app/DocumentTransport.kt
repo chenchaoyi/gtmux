@@ -113,7 +113,7 @@ class DocumentTransport(private val context: Context) : AutoCloseable {
     @Synchronized private fun forgetDirectory(directory: File) { active.remove(directory.path); directory.deleteRecursively() }
   }
   private fun status(code: Int) {
-    if (code != 200) error(when (code) { 401, 403 -> "permission"; 404 -> "unavailable"; 413 -> "tooLarge"; 503 -> "unsupported"; else -> "network" })
+    if (code != 200) error(when (code) { 401, 403 -> "permission"; 404 -> "unavailable"; 413 -> "tooLarge"; 503 -> "unsupported"; 507 -> "storageFull"; else -> "network" })
   }
   override fun close() {
     closed = true

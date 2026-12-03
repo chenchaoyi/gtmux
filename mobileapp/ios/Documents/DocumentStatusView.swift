@@ -27,6 +27,9 @@ struct DocumentFailurePresentation {
     case .unsupported:
       return Self(title: tr("Server update required", "服务器需要更新"),
         message: tr("This server does not support file previews yet. Update gtmux on the server, then retry.", "此服务器还不支持文件预览。请更新服务器上的 gtmux 后重试。"), actions: [retry] + (copy.map { [$0] } ?? []))
+    case .storageFull:
+      return Self(title: tr("Preview storage full", "预览缓存已满"),
+        message: tr("Document preview storage is full on the server. Run gtmux doctor --fix or gtmux artifact prune on the server, then retry.", "服务器文件预览缓存已满。请在服务器运行 gtmux doctor --fix 或 gtmux artifact prune 后重试。"), actions: [retry] + (copy.map { [$0] } ?? []))
     case .tooLarge:
       return Self(title: tr("File too large", "文件过大"),
         message: tr("File previews support files up to 30 MiB.", "文件预览支持 30 MiB 以内的文件。"), actions: copy.map { [$0, close] } ?? [close])

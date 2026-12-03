@@ -8578,13 +8578,13 @@
       ]
     },
     "internal/artifact/store_test.go": {
-      "sha256": "6e552e02e1f3dcc249bfb23623fe4e5a4becdabcee2c8604bddc6c1ee3aea30b",
+      "sha256": "e72bdfd79d4e9794308990c48ac0cac7d022ce062fa7c7b01ad60a03c7708efd",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-a4ca11590f1e",
-          "line": 11,
+          "line": 15,
           "kind": "Test",
           "name": "TestPublishedSnapshotIsBoundedAndIndependentOfSource",
           "dynamic": false,
@@ -8592,7 +8592,7 @@
         },
         {
           "id": "LEG-111c7716670b",
-          "line": 56,
+          "line": 60,
           "kind": "Test",
           "name": "TestPublicationRefusesLinksSecretsAndOversize",
           "dynamic": false,
@@ -8600,7 +8600,7 @@
         },
         {
           "id": "LEG-a17e70893eb8",
-          "line": 103,
+          "line": 107,
           "kind": "Test",
           "name": "TestTamperingAndEscapingIDsFailClosed",
           "dynamic": false,
@@ -8608,7 +8608,7 @@
         },
         {
           "id": "LEG-77f52af6f569",
-          "line": 126,
+          "line": 130,
           "kind": "Test",
           "name": "TestRepublishingUsesExactReferencesAndNewestRegisteredPath",
           "dynamic": false,
@@ -8616,11 +8616,29 @@
         },
         {
           "id": "LEG-5cd7ac080740",
-          "line": 169,
+          "line": 173,
           "kind": "Test",
           "name": "TestRegistryQuotaAndRemoval",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-3893e1a616e2",
+          "line": 201,
+          "kind": "reviewed-selector",
+          "name": "TestACD001_AutomaticLinkSnapshotsEvictWithoutRevoking",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ACD-001,ACD-002"
+        },
+        {
+          "id": "MAP-fb49ad62d219",
+          "line": 276,
+          "kind": "reviewed-selector",
+          "name": "TestACD002_InspectAndPruneReclaimSafeEntriesOnly",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ACD-001,ACD-002"
         }
       ]
     },
@@ -26650,7 +26668,7 @@
       ]
     },
     "internal/server/artifacts_test.go": {
-      "sha256": "5c22232df25005bdc169fc0e18915234d869fd8d40920f26c3d589e0356275b6",
+      "sha256": "fcc749461fc157f5fad69bf88d36bb6046735fe24aed5d5da7b32a38c1b0c7ce",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -26677,6 +26695,15 @@
           "name": "TestRelatedDocumentLookupUsesParentAndRejectsInvalidRequests",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-2dd0ce9e69ad",
+          "line": 113,
+          "kind": "reviewed-selector",
+          "name": "TestACD003_ArtifactResolveStorageFullReturns507",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ACD-003"
         }
       ]
     },
@@ -30120,7 +30147,7 @@
       "sha256": "100124e5653ba8932cf89f80608f880406635d803aed92cc042e623924bf6e83"
     },
     "internal/server/web/documents.test.cjs": {
-      "sha256": "bc760cbecbb8905f1442cd48b52d922c477b2dfb84181fd0353f0f1eb3323607",
+      "sha256": "95165db28545a25c0a116b2376b1f7ddcf2087dbe91ea2b121695fb71056fa4b",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -30131,6 +30158,15 @@
           "name": "browser document references and validation are generated from the App contract",
           "dynamic": false,
           "layer": "G"
+        },
+        {
+          "id": "MAP-404c6c242668",
+          "line": 21,
+          "kind": "reviewed-selector",
+          "name": "browser document model formats localized storage_full server guidance",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CPH-002,ACD-005"
         }
       ]
     },
@@ -45572,7 +45608,7 @@
       ]
     },
     "mobileapp/src/documents/references.test.ts": {
-      "sha256": "2c47d436508237cfa31bc7f6aec75c8567837e85b3157741ab3fb60ad97a24e1",
+      "sha256": "5ecbe62ac3de0fcef8377f6fd939ea52b5c4b80818a53322306a6c205f43ed01",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -45599,7 +45635,7 @@
           "name": "parseFileURI resolves empty and localhost authorities and strips fragments before decoding",
           "dynamic": false,
           "layer": "L1",
-          "design": "CPH-001"
+          "design": "CPH-001,ACD-005"
         },
         {
           "id": "MAP-8b88acd2d455",
@@ -45608,7 +45644,7 @@
           "name": "parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",
           "dynamic": false,
           "layer": "L1",
-          "design": "CPH-001"
+          "design": "CPH-001,ACD-005"
         },
         {
           "id": "MAP-150254dcab9a",
@@ -45617,7 +45653,7 @@
           "name": "documentReference strips fragments on file:// and local paths while keeping gtmux-file strict",
           "dynamic": false,
           "layer": "L1",
-          "design": "CPH-001"
+          "design": "CPH-001,ACD-005"
         },
         {
           "id": "MAP-493e57a067f1",
@@ -45626,7 +45662,16 @@
           "name": "documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug",
           "dynamic": false,
           "layer": "L1",
-          "design": "CPH-001"
+          "design": "CPH-001,ACD-005"
+        },
+        {
+          "id": "MAP-66eef043a3b0",
+          "line": 103,
+          "kind": "reviewed-selector",
+          "name": "documentErrorMessage formats localized storage_full server guidance",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CPH-001,ACD-005"
         }
       ]
     },
@@ -75594,6 +75639,22 @@
         }
       ],
       "sha256": "3c507f16c96f98aee9dba26b2237915644b7e855baff67d80c96c041f982c28f"
+    },
+    "internal/app/artifact_prune_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-ea497453c688",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestACD004_DoctorAndCLIPruneConversationPreviews",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ACD-004"
+        }
+      ],
+      "sha256": "d10bac3130ea467d779de5ac3c5865f2fda15514f30380a9efec626d230f177e"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

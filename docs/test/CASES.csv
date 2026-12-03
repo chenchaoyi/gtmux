@@ -185,6 +185,7 @@ MAP-66f016a34c89,L2,reviewed implementation,internal/app/artifact_endpoint_test.
 MAP-61ca47d1d1d3,L2,reviewed implementation,internal/app/artifact_preview_test.go,30,reviewed-selector,TestLAP001LocalShowReadsSnapshotAfterOriginalChanges,False,"LAP-001,LAP-002"
 MAP-5ca59e22715c,L2,reviewed implementation,internal/app/artifact_preview_test.go,52,reviewed-selector,TestLAP001LocalShowRejectsBadRemovedAndCorruptFiles,False,"LAP-001,LAP-002"
 MAP-99f641958692,L2,reviewed implementation,internal/app/artifact_preview_test.go,72,reviewed-selector,TestLAP002RegistrationAndOpenUseSameLocalURL,False,"LAP-001,LAP-002"
+MAP-ea497453c688,L2,go:internal,internal/app/artifact_prune_test.go,15,reviewed-selector,TestACD004_DoctorAndCLIPruneConversationPreviews,False,ACD-004
 LEG-ed07e6c8ae5c,G,Go core / CLI / server,internal/app/artifact_test.go,13,Test,TestArtifactCommandRequiresIdentityAndPreservesOriginal,False,legacy-not-retrospectively-reviewed
 LEG-d007adef63bd,L1,Go core / CLI / server,internal/app/backstopsave_test.go,19,Test,TestBackstopSaveRunsTheScriptQuietly,False,legacy-not-retrospectively-reviewed
 LEG-7e5e6d916e9f,L1,Go core / CLI / server,internal/app/backstopsave_test.go,36,Test,TestBackstopFiresWhenAnArmedAutosaveIsNotActuallySaving,False,legacy-not-retrospectively-reviewed
@@ -1069,11 +1070,13 @@ LEG-76980d54cac4,L1,Go core / CLI / server,internal/artifact/html_test.go,16,Tes
 LEG-3a01e6609427,L1,Go core / CLI / server,internal/artifact/links_test.go,10,Test,TestMarkdownLinkEvidenceExcludesCodeAndHandlesRealDestinations,False,legacy-not-retrospectively-reviewed
 LEG-a292e720ea94,L1,Go core / CLI / server,internal/artifact/links_test.go,26,Test,TestRelatedMarkdownFilesStayBoundToVerifiedParent,False,legacy-not-retrospectively-reviewed
 LEG-173a9ca78701,L1,Go core / CLI / server,internal/artifact/links_test.go,65,Test,TestRemovedSnapshotCannotBeAutomaticallyResurrected,False,legacy-not-retrospectively-reviewed
-LEG-a4ca11590f1e,L1,Go core / CLI / server,internal/artifact/store_test.go,11,Test,TestPublishedSnapshotIsBoundedAndIndependentOfSource,False,legacy-not-retrospectively-reviewed
-LEG-111c7716670b,L1,Go core / CLI / server,internal/artifact/store_test.go,56,Test,TestPublicationRefusesLinksSecretsAndOversize,False,legacy-not-retrospectively-reviewed
-LEG-a17e70893eb8,L1,Go core / CLI / server,internal/artifact/store_test.go,103,Test,TestTamperingAndEscapingIDsFailClosed,False,legacy-not-retrospectively-reviewed
-LEG-77f52af6f569,G,Go core / CLI / server,internal/artifact/store_test.go,126,Test,TestRepublishingUsesExactReferencesAndNewestRegisteredPath,False,legacy-not-retrospectively-reviewed
-LEG-5cd7ac080740,L1,Go core / CLI / server,internal/artifact/store_test.go,169,Test,TestRegistryQuotaAndRemoval,False,legacy-not-retrospectively-reviewed
+LEG-a4ca11590f1e,L1,Go core / CLI / server,internal/artifact/store_test.go,15,Test,TestPublishedSnapshotIsBoundedAndIndependentOfSource,False,legacy-not-retrospectively-reviewed
+LEG-111c7716670b,L1,Go core / CLI / server,internal/artifact/store_test.go,60,Test,TestPublicationRefusesLinksSecretsAndOversize,False,legacy-not-retrospectively-reviewed
+LEG-a17e70893eb8,L1,Go core / CLI / server,internal/artifact/store_test.go,107,Test,TestTamperingAndEscapingIDsFailClosed,False,legacy-not-retrospectively-reviewed
+LEG-77f52af6f569,G,Go core / CLI / server,internal/artifact/store_test.go,130,Test,TestRepublishingUsesExactReferencesAndNewestRegisteredPath,False,legacy-not-retrospectively-reviewed
+LEG-5cd7ac080740,L1,Go core / CLI / server,internal/artifact/store_test.go,173,Test,TestRegistryQuotaAndRemoval,False,legacy-not-retrospectively-reviewed
+MAP-3893e1a616e2,L1,Go core / CLI / server,internal/artifact/store_test.go,201,reviewed-selector,TestACD001_AutomaticLinkSnapshotsEvictWithoutRevoking,False,"ACD-001,ACD-002"
+MAP-fb49ad62d219,L1,Go core / CLI / server,internal/artifact/store_test.go,276,reviewed-selector,TestACD002_InspectAndPruneReclaimSafeEntriesOnly,False,"ACD-001,ACD-002"
 MAP-087141967dfd,L2,reviewed implementation,internal/codexbridge/analytics_identity_test.go,9,reviewed-selector,TestSID002AnalyticsLabelDoesNotEraseRootIdentity,False,SID-002
 MAP-e319389af183,L2,reviewed implementation,internal/codexbridge/analytics_identity_test.go,22,reviewed-selector,TestSID002AnalyticsCannotPromoteChildOrGlobalTraffic,False,SID-002
 MAP-0b049de792fb,L2,reviewed implementation,internal/codexbridge/binding_first_root_retry_test.go,12,reviewed-selector,TestCFL006InitialRootMetadataRetryCommitsThenResumesHeartbeats,False,CFL-006
@@ -3167,6 +3170,7 @@ LEG-f970d6665694,L2,Go core / CLI / server,internal/server/addresses_test.go,137
 LEG-5d90b9ffd80a,L2,Go core / CLI / server,internal/server/artifacts_test.go,17,Test,TestDocumentScopeIsCheckedBeforeAnyLookup,False,legacy-not-retrospectively-reviewed
 LEG-eb8955ae2e8b,L2,Go core / CLI / server,internal/server/artifacts_test.go,48,Test,TestDocumentDownloadNeverRendersHTMLOnTheAPIOrigin,False,legacy-not-retrospectively-reviewed
 LEG-c255ea6b43cc,L2,Go core / CLI / server,internal/server/artifacts_test.go,79,Test,TestRelatedDocumentLookupUsesParentAndRejectsInvalidRequests,False,legacy-not-retrospectively-reviewed
+MAP-2dd0ce9e69ad,L2,Go core / CLI / server,internal/server/artifacts_test.go,113,reviewed-selector,TestACD003_ArtifactResolveStorageFullReturns507,False,ACD-003
 LEG-f661dcc9c9d3,L2,Go core / CLI / server,internal/server/attach_backpressure_test.go,72,Test,TestAttach_RevokeEndsASessionStuckInAWrite,False,legacy-not-retrospectively-reviewed
 LEG-e77d1c359d7b,L2,Go core / CLI / server,internal/server/attach_flow_test.go,113,Test,TestAttach_PauseHoldsOutputUntilResume,False,legacy-not-retrospectively-reviewed
 LEG-f6511a97c579,G,Go core / CLI / server,internal/server/attach_flow_test.go,146,Test,TestAttach_InputReachesTheProgramWhilePaused,False,legacy-not-retrospectively-reviewed
@@ -3562,6 +3566,7 @@ MAP-700b6c8e3834,L2,reviewed implementation,internal/server/web/design-consisten
 MAP-5b5110a4affc,L2,reviewed implementation,internal/server/web/design-consistency.test.cjs,173,reviewed-selector,generated document contract offers,False,"DFC-002,DFC-003,DFC-004,DFC-007,DFC-009"
 MAP-92676feada09,L2,reviewed implementation,internal/server/web/design-recovery.test.cjs,46,reviewed-selector,DFR-001,False,DFR-001
 LEG-a24ee8487c6a,G,Browser,internal/server/web/documents.test.cjs,7,test,browser document references and validation are generated from the App contract,False,legacy-not-retrospectively-reviewed
+MAP-404c6c242668,L1,Browser,internal/server/web/documents.test.cjs,21,reviewed-selector,browser document model formats localized storage_full server guidance,False,"CPH-002,ACD-005"
 MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.test.cjs,8,reviewed-selector,"CRX-005 adjacent equal process presentations retain count, order and distinct arguments",False,CRX-005
 MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,WFP-001
 MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,WFP-001
@@ -5332,10 +5337,11 @@ MAP-5cee3909c2b1,L2,reviewed implementation,mobileapp/src/documents/availability
 MAP-2a69d818015d,L2,reviewed implementation,mobileapp/src/documents/availability.test.ts,10,reviewed-selector,clearer recovery text preserves strict session,False,DFC-009
 LEG-ca6b3a4df0d0,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,3,test,local report destinations remain data instead of launchable OS URLs,False,legacy-not-retrospectively-reviewed
 LEG-cca6fc710d75,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,13,test,download metadata must match conversation identity and a bounded content hash,False,legacy-not-retrospectively-reviewed
-MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,5,reviewed-selector,parseFileURI resolves empty and localhost authorities and strips fragments before decoding,False,CPH-001
-MAP-8b88acd2d455,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,12,reviewed-selector,"parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",False,CPH-001
-MAP-150254dcab9a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,31,reviewed-selector,documentReference strips fragments on file:// and local paths while keeping gtmux-file strict,False,CPH-001
-MAP-493e57a067f1,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,59,reviewed-selector,documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug,False,CPH-001
+MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,5,reviewed-selector,parseFileURI resolves empty and localhost authorities and strips fragments before decoding,False,"CPH-001,ACD-005"
+MAP-8b88acd2d455,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,12,reviewed-selector,"parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",False,"CPH-001,ACD-005"
+MAP-150254dcab9a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,31,reviewed-selector,documentReference strips fragments on file:// and local paths while keeping gtmux-file strict,False,"CPH-001,ACD-005"
+MAP-493e57a067f1,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,59,reviewed-selector,documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug,False,"CPH-001,ACD-005"
+MAP-66eef043a3b0,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,103,reviewed-selector,documentErrorMessage formats localized storage_full server guidance,False,"CPH-001,ACD-005"
 MAP-8b21f75dda7c,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,12,reviewed-selector,DuoWorkbenchToggle renders null on non-foldable devices and toggles cleanly on flat-landscape Duo,False,DDU-002
 MAP-e50cdf740200,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,41,reviewed-selector,DuoDualPaneView aligns Chat and Terminal halves around the vertical physical crease gutter,False,DDU-002
 MAP-7000ecc955e3,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,67,reviewed-selector,DuoTabletopLayout splits live display and ergonomic quick-key deck across the horizontal fold,False,DDU-002

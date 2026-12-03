@@ -1,4 +1,4 @@
-import {documentReference, parseFileURI} from './references';
+import {documentErrorMessage, documentReference, parseFileURI} from './references';
 import {displayWorkdir} from '../ui/toolPresentation';
 
 describe('CPH-001 RFC 8089 file URI and fragment parsing', () => {
@@ -98,5 +98,10 @@ describe('CPH-001 RFC 8089 file URI and fragment parsing', () => {
     } finally {
       globalThis.URL = RealURL;
     }
+  });
+
+  test('documentErrorMessage formats localized storage_full server guidance', () => {
+    expect(documentErrorMessage('storage_full', false)).toContain('gtmux doctor --fix');
+    expect(documentErrorMessage('storage_full', true)).toContain('预览空间已满');
   });
 });

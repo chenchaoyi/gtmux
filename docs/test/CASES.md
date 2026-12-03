@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1639 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1640 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4038 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2897 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4042 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2899 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -91,6 +91,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | ARGV-001 | Complete original first; only explicit interpreter script arguments or complete heredocs become previews; literal escapes decode once, no guess from prose/paths, dynamic/unsupported wrappers stay raw; repeated extraction stable and bounded |
 | ARGV-002 | Actual shared CodeText receives the exact script and language, formatting toggles; selected script never replaces original copy; raw reader has no derived tabs |
 | ARGV-003 | Typed derived tabs and compact syntax rendering visible, original JSON copy and Raw unchanged; no API sends or nested execution; existing layout can scroll without clipping |
+| ACD-001 | Linked evicts superseded same-source automatic copies first and oldest live-source automatic copies next without recording .revocations; explicit Add copies stay untouched; re-clicking an evicted live-source path succeeds with a fresh snapshot; explicit Add still returns ErrLimit when 512 pinned copies fill the store. |
+| ACD-002 | Inspect counts only the superseded automatic copy, the >7-day missing /tmp copy, and the >30-day live-source automatic copy as reclaimable; Prune deletes only their private .json/.data copies while preserving the explicit Add copy, the newest live automatic copy, the recent missing /tmp copy, and all original source files. |
+| ACD-003 | artifact.ErrLimit returns HTTP 507 with JSON code 'document_storage_full', while missing/unlinked files continue to return HTTP 404 with code 'document_unpublished'. |
+| ACD-004 | measureStateStorage counts artifacts under working rather than unclassified; rowArtifacts reports stRec/stMiss when reclaimable or capacity thresholds are crossed; doctor --fix and gtmux artifact prune reclaim the stale copies and clear the warning. |
+| ACD-005 | Both English and Chinese messages clearly explain that server preview storage is full and point to gtmux doctor --fix / gtmux artifact prune, and documents.js matches the source SHA-256. |
 | AEC-001 | Matching complete ordered bare/rendered inventories count once per actual attachment; different body/path/order/count, malformed/remote links and fenced examples stay distinct. Repeated identical pre-existing history is never a new receipt. Source display text remains unchanged. Old production must fail the dual-representation positive cases. |
 | AEC-002 | One underlying send only. New recorded prompt is visible and no committed frame includes its optimistic duplicate; pending/awaiting status disappears at that same commit and late receipt cannot restore it. A historical identical occurrence still leaves a new send pending. Shared behavior applies independently to HQ and Detail; existing retry/ordering guards remain. Tests never contact a live server. |
 | AUD-001 | Expired sessions return 410 with a non-deleting sentinel cookie so subsequent navigations stay 410 and never fall through to gtmux Web UI; invalid enter requests leave active cookies intact; HEAD is rejected with 405; open-redirect paths are rejected or not rewritten; default-port Origin/Location headers rewrite cleanly; loopback proxy succeeds even when HTTP_PROXY is set. |

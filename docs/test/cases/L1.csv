@@ -751,10 +751,12 @@ LEG-76980d54cac4,L1,Go core / CLI / server,internal/artifact/html_test.go,16,Tes
 LEG-3a01e6609427,L1,Go core / CLI / server,internal/artifact/links_test.go,10,Test,TestMarkdownLinkEvidenceExcludesCodeAndHandlesRealDestinations,False,legacy-not-retrospectively-reviewed
 LEG-a292e720ea94,L1,Go core / CLI / server,internal/artifact/links_test.go,26,Test,TestRelatedMarkdownFilesStayBoundToVerifiedParent,False,legacy-not-retrospectively-reviewed
 LEG-173a9ca78701,L1,Go core / CLI / server,internal/artifact/links_test.go,65,Test,TestRemovedSnapshotCannotBeAutomaticallyResurrected,False,legacy-not-retrospectively-reviewed
-LEG-a4ca11590f1e,L1,Go core / CLI / server,internal/artifact/store_test.go,11,Test,TestPublishedSnapshotIsBoundedAndIndependentOfSource,False,legacy-not-retrospectively-reviewed
-LEG-111c7716670b,L1,Go core / CLI / server,internal/artifact/store_test.go,56,Test,TestPublicationRefusesLinksSecretsAndOversize,False,legacy-not-retrospectively-reviewed
-LEG-a17e70893eb8,L1,Go core / CLI / server,internal/artifact/store_test.go,103,Test,TestTamperingAndEscapingIDsFailClosed,False,legacy-not-retrospectively-reviewed
-LEG-5cd7ac080740,L1,Go core / CLI / server,internal/artifact/store_test.go,169,Test,TestRegistryQuotaAndRemoval,False,legacy-not-retrospectively-reviewed
+LEG-a4ca11590f1e,L1,Go core / CLI / server,internal/artifact/store_test.go,15,Test,TestPublishedSnapshotIsBoundedAndIndependentOfSource,False,legacy-not-retrospectively-reviewed
+LEG-111c7716670b,L1,Go core / CLI / server,internal/artifact/store_test.go,60,Test,TestPublicationRefusesLinksSecretsAndOversize,False,legacy-not-retrospectively-reviewed
+LEG-a17e70893eb8,L1,Go core / CLI / server,internal/artifact/store_test.go,107,Test,TestTamperingAndEscapingIDsFailClosed,False,legacy-not-retrospectively-reviewed
+LEG-5cd7ac080740,L1,Go core / CLI / server,internal/artifact/store_test.go,173,Test,TestRegistryQuotaAndRemoval,False,legacy-not-retrospectively-reviewed
+MAP-3893e1a616e2,L1,Go core / CLI / server,internal/artifact/store_test.go,201,reviewed-selector,TestACD001_AutomaticLinkSnapshotsEvictWithoutRevoking,False,"ACD-001,ACD-002"
+MAP-fb49ad62d219,L1,Go core / CLI / server,internal/artifact/store_test.go,276,reviewed-selector,TestACD002_InspectAndPruneReclaimSafeEntriesOnly,False,"ACD-001,ACD-002"
 MAP-61b29ce6decb,L1,reviewed implementation,internal/codexbridge/connection_epoch_test.go,9,reviewed-selector,TestCFR004OnlySuccessfulNewerConnectionChangesAuthority,False,CFR-004
 MAP-d0efecbb0cb2,L1,reviewed implementation,internal/codexbridge/connection_epoch_test.go,31,reviewed-selector,TestCFR004UpgradeRetainsOnlyTheRemainingAdmissionBudget,False,CFR-004
 LEG-b6d992ad636f,L1,Go core / CLI / server,internal/codexbridge/launch_test.go,8,Test,TestLaunchAdmissionPreservesNativeModes,False,legacy-not-retrospectively-reviewed
@@ -2303,6 +2305,7 @@ MAP-d177cececff5,L1,Browser,internal/server/web/app.test.cjs,1899,reviewed-selec
 MAP-993aafdc0dc4,L1,Browser,internal/server/web/app.test.cjs,2009,reviewed-selector,"WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
 MAP-7a344bad78bc,L1,Browser,internal/server/web/app.test.cjs,2042,reviewed-selector,"WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
 MAP-3bd1a5cb9551,L1,reviewed implementation,internal/server/web/argv-reading.test.cjs,2,reviewed-selector,ARGV-001 browser uses,False,ARGV-001
+MAP-404c6c242668,L1,Browser,internal/server/web/documents.test.cjs,21,reviewed-selector,browser document model formats localized storage_full server guidance,False,"CPH-002,ACD-005"
 MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,WFP-001
 MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,WFP-001
 MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,WFP-001
@@ -3583,10 +3586,11 @@ LEG-c3096f48dbc0,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,186,tes
 MAP-bad029f2ca06,L1,reviewed implementation,mobileapp/src/diag/quietAndSuspend.test.ts,7,reviewed-selector,PDS-002 ApiWatch exponentially widens quiet window on persistent failures and classifies suspended timeouts as info,False,PDS-002
 LEG-ca6b3a4df0d0,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,3,test,local report destinations remain data instead of launchable OS URLs,False,legacy-not-retrospectively-reviewed
 LEG-cca6fc710d75,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,13,test,download metadata must match conversation identity and a bounded content hash,False,legacy-not-retrospectively-reviewed
-MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,5,reviewed-selector,parseFileURI resolves empty and localhost authorities and strips fragments before decoding,False,CPH-001
-MAP-8b88acd2d455,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,12,reviewed-selector,"parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",False,CPH-001
-MAP-150254dcab9a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,31,reviewed-selector,documentReference strips fragments on file:// and local paths while keeping gtmux-file strict,False,CPH-001
-MAP-493e57a067f1,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,59,reviewed-selector,documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug,False,CPH-001
+MAP-34cde66a7a6a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,5,reviewed-selector,parseFileURI resolves empty and localhost authorities and strips fragments before decoding,False,"CPH-001,ACD-005"
+MAP-8b88acd2d455,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,12,reviewed-selector,"parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",False,"CPH-001,ACD-005"
+MAP-150254dcab9a,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,31,reviewed-selector,documentReference strips fragments on file:// and local paths while keeping gtmux-file strict,False,"CPH-001,ACD-005"
+MAP-493e57a067f1,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,59,reviewed-selector,documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug,False,"CPH-001,ACD-005"
+MAP-66eef043a3b0,L1,RN / mobile harness,mobileapp/src/documents/references.test.ts,103,reviewed-selector,documentErrorMessage formats localized storage_full server guidance,False,"CPH-001,ACD-005"
 MAP-8b21f75dda7c,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,12,reviewed-selector,DuoWorkbenchToggle renders null on non-foldable devices and toggles cleanly on flat-landscape Duo,False,DDU-002
 MAP-e50cdf740200,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,41,reviewed-selector,DuoDualPaneView aligns Chat and Terminal halves around the vertical physical crease gutter,False,DDU-002
 MAP-7000ecc955e3,L1,mobile:jest,mobileapp/src/duo/DuoLayouts.test.tsx,67,reviewed-selector,DuoTabletopLayout splits live display and ergonomic quick-key deck across the horizontal fold,False,DDU-002

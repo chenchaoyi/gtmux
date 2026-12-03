@@ -61,6 +61,7 @@ MAP-66f016a34c89,L2,reviewed implementation,internal/app/artifact_endpoint_test.
 MAP-61ca47d1d1d3,L2,reviewed implementation,internal/app/artifact_preview_test.go,30,reviewed-selector,TestLAP001LocalShowReadsSnapshotAfterOriginalChanges,False,"LAP-001,LAP-002"
 MAP-5ca59e22715c,L2,reviewed implementation,internal/app/artifact_preview_test.go,52,reviewed-selector,TestLAP001LocalShowRejectsBadRemovedAndCorruptFiles,False,"LAP-001,LAP-002"
 MAP-99f641958692,L2,reviewed implementation,internal/app/artifact_preview_test.go,72,reviewed-selector,TestLAP002RegistrationAndOpenUseSameLocalURL,False,"LAP-001,LAP-002"
+MAP-ea497453c688,L2,go:internal,internal/app/artifact_prune_test.go,15,reviewed-selector,TestACD004_DoctorAndCLIPruneConversationPreviews,False,ACD-004
 MAP-6dc6885b13d1,L2,reviewed implementation,internal/app/cli_ux_audit_test.go,23,reviewed-selector,TestCLX001_CLIFlagSafetyLangParsingAndHelpExitCodes,False,"CLX-001,CLX-002"
 MAP-f37265e4088a,L2,reviewed implementation,internal/app/cli_ux_audit_test.go,175,reviewed-selector,TestCLX002_LimitsAgentFilterWalletDisplayAndChineseCopy,False,"CLX-001,CLX-002"
 MAP-398a5c016585,L2,reviewed implementation,internal/app/cli_ux_polish_test.go,18,reviewed-selector,TestUCP001ReapFlagValidationAndSnoozeClear,False,UCP-001
@@ -676,6 +677,7 @@ LEG-f970d6665694,L2,Go core / CLI / server,internal/server/addresses_test.go,137
 LEG-5d90b9ffd80a,L2,Go core / CLI / server,internal/server/artifacts_test.go,17,Test,TestDocumentScopeIsCheckedBeforeAnyLookup,False,legacy-not-retrospectively-reviewed
 LEG-eb8955ae2e8b,L2,Go core / CLI / server,internal/server/artifacts_test.go,48,Test,TestDocumentDownloadNeverRendersHTMLOnTheAPIOrigin,False,legacy-not-retrospectively-reviewed
 LEG-c255ea6b43cc,L2,Go core / CLI / server,internal/server/artifacts_test.go,79,Test,TestRelatedDocumentLookupUsesParentAndRejectsInvalidRequests,False,legacy-not-retrospectively-reviewed
+MAP-2dd0ce9e69ad,L2,Go core / CLI / server,internal/server/artifacts_test.go,113,reviewed-selector,TestACD003_ArtifactResolveStorageFullReturns507,False,ACD-003
 LEG-f661dcc9c9d3,L2,Go core / CLI / server,internal/server/attach_backpressure_test.go,72,Test,TestAttach_RevokeEndsASessionStuckInAWrite,False,legacy-not-retrospectively-reviewed
 LEG-e77d1c359d7b,L2,Go core / CLI / server,internal/server/attach_flow_test.go,113,Test,TestAttach_PauseHoldsOutputUntilResume,False,legacy-not-retrospectively-reviewed
 LEG-381c164c5b28,L2,Go core / CLI / server,internal/server/attach_flow_test.go,167,Test,TestAttach_OutputResumesWhole,False,legacy-not-retrospectively-reviewed

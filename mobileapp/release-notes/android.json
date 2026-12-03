@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.232",
+    "en": [
+      "Self-cleaning file preview cache & doctor repair: raised server preview cache capacity to 512 MiB / 512 copies, automatically reclaims superseded or recreatable link snapshots, surfaces clear server-storage-full guidance with Retry when pinned copies fill the pool, and adds `gtmux artifact prune` plus `gtmux doctor --fix` cleanup.",
+      "Reserved Direct route visibility restored: querying Direct routes now includes the local Direct credential so code-reserved routes remain visible and selectable in the Route picker."
+    ],
+    "zh": [
+      "会话文件预览缓存自动回收与 `doctor` 修复：服务端预览池扩容至 512 MiB / 512 份，自动淘汰已被取代或可重建的链接快照；固定快照占满空间时给出明确提示与重试操作，并新增 `gtmux artifact prune` 与 `gtmux doctor --fix` 巡检清理。",
+      "恢复专属直连线路展示：查询直连服务器列表时携带本机直连凭证，确保专属绑定线路在「线路」页面中正常显示与切换。"
+    ]
+  },
+  {
     "version": "1.0.229",
     "en": [
       "Local web server preview over shared tunnels: path-prefixed self-hosted tunnels (such as `https://tunnel.ccy.dev/p<port>`) now support live in-app localhost dev server preview with tenant-scoped cookies, asset/CSS/ESM rewriting, and clean URL display.",

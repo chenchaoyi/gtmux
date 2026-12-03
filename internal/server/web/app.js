@@ -4384,6 +4384,7 @@
       function requireOK(response) {
         if (response.status === 401 || response.status === 403) throw new Error('forbidden');
         if (response.status === 404) throw new Error('unpublished');
+        if (response.status === 507) throw new Error('storage_full');
         if (!response.ok) throw new Error('failed');
       }
       requireOK(metadata);

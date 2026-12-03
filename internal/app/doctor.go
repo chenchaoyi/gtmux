@@ -19,6 +19,7 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agents"
+	"github.com/chenchaoyi/gtmux/internal/artifact"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/dispatchbridge"
@@ -345,7 +346,7 @@ func doctorSectionsWithProgress(progress func(string)) []dsection {
 		{i18n.Tr("Menu-bar app", "菜单栏 app"), appChecks},
 		{i18n.Tr("Remote access", "远程访问"), remoteChecks},
 		{i18n.Tr("Storage", "存储"), func() []dcheck {
-			return []dcheck{rowWorkflowStorageLayout(), rowWakeStorage(), rowCacheStaging(), rowDiskUsage(), rowUploads(),
+			return []dcheck{rowWorkflowStorageLayout(), rowWakeStorage(), rowCacheStaging(), rowDiskUsage(), rowUploads(), rowArtifacts(),
 				rowInputSpool(), rowInputArchive(), rowLegacyProfileLocks(), rowHQMemory(), rowHQProcessMaterials()}
 		}},
 		{i18n.Tr("Logs", "日志"), func() []dcheck { return logsChecks(time.Unix(now, 0)) }},
@@ -1630,6 +1631,37 @@ func rowUploads() dcheck {
 	note := uploadsDir() + i18n.Tr(" · review active attachment references before removing anything", " · 清理前请核对仍在使用的附件引用")
 	val := fmt.Sprintf("%s (%d)", humanBytes(size), n)
 	if size >= 100<<20 { // 100 MB — worth clearing
+		return dcheck{stRec, label, val, note}
+	}
+	return dcheck{stInfo, label, val, note}
+}
+
+func rowArtifacts() dcheck {
+	label := i18n.Tr("conversation previews", "会话文件预览")
+	st, err := artifact.Inspect(time.Now())
+	if err != nil {
+		return dcheck{stRec, label, i18n.Tr("unreadable", "无法读取"),
+			state.RootStorePath("artifacts") + " · " + err.Error()}
+	}
+	if st.Files == 0 {
+		return dcheck{stInfo, label, i18n.Tr("empty", "空"),
+			i18n.Tr("private snapshots of conversation files opened on paired devices", "供已配对设备预览的会话文件私有快照")}
+	}
+	val := fmt.Sprintf("%s / %s (%d/%d)", humanBytes(st.Bytes), humanBytes(artifact.MaxStoredBytes), st.Files, artifact.MaxFiles)
+	note := state.RootStorePath("artifacts")
+	if st.ReclaimableFiles > 0 {
+		note += fmt.Sprintf(i18n.Tr(" · %s (%d) reclaimable (`gtmux doctor --fix` or `gtmux artifact prune`)",
+			" · 可安全回收 %s（%d 份，运行 `gtmux doctor --fix` 或 `gtmux artifact prune`）"),
+			humanBytes(st.ReclaimableBytes), st.ReclaimableFiles)
+	}
+	if st.Files >= artifact.MaxFiles || st.Bytes >= artifact.MaxStoredBytes {
+		if st.ReclaimableFiles == 0 {
+			note += i18n.Tr(" · preview storage is full; inspect pinned copies with `gtmux artifact list`",
+				" · 预览空间已满；可用 `gtmux artifact list` 查看显式保留的快照")
+		}
+		return dcheck{stMiss, label, val, note}
+	}
+	if st.Files >= artifact.MaxFiles*4/5 || st.Bytes >= artifact.MaxStoredBytes*4/5 || st.ReclaimableBytes >= 100<<20 {
 		return dcheck{stRec, label, val, note}
 	}
 	return dcheck{stInfo, label, val, note}
