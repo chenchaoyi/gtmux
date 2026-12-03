@@ -131,23 +131,6 @@ func sortedKeys(set map[string]bool) []string {
 	return out
 }
 
-// Allowed reports whether a guest may type into pane — consent on AND pane on the
-// input allowlist.
-func (m *ShareManager) Allowed(pane string) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.enabled && m.panes[pane]
-}
-
-// CanView reports whether a guest may SEE pane — pane on the view allowlist. View is
-// independent of the consent toggle (that gates typing); a host can let a guest watch
-// a pane without letting them type.
-func (m *ShareManager) CanView(pane string) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.viewPanes[pane]
-}
-
 // SetConfig applies partial updates (nil = leave unchanged), enforces input ⊆ view
 // (every input pane is also viewable), and persists. A pane-list change also fans
 // out to every existing guest link via the broadcast hook (pair-share-model: the

@@ -11,7 +11,7 @@
 > - §6 的竞品比较和性能估计是当时记录的来源说法，不是当前的兼容性或性能保证。归档没有记录那些未勾选硬件项的完成证据，
 >   提案归档也不能补上这份证据。
 
-`server-mode` change（`openspec/changes/server-mode/`）的可行性调研：
+`server-mode` change（`openspec/changes/archive/2026-07-31-server-mode/`）的可行性调研：
 gtmux 能不能让 MacBook 合上盖子继续干活，让 `serve` + `tunnel` + 手机一直有应答，
 而且永远不会把机器留在一个再也睡不着的状态？
 

@@ -35,7 +35,11 @@
       "WFH-003",
       "RWN-002",
       "MDH-003",
-      "ENG-001"
+      "ENG-001",
+      "ACS-001",
+      "ACS-004",
+      "WFG-004",
+      "TD-006"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -59,7 +63,8 @@
       "CIS-004",
       "WFH-002",
       "RWN-002",
-      "MDH-003"
+      "MDH-003",
+      "DCC-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
@@ -131,7 +136,8 @@
   "internal/hook/agy_test.go": {
     "cases": [
       "AGY-UX-004",
-      "ASI-001"
+      "ASI-001",
+      "AGY-003"
     ],
     "selectors": [
       "TestAgyClassifyPayload",
@@ -151,7 +157,8 @@
   "internal/transcript/agy_test.go": {
     "cases": [
       "AGY-UX-002",
-      "AGY-UX-006"
+      "AGY-UX-006",
+      "AGY-004"
     ],
     "selectors": [
       "TestAgyTranscriptLoadAndMetadata",
@@ -170,7 +177,8 @@
   },
   "internal/agentprofile/agy_profile_test.go": {
     "cases": [
-      "AGY-UX-005"
+      "AGY-UX-005",
+      "AGY-006"
     ],
     "selectors": [
       "TestAgyProfileHookAndTranscript",
@@ -188,7 +196,8 @@
   "internal/knowledge/distribute_test.go": {
     "cases": [
       "AGY-007",
-      "LCG-001"
+      "LCG-001",
+      "STOR-001"
     ],
     "selectors": [
       "TestCarriersResolveHomeAndEnv",
@@ -200,7 +209,8 @@
   },
   "internal/knowledge/sync_serialization_test.go": {
     "cases": [
-      "AGY-007"
+      "AGY-007",
+      "KBSYNC-SERIALIZATION"
     ],
     "selectors": [
       "TestPublicSyncSerializesSnapshotAndPublication",
@@ -657,7 +667,9 @@
   "internal/codexbridge/hq_title_test.go": {
     "cases": [
       "HCO-001",
-      "HCO-002"
+      "HCO-002",
+      "HCT-001",
+      "HCT-002"
     ],
     "selectors": [
       "TestHCOTitleFramesKeepNativeRenameAfterStaleRoot",
@@ -673,7 +685,8 @@
   },
   "internal/radar/hq_title_test.go": {
     "cases": [
-      "HCO-003"
+      "HCO-003",
+      "HCT-003"
     ],
     "selectors": [
       "TestHQAgentTaskUsesCurrentCodexName"
@@ -980,7 +993,12 @@
   },
   "internal/app/restore_remote_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RSR-003",
+      "RSR-004",
+      "RSR-005",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRemoteAgentProducerKeepsApprovedIdentityAndSkipsOtherSessions"
@@ -1426,7 +1444,8 @@
   "internal/hq/hq_test.go": {
     "cases": [
       "HQIL-001",
-      "HQIL-002"
+      "HQIL-002",
+      "STOR-002"
     ],
     "selectors": [
       "TestStartupPreservesIndependentRules",
@@ -1444,7 +1463,8 @@
   },
   "internal/hq/knowledge_workflow_test.go": {
     "cases": [
-      "HQIL-003"
+      "HQIL-003",
+      "KBMEM-HQ-WORKFLOW"
     ],
     "selectors": [
       "TestKnowledgeWorkflowUsesBoundedReviewWithoutManufacturedReuse"
@@ -1536,7 +1556,13 @@
   "internal/hq/rulesrefresh_test.go": {
     "cases": [
       "HQIL-001",
-      "HQIL-002"
+      "HQIL-002",
+      "HQR-001",
+      "HQR-002",
+      "HQR-003",
+      "HQR-004",
+      "HQR-005",
+      "HQR-006"
     ],
     "selectors": [
       "TestHQR001RefreshOnlyUpdatesManagedRules",
@@ -1590,7 +1616,9 @@
   },
   "internal/hqnudge/autorecovery_test.go": {
     "cases": [
-      "HWA-011"
+      "HWA-011",
+      "HWA-001",
+      "HWA-002"
     ],
     "selectors": [
       "TestHWA002KeyedMergePreservesOnlyCurrentPendingIncarnation"
@@ -1608,7 +1636,9 @@
   },
   "internal/hqnudge/native_recovery_test.go": {
     "cases": [
-      "HWA-011"
+      "HWA-011",
+      "HRW-009",
+      "HRW-010"
     ],
     "selectors": [
       "TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer"
@@ -1626,7 +1656,8 @@
   },
   "internal/hqnudge/hqnudge_test.go": {
     "cases": [
-      "HWA-007"
+      "HWA-007",
+      "DCC-003"
     ],
     "selectors": [
       "TestDrain_PasteErrorRetainsUnknownWithoutReplay",
@@ -1638,7 +1669,10 @@
       "TestUnackableClaimIsRetainedWithoutFalseAudit",
       "TestDrain_NewWakeDoesNotReplayUnconfirmedOldEntry",
       "TestRepair_ExhaustedHandsBack",
-      "TestRepair_ExactBatch_IsSubmitted"
+      "TestRepair_ExactBatch_IsSubmitted",
+      "TestDegraded_AfterConsecutiveFailures",
+      "TestDegraded_OnAStuckQueue",
+      "TestDegraded_UndueEntryIsNotStuck"
     ]
   },
   "internal/hqnudge/wake_retry_test.go": {
@@ -1741,7 +1775,10 @@
   },
   "internal/hqnudge/rotation_priority_test.go": {
     "cases": [
-      "HWA-012"
+      "HWA-012",
+      "HRW-004",
+      "HRW-005",
+      "HRW-008"
     ],
     "selectors": [
       "TestHRW004PublicChannelsHoldBehindRotationAndPreservePriority",
@@ -2553,7 +2590,10 @@
   },
   "internal/transcript/activity_action_test.go": {
     "cases": [
-      "AGY-UX-006"
+      "AGY-UX-006",
+      "ASA-001",
+      "ASA-002",
+      "ASA-003"
     ],
     "selectors": [
       "TestASA001RecordedSkillIdentityAcrossFiveAdapters",
@@ -2705,7 +2745,8 @@
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift": {
     "cases": [
-      "SCW-003"
+      "SCW-003",
+      "SSI-003"
     ],
     "selectors": [
       "testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct",
@@ -4023,7 +4064,8 @@
   },
   "mobileapp/src/screens/HistoryEchoHandoff.test.tsx": {
     "cases": [
-      "CAR-003"
+      "CAR-003",
+      "CRR-001"
     ],
     "selectors": [
       "CRR-001"
@@ -4129,7 +4171,10 @@
   },
   "mobileapp/src/ui/Composer.multiPhoto.test.tsx": {
     "cases": [
-      "MEX-004"
+      "MEX-004",
+      "MPU-001",
+      "MPU-002",
+      "MPU-004"
     ],
     "selectors": [
       "batch photos stage in picker order and one edit replaces only its thumbnail",
@@ -4150,7 +4195,8 @@
   },
   "mobileapp/src/ui/AttachmentUploadStatus.test.tsx": {
     "cases": [
-      "MEX-004"
+      "MEX-004",
+      "MPU-004"
     ],
     "selectors": [
       "thumbnail status names its file and keeps queued preparation and saving indeterminate",
@@ -4362,7 +4408,8 @@
   },
   "mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx": {
     "cases": [
-      "MEX-003"
+      "MEX-003",
+      "RDRC-002"
     ],
     "selectors": [
       "a cached read failure remains visible when SSE reconnects before the next result: %s",
@@ -4804,7 +4851,9 @@
       "RRB-R1",
       "RRB-R2",
       "RRB-R3",
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRRBFinalPauseConfirmsBeforeNextStart",
@@ -4815,7 +4864,9 @@
   },
   "internal/app/agent_resume_launcher_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRestoreResumesThroughTheRecordedLauncher",
@@ -4824,7 +4875,9 @@
   },
   "internal/app/agent_resume_ownership_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRestoreConversationOwnership"
@@ -4832,7 +4885,10 @@
   },
   "internal/app/newsession_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RQO-003",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestANewSessionFromTheRootStartsAtHome",
@@ -4841,7 +4897,9 @@
   },
   "internal/app/sendhold_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestAttachHoldOnRealPanes",
@@ -5254,7 +5312,8 @@
   },
   "internal/app/hqworkspace_continuation_test.go": {
     "cases": [
-      "HWA-016"
+      "HWA-016",
+      "HPC-002"
     ],
     "selectors": [
       "TestWorkspaceContinuationIncidentReplay"
@@ -5271,7 +5330,8 @@
   },
   "internal/app/hqworkspace_continuation_cli_test.go": {
     "cases": [
-      "HWA-016"
+      "HWA-016",
+      "HPC-005"
     ],
     "selectors": [
       "TestWorkspaceDraftKeepsBothWakeQueues",
@@ -5406,7 +5466,8 @@
   },
   "internal/app/hqworkspace_triage_cli_test.go": {
     "cases": [
-      "HWA-019"
+      "HWA-019",
+      "HPT-003"
     ],
     "selectors": [
       "TestWorkspaceTriageCLI"
@@ -6955,7 +7016,8 @@
   "internal/hqnudge/wake_reconcile_hardening_test.go": {
     "cases": [
       "HQW-001",
-      "HQW-002"
+      "HQW-002",
+      "DCC-003"
     ],
     "selectors": [
       "TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation",
@@ -7896,6 +7958,116 @@
     ],
     "selectors": [
       "test_macs001_build_script_auto_detects_developer_id_outside_ci"
+    ]
+  },
+  "internal/server/webui_test.go": {
+    "cases": [
+      "DCC-001"
+    ],
+    "selectors": [
+      "TestDCC001_WebFSExcludesTestFiles"
+    ]
+  },
+  "internal/state/runlock_test.go": {
+    "cases": [
+      "DCC-002"
+    ],
+    "removed": true,
+    "reason": "Removed dead internal/state/runlock.go and its zero-caller tests"
+  },
+  "internal/hqsurface/surface_test.go": {
+    "cases": [
+      "DCC-002"
+    ],
+    "removed": true,
+    "reason": "Removed dead SurfaceTier/SurfaceRank helpers and their test-only unit tests"
+  },
+  "internal/hqsurface/config_test.go": {
+    "cases": [
+      "DCC-002"
+    ],
+    "selectors": [
+      "TestResolveThresholdDefault",
+      "TestResolveThresholdPrecedence"
+    ]
+  },
+  "internal/limits/limits_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestTierOf",
+      "TestWarnOf"
+    ]
+  },
+  "internal/limits/dsh_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestStaleWindowsDoNotDriveAlertsOrSummaries"
+    ]
+  },
+  "internal/server/share_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestShareConfigGet_FullOnly"
+    ]
+  },
+  "internal/server/share_view_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestShareManager_ViewInvariant"
+    ]
+  },
+  "internal/hq/slowtick_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestLimitsTierKey"
+    ]
+  },
+  "internal/hq/boardsize_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestTheSeededBoardCarriesTheLiftedSection",
+      "TestAnEmptySectionIsTheNormalState"
+    ]
+  },
+  "internal/hook/detach_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestShouldDetachSyncHook"
+    ]
+  },
+  "internal/radar/agents_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestCodexScreenWaitRequiresLiveApprovalMenu"
+    ]
+  },
+  "internal/codexrpc/queue_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestQueueTargetsExactConversation",
+      "TestQueueRefusesDifferentServerHomeBeforeInput",
+      "TestQueueDoesNotReplayMissingOrUncertainReceipts",
+      "TestQueueRecognizesPreExecutionRejections",
+      "TestQueueRejectsInvalidScopeBeforeConnecting",
+      "TestQueueRefusesChangedBackendAndRevokedTargetBeforeMutation"
     ]
   }
 }

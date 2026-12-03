@@ -330,35 +330,6 @@ func hasPending() bool {
 	return false
 }
 
-// Degraded reports whether the wake channel is failing to reach HQ: either
-// wakeFailLimit consecutive deliveries went unconfirmed, or a due entry has been stuck
-// in the queue past staleQueueSecs (a swallowed Enter leaves our own paste in the box,
-// which blocks every later attempt at the draft guard — so the failure counter alone
-// would never climb). Callers gate on a live HQ pane: no HQ means nothing to wake, not
-// a degradation. now is unix seconds.
-func Degraded(now int64) bool {
-	if readFailCount() >= wakeFailLimit {
-		return true
-	}
-	oldest := int64(0)
-	for _, e := range readQueue() {
-		if !isPendingWake(e.Name()) && !strings.HasSuffix(e.Name(), nativeUncertainSuffix) {
-			continue
-		}
-		if dueOf(e.Name()) > now*int64(time.Second) {
-			continue // still inside its merge window — not stuck, just not due
-		}
-		info, err := e.Info()
-		if err != nil {
-			continue
-		}
-		if ts := info.ModTime().Unix(); oldest == 0 || ts < oldest {
-			oldest = ts
-		}
-	}
-	return oldest > 0 && now-oldest > effectiveStaleQueueSecs(now)
-}
-
 // readQueue is used by the active producers and drainer. Health inspection
 // calls inspectQueue directly so merely inspecting the queue is read-only.
 func readQueue() []os.DirEntry {

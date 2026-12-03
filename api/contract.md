@@ -49,7 +49,7 @@ start time, so this unauthenticated probe says nothing about uptime.
 
 A paired client stores the address it scanned, and that address carries one Direct
 server's host name. When the Mac moves to another server (`gtmux tunnel --server <id>`,
-`openspec/changes/direct-server-choice`) the address dies, and without this the client has
+`openspec/changes/archive/2026-09-23-direct-server-choice`) the address dies, and without this the client has
 nothing to try: it reports the Mac unreachable until someone scans a fresh pairing code.
 
 ```

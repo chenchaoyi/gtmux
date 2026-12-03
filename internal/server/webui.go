@@ -14,7 +14,7 @@ import (
 // with no build-time node_modules dependency. The vendored xterm.js files are
 // refreshed by mobileapp/scripts/gen-web-assets.mjs.
 //
-//go:embed web
+//go:embed web/*.html web/*.css web/*.js web/*.svg web/fonts web/vendor
 var webFS embed.FS
 
 // assetTag is a short content hash of the embedded web assets, appended as a

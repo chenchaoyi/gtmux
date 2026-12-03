@@ -29,18 +29,6 @@ var ioregRoot = func() ([]byte, error) {
 	return exec.Command("ioreg", "-r", "-c", "IOPMrootDomain", "-d", "1", "-w0").Output()
 }
 
-// SleepDisabled reports whether the kernel is currently refusing to sleep — the
-// live, authoritative readback. See the package doc for why this is `ioreg` and
-// emphatically not `pmset`.
-//
-// A power node that cannot be read reads as false here. Anything that clears gtmux's
-// record or tells the user sleep is back must use ReadSleepDisabled instead, where an
-// unreadable node is unknown rather than off.
-func SleepDisabled() bool {
-	on, _ := ReadSleepDisabled()
-	return on
-}
-
 // ReadSleepDisabled is the live readback with its third state: known is false when
 // the power node cannot be read (ioreg fails, or prints no IOPMrootDomain). The guard
 // applies the same rule (#1453). Before this, Disable read a failed ioreg as "sleep is

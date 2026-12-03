@@ -335,13 +335,13 @@ func TestCodexReadyComposerContradictsMisroutedWait(t *testing.T) {
 func TestCodexScreenWaitRequiresLiveApprovalMenu(t *testing.T) {
 	approval := "Would you like to run this command?\n› 1. Yes, proceed\n  2. No, tell Codex what to do\nPress enter to confirm\n"
 	ready := approval + "\n› Ask Codex to do anything\n  GPT-6-Sol high\n"
-	if got := codexScreenWaitKind("Codex", approval); got != "permission" {
+	if got := screenWaitKind("Codex", approval); got != "permission" {
 		t.Fatalf("live approval = %q, want permission", got)
 	}
-	if got := codexScreenWaitKind("Codex", ready); got != "" {
+	if got := screenWaitKind("Codex", ready); got != "" {
 		t.Fatalf("answered approval above composer = %q, want no wait", got)
 	}
-	if got := codexScreenWaitKind("Claude Code", approval); got != "" {
+	if got := screenWaitKind("Claude Code", approval); got != "" {
 		t.Fatalf("non-Codex pane = %q, want no wait", got)
 	}
 }

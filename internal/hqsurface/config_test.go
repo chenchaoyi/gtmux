@@ -4,8 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/chenchaoyi/gtmux/internal/events"
 )
 
 func writeConfig(t *testing.T, body string) {
@@ -68,43 +66,5 @@ func TestResolveThresholdPrecedence(t *testing.T) {
 	t.Setenv("GTMUX_SURFACE_TIER", "bogus")
 	if got := ResolveThreshold(); got != SurfaceCritical {
 		t.Fatalf("invalid env tier should fall through, got %q", got)
-	}
-}
-
-func TestShouldSurface(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("GTMUX_SURFACE_TIER", "")
-
-	// Default (normal): notable+important surface, routine does not.
-	t.Setenv("GTMUX_QUIET", "")
-	if !ShouldSurface(events.SevImportant) || !ShouldSurface(events.SevNotable) {
-		t.Error("normal threshold should surface important + notable")
-	}
-	if ShouldSurface(events.SevRoutine) {
-		t.Error("normal threshold should NOT surface routine")
-	}
-
-	// Quiet on (critical-only): only important surfaces; notable goes to the ledger.
-	t.Setenv("GTMUX_QUIET", "1")
-	if !ShouldSurface(events.SevImportant) {
-		t.Error("critical threshold must still surface important")
-	}
-	if ShouldSurface(events.SevNotable) {
-		t.Error("critical threshold should NOT surface notable")
-	}
-}
-
-// TestDegradationNeverSuppressed pins §4's guarantee: a feed degradation is severity
-// `important` → maps to CRITICAL → surfaces at EVERY threshold, including quiet-on.
-func TestDegradationNeverSuppressed(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("GTMUX_SURFACE_TIER", "")
-	// Even at the quietest bar, a degradation (important) surfaces.
-	t.Setenv("GTMUX_QUIET", "1")
-	if SurfaceTier(events.SevImportant) != SurfaceCritical {
-		t.Fatal("a degradation must map to CRITICAL")
-	}
-	if !ShouldSurface(events.SevImportant) {
-		t.Fatal("a CRITICAL degradation must surface even under quiet mode")
 	}
 }

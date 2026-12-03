@@ -51,11 +51,11 @@ over one Go core (gtmux-core is the single data source):
   [%pane]` bridges a remote tmux pane's PTY to your local terminal over a WebSocket
   (`GET /api/attach`), raw passthrough; owner and paired devices only (a share link is
   refused: the bridge would reach the whole tmux session). See
-  `openspec/changes/remote-terminal-client` + `docs/design/remote-attach-research.md`. Logic lives in `internal/`: the command layer is `internal/app` (CLI dispatch + thin command shims + spawn/send/serve/tunnel), over the extracted, compiler-enforced clusters — `internal/radar` (the pane-data KERNEL: the `agents`/`digest`/`usage` producers + their JSON shapes + `CurrentResource`/`PreflightResource`), `internal/hq` (the supervisor subsystem — the `hq`/`slowtick`/`selfcheck`/`distill`/`diskhygiene`/`tiergate`/`watchdog`/`tasks`/`events` files), `internal/dispatchbridge` (the tmux/events dispatch adapter), and the `internal/panefocus` pane-jump leaf. Import rule is strictly acyclic — `app → hq → {knowledge, mine, radar, dispatchbridge} → leaves`; **`hq` NEVER imports `app`**, nothing below `app` imports it (see openspec change `decompose-app-package`). **The knowledge base is its own leaf, `internal/knowledge`** (change `hq-knowledge-engine`, phase 1 — a pure move pinned by `internal/knowledge/testdata/golden`): the ledger, its verbs, render, pool, promotions and the API shapes live there; `hq` keeps only supervision (sensors, playbook, the `knowledge mine` verb and the capture banner as thin shims in `knowledgeshim.go`), and `mine` never imports `knowledge`. `internal/humanize` is the shared age formatter. `digest`+`hq` = the supervisor
+  `openspec/changes/archive/2026-07-14-remote-terminal-client` + `docs/design/remote-attach-research.md`. Logic lives in `internal/`: the command layer is `internal/app` (CLI dispatch + thin command shims + spawn/send/serve/tunnel), over the extracted, compiler-enforced clusters — `internal/radar` (the pane-data KERNEL: the `agents`/`digest`/`usage` producers + their JSON shapes + `CurrentResource`/`PreflightResource`), `internal/hq` (the supervisor subsystem — the `hq`/`slowtick`/`selfcheck`/`distill`/`diskhygiene`/`tiergate`/`watchdog`/`tasks`/`events` files), `internal/dispatchbridge` (the tmux/events dispatch adapter), and the `internal/panefocus` pane-jump leaf. Import rule is strictly acyclic — `app → hq → {knowledge, mine, radar, dispatchbridge} → leaves`; **`hq` NEVER imports `app`**, nothing below `app` imports it (see openspec change `decompose-app-package`). **The knowledge base is its own leaf, `internal/knowledge`** (change `hq-knowledge-engine`, phase 1 — a pure move pinned by `internal/knowledge/testdata/golden`): the ledger, its verbs, render, pool, promotions and the API shapes live there; `hq` keeps only supervision (sensors, playbook, the `knowledge mine` verb and the capture banner as thin shims in `knowledgeshim.go`), and `mine` never imports `knowledge`. `internal/humanize` is the shared age formatter. `digest`+`hq` = the supervisor
   (中控) MVP: a deterministic per-agent digest (goal/last/ask, zero LLM tokens;
   also `GET /api/digest`) + a supervisor agent session at `~/.config/gtmux/hq/`
   (radar rows carry `role:"supervisor"`; the hook nudges it on waiting events —
-  `hqNudge:false` disables). See `openspec/changes/supervisor-mvp`. The HQ is a
+  `hqNudge:false` disables). See `openspec/changes/archive/2026-07-12-supervisor-mvp`. The HQ is a
   **chief-of-staff** (参谋长), not just an event forwarder: its seed teaches a persistent
   situation board (`notes/board.md`, survives context resets), a severity-tagged event
   ledger (`events.jsonl` records carry `routine|notable|important`; THREE reads, not one
@@ -68,7 +68,7 @@ over one Go core (gtmux-core is the single data source):
   loop (`corrections` topic; a CHARTER-LEVEL lesson exits mechanically — change
   `hq-promotion-exit`: `gtmux knowledge promote` → a brief under `knowledge/promotions/`
   → `land --ref` closes it; doctor flags a brief pending past ~2 weeks). See
-  `openspec/changes/hq-chief-of-staff`.
+  `openspec/changes/archive/2026-07-14-hq-chief-of-staff`.
   **HQ perception = the wake protocol** (`internal/hqwake`, spec `hq-wake-protocol`,
   change hq-perception-v2): decision-dense events — `waiting·kind / resolved / asks /
   done(unattended) / crash(StopFailure) / goal-changed / new-session / reap-suggest /
@@ -212,7 +212,7 @@ over one Go core (gtmux-core is the single data source):
   `gtmux send` verifies by default (`--no-verify` opts out — that skips CONFIRMATION, never
   the draft guard); `POST /api/send` stays fast/unverified. `tasks` is the dispatch/needs-you
   ledger; `reap` safely reclaims a finished dispatch (worktree-clean + branch-merged
-  gate, else report-only; `--snooze` to keep). See `openspec/changes/hq-dispatch`.
+  gate, else report-only; `--snooze` to keep). See `openspec/changes/archive/2026-07-12-hq-dispatch`.
 - **Native menu-bar app** — `macapp/` (Swift / AppKit + `NSStatusItem` +
   `NSPopover` + SwiftUI). A pure **consumer** of the core: polls the authenticated loopback radar when
   serve is ready, falls back to `gtmux agents --json`, and shells out to `gtmux focus`. It's also the
@@ -228,7 +228,7 @@ The cgo-free CLI/server supports macOS and Linux amd64/arm64; the native menu-ba
 
 - CLI: `make build`. App: `make app` (Swift app + bundled CLI → `Gtmux.app`; outside CI, `macapp/build.sh` auto-selects a local `Developer ID Application` identity so reinstalling `~/Applications/Gtmux.app` preserves macOS Screen Recording/Automation TCC grants — never overwrite a Developer ID-signed installed app with an ad-hoc build; pass `GTMUX_ALLOW_ADHOC=1` only for disposable test artifacts).
 - **Run the gate before every commit** (same as CI): `make check`
-  (= gofmt + `go vet` + staticcheck + `go test -race`). For the app:
+  (= gofmt + `go vet` + staticcheck + `go test -race` + publisher/CI/test-design/design checks). For the app:
   `cd macapp && swift build -c release`. For the **mobile app**, the equivalent
   one-command gate is `cd mobileapp && npm run check` (= `tsc --noEmit` + `eslint .`
   + `jest --ci`; 0 errors required, eslint warnings tolerated) — same three checks
@@ -322,11 +322,10 @@ The cgo-free CLI/server supports macOS and Linux amd64/arm64; the native menu-ba
   <path>` (run it INSIDE the repo; from anywhere else it fails with "not a git repository")
   without rewriting the tag. **Keep every bullet on ONE line**: the reader renders the block
   line-by-line, so a wrapped bullet ships as two bullets, the second one starting mid-sentence
-  (v0.53.0 did exactly that). A release with no `user:` block shows
-  nothing, which is correct only when nothing changed for users. A `user-zh:` twin block
-  is **optional but encouraged** (tags used to flip language between releases): the CLI
-  serves the block matching the reader's language (`GTMUX_LANG`) and falls back to the
-  other when one is absent, so old single-block tags keep working. Blocks may appear in
+  (v0.53.0 did exactly that). **Both `user:` and `user-zh:` blocks are required** (`release.yml`
+  and `python3 scripts/macos_release_source.py --check-notes` fail closed if either block is
+  missing or empty): the CLI serves the block matching the reader's language (`GTMUX_LANG`)
+  and falls back to the other on historical single-block tags. Blocks may appear in
   either order; each ends at a blank line, a `#` heading, or the other block's marker.
 
   ```
@@ -369,7 +368,7 @@ until the right one runs:
 | **macOS app** (`Gtmux.app`) | git tag → `release.yml`'s **app job** signs+notarizes+uploads+casks it in CI (the primary path, once the 5 signing secrets are set — see Signing below; a tag with the secrets missing now **fails the job** rather than shipping ad-hoc). `make app-release` from a Mac is a **manual fallback** (CI outage/hotfix). | `Gtmux-<v>-macos.zip` + Homebrew cask → `/Applications` by default (unless Homebrew’s app directory is overridden); the install script uses `~/Applications`. |
 | **Mobile app** (`com.gtmux.app`) | **NOT a git tag** — separately signed development build or Ad Hoc archive. Release test delivery: `mobileapp/DISTRIBUTION.md` → reachable paired phone over the network first → otherwise the existing ccy.dev uploader and Safari link; routine uploads require no ccy.dev PR/deployment. The command below is the development-build path. `set-version.sh` ARCHIVES the store notes under the stamped version in `mobileapp/release-notes/` (only when they changed — most stamps cross a CLI-only version) and regenerates `src/releaseNotes.ts` from that archive, which is what the in-app What's New popup renders (it must show EVERY version a user skipped, so the per-release-overwritten store metadata cannot be the source). Edit the store notes, then re-run it; `check-design.sh` regenerates and diffs, so drift is a red build. **Run that gate AFTER the stamp, never before** — before it, the old version is compared against its own notes and passes, so a release whose app CHANGED but whose notes did not sails through locally and fails in CI (v1.0.3 did exactly this). The check fires on the app's source hash, not on your judgement of whether the change was big enough to mention. | `cd mobileapp && bash scripts/set-version.sh` then (pods: `bundle install && cd ios && bundle exec pod install` — Ruby from `mobileapp/.ruby-version` via rbenv, never a global `pod`; a new Xcode also needs `xcodebuild -downloadPlatform iOS` once, see TROUBLESHOOTING "Setting up a Mac to build the phone app") `xcodebuild -workspace ios/GtmuxMobile.xcworkspace -scheme GtmuxMobile -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ios/build/dd DEVELOPMENT_TEAM=2337SY8FRT CODE_SIGN_STYLE=Automatic MARKETING_VERSION=<v> APS_ENVIRONMENT=development -allowProvisioningUpdates build` → `ideviceinstaller -n -u "${TEST_DEVICE_UDID:?select the paired network test device}" install <app>` (libimobiledevice, `brew install ideviceinstaller`; it goes through the installation service, which needs NO developer disk image and works on a LOCKED phone). **Build for `generic/platform=iOS`, NOT for the device's udid**: a udid destination makes xcodebuild wait for the device to become *ready*, which mounts the developer disk image, which fails on a LOCKED phone (`kAMDMobileImageMounterDeviceLocked`) — 2026-09-03 that cost a build and a wrong instruction to go unlock the phone. **`xcrun devicectl device install app` is NOT locked-safe either**: it mounts the DDI on demand, so it only works while the image is already mounted (`devicectl device info details` → `ddiServicesAvailable: true`); after an iOS update or reboot it is not, and 2026-09-15 the same wrong instruction went out a second time. Compiling and signing never need the device attached; installing never needs it unlocked — if a tool asks, change the tool, not the commander. Embeds the `GtmuxWidget` + `GtmuxNotificationService` app-extension targets (wired by the `ios/add_*.rb` xcodeproj scripts). **`APS_ENVIRONMENT` controls the aps-environment entitlement AND the reported push env: a dev device build MUST pass `=development` (→ sandbox APNs, matching the dev signing); an Ad Hoc distribution or App Store/TestFlight archive uses `production` (Ad Hoc export also needs a distribution profile). The app reads it back (LiveActivityModule `apnsEnv` constant from `Info.plist APNS_ENV`) and reports it at push-register so ONE relay routes per token.** |
 | **Push relay** (`gtmux-relay.ccy.dev`) | **the LIVE relay is the Cloudflare Worker `relay-worker/` (TS)** — NOT the Go `relay/` (that's the self-host reference impl) | `cd relay-worker && npx wrangler deploy` (wrangler is OAuth-logged-in). **Per-token APNs env:** each push intent carries `env` (`sandbox`/`production`) that the device reported at register (via serve's `DeviceToken.Env`/`PushIntent.Env`), so ONE relay serves dev + App Store; `APNS_ENV` is only the fallback for env-less (old) tokens. (The Go reference also honors per-token env; its global value is the fallback.) **Keep `relay-worker/src/index.ts` and `relay/apns.go` in sync on payload SHAPE, and REDEPLOY the Worker** — editing only the Go one changes nothing live. |
-| **Tunnel provisioner** (`api.gtmux.ccy.dev`) | Cloudflare Worker `tunnel-worker/` | `cd tunnel-worker && npx wrangler deploy`. See [[hosted-tunnel-a1]] / `docs/design/remote-access-tunnel.md`. |
+| **Tunnel provisioner** (`api.gtmux.ccy.dev`) | Cloudflare Worker `tunnel-worker/` | `cd tunnel-worker && npx wrangler deploy`. See `docs/design/remote-access-tunnel.md`. |
 | **User docs + guides on the site** (`ccy.dev/projects/gtmux/…`) | the ccy.dev repo's sync script, run **after each release**: it pulls this repo's user docs and `docs/guides/` (with `img/`) **as of the latest release tag** | run the sync in the ccy.dev repo, then deploy the site. A doc merged here is not on the site until the next release's sync; the guide URLs stay `/projects/gtmux/guides/<slug>`. |
 
 Corp-network caveat: `api.cloudflare.com` is intermittently TLS-reset from the
@@ -594,7 +593,7 @@ OpenSpec 提案必须带 `## Surfaces` 一节，逐条说明五种形态各是�
   idle=绿圆·✓ / running=灰圆·点。颜色**只**表达状态，状态色用权威值（见下方「代码位置对照」/
   `mobileapp/src/ui/theme.ts`）。
 - **层级**：waiting 响、idle 静。分区顺序 needs-you→working→idle→running。
-- **agent 身份**图标:官方图标**内置在 `assets/agent-icons/<key>.png`**(嵌入二进制,`gtmux update` 随发,三端统一从这里取,开箱即显示),仅用于**标识对应 agent**(nominative use),来源与授权逐条记在 `assets/agent-icons/SOURCES.md`;已装官方桌面 app 时仍可用系统真图标,都取不到才回退中性单字标。**gtmux 自身不绘制任何第三方商标**;这是「仓库不放第三方商标」的**明确例外**(见下方 §6 细则)。
+- **agent 身份**图标:官方图标**内置在 `assets/agent-icons/<key>.png`**(嵌入二进制,`gtmux update` 随发,三端统一从这里取,开箱即显示),仅用于**标识对应 agent**(nominative use),来源与授权逐条记在 `assets/agent-icons/SOURCES.md`;已装官方桌面 app 时仍可用系统真图标,都取不到才回退中性单字标。**gtmux 自身不绘制任何第三方商标**;这是「仓库不放第三方商标」的**明确例外**(见 `assets/agent-icons/SOURCES.md`)。
 - **双语** en/zh（跟随 `GTMUX_LANG` / 设备语言），CJK 不换行用省略号；语言三态（跟随系统/EN/中文）即时生效。
 - **动效最小**：agent 状态环遵循 DESIGN §10，空闲零动画。App 读取中的加载提示统一使用固定三方块、品牌蓝依次平滑移动；不整体闪烁或旋转 logo，遵循减弱动态效果和前后台状态。
 - **视觉克制**：无彩虹渐变、无彩色发光阴影；文案平实、禁止营销腔（尤其首次运行/权限卡）。
@@ -621,8 +620,7 @@ agent 官方图标 —— **主来源现为仓库内置**（`assets/agent-icons/
 手机/浏览器**开箱即显示**,无需装桌面 app、无需运行时联网。菜单栏 app `AgentIcons`
 仍解析 `agents --json` 的 `icon`:`.app` 路径走 `NSWorkspace` 取**已装应用真图标**、
 图片路径直接加载、`~/.config/gtmux/icons/<agent-key>.png` 免配置投放,都取不到才回退
-中性单字标。内置图标**仅用于标识对应 agent**、来源记于 `assets/agent-icons/SOURCES.md`
-(见 §6);gtmux 自身不绘制第三方商标。内置默认:Claude/Cursor 指向各自
+中性单字标。内置图标**仅用于标识对应 agent**、来源记于 `assets/agent-icons/SOURCES.md`;gtmux 自身不绘制第三方商标。内置默认:Claude/Cursor 指向各自
 `/Applications/*.app`,**Codex 用内置 `assets/agent-icons/codex.png`**(Codex 的官方
 mark —— 不是 ChatGPT 的 logo;codex CLI 无独立 .app,曾错抽 ChatGPT.app 的图标)。
 内置图标现在**三端都能取到**:`radar.IconFor` 会把内置 PNG 落盘到

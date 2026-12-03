@@ -152,23 +152,3 @@ func TestShareConfigGet_FullOnly(t *testing.T) {
 		t.Errorf("guest GET config = %d, want 403", rr.Code)
 	}
 }
-
-func TestShareManager_Allowed(t *testing.T) {
-	m := NewShareManager(ShareState{}, nil)
-	if m.Allowed("%1") {
-		t.Error("off → not allowed")
-	}
-	on := true
-	m.SetConfig(&on, &[]string{"%1"}, nil)
-	if !m.Allowed("%1") {
-		t.Error("on + allowlisted → allowed")
-	}
-	if m.Allowed("%2") {
-		t.Error("on + not allowlisted → not allowed")
-	}
-	off := false
-	m.SetConfig(&off, nil, nil)
-	if m.Allowed("%1") {
-		t.Error("consent off → not allowed even if still listed")
-	}
-}

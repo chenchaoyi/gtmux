@@ -13,7 +13,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -115,17 +114,6 @@ func Name(w Window) string {
 		return w.Label
 	}
 	return qualify(w.Agent, k)
-}
-
-// ResetText is the reset as the reader would write it: the agent's own words in
-// English, a local date in Chinese when the epoch is known ("9月18日 22:59"), and the
-// printed words again when it is not.
-func ResetText(w Window) string {
-	if i18n.Lang() != "zh" || w.ResetUnix <= 0 {
-		return w.ResetAt
-	}
-	t := time.Unix(w.ResetUnix, 0).Local()
-	return fmt.Sprintf("%d月%d日 %02d:%02d", int(t.Month()), t.Day(), t.Hour(), t.Minute())
 }
 
 // UnknownPlan names an agent whose plan gtmux could NOT read, and why.
@@ -682,44 +670,4 @@ func itoa(n int) string {
 		b[i] = '-'
 	}
 	return string(b[i:])
-}
-
-// Summary reduces the windows to ONE per plan — the tightest — for a place that has
-// a line rather than a list. Nothing calls it today: `gtmux usage`, whose footer line
-// it was written for, now lists every window (usagecmd.go).
-//
-// Codex doubled the window count, and every summary that simply joined them
-// overflowed: the phone's header row truncated mid-number ("Fable 11…") and the
-// `gtmux usage` footer of the time ran past 100 characters. A summary that has to be
-// cut off is not a summary.
-//
-// The tightest is the right one to keep because the question a summary answers is
-// "where do I stand", and the answer is whichever window runs out first. Note this
-// is deliberately NOT `warnOf`'s rule, which ignores session windows: that one
-// decides whether to INTERRUPT you, and a 5-hour window at 90% is normal working
-// and resets on its own. Showing is not warning.
-//
-// Order follows the input, so the display is stable across polls rather than
-// reordering whenever a percentage crosses another.
-func Summary(wins []Window) []Window {
-	best := map[string]int{} // agent → index into out
-	var out []Window
-	for _, w := range wins {
-		if w.Stale {
-			continue
-		}
-		key := w.Agent
-		if key == "" {
-			key = w.Label // an older serve sent no agent; group by its own label
-		}
-		if i, seen := best[key]; seen {
-			if w.PctUsed > out[i].PctUsed {
-				out[i] = w
-			}
-			continue
-		}
-		best[key] = len(out)
-		out = append(out, w)
-	}
-	return out
 }

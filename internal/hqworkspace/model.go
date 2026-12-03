@@ -3,8 +3,6 @@
 package hqworkspace
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"strings"
 	"unicode/utf8"
@@ -116,14 +114,6 @@ type Change struct {
 	Matter string `json:"matter,omitempty"`
 	Target string `json:"target,omitempty"`
 	Detail string `json:"detail,omitempty"`
-}
-
-func NewID() string {
-	var b [16]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return ""
-	}
-	return hex.EncodeToString(b[:])
 }
 
 func validID(s string) bool {

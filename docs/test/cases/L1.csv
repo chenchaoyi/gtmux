@@ -772,16 +772,16 @@ MAP-5e69a5544cc0,L1,reviewed implementation,internal/codexbridge/upgrade_admissi
 MAP-60dd54884dac,L1,reviewed implementation,internal/codexbridge/worktree_trust_test.go,30,reviewed-selector,TestWTR001OnlyReciprocallyRegisteredWorktreesHaveStableEvidence,False,WTR-001
 MAP-2f03f0629104,L1,reviewed implementation,internal/codexbridge/worktree_trust_test.go,62,reviewed-selector,TestWTR001MalformedCopiedSymlinkAndUnsupportedMetadataCannotBorrowTrust,False,WTR-001
 LEG-e6e48b36723f,L1,Go core / CLI / server,internal/codexrpc/peer_unix_test.go,12,Test,TestUnixPeerIdentityComesFromKernel,False,legacy-not-retrospectively-reviewed
-LEG-093de95f9c8b,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,56,Test,TestQueueTargetsExactConversation,False,legacy-not-retrospectively-reviewed
-LEG-62a9833f529c,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,83,Test,TestQueueRefusesDifferentServerHomeBeforeInput,False,legacy-not-retrospectively-reviewed
-LEG-b21a074daf99,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,91,Test,TestQueueDoesNotReplayMissingOrUncertainReceipts,False,legacy-not-retrospectively-reviewed
+LEG-093de95f9c8b,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,60,Test,TestQueueTargetsExactConversation,False,legacy-not-retrospectively-reviewed
+LEG-62a9833f529c,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,87,Test,TestQueueRefusesDifferentServerHomeBeforeInput,False,legacy-not-retrospectively-reviewed
+LEG-b21a074daf99,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,95,Test,TestQueueDoesNotReplayMissingOrUncertainReceipts,False,legacy-not-retrospectively-reviewed
 LEG-1469cc1c3520,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,100,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-3158bc69aeef,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,110,Test,TestQueueRecognizesPreExecutionRejections,False,legacy-not-retrospectively-reviewed
+LEG-3158bc69aeef,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,114,Test,TestQueueRecognizesPreExecutionRejections,False,legacy-not-retrospectively-reviewed
 LEG-fbf2acbbcfad,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,112,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-b03e569bc8ad,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,122,Test,TestQueueRejectsInvalidScopeBeforeConnecting,False,legacy-not-retrospectively-reviewed
-LEG-69331f3acc55,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,134,Test,TestQueueRefusesChangedBackendAndRevokedTargetBeforeMutation,False,legacy-not-retrospectively-reviewed
-LEG-84430dad90d0,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,135,subtest,backend,False,legacy-not-retrospectively-reviewed
-LEG-633afdf72fb1,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,144,subtest,destination,False,legacy-not-retrospectively-reviewed
+LEG-b03e569bc8ad,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,126,Test,TestQueueRejectsInvalidScopeBeforeConnecting,False,legacy-not-retrospectively-reviewed
+LEG-69331f3acc55,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,138,Test,TestQueueRefusesChangedBackendAndRevokedTargetBeforeMutation,False,legacy-not-retrospectively-reviewed
+LEG-84430dad90d0,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,139,subtest,backend,False,legacy-not-retrospectively-reviewed
+LEG-633afdf72fb1,L1,Go core / CLI / server,internal/codexrpc/queue_test.go,148,subtest,destination,False,legacy-not-retrospectively-reviewed
 MAP-f930cf46c48d,L1,reviewed implementation,internal/codexrpc/screenshot_input_test.go,17,reviewed-selector,TestSSI001ActiveScreenshotUsesExactTurnAndMetadataOnly,False,SSI-001
 MAP-2f4616d9d325,L1,reviewed implementation,internal/codexrpc/screenshot_input_test.go,56,reviewed-selector,TestSSI001OnlyExplicitUnsupportedOrIdleUsesLegacyQueue,False,SSI-001
 MAP-7bcaec9ec776,L1,reviewed implementation,internal/codexrpc/screenshot_input_test.go,83,reviewed-selector,TestSSI001RefusalsAndUncertaintyNeverMutateOrReplay,False,SSI-001
@@ -1187,7 +1187,7 @@ LEG-3c71a0253fa0,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,59,
 LEG-08c3a16bf6be,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,5,Test,TestLastTabKeepsExactTrailingWhitespace,False,legacy-not-retrospectively-reviewed
 LEG-5432cbe27ad3,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,20,Test,TestScriptResultTokensKeepExistingContract,False,legacy-not-retrospectively-reviewed
 MAP-89567ea7ad2f,L1,reviewed implementation,internal/hook/agy_bg_test.go,14,reviewed-selector,TestAGYBG001_StopHookBackgroundLifecycle,False,AGY-BG-001
-MAP-c198c413b198,L1,reviewed implementation,internal/hook/agy_test.go,158,reviewed-selector,TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle,False,"AGY-UX-004,ASI-001"
+MAP-c198c413b198,L1,reviewed implementation,internal/hook/agy_test.go,158,reviewed-selector,TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle,False,"AGY-UX-004,ASI-001,AGY-003"
 LEG-85922709a9da,L1,Go core / CLI / server,internal/hook/background_test.go,12,Test,TestSummarizeBackground,False,legacy-not-retrospectively-reviewed
 LEG-52406ced4735,L1,Go core / CLI / server,internal/hook/background_test.go,58,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-6798dd584245,L1,Go core / CLI / server,internal/hook/background_test.go,69,Test,TestSummarizeBackgroundLabelCap,False,legacy-not-retrospectively-reviewed
@@ -1219,7 +1219,7 @@ LEG-f1e1133678c5,L1,Go core / CLI / server,internal/hook/crashburst_test.go,14,T
 LEG-290788624401,L1,Go core / CLI / server,internal/hook/crashburst_test.go,35,Test,TestADifferentFailureIsADifferentIncident,False,legacy-not-retrospectively-reviewed
 LEG-f9eed19d5b8e,L1,Go core / CLI / server,internal/hook/crashburst_test.go,49,Test,TestALaterFailureSpeaksAgain,False,legacy-not-retrospectively-reviewed
 LEG-80969aefa99b,L1,Go core / CLI / server,internal/hook/detach_test.go,15,Test,TestShouldDetachCodexHook,False,legacy-not-retrospectively-reviewed
-LEG-6c4110867d21,L1,Go core / CLI / server,internal/hook/detach_test.go,84,Test,TestPayloadFileLeavesNothingOnDisk,False,legacy-not-retrospectively-reviewed
+LEG-6c4110867d21,L1,Go core / CLI / server,internal/hook/detach_test.go,86,Test,TestPayloadFileLeavesNothingOnDisk,False,legacy-not-retrospectively-reviewed
 LEG-bc7df20f7242,L1,Go core / CLI / server,internal/hook/display_registry_test.go,13,Test,TestAgentDisplayDerivedFromRegistry,False,legacy-not-retrospectively-reviewed
 LEG-30adee2f6256,L1,Go core / CLI / server,internal/hook/dsh_test.go,13,Test,TestDSHWebCannotClaimInheritedPaneOrJournalUnconsentedPrompt,False,legacy-not-retrospectively-reviewed
 LEG-ba68431ce9d6,L1,Go core / CLI / server,internal/hook/dsh_usage_test.go,13,Test,TestDSHUsageHookHasNoLifecycleOrConversationAuthority,False,legacy-not-retrospectively-reviewed
@@ -1364,8 +1364,8 @@ LEG-92d0968158da,L1,Go core / CLI / server,internal/hq/boardsize_test.go,32,Test
 LEG-db215fe60877,L1,Go core / CLI / server,internal/hq/boardsize_test.go,41,Test,TestOversizeBoardCellsFindsTheWall,False,legacy-not-retrospectively-reviewed
 LEG-4e3860a9fc14,L1,Go core / CLI / server,internal/hq/boardsize_test.go,52,Test,TestAPastedCaptureIsEvidenceNotProse,False,legacy-not-retrospectively-reviewed
 LEG-1c7158a155ff,L1,Go core / CLI / server,internal/hq/boardsize_test.go,60,Test,TestNoBoardIsNotAComplaint,False,legacy-not-retrospectively-reviewed
-LEG-bbd03cd101c1,L1,Go core / CLI / server,internal/hq/boardsize_test.go,91,Test,TestTheSeededBoardCarriesTheLiftedSection,False,legacy-not-retrospectively-reviewed
-LEG-04380f5f1327,L1,Go core / CLI / server,internal/hq/boardsize_test.go,116,Test,TestAnEmptySectionIsTheNormalState,False,legacy-not-retrospectively-reviewed
+LEG-bbd03cd101c1,L1,Go core / CLI / server,internal/hq/boardsize_test.go,96,Test,TestTheSeededBoardCarriesTheLiftedSection,False,legacy-not-retrospectively-reviewed
+LEG-04380f5f1327,L1,Go core / CLI / server,internal/hq/boardsize_test.go,121,Test,TestAnEmptySectionIsTheNormalState,False,legacy-not-retrospectively-reviewed
 LEG-c3054dce5bc1,L1,Go core / CLI / server,internal/hq/briefhere_test.go,14,Test,TestStartsInOwnPane,False,legacy-not-retrospectively-reviewed
 LEG-fd0adab47e4a,L1,Go core / CLI / server,internal/hq/briefhere_test.go,34,Test,TestBriefWatcherArgs,False,legacy-not-retrospectively-reviewed
 LEG-fad4dc78ee11,L1,Go core / CLI / server,internal/hq/briefhere_test.go,44,Test,TestTheWatcherRespectsTheBriefingOptOut,False,legacy-not-retrospectively-reviewed
@@ -1445,7 +1445,7 @@ LEG-86e6df833232,L1,Go core / CLI / server,internal/hq/hqinput_test.go,41,Test,T
 LEG-c1132026ca2c,L1,Go core / CLI / server,internal/hq/hqwhere_test.go,15,Test,TestHQWhereNamesWindowAndPane,False,legacy-not-retrospectively-reviewed
 LEG-65da120cb8d7,L1,Go core / CLI / server,internal/hq/hqwhere_test.go,53,Test,TestHQWhereFallsBackToThePaneID,False,legacy-not-retrospectively-reviewed
 LEG-c13392dd49a3,L1,Go core / CLI / server,internal/hq/hqwhere_test.go,63,Test,TestNoteAtPaneIsHarmlessWithoutTmux,False,legacy-not-retrospectively-reviewed
-MAP-125403c4d59d,L1,reviewed implementation,internal/hq/knowledge_workflow_test.go,10,reviewed-selector,TestKnowledgeWorkflowUsesBoundedReviewWithoutManufacturedReuse,False,HQIL-003
+MAP-125403c4d59d,L1,reviewed implementation,internal/hq/knowledge_workflow_test.go,10,reviewed-selector,TestKnowledgeWorkflowUsesBoundedReviewWithoutManufacturedReuse,False,"HQIL-003,KBMEM-HQ-WORKFLOW"
 LEG-44fc72d69358,L1,Go core / CLI / server,internal/hq/knowledgeshim_test.go,12,Test,TestPromotionsStatus,False,legacy-not-retrospectively-reviewed
 LEG-1b6109077040,L1,Go core / CLI / server,internal/hq/launchtarget_test.go,7,Test,TestResolveLaunchTarget,False,legacy-not-retrospectively-reviewed
 LEG-db2e10739955,L1,Go core / CLI / server,internal/hq/launchtarget_test.go,33,Test,TestShq,False,legacy-not-retrospectively-reviewed
@@ -1532,10 +1532,10 @@ LEG-c2edb58b53b2,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,502,Te
 LEG-f375894567f4,L1,Go core / CLI / server,internal/hq/slowtick_test.go,14,Test,TestMarkerChanged_ByTier,False,legacy-not-retrospectively-reviewed
 LEG-a0a3c8f09421,L1,Go core / CLI / server,internal/hq/slowtick_test.go,35,Test,TestLimitsTierKey,False,legacy-not-retrospectively-reviewed
 LEG-14f74ea7290d,L1,Go core / CLI / server,internal/hq/slowtick_test.go,49,Test,TestResourceTierKey,False,legacy-not-retrospectively-reviewed
-LEG-88bc3baa79ce,L1,Go core / CLI / server,internal/hq/slowtick_test.go,63,Test,TestResolvedDecide,False,legacy-not-retrospectively-reviewed
-LEG-71cee65b9fc0,L1,Go core / CLI / server,internal/hq/slowtick_test.go,95,Test,TestJournalDegradationIsPullVisibleDebt,False,legacy-not-retrospectively-reviewed
-LEG-c810e60a0a16,L1,Go core / CLI / server,internal/hq/slowtick_test.go,124,Test,TestOrphanTailOnlySuggestsWhatTheShortageCanUse,False,legacy-not-retrospectively-reviewed
-LEG-718ba3ac45a2,L1,Go core / CLI / server,internal/hq/slowtick_test.go,154,Test,TestOrphanTailSaysNothingWithoutACandidate,False,legacy-not-retrospectively-reviewed
+LEG-88bc3baa79ce,L1,Go core / CLI / server,internal/hq/slowtick_test.go,52,Test,TestResolvedDecide,False,legacy-not-retrospectively-reviewed
+LEG-71cee65b9fc0,L1,Go core / CLI / server,internal/hq/slowtick_test.go,84,Test,TestJournalDegradationIsPullVisibleDebt,False,legacy-not-retrospectively-reviewed
+LEG-c810e60a0a16,L1,Go core / CLI / server,internal/hq/slowtick_test.go,113,Test,TestOrphanTailOnlySuggestsWhatTheShortageCanUse,False,legacy-not-retrospectively-reviewed
+LEG-718ba3ac45a2,L1,Go core / CLI / server,internal/hq/slowtick_test.go,143,Test,TestOrphanTailSaysNothingWithoutACandidate,False,legacy-not-retrospectively-reviewed
 LEG-76cacaa749e5,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,221,Test,TestConcurrentSnapshotPublishesOnePoint,False,legacy-not-retrospectively-reviewed
 LEG-241a92c4cd3b,L1,Go core / CLI / server,internal/hq/snapshots_policy_test.go,244,Test,TestExportEntryAndDestinationBounds,False,legacy-not-retrospectively-reviewed
 LEG-1ad70502a9a5,L1,Go core / CLI / server,internal/hq/standing_test.go,7,Test,TestStandingDecide,False,legacy-not-retrospectively-reviewed
@@ -1615,42 +1615,42 @@ LEG-0105c0aa0cfb,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,557,
 LEG-e897c7cc6775,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,574,Test,TestDrain_BatchCapHoldsTheRemainder,False,legacy-not-retrospectively-reviewed
 LEG-61c3664adc23,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,612,Test,TestEvict_DropsTheLowestPriorityOldest,False,legacy-not-retrospectively-reviewed
 LEG-c962a68914d5,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,639,Test,TestLegacyQueueEntry_StillDrains,False,legacy-not-retrospectively-reviewed
-LEG-4b5493a93420,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,651,Test,TestDegraded_AfterConsecutiveFailures,False,legacy-not-retrospectively-reviewed
-LEG-913e40354995,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,674,Test,TestDegraded_OnAStuckQueue,False,legacy-not-retrospectively-reviewed
-LEG-1bde8325a416,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,683,Test,TestDegraded_UndueEntryIsNotStuck,False,legacy-not-retrospectively-reviewed
-LEG-b031a06c33e5,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,696,Test,TestEnqueue_QueuesWithoutTyping,False,legacy-not-retrospectively-reviewed
-LEG-c8999c1ba57e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,715,Test,TestDeliver_FaintGhostDoesNotHoldNudge,False,legacy-not-retrospectively-reviewed
-LEG-58b084121bae,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,751,Test,TestDrain_SwallowedEnter_RepairedOnNextTick,False,legacy-not-retrospectively-reviewed
-LEG-17cfb14fd8fc,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,782,Test,TestRepair_EditedDraft_NeverEnters,False,legacy-not-retrospectively-reviewed
-LEG-0b407a5ed28f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,806,Test,TestRepair_UserSubmittedTheBatch_Confirms,False,legacy-not-retrospectively-reviewed
-LEG-eac8e60c4686,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,828,Test,TestRepair_ExhaustedHandsBack,False,legacy-not-retrospectively-reviewed
-LEG-b90b17a93785,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,853,Test,TestDeliver_ReceiptConfirms_ScreenBlind,False,legacy-not-retrospectively-reviewed
-LEG-c13f4fe1731e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,877,Test,TestDeliver_ReceiptNoEvidence_ScreenStillJudges,False,legacy-not-retrospectively-reviewed
-LEG-0a0dafe15dff,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,904,Test,TestDeliveredBatchJournalsPayloadOncePerBatch,False,legacy-not-retrospectively-reviewed
+LEG-4b5493a93420,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,660,Test,TestDegraded_AfterConsecutiveFailures,False,legacy-not-retrospectively-reviewed
+LEG-913e40354995,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,683,Test,TestDegraded_OnAStuckQueue,False,legacy-not-retrospectively-reviewed
+LEG-1bde8325a416,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,692,Test,TestDegraded_UndueEntryIsNotStuck,False,legacy-not-retrospectively-reviewed
+LEG-b031a06c33e5,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,705,Test,TestEnqueue_QueuesWithoutTyping,False,legacy-not-retrospectively-reviewed
+LEG-c8999c1ba57e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,724,Test,TestDeliver_FaintGhostDoesNotHoldNudge,False,legacy-not-retrospectively-reviewed
+LEG-58b084121bae,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,760,Test,TestDrain_SwallowedEnter_RepairedOnNextTick,False,legacy-not-retrospectively-reviewed
+LEG-17cfb14fd8fc,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,791,Test,TestRepair_EditedDraft_NeverEnters,False,legacy-not-retrospectively-reviewed
+LEG-0b407a5ed28f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,815,Test,TestRepair_UserSubmittedTheBatch_Confirms,False,legacy-not-retrospectively-reviewed
+LEG-eac8e60c4686,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,837,Test,TestRepair_ExhaustedHandsBack,False,legacy-not-retrospectively-reviewed
+LEG-b90b17a93785,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,862,Test,TestDeliver_ReceiptConfirms_ScreenBlind,False,legacy-not-retrospectively-reviewed
+LEG-c13f4fe1731e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,886,Test,TestDeliver_ReceiptNoEvidence_ScreenStillJudges,False,legacy-not-retrospectively-reviewed
+LEG-0a0dafe15dff,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,913,Test,TestDeliveredBatchJournalsPayloadOncePerBatch,False,legacy-not-retrospectively-reviewed
 LEG-cd1af268c461,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,962,Test,TestUnackableDropIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-ffca777f71ee,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,944,Test,TestEvictionIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-9053551924df,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,964,Test,TestSupersededDropIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-beb8ef28339f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1000,Test,TestRepairConfirmedDeliveryIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-cd2e2f4c9bd9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1024,Test,TestDeliver_ShellForeground_HoldsUntilTheAgentIsUp,False,legacy-not-retrospectively-reviewed
-LEG-cf63e67ddc3a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1045,Test,TestIsShellFg,False,legacy-not-retrospectively-reviewed
-LEG-a80757268560,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1063,Test,TestDrain_LateReceiptStopsTheRepaste,False,legacy-not-retrospectively-reviewed
-LEG-adde28d90676,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1087,Test,TestDrain_IdInHistoryStopsTheRepaste,False,legacy-not-retrospectively-reviewed
-LEG-c560160c7a07,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1112,Test,TestDrain_NewWakeBetweenAttempts_OldReceiptClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
-LEG-1ac7f0b674ad,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1128,Test,TestDrain_NewWakeBetweenAttempts_OldIdInHistoryClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
-LEG-d09cbc93ed40,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1144,Test,TestDrain_RewrittenLineBetweenAttempts_IsNotPastedAgain,False,legacy-not-retrospectively-reviewed
+LEG-ffca777f71ee,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,953,Test,TestEvictionIsJournaled,False,legacy-not-retrospectively-reviewed
+LEG-9053551924df,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,973,Test,TestSupersededDropIsJournaled,False,legacy-not-retrospectively-reviewed
+LEG-beb8ef28339f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1009,Test,TestRepairConfirmedDeliveryIsJournaled,False,legacy-not-retrospectively-reviewed
+LEG-cd2e2f4c9bd9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1033,Test,TestDeliver_ShellForeground_HoldsUntilTheAgentIsUp,False,legacy-not-retrospectively-reviewed
+LEG-cf63e67ddc3a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1054,Test,TestIsShellFg,False,legacy-not-retrospectively-reviewed
+LEG-a80757268560,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1072,Test,TestDrain_LateReceiptStopsTheRepaste,False,legacy-not-retrospectively-reviewed
+LEG-adde28d90676,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1096,Test,TestDrain_IdInHistoryStopsTheRepaste,False,legacy-not-retrospectively-reviewed
+LEG-c560160c7a07,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1121,Test,TestDrain_NewWakeBetweenAttempts_OldReceiptClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
+LEG-1ac7f0b674ad,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1137,Test,TestDrain_NewWakeBetweenAttempts_OldIdInHistoryClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
+LEG-d09cbc93ed40,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1153,Test,TestDrain_RewrittenLineBetweenAttempts_IsNotPastedAgain,False,legacy-not-retrospectively-reviewed
 LEG-bc2fc20ca59d,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1201,Test,TestDrain_NewWakeBetweenAttempts_UnconfirmedOldEntryGoesAgain,False,legacy-not-retrospectively-reviewed
-LEG-3ca7d3a365f6,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1177,Test,TestRepair_ExhaustedHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
-LEG-27c3c2b2ffb7,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1201,Test,TestRepair_EditedDraftHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
-LEG-5da98a32fbef,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1228,Test,TestRepair_TextAroundTheBatch_IsNeverSubmitted,False,legacy-not-retrospectively-reviewed
+LEG-3ca7d3a365f6,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1186,Test,TestRepair_ExhaustedHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
+LEG-27c3c2b2ffb7,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1210,Test,TestRepair_EditedDraftHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
+LEG-5da98a32fbef,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1237,Test,TestRepair_TextAroundTheBatch_IsNeverSubmitted,False,legacy-not-retrospectively-reviewed
 LEG-cda65c087377,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1269,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-5bf683206f0a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1264,Test,TestRepair_ExactBatch_IsSubmitted,False,legacy-not-retrospectively-reviewed
-LEG-3d3b90b863d9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1281,Test,TestRepair_UserClearsAfterHandBack_LateReceiptCloses,False,legacy-not-retrospectively-reviewed
-LEG-5bf7aa693c7c,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1375,Test,TestRepair_UneditedBatch_IsSubmittedAtEveryWidth,False,legacy-not-retrospectively-reviewed
-LEG-0fe4e8035179,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1392,Test,TestRepair_EditedBatch_IsNeverSubmittedAtAnyWidth,False,legacy-not-retrospectively-reviewed
+LEG-5bf683206f0a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1273,Test,TestRepair_ExactBatch_IsSubmitted,False,legacy-not-retrospectively-reviewed
+LEG-3d3b90b863d9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1290,Test,TestRepair_UserClearsAfterHandBack_LateReceiptCloses,False,legacy-not-retrospectively-reviewed
+LEG-5bf7aa693c7c,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1384,Test,TestRepair_UneditedBatch_IsSubmittedAtEveryWidth,False,legacy-not-retrospectively-reviewed
+LEG-0fe4e8035179,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1401,Test,TestRepair_EditedBatch_IsNeverSubmittedAtAnyWidth,False,legacy-not-retrospectively-reviewed
 LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test.go,12,reviewed-selector,TestGSS012StorageLayoutKeepsNativeWakeEvidence,False,GSS-012
-MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"HQW-001,HQW-002"
-MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"HQW-001,HQW-002"
+MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"HQW-001,HQW-002,DCC-003"
+MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"HQW-001,HQW-002,DCC-003"
 LEG-2a0fc9ba851d,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,49,Test,TestFind_ByCurrentPath,False,legacy-not-retrospectively-reviewed
 LEG-5978d4c88e2f,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,60,Test,TestFind_SymlinkedHomeStillResolves,False,legacy-not-retrospectively-reviewed
 LEG-612d23c91cb2,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,82,Test,TestFind_ByStampAfterACd,False,legacy-not-retrospectively-reviewed
@@ -1668,12 +1668,10 @@ LEG-9366cb33d0c1,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,237,Te
 LEG-d72132deb764,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,253,Test,TestResolveDoesNotRestampWhenAStampAnswers,False,legacy-not-retrospectively-reviewed
 LEG-794b4cbd3e7b,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,268,Test,TestResolveStampsNothingWhenThereIsNoHQ,False,legacy-not-retrospectively-reviewed
 LEG-3e19ab2de626,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,282,Test,TestClearStamps_ClearsOnlyThisHome,False,legacy-not-retrospectively-reviewed
-LEG-744e11a367a7,L1,Go core / CLI / server,internal/hqsurface/config_test.go,22,Test,TestResolveThresholdDefault,False,legacy-not-retrospectively-reviewed
-LEG-b9b248f4d431,L1,Go core / CLI / server,internal/hqsurface/config_test.go,34,Test,TestResolveThresholdPrecedence,False,legacy-not-retrospectively-reviewed
+LEG-744e11a367a7,L1,Go core / CLI / server,internal/hqsurface/config_test.go,20,Test,TestResolveThresholdDefault,False,legacy-not-retrospectively-reviewed
+LEG-b9b248f4d431,L1,Go core / CLI / server,internal/hqsurface/config_test.go,32,Test,TestResolveThresholdPrecedence,False,legacy-not-retrospectively-reviewed
 LEG-44cbc4463e5b,L1,Go core / CLI / server,internal/hqsurface/config_test.go,74,Test,TestShouldSurface,False,legacy-not-retrospectively-reviewed
 LEG-5284f010821e,L1,Go core / CLI / server,internal/hqsurface/config_test.go,99,Test,TestDegradationNeverSuppressed,False,legacy-not-retrospectively-reviewed
-LEG-248c93b989b2,L1,Go core / CLI / server,internal/hqsurface/surface_test.go,9,Test,TestSurfaceTier,False,legacy-not-retrospectively-reviewed
-LEG-c5ffca1c6515,L1,Go core / CLI / server,internal/hqsurface/surface_test.go,24,Test,TestSurfaceRank,False,legacy-not-retrospectively-reviewed
 LEG-65f5c7ac9c9c,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,20,Test,TestLineFormatFixtures,False,legacy-not-retrospectively-reviewed
 LEG-ff2865579506,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,39,Test,TestLineEncodingRobustness,False,legacy-not-retrospectively-reviewed
 LEG-d0beae42d773,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,54,Test,TestDoneMergeWindow,False,legacy-not-retrospectively-reviewed
@@ -1769,7 +1767,7 @@ LEG-b2439d5b16b0,L1,Go core / CLI / server,internal/knowledge/distribute_test.go
 LEG-c8340ac94855,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,217,Test,TestLandCarriesByAudience,False,legacy-not-retrospectively-reviewed
 LEG-133a79e07b8d,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,292,Test,TestWithdrawAndTheEveryoneExemption,False,legacy-not-retrospectively-reviewed
 LEG-130c95843839,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,322,Test,TestMachineIndexKeepsTheTitleOnItsOwnLine,False,legacy-not-retrospectively-reviewed
-MAP-5e8a6f6e7ad4,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,350,reviewed-selector,TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit,False,"AGY-007,LCG-001"
+MAP-5e8a6f6e7ad4,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,350,reviewed-selector,TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit,False,"AGY-007,LCG-001,STOR-001"
 MAP-fbbfed83e95b,L1,reviewed implementation,internal/knowledge/dream_test.go,9,reviewed-selector,TestDreamBudgetUnknownExhaustedAndFingerprint,False,KBMEM-DREAM
 MAP-ce9b5fe45f2e,L1,reviewed implementation,internal/knowledge/dream_test.go,39,reviewed-selector,TestDreamPacketExcludesPrivateAndRejectsMissingIDs,False,KBMEM-DREAM
 LEG-7cf3c18c3e40,L1,Go core / CLI / server,internal/knowledge/knowledge_test.go,42,Test,TestKnowledgeMutationAuditedWhenRenderFails,False,legacy-not-retrospectively-reviewed
@@ -1909,33 +1907,33 @@ LEG-998518981684,L1,Go core / CLI / server,internal/limits/limits_test.go,177,Te
 LEG-188dad462830,L1,Go core / CLI / server,internal/limits/limits_test.go,231,Test,TestCodexWindowNamedByDuration,False,legacy-not-retrospectively-reviewed
 LEG-60a00f7e4627,L1,Go core / CLI / server,internal/limits/limits_test.go,246,Test,TestEveryWindowIsQualified,False,legacy-not-retrospectively-reviewed
 LEG-7bb31319deb5,L1,Go core / CLI / server,internal/limits/limits_test.go,277,Test,TestSummaryKeepsTheTightestPerPlan,False,legacy-not-retrospectively-reviewed
-LEG-1fbf84cac4d2,L1,Go core / CLI / server,internal/limits/limits_test.go,309,Test,TestCommandFailureKeepsTheOtherAgentsWindows,False,legacy-not-retrospectively-reviewed
-LEG-70a009688e06,L1,Go core / CLI / server,internal/limits/limits_test.go,356,Test,TestLoginShell,False,legacy-not-retrospectively-reviewed
-LEG-787dc6fb47fd,L1,Go core / CLI / server,internal/limits/limits_test.go,382,Test,TestRunAndParseUsesTheLoginShell,False,legacy-not-retrospectively-reviewed
-LEG-a2e0ae420429,L1,Go core / CLI / server,internal/limits/limits_test.go,476,Test,TestFailingCommandIsNotRetriedOnEveryCall,False,legacy-not-retrospectively-reviewed
-LEG-b1a19a80fc2c,L1,Go core / CLI / server,internal/limits/limits_test.go,495,Test,TestBackoffGrowsAndThenRetries,False,legacy-not-retrospectively-reviewed
-LEG-40fe46581eee,L1,Go core / CLI / server,internal/limits/limits_test.go,520,Test,TestBackoffIsCappedAtTheNormalTTL,False,legacy-not-retrospectively-reviewed
-LEG-a12264dd6da5,L1,Go core / CLI / server,internal/limits/limits_test.go,539,Test,TestOneSuccessClearsTheBackoff,False,legacy-not-retrospectively-reviewed
-LEG-3fcd4bd5f523,L1,Go core / CLI / server,internal/limits/limits_test.go,568,Test,TestAFailureNeverAdvancesTheSuccessClock,False,legacy-not-retrospectively-reviewed
-LEG-93cd2f609b7f,L1,Go core / CLI / server,internal/limits/limits_test.go,590,Test,TestBackoffHoldsAcrossProcesses,False,legacy-not-retrospectively-reviewed
-LEG-7095ea1c60f3,L1,Go core / CLI / server,internal/limits/limits_test.go,610,Test,TestForceIgnoresTheBackoff,False,legacy-not-retrospectively-reviewed
-LEG-2c7ce37199c0,L1,Go core / CLI / server,internal/limits/limits_test.go,627,Test,TestSlowCommandIsAbandoned,False,legacy-not-retrospectively-reviewed
-LEG-24e911e91665,L1,Go core / CLI / server,internal/limits/limits_test.go,642,Test,TestTimeoutDefaultsRatherThanMeaningNoLimit,False,legacy-not-retrospectively-reviewed
-LEG-02ec2e0a8512,L1,Go core / CLI / server,internal/limits/limits_test.go,679,Test,TestCodexRolledOverReportsItselfInsteadOfDisappearing,False,legacy-not-retrospectively-reviewed
-LEG-74797b9b1c3c,L1,Go core / CLI / server,internal/limits/limits_test.go,699,Test,TestCodexUnusedForAWeekStaysSilent,False,legacy-not-retrospectively-reviewed
-LEG-d70f3bd87b14,L1,Go core / CLI / server,internal/limits/limits_test.go,715,Test,TestNoCodexAtAllSaysNothing,False,legacy-not-retrospectively-reviewed
-LEG-730ef1309b1a,L1,Go core / CLI / server,internal/limits/limits_test.go,729,Test,TestFreshClaudeCacheStillRereadsCodex,False,legacy-not-retrospectively-reviewed
-LEG-baa2c2c493ef,L1,Go core / CLI / server,internal/limits/limits_test.go,768,Test,TestPlansCarryTheAgentDisplayName,False,legacy-not-retrospectively-reviewed
-LEG-68c936d5f4e5,L1,Go core / CLI / server,internal/limits/limits_test.go,793,Test,TestResetUnixRollsIntoNextYear,False,legacy-not-retrospectively-reviewed
-LEG-b5e7e23228d6,L1,Go core / CLI / server,internal/limits/limits_test.go,806,Test,TestNameWordsAWindowInChinese,False,legacy-not-retrospectively-reviewed
+LEG-1fbf84cac4d2,L1,Go core / CLI / server,internal/limits/limits_test.go,280,Test,TestCommandFailureKeepsTheOtherAgentsWindows,False,legacy-not-retrospectively-reviewed
+LEG-70a009688e06,L1,Go core / CLI / server,internal/limits/limits_test.go,327,Test,TestLoginShell,False,legacy-not-retrospectively-reviewed
+LEG-787dc6fb47fd,L1,Go core / CLI / server,internal/limits/limits_test.go,353,Test,TestRunAndParseUsesTheLoginShell,False,legacy-not-retrospectively-reviewed
+LEG-a2e0ae420429,L1,Go core / CLI / server,internal/limits/limits_test.go,447,Test,TestFailingCommandIsNotRetriedOnEveryCall,False,legacy-not-retrospectively-reviewed
+LEG-b1a19a80fc2c,L1,Go core / CLI / server,internal/limits/limits_test.go,466,Test,TestBackoffGrowsAndThenRetries,False,legacy-not-retrospectively-reviewed
+LEG-40fe46581eee,L1,Go core / CLI / server,internal/limits/limits_test.go,491,Test,TestBackoffIsCappedAtTheNormalTTL,False,legacy-not-retrospectively-reviewed
+LEG-a12264dd6da5,L1,Go core / CLI / server,internal/limits/limits_test.go,510,Test,TestOneSuccessClearsTheBackoff,False,legacy-not-retrospectively-reviewed
+LEG-3fcd4bd5f523,L1,Go core / CLI / server,internal/limits/limits_test.go,539,Test,TestAFailureNeverAdvancesTheSuccessClock,False,legacy-not-retrospectively-reviewed
+LEG-93cd2f609b7f,L1,Go core / CLI / server,internal/limits/limits_test.go,561,Test,TestBackoffHoldsAcrossProcesses,False,legacy-not-retrospectively-reviewed
+LEG-7095ea1c60f3,L1,Go core / CLI / server,internal/limits/limits_test.go,581,Test,TestForceIgnoresTheBackoff,False,legacy-not-retrospectively-reviewed
+LEG-2c7ce37199c0,L1,Go core / CLI / server,internal/limits/limits_test.go,598,Test,TestSlowCommandIsAbandoned,False,legacy-not-retrospectively-reviewed
+LEG-24e911e91665,L1,Go core / CLI / server,internal/limits/limits_test.go,613,Test,TestTimeoutDefaultsRatherThanMeaningNoLimit,False,legacy-not-retrospectively-reviewed
+LEG-02ec2e0a8512,L1,Go core / CLI / server,internal/limits/limits_test.go,650,Test,TestCodexRolledOverReportsItselfInsteadOfDisappearing,False,legacy-not-retrospectively-reviewed
+LEG-74797b9b1c3c,L1,Go core / CLI / server,internal/limits/limits_test.go,670,Test,TestCodexUnusedForAWeekStaysSilent,False,legacy-not-retrospectively-reviewed
+LEG-d70f3bd87b14,L1,Go core / CLI / server,internal/limits/limits_test.go,686,Test,TestNoCodexAtAllSaysNothing,False,legacy-not-retrospectively-reviewed
+LEG-730ef1309b1a,L1,Go core / CLI / server,internal/limits/limits_test.go,700,Test,TestFreshClaudeCacheStillRereadsCodex,False,legacy-not-retrospectively-reviewed
+LEG-baa2c2c493ef,L1,Go core / CLI / server,internal/limits/limits_test.go,739,Test,TestPlansCarryTheAgentDisplayName,False,legacy-not-retrospectively-reviewed
+LEG-68c936d5f4e5,L1,Go core / CLI / server,internal/limits/limits_test.go,764,Test,TestResetUnixRollsIntoNextYear,False,legacy-not-retrospectively-reviewed
+LEG-b5e7e23228d6,L1,Go core / CLI / server,internal/limits/limits_test.go,777,Test,TestNameWordsAWindowInChinese,False,legacy-not-retrospectively-reviewed
 LEG-18da63326fe8,L1,Go core / CLI / server,internal/limits/limits_test.go,824,Test,TestResetTextIsALocalDateInChinese,False,legacy-not-retrospectively-reviewed
-LEG-8e98e0dca669,L1,Go core / CLI / server,internal/limits/limits_test.go,845,Test,TestTheFiveHourWindowIsNamedByItsLength,False,legacy-not-retrospectively-reviewed
-LEG-78ca2cf4c39b,L1,Go core / CLI / server,internal/limits/limits_test.go,873,Test,TestTheLimitsCommandDoesNotRunWhenItsDirectoryCannotBeMade,False,legacy-not-retrospectively-reviewed
-LEG-2c6b8284f7da,L1,Go core / CLI / server,internal/limits/limits_test.go,901,Test,TestWarnFollowsTheThresholdInForce,False,legacy-not-retrospectively-reviewed
-LEG-5e16697a795c,L1,Go core / CLI / server,internal/limits/limits_test.go,1026,Test,TestAForcedRefreshTakesTheOutcomeOfTheRunItWaitedFor,False,legacy-not-retrospectively-reviewed
+LEG-8e98e0dca669,L1,Go core / CLI / server,internal/limits/limits_test.go,799,Test,TestTheFiveHourWindowIsNamedByItsLength,False,legacy-not-retrospectively-reviewed
+LEG-78ca2cf4c39b,L1,Go core / CLI / server,internal/limits/limits_test.go,827,Test,TestTheLimitsCommandDoesNotRunWhenItsDirectoryCannotBeMade,False,legacy-not-retrospectively-reviewed
+LEG-2c6b8284f7da,L1,Go core / CLI / server,internal/limits/limits_test.go,855,Test,TestWarnFollowsTheThresholdInForce,False,legacy-not-retrospectively-reviewed
+LEG-5e16697a795c,L1,Go core / CLI / server,internal/limits/limits_test.go,980,Test,TestAForcedRefreshTakesTheOutcomeOfTheRunItWaitedFor,False,legacy-not-retrospectively-reviewed
 LEG-1d04553f210e,L1,Go core / CLI / server,internal/limits/limits_test.go,1036,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-7a0024d217a2,L1,Go core / CLI / server,internal/limits/limits_test.go,1068,Test,TestNoRefreshRunsWithoutTheLock,False,legacy-not-retrospectively-reviewed
-LEG-c7d4f00b7738,L1,Go core / CLI / server,internal/limits/limits_test.go,1088,Test,TestAForcedRefreshStillBypassesTheBackoff,False,legacy-not-retrospectively-reviewed
+LEG-7a0024d217a2,L1,Go core / CLI / server,internal/limits/limits_test.go,1022,Test,TestNoRefreshRunsWithoutTheLock,False,legacy-not-retrospectively-reviewed
+LEG-c7d4f00b7738,L1,Go core / CLI / server,internal/limits/limits_test.go,1042,Test,TestAForcedRefreshStillBypassesTheBackoff,False,legacy-not-retrospectively-reviewed
 LEG-d208ccec77f0,L1,Go core / CLI / server,internal/memdiag/server_test.go,29,Test,TestParentOwnershipBoundary,False,legacy-not-retrospectively-reviewed
 LEG-6901034e74d8,L1,Go core / CLI / server,internal/memdiag/server_test.go,56,Test,TestDisabledAndUnsafeDirectories,False,legacy-not-retrospectively-reviewed
 LEG-f7015f2cd01e,L1,Go core / CLI / server,internal/memdiag/server_test.go,100,Test,TestListenFailureRemovesOnlyOwnRun,False,legacy-not-retrospectively-reviewed
@@ -2396,9 +2394,6 @@ LEG-cf083bd826fc,L1,Go core / CLI / server,internal/state/privatewrite_test.go,1
 LEG-83346481ddd8,L1,Go core / CLI / server,internal/state/privatewriters_test.go,17,Test,TestRawWritersHaveAnExplicitBoundary,False,legacy-not-retrospectively-reviewed
 MAP-b3b0e2ef79a2,L1,reviewed implementation,internal/state/purpose_polish_test.go,14,reviewed-selector,TestPSP001_InspectPrivateTreeAllowsManagedPurposeSymlinksOnly,False,"PSP-001,PSP-002"
 MAP-a598d50155d0,L1,reviewed implementation,internal/state/purpose_polish_test.go,88,reviewed-selector,TestPSP002_PurposePruneRemovesEmptyUnheldWakeArchiveLockOnly,False,"PSP-001,PSP-002"
-LEG-0dd1f2e228c6,L1,Go core / CLI / server,internal/state/runlock_test.go,12,Test,TestRunLockRefusesASecondRun,False,legacy-not-retrospectively-reviewed
-LEG-1a07211e56f5,L1,Go core / CLI / server,internal/state/runlock_test.go,36,Test,TestRunLockTakesOverAStaleLock,False,legacy-not-retrospectively-reviewed
-LEG-b5d0d2da3ff4,L1,Go core / CLI / server,internal/state/runlock_test.go,63,Test,TestRunLockIgnoresAGarbageFile,False,legacy-not-retrospectively-reviewed
 LEG-c63bd703a055,L1,Go core / CLI / server,internal/state/state_test.go,14,Test,TestStatePaths,False,legacy-not-retrospectively-reviewed
 LEG-cab695eef193,L1,Go core / CLI / server,internal/state/state_test.go,35,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-bd9523b3f3f2,L1,Go core / CLI / server,internal/state/state_test.go,46,Test,TestTouchExistsRemove,False,legacy-not-retrospectively-reviewed
@@ -4008,8 +4003,8 @@ LEG-de09a2af7303,L1,Go core / CLI / server,relay/fcm_test.go,36,subtest,[dynamic
 LEG-9437d12d0839,L1,Go core / CLI / server,relay/fcm_test.go,128,Test,TestFCMRejectsUnsupportedOrOverlongIntents,False,legacy-not-retrospectively-reviewed
 LEG-05e2857a501c,L1,Go core / CLI / server,relay/relay_test.go,89,Test,TestRelayPushGatewayError,False,legacy-not-retrospectively-reviewed
 LEG-444702381167,L1,Go core / CLI / server,relay/relay_test.go,98,Test,TestSignProviderJWT,False,legacy-not-retrospectively-reviewed
-MAP-a4f326b77fc6,L1,reviewed implementation,scripts/ci.py,44,reviewed-selector,document,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
-MAP-1897df85f0b4,L1,CI / tooling,scripts/ci_test.py,51,reviewed-selector,test_harness_instructions_and_openspec_skills_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
+MAP-a4f326b77fc6,L1,reviewed implementation,scripts/ci.py,44,reviewed-selector,document,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001"
+MAP-1897df85f0b4,L1,CI / tooling,scripts/ci_test.py,51,reviewed-selector,test_harness_instructions_and_openspec_skills_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006"
 MAP-1208c2119eb8,L1,reviewed implementation,scripts/test_design.py,188,reviewed-selector,def infer_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
 MAP-832186a00fd3,L1,CI / tooling,scripts/test_design_test.py,187,reviewed-selector,test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
 MAP-05e06432b6d4,L1,reviewed implementation,scripts/workflow_guard_test.py,30,reviewed-selector,test_real_repo_passes_workflow_guard,False,"WFG-001,WFG-002,WFG-003,MDH-002"

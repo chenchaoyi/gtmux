@@ -56,18 +56,9 @@ type connection struct {
 
 var connect = connectLocal
 
-// Queue requires the caller's existing identity/access checks and a stable user
-// message ID. The configured home is rechecked against the server before input.
-func Queue(ctx context.Context, target Target, messageID, text string) Outcome {
-	return QueueChecked(ctx, target, messageID, text, nil)
-}
-
-// QueueChecked revalidates the caller's exact destination immediately before
-// the first mutating write. A false check must have no input side effects.
-func QueueChecked(ctx context.Context, target Target, messageID, text string, check func() bool) Outcome {
-	return QueueInputs(ctx, target, messageID, []Input{{Type: "text", Text: text}}, check)
-}
-
+// QueueInputs requires the caller's existing identity/access checks and a stable user
+// message ID. The configured home is rechecked against the server before input, and check
+// (when non-nil) revalidates the exact destination immediately before the first mutating write.
 func QueueInputs(ctx context.Context, target Target, messageID string, inputs []Input, check func() bool) Outcome {
 	return submitInputs(ctx, target, messageID, inputs, check, queuedInput, nil)
 }

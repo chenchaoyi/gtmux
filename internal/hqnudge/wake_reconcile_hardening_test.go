@@ -133,8 +133,8 @@ func TestHQW002_BusyHQTurnExtendsQueueStallThreshold(t *testing.T) {
 
 	// Idle HQ (no active/%14 marker): 20m queued wake IS stalled (>10m).
 	idleHealth := ReadHealth(now.Unix())
-	if len(idleHealth.Issues) != 1 || idleHealth.Issues[0].Reason != "stalled" || !Degraded(now.Unix()) {
-		t.Fatalf("idle HQ at 20m should report stalled: health=%+v degraded=%v", idleHealth, Degraded(now.Unix()))
+	if len(idleHealth.Issues) != 1 || idleHealth.Issues[0].Reason != "stalled" {
+		t.Fatalf("idle HQ at 20m should report stalled: health=%+v", idleHealth)
 	}
 
 	// Busy HQ (fresh active/%14 marker modified 5m ago): 20m queued wake is NOT stalled.
@@ -155,9 +155,6 @@ func TestHQW002_BusyHQTurnExtendsQueueStallThreshold(t *testing.T) {
 		if iss.Reason == "stalled" {
 			t.Fatalf("busy HQ at 20m must not report stalled: %+v", busyHealth)
 		}
-	}
-	if Degraded(now.Unix()) {
-		t.Fatal("busy HQ at 20m must not report Degraded")
 	}
 
 	// Stale active marker (>45m old, e.g. 50m ago): stall detection resumes.

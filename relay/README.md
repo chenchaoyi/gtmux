@@ -107,6 +107,6 @@ Incoming push JSON must be one object of at most 64 KiB, including whitespace. B
 
 ## Multi-platform
 
-`ios` → APNs today. Android (`fcm`) and HarmonyOS (`hms`) plug in as additional
+`ios` → APNs and `android` → FCM today. Additional platforms can plug in as
 `Pusher` implementations behind the same `/push` contract — one relay, many
 platforms.

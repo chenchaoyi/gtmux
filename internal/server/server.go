@@ -447,20 +447,6 @@ func (s *Server) Handler() http.Handler {
 	return s.recoverPanics(s.previewMiddleware(mux))
 }
 
-// ListenAndServe binds before starting background work. Command entry points can
-// bind earlier and use Serve to publish their identity only after owning the port.
-func (s *Server) ListenAndServe() error {
-	addr := s.cfg.Addr
-	if addr == "" {
-		addr = ":http"
-	}
-	listener, err := net.Listen("tcp", addr)
-	if err != nil {
-		return err
-	}
-	return s.Serve(listener)
-}
-
 func (s *Server) Serve(listener net.Listener) error {
 	if tcp, ok := listener.Addr().(*net.TCPAddr); ok && tcp.Port > 0 {
 		s.listenPort.Store(int32(tcp.Port))

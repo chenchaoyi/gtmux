@@ -64,14 +64,6 @@ func ResolveThreshold() string {
 // QuietOn reports whether the resolved threshold is critical-only (quiet mode).
 func QuietOn() bool { return ResolveThreshold() == SurfaceCritical }
 
-// ShouldSurface reports whether an event of the given SEVERITY clears the resolved
-// threshold — i.e. HQ would print it. Degradation is not gated here: the watchdog
-// surfaces a feed-degraded unconditionally (a perception outage is never quieted),
-// and the seed teaches HQ the same, so this is only the ordinary event gate.
-func ShouldSurface(severity string) bool {
-	return SurfaceRank(SurfaceTier(severity)) >= SurfaceRank(ResolveThreshold())
-}
-
 func truthy(v string) bool {
 	switch strings.ToLower(strings.TrimSpace(v)) {
 	case "1", "true", "on", "yes":

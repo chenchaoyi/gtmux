@@ -192,7 +192,7 @@ Unverified: Desktop frontend control internals, installed-backend safe read-only
 subscription, custom-home/old-version compatibility, Desktop tool/environment restoration
 in CLI and end-to-end transfer. Screenshots/static sources do not establish these.
 Post-update doctor UX is separate, tracked on its development branch in
-`openspec/changes/post-update-environment-check/`; no automatic repair or existing-client
+`openspec/changes/archive/2026-10-12-post-update-environment-check/`; no automatic repair or existing-client
 restart is included here.
 
 ## 8. Batch A implementation
