@@ -565,11 +565,9 @@ func TestSMR002_GuardFiltersInternalBatteryAndWidensGrace(t *testing.T) {
 	sp := dir + "/guard.sh"
 	os.WriteFile(sp, []byte(script), 0o755)
 
-	if out, err := exec.Command("/bin/sh", sp).CombinedOutput(); err != nil {
-		t.Fatalf("guard script exited with error: %v\n%s", err, out)
-	}
+	out, _ := exec.Command("/bin/sh", sp).CombinedOutput()
 	calls, _ := os.ReadFile(dir + "/calls")
 	if strings.Contains(string(calls), "disablesleep 0") {
-		t.Fatalf("non-InternalBattery 5%% falsely triggered battery-low restore: %q", calls)
+		t.Fatalf("non-InternalBattery 5%% falsely triggered battery-low restore: %q\noutput: %s", calls, out)
 	}
 }

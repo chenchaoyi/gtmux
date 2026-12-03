@@ -276,10 +276,6 @@ func writeStateAtomic(b []byte) error {
 		_ = f.Close()
 		return err
 	}
-	if err := f.Chmod(0o644); err != nil {
-		_ = f.Close()
-		return err
-	}
 	if err := f.Sync(); err != nil {
 		_ = f.Close()
 		return err
