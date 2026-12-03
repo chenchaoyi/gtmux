@@ -1,0 +1,46 @@
+{
+  "id": "hq-wake-relay-and-legacy-reconcile",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Approve guarded terminal-HQ relay-attention drain, active reconciliation of .legacy-uncertain wakes, and dead-pane attempt cleanup",
+    "notes": "Fixes permanent 1-queued (.hqrelay) wake-degraded stalls when HQ runs on a terminal driver (agy/claude) where submit is nil, extends 5-minute post-confirmation uncertain reconciliation to .legacy-uncertain entries while preserving waiting/asks/crash until HQ pull or receipt, and garbage-collects orphaned legacy attempt files after HQ pane rotation."
+  },
+  "cases": [
+    {
+      "id": "HWL-001",
+      "layer": "L1",
+      "description": "Protected .hqrelay entries drain or drop superseded items on guarded terminal HQ panes without bypassing composer/target guards",
+      "setup": "Isolated wake queue on a terminal HQ pane (submit == nil) with ReserveRelayAttention entries under (a) registered Revalidator returning keep=false (superseded relay), (b) live relay on empty recognized composer, and (c) draft/busy/copy-mode/unstructured/unavailable-target windows.",
+      "action": "Run drain across each window and inspect queue contents, audit records, terminal pastes/enters, and ReadHealth.",
+      "expected": "Superseded .hqrelay is claimed, audited as DropSuperseded, and deleted with zero terminal pastes/enters, freeing ReserveRelayAttention and clearing stalled health; live .hqrelay delivers via attemptLegacyWake on a guarded empty composer; unsafe or unverified windows hold the .hqrelay entry untouched.",
+      "planned_files": [
+        "internal/hqnudge/relay_attention_test.go"
+      ]
+    },
+    {
+      "id": "HWL-002",
+      "layer": "L1",
+      "description": "Event-attested and confirmed-superseded .legacy-uncertain wakes reconcile actively and dead-pane attempt files clean up once source entries are gone",
+      "setup": "Isolated wake queue holding .legacy-uncertain entries paired with legacy attempt JSON files: one attested in events.jsonl via #id, one replaceable resource/tick wake past the 5m settle window with a newer confirmed wake, one non-replaceable waiting wake reconciled only after HQ pull, plus orphaned attempt JSON files from an older rotated HQ pane.",
+      "action": "Run pruneTerminalWakeEvidence and settleEarlierAttempts, then inspect ReadHealth, terminal-archive.jsonl, and attemptsDir().",
+      "expected": "Attested and settled .legacy-uncertain entries archive with exact reconciliation reasons and clear ReadHealth.Uncertain and terminal-submission-unknown before 24h; non-replaceable waiting wake stays retained until HQ pull or 24h expiry; orphaned attempt JSON files from rotated panes are removed once no queue source remains.",
+      "planned_files": [
+        "internal/hqnudge/wake_reconcile_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HWL-003",
+      "layer": "L2",
+      "description": "Workspace draft-preserved standing wake CLI replay settles deferred terminal screen acks under -race before auditing delivery",
+      "setup": "Isolated private tmux HQ CLI fixture holding an active draft while both standing and urgent workspace wakes queue, followed by urgent completion and draft clear under -race load where goalCLI exceeds the 150ms in-drain screen ack window.",
+      "action": "Wait for the HQ fixture turn marker to clear and the post-turn prompt to render after writing hq-read, then run DrainHQNudges once before inspecting AuditEventWakeDelivered.",
+      "expected": "settleEarlierAttempts deterministically promotes the screen-acked standing wake from .legacy-uncertain to AuditEventWakeDelivered without delivering the superseded continuation wake.",
+      "planned_files": [
+        "internal/app/hqworkspace_continuation_cli_test.go"
+      ]
+    }
+  ],
+  "seal": "4fcd51de5e37e23356f111d37e089335f4ac794300c300e9d8be03db93dee727"
+}
