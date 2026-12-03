@@ -1,0 +1,36 @@
+{
+  "id": "mobile-swipe-back",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-03",
+    "decision": "Restore native NativeStackNavigator push/edge-swipe back on ordinary single-screen phones by restricting inline mounted SplitShell to regular/iPad/foldable devices, and add left-edge swipe-back PanResponder inside compact SplitShell for iPad Slide Over and folded foldables.",
+    "notes": "L1 Mobile Jest tests in mobileapp/src/screens/SplitShell.resize.test.tsx covering shouldUseInlineSplitShell across phone/iPad/foldable/regular states and SplitShell left-edge swipe-back gesture thresholds (edge-start commit vs mid-screen ignore vs fullscreen ignore)."
+  },
+  "cases": [
+    {
+      "id": "MSB-001",
+      "layer": "L1",
+      "description": "shouldUseInlineSplitShell uses native stack push on single-screen phones and mounted inline SplitShell on iPad, foldable, and regular canvases",
+      "setup": "Unit test in mobileapp/src/screens/SplitShell.resize.test.tsx invoking shouldUseInlineSplitShell with compact phone, iPad compact, foldable compact, and regular inputs.",
+      "action": "Evaluate shouldUseInlineSplitShell for all four device configurations.",
+      "expected": "Returns false for non-foldable compact phone so native edge-swipe back works natively; returns true for regular canvas, iPad, or foldable hinge devices.",
+      "planned_files": [
+        "mobileapp/src/screens/SplitShell.resize.test.tsx",
+        "mobileapp/__tests__/App.sceneLifecycle.test.tsx"
+      ]
+    },
+    {
+      "id": "MSB-002",
+      "layer": "L1",
+      "description": "Compact SplitShell supports left-edge swipe-back to return to the Radar list without hijacking mid-screen horizontal gestures or fullscreen mode",
+      "setup": "Unit/component test in mobileapp/src/screens/SplitShell.resize.test.tsx testing shouldTriggerEdgeBackGesture and SplitShell swipe-back state transitions.",
+      "action": "Test edge-start rightward swipes (committed and cancelled), mid-screen horizontal swipes, vertical swipes, and fullscreen mode.",
+      "expected": "Only a horizontal rightward swipe starting near the left edge (x0 <= 28) while not fullscreen triggers back to the Radar list; mid-screen and vertical swipes are ignored.",
+      "planned_files": [
+        "mobileapp/src/screens/SplitShell.resize.test.tsx"
+      ]
+    }
+  ],
+  "seal": "c8f86993ce9b7d3b53cb974a7aa0b3d741acf18d3f1d567470e4eb81fb57b5dd"
+}
