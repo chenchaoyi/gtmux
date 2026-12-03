@@ -517,9 +517,8 @@ final class RestoreInFlightTests: XCTestCase {
         XCTAssertFalse(store.restoring, "and stop saying so when the process exits")
     }
 
-    /// The flag is what makes the second click a no-op in the app. The CLI refuses a
-    /// concurrent run as well (state.RunLock) — two guards, because a second trigger can
-    /// come from a terminal or the phone, which the app never sees.
+    /// The flag is what makes the second click a no-op in the app while a restore
+    /// command is already running.
     func testASecondBeginIsHarmless() {
         let store = AgentStore()
         store.beginRestore()

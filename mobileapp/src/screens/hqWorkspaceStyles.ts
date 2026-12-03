@@ -39,9 +39,6 @@ export const HQWorkspaceStyles = StyleSheet.create({
     padding: 18,
     paddingBottom: 32,
   },
-  intro: { fontSize: 14, lineHeight: 21, marginBottom: 12 },
-  groups: { gap: 8 },
-  wide: { flexDirection: 'row', gap: 18 },
   group: { flex: 1 },
   sectionHead: {
     flexDirection: 'row',
@@ -61,8 +58,6 @@ export const HQWorkspaceStyles = StyleSheet.create({
     overflow: 'hidden',
   },
   matter: { padding: 15, minHeight: 64 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
   matterTitle: {
     fontSize: 16,
     lineHeight: 22,
@@ -79,17 +74,6 @@ export const HQWorkspaceStyles = StyleSheet.create({
     alignItems: 'center',
   },
   empty: { padding: 18, fontSize: 14, lineHeight: 21 },
-  resources: {
-    flexDirection: 'row',
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  resource: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-  },
   footnote: {
     fontSize: 12,
     lineHeight: 18,

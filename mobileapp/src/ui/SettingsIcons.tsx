@@ -16,7 +16,6 @@ export type IconName =
   | 'server'
   | 'phone'
   | 'palette'
-  | 'font'
   | 'layout'
   | 'display'
   | 'wrap'
@@ -76,14 +75,6 @@ export function SIcon({name, size = 22, color}: {name: IconName; size?: number; 
             <Circle cx="7.5" cy="11" r="1" {...s} />
             <Circle cx="10" cy="7" r="1" {...s} />
             <Circle cx="14.5" cy="7.2" r="1" {...s} />
-          </>
-        );
-      case 'font':
-        return (
-          <>
-            <Path d="M5 18 10 6l5 12" {...s} />
-            <Line x1="6.8" y1="13.5" x2="13.2" y2="13.5" {...s} />
-            <Line x1="15" y1="18" x2="20" y2="18" {...s} />
           </>
         );
       case 'layout':

@@ -1179,7 +1179,6 @@ const styles = StyleSheet.create({
   foot: {fontSize: 12, paddingHorizontal: 14, paddingTop: 16},
   emptyBox: {padding: 24},
   empty: {fontSize: 13.5, lineHeight: 20, textAlign: 'center'},
-  spinner: {marginTop: 28},
 
   actBar: {paddingHorizontal: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, gap: 7},
   actTitle: {flex: 1, fontSize: 14, fontWeight: '700'},

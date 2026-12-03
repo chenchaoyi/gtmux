@@ -77,8 +77,6 @@ function legacyBriefing(matter: HQMatter) {
  */
 export const GUEST_VIEW = ['%12', '%13'];
 export const GUEST_INPUT = ['%12'];
-/** Back-compat alias for the view list. */
-export const GUEST_PANES = GUEST_VIEW;
 
 /**
  * The ONE place a guest's reach is decided. Every handler asks this rather than testing

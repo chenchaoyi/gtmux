@@ -1682,16 +1682,7 @@ const styles = StyleSheet.create({
     maxWidth: 320,
     borderRightWidth: StyleSheet.hairlineWidth,
   },
-  record: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 5,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  recordHead: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  kind: { fontSize: 11, fontWeight: '600' },
   recordTitle: { fontSize: 15, fontWeight: '600', lineHeight: 22 },
-  preview: { fontSize: 13, lineHeight: 20 },
   detail: { flex: 1, minWidth: 0 },
   detailHeader: {
     flexDirection: 'row',
@@ -1708,9 +1699,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderBottomWidth: 2,
   },
-  source: { lineHeight: 24 },
-  mono: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-  sourceBlock: { width: '100%', minWidth: 0 },
   update: { minHeight: 44, justifyContent: 'center', paddingVertical: 10 },
   historyBar: {
     minHeight: 44,

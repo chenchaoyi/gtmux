@@ -102,7 +102,6 @@ final class HQResourceStore: ObservableObject {
         entries = rows
         topics = knowledgeTopics(rows)
     }
-    func setCandidatesForTest(_ groups: [KBCandidateGroup]) { candidates = groups }
 
     /// Returns cached full entry detail when available for the current revision.
     func resolvedEntry(_ entry: KBEntry) -> KBEntry {

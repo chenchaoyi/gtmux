@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1640 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1639 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4038 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2898 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 2893 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -256,6 +256,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CHH-006 | Unresponsive or oversized WebSocket peers are closed promptly and their PTY child processes reaped even when the pane prints nothing; AttachCursor never forks when predict=0, while paused, or once idle quiescence is reached, and resumes on fresh activity when prediction is enabled. |
 | CHH-007 | Revoked device and expired guest SSE streams close on the next event/ping; /api/addresses returns 403 to guests; guest /api/agents omits cwd, icon, and launch_host; oversized POST bodies and >512-byte tokens return 400; iOS tokens are retired on 410 or 400 BadDeviceToken but retained on other errors; and oversized native collapse IDs hash to <=64 ASCII hex bytes. |
 | CHH-008 | Board truncates cleanly on valid UTF-8 runes and flags >32 KiB or >250 lines while playbook v70 caps handoff entries to 10; managedSnapshotPoints validates receipts without reading tar.gz archives twice; valid codex-frontends socket symlinks pass inspection while dead sockets and retired receipts are reaped/ignored past 128 files; hqworkspace logs error attributes; mine locks, bounds emitted IDs, reads LastPassAt cheaply, and backs off on errors; prompt matches display labels and all registered choosers; and /api/send marks delivered tasks, audits non-user actors, and reads width+cursor in one tmux query. |
+| DCC-004 | swift test and swift build -c release succeed with zero references to removed helpers and full retention of knowledge axes, screenshot editor lifecycle, and restore-guard assertions. |
+| DCC-005 | npm run check (tsc --noEmit, eslint ., jest --ci) and ./scripts/check-design.sh pass cleanly with zero dangling imports or broken style/i18n/icon references. |
 | DCC-001 | Zero *.test.cjs files exist in webFS, GET /app.js returns 200, and GET /app.test.cjs returns 404. |
 | DCC-002 | Both packages build and pass with all active storage and ResolveThreshold/QuietOn tests intact. |
 | DCC-003 | All affected packages compile cleanly and pass under -race. |

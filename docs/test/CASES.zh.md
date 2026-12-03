@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1640 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1639 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4038 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2898 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 2893 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -256,6 +256,8 @@
 | CHH-006 | Unresponsive or oversized WebSocket peers are closed promptly and their PTY child processes reaped even when the pane prints nothing; AttachCursor never forks when predict=0, while paused, or once idle quiescence is reached, and resumes on fresh activity when prediction is enabled. |
 | CHH-007 | Revoked device and expired guest SSE streams close on the next event/ping; /api/addresses returns 403 to guests; guest /api/agents omits cwd, icon, and launch_host; oversized POST bodies and >512-byte tokens return 400; iOS tokens are retired on 410 or 400 BadDeviceToken but retained on other errors; and oversized native collapse IDs hash to <=64 ASCII hex bytes. |
 | CHH-008 | Board truncates cleanly on valid UTF-8 runes and flags >32 KiB or >250 lines while playbook v70 caps handoff entries to 10; managedSnapshotPoints validates receipts without reading tar.gz archives twice; valid codex-frontends socket symlinks pass inspection while dead sockets and retired receipts are reaped/ignored past 128 files; hqworkspace logs error attributes; mine locks, bounds emitted IDs, reads LastPassAt cheaply, and backs off on errors; prompt matches display labels and all registered choosers; and /api/send marks delivered tasks, audits non-user actors, and reads width+cursor in one tmux query. |
+| DCC-004 | swift test and swift build -c release succeed with zero references to removed helpers and full retention of knowledge axes, screenshot editor lifecycle, and restore-guard assertions. |
+| DCC-005 | npm run check (tsc --noEmit, eslint ., jest --ci) and ./scripts/check-design.sh pass cleanly with zero dangling imports or broken style/i18n/icon references. |
 | DCC-001 | Zero *.test.cjs files exist in webFS, GET /app.js returns 200, and GET /app.test.cjs returns 404. |
 | DCC-002 | Both packages build and pass with all active storage and ResolveThreshold/QuietOn tests intact. |
 | DCC-003 | All affected packages compile cleanly and pass under -race. |

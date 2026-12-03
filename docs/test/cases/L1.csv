@@ -2987,45 +2987,45 @@ LEG-7b4f9603e59e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.
 LEG-339b3aa2bf85,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,20,XCTest,testPopoverWidthMatchesDesign,False,legacy-not-retrospectively-reviewed
 LEG-ee309580bd6c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,25,XCTest,testEveryStatusHasColor,False,legacy-not-retrospectively-reviewed
 LEG-55672d11b52f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,30,XCTest,testStatusRankOrder,False,legacy-not-retrospectively-reviewed
-LEG-149c266a2b9e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,35,XCTest,testNeutralAgentSharesIdleWithoutInventingCompletion,False,legacy-not-retrospectively-reviewed
-LEG-9abad92b4c3a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,49,XCTest,testRelativeTime,False,legacy-not-retrospectively-reviewed
+LEG-149c266a2b9e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,36,XCTest,testNeutralAgentSharesIdleWithoutInventingCompletion,False,legacy-not-retrospectively-reviewed
+LEG-9abad92b4c3a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,50,XCTest,testRelativeTime,False,legacy-not-retrospectively-reviewed
 LEG-842a48119a24,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,60,XCTest,testDurationAnchorsToSince,False,legacy-not-retrospectively-reviewed
-LEG-9ad5ad7e6638,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,68,XCTest,testUnknownIdleDurationDoesNotUseWindowActivity,False,legacy-not-retrospectively-reviewed
-LEG-0eeca4025fc9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,82,XCTest,testAgentMonogram,False,legacy-not-retrospectively-reviewed
-LEG-353ac54df0e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,92,XCTest,testDecodeTmuxAgent,False,legacy-not-retrospectively-reviewed
-LEG-b091233b377d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,109,XCTest,testDecodeNativeAgent,False,legacy-not-retrospectively-reviewed
-LEG-4027bd9845f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,122,XCTest,testDecodeDesktopCodexClientWithoutChangingNativeIdentity,False,legacy-not-retrospectively-reviewed
+LEG-9ad5ad7e6638,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,69,XCTest,testUnknownIdleDurationDoesNotUseWindowActivity,False,legacy-not-retrospectively-reviewed
+LEG-0eeca4025fc9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,83,XCTest,testAgentMonogram,False,legacy-not-retrospectively-reviewed
+LEG-353ac54df0e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,93,XCTest,testDecodeTmuxAgent,False,legacy-not-retrospectively-reviewed
+LEG-b091233b377d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,110,XCTest,testDecodeNativeAgent,False,legacy-not-retrospectively-reviewed
+LEG-4027bd9845f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,123,XCTest,testDecodeDesktopCodexClientWithoutChangingNativeIdentity,False,legacy-not-retrospectively-reviewed
 LEG-f4e82171d4c2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,139,XCTest,testAgentSessionNameLeadsRow,False,legacy-not-retrospectively-reviewed
-LEG-d5263e2e2ab5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,154,XCTest,testDecodeIconField,False,legacy-not-retrospectively-reviewed
+LEG-d5263e2e2ab5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,155,XCTest,testDecodeIconField,False,legacy-not-retrospectively-reviewed
 LEG-3abf9afd2fae,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,164,XCTest,testAgentIconsNilWhenUnavailable,False,legacy-not-retrospectively-reviewed
-LEG-3abee28ab925,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,181,XCTest,testCountsAndBadge,False,legacy-not-retrospectively-reviewed
-LEG-68abd3b0ed64,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,191,XCTest,testBadgeFallsBackToWorking,False,legacy-not-retrospectively-reviewed
-LEG-62c4f97c8370,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,197,XCTest,testBadgeIdleHasNoCount,False,legacy-not-retrospectively-reviewed
-LEG-3b74791b84aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,204,XCTest,testSectionsOrderAndNonEmpty,False,legacy-not-retrospectively-reviewed
+LEG-3abee28ab925,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,182,XCTest,testCountsAndBadge,False,legacy-not-retrospectively-reviewed
+LEG-68abd3b0ed64,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,192,XCTest,testBadgeFallsBackToWorking,False,legacy-not-retrospectively-reviewed
+LEG-62c4f97c8370,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,198,XCTest,testBadgeIdleHasNoCount,False,legacy-not-retrospectively-reviewed
+LEG-3b74791b84aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,205,XCTest,testSectionsOrderAndNonEmpty,False,legacy-not-retrospectively-reviewed
 LEG-870e45b02a47,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,232,XCTest,testHQStateMatchesCoreVerdictOrdering,False,legacy-not-retrospectively-reviewed
-LEG-1205a704e44e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,243,XCTest,testHQStateResolverPriority,False,legacy-not-retrospectively-reviewed
+LEG-1205a704e44e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,244,XCTest,testHQStateResolverPriority,False,legacy-not-retrospectively-reviewed
 LEG-3b008be3585d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,257,XCTest,testFleetHeadlineResourceSpeaksInsteadOfAllNormal,False,legacy-not-retrospectively-reviewed
 LEG-044b5afda74d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,271,XCTest,testHQStateSoftAmberStaysGreen,False,legacy-not-retrospectively-reviewed
 LEG-9f0cf73d5a8b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,282,XCTest,testWorkerWaitingExcludesSupervisorAndNative,False,legacy-not-retrospectively-reviewed
 LEG-d78ef89acabf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,297,XCTest,testShareablePanesFilterOrderAndIdentity,False,legacy-not-retrospectively-reviewed
-LEG-d08497e5f60e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,319,XCTest,testSupervisorExcludedFromSections,False,legacy-not-retrospectively-reviewed
-LEG-008ed7a6b10c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,331,XCTest,testFuzzySearch,False,legacy-not-retrospectively-reviewed
-LEG-61362db10e5a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,339,XCTest,testNotifyRequestDecode,False,legacy-not-retrospectively-reviewed
+LEG-d08497e5f60e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,320,XCTest,testSupervisorExcludedFromSections,False,legacy-not-retrospectively-reviewed
+LEG-008ed7a6b10c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,332,XCTest,testFuzzySearch,False,legacy-not-retrospectively-reviewed
+LEG-61362db10e5a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,340,XCTest,testNotifyRequestDecode,False,legacy-not-retrospectively-reviewed
 LEG-c479d7c0b74e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,355,XCTest,testNotifyRequestDecodeTolerant,False,legacy-not-retrospectively-reviewed
 LEG-c0f6ac9f8d93,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,369,XCTest,testSearchFindsIdleAgents,False,legacy-not-retrospectively-reviewed
-LEG-9a1ec4e63e81,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,381,XCTest,testPaletteWrapNavigation,False,legacy-not-retrospectively-reviewed
+LEG-9a1ec4e63e81,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,382,XCTest,testPaletteWrapNavigation,False,legacy-not-retrospectively-reviewed
 LEG-10a46fe41343,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,394,XCTest,testPaletteFollowScrollOnlyOnKeyboardMove,False,legacy-not-retrospectively-reviewed
 LEG-a200d8d49660,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,408,XCTest,testPostExitZeroWaitsWithinGrace,False,legacy-not-retrospectively-reviewed
 LEG-81386f2e88fb,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,420,XCTest,testPostExitZeroRelaunchesWhenNewerOnDisk,False,legacy-not-retrospectively-reviewed
 LEG-0a6a0984d790,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,428,XCTest,testPostExitZeroFailsWhenSameVersion,False,legacy-not-retrospectively-reviewed
 LEG-0c5dce535e90,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,435,XCTest,testPostExitZeroFailsWhenInstalledUnreadable,False,legacy-not-retrospectively-reviewed
-LEG-e7512e55fbee,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,445,XCTest,testUpdateCommandStripsGtmuxVersion,False,legacy-not-retrospectively-reviewed
-LEG-c78dbac9a0ff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,457,XCTest,testUpdateCommandPinsBinDirWhenGiven,False,legacy-not-retrospectively-reviewed
-LEG-5cbaf520a6bf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,486,XCTest,testErroredIdleGetsItsOwnSectionAfterNeedsYou,False,legacy-not-retrospectively-reviewed
-LEG-e32f3423393f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,498,XCTest,testNoSectionOnAHealthyFleet,False,legacy-not-retrospectively-reviewed
+LEG-e7512e55fbee,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,446,XCTest,testUpdateCommandStripsGtmuxVersion,False,legacy-not-retrospectively-reviewed
+LEG-c78dbac9a0ff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,458,XCTest,testUpdateCommandPinsBinDirWhenGiven,False,legacy-not-retrospectively-reviewed
+LEG-5cbaf520a6bf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,487,XCTest,testErroredIdleGetsItsOwnSectionAfterNeedsYou,False,legacy-not-retrospectively-reviewed
+LEG-e32f3423393f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,499,XCTest,testNoSectionOnAHealthyFleet,False,legacy-not-retrospectively-reviewed
 LEG-c3a5a3b478f6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,511,XCTest,testTheStoreKnowsWhileARestoreRuns,False,legacy-not-retrospectively-reviewed
-LEG-69d3b32efcf1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,523,XCTest,testASecondBeginIsHarmless,False,legacy-not-retrospectively-reviewed
-LEG-7755b7861d71,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,533,XCTest,testPartialReceiptSurvivesReleaseNotesAndDoctorOutput,False,legacy-not-retrospectively-reviewed
+LEG-69d3b32efcf1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,522,XCTest,testASecondBeginIsHarmless,False,legacy-not-retrospectively-reviewed
+LEG-7755b7861d71,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,532,XCTest,testPartialReceiptSurvivesReleaseNotesAndDoctorOutput,False,legacy-not-retrospectively-reviewed
 LEG-a955b831c09b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,537,XCTest,testActivationFailureAndChineseReceiptRemainReadable,False,legacy-not-retrospectively-reviewed
 LEG-acc0b7337e97,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NewSessionControllerTests.swift,6,XCTest,testBlankNameLetsTmuxChoose,False,legacy-not-retrospectively-reviewed
 LEG-fca044986549,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NewSessionControllerTests.swift,10,XCTest,testNamedSessionPassesOneTrimmedArgument,False,legacy-not-retrospectively-reviewed
@@ -3182,30 +3182,30 @@ LEG-7072f20d97c1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotT
 LEG-f8fb86c20e80,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,214,XCTest,testRefusedWaitingSaysWhetherTheTextWasPasted,False,legacy-not-retrospectively-reviewed
 LEG-b59c3bff4945,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,248,XCTest,testPendingTextIsExported,False,legacy-not-retrospectively-reviewed
 LEG-b276a294dfc0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,272,XCTest,testEditorLifecycle,False,legacy-not-retrospectively-reviewed
-LEG-2c4c23aa235d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,293,XCTest,testSendResultsMapFromSendJSON,False,legacy-not-retrospectively-reviewed
-LEG-b0f7459fe635,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,309,XCTest,testRetryIsOfferedOnlyForAnUnconfirmedDelivery,False,legacy-not-retrospectively-reviewed
-LEG-c37c8d0ccd62,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,320,XCTest,testStatusLineSaysWhatHappened,False,legacy-not-retrospectively-reviewed
-LEG-335fd5542f68,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,337,XCTest,testOwnResultsAreLocalised,False,legacy-not-retrospectively-reviewed
-LEG-38754c83f597,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,363,XCTest,testDragTouchesOnlyTheMarks,False,legacy-not-retrospectively-reviewed
-LEG-d932a095b6e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,406,XCTest,testCanvasScalesTheCaptureOnce,False,legacy-not-retrospectively-reviewed
-LEG-28801797ae21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,415,XCTest,testSingleKeysChooseToolsAndColours,False,legacy-not-retrospectively-reviewed
-LEG-39d556406ba1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,434,XCTest,testTitleBarCarriesCopyAndSave,False,legacy-not-retrospectively-reviewed
-LEG-7b9001459e01,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,486,XCTest,testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt,False,legacy-not-retrospectively-reviewed
-LEG-db4948a3aa0c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,498,XCTest,testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile,False,legacy-not-retrospectively-reviewed
-LEG-81760e4e143f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,514,XCTest,testLateSaveCallbackCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
-LEG-5ba1ec98011e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,528,XCTest,testALongNoteDoesNotMoveTheCapture,False,legacy-not-retrospectively-reviewed
-LEG-13dea55a8f02,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,555,XCTest,testShowThePaneOnlyWhereALookHelps,False,legacy-not-retrospectively-reviewed
-LEG-b9e73d2bc658,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,566,XCTest,testRecentPaneIsTheOneLastTypedIn,False,legacy-not-retrospectively-reviewed
-LEG-b5df6c8754f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,582,XCTest,testTheEditorIsCompact,False,legacy-not-retrospectively-reviewed
-LEG-9eaebeb5b574,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,607,XCTest,testSaveNameIsShortAndPlainlyGtmux,False,legacy-not-retrospectively-reviewed
-LEG-bdee4816dac2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,616,XCTest,testOvalsAndSquares,False,legacy-not-retrospectively-reviewed
-LEG-17bdcecee7dc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,648,XCTest,testMosaicHidesWhatIsUnderIt,False,legacy-not-retrospectively-reviewed
-LEG-9d23ca56942b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,671,XCTest,testMosaicIsOpaqueBlocksOnScreen,False,legacy-not-retrospectively-reviewed
-LEG-41b4ddbe4cc8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,689,XCTest,testALineFollowsThePointer,False,legacy-not-retrospectively-reviewed
-LEG-ca4bd48b7b66,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,701,XCTest,testALineLeavesInkAlongItsPath,False,legacy-not-retrospectively-reviewed
-LEG-ffab4b0740cd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,714,XCTest,testDrawingALineWithThePointer,False,legacy-not-retrospectively-reviewed
-LEG-93b230468d3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,736,XCTest,testWidthsChangeStrokesAndText,False,legacy-not-retrospectively-reviewed
-LEG-b94c7d0ad710,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,751,XCTest,testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow,False,legacy-not-retrospectively-reviewed
+LEG-2c4c23aa235d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,291,XCTest,testSendResultsMapFromSendJSON,False,legacy-not-retrospectively-reviewed
+LEG-b0f7459fe635,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,307,XCTest,testRetryIsOfferedOnlyForAnUnconfirmedDelivery,False,legacy-not-retrospectively-reviewed
+LEG-c37c8d0ccd62,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,318,XCTest,testStatusLineSaysWhatHappened,False,legacy-not-retrospectively-reviewed
+LEG-335fd5542f68,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,335,XCTest,testOwnResultsAreLocalised,False,legacy-not-retrospectively-reviewed
+LEG-38754c83f597,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,361,XCTest,testDragTouchesOnlyTheMarks,False,legacy-not-retrospectively-reviewed
+LEG-d932a095b6e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,404,XCTest,testCanvasScalesTheCaptureOnce,False,legacy-not-retrospectively-reviewed
+LEG-28801797ae21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,413,XCTest,testSingleKeysChooseToolsAndColours,False,legacy-not-retrospectively-reviewed
+LEG-39d556406ba1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,432,XCTest,testTitleBarCarriesCopyAndSave,False,legacy-not-retrospectively-reviewed
+LEG-7b9001459e01,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,484,XCTest,testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt,False,legacy-not-retrospectively-reviewed
+LEG-db4948a3aa0c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,496,XCTest,testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile,False,legacy-not-retrospectively-reviewed
+LEG-81760e4e143f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,512,XCTest,testLateSaveCallbackCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
+LEG-5ba1ec98011e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,526,XCTest,testALongNoteDoesNotMoveTheCapture,False,legacy-not-retrospectively-reviewed
+LEG-13dea55a8f02,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,553,XCTest,testShowThePaneOnlyWhereALookHelps,False,legacy-not-retrospectively-reviewed
+LEG-b9e73d2bc658,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,564,XCTest,testRecentPaneIsTheOneLastTypedIn,False,legacy-not-retrospectively-reviewed
+LEG-b5df6c8754f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,580,XCTest,testTheEditorIsCompact,False,legacy-not-retrospectively-reviewed
+LEG-9eaebeb5b574,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,605,XCTest,testSaveNameIsShortAndPlainlyGtmux,False,legacy-not-retrospectively-reviewed
+LEG-bdee4816dac2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,614,XCTest,testOvalsAndSquares,False,legacy-not-retrospectively-reviewed
+LEG-17bdcecee7dc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,646,XCTest,testMosaicHidesWhatIsUnderIt,False,legacy-not-retrospectively-reviewed
+LEG-9d23ca56942b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,669,XCTest,testMosaicIsOpaqueBlocksOnScreen,False,legacy-not-retrospectively-reviewed
+LEG-41b4ddbe4cc8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,687,XCTest,testALineFollowsThePointer,False,legacy-not-retrospectively-reviewed
+LEG-ca4bd48b7b66,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,699,XCTest,testALineLeavesInkAlongItsPath,False,legacy-not-retrospectively-reviewed
+LEG-ffab4b0740cd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,712,XCTest,testDrawingALineWithThePointer,False,legacy-not-retrospectively-reviewed
+LEG-93b230468d3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,734,XCTest,testWidthsChangeStrokesAndText,False,legacy-not-retrospectively-reviewed
+LEG-b94c7d0ad710,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,749,XCTest,testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow,False,legacy-not-retrospectively-reviewed
 LEG-66d5e5e6fc2d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,16,XCTest,testUnreadableWhileGtmuxMayHaveItOnAsksForALook,False,legacy-not-retrospectively-reviewed
 LEG-73cdff864dbd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,25,XCTest,testUnreadableWithNothingOfGtmuxsStaysQuiet,False,legacy-not-retrospectively-reviewed
 LEG-ade16eac4540,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,31,XCTest,testAReadingIsUnchanged,False,legacy-not-retrospectively-reviewed
@@ -3874,11 +3874,11 @@ LEG-1fe3961a69a3,L1,RN / mobile harness,mobileapp/src/state/history.test.ts,97,i
 LEG-31aca98cd111,L1,RN / mobile harness,mobileapp/src/state/history.test.ts,105,it,"reads the new shape back, and survives junk",False,legacy-not-retrospectively-reviewed
 LEG-a7a4f65aa472,L1,RN / mobile harness,mobileapp/src/state/history.test.ts,114,it,"removes the entry everywhere, so it cannot reappear from the tail",False,legacy-not-retrospectively-reviewed
 LEG-e1aef6f39ec7,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,7,test,labels,False,legacy-not-retrospectively-reviewed
-LEG-e89cd5d55dad,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,23,test,the chip line drops trademark marks and the word CPU,False,legacy-not-retrospectively-reviewed
-LEG-03ae0a78b995,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,35,test,"asks once while fresh, and an unreachable answer does not replace a good one",False,legacy-not-retrospectively-reviewed
-LEG-26ccd11006a5,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,46,test,"another credential for the same address is asked again, never served the cached answer",False,legacy-not-retrospectively-reviewed
-LEG-496fad833628,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,55,test,an answer older than five minutes is asked again; questions in flight are shared,False,legacy-not-retrospectively-reviewed
-LEG-805d010f2897,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,72,test,a refusal replaces a good answer (only silence keeps it),False,legacy-not-retrospectively-reviewed
+LEG-e89cd5d55dad,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,20,test,the chip line drops trademark marks and the word CPU,False,legacy-not-retrospectively-reviewed
+LEG-03ae0a78b995,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,32,test,"asks once while fresh, and an unreachable answer does not replace a good one",False,legacy-not-retrospectively-reviewed
+LEG-26ccd11006a5,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,43,test,"another credential for the same address is asked again, never served the cached answer",False,legacy-not-retrospectively-reviewed
+LEG-496fad833628,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,52,test,an answer older than five minutes is asked again; questions in flight are shared,False,legacy-not-retrospectively-reviewed
+LEG-805d010f2897,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,69,test,a refusal replaces a good answer (only silence keeps it),False,legacy-not-retrospectively-reviewed
 LEG-2174d766e821,L1,RN / mobile harness,mobileapp/src/state/hqMemory.test.ts,23,it,"is the endpoint on the paired Mac, however the base is spelled",False,legacy-not-retrospectively-reviewed
 LEG-680190faaa4b,L1,RN / mobile harness,mobileapp/src/state/hqMemory.test.ts,30,it,"says the SIZE, not just that a copy exists",False,legacy-not-retrospectively-reviewed
 LEG-9b4b81b01284,L1,RN / mobile harness,mobileapp/src/state/hqMemory.test.ts,38,it,"never claims the iPhone backup ran, because iOS will not say",False,legacy-not-retrospectively-reviewed

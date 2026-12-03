@@ -419,5 +419,4 @@ const styles = StyleSheet.create({
   back: {fontSize: 28, fontWeight: '300'},
   title: {fontSize: 20, fontWeight: '700'},
   body: {paddingVertical: 16},
-  action: {fontSize: 20, fontWeight: '300'},
 });
