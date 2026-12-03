@@ -17,9 +17,7 @@ import (
 //	APNS_TEAM_ID           your Apple Developer Team ID
 //	APNS_TOPIC             the app's bundle id (apns-topic)
 //	APNS_ENV               "sandbox" → dev endpoint; anything else → production
-//	FCM_PROJECT_ID         Firebase project ID (optional; enables Android FCM)
-//	FCM_CLIENT_EMAIL       FCM service account client email
-//	FCM_PRIVATE_KEY        FCM service account private key (PEM)
+//	FCM_SERVICE_ACCOUNT_PATH  path to Firebase service-account JSON (enables Android FCM)
 //
 // When APNS_* or FCM_* vars are absent the relay still starts (health works;
 // unconfigured platforms return an error on /push), so it is safe to deploy
