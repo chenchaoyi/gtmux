@@ -110,25 +110,33 @@ func TestShareCapability_CarriesViewPanes(t *testing.T) {
 // input ⊆ view: an input pane is always viewable; a view-only pane is not typable;
 // an old share.json with only `panes` migrates those panes to viewable.
 func TestShareManager_ViewInvariant(t *testing.T) {
+	has := func(list []string, target string) bool {
+		for _, item := range list {
+			if item == target {
+				return true
+			}
+		}
+		return false
+	}
 	m := NewShareManager(ShareState{}, nil)
 	on := true
-	m.SetConfig(&on, &[]string{"%1"}, nil)
-	if !m.CanView("%1") {
+	st := m.SetConfig(&on, &[]string{"%1"}, nil)
+	if !has(st.ViewPanes, "%1") {
 		t.Error("input pane %1 should be viewable (input ⊆ view)")
 	}
-	m.SetConfig(nil, nil, &[]string{"%1", "%2"})
-	if !m.CanView("%2") || m.Allowed("%2") {
-		t.Error("%2 view-only: want CanView true, Allowed false")
+	st = m.SetConfig(nil, nil, &[]string{"%1", "%2"})
+	if !has(st.ViewPanes, "%2") || has(st.Panes, "%2") {
+		t.Error("%2 view-only: want in ViewPanes, not in Panes")
 	}
-	if !m.Allowed("%1") || !m.CanView("%1") {
+	if !st.Enabled || !has(st.Panes, "%1") || !has(st.ViewPanes, "%1") {
 		t.Error("%1 should still be typable + viewable")
 	}
 	// Migration: old state with only `panes` keeps those viewable, hides the rest.
-	old := NewShareManager(ShareState{Enabled: true, Panes: []string{"%7"}}, nil)
-	if !old.CanView("%7") {
+	old := NewShareManager(ShareState{Enabled: true, Panes: []string{"%7"}}, nil).State()
+	if !has(old.ViewPanes, "%7") {
 		t.Error("migrated input pane %7 should be viewable")
 	}
-	if old.CanView("%8") {
+	if has(old.ViewPanes, "%8") {
 		t.Error("a pane never shared should not be viewable")
 	}
 }

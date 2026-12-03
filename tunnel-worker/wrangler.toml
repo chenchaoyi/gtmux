@@ -19,7 +19,7 @@
 #          wrangler secret put DIRECT_SYNC_TOKEN (what the Direct server presents to fetch its
 #                                              authfile; the same value goes to install-server.sh)
 #          (DIRECT_SECRET, the old shared chisel auth, is no longer read: delete it after the
-#           cutover in openspec/changes/direct-per-device-accounts)
+#           cutover in openspec/changes/archive/2026-09-22-direct-per-device-accounts)
 # KV:      wrangler kv namespace create TUNNELS        → paste the id below
 #          wrangler kv namespace create DIRECT_CODES   → paste the id below
 

@@ -226,15 +226,6 @@ func wakeNotifyMessage(cause string) string {
 		"唤醒信号没能进入 HQ 窗格，检查输入框里是不是卡着没提交的内容。")
 }
 
-// resourceTierKey is the dedup key for a machine warning: the tier (amber/red), or
-// "" when fine (which clears the marker).
-func resourceTierKey(m resource.Machine) string {
-	if m.Warn == "" {
-		return ""
-	}
-	return resource.MachineTier(m).String()
-}
-
 // resourceHeldPath records the tier the anti-flap rules currently HOLD for the
 // machine — the memory a sticky threshold needs (was 14.9 GB a fall out of red, or a
 // dither inside its exit band?). Distinct from the gate's own state, which tracks

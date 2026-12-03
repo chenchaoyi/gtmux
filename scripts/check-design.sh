@@ -70,7 +70,7 @@ fi
 
 # 5. Spec validity: the OpenSpec capability specs must stay well-formed, so a
 #    behaviour change can't land with a broken/missing spec. This is the automated
-#    half of CLAUDE.md's "spec ⇄ code ⇄ test consistency" rule (the spec-matches-code
+#    half of AGENTS.md's "spec ⇄ code ⇄ test consistency" rule (the spec-matches-code
 #    and archive-hygiene halves are a review-gate checklist item). Needs node; both
 #    CI runners (ubuntu + macOS) have it preinstalled, so a missing npx = a real gap.
 # PINNED, not floating: 1.11.0 (2026-08-26) turned "the Purpose section is still the
@@ -92,7 +92,7 @@ if python3 scripts/openspec_check.py >"$oslog" 2>&1; then :; else
 fi
 
 # 6. CLI command ↔ docs drift. Every user-facing command wired into the dispatch
-#    (internal/app/app.go) MUST be listed in CLAUDE.md's command registry — this is the
+#    (internal/app/app.go) MUST be listed in AGENTS.md's command registry — this is the
 #    exhaustive reference, so a new/renamed command that isn't there is a drift (exactly
 #    how `attach` once shipped undocumented). Internal/plumbing commands are exempt via
 #    HIDDEN. The curated `gtmux --help` usage + docs/cli.md are a deliberate SUBSET, so
@@ -148,7 +148,7 @@ done
 # 8. Retired vocabulary must stay retired. Each entry names the change that retired it, so
 #    the list is an audit trail rather than a pile of greps nobody dares delete from — and
 #    an entry can itself be retired once its change is forgotten. Scoped per entry: the
-#    file that DOCUMENTS a retirement legitimately contains the token (CLAUDE.md's
+#    file that DOCUMENTS a retirement legitimately contains the token (AGENTS.md's
 #    代码位置对照 table maps the Swift migration's deleted paths on purpose).
 #
 #    token · retired-by · files exempt (space-separated, "" = none)
@@ -163,9 +163,9 @@ retired_check() {  # $1=token  $2=retired-by  $3=exempt files
   done
 }
 retired_check '[gtmux] '        'hq-perception-v2 (the wake format is now `» gtmux·<class>`)' \
-  'openspec/specs/chat-transcript/spec.md docs/design/DESIGN.md docs/design/DESIGN.zh.md docs/design/HANDOFF.md docs/design/HANDOFF.zh.md'
+  'openspec/specs/chat-transcript/spec.md'
 retired_check 'internal/menubar/' 'the Swift migration v0.0.11 (the package is gone)' \
-  'AGENTS.md CLAUDE.md docs/design/DESIGN.md docs/design/DESIGN.zh.md docs/design/HANDOFF.md docs/design/HANDOFF.zh.md'
+  'AGENTS.md'
 retired_check 'hq-feed' 'retire-perception-spool (the spool daemon and its command are gone)' ''
 retired_check 'feed-degraded' 'retire-perception-spool (the wake class retired with its raiser)' ''
 retired_check 'gtmux share code' 'share-link-is-the-code (a link carries its own code; `share link` prints both forms)' ''
@@ -285,7 +285,6 @@ internal/app/terminalkeys.go
 internal/dispatchbridge/dispatchbridge.go
 internal/hq/hq.go
 internal/hq/launchtarget.go
-internal/hq/selfrotate.go
 internal/hqnudge/hqnudge.go"
 new_writers=$(comm -23 <(echo "$writers") <(echo "$known" | sort))
 if [ -n "$new_writers" ]; then
@@ -355,7 +354,7 @@ fi
 
 # N+4. Bilingual user docs ship as PAIRS.
 #
-#      CLAUDE.md: "USER DOCS ARE BILINGUAL, and both halves ship in the same PR… If you
+#      AGENTS.md: "USER DOCS ARE BILINGUAL, and both halves ship in the same PR… If you
 #      add a new USER doc, it is born as a pair." That lived only in prose, and a doc born
 #      single would have read as fine to every gate here.
 #
@@ -366,7 +365,7 @@ fi
 #
 #      SUBJECTS ARE FOUND, exceptions are written down. Every docs/*.md and README*.md is
 #      a user doc unless it is named below; the list is maintainer logs, which change
-#      constantly and which nobody reads to learn the product (CLAUDE.md states this
+#      constantly and which nobody reads to learn the product (AGENTS.md states this
 #      boundary). An entry here shrinks coverage deliberately and visibly, which is the
 #      whole difference between an exception list and a list of things to check.
 # The store's lock-screen screenshot is DRAWN, and it reads the card's own numbers rather
@@ -382,7 +381,7 @@ if [ -f mobileapp/scripts/widget-tokens.mjs ]; then
 fi
 
 # Design docs are pairs too (2026-09-13). The dated logs below are history, not authority,
-# and stay single-language on purpose — see CLAUDE.md "DESIGN DOCS ARE BILINGUAL TOO".
+# and stay single-language on purpose — see AGENTS.md "DESIGN DOCS ARE BILINGUAL TOO".
 #
 # So are the scenario guides (guides-into-repo, 2026-10-08): docs/guides/*.md moved here from
 # the ccy.dev site, which now renders them, so this repo is their only source and a guide
@@ -458,7 +457,7 @@ for prop in openspec/changes/*/proposal.md; do
   done
 done
 
-# Change hygiene (CLAUDE.md "Historical consistency"): openspec/changes/ holds only work
+# Change hygiene (AGENTS.md "Historical consistency"): openspec/changes/ holds only work
 # still in flight. The 2026-10-03 audit found 7 of 12 "in-flight" changes already merged,
 # their spec deltas never synced into openspec/specs/. Two shapes did it:
 #  - every task checked, the change never archived;

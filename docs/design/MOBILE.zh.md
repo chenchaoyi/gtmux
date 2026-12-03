@@ -651,7 +651,7 @@ iOS 端选中/复制是原生实现（Android 保持 `<Text selectable>` 平铺 
 失败尝试（RN selectable 只有菜单、UITextView overlay 错位+卡顿、全屏 select sheet 估算漂移、
 只能向下拖）之后定案：统一网格 + 自实现 UITextInput 只读子集，让系统选中 UI（band +
 双向手柄 + 放大镜 + Copy 菜单）直接画在我们自己的彩色渲染上，几何完全由我们提供 → 零错位。
-设计与验证记录见 `openspec/changes/mobile-native-term-selection/`（设备验收 2026-08-08）。
+设计与验证记录见 `openspec/changes/archive/2026-08-08-mobile-native-term-selection/`（设备验收 2026-08-08）。
 
 怎么工作：
 

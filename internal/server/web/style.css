@@ -259,10 +259,6 @@ section { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .pb-text { flex: 1 1 auto; min-width: 0; }
 .pb-name { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--fg); min-width: 0; }
 .pb-nm-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pb-tag {
-  font-size: 8.5px; font-weight: 700; color: var(--working); text-transform: uppercase;
-  border: 1px solid var(--working); border-radius: 5px; padding: 0 5px; flex: 0 0 auto;
-}
 .pb-active { width: 6px; height: 6px; border-radius: 3px; background: var(--idle); flex: 0 0 auto; }
 .pb-sub { font-size: 11.5px; color: var(--fg3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the pane id — click-to-copy `gtmux focus %N`. It carries the mono face and a slightly
@@ -320,7 +316,6 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
   border: 1px solid var(--divider); border-radius: 6px; padding: 5px 6px; font-size: 13px;
 }
 #settings input[type=range] { flex: 1 1 auto; accent-color: var(--working); }
-#settings .sz { color: var(--fg2); font-size: 12px; width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* pane-view tab switcher (对话 / 终端) */
 #mode { display: inline-flex; border: 1px solid var(--divider); border-radius: 8px; overflow: hidden; flex: 0 0 auto; }
@@ -408,7 +403,6 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
 .steps-title { font-weight: 600; }
 .steps-count { color: var(--fg2); }
 .steps-chevron { margin-left: auto; }
-.steps-summary { display: block; margin-top: 5px; color: var(--fg2); font: 12px Menlo, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .steps-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--divider); }
 .step-row { font-size: 12px; color: var(--fg2); }
 .step-row + .step-row { border-top: 1px solid var(--divider); }
@@ -438,8 +432,6 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
   flex: 1 1 auto; min-width: 0; background: var(--surface);
   border: 1px solid var(--divider); border-radius: 12px; padding: 10px 13px;
 }
-/* keeps a follow-up reply bubble aligned with the first when its avatar is omitted */
-.arow-spacer { width: 26px; flex: 0 0 26px; }
 
 /* Keep actions out of the text; reveal on pointer hover or keyboard focus. */
 .abubble { position: relative; }
@@ -471,7 +463,6 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
   font-size: 13px; font-weight: 600; color: var(--fg);
   border-bottom: 1px solid rgba(239, 68, 68, 0.22);
 }
-.appr-dot { width: 9px; height: 9px; border-radius: 2px; background: var(--waiting); flex: 0 0 auto; }
 .appr-opt { display: flex; align-items: center; gap: 10px; padding: 9px 13px; font-size: 14px; color: var(--fg); }
 .appr-opt + .appr-opt { border-top: 1px solid var(--divider); }
 /* live approval rows (caller may type into this pane): click = send the digit */
@@ -626,7 +617,6 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
 .tile-modes button { flex: 0 0 auto; white-space: nowrap; background: none; border: none; color: var(--fg3); font-size: 10px; padding: 2px 7px; border-radius: 3px; cursor: pointer; }
 .tile-modes button.on { background: rgba(255,255,255,0.14); color: #fff; }
 
-.tile-head .th-spacer { flex: 1 1 auto; }
 .tile-modes { display: inline-flex; gap: 1px; background: var(--control); border-radius: 5px; padding: 2px; }
 .tile-modes button { background: none; border: none; color: var(--fg3); font-size: 10px; padding: 2px 7px; border-radius: 3px; cursor: pointer; }
 .tile-modes button.on { background: var(--sel); color: var(--fg); }
@@ -679,9 +669,6 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
 .tile-body .xt { position: absolute; inset: 0; }
 .tile-body .xt .xterm { padding: 6px 8px; }
 .tile-body .tile-chat { position: absolute; inset: 0; overflow: auto; padding: 4px 0; }
-.tile-body .tile-diff { position: absolute; inset: 0; overflow: auto; margin: 0; padding: 10px 12px; font-family: Menlo, monospace; font-size: 11.5px; line-height: 1.5; white-space: pre; color: var(--fg2); }
-.tile-body .tile-diff .add { color: var(--idle); }
-.tile-body .tile-diff .del { color: var(--waiting); }
 .tile {
   --tile-resize-edge: 7px;
   --tile-resize-corner: 16px;
@@ -709,7 +696,6 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
 @media (pointer: coarse) {
   .tile { --tile-resize-edge: 11px; --tile-resize-corner: 22px; }
 }
-.tile-offline { position: absolute; inset: 0; background: rgba(13,13,15,0.5); }
 
 /* show/hide single-column vs workbench is driven by JS toggling [hidden]. */
 
@@ -870,12 +856,10 @@ button.appr-opt:disabled {opacity: .45; cursor: default;}
 .bub-act { position: static; opacity: 1; pointer-events: auto; display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 .bub-act button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; background: transparent; border-color: transparent; color: var(--fg2); }
 .trace-event:focus-visible, .trace-mark:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
-.step-group { margin: 0 0 22px 38px; border-left: 1px solid var(--divider); padding-left: 14px; }
 .steps-toggle { display: list-item; padding: 7px 0; color: var(--fg2); }
 .step-row { display: block; padding: 8px 0; border-top: 1px solid var(--divider); }
 .step-name { cursor: pointer; font-size: 12px; overflow-wrap: anywhere; }
 .step-detail { display: block; margin: 5px 0 0 14px; font-family: inherit; }
-.step-full { padding: 12px; margin: 10px 0 0; background: var(--bg); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.6 Menlo, monospace; }
 #chat-input { flex: 0 0 auto; border-top: 1px solid var(--divider); background: var(--bg); padding: 4px max(12px, calc((100% - 880px) / 2)); }
 #chat-input .composer { border: 0; padding: 10px 0; }
 .chat-readonly { padding: 12px; font-size: 12px; color: var(--fg3); }
@@ -909,7 +893,6 @@ button.appr-opt:disabled {opacity: .45; cursor: default;}
 .trace-inspector h3 { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
 .trace-meta { font-size: 11px; color: var(--fg3); }
 .trace-inspector pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.75 Menlo, monospace; }
-.trace-note { flex: 0 0 auto; margin: 0; padding: 10px 18px; font-size: 12px; line-height: 1.5; color: var(--fg3); border-top: 1px solid var(--divider); }
 @media (max-width: 700px) {
   .chat-col { padding: 20px 14px 28px; }
   .tile-body .tile-chat { padding: 16px 12px; }
@@ -926,7 +909,6 @@ button.appr-opt:disabled {opacity: .45; cursor: default;}
 .tile-head { display: grid; grid-template-columns: var(--control-size) minmax(40px, 1fr) auto auto var(--control-size) var(--control-size); gap: 8px; }
 .tile-head .avatar { width: 24px; height: 24px; }
 .tile-name { max-width: none; min-width: 0; }
-.tile-head .th-spacer { display: none; }
 .tile-modes { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
 .tile-head > .tile-btn { grid-row: 1; }
 .tile-modes button { padding: 4px 12px; font-size: 11px; }
@@ -1052,7 +1034,7 @@ button:disabled { cursor: default; }
 #settings select { min-height: var(--control-size); font-size: 13px; }
 #settings input[type="range"] { min-height: var(--control-size); min-width: 0; }
 #gear, #wb-gear { display: inline-flex; align-items: center; justify-content: center; width: var(--control-size); height: var(--control-size); padding: 7px; color: var(--fg2); }
-#wb-preset-cur, .pm-row.on .pm-name, .to-item.on .to-n { color: var(--accent-ink); }
+#wb-preset-cur, .pm-row.on .pm-name { color: var(--accent-ink); }
 .rb-opt.live { min-height: var(--control-size); min-width: var(--control-size); font: inherit; }
 button.appr-opt { width: 100%; background: transparent; color: inherit; text-align: left; font: inherit; border: 0; border-bottom: 1px solid var(--divider); min-height: var(--control-size); }
 .tree-group { text-transform: none; }
@@ -1065,7 +1047,6 @@ button.appr-opt { width: 100%; background: transparent; color: inherit; text-ali
   .trace-inspector { border-left: 0; border-top: 1px solid var(--divider); padding: 16px; }
   .trace-toolbar { flex-wrap: wrap; padding: 12px; gap: 8px; }
   .trace-toolbar input { flex: 1 1 120px; width: 120px; min-width: 100px; }
-  .trace-note { padding: 10px 12px; }
 }
 @container (max-width: 440px) {
   .tile-head { grid-template-columns: var(--control-size) minmax(0, 1fr) auto var(--control-size) var(--control-size); }

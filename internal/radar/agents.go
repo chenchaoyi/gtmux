@@ -113,21 +113,6 @@ func ScreenWaitKind(paneID, agent string) string {
 	return screenWaitKind(agent, paneCapture(paneID))
 }
 
-// CodexScreenWaitKind preserves compatibility for callers checking Codex specifically.
-func CodexScreenWaitKind(paneID, agent string) string {
-	if agents.KeyForLabel(agent) != "codex" {
-		return ""
-	}
-	return screenWaitKind(agent, paneCapture(paneID))
-}
-
-func codexScreenWaitKind(agent, frame string) string {
-	if agents.KeyForLabel(agent) != "codex" {
-		return ""
-	}
-	return screenWaitKind(agent, frame)
-}
-
 func screenWaitKind(agent, frame string) string {
 	if usesScreenApprovalWait(agent) && prompt.WaitingOptions(frame) != nil {
 		return "permission"

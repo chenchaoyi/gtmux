@@ -717,7 +717,7 @@ So osascript returned non-zero, and the caller classified **every** non-zero res
   it wrote with the original byte for byte (`TestInstallPayloadReproducesTheGuardExactly`).
   No quoting that merely "looks right" gets past that.
 
-This is a relative of the `--body "$(…)"` backtick footgun in CLAUDE.md, the same trap
+This is a relative of the `--body "$(…)"` backtick footgun in `AGENTS.md`, the same trap
 stepped on again in a different setting. The test is the same: **whenever a piece of text
 has to pass through a shell, ask whether it contains backticks, newlines or quotes; if it
 does, base64 it.**
@@ -769,7 +769,7 @@ apostrophes go missing again. To repair a release by hand:
 ### A code change isn't shipped until the right delivery path runs
 Four artifacts, **three** paths (git tag ≠ device build ≠ `wrangler deploy`). Editing
 `relay-worker/` or `tunnel-worker/` and merging changes **nothing live** until you
-redeploy the Worker. See the Deploy table in `CLAUDE.md` and
+redeploy the Worker. See the Deploy table in `AGENTS.md` and
 [[relay-redeploy-footgun]]. Quick check when push behaves oddly:
 `cd relay-worker && npx wrangler deployments list` vs. `git log -1 -- relay-worker/`.
 

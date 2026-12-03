@@ -28,7 +28,7 @@ DOC_FILES = {"README.md", "README.zh.md", "CONTRIBUTING.md", "SECURITY.md", "LIC
 QUALITY_ONLY_SCRIPTS = {
     "scripts/openspec_check.py", "scripts/openspec_check_test.py",
     "scripts/workflow_guard.py", "scripts/workflow_guard_test.py",
-    "scripts/check-comment-language.py", "scripts/check_comment_language_test.py",
+    "scripts/check-comment-language.py",
     "scripts/test_design.py", "scripts/test_design_test.py",
     "scripts/check_private_source.py", "scripts/check_private_source_test.py",
     "scripts/check_delivery_retention.py", "scripts/check_delivery_retention_test.py",
@@ -162,7 +162,7 @@ def classify(paths, force_reason=None, unit_test_isolation=False):
         elif path.startswith(("macapp/Sources/", "macapp/Tests/")) and PurePosixPath(path).suffix == ".swift":
             selected.add("menubar")
             reasons.append("Menu-bar implementation/tests: " + json.dumps(path))
-        elif path.startswith(("relay-worker/src/", "relay-worker/test/")) and PurePosixPath(path).suffix == ".ts":
+        elif path.startswith("relay-worker/src/") and PurePosixPath(path).suffix == ".ts":
             selected.update(ANDROID_JOBS | {"relay-worker", "test", "mobile"})
             reasons.append("Push Worker, Go reference and phone consumer: " + json.dumps(path))
         else:

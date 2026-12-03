@@ -10,17 +10,20 @@ import (
 // main wires the relay from the environment and serves. All secrets come from
 // env vars (never committed):
 //
-//	PORT            listen port (default 8080)
-//	GTMUX_RELAY_TOKEN  required bearer the calling Mac must present on /push
-//	APNS_KEY_PATH   path to the Apple AuthKey .p8 (PKCS#8 EC P-256)
-//	APNS_KEY_ID     the key's Key ID
-//	APNS_TEAM_ID    your Apple Developer Team ID
-//	APNS_TOPIC      the app's bundle id (apns-topic)
-//	APNS_ENV        "sandbox" → dev endpoint; anything else → production
+//	PORT                   listen port (default 8080)
+//	GTMUX_RELAY_TOKEN      required bearer the calling Mac must present on /push
+//	APNS_KEY_PATH          path to the Apple AuthKey .p8 (PKCS#8 EC P-256)
+//	APNS_KEY_ID            the key's Key ID
+//	APNS_TEAM_ID           your Apple Developer Team ID
+//	APNS_TOPIC             the app's bundle id (apns-topic)
+//	APNS_ENV               "sandbox" → dev endpoint; anything else → production
+//	FCM_PROJECT_ID         Firebase project ID (optional; enables Android FCM)
+//	FCM_CLIENT_EMAIL       FCM service account client email
+//	FCM_PRIVATE_KEY        FCM service account private key (PEM)
 //
-// When the APNS_* vars are absent the relay still starts (health works, /push
-// for ios returns "unsupported platform"), so it is safe to deploy first and
-// add credentials later.
+// When APNS_* or FCM_* vars are absent the relay still starts (health works;
+// unconfigured platforms return an error on /push), so it is safe to deploy
+// first and add credentials later.
 func main() {
 	srv := &relayServer{
 		token:   os.Getenv("GTMUX_RELAY_TOKEN"),

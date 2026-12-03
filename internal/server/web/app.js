@@ -4759,7 +4759,6 @@
       if (e.target === element && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); activate(); }
     });
   }
-  function shortAgent(s) { var w = String(s).split(' ')[0]; return w.length > 8 ? w.slice(0, 8) : w; }
 
   // ---- rail collapse / resize -------------------------------------------
   function applyRail() {

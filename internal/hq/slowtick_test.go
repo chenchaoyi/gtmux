@@ -46,17 +46,6 @@ func TestLimitsTierKey(t *testing.T) {
 	}
 }
 
-func TestResourceTierKey(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	if got := resourceTierKey(resource.Machine{}); got != "" {
-		t.Errorf("no warn → empty key, got %q", got)
-	}
-	m := resource.Machine{Warn: "disk 40Gi", DiskFreeGB: 40}
-	if got := resourceTierKey(m); got == "" || got != resource.MachineTier(m).String() {
-		t.Errorf("warn set → tier key %q (MachineTier=%q)", got, resource.MachineTier(m).String())
-	}
-}
-
 // TestFeedFailCountRoundTrip confirms the perception-feed restart-failure counter
 // persists across ticks (the state.marker glue behind the pure NextFailureCount).
 // resolvedDecide is the pure waiting→clear transition rule the resolved backstop runs.

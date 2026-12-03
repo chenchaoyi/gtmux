@@ -512,12 +512,6 @@ const (
 	AskHeadingZH = "还等你定的"
 )
 
-// IsAskHeading reports whether a board heading is the one the surfaces hoist.
-func IsAskHeading(title string) bool {
-	t := strings.TrimSpace(strings.TrimLeft(title, "# "))
-	return t == AskHeadingEN || t == AskHeadingZH
-}
-
 func boardSeedHeadings() (h1, cols, h2 string) {
 	return i18n.Tr("## ① Now — live panes", "## ① 现状 — 在跑的 pane"),
 		i18n.Tr("| pane | doing | dispatched by | priority | state | your call | lesson |",

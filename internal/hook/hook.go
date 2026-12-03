@@ -520,13 +520,9 @@ func stdinIsTerminal(stdin io.Reader) bool {
 // blocked `gtmux hook … Stop` held the pane's input). A TTY carries no JSON payload
 // anyway (the event is the positional arg), so skip it. Always returns 0 — a hook must
 // never fail the agent's turn.
-// shouldDetachCodexHook reports whether this invocation should re-exec itself detached: a
-// codex hook (installed SYNC, so it blocks the turn) that is not already the detached
-// worker. Pure, so the decision is unit-testable without spawning a process.
-func shouldDetachCodexHook(agentKey string, args []string) bool {
-	return agentKey == "codex" && !argsHave(args, "--detached")
-}
-
+// shouldDetachSyncHook reports whether this invocation should re-exec itself detached: a
+// sync hook (codex/agy, which blocks the turn) that is not already the detached worker.
+// Pure, so the decision is unit-testable without spawning a process.
 func shouldDetachSyncHook(agentKey string, args []string) bool {
 	return (agentKey == "codex" || agentKey == "agy") && !argsHave(args, "--detached")
 }
@@ -542,9 +538,9 @@ func argsHave(args []string, flag string) bool {
 
 // startDetachedHookWorker re-execs `gtmux hook --detached <args>` in its OWN session
 // (setsid, so it survives this process exiting) with the buffered payload on stdin, and
-// returns immediately — so a Codex SYNC hook does not block Codex's turn on the tmux
+// returns immediately — so a SYNC hook does not block the agent's turn on tmux
 // captures/nudges. Returns false if it could not start (caller then runs synchronously).
-// darwin-only build (goreleaser targets darwin), so SysProcAttr.Setsid is available.
+// Unix-only build (darwin/linux), so SysProcAttr.Setsid is available.
 func startDetachedHookWorker(args []string, payload []byte, origin launchhost.Evidence, process launchhost.AgentProcess) bool {
 	exe, err := os.Executable()
 	if err != nil {

@@ -295,15 +295,6 @@ func neighboursOf(live []knowledgeOp, text, kind, exclude string, n int) []Neigh
 	return search(live, Query{Text: text, Kind: kind, Exclude: exclude, N: n})
 }
 
-// Neighbours ranks the live entries closest to a text, for a caller outside the package.
-func Neighbours(text, kind string, n int) ([]Neighbour, error) {
-	live, err := liveKnowledge()
-	if err != nil {
-		return nil, err
-	}
-	return search(live, Query{Text: text, Kind: kind, N: n}), nil
-}
-
 // merging (A like B, B like C, so A with C) glued a real pool of 231 into one blob of
 // 51, because "like" is a ratio on short lines and chains of coincidence are cheap.
 // Groups keep pool order; singletons stay singletons.

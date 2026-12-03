@@ -155,7 +155,7 @@ approval/sandbox/workspace、instructions 和非敏感启动设置。旧 owner �
 
 未核实：Desktop 前台控制机制、已安装后台安全只读订阅、不同 home/旧版本兼容、
 Desktop 专属工具和环境在 CLI 的恢复，以及真实跨端交接。截图/静态源码不代表这些已验收。
-更新后 doctor 体验在独立开发分支的 `openspec/changes/post-update-environment-check/` 跟踪；
+更新后 doctor 体验在独立开发分支的 `openspec/changes/archive/2026-10-12-post-update-environment-check/` 跟踪；
 本方案不包含自动修复或已有客户端重启。
 
 ## 8. A 批实现

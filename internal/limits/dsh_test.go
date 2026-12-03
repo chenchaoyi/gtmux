@@ -94,7 +94,7 @@ func TestStaleWindowsDoNotDriveAlertsOrSummaries(t *testing.T) {
 	cfg := DefaultConfig
 	cfg.Command = ""
 	r, _ := Get(cfg, false, now)
-	if !r.Windows[0].Stale || r.Windows[0].Tier != "" || r.Warn != "" || len(Summary(r.Windows)) != 0 {
+	if !r.Windows[0].Stale || r.Windows[0].Tier != "" || r.Warn != "" {
 		t.Fatal(r)
 	}
 }

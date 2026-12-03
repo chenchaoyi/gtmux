@@ -11,7 +11,6 @@ import (
 // Reason codes for an unsupported or unverified platform. The CLI/app localize
 // these; the package stays language-free.
 const (
-	ReasonSupported     = ""
 	ReasonNotMacOS      = "not-macos"
 	ReasonNoSetting     = "setting-unrecognized"
 	ReasonNoReadback    = "no-readback"

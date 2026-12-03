@@ -26,7 +26,7 @@ import (
 // PushIntent; the two services share a JSON contract, not a Go type).
 type pushRequest struct {
 	Token        string         `json:"token"`
-	Platform     string         `json:"platform"` // "ios" | "android" | "harmony"
+	Platform     string         `json:"platform"` // "ios" | "android"
 	Env          string         `json:"env,omitempty"`
 	LiveActivity bool           `json:"liveActivity,omitempty"`
 	Event        *string        `json:"event,omitempty"`

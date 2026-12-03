@@ -648,23 +648,32 @@ func TestLegacyQueueEntry_StillDrains(t *testing.T) {
 
 // ── degradation ──────────────────────────────────────────────────────────────
 
+func hasHealthIssue(now int64, reason string) bool {
+	for _, iss := range ReadHealth(now).Issues {
+		if iss.Reason == reason {
+			return true
+		}
+	}
+	return false
+}
+
 func TestDegraded_AfterConsecutiveFailures(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	now := time.Now().Unix()
 	f := &fake{pasteErr: errors.New("tmux is gone")}
 	for i := 0; i < wakeFailLimit; i++ {
-		if Degraded(now) && i < wakeFailLimit-1 {
-			t.Fatalf("must not read degraded before %d failures (at %d)", wakeFailLimit, i)
+		if hasHealthIssue(now, "repeated-failure") && i < wakeFailLimit-1 {
+			t.Fatalf("must not report repeated-failure before %d failures (at %d)", wakeFailLimit, i)
 		}
 		deliver(f.io(), "%hq", fmt.Sprintf("» ◆ gtmux·waiting  %%%d", i))
 	}
-	if !Degraded(now) {
-		t.Fatalf("%d consecutive unconfirmed deliveries is a degraded channel", wakeFailLimit)
+	if !hasHealthIssue(now, "repeated-failure") {
+		t.Fatalf("%d consecutive unconfirmed deliveries must report repeated-failure", wakeFailLimit)
 	}
 	f.pasteErr = nil
 	deliver(f.io(), "%hq", "a new independently verified delivery")
-	if Degraded(now) {
-		t.Fatal("a confirmed delivery must clear the degradation")
+	if hasHealthIssue(now, "repeated-failure") {
+		t.Fatal("a confirmed delivery must clear repeated-failure")
 	}
 }
 
@@ -675,8 +684,8 @@ func TestDegraded_OnAStuckQueue(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	now := time.Now().Unix()
 	writeClaim(t, "1700000000000000001-9.p0.txt", "stuck behind a draft", 20*time.Minute)
-	if !Degraded(now) {
-		t.Fatal("a due wake unread for 20 minutes means the channel is not landing")
+	if !hasHealthIssue(now, "stalled") {
+		t.Fatal("a due wake unread for 20 minutes must report stalled")
 	}
 }
 
@@ -686,8 +695,8 @@ func TestDegraded_UndueEntryIsNotStuck(t *testing.T) {
 	// A keyed entry inside its merge window is not due yet — it is waiting by design.
 	name := fmt.Sprintf("%019d-0.p1.k-done-_14.txt", (now+60)*int64(time.Second))
 	writeClaim(t, name, "merged done", 20*time.Minute)
-	if Degraded(now) {
-		t.Fatal("an entry still inside its merge window is not a stuck queue")
+	if hasHealthIssue(now, "stalled") {
+		t.Fatal("an entry still inside its merge window must not report stalled")
 	}
 }
 
