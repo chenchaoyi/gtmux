@@ -72,6 +72,7 @@ func cmdServe(args []string) int {
 	port := defaultServePort
 	bind := "0.0.0.0"
 	token := ""
+	explicitName := ""
 	relayURL := ""
 	relayToken := ""
 	service := false
@@ -125,6 +126,14 @@ func cmdServe(args []string) int {
 			token = v
 		case strings.HasPrefix(a, "--token="):
 			token = strings.TrimPrefix(a, "--token=")
+		case a == "--name":
+			v, ok := next()
+			if !ok {
+				return serveUsageErr()
+			}
+			explicitName = v
+		case strings.HasPrefix(a, "--name="):
+			explicitName = strings.TrimPrefix(a, "--name=")
 		case a == "--relay-url":
 			v, ok := next()
 			if !ok {
@@ -172,7 +181,7 @@ func cmdServe(args []string) int {
 		return serviceRemoveAll()
 	}
 	if service {
-		return serveServiceInstall(port)
+		return serveServiceInstall(port, explicitName)
 	}
 
 	// Before the first byte is written: under launchd stdout and stderr are a log file
@@ -194,7 +203,7 @@ func cmdServe(args []string) int {
 	diag.RegisterSecret(relayToken)
 	// Other processes write under both roots with their own umask; start from private.
 	go hq.Housekeep()
-	srv := newServeServer(bind, port, token, relayURL, relayToken)
+	srv := newServeServer(bind, port, token, relayURL, relayToken, explicitName)
 	toTerminal := stdoutIsTerminal()
 	pairCode := ""
 	if toTerminal {
@@ -291,7 +300,7 @@ func startMemoryDiagnostics(dir string) *memdiag.Server {
 
 // newServeServer builds the gtmux HTTP server, radar and pane control (shared by `gtmux serve`
 // and `gtmux tunnel`, which starts it in-process when one isn't already up).
-func newServeServer(bind string, port int, token, relayURL, relayToken string) *server.Server {
+func newServeServer(bind string, port int, token, relayURL, relayToken string, explicitName ...string) *server.Server {
 	addr := net.JoinHostPort(bind, strconv.Itoa(port))
 
 	// Delivery-side premise probes for the standing wake classes (standing-wake-backoff).
@@ -482,8 +491,9 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string) *
 	if relayURL == "" {
 		relayURL, relayToken = resolveRelay()
 	}
+	displayName := serverDisplayName(explicitName...)
 	relay := server.NewHTTPRelay(relayURL, relayToken)
-	deps.Push = server.NewPushManager(relay, loadPushTokens(), savePushTokens, serverDisplayName(),
+	deps.Push = server.NewPushManager(relay, loadPushTokens(), savePushTokens, displayName,
 		func(a server.Alert) (string, string, int) { return pushCopy(a, deps.PaneText) })
 
 	// Per-device enrollment: a phone pairs via a short-lived code for its own
@@ -506,14 +516,14 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string) *
 	deps.Enroll.MigrateGuestScopes(st.ViewPanes, st.Panes)
 	deps.Share.OnBroadcast(deps.Enroll.BroadcastGuestScopes)
 
-	srv := server.New(server.Config{Addr: addr, Token: token}, deps)
+	srv := server.New(server.Config{Addr: addr, Token: token, ServerName: displayName}, deps)
 	deps.Push.SetStatusSource(serveCachedAgentStatuses)
 	return srv
 }
 
 func serveUsageErr() int {
-	i18n.Sae("usage: gtmux serve [--port N] [--bind ADDR] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]",
-		"用法：gtmux serve [--port N] [--bind ADDR] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]")
+	i18n.Sae("usage: gtmux serve [--port N] [--bind ADDR] [--name NAME] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]",
+		"用法：gtmux serve [--port N] [--bind ADDR] [--name NAME] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]")
 	return 2
 }
 
@@ -851,16 +861,33 @@ func diffForPane(id string) (string, error) {
 // Prefers the macOS ComputerName (matches the pairing QR's Host.localizedName —
 // e.g. "Alex's MacBook Pro"); falls back to the network hostname, then "Mac".
 // cgo-free (shells out to scutil).
-func serverDisplayName() string {
-	if n := hostinfo.Get(tmux.Bin).ComputerName; n != "" {
+func resolveServerDisplayName(explicitName, computerName, hostname string) string {
+	if n := strings.TrimSpace(explicitName); n != "" {
 		return n
 	}
-	if h, err := os.Hostname(); err == nil {
-		if n := strings.TrimSpace(strings.TrimSuffix(h, ".local")); n != "" {
-			return n
+	if n := strings.TrimSpace(computerName); n != "" {
+		return n
+	}
+	h := strings.TrimSpace(hostname)
+	for _, suffix := range []string{".localdomain", ".local"} {
+		if strings.HasSuffix(strings.ToLower(h), suffix) {
+			h = strings.TrimSpace(h[:len(h)-len(suffix)])
+			break
 		}
 	}
+	if h != "" {
+		return h
+	}
 	return "Server"
+}
+
+func serverDisplayName(explicitName ...string) string {
+	exp := ""
+	if len(explicitName) > 0 {
+		exp = explicitName[0]
+	}
+	h, _ := os.Hostname()
+	return resolveServerDisplayName(exp, hostinfo.Get(tmux.Bin).ComputerName, h)
 }
 
 // writeRemoteClients records the live remote-viewer roster + count + timestamp so

@@ -7,6 +7,7 @@ import {AppProvider, useApp} from './AppContext';
 import {ChatView} from '../ui/ChatView';
 import {paletteFor} from '../ui/theme';
 import {TestIds} from '../constants/testIds';
+import {diagBuffer} from '../diag';
 let mockSystemScheme: 'light'|'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({__esModule:true,default:()=>mockSystemScheme}));
 jest.mock('../debug', () => {const actual=jest.requireActual('../debug');return {...actual,Debug:{...actual.Debug,noPush:true}};});
@@ -17,8 +18,8 @@ function Probe(){app=useApp();return <><ChatView pal={app.pal} lang="en" agent={
 const ui=()=> <AppProvider><Probe/></AppProvider>;
 const keyboard=()=>{const fields=tree.root.findAllByType(TextInput);expect(fields.length).toBeGreaterThan(0);for(const input of fields)expect(input.props.keyboardAppearance).toBe(app.scheme);};
 const background=()=>StyleSheet.flatten(tree.root.findAllByType(ScrollView).find(n=>n.props.testID===TestIds.detail.chat)!.props.style).backgroundColor;
-beforeEach(()=>{stored.clear();mockSystemScheme='light';(AsyncStorage.getItem as jest.Mock).mockImplementation(async key=>stored.get(key)??null);(AsyncStorage.setItem as jest.Mock).mockImplementation(async (key,value)=>{stored.set(key,value);});});
-afterEach(()=>act(()=>tree?.unmount()));
+beforeEach(async()=>{await diagBuffer.clear();stored.clear();mockSystemScheme='light';(AsyncStorage.getItem as jest.Mock).mockImplementation(async key=>stored.get(key)??null);(AsyncStorage.setItem as jest.Mock).mockImplementation(async (key,value)=>{stored.set(key,value);});});
+afterEach(async()=>{act(()=>tree?.unmount());await diagBuffer.clear();});
 test('CAR-002 persisted global Appearance controls Chat while system changes preserve explicit choices',async()=>{
  await act(async()=>{tree=renderer.create(ui());});
  expect(app.themePref).toBe('system');

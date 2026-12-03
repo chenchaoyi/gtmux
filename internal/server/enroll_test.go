@@ -372,3 +372,65 @@ func TestDeviceNameLimitPreservesUTF8(t *testing.T) {
 		t.Fatalf("control-only name accepted %q", got)
 	}
 }
+
+func TestESN002_EnrollReturnsOptionalServerNameAndLeavesHealthUnchanged(t *testing.T) {
+	t.Run("configured ServerName returned on enroll and omitted on health or 401", func(t *testing.T) {
+		en := NewEnrollManager(nil, nil)
+		sh := NewShareManager(ShareState{}, nil)
+		sh.OnBroadcast(en.BroadcastGuestScopes)
+		srv := New(Config{Addr: "127.0.0.1:0", Token: testToken, ServerName: "bwh"}, Deps{Enroll: en, Share: sh})
+		h := srv.Handler()
+
+		// 1. Valid owner code returns serverName: "bwh".
+		ownerCode := en.Mint()
+		r := httptest.NewRequest("POST", "/api/enroll", strings.NewReader(`{"enrollCode":"`+ownerCode+`","name":"iPhone"}`))
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("owner enroll status = %d: %s", w.Code, w.Body.String())
+		}
+		var ownerResp map[string]string
+		if err := json.Unmarshal(w.Body.Bytes(), &ownerResp); err != nil {
+			t.Fatal(err)
+		}
+		if ownerResp["serverName"] != "bwh" || ownerResp["scope"] != "owner" || ownerResp["token"] == "" {
+			t.Fatalf("unexpected owner enroll response: %+v", ownerResp)
+		}
+
+		// 2. Invalid code returns 401 without serverName.
+		r401 := httptest.NewRequest("POST", "/api/enroll", strings.NewReader(`{"enrollCode":"INVALID1","name":"iPhone"}`))
+		w401 := httptest.NewRecorder()
+		h.ServeHTTP(w401, r401)
+		if w401.Code != 401 || strings.Contains(w401.Body.String(), "bwh") {
+			t.Fatalf("401 leaked serverName or wrong status: %d %s", w401.Code, w401.Body.String())
+		}
+
+		// 3. Public GET /api/health returns only status, service, and boot.
+		rh := httptest.NewRequest("GET", "/api/health", nil)
+		wh := httptest.NewRecorder()
+		h.ServeHTTP(wh, rh)
+		var healthResp map[string]any
+		if err := json.Unmarshal(wh.Body.Bytes(), &healthResp); err != nil {
+			t.Fatal(err)
+		}
+		if len(healthResp) != 3 || healthResp["status"] != "ok" || healthResp["service"] != "gtmux" || healthResp["boot"] == "" {
+			t.Fatalf("GET /api/health changed shape: %+v", healthResp)
+		}
+	})
+
+	t.Run("empty ServerName omits serverName key", func(t *testing.T) {
+		en := NewEnrollManager(nil, nil)
+		srv := New(Config{Addr: "127.0.0.1:0", Token: testToken}, Deps{Enroll: en})
+		code := en.Mint()
+		r := httptest.NewRequest("POST", "/api/enroll", strings.NewReader(`{"enrollCode":"`+code+`","name":"iPhone"}`))
+		w := httptest.NewRecorder()
+		srv.Handler().ServeHTTP(w, r)
+		var resp map[string]any
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatal(err)
+		}
+		if _, exists := resp["serverName"]; exists {
+			t.Fatalf("expected serverName to be omitted when empty, got %+v", resp)
+		}
+	})
+}

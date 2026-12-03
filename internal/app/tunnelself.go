@@ -315,13 +315,13 @@ func readSelfTunnelConf() (url, secret string) {
 // tunnelSelf runs the self-hosted tunnel in the foreground: it ensures chisel, starts
 // gtmux serve if needed, dials the user's VPS, and prints the pairing block
 // with the user's own domain (the phone pairs to {url, token} exactly as with Cloudflare).
-func tunnelSelf(port int, name string) int {
+func tunnelSelf(port int, name string, explicitName ...string) int {
 	url, secret, ok := selfTunnelConfig()
 	if !ok {
 		return 2
 	}
 	removeLegacyChiselBinary() // in-process now — drop the flagged standalone binary
-	token, err := startLocalRadar(port)
+	token, err := startLocalRadar(port, explicitName...)
 	if err != nil {
 		i18n.Sae("gtmux tunnel: local radar unavailable: "+err.Error(), "gtmux tunnel: 本机雷达未就绪："+err.Error())
 		return 1
@@ -340,7 +340,7 @@ func tunnelSelf(port int, name string) int {
 
 // tunnelSelfServiceInstall registers the always-on self-hosted tunnel: a serve
 // LaunchAgent (loopback radar) + a chisel LaunchAgent dialing the user's VPS.
-func tunnelSelfServiceInstall(port int, name string, yes bool) int {
+func tunnelSelfServiceInstall(port int, name string, yes bool, explicitName ...string) int {
 	if !preflightUserServices() {
 		return 1
 	}
@@ -373,7 +373,7 @@ func tunnelSelfServiceInstall(port int, name string, yes bool) int {
 	_ = state.MkdirAll(state.LogsDir(), 0o700) // launchd will not create the capture's directory
 	// serve on loopback (the tunnel reaches it locally).
 	if err := writeUserService(serveAgentPath(), serveAgentLabel,
-		[]string{selfPath(), "serve", "--bind", "127.0.0.1", "--port", strconv.Itoa(port)},
+		serveServiceArgs("127.0.0.1", port, explicitName...),
 		state.CapturePath("serve")); err != nil {
 		i18n.Sae("gtmux tunnel: "+err.Error(), "gtmux tunnel: "+err.Error())
 		return 1

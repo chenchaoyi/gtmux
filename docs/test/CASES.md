@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1641 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1642 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4044 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2902 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4047 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2903 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -339,6 +339,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | ENG-001 | ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries. |
 | ENG-002 | refresh_catalogue updates reviewed-selector entries when mappings change, removes orphaned reviewed-selector entries, and assigns accurate stack labels instead of 'reviewed implementation'. |
 | ENG-003 | All tests pass cleanly with zero unawaited act warnings and safe afterEach fake-timer teardown. |
+| ESN-001 | Explicit --name wins when non-empty; otherwise ComputerName wins; otherwise hostname strips .local and .localdomain (e.g. root-hats-1.localdomain -> root-hats-1); empty falls back to Server. |
+| ESN-002 | Configured server includes serverName:'bwh' on 200 /api/enroll responses; unconfigured server omits serverName; invalid codes return 401 without serverName; GET /api/health returns only status, service, and boot. |
+| ESN-003 | Fresh Direct pairing saves name='bwh' instead of 'tunnel'; older server without serverName falls back to QR name or 'tunnel'; re-pairing a renamed server keeps user alias name and updates macName to 'bwh'. |
+| ESN-004 | saveTimer is cancelled on clear() and store.setItem('gtmux.diag.v1', ...) is never called after clear(). |
 | FOCUS-001 | Literal and decorated versions of the complete session match; differently quoted, truncated, unrelated, wrong-separator and empty identities do not. Existing ordinary/decorated titles and bare trailing-whitespace tolerance remain supported. |
 | FOCUS-002 | A literal match wins across all tabs before tolerant decoration fallback. With only a decorated match it is selected. The chosen record, indices and trailing title bytes remain unchanged; no match and empty session return false. Multiple literal tabs retain first-match order. |
 | GCF-001 | Late screen-confirmed wake batches settle deterministically via settleEarlierAttempts so AuditEventWakeDelivered always matches wantDelivered even when subprocess CLI execution exceeds 150ms. |

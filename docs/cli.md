@@ -1927,7 +1927,7 @@ that lingers, an acted-on one costs a session's whole context.
 
 ## `gtmux serve`
 
-Run the local service used by the phone and browser, on port 8765 by default. Use `gtmux serve` on a reachable local network, or `gtmux tunnel` across networks. Run `gtmux serve --help` for bind, port and credential flags.
+Run the local service used by the phone and browser, on port 8765 by default. Use `gtmux serve` on a reachable local network, or `gtmux tunnel` across networks. Pass `--name NAME` to override the host display name returned when pairing a phone. Run `gtmux serve --help` for bind, port and credential flags.
 
 For local Go memory investigation, the opt-in foreground flag `--memory-diagnostics DIR` adds a private Unix socket for counters and bounded heap/allocs profiles. It is disabled by default and adds no phone/browser route. See [local memory diagnostics](memory-diagnostics.md) for private-directory requirements, collection and limits.
 

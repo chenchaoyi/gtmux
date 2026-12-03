@@ -867,6 +867,7 @@ LEG-1cd95518c834,L1,Go core / CLI / server,internal/app/sendkeys_test.go,44,Test
 LEG-ad6a73e9d235,L1,Go core / CLI / server,internal/app/sendkeys_test.go,61,Test,TestKeystrokeText,False,legacy-not-retrospectively-reviewed
 LEG-9284b4bd8007,L1,Go core / CLI / server,internal/app/sendkeys_test.go,81,Test,TestSendCacheIdempotency,False,legacy-not-retrospectively-reviewed
 MAP-59b391120a04,L2,reviewed implementation,internal/app/serve_energy_snapshot_test.go,14,reviewed-selector,TestPWR003SSEPublishesItsActualNativeObservationForREST,False,PWR-003
+MAP-aa6cd9077961,L1,go:internal,internal/app/serve_name_test.go,8,reviewed-selector,TestESN001_ResolveServerDisplayNameAndServeArgs,False,ESN-001
 LEG-8c9841ecaefa,L1,Go core / CLI / server,internal/app/serve_startup_test.go,20,Test,TestServeStartupChild,False,legacy-not-retrospectively-reviewed
 LEG-1a539a6df79d,G,Go core / CLI / server,internal/app/serve_startup_test.go,32,Test,TestServeBindFailurePreservesRunningStatus,False,legacy-not-retrospectively-reviewed
 LEG-02827b681b04,L1,Go core / CLI / server,internal/app/serve_startup_test.go,64,Test,TestServePortLeaseRejectsOtherBind,False,legacy-not-retrospectively-reviewed
@@ -3219,9 +3220,9 @@ LEG-f99b51c5a8aa,L2,Go core / CLI / server,internal/server/enroll_test.go,14,Tes
 LEG-9fdfa208450d,L2,Go core / CLI / server,internal/server/enroll_test.go,42,Test,TestEnrollCodeExpiry,False,legacy-not-retrospectively-reviewed
 LEG-725840691868,L2,Go core / CLI / server,internal/server/enroll_test.go,54,Test,TestEnrollRevoke,False,legacy-not-retrospectively-reviewed
 LEG-39272623aaf4,L2,Go core / CLI / server,internal/server/enroll_test.go,71,Test,TestEnrollSeedsRoster,False,legacy-not-retrospectively-reviewed
-LEG-7952ca8f8291,L2,Go core / CLI / server,internal/server/enroll_test.go,80,Test,TestAuthAcceptsDeviceToken,False,legacy-not-retrospectively-reviewed
-LEG-1b7c577196a8,L2,Go core / CLI / server,internal/server/enroll_test.go,111,Test,TestDeviceListAndRevoke,False,legacy-not-retrospectively-reviewed
-LEG-d661e94c4e6b,L2,Go core / CLI / server,internal/server/enroll_test.go,147,Test,TestEnrollEndpoints,False,legacy-not-retrospectively-reviewed
+LEG-7952ca8f8291,L2,Go core / CLI / server,internal/server/enroll_test.go,78,Test,TestAuthAcceptsDeviceToken,False,legacy-not-retrospectively-reviewed
+LEG-1b7c577196a8,L2,Go core / CLI / server,internal/server/enroll_test.go,109,Test,TestDeviceListAndRevoke,False,legacy-not-retrospectively-reviewed
+LEG-d661e94c4e6b,L2,Go core / CLI / server,internal/server/enroll_test.go,146,Test,TestEnrollEndpoints,False,legacy-not-retrospectively-reviewed
 LEG-63cf5fa73a55,L2,Go core / CLI / server,internal/server/enroll_test.go,192,Test,TestRosterOrderIsMostRecentlySeenFirst,False,legacy-not-retrospectively-reviewed
 LEG-de80ece0d8f3,L2,Go core / CLI / server,internal/server/enroll_test.go,224,Test,TestBootNamesTheLifetimeOfEveryCode,False,legacy-not-retrospectively-reviewed
 LEG-5d46ffc448bf,L2,Go core / CLI / server,internal/server/enroll_test.go,263,Test,TestHealthOmitsBootWithoutEnrollment,False,legacy-not-retrospectively-reviewed
@@ -3229,6 +3230,7 @@ LEG-0791fffaac2b,L2,Go core / CLI / server,internal/server/enroll_test.go,272,Te
 LEG-64a501228b42,L2,Go core / CLI / server,internal/server/enroll_test.go,300,Test,TestRenameDeviceEndpointScopeAndValidation,False,legacy-not-retrospectively-reviewed
 LEG-e37a047dc854,L2,Go core / CLI / server,internal/server/enroll_test.go,335,Test,TestBrowserEnrollmentRecordsAvailableClientDetails,False,legacy-not-retrospectively-reviewed
 LEG-1531f8b7cff2,L2,Go core / CLI / server,internal/server/enroll_test.go,366,Test,TestDeviceNameLimitPreservesUTF8,False,legacy-not-retrospectively-reviewed
+MAP-867fa286a4ea,L2,Go core / CLI / server,internal/server/enroll_test.go,376,reviewed-selector,TestESN002_EnrollReturnsOptionalServerNameAndLeavesHealthUnchanged,False,ESN-002
 LEG-94fb50e7cbd0,L2,Go core / CLI / server,internal/server/enrollscope_test.go,19,Test,TestAGuestCannotTradeItsLinkForADeviceToken,False,legacy-not-retrospectively-reviewed
 LEG-e89618f04227,L2,Go core / CLI / server,internal/server/enrollscope_test.go,62,Test,TestMasterAndDeviceStillMint,False,legacy-not-retrospectively-reviewed
 MAP-6eba1c7c4673,L1,reviewed implementation,internal/server/error_alert_test.go,13,reviewed-selector,TestTER003_HubEmitsErrorAlertAndPushManagerRoutesToWaitingTokens,False,TER-003
@@ -4826,40 +4828,40 @@ MAP-255b356248a5,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-04ea0e0d7ec3,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,76,reviewed-selector,ACP-002 registered journey cannot pass,False,ACP-002
 MAP-5c6662fed7bd,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,80,reviewed-selector,ACP-002 registered journey cannot click,False,ACP-002
 MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,85,reviewed-selector,ACP-002 registered journey preserves,False,ACP-002
-LEG-5aa4a01b8dbf,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,169,check,01-radar-owner,False,legacy-not-retrospectively-reviewed
-LEG-1b8288a84b0e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,170,check,02-section-collapse,False,legacy-not-retrospectively-reviewed
-LEG-9c90c5870a40,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,171,check,03-chat-terminal,False,legacy-not-retrospectively-reviewed
-LEG-9d8c31dba1cc,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,172,check,04-real-composer-send,False,legacy-not-retrospectively-reviewed
-LEG-a483badd098f,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,173,check,05-display-size,False,legacy-not-retrospectively-reviewed
-LEG-f48f9d418dd0,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,174,check,06-trace-session-and-turns,False,legacy-not-retrospectively-reviewed
-LEG-08efe37f8bec,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,175,check,07-trace-expand-collapse,False,legacy-not-retrospectively-reviewed
-LEG-f43ef9fc0de4,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,182,check,08-trace-earlier,False,legacy-not-retrospectively-reviewed
-LEG-6236f9538633,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,183,check,09-trace-search,False,legacy-not-retrospectively-reviewed
-LEG-c0726a329e04,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,184,check,10-diff-wrap-and-back,False,legacy-not-retrospectively-reviewed
-LEG-121d1daa04df,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,185,check,11-fullscreen-tools,False,legacy-not-retrospectively-reviewed
-LEG-7dcd48a83338,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,186,check,12-offline-reconnect,False,legacy-not-retrospectively-reviewed
-LEG-37bf442adb03,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,187,check,13-guest-scope,False,legacy-not-retrospectively-reviewed
-LEG-75efedb5a994,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,188,check,14-owner-reconnect-persisted,False,legacy-not-retrospectively-reviewed
-LEG-f5c656156930,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,189,check,15-settings-and-honest-push,False,legacy-not-retrospectively-reviewed
-LEG-94f757a96cc8,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,190,check,16-html-native-local-image-and-consent,False,legacy-not-retrospectively-reviewed
-LEG-591b3f60f92c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,200,check,17-markdown-native-share-and-back,False,legacy-not-retrospectively-reviewed
-LEG-a98a53dfe8d6,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,207,check,18-image-native-zoom-and-back,False,legacy-not-retrospectively-reviewed
-LEG-b6fd80008736,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,213,check,19-trace-nested-code,False,legacy-not-retrospectively-reviewed
-LEG-4899bd3fa44a,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,221,check,20-file-picker-and-cancel,False,legacy-not-retrospectively-reviewed
-LEG-cee1718f3aee,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,226,check,21-camera-permission-denial,False,legacy-not-retrospectively-reviewed
-LEG-be0d4167aa8c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,233,check,22-rotation-and-large-text,False,legacy-not-retrospectively-reviewed
-LEG-f19d42fea98d,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,240,check,23-create-session-and-open,False,legacy-not-retrospectively-reviewed
-LEG-c9afceeeeb2e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,245,check,24-appearance-light-dark-system,False,legacy-not-retrospectively-reviewed
-LEG-afc3b4e79446,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,254,check,25-hq-chat-and-routing,False,legacy-not-retrospectively-reviewed
-LEG-598d11c4ae0c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,261,check,26-emulated-hardware-keys,False,legacy-not-retrospectively-reviewed
-LEG-f78442eb1f72,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,266,check,27-authenticated-agent-icons,False,legacy-not-retrospectively-reviewed
-LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,273,check,28-file-upload-and-send,False,legacy-not-retrospectively-reviewed
-LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,287,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
-LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,309,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
-LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,314,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
-MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,99,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
-MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
-MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,226,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
+LEG-5aa4a01b8dbf,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,175,check,01-radar-owner,False,legacy-not-retrospectively-reviewed
+LEG-1b8288a84b0e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,176,check,02-section-collapse,False,legacy-not-retrospectively-reviewed
+LEG-9c90c5870a40,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,177,check,03-chat-terminal,False,legacy-not-retrospectively-reviewed
+LEG-9d8c31dba1cc,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,178,check,04-real-composer-send,False,legacy-not-retrospectively-reviewed
+LEG-a483badd098f,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,179,check,05-display-size,False,legacy-not-retrospectively-reviewed
+LEG-f48f9d418dd0,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,180,check,06-trace-session-and-turns,False,legacy-not-retrospectively-reviewed
+LEG-08efe37f8bec,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,181,check,07-trace-expand-collapse,False,legacy-not-retrospectively-reviewed
+LEG-f43ef9fc0de4,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,188,check,08-trace-earlier,False,legacy-not-retrospectively-reviewed
+LEG-6236f9538633,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,189,check,09-trace-search,False,legacy-not-retrospectively-reviewed
+LEG-c0726a329e04,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,190,check,10-diff-wrap-and-back,False,legacy-not-retrospectively-reviewed
+LEG-121d1daa04df,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,191,check,11-fullscreen-tools,False,legacy-not-retrospectively-reviewed
+LEG-7dcd48a83338,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,192,check,12-offline-reconnect,False,legacy-not-retrospectively-reviewed
+LEG-37bf442adb03,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,193,check,13-guest-scope,False,legacy-not-retrospectively-reviewed
+LEG-75efedb5a994,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,check,14-owner-reconnect-persisted,False,legacy-not-retrospectively-reviewed
+LEG-f5c656156930,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,195,check,15-settings-and-honest-push,False,legacy-not-retrospectively-reviewed
+LEG-94f757a96cc8,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,196,check,16-html-native-local-image-and-consent,False,legacy-not-retrospectively-reviewed
+LEG-591b3f60f92c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,206,check,17-markdown-native-share-and-back,False,legacy-not-retrospectively-reviewed
+LEG-a98a53dfe8d6,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,213,check,18-image-native-zoom-and-back,False,legacy-not-retrospectively-reviewed
+LEG-b6fd80008736,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,219,check,19-trace-nested-code,False,legacy-not-retrospectively-reviewed
+LEG-4899bd3fa44a,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,227,check,20-file-picker-and-cancel,False,legacy-not-retrospectively-reviewed
+LEG-cee1718f3aee,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,check,21-camera-permission-denial,False,legacy-not-retrospectively-reviewed
+LEG-be0d4167aa8c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,239,check,22-rotation-and-large-text,False,legacy-not-retrospectively-reviewed
+LEG-f19d42fea98d,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,246,check,23-create-session-and-open,False,legacy-not-retrospectively-reviewed
+LEG-c9afceeeeb2e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,251,check,24-appearance-light-dark-system,False,legacy-not-retrospectively-reviewed
+LEG-afc3b4e79446,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,260,check,25-hq-chat-and-routing,False,legacy-not-retrospectively-reviewed
+LEG-598d11c4ae0c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,267,check,26-emulated-hardware-keys,False,legacy-not-retrospectively-reviewed
+LEG-f78442eb1f72,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,272,check,27-authenticated-agent-icons,False,legacy-not-retrospectively-reviewed
+LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,279,check,28-file-upload-and-send,False,legacy-not-retrospectively-reviewed
+LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,293,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
+LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,315,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
+LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,320,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
+MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
+MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
+MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
 LEG-95b0bcda12ce,M,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,15,it,opens the disclosure,False,legacy-not-retrospectively-reviewed
 MAP-b7861a3a01d5,G,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,14,reviewed-selector,gated(,False,DG-001
 LEG-490318c4a70a,M,RN / mobile harness,mobileapp/e2e/capture/knowledge-shot.test.ts,14,it,opens from the header and drills into an entry,False,legacy-not-retrospectively-reviewed
@@ -5318,6 +5320,7 @@ LEG-9b3221c3cc80,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,163,it,
 LEG-de77b59fee29,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,178,it,keeps per-origin repeat counts and direct-path identities independent,False,legacy-not-retrospectively-reviewed
 LEG-41db54f75b55,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,194,it,does not assign an unknown source to a known server,False,legacy-not-retrospectively-reviewed
 LEG-b457d99e2bea,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,205,test,"source metadata strips userinfo, queries and fragments before storage",False,legacy-not-retrospectively-reviewed
+MAP-3e973943ef13,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,220,reviewed-selector,ESN-004 clear cancels pending debounced saveTimer so stale diagnostics never write after teardown,False,ESN-004
 LEG-af0cb62d89e8,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,8,it,describes an incomplete request without inferring the Mac is offline,False,legacy-not-retrospectively-reviewed
 LEG-ac70e2746023,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,21,it,does not infer a timeout from a short network failure,False,legacy-not-retrospectively-reviewed
 LEG-b526d5b964dc,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,33,it,keeps the library own English out of the sentence,False,legacy-not-retrospectively-reviewed
@@ -5461,9 +5464,10 @@ LEG-498c944af5d7,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,226,it,
 LEG-efbbf1f7e348,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,230,it,returns empty for empty input,False,legacy-not-retrospectively-reviewed
 LEG-0d7853d91f50,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,246,it,"parses at the root, under a Direct path, and after another parameter",False,legacy-not-retrospectively-reviewed
 LEG-bd5e3d48bd76,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,253,it,leaves the other forms where they were,False,legacy-not-retrospectively-reviewed
-LEG-3610ee514357,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,260,it.each(),the Mac reporting scope %s is kept as %s,True,legacy-not-retrospectively-reviewed
+LEG-3610ee514357,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,264,it.each(),the Mac reporting scope %s is kept as %s,True,legacy-not-retrospectively-reviewed
 LEG-259878076ab7,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,278,it,saves nothing when the code is refused,False,legacy-not-retrospectively-reviewed
 LEG-c42bd36c846d,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,290,it,does not spin forever when headers arrive but the response body stalls,False,legacy-not-retrospectively-reviewed
+MAP-5f4f6823bb14,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,301,reviewed-selector,ESN-003 Direct enroll serverName and custom alias preservation,False,ESN-003
 LEG-fc12656a4291,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,7,it,keeps valid servers and a matching activeUrl,False,legacy-not-retrospectively-reviewed
 LEG-2ea8aab3bbc9,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,10,it,preserves a guest scope and defaults a missing scope to owner,False,legacy-not-retrospectively-reviewed
 LEG-f40b2750e319,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,17,it,drops an activeUrl not present in the list,False,legacy-not-retrospectively-reviewed
@@ -6274,7 +6278,7 @@ MAP-284ac5f2f4c9,L2,reviewed implementation,mobileapp/src/state/AppContext.pushS
 MAP-640cabd832f8,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,104,reviewed-selector,"PFR-003 a newer disable remains ordered after the old transport, and stale completion cannot resync it",False,"PFR-001,PFR-002,PFR-003"
 MAP-ebe54a58f556,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,115,reviewed-selector,PFR-003 a changed owner credential is immediate during cooldown and another Mac remains independent,False,"PFR-001,PFR-002,PFR-003"
 MAP-aa2b69d99bd9,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,124,reviewed-selector,PFR-003 unmount invalidates pending callbacks and every retry timer,False,"PFR-001,PFR-002,PFR-003"
-MAP-b48734ad467c,L2,reviewed implementation,mobileapp/src/state/ChatAppearancePreference.test.tsx,22,reviewed-selector,CAR-002,False,CAR-002
+MAP-b48734ad467c,L2,reviewed implementation,mobileapp/src/state/ChatAppearancePreference.test.tsx,23,reviewed-selector,CAR-002,False,"CAR-002,ESN-004"
 LEG-dd58172a93dd,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,35,test,routeFor spells the phone routes once,False,legacy-not-retrospectively-reviewed
 LEG-c5b917b9c9fe,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,42,test,the iPad starts in a worker pane and never opens HQ as generic detail,False,legacy-not-retrospectively-reviewed
 LEG-a42deb38ffe3,L1,RN / mobile harness,mobileapp/src/state/WorkspaceContext.test.tsx,50,test,"the compact shell navigates, and keeps the selection too",False,legacy-not-retrospectively-reviewed

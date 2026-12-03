@@ -582,6 +582,7 @@ LEG-742aa1d3cf00,L1,Go core / CLI / server,internal/app/sendkeys_test.go,13,Test
 LEG-1cd95518c834,L1,Go core / CLI / server,internal/app/sendkeys_test.go,44,Test,TestSendToPaneNoTmuxRejects,False,legacy-not-retrospectively-reviewed
 LEG-ad6a73e9d235,L1,Go core / CLI / server,internal/app/sendkeys_test.go,61,Test,TestKeystrokeText,False,legacy-not-retrospectively-reviewed
 LEG-9284b4bd8007,L1,Go core / CLI / server,internal/app/sendkeys_test.go,81,Test,TestSendCacheIdempotency,False,legacy-not-retrospectively-reviewed
+MAP-aa6cd9077961,L1,go:internal,internal/app/serve_name_test.go,8,reviewed-selector,TestESN001_ResolveServerDisplayNameAndServeArgs,False,ESN-001
 LEG-8c9841ecaefa,L1,Go core / CLI / server,internal/app/serve_startup_test.go,20,Test,TestServeStartupChild,False,legacy-not-retrospectively-reviewed
 LEG-02827b681b04,L1,Go core / CLI / server,internal/app/serve_startup_test.go,64,Test,TestServePortLeaseRejectsOtherBind,False,legacy-not-retrospectively-reviewed
 LEG-8a290eb98dce,L1,Go core / CLI / server,internal/app/serve_test.go,13,Test,TestResolveServeTokenFlagWins,False,legacy-not-retrospectively-reviewed
@@ -3566,6 +3567,7 @@ LEG-9b3221c3cc80,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,163,it,
 LEG-de77b59fee29,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,178,it,keeps per-origin repeat counts and direct-path identities independent,False,legacy-not-retrospectively-reviewed
 LEG-41db54f75b55,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,194,it,does not assign an unknown source to a known server,False,legacy-not-retrospectively-reviewed
 LEG-b457d99e2bea,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,205,test,"source metadata strips userinfo, queries and fragments before storage",False,legacy-not-retrospectively-reviewed
+MAP-3e973943ef13,L1,RN / mobile harness,mobileapp/src/diag/index.test.ts,220,reviewed-selector,ESN-004 clear cancels pending debounced saveTimer so stale diagnostics never write after teardown,False,ESN-004
 LEG-af0cb62d89e8,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,8,it,describes an incomplete request without inferring the Mac is offline,False,legacy-not-retrospectively-reviewed
 LEG-ac70e2746023,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,21,it,does not infer a timeout from a short network failure,False,legacy-not-retrospectively-reviewed
 LEG-b526d5b964dc,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,33,it,keeps the library own English out of the sentence,False,legacy-not-retrospectively-reviewed
@@ -3706,9 +3708,10 @@ LEG-498c944af5d7,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,226,it,
 LEG-efbbf1f7e348,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,230,it,returns empty for empty input,False,legacy-not-retrospectively-reviewed
 LEG-0d7853d91f50,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,246,it,"parses at the root, under a Direct path, and after another parameter",False,legacy-not-retrospectively-reviewed
 LEG-bd5e3d48bd76,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,253,it,leaves the other forms where they were,False,legacy-not-retrospectively-reviewed
-LEG-3610ee514357,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,260,it.each(),the Mac reporting scope %s is kept as %s,True,legacy-not-retrospectively-reviewed
+LEG-3610ee514357,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,264,it.each(),the Mac reporting scope %s is kept as %s,True,legacy-not-retrospectively-reviewed
 LEG-259878076ab7,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,278,it,saves nothing when the code is refused,False,legacy-not-retrospectively-reviewed
 LEG-c42bd36c846d,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,290,it,does not spin forever when headers arrive but the response body stalls,False,legacy-not-retrospectively-reviewed
+MAP-5f4f6823bb14,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,301,reviewed-selector,ESN-003 Direct enroll serverName and custom alias preservation,False,ESN-003
 LEG-fc12656a4291,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,7,it,keeps valid servers and a matching activeUrl,False,legacy-not-retrospectively-reviewed
 LEG-2ea8aab3bbc9,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,10,it,preserves a guest scope and defaults a missing scope to owner,False,legacy-not-retrospectively-reviewed
 LEG-f40b2750e319,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,17,it,drops an activeUrl not present in the list,False,legacy-not-retrospectively-reviewed

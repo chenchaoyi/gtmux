@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -99,7 +100,15 @@ func serviceInstalled() bool {
 
 // tunnelServiceInstall provisions the stable tunnel and registers the always-on
 // launchd agents (after explaining the standing exposure and confirming).
-func tunnelServiceInstall(port int, name string, yes, force, recover bool) int {
+func serveServiceArgs(bind string, port int, explicitName ...string) []string {
+	args := []string{selfPath(), "serve", "--bind", bind, "--port", strconv.Itoa(port)}
+	if len(explicitName) > 0 && strings.TrimSpace(explicitName[0]) != "" {
+		args = append(args, "--name", strings.TrimSpace(explicitName[0]))
+	}
+	return args
+}
+
+func tunnelServiceInstall(port int, name string, yes, force, recover bool, explicitName ...string) int {
 	if !preflightUserServices() {
 		return 1
 	}
@@ -188,7 +197,7 @@ func tunnelServiceInstall(port int, name string, yes, force, recover bool) int {
 
 	// serve on loopback (the tunnel reaches it locally; nothing extra on the LAN).
 	if err := writeUserService(serveAgentPath(), serveAgentLabel,
-		[]string{selfPath(), "serve", "--bind", "127.0.0.1", "--port", strconv.Itoa(port)},
+		serveServiceArgs("127.0.0.1", port, explicitName...),
 		state.CapturePath("serve")); err != nil {
 		i18n.Sae("gtmux tunnel: "+err.Error(), "gtmux tunnel: "+err.Error())
 		return 1
@@ -234,7 +243,7 @@ func tunnelServiceInstall(port int, name string, yes, force, recover bool) int {
 // local-network remote mode; it removes any always-on tunnel agent first, since
 // LAN and anywhere are mutually exclusive remote-access modes (the menu-bar app
 // exposes them as one Off / Local network / Anywhere chooser).
-func serveServiceInstall(port int) int {
+func serveServiceInstall(port int, explicitName ...string) int {
 	if !preflightUserServices() {
 		return 1
 	}
@@ -262,7 +271,7 @@ func serveServiceInstall(port int) int {
 		return 1
 	}
 	if err := writeUserService(serveAgentPath(), serveAgentLabel,
-		[]string{selfPath(), "serve", "--bind", "0.0.0.0", "--port", strconv.Itoa(port)},
+		serveServiceArgs("0.0.0.0", port, explicitName...),
 		state.CapturePath("serve")); err != nil {
 		i18n.Sae("gtmux serve: "+err.Error(), "gtmux serve: "+err.Error())
 		return 1
