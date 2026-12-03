@@ -226,7 +226,7 @@ The cgo-free CLI/server supports macOS and Linux amd64/arm64; the native menu-ba
 
 - Native/iOS verification and release tasks follow `docs/development-storage.md` (Chinese twin available): register paths/owners and space budgets, reuse compatible caches, and close authorized task-local storage after preserving evidence. Keep large build/dependency trees out of HQ knowledge/notes. Final handoff names every retained path, reason and next owner/review.
 
-- CLI: `make build`. App: `make app` (Swift app + bundled CLI → `Gtmux.app`).
+- CLI: `make build`. App: `make app` (Swift app + bundled CLI → `Gtmux.app`; outside CI, `macapp/build.sh` auto-selects a local `Developer ID Application` identity so reinstalling `~/Applications/Gtmux.app` preserves macOS Screen Recording/Automation TCC grants — never overwrite a Developer ID-signed installed app with an ad-hoc build; pass `GTMUX_ALLOW_ADHOC=1` only for disposable test artifacts).
 - **Run the gate before every commit** (same as CI): `make check`
   (= gofmt + `go vet` + staticcheck + `go test -race`). For the app:
   `cd macapp && swift build -c release`. For the **mobile app**, the equivalent
@@ -241,10 +241,13 @@ The cgo-free CLI/server supports macOS and Linux amd64/arm64; the native menu-ba
 - Release: push an annotated tag `vX.Y.Z` whose message contains contiguous, non-empty `user:` and `user-zh:` What's New blocks (verify locally before tagging with `python3 scripts/macos_release_source.py --check-notes <file>`; `release.yml` fails closed without both blocks or passing `main` push CI) → goreleaser ships the CLI tarballs and a macOS
   job runs `macapp/build.sh` to ship `Gtmux-<v>-macos.zip`. CI builds the app
   but **can't see the menu bar** — smoke-test on real macOS before trusting a tag.
-- **Signing & notarization:** `build.sh` signs ad-hoc by default (Gatekeeper-blocked
-  on other Macs → needs `xattr -dr com.apple.quarantine`). Set `GTMUX_SIGN_ID=
-  "Developer ID Application: …"` for a STABLE Developer ID signature (hardened
-  runtime; TCC grants then persist across updates), and `GTMUX_NOTARY_KEY`/`_ID`/
+- **Signing & notarization:** outside CI, `build.sh` auto-detects a local
+  `"Developer ID Application: …"` keychain identity (preferring the team of an
+  installed `Gtmux.app`) for a STABLE signature (hardened runtime; TCC grants persist
+  across updates). Pass `GTMUX_SIGN_ID="Developer ID Application: …"` to pin one, or
+  `GTMUX_ALLOW_ADHOC=1` / `GTMUX_SIGN_ID=-` for an explicit ad-hoc build (CI builds
+  without `GTMUX_SIGN_ID` remain ad-hoc; ad-hoc apps are Gatekeeper-blocked on other
+  Macs → needs `xattr -dr com.apple.quarantine`). Set `GTMUX_NOTARY_KEY`/`_ID`/
   `_ISSUER` (App Store Connect API key) OR `GTMUX_NOTARY_PROFILE` (keychain) to
   **notarize + staple** — then it opens on any Mac with no quarantine dance. **CI
   does this automatically when the release secrets are set** (`release.yml` app job
