@@ -7,7 +7,7 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4043 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2890 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 2894 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -839,6 +839,10 @@
 | SCW-004 | Existing draft never causes capture shortcut to merely focus it; selection remains serialized, editor documents are independent; CLI handoff cannot replace a draft; permission denial and exhausted capacity preserve all open work; CLI-opened editors resolve targets from their own supplied store without requiring an earlier human capture or global snapshot |
 | SCW-005 | Known waiting flags refuse before mutation with confirmation cause; unknown or mixed unknown flags also refuse before mutation but report unavailable state rather than asserting a human request. No queue/steer/start fallback is enabled, and existing clear-state behavior remains unchanged. |
 | SMC-001 | 26 and27.2 patch versions are verified; other or malformed versions retain unverified presentation. Supported() still requires macOS, recognized setting and readable kernel state before this classification; no permission, battery floor, enable/readback or server lifetime behavior changes. No independent real lid-close validation is claimed. |
+| SMR-001 | Every LoadState returns ok=true with a valid clamshell record and no temp files are left behind. |
+| SMR-002 | External 5% device does not trigger battery-low while InternalBattery-0 is 80%; StaleAfter is 300s and guard uses 300s stale / 900s boot grace. |
+| SMR-003 | Two lapses followed by StateOn keep state.json intact and send zero notifications; three consecutive lapses clear state.json and notify once; guard exit writes a servermode.exit diagnostic event. |
+| SMR-004 | First button maps to quitKeepingServerMode, second button maps to turnOffAndQuit, third maps to cancel. |
 | SID-001 | Only a narrowly parsed display-only notification override is newly admitted. Arguments remain byte-for-byte unchanged at launch; provider/home/remote/profile/headless/unknown configuration remains native. Help admission consumes config values and still sees later subcommands. No permission, auth, proxy or user configuration change. |
 | SID-002 | A successful own non-ephemeral root operation from cli/vscode can bind despite analytics label. Response provenance and parent/ephemeral facts remain decisive. Global notifications, arbitrary reads/catalogs, subagent parents, errors, foreign home, old responses and missing provenance never bind. Keep bounded pending/observation limits and source payload forwarding unchanged. |
 | SID-003 | Return last-known history only for one independently recorded relation whose exact terminal process and pane incarnation still match. Never parse a corrupt JSON prefix, infer by title/cwd/shared backend PID or change disk. A changed valid incumbent, missing/unsafe/ambiguous proof or PID/pane reuse fails closed. New live backend identity may differ only because this relation is explicitly historical; it never yields LoadLive, input, restore, HQ or lifecycle authority. |

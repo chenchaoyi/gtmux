@@ -886,12 +886,13 @@ LEG-d43b1504a7f5,L1,Go core / CLI / server,internal/app/servememory_test.go,95,T
 LEG-bcb635fa1dc5,L1,Go core / CLI / server,internal/app/servememory_test.go,106,Test,TestMemoryDiagnosticsRejectServiceMutation,False,legacy-not-retrospectively-reviewed
 LEG-3adae4961e9e,L1,Go core / CLI / server,internal/app/servermode_doctor_test.go,14,Test,TestSleepChecksFor,False,legacy-not-retrospectively-reviewed
 LEG-abca2cf9273d,L1,Go core / CLI / server,internal/app/servermode_doctor_test.go,111,Test,TestUnownedSleepSettingIsNeverActedOn,False,legacy-not-retrospectively-reviewed
-LEG-a786a4722baf,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,14,Test,TestExitNoticeDecides,False,legacy-not-retrospectively-reviewed
+LEG-a786a4722baf,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,18,Test,TestExitNoticeDecides,False,legacy-not-retrospectively-reviewed
 LEG-7fa6f16cfb15,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,41,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-924cde254995,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,59,Test,TestAnnounceServerModeExitOnce,False,legacy-not-retrospectively-reviewed
-LEG-729c0f51ed2c,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,108,Test,TestLocalOffMarksOnlyARealStandDown,False,legacy-not-retrospectively-reviewed
+LEG-924cde254995,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,63,Test,TestAnnounceServerModeExitOnce,False,legacy-not-retrospectively-reviewed
+LEG-729c0f51ed2c,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,112,Test,TestLocalOffMarksOnlyARealStandDown,False,legacy-not-retrospectively-reviewed
 LEG-b6eb0765a54f,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,120,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-d0f8029756f0,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,131,Test,TestTurningOnClearsAnOldLocalOff,False,legacy-not-retrospectively-reviewed
+LEG-d0f8029756f0,L1,Go core / CLI / server,internal/app/servermode_exit_test.go,135,Test,TestTurningOnClearsAnOldLocalOff,False,legacy-not-retrospectively-reviewed
+MAP-e1568d131fdb,L2,Go core / CLI / server,internal/app/servermode_exit_test.go,148,reviewed-selector,TestSMR003_LapseRequiresConsecutiveConfirmationsAndLogsExits,False,SMR-003
 MAP-7ced933f3cec,L1,reviewed implementation,internal/app/servermode_fastbeat_test.go,16,reviewed-selector,TestSMH001_FastHeartbeatRefreshesOwnedStampOnly,False,SMH-001
 LEG-d3c982d95570,L1,Go core / CLI / server,internal/app/servermodesig_test.go,12,Test,TestServerModeSigMovesOnlyWithWhatIsShown,False,legacy-not-retrospectively-reviewed
 LEG-c571bcf09008,L1,Go core / CLI / server,internal/app/servermodesig_test.go,48,Test,TestServerModeSignatureIsEmptyUntilRead,False,legacy-not-retrospectively-reviewed
@@ -3604,22 +3605,24 @@ LEG-8d452b57e7cd,G,Go core / CLI / server,internal/server/webui_test.go,210,Test
 LEG-05e3b0d8642f,G,Go core / CLI / server,internal/server/webui_test.go,246,Test,TestWebMarkupIsRelabelledForTheReader,False,legacy-not-retrospectively-reviewed
 LEG-7c8abc59a787,G,Go core / CLI / server,internal/server/webui_test.go,313,Test,TestWebStatusWordsFollowTheReader,False,legacy-not-retrospectively-reviewed
 MAP-bed78592a908,L1,reviewed implementation,internal/servermode/guard_migration_test.go,15,reviewed-selector,TestSTM002_GuardTracksPurposePathTransition,False,STM-002
-LEG-5c1b521b41b1,L1,Go core / CLI / server,internal/servermode/guard_test.go,16,Test,TestGuardHasNoPathThatDisablesSleep,False,legacy-not-retrospectively-reviewed
-LEG-c214b1666d5f,L1,Go core / CLI / server,internal/servermode/guard_test.go,36,Test,TestGuardOnlyRunsSystemBinaries,False,legacy-not-retrospectively-reviewed
-LEG-57a8b20839ff,L1,Go core / CLI / server,internal/servermode/guard_test.go,56,Test,TestGuardScriptIsValidShell,False,legacy-not-retrospectively-reviewed
-LEG-05074e85c00e,L1,Go core / CLI / server,internal/servermode/guard_test.go,66,Test,TestGuardReasonsAreKnown,False,legacy-not-retrospectively-reviewed
-LEG-6d4fd1ea0635,L1,Go core / CLI / server,internal/servermode/guard_test.go,89,Test,TestGuardScriptBakesAbsolutePaths,False,legacy-not-retrospectively-reviewed
-LEG-665498c879d4,L1,Go core / CLI / server,internal/servermode/guard_test.go,106,Test,TestGuardPlistShape,False,legacy-not-retrospectively-reviewed
-LEG-69f8db02ec16,G,Go core / CLI / server,internal/servermode/guard_test.go,130,Test,TestGuardChargeFloor,False,legacy-not-retrospectively-reviewed
+LEG-5c1b521b41b1,L1,Go core / CLI / server,internal/servermode/guard_test.go,19,Test,TestGuardHasNoPathThatDisablesSleep,False,legacy-not-retrospectively-reviewed
+LEG-c214b1666d5f,L1,Go core / CLI / server,internal/servermode/guard_test.go,39,Test,TestGuardOnlyRunsSystemBinaries,False,legacy-not-retrospectively-reviewed
+LEG-57a8b20839ff,L1,Go core / CLI / server,internal/servermode/guard_test.go,59,Test,TestGuardScriptIsValidShell,False,legacy-not-retrospectively-reviewed
+LEG-05074e85c00e,L1,Go core / CLI / server,internal/servermode/guard_test.go,69,Test,TestGuardReasonsAreKnown,False,legacy-not-retrospectively-reviewed
+LEG-6d4fd1ea0635,L1,Go core / CLI / server,internal/servermode/guard_test.go,92,Test,TestGuardScriptBakesAbsolutePaths,False,legacy-not-retrospectively-reviewed
+LEG-665498c879d4,L1,Go core / CLI / server,internal/servermode/guard_test.go,109,Test,TestGuardPlistShape,False,legacy-not-retrospectively-reviewed
+LEG-69f8db02ec16,G,Go core / CLI / server,internal/servermode/guard_test.go,133,Test,TestGuardChargeFloor,False,legacy-not-retrospectively-reviewed
 LEG-60612dde836e,L1,Go core / CLI / server,internal/servermode/guard_test.go,146,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-f9da8177c93c,L1,Go core / CLI / server,internal/servermode/guard_test.go,187,Test,TestGuardWatchesTheStandDownMarker,False,legacy-not-retrospectively-reviewed
-LEG-354dcd4e833e,G,Go core / CLI / server,internal/servermode/guard_test.go,208,Test,TestGuardClearsTheOwnershipStampWhenItRestores,False,legacy-not-retrospectively-reviewed
-LEG-d23b417b1f12,G,Go core / CLI / server,internal/servermode/guard_test.go,304,Test,TestGuardKeepsEverythingWhenSleepIsNotBack,False,legacy-not-retrospectively-reviewed
+LEG-f9da8177c93c,L1,Go core / CLI / server,internal/servermode/guard_test.go,190,Test,TestGuardWatchesTheStandDownMarker,False,legacy-not-retrospectively-reviewed
+LEG-354dcd4e833e,G,Go core / CLI / server,internal/servermode/guard_test.go,211,Test,TestGuardClearsTheOwnershipStampWhenItRestores,False,legacy-not-retrospectively-reviewed
+LEG-d23b417b1f12,G,Go core / CLI / server,internal/servermode/guard_test.go,307,Test,TestGuardKeepsEverythingWhenSleepIsNotBack,False,legacy-not-retrospectively-reviewed
 LEG-8f74c79b872c,L1,Go core / CLI / server,internal/servermode/guard_test.go,311,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-a0ab5111c4f5,G,Go core / CLI / server,internal/servermode/guard_test.go,342,Test,TestGuardCleansUpOnceSleepIsConfirmedBack,False,legacy-not-retrospectively-reviewed
+LEG-a0ab5111c4f5,G,Go core / CLI / server,internal/servermode/guard_test.go,345,Test,TestGuardCleansUpOnceSleepIsConfirmedBack,False,legacy-not-retrospectively-reviewed
 LEG-693aa5f1af64,L1,Go core / CLI / server,internal/servermode/guard_test.go,347,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-cf03aaf90d8b,L1,Go core / CLI / server,internal/servermode/guard_test.go,368,subtest,"a failed run, then the next tick",False,legacy-not-retrospectively-reviewed
-LEG-65a2e040536b,L1,Go core / CLI / server,internal/servermode/guard_test.go,428,Test,TestGuardIsolationCatchesWhatIsLeft,False,legacy-not-retrospectively-reviewed
+LEG-cf03aaf90d8b,L1,Go core / CLI / server,internal/servermode/guard_test.go,371,subtest,"a failed run, then the next tick",False,legacy-not-retrospectively-reviewed
+LEG-65a2e040536b,L1,Go core / CLI / server,internal/servermode/guard_test.go,431,Test,TestGuardIsolationCatchesWhatIsLeft,False,legacy-not-retrospectively-reviewed
+MAP-16d4f6fb4c44,L2,Go core / CLI / server,internal/servermode/guard_test.go,480,reviewed-selector,TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic,False,"SMR-001,SMR-002"
+MAP-ff71ea011c54,L2,Go core / CLI / server,internal/servermode/guard_test.go,545,reviewed-selector,TestSMR002_GuardFiltersInternalBatteryAndWidensGrace,False,"SMR-001,SMR-002"
 LEG-c4c8a4f2169c,L1,Go core / CLI / server,internal/servermode/privileged_test.go,12,Test,TestInstallScriptOrdersGuardBeforeDisablingSleep,False,legacy-not-retrospectively-reviewed
 LEG-5a0483f5d535,L1,Go core / CLI / server,internal/servermode/privileged_test.go,33,Test,TestPrivilegedPayloadIsNotStringInterpolated,False,legacy-not-retrospectively-reviewed
 LEG-6c164e9f482f,G,Go core / CLI / server,internal/servermode/privileged_test.go,55,Test,TestInstallPayloadReproducesTheGuardExactly,False,legacy-not-retrospectively-reviewed
@@ -4613,14 +4616,15 @@ LEG-93b230468d3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotT
 LEG-b94c7d0ad710,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,751,XCTest,testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow,False,legacy-not-retrospectively-reviewed
 MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,SCW-003
 MAP-e7b5f07e2603,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift,20,reviewed-selector,testASC013SuccessAndErrorCloseActualDuplicatesBeforeAdmissionReturn,False,ASC-013
-MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-67fd43e70193,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,101,reviewed-selector,testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-a6ffb365d9b0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,119,reviewed-selector,testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-685850c28e4c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,148,reviewed-selector,testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-d734ea7663af,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,175,reviewed-selector,testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-96208183d130,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,207,reviewed-selector,testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-c62877f2ca18,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,236,reviewed-selector,testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture,False,"SCW-001,SCW-002,SCW-003,SCW-004"
+MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-67fd43e70193,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,101,reviewed-selector,testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-a6ffb365d9b0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,119,reviewed-selector,testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-685850c28e4c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,162,reviewed-selector,testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-d734ea7663af,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,189,reviewed-selector,testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-96208183d130,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,221,reviewed-selector,testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-c62877f2ca18,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,250,reviewed-selector,testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+MAP-f191d296cb63,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,148,reviewed-selector,testSMR004QuitPromptDefaultsToKeepingServerMode,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
 LEG-66d5e5e6fc2d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,16,XCTest,testUnreadableWhileGtmuxMayHaveItOnAsksForALook,False,legacy-not-retrospectively-reviewed
 LEG-73cdff864dbd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,25,XCTest,testUnreadableWithNothingOfGtmuxsStaysQuiet,False,legacy-not-retrospectively-reviewed
 LEG-ade16eac4540,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,31,XCTest,testAReadingIsUnchanged,False,legacy-not-retrospectively-reviewed

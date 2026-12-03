@@ -34,13 +34,14 @@ const (
 	// guardInterval is how often the guard re-checks. Short enough that an
 	// abandoned machine returns to normal quickly; long enough to be free.
 	guardInterval = 30
-	// staleSeconds: no heartbeat for this long means gtmux is gone.
-	staleSeconds = 120
-	// bootGraceSeconds: after a reboot, give launchd time to bring `gtmux serve`
-	// back before concluding the state was abandoned. Without this, every reboot of
-	// a remote machine would kill server mode at exactly the moment the user is
-	// least able to fix it.
-	bootGraceSeconds = 300
+	// staleSeconds: no heartbeat for this long means gtmux is gone. Wide enough to
+	// survive brief serve restarts or load spikes while still rescuing an abandoned Mac.
+	staleSeconds = 300
+	// bootGraceSeconds: after a reboot, give launchd and desktop login time to bring
+	// `gtmux serve` back before concluding the state was abandoned. Without this, a
+	// reboot where the user takes more than a few minutes to unlock/log in would kill
+	// server mode via LaunchDaemon before the per-user LaunchAgent even starts.
+	bootGraceSeconds = 900
 	// batteryFloorPct: restore sleep at this charge. Running on battery is a
 	// supported use case (carrying a closed laptop between rooms); running it to
 	// empty is not.
@@ -133,8 +134,11 @@ restore() {
 [ -f "$REVOKE" ] && restore revoked
 
 # 2. Charge floor. Being on battery is fine and expected; running it flat is not.
-batt=$("$PMSET" -g ps 2>/dev/null | /usr/bin/grep -o '[0-9]*%%' | /usr/bin/head -1 | /usr/bin/tr -d '%%')
-onbatt=$("$PMSET" -g ps 2>/dev/null | /usr/bin/grep -c "Battery Power")
+#    Sample pmset once and match InternalBattery only, matching Go's parsePowerSource
+#    so a low-charge UPS or peripheral listed earlier cannot trigger a false exit.
+ps_out=$("$PMSET" -g ps 2>/dev/null)
+batt=$(/bin/echo "$ps_out" | /usr/bin/grep "InternalBattery" | /usr/bin/grep -o '[0-9]*%%' | /usr/bin/head -1 | /usr/bin/tr -d '%%')
+onbatt=$(/bin/echo "$ps_out" | /usr/bin/grep -c "Battery Power")
 if [ "$onbatt" -gt 0 ] && [ -n "$batt" ] && [ "$batt" -le %d ]; then
   restore battery-low
 fi

@@ -1,12 +1,16 @@
 package app
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/notify"
 	"github.com/chenchaoyi/gtmux/internal/servermode"
+	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 // The guard records why it gave sleep back; nothing told the user (%12, 2026-10-06).
@@ -137,5 +141,83 @@ func TestTurningOnClearsAnOldLocalOff(t *testing.T) {
 	}
 	if c, ok := readUnixFile(exitNoticeCursor); !ok || c != 0 {
 		t.Fatalf("cursor = %d, %v; want 0 with no exit on record", c, ok)
+	}
+}
+
+// SMR-003: serverModeTick debounces transient StateLapsed across 3 ticks and logs guard exits to diag logs.
+func TestSMR003_LapseRequiresConsecutiveConfirmationsAndLogsExits(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GTMUX_LANG", "en")
+	serverModeLapseStreak.Store(0)
+	t.Cleanup(func() { serverModeLapseStreak.Store(0) })
+
+	var sent []notify.Options
+	origSend := sendExitNotice
+	origCur := currentServerMode
+	sendExitNotice = func(o notify.Options) { sent = append(sent, o) }
+	t.Cleanup(func() {
+		sendExitNotice = origSend
+		currentServerMode = origCur
+	})
+
+	// Seed an owned stamp so ClearStampForLapse has a real file to preserve or delete.
+	if err := os.MkdirAll(filepath.Dir(servermode.StatePath()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	seed, _ := json.Marshal(servermode.Record{Tier: servermode.TierClamshell, Since: 100, HeartbeatAt: time.Now().Unix()})
+	if err := state.WriteFile(servermode.StatePath(), seed, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var cur servermode.Status
+	currentServerMode = func() servermode.Status { return cur }
+
+	// Two transient StateLapsed ticks followed by StateOn keep state.json intact and send no notification.
+	cur = servermode.Status{State: servermode.StateLapsed, OwnedByGtmux: true, Power: servermode.PowerAC}
+	serverModeTick()
+	serverModeTick()
+	if _, ok := servermode.LoadState(); !ok {
+		t.Fatal("transient StateLapsed cleared state.json before 3 confirmations")
+	}
+	if len(sent) != 0 {
+		t.Fatalf("transient StateLapsed sent unexpected notice: %+v", sent)
+	}
+
+	// Recovering to StateOn resets the streak.
+	cur = servermode.Status{State: servermode.StateOn, SystemDisableSleep: true, OwnedByGtmux: true, Power: servermode.PowerAC}
+	serverModeTick()
+	if got := serverModeLapseStreak.Load(); got != 0 {
+		t.Fatalf("lapse streak = %d after StateOn, want 0", got)
+	}
+
+	// Three consecutive StateLapsed ticks confirm the lapse, notify once, and clear state.json.
+	cur = servermode.Status{State: servermode.StateLapsed, OwnedByGtmux: true, Power: servermode.PowerAC}
+	serverModeTick()
+	serverModeTick()
+	if _, ok := servermode.LoadState(); !ok {
+		t.Fatal("second lapse tick after reset cleared state.json prematurely")
+	}
+	serverModeTick()
+	if _, ok := servermode.LoadState(); ok {
+		t.Fatal("third consecutive StateLapsed tick did not clear state.json")
+	}
+	if len(sent) != 1 {
+		t.Fatalf("confirmed lapse sent %d notices, want 1", len(sent))
+	}
+
+	// Announcing a new guard exit writes a servermode.exit diagnostic log line.
+	writeUnixFile(exitNoticeCursor, 0)
+	now := time.Now()
+	announceServerModeExit(&servermode.Exit{At: now.Add(-time.Minute).Unix(), Reason: servermode.ReasonStaleHeartbeat}, now)
+	logMatches, _ := filepath.Glob(filepath.Join(state.LogsDir(), "*.jsonl"))
+	if len(logMatches) == 0 {
+		t.Fatal("expected diagnostic log file to be created for servermode.exit")
+	}
+	rawLog, err := os.ReadFile(logMatches[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rawLog), `"event":"servermode.exit"`) || !strings.Contains(string(rawLog), `"reason":"stale-heartbeat"`) {
+		t.Fatalf("diagnostic log missing servermode.exit record: %s", rawLog)
 	}
 }

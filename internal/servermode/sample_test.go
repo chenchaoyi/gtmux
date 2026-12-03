@@ -150,9 +150,9 @@ func TestRecordStale(t *testing.T) {
 	if fresh.Stale(now) {
 		t.Error("a 10s-old heartbeat is fresh")
 	}
-	old := Record{HeartbeatAt: now.Add(-5 * time.Minute).Unix()}
+	old := Record{HeartbeatAt: now.Add(-(StaleAfter + time.Second)).Unix()}
 	if !old.Stale(now) {
-		t.Error("a 5min-old heartbeat is stale")
+		t.Error("a heartbeat older than StaleAfter is stale")
 	}
 	// A record with no heartbeat at all cannot vouch for a running gtmux.
 	if !(Record{}).Stale(now) {
