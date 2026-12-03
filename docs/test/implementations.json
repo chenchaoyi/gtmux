@@ -7681,7 +7681,8 @@
   "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {
     "cases": [
       "ISL-003",
-      "DAH-001"
+      "DAH-001",
+      "MSB-001"
     ],
     "selectors": [
       "generation-checked cross-server handoff never routes on the old workspace and drops superseded intents",
@@ -7691,13 +7692,17 @@
   },
   "mobileapp/src/screens/SplitShell.resize.test.tsx": {
     "cases": [
-      "DAH-001"
+      "DAH-001",
+      "MSB-001",
+      "MSB-002"
     ],
     "selectors": [
       "resizing keeps the mounted detail state and back/reopen remains usable",
       "folding after the wide workspace chooses its first session keeps that reader visible",
       "returning to the compact list survives expanding and folding the workspace",
-      "a hidden workspace does not consume Android back on another stack page"
+      "a hidden workspace does not consume Android back on another stack page",
+      "MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows",
+      "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures"
     ]
   },
   "mobileapp/src/state/WorkspaceContext.test.tsx": {

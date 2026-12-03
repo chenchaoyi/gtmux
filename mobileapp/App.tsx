@@ -12,17 +12,17 @@ import {
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {APP_STACK_OPTIONS} from './src/navigationOptions';
 import React, {useEffect, useRef} from 'react';
-import {Alert, StatusBar} from 'react-native';
+import {Alert, Platform, StatusBar} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {Agent, canReadConversation, isAdoptable} from './src/api/types';
 import {GtmuxClient} from './src/api/client';
 import {Splash} from './src/ui/Splash';
 import {WhatsNewModal} from './src/ui/WhatsNewModal';
 import {ReleaseNote} from './src/releaseNotes';
-import {useSizeClass} from './src/ui/layout';
+import {shouldUseInlineSplitShell, useSizeClass} from './src/ui/layout';
 import {WindowMetricsProvider} from './src/ui/windowMetrics';
 import {WorkspaceSurface} from './src/ui/WorkspaceSurface';
-import {HingeProvider} from './src/duo/HingeContext';
+import {HingeProvider, useHingeState} from './src/duo/HingeContext';
 import {setupPush} from './src/push';
 import {Debug} from './src/debug';
 import {DetailScreen} from './src/screens/DetailScreen';
@@ -32,11 +32,12 @@ import {RouteScreen} from './src/screens/RouteScreen';
 import {AccessHistoryScreen} from './src/screens/AccessHistoryScreen';
 import {DiagScreen} from './src/screens/DiagScreen';
 import {PaneBrowserScreen} from './src/screens/PaneBrowserScreen';
+import {RadarScreen} from './src/screens/RadarScreen';
 import {ServersScreen} from './src/screens/ServersScreen';
 import {SettingsScreen} from './src/screens/SettingsScreen';
 import {SplitShell} from './src/screens/SplitShell';
 import {AgentsProvider, useAgents} from './src/state/AgentsContext';
-import {WorkspaceProvider, useWorkspace} from './src/state/WorkspaceContext';
+import {sizeClassTransitionAction, WorkspaceProvider, useWorkspace} from './src/state/WorkspaceContext';
 import {KeyCommandBridge} from './src/keys/KeyCommandBridge';
 import {AppProvider, useApp} from './src/state/AppContext';
 import {sourceForPush} from './src/pairing/store';
@@ -94,10 +95,18 @@ function WhatsNew() {
   );
 }
 
-// RadarRoute hosts the unified adaptive SplitShell across both compact and regular
-// windows so resizing, folding, or unfolding never unmounts the active reader.
+function useInlineSplitShell(): boolean {
+  const sizeClass = useSizeClass();
+  const hinge = useHingeState();
+  const isPad = Platform.OS === 'ios' && Boolean((Platform as {isPad?: boolean}).isPad);
+  return shouldUseInlineSplitShell({sizeClass, isPad, hingeAvailable: hinge.available});
+}
+
+// RadarRoute uses NativeStackNavigator on ordinary single-screen phones so native edge
+// swipe-back works untouched, and hosts the mounted SplitShell on iPads, regular windows,
+// and foldable hinge devices so resizes and fold transitions never unmount the active reader.
 function RadarRoute() {
-  return <SplitShell />;
+  return useInlineSplitShell() ? <SplitShell /> : <RadarScreen />;
 }
 
 type PaneIntent = {generation: number; target: string; pane: string; settled: boolean};
@@ -274,11 +283,34 @@ function PushBridge({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof 
   return null;
 }
 
+function SizeClassSync({navRef, inlineSelection}: {navRef: any; inlineSelection: boolean}) {
+  const {mode, selection} = useWorkspace();
+  const prevMode = useRef(mode);
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
+
+  useEffect(() => {
+    const previous = prevMode.current;
+    prevMode.current = mode;
+    if (previous === mode || !navRef.isReady?.()) return;
+    const currentRoute = navRef.getCurrentRoute?.()?.name;
+    const action = sizeClassTransitionAction(previous, mode, selectionRef.current, currentRoute);
+    if (action.kind === 'popToRadar') {
+      navRef.dispatch(StackActions.popToTop());
+    } else if (!inlineSelection && action.kind === 'openSelection') {
+      navRef.navigate(action.route, action.params);
+    }
+  }, [mode, inlineSelection, navRef]);
+
+  return null;
+}
+
 function Root() {
   const {ready, mac, pal, lang, scheme, rememberAddresses, followMove, removeServer, t, pushEnabled, pushKinds} = useApp();
   const navRef = useNavigationContainerRef();
   const paneIntent = usePaneIntent();
   const sizeClass = useSizeClass();
+  const inlineSplit = useInlineSplitShell();
   useUsageWidgetContext();
   // Inline selections keep the active reader mounted in SplitShell; if the user is
   // currently on a secondary stack screen (e.g. Settings or a pushed neighbor pane),
@@ -329,8 +361,9 @@ function Root() {
             }
           : undefined
       }>
-      <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection onInlineSelect={returnToWorkspace}>
+      <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection={inlineSplit} onInlineSelect={inlineSplit ? returnToWorkspace : undefined}>
       <WorkspaceSurface background={<PushBridge navRef={navRef} handoff={paneIntent} />}>
+      <SizeClassSync navRef={navRef} inlineSelection={inlineSplit} />
       <KeyCommandBridge navRef={navRef} />
       <UsageWidgetBridge />
       <WhatsNew />
