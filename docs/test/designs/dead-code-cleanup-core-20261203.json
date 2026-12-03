@@ -1,0 +1,59 @@
+{
+  "id": "dead-code-cleanup-core-20261203",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-03",
+    "decision": "Prevent web *.test.cjs files from being embedded in production gtmux binaries and remove confirmed dead Go subsystems/helpers with matching test cleanup",
+    "notes": "Explicit //go:embed globs keep all production web assets while excluding 19 *.test.cjs files. Removing dead subsystems (state.RunLock, hqsurface tier ranking, superseded compat helpers) requires removing or migrating only the unit tests pinned directly to those deleted symbols while preserving behavioral coverage against the active APIs."
+  },
+  "cases": [
+    {
+      "id": "DCC-001",
+      "layer": "L2",
+      "description": "Production webFS excludes *.test.cjs files from embedding, asset hashing, and HTTP serving",
+      "setup": "Inspect embedded webFS and construct a server.New handler.",
+      "action": "Walk webFS checking every embedded path and issue HTTP GET requests for /app.js and /app.test.cjs.",
+      "expected": "Zero *.test.cjs files exist in webFS, GET /app.js returns 200, and GET /app.test.cjs returns 404.",
+      "planned_files": [
+        "internal/server/webui_test.go",
+        "scripts/ci.py"
+      ]
+    },
+    {
+      "id": "DCC-002",
+      "layer": "L2",
+      "description": "Retired state.RunLock and hqsurface tier-ranking test suites are removed alongside their dead production implementations",
+      "setup": "Remove internal/state/runlock.go, internal/state/runlock_test.go, internal/hqsurface/surface_test.go, and dead SurfaceTier/SurfaceRank/ShouldSurface helpers.",
+      "action": "Run go test -race ./internal/state/... ./internal/hqsurface/...",
+      "expected": "Both packages build and pass with all active storage and ResolveThreshold/QuietOn tests intact.",
+      "planned_files": [
+        "internal/state/runlock_test.go",
+        "internal/hqsurface/surface_test.go",
+        "internal/hqsurface/config_test.go"
+      ]
+    },
+    {
+      "id": "DCC-003",
+      "layer": "L2",
+      "description": "Unit tests for superseded Go helpers migrate to active APIs or drop dead-helper assertions without losing live behavior coverage",
+      "setup": "Remove dead helpers Degraded, ResetText, Summary, ShareManager.Allowed/CanView, resourceTierKey, shouldDetachCodexHook, IsAskHeading, CodexScreenWaitKind/codexScreenWaitKind, and codexrpc.Queue/QueueChecked.",
+      "action": "Migrate test assertions to ReadHealth, shouldDetachSyncHook, screenWaitKind, and QueueInputs, inline test-only heading check, and run go test -race across affected packages.",
+      "expected": "All affected packages compile cleanly and pass under -race.",
+      "planned_files": [
+        "internal/hqnudge/hqnudge_test.go",
+        "internal/hqnudge/wake_reconcile_hardening_test.go",
+        "internal/limits/limits_test.go",
+        "internal/limits/dsh_test.go",
+        "internal/server/share_test.go",
+        "internal/server/share_view_test.go",
+        "internal/hq/slowtick_test.go",
+        "internal/hq/boardsize_test.go",
+        "internal/hook/detach_test.go",
+        "internal/radar/agents_test.go",
+        "internal/codexrpc/queue_test.go"
+      ]
+    }
+  ],
+  "seal": "b73b6623b07cd06baad35782b6d7e3435f44b81caba356d188e855401149711d"
+}
