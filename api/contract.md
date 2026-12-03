@@ -1668,10 +1668,13 @@ click; unknown paths never grant arbitrary file access. Explicitly published cop
 - `GET /api/artifacts/content?id=ID&session_id=SESSION&home_id=HOME`: verified
   immutable bytes, HTTP range support, always `application/octet-stream` plus
   attachment, `nosniff`, `no-store`, sandbox CSP, SHA-256 header and ETag. Limits:
-  30 MiB each, 256 copies / 240 MiB server total.
+  30 MiB each, 512 copies / 512 MiB server total (automatic conversation-link copies
+  evict superseded or recreatable cache entries at capacity; explicit `artifact add`
+  copies stay pinned).
 
 Errors: 400 invalid request, 401/403 no permission, 404 absent/wrong-identity/revoked
-copy (`code:document_unpublished` on resolve), 503 capability unavailable. Old servers
+copy (`code:document_unpublished` on resolve), 503 capability unavailable, 507 preview
+storage exhausted by non-evictable copies (`code:document_storage_full` on resolve). Old servers
 may have a generic route 404. No response exposes whether another conversation has the
 file. Removal cannot recall a copy already downloaded. Clients must not forward bearer
 headers across redirects or into document content, must validate metadata/size/digest,

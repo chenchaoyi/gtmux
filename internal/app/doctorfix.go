@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/artifact"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/hostplatform"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
@@ -114,6 +116,7 @@ func doctorFix(yes bool, progress func(string)) int {
 	applied += s.applied("cloudflared", s.stepCloudflared)
 	applied += s.applied("app", s.stepAppInstall)
 	applied += s.applied("cache-staging", s.stepCacheStaging)
+	applied += s.applied("artifact-cache", s.stepArtifactPrune)
 	applied += s.applied("recovery-scaffold", s.stepRecoveryScaffold)
 	applied += s.applied("retired-icons", s.stepRetiredIcons)
 	applied += s.applied("legacy-profile-locks", s.stepLegacyProfileLocks)
@@ -1096,5 +1099,38 @@ func (s *fixState) stepKnowledgeSync() int {
 	}
 	i18n.Say("  ✓ written: "+strings.Join(rep.Written, ", ")+". Agents load it on their next session",
 		"  ✓ 已写入："+strings.Join(rep.Written, "、")+"，agent 下次开会话生效")
+	return 1
+}
+
+func (s *fixState) stepArtifactPrune() int {
+	now := time.Now()
+	st, err := artifact.Inspect(now)
+	if err != nil || st.ReclaimableFiles == 0 {
+		return 0
+	}
+	if st.Files < artifact.MaxFiles*4/5 && st.Bytes < artifact.MaxStoredBytes*4/5 && st.ReclaimableBytes < 100<<20 {
+		return 0
+	}
+	title := i18n.Tr("Conversation preview cache  (superseded or expired private copies)", "会话文件预览缓存（已被取代或过期的私有快照副本）")
+	detail := fmt.Sprintf(i18n.Tr(
+		"  Prune %d cached preview copies (%s) from %s.\n  Only superseded automatic copies and expired missing /tmp snapshots are removed;\n  explicit `gtmux artifact add` deliverables and original source files are never touched.",
+		"  从 %s 清理 %d 份预览缓存副本（释放 %s）。\n  仅清理已被新版本取代的自动快照和源文件已不存在的过期 /tmp 副本；\n  显式 `gtmux artifact add` 固定的快照与原始源文件一律不动。"),
+		st.ReclaimableFiles, humanBytes(st.ReclaimableBytes), tildeify(state.RootStorePath("artifacts")))
+	if i18n.Lang() == "zh" {
+		detail = fmt.Sprintf("  从 %s 清理 %d 份预览缓存副本（释放 %s）。\n  仅清理已被新版本取代的自动快照和源文件已不存在的过期 /tmp 副本；\n  显式 `gtmux artifact add` 固定的快照与原始源文件一律不动。",
+			tildeify(state.RootStorePath("artifacts")), st.ReclaimableFiles, humanBytes(st.ReclaimableBytes))
+	}
+	if !s.ask(title, detail) {
+		return 0
+	}
+	res, err := artifact.Prune(now)
+	if err != nil {
+		msg := i18n.Tr("conversation preview prune: ", "会话文件预览缓存清理：") + err.Error()
+		i18n.Sae("  ✗ "+msg, "  ✗ "+msg)
+		s.recordErr(msg)
+		return 0
+	}
+	i18n.Say(fmt.Sprintf("  ✓ pruned %d preview copies (%s freed)", res.Removed, humanBytes(res.Freed)),
+		fmt.Sprintf("  ✓ 已清理 %d 份预览副本（释放 %s）", res.Removed, humanBytes(res.Freed)))
 	return 1
 }

@@ -6605,21 +6605,25 @@
   },
   "mobileapp/src/documents/references.test.ts": {
     "cases": [
-      "CPH-001"
+      "CPH-001",
+      "ACD-005"
     ],
     "selectors": [
       "parseFileURI resolves empty and localhost authorities and strips fragments before decoding",
       "parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",
       "documentReference strips fragments on file:// and local paths while keeping gtmux-file strict",
-      "documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug"
+      "documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug",
+      "documentErrorMessage formats localized storage_full server guidance"
     ]
   },
   "internal/server/web/documents.test.cjs": {
     "cases": [
-      "CPH-002"
+      "CPH-002",
+      "ACD-005"
     ],
     "selectors": [
-      "browser document references and validation are generated from the App contract"
+      "browser document references and validation are generated from the App contract",
+      "browser document model formats localized storage_full server guidance"
     ]
   },
   "mobileapp/src/screens/HQWorkspaceView.test.tsx": {
@@ -8141,6 +8145,32 @@
     ],
     "selectors": [
       "TestDSS001_FetchDirectServersSendsDeviceSecretForReservedRoutes"
+    ]
+  },
+  "internal/artifact/store_test.go": {
+    "cases": [
+      "ACD-001",
+      "ACD-002"
+    ],
+    "selectors": [
+      "TestACD001_AutomaticLinkSnapshotsEvictWithoutRevoking",
+      "TestACD002_InspectAndPruneReclaimSafeEntriesOnly"
+    ]
+  },
+  "internal/server/artifacts_test.go": {
+    "cases": [
+      "ACD-003"
+    ],
+    "selectors": [
+      "TestACD003_ArtifactResolveStorageFullReturns507"
+    ]
+  },
+  "internal/app/artifact_prune_test.go": {
+    "cases": [
+      "ACD-004"
+    ],
+    "selectors": [
+      "TestACD004_DoctorAndCLIPruneConversationPreviews"
     ]
   }
 }

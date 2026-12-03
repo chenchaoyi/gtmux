@@ -81,7 +81,7 @@ LEG-f861b1d7c736,G,Go core / CLI / server,internal/app/tunnelstatus_test.go,68,T
 LEG-27677f31f3d4,G,Go core / CLI / server,internal/app/turnsender_test.go,258,Test,TestEveryDeliveryPathJournalsIt,False,legacy-not-retrospectively-reviewed
 LEG-19cda7dc228e,G,Go core / CLI / server,internal/app/update_test.go,127,Test,TestInstallScriptRelaunchesAppWithOpenN,False,legacy-not-retrospectively-reviewed
 LEG-574d36b2a89b,G,Go core / CLI / server,internal/app/uploadprivacy_test.go,15,Test,TestUploadWritersKeepPrivateModes,False,legacy-not-retrospectively-reviewed
-LEG-77f52af6f569,G,Go core / CLI / server,internal/artifact/store_test.go,126,Test,TestRepublishingUsesExactReferencesAndNewestRegisteredPath,False,legacy-not-retrospectively-reviewed
+LEG-77f52af6f569,G,Go core / CLI / server,internal/artifact/store_test.go,130,Test,TestRepublishingUsesExactReferencesAndNewestRegisteredPath,False,legacy-not-retrospectively-reviewed
 LEG-24f28a83daf7,G,Go core / CLI / server,internal/diag/access_test.go,93,Test,TestAccessRecordRejectsUnknownOperationsAndArbitraryTargets,False,legacy-not-retrospectively-reviewed
 LEG-73415a0352ca,G,Go core / CLI / server,internal/diag/access_test.go,155,Test,TestAccessSessionLocatorIsStructuredAndProjected,False,legacy-not-retrospectively-reviewed
 LEG-4be02b705e14,G,Go core / CLI / server,internal/diag/accessorigin_test.go,13,Test,TestHistoricalAccessOriginNeedsPositiveEvidenceAndDoesNotRewrite,False,legacy-not-retrospectively-reviewed

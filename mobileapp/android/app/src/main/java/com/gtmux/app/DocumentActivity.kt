@@ -150,6 +150,7 @@ class DocumentActivity : Activity() {
     "tooLarge" -> tr("This file exceeds the preview limit.", "此文件超过预览大小限制。")
     "unavailable" -> tr("This attachment is not available to this conversation. Ask the sender for a new attachment link.", "当前对话无法读取此附件。请让发送者重新提供附件链接。")
     "unsupported" -> tr("Update the server to preview this file.", "请更新服务器后预览此文件。")
+    "storageFull" -> tr("Document preview storage is full on the server. Run gtmux doctor --fix or gtmux artifact prune on the server, then retry.", "服务器文件预览缓存已满。请在服务器运行 gtmux doctor --fix 或 gtmux artifact prune 后重试。")
     else -> tr("Could not load this file. Check the connection and try again.", "文件未能加载，请检查连接后重试。")
   }
   private fun showStatus(message: String, isError: Boolean = false, retry: (() -> Unit)? = null) {

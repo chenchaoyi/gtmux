@@ -21,8 +21,10 @@ import (
 )
 
 const MaxBytes int64 = 30 << 20
-const MaxStoredBytes int64 = 240 << 20
-const MaxFiles = 256
+const MaxStoredBytes int64 = 512 << 20
+const MaxFiles = 512
+const StaleTempMaxAge = 7 * 24 * time.Hour
+const StaleAutoMaxAge = 30 * 24 * time.Hour
 
 var ErrUnavailable = errors.New("document unavailable")
 var ErrLimit = errors.New("document storage limit reached")
@@ -42,6 +44,20 @@ type File struct {
 	SessionID string `json:"session_id"`
 	HomeID    string `json:"home_id,omitempty"`
 	Source    string `json:"source"`
+	Automatic bool   `json:"automatic,omitempty"`
+}
+
+type Summary struct {
+	Files            int   `json:"files"`
+	Bytes            int64 `json:"bytes"`
+	ReclaimableFiles int   `json:"reclaimable_files"`
+	ReclaimableBytes int64 `json:"reclaimable_bytes"`
+}
+
+type PruneResult struct {
+	Removed int      `json:"removed"`
+	Freed   int64    `json:"freed_bytes"`
+	IDs     []string `json:"ids,omitempty"`
 }
 
 func (f File) Reference() string { return "gtmux-file:" + f.ID }
@@ -132,7 +148,8 @@ func add(source, session, home string, automatic bool, root *os.Root, relative s
 	sum := sha256.Sum256(data)
 	version := hex.EncodeToString(sum[:])
 	id := sha256.Sum256([]byte(session + "\x00" + home + "\x00" + abs + "\x00" + version))
-	out = File{ID: hex.EncodeToString(id[:16]), Name: name, Kind: k, MediaType: mime, Bytes: int64(len(data)), SHA256: version, CreatedAt: time.Now().Unix(), SessionID: session, HomeID: home, Source: abs}
+	nowUnix := time.Now().Unix()
+	out = File{ID: hex.EncodeToString(id[:16]), Name: name, Kind: k, MediaType: mime, Bytes: int64(len(data)), SHA256: version, CreatedAt: nowUnix, SessionID: session, HomeID: home, Source: abs, Automatic: automatic}
 	if err := state.MkdirAll(directory(), state.PrivateDir); err != nil {
 		return File{}, err
 	}
@@ -161,6 +178,12 @@ func add(source, session, home string, automatic bool, root *os.Root, relative s
 	}
 	if previous, content, err := Open(out.ID); err == nil {
 		content.Close()
+		if !automatic && previous.Automatic {
+			previous.Automatic = false
+			if meta, mErr := json.Marshal(previous); mErr == nil {
+				_ = state.WritePrivateFile(filepath.Join(directory(), previous.ID+".json"), meta)
+			}
+		}
 		if err := clearRevocation(); err != nil {
 			return File{}, err
 		}
@@ -172,26 +195,39 @@ func add(source, session, home string, automatic bool, root *os.Root, relative s
 	}
 	var total int64
 	count := 0
+	existing := make([]File, 0, len(rows)/2)
+	var scanRoot *os.Root
+	if len(rows) > 0 {
+		scanRoot, err = os.OpenRoot(directory())
+		if err != nil {
+			return File{}, ErrUnavailable
+		}
+		defer scanRoot.Close()
+	}
 	for _, row := range rows {
 		if !strings.HasSuffix(row.Name(), ".data") {
 			continue
 		}
-		info, e := os.Lstat(filepath.Join(directory(), row.Name()))
+		info, e := row.Info()
 		if e != nil || !info.Mode().IsRegular() {
 			return File{}, ErrUnavailable
 		}
 		count++
 		total += info.Size()
-		previous, e := Get(strings.TrimSuffix(row.Name(), ".data"))
+		previous, e := getFromRoot(scanRoot, strings.TrimSuffix(row.Name(), ".data"))
 		if e != nil {
 			return File{}, ErrUnavailable
 		}
+		existing = append(existing, previous)
 		if previous.Sequence >= out.Sequence {
 			out.Sequence = previous.Sequence + 1
 		}
 	}
 	if out.Sequence == 0 {
 		out.Sequence = 1
+	}
+	if count >= MaxFiles || total+out.Bytes > MaxStoredBytes {
+		count, total = evictAutomaticLocked(existing, out, time.Unix(nowUnix, 0), count, total)
 	}
 	if count >= MaxFiles || total+out.Bytes > MaxStoredBytes {
 		return File{}, ErrLimit
@@ -215,15 +251,22 @@ func add(source, session, home string, automatic bool, root *os.Root, relative s
 }
 
 func Get(id string) (File, error) {
-	var out File
 	if !idPattern.MatchString(id) {
-		return out, ErrUnavailable
+		return File{}, ErrUnavailable
 	}
 	root, err := os.OpenRoot(directory())
 	if err != nil {
-		return out, ErrUnavailable
+		return File{}, ErrUnavailable
 	}
 	defer root.Close()
+	return getFromRoot(root, id)
+}
+
+func getFromRoot(root *os.Root, id string) (File, error) {
+	var out File
+	if !idPattern.MatchString(id) || root == nil {
+		return out, ErrUnavailable
+	}
 	f, err := root.OpenFile(id+".json", os.O_RDONLY|unix.O_NONBLOCK|unix.O_NOFOLLOW, 0)
 	if err != nil {
 		return out, ErrUnavailable
@@ -434,4 +477,164 @@ func writeRevocations(values map[string]bool) error {
 		return err
 	}
 	return state.WritePrivateFile(filepath.Join(directory(), ".revocations"), data)
+}
+
+func isTempSource(source string) bool {
+	p := filepath.ToSlash(filepath.Clean(source))
+	if strings.HasPrefix(p, "/tmp/") || strings.HasPrefix(p, "/private/tmp/") || strings.Contains(p, "/T/") {
+		return true
+	}
+	if tmp := filepath.Clean(os.TempDir()); tmp != "" && tmp != "/" {
+		tp := filepath.ToSlash(tmp) + "/"
+		if strings.HasPrefix(p, tp) {
+			return true
+		}
+	}
+	return false
+}
+
+func sourceGone(source string) bool {
+	_, err := os.Lstat(source)
+	return errors.Is(err, os.ErrNotExist)
+}
+
+func recreatableSource(source string) bool {
+	var st unix.Stat_t
+	if unix.Lstat(source, &st) != nil {
+		return false
+	}
+	return st.Mode&unix.S_IFMT == unix.S_IFREG && int(st.Uid) == os.Geteuid() && st.Nlink == 1 && st.Size > 0 && st.Size <= MaxBytes
+}
+
+// evictAutomaticLocked reclaims non-pinned conversation link copies when capacity is
+// reached. Evicted cache copies are not recorded in .revocations so a later click on
+// a live source re-snapshots transparently, while explicit Add copies stay pinned.
+func evictAutomaticLocked(existing []File, incoming File, now time.Time, count int, total int64) (int, int64) {
+	type candidate struct {
+		file File
+		tier int
+	}
+	nowUnix := now.Unix()
+	var cands []candidate
+	for _, f := range existing {
+		if !f.Automatic || f.ID == incoming.ID {
+			continue
+		}
+		switch {
+		case f.SessionID == incoming.SessionID && f.HomeID == incoming.HomeID && f.Source == incoming.Source:
+			cands = append(cands, candidate{file: f, tier: 0})
+		case isTempSource(f.Source) && sourceGone(f.Source) && nowUnix-f.CreatedAt >= int64(StaleTempMaxAge.Seconds()):
+			cands = append(cands, candidate{file: f, tier: 1})
+		case recreatableSource(f.Source):
+			cands = append(cands, candidate{file: f, tier: 2})
+		}
+	}
+	if len(cands) == 0 {
+		return count, total
+	}
+	sort.Slice(cands, func(i, j int) bool {
+		if cands[i].tier != cands[j].tier {
+			return cands[i].tier < cands[j].tier
+		}
+		return cands[i].file.Sequence < cands[j].file.Sequence
+	})
+	root, err := os.OpenRoot(directory())
+	if err != nil {
+		return count, total
+	}
+	defer root.Close()
+	for _, c := range cands {
+		if count < MaxFiles && total+incoming.Bytes <= MaxStoredBytes {
+			break
+		}
+		if root.Remove(c.file.ID+".json") == nil && root.Remove(c.file.ID+".data") == nil {
+			count--
+			total -= c.file.Bytes
+		}
+	}
+	return count, total
+}
+
+func reclaimableFiles(files []File, now time.Time) []File {
+	sorted := append([]File(nil), files...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Sequence > sorted[j].Sequence })
+	seenSource := make(map[string]bool, len(sorted))
+	nowUnix := now.Unix()
+	var out []File
+	for _, f := range sorted {
+		key := f.SessionID + "\x00" + f.HomeID + "\x00" + f.Source
+		superseded := seenSource[key]
+		seenSource[key] = true
+		switch {
+		case f.Automatic && superseded:
+			out = append(out, f)
+		case isTempSource(f.Source) && sourceGone(f.Source) && nowUnix-f.CreatedAt >= int64(StaleTempMaxAge.Seconds()):
+			out = append(out, f)
+		case f.Automatic && nowUnix-f.CreatedAt >= int64(StaleAutoMaxAge.Seconds()) && recreatableSource(f.Source):
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// Inspect summarizes stored conversation copies and safely reclaimable cache entries.
+func Inspect(now time.Time) (Summary, error) {
+	files, err := List()
+	if err != nil {
+		return Summary{}, err
+	}
+	var s Summary
+	s.Files = len(files)
+	for _, f := range files {
+		s.Bytes += f.Bytes
+	}
+	for _, f := range reclaimableFiles(files, now) {
+		s.ReclaimableFiles++
+		s.ReclaimableBytes += f.Bytes
+	}
+	return s, nil
+}
+
+// Prune removes superseded automatic copies, expired missing temporary snapshots, and
+// aged automatic cache copies whose source files remain on disk, without revoking future
+// link clicks or touching any user source file.
+func Prune(now time.Time) (PruneResult, error) {
+	if _, err := os.Stat(directory()); os.IsNotExist(err) {
+		return PruneResult{}, nil
+	}
+	lock, err := state.OpenFile(filepath.Join(directory(), ".lock"), os.O_CREATE|os.O_RDWR, state.PrivateFile)
+	if err != nil {
+		return PruneResult{}, ErrUnavailable
+	}
+	defer lock.Close()
+	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX); err != nil {
+		return PruneResult{}, err
+	}
+	defer unix.Flock(int(lock.Fd()), unix.LOCK_UN)
+	files, err := List()
+	if err != nil {
+		return PruneResult{}, err
+	}
+	targets := reclaimableFiles(files, now)
+	if len(targets) == 0 {
+		return PruneResult{}, nil
+	}
+	root, err := os.OpenRoot(directory())
+	if err != nil {
+		return PruneResult{}, ErrUnavailable
+	}
+	defer root.Close()
+	var res PruneResult
+	for _, f := range targets {
+		if err := root.Remove(f.ID + ".json"); err != nil && !os.IsNotExist(err) {
+			return res, err
+		}
+		if err := root.Remove(f.ID + ".data"); err != nil && !os.IsNotExist(err) {
+			return res, err
+		}
+		res.Removed++
+		res.Freed += f.Bytes
+		res.IDs = append(res.IDs, f.ID)
+	}
+	return res, nil
 }

@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.232',
+    en: [
+      '- Self-cleaning file preview cache & doctor repair: raised server preview cache capacity to 512 MiB / 512 copies, automatically reclaims superseded or recreatable link snapshots so repeated HTML/Markdown previews do not hit capacity cliffs, surfaces clear server-storage-full guidance with Retry when pinned copies fill the pool, and adds `gtmux artifact prune` plus `gtmux doctor --fix` cache inspection and cleanup.',
+      '- Reserved Direct route visibility restored: `gtmux tunnel --servers`, the macOS menu bar, and the mobile Route screen now include the local Direct credential when querying routes so code-reserved routes remain visible and selectable.',
+    ],
+    zh: [
+      '- 会话文件预览缓存自动回收与 `doctor` 修复：服务端预览池扩容至 512 MiB / 512 份，自动回收同路径旧版本与可重建的链接快照以避免频繁预览 HTML/Markdown 时卡满；显式固定快照占满空间时在移动端与网页端给出明确提示并提供重试，同时新增 `gtmux artifact prune` 与 `gtmux doctor --fix` 预览缓存巡检清理。',
+      '- 恢复专属直连线路展示：`gtmux tunnel --servers`、macOS 菜单栏及手机端「线路」页面在查询可用服务器时携带本机直连凭证，确保专属绑定线路（如上海直连节点）在连接期间正常显示与切换。',
+    ],
+  },
+  {
     version: '1.0.231',
     en: [
       '- Doctor repair reliability: `gtmux doctor --fix` now preserves all three tmux recovery `@plugin` lines (`tpm`, `tmux-resurrect`, `tmux-continuum`), repairs truncated configs, surfaces real git errors, and keeps failed repair reasons visible at the bottom of the summary.',

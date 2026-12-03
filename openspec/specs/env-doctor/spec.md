@@ -1203,3 +1203,13 @@ Persisted storage-layout journals and terminal-input cutover records SHALL valid
 
 - **WHEN** purpose storage migration completes with the managed `logs -> diagnostics/logs` and `uploads -> attachments/uploads` compatibility symlinks and an empty unheld `lease-wake-proof-archive.lock` sibling in `layout-v3/hq/wake/delivery-verification`
 - **THEN** `gtmux doctor` file-mode inspection exempts the two verified owner-owned compatibility symlinks instead of reporting them as unverified, and purpose directory pruning removes the empty unheld sibling lock so `layout-v3` is pruned cleanly
+
+### Requirement: Conversation document cache capacity and repair
+
+`gtmux doctor` SHALL classify `artifacts/` as runtime working storage and report a `conversation previews` row flagging `stRec` at ≥80% capacity (or ≥100 MiB reclaimable) and `stMiss` when full. `gtmux doctor --fix` and `gtmux artifact prune` SHALL reclaim superseded automatic copies, missing `/tmp` copies older than 7 days, and live-source automatic copies older than 30 days without touching source files or live `artifact add` copies.
+
+#### Scenario: Doctor flags preview cache pressure and repairs reclaimable entries
+
+- **WHEN** `artifacts/` is full or ≥80% occupied and holds superseded automatic snapshots or expired missing `/tmp` snapshots
+- **THEN** `gtmux doctor` flags `conversation previews` with reclaimable byte counts and classifies `artifacts/` under runtime working data
+- **AND** running `gtmux doctor --fix --yes` or `gtmux artifact prune` removes only the reclaimable private copies while preserving explicit pinned copies and original source files
