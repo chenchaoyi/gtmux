@@ -2647,7 +2647,7 @@
       ]
     },
     "internal/app/doctorfix_test.go": {
-      "sha256": "ea5e3ef8196813a84d71aa3a0a6bb272cd1dbda0e03a60c49963ca303726bbd9",
+      "sha256": "35fb77039d30975f8ceff663bcf3f89830d1bfff3e54c940c6262ff12741e79d",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -2725,7 +2725,7 @@
         },
         {
           "id": "LEG-b47ff0797056",
-          "line": 226,
+          "line": 145,
           "kind": "subtest",
           "name": "-f",
           "dynamic": false,
@@ -2733,7 +2733,7 @@
         },
         {
           "id": "LEG-ff75bdd60aad",
-          "line": 230,
+          "line": 149,
           "kind": "subtest",
           "name": "list-sessions",
           "dynamic": false,
@@ -2741,7 +2741,7 @@
         },
         {
           "id": "LEG-14bec81beee4",
-          "line": 233,
+          "line": 41,
           "kind": "subtest",
           "name": "set",
           "dynamic": false,
@@ -2765,7 +2765,7 @@
         },
         {
           "id": "LEG-22774ec096b4",
-          "line": 269,
+          "line": 41,
           "kind": "subtest",
           "name": "set",
           "dynamic": false,
@@ -2773,7 +2773,7 @@
         },
         {
           "id": "LEG-ee7e0c07fa5f",
-          "line": 272,
+          "line": 262,
           "kind": "subtest",
           "name": "source-file",
           "dynamic": false,
@@ -2781,7 +2781,7 @@
         },
         {
           "id": "LEG-f82c8b679084",
-          "line": 278,
+          "line": 41,
           "kind": "subtest",
           "name": "set",
           "dynamic": false,
@@ -2789,7 +2789,7 @@
         },
         {
           "id": "LEG-c42d98b6784a",
-          "line": 284,
+          "line": 41,
           "kind": "subtest",
           "name": "set",
           "dynamic": false,
@@ -2805,7 +2805,7 @@
         },
         {
           "id": "LEG-aab2db51cb72",
-          "line": 310,
+          "line": 312,
           "kind": "Test",
           "name": "TestUpsertManagedBlock",
           "dynamic": false,
@@ -2813,7 +2813,7 @@
         },
         {
           "id": "LEG-4d661cc2a206",
-          "line": 335,
+          "line": 337,
           "kind": "Test",
           "name": "TestMergeManagedLines",
           "dynamic": false,
@@ -2837,7 +2837,7 @@
         },
         {
           "id": "LEG-7b9cddac28bc",
-          "line": 389,
+          "line": 391,
           "kind": "Test",
           "name": "TestCodexHooksFeatureEnabled",
           "dynamic": false,
@@ -2845,7 +2845,7 @@
         },
         {
           "id": "LEG-e676e4a083fd",
-          "line": 415,
+          "line": 414,
           "kind": "Test",
           "name": "TestEnableHooksUnderFeatures",
           "dynamic": false,
@@ -2853,7 +2853,7 @@
         },
         {
           "id": "LEG-a54083b6ce4d",
-          "line": 445,
+          "line": 447,
           "kind": "Test",
           "name": "TestTomlHasTable",
           "dynamic": false,
@@ -2861,11 +2861,38 @@
         },
         {
           "id": "LEG-8063adecfad7",
-          "line": 457,
+          "line": 459,
           "kind": "Test",
           "name": "TestInsertTomlTopLevel",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-0d95bb4b1035",
+          "line": 479,
+          "kind": "reviewed-selector",
+          "name": "TestDFP001_MergePreservesAllTPMPluginsAndRepairsTruncatedBlock",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DFP-001,DFP-002,DFP-003"
+        },
+        {
+          "id": "MAP-267652707b0d",
+          "line": 538,
+          "kind": "reviewed-selector",
+          "name": "TestDFP002_StepPluginsMissingGitAndCloneFailure",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DFP-001,DFP-002,DFP-003"
+        },
+        {
+          "id": "MAP-d079319e5cf7",
+          "line": 595,
+          "kind": "reviewed-selector",
+          "name": "TestDFP003_FinishRepeatsFailedRepairSteps",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DFP-001,DFP-002,DFP-003"
         }
       ]
     },

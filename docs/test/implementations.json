@@ -8121,5 +8121,18 @@
     "selectors": [
       "offers nothing that cannot be undone"
     ]
+  },
+  "internal/app/doctorfix_test.go": {
+    "cases": [
+      "DFP-001",
+      "DFP-002",
+      "DFP-003"
+    ],
+    "selectors": [
+      "TestManagedKey",
+      "TestDFP001_MergePreservesAllTPMPluginsAndRepairsTruncatedBlock",
+      "TestDFP002_StepPluginsMissingGitAndCloneFailure",
+      "TestDFP003_FinishRepeatsFailedRepairSteps"
+    ]
   }
 }
