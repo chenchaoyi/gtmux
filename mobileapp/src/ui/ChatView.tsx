@@ -176,13 +176,6 @@ export function elapsedText(since: number | undefined, nowSec: number): string |
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor((s % 3600) / 60)}m`;
 }
 
-// Raw screen output indicates work, not a claim that the agent is thinking.
-export function liveLabel(since: number | undefined, nowSec: number, lang: Lang): string {
-  const base = lang === 'zh' ? '正在工作' : 'Working';
-  const el = elapsedText(since, nowSec);
-  return el ? `${base} · ${el}` : base;
-}
-
 export function backgroundTaskLabel(count: number | undefined, lang: Lang): string {
   const n = count && count > 1 ? count : 1;
   if (lang === 'zh') {

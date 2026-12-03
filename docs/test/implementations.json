@@ -2694,10 +2694,12 @@
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
     "cases": [
-      "KBCARRIER-REVISION"
+      "KBCARRIER-REVISION",
+      "DCC-004"
     ],
     "selectors": [
-      "testLandingCarriesTheViewedRevision"
+      "testLandingCarriesTheViewedRevision",
+      "testTheAxesReadAsOneLine"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift": {
@@ -2828,12 +2830,14 @@
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift": {
     "cases": [
-      "SCW-003"
+      "SCW-003",
+      "DCC-004"
     ],
     "selectors": [
       "testStatusLineSaysWhatHappened",
       "testRefusedWaitingWithoutEvidenceStaysUnconfirmed",
-      "testRefusedWaitingSaysWhetherTheTextWasPasted"
+      "testRefusedWaitingSaysWhetherTheTextWasPasted",
+      "testEditorLifecycle"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift": {
@@ -3104,7 +3108,8 @@
   "mobileapp/e2e/fake-serve/server.ts": {
     "cases": [
       "CT-HTTP",
-      "HITL-008"
+      "HITL-008",
+      "DCC-005"
     ],
     "selectors": [
       "startFake"
@@ -8068,6 +8073,53 @@
       "TestQueueRecognizesPreExecutionRejections",
       "TestQueueRejectsInvalidScopeBeforeConnecting",
       "TestQueueRefusesChangedBackendAndRevokedTargetBeforeMutation"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/ModelTests.swift": {
+    "cases": [
+      "DCC-004"
+    ],
+    "selectors": [
+      "testASecondBeginIsHarmless"
+    ]
+  },
+  "mobileapp/src/ui/MoveKey.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "removed": true,
+    "reason": "Removed dead MoveKey.tsx thumb joystick component and its zero-caller unit tests"
+  },
+  "mobileapp/src/screens/knowledgeModel.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "retire confirmation uses plain wording and keeps ledger reason note"
+    ]
+  },
+  "mobileapp/src/state/hostInfo.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "labels"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "carries the elapsed time, not just a state word"
+    ]
+  },
+  "mobileapp/src/ui/rowSheetModel.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "offers nothing that cannot be undone"
     ]
   }
 }

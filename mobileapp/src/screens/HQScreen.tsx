@@ -20,7 +20,7 @@ import {DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, T
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
-import {ERRORED_COLOR, MONO_FONT, paletteFor, StatusColor} from '../ui/theme';
+import {ERRORED_COLOR, paletteFor, StatusColor} from '../ui/theme';
 import {adjustSessionFont, DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 import {Composer} from '../ui/Composer';
 import {draftKeyFor} from '../state/drafts';
@@ -1282,26 +1282,6 @@ const styles = StyleSheet.create({
   inspector: {width: HQ_INSPECTOR_WIDTH, borderLeftWidth: StyleSheet.hairlineWidth},
   chrome: {position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10},
   pad: {paddingHorizontal: 14, paddingVertical: 10},
-  strip: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth},
-  back: {fontSize: 30, fontWeight: '300', marginRight: 10, marginTop: -4},
-  close: {fontSize: 18, fontWeight: '400', paddingHorizontal: 4},
-  stripDetail: {paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth},
-  titleRow: {flexDirection: 'row', alignItems: 'center', flex: 1},
-  demoPill: {borderWidth: 1, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 0.5, marginLeft: 8},
-  demoPillText: {fontSize: 9, fontWeight: '700', letterSpacing: 0.06},
-  dot: {width: 8, height: 8, borderRadius: 4, marginLeft: 8},
-
-  assess: {paddingHorizontal: 14, paddingTop: 9, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth},
-  assessText: {fontSize: 14, fontWeight: '600', lineHeight: 19},
-  boardRow: {
-    flexDirection: 'row', alignItems: 'center', marginTop: 8,
-    borderWidth: StyleSheet.hairlineWidth, borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 7, gap: 7,
-  },
-  boardIcon: {fontSize: 13},
-  boardLink: {fontSize: 12.5, fontWeight: '600', flex: 1},
-  boardChevron: {fontSize: 15},
-  boardText: {fontSize: 12.5, lineHeight: 19, fontFamily: MONO_FONT},
 
   // Pills, not a three-up underline bar. The three are different KINDS of thing — a
   // queue, a log, a conversation — and only the queue is ever urgent; the active pill
@@ -1332,13 +1312,6 @@ const styles = StyleSheet.create({
   actionPrimary: {borderWidth: 1},
   actionText: {fontSize: 12.5, fontWeight: '600'},
 
-  eventRow: {flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 7},
-  eventTime: {fontSize: 11, width: 34, fontVariant: ['tabular-nums']},
-  eventDot: {width: 6, height: 6, borderRadius: 3, marginTop: 5, marginRight: 9},
-  eventHead: {fontSize: 13, fontWeight: '600'},
-  eventSummary: {fontSize: 11.5, marginTop: 2, lineHeight: 16},
-
-  empty: {fontSize: 13, textAlign: 'center', paddingVertical: 30, lineHeight: 19},
   quiet: {paddingTop: 18, gap: 12},
   quietTitle: {fontSize: 15, fontWeight: '600', textAlign: 'center'},
   quietSub: {fontSize: 13, lineHeight: 19, textAlign: 'center', paddingHorizontal: 6},

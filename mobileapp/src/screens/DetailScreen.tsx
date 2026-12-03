@@ -1503,7 +1503,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     maxWidth: 180,
   },
-  neighborMark: {fontSize: 11, fontWeight: '700'},
   neighborLabel: {fontSize: 11, flexShrink: 1},
   neighborLoc: {fontSize: 9, fontVariant: ['tabular-nums']},
   busyNote: {fontSize: 11.5, lineHeight: 16, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8},
@@ -1537,7 +1536,6 @@ const styles = StyleSheet.create({
   layer: {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0},
   layerOn: {opacity: 1, zIndex: 1},
   layerOff: {opacity: 0, zIndex: 0},
-  termWrap: {flex: 1},
   loadingOverlay: {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10},
   // The way OUT of full screen sits on top of arbitrary terminal output, so it cannot
   // borrow contrast from what is behind it. It used to: a translucent fill let the

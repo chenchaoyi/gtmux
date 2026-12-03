@@ -1098,7 +1098,7 @@ MAP-ae59716ae51d,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceR
 MAP-fa1c60fa2d92,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift,62,reviewed-selector,testSourceTimeoutDoesNotBecomeTheQuestionOrDraftError,False,"MC-HQ-CHOICE,MC-HQ-READ"
 MAP-ed56b3b277a8,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift,79,reviewed-selector,testStoredClientUsesReadOnlyFlagAndOnlyLegacyUsageFallsBack,False,"MC-HQ-CHOICE,MC-HQ-READ"
 MAP-b135d4ac2897,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift,117,reviewed-selector,testUnavailableSourceMetadataNeverClaimsTheSessionIsGone,False,"MC-HQ-CHOICE,MC-HQ-READ"
-MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,KBCARRIER-REVISION
+MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,"KBCARRIER-REVISION,DCC-004"
 MAP-0df995bbdfb6,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,25,reviewed-selector,testStaleAndActiveBriefingPresentationInBothLanguages,False,HITL-005
 MAP-bc169ce05c9e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,62,reviewed-selector,testDecisionStatusResolutionUsesCoreAnnotationAndFallback,False,HITL-005
 MAP-13000f6f2e66,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,95,reviewed-selector,testStatusCheckAndGuidancePreserveUnsentDraft,False,HITL-005
@@ -1128,7 +1128,7 @@ MAP-196ea6b01422,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/Screensho
 MAP-ef73ff4b694c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift,20,reviewed-selector,testASC008FractionalRedactionOverwritesEveryIntersectedDevicePixel,False,ASC-008
 MAP-eb6d9f0a3446,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift,53,reviewed-selector,testASC008DerivedArtifactPreviewKeepsSmallRedactionsOpaque,False,ASC-008
 MAP-6e2c5d1a0073,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotSourceMappingTests.swift,6,reviewed-selector,testASC011ChangedDisplayMappingAndScaleRefuseBeforeAndAfterCapture,False,ASC-011
-MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,SCW-003
+MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,"SCW-003,DCC-004"
 MAP-e7b5f07e2603,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift,20,reviewed-selector,testASC013SuccessAndErrorCloseActualDuplicatesBeforeAdmissionReturn,False,ASC-013
 MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
 MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
@@ -1174,7 +1174,7 @@ MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,CT-HTTP
 MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,CT-HTTP
 MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
-MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,139,reviewed-selector,startFake,False,"CT-HTTP,HITL-008"
+MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005"
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
 MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"
@@ -1735,35 +1735,36 @@ MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolis
 MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003"
 MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,151,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003"
 LEG-3a8b9b641364,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,15,test,retire uses the same plain action name in the button and confirmation,False,legacy-not-retrospectively-reviewed
-LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,43,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
-LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,47,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed
-LEG-54ef4db42cca,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,51,test,past the doctor floor it is overdue,False,legacy-not-retrospectively-reviewed
-LEG-d80a9c342e61,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,72,test,"recent is a glance, not a page",False,legacy-not-retrospectively-reviewed
-LEG-31191424edac,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,76,test,"an empty topic is vocabulary, not content",False,legacy-not-retrospectively-reviewed
-LEG-4dd2d9d99d1f,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,82,test,a topic drill-down keeps the index order,False,legacy-not-retrospectively-reviewed
-LEG-ba54afc87524,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,86,test,the candidate spool is carried through,False,legacy-not-retrospectively-reviewed
-LEG-2f68b63fa3bf,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,91,test,"a base nobody has written to is empty, and says so once",False,legacy-not-retrospectively-reviewed
-LEG-f29e8b1d5913,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,99,test,says only what was actually recorded,False,legacy-not-retrospectively-reviewed
-LEG-7da1e24a91dd,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,113,test,a key longer than the id still splits when its first six words are the id,False,legacy-not-retrospectively-reviewed
-LEG-39d13134696c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,131,test,a key longer than the id whose first six words differ from it stays unsplit,False,legacy-not-retrospectively-reviewed
-LEG-4d87ef6c1da9,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,136,test,pulls a kebab key off the head,False,legacy-not-retrospectively-reviewed
-LEG-6794febc95b7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,145,test,a colon separates it too,False,legacy-not-retrospectively-reviewed
-LEG-9d0028113671,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,152,test,a hyphenated first word that is NOT the id keeps its place in the sentence,False,legacy-not-retrospectively-reviewed
-LEG-13648db19ec7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,181,test,"says the size, and the debt when there is one",False,legacy-not-retrospectively-reviewed
-LEG-d3809f227dfc,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,187,test,"a base of one entry says ""entry""",False,legacy-not-retrospectively-reviewed
-LEG-ebf719050535,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,191,test,"no base at all gets no row, rather than a row saying zero",False,legacy-not-retrospectively-reviewed
-LEG-7cb99c830f54,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,206,it,"finds by title, in either language",False,legacy-not-retrospectively-reviewed
-LEG-2d5f2475937d,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,211,it,"finds by id, because that is how HQ names one in a dispatch",False,legacy-not-retrospectively-reviewed
-LEG-4a2a60013bbe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,215,it,"finds by topic, so ""corrections"" narrows to the topic",False,legacy-not-retrospectively-reviewed
-LEG-3e1684dcb395,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,219,it,ignores case,False,legacy-not-retrospectively-reviewed
-LEG-de27465874a2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,224,it,"makes every term match, so two words narrow instead of widen",False,legacy-not-retrospectively-reviewed
-LEG-342ac65d19e4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,229,it,"returns nothing for an empty query — the caller shows the index, not everything",False,legacy-not-retrospectively-reviewed
-LEG-8da85bf567ff,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,238,it,"reads the axes as one line, with a ? while the kind is a guess",False,legacy-not-retrospectively-reviewed
-LEG-e831d8e7cc17,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,244,it,"offers gtmux carrying for hq / machine / repo, the issue for everyone, by-hand for none",False,legacy-not-retrospectively-reviewed
+LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,40,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
+LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,44,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed
+LEG-54ef4db42cca,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,48,test,past the doctor floor it is overdue,False,legacy-not-retrospectively-reviewed
+LEG-d80a9c342e61,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,69,test,"recent is a glance, not a page",False,legacy-not-retrospectively-reviewed
+LEG-31191424edac,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,73,test,"an empty topic is vocabulary, not content",False,legacy-not-retrospectively-reviewed
+LEG-4dd2d9d99d1f,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,79,test,a topic drill-down keeps the index order,False,legacy-not-retrospectively-reviewed
+LEG-ba54afc87524,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,83,test,the candidate spool is carried through,False,legacy-not-retrospectively-reviewed
+LEG-2f68b63fa3bf,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,88,test,"a base nobody has written to is empty, and says so once",False,legacy-not-retrospectively-reviewed
+LEG-f29e8b1d5913,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,96,test,says only what was actually recorded,False,legacy-not-retrospectively-reviewed
+LEG-7da1e24a91dd,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,110,test,a key longer than the id still splits when its first six words are the id,False,legacy-not-retrospectively-reviewed
+LEG-39d13134696c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,128,test,a key longer than the id whose first six words differ from it stays unsplit,False,legacy-not-retrospectively-reviewed
+LEG-4d87ef6c1da9,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,133,test,pulls a kebab key off the head,False,legacy-not-retrospectively-reviewed
+LEG-6794febc95b7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,142,test,a colon separates it too,False,legacy-not-retrospectively-reviewed
+LEG-9d0028113671,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,149,test,a hyphenated first word that is NOT the id keeps its place in the sentence,False,legacy-not-retrospectively-reviewed
+LEG-13648db19ec7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,178,test,"says the size, and the debt when there is one",False,legacy-not-retrospectively-reviewed
+LEG-d3809f227dfc,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,184,test,"a base of one entry says ""entry""",False,legacy-not-retrospectively-reviewed
+LEG-ebf719050535,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,188,test,"no base at all gets no row, rather than a row saying zero",False,legacy-not-retrospectively-reviewed
+LEG-7cb99c830f54,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,203,it,"finds by title, in either language",False,legacy-not-retrospectively-reviewed
+LEG-2d5f2475937d,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,208,it,"finds by id, because that is how HQ names one in a dispatch",False,legacy-not-retrospectively-reviewed
+LEG-4a2a60013bbe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,212,it,"finds by topic, so ""corrections"" narrows to the topic",False,legacy-not-retrospectively-reviewed
+LEG-3e1684dcb395,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,216,it,ignores case,False,legacy-not-retrospectively-reviewed
+LEG-de27465874a2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,221,it,"makes every term match, so two words narrow instead of widen",False,legacy-not-retrospectively-reviewed
+LEG-342ac65d19e4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,226,it,"returns nothing for an empty query — the caller shows the index, not everything",False,legacy-not-retrospectively-reviewed
+LEG-8da85bf567ff,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,235,it,"reads the axes as one line, with a ? while the kind is a guess",False,legacy-not-retrospectively-reviewed
+LEG-e831d8e7cc17,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,241,it,"offers gtmux carrying for hq / machine / repo, the issue for everyone, by-hand for none",False,legacy-not-retrospectively-reviewed
 LEG-b19ff8d8d88c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,257,it,"names the audience in one word, both languages",False,legacy-not-retrospectively-reviewed
-LEG-bbceba0186d3,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,269,it,shows the alternate half to a reader of the other language,False,legacy-not-retrospectively-reviewed
-LEG-a430e138ff3a,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,273,it,"falls back to the source with a tag, and an older serve reads untagged",False,legacy-not-retrospectively-reviewed
-LEG-6f6fb08f05f2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,279,it,finds an entry by its other half,False,legacy-not-retrospectively-reviewed
+LEG-bbceba0186d3,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,261,it,shows the alternate half to a reader of the other language,False,legacy-not-retrospectively-reviewed
+LEG-a430e138ff3a,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,265,it,"falls back to the source with a tag, and an older serve reads untagged",False,legacy-not-retrospectively-reviewed
+LEG-6f6fb08f05f2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,271,it,finds an entry by its other half,False,legacy-not-retrospectively-reviewed
+MAP-eeedabe69748,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,14,reviewed-selector,retire confirmation uses plain wording and keeps ledger reason note,False,DCC-005
 LEG-265ef2b14e7e,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,6,test,default HQ lookup is visible and is different from a standing HQ instruction,False,legacy-not-retrospectively-reviewed
 LEG-1ffb0b44117e,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,16,test,"planning, recorded application and product feedback do not promise agent loading or a product release",False,legacy-not-retrospectively-reviewed
 LEG-93dc2b85a3d0,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,26,test,legacy and future scopes remain unknown rather than being guessed as HQ-only or already applied,False,legacy-not-retrospectively-reviewed
@@ -2146,12 +2147,6 @@ LEG-570d49e784eb,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,1
 LEG-8ddb135d5819,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,207,test.each(),emphasis preserves an actionable nested link: %s,True,legacy-not-retrospectively-reviewed
 LEG-22184a07bca3,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,215,test,"nested local links keep scoped file open, while code and unsafe URLs stay inert",False,legacy-not-retrospectively-reviewed
 MAP-7b7ea91cf1fc,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,192,reviewed-selector,MCE-001 angle-delimited document links open the exact filename,False,MCE-001
-LEG-43cadc3b96e0,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,4,it,returns null inside the dead zone,False,legacy-not-retrospectively-reviewed
-LEG-1ec9ebc183e8,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,10,it,maps the dominant horizontal axis past the threshold,False,legacy-not-retrospectively-reviewed
-LEG-1b9fae0acb02,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,15,it,maps the dominant vertical axis past the threshold,False,legacy-not-retrospectively-reviewed
-LEG-2284f6fca5bc,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,20,it,picks the larger axis on a diagonal,False,legacy-not-retrospectively-reviewed
-LEG-14f91bd9e586,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,25,it,honors a custom threshold,False,legacy-not-retrospectively-reviewed
-LEG-9ec137f5325a,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,30,it,registers once either axis clears the threshold (one axis still small),False,legacy-not-retrospectively-reviewed
 LEG-a9850cee0670,L2,RN / mobile harness,mobileapp/src/ui/NativeTerm.android.test.tsx,14,test,"Android terminal has one colored selectable paragraph, readable defaults and working links",False,legacy-not-retrospectively-reviewed
 LEG-bd863a2d262c,L2,RN / mobile harness,mobileapp/src/ui/NativeTerm.android.test.tsx,26,test,Android system selection holds the capture until its action mode ends,False,legacy-not-retrospectively-reviewed
 MAP-7301e6f19975,L2,reviewed implementation,mobileapp/src/ui/NativeTerm.history.test.tsx,23,reviewed-selector,history survives released gestures and polls beyond the thaw delay until an explicit live jump,False,MEX-002
@@ -2613,17 +2608,17 @@ LEG-66d642b0f331,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,7
 LEG-f425ab356f03,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,78,it,offers the diff only where there is a repo,False,legacy-not-retrospectively-reviewed
 LEG-275bf38055e9,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,89,it,offers nothing that cannot be undone,False,legacy-not-retrospectively-reviewed
 LEG-44c99ec2882a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,100,it,names the pane the way every other surface does,False,legacy-not-retrospectively-reviewed
-LEG-6c9824c4082e,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,112,test,tapping the row is not an action,False,legacy-not-retrospectively-reviewed
-LEG-e780ae5fc0ef,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,119,test,a blocked session leads with answering it,False,legacy-not-retrospectively-reviewed
-LEG-5b9e0320c101,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,126,test,a session that is not blocked has nothing to answer,False,legacy-not-retrospectively-reviewed
-LEG-3eb20402de6a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,131,test,every session can be driven or handed to the supervisor,False,legacy-not-retrospectively-reviewed
-LEG-96ba01da3ff3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,137,test,"a sensed session offers none of the talking actions, and says why it cannot jump",False,legacy-not-retrospectively-reviewed
-LEG-0cf70d034141,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,146,test,the read-only actions come last,False,legacy-not-retrospectively-reviewed
-LEG-dab44716d9f2,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,157,test,jumping to it on the Mac is never buried,False,legacy-not-retrospectively-reviewed
-LEG-4a6ecd1359f3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,172,it,splits the list into its declared groups,False,legacy-not-retrospectively-reviewed
-LEG-64b90d3f9879,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,177,it,never reorders — the order encodes a decision of its own,False,legacy-not-retrospectively-reviewed
-LEG-c92d2410f9e8,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,184,it,does not merge two runs of the same group that are apart,False,legacy-not-retrospectively-reviewed
-LEG-efb8f2e0a86f,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,191,it,has nothing to group when there is nothing,False,legacy-not-retrospectively-reviewed
+LEG-6c9824c4082e,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,107,test,tapping the row is not an action,False,legacy-not-retrospectively-reviewed
+LEG-e780ae5fc0ef,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,114,test,a blocked session leads with answering it,False,legacy-not-retrospectively-reviewed
+LEG-5b9e0320c101,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,121,test,a session that is not blocked has nothing to answer,False,legacy-not-retrospectively-reviewed
+LEG-3eb20402de6a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,126,test,every session can be driven or handed to the supervisor,False,legacy-not-retrospectively-reviewed
+LEG-96ba01da3ff3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,132,test,"a sensed session offers none of the talking actions, and says why it cannot jump",False,legacy-not-retrospectively-reviewed
+LEG-0cf70d034141,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,141,test,the read-only actions come last,False,legacy-not-retrospectively-reviewed
+LEG-dab44716d9f2,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,152,test,jumping to it on the Mac is never buried,False,legacy-not-retrospectively-reviewed
+LEG-4a6ecd1359f3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,167,it,splits the list into its declared groups,False,legacy-not-retrospectively-reviewed
+LEG-64b90d3f9879,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,172,it,never reorders — the order encodes a decision of its own,False,legacy-not-retrospectively-reviewed
+LEG-c92d2410f9e8,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,179,it,does not merge two runs of the same group that are apart,False,legacy-not-retrospectively-reviewed
+LEG-efb8f2e0a86f,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,186,it,has nothing to group when there is nothing,False,legacy-not-retrospectively-reviewed
 LEG-6344e7ef51db,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,14,test.each(),%s,True,legacy-not-retrospectively-reviewed
 LEG-10e6c745cf1c,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,20,test,"the draft case names the cause and offers no override, because there is none",False,legacy-not-retrospectively-reviewed
 LEG-5de7bad6281d,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,32,test,"a pane that is asking says to answer it, and offers no retry that cannot get past it",False,legacy-not-retrospectively-reviewed

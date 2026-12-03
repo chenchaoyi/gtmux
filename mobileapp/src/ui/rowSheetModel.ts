@@ -58,13 +58,6 @@ export interface RowSheetModel {
   actions: SheetAction[];
 }
 
-// The command a pane id turns into — the same shape the pane browser, the menu bar and
-// the web already offer, since the point of surfacing `%N` is that the token means the
-// same thing everywhere.
-export function focusCommand(paneID: string): string {
-  return `gtmux focus ${paneID}`;
-}
-
 export function humanSince(since: number | undefined, nowSecs: number, lang: Lang): string {
   if (!since) return '';
   const s = Math.max(0, nowSecs - since);

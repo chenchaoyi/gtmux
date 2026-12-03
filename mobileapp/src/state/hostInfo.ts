@@ -61,11 +61,6 @@ export function hostSystem(h: HostInfo, withBuild = false): string {
   return h.os_version || h.os;
 }
 
-/** The list's one-line summary: "Studio · macOS 26.1". */
-export function hostSummary(h: HostInfo): string {
-  return [hostName(h), hostSystem(h)].filter(Boolean).join(' · ');
-}
-
 /**
  * The chip line: "Intel Core i7-9750H @ 2.60GHz · amd64", "Apple M4 Max · arm64". Intel's
  * brand string carries "(R)", "(TM)" and a "CPU" that say nothing to the reader and pushed

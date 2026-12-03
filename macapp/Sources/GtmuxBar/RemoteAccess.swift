@@ -230,10 +230,6 @@ final class RemoteAccess: ObservableObject {
     /// Turn remote access off from any mode (removes whichever agents exist).
     func turnOff() { run(["serve", "--unservice"], expect: .off) }
 
-    // Back-compat shims (Pairing/Preferences migrated to the explicit methods).
-    func enable() { enableAnywhere() }
-    func disable() { turnOff() }
-
     /// Run a state-changing CLI command, then settle `mode` to ground truth. If
     /// the resulting mode isn't what we asked for, publish `lastError` (the CLI's
     /// own stderr when it gave one) so the UI can explain the silent revert.

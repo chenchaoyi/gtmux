@@ -8,13 +8,10 @@ import {PROMOTION_STALE_SECS,
   splitTitleKey, matchEntries,
   axesLine,
   actsFor,
-  audienceWord,
-  actButtonLabel, retirePrompt,
+  retirePrompt,
 } from './knowledgeModel';
 
-test('retire uses the same plain action name in the button and confirmation', () => {
-  const action = {kind: 'retire', id: 'pitfalls/x'} as const;
-  expect(actButtonLabel(action, true)).toBe('标记为不再适用…');
+test('retire confirmation uses plain wording and keeps ledger reason note', () => {
   expect(retirePrompt(true).title).toBe('标记为不再适用');
   expect(retirePrompt(true).hint).toContain('原因会保留在台账中');
 });
@@ -253,11 +250,6 @@ describe('the three axes and the exit an audience has', () => {
     // Not pending: nothing to carry, and promoting stays on the Mac and in the CLI.
     expect(actsFor(base).map(x => x.kind)).toEqual(['retire']);
     expect(actsFor({...base, promoted_at: 1, landed_at: 2, audience: 'machine'}).map(x => x.kind)).toEqual(['retire']);
-  });
-  it('names the audience in one word, both languages', () => {
-    expect(audienceWord('machine', false)).toBe('Agents on this computer');
-    expect(audienceWord('everyone', true)).toBe('gtmux 产品改进建议');
-    expect(audienceWord(undefined, true)).toBe('');
   });
 });
 

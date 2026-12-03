@@ -4236,7 +4236,7 @@ LEG-206d9b93b229,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledge
 LEG-795d812d64c4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,139,XCTest,testLookupStandingInstructionsAndUnknownLegacyRecordsStayDistinct,False,legacy-not-retrospectively-reviewed
 LEG-06a08e20f7a1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,168,XCTest,testResolvesByTheReadersLanguage,False,legacy-not-retrospectively-reviewed
 LEG-5f8ace08940d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,177,XCTest,testFallsBackToTheSourceWithATag,False,legacy-not-retrospectively-reviewed
-MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,KBCARRIER-REVISION
+MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,"KBCARRIER-REVISION,DCC-004"
 MAP-0df995bbdfb6,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,25,reviewed-selector,testStaleAndActiveBriefingPresentationInBothLanguages,False,HITL-005
 MAP-bc169ce05c9e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,62,reviewed-selector,testDecisionStatusResolutionUsesCoreAnnotationAndFallback,False,HITL-005
 MAP-13000f6f2e66,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,95,reviewed-selector,testStatusCheckAndGuidancePreserveUnsentDraft,False,HITL-005
@@ -4373,45 +4373,45 @@ LEG-7b4f9603e59e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.
 LEG-339b3aa2bf85,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,20,XCTest,testPopoverWidthMatchesDesign,False,legacy-not-retrospectively-reviewed
 LEG-ee309580bd6c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,25,XCTest,testEveryStatusHasColor,False,legacy-not-retrospectively-reviewed
 LEG-55672d11b52f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,30,XCTest,testStatusRankOrder,False,legacy-not-retrospectively-reviewed
-LEG-149c266a2b9e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,35,XCTest,testNeutralAgentSharesIdleWithoutInventingCompletion,False,legacy-not-retrospectively-reviewed
-LEG-9abad92b4c3a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,49,XCTest,testRelativeTime,False,legacy-not-retrospectively-reviewed
+LEG-149c266a2b9e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,36,XCTest,testNeutralAgentSharesIdleWithoutInventingCompletion,False,legacy-not-retrospectively-reviewed
+LEG-9abad92b4c3a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,50,XCTest,testRelativeTime,False,legacy-not-retrospectively-reviewed
 LEG-842a48119a24,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,60,XCTest,testDurationAnchorsToSince,False,legacy-not-retrospectively-reviewed
-LEG-9ad5ad7e6638,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,68,XCTest,testUnknownIdleDurationDoesNotUseWindowActivity,False,legacy-not-retrospectively-reviewed
-LEG-0eeca4025fc9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,82,XCTest,testAgentMonogram,False,legacy-not-retrospectively-reviewed
-LEG-353ac54df0e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,92,XCTest,testDecodeTmuxAgent,False,legacy-not-retrospectively-reviewed
-LEG-b091233b377d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,109,XCTest,testDecodeNativeAgent,False,legacy-not-retrospectively-reviewed
-LEG-4027bd9845f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,122,XCTest,testDecodeDesktopCodexClientWithoutChangingNativeIdentity,False,legacy-not-retrospectively-reviewed
+LEG-9ad5ad7e6638,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,69,XCTest,testUnknownIdleDurationDoesNotUseWindowActivity,False,legacy-not-retrospectively-reviewed
+LEG-0eeca4025fc9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,83,XCTest,testAgentMonogram,False,legacy-not-retrospectively-reviewed
+LEG-353ac54df0e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,93,XCTest,testDecodeTmuxAgent,False,legacy-not-retrospectively-reviewed
+LEG-b091233b377d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,110,XCTest,testDecodeNativeAgent,False,legacy-not-retrospectively-reviewed
+LEG-4027bd9845f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,123,XCTest,testDecodeDesktopCodexClientWithoutChangingNativeIdentity,False,legacy-not-retrospectively-reviewed
 LEG-f4e82171d4c2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,139,XCTest,testAgentSessionNameLeadsRow,False,legacy-not-retrospectively-reviewed
-LEG-d5263e2e2ab5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,154,XCTest,testDecodeIconField,False,legacy-not-retrospectively-reviewed
+LEG-d5263e2e2ab5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,155,XCTest,testDecodeIconField,False,legacy-not-retrospectively-reviewed
 LEG-3abf9afd2fae,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,164,XCTest,testAgentIconsNilWhenUnavailable,False,legacy-not-retrospectively-reviewed
-LEG-3abee28ab925,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,181,XCTest,testCountsAndBadge,False,legacy-not-retrospectively-reviewed
-LEG-68abd3b0ed64,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,191,XCTest,testBadgeFallsBackToWorking,False,legacy-not-retrospectively-reviewed
-LEG-62c4f97c8370,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,197,XCTest,testBadgeIdleHasNoCount,False,legacy-not-retrospectively-reviewed
-LEG-3b74791b84aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,204,XCTest,testSectionsOrderAndNonEmpty,False,legacy-not-retrospectively-reviewed
+LEG-3abee28ab925,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,182,XCTest,testCountsAndBadge,False,legacy-not-retrospectively-reviewed
+LEG-68abd3b0ed64,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,192,XCTest,testBadgeFallsBackToWorking,False,legacy-not-retrospectively-reviewed
+LEG-62c4f97c8370,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,198,XCTest,testBadgeIdleHasNoCount,False,legacy-not-retrospectively-reviewed
+LEG-3b74791b84aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,205,XCTest,testSectionsOrderAndNonEmpty,False,legacy-not-retrospectively-reviewed
 LEG-870e45b02a47,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,232,XCTest,testHQStateMatchesCoreVerdictOrdering,False,legacy-not-retrospectively-reviewed
-LEG-1205a704e44e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,243,XCTest,testHQStateResolverPriority,False,legacy-not-retrospectively-reviewed
+LEG-1205a704e44e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,244,XCTest,testHQStateResolverPriority,False,legacy-not-retrospectively-reviewed
 LEG-3b008be3585d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,257,XCTest,testFleetHeadlineResourceSpeaksInsteadOfAllNormal,False,legacy-not-retrospectively-reviewed
 LEG-044b5afda74d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,271,XCTest,testHQStateSoftAmberStaysGreen,False,legacy-not-retrospectively-reviewed
 LEG-9f0cf73d5a8b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,282,XCTest,testWorkerWaitingExcludesSupervisorAndNative,False,legacy-not-retrospectively-reviewed
 LEG-d78ef89acabf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,297,XCTest,testShareablePanesFilterOrderAndIdentity,False,legacy-not-retrospectively-reviewed
-LEG-d08497e5f60e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,319,XCTest,testSupervisorExcludedFromSections,False,legacy-not-retrospectively-reviewed
-LEG-008ed7a6b10c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,331,XCTest,testFuzzySearch,False,legacy-not-retrospectively-reviewed
-LEG-61362db10e5a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,339,XCTest,testNotifyRequestDecode,False,legacy-not-retrospectively-reviewed
+LEG-d08497e5f60e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,320,XCTest,testSupervisorExcludedFromSections,False,legacy-not-retrospectively-reviewed
+LEG-008ed7a6b10c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,332,XCTest,testFuzzySearch,False,legacy-not-retrospectively-reviewed
+LEG-61362db10e5a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,340,XCTest,testNotifyRequestDecode,False,legacy-not-retrospectively-reviewed
 LEG-c479d7c0b74e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,355,XCTest,testNotifyRequestDecodeTolerant,False,legacy-not-retrospectively-reviewed
 LEG-c0f6ac9f8d93,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,369,XCTest,testSearchFindsIdleAgents,False,legacy-not-retrospectively-reviewed
-LEG-9a1ec4e63e81,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,381,XCTest,testPaletteWrapNavigation,False,legacy-not-retrospectively-reviewed
+LEG-9a1ec4e63e81,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,382,XCTest,testPaletteWrapNavigation,False,legacy-not-retrospectively-reviewed
 LEG-10a46fe41343,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,394,XCTest,testPaletteFollowScrollOnlyOnKeyboardMove,False,legacy-not-retrospectively-reviewed
 LEG-a200d8d49660,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,408,XCTest,testPostExitZeroWaitsWithinGrace,False,legacy-not-retrospectively-reviewed
 LEG-81386f2e88fb,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,420,XCTest,testPostExitZeroRelaunchesWhenNewerOnDisk,False,legacy-not-retrospectively-reviewed
 LEG-0a6a0984d790,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,428,XCTest,testPostExitZeroFailsWhenSameVersion,False,legacy-not-retrospectively-reviewed
 LEG-0c5dce535e90,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,435,XCTest,testPostExitZeroFailsWhenInstalledUnreadable,False,legacy-not-retrospectively-reviewed
-LEG-e7512e55fbee,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,445,XCTest,testUpdateCommandStripsGtmuxVersion,False,legacy-not-retrospectively-reviewed
-LEG-c78dbac9a0ff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,457,XCTest,testUpdateCommandPinsBinDirWhenGiven,False,legacy-not-retrospectively-reviewed
-LEG-5cbaf520a6bf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,486,XCTest,testErroredIdleGetsItsOwnSectionAfterNeedsYou,False,legacy-not-retrospectively-reviewed
-LEG-e32f3423393f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,498,XCTest,testNoSectionOnAHealthyFleet,False,legacy-not-retrospectively-reviewed
+LEG-e7512e55fbee,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,446,XCTest,testUpdateCommandStripsGtmuxVersion,False,legacy-not-retrospectively-reviewed
+LEG-c78dbac9a0ff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,458,XCTest,testUpdateCommandPinsBinDirWhenGiven,False,legacy-not-retrospectively-reviewed
+LEG-5cbaf520a6bf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,487,XCTest,testErroredIdleGetsItsOwnSectionAfterNeedsYou,False,legacy-not-retrospectively-reviewed
+LEG-e32f3423393f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,499,XCTest,testNoSectionOnAHealthyFleet,False,legacy-not-retrospectively-reviewed
 LEG-c3a5a3b478f6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,511,XCTest,testTheStoreKnowsWhileARestoreRuns,False,legacy-not-retrospectively-reviewed
-LEG-69d3b32efcf1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,523,XCTest,testASecondBeginIsHarmless,False,legacy-not-retrospectively-reviewed
-LEG-7755b7861d71,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,533,XCTest,testPartialReceiptSurvivesReleaseNotesAndDoctorOutput,False,legacy-not-retrospectively-reviewed
+LEG-69d3b32efcf1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,522,XCTest,testASecondBeginIsHarmless,False,legacy-not-retrospectively-reviewed
+LEG-7755b7861d71,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,532,XCTest,testPartialReceiptSurvivesReleaseNotesAndDoctorOutput,False,legacy-not-retrospectively-reviewed
 LEG-a955b831c09b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ModelTests.swift,537,XCTest,testActivationFailureAndChineseReceiptRemainReadable,False,legacy-not-retrospectively-reviewed
 LEG-acc0b7337e97,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NewSessionControllerTests.swift,6,XCTest,testBlankNameLetsTmuxChoose,False,legacy-not-retrospectively-reviewed
 LEG-fca044986549,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NewSessionControllerTests.swift,10,XCTest,testNamedSessionPassesOneTrimmedArgument,False,legacy-not-retrospectively-reviewed
@@ -4587,31 +4587,31 @@ LEG-7072f20d97c1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotT
 LEG-f8fb86c20e80,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,214,XCTest,testRefusedWaitingSaysWhetherTheTextWasPasted,False,legacy-not-retrospectively-reviewed
 LEG-b59c3bff4945,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,248,XCTest,testPendingTextIsExported,False,legacy-not-retrospectively-reviewed
 LEG-b276a294dfc0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,272,XCTest,testEditorLifecycle,False,legacy-not-retrospectively-reviewed
-LEG-2c4c23aa235d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,293,XCTest,testSendResultsMapFromSendJSON,False,legacy-not-retrospectively-reviewed
-LEG-b0f7459fe635,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,309,XCTest,testRetryIsOfferedOnlyForAnUnconfirmedDelivery,False,legacy-not-retrospectively-reviewed
-LEG-c37c8d0ccd62,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,320,XCTest,testStatusLineSaysWhatHappened,False,legacy-not-retrospectively-reviewed
-LEG-335fd5542f68,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,337,XCTest,testOwnResultsAreLocalised,False,legacy-not-retrospectively-reviewed
-LEG-38754c83f597,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,363,XCTest,testDragTouchesOnlyTheMarks,False,legacy-not-retrospectively-reviewed
-LEG-d932a095b6e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,406,XCTest,testCanvasScalesTheCaptureOnce,False,legacy-not-retrospectively-reviewed
-LEG-28801797ae21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,415,XCTest,testSingleKeysChooseToolsAndColours,False,legacy-not-retrospectively-reviewed
-LEG-39d556406ba1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,434,XCTest,testTitleBarCarriesCopyAndSave,False,legacy-not-retrospectively-reviewed
-LEG-7b9001459e01,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,486,XCTest,testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt,False,legacy-not-retrospectively-reviewed
-LEG-db4948a3aa0c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,498,XCTest,testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile,False,legacy-not-retrospectively-reviewed
-LEG-81760e4e143f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,514,XCTest,testLateSaveCallbackCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
-LEG-5ba1ec98011e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,528,XCTest,testALongNoteDoesNotMoveTheCapture,False,legacy-not-retrospectively-reviewed
-LEG-13dea55a8f02,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,555,XCTest,testShowThePaneOnlyWhereALookHelps,False,legacy-not-retrospectively-reviewed
-LEG-b9e73d2bc658,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,566,XCTest,testRecentPaneIsTheOneLastTypedIn,False,legacy-not-retrospectively-reviewed
-LEG-b5df6c8754f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,582,XCTest,testTheEditorIsCompact,False,legacy-not-retrospectively-reviewed
-LEG-9eaebeb5b574,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,607,XCTest,testSaveNameIsShortAndPlainlyGtmux,False,legacy-not-retrospectively-reviewed
-LEG-bdee4816dac2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,616,XCTest,testOvalsAndSquares,False,legacy-not-retrospectively-reviewed
-LEG-17bdcecee7dc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,648,XCTest,testMosaicHidesWhatIsUnderIt,False,legacy-not-retrospectively-reviewed
-LEG-9d23ca56942b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,671,XCTest,testMosaicIsOpaqueBlocksOnScreen,False,legacy-not-retrospectively-reviewed
-LEG-41b4ddbe4cc8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,689,XCTest,testALineFollowsThePointer,False,legacy-not-retrospectively-reviewed
-LEG-ca4bd48b7b66,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,701,XCTest,testALineLeavesInkAlongItsPath,False,legacy-not-retrospectively-reviewed
-LEG-ffab4b0740cd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,714,XCTest,testDrawingALineWithThePointer,False,legacy-not-retrospectively-reviewed
-LEG-93b230468d3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,736,XCTest,testWidthsChangeStrokesAndText,False,legacy-not-retrospectively-reviewed
-LEG-b94c7d0ad710,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,751,XCTest,testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow,False,legacy-not-retrospectively-reviewed
-MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,SCW-003
+LEG-2c4c23aa235d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,291,XCTest,testSendResultsMapFromSendJSON,False,legacy-not-retrospectively-reviewed
+LEG-b0f7459fe635,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,307,XCTest,testRetryIsOfferedOnlyForAnUnconfirmedDelivery,False,legacy-not-retrospectively-reviewed
+LEG-c37c8d0ccd62,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,318,XCTest,testStatusLineSaysWhatHappened,False,legacy-not-retrospectively-reviewed
+LEG-335fd5542f68,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,335,XCTest,testOwnResultsAreLocalised,False,legacy-not-retrospectively-reviewed
+LEG-38754c83f597,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,361,XCTest,testDragTouchesOnlyTheMarks,False,legacy-not-retrospectively-reviewed
+LEG-d932a095b6e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,404,XCTest,testCanvasScalesTheCaptureOnce,False,legacy-not-retrospectively-reviewed
+LEG-28801797ae21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,413,XCTest,testSingleKeysChooseToolsAndColours,False,legacy-not-retrospectively-reviewed
+LEG-39d556406ba1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,432,XCTest,testTitleBarCarriesCopyAndSave,False,legacy-not-retrospectively-reviewed
+LEG-7b9001459e01,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,484,XCTest,testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt,False,legacy-not-retrospectively-reviewed
+LEG-db4948a3aa0c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,496,XCTest,testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile,False,legacy-not-retrospectively-reviewed
+LEG-81760e4e143f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,512,XCTest,testLateSaveCallbackCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
+LEG-5ba1ec98011e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,526,XCTest,testALongNoteDoesNotMoveTheCapture,False,legacy-not-retrospectively-reviewed
+LEG-13dea55a8f02,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,553,XCTest,testShowThePaneOnlyWhereALookHelps,False,legacy-not-retrospectively-reviewed
+LEG-b9e73d2bc658,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,564,XCTest,testRecentPaneIsTheOneLastTypedIn,False,legacy-not-retrospectively-reviewed
+LEG-b5df6c8754f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,580,XCTest,testTheEditorIsCompact,False,legacy-not-retrospectively-reviewed
+LEG-9eaebeb5b574,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,605,XCTest,testSaveNameIsShortAndPlainlyGtmux,False,legacy-not-retrospectively-reviewed
+LEG-bdee4816dac2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,614,XCTest,testOvalsAndSquares,False,legacy-not-retrospectively-reviewed
+LEG-17bdcecee7dc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,646,XCTest,testMosaicHidesWhatIsUnderIt,False,legacy-not-retrospectively-reviewed
+LEG-9d23ca56942b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,669,XCTest,testMosaicIsOpaqueBlocksOnScreen,False,legacy-not-retrospectively-reviewed
+LEG-41b4ddbe4cc8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,687,XCTest,testALineFollowsThePointer,False,legacy-not-retrospectively-reviewed
+LEG-ca4bd48b7b66,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,699,XCTest,testALineLeavesInkAlongItsPath,False,legacy-not-retrospectively-reviewed
+LEG-ffab4b0740cd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,712,XCTest,testDrawingALineWithThePointer,False,legacy-not-retrospectively-reviewed
+LEG-93b230468d3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,734,XCTest,testWidthsChangeStrokesAndText,False,legacy-not-retrospectively-reviewed
+LEG-b94c7d0ad710,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,749,XCTest,testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow,False,legacy-not-retrospectively-reviewed
+MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,"SCW-003,DCC-004"
 MAP-e7b5f07e2603,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift,20,reviewed-selector,testASC013SuccessAndErrorCloseActualDuplicatesBeforeAdmissionReturn,False,ASC-013
 MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
 MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
@@ -4914,7 +4914,7 @@ LEG-6b1813f7509a,L1,RN / mobile harness,mobileapp/e2e/fake-serve/seeds.test.ts,1
 LEG-d240b174d0df,L1,RN / mobile harness,mobileapp/e2e/fake-serve/seeds.test.ts,156,test,the stock report is unchanged until a suite seeds the full one,False,legacy-not-retrospectively-reviewed
 LEG-01e2c0d8a07a,L1,RN / mobile harness,mobileapp/e2e/fake-serve/seeds.test.ts,160,test,"the seeded plan groups by agent, under the names the usage sheet ids carry",False,legacy-not-retrospectively-reviewed
 LEG-e34f8145a818,L1,RN / mobile harness,mobileapp/e2e/fake-serve/seeds.test.ts,173,test,back to the stock world,False,legacy-not-retrospectively-reviewed
-MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,139,reviewed-selector,startFake,False,"CT-HTTP,HITL-008"
+MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005"
 LEG-a314cc5be23f,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts,8,test,"the stock fixture: one worker waiting, so needs_you, naming it",False,legacy-not-retrospectively-reviewed
 LEG-65bd4c2dfa5e,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts,13,test,nothing waiting is normal; the supervisor mid-turn is working; the supervisor waiting is hq_call,False,legacy-not-retrospectively-reviewed
 LEG-5d182318c546,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts,25,test,the longest waiting worker comes first,False,legacy-not-retrospectively-reviewed
@@ -6084,35 +6084,36 @@ MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolis
 MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003"
 MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,151,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003"
 LEG-3a8b9b641364,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,15,test,retire uses the same plain action name in the button and confirmation,False,legacy-not-retrospectively-reviewed
-LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,43,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
-LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,47,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed
-LEG-54ef4db42cca,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,51,test,past the doctor floor it is overdue,False,legacy-not-retrospectively-reviewed
-LEG-d80a9c342e61,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,72,test,"recent is a glance, not a page",False,legacy-not-retrospectively-reviewed
-LEG-31191424edac,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,76,test,"an empty topic is vocabulary, not content",False,legacy-not-retrospectively-reviewed
-LEG-4dd2d9d99d1f,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,82,test,a topic drill-down keeps the index order,False,legacy-not-retrospectively-reviewed
-LEG-ba54afc87524,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,86,test,the candidate spool is carried through,False,legacy-not-retrospectively-reviewed
-LEG-2f68b63fa3bf,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,91,test,"a base nobody has written to is empty, and says so once",False,legacy-not-retrospectively-reviewed
-LEG-f29e8b1d5913,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,99,test,says only what was actually recorded,False,legacy-not-retrospectively-reviewed
-LEG-7da1e24a91dd,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,113,test,a key longer than the id still splits when its first six words are the id,False,legacy-not-retrospectively-reviewed
-LEG-39d13134696c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,131,test,a key longer than the id whose first six words differ from it stays unsplit,False,legacy-not-retrospectively-reviewed
-LEG-4d87ef6c1da9,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,136,test,pulls a kebab key off the head,False,legacy-not-retrospectively-reviewed
-LEG-6794febc95b7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,145,test,a colon separates it too,False,legacy-not-retrospectively-reviewed
-LEG-9d0028113671,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,152,test,a hyphenated first word that is NOT the id keeps its place in the sentence,False,legacy-not-retrospectively-reviewed
-LEG-13648db19ec7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,181,test,"says the size, and the debt when there is one",False,legacy-not-retrospectively-reviewed
-LEG-d3809f227dfc,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,187,test,"a base of one entry says ""entry""",False,legacy-not-retrospectively-reviewed
-LEG-ebf719050535,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,191,test,"no base at all gets no row, rather than a row saying zero",False,legacy-not-retrospectively-reviewed
-LEG-7cb99c830f54,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,206,it,"finds by title, in either language",False,legacy-not-retrospectively-reviewed
-LEG-2d5f2475937d,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,211,it,"finds by id, because that is how HQ names one in a dispatch",False,legacy-not-retrospectively-reviewed
-LEG-4a2a60013bbe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,215,it,"finds by topic, so ""corrections"" narrows to the topic",False,legacy-not-retrospectively-reviewed
-LEG-3e1684dcb395,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,219,it,ignores case,False,legacy-not-retrospectively-reviewed
-LEG-de27465874a2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,224,it,"makes every term match, so two words narrow instead of widen",False,legacy-not-retrospectively-reviewed
-LEG-342ac65d19e4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,229,it,"returns nothing for an empty query — the caller shows the index, not everything",False,legacy-not-retrospectively-reviewed
-LEG-8da85bf567ff,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,238,it,"reads the axes as one line, with a ? while the kind is a guess",False,legacy-not-retrospectively-reviewed
-LEG-e831d8e7cc17,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,244,it,"offers gtmux carrying for hq / machine / repo, the issue for everyone, by-hand for none",False,legacy-not-retrospectively-reviewed
+LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,40,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
+LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,44,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed
+LEG-54ef4db42cca,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,48,test,past the doctor floor it is overdue,False,legacy-not-retrospectively-reviewed
+LEG-d80a9c342e61,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,69,test,"recent is a glance, not a page",False,legacy-not-retrospectively-reviewed
+LEG-31191424edac,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,73,test,"an empty topic is vocabulary, not content",False,legacy-not-retrospectively-reviewed
+LEG-4dd2d9d99d1f,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,79,test,a topic drill-down keeps the index order,False,legacy-not-retrospectively-reviewed
+LEG-ba54afc87524,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,83,test,the candidate spool is carried through,False,legacy-not-retrospectively-reviewed
+LEG-2f68b63fa3bf,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,88,test,"a base nobody has written to is empty, and says so once",False,legacy-not-retrospectively-reviewed
+LEG-f29e8b1d5913,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,96,test,says only what was actually recorded,False,legacy-not-retrospectively-reviewed
+LEG-7da1e24a91dd,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,110,test,a key longer than the id still splits when its first six words are the id,False,legacy-not-retrospectively-reviewed
+LEG-39d13134696c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,128,test,a key longer than the id whose first six words differ from it stays unsplit,False,legacy-not-retrospectively-reviewed
+LEG-4d87ef6c1da9,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,133,test,pulls a kebab key off the head,False,legacy-not-retrospectively-reviewed
+LEG-6794febc95b7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,142,test,a colon separates it too,False,legacy-not-retrospectively-reviewed
+LEG-9d0028113671,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,149,test,a hyphenated first word that is NOT the id keeps its place in the sentence,False,legacy-not-retrospectively-reviewed
+LEG-13648db19ec7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,178,test,"says the size, and the debt when there is one",False,legacy-not-retrospectively-reviewed
+LEG-d3809f227dfc,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,184,test,"a base of one entry says ""entry""",False,legacy-not-retrospectively-reviewed
+LEG-ebf719050535,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,188,test,"no base at all gets no row, rather than a row saying zero",False,legacy-not-retrospectively-reviewed
+LEG-7cb99c830f54,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,203,it,"finds by title, in either language",False,legacy-not-retrospectively-reviewed
+LEG-2d5f2475937d,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,208,it,"finds by id, because that is how HQ names one in a dispatch",False,legacy-not-retrospectively-reviewed
+LEG-4a2a60013bbe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,212,it,"finds by topic, so ""corrections"" narrows to the topic",False,legacy-not-retrospectively-reviewed
+LEG-3e1684dcb395,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,216,it,ignores case,False,legacy-not-retrospectively-reviewed
+LEG-de27465874a2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,221,it,"makes every term match, so two words narrow instead of widen",False,legacy-not-retrospectively-reviewed
+LEG-342ac65d19e4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,226,it,"returns nothing for an empty query — the caller shows the index, not everything",False,legacy-not-retrospectively-reviewed
+LEG-8da85bf567ff,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,235,it,"reads the axes as one line, with a ? while the kind is a guess",False,legacy-not-retrospectively-reviewed
+LEG-e831d8e7cc17,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,241,it,"offers gtmux carrying for hq / machine / repo, the issue for everyone, by-hand for none",False,legacy-not-retrospectively-reviewed
 LEG-b19ff8d8d88c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,257,it,"names the audience in one word, both languages",False,legacy-not-retrospectively-reviewed
-LEG-bbceba0186d3,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,269,it,shows the alternate half to a reader of the other language,False,legacy-not-retrospectively-reviewed
-LEG-a430e138ff3a,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,273,it,"falls back to the source with a tag, and an older serve reads untagged",False,legacy-not-retrospectively-reviewed
-LEG-6f6fb08f05f2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,279,it,finds an entry by its other half,False,legacy-not-retrospectively-reviewed
+LEG-bbceba0186d3,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,261,it,shows the alternate half to a reader of the other language,False,legacy-not-retrospectively-reviewed
+LEG-a430e138ff3a,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,265,it,"falls back to the source with a tag, and an older serve reads untagged",False,legacy-not-retrospectively-reviewed
+LEG-6f6fb08f05f2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,271,it,finds an entry by its other half,False,legacy-not-retrospectively-reviewed
+MAP-eeedabe69748,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,14,reviewed-selector,retire confirmation uses plain wording and keeps ledger reason note,False,DCC-005
 LEG-265ef2b14e7e,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,6,test,default HQ lookup is visible and is different from a standing HQ instruction,False,legacy-not-retrospectively-reviewed
 LEG-1ffb0b44117e,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,16,test,"planning, recorded application and product feedback do not promise agent loading or a product release",False,legacy-not-retrospectively-reviewed
 LEG-93dc2b85a3d0,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,26,test,legacy and future scopes remain unknown rather than being guessed as HQ-only or already applied,False,legacy-not-retrospectively-reviewed
@@ -6294,11 +6295,11 @@ LEG-1fe3961a69a3,L1,RN / mobile harness,mobileapp/src/state/history.test.ts,97,i
 LEG-31aca98cd111,L1,RN / mobile harness,mobileapp/src/state/history.test.ts,105,it,"reads the new shape back, and survives junk",False,legacy-not-retrospectively-reviewed
 LEG-a7a4f65aa472,L1,RN / mobile harness,mobileapp/src/state/history.test.ts,114,it,"removes the entry everywhere, so it cannot reappear from the tail",False,legacy-not-retrospectively-reviewed
 LEG-e1aef6f39ec7,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,7,test,labels,False,legacy-not-retrospectively-reviewed
-LEG-e89cd5d55dad,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,23,test,the chip line drops trademark marks and the word CPU,False,legacy-not-retrospectively-reviewed
-LEG-03ae0a78b995,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,35,test,"asks once while fresh, and an unreachable answer does not replace a good one",False,legacy-not-retrospectively-reviewed
-LEG-26ccd11006a5,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,46,test,"another credential for the same address is asked again, never served the cached answer",False,legacy-not-retrospectively-reviewed
-LEG-496fad833628,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,55,test,an answer older than five minutes is asked again; questions in flight are shared,False,legacy-not-retrospectively-reviewed
-LEG-805d010f2897,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,72,test,a refusal replaces a good answer (only silence keeps it),False,legacy-not-retrospectively-reviewed
+LEG-e89cd5d55dad,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,20,test,the chip line drops trademark marks and the word CPU,False,legacy-not-retrospectively-reviewed
+LEG-03ae0a78b995,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,32,test,"asks once while fresh, and an unreachable answer does not replace a good one",False,legacy-not-retrospectively-reviewed
+LEG-26ccd11006a5,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,43,test,"another credential for the same address is asked again, never served the cached answer",False,legacy-not-retrospectively-reviewed
+LEG-496fad833628,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,52,test,an answer older than five minutes is asked again; questions in flight are shared,False,legacy-not-retrospectively-reviewed
+LEG-805d010f2897,L1,RN / mobile harness,mobileapp/src/state/hostInfo.test.ts,69,test,a refusal replaces a good answer (only silence keeps it),False,legacy-not-retrospectively-reviewed
 LEG-2174d766e821,L1,RN / mobile harness,mobileapp/src/state/hqMemory.test.ts,23,it,"is the endpoint on the paired Mac, however the base is spelled",False,legacy-not-retrospectively-reviewed
 LEG-680190faaa4b,L1,RN / mobile harness,mobileapp/src/state/hqMemory.test.ts,30,it,"says the SIZE, not just that a copy exists",False,legacy-not-retrospectively-reviewed
 LEG-9b4b81b01284,L1,RN / mobile harness,mobileapp/src/state/hqMemory.test.ts,38,it,"never claims the iPhone backup ran, because iOS will not say",False,legacy-not-retrospectively-reviewed
@@ -6678,12 +6679,6 @@ LEG-570d49e784eb,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,1
 LEG-8ddb135d5819,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,207,test.each(),emphasis preserves an actionable nested link: %s,True,legacy-not-retrospectively-reviewed
 LEG-22184a07bca3,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,215,test,"nested local links keep scoped file open, while code and unsafe URLs stay inert",False,legacy-not-retrospectively-reviewed
 MAP-7b7ea91cf1fc,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,192,reviewed-selector,MCE-001 angle-delimited document links open the exact filename,False,MCE-001
-LEG-43cadc3b96e0,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,4,it,returns null inside the dead zone,False,legacy-not-retrospectively-reviewed
-LEG-1ec9ebc183e8,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,10,it,maps the dominant horizontal axis past the threshold,False,legacy-not-retrospectively-reviewed
-LEG-1b9fae0acb02,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,15,it,maps the dominant vertical axis past the threshold,False,legacy-not-retrospectively-reviewed
-LEG-2284f6fca5bc,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,20,it,picks the larger axis on a diagonal,False,legacy-not-retrospectively-reviewed
-LEG-14f91bd9e586,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,25,it,honors a custom threshold,False,legacy-not-retrospectively-reviewed
-LEG-9ec137f5325a,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,30,it,registers once either axis clears the threshold (one axis still small),False,legacy-not-retrospectively-reviewed
 LEG-a9850cee0670,L2,RN / mobile harness,mobileapp/src/ui/NativeTerm.android.test.tsx,14,test,"Android terminal has one colored selectable paragraph, readable defaults and working links",False,legacy-not-retrospectively-reviewed
 LEG-bd863a2d262c,L2,RN / mobile harness,mobileapp/src/ui/NativeTerm.android.test.tsx,26,test,Android system selection holds the capture until its action mode ends,False,legacy-not-retrospectively-reviewed
 MAP-7301e6f19975,L2,reviewed implementation,mobileapp/src/ui/NativeTerm.history.test.tsx,23,reviewed-selector,history survives released gestures and polls beyond the thaw delay until an explicit live jump,False,MEX-002
@@ -7168,17 +7163,17 @@ LEG-66d642b0f331,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,7
 LEG-f425ab356f03,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,78,it,offers the diff only where there is a repo,False,legacy-not-retrospectively-reviewed
 LEG-275bf38055e9,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,89,it,offers nothing that cannot be undone,False,legacy-not-retrospectively-reviewed
 LEG-44c99ec2882a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,100,it,names the pane the way every other surface does,False,legacy-not-retrospectively-reviewed
-LEG-6c9824c4082e,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,112,test,tapping the row is not an action,False,legacy-not-retrospectively-reviewed
-LEG-e780ae5fc0ef,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,119,test,a blocked session leads with answering it,False,legacy-not-retrospectively-reviewed
-LEG-5b9e0320c101,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,126,test,a session that is not blocked has nothing to answer,False,legacy-not-retrospectively-reviewed
-LEG-3eb20402de6a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,131,test,every session can be driven or handed to the supervisor,False,legacy-not-retrospectively-reviewed
-LEG-96ba01da3ff3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,137,test,"a sensed session offers none of the talking actions, and says why it cannot jump",False,legacy-not-retrospectively-reviewed
-LEG-0cf70d034141,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,146,test,the read-only actions come last,False,legacy-not-retrospectively-reviewed
-LEG-dab44716d9f2,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,157,test,jumping to it on the Mac is never buried,False,legacy-not-retrospectively-reviewed
-LEG-4a6ecd1359f3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,172,it,splits the list into its declared groups,False,legacy-not-retrospectively-reviewed
-LEG-64b90d3f9879,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,177,it,never reorders — the order encodes a decision of its own,False,legacy-not-retrospectively-reviewed
-LEG-c92d2410f9e8,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,184,it,does not merge two runs of the same group that are apart,False,legacy-not-retrospectively-reviewed
-LEG-efb8f2e0a86f,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,191,it,has nothing to group when there is nothing,False,legacy-not-retrospectively-reviewed
+LEG-6c9824c4082e,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,107,test,tapping the row is not an action,False,legacy-not-retrospectively-reviewed
+LEG-e780ae5fc0ef,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,114,test,a blocked session leads with answering it,False,legacy-not-retrospectively-reviewed
+LEG-5b9e0320c101,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,121,test,a session that is not blocked has nothing to answer,False,legacy-not-retrospectively-reviewed
+LEG-3eb20402de6a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,126,test,every session can be driven or handed to the supervisor,False,legacy-not-retrospectively-reviewed
+LEG-96ba01da3ff3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,132,test,"a sensed session offers none of the talking actions, and says why it cannot jump",False,legacy-not-retrospectively-reviewed
+LEG-0cf70d034141,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,141,test,the read-only actions come last,False,legacy-not-retrospectively-reviewed
+LEG-dab44716d9f2,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,152,test,jumping to it on the Mac is never buried,False,legacy-not-retrospectively-reviewed
+LEG-4a6ecd1359f3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,167,it,splits the list into its declared groups,False,legacy-not-retrospectively-reviewed
+LEG-64b90d3f9879,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,172,it,never reorders — the order encodes a decision of its own,False,legacy-not-retrospectively-reviewed
+LEG-c92d2410f9e8,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,179,it,does not merge two runs of the same group that are apart,False,legacy-not-retrospectively-reviewed
+LEG-efb8f2e0a86f,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,186,it,has nothing to group when there is nothing,False,legacy-not-retrospectively-reviewed
 LEG-6344e7ef51db,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,14,test.each(),%s,True,legacy-not-retrospectively-reviewed
 LEG-10e6c745cf1c,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,20,test,"the draft case names the cause and offers no override, because there is none",False,legacy-not-retrospectively-reviewed
 LEG-5de7bad6281d,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,32,test,"a pane that is asking says to answer it, and offers no retry that cannot get past it",False,legacy-not-retrospectively-reviewed

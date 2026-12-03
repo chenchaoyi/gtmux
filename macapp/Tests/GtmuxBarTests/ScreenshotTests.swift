@@ -278,8 +278,6 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(c.isOpen)
         first.orderOut(nil) // out of sight, like a minimised window
         XCTAssertTrue(c.isOpen, "a window that is not visible still holds the work")
-        c.bringToFront()
-        XCTAssertTrue(first.isVisible)
         XCTAssertTrue(c.isCurrent(first))
         let doc2 = ScreenshotDocument(image: blankImage(width: 80, height: 60), pointSize: CGSize(width: 80, height: 60))
         c.show(doc: doc2, captureFile: URL(fileURLWithPath: "/tmp/gtmux-test-2.png"), target: nil, store: store, l10n: L10n.shared)

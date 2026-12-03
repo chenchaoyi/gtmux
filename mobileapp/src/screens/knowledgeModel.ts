@@ -16,7 +16,7 @@
 // The rules below are judgments (what leads, what counts as overdue, what a topic with no
 // entries means), which is why they live here and are tested, rather than in the view.
 
-import {knowledgeTopic, knowledgeKind, knowledgeProvenance, knowledgeUse, isStandingKnowledgeUse} from './knowledgePresentation';
+import {knowledgeTopic, knowledgeKind, knowledgeProvenance, isStandingKnowledgeUse} from './knowledgePresentation';
 import {KnowledgeCandidateItem, KnowledgeEntry, KnowledgeIndex, KnowledgeTopic} from '../api/client';
 
 /**
@@ -250,11 +250,6 @@ export function displayTitle(e: KnowledgeEntry, zh: boolean): string {
   return r.tag ? `${r.title} [${r.tag}]` : r.title;
 }
 
-/** The one word an audience wears on every screen. */
-export function audienceWord(audience: string | undefined, zh: boolean): string {
-  return audience ? knowledgeUse(audience, zh) : '';
-}
-
 /**
  * axesLine renders the three axes as one line of metadata: what it is (with a ? while
  * the kind is only the migration's guess), where it came from and how often, who must
@@ -298,22 +293,6 @@ export function actsFor(e: KnowledgeEntry): EntryAct[] {
     }
     default:
       return [{kind: 'land', id: e.id}, {kind: 'withdraw', id: e.id}, {kind: 'retire', id: e.id}];
-  }
-}
-
-/** The button's words for an act — the literal thing that happens. */
-export function actButtonLabel(a: EntryAct, zh: boolean): string {
-  switch (a.kind) {
-    case 'carry':
-      return zh ? '写入指令…' : 'Write instructions…';
-    case 'feedback':
-      return zh ? '反馈给 gtmux ↗' : 'Feedback to gtmux ↗';
-    case 'land':
-      return zh ? '记录应用结果…' : 'Record result…';
-    case 'withdraw':
-      return zh ? '取消本次安排…' : 'Cancel this plan…';
-    case 'retire':
-      return zh ? '标记为不再适用…' : 'Mark as no longer applicable…';
   }
 }
 

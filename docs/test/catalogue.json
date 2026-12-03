@@ -35834,7 +35834,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
-      "sha256": "06dc94c0b86d443c05bd34db06d490ebdab7259af4617af5089cbe7cc237765f",
+      "sha256": "994d8cb227ce7be96d4cbc7c1d3212bbaccacdbdad927d2c65891a2105203818",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -35917,7 +35917,7 @@
           "name": "testLandingCarriesTheViewedRevision",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION"
+          "design": "KBCARRIER-REVISION,DCC-004"
         }
       ]
     },
@@ -36976,7 +36976,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/ModelTests.swift": {
-      "sha256": "9c324aa4377480657f20bf52a19e0ad46ef6d24a92fdf176dbde0081925a6e09",
+      "sha256": "6514af53c170c6c3b86de02e9e7b6f1fd8e6022a04d9db053de0a73dc08fddda",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37014,7 +37014,7 @@
         },
         {
           "id": "LEG-149c266a2b9e",
-          "line": 35,
+          "line": 36,
           "kind": "XCTest",
           "name": "testNeutralAgentSharesIdleWithoutInventingCompletion",
           "dynamic": false,
@@ -37022,7 +37022,7 @@
         },
         {
           "id": "LEG-9abad92b4c3a",
-          "line": 49,
+          "line": 50,
           "kind": "XCTest",
           "name": "testRelativeTime",
           "dynamic": false,
@@ -37038,7 +37038,7 @@
         },
         {
           "id": "LEG-9ad5ad7e6638",
-          "line": 68,
+          "line": 69,
           "kind": "XCTest",
           "name": "testUnknownIdleDurationDoesNotUseWindowActivity",
           "dynamic": false,
@@ -37046,7 +37046,7 @@
         },
         {
           "id": "LEG-0eeca4025fc9",
-          "line": 82,
+          "line": 83,
           "kind": "XCTest",
           "name": "testAgentMonogram",
           "dynamic": false,
@@ -37054,7 +37054,7 @@
         },
         {
           "id": "LEG-353ac54df0e3",
-          "line": 92,
+          "line": 93,
           "kind": "XCTest",
           "name": "testDecodeTmuxAgent",
           "dynamic": false,
@@ -37062,7 +37062,7 @@
         },
         {
           "id": "LEG-b091233b377d",
-          "line": 109,
+          "line": 110,
           "kind": "XCTest",
           "name": "testDecodeNativeAgent",
           "dynamic": false,
@@ -37070,7 +37070,7 @@
         },
         {
           "id": "LEG-4027bd9845f5",
-          "line": 122,
+          "line": 123,
           "kind": "XCTest",
           "name": "testDecodeDesktopCodexClientWithoutChangingNativeIdentity",
           "dynamic": false,
@@ -37086,7 +37086,7 @@
         },
         {
           "id": "LEG-d5263e2e2ab5",
-          "line": 154,
+          "line": 155,
           "kind": "XCTest",
           "name": "testDecodeIconField",
           "dynamic": false,
@@ -37102,7 +37102,7 @@
         },
         {
           "id": "LEG-3abee28ab925",
-          "line": 181,
+          "line": 182,
           "kind": "XCTest",
           "name": "testCountsAndBadge",
           "dynamic": false,
@@ -37110,7 +37110,7 @@
         },
         {
           "id": "LEG-68abd3b0ed64",
-          "line": 191,
+          "line": 192,
           "kind": "XCTest",
           "name": "testBadgeFallsBackToWorking",
           "dynamic": false,
@@ -37118,7 +37118,7 @@
         },
         {
           "id": "LEG-62c4f97c8370",
-          "line": 197,
+          "line": 198,
           "kind": "XCTest",
           "name": "testBadgeIdleHasNoCount",
           "dynamic": false,
@@ -37126,7 +37126,7 @@
         },
         {
           "id": "LEG-3b74791b84aa",
-          "line": 204,
+          "line": 205,
           "kind": "XCTest",
           "name": "testSectionsOrderAndNonEmpty",
           "dynamic": false,
@@ -37142,7 +37142,7 @@
         },
         {
           "id": "LEG-1205a704e44e",
-          "line": 243,
+          "line": 244,
           "kind": "XCTest",
           "name": "testHQStateResolverPriority",
           "dynamic": false,
@@ -37182,7 +37182,7 @@
         },
         {
           "id": "LEG-d08497e5f60e",
-          "line": 319,
+          "line": 320,
           "kind": "XCTest",
           "name": "testSupervisorExcludedFromSections",
           "dynamic": false,
@@ -37190,7 +37190,7 @@
         },
         {
           "id": "LEG-008ed7a6b10c",
-          "line": 331,
+          "line": 332,
           "kind": "XCTest",
           "name": "testFuzzySearch",
           "dynamic": false,
@@ -37198,7 +37198,7 @@
         },
         {
           "id": "LEG-61362db10e5a",
-          "line": 339,
+          "line": 340,
           "kind": "XCTest",
           "name": "testNotifyRequestDecode",
           "dynamic": false,
@@ -37222,7 +37222,7 @@
         },
         {
           "id": "LEG-9a1ec4e63e81",
-          "line": 381,
+          "line": 382,
           "kind": "XCTest",
           "name": "testPaletteWrapNavigation",
           "dynamic": false,
@@ -37270,7 +37270,7 @@
         },
         {
           "id": "LEG-e7512e55fbee",
-          "line": 445,
+          "line": 446,
           "kind": "XCTest",
           "name": "testUpdateCommandStripsGtmuxVersion",
           "dynamic": false,
@@ -37278,7 +37278,7 @@
         },
         {
           "id": "LEG-c78dbac9a0ff",
-          "line": 457,
+          "line": 458,
           "kind": "XCTest",
           "name": "testUpdateCommandPinsBinDirWhenGiven",
           "dynamic": false,
@@ -37286,7 +37286,7 @@
         },
         {
           "id": "LEG-5cbaf520a6bf",
-          "line": 486,
+          "line": 487,
           "kind": "XCTest",
           "name": "testErroredIdleGetsItsOwnSectionAfterNeedsYou",
           "dynamic": false,
@@ -37294,7 +37294,7 @@
         },
         {
           "id": "LEG-e32f3423393f",
-          "line": 498,
+          "line": 499,
           "kind": "XCTest",
           "name": "testNoSectionOnAHealthyFleet",
           "dynamic": false,
@@ -37310,7 +37310,7 @@
         },
         {
           "id": "LEG-69d3b32efcf1",
-          "line": 523,
+          "line": 522,
           "kind": "XCTest",
           "name": "testASecondBeginIsHarmless",
           "dynamic": false,
@@ -37318,7 +37318,7 @@
         },
         {
           "id": "LEG-7755b7861d71",
-          "line": 533,
+          "line": 532,
           "kind": "XCTest",
           "name": "testPartialReceiptSurvivesReleaseNotesAndDoctorOutput",
           "dynamic": false,
@@ -38788,7 +38788,7 @@
       "sha256": "8417bd98aeea1b084b08033d32e984ba805fdbc471fbc8492529b0470f081e26"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift": {
-      "sha256": "85f363b45fd6a7e333c60d279526dc20da28cf7c132e22d5505d9054b77898ea",
+      "sha256": "e0cac17bd64a64a5b3724173f03cb92cb128f5896cc83cdaecc6904843ca719a",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -38930,7 +38930,7 @@
         },
         {
           "id": "LEG-2c4c23aa235d",
-          "line": 293,
+          "line": 291,
           "kind": "XCTest",
           "name": "testSendResultsMapFromSendJSON",
           "dynamic": false,
@@ -38938,7 +38938,7 @@
         },
         {
           "id": "LEG-b0f7459fe635",
-          "line": 309,
+          "line": 307,
           "kind": "XCTest",
           "name": "testRetryIsOfferedOnlyForAnUnconfirmedDelivery",
           "dynamic": false,
@@ -38946,7 +38946,7 @@
         },
         {
           "id": "LEG-c37c8d0ccd62",
-          "line": 320,
+          "line": 318,
           "kind": "XCTest",
           "name": "testStatusLineSaysWhatHappened",
           "dynamic": false,
@@ -38954,7 +38954,7 @@
         },
         {
           "id": "LEG-335fd5542f68",
-          "line": 337,
+          "line": 335,
           "kind": "XCTest",
           "name": "testOwnResultsAreLocalised",
           "dynamic": false,
@@ -38962,7 +38962,7 @@
         },
         {
           "id": "LEG-38754c83f597",
-          "line": 363,
+          "line": 361,
           "kind": "XCTest",
           "name": "testDragTouchesOnlyTheMarks",
           "dynamic": false,
@@ -38970,7 +38970,7 @@
         },
         {
           "id": "LEG-d932a095b6e3",
-          "line": 406,
+          "line": 404,
           "kind": "XCTest",
           "name": "testCanvasScalesTheCaptureOnce",
           "dynamic": false,
@@ -38978,7 +38978,7 @@
         },
         {
           "id": "LEG-28801797ae21",
-          "line": 415,
+          "line": 413,
           "kind": "XCTest",
           "name": "testSingleKeysChooseToolsAndColours",
           "dynamic": false,
@@ -38986,7 +38986,7 @@
         },
         {
           "id": "LEG-39d556406ba1",
-          "line": 434,
+          "line": 432,
           "kind": "XCTest",
           "name": "testTitleBarCarriesCopyAndSave",
           "dynamic": false,
@@ -38994,7 +38994,7 @@
         },
         {
           "id": "LEG-7b9001459e01",
-          "line": 486,
+          "line": 484,
           "kind": "XCTest",
           "name": "testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt",
           "dynamic": false,
@@ -39002,7 +39002,7 @@
         },
         {
           "id": "LEG-db4948a3aa0c",
-          "line": 498,
+          "line": 496,
           "kind": "XCTest",
           "name": "testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile",
           "dynamic": false,
@@ -39010,7 +39010,7 @@
         },
         {
           "id": "LEG-81760e4e143f",
-          "line": 514,
+          "line": 512,
           "kind": "XCTest",
           "name": "testLateSaveCallbackCannotCloseANewerEditor",
           "dynamic": false,
@@ -39018,7 +39018,7 @@
         },
         {
           "id": "LEG-5ba1ec98011e",
-          "line": 528,
+          "line": 526,
           "kind": "XCTest",
           "name": "testALongNoteDoesNotMoveTheCapture",
           "dynamic": false,
@@ -39026,7 +39026,7 @@
         },
         {
           "id": "LEG-13dea55a8f02",
-          "line": 555,
+          "line": 553,
           "kind": "XCTest",
           "name": "testShowThePaneOnlyWhereALookHelps",
           "dynamic": false,
@@ -39034,7 +39034,7 @@
         },
         {
           "id": "LEG-b9e73d2bc658",
-          "line": 566,
+          "line": 564,
           "kind": "XCTest",
           "name": "testRecentPaneIsTheOneLastTypedIn",
           "dynamic": false,
@@ -39042,7 +39042,7 @@
         },
         {
           "id": "LEG-b5df6c8754f5",
-          "line": 582,
+          "line": 580,
           "kind": "XCTest",
           "name": "testTheEditorIsCompact",
           "dynamic": false,
@@ -39050,7 +39050,7 @@
         },
         {
           "id": "LEG-9eaebeb5b574",
-          "line": 607,
+          "line": 605,
           "kind": "XCTest",
           "name": "testSaveNameIsShortAndPlainlyGtmux",
           "dynamic": false,
@@ -39058,7 +39058,7 @@
         },
         {
           "id": "LEG-bdee4816dac2",
-          "line": 616,
+          "line": 614,
           "kind": "XCTest",
           "name": "testOvalsAndSquares",
           "dynamic": false,
@@ -39066,7 +39066,7 @@
         },
         {
           "id": "LEG-17bdcecee7dc",
-          "line": 648,
+          "line": 646,
           "kind": "XCTest",
           "name": "testMosaicHidesWhatIsUnderIt",
           "dynamic": false,
@@ -39074,7 +39074,7 @@
         },
         {
           "id": "LEG-9d23ca56942b",
-          "line": 671,
+          "line": 669,
           "kind": "XCTest",
           "name": "testMosaicIsOpaqueBlocksOnScreen",
           "dynamic": false,
@@ -39082,7 +39082,7 @@
         },
         {
           "id": "LEG-41b4ddbe4cc8",
-          "line": 689,
+          "line": 687,
           "kind": "XCTest",
           "name": "testALineFollowsThePointer",
           "dynamic": false,
@@ -39090,7 +39090,7 @@
         },
         {
           "id": "LEG-ca4bd48b7b66",
-          "line": 701,
+          "line": 699,
           "kind": "XCTest",
           "name": "testALineLeavesInkAlongItsPath",
           "dynamic": false,
@@ -39098,7 +39098,7 @@
         },
         {
           "id": "LEG-ffab4b0740cd",
-          "line": 714,
+          "line": 712,
           "kind": "XCTest",
           "name": "testDrawingALineWithThePointer",
           "dynamic": false,
@@ -39106,7 +39106,7 @@
         },
         {
           "id": "LEG-93b230468d3e",
-          "line": 736,
+          "line": 734,
           "kind": "XCTest",
           "name": "testWidthsChangeStrokesAndText",
           "dynamic": false,
@@ -39114,7 +39114,7 @@
         },
         {
           "id": "LEG-b94c7d0ad710",
-          "line": 751,
+          "line": 749,
           "kind": "XCTest",
           "name": "testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow",
           "dynamic": false,
@@ -39127,7 +39127,7 @@
           "name": "testRefusedWaitingWithoutEvidenceStaysUnconfirmed",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-003"
+          "design": "SCW-003,DCC-004"
         }
       ]
     },
@@ -42157,15 +42157,15 @@
       "cases": [
         {
           "id": "MAP-f2ed2637baa9",
-          "line": 139,
+          "line": 137,
           "kind": "reviewed-selector",
           "name": "startFake",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP,HITL-008"
+          "design": "CT-HTTP,HITL-008,DCC-005"
         }
       ],
-      "sha256": "c4c36ec8a01e28529b3cba7be0de9fe4c9e809ede8a7e20fbc88ce9642ffc726"
+      "sha256": "0bc17a3c93e46372e9b1bb41a0a4c2a219d0493d4967f08193355d49840bf0f5"
     },
     "mobileapp/e2e/fake-serve/verdict.test.ts": {
       "sha256": "466b40dc8d9f58a6ea36925cb8403906250465356cddcd05a89dae55b77f5f12",
@@ -51474,7 +51474,7 @@
       ]
     },
     "mobileapp/src/screens/knowledgeModel.test.ts": {
-      "sha256": "7400c5d4296f6dcbdf940a1451df33376ab971494dbec60523bf6b5585935b97",
+      "sha256": "02210266f828d8e7150394e00adadd3e4336d53255064c2e31ce2b089cc5996d",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -51488,7 +51488,7 @@
         },
         {
           "id": "LEG-f682d9a118c4",
-          "line": 43,
+          "line": 40,
           "kind": "test",
           "name": "only entries still waiting to be carried are in it",
           "dynamic": false,
@@ -51496,7 +51496,7 @@
         },
         {
           "id": "LEG-00ffbe8c30fe",
-          "line": 47,
+          "line": 44,
           "kind": "test",
           "name": "a landed promotion is done, not pending",
           "dynamic": false,
@@ -51504,7 +51504,7 @@
         },
         {
           "id": "LEG-54ef4db42cca",
-          "line": 51,
+          "line": 48,
           "kind": "test",
           "name": "past the doctor floor it is overdue",
           "dynamic": false,
@@ -51512,7 +51512,7 @@
         },
         {
           "id": "LEG-d80a9c342e61",
-          "line": 72,
+          "line": 69,
           "kind": "test",
           "name": "recent is a glance, not a page",
           "dynamic": false,
@@ -51520,7 +51520,7 @@
         },
         {
           "id": "LEG-31191424edac",
-          "line": 76,
+          "line": 73,
           "kind": "test",
           "name": "an empty topic is vocabulary, not content",
           "dynamic": false,
@@ -51528,7 +51528,7 @@
         },
         {
           "id": "LEG-4dd2d9d99d1f",
-          "line": 82,
+          "line": 79,
           "kind": "test",
           "name": "a topic drill-down keeps the index order",
           "dynamic": false,
@@ -51536,7 +51536,7 @@
         },
         {
           "id": "LEG-ba54afc87524",
-          "line": 86,
+          "line": 83,
           "kind": "test",
           "name": "the candidate spool is carried through",
           "dynamic": false,
@@ -51544,7 +51544,7 @@
         },
         {
           "id": "LEG-2f68b63fa3bf",
-          "line": 91,
+          "line": 88,
           "kind": "test",
           "name": "a base nobody has written to is empty, and says so once",
           "dynamic": false,
@@ -51552,7 +51552,7 @@
         },
         {
           "id": "LEG-f29e8b1d5913",
-          "line": 99,
+          "line": 96,
           "kind": "test",
           "name": "says only what was actually recorded",
           "dynamic": false,
@@ -51560,7 +51560,7 @@
         },
         {
           "id": "LEG-7da1e24a91dd",
-          "line": 113,
+          "line": 110,
           "kind": "test",
           "name": "a key longer than the id still splits when its first six words are the id",
           "dynamic": false,
@@ -51568,7 +51568,7 @@
         },
         {
           "id": "LEG-39d13134696c",
-          "line": 131,
+          "line": 128,
           "kind": "test",
           "name": "a key longer than the id whose first six words differ from it stays unsplit",
           "dynamic": false,
@@ -51576,7 +51576,7 @@
         },
         {
           "id": "LEG-4d87ef6c1da9",
-          "line": 136,
+          "line": 133,
           "kind": "test",
           "name": "pulls a kebab key off the head",
           "dynamic": false,
@@ -51584,7 +51584,7 @@
         },
         {
           "id": "LEG-6794febc95b7",
-          "line": 145,
+          "line": 142,
           "kind": "test",
           "name": "a colon separates it too",
           "dynamic": false,
@@ -51592,7 +51592,7 @@
         },
         {
           "id": "LEG-9d0028113671",
-          "line": 152,
+          "line": 149,
           "kind": "test",
           "name": "a hyphenated first word that is NOT the id keeps its place in the sentence",
           "dynamic": false,
@@ -51600,7 +51600,7 @@
         },
         {
           "id": "LEG-13648db19ec7",
-          "line": 181,
+          "line": 178,
           "kind": "test",
           "name": "says the size, and the debt when there is one",
           "dynamic": false,
@@ -51608,7 +51608,7 @@
         },
         {
           "id": "LEG-d3809f227dfc",
-          "line": 187,
+          "line": 184,
           "kind": "test",
           "name": "a base of one entry says \"entry\"",
           "dynamic": false,
@@ -51616,7 +51616,7 @@
         },
         {
           "id": "LEG-ebf719050535",
-          "line": 191,
+          "line": 188,
           "kind": "test",
           "name": "no base at all gets no row, rather than a row saying zero",
           "dynamic": false,
@@ -51624,7 +51624,7 @@
         },
         {
           "id": "LEG-7cb99c830f54",
-          "line": 206,
+          "line": 203,
           "kind": "it",
           "name": "finds by title, in either language",
           "dynamic": false,
@@ -51632,7 +51632,7 @@
         },
         {
           "id": "LEG-2d5f2475937d",
-          "line": 211,
+          "line": 208,
           "kind": "it",
           "name": "finds by id, because that is how HQ names one in a dispatch",
           "dynamic": false,
@@ -51640,7 +51640,7 @@
         },
         {
           "id": "LEG-4a2a60013bbe",
-          "line": 215,
+          "line": 212,
           "kind": "it",
           "name": "finds by topic, so \"corrections\" narrows to the topic",
           "dynamic": false,
@@ -51648,7 +51648,7 @@
         },
         {
           "id": "LEG-3e1684dcb395",
-          "line": 219,
+          "line": 216,
           "kind": "it",
           "name": "ignores case",
           "dynamic": false,
@@ -51656,7 +51656,7 @@
         },
         {
           "id": "LEG-de27465874a2",
-          "line": 224,
+          "line": 221,
           "kind": "it",
           "name": "makes every term match, so two words narrow instead of widen",
           "dynamic": false,
@@ -51664,7 +51664,7 @@
         },
         {
           "id": "LEG-342ac65d19e4",
-          "line": 229,
+          "line": 226,
           "kind": "it",
           "name": "returns nothing for an empty query — the caller shows the index, not everything",
           "dynamic": false,
@@ -51672,7 +51672,7 @@
         },
         {
           "id": "LEG-8da85bf567ff",
-          "line": 238,
+          "line": 235,
           "kind": "it",
           "name": "reads the axes as one line, with a ? while the kind is a guess",
           "dynamic": false,
@@ -51680,7 +51680,7 @@
         },
         {
           "id": "LEG-e831d8e7cc17",
-          "line": 244,
+          "line": 241,
           "kind": "it",
           "name": "offers gtmux carrying for hq / machine / repo, the issue for everyone, by-hand for none",
           "dynamic": false,
@@ -51696,7 +51696,7 @@
         },
         {
           "id": "LEG-bbceba0186d3",
-          "line": 269,
+          "line": 261,
           "kind": "it",
           "name": "shows the alternate half to a reader of the other language",
           "dynamic": false,
@@ -51704,7 +51704,7 @@
         },
         {
           "id": "LEG-a430e138ff3a",
-          "line": 273,
+          "line": 265,
           "kind": "it",
           "name": "falls back to the source with a tag, and an older serve reads untagged",
           "dynamic": false,
@@ -51712,11 +51712,20 @@
         },
         {
           "id": "LEG-6f6fb08f05f2",
-          "line": 279,
+          "line": 271,
           "kind": "it",
           "name": "finds an entry by its other half",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-eeedabe69748",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "retire confirmation uses plain wording and keeps ledger reason note",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DCC-005"
         }
       ]
     },
@@ -53086,7 +53095,7 @@
       ]
     },
     "mobileapp/src/state/hostInfo.test.ts": {
-      "sha256": "11abc2accf03687ba30cbf1f497a67ddb77323133afe71113eda2b98b022eaa0",
+      "sha256": "bb673df9aff7da9240982d83f1be0ce2b81a50676a8b49a659342d48f69405e1",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -53100,7 +53109,7 @@
         },
         {
           "id": "LEG-e89cd5d55dad",
-          "line": 23,
+          "line": 20,
           "kind": "test",
           "name": "the chip line drops trademark marks and the word CPU",
           "dynamic": false,
@@ -53108,7 +53117,7 @@
         },
         {
           "id": "LEG-03ae0a78b995",
-          "line": 35,
+          "line": 32,
           "kind": "test",
           "name": "asks once while fresh, and an unreachable answer does not replace a good one",
           "dynamic": false,
@@ -53116,7 +53125,7 @@
         },
         {
           "id": "LEG-26ccd11006a5",
-          "line": 46,
+          "line": 43,
           "kind": "test",
           "name": "another credential for the same address is asked again, never served the cached answer",
           "dynamic": false,
@@ -53124,7 +53133,7 @@
         },
         {
           "id": "LEG-496fad833628",
-          "line": 55,
+          "line": 52,
           "kind": "test",
           "name": "an answer older than five minutes is asked again; questions in flight are shared",
           "dynamic": false,
@@ -53132,7 +53141,7 @@
         },
         {
           "id": "LEG-805d010f2897",
-          "line": 72,
+          "line": 69,
           "kind": "test",
           "name": "a refusal replaces a good answer (only silence keeps it)",
           "dynamic": false,
@@ -54817,7 +54826,7 @@
       ]
     },
     "mobileapp/src/ui/ChatView.test.ts": {
-      "sha256": "23510a2388fc2b63d8d62e4db7556e1dcd1fd81da313b0306e3994260b7cb8ce",
+      "sha256": "7edca528b00c6179bcbc95b57d960f661b2ea4a2fe83e871e9b8f762369de94b",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -56208,61 +56217,6 @@
           "dynamic": false,
           "layer": "L2",
           "design": "MCE-001"
-        }
-      ]
-    },
-    "mobileapp/src/ui/MoveKey.test.ts": {
-      "sha256": "acae271a11bcf18da190a53b6ba9ec2f7a60269efe063bff9bf9bd74b1636fa3",
-      "layer": "L2",
-      "stack": "RN / mobile harness",
-      "cases": [
-        {
-          "id": "LEG-43cadc3b96e0",
-          "line": 4,
-          "kind": "it",
-          "name": "returns null inside the dead zone",
-          "dynamic": false,
-          "layer": "L2"
-        },
-        {
-          "id": "LEG-1ec9ebc183e8",
-          "line": 10,
-          "kind": "it",
-          "name": "maps the dominant horizontal axis past the threshold",
-          "dynamic": false,
-          "layer": "L2"
-        },
-        {
-          "id": "LEG-1b9fae0acb02",
-          "line": 15,
-          "kind": "it",
-          "name": "maps the dominant vertical axis past the threshold",
-          "dynamic": false,
-          "layer": "L2"
-        },
-        {
-          "id": "LEG-2284f6fca5bc",
-          "line": 20,
-          "kind": "it",
-          "name": "picks the larger axis on a diagonal",
-          "dynamic": false,
-          "layer": "L2"
-        },
-        {
-          "id": "LEG-14f91bd9e586",
-          "line": 25,
-          "kind": "it",
-          "name": "honors a custom threshold",
-          "dynamic": false,
-          "layer": "L2"
-        },
-        {
-          "id": "LEG-9ec137f5325a",
-          "line": 30,
-          "kind": "it",
-          "name": "registers once either axis clears the threshold (one axis still small)",
-          "dynamic": false,
-          "layer": "L2"
         }
       ]
     },
@@ -60338,7 +60292,7 @@
       ]
     },
     "mobileapp/src/ui/rowSheetModel.test.ts": {
-      "sha256": "4f16427ad0327b40356124fa569386771693591fa521bfcebe1514b71c87bffe",
+      "sha256": "59f5466e61e37cb4ffb87a32b936854b2e388888f93fe501be449eb57cb6adff",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -60416,7 +60370,7 @@
         },
         {
           "id": "LEG-6c9824c4082e",
-          "line": 112,
+          "line": 107,
           "kind": "test",
           "name": "tapping the row is not an action",
           "dynamic": false,
@@ -60424,7 +60378,7 @@
         },
         {
           "id": "LEG-e780ae5fc0ef",
-          "line": 119,
+          "line": 114,
           "kind": "test",
           "name": "a blocked session leads with answering it",
           "dynamic": false,
@@ -60432,7 +60386,7 @@
         },
         {
           "id": "LEG-5b9e0320c101",
-          "line": 126,
+          "line": 121,
           "kind": "test",
           "name": "a session that is not blocked has nothing to answer",
           "dynamic": false,
@@ -60440,7 +60394,7 @@
         },
         {
           "id": "LEG-3eb20402de6a",
-          "line": 131,
+          "line": 126,
           "kind": "test",
           "name": "every session can be driven or handed to the supervisor",
           "dynamic": false,
@@ -60448,7 +60402,7 @@
         },
         {
           "id": "LEG-96ba01da3ff3",
-          "line": 137,
+          "line": 132,
           "kind": "test",
           "name": "a sensed session offers none of the talking actions, and says why it cannot jump",
           "dynamic": false,
@@ -60456,7 +60410,7 @@
         },
         {
           "id": "LEG-0cf70d034141",
-          "line": 146,
+          "line": 141,
           "kind": "test",
           "name": "the read-only actions come last",
           "dynamic": false,
@@ -60464,7 +60418,7 @@
         },
         {
           "id": "LEG-dab44716d9f2",
-          "line": 157,
+          "line": 152,
           "kind": "test",
           "name": "jumping to it on the Mac is never buried",
           "dynamic": false,
@@ -60472,7 +60426,7 @@
         },
         {
           "id": "LEG-4a6ecd1359f3",
-          "line": 172,
+          "line": 167,
           "kind": "it",
           "name": "splits the list into its declared groups",
           "dynamic": false,
@@ -60480,7 +60434,7 @@
         },
         {
           "id": "LEG-64b90d3f9879",
-          "line": 177,
+          "line": 172,
           "kind": "it",
           "name": "never reorders — the order encodes a decision of its own",
           "dynamic": false,
@@ -60488,7 +60442,7 @@
         },
         {
           "id": "LEG-c92d2410f9e8",
-          "line": 184,
+          "line": 179,
           "kind": "it",
           "name": "does not merge two runs of the same group that are apart",
           "dynamic": false,
@@ -60496,7 +60450,7 @@
         },
         {
           "id": "LEG-efb8f2e0a86f",
-          "line": 191,
+          "line": 186,
           "kind": "it",
           "name": "has nothing to group when there is nothing",
           "dynamic": false,

@@ -30,13 +30,6 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
     /// another capture its own controller rather than replacing this document.
     var isOpen: Bool { window != nil }
 
-    func bringToFront() {
-        guard let w = window else { return }
-        if w.isMiniaturized { w.deminiaturize(nil) }
-        NSApp.activate(ignoringOtherApps: true)
-        w.makeKeyAndOrderFront(nil)
-    }
-
     func show(doc: ScreenshotDocument, captureFile: URL, target: String?, recentPane: String? = nil,
               store: AgentStore, l10n: L10n) {
         close(discarding: true)
