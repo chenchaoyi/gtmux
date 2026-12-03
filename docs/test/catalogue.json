@@ -7917,7 +7917,7 @@
       ]
     },
     "internal/app/tunnelservers_test.go": {
-      "sha256": "57ce717f4ec5d194ce662c694f8fe6206b7f9f08cd0b1d246811a748de13a5bc",
+      "sha256": "431a69c3f224b4f9d67ef84c1981ffd98f2911d3bef78fba7bcda9fd596ddb62",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -7931,7 +7931,7 @@
         },
         {
           "id": "LEG-8a4945e9a706",
-          "line": 84,
+          "line": 147,
           "kind": "Test",
           "name": "TestLocalDialRouteWinsOverStaleProvisionerCurrent",
           "dynamic": false,
@@ -7939,7 +7939,7 @@
         },
         {
           "id": "LEG-7dbe188fde0f",
-          "line": 127,
+          "line": 190,
           "kind": "Test",
           "name": "TestRouteSelectionFallsBackWhenLocalConfigIsUnknown",
           "dynamic": false,
@@ -7947,7 +7947,7 @@
         },
         {
           "id": "LEG-53ec08011f8f",
-          "line": 148,
+          "line": 211,
           "kind": "Test",
           "name": "TestAServerIsNamedInTheReadersLanguage",
           "dynamic": false,
@@ -7955,7 +7955,7 @@
         },
         {
           "id": "LEG-36eb2e440043",
-          "line": 174,
+          "line": 237,
           "kind": "Test",
           "name": "TestPingSeparatesAnsweringFromNot",
           "dynamic": false,
@@ -7963,7 +7963,7 @@
         },
         {
           "id": "LEG-463c4daa87c6",
-          "line": 200,
+          "line": 263,
           "kind": "Test",
           "name": "TestPingAllTimesEveryServerIncludingOneThatIsDown",
           "dynamic": false,
@@ -7971,7 +7971,7 @@
         },
         {
           "id": "LEG-53f7d34be719",
-          "line": 218,
+          "line": 281,
           "kind": "Test",
           "name": "TestMoveWritesTheNewServerAndKeepsTheAccount",
           "dynamic": false,
@@ -7979,7 +7979,7 @@
         },
         {
           "id": "LEG-4baf22ba67fa",
-          "line": 268,
+          "line": 331,
           "kind": "Test",
           "name": "TestMovingToAServerThatIsNotThereIsItsOwnAnswer",
           "dynamic": false,
@@ -7987,7 +7987,7 @@
         },
         {
           "id": "LEG-bbba6b3f35f8",
-          "line": 277,
+          "line": 340,
           "kind": "Test",
           "name": "TestAConfigFromBeforeTheServerListReadsAsTheOneServer",
           "dynamic": false,
@@ -7995,7 +7995,7 @@
         },
         {
           "id": "LEG-074820bbd460",
-          "line": 294,
+          "line": 357,
           "kind": "Test",
           "name": "TestDownloadsAreRefusedUnlessTheChecksumMatches",
           "dynamic": false,
@@ -8003,7 +8003,7 @@
         },
         {
           "id": "LEG-82215133e21d",
-          "line": 321,
+          "line": 384,
           "kind": "Test",
           "name": "TestAProvisionerWithNoServerListIsNotAnError",
           "dynamic": false,
@@ -8011,7 +8011,7 @@
         },
         {
           "id": "LEG-18121f071351",
-          "line": 349,
+          "line": 412,
           "kind": "Test",
           "name": "TestTheServerListJSONKeepsItsShape",
           "dynamic": false,
@@ -8019,11 +8019,20 @@
         },
         {
           "id": "LEG-277755a710da",
-          "line": 393,
+          "line": 456,
           "kind": "Test",
           "name": "TestNoRoutesUnlessThisMacIsOnDirect",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-5d5f5fce0a33",
+          "line": 81,
+          "kind": "reviewed-selector",
+          "name": "TestDSS001_FetchDirectServersSendsDeviceSecretForReservedRoutes",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DSS-001"
         }
       ]
     },

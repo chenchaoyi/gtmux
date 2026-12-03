@@ -58,10 +58,18 @@ func (s directServer) name() string {
 }
 
 // fetchDirectServers asks the provisioner which servers this host may use, and which one it
-// is on now. The device id goes along so the answer can include servers reserved for this
-// Mac's code, and say where it currently sits.
+// is on now. Both deviceId and the local Direct secret go along when configured so the
+// provisioner can verify ownership and include code-reserved servers and current assignment.
 func fetchDirectServers() (servers []directServer, current string, err error) {
-	body, _ := json.Marshal(map[string]string{"deviceId": resolveDeviceID()})
+	payload := map[string]string{"deviceId": resolveDeviceID()}
+	_, secret := readSelfTunnelConf()
+	if secret == "" {
+		secret = strings.TrimSpace(os.Getenv("GTMUX_SELFTUNNEL_SECRET"))
+	}
+	if secret != "" {
+		payload["secret"] = secret
+	}
+	body, _ := json.Marshal(payload)
 	api := tunnelAPI()
 	bases := []string{api}
 	if fb := tunnelAPIFallback(); fb != "" && fb != api {
