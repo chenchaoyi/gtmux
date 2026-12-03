@@ -1,0 +1,2 @@
+- 直连配对自动带入服务器名称：`gtmux serve` 新增 `--name`（由 `gtmux tunnel` 自动透传）并在配对兑换接口返回 `serverName`，手机端扫码或链接配对直连主机时直接展示配置名或短主机名（不再默认显示为 `tunnel`），同时保留手机本地已设置的自定义别名。
+- HQ 轮换与唤醒队列自愈：为 Antigravity（`agy`）HQ 补齐脱离前前台进程见证核验，消除 `self-rotate` 自动轮换时的 `rotate-failed` 误报；终端驱动 HQ（`agy`/`claude`）支持安全排空或核销已过期的 `.hqrelay` 预留记录，将 5 分钟主动对账核销扩展至 `.legacy-uncertain` 并自动清理已轮换旧窗格的孤儿记录，消除 `1 待发送 · 1 状态不明` 持续告警。

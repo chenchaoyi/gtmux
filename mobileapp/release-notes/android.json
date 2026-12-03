@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.233",
+    "en": [
+      "Server name on Direct pairing: newly paired Direct hosts now adopt the server's configured `--name` or short hostname instead of defaulting to `tunnel`, while keeping custom aliases.",
+      "HQ wake & rotation reliability: fixes false `rotate-failed` alerts on `agy` HQ rotations and clears stuck `.hqrelay` / `.legacy-uncertain` wake warnings on terminal HQs."
+    ],
+    "zh": [
+      "直连配对自动带入服务器名称：配对直连主机时自动采用服务端 `--name` 或短主机名（不再默认显示为 `tunnel`），并保留本地自定义别名。",
+      "HQ 轮换与唤醒队列自愈：消除 `agy` HQ 自动轮换的 `rotate-failed` 误报，自动核销终端态 HQ 滞留的 `.hqrelay` 与已对账 `.legacy-uncertain` 唤醒记录。"
+    ]
+  },
+  {
     "version": "1.0.232",
     "en": [
       "Self-cleaning file preview cache & doctor repair: raised server preview cache capacity to 512 MiB / 512 copies, automatically reclaims superseded or recreatable link snapshots, surfaces clear server-storage-full guidance with Retry when pinned copies fill the pool, and adds `gtmux artifact prune` plus `gtmux doctor --fix` cleanup.",

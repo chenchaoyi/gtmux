@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.233',
+    en: [
+      '- Server display name on Direct pairing: `gtmux serve` now accepts `--name` (forwarded from `gtmux tunnel`) and returns `serverName` during enrollment so newly paired Direct hosts use their configured or short hostname instead of defaulting to `tunnel`, while preserving custom aliases on the phone.',
+      '- HQ rotation & wake-queue self-healing: Antigravity (`agy`) HQ sessions now record verified pre-detach foreground pane witnesses so automatic `self-rotate` handoffs no longer log false `rotate-failed` warnings; terminal-hosted HQs (`agy`/`claude`) now drain or drop superseded `.hqrelay` reservations, actively reconcile settled `.legacy-uncertain` wakes within 5 minutes, and clean up orphaned attempt records from rotated panes.',
+    ],
+    zh: [
+      '- 直连配对自动带入服务器名称：`gtmux serve` 新增 `--name`（由 `gtmux tunnel` 自动透传）并在配对兑换接口返回 `serverName`，手机端扫码或链接配对直连主机时直接展示配置名或短主机名（不再默认显示为 `tunnel`），同时保留手机本地已设置的自定义别名。',
+      '- HQ 轮换与唤醒队列自愈：为 Antigravity（`agy`）HQ 补齐脱离前前台进程见证核验，消除 `self-rotate` 自动轮换时的 `rotate-failed` 误报；终端驱动 HQ（`agy`/`claude`）支持安全排空或核销已过期的 `.hqrelay` 预留记录，将 5 分钟主动对账核销扩展至 `.legacy-uncertain` 并自动清理已轮换旧窗格的孤儿记录，消除 `1 待发送 · 1 状态不明` 持续告警。',
+    ],
+  },
+  {
     version: '1.0.232',
     en: [
       '- Self-cleaning file preview cache & doctor repair: raised server preview cache capacity to 512 MiB / 512 copies, automatically reclaims superseded or recreatable link snapshots so repeated HTML/Markdown previews do not hit capacity cliffs, surfaces clear server-storage-full guidance with Retry when pinned copies fill the pool, and adds `gtmux artifact prune` plus `gtmux doctor --fix` cache inspection and cleanup.',
