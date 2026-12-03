@@ -519,7 +519,7 @@ LEG-150db10da0b7,L1,Go core / CLI / server,internal/app/hqtranscript_agent_test.
 MAP-18b33fb21366,L1,reviewed implementation,internal/app/hqworkspace_briefing_test.go,11,reviewed-selector,TestWorkspaceDetailAndHTTPReadExposeBriefingAndDecisionStatus,False,HITL-003
 MAP-6c44c0313e74,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,334,reviewed-selector,TestWorkspaceDraftKeepsBothWakeQueues,False,"HWA-016,HPC-005"
 MAP-69d66d9f9a98,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,97,reviewed-selector,TestWorkspaceContinuationCLI,False,"HWA-016,HPC-005"
-MAP-0e82e0de8675,L3,reviewed implementation,internal/app/hqworkspace_continuation_test.go,23,reviewed-selector,TestWorkspaceContinuationIncidentReplay,False,"HWA-016,HPC-002"
+MAP-0e82e0de8675,L3,reviewed implementation,internal/app/hqworkspace_continuation_test.go,23,reviewed-selector,TestWorkspaceContinuationIncidentReplay,False,"GCF-001,HPC-002,HWA-016"
 MAP-9931f487fae1,L2,reviewed implementation,internal/app/hqworkspace_cursor_test.go,109,reviewed-selector,TestPhase1CursorEmptyScanConcurrentAppend,False,"HQP1-F1-001,HQP1-F1-002,HQP1-F1-003,HQP1-F1-004"
 MAP-479200cd9eee,L2,reviewed implementation,internal/app/hqworkspace_cursor_test.go,146,reviewed-selector,TestPhase1CursorProspectiveActivation,False,"HQP1-F1-001,HQP1-F1-002,HQP1-F1-003,HQP1-F1-004"
 MAP-b0e7a04d99c5,L2,reviewed implementation,internal/app/hqworkspace_cursor_test.go,183,reviewed-selector,TestPhase1CursorEmptyRetentionGap,False,"HQP1-F1-001,HQP1-F1-002,HQP1-F1-003,HQP1-F1-004"
@@ -3259,10 +3259,10 @@ LEG-5d5a1e20f60e,L2,Go core / CLI / server,internal/server/focusstatus_test.go,2
 LEG-7c5f3f336bfd,L2,Go core / CLI / server,internal/server/focusstatus_test.go,33,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-15be7b6d2905,G,Go core / CLI / server,internal/server/focusstatus_test.go,46,Test,TestUnsupportedFocusIsARefusalRatherThanAnOperationalError,False,legacy-not-retrospectively-reviewed
 LEG-db98e85f761f,L2,Go core / CLI / server,internal/server/focusstatus_test.go,54,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37,reviewed-selector,TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007"
+MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37,reviewed-selector,TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed

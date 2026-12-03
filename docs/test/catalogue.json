@@ -68537,10 +68537,10 @@
           "name": "TestWorkspaceContinuationIncidentReplay",
           "dynamic": false,
           "layer": "L3",
-          "design": "HWA-016,HPC-002"
+          "design": "GCF-001,HPC-002,HWA-016"
         }
       ],
-      "sha256": "55cdca8493f5442af4736bac693e8699f943b6821bace59f956db97c2dc00871"
+      "sha256": "0634b1615064c4c7c01fe95c8fe90b82e73a2aca90df0a6f33e457d7d764b87a"
     },
     "internal/hqworkspace/continuation_claim_test.go": {
       "layer": "L2",
@@ -73292,7 +73292,7 @@
           "name": "TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking",
           "dynamic": false,
           "layer": "L2",
-          "design": "CHH-004,CHH-005,CHH-006,CHH-007"
+          "design": "CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
         },
         {
           "id": "MAP-1cd108ff35a4",
@@ -73301,7 +73301,7 @@
           "name": "TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath",
           "dynamic": false,
           "layer": "L2",
-          "design": "CHH-004,CHH-005,CHH-006,CHH-007"
+          "design": "CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
         },
         {
           "id": "MAP-b77c2fcdcd10",
@@ -73310,7 +73310,7 @@
           "name": "TestCHH006_AttachDeadPeerReapAndCursorSamplerGating",
           "dynamic": false,
           "layer": "L2",
-          "design": "CHH-004,CHH-005,CHH-006,CHH-007"
+          "design": "CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
         },
         {
           "id": "MAP-e1bc2352800f",
@@ -73319,10 +73319,10 @@
           "name": "TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup",
           "dynamic": false,
           "layer": "L2",
-          "design": "CHH-004,CHH-005,CHH-006,CHH-007"
+          "design": "CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
         }
       ],
-      "sha256": "6003d9f5fd57a3606f132ae91bcc6328f8efd3ebf73f85a53abfc405030cb780"
+      "sha256": "40fab1bba219d89dcbeaac78080e3d3664e80f102fef44179ebf3307de471927"
     },
     "internal/state/hardening_test.go": {
       "layer": "L2",

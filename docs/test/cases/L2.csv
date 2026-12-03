@@ -759,10 +759,10 @@ LEG-4df76fd72d67,L2,Go core / CLI / server,internal/server/focusscope_test.go,59
 LEG-5d5a1e20f60e,L2,Go core / CLI / server,internal/server/focusstatus_test.go,21,Test,TestFocusStatusSaysWhatTheJumpDid,False,legacy-not-retrospectively-reviewed
 LEG-7c5f3f336bfd,L2,Go core / CLI / server,internal/server/focusstatus_test.go,33,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-db98e85f761f,L2,Go core / CLI / server,internal/server/focusstatus_test.go,54,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37,reviewed-selector,TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007"
+MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37,reviewed-selector,TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed

@@ -5317,8 +5317,9 @@
   },
   "internal/app/hqworkspace_continuation_test.go": {
     "cases": [
-      "HWA-016",
-      "HPC-002"
+      "GCF-001",
+      "HPC-002",
+      "HWA-016"
     ],
     "selectors": [
       "TestWorkspaceContinuationIncidentReplay"
@@ -6727,7 +6728,8 @@
       "CHH-004",
       "CHH-005",
       "CHH-006",
-      "CHH-007"
+      "CHH-007",
+      "GCF-002"
     ],
     "selectors": [
       "TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking",

@@ -207,6 +207,20 @@ func TestWorkspaceContinuationIncidentReplay(t *testing.T) {
 					t.Fatalf("HQ never started; ledger: %+v; screen: %q", q, tmux.CapturePane(pane))
 				}
 			}
+			// Under -race load, workspaceFixtureTurn can set q.State="leased" while
+			// still inside the turn before printing the next "❯ " prompt, causing the
+			// in-loop DrainHQNudges to park the wake as unacked. Wait for the turn's
+			// active marker to clear and the trailing prompt to appear, then drain once
+			// so settleEarlierAttempts deterministically records AuditEventWakeDelivered.
+			wait(5*time.Second, func() bool {
+				if state.Exists(state.ActivePath(pane)) {
+					return false
+				}
+				screen := tmux.CapturePane(pane)
+				idx := strings.LastIndex(screen, "Claimed relay-formal-review")
+				return idx >= 0 && strings.Contains(screen[idx:], "❯")
+			})
+			hq.DrainHQNudges()
 			first := <-attempted
 			t.Logf("edge to initial enqueue=%s, edge to observed HQ claim=%s, owner=%q generation=%d", first.Sub(edge), time.Since(edge), q.Owner, q.Generation)
 			if q.Owner != "::hq-fixture" || q.ClaimedAt <= 0 || q.Generation != 1 {

@@ -170,7 +170,7 @@ func TestCHH006_AttachDeadPeerReapAndCursorSamplerGating(t *testing.T) {
 	origPing, origPong, origIdle := attachPingInterval, attachPongWait, attachIdleCursorWindow
 	attachPingInterval = 50 * time.Millisecond
 	attachPongWait = 450 * time.Millisecond
-	attachIdleCursorWindow = 250 * time.Millisecond
+	attachIdleCursorWindow = 1500 * time.Millisecond
 	t.Cleanup(func() {
 		attachPingInterval = origPing
 		attachPongWait = origPong
