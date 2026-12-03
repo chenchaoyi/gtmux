@@ -2809,7 +2809,8 @@
       "SCW-002",
       "SCW-003",
       "SCW-004",
-      "SMR-004"
+      "SMR-004",
+      "MACS-002"
     ],
     "selectors": [
       "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
@@ -2820,7 +2821,8 @@
       "testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft",
       "testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore",
       "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture",
-      "testSMR004QuitPromptDefaultsToKeepingServerMode"
+      "testSMR004QuitPromptDefaultsToKeepingServerMode",
+      "testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes"
     ]
   },
   "macapp/Tests/GtmuxBarTests/StateDurationTests.swift": {
@@ -7886,6 +7888,14 @@
     ],
     "selectors": [
       "TestRecordStale"
+    ]
+  },
+  "scripts/mac_widget_test.py": {
+    "cases": [
+      "MACS-001"
+    ],
+    "selectors": [
+      "test_macs001_build_script_auto_detects_developer_id_outside_ci"
     ]
   }
 }

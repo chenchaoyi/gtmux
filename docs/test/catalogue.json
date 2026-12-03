@@ -39194,7 +39194,7 @@
           "name": "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-a3ea176cccad",
@@ -39203,7 +39203,7 @@
           "name": "testSCW001CapacityPreservesEveryExistingDocument",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-67fd43e70193",
@@ -39212,7 +39212,7 @@
           "name": "testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-a6ffb365d9b0",
@@ -39221,43 +39221,43 @@
           "name": "testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-685850c28e4c",
-          "line": 162,
+          "line": 201,
           "kind": "reviewed-selector",
           "name": "testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-d734ea7663af",
-          "line": 189,
+          "line": 228,
           "kind": "reviewed-selector",
           "name": "testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-96208183d130",
-          "line": 221,
+          "line": 260,
           "kind": "reviewed-selector",
           "name": "testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-c62877f2ca18",
-          "line": 250,
+          "line": 289,
           "kind": "reviewed-selector",
           "name": "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         },
         {
           "id": "MAP-f191d296cb63",
@@ -39266,10 +39266,19 @@
           "name": "testSMR004QuitPromptDefaultsToKeepingServerMode",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+        },
+        {
+          "id": "MAP-7e436185c36f",
+          "line": 162,
+          "kind": "reviewed-selector",
+          "name": "testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
         }
       ],
-      "sha256": "add9514c19888b659f44a867098c593aac7f4ac37ccec78f539811499e733e1e"
+      "sha256": "67dc157aff929d6f55d93daa76de315d31b3a1f098f46a964e3f2572283de8fb"
     },
     "macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift": {
       "sha256": "0fb17de24dc7f9c1d22f1711a3778fbc66e40292d50eac8821da86389c51c2f3",
@@ -62920,13 +62929,13 @@
       ]
     },
     "scripts/mac_widget_test.py": {
-      "sha256": "9bc3dfd5dee8a855ff447584f1c60f249d9a79ee67bf86510824e0ea0d0b7555",
+      "sha256": "a89af5fe7b0101afbe06fc42d7d3e12dbf53b4ce1168c5efc3c2d7f1eac2b51e",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
         {
           "id": "LEG-1c37868105a8",
-          "line": 12,
+          "line": 15,
           "kind": "unittest",
           "name": "test_only_parent_retains_automation_and_only_extension_is_sandboxed",
           "dynamic": false,
@@ -62934,7 +62943,7 @@
         },
         {
           "id": "LEG-febffd578225",
-          "line": 22,
+          "line": 25,
           "kind": "unittest",
           "name": "test_unsigned_build_cannot_claim_shared_access_and_invalid_team_is_rejected",
           "dynamic": false,
@@ -62942,7 +62951,7 @@
         },
         {
           "id": "LEG-d167c20547cb",
-          "line": 30,
+          "line": 33,
           "kind": "unittest",
           "name": "test_bundle_builder_signs_extension_before_parent_and_cli_has_no_group",
           "dynamic": false,
@@ -62950,11 +62959,20 @@
         },
         {
           "id": "LEG-9a3985909f06",
-          "line": 40,
+          "line": 43,
           "kind": "unittest",
           "name": "test_extension_has_no_cli_or_credentials_path",
           "dynamic": false,
           "layer": "G"
+        },
+        {
+          "id": "MAP-cc2d322ce6d4",
+          "line": 49,
+          "kind": "reviewed-selector",
+          "name": "test_macs001_build_script_auto_detects_developer_id_outside_ci",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MACS-001"
         }
       ]
     },

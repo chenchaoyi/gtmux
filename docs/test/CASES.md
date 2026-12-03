@@ -7,7 +7,7 @@ The catalogue covers 1642 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4043 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2894 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 2896 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -689,6 +689,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MBP-002 | Collapsed alert returns only the red machine row when tier is red and nil when healthy; banner doors hide when expanded and show when collapsed; .did maps to .activity while .machine maps to .resource(.machine). |
 | MBP-003 | Checking, failed, and blocking > 0 return .fullBanner; recommended-only returns .compactBadge(n); zero findings returns .hidden; idle version label is concise vX.Y.Z without 'by ccy'. |
 | MBP-004 | Valid preferredPaneID wins over recently viewed/last target; absent or nil preferredPaneID falls back cleanly to ScreenshotTargets.defaultTarget. |
+| MACS-001 | Local builds without GTMUX_SIGN_ID auto-pick the keychain Developer ID Application identity (preferring the installed app's TeamIdentifier when multiple exist); CI=true without GTMUX_SIGN_ID, GTMUX_ALLOW_ADHOC=1, and GTMUX_SIGN_ID=- resolve to ad-hoc; explicit GTMUX_SIGN_ID is preserved verbatim. |
+| MACS-002 | Hover updates highlighted pane without advancing scrollRevision or scrollTarget; background refreshes never trigger programmatic scroll; initial open, keyboard move, and query changes advance scrollRevision to follow the target row. |
 | AOP-006 | Return button, avatar, tile-identity and window controls occupy separate columns with no overlap; the identity wrapper uses flexible remaining width (at least 180px in maximized fixtures), and the title and complete pane ID share one line. At the 180px resize limit the title can truncate, keeping the entire real pane ID, and the read-only chip and action controls all stay visible and clear of each other. Narrow actual board keeps the named return control. Restore removes maximized state and returns original dimensions. Production strings/source/raw records unchanged. No device/VO or real-session acceptance claimed. Both direct avatar forms occupy column2 without covering the return control. |
 | AHP-001 | Each summary exposes operation, target, source, time and outcome. Only one record can be expanded. Full details are available in the expanded row. A filter reset clears the open identity while preserving the existing request path. |
 | AHP-002 | Short category labels remain visible and the complete active value is readable outside the control. The full accessible control names, existing exact device selection, companion filters and clear action remain available. Controls can wrap as font scale grows. |

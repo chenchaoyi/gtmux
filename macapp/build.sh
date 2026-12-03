@@ -34,11 +34,20 @@ else
   ( cd "$REPO_ROOT" && CGO_ENABLED=0 go build -ldflags "$LDFLAGS" -o "macapp/build/gtmux" ./cmd/gtmux )
 fi
 
+# Resolve signing identity once so widget team derivation and bundle signing match.
+# Outside CI, auto-detect a local Developer ID Application certificate so reinstalling
+# Gtmux.app keeps macOS TCC grants intact; pass GTMUX_ALLOW_ADHOC=1 (or GTMUX_SIGN_ID=-)
+# for a disposable ad-hoc build.
+IFS=$'\t' read -r SIGN_SOURCE SIGN_ID < <(python3 resolve_sign_id.py --describe)
+if [ "$SIGN_SOURCE" = "auto" ] && [ -n "$SIGN_ID" ]; then
+  echo "==> auto-detected signing identity: $SIGN_ID (set GTMUX_ALLOW_ADHOC=1 for ad-hoc)"
+fi
+
 # Derive the Mac-only group from a real signature, never a personal team constant.
 WIDGET_TEAM=""
 WIDGET_GROUP=""
-if [ -n "${GTMUX_SIGN_ID:-}" ]; then
-  codesign --force --options runtime --entitlements Gtmux.entitlements --timestamp --sign "$GTMUX_SIGN_ID" build/gtmux
+if [ -n "$SIGN_ID" ]; then
+  codesign --force --options runtime --entitlements Gtmux.entitlements --timestamp --sign "$SIGN_ID" build/gtmux
   WIDGET_TEAM="$(codesign -dv --verbose=4 build/gtmux 2>&1 | awk -F= '/^TeamIdentifier=/{print $2}')"
   [[ "$WIDGET_TEAM" =~ ^[A-Z0-9]{10}$ ]] || { echo "Cannot derive widget signing team" >&2; exit 1; }
   WIDGET_GROUP="${WIDGET_TEAM}.com.gtmux.menubar.usage"
@@ -72,7 +81,7 @@ fi
 # binary (the responsible process) AND the bundled CLI with it. build.sh runs from
 # macapp/, so the path is relative.
 ENT="Gtmux.entitlements"
-SIGN_ID="${GTMUX_SIGN_ID:-}"
+SIGN_ID="${SIGN_ID:-${GTMUX_SIGN_ID:-}}"
 PARENT_ENT="build/widget-signing/parent.entitlements"
 WIDGET_ENT="build/widget-signing/widget.entitlements"
 if [ -n "$SIGN_ID" ]; then
