@@ -6,8 +6,8 @@ The catalogue covers 1641 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4043 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2901 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4044 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2902 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -547,6 +547,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HWA-005 | A routine check stays owed in the workspace without a desktop alert. A real blocker and an unanswered explicit user question remain independently actionable. The notice projection changes no workbench state. |
 | HWA-009 | The two native inodes and pending replacement survive, and the previous receipt stays recoverable. Only the independent wake submits. |
 | HWA-010 | The mixed intent retains its evidence, the hard recovery failure prevents all new input, and the independent pending entry remains available after the storage issue is resolved. |
+| HWL-001 | Superseded .hqrelay is claimed, audited as DropSuperseded, and deleted with zero terminal pastes/enters, freeing ReserveRelayAttention and clearing stalled health; live .hqrelay delivers via attemptLegacyWake on a guarded empty composer; unsafe or unverified windows hold the .hqrelay entry untouched. |
+| HWL-002 | Attested and settled .legacy-uncertain entries archive with exact reconciliation reasons and clear ReadHealth.Uncertain and terminal-submission-unknown before 24h; non-replaceable waiting wake stays retained until HQ pull or 24h expiry; orphaned attempt JSON files from rotated panes are removed once no queue source remains. |
+| HWL-003 | settleEarlierAttempts deterministically promotes the screen-acked standing wake from .legacy-uncertain to AuditEventWakeDelivered without delivering the superseded continuation wake. |
 | WNR-001 | There is no conflict for that parked claim. The journal, pin and parked bytes remain identical and no pending or sending file is created. |
 | WNR-002 | Every ambiguous original remains protected. Neither replacement nor submission is performed. A separately verified parked claim is still recognized. |
 | WNR-003 | Retained incidents stay quiet. Live or new causes produce the expected grouped wake notice, and an independently confirmed workspace blocker still produces its own stable desktop notice. |

@@ -169,3 +169,135 @@ func TestHQW002_BusyHQTurnExtendsQueueStallThreshold(t *testing.T) {
 		t.Fatalf("wedged >45m active marker must report stalled: %s", raw)
 	}
 }
+
+// HWL-002: Verify event-attested and settled .legacy-uncertain wakes reconcile before
+// 24h while preserving non-replaceable waiting wakes until HQ pull, and clean up
+// orphaned legacy attempt JSON files from rotated panes.
+func TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Unix(1_796_320_000, 0)
+
+	if err := state.MkdirAll(queueDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.MkdirAll(attemptsDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	makeLegacyUncertain := func(baseName, rawLine, payload, id, pane string, submitted time.Time) string {
+		t.Helper()
+		parked := filepath.Join(queueDir(), baseName+legacyUncertainSuffix)
+		if err := state.WritePrivateFile(parked, []byte(rawLine)); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(parked, submitted, submitted); err != nil {
+			t.Fatal(err)
+		}
+		rec := attemptRecord{
+			ID:      id,
+			Payload: payload,
+			Since:   submitted.Unix(),
+			Entries: []string{identityOf(baseName)},
+			Pane:    pane,
+			Target:  "target-" + strings.TrimPrefix(pane, "%"),
+		}
+		if _, err := writeAttempt(rec); err != nil {
+			t.Fatal(err)
+		}
+		return parked
+	}
+
+	// 1. Event-attested legacy uncertain batch (#aa11bb) from 30s ago.
+	makeLegacyUncertain(
+		"1796319970000000000-1-aaaa1111aaaa1111aaaa1111aaaa1111.p0.txt",
+		"» ◆ gtmux·waiting  demo:0.0 (%9) │ permission",
+		"» ◆ gtmux·waiting  demo:0.0 (%9) │ permission · #aa11bb",
+		"#aa11bb",
+		"%33",
+		now.Add(-30*time.Second),
+	)
+	events.Append(events.Record{
+		Ts:      now.Add(-25 * time.Second).Unix(),
+		Event:   "UserPromptSubmit",
+		Pane:    "%33",
+		Summary: "#aa11bb",
+	})
+
+	// 2. Replaceable resource warning (#c5c8c3) from 10m ago, superseded by a confirmed wake.
+	makeLegacyUncertain(
+		"1796319400000000000-2-bbbb2222bbbb2222bbbb2222bbbb2222.p2.txt",
+		"» ▸ gtmux·resource·warn │ disk low · 15GB free",
+		"» ▸ gtmux·resource·warn │ disk low · 15GB free · #c5c8c3",
+		"#c5c8c3",
+		"%33",
+		now.Add(-10*time.Minute),
+	)
+
+	// 3. Non-replaceable waiting wake (#dd44ee) from 10m ago — must stay until HQ pull.
+	waitingParked := makeLegacyUncertain(
+		"1796319401000000000-3-cccc3333cccc3333cccc3333cccc3333.p0.txt",
+		"» ◆ gtmux·waiting  worker:0.0 (%5) │ approval",
+		"» ◆ gtmux·waiting  worker:0.0 (%5) │ approval · #dd44ee",
+		"#dd44ee",
+		"%33",
+		now.Add(-10*time.Minute),
+	)
+
+	// 4. Orphaned legacy attempt file from an older rotated HQ pane (%18) whose queue entry is already gone.
+	orphanPath, err := writeAttempt(attemptRecord{
+		ID:      "#85da11",
+		Payload: "» ◆ gtmux·goal-changed  demo:0.0 (%12) │ goal · #85da11",
+		Since:   now.Add(-2 * time.Hour).Unix(),
+		Entries: []string{"1796310000000000000-9-dddd4444dddd4444dddd4444dddd4444.p0.txt"},
+		Pane:    "%18",
+		Target:  "old-pane-target",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	recordIssue(issueUnknownLegacyInput, now.Add(-10*time.Minute).UnixNano())
+	noteConfirmedDelivery(now.Unix())
+	pruneTerminalWakeEvidence(now)
+
+	// #aa11bb and #c5c8c3 reconciled; #dd44ee (waiting, no HQ pull yet) remains; orphan attempt removed.
+	if _, err := os.Lstat(orphanPath); !os.IsNotExist(err) {
+		t.Fatalf("expected rotated-pane orphan attempt file to be removed, err=%v", err)
+	}
+	if _, err := os.Lstat(waitingParked); err != nil {
+		t.Fatalf("expected unpulled waiting .legacy-uncertain to remain: %v", err)
+	}
+	midHealth := ReadHealth(now.Unix())
+	if midHealth.Uncertain != 1 {
+		t.Fatalf("expected 1 remaining uncertain wake before HQ pull, got %+v", midHealth)
+	}
+
+	// Simulate HQ pull after #dd44ee -> reconciles the remaining waiting wake and clears health.
+	pullPath := state.WorkflowPath("hqwake", "last-pull")
+	if err := state.MkdirAll(filepath.Dir(pullPath), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.WriteFile(pullPath, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pullAt := now.Add(-2 * time.Minute)
+	if err := os.Chtimes(pullPath, pullAt, pullAt); err != nil {
+		t.Fatal(err)
+	}
+	pruneTerminalWakeEvidence(now)
+
+	finalHealth := ReadHealth(now.Unix())
+	if finalHealth.Uncertain != 0 || len(finalHealth.Issues) != 0 {
+		t.Fatalf("expected all .legacy-uncertain wakes and issues to clear after HQ pull, got %+v", finalHealth)
+	}
+	archiveBytes, err := os.ReadFile(terminalArchivePath())
+	if err != nil {
+		t.Fatalf("read terminal archive: %v", err)
+	}
+	archiveText := string(archiveBytes)
+	for _, want := range []string{"confirmed-by-event-receipt", "superseded-after-confirmed-wake", "reconciled-after-hq-pull"} {
+		if !strings.Contains(archiveText, want) {
+			t.Fatalf("terminal archive missing %q:\n%s", want, archiveText)
+		}
+	}
+}

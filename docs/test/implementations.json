@@ -1588,11 +1588,13 @@
   "internal/hqnudge/relay_attention_test.go": {
     "cases": [
       "HRA-001",
-      "HRA-002"
+      "HRA-002",
+      "HWL-001"
     ],
     "selectors": [
       "TestHRA001ReservedRelaySharesFullDecisionBatch",
-      "TestHRA002ProtectedRelayRequiresGuardedNativeWindow"
+      "TestHRA002ProtectedRelayRequiresGuardedNativeWindow",
+      "TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ"
     ]
   },
   "internal/hqnudge/native_generation_test.go": {
@@ -5339,7 +5341,8 @@
   "internal/app/hqworkspace_continuation_cli_test.go": {
     "cases": [
       "HWA-016",
-      "HPC-005"
+      "HPC-005",
+      "HWL-003"
     ],
     "selectors": [
       "TestWorkspaceDraftKeepsBothWakeQueues",
@@ -7028,13 +7031,15 @@
   },
   "internal/hqnudge/wake_reconcile_hardening_test.go": {
     "cases": [
+      "DCC-003",
       "HQW-001",
       "HQW-002",
-      "DCC-003"
+      "HWL-002"
     ],
     "selectors": [
       "TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation",
-      "TestHQW002_BusyHQTurnExtendsQueueStallThreshold"
+      "TestHQW002_BusyHQTurnExtendsQueueStallThreshold",
+      "TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup"
     ]
   },
   "internal/hq/wake_notice_i18n_test.go": {

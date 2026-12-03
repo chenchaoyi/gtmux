@@ -328,6 +328,9 @@ func settleEarlierAttempts(x io, pane string, protected map[string]bool) bool {
 			continue
 		}
 		if r.Target != "" && (r.Pane != pane || r.Target != target) {
+			if !legacyAttemptOwnsSource(r, queue) && x.nowNano()/int64(time.Second)-r.Since > int64(orphanClaimAge.Seconds()) {
+				diag.ReportStoreFailure("hq-wake-attempt", ignoreNativeMissing(os.Remove(p)))
+			}
 			continue
 		}
 		members := legacyAttemptMembers(r, queue)
@@ -368,7 +371,7 @@ func legacyAttemptMembers(r attemptRecord, queue []os.DirEntry) []string {
 	for _, entry := range queue {
 		name := entry.Name()
 		base, parked := strings.CutSuffix(name, legacyUncertainSuffix)
-		if !isPendingWake(base) || isRelayAttention(base) || parked != (r.Target != "") {
+		if !isPendingWake(base) || (!parked && isRelayAttention(base)) || parked != (r.Target != "") {
 			continue
 		}
 		if !parked && attemptsOf(base) == 0 {
