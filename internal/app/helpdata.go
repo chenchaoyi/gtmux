@@ -304,6 +304,7 @@ var helpCommands = []command{
 		Flags: []cmdFlag{
 			{Name: "-p, --port N", EN: "which port to listen on", ZH: "监听端口"},
 			{Name: "--bind ADDR", EN: "which address to listen on", ZH: "监听地址"},
+			{Name: "--name NAME", EN: "display name shown when pairing a phone", ZH: "配对手机时展示的服务器显示名称"},
 			{Name: "--service", EN: "keep LAN access running in the background across reboots", ZH: "安装为后台服务，开机保持局域网访问"},
 			{Name: "--unservice", EN: "stop and remove background remote-access services", ZH: "停止并移除后台远程访问服务"},
 			{Name: "--memory-diagnostics DIR", EN: "opt-in local memory socket in an existing owned 0700 directory; foreground only", ZH: "在本人拥有的现有 0700 目录中启用本机内存 socket；仅前台运行"},

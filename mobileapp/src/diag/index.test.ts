@@ -216,3 +216,22 @@ test('source metadata strips userinfo, queries and fragments before storage', ()
   for (const secret of ['user:', 'private-password', 'private-query', 'private-code', '?token=', '#code=']) expect(text).not.toContain(secret);
   expect(b.entries()[0].attrs).toMatchObject({origin: 'https://host.example:8443', route: 'GET /p12/api/agents'});
 });
+
+test('ESN-004 clear cancels pending debounced saveTimer so stale diagnostics never write after teardown', async () => {
+  jest.useFakeTimers();
+  try {
+    const store = {
+      getItem: jest.fn(async () => null),
+      setItem: jest.fn(async () => {}),
+      removeItem: jest.fn(async () => {}),
+    };
+    const b = new DiagBuffer(store, () => at);
+    b.record({level: 'info', kind: 'diag', event: 'app.boot', msg: 'booted'});
+    await b.clear();
+    jest.advanceTimersByTime(1500);
+    expect(store.removeItem).toHaveBeenCalledTimes(1);
+    expect(store.setItem).not.toHaveBeenCalled();
+  } finally {
+    jest.useRealTimers();
+  }
+});

@@ -297,3 +297,50 @@ describe('enroll whole-response deadline', () => {
     expect(await Promise.race([caught, Promise.resolve('still waiting')])).toBe('unreachable');
   });
 });
+
+describe('ESN-003 Direct enroll serverName and custom alias preservation', () => {
+  const original = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = original; });
+
+  it('uses serverName from POST /api/enroll instead of tunnel host and preserves user aliases', async () => {
+    const {upsertServer, renameServer} = require('./store');
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({token: 'dev-tok-1', deviceId: 'd1', scope: 'owner', serverName: 'bwh'}),
+    });
+    const parsed = parsePairLink('https://tunnel.ccy.dev/p59948/#c=ENROLL123');
+    expect(parsed?.name).toBe('tunnel');
+    let servers: any[] = [];
+    await enrollAndSave(parsed!, 'iPhone', async mac => {
+      servers = upsertServer(servers, mac);
+    });
+    expect(servers).toEqual([{url: 'https://tunnel.ccy.dev/p59948', token: 'dev-tok-1', name: 'bwh', scope: 'owner'}]);
+
+    // User renames bwh -> 搬瓦工, then re-pairs after server name updates to bwh-2: custom alias survives.
+    servers = renameServer(servers, 'https://tunnel.ccy.dev/p59948', '搬瓦工');
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({token: 'dev-tok-2', deviceId: 'd2', scope: 'owner', serverName: 'bwh-2'}),
+    });
+    const v2qr = parsePairingQR(JSON.stringify({v: 2, url: 'https://tunnel.ccy.dev/p59948', enrollCode: 'ENROLL456'}));
+    if (v2qr.kind !== 'enroll') throw new Error('expected enroll');
+    await enrollAndSave(v2qr, 'iPhone', async mac => {
+      servers = upsertServer(servers, mac);
+    });
+    expect(servers[0]).toMatchObject({name: '搬瓦工', macName: 'bwh-2', token: 'dev-tok-2'});
+
+    // Older server omitting serverName falls back to URL/QR label; share code also adopts serverName when present.
+    globalThis.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({token: 'guest-tok', deviceId: 'g1', scope: 'guest', serverName: 'bwh'}),
+    });
+    const share = parseShareLink('https://tunnel.ccy.dev/p59948#code=4F7K-Q9X2');
+    if (!share || share.kind !== 'guestCode') throw new Error('expected guestCode');
+    let guestSaved: any = null;
+    await redeemShareCodeAndSave(share, 'iPhone', async mac => { guestSaved = mac; });
+    expect(guestSaved).toEqual({url: 'https://tunnel.ccy.dev/p59948', token: 'guest-tok', name: 'bwh', scope: 'guest'});
+  });
+});

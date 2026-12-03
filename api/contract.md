@@ -1320,7 +1320,7 @@ and then apply the endpoint's scope restrictions.
 
 ```
 body: {"enrollCode":"<code>","name":"<device label>"}
-200 {"token":"<per-device-token>","deviceId":"<id>","scope":"owner|guest"}
+200 {"token":"<per-device-token>","deviceId":"<id>","scope":"owner|guest","serverName":"<optional host display name>"}
 400 {"error":"invalid request"}                 // missing/garbled body
 401 {"error":"invalid or expired enroll code"}
 405 {"error":"method not allowed"}              // non-POST
@@ -1338,6 +1338,9 @@ JSON (including a second JSON value) returns `400`; exactly 4096 bytes is allowe
 `scope` says what the token is: `owner` for a pairing code (a new device), `guest` for a
 share link's code (that link's own token, with the panes it was given). Additive: a client
 reading an older serve gets no `scope` and should treat a share link's code as `guest`.
+`serverName` (optional, omitted when empty) carries the host's display name (`--name`, OS
+computer name, or short hostname) so compact v2 QRs and Direct `/p<port>` URLs adopt the
+real server name without altering unauthenticated `GET /api/health`.
 
 ### `POST /api/enroll/mint` — mint a fresh enroll code
 

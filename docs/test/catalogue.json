@@ -27092,7 +27092,7 @@
       ]
     },
     "internal/server/enroll_test.go": {
-      "sha256": "e160a02b7c3eb6ad693f99f3aa99d35da71ae2d114d0ee36435cde272118f5df",
+      "sha256": "0c3cd17503e16eb6701ca23ff144c2f3857a7d4f1c6bb054f57481bd7cd05d97",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -27130,7 +27130,7 @@
         },
         {
           "id": "LEG-7952ca8f8291",
-          "line": 80,
+          "line": 78,
           "kind": "Test",
           "name": "TestAuthAcceptsDeviceToken",
           "dynamic": false,
@@ -27138,7 +27138,7 @@
         },
         {
           "id": "LEG-1b7c577196a8",
-          "line": 111,
+          "line": 109,
           "kind": "Test",
           "name": "TestDeviceListAndRevoke",
           "dynamic": false,
@@ -27146,7 +27146,7 @@
         },
         {
           "id": "LEG-d661e94c4e6b",
-          "line": 147,
+          "line": 146,
           "kind": "Test",
           "name": "TestEnrollEndpoints",
           "dynamic": false,
@@ -27207,6 +27207,15 @@
           "name": "TestDeviceNameLimitPreservesUTF8",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-867fa286a4ea",
+          "line": 376,
+          "kind": "reviewed-selector",
+          "name": "TestESN002_EnrollReturnsOptionalServerNameAndLeavesHealthUnchanged",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ESN-002"
         }
       ]
     },
@@ -41314,13 +41323,13 @@
       "sha256": "36d69a913e5c4703cbb329d3948d521de3d35273227029bb7527ddf6bf48f9be"
     },
     "mobileapp/e2e/android/run.cjs": {
-      "sha256": "db27cf4f27ef6ec9e78ba39460a3d3d7f690e844eee559ef7d7e7bb9dcace955",
+      "sha256": "8e41568dadc3cb901b1e6ab9a6650cd20765ebf32d21b6f157cce545a1c2b0ef",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-5aa4a01b8dbf",
-          "line": 169,
+          "line": 175,
           "kind": "check",
           "name": "01-radar-owner",
           "dynamic": false,
@@ -41328,7 +41337,7 @@
         },
         {
           "id": "LEG-1b8288a84b0e",
-          "line": 170,
+          "line": 176,
           "kind": "check",
           "name": "02-section-collapse",
           "dynamic": false,
@@ -41336,7 +41345,7 @@
         },
         {
           "id": "LEG-9c90c5870a40",
-          "line": 171,
+          "line": 177,
           "kind": "check",
           "name": "03-chat-terminal",
           "dynamic": false,
@@ -41344,7 +41353,7 @@
         },
         {
           "id": "LEG-9d8c31dba1cc",
-          "line": 172,
+          "line": 178,
           "kind": "check",
           "name": "04-real-composer-send",
           "dynamic": false,
@@ -41352,7 +41361,7 @@
         },
         {
           "id": "LEG-a483badd098f",
-          "line": 173,
+          "line": 179,
           "kind": "check",
           "name": "05-display-size",
           "dynamic": false,
@@ -41360,7 +41369,7 @@
         },
         {
           "id": "LEG-f48f9d418dd0",
-          "line": 174,
+          "line": 180,
           "kind": "check",
           "name": "06-trace-session-and-turns",
           "dynamic": false,
@@ -41368,7 +41377,7 @@
         },
         {
           "id": "LEG-08efe37f8bec",
-          "line": 175,
+          "line": 181,
           "kind": "check",
           "name": "07-trace-expand-collapse",
           "dynamic": false,
@@ -41376,7 +41385,7 @@
         },
         {
           "id": "LEG-f43ef9fc0de4",
-          "line": 182,
+          "line": 188,
           "kind": "check",
           "name": "08-trace-earlier",
           "dynamic": false,
@@ -41384,7 +41393,7 @@
         },
         {
           "id": "LEG-6236f9538633",
-          "line": 183,
+          "line": 189,
           "kind": "check",
           "name": "09-trace-search",
           "dynamic": false,
@@ -41392,7 +41401,7 @@
         },
         {
           "id": "LEG-c0726a329e04",
-          "line": 184,
+          "line": 190,
           "kind": "check",
           "name": "10-diff-wrap-and-back",
           "dynamic": false,
@@ -41400,7 +41409,7 @@
         },
         {
           "id": "LEG-121d1daa04df",
-          "line": 185,
+          "line": 191,
           "kind": "check",
           "name": "11-fullscreen-tools",
           "dynamic": false,
@@ -41408,7 +41417,7 @@
         },
         {
           "id": "LEG-7dcd48a83338",
-          "line": 186,
+          "line": 192,
           "kind": "check",
           "name": "12-offline-reconnect",
           "dynamic": false,
@@ -41416,7 +41425,7 @@
         },
         {
           "id": "LEG-37bf442adb03",
-          "line": 187,
+          "line": 193,
           "kind": "check",
           "name": "13-guest-scope",
           "dynamic": false,
@@ -41424,7 +41433,7 @@
         },
         {
           "id": "LEG-75efedb5a994",
-          "line": 188,
+          "line": 194,
           "kind": "check",
           "name": "14-owner-reconnect-persisted",
           "dynamic": false,
@@ -41432,7 +41441,7 @@
         },
         {
           "id": "LEG-f5c656156930",
-          "line": 189,
+          "line": 195,
           "kind": "check",
           "name": "15-settings-and-honest-push",
           "dynamic": false,
@@ -41440,7 +41449,7 @@
         },
         {
           "id": "LEG-94f757a96cc8",
-          "line": 190,
+          "line": 196,
           "kind": "check",
           "name": "16-html-native-local-image-and-consent",
           "dynamic": false,
@@ -41448,7 +41457,7 @@
         },
         {
           "id": "LEG-591b3f60f92c",
-          "line": 200,
+          "line": 206,
           "kind": "check",
           "name": "17-markdown-native-share-and-back",
           "dynamic": false,
@@ -41456,7 +41465,7 @@
         },
         {
           "id": "LEG-a98a53dfe8d6",
-          "line": 207,
+          "line": 213,
           "kind": "check",
           "name": "18-image-native-zoom-and-back",
           "dynamic": false,
@@ -41464,7 +41473,7 @@
         },
         {
           "id": "LEG-b6fd80008736",
-          "line": 213,
+          "line": 219,
           "kind": "check",
           "name": "19-trace-nested-code",
           "dynamic": false,
@@ -41472,7 +41481,7 @@
         },
         {
           "id": "LEG-4899bd3fa44a",
-          "line": 221,
+          "line": 227,
           "kind": "check",
           "name": "20-file-picker-and-cancel",
           "dynamic": false,
@@ -41480,7 +41489,7 @@
         },
         {
           "id": "LEG-cee1718f3aee",
-          "line": 226,
+          "line": 232,
           "kind": "check",
           "name": "21-camera-permission-denial",
           "dynamic": false,
@@ -41488,7 +41497,7 @@
         },
         {
           "id": "LEG-be0d4167aa8c",
-          "line": 233,
+          "line": 239,
           "kind": "check",
           "name": "22-rotation-and-large-text",
           "dynamic": false,
@@ -41496,7 +41505,7 @@
         },
         {
           "id": "LEG-f19d42fea98d",
-          "line": 240,
+          "line": 246,
           "kind": "check",
           "name": "23-create-session-and-open",
           "dynamic": false,
@@ -41504,7 +41513,7 @@
         },
         {
           "id": "LEG-c9afceeeeb2e",
-          "line": 245,
+          "line": 251,
           "kind": "check",
           "name": "24-appearance-light-dark-system",
           "dynamic": false,
@@ -41512,7 +41521,7 @@
         },
         {
           "id": "LEG-afc3b4e79446",
-          "line": 254,
+          "line": 260,
           "kind": "check",
           "name": "25-hq-chat-and-routing",
           "dynamic": false,
@@ -41520,7 +41529,7 @@
         },
         {
           "id": "LEG-598d11c4ae0c",
-          "line": 261,
+          "line": 267,
           "kind": "check",
           "name": "26-emulated-hardware-keys",
           "dynamic": false,
@@ -41528,7 +41537,7 @@
         },
         {
           "id": "LEG-f78442eb1f72",
-          "line": 266,
+          "line": 272,
           "kind": "check",
           "name": "27-authenticated-agent-icons",
           "dynamic": false,
@@ -41536,7 +41545,7 @@
         },
         {
           "id": "LEG-33aeea4a70db",
-          "line": 273,
+          "line": 279,
           "kind": "check",
           "name": "28-file-upload-and-send",
           "dynamic": false,
@@ -41544,7 +41553,7 @@
         },
         {
           "id": "LEG-8ef64b955024",
-          "line": 287,
+          "line": 293,
           "kind": "check",
           "name": "29-clipboard-image-markup-and-upload",
           "dynamic": false,
@@ -41552,7 +41561,7 @@
         },
         {
           "id": "LEG-8a1dd3780a1b",
-          "line": 309,
+          "line": 315,
           "kind": "check",
           "name": "30-native-pdf-pages-and-scroll",
           "dynamic": false,
@@ -41560,7 +41569,7 @@
         },
         {
           "id": "LEG-ee0968c7d8ff",
-          "line": 314,
+          "line": 320,
           "kind": "check",
           "name": "31-native-file-trace",
           "dynamic": false,
@@ -41568,30 +41577,30 @@
         },
         {
           "id": "MAP-d4637161f816",
-          "line": 99,
+          "line": 105,
           "kind": "reviewed-selector",
           "name": "async function check",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
         },
         {
           "id": "MAP-c6dfe48e744e",
-          "line": 105,
+          "line": 111,
           "kind": "reviewed-selector",
           "name": "async function run",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
         },
         {
           "id": "MAP-24f51091f511",
-          "line": 226,
+          "line": 232,
           "kind": "reviewed-selector",
           "name": "await check('21-camera-permission-denial'",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
         }
       ]
     },
@@ -45338,7 +45347,7 @@
       ]
     },
     "mobileapp/src/diag/index.test.ts": {
-      "sha256": "e419aea1c22b8dfe6fac136765c2330f0d367c3174bd1ce39deeb62d27daf9de",
+      "sha256": "6908d53ab3b0f8e08798b6782a702a4b5d13cb1d1ddd510ada6a273cfce46900",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -45445,6 +45454,15 @@
           "name": "source metadata strips userinfo, queries and fragments before storage",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-3e973943ef13",
+          "line": 220,
+          "kind": "reviewed-selector",
+          "name": "ESN-004 clear cancels pending debounced saveTimer so stale diagnostics never write after teardown",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ESN-004"
         }
       ]
     },
@@ -46267,7 +46285,7 @@
       ]
     },
     "mobileapp/src/pairing/qr.test.ts": {
-      "sha256": "69facbf4d972da5813d4ede29526cbf735dc60eb4a871ae703ba73872a1c4006",
+      "sha256": "0e3dc69d87aa4e001f2e1bdf306d7150bae58fa83e75ecdc7248bfd99ac58703",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -46561,7 +46579,7 @@
         },
         {
           "id": "LEG-3610ee514357",
-          "line": 260,
+          "line": 264,
           "kind": "it.each()",
           "name": "the Mac reporting scope %s is kept as %s",
           "dynamic": true,
@@ -46582,6 +46600,15 @@
           "name": "does not spin forever when headers arrive but the response body stalls",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-5f4f6823bb14",
+          "line": 301,
+          "kind": "reviewed-selector",
+          "name": "ESN-003 Direct enroll serverName and custom alias preservation",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ESN-003"
         }
       ]
     },
@@ -65606,15 +65633,15 @@
       "cases": [
         {
           "id": "MAP-b48734ad467c",
-          "line": 22,
+          "line": 23,
           "kind": "reviewed-selector",
           "name": "CAR-002",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAR-002"
+          "design": "CAR-002,ESN-004"
         }
       ],
-      "sha256": "9e3b65f8290155d4b0df7594778329d8e4204047b63cbfe048602d5d74976f4a"
+      "sha256": "02ba1840f9a3f5b722e768dafdd29c11f1f4bb157c56eb964af306fea42f67ce"
     },
     "mobileapp/src/ui/ChatAppearance.test.tsx": {
       "layer": "L2",
@@ -75707,6 +75734,22 @@
         }
       ],
       "sha256": "44d73d5e9195fb905e86ad99816ef71e4110486f5f281220b717732206d417c0"
+    },
+    "internal/app/serve_name_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-aa6cd9077961",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestESN001_ResolveServerDisplayNameAndServeArgs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ESN-001"
+        }
+      ],
+      "sha256": "0fb9a34486f3c98f6d42787574508d48941240953dd89716b211bf6a04553c4b"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

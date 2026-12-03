@@ -719,9 +719,9 @@ LEG-f99b51c5a8aa,L2,Go core / CLI / server,internal/server/enroll_test.go,14,Tes
 LEG-9fdfa208450d,L2,Go core / CLI / server,internal/server/enroll_test.go,42,Test,TestEnrollCodeExpiry,False,legacy-not-retrospectively-reviewed
 LEG-725840691868,L2,Go core / CLI / server,internal/server/enroll_test.go,54,Test,TestEnrollRevoke,False,legacy-not-retrospectively-reviewed
 LEG-39272623aaf4,L2,Go core / CLI / server,internal/server/enroll_test.go,71,Test,TestEnrollSeedsRoster,False,legacy-not-retrospectively-reviewed
-LEG-7952ca8f8291,L2,Go core / CLI / server,internal/server/enroll_test.go,80,Test,TestAuthAcceptsDeviceToken,False,legacy-not-retrospectively-reviewed
-LEG-1b7c577196a8,L2,Go core / CLI / server,internal/server/enroll_test.go,111,Test,TestDeviceListAndRevoke,False,legacy-not-retrospectively-reviewed
-LEG-d661e94c4e6b,L2,Go core / CLI / server,internal/server/enroll_test.go,147,Test,TestEnrollEndpoints,False,legacy-not-retrospectively-reviewed
+LEG-7952ca8f8291,L2,Go core / CLI / server,internal/server/enroll_test.go,78,Test,TestAuthAcceptsDeviceToken,False,legacy-not-retrospectively-reviewed
+LEG-1b7c577196a8,L2,Go core / CLI / server,internal/server/enroll_test.go,109,Test,TestDeviceListAndRevoke,False,legacy-not-retrospectively-reviewed
+LEG-d661e94c4e6b,L2,Go core / CLI / server,internal/server/enroll_test.go,146,Test,TestEnrollEndpoints,False,legacy-not-retrospectively-reviewed
 LEG-63cf5fa73a55,L2,Go core / CLI / server,internal/server/enroll_test.go,192,Test,TestRosterOrderIsMostRecentlySeenFirst,False,legacy-not-retrospectively-reviewed
 LEG-de80ece0d8f3,L2,Go core / CLI / server,internal/server/enroll_test.go,224,Test,TestBootNamesTheLifetimeOfEveryCode,False,legacy-not-retrospectively-reviewed
 LEG-5d46ffc448bf,L2,Go core / CLI / server,internal/server/enroll_test.go,263,Test,TestHealthOmitsBootWithoutEnrollment,False,legacy-not-retrospectively-reviewed
@@ -729,6 +729,7 @@ LEG-0791fffaac2b,L2,Go core / CLI / server,internal/server/enroll_test.go,272,Te
 LEG-64a501228b42,L2,Go core / CLI / server,internal/server/enroll_test.go,300,Test,TestRenameDeviceEndpointScopeAndValidation,False,legacy-not-retrospectively-reviewed
 LEG-e37a047dc854,L2,Go core / CLI / server,internal/server/enroll_test.go,335,Test,TestBrowserEnrollmentRecordsAvailableClientDetails,False,legacy-not-retrospectively-reviewed
 LEG-1531f8b7cff2,L2,Go core / CLI / server,internal/server/enroll_test.go,366,Test,TestDeviceNameLimitPreservesUTF8,False,legacy-not-retrospectively-reviewed
+MAP-867fa286a4ea,L2,Go core / CLI / server,internal/server/enroll_test.go,376,reviewed-selector,TestESN002_EnrollReturnsOptionalServerNameAndLeavesHealthUnchanged,False,ESN-002
 LEG-94fb50e7cbd0,L2,Go core / CLI / server,internal/server/enrollscope_test.go,19,Test,TestAGuestCannotTradeItsLinkForADeviceToken,False,legacy-not-retrospectively-reviewed
 LEG-e89618f04227,L2,Go core / CLI / server,internal/server/enrollscope_test.go,62,Test,TestMasterAndDeviceStillMint,False,legacy-not-retrospectively-reviewed
 LEG-23297bd91cda,L2,Go core / CLI / server,internal/server/events_native_test.go,12,Test,TestHubKeepsNativeSessionsApart,False,legacy-not-retrospectively-reviewed
@@ -1873,7 +1874,7 @@ MAP-284ac5f2f4c9,L2,reviewed implementation,mobileapp/src/state/AppContext.pushS
 MAP-640cabd832f8,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,104,reviewed-selector,"PFR-003 a newer disable remains ordered after the old transport, and stale completion cannot resync it",False,"PFR-001,PFR-002,PFR-003"
 MAP-ebe54a58f556,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,115,reviewed-selector,PFR-003 a changed owner credential is immediate during cooldown and another Mac remains independent,False,"PFR-001,PFR-002,PFR-003"
 MAP-aa2b69d99bd9,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,124,reviewed-selector,PFR-003 unmount invalidates pending callbacks and every retry timer,False,"PFR-001,PFR-002,PFR-003"
-MAP-b48734ad467c,L2,reviewed implementation,mobileapp/src/state/ChatAppearancePreference.test.tsx,22,reviewed-selector,CAR-002,False,CAR-002
+MAP-b48734ad467c,L2,reviewed implementation,mobileapp/src/state/ChatAppearancePreference.test.tsx,23,reviewed-selector,CAR-002,False,"CAR-002,ESN-004"
 MAP-114ecc94ce0f,L2,reviewed implementation,mobileapp/src/state/desktopReload.test.tsx,6,reviewed-selector,"CRX-002 external reload retains content, enforces parent deadline and retires old scope",False,CRX-002
 LEG-3f9ca980a593,L2,RN / mobile harness,mobileapp/src/trace/TraceModal.test.tsx,113,test,session name leads the heading; each expanded call opens its own fully wrapped input,False,legacy-not-retrospectively-reviewed
 LEG-d0e57172ba4f,L2,RN / mobile harness,mobileapp/src/trace/TraceModal.test.tsx,193,test,bulk disclosures survive streaming and programmatic scroll without reopening calls or turns,False,legacy-not-retrospectively-reviewed

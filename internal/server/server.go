@@ -308,8 +308,9 @@ type Deps struct {
 
 // Config configures the listener and auth token.
 type Config struct {
-	Addr  string // host:port to bind, e.g. "0.0.0.0:8765"
-	Token string // required Bearer token for every /api/* route (except health)
+	Addr       string // host:port to bind, e.g. "0.0.0.0:8765"
+	Token      string // required Bearer token for every /api/* route (except health)
+	ServerName string // optional human display name returned on POST /api/enroll
 }
 
 // Server wraps Config + Deps into an http.Handler and a listener.

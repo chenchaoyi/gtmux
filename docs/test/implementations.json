@@ -3058,7 +3058,8 @@
       "CT-TIMING",
       "ACP-003",
       "DTV-006",
-      "DFR-002"
+      "DFR-002",
+      "ESN-004"
     ],
     "selectors": [
       "async function check",
@@ -4106,7 +4107,8 @@
   },
   "mobileapp/src/state/ChatAppearancePreference.test.tsx": {
     "cases": [
-      "CAR-002"
+      "CAR-002",
+      "ESN-004"
     ],
     "selectors": [
       "CAR-002"
@@ -8190,6 +8192,38 @@
     ],
     "selectors": [
       "TestAHR002_HQAgyDetachedHookWitnessesForegroundClient"
+    ]
+  },
+  "internal/app/serve_name_test.go": {
+    "cases": [
+      "ESN-001"
+    ],
+    "selectors": [
+      "TestESN001_ResolveServerDisplayNameAndServeArgs"
+    ]
+  },
+  "internal/server/enroll_test.go": {
+    "cases": [
+      "ESN-002"
+    ],
+    "selectors": [
+      "TestESN002_EnrollReturnsOptionalServerNameAndLeavesHealthUnchanged"
+    ]
+  },
+  "mobileapp/src/pairing/qr.test.ts": {
+    "cases": [
+      "ESN-003"
+    ],
+    "selectors": [
+      "ESN-003 Direct enroll serverName and custom alias preservation"
+    ]
+  },
+  "mobileapp/src/diag/index.test.ts": {
+    "cases": [
+      "ESN-004"
+    ],
+    "selectors": [
+      "ESN-004 clear cancels pending debounced saveTimer so stale diagnostics never write after teardown"
     ]
   }
 }

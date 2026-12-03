@@ -207,6 +207,10 @@ export class DiagBuffer {
   }
 
   async clear(): Promise<void> {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = null;
+    }
     this.lines = [];
     this.bytes = 0;
     try {
