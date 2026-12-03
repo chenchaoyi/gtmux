@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.230',
+    en: [
+      '- Server Mode reliability hardening: atomic heartbeat writes, a dedicated serve heartbeat loop, 3-check lapse confirmation, widened reboot/stall grace windows, and diagnostic exit logging keep `/api/awake` stable across host load spikes and restarts.',
+      '- macOS companion polish: fixed the screenshot editor target dropdown hover-scroll jump loop, defaulted the menu-bar quit prompt to keeping Server Mode active, and auto-detected local Developer ID signing for stable TCC permissions.',
+    ],
+    zh: [
+      '- 服务器模式可靠性加固：`state.json` 原子写入与独立心跳循环、连续 3 次失效确认防抖、放宽开机与卡顿宽限窗口并补齐退出原因诊断日志，让手机端与本机 `/api/awake` 状态在重启和负载波动时更稳定。',
+      '- macOS 菜单栏体验打磨：修复截图目标搜索下拉列表鼠标滑动来回跳动问题，将菜单栏退出弹窗默认按钮改为保留服务器模式，并为本地构建自动识别 Developer ID 证书以保持系统权限稳定。',
+    ],
+  },
+  {
     version: '1.0.229',
     en: [
       '- Local web server preview over shared tunnels: path-prefixed self-hosted tunnels (such as `https://tunnel.ccy.dev/p<port>`) now support live in-app localhost dev server preview with tenant-scoped cookies, asset/CSS/ESM rewriting, and clean URL display.',
