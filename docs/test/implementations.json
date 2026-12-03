@@ -4248,10 +4248,12 @@
   },
   "mobileapp/src/ui/SendFailedBar.recovery.test.tsx": {
     "cases": [
-      "SFR-004"
+      "SFR-004",
+      "HTR-003"
     ],
     "selectors": [
-      "SFR-004 %s recovery is neutral, readable and exposes busy actions"
+      "SFR-004 %s recovery is neutral, readable and exposes busy actions",
+      "HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals"
     ]
   },
   "mobileapp/src/ui/useSendRecovery.test.tsx": {
@@ -6349,10 +6351,12 @@
   },
   "internal/dispatch/region_test.go": {
     "cases": [
-      "AGY-UX-001"
+      "AGY-UX-001",
+      "HTR-002"
     ],
     "selectors": [
-      "TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer"
+      "TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer",
+      "TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft"
     ]
   },
   "internal/dispatch/agy_placeholder_test.go": {
@@ -6417,10 +6421,12 @@
   },
   "internal/prompt/prompt_test.go": {
     "cases": [
-      "AGY-SEL-001"
+      "AGY-SEL-001",
+      "HTR-001"
     ],
     "selectors": [
-      "TestAGYSEL001_AntigravityApprovalAndWrappedOptions"
+      "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
+      "TestInlineBracketOptionsAndWaiting"
     ]
   },
   "internal/radar/agy_wait_test.go": {
@@ -6790,11 +6796,13 @@
   },
   "internal/server/web/terminal-keys.test.cjs": {
     "cases": [
-      "UCP-002"
+      "UCP-002",
+      "HTR-003"
     ],
     "selectors": [
       "UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",
-      "UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors"
+      "UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors",
+      "HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes"
     ]
   },
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
@@ -7818,6 +7826,30 @@
       "toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",
       "never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",
       "allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen"
+    ]
+  },
+  "internal/dispatch/deliver_test.go": {
+    "cases": [
+      "HTR-002"
+    ],
+    "selectors": [
+      "TestDeliverRefusesInlineSurveyAsWaitingNotDraft"
+    ]
+  },
+  "mobileapp/src/ui/terminalKeys.test.tsx": {
+    "cases": [
+      "HTR-003"
+    ],
+    "selectors": [
+      "HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter"
+    ]
+  },
+  "mobileapp/src/ui/LiveTerminalModal.test.tsx": {
+    "cases": [
+      "HTR-003"
+    ],
+    "selectors": [
+      "HTR-003 LiveTerminalModal polls live pane output and dispatches recovery keys"
     ]
   }
 }

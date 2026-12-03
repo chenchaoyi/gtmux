@@ -27,3 +27,53 @@ test.each(['en', 'zh'])('SFR-004 %s recovery is neutral, readable and exposes bu
   expect(words()).toMatch(lang === 'zh' ? /上次发送/ : /last send/);
   act(() => tree.unmount());
 });
+
+test.each(['en', 'zh'])('HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals', lang => {
+  const retry = jest.fn();
+  const edit = jest.fn();
+  const viewTerminal = jest.fn();
+  const pal = paletteFor('dark');
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <SendFailedBar
+        canEdit
+        text="continue"
+        reason="unsent draft"
+        code="draft-present"
+        pal={pal}
+        lang={lang}
+        onRetry={retry}
+        onViewTerminal={viewTerminal}
+        onDismiss={edit}
+      />,
+    );
+  });
+  const termBtn = tree.root
+    .findAllByProps({testID: 'send-failed-terminal'})
+    .find(n => n.props.accessibilityRole === 'button')!;
+  expect(StyleSheet.flatten(termBtn.props.style).minHeight).toBeGreaterThanOrEqual(44);
+  act(() => {
+    termBtn.props.onPress();
+  });
+  expect(viewTerminal).toHaveBeenCalledTimes(1);
+
+  // Non-screen errors (e.g. auth) do not show the View Terminal button.
+  act(() => {
+    tree.update(
+      <SendFailedBar
+        canEdit
+        text="continue"
+        reason="unauthorized"
+        status={401}
+        pal={pal}
+        lang={lang}
+        onRetry={retry}
+        onViewTerminal={viewTerminal}
+        onDismiss={edit}
+      />,
+    );
+  });
+  expect(tree.root.findAllByProps({testID: 'send-failed-terminal'})).toHaveLength(0);
+  act(() => tree.unmount());
+});

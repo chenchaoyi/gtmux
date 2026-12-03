@@ -2306,6 +2306,9 @@ func reachSentence(pane string, why dispatch.ReachReason, ok bool) string {
 	case dispatch.ReachDraft:
 		return i18n.Tr("the HQ pane "+pane+" has unsent text in its input box, so knocks wait instead of appending to it",
 			"HQ 窗格 "+pane+" 的输入框里有未提交的内容，敲门会等着，不会拼在它后面")
+	case dispatch.ReachWaiting:
+		return i18n.Tr("the HQ pane "+pane+" is waiting on an on-screen prompt or choice menu, so knocks wait until it is answered",
+			"HQ 窗格 "+pane+" 正在等待屏幕上的选项或提示回应，处理后敲门会自动恢复")
 	default:
 		return i18n.Tr("gtmux cannot read an input box in the HQ pane "+pane+", and it will not type on a guess",
 			"gtmux 在 HQ 窗格 "+pane+" 里读不出输入框，它不会靠猜往里打字")

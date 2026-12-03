@@ -2262,7 +2262,8 @@ LEG-8bd9311e3acc,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,62
 LEG-b54d4603046d,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,72,test,"words return only when a folded section makes ""that was all"" untrue",False,legacy-not-retrospectively-reviewed
 LEG-03b2aea64e81,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,94,it,mutes the rows and their section bars,False,legacy-not-retrospectively-reviewed
 LEG-c31b50e70ea2,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,98,it,leaves them alone while it is reachable,False,legacy-not-retrospectively-reviewed
-MAP-a69e5d06a0d4,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,8,reviewed-selector,"SFR-004 %s recovery is neutral, readable and exposes busy actions",False,SFR-004
+MAP-a69e5d06a0d4,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,8,reviewed-selector,"SFR-004 %s recovery is neutral, readable and exposes busy actions",False,"SFR-004,HTR-003"
+MAP-64ddf526c07d,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,31,reviewed-selector,HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals,False,"SFR-004,HTR-003"
 LEG-994f05553010,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,37,test,"a pane someone is typing in says so, and does not pretend an override exists",False,legacy-not-retrospectively-reviewed
 LEG-fc19fc399751,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,43,test,a session that is gone offers the way out rather than a retry that cannot work,False,legacy-not-retrospectively-reviewed
 LEG-7f7081eb354d,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,54,test,a key the app chose and the server refuses shows nothing at all,False,legacy-not-retrospectively-reviewed

@@ -296,3 +296,37 @@ func TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer(t *testing.T) {
 		t.Fatalf("Reach(typedComposer) = (%q, %v), want (%q, false)", reason, ok, ReachDraft)
 	}
 }
+
+func TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft(t *testing.T) {
+	frame := strings.Join([]string{
+		"────────────────────────────────────────────────────────────",
+		"> previous submitted wake line #abc123",
+		"",
+		"○ Thought for 9.1s (checking fleet)",
+		"● Ran 1 command",
+		"",
+		"⚠ NOT_FOUND (code 404): Requested entity was not found.",
+		"Error ID: 00000000-0000-0000-0000-000000000001",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		" [1] Good  [2] Fine  [3] Bad  [0] Skip",
+		"",
+		"? for shortcuts                                    auto · Model · high",
+	}, "\n")
+
+	draft, structured := DraftOfColored(frame)
+	if structured || draft != "" {
+		t.Fatalf("DraftOfColored(inlineSurvey) = (%q, %v), want (\"\", false)", draft, structured)
+	}
+	reason, ok := Reach(IO{CaptureColor: func() string { return frame }})
+	if ok || reason != ReachWaiting {
+		t.Fatalf("Reach(inlineSurvey) = (%q, %v), want (%q, false)", reason, ok, ReachWaiting)
+	}
+
+	// Genuine Codex no-box draft above a 1-line status footer stays protected.
+	codexDraft := "› finish writing the draft\n\n  gpt-5 · 90% context left · ~/repo\n"
+	gotDraft, gotStructured := DraftOfColored(codexDraft)
+	if !gotStructured || gotDraft != "finish writing the draft" {
+		t.Fatalf("DraftOfColored(codexDraft) = (%q, %v), want genuine draft", gotDraft, gotStructured)
+	}
+}

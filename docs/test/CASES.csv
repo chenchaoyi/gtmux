@@ -1330,6 +1330,7 @@ LEG-0555e7a31458,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,171
 LEG-3cd0cdd5d25e,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1723,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-41d45180c444,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1739,Test,TestDeliver_QuotedMenuHintsAboveADraftAreNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-1c2bd69294e7,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1752,Test,TestMenuHints,False,legacy-not-retrospectively-reviewed
+MAP-f672498c2691,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1767,reviewed-selector,TestDeliverRefusesInlineSurveyAsWaitingNotDraft,False,HTR-002
 LEG-d68f9cd38b7a,L1,Go core / CLI / server,internal/dispatch/enter_error_test.go,8,Test,TestDeliveryDoesNotIgnoreNativeSubmissionRefusal,False,legacy-not-retrospectively-reviewed
 LEG-b24abd5f2113,L1,Go core / CLI / server,internal/dispatch/exact_test.go,5,Test,TestDraftIsExactly,False,legacy-not-retrospectively-reviewed
 LEG-cecd37693bf7,L1,Go core / CLI / server,internal/dispatch/git_test.go,13,Test,TestWorktreeContext,False,legacy-not-retrospectively-reviewed
@@ -1404,7 +1405,8 @@ LEG-00e66104fd0e,L1,Go core / CLI / server,internal/dispatch/region_test.go,146,
 LEG-afed0b556ac9,L1,Go core / CLI / server,internal/dispatch/region_test.go,190,Test,TestSplitInputRegion_OpencodeLeftEdgeBox,False,legacy-not-retrospectively-reviewed
 LEG-5065e532f556,L1,Go core / CLI / server,internal/dispatch/region_test.go,219,Test,TestIsBoxBorder_OpencodeRuleNotBanner,False,legacy-not-retrospectively-reviewed
 LEG-f8e85568416b,L1,Go core / CLI / server,internal/dispatch/region_test.go,235,Test,TestSplitInputRegion_TopRuleDraftBelowUnchanged,False,legacy-not-retrospectively-reviewed
-MAP-e9d754f989e4,L1,Go core / CLI / server,internal/dispatch/region_test.go,247,reviewed-selector,TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer,False,AGY-UX-001
+MAP-e9d754f989e4,L1,Go core / CLI / server,internal/dispatch/region_test.go,247,reviewed-selector,TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer,False,"AGY-UX-001,HTR-002"
+MAP-94304680400b,L1,Go core / CLI / server,internal/dispatch/region_test.go,300,reviewed-selector,TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft,False,"AGY-UX-001,HTR-002"
 LEG-b982fdaba080,L1,Go core / CLI / server,internal/dispatch/resend_test.go,9,Test,TestPayloadHash_StableAndDistinct,False,legacy-not-retrospectively-reviewed
 LEG-280ed7f613c3,L1,Go core / CLI / server,internal/dispatch/resend_test.go,22,Test,TestIsDuplicate_Window,False,legacy-not-retrospectively-reviewed
 LEG-b4f6a33b328b,L1,Go core / CLI / server,internal/dispatch/resend_test.go,41,Test,TestRecentSend_RoundTrip,False,legacy-not-retrospectively-reviewed
@@ -2759,7 +2761,8 @@ LEG-fb8bccc2fc27,L1,Go core / CLI / server,internal/prompt/prompt_test.go,453,Te
 LEG-fe58fc68d2e2,L1,Go core / CLI / server,internal/prompt/prompt_test.go,481,Test,TestParseOptions_ProseWithArrowIsNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-ac5c66648a95,L1,Go core / CLI / server,internal/prompt/prompt_test.go,492,Test,TestParseOptions_RealMenusStillParse,False,legacy-not-retrospectively-reviewed
 LEG-323818bd7f9a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,507,Test,TestSelectorLeads,False,legacy-not-retrospectively-reviewed
-MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,AGY-SEL-001
+MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001"
+MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001"
 LEG-800e5b255bfa,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,13,Test,TestIsStartupPicker,False,legacy-not-retrospectively-reviewed
 LEG-5a91cf2f426e,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,33,Test,TestIsStartupPicker_QuotedInScrollbackIsNotAPicker,False,legacy-not-retrospectively-reviewed
 LEG-904cb4d206e9,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,48,Test,TestIsStartupPicker_FaintTextIsNotChrome,False,legacy-not-retrospectively-reviewed
@@ -3580,8 +3583,9 @@ LEG-252588b882f8,L2,Browser,internal/server/web/terminal-keys.test.cjs,43,test,"
 LEG-4919cb274d85,L2,Browser,internal/server/web/terminal-keys.test.cjs,60,test,"network uncertainty blocks later input and retry uses the same payload, never a refreshed context",False,legacy-not-retrospectively-reviewed
 LEG-4860515d4b32,L2,Browser,internal/server/web/terminal-keys.test.cjs,74,test,catalog cache is tied to the server boot and new schema-compatible keys render,False,legacy-not-retrospectively-reviewed
 LEG-c699ba6eee8f,L2,Browser,internal/server/web/terminal-keys.test.cjs,88,test,a question action reveals its view only when dispatch is accepted,False,legacy-not-retrospectively-reviewed
-MAP-2351b58dcd18,L1,Browser,internal/server/web/terminal-keys.test.cjs,104,reviewed-selector,"UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",False,UCP-002
-MAP-29a70fcdd8dd,L1,Browser,internal/server/web/terminal-keys.test.cjs,154,reviewed-selector,UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors,False,UCP-002
+MAP-2351b58dcd18,L1,Browser,internal/server/web/terminal-keys.test.cjs,104,reviewed-selector,"UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",False,"UCP-002,HTR-003"
+MAP-29a70fcdd8dd,L1,Browser,internal/server/web/terminal-keys.test.cjs,154,reviewed-selector,UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors,False,"UCP-002,HTR-003"
+MAP-7076c3249318,L1,Browser,internal/server/web/terminal-keys.test.cjs,195,reviewed-selector,HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes,False,"UCP-002,HTR-003"
 LEG-cb298750934d,L2,Browser,internal/server/web/trace-model.test.cjs,5,test,providers preserve text/call order and recorded input without duplicating response,False,legacy-not-retrospectively-reviewed
 LEG-f8547405a3c9,L2,Browser,internal/server/web/trace-model.test.cjs,19,test,identity survives older history and streaming growth,False,legacy-not-retrospectively-reviewed
 LEG-04d9348aa0b9,L2,Browser,internal/server/web/trace-model.test.cjs,27,test,homes and mixed HQ histories stay distinct with per-session turn numbering,False,legacy-not-retrospectively-reviewed
@@ -6627,6 +6631,7 @@ LEG-da0fe5a3e36e,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,4
 MAP-e129168cc06f,L2,reviewed implementation,mobileapp/src/ui/LiveProgress.chunks.test.tsx,13,reviewed-selector,"LVR-006 1,000-line Live scrollback partitions into bounded column chunks below GPU texture limits",False,"LVR-006,LVR-007,LVP-001"
 MAP-373cb5908d9b,L2,reviewed implementation,mobileapp/src/ui/LiveProgress.chunks.test.tsx,71,reviewed-selector,LVR-007 normal wide rows stay unwrapped while pathological overwide lines split at 320 cells,False,"LVR-006,LVR-007,LVP-001"
 MAP-496865bad8ad,L2,reviewed implementation,mobileapp/src/ui/LiveProgress.resizeFollow.test.tsx,12,reviewed-selector,a measured %s change resumes Live when the held frame fits,False,LVR-005
+MAP-c9fb643dd616,L1,mobile:jest,mobileapp/src/ui/LiveTerminalModal.test.tsx,43,reviewed-selector,HTR-003 LiveTerminalModal polls live pane output and dispatches recovery keys,False,HTR-003
 MAP-8085d31adf5c,L2,reviewed implementation,mobileapp/src/ui/LiveViewPerf.test.tsx,56,reviewed-selector,LVP-001 Live View mounts tail-first and hydrates older scrollback without re-rendering ChatView turns,False,LVP-001
 MAP-2a9c1d7d589d,L2,reviewed implementation,mobileapp/src/ui/LoadingMark.motion.test.tsx,33,reviewed-selector,BLP-001 cyan focus visits all three fixed panes and wraps continuously (%s),False,"BLP-001,BLP-002,BLP-003"
 MAP-745c98cb52b9,L2,reviewed implementation,mobileapp/src/ui/LoadingMark.motion.test.tsx,51,reviewed-selector,BLP-002 unresolved and live Reduce Motion settings govern foreground-only motion,False,"BLP-001,BLP-002,BLP-003"
@@ -6791,7 +6796,8 @@ LEG-8bd9311e3acc,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,62
 LEG-b54d4603046d,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,72,test,"words return only when a folded section makes ""that was all"" untrue",False,legacy-not-retrospectively-reviewed
 LEG-03b2aea64e81,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,94,it,mutes the rows and their section bars,False,legacy-not-retrospectively-reviewed
 LEG-c31b50e70ea2,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,98,it,leaves them alone while it is reachable,False,legacy-not-retrospectively-reviewed
-MAP-a69e5d06a0d4,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,8,reviewed-selector,"SFR-004 %s recovery is neutral, readable and exposes busy actions",False,SFR-004
+MAP-a69e5d06a0d4,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,8,reviewed-selector,"SFR-004 %s recovery is neutral, readable and exposes busy actions",False,"SFR-004,HTR-003"
+MAP-64ddf526c07d,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,31,reviewed-selector,HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals,False,"SFR-004,HTR-003"
 LEG-994f05553010,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,37,test,"a pane someone is typing in says so, and does not pretend an override exists",False,legacy-not-retrospectively-reviewed
 LEG-fc19fc399751,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,43,test,a session that is gone offers the way out rather than a retry that cannot work,False,legacy-not-retrospectively-reviewed
 LEG-7f7081eb354d,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,54,test,a key the app chose and the server refuses shows nothing at all,False,legacy-not-retrospectively-reviewed
@@ -7296,6 +7302,7 @@ LEG-794b8099a8b1,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,5
 LEG-2aca8ccdda0e,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,101,test,expired boot does not replay a previous key and a late result cannot repaint a new target,False,legacy-not-retrospectively-reviewed
 LEG-2c11da1313c6,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,145,test,malformed capability metadata is refused rather than enabling guessed combinations,False,legacy-not-retrospectively-reviewed
 LEG-a1fa9df98e46,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,178,test,catalog reuse includes its server boot and accepts new keys without a schema bump,False,legacy-not-retrospectively-reviewed
+MAP-b3da00a6f72f,L1,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,192,reviewed-selector,HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter,False,HTR-003
 LEG-443cc630ca3b,L2,RN / mobile harness,mobileapp/src/ui/theme.test.ts,29,it,uses the exact DESIGN §1/§9 status colors,False,legacy-not-retrospectively-reviewed
 LEG-feb051806f98,L2,RN / mobile harness,mobileapp/src/ui/theme.test.ts,36,it,defines a color for every status name and only those,False,legacy-not-retrospectively-reviewed
 LEG-3a3eb58efd47,L2,RN / mobile harness,mobileapp/src/ui/theme.test.ts,44,it,"ranks waiting first, running last",False,legacy-not-retrospectively-reviewed

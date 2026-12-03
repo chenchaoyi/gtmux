@@ -572,31 +572,30 @@ func draftBlocked(io IO, opts Opts, text string) (bool, string) {
 	// was in fact empty (seen live on %7: plain read "把评论里 273 改成 265", the color read
 	// correctly read nothing). DraftOfColored is identity on plain text, so a caller with
 	// no color capture wired degrades rather than breaks.
-	read := func() (string, bool) {
-		capture := io.CaptureColor
-		if capture == nil {
-			capture = io.Capture
+	held := func() (string, bool, bool) {
+		raw := ""
+		if io.CaptureColor != nil {
+			raw = io.CaptureColor()
+		} else if io.Capture != nil {
+			raw = io.Capture()
 		}
-		// An UNREADABLE pane fails OPEN. A capture that comes back empty means the tmux
-		// call failed, the pane died, or the server is wedged — none of which is evidence
-		// that someone is typing. DraftOfColored("") reports structured=false, which the
-		// caller below treats as "no draft", so the send proceeds and post-submit
-		// verification judges it. Fail-CLOSED here would turn any tmux hiccup into a
-		// blanket refusal of every send on the machine.
-		return DraftOfColored(capture())
-	}
-	held := func() (string, bool) {
-		draft, structured := read()
+		if menuOpts := prompt.WaitingOptions(raw); len(menuOpts) > 0 {
+			if isMenuAnswer(menuOpts, text) {
+				return "", false, false
+			}
+			return formatWaitingOptionsSummary(menuOpts), true, true
+		}
+		draft, structured := DraftOfColored(raw)
 		// An unlocatable input region is NOT a draft to protect: a plain shell has no
 		// composer, and post-submit verification is the judge there. (The nudge channel
 		// makes the opposite call because it can queue and retry; a refusal cannot.)
 		if !structured || normalizeSpace(draft) == "" ||
 			(draftHasDelivery(draft, text) && !strings.Contains(draft, "[Pasted Content ")) {
-			return "", false
+			return "", false, false
 		}
-		return draft, true
+		return draft, true, false
 	}
-	if _, blocked := held(); !blocked {
+	if _, blocked, _ := held(); !blocked {
 		return false, ""
 	}
 	// TWO frames must agree, the same discipline the wake channel's guard uses: one frame
@@ -608,16 +607,37 @@ func draftBlocked(io IO, opts Opts, text string) (bool, string) {
 	if io.Sleep != nil {
 		io.Sleep()
 	}
-	draft, blocked := held()
+	draft, blocked, isMenu := held()
 	if !blocked {
 		return false, ""
 	}
 	// A choice menu replaces the composer, and the region read takes its options for a
 	// draft. Say so: the user has a question to answer, not a box to clear.
-	if prompt.WaitingOptions(io.Capture()) != nil || menuHints(draft) {
+	if isMenu || (io.Capture != nil && prompt.WaitingOptions(io.Capture()) != nil) || menuHints(draft) {
 		return true, EvidenceMenuOpen + clampEvidence(draft)
 	}
 	return true, "input box holds unsubmitted text: " + clampEvidence(draft)
+}
+
+func isMenuAnswer(opts []prompt.Option, text string) bool {
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return false
+	}
+	for _, o := range opts {
+		if strconv.Itoa(o.N) == trimmed {
+			return true
+		}
+	}
+	return false
+}
+
+func formatWaitingOptionsSummary(opts []prompt.Option) string {
+	parts := make([]string, 0, len(opts))
+	for _, o := range opts {
+		parts = append(parts, "["+strconv.Itoa(o.N)+"] "+o.Label)
+	}
+	return strings.Join(parts, "  ")
 }
 
 // menuHints reports Claude Code's choice-menu key hints in the text the guard read as
