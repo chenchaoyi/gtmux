@@ -1,0 +1,58 @@
+{
+  "id": "server-mode-reliability",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-03",
+    "decision": "Cover atomic state.json writes, InternalBattery-filtered guard parsing & widened grace, 3-sample lapse debounce with exit logging, and safe menu-bar quit button ordering",
+    "notes": "Each test exercises isolated temp directories or pure Swift/Go helpers with no real pmset/ioreg writes on the host."
+  },
+  "cases": [
+    {
+      "id": "SMR-001",
+      "layer": "L2",
+      "description": "Concurrent servermode heartbeat writes and LoadState reads never observe truncated or invalid JSON",
+      "setup": "Isolated HOME with an owned Server Mode state.json record.",
+      "action": "Run concurrent Heartbeat, HeartbeatIfOwnedAt, and LoadState goroutines under -race.",
+      "expected": "Every LoadState returns ok=true with a valid clamshell record and no temp files are left behind.",
+      "planned_files": [
+        "internal/servermode/guard_test.go"
+      ]
+    },
+    {
+      "id": "SMR-002",
+      "layer": "L2",
+      "description": "sleepguard.sh filters battery floor to InternalBattery and honors 300s stale and 900s boot grace",
+      "setup": "Isolated guard script with synthetic pmset output listing an external device at 5% before InternalBattery-0 at 80%, plus inspection of grace thresholds.",
+      "action": "Execute the isolated guard script and inspect rendered thresholds.",
+      "expected": "External 5% device does not trigger battery-low while InternalBattery-0 is 80%; StaleAfter is 300s and guard uses 300s stale / 900s boot grace.",
+      "planned_files": [
+        "internal/servermode/guard_test.go",
+        "internal/servermode/sample_test.go"
+      ]
+    },
+    {
+      "id": "SMR-003",
+      "layer": "L2",
+      "description": "serverModeTick requires 3 consecutive StateLapsed readings before clearing state.json and logs guard exits to diagnostics",
+      "setup": "Isolated HOME with owned state.json, stubbed status reader, notification sink, and diagnostic log file.",
+      "action": "Feed two StateLapsed readings then StateOn, then three consecutive StateLapsed readings, and announce a new guard exit.",
+      "expected": "Two lapses followed by StateOn keep state.json intact and send zero notifications; three consecutive lapses clear state.json and notify once; guard exit writes a servermode.exit diagnostic event.",
+      "planned_files": [
+        "internal/app/servermode_exit_test.go"
+      ]
+    },
+    {
+      "id": "SMR-004",
+      "layer": "L2",
+      "description": "Menu-bar quit prompt maps the default first button to Quit anyway and second button to Turn off and quit",
+      "setup": "Inspect ServerModeQuitChoice button ordering and modal-response mapping in GtmuxBar.",
+      "action": "Map first, second, and third NSAlert button responses.",
+      "expected": "First button maps to quitKeepingServerMode, second button maps to turnOffAndQuit, third maps to cancel.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift"
+      ]
+    }
+  ],
+  "seal": "bdbecbb803255d0cdf954856e0da4f47d8361647bcc390b66717910f4281bf3e"
+}
