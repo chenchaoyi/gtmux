@@ -1,2 +1,2 @@
-- Server Mode reliability hardening: atomic heartbeat writes, a dedicated serve heartbeat loop, 3-check lapse confirmation, widened reboot/stall grace windows, and diagnostic exit logging keep `/api/awake` stable across host load spikes and restarts.
-- macOS companion polish: fixed the screenshot editor target dropdown hover-scroll jump loop, defaulted the menu-bar quit prompt to keeping Server Mode active, and auto-detected local Developer ID signing for stable TCC permissions.
+- Doctor repair reliability: `gtmux doctor --fix` now preserves all three tmux recovery `@plugin` lines (`tpm`, `tmux-resurrect`, `tmux-continuum`), repairs truncated configs, surfaces real git errors, and keeps failed repair reasons visible at the bottom of the summary.
+- Smaller, cleaner packages across surfaces: removed unused code, styles, translations, and template dependencies from the mobile, macOS, Web, and CLI codebases, and excluded Web test files from the embedded server binary.

@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.231',
+    en: [
+      '- Doctor repair reliability: `gtmux doctor --fix` now preserves all three tmux recovery `@plugin` lines (`tpm`, `tmux-resurrect`, `tmux-continuum`), repairs truncated configs, surfaces real git errors, and keeps failed repair reasons visible at the bottom of the summary.',
+      '- Smaller, cleaner packages across surfaces: removed unused code, styles, translations, and template dependencies from the mobile, macOS, Web, and CLI codebases, and excluded Web test files from the embedded server binary.',
+    ],
+    zh: [
+      '- `doctor --fix` 修复可靠性提升：不再丢弃 `tmux-resurrect` 与 `tmux-continuum` 的 `@plugin` 声明，自动修补旧版写残的托管配置；缺 `git` 或克隆失败时不再写入失效配置，透出真实报错并在底部汇总展示失败原因。',
+      '- 全端瘦身与打包清理：移除移动端、macOS、Web 与 CLI 中已废弃的无用代码、样式、翻译键及模板依赖，并从嵌入式 Web 静态资源中排除测试文件。',
+    ],
+  },
+  {
     version: '1.0.230',
     en: [
       '- Server Mode reliability hardening: atomic heartbeat writes, a dedicated serve heartbeat loop, 3-check lapse confirmation, widened reboot/stall grace windows, and diagnostic exit logging keep `/api/awake` stable across host load spikes and restarts.',
