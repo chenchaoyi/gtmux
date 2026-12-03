@@ -269,7 +269,7 @@ MAP-b2659a0a9502,L2,reviewed implementation,internal/codexrpc/direct_user_input_
 MAP-09d632a0de8e,L2,reviewed implementation,internal/codexrpc/direct_user_input_test.go,76,reviewed-selector,TestMSD001UserInputRefusesUnsafeMetadataAndNeverReplaysAmbiguousWrite,False,MSD-001
 MAP-0457021e01bc,L2,reviewed implementation,internal/codexrpc/idle_wake_test.go,9,reviewed-selector,TestHRW001AutomaticWakeUsesFreshIdleWithoutQueueOrSteer,False,HRW-001
 MAP-980af6c817a4,L2,reviewed implementation,internal/codexrpc/input_cancel_test.go,8,reviewed-selector,TestSPL022WireChecksCancellationAroundFinalGuard,False,SPL-022
-MAP-a1e5ccc33f3e,L2,reviewed implementation,internal/codexterminal/claude_foreground_test.go,5,reviewed-selector,TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader,False,HRB-017
+MAP-a1e5ccc33f3e,L2,reviewed implementation,internal/codexterminal/claude_foreground_test.go,5,reviewed-selector,TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader,False,"AHR-001,HRB-017"
 MAP-3e51272e8fb2,L2,reviewed implementation,internal/connect/hardening_test.go,8,reviewed-selector,TestCHH006_AttachWSURLCarriesExplicitPredictFlag,False,CHH-006
 LEG-5eb1eb0e8cd5,L2,Go core / CLI / server,internal/connect/remotes_test.go,38,Test,TestAHostThatMovedIsFoundThroughTheAddressesItGave,False,legacy-not-retrospectively-reviewed
 LEG-953eea56e22d,L2,Go core / CLI / server,internal/connect/remotes_test.go,85,Test,TestAnAddressThatAnswersToSomeoneElseIsNotThisHost,False,legacy-not-retrospectively-reviewed
@@ -310,8 +310,10 @@ MAP-2dd42a3caeb8,L2,reviewed implementation,internal/hook/codex_completed_turn_t
 MAP-7e65dd794cb9,L2,reviewed implementation,internal/hook/codex_cross_pane_stop_test.go,20,reviewed-selector,TestCPR005DetachedCodexStopUsesOnlyCurrentPaneBinding,False,CPR-005
 MAP-cce8e70a6d32,L2,reviewed implementation,internal/hook/codex_manual_compact_test.go,11,reviewed-selector,TestCompletedCodexTurnPreservesManualCompactReceipt,False,CET-006
 MAP-b6f17e043c12,L2,Go core / CLI / server,internal/hook/detach_test.go,15,reviewed-selector,TestShouldDetachSyncHook,False,DCC-003
+MAP-4b73c7d8f413,L2,go:internal,internal/hook/hq_agy_foreground_test.go,24,reviewed-selector,TestAHR002_HQAgyDetachedHookWitnessesForegroundClient,False,AHR-002
 MAP-90bde5daa0e7,L2,reviewed implementation,internal/hook/hq_claude_foreground_test.go,22,reviewed-selector,TestHQClaudeHookFollowsForegroundShellChild,False,HRB-016
 MAP-12d0b2f69c9b,L2,Go core / CLI / server,internal/hook/resumeowner_test.go,123,reviewed-selector,TestAgyPromptlessSubagentCannotStealPane,False,ASI-002
+MAP-47bacefb56f4,L2,go:internal,internal/hq/agy_dsh_rotation_test.go,202,reviewed-selector,TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness,False,"AHR-002,HQ-AD-002"
 MAP-9b9c261b96f9,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,17,reviewed-selector,TestHND014WorkspaceDecisionWaitsForDurableReservation,False,"HND-013,HND-014"
 MAP-f2c4dd204e5a,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,52,reviewed-selector,TestHND014WorkspaceDecisionRepairsKnownRefusal,False,"HND-013,HND-014"
 MAP-e11f6a361946,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,102,reviewed-selector,TestHND014WorkspaceDecisionRepairsKnownAdmission,False,"HND-013,HND-014"

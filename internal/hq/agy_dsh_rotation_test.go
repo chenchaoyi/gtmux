@@ -7,11 +7,14 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
+	"github.com/chenchaoyi/gtmux/internal/codexterminal"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
 	"github.com/chenchaoyi/gtmux/internal/hqnudge"
+	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
+	"github.com/chenchaoyi/gtmux/internal/tmux"
 	"github.com/chenchaoyi/gtmux/internal/transcript"
 )
 
@@ -193,5 +196,100 @@ func TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression(t *testing.T
 	}
 	if got := transcript.AgentForSession(""); got != "" {
 		t.Fatalf("AgentForSession(empty) = %q", got)
+	}
+}
+
+func TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness(t *testing.T) {
+	if os.Getenv("GTMUX_TEST_HQ_AGY_EVIDENCE") == "client" {
+		_, _ = os.Stdin.Read(make([]byte, 1))
+		return
+	}
+	if tmux.Bin == "" {
+		t.Skip("tmux unavailable")
+	}
+	dir, err := os.MkdirTemp("/tmp", "gtmux-hq-agy-rot-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	t.Setenv("HOME", dir)
+	t.Setenv("TMUX", "")
+	t.Setenv("TMUX_PANE", "")
+	t.Setenv("TMUX_TMPDIR", dir)
+	t.Setenv("SHELL", "/bin/bash")
+	t.Setenv("BASH_ENV", "")
+	if err := os.MkdirAll(state.HQHome(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	agyBin := dir + "/agy"
+	if err := os.Link(exe, agyBin); err != nil {
+		t.Fatal(err)
+	}
+	pane, err := tmux.Run("-f", "/dev/null", "new-session", "-d", "-P", "-F", "#{pane_id}",
+		"-s", "hq-agy-rot", "-c", state.HQHome(), "/bin/bash", "--noprofile", "--norc", "-i")
+	if err != nil || pane == "" {
+		t.Fatalf("start tmux shell: pane=%q err=%v", pane, err)
+	}
+	t.Cleanup(func() { _ = tmux.OK("kill-server") })
+
+	deadline := time.Now().Add(8 * time.Second)
+	for tmux.Display(pane, "#{pane_current_command}") != "bash" {
+		if !time.Now().Before(deadline) {
+			t.Fatal("shell did not become ready")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if err := tmux.SendText(pane, "GTMUX_TEST_HQ_AGY_EVIDENCE=client "+agyBin+" -test.run '^TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness$'", true); err != nil {
+		t.Fatal(err)
+	}
+	var client codexterminal.Client
+	var ok bool
+	deadline = time.Now().Add(8 * time.Second)
+	for {
+		client, ok = codexterminal.ForegroundAgy(pane, 0)
+		if ok {
+			break
+		}
+		if !time.Now().Before(deadline) {
+			t.Fatal("foreground agy did not appear")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	loc := strings.TrimSpace(tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}"))
+	gen := tmux.PaneGeneration(pane)
+	now := time.Now()
+	rot := rotationRequest{
+		Pane: pane, Agent: "agy", Retiring: "agy-old", Input: "/clear",
+		CreatedAt: now.Add(-5 * time.Second).Unix(), SentAt: now.Add(-4 * time.Second).Unix(),
+		SubmittedAtNS: now.Add(-4 * time.Second).UnixNano(), TargetStamp: gen,
+	}
+
+	// Without HQObservation, hqSessionEvidence fails closed with legacy-pane-proof-unavailable.
+	if err := resume.SaveObserved(loc, resume.Record{
+		Agent: "agy", SessionID: "agy-new", Cwd: state.HQHome(), UpdatedAt: now.Unix(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if agent, sid, reason := hqSessionEvidence(pane, &rot); sid != "" || reason != "legacy-pane-proof-unavailable" {
+		t.Fatalf("unwitnessed agy successor accepted: agent=%q sid=%q reason=%q", agent, sid, reason)
+	}
+
+	// With verified ForegroundAgy HQObservation, hqSessionEvidence confirms agy-new cleanly.
+	if err := resume.SaveObserved(loc, resume.Record{
+		HQObservation: resume.HQObservation{
+			Generation: gen, ObservedAtNS: now.Add(-2 * time.Second).UnixNano(),
+			ClientPID: client.PID, ClientBirth: client.Start, ClientTTY: client.TTY,
+		},
+		Agent: "agy", SessionID: "agy-new", Cwd: state.HQHome(), UpdatedAt: now.Unix(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if agent, sid, reason := hqSessionEvidence(pane, &rot); agent != "agy" || sid != "agy-new" || reason != "" {
+		t.Fatalf("verified agy successor rejected: agent=%q sid=%q reason=%q", agent, sid, reason)
 	}
 }

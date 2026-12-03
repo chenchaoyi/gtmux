@@ -421,9 +421,11 @@
   },
   "internal/codexterminal/claude_foreground_test.go": {
     "cases": [
+      "AHR-001",
       "HRB-017"
     ],
     "selectors": [
+      "TestAHR001_InspectAgyVerifiesForegroundShellChild",
       "TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader"
     ]
   },
@@ -7661,9 +7663,11 @@
   },
   "internal/hq/agy_dsh_rotation_test.go": {
     "cases": [
+      "AHR-002",
       "HQ-AD-002"
     ],
     "selectors": [
+      "TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness",
       "TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression"
     ]
   },
@@ -8173,6 +8177,14 @@
     ],
     "selectors": [
       "TestACD004_DoctorAndCLIPruneConversationPreviews"
+    ]
+  },
+  "internal/hook/hq_agy_foreground_test.go": {
+    "cases": [
+      "AHR-002"
+    ],
+    "selectors": [
+      "TestAHR002_HQAgyDetachedHookWitnessesForegroundClient"
     ]
   }
 }

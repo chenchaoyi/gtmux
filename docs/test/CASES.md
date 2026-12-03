@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1640 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1641 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4042 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2899 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4043 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2901 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -60,6 +60,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | AGY-009 | The Antigravity source is listed as installed with tokens=true and account=unsupported; an uninstalled, unobserved agy is omitted. |
 | AGY-010 | The agy model window resolves to the 1M tier instead of the 200k guess, and the backfill does not rescan logs written afterwards. |
 | AGY-011 | agy is installable; it is detected and gets an Antigravity hook doctor row only when discoverable; the fix step writes a healthy gtmux entry in hooks.json. |
+| AHR-001 | Only the foreground agy process attached to the matching pane TTY and shell ancestry verifies with exact PID, birth, root birth, and TTY; all other cases fail closed with diagnostic codes. |
+| AHR-002 | Detached worker saves HQObservation using pre-detach synchronous ObservedAtNS and verified ForegroundAgy client; MatchesLegacyHQClient and hqSessionEvidence confirm the new agy session without legacy-pane-proof-unavailable; unrelated callers, stopped jobs, and replacement processes are rejected. |
 | AGY-ICON-001 | AgentIcon('agy') and existing committed keys return non-empty PNG bytes; unknown and empty keys return nil. |
 | AGY-FULL-001 | Session with populated transcript_full.jsonl resolves to transcript_full.jsonl and returns the complete response without <truncated>; sessions without or with empty transcript_full.jsonl fall back cleanly to transcript.jsonl. |
 | AQM-001 | Extracts clean prompt text stripped of ▸ and (alt+m to send immediately), handles multi-line wrapping and multiple queued prompts, and returns nil on non-queued frames. |
