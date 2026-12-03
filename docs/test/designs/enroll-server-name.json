@@ -1,0 +1,59 @@
+{
+  "id": "enroll-server-name",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Approve POST /api/enroll serverName propagation, serve/tunnel --name plumbing, mobile default naming with alias preservation, and DiagBuffer timer teardown",
+    "notes": "Verifies end-to-end serverName resolution across explicit --name, OS friendly name, and short hostname (.local/.localdomain stripped), additive POST /api/enroll response without leaking host labels on GET /api/health, mobile pairing default label vs custom alias preservation, and deterministic DiagBuffer timer cleanup."
+  },
+  "cases": [
+    {
+      "id": "ESN-001",
+      "layer": "L1",
+      "description": "serverDisplayName and serve/tunnel --name resolve explicit names and strip .local/.localdomain suffixes",
+      "setup": "Unit fixtures covering explicit --name override, macOS ComputerName, FQDN hostnames ending in .local and .localdomain, and empty fallback.",
+      "action": "Evaluate resolveServerDisplayName and cmdServe flag validation across each input.",
+      "expected": "Explicit --name wins when non-empty; otherwise ComputerName wins; otherwise hostname strips .local and .localdomain (e.g. root-hats-1.localdomain -> root-hats-1); empty falls back to Server.",
+      "planned_files": [
+        "internal/app/serve_name_test.go"
+      ]
+    },
+    {
+      "id": "ESN-002",
+      "layer": "L2",
+      "description": "POST /api/enroll returns optional serverName on valid redemption while GET /api/health stays unchanged",
+      "setup": "HTTP server instances with ServerName configured ('bwh') and unconfigured ('').",
+      "action": "Redeem valid owner and guest codes via POST /api/enroll and query GET /api/health.",
+      "expected": "Configured server includes serverName:'bwh' on 200 /api/enroll responses; unconfigured server omits serverName; invalid codes return 401 without serverName; GET /api/health returns only status, service, and boot.",
+      "planned_files": [
+        "internal/server/enroll_test.go"
+      ]
+    },
+    {
+      "id": "ESN-003",
+      "layer": "L1",
+      "description": "Mobile enrollAndSave and redeemShareCodeAndSave adopt serverName over tunnel URL host while preserving user aliases",
+      "setup": "Mock fetch returning POST /api/enroll with and without serverName for Direct URL https://tunnel.ccy.dev/p59948, plus existing PairedMac list with a user-renamed server.",
+      "action": "Run parsePairingQR / parsePairLink / parseShareLink -> enrollAndSave / redeemShareCodeAndSave -> upsertServer.",
+      "expected": "Fresh Direct pairing saves name='bwh' instead of 'tunnel'; older server without serverName falls back to QR name or 'tunnel'; re-pairing a renamed server keeps user alias name and updates macName to 'bwh'.",
+      "planned_files": [
+        "mobileapp/src/pairing/qr.test.ts"
+      ]
+    },
+    {
+      "id": "ESN-004",
+      "layer": "L1",
+      "description": "DiagBuffer.clear cancels pending debounced AsyncStorage flush so teardown cannot write stale gtmux.diag.v1 keys",
+      "setup": "DiagBuffer bound to a mock AsyncStorage store with a recorded entry and pending 1000ms saveTimer.",
+      "action": "Call Diag.clear() before the 1000ms timer fires, then advance timers past 1500ms.",
+      "expected": "saveTimer is cancelled on clear() and store.setItem('gtmux.diag.v1', ...) is never called after clear().",
+      "planned_files": [
+        "mobileapp/src/diag/index.test.ts",
+        "mobileapp/src/state/ChatAppearancePreference.test.tsx",
+        "mobileapp/e2e/android/run.cjs"
+      ]
+    }
+  ],
+  "seal": "c64522b5d75c434f28ae0a40f3d4c3ddc1cf3037c16d15540b7def111ba9b826"
+}
