@@ -75070,28 +75070,28 @@
           "name": "generation-checked cross-server handoff never routes on the old workspace and drops superseded intents",
           "dynamic": false,
           "layer": "L1",
-          "design": "ISL-003,DAH-001"
+          "design": "ISL-003,DAH-001,MSB-001"
         },
         {
           "id": "MAP-ed8d921a52e8",
-          "line": 193,
+          "line": 198,
           "kind": "reviewed-selector",
           "name": "failed cross-server selection is discarded and cannot replay on a later manual switch",
           "dynamic": false,
           "layer": "L1",
-          "design": "ISL-003,DAH-001"
+          "design": "ISL-003,DAH-001,MSB-001"
         },
         {
           "id": "MAP-adf67e162e3e",
-          "line": 209,
+          "line": 214,
           "kind": "reviewed-selector",
           "name": "live root resize switches shell layout even when RN Dimensions stays at phone width",
           "dynamic": false,
           "layer": "L1",
-          "design": "ISL-003,DAH-001"
+          "design": "ISL-003,DAH-001,MSB-001"
         }
       ],
-      "sha256": "932b4ba80330ed37a9026321a030ebeafe51aac4d4bf51cb9befe458c2bbf3d0"
+      "sha256": "16e3a0fb9dd9b88511d76a5160c18578e0f38e6100f2d912a7137b7033db96ba"
     },
     "mobileapp/src/ui/WorkspaceSurface.test.tsx": {
       "layer": "L1",
@@ -75226,42 +75226,60 @@
       "cases": [
         {
           "id": "MAP-dca558aadd46",
-          "line": 58,
+          "line": 67,
           "kind": "reviewed-selector",
           "name": "resizing keeps the mounted detail state and back/reopen remains usable",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001"
+          "design": "DAH-001,MSB-001,MSB-002"
         },
         {
           "id": "MAP-8eb16689bb98",
-          "line": 76,
+          "line": 85,
           "kind": "reviewed-selector",
           "name": "folding after the wide workspace chooses its first session keeps that reader visible",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001"
+          "design": "DAH-001,MSB-001,MSB-002"
         },
         {
           "id": "MAP-e8645aa44039",
-          "line": 89,
+          "line": 98,
           "kind": "reviewed-selector",
           "name": "returning to the compact list survives expanding and folding the workspace",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001"
+          "design": "DAH-001,MSB-001,MSB-002"
         },
         {
           "id": "MAP-add4c7e8de77",
-          "line": 105,
+          "line": 114,
           "kind": "reviewed-selector",
           "name": "a hidden workspace does not consume Android back on another stack page",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001"
+          "design": "DAH-001,MSB-001,MSB-002"
+        },
+        {
+          "id": "MAP-ada362604f2d",
+          "line": 129,
+          "kind": "reviewed-selector",
+          "name": "MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-001,MSB-001,MSB-002"
+        },
+        {
+          "id": "MAP-e98d4f504760",
+          "line": 137,
+          "kind": "reviewed-selector",
+          "name": "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DAH-001,MSB-001,MSB-002"
         }
       ],
-      "sha256": "07b1c116209c703a1ccae2f5f75efbea873f3508384f0d99ca50ac83a4a464ff"
+      "sha256": "770a9c2f8ffa5ccdfec5e58af86429b02be7b1c428ee3f66267eba06dffff3f3"
     },
     "mobileapp/src/duo/DuoLayouts.test.tsx": {
       "layer": "L1",

@@ -176,18 +176,23 @@ test('generation-checked cross-server handoff never routes on the old workspace 
   await tap('newer-studio', 'Studio', '%31');
   expect(saves).toHaveLength(1);
   expect(saves[0].store.activeUrl).toBe(office.url);
-  expect(mockOpened).toEqual([]);
+  expect(mockNavigate).not.toHaveBeenCalled();
 
   await act(async () => saves[0].resolve());
   expect(saves).toHaveLength(2);
   expect(mockApp.activeUrl).toBe(office.url);
   await visual();
-  expect(mockOpened).toEqual([]);
+  expect(mockNavigate).not.toHaveBeenCalled();
 
   await act(async () => saves[1].resolve());
   expect(mockApp.activeUrl).toBe(studio.url);
   await visual();
-  expect(mockOpened).toEqual([[studio.url, '%31']]);
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
+  expect(mockNavigate).toHaveBeenLastCalledWith(
+    studio.url,
+    'Detail',
+    expect.objectContaining({agent: expect.objectContaining({pane_id: '%31'})}),
+  );
 });
 
 test('failed cross-server selection is discarded and cannot replay on a later manual switch', async () => {
@@ -196,14 +201,14 @@ test('failed cross-server selection is discarded and cannot replay on a later ma
   await act(async () => saves[0].reject(new Error('controlled Keychain failure')));
   expect(mockApp.activeUrl).toBe(home.url);
   await visual();
-  expect(mockOpened).toEqual([]);
+  expect(mockNavigate).not.toHaveBeenCalled();
 
   let selection!: Promise<void>;
   await act(async () => { selection = mockApp.selectServer(office.url); });
   await act(async () => saves[1].resolve());
   await selection;
   await visual();
-  expect(mockOpened).toEqual([]);
+  expect(mockNavigate).not.toHaveBeenCalled();
 });
 
 test('live root resize switches shell layout even when RN Dimensions stays at phone width', async () => {

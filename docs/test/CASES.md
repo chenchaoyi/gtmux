@@ -6,7 +6,7 @@ The catalogue covers 1642 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4041 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4043 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2890 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -764,6 +764,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MSD-009 | The matching text echo becomes accepted, but old snapshot neither invalidates current reads nor replaces newer text, geometry or cursor. No replay and target guards stay in place. |
 | MSD-010 | Picker/upload ordering, cancellation, retry, no auto-send, draft/server/session isolation and matter state assertions all remain. Only callback shape changes; new receipt semantics are covered separately by MSD007/008. |
 | MSD-011 | Unresolved durable retries reuse one requestID regardless of age and remain protected at the existing spool cap. Only one nested handler may claim/mutate. Matching pending proof and input lease are required before native claim; pruned/settled/replaced old requests cannot regain authority. Changed target/body, claimed/uncertain and historical accepted results retain their safeguards; completed retention is unchanged. No real queue or RPC is accessed. Mismatched index and pending timestamps refuse before RPC and preserve the originals; matched older records allow both callers to observe the original ID but only one claims and submits, and retries reuse its accepted receipt. Compare the persisted v1 fields without the in-process store binding. |
+| MSB-001 | Returns false for non-foldable compact phone so native edge-swipe back works natively; returns true for regular canvas, iPad, or foldable hinge devices. |
+| MSB-002 | Only a horizontal rightward swipe starting near the left edge (x0 <= 28) while not fullscreen triggers back to the Radar list; mid-screen and vertical swipes are ignored. |
 | PFR-001 | No duplicate same-intent network writes or busy flicker; pending work remains authoritative through unrelated edits; successful current result remains synced until bounded refresh is due. Old provider fails call/state assertions semantically. |
 | PFR-002 | Automatic failures use bounded30s-to5min delays and one foreground retry timer; duplicate triggers coalesce. User retry may bypass cooldown only for requested Mac. State becomes visibly syncing then pending/synced; background/unmount has no retry loop. |
 | PFR-003 | Fresh intent is eligible immediately and stays behind the actual old transport barrier; newest disable wins. Late old results do not overwrite current state. Other Mac proceeds, guests/unknown token never register, and no stale timer survives removal/unmount. |
