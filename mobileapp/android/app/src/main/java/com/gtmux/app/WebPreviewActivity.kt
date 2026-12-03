@@ -50,6 +50,7 @@ import java.util.concurrent.Executors
 data class WebPreviewRequest(
   val sessionURL: String,
   val baseURL: String,
+  val basePath: String,
   val headers: Map<String, String>,
   val url: String,
   val title: String,
@@ -64,6 +65,9 @@ data class WebPreviewRequest(
       require(sessionURL.startsWith("http://") || sessionURL.startsWith("https://"))
       require(baseURL.startsWith("http://") || baseURL.startsWith("https://"))
       require(url.startsWith("http://"))
+      val rawBasePath = json.optString("basePath", "").ifBlank { Uri.parse(baseURL).encodedPath.orEmpty() }
+      val trimmedBasePath = rawBasePath.trim().trimEnd('/')
+      val basePath = if (trimmedBasePath.isEmpty() || trimmedBasePath == "/") "" else trimmedBasePath
       val headers = mutableMapOf<String, String>()
       val rawHeaders = json.optJSONObject("headers")
       if (rawHeaders != null) {
@@ -77,7 +81,7 @@ data class WebPreviewRequest(
       val title = json.optString("title", "")
       val lang = json.optString("lang", "en")
       val appearance = json.optString("appearance", "")
-      return WebPreviewRequest(sessionURL, baseURL, headers, url, title, lang, appearance)
+      return WebPreviewRequest(sessionURL, baseURL, basePath, headers, url, title, lang, appearance)
     }
   }
 }
@@ -341,7 +345,14 @@ class WebPreviewActivity : ComponentActivity() {
         val scheme = uri.scheme?.lowercase() ?: ""
         if (scheme != "http" && scheme != "https" && scheme != "about") return true
         if (!nav.isForMainFrame) return false
-        if (sameOrigin(uri)) return false
+        if (sameOrigin(uri)) {
+          val prefixed = rewrittenSameOriginForBasePath(uri)
+          if (prefixed != null) {
+            view.loadUrl(prefixed)
+            return true
+          }
+          return false
+        }
         val rewritten = rewrittenSamePortLoopback(uri)
         if (rewritten != null) {
           view.loadUrl(rewritten)
@@ -417,7 +428,11 @@ class WebPreviewActivity : ComponentActivity() {
             request.headers.forEach { (k, v) -> setRequestProperty(k, v) }
           }
           OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use {
-            it.write(JSONObject().put("url", fullTarget).toString())
+            val payload = JSONObject().put("url", fullTarget)
+            if (request.basePath.isNotEmpty()) {
+              payload.put("base_path", request.basePath)
+            }
+            it.write(payload.toString())
           }
           val status = conn.responseCode
           val stream = if (status in 200..299) conn.inputStream else conn.errorStream
@@ -438,6 +453,15 @@ class WebPreviewActivity : ComponentActivity() {
                 val entry = parsed?.optString("entry_url", "") ?: ""
                 if (mintedId.isEmpty() || entry.isEmpty()) {
                   showStatus(tr("Invalid preview session response.", "预览会话响应无效。"), allowRetry = true)
+                  return@runOnUiThread
+                }
+                if (request.basePath.isNotEmpty() && !entry.startsWith("${request.basePath}/")) {
+                  sendRevokeAsync(mintedId)
+                  showStatus(
+                    tr("Update gtmux on the host to preview local web servers over this tunnel.",
+                      "请升级主机上的 gtmux 以支持在当前隧道下预览本地服务。"),
+                    allowRetry = false
+                  )
                   return@runOnUiThread
                 }
                 val entryURL = URL(URL(request.baseURL), entry).toString()
@@ -552,13 +576,43 @@ class WebPreviewActivity : ComponentActivity() {
     return p1 == p2
   }
 
+  private fun hasBasePath(path: String): Boolean {
+    val bp = request.basePath
+    if (bp.isEmpty()) return true
+    return path == bp || path.startsWith("$bp/") || path.startsWith("$bp?") || path.startsWith("$bp#")
+  }
+
+  private fun prefixBasePath(path: String): String {
+    val bp = request.basePath
+    if (bp.isEmpty()) return path
+    val normalized = if (path.startsWith("/")) path else "/$path"
+    return if (hasBasePath(normalized)) normalized else bp + normalized
+  }
+
+  private fun stripBasePath(path: String): String {
+    val bp = request.basePath
+    if (bp.isEmpty()) return path
+    if (path == bp) return "/"
+    if (path.startsWith("$bp/")) return path.substring(bp.length)
+    if (path.startsWith("$bp?") || path.startsWith("$bp#")) return "/" + path.substring(bp.length)
+    return path
+  }
+
+  private fun rewrittenSameOriginForBasePath(uri: Uri): String? {
+    if (request.basePath.isEmpty() || !sameOrigin(uri)) return null
+    val rawPath = buildPath(uri) ?: return null
+    if (hasBasePath(rawPath)) return null
+    val rewritten = URL(URL(request.baseURL), prefixBasePath(rawPath)).toString()
+    return if (sameOrigin(Uri.parse(rewritten))) rewritten else null
+  }
+
   private fun rewrittenSamePortLoopback(uri: Uri): String? {
     if (!uri.scheme.equals("http", ignoreCase = true)) return null
     val host = uri.host?.lowercase() ?: return null
     if (host != "127.0.0.1" && host != "localhost" && host != "::1" && host != "[::1]") return null
     if (uri.port != targetPort) return null
     val safePath = buildPath(uri) ?: return null
-    val rewritten = URL(URL(request.baseURL), safePath).toString()
+    val rewritten = URL(URL(request.baseURL), prefixBasePath(safePath)).toString()
     return if (sameOrigin(Uri.parse(rewritten))) rewritten else null
   }
 
@@ -579,7 +633,8 @@ class WebPreviewActivity : ComponentActivity() {
 
   private fun syncPathFromUrl(uri: Uri) {
     if (!sameOrigin(uri)) return
-    val p = buildPath(uri) ?: return
+    val rawPath = buildPath(uri) ?: return
+    val p = stripBasePath(rawPath)
     if (p.startsWith("/_gtmux/preview/enter/")) return
     currentPath = p
     subtitleView.text = p

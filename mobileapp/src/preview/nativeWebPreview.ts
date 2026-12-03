@@ -4,6 +4,7 @@ import {WebPreviewError} from './localhostUrl';
 export interface WebPreviewRequest {
   sessionURL: string;
   baseURL: string;
+  basePath?: string;
   headers: Record<string, string>;
   url: string;
   title: string;

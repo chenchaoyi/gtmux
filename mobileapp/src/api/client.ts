@@ -678,15 +678,15 @@ export class GtmuxClient {
   webPreviewRequest(rawURL: string, lang: string): WebPreviewRequest {
     const target = parseLocalhostPreviewURL(rawURL);
     if (!target) throw new WebPreviewError('invalid');
-    // Root-relative dev server assets (/assets, /_next, /@vite) and preview cookies
-    // require a dedicated origin; path-prefixed shared tunnels (e.g. /p35047) cannot
-    // isolate preview sessions safely.
     const baseMatch = /^https?:\/\/[^/?#]+([^?#]*)/i.exec(this.base);
     const basePath = (baseMatch?.[1] ?? '').replace(/\/+$/, '');
-    if (basePath !== '') throw new WebPreviewError('unsupported_route');
+    if (basePath && (!basePath.startsWith('/') || basePath.startsWith('//') || basePath.includes('..') || basePath.includes('\\'))) {
+      throw new WebPreviewError('unsupported_route');
+    }
     return {
       sessionURL: `${this.base}/api/preview/sessions`,
       baseURL: this.base,
+      ...(basePath ? {basePath} : {}),
       headers: this.h(),
       url: target.url,
       title: target.hostPort,

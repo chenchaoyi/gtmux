@@ -353,7 +353,7 @@ func TestPreviewProxyAssetsRedirectsWebSocketAndIsolation(t *testing.T) {
 		t.Fatal("device missing")
 	}
 	enroll.Revoke(dev.ID)
-	if _, ok := srv.preview.touch(sess2.ID, srv.isPreviewDeviceAllowed); ok {
+	if _, _, ok := srv.preview.touch(sess2.ID, srv.isPreviewDeviceAllowed); ok {
 		t.Fatal("preview session remained valid after device revocation")
 	}
 }
@@ -534,5 +534,200 @@ func TestPreviewHardeningBoundaryRedirectsAndProxyIsolation(t *testing.T) {
 	followResp.Body.Close()
 	if followResp.StatusCode != http.StatusGone {
 		t.Fatalf("follow-up with sentinel cookie status = %d, want 410 (must not fall through to Web UI)", followResp.StatusCode)
+	}
+}
+
+func TestPreviewPathPrefixedTunnel(t *testing.T) {
+	var lastReferer string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		lastReferer = r.Header.Get("Referer")
+		switch r.URL.Path {
+		case "/writing/post":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = io.WriteString(w, `<!doctype html><html><head><link rel="canonical" href="https://ccy.dev/writing/post"><link rel="icon" href="/favicon.svg"><style>@font-face{src:url(/node_modules/font.woff2) format('woff2');}</style><script type="module" src="/@vite/client"></script></head><body><a href="/writing/next">Next</a><a href="//cdn.example.com/lib.js">CDN</a><a href="/p35047/already">Already</a><img srcset="/img/1x.png 1x, /img/2x.png 2x"></body></html>`)
+		case "/styles/app.css":
+			w.Header().Set("Content-Type", "text/css")
+			_, _ = io.WriteString(w, `@import "/styles/base.css"; body{background:url("/images/bg.png");color:url(https://cdn.example.com/x.png);}`)
+		case "/app.js":
+			w.Header().Set("Content-Type", "text/javascript")
+			_, _ = io.WriteString(w, `import {a} from "/node_modules/a.js"; import "/styles/app.css"; const m = import('/chunks/c.js');`)
+		case "/redir":
+			w.Header().Set("Location", "/writing/post?ok=1")
+			w.WriteHeader(http.StatusFound)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer upstream.Close()
+	upURL, _ := url.Parse(upstream.URL)
+
+	srv := New(Config{Addr: "127.0.0.1:0", Token: "secret-tok"}, Deps{})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+	noRedirect := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+
+	// 1. Malformed base_path values are rejected with 400.
+	for _, bad := range []string{"/p35047/../other", "//evil", "no-leading-slash", "/p35047?q=1", "/p35047\"<script>"} {
+		body, _ := json.Marshal(map[string]string{"url": upstream.URL + "/writing/post", "base_path": bad})
+		req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/preview/sessions", bytes.NewReader(body))
+		req.Header.Set("Authorization", "Bearer secret-tok")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("bad base_path %q request failed: %v", bad, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("bad base_path %q status = %d, want 400", bad, resp.StatusCode)
+		}
+	}
+
+	// 2. Valid base_path creates a tenant-prefixed entry_url and Path=/p35047 cookie.
+	createBody, _ := json.Marshal(map[string]string{"url": upstream.URL + "/writing/post", "base_path": "/p35047/"})
+	createReq, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/preview/sessions", bytes.NewReader(createBody))
+	createReq.Header.Set("Authorization", "Bearer secret-tok")
+	createResp, err := http.DefaultClient.Do(createReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sess struct {
+		ID       string `json:"id"`
+		BasePath string `json:"base_path"`
+		EntryURL string `json:"entry_url"`
+	}
+	if err := json.NewDecoder(createResp.Body).Decode(&sess); err != nil {
+		t.Fatal(err)
+	}
+	createResp.Body.Close()
+	if createResp.StatusCode != http.StatusOK || sess.BasePath != "/p35047" {
+		t.Fatalf("create status=%d sess=%+v", createResp.StatusCode, sess)
+	}
+	if !strings.HasPrefix(sess.EntryURL, "/p35047"+previewEnterPrefix) {
+		t.Fatalf("entry_url = %q, want prefix /p35047%s", sess.EntryURL, previewEnterPrefix)
+	}
+
+	// Caddy strips /p35047 before forwarding to serve; simulate that hop.
+	strippedEnter := strings.TrimPrefix(sess.EntryURL, "/p35047")
+	enterResp, err := noRedirect.Get(ts.URL + strippedEnter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enterResp.Body.Close()
+	if enterResp.StatusCode != http.StatusFound || enterResp.Header.Get("Location") != "/p35047/writing/post" {
+		t.Fatalf("enter status=%d location=%q", enterResp.StatusCode, enterResp.Header.Get("Location"))
+	}
+	var pCookie *http.Cookie
+	for _, c := range enterResp.Cookies() {
+		if c.Name == previewCookieName {
+			pCookie = c
+		}
+	}
+	if pCookie == nil || pCookie.Path != "/p35047" {
+		t.Fatalf("preview cookie = %+v, want Path=/p35047", pCookie)
+	}
+
+	// 3. HTML rewrites attributes, srcset, inline <style> font URLs, injects shim, preserves external/already-prefixed URLs, and strips basePath from Referer.
+	htmlReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/writing/post", nil)
+	htmlReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	htmlReq.Header.Set("Referer", ts.URL+"/p35047/writing/index")
+	htmlResp, err := noRedirect.Do(htmlReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	htmlBytes, _ := io.ReadAll(htmlResp.Body)
+	htmlResp.Body.Close()
+	htmlStr := string(htmlBytes)
+	for _, want := range []string{
+		`href="https://ccy.dev/writing/post"`,
+		`href="/p35047/favicon.svg"`,
+		`url(/p35047/node_modules/font.woff2)`,
+		`src="/p35047/@vite/client"`,
+		`href="/p35047/writing/next"`,
+		`href="//cdn.example.com/lib.js"`,
+		`href="/p35047/already"`,
+		`srcset="/p35047/img/1x.png 1x, /p35047/img/2x.png 2x"`,
+		`data-gtmux-preview-shim`,
+	} {
+		if !strings.Contains(htmlStr, want) {
+			t.Fatalf("rewritten HTML missing %q:\n%s", want, htmlStr)
+		}
+	}
+	if strings.Contains(htmlStr, "/p35047/p35047/") {
+		t.Fatalf("HTML double-prefixed base_path:\n%s", htmlStr)
+	}
+	if lastReferer != "http://"+upURL.Host+"/writing/index" {
+		t.Fatalf("upstream Referer = %q, want http://%s/writing/index", lastReferer, upURL.Host)
+	}
+
+	// 4. CSS and JS ESM rewrites.
+	cssReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/styles/app.css", nil)
+	cssReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	cssResp, err := noRedirect.Do(cssReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cssBytes, _ := io.ReadAll(cssResp.Body)
+	cssResp.Body.Close()
+	cssStr := string(cssBytes)
+	if !strings.Contains(cssStr, `@import "/p35047/styles/base.css"`) ||
+		!strings.Contains(cssStr, `url("/p35047/images/bg.png")`) ||
+		!strings.Contains(cssStr, `url(https://cdn.example.com/x.png)`) {
+		t.Fatalf("rewritten CSS unexpected: %s", cssStr)
+	}
+
+	jsReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/app.js", nil)
+	jsReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	jsResp, err := noRedirect.Do(jsReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jsBytes, _ := io.ReadAll(jsResp.Body)
+	jsResp.Body.Close()
+	jsStr := string(jsBytes)
+	if !strings.Contains(jsStr, `from "/p35047/node_modules/a.js"`) ||
+		!strings.Contains(jsStr, `import "/p35047/styles/app.css"`) ||
+		!strings.Contains(jsStr, `import('/p35047/chunks/c.js')`) {
+		t.Fatalf("rewritten JS unexpected: %s", jsStr)
+	}
+
+	// 5. Relative Location redirect is prefixed with /p35047.
+	redirReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/redir", nil)
+	redirReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	redirResp, err := noRedirect.Do(redirReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	redirResp.Body.Close()
+	if loc := redirResp.Header.Get("Location"); loc != "/p35047/writing/post?ok=1" {
+		t.Fatalf("redirect Location = %q, want /p35047/writing/post?ok=1", loc)
+	}
+
+	// 6. Deleting session keeps 410 sentinel cookie strictly scoped to Path=/p35047 (never Path=/).
+	delReq, _ := http.NewRequest(http.MethodDelete, ts.URL+"/api/preview/sessions?id="+sess.ID, nil)
+	delReq.Header.Set("Authorization", "Bearer secret-tok")
+	delResp, err := http.DefaultClient.Do(delReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delResp.Body.Close()
+	afterReq, _ := http.NewRequest(http.MethodGet, ts.URL+"/writing/post", nil)
+	afterReq.Header.Set("Cookie", previewCookieName+"="+sess.ID)
+	afterResp, err := noRedirect.Do(afterReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterResp.Body.Close()
+	if afterResp.StatusCode != http.StatusGone {
+		t.Fatalf("after-delete status = %d, want 410", afterResp.StatusCode)
+	}
+	var expCookie *http.Cookie
+	for _, c := range afterResp.Cookies() {
+		if c.Name == previewCookieName {
+			expCookie = c
+		}
+	}
+	if expCookie == nil || expCookie.Path != "/p35047" {
+		t.Fatalf("expired tenant sentinel cookie = %+v, want Path=/p35047", expCookie)
 	}
 }

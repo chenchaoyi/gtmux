@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4040 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4041 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2890 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -676,6 +676,8 @@
 | LCG-001 | Untouched ancestor section is replaced in place with the new section and marker (no orphan old section); hand-edited ancestor section returns a conflict error leaving LOCAL.md intact. |
 | LCG-002 | Below 24 KiB produces no carrier-budget finding and stOK in doctor; above 24 KiB produces a review-severity carrier-budget finding in Lint and stRec in doctor. |
 | LAP-010 | The prior view retires. Each identity restores its own draft and marked turn. The unpaired view offers pairing and cannot show private data. |
+| LPP-001 | Malformed base_path returns 400; valid base_path returns /p35047/_gtmux/preview/enter/<token>, sets Path=/p35047 cookie, rewrites root-relative assets/CSS/ESM/Location without double-prefixing or touching external URLs, injects runtime shim, strips base_path from upstream Referer, and keeps 410 sentinel cookie scoped to /p35047. |
+| LPP-002 | Path-prefixed tunnel returns WebPreviewRequest with basePath='/p35047' and matching sessionURL/baseURL; dedicated origin omits or empties basePath; invalid loopback URLs still throw WebPreviewError('invalid'). |
 | LAP-012 | The pending change is saved in the old profile when the switch is processed, never in the new profile. |
 | LAP-013 | The mark and page-only feedback survive the redraw, removal works, and no bookmark is persisted. |
 | LAP-011 | No private composer data or bookmarks are restored. Normal credential changes still save drafts only for their original identity. |
