@@ -418,8 +418,9 @@ MAP-909375e317dd,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,
 MAP-10606a0f2e3f,L2,reviewed implementation,internal/hqnudge/native_recovery_test.go,113,reviewed-selector,TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer,False,"HWA-011,HRW-009,HRW-010"
 MAP-ac1ffa61f5b2,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,13,reviewed-selector,TestHWA003IncomingStandingWakeCannotEvictDecisions,False,"HWA-003,HWA-004"
 MAP-392ca77cfaeb,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,38,reviewed-selector,TestHWA004ConflictNeedsCleanScanAndPositiveReceipt,False,"HWA-003,HWA-004"
-MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,13,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002"
-MAP-50abbb3e7060,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,57,reviewed-selector,TestHRA002ProtectedRelayRequiresGuardedNativeWindow,False,"HRA-001,HRA-002"
+MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,15,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002,HWL-001"
+MAP-50abbb3e7060,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,59,reviewed-selector,TestHRA002ProtectedRelayRequiresGuardedNativeWindow,False,"HRA-001,HRA-002,HWL-001"
+MAP-74d409f4bb2e,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,125,reviewed-selector,TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ,False,"HRA-001,HRA-002,HWL-001"
 MAP-09aa1c3d8012,L2,reviewed implementation,internal/hqnudge/rotation_brief_identity_gap_test.go,12,reviewed-selector,TestBoundRotationBriefWaitsOnlyForMissingOriginalProof,False,HRB-009
 MAP-46012b0cc511,L2,reviewed implementation,internal/hqnudge/rotation_brief_identity_gap_test.go,120,reviewed-selector,TestBoundRotationBriefUsesExactProofAcrossGenericFingerprintGap,False,HRB-009
 MAP-e18928535cdf,L2,reviewed implementation,internal/hqnudge/rotation_brief_recovery_test.go,16,reviewed-selector,TestHRB003RotationBriefJournalReadableAfterRestart,False,"HRB-003,HRB-004"

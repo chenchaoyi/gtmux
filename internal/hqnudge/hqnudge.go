@@ -658,8 +658,11 @@ func drainInto(x io, pane string) {
 		return // even the gap before publication belongs to the handoff
 	}
 	reservedTarget := ""
-	if reserved != "" && submit != nil && emptyRecognizedWakeBox(x, pane) {
-		reservedTarget = wakeIdentity(x, pane)
+	if reserved != "" && emptyRecognizedWakeBox(x, pane) {
+		candidateTarget := wakeIdentity(x, pane)
+		if submit != nil || readyLegacyTarget(x, pane, candidateTarget) {
+			reservedTarget = candidateTarget
+		}
 	}
 	if !validWakeTarget(reservedTarget) {
 		reserved = ""

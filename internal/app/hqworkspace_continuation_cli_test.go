@@ -387,6 +387,19 @@ func TestWorkspaceDraftKeepsBothWakeQueues(t *testing.T) {
 	if !containsWorkspaceFixtureObservation(snapshot.Pending, hqworkspace.GoalFollowupID(standing), "") {
 		t.Fatal("the other matter did not survive the draft", snapshot)
 	}
+	// Under -race load, goalCLI inside workspaceFixtureTurn can exceed the 150ms
+	// screen-ack poll in DrainHQNudges, parking the submitted wake as .legacy-uncertain
+	// until the turn clears its active marker and prints the next prompt. Wait for the
+	// post-turn prompt and run one settle drain before reading AuditEventWakeDelivered.
+	waitWorkspaceFixture(t, pane, func() bool {
+		if state.Exists(state.ActivePath(pane)) {
+			return false
+		}
+		screen := tmux.CapturePane(pane)
+		idx := strings.LastIndex(screen, "workspace reconciliation")
+		return idx >= 0 && strings.Contains(screen[idx:], "❯")
+	})
+	hq.DrainHQNudges()
 	journal, _ := events.ReadSince(0)
 	var woke string
 	for _, row := range journal {

@@ -68512,7 +68512,7 @@
           "name": "TestWorkspaceDraftKeepsBothWakeQueues",
           "dynamic": false,
           "layer": "L3",
-          "design": "HWA-016,HPC-005"
+          "design": "HWA-016,HPC-005,HWL-003"
         },
         {
           "id": "MAP-69d66d9f9a98",
@@ -68521,10 +68521,10 @@
           "name": "TestWorkspaceContinuationCLI",
           "dynamic": false,
           "layer": "L3",
-          "design": "HWA-016,HPC-005"
+          "design": "HWA-016,HPC-005,HWL-003"
         }
       ],
-      "sha256": "e813464fd362d238261f91ecd7b4767729d4191ae6a033f68a481c4e82d5b442"
+      "sha256": "37d8d7474b5aedb4d395fb6fa590eadaeb9cba6a22702127596ad74e43dc3e0a"
     },
     "internal/app/hqworkspace_continuation_test.go": {
       "layer": "L3",
@@ -69901,24 +69901,33 @@
       "cases": [
         {
           "id": "MAP-d0379fef758d",
-          "line": 13,
+          "line": 15,
           "kind": "reviewed-selector",
           "name": "TestHRA001ReservedRelaySharesFullDecisionBatch",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRA-001,HRA-002"
+          "design": "HRA-001,HRA-002,HWL-001"
         },
         {
           "id": "MAP-50abbb3e7060",
-          "line": 57,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "TestHRA002ProtectedRelayRequiresGuardedNativeWindow",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRA-001,HRA-002"
+          "design": "HRA-001,HRA-002,HWL-001"
+        },
+        {
+          "id": "MAP-74d409f4bb2e",
+          "line": 125,
+          "kind": "reviewed-selector",
+          "name": "TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HRA-001,HRA-002,HWL-001"
         }
       ],
-      "sha256": "0c68b56528d9d43409f036f930cea93e0e0f38ccb27649b37c965e425ee3eaea"
+      "sha256": "752a2967a879fbe2ab403d211fca2e9237542d56631cd3905938516dcbb4b527"
     },
     "internal/hq/relay_attention_review_test.go": {
       "layer": "L2",
@@ -73930,7 +73939,7 @@
           "name": "TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation",
           "dynamic": false,
           "layer": "L1",
-          "design": "HQW-001,HQW-002,DCC-003"
+          "design": "DCC-003,HQW-001,HQW-002,HWL-002"
         },
         {
           "id": "MAP-6aea18b650dd",
@@ -73939,10 +73948,19 @@
           "name": "TestHQW002_BusyHQTurnExtendsQueueStallThreshold",
           "dynamic": false,
           "layer": "L1",
-          "design": "HQW-001,HQW-002,DCC-003"
+          "design": "DCC-003,HQW-001,HQW-002,HWL-002"
+        },
+        {
+          "id": "MAP-691cb14aa136",
+          "line": 176,
+          "kind": "reviewed-selector",
+          "name": "TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DCC-003,HQW-001,HQW-002,HWL-002"
         }
       ],
-      "sha256": "b8250f79316bccce90aa2c94075641481df258fefc1e3a834d0ca5ac3dd9f7f2"
+      "sha256": "b0bfd09d84774476f0c59d8ac6003a06f053d68091b8608a112025dc23d85956"
     },
     "internal/agentclient/input_store_reboot_test.go": {
       "layer": "L1",

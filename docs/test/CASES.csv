@@ -517,8 +517,8 @@ LEG-22c10bb33192,L1,Go core / CLI / server,internal/app/hqmemory_row_test.go,30,
 LEG-7d78fb6a41eb,L1,Go core / CLI / server,internal/app/hqtranscript_agent_test.go,15,Test,TestStitchEarlierKeepsEachHQAgentsIdentity,False,legacy-not-retrospectively-reviewed
 LEG-150db10da0b7,L1,Go core / CLI / server,internal/app/hqtranscript_agent_test.go,45,Test,TestTranscriptOnlyStitchesSupervisorHistory,False,legacy-not-retrospectively-reviewed
 MAP-18b33fb21366,L1,reviewed implementation,internal/app/hqworkspace_briefing_test.go,11,reviewed-selector,TestWorkspaceDetailAndHTTPReadExposeBriefingAndDecisionStatus,False,HITL-003
-MAP-6c44c0313e74,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,334,reviewed-selector,TestWorkspaceDraftKeepsBothWakeQueues,False,"HWA-016,HPC-005"
-MAP-69d66d9f9a98,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,97,reviewed-selector,TestWorkspaceContinuationCLI,False,"HWA-016,HPC-005"
+MAP-6c44c0313e74,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,334,reviewed-selector,TestWorkspaceDraftKeepsBothWakeQueues,False,"HWA-016,HPC-005,HWL-003"
+MAP-69d66d9f9a98,L3,reviewed implementation,internal/app/hqworkspace_continuation_cli_test.go,97,reviewed-selector,TestWorkspaceContinuationCLI,False,"HWA-016,HPC-005,HWL-003"
 MAP-0e82e0de8675,L3,reviewed implementation,internal/app/hqworkspace_continuation_test.go,23,reviewed-selector,TestWorkspaceContinuationIncidentReplay,False,"GCF-001,HPC-002,HWA-016"
 MAP-9931f487fae1,L2,reviewed implementation,internal/app/hqworkspace_cursor_test.go,109,reviewed-selector,TestPhase1CursorEmptyScanConcurrentAppend,False,"HQP1-F1-001,HQP1-F1-002,HQP1-F1-003,HQP1-F1-004"
 MAP-479200cd9eee,L2,reviewed implementation,internal/app/hqworkspace_cursor_test.go,146,reviewed-selector,TestPhase1CursorProspectiveActivation,False,"HQP1-F1-001,HQP1-F1-002,HQP1-F1-003,HQP1-F1-004"
@@ -2223,8 +2223,9 @@ LEG-9bd5cd8afd4f,G,Go core / CLI / server,internal/hqnudge/native_test.go,10,Tes
 LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-ac1ffa61f5b2,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,13,reviewed-selector,TestHWA003IncomingStandingWakeCannotEvictDecisions,False,"HWA-003,HWA-004"
 MAP-392ca77cfaeb,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,38,reviewed-selector,TestHWA004ConflictNeedsCleanScanAndPositiveReceipt,False,"HWA-003,HWA-004"
-MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,13,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002"
-MAP-50abbb3e7060,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,57,reviewed-selector,TestHRA002ProtectedRelayRequiresGuardedNativeWindow,False,"HRA-001,HRA-002"
+MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,15,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002,HWL-001"
+MAP-50abbb3e7060,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,59,reviewed-selector,TestHRA002ProtectedRelayRequiresGuardedNativeWindow,False,"HRA-001,HRA-002,HWL-001"
+MAP-74d409f4bb2e,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,125,reviewed-selector,TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ,False,"HRA-001,HRA-002,HWL-001"
 MAP-09aa1c3d8012,L2,reviewed implementation,internal/hqnudge/rotation_brief_identity_gap_test.go,12,reviewed-selector,TestBoundRotationBriefWaitsOnlyForMissingOriginalProof,False,HRB-009
 MAP-46012b0cc511,L2,reviewed implementation,internal/hqnudge/rotation_brief_identity_gap_test.go,120,reviewed-selector,TestBoundRotationBriefUsesExactProofAcrossGenericFingerprintGap,False,HRB-009
 MAP-e18928535cdf,L2,reviewed implementation,internal/hqnudge/rotation_brief_recovery_test.go,16,reviewed-selector,TestHRB003RotationBriefJournalReadableAfterRestart,False,"HRB-003,HRB-004"
@@ -2248,8 +2249,9 @@ MAP-e97fcddb77e7,L2,reviewed implementation,internal/hqnudge/waiting_witness_tes
 MAP-809457712075,L2,reviewed implementation,internal/hqnudge/wake_evidence_review_test.go,18,reviewed-selector,TestHWA014AcceptedProofBudgetDoesNotFreezeAdmission,False,"HWA-014,HWA-015"
 MAP-d8bc2e7c48ba,L2,reviewed implementation,internal/hqnudge/wake_evidence_review_test.go,87,reviewed-selector,TestHWA015AcceptedProofCrashRetryKeepsOneDeliveryAudit,False,"HWA-014,HWA-015"
 MAP-60d41c147213,L2,reviewed implementation,internal/hqnudge/wake_evidence_test.go,13,reviewed-selector,TestHWA012AcceptanceWaitsForIndependentProof,False,HWA-012
-MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"HQW-001,HQW-002,DCC-003"
-MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"HQW-001,HQW-002,DCC-003"
+MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"DCC-003,HQW-001,HQW-002,HWL-002"
+MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"DCC-003,HQW-001,HQW-002,HWL-002"
+MAP-691cb14aa136,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,176,reviewed-selector,TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup,False,"DCC-003,HQW-001,HQW-002,HWL-002"
 MAP-67dcf50f97c3,L2,reviewed implementation,internal/hqnudge/wake_restart_recovery_test.go,65,reviewed-selector,TestWNR001DeviceChangeKeepsParkedUnknownIntact,False,"WNR-001,WNR-002"
 MAP-ca51caefaa67,L2,reviewed implementation,internal/hqnudge/wake_restart_recovery_test.go,84,reviewed-selector,TestWNR002DeviceChangeStillProtectsAmbiguousClaims,False,"WNR-001,WNR-002"
 MAP-a8b272ecc334,L2,reviewed implementation,internal/hqnudge/wake_retry_test.go,12,reviewed-selector,TestHWA006NativePositiveRefusalUsesDurableBoundedBackoff,False,"HWA-006,HWA-007"

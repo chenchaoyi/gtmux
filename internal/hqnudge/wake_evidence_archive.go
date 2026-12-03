@@ -323,6 +323,14 @@ func pruneTerminalWakeEvidence(now time.Time) {
 			eligible = append(eligible, item)
 		}
 	}
+	confirmedUnix := state.ReadInt64Marker(wakeHealthPath("confirmed"))
+	lastPullUnix := int64(0)
+	if info, err := os.Stat(state.WorkflowPath("hqwake", "last-pull")); err == nil {
+		lastPullUnix = info.ModTime().Unix()
+	}
+	deliveredIDs := recentDeliveredWakeIDs(now.Unix())
+	legacyAttemptsByEntry := readLegacyAttemptsByEntry()
+
 	sort.Slice(eligible, func(i, j int) bool {
 		if eligible[i].modNano != eligible[j].modNano {
 			return eligible[i].modNano < eligible[j].modNano
@@ -332,18 +340,25 @@ func pruneTerminalWakeEvidence(now time.Time) {
 	for i, item := range eligible {
 		remaining := len(eligible) - i
 		aged := nowNano-item.modNano >= int64(terminalRetainedAge)
-		if !aged && remaining <= terminalRetainedLimit {
-			break
-		}
 		fullPath := filepath.Join(queueDir(), item.name)
 		fp, fpErr := nativeFingerprint(fullPath)
 		body, readErr := readNativeBytes(fullPath)
 		if fpErr != nil || readErr != nil {
 			continue
 		}
-		reason := "retained-cap"
-		if aged {
-			reason = "retained-expired"
+		reconcileReason := ""
+		if item.kind == "legacy-uncertain" {
+			reconcileReason = legacyUncertainReconcileReason(item.base, item.modNano, string(body), legacyAttemptsByEntry, now.Unix(), confirmedUnix, lastPullUnix, deliveredIDs)
+		}
+		if reconcileReason == "" && !aged && remaining <= terminalRetainedLimit {
+			continue
+		}
+		reason := reconcileReason
+		if reason == "" {
+			reason = "retained-cap"
+			if aged {
+				reason = "retained-expired"
+			}
 		}
 		if item.kind == "native-uncertain" {
 			if err := retireMatchingUncertainIntents(fp, reason, nowNano); err != nil {
@@ -364,6 +379,7 @@ func pruneTerminalWakeEvidence(now time.Time) {
 		}
 		_ = os.Remove(fullPath)
 	}
+	pruneOrphanLegacyAttempts(now.Unix())
 
 	intentFiles, err := os.ReadDir(nativeIntentDir())
 	if err != nil {
@@ -422,12 +438,6 @@ func pruneTerminalWakeEvidence(now time.Time) {
 		}
 		settled = append(settled, settledIntent{intent: r, atNano: at, name: file.Name(), parked: parkedPaths})
 	}
-	confirmedUnix := state.ReadInt64Marker(wakeHealthPath("confirmed"))
-	lastPullUnix := int64(0)
-	if info, err := os.Stat(state.WorkflowPath("hqwake", "last-pull")); err == nil {
-		lastPullUnix = info.ModTime().Unix()
-	}
-	deliveredIDs := recentDeliveredWakeIDs(now.Unix())
 
 	sort.Slice(settled, func(i, j int) bool {
 		if settled[i].atNano != settled[j].atNano {
@@ -473,6 +483,86 @@ func pruneTerminalWakeEvidence(now time.Time) {
 	}
 	if keptUncertain == 0 && !hasRemainingNativeUncertain() {
 		noteUnknownSettled(nowNano)
+	}
+}
+
+func readLegacyAttemptsByEntry() map[string]attemptRecord {
+	files, err := os.ReadDir(attemptsDir())
+	if err != nil {
+		return nil
+	}
+	out := make(map[string]attemptRecord, len(files))
+	for _, file := range files {
+		if strings.HasPrefix(file.Name(), ".private-") {
+			continue
+		}
+		b, err := readNativeBytes(filepath.Join(attemptsDir(), file.Name()))
+		if err != nil {
+			continue
+		}
+		var r attemptRecord
+		if json.Unmarshal(b, &r) != nil || !validLegacyAttempt(r) {
+			continue
+		}
+		for _, entry := range r.Entries {
+			if prev, exists := out[entry]; !exists || r.Since >= prev.Since {
+				out[entry] = r
+			}
+		}
+	}
+	return out
+}
+
+func legacyUncertainReconcileReason(base string, modNano int64, body string, attempts map[string]attemptRecord, nowUnix, confirmedUnix, lastPullUnix int64, deliveredIDs map[string]bool) string {
+	att, hasAtt := attempts[identityOf(base)]
+	if hasAtt && deliveredIDs[att.ID] {
+		return "confirmed-by-event-receipt"
+	}
+	submittedUnix := modNano / int64(time.Second)
+	if hasAtt && att.Since > 0 {
+		submittedUnix = att.Since
+	}
+	payload := body
+	if hasAtt && att.Payload != "" {
+		payload = att.Payload
+	}
+	if submittedUnix <= 0 || nowUnix-submittedUnix < uncertainSupersedeSettleSecs || confirmedUnix <= submittedUnix {
+		return ""
+	}
+	if lastPullUnix > submittedUnix {
+		return "reconciled-after-hq-pull"
+	}
+	if isReplaceableWakePayload(payload) {
+		return "superseded-after-confirmed-wake"
+	}
+	return ""
+}
+
+func pruneOrphanLegacyAttempts(nowUnix int64) {
+	files, err := os.ReadDir(attemptsDir())
+	if err != nil {
+		return
+	}
+	queue, qErr := inspectQueue()
+	if qErr != nil {
+		return
+	}
+	for _, file := range files {
+		if strings.HasPrefix(file.Name(), ".private-") {
+			continue
+		}
+		p := filepath.Join(attemptsDir(), file.Name())
+		b, err := readNativeBytes(p)
+		if err != nil {
+			continue
+		}
+		var r attemptRecord
+		if json.Unmarshal(b, &r) != nil || !validLegacyAttempt(r) {
+			continue
+		}
+		if !legacyAttemptOwnsSource(r, queue) && nowUnix-r.Since > int64(orphanClaimAge.Seconds()) {
+			diag.ReportStoreFailure("hq-wake-attempt", ignoreNativeMissing(os.Remove(p)))
+		}
 	}
 }
 

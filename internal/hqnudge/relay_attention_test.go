@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
+	"github.com/chenchaoyi/gtmux/internal/driver"
+	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
 )
 
@@ -118,4 +120,82 @@ func TestHRA002ProtectedRelayRequiresGuardedNativeWindow(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ(t *testing.T) {
+	t.Run("superseded relay drops cleanly without terminal input", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		oldRevalidators := revalidators
+		t.Cleanup(func() { revalidators = oldRevalidators })
+		revalidators = []Revalidator{
+			func(line string) (bool, string) {
+				if strings.Contains(line, "relay:closed-728fe5b6") {
+					return false, ""
+				}
+				return true, line
+			},
+		}
+		f := &fake{base: time.Now().Add(time.Minute).UnixNano()}
+		x := f.io()
+		line := hqwake.Line(hqwake.ClassTick, "workspace relay follow-up", "relay:closed-728fe5b6", "pull: gtmux relay show closed-728fe5b6")
+		if ok, err := ReserveRelayAttention(line, func() (bool, error) { return true, nil }); !ok || err != nil {
+			t.Fatalf("reserve relay failed: ok=%v err=%v", ok, err)
+		}
+		drain(x, "%33")
+		if f.pastes != 0 || f.enters != 0 {
+			t.Fatalf("superseded relay touched terminal: pastes=%d enters=%d", f.pastes, f.enters)
+		}
+		if got := queuedNames(isRelayAttention); len(got) != 0 {
+			t.Fatalf("superseded .hqrelay remained queued: %v", got)
+		}
+		drops := auditRecords(t, events.AuditEventWakeDropped)
+		if len(drops) != 1 || !strings.HasPrefix(drops[0].Summary, events.DropSuperseded+": ") {
+			t.Fatalf("expected one DropSuperseded audit record, got %+v", drops)
+		}
+		// Slot is now free for a subsequent relay reservation.
+		if ok, err := ReserveRelayAttention("relay:next", func() (bool, error) { return true, nil }); !ok || err != nil {
+			t.Fatalf("slot remained blocked after superseded drop: ok=%v err=%v", ok, err)
+		}
+	})
+
+	t.Run("live relay delivers on guarded terminal HQ and holds on unsafe windows", func(t *testing.T) {
+		for _, mode := range []string{"draft", "busy", "copy", "unreadable", "identity", "ready"} {
+			t.Run(mode, func(t *testing.T) {
+				t.Setenv("HOME", t.TempDir())
+				f := &fake{base: time.Now().Add(time.Minute).UnixNano()}
+				x := f.io()
+				x.receipt = func(string, string, int64) driver.Verdict { return driver.Confirmed }
+				switch mode {
+				case "draft":
+					f.draft = "keep my real draft"
+				case "busy":
+					x.busy = func(string) bool { return true }
+				case "copy":
+					f.inMode = true
+				case "unreadable":
+					f.unstructured = true
+				case "identity":
+					x.identity = func(string) string { return "" }
+				}
+				line := hqwake.Line(hqwake.ClassTick, "workspace relay follow-up", "relay:live-terminal", "pull: gtmux relay show live-terminal")
+				if ok, err := ReserveRelayAttention(line, func() (bool, error) { return true, nil }); !ok || err != nil {
+					t.Fatalf("reserve relay failed: ok=%v err=%v", ok, err)
+				}
+				drain(x, "%33")
+				if mode == "ready" {
+					if f.pastes != 1 || len(queuedNames(isRelayAttention)) != 0 {
+						t.Fatalf("ready terminal HQ did not deliver .hqrelay: pastes=%d queue=%v", f.pastes, queuedNames(isRelayAttention))
+					}
+					health := ReadHealth(time.Now().Add(20 * time.Minute).Unix())
+					if health.Queued != 0 {
+						t.Fatalf("delivered .hqrelay still counted in health: %+v", health)
+					}
+				} else {
+					if f.pastes != 0 || f.enters != 0 || len(queuedNames(isRelayAttention)) != 1 {
+						t.Fatalf("unsafe window %s touched .hqrelay: pastes=%d enters=%d queue=%v", mode, f.pastes, f.enters, queuedNames(isRelayAttention))
+					}
+				}
+			})
+		}
+	})
 }
