@@ -1,0 +1,69 @@
+{
+  "id": "artifact-cache-and-doctor",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-03",
+    "decision": "Approve automatic conversation-link cache eviction, 512 MiB / 512-file budget, HTTP 507 storage_full surfacing, and doctor/CLI prune coverage",
+    "notes": "Separates automatic Linked snapshots from explicit Add snapshots so ordinary conversation file clicks self-evict superseded and live-source entries without writing false revocations, while explicit Add deliverables preserve hard quota enforcement and immutable guarantees. Covers Go store, HTTP server, CLI/doctor, and Web/Mobile shared error messages."
+  },
+  "cases": [
+    {
+      "id": "ACD-001",
+      "layer": "L1",
+      "description": "Automatic Linked snapshots self-evict superseded and recreatable copies at capacity while preserving explicit Add snapshots and re-click recreatability",
+      "setup": "Isolated artifact store populated with explicit Add snapshots and automatic Linked snapshots across live regular files and repeated edits of the same source path up to the 512-file or byte budget.",
+      "action": "Publish additional Linked snapshots past the limit, verify evicted vs retained entries, then re-open an evicted live-source path via Linked and verify explicit Add quota enforcement still returns ErrLimit when all slots are pinned.",
+      "expected": "Linked evicts superseded same-source automatic copies first and oldest live-source automatic copies next without recording .revocations; explicit Add copies stay untouched; re-clicking an evicted live-source path succeeds with a fresh snapshot; explicit Add still returns ErrLimit when 512 pinned copies fill the store.",
+      "planned_files": [
+        "internal/artifact/store_test.go"
+      ]
+    },
+    {
+      "id": "ACD-002",
+      "layer": "L1",
+      "description": "Inspect and Prune reclaim superseded automatic copies, expired missing /tmp copies, and aged live-source automatic copies without touching live sources or explicit copies",
+      "setup": "Isolated artifact store containing an explicit Add copy, two automatic copies of the same source path, a >7-day-old snapshot whose /tmp source was deleted, a recent missing /tmp snapshot, and a >30-day-old automatic snapshot whose source still exists.",
+      "action": "Call artifact.Inspect and artifact.Prune, then check remaining registry entries and original source files.",
+      "expected": "Inspect counts only the superseded automatic copy, the >7-day missing /tmp copy, and the >30-day live-source automatic copy as reclaimable; Prune deletes only their private .json/.data copies while preserving the explicit Add copy, the newest live automatic copy, the recent missing /tmp copy, and all original source files.",
+      "planned_files": [
+        "internal/artifact/store_test.go"
+      ]
+    },
+    {
+      "id": "ACD-003",
+      "layer": "L2",
+      "description": "HTTP /api/artifacts/resolve distinguishes artifact.ErrLimit with 507 document_storage_full from 404 document_unpublished",
+      "setup": "Server configured with ArtifactResolve and ArtifactRelated returning artifact.ErrLimit vs artifact.ErrUnavailable.",
+      "action": "POST /api/artifacts/resolve for both error conditions with an owner bearer token.",
+      "expected": "artifact.ErrLimit returns HTTP 507 with JSON code 'document_storage_full', while missing/unlinked files continue to return HTTP 404 with code 'document_unpublished'.",
+      "planned_files": [
+        "internal/server/artifacts_test.go"
+      ]
+    },
+    {
+      "id": "ACD-004",
+      "layer": "L2",
+      "description": "CLI artifact prune, storage classification, and doctor (--fix) report and repair conversation preview cache pressure",
+      "setup": "Isolated HOME/state directory with artifacts/ holding reclaimable superseded automatic and stale missing /tmp snapshots, plus simulated high occupancy.",
+      "action": "Run measureStateStorage, rowArtifacts, doctor --fix (stepArtifactPrune), and cmdArtifact(['prune', '--json']).",
+      "expected": "measureStateStorage counts artifacts under working rather than unclassified; rowArtifacts reports stRec/stMiss when reclaimable or capacity thresholds are crossed; doctor --fix and gtmux artifact prune reclaim the stale copies and clear the warning.",
+      "planned_files": [
+        "internal/app/artifact_prune_test.go"
+      ]
+    },
+    {
+      "id": "ACD-005",
+      "layer": "L1",
+      "description": "Shared TypeScript and generated Web document model format localized storage_full guidance",
+      "setup": "Shared mobileapp/src/documents/references.ts and generated internal/server/web/documents.js.",
+      "action": "Evaluate documentErrorMessage('storage_full', false) and documentErrorMessage('storage_full', true) in Jest and Node tests.",
+      "expected": "Both English and Chinese messages clearly explain that server preview storage is full and point to gtmux doctor --fix / gtmux artifact prune, and documents.js matches the source SHA-256.",
+      "planned_files": [
+        "mobileapp/src/documents/references.test.ts",
+        "internal/server/web/documents.test.cjs"
+      ]
+    }
+  ],
+  "seal": "02c71a9119e4c8afc0fbc0d03ef573e4a03b1040484fa7a31b250fea3922e96f"
+}
