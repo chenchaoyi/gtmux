@@ -117,6 +117,9 @@ MAP-add7dca03617,L2,reviewed implementation,internal/app/doctor_storage_revision
 MAP-23b08a3a33d1,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,15,reviewed-selector,TestGSW003DoctorStorageMaintenanceWindow,False,"GSW-003,GSW-004,DWI-002,DCH-001"
 MAP-cac9795bd1ab,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,62,reviewed-selector,TestGSW004DoctorCacheCleanupProtectsDeliveryState,False,"GSW-003,GSW-004,DWI-002,DCH-001"
 MAP-b4cd96101fe3,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,100,reviewed-selector,TestDWI002DoctorWakeStorageShowsIndependentDiagnostics,False,"GSW-003,GSW-004,DWI-002,DCH-001"
+MAP-0d95bb4b1035,L2,Go core / CLI / server,internal/app/doctorfix_test.go,479,reviewed-selector,TestDFP001_MergePreservesAllTPMPluginsAndRepairsTruncatedBlock,False,"DFP-001,DFP-002,DFP-003"
+MAP-267652707b0d,L2,Go core / CLI / server,internal/app/doctorfix_test.go,538,reviewed-selector,TestDFP002_StepPluginsMissingGitAndCloneFailure,False,"DFP-001,DFP-002,DFP-003"
+MAP-d079319e5cf7,L2,Go core / CLI / server,internal/app/doctorfix_test.go,595,reviewed-selector,TestDFP003_FinishRepeatsFailedRepairSteps,False,"DFP-001,DFP-002,DFP-003"
 MAP-c7f093bf6da7,L2,reviewed implementation,internal/app/dsh_terminal_spool_test.go,21,reviewed-selector,TestDSHTerminalReceiverSharesSpoolWithGo,False,"SPL-004,SPL-012"
 MAP-6ea7958bb0e6,L2,Go core / CLI / server,internal/app/dsh_terminal_test.go,211,reviewed-selector,TestSTM001_DSHTerminalSurvivesRebootDevRenumbering,False,"SPL-006,SPL-013,SPL-017,STM-001"
 MAP-800c507bcf35,L2,reviewed implementation,internal/app/frontend_location_restore_test.go,13,reviewed-selector,TestCFL001RestoreUsesCurrentSavedLayoutOnceAndKeepsOriginalHistory,False,CFL-001

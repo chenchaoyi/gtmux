@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Field-report bugfix review (Bandwagon Debian 12 VPS doctor --fix)",
+    "date": "2026-12-03",
+    "decision": "Fix managedKey @plugin deduplication bug, prevent writing broken TPM wiring when plugin clone fails or git is missing, capture real git stderr, and surface failed repair steps in doctor --fix summary",
+    "notes": "Reproduced on a fresh Debian 12 host without git: (1) managedKey keyed all set -g @plugin lines as '@plugin', silently dropping tmux-resurrect and tmux-continuum from the managed tmux.conf block; (2) stepPlugins still wrote TPM wiring into tmux.conf even when all clones failed; (3) runQuiet discarded git stderr and the 10-section recheck scrolled clone failures off-screen."
+  },
+  "cases": [
+    {
+      "id": "DFP-001",
+      "layer": "L2",
+      "description": "managedKey distinguishes distinct @plugin entries so mergeManagedLines preserves tpm, tmux-resurrect, and tmux-continuum while still deduplicating repeats and keeping run last, and stepPlugins repairs previously truncated managed TPM blocks",
+      "setup": "Empty and pre-existing managed tmux.conf blocks (including legacy buggy blocks that contain only tmux-plugins/tpm and run) under isolated HOME.",
+      "action": "Run managedKey, mergeManagedLines with tpmWiringLines(), and stepPlugins against both fresh configs and legacy truncated managed blocks with installed plugins.",
+      "expected": "All three @plugin lines survive mergeManagedLines in order with run last; duplicate @plugin entries collapse to one; and stepPlugins adds missing tmux-resurrect/tmux-continuum @plugin declarations into a previously truncated managed block.",
+      "planned_files": [
+        "internal/app/doctorfix_test.go"
+      ]
+    },
+    {
+      "id": "DFP-002",
+      "layer": "L2",
+      "description": "stepPlugins fails fast without mutating tmux.conf or creating an empty plugins directory when git is missing, and surfaces real git stderr without writing broken TPM wiring when clone fails",
+      "setup": "Isolated HOME with PATH lacking git (case A) and stub git script writing a specific stderr reason and exiting 128 (case B).",
+      "action": "Run stepPlugins with yes=true in both environments and inspect return code, recorded errors, tmux.conf, plugins directory, and captured output.",
+      "expected": "Missing git sets rc=1, records an actionable missing-git error, does not create ~/.tmux/plugins or write tmux.conf; clone failure surfaces stderr text, sets rc=1, and does not write TPM wiring when tpm is not present on disk.",
+      "planned_files": [
+        "internal/app/doctorfix_test.go"
+      ]
+    },
+    {
+      "id": "DFP-003",
+      "layer": "L2",
+      "description": "fixState.finish repeats failed repair step errors in the final summary above remaining recommendations so mobile/small terminals see why fixes failed after the 10-step recheck",
+      "setup": "fixState with rc=1, recorded step error messages, and remaining advisory sections.",
+      "action": "Invoke finish and capture stdout.",
+      "expected": "Final output includes each failed step error right before remaining doctor findings and returns exit code 1.",
+      "planned_files": [
+        "internal/app/doctorfix_test.go"
+      ]
+    }
+  ],
+  "seal": "564475fd66130ed12e1c1f82b1093e76d9f83e216d310d689d4084e3de2dfcfc"
+}

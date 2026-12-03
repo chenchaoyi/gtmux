@@ -7,7 +7,7 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4038 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2893 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 2896 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -291,6 +291,9 @@
 | DCA-006 | No recursive lock/deadlock, no disk commit after cancellation; exact current producer only; new code performs no additional healthy heartbeat polling or diagnostic thread/history search |
 | DCH-001 | Zero-count categories are omitted when non-empty categories exist, OffMachineHint reports local-only backup plainly without literal 'carries it off this disk' phrasing, and all guidance remains accurate and read-only. |
 | DKC-001 | All-settled retained lines report0; mixed parsed unsettled rows report the exact remaining count, matching official capture semantics. Invalid JSON and blanks are ignored, legacy IDs remain read-time-only, and no source, ledger, receipt, lock or marker is created/modified/deleted. Missing sources are empty; real read failures are visibly unavailable rather than an invented pending count. Both English and Chinese notes remain concise. The old count must fail the genuine settled/mixed assertions; existing capture/sensor and translation/receipt contracts remain unchanged. |
+| DFP-001 | All three @plugin lines survive mergeManagedLines in order with run last; duplicate @plugin entries collapse to one; and stepPlugins adds missing tmux-resurrect/tmux-continuum @plugin declarations into a previously truncated managed block. |
+| DFP-002 | Missing git sets rc=1, records an actionable missing-git error, does not create ~/.tmux/plugins or write tmux.conf; clone failure surfaces stderr text, sets rc=1, and does not write TPM wiring when tpm is not present on disk. |
+| DFP-003 | Final output includes each failed step error right before remaining doctor findings and returns exit code 1. |
 | DGS-001 | The receipt precedes the first launchd mutation. Only eligible jobs are paused, the original offline gate runs before moving data, and original launchd settings and loaded jobs are restored after verified layout readback. |
 | DGS-002 | A blocker is identified or consent is declined. No launchd mutation or storage move occurs. |
 | DGS-003 | During a pending layout change the original plan is retained and launchd stays paused. After layout recovery or a committed move, Doctor restores exactly the original jobs and does not repeat migrations. |
