@@ -76,7 +76,7 @@ LEG-d2aaf37a48e1,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,74
 LEG-b4f2f1a769d2,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,112,Test,TestAutomaticRecoveryDoesNotRestartAHealthyUnchangedConnector,False,legacy-not-retrospectively-reviewed
 LEG-bde4cb76a241,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,127,Test,TestAutomaticRecoveryRefusesProviderFailureOrAddressRotation,False,legacy-not-retrospectively-reviewed
 LEG-ad532821c2d4,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,264,Test,TestAutomaticRecoveryRetriesInterruptedLocalReload,False,legacy-not-retrospectively-reviewed
-LEG-53f7d34be719,G,Go core / CLI / server,internal/app/tunnelservers_test.go,218,Test,TestMoveWritesTheNewServerAndKeepsTheAccount,False,legacy-not-retrospectively-reviewed
+LEG-53f7d34be719,G,Go core / CLI / server,internal/app/tunnelservers_test.go,281,Test,TestMoveWritesTheNewServerAndKeepsTheAccount,False,legacy-not-retrospectively-reviewed
 LEG-f861b1d7c736,G,Go core / CLI / server,internal/app/tunnelstatus_test.go,68,Test,TestTheTunnelReporterRecordsTransitionsNotEveryProbe,False,legacy-not-retrospectively-reviewed
 LEG-27677f31f3d4,G,Go core / CLI / server,internal/app/turnsender_test.go,258,Test,TestEveryDeliveryPathJournalsIt,False,legacy-not-retrospectively-reviewed
 LEG-19cda7dc228e,G,Go core / CLI / server,internal/app/update_test.go,127,Test,TestInstallScriptRelaunchesAppWithOpenN,False,legacy-not-retrospectively-reviewed

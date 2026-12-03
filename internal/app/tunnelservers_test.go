@@ -78,6 +78,69 @@ func TestServersComeFromTheProvisionerNotTheBinary(t *testing.T) {
 	}
 }
 
+func TestDSS001_FetchDirectServersSendsDeviceSecretForReservedRoutes(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GTMUX_TEST_HOME_SET", "1")
+	t.Setenv("GTMUX_SELFTUNNEL_SECRET", "")
+
+	const wantSecret = "dev123:pass456"
+	var seen []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/direct/servers" {
+			w.WriteHeader(404)
+			return
+		}
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		seen = append(seen, body)
+		servers := []map[string]any{
+			{"id": "default", "url": "https://public.example.test"},
+		}
+		current := ""
+		if body["deviceId"] != "" && body["secret"] == wantSecret {
+			servers = append(servers, map[string]any{
+				"id":        "sh",
+				"url":       "https://reserved.example.test",
+				"region":    "cn-shanghai",
+				"accepting": false,
+			})
+			current = "sh"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"servers": servers, "current": current})
+	}))
+	defer srv.Close()
+	t.Setenv("GTMUX_TUNNEL_API", srv.URL)
+	t.Setenv("GTMUX_TUNNEL_API_FALLBACK", srv.URL)
+
+	// Without selftunnel.conf, secret is omitted and only public routes are returned.
+	servers, current, err := fetchDirectServers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(servers) != 1 || servers[0].ID != "default" || current != "" {
+		t.Fatalf("unauthenticated host got servers=%+v current=%q", servers, current)
+	}
+	if _, hasSecret := seen[0]["secret"]; hasSecret {
+		t.Fatalf("unconfigured host unexpectedly sent secret: %+v", seen[0])
+	}
+
+	// Once Direct is unlocked locally, fetchDirectServers includes secret and receives reserved routes.
+	if err := writeSelfTunnelConf("https://reserved.example.test", wantSecret, 35047, "sh"); err != nil {
+		t.Fatal(err)
+	}
+	servers, current, err = fetchDirectServers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(servers) != 2 || servers[1].ID != "sh" || current != "sh" {
+		t.Fatalf("authenticated host missing reserved route: servers=%+v current=%q", servers, current)
+	}
+	if seen[1]["deviceId"] == "" || seen[1]["secret"] != wantSecret {
+		t.Fatalf("authenticated request missing deviceId/secret: %+v", seen[1])
+	}
+}
+
 // A move is persisted locally before the menu bar asks for fresh measurements.
 // The provisioner may still answer with the old registry value. That stale
 // readback must not make the selected row jump back or mislabel phone routes.
