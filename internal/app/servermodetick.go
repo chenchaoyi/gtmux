@@ -4,6 +4,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/notify"
 	"github.com/chenchaoyi/gtmux/internal/servermode"
@@ -23,12 +25,39 @@ import (
 // in the guard, which enforces it whether or not gtmux is running.
 const batteryWarnPct = servermode.EnableThresholdPct
 
-const serverModeFastHeartbeatInterval = 15 * time.Second
+const (
+	serverModeFastHeartbeatInterval = 15 * time.Second
+	// serverModeLapseConfirmThreshold requires three consecutive StateLapsed ticks
+	// (~40-60s) before deleting state.json so a single transient kernel readback blip
+	// during reboot or power-source transition cannot revoke Server Mode.
+	serverModeLapseConfirmThreshold = 3
+)
 
-var lastServerModeFastCheckUnix atomic.Int64
+var (
+	lastServerModeFastCheckUnix atomic.Int64
+	serverModeLapseStreak       atomic.Int32
+	currentServerMode           = servermode.Current
+)
 
-// serverModeFastHeartbeat keeps the sleepguard heartbeat fresh on serve's 3s fast tick
-// without spawning pmset/ioreg or blocking behind hq.SlowTickEval.
+// startServerModeHeartbeatLoop refreshes the sleepguard heartbeat on an independent
+// goroutine so a stalled tmux scan or hub loop in serve cannot starve state.json.
+func startServerModeHeartbeatLoop(ctx context.Context) {
+	go func() {
+		t := time.NewTicker(serverModeFastHeartbeatInterval)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-t.C:
+				serverModeFastHeartbeat(now)
+			}
+		}
+	}()
+}
+
+// serverModeFastHeartbeat keeps the sleepguard heartbeat fresh without spawning
+// pmset/ioreg or blocking behind hub or slow-tick work.
 func serverModeFastHeartbeat(now time.Time) bool {
 	prev := lastServerModeFastCheckUnix.Load()
 	if prev > 0 && now.Unix() >= prev && now.Sub(time.Unix(prev, 0)) < serverModeFastHeartbeatInterval {
@@ -43,7 +72,7 @@ func serverModeFastHeartbeat(now time.Time) bool {
 //
 // It is a no-op on machines not running server mode, which is almost all of them.
 func serverModeTick() {
-	st := servermode.Current()
+	st := currentServerMode()
 	lastServerModeSig.Store(serverModeSig(st))
 
 	// 1. Liveness. This is what stands between an abandoned machine and a battery
@@ -56,12 +85,21 @@ func serverModeTick() {
 	// `awake off` here.
 	announceServerModeExit(st.LastExit, time.Now())
 
-	// 2. A session that died underneath us. The kernel says sleep is enabled while
-	//    our stamp says server mode is on — so the closed-lid session the user is
-	//    relying on is already over, and they are the last to know.
+	// 2. A session that died underneath us. Require consecutive StateLapsed readings
+	//    before clearing the ownership stamp so a transient ioreg/power-source blip
+	//    never revokes Server Mode and triggers a false boot-reconcile in sleepguard.
 	if st.State == servermode.StateLapsed {
+		streak := serverModeLapseStreak.Add(1)
+		if streak < serverModeLapseConfirmThreshold {
+			diag.For("serve").Info("servermode.lapse_transient", "kernel reported sleep enabled while stamp is owned; waiting for confirmation",
+				"streak", streak, "threshold", serverModeLapseConfirmThreshold, "power", st.Power, "battery_pct", st.BatteryPct)
+			return
+		}
+		serverModeLapseStreak.Store(0)
+		diag.For("serve").Warn("servermode.lapsed", "server mode lapsed: kernel reported sleep enabled across consecutive checks",
+			"checks", streak, "power", st.Power, "battery_pct", st.BatteryPct)
 		if markServerModeOnce("lapsed") {
-			notify.Send(notify.Options{
+			sendExitNotice(notify.Options{
 				Kind:  "done",
 				Title: i18n.Tr("Server mode stopped", "服务器模式已停止"),
 				Message: i18n.Tr("The sleep setting is no longer in force, so closing the lid will sleep this Mac.",
@@ -70,6 +108,9 @@ func serverModeTick() {
 		}
 		servermode.ClearStampForLapse()
 		return
+	}
+	if st.State != servermode.StateUnknown {
+		serverModeLapseStreak.Store(0)
 	}
 	if !st.SystemDisableSleep || !st.OwnedByGtmux {
 		clearServerModeMarks() // back to normal — re-arm the one-shot warnings
@@ -241,7 +282,8 @@ func exitNotice(e *servermode.Exit, cursor int64, haveCursor bool, localOffAt in
 	return title, msg + i18n.Tr(".", "。"), next
 }
 
-// announceServerModeExit tells the user, once, about an exit the guard recorded.
+// announceServerModeExit tells the user, once, about an exit the guard recorded,
+// and writes a permanent diagnostic record so exit history survives last-exit.json overwrites.
 func announceServerModeExit(e *servermode.Exit, now time.Time) {
 	if e == nil {
 		return
@@ -253,6 +295,10 @@ func announceServerModeExit(e *servermode.Exit, now time.Time) {
 		return
 	}
 	writeUnixFile(exitNoticeCursor, next)
+	wasLocalOff := e.Reason == servermode.ReasonRevoked && localOff > 0 && e.At >= localOff &&
+		e.At-localOff <= int64(localOffWindow/time.Second)
+	diag.For("serve").Warn("servermode.exit", "sleepguard restored sleep",
+		"reason", e.Reason, "exit_at", e.At, "local_off", wasLocalOff, "notified", title != "")
 	if localOff > 0 && e.At >= localOff {
 		clearLocalServerModeOff() // spent on this exit
 	}

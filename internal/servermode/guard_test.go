@@ -3,8 +3,11 @@ package servermode
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 // The guard is a security artifact: it runs as root, forever, on the user's machine.
@@ -470,5 +473,103 @@ func TestGuardIsolationCatchesWhatIsLeft(t *testing.T) {
 		if strings.Contains(isolate(t, raw, dir), real) {
 			t.Errorf("isolate left %s", real)
 		}
+	}
+}
+
+// SMR-001: Concurrent heartbeat writes and LoadState reads never see truncated or corrupt JSON.
+func TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if err := writeStamp(TierClamshell); err != nil {
+		t.Fatalf("writeStamp: %v", err)
+	}
+
+	var wg sync.WaitGroup
+	errs := make(chan string, 16)
+	stop := make(chan struct{})
+
+	for i := 0; i < 3; i++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			base := time.Now().Add(time.Duration(id+1) * time.Minute)
+			for n := 0; n < 80; n++ {
+				if id%2 == 0 {
+					if err := Heartbeat(); err != nil {
+						select {
+						case errs <- "Heartbeat failed: " + err.Error():
+						default:
+						}
+						return
+					}
+				} else {
+					_ = HeartbeatIfOwnedAt(base.Add(time.Duration(n)*time.Second), 0)
+				}
+			}
+		}(i)
+	}
+
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-stop:
+				return
+			default:
+				rec, ok := LoadState()
+				if !ok || rec.Tier != TierClamshell || rec.Since == 0 {
+					select {
+					case errs <- "LoadState observed missing or corrupt record during concurrent write":
+					default:
+					}
+					return
+				}
+			}
+		}
+	}()
+
+	time.Sleep(150 * time.Millisecond)
+	close(stop)
+	wg.Wait()
+	close(errs)
+	for msg := range errs {
+		t.Fatal(msg)
+	}
+	leftoverTmp, _ := filepath.Glob(filepath.Join(StateDir(), ".state-*.tmp"))
+	if len(leftoverTmp) != 0 {
+		t.Fatalf("atomic write left temp files behind: %v", leftoverTmp)
+	}
+}
+
+// SMR-002: sleepguard.sh ignores non-InternalBattery percentages and uses widened stale/boot grace windows.
+func TestSMR002_GuardFiltersInternalBatteryAndWidensGrace(t *testing.T) {
+	if StaleAfter != 300*time.Second {
+		t.Fatalf("StaleAfter = %v, want 300s", StaleAfter)
+	}
+	if staleSeconds != 300 || bootGraceSeconds != 900 {
+		t.Fatalf("staleSeconds=%d bootGraceSeconds=%d, want 300/900", staleSeconds, bootGraceSeconds)
+	}
+
+	dir := t.TempDir()
+	pmsetOutput := "Now drawing from 'Battery Power'\n" +
+		" -AccessoryBattery-0\t5%; discharging; 0:10 remaining present: true\n" +
+		" -InternalBattery-0 (id=123)\t80%; discharging; 4:00 remaining present: true\n"
+	os.WriteFile(dir+"/pmset", []byte("#!/bin/sh\n"+
+		"if [ \"$1\" = \"-g\" ]; then cat <<'OUT'\n"+pmsetOutput+"OUT\n"+
+		"  exit 0\nfi\n"+
+		"echo \"$@\" >> "+dir+"/calls\n"), 0o755)
+	os.WriteFile(dir+"/state.json", []byte(`{"tier":"clamshell"}`), 0o644)
+	os.WriteFile(dir+"/ioreg", []byte("#!/bin/sh\necho '+-o IOPMrootDomain'\necho '  \"SleepDisabled\" = No'\n"), 0o755)
+	os.WriteFile(dir+"/launchctl", []byte("#!/bin/sh\n"), 0o755)
+	script := isolate(t, GuardScript(dir+"/state.json", dir+"/revoke"), dir)
+	sp := dir + "/guard.sh"
+	os.WriteFile(sp, []byte(script), 0o755)
+
+	if out, err := exec.Command("/bin/sh", sp).CombinedOutput(); err != nil {
+		t.Fatalf("guard script exited with error: %v\n%s", err, out)
+	}
+	calls, _ := os.ReadFile(dir + "/calls")
+	if strings.Contains(string(calls), "disablesleep 0") {
+		t.Fatalf("non-InternalBattery 5%% falsely triggered battery-low restore: %q", calls)
 	}
 }

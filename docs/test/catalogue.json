@@ -6873,13 +6873,13 @@
       ]
     },
     "internal/app/servermode_exit_test.go": {
-      "sha256": "aabcec65fa02e9881f263c33a0330713fbf33bad2742e1d6c00923954a52b87b",
+      "sha256": "92dbd6576b97b20e1f644a91ea6db67c93bedf7ddaf35dbc5073f7fa440544b1",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-a786a4722baf",
-          "line": 14,
+          "line": 18,
           "kind": "Test",
           "name": "TestExitNoticeDecides",
           "dynamic": false,
@@ -6895,7 +6895,7 @@
         },
         {
           "id": "LEG-924cde254995",
-          "line": 59,
+          "line": 63,
           "kind": "Test",
           "name": "TestAnnounceServerModeExitOnce",
           "dynamic": false,
@@ -6903,7 +6903,7 @@
         },
         {
           "id": "LEG-729c0f51ed2c",
-          "line": 108,
+          "line": 112,
           "kind": "Test",
           "name": "TestLocalOffMarksOnlyARealStandDown",
           "dynamic": false,
@@ -6919,11 +6919,20 @@
         },
         {
           "id": "LEG-d0f8029756f0",
-          "line": 131,
+          "line": 135,
           "kind": "Test",
           "name": "TestTurningOnClearsAnOldLocalOff",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-e1568d131fdb",
+          "line": 148,
+          "kind": "reviewed-selector",
+          "name": "TestSMR003_LapseRequiresConsecutiveConfirmationsAndLogsExits",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SMR-003"
         }
       ]
     },
@@ -30443,13 +30452,13 @@
       ]
     },
     "internal/servermode/guard_test.go": {
-      "sha256": "5ebac25d189da844099f3bd05659f6b7f63b6295ef57a0b9cfee0c01d4712f79",
+      "sha256": "9bdc13fcfbafb4d0ec21e3bf29fc7a0c78e0e48d6d72d270e675ebd8548f3c49",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-5c1b521b41b1",
-          "line": 16,
+          "line": 19,
           "kind": "Test",
           "name": "TestGuardHasNoPathThatDisablesSleep",
           "dynamic": false,
@@ -30457,7 +30466,7 @@
         },
         {
           "id": "LEG-c214b1666d5f",
-          "line": 36,
+          "line": 39,
           "kind": "Test",
           "name": "TestGuardOnlyRunsSystemBinaries",
           "dynamic": false,
@@ -30465,7 +30474,7 @@
         },
         {
           "id": "LEG-57a8b20839ff",
-          "line": 56,
+          "line": 59,
           "kind": "Test",
           "name": "TestGuardScriptIsValidShell",
           "dynamic": false,
@@ -30473,7 +30482,7 @@
         },
         {
           "id": "LEG-05074e85c00e",
-          "line": 66,
+          "line": 69,
           "kind": "Test",
           "name": "TestGuardReasonsAreKnown",
           "dynamic": false,
@@ -30481,7 +30490,7 @@
         },
         {
           "id": "LEG-6d4fd1ea0635",
-          "line": 89,
+          "line": 92,
           "kind": "Test",
           "name": "TestGuardScriptBakesAbsolutePaths",
           "dynamic": false,
@@ -30489,7 +30498,7 @@
         },
         {
           "id": "LEG-665498c879d4",
-          "line": 106,
+          "line": 109,
           "kind": "Test",
           "name": "TestGuardPlistShape",
           "dynamic": false,
@@ -30497,7 +30506,7 @@
         },
         {
           "id": "LEG-69f8db02ec16",
-          "line": 130,
+          "line": 133,
           "kind": "Test",
           "name": "TestGuardChargeFloor",
           "dynamic": false,
@@ -30513,7 +30522,7 @@
         },
         {
           "id": "LEG-f9da8177c93c",
-          "line": 187,
+          "line": 190,
           "kind": "Test",
           "name": "TestGuardWatchesTheStandDownMarker",
           "dynamic": false,
@@ -30521,7 +30530,7 @@
         },
         {
           "id": "LEG-354dcd4e833e",
-          "line": 208,
+          "line": 211,
           "kind": "Test",
           "name": "TestGuardClearsTheOwnershipStampWhenItRestores",
           "dynamic": false,
@@ -30529,7 +30538,7 @@
         },
         {
           "id": "LEG-d23b417b1f12",
-          "line": 304,
+          "line": 307,
           "kind": "Test",
           "name": "TestGuardKeepsEverythingWhenSleepIsNotBack",
           "dynamic": false,
@@ -30545,7 +30554,7 @@
         },
         {
           "id": "LEG-a0ab5111c4f5",
-          "line": 342,
+          "line": 345,
           "kind": "Test",
           "name": "TestGuardCleansUpOnceSleepIsConfirmedBack",
           "dynamic": false,
@@ -30561,7 +30570,7 @@
         },
         {
           "id": "LEG-cf03aaf90d8b",
-          "line": 368,
+          "line": 371,
           "kind": "subtest",
           "name": "a failed run, then the next tick",
           "dynamic": false,
@@ -30569,11 +30578,29 @@
         },
         {
           "id": "LEG-65a2e040536b",
-          "line": 428,
+          "line": 431,
           "kind": "Test",
           "name": "TestGuardIsolationCatchesWhatIsLeft",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-16d4f6fb4c44",
+          "line": 480,
+          "kind": "reviewed-selector",
+          "name": "TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SMR-001,SMR-002"
+        },
+        {
+          "id": "MAP-ff71ea011c54",
+          "line": 545,
+          "kind": "reviewed-selector",
+          "name": "TestSMR002_GuardFiltersInternalBatteryAndWidensGrace",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SMR-001,SMR-002"
         }
       ]
     },
@@ -30688,7 +30715,7 @@
       ]
     },
     "internal/servermode/sample_test.go": {
-      "sha256": "74bd5f8818441efc479949ed4c75bae1264dfe5ff4eb74aff0d433cec9097569",
+      "sha256": "d9b2e9bfeb14a282643874f6297f73251f4b6c240fa3fc4c7c6962dedc746129",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -39167,7 +39194,7 @@
           "name": "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         },
         {
           "id": "MAP-a3ea176cccad",
@@ -39176,7 +39203,7 @@
           "name": "testSCW001CapacityPreservesEveryExistingDocument",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         },
         {
           "id": "MAP-67fd43e70193",
@@ -39185,7 +39212,7 @@
           "name": "testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         },
         {
           "id": "MAP-a6ffb365d9b0",
@@ -39194,46 +39221,55 @@
           "name": "testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         },
         {
           "id": "MAP-685850c28e4c",
-          "line": 148,
+          "line": 162,
           "kind": "reviewed-selector",
           "name": "testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         },
         {
           "id": "MAP-d734ea7663af",
-          "line": 175,
+          "line": 189,
           "kind": "reviewed-selector",
           "name": "testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         },
         {
           "id": "MAP-96208183d130",
-          "line": 207,
+          "line": 221,
           "kind": "reviewed-selector",
           "name": "testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         },
         {
           "id": "MAP-c62877f2ca18",
-          "line": 236,
+          "line": 250,
           "kind": "reviewed-selector",
           "name": "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
+        },
+        {
+          "id": "MAP-f191d296cb63",
+          "line": 148,
+          "kind": "reviewed-selector",
+          "name": "testSMR004QuitPromptDefaultsToKeepingServerMode",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004"
         }
       ],
-      "sha256": "f8e12115b119256adac0fad148004bca4058c84a280bf568e2edb4acb2e01859"
+      "sha256": "add9514c19888b659f44a867098c593aac7f4ac37ccec78f539811499e733e1e"
     },
     "macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift": {
       "sha256": "0fb17de24dc7f9c1d22f1711a3778fbc66e40292d50eac8821da86389c51c2f3",

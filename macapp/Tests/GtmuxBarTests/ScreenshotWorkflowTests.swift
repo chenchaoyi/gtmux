@@ -145,6 +145,20 @@ import XCTest
         XCTAssertEqual(dismissed, 1)
     }
 
+    func testSMR004QuitPromptDefaultsToKeepingServerMode() {
+        let old = L10n.shared.mode
+        defer { L10n.shared.mode = old }
+        L10n.shared.mode = .en
+        XCTAssertEqual(ServerModeQuitChoice.buttonTitles(l10n: .shared),
+                       ["Quit anyway", "Turn off and quit", "Cancel"])
+        L10n.shared.mode = .zh
+        XCTAssertEqual(ServerModeQuitChoice.buttonTitles(l10n: .shared),
+                       ["仍然退出", "关闭并退出", "取消"])
+        XCTAssertEqual(ServerModeQuitChoice.choice(for: .alertFirstButtonReturn), .quitKeepingServerMode)
+        XCTAssertEqual(ServerModeQuitChoice.choice(for: .alertSecondButtonReturn), .turnOffAndQuit)
+        XCTAssertEqual(ServerModeQuitChoice.choice(for: .alertThirdButtonReturn), .cancel)
+    }
+
     func testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery() throws {
         let old = L10n.shared.mode; defer { L10n.shared.mode = old }
         for reason in ["codex-frontend-unavailable", "expected-conversation-changed", "input-state-unavailable", "input-metadata-unavailable"] {

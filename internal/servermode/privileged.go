@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -250,20 +251,67 @@ func disablesleepOffBestEffort() error {
 	return err
 }
 
+var stateWriteMu sync.Mutex
+
+// writeStateAtomic replaces state.json via a synced temp file + rename so concurrent
+// readers (LoadState, sleepguard.sh) never observe a truncated or partially-written
+// stamp.
+func writeStateAtomic(b []byte) error {
+	dir := StateDir()
+	if err := state.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	f, err := state.CreateTemp(dir, ".state-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmp)
+		}
+	}()
+	if _, err := f.Write(b); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Chmod(0o644); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, StatePath()); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
+}
+
 // writeStamp records that gtmux owns this state — the thing that separates "ours to
 // clean up" from "someone else's, report only".
 func writeStamp(tier string) error {
+	stateWriteMu.Lock()
+	defer stateWriteMu.Unlock()
 	now := time.Now().Unix()
 	b, err := json.Marshal(Record{Tier: tier, Since: now, HeartbeatAt: now})
 	if err != nil {
 		return err
 	}
-	return state.WriteFile(StatePath(), b, 0o644)
+	return writeStateAtomic(b)
 }
 
 // Heartbeat refreshes liveness. It is what tells the guard gtmux is still here to
 // serve — never an expiry.
 func Heartbeat() error {
+	stateWriteMu.Lock()
+	defer stateWriteMu.Unlock()
 	rec, ok := LoadState()
 	if !ok {
 		return nil // not ours / not on
@@ -273,13 +321,15 @@ func Heartbeat() error {
 	if err != nil {
 		return err
 	}
-	return state.WriteFile(StatePath(), b, 0o644)
+	return writeStateAtomic(b)
 }
 
 // HeartbeatIfOwnedAt refreshes an owned server-mode stamp without spawning pmset or
-// ioreg, returning true only when a write occurred. Used by serve's fast tick so a
-// long-running slow-tick evaluation cannot starve the 120s sleepguard window.
+// ioreg, returning true only when a write occurred. Used by serve's dedicated heartbeat
+// loop and fast tick so hub or slow-tick stalls cannot starve the sleepguard window.
 func HeartbeatIfOwnedAt(now time.Time, minInterval time.Duration) bool {
+	stateWriteMu.Lock()
+	defer stateWriteMu.Unlock()
 	rec, ok := LoadState()
 	if !ok {
 		return false
@@ -292,10 +342,14 @@ func HeartbeatIfOwnedAt(now time.Time, minInterval time.Duration) bool {
 	if err != nil {
 		return false
 	}
-	return state.WriteFile(StatePath(), b, 0o644) == nil
+	return writeStateAtomic(b) == nil
 }
 
-func clearStamp() { _ = os.Remove(StatePath()) }
+func clearStamp() {
+	stateWriteMu.Lock()
+	defer stateWriteMu.Unlock()
+	_ = os.Remove(StatePath())
+}
 
 // ClearStampForLapse drops our ownership record after the setting stopped taking
 // effect on its own. The state is genuinely over — keeping the stamp would make

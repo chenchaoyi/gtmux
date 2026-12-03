@@ -489,16 +489,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             a.informativeText = l10n.tr(
                 "Quitting hides the indicator, but this Mac will keep running with the lid closed. You can still turn it off with gtmux awake off or from your phone.",
                 "退出应用后，服务器模式仍会开启，Mac 合盖后继续运行。可在手机上关闭，或运行 gtmux awake off。")
-            a.addButton(withTitle: l10n.tr("Turn off and quit", "关闭并退出"))
-            a.addButton(withTitle: l10n.tr("Quit anyway", "仍然退出"))
-            a.addButton(withTitle: l10n.tr("Cancel", "取消"))
-            switch a.runModal() {
-            case .alertFirstButtonReturn:
+            for title in ServerModeQuitChoice.buttonTitles(l10n: l10n) {
+                a.addButton(withTitle: title)
+            }
+            switch ServerModeQuitChoice.choice(for: a.runModal()) {
+            case .turnOffAndQuit:
                 serverMode.turnOff { NSApp.terminate(nil) }
                 return
-            case .alertThirdButtonReturn:
+            case .cancel:
                 return
-            default:
+            case .quitKeepingServerMode:
                 break
             }
         }
@@ -884,5 +884,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pendingReopenFocus = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
         return true
+    }
+}
+
+/// Maps the menu-bar quit confirmation buttons when Server Mode is active.
+/// Keeping Server Mode on is the default (first/Return) button so an accidental
+/// Enter press while restarting the menu-bar app never revokes Server Mode.
+enum ServerModeQuitChoice: Equatable {
+    case quitKeepingServerMode
+    case turnOffAndQuit
+    case cancel
+
+    static func buttonTitles(l10n: L10n) -> [String] {
+        [
+            l10n.tr("Quit anyway", "仍然退出"),
+            l10n.tr("Turn off and quit", "关闭并退出"),
+            l10n.tr("Cancel", "取消"),
+        ]
+    }
+
+    static func choice(for response: NSApplication.ModalResponse) -> ServerModeQuitChoice {
+        switch response {
+        case .alertFirstButtonReturn:
+            return .quitKeepingServerMode
+        case .alertSecondButtonReturn:
+            return .turnOffAndQuit
+        default:
+            return .cancel
+        }
     }
 }

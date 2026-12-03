@@ -209,7 +209,10 @@ func cmdServe(args []string) int {
 	diag.SetProcess("serve", "system")
 	diag.For("serve").Info("serve.start", "serve started", "bind", bind, "port", port,
 		"boot", srv.Boot(), "backend", tunnelBackend())
-	stopOnSignal(func() { _ = memory.Close() })
+	hbCtx, stopHB := context.WithCancel(context.Background())
+	defer stopHB()
+	startServerModeHeartbeatLoop(hbCtx)
+	stopOnSignal(func() { stopHB(); _ = memory.Close() })
 	if err := srv.Serve(listener); err != nil {
 		diag.For("serve").Error("serve.stop", "serve stopped: it could not keep listening", "error", err)
 		i18n.Sae("gtmux serve: "+err.Error(), "gtmux serve: "+err.Error())

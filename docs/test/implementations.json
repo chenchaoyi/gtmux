@@ -2808,7 +2808,8 @@
       "SCW-001",
       "SCW-002",
       "SCW-003",
-      "SCW-004"
+      "SCW-004",
+      "SMR-004"
     ],
     "selectors": [
       "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
@@ -2818,7 +2819,8 @@
       "testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery",
       "testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft",
       "testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore",
-      "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture"
+      "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture",
+      "testSMR004QuitPromptDefaultsToKeepingServerMode"
     ]
   },
   "macapp/Tests/GtmuxBarTests/StateDurationTests.swift": {
@@ -7858,6 +7860,32 @@
     ],
     "selectors": [
       "HTR-003 LiveTerminalModal polls live pane output and dispatches recovery keys"
+    ]
+  },
+  "internal/servermode/guard_test.go": {
+    "cases": [
+      "SMR-001",
+      "SMR-002"
+    ],
+    "selectors": [
+      "TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic",
+      "TestSMR002_GuardFiltersInternalBatteryAndWidensGrace"
+    ]
+  },
+  "internal/app/servermode_exit_test.go": {
+    "cases": [
+      "SMR-003"
+    ],
+    "selectors": [
+      "TestSMR003_LapseRequiresConsecutiveConfirmationsAndLogsExits"
+    ]
+  },
+  "internal/servermode/sample_test.go": {
+    "cases": [
+      "SMR-002"
+    ],
+    "selectors": [
+      "TestRecordStale"
     ]
   }
 }
