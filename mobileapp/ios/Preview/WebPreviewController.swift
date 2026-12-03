@@ -22,6 +22,7 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
   private let request: [String: Any]
   private let sessionEndpoint: URL
   private let baseURL: URL
+  private let basePath: String
   private let headers: [String: String]
   private let initialTargetURL: URL
   private let targetHostPort: String
@@ -106,6 +107,9 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     self.request = request
     self.sessionEndpoint = sessionURL
     self.baseURL = base
+    let rawBasePath = (request["basePath"] as? String) ?? base.path
+    let trimmedBasePath = rawBasePath.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/+$", with: "", options: .regularExpression)
+    self.basePath = (trimmedBasePath.isEmpty || trimmedBasePath == "/") ? "" : trimmedBasePath
     let rawHeaders = request["headers"] as? [String: String] ?? [:]
     var filtered: [String: String] = [:]
     for (k, v) in rawHeaders where Self.allowedHeaders.contains(k.lowercased()) && !v.isEmpty {
@@ -368,7 +372,11 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     req.httpMethod = "POST"
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-    req.httpBody = try? JSONSerialization.data(withJSONObject: ["url": targetURLString])
+    var payload: [String: Any] = ["url": targetURLString]
+    if !basePath.isEmpty {
+      payload["base_path"] = basePath
+    }
+    req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
 
     let sessionEndpoint = self.sessionEndpoint
     let headers = self.headers
@@ -398,9 +406,21 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
         switch http.statusCode {
         case 200:
           guard let id = mintedID, !id.isEmpty,
-                let entryPath = parsed?["entry_url"] as? String,
-                let entryURL = URL(string: entryPath, relativeTo: self.baseURL)?.absoluteURL,
+                let entryPath = parsed?["entry_url"] as? String else {
+            self.showError(self.tr("Invalid preview session response.", "预览会话响应无效。"))
+            return
+          }
+          if !self.basePath.isEmpty && !entryPath.hasPrefix(self.basePath + "/") {
+            Self.sendRevoke(id: id, endpoint: sessionEndpoint, headers: headers)
+            self.showError(self.tr(
+              "Update gtmux on the host to preview local web servers over this tunnel.",
+              "请升级主机上的 gtmux 以支持在当前隧道下预览本地服务。"
+            ), allowRetry: false)
+            return
+          }
+          guard let entryURL = URL(string: entryPath, relativeTo: self.baseURL)?.absoluteURL,
                 self.sameOrigin(entryURL) else {
+            Self.sendRevoke(id: id, endpoint: sessionEndpoint, headers: headers)
             self.showError(self.tr("Invalid preview session response.", "预览会话响应无效。"))
             return
           }
@@ -486,13 +506,49 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     return p1 == p2
   }
 
+  private func hasBasePath(_ path: String) -> Bool {
+    guard !basePath.isEmpty else { return true }
+    return path == basePath || path.hasPrefix(basePath + "/")
+      || path.hasPrefix(basePath + "?") || path.hasPrefix(basePath + "#")
+  }
+
+  private func prefixBasePath(_ path: String) -> String {
+    guard !basePath.isEmpty else { return path }
+    let normalized = path.hasPrefix("/") ? path : "/\(path)"
+    if hasBasePath(normalized) { return normalized }
+    return basePath + normalized
+  }
+
+  private func stripBasePath(_ path: String) -> String {
+    guard !basePath.isEmpty else { return path }
+    if path == basePath { return "/" }
+    if path.hasPrefix(basePath + "/") {
+      return String(path.dropFirst(basePath.count))
+    }
+    if path.hasPrefix(basePath + "?") || path.hasPrefix(basePath + "#") {
+      return "/" + String(path.dropFirst(basePath.count))
+    }
+    return path
+  }
+
+  private func rewrittenSameOriginForBasePath(_ url: URL) -> URL? {
+    guard !basePath.isEmpty, sameOrigin(url),
+          let path = Self.encodedPathQueryFragment(of: url),
+          !hasBasePath(path),
+          let rewritten = URL(string: prefixBasePath(path), relativeTo: baseURL)?.absoluteURL,
+          sameOrigin(rewritten) else {
+      return nil
+    }
+    return rewritten
+  }
+
   private func rewrittenSamePortLoopback(_ url: URL) -> URL? {
     guard let scheme = url.scheme?.lowercased(), scheme == "http",
           let host = url.host?.lowercased(),
           (host == "127.0.0.1" || host == "localhost" || host == "::1"),
           url.port == targetPort,
           let path = Self.encodedPathQueryFragment(of: url),
-          let rewritten = URL(string: path, relativeTo: baseURL)?.absoluteURL,
+          let rewritten = URL(string: prefixBasePath(path), relativeTo: baseURL)?.absoluteURL,
           sameOrigin(rewritten) else {
       return nil
     }
@@ -501,7 +557,8 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
 
   private func syncPathFromWebView(_ url: URL?) {
     guard let url, sameOrigin(url),
-          let path = Self.encodedPathQueryFragment(of: url) else { return }
+          let rawPath = Self.encodedPathQueryFragment(of: url) else { return }
+    let path = stripBasePath(rawPath)
     if path.hasPrefix("/_gtmux/preview/enter/") { return }
     currentTargetPath = path
     subtitleLabel.text = path
@@ -581,6 +638,11 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     }
     if navigationAction.targetFrame?.isMainFrame == true {
       if sameOrigin(url) {
+        if let prefixed = rewrittenSameOriginForBasePath(url) {
+          decisionHandler(.cancel, preferences)
+          webView.load(URLRequest(url: prefixed))
+          return
+        }
         decisionHandler(.allow, preferences)
         return
       }
@@ -666,7 +728,11 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
   ) -> WKWebView? {
     if let url = navigationAction.request.url {
       if sameOrigin(url) {
-        webView.load(navigationAction.request)
+        if let prefixed = rewrittenSameOriginForBasePath(url) {
+          webView.load(URLRequest(url: prefixed))
+        } else {
+          webView.load(navigationAction.request)
+        }
       } else if let rewritten = rewrittenSamePortLoopback(url) {
         webView.load(URLRequest(url: rewritten))
       } else if let scheme = url.scheme?.lowercased(), (scheme == "http" || scheme == "https"),

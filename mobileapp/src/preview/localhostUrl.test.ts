@@ -155,23 +155,35 @@ describe('splitTextWithLocalhostURLs', () => {
 });
 
 describe('GtmuxClient.webPreviewRequest', () => {
-  test('fails closed on path-prefixed shared tunnels while allowing dedicated origins', () => {
+  test('supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty', () => {
     const sharedTunnel = new GtmuxClient('https://tunnel.ccy.dev/p35047', 'tok');
-    expect(() => sharedTunnel.webPreviewRequest('http://127.0.0.1:4321/', 'en')).toThrow(WebPreviewError);
+    expect(sharedTunnel.webPreviewRequest('http://127.0.0.1:4321/writing/post', 'en')).toMatchObject({
+      sessionURL: 'https://tunnel.ccy.dev/p35047/api/preview/sessions',
+      baseURL: 'https://tunnel.ccy.dev/p35047',
+      basePath: '/p35047',
+      url: 'http://127.0.0.1:4321/writing/post',
+      title: '127.0.0.1:4321',
+      lang: 'en',
+    });
+
+    const malformedTunnel = new GtmuxClient('https://tunnel.ccy.dev/p35047/../bad', 'tok');
+    expect(() => malformedTunnel.webPreviewRequest('http://127.0.0.1:4321/', 'en')).toThrow(WebPreviewError);
     try {
-      sharedTunnel.webPreviewRequest('http://127.0.0.1:4321/', 'en');
+      malformedTunnel.webPreviewRequest('http://127.0.0.1:4321/', 'en');
     } catch (err) {
       expect((err as WebPreviewError).reason).toBe('unsupported_route');
     }
 
     const dedicated = new GtmuxClient('https://mac.gtmux.ccy.dev', 'tok');
-    expect(dedicated.webPreviewRequest('http://127.0.0.1:4321/app', 'zh')).toMatchObject({
+    const req = dedicated.webPreviewRequest('http://127.0.0.1:4321/app', 'zh');
+    expect(req).toMatchObject({
       sessionURL: 'https://mac.gtmux.ccy.dev/api/preview/sessions',
       baseURL: 'https://mac.gtmux.ccy.dev',
       url: 'http://127.0.0.1:4321/app',
       title: '127.0.0.1:4321',
       lang: 'zh',
     });
+    expect(req.basePath).toBeUndefined();
   });
 });
 

@@ -7769,18 +7769,21 @@
     "cases": [
       "LWP-001",
       "LWP-002",
-      "AUD-001"
+      "AUD-001",
+      "LPP-001"
     ],
     "selectors": [
       "TestPreviewSessionCreationSecurityAndValidation",
       "TestPreviewProxyAssetsRedirectsWebSocketAndIsolation",
-      "TestPreviewHardeningBoundaryRedirectsAndProxyIsolation"
+      "TestPreviewHardeningBoundaryRedirectsAndProxyIsolation",
+      "TestPreviewPathPrefixedTunnel"
     ]
   },
   "mobileapp/src/preview/localhostUrl.test.ts": {
     "cases": [
       "LWP-003",
-      "AUD-002"
+      "AUD-002",
+      "LPP-002"
     ],
     "selectors": [
       "accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",
@@ -7788,7 +7791,7 @@
       "extracts bare loopback URLs from English and Chinese prose without swallowing punctuation",
       "keeps non-loopback text unchanged",
       "handles bracketed prose and query-only loopback URLs cleanly",
-      "fails closed on path-prefixed shared tunnels while allowing dedicated origins"
+      "supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty"
     ]
   },
   "mobileapp/src/ui/MarkdownView.previewLinks.test.tsx": {

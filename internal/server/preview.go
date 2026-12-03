@@ -38,27 +38,30 @@ type previewSession struct {
 	hostHeader   string
 	port         int
 	initialPath  string
+	basePath     string
 	deviceID     string
 	expiresAt    time.Time
 	lastUsed     time.Time
 }
 
 type previewStore struct {
-	mu       sync.Mutex
-	sessions map[string]*previewSession
-	enters   map[string]string // enterToken -> session id
-	now      func() time.Time
+	mu           sync.Mutex
+	sessions     map[string]*previewSession
+	enters       map[string]string // enterToken -> session id
+	expiredPaths map[string]string // deleted/expired session id -> basePath (bounded)
+	now          func() time.Time
 }
 
 func newPreviewStore() *previewStore {
 	return &previewStore{
-		sessions: make(map[string]*previewSession),
-		enters:   make(map[string]string),
-		now:      time.Now,
+		sessions:     make(map[string]*previewSession),
+		enters:       make(map[string]string),
+		expiredPaths: make(map[string]string),
+		now:          time.Now,
 	}
 }
 
-func (p *previewStore) create(dialAddr, hostHeader string, port int, initialPath, deviceID string) (*previewSession, error) {
+func (p *previewStore) create(dialAddr, hostHeader string, port int, initialPath, basePath, deviceID string) (*previewSession, error) {
 	id, err := randomHex(32)
 	if err != nil {
 		return nil, err
@@ -82,6 +85,7 @@ func (p *previewStore) create(dialAddr, hostHeader string, port int, initialPath
 		hostHeader:   hostHeader,
 		port:         port,
 		initialPath:  initialPath,
+		basePath:     basePath,
 		deviceID:     deviceID,
 		expiresAt:    now.Add(previewSessionTTL),
 		lastUsed:     now,
@@ -120,9 +124,9 @@ func (p *previewStore) redeemEnter(enterToken string, deviceAllowed func(string)
 	return &cp, true
 }
 
-func (p *previewStore) touch(id string, deviceAllowed func(string) bool) (*previewSession, bool) {
+func (p *previewStore) touch(id string, deviceAllowed func(string) bool) (*previewSession, string, bool) {
 	if id == "" {
-		return nil, false
+		return nil, "", false
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -130,16 +134,17 @@ func (p *previewStore) touch(id string, deviceAllowed func(string) bool) (*previ
 	p.pruneLocked(now)
 	sess, ok := p.sessions[id]
 	if !ok || now.After(sess.expiresAt) {
-		return nil, false
+		return nil, p.expiredPaths[id], false
 	}
 	if deviceAllowed != nil && sess.deviceID != "" && !deviceAllowed(sess.deviceID) {
+		bp := sess.basePath
 		p.deleteLocked(id)
-		return nil, false
+		return nil, bp, false
 	}
 	sess.lastUsed = now
 	sess.expiresAt = now.Add(previewSessionTTL)
 	cp := *sess
-	return &cp, true
+	return &cp, "", true
 }
 
 func (p *previewStore) delete(id string) bool {
@@ -155,6 +160,12 @@ func (p *previewStore) deleteLocked(id string) bool {
 	sess, ok := p.sessions[id]
 	if !ok {
 		return false
+	}
+	if sess.basePath != "" {
+		if len(p.expiredPaths) >= previewMaxSessions*4 {
+			clear(p.expiredPaths)
+		}
+		p.expiredPaths[id] = sess.basePath
 	}
 	if sess.enterToken != "" {
 		delete(p.enters, sess.enterToken)
@@ -368,12 +379,21 @@ func (s *Server) handlePreviewSessions(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	case http.MethodPost:
 		var body struct {
-			URL string `json:"url"`
+			URL      string `json:"url"`
+			BasePath string `json:"base_path"`
 		}
 		dec := json.NewDecoder(io.LimitReader(r.Body, previewMaxBodyBytes))
 		if err := dec.Decode(&body); err != nil {
 			writeJSON(w, http.StatusBadRequest, map[string]string{
 				"error": "invalid request body",
+				"code":  "invalid",
+			})
+			return
+		}
+		basePath, err := normalizePreviewBasePath(body.BasePath)
+		if err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{
+				"error": err.Error(),
 				"code":  "invalid",
 			})
 			return
@@ -398,7 +418,7 @@ func (s *Server) handlePreviewSessions(w http.ResponseWriter, r *http.Request) {
 		if d, ok := r.Context().Value(accessDeviceCtxKey).(EnrolledDevice); ok {
 			deviceID = d.ID
 		}
-		sess, err := s.preview.create(dialAddr, target.hostHeader, target.port, target.initialPath, deviceID)
+		sess, err := s.preview.create(dialAddr, target.hostHeader, target.port, target.initialPath, basePath, deviceID)
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, errBody("could not create preview session"))
 			return
@@ -407,7 +427,8 @@ func (s *Server) handlePreviewSessions(w http.ResponseWriter, r *http.Request) {
 			"id":         sess.id,
 			"target":     sess.hostHeader,
 			"path":       sess.initialPath,
-			"entry_url":  previewEnterPrefix + sess.enterToken,
+			"base_path":  sess.basePath,
+			"entry_url":  sess.basePath + previewEnterPrefix + sess.enterToken,
 			"expires_at": sess.expiresAt.Unix(),
 		})
 	default:
@@ -452,27 +473,27 @@ func (s *Server) handlePreviewEnter(w http.ResponseWriter, r *http.Request) {
 	}
 	token := strings.TrimPrefix(r.URL.Path, previewEnterPrefix)
 	if token == "" || strings.Contains(token, "/") {
-		writePreviewExpired(w, r, false)
+		writePreviewExpired(w, r, false, "")
 		return
 	}
 	sess, ok := s.preview.redeemEnter(token, s.isPreviewDeviceAllowed)
 	if !ok {
-		writePreviewExpired(w, r, false)
+		writePreviewExpired(w, r, false, "")
 		return
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     previewCookieName,
 		Value:    sess.id,
-		Path:     "/",
+		Path:     previewCookiePath(sess.basePath),
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 		Secure:   isRequestHTTPS(r),
 	})
 	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, sess.initialPath, http.StatusFound)
+	http.Redirect(w, r, prefixRelativePath(sess.initialPath, sess.basePath), http.StatusFound)
 }
 
-func writePreviewExpired(w http.ResponseWriter, r *http.Request, keepBoundary bool) {
+func writePreviewExpired(w http.ResponseWriter, r *http.Request, keepBoundary bool, basePath string) {
 	if keepBoundary {
 		// Keep a non-valid sentinel cookie instead of deleting it so subsequent
 		// navigations in the preview WebView continue hitting 410 Gone and can
@@ -480,7 +501,7 @@ func writePreviewExpired(w http.ResponseWriter, r *http.Request, keepBoundary bo
 		http.SetCookie(w, &http.Cookie{
 			Name:     previewCookieName,
 			Value:    "expired",
-			Path:     "/",
+			Path:     previewCookiePath(basePath),
 			HttpOnly: true,
 			SameSite: http.SameSiteLaxMode,
 			Secure:   isRequestHTTPS(r),
@@ -510,9 +531,9 @@ func (s *Server) previewMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		sess, ok := s.preview.touch(cookie.Value, s.isPreviewDeviceAllowed)
+		sess, expiredBasePath, ok := s.preview.touch(cookie.Value, s.isPreviewDeviceAllowed)
 		if !ok {
-			writePreviewExpired(w, r, true)
+			writePreviewExpired(w, r, true, expiredBasePath)
 			return
 		}
 		s.servePreviewProxy(w, r, sess)
@@ -534,12 +555,20 @@ func (s *Server) servePreviewProxy(w http.ResponseWriter, r *http.Request, sess 
 			pr.SetURL(targetURL)
 			pr.Out.Host = sess.hostHeader
 			stripPreviewCookie(pr.Out.Header)
+			if sess.basePath != "" {
+				pr.Out.Header.Del("Accept-Encoding")
+				stripBasePathFromHeaderURL(pr.Out.Header, "Referer", sess.basePath)
+			}
 			rewriteUpstreamOrigin(pr.Out.Header, "Origin", incomingHost, incomingHTTPS, sess.hostHeader, false)
 			rewriteUpstreamOrigin(pr.Out.Header, "Referer", incomingHost, incomingHTTPS, sess.hostHeader, true)
 		},
 		ModifyResponse: func(resp *http.Response) error {
 			stripPreviewSetCookie(resp.Header)
 			rewriteLoopbackLocation(resp.Header, sess.port)
+			if sess.basePath != "" {
+				prefixRelativeLocation(resp.Header, sess.basePath)
+				return rewritePreviewResponse(resp, sess.basePath, sess.port)
+			}
 			return nil
 		},
 		ErrorHandler: func(rw http.ResponseWriter, req *http.Request, err error) {

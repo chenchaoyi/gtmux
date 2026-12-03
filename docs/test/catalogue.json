@@ -75374,7 +75374,7 @@
           "name": "TestPreviewSessionCreationSecurityAndValidation",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-001,LWP-002,AUD-001"
+          "design": "LWP-001,LWP-002,AUD-001,LPP-001"
         },
         {
           "id": "MAP-9e4d34d81dfc",
@@ -75383,7 +75383,7 @@
           "name": "TestPreviewProxyAssetsRedirectsWebSocketAndIsolation",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-001,LWP-002,AUD-001"
+          "design": "LWP-001,LWP-002,AUD-001,LPP-001"
         },
         {
           "id": "MAP-65af79eb8b6c",
@@ -75392,10 +75392,19 @@
           "name": "TestPreviewHardeningBoundaryRedirectsAndProxyIsolation",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-001,LWP-002,AUD-001"
+          "design": "LWP-001,LWP-002,AUD-001,LPP-001"
+        },
+        {
+          "id": "MAP-3d678d3ceae3",
+          "line": 540,
+          "kind": "reviewed-selector",
+          "name": "TestPreviewPathPrefixedTunnel",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "LWP-001,LWP-002,AUD-001,LPP-001"
         }
       ],
-      "sha256": "d972a95b5ec2066687fa6bed020ca10ce6efd4bd29ad853d019d63348c0d5eeb"
+      "sha256": "6ac979eec0ecfa3f73f9a7758b5e908d40ddd35c5c3339b333b9ccb2c0d89e6e"
     },
     "mobileapp/src/preview/localhostUrl.test.ts": {
       "layer": "L1",
@@ -75408,7 +75417,7 @@
           "name": "accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-003,AUD-002"
+          "design": "LWP-003,AUD-002,LPP-002"
         },
         {
           "id": "MAP-bbe06a94613e",
@@ -75417,7 +75426,7 @@
           "name": "rejects non-loopback, https, userinfo, portless, out-of-range, and malformed URLs",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-003,AUD-002"
+          "design": "LWP-003,AUD-002,LPP-002"
         },
         {
           "id": "MAP-424b6c3786f3",
@@ -75426,7 +75435,7 @@
           "name": "extracts bare loopback URLs from English and Chinese prose without swallowing punctuation",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-003,AUD-002"
+          "design": "LWP-003,AUD-002,LPP-002"
         },
         {
           "id": "MAP-d3a2ad414736",
@@ -75435,7 +75444,7 @@
           "name": "keeps non-loopback text unchanged",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-003,AUD-002"
+          "design": "LWP-003,AUD-002,LPP-002"
         },
         {
           "id": "MAP-bd583b02c286",
@@ -75444,19 +75453,19 @@
           "name": "handles bracketed prose and query-only loopback URLs cleanly",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-003,AUD-002"
+          "design": "LWP-003,AUD-002,LPP-002"
         },
         {
-          "id": "MAP-258c4c5a9ca9",
+          "id": "MAP-881d1ca374b5",
           "line": 158,
           "kind": "reviewed-selector",
-          "name": "fails closed on path-prefixed shared tunnels while allowing dedicated origins",
+          "name": "supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty",
           "dynamic": false,
           "layer": "L1",
-          "design": "LWP-003,AUD-002"
+          "design": "LWP-003,AUD-002,LPP-002"
         }
       ],
-      "sha256": "03a2cdb7e9701f51cdffe238930def5ecd55c3cc307a572db1d69302eed655a3"
+      "sha256": "75789fd0712e66bf24b04d90d3eaf2afc3e594d05ffe56a29a747a922e82eca4"
     },
     "mobileapp/src/ui/MarkdownView.previewLinks.test.tsx": {
       "layer": "L1",

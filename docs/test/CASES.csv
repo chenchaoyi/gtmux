@@ -3293,9 +3293,10 @@ LEG-17f34aae2e3b,L2,Go core / CLI / server,internal/server/panereadscope_test.go
 LEG-4c38c12e6f90,L2,Go core / CLI / server,internal/server/panereadscope_test.go,70,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-26a4627abc8f,L2,Go core / CLI / server,internal/server/panereadscope_test.go,83,Test,TestTheOwnerReadsEveryPane,False,legacy-not-retrospectively-reviewed
 LEG-108c18dc885e,L2,Go core / CLI / server,internal/server/participantprofile_test.go,10,Test,TestParticipantProfileOwnerGateAndSafeFailures,False,legacy-not-retrospectively-reviewed
-MAP-15110b3634bc,L1,go:internal,internal/server/preview_test.go,40,reviewed-selector,TestPreviewSessionCreationSecurityAndValidation,False,"LWP-001,LWP-002,AUD-001"
-MAP-9e4d34d81dfc,L1,go:internal,internal/server/preview_test.go,145,reviewed-selector,TestPreviewProxyAssetsRedirectsWebSocketAndIsolation,False,"LWP-001,LWP-002,AUD-001"
-MAP-65af79eb8b6c,L1,go:internal,internal/server/preview_test.go,361,reviewed-selector,TestPreviewHardeningBoundaryRedirectsAndProxyIsolation,False,"LWP-001,LWP-002,AUD-001"
+MAP-15110b3634bc,L1,go:internal,internal/server/preview_test.go,40,reviewed-selector,TestPreviewSessionCreationSecurityAndValidation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
+MAP-9e4d34d81dfc,L1,go:internal,internal/server/preview_test.go,145,reviewed-selector,TestPreviewProxyAssetsRedirectsWebSocketAndIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
+MAP-65af79eb8b6c,L1,go:internal,internal/server/preview_test.go,361,reviewed-selector,TestPreviewHardeningBoundaryRedirectsAndProxyIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
+MAP-3d678d3ceae3,L1,go:internal,internal/server/preview_test.go,540,reviewed-selector,TestPreviewPathPrefixedTunnel,False,"LWP-001,LWP-002,AUD-001,LPP-001"
 LEG-2b4a5870f316,L2,Go core / CLI / server,internal/server/push_scope_test.go,50,Test,TestPush_AShareLinkCannotRegister,False,legacy-not-retrospectively-reviewed
 LEG-68644f6f5086,L2,Go core / CLI / server,internal/server/push_scope_test.go,75,Test,TestPush_ATokenAShareLinkRegisteredEarlierIsNeverSentTo,False,legacy-not-retrospectively-reviewed
 LEG-e41d99e7d12a,L2,Go core / CLI / server,internal/server/push_scope_test.go,100,Test,TestPush_RevokingADeviceDropsItsActivityToken,False,legacy-not-retrospectively-reviewed
@@ -5484,12 +5485,12 @@ LEG-207fb0ffddd2,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,219,
 LEG-898df664b124,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,229,it,"keeps non-default ports, schemes, unknown host aliases and guest aliases separate",False,legacy-not-retrospectively-reviewed
 LEG-6f792759097e,L1,RN / mobile harness,mobileapp/src/pairing/store.test.ts,237,it,duplicate healing preserves the selected credential and settings regardless of row order,False,legacy-not-retrospectively-reviewed
 LEG-2f070febef58,L1,RN / mobile harness,mobileapp/src/platformReleaseNotes.test.ts,6,test,iOS keeps its archive; Android never inherits iPhone-only historical releases,False,legacy-not-retrospectively-reviewed
-MAP-01a502e14fb2,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,10,reviewed-selector,"accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",False,"LWP-003,AUD-002"
-MAP-bbe06a94613e,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,61,reviewed-selector,"rejects non-loopback, https, userinfo, portless, out-of-range, and malformed URLs",False,"LWP-003,AUD-002"
-MAP-424b6c3786f3,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,84,reviewed-selector,extracts bare loopback URLs from English and Chinese prose without swallowing punctuation,False,"LWP-003,AUD-002"
-MAP-d3a2ad414736,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,118,reviewed-selector,keeps non-loopback text unchanged,False,"LWP-003,AUD-002"
-MAP-bd583b02c286,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,124,reviewed-selector,handles bracketed prose and query-only loopback URLs cleanly,False,"LWP-003,AUD-002"
-MAP-258c4c5a9ca9,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,158,reviewed-selector,fails closed on path-prefixed shared tunnels while allowing dedicated origins,False,"LWP-003,AUD-002"
+MAP-01a502e14fb2,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,10,reviewed-selector,"accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",False,"LWP-003,AUD-002,LPP-002"
+MAP-bbe06a94613e,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,61,reviewed-selector,"rejects non-loopback, https, userinfo, portless, out-of-range, and malformed URLs",False,"LWP-003,AUD-002,LPP-002"
+MAP-424b6c3786f3,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,84,reviewed-selector,extracts bare loopback URLs from English and Chinese prose without swallowing punctuation,False,"LWP-003,AUD-002,LPP-002"
+MAP-d3a2ad414736,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,118,reviewed-selector,keeps non-loopback text unchanged,False,"LWP-003,AUD-002,LPP-002"
+MAP-bd583b02c286,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,124,reviewed-selector,handles bracketed prose and query-only loopback URLs cleanly,False,"LWP-003,AUD-002,LPP-002"
+MAP-881d1ca374b5,L1,mobile:jest,mobileapp/src/preview/localhostUrl.test.ts,158,reviewed-selector,supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty,False,"LWP-003,AUD-002,LPP-002"
 LEG-83c398034235,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,11,test,missing configuration does not create a fake registration,False,legacy-not-retrospectively-reviewed
 LEG-3410a0b99aa3,L1,RN / mobile harness,mobileapp/src/push/android.test.ts,15,test,"FCM token refresh, one-use cold tap and live tap share lifecycle without executing digits",False,legacy-not-retrospectively-reviewed
 LEG-c0039196e4f2,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,32,test,"the launch notification is acted on once, not on every server switch",False,legacy-not-retrospectively-reviewed
