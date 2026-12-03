@@ -95,9 +95,112 @@ func ParseOptions(text string) []Option {
 	// invites one keypress to "answer" with. Presenting a wrong choice is worse than
 	// presenting none — with no card the user simply types their reply.
 	if len(opts) == 0 || !selected {
-		return nil
+		return parseInlineBracketOptions(strings.Split(text, "\n"))
 	}
 	return opts
+}
+
+var (
+	inlineMultiSpace = regexp.MustCompile(`\s{2,}`)
+	inlineBracketOpt = regexp.MustCompile(`^\[([0-9])\]\s+(.+)$`)
+)
+
+// parseInlineBracketOptions detects single-line bracketed choice prompts rendered
+// near the bottom of an agent screen when a survey or quick-choice bar replaces the
+// normal composer box (e.g. Antigravity CLI's "[1] Good  [2] Fine  [3] Bad  [0] Skip").
+func parseInlineBracketOptions(lines []string) []Option {
+	end := len(lines)
+	for end > 0 && strings.TrimSpace(ansi.Strip(lines[end-1])) == "" {
+		end--
+	}
+	if end == 0 {
+		return nil
+	}
+	checked := 0
+	for i := end - 1; i >= 0 && checked < 8; i-- {
+		stripped := ansi.Strip(lines[i])
+		trimmed := strings.TrimSpace(stripped)
+		if trimmed == "" {
+			continue
+		}
+		// A live composer line below an inline prompt means the prompt was already dismissed.
+		if isBareComposerLine(stripped) {
+			return nil
+		}
+		checked++
+		if isInlineFooterLine(trimmed) {
+			continue
+		}
+		opts := matchInlineBracketLine(trimmed)
+		if len(opts) < 2 {
+			continue
+		}
+		// Require a prompt/question line immediately above within 3 lines so a stray
+		// standalone table or status bar does not trigger false positives.
+		if hasPromptContextAbove(lines[:i]) {
+			return opts
+		}
+		return nil
+	}
+	return nil
+}
+
+func isInlineFooterLine(trimmed string) bool {
+	lt := strings.ToLower(trimmed)
+	return strings.HasPrefix(lt, "? for shortcuts") ||
+		isMenuFooterHint(trimmed) ||
+		strings.Contains(lt, "context left")
+}
+
+func matchInlineBracketLine(trimmed string) []Option {
+	// Strip optional leading/trailing box pipes only.
+	cleaned := strings.TrimSpace(strings.Trim(trimmed, "│┃"))
+	if !strings.HasPrefix(cleaned, "[") {
+		return nil
+	}
+	parts := inlineMultiSpace.Split(cleaned, -1)
+	if len(parts) < 2 || len(parts) > 9 {
+		return nil
+	}
+	seen := make(map[int]bool, len(parts))
+	opts := make([]Option, 0, len(parts))
+	for _, part := range parts {
+		m := inlineBracketOpt.FindStringSubmatch(strings.TrimSpace(part))
+		if m == nil {
+			return nil
+		}
+		n := int(m[1][0] - '0')
+		if seen[n] {
+			return nil
+		}
+		label := strings.TrimSpace(m[2])
+		runes := []rune(label)
+		if len(runes) == 0 || len(runes) > 24 {
+			return nil
+		}
+		if strings.Contains(label, "](") || strings.Contains(label, "http://") || strings.Contains(label, "https://") ||
+			strings.ContainsAny(label, "│┃.。;；,，") {
+			return nil
+		}
+		seen[n] = true
+		opts = append(opts, Option{N: n, Label: label})
+	}
+	return opts
+}
+
+func hasPromptContextAbove(above []string) bool {
+	for i := len(above) - 1; i >= 0; i-- {
+		stripped := ansi.Strip(above[i])
+		trimmed := strings.TrimSpace(stripped)
+		if trimmed == "" {
+			continue
+		}
+		if isBareComposerLine(stripped) || strings.Trim(trimmed, "─━═╭╮╰╯│┃ \t") == "" {
+			return false
+		}
+		return true
+	}
+	return false
 }
 
 const (
@@ -653,6 +756,13 @@ func WaitingOptions(text string) []Option {
 	opts := ParseOptions(joined)
 	if len(opts) < 2 {
 		return nil // a real menu has ≥2 choices; a lone "1." is likely a list item
+	}
+	// If the bottom of the window is an inline bracketed choice prompt (e.g.
+	// "[1] Good  [2] Fine  [3] Bad  [0] Skip") rather than a vertical numbered run,
+	// parseInlineBracketOptions already verified recency, prompt context, and no
+	// trailing composer below it.
+	if inline := parseInlineBracketOptions(window); len(inline) >= 2 {
+		return inline
 	}
 	// Track the LAST menu run in window (restarting whenever "1." appears) so both
 	// the highlighted row and the bottom-most option row belong to the active menu.

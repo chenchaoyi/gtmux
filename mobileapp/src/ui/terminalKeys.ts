@@ -202,7 +202,7 @@ export function useTerminalKeys(
     return true;
   };
   const digit = (n: number) => {
-    if (!send || !enabled || blocked.current || flight.current || n < 1 || n > 9 || !Number.isInteger(n)) return;
+    if (!send || !enabled || blocked.current || flight.current || n < 0 || n > 9 || !Number.isInteger(n)) return;
     if (cache.current) fire({key: String(n), modifiers: []});
     else dispatch({text: String(n), send_id: `key-${Date.now()}-${Math.random().toString(36).slice(2)}`}, String(n));
   };

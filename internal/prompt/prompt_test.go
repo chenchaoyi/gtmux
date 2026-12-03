@@ -584,3 +584,46 @@ func TestAGYSEL001_AntigravityApprovalAndWrappedOptions(t *testing.T) {
 		t.Fatalf("WaitingOptions(trustGate) = %#v, want 2 choices", got)
 	}
 }
+
+func TestInlineBracketOptionsAndWaiting(t *testing.T) {
+	survey := strings.Join([]string{
+		"────────────────────────────────────────────────────────────",
+		"> previous submitted instruction",
+		"",
+		"○ Thought for 4.2s (checking state)",
+		"● Ran 1 command",
+		"",
+		"⚠ NOT_FOUND (code 404): Requested entity was not found.",
+		"Error ID: 00000000-0000-0000-0000-000000000001",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		" [1] Good  [2] Fine  [3] Bad  [0] Skip",
+		"",
+		"? for shortcuts                                    auto · Model · high",
+	}, "\n")
+
+	opts := WaitingOptions(survey)
+	if len(opts) != 4 || opts[0].N != 1 || opts[0].Label != "Good" || opts[3].N != 0 || opts[3].Label != "Skip" {
+		t.Fatalf("WaitingOptions(survey) = %#v, want 4 options [1..3,0]", opts)
+	}
+	if !OptionsReplyable(opts) {
+		t.Fatalf("OptionsReplyable(survey) = false, want true")
+	}
+
+	// Dismissed survey above a redrawn composer must clear.
+	dismissed := survey + "\n──────────────────────────────────────────────\n> \n──────────────────────────────────────────────\n"
+	if got := WaitingOptions(dismissed); got != nil {
+		t.Fatalf("WaitingOptions(dismissed) = %#v, want nil", got)
+	}
+
+	// Prose citations and Markdown links must never trigger inline options.
+	for _, prose := range []string{
+		"References:\n[1] First paper.  [2] Second paper.\n",
+		"See links:\n[1](https://example.com)  [2](https://example.org)\n",
+		"[1] Only one choice\n",
+	} {
+		if got := WaitingOptions(prose); got != nil {
+			t.Fatalf("WaitingOptions(%q) = %#v, want nil", prose, got)
+		}
+	}
+}

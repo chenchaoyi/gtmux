@@ -1253,6 +1253,7 @@ function PaneDetailView({
           onRetry={() => recovery.retry(failure, sendPane)}
           onBackToRadar={onBack}
           onPairAgain={navigation ? () => navigation.navigate('Servers') : undefined}
+          onViewTerminal={!isNative && mode !== 'terminal' ? () => pickMode('terminal') : undefined}
           onDismiss={() => recovery.edit(failure)}
         />
       )}

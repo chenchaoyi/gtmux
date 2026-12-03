@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1641 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1642 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4034 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2889 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4040 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2890 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -492,6 +492,9 @@
 | HQP1-006 | Source ingestion uses exact conversation/time attribution, records ambiguous/unassigned observations and source gaps; cursor advances only with durable inbox. |
 | HQP1-007 | CLI operations enforce HQ authority and expose pending reconciliation; periodic ingestion/wake is independent from delivery and restart-safe. |
 | HQP1-008 | Schema 1 reads migrate without invented history, schema 2 prevents old writer loss, and seeded bilingual playbook explains safe processing. |
+| HTR-001 | Active inline survey returns 4 replyable options (1, 2, 3, 0); prose citations and dismissed surveys above a composer return nil. |
+| HTR-002 | Historical prompt above turn output + inline survey yields structured=false/draft='', Reach returns ReachWaiting, Deliver returns StateRefusedWaiting (not StateRefusedDraft); genuine no-box drafts with a compact footer remain protected as StateRefusedDraft. |
+| HTR-003 | Digit 0 dispatches key '0'; SendFailedBar renders and triggers View Terminal for draft/asking/unavailable/unconfirmed refusals; LiveTerminalModal displays fetched pane output and sends recovery keys via onSendKey. |
 | HCS-001 | GoalHold keeps original since and extensions==2, GoalStatus and Briefing set closure_audit=true, BuildOverview puts unheld open matter in following and held open matter in on_hold. |
 | HCS-002 | hqPlaybookVersion >= 73 and both en and zh workspace.md contain explicit closure rules for delivered work, newer-release superseding, and capping silent external-hold extensions at 2 rechecks / 7 days. |
 | HCS-003 | Unheld open matter maps to .following, held open matters map to .onHold with Waiting externally / Paused labels, .onHold starts collapsed while collapsedSections remains empty, and toggleSection expands/collapses it. |

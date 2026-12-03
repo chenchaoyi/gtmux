@@ -127,7 +127,7 @@
     function sync(visible) {var changed = getTarget() !== target;if (changed) clearTarget();if (visible && opts.canInput() && changed) refresh();if (!visible || !opts.canInput()) {mods = []; close(); drawNotice();}}
     return {open: open, key: function (event) {if (!usable()) return false;fire(event);return true;}, sync: sync, button: button, notice: notice, blocked: blocked, refresh: refresh, dispose: dispose,
       legacy: function (key) {if (blocked() || !opts.canInput()) return true;var event = cap && cap.legacy_events && cap.legacy_events[key];if (event) fire(event);else if (!cap) deliver({key: key, send_id: 'key-' + Date.now() + '-' + Math.random().toString(36).slice(2)}, key);return true;},
-      digit: function (n) {if (blocked() || !opts.canInput() || !Number.isInteger(n) || n < 1 || n > 9) return;if (cap) fire({key: String(n), modifiers: []});else deliver({text: String(n), send_id: 'key-' + Date.now() + '-' + Math.random().toString(36).slice(2)}, String(n));}};
+      digit: function (n) {if (blocked() || !opts.canInput() || !Number.isInteger(n) || n < 0 || n > 9) return;if (cap) fire({key: String(n), modifiers: []});else deliver({text: String(n), send_id: 'key-' + Date.now() + '-' + Math.random().toString(36).slice(2)}, String(n));}};
   }
   var api = {create: create, supports: supports};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

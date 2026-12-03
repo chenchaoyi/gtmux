@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1641 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1642 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4034 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2889 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4040 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2890 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -492,6 +492,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HQP1-006 | Source ingestion uses exact conversation/time attribution, records ambiguous/unassigned observations and source gaps; cursor advances only with durable inbox. |
 | HQP1-007 | CLI operations enforce HQ authority and expose pending reconciliation; periodic ingestion/wake is independent from delivery and restart-safe. |
 | HQP1-008 | Schema 1 reads migrate without invented history, schema 2 prevents old writer loss, and seeded bilingual playbook explains safe processing. |
+| HTR-001 | Active inline survey returns 4 replyable options (1, 2, 3, 0); prose citations and dismissed surveys above a composer return nil. |
+| HTR-002 | Historical prompt above turn output + inline survey yields structured=false/draft='', Reach returns ReachWaiting, Deliver returns StateRefusedWaiting (not StateRefusedDraft); genuine no-box drafts with a compact footer remain protected as StateRefusedDraft. |
+| HTR-003 | Digit 0 dispatches key '0'; SendFailedBar renders and triggers View Terminal for draft/asking/unavailable/unconfirmed refusals; LiveTerminalModal displays fetched pane output and sends recovery keys via onSendKey. |
 | HCS-001 | GoalHold keeps original since and extensions==2, GoalStatus and Briefing set closure_audit=true, BuildOverview puts unheld open matter in following and held open matter in on_hold. |
 | HCS-002 | hqPlaybookVersion >= 73 and both en and zh workspace.md contain explicit closure rules for delivered work, newer-release superseding, and capping silent external-hold extensions at 2 rechecks / 7 days. |
 | HCS-003 | Unheld open matter maps to .following, held open matters map to .onHold with Waiting externally / Paused labels, .onHold starts collapsed while collapsedSections remains empty, and toggleSection expands/collapses it. |

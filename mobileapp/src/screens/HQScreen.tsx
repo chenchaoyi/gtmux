@@ -35,6 +35,10 @@ import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionToolsMenu} from '../ui/SessionToolsMenu';
 import {TraceModal} from '../trace/TraceModal';
 import {DiffModal} from '../ui/DiffModal';
+import {LiveTerminalModal} from '../ui/LiveTerminalModal';
+import {SessionInteractionCard} from '../ui/SessionInteractionCard';
+import {usePaneInteraction} from '../state/usePaneInteraction';
+import {useTerminalKeys} from '../ui/terminalKeys';
 import {CHROME_ANIM_MS, ChromeState, chromeDecision} from '../ui/liveEdge';
 import {useKeyboardChrome} from '../ui/useKeyboardChrome';
 import {HQ_INSPECTOR_WIDTH, READING_WIDTH, SizeClass} from '../ui/layout';
@@ -125,7 +129,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const settle = (k: 'board' | 'knowledge' | 'usage') => setDoorsPending(p => (p[k] ? {...p, [k]: false} : p));
   // The supervisor's own acts (a separate, narrowed feed — see the poll below).
   const [actFeed, setActFeed] = useState<HQEvent[]>([]);
-  const [traceOpen, setTraceOpen] = useState(false), [diffOpen, setDiffOpen] = useState(false);
+  const [traceOpen, setTraceOpen] = useState(false), [diffOpen, setDiffOpen] = useState(false), [terminalOpen, setTerminalOpen] = useState(false);
+  const answeredAt = useRef(0);
   const [fontSize, setFontSize] = useState(DEFAULT_SESSION_FONT);
   useEffect(() => {
     let alive = true;
@@ -213,6 +218,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         setBoardOpen(false);
         setUsageOpen(false);
         setTasksOpen(false);
+        setTerminalOpen(false);
       }),
     [],
   );
@@ -438,7 +444,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const etagRef = useRef<string | undefined>(undefined);
   const etagIdentity = useRef(chatIdentity);
   if (etagIdentity.current !== chatIdentity) {etagIdentity.current = chatIdentity; etagRef.current = undefined;}
-  useEffect(() => {setChatRecord({identity: chatIdentity, turns: [], loaded: false, earlierAvailable: false}); setEarlier(0); setEarlierLoading(false); setTraceOpen(false); setDiffOpen(false);}, [chatIdentity]);
+  useEffect(() => {setChatRecord({identity: chatIdentity, turns: [], loaded: false, earlierAvailable: false}); setEarlier(0); setEarlierLoading(false); setTraceOpen(false); setDiffOpen(false); setTerminalOpen(false);}, [chatIdentity]);
   const receiptRefresh = useRef<() => void>(() => {});
   const traceRetry = useRef<() => void>(() => {});
   useEffect(() => {
@@ -458,7 +464,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         const retryBinding = error instanceof ConversationReadError && error.status === 503;
         if (isAuthError(error)) {
           etagRef.current = undefined;
-          setTraceOpen(false); setDiffOpen(false);
+          setTraceOpen(false); setDiffOpen(false); setTerminalOpen(false);
           setChatRecord({identity: chatIdentity, turns: [], loaded: true, failed: true, associationFailed: error instanceof ConversationReadError && error.association, earlierAvailable: false});
         } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association} : {identity: chatIdentity, turns: [], loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association, earlierAvailable: false});
       }, onSettled: () => {setEarlierLoading(false); setReload(prev => prev.identity === chatIdentity ? {...prev, busy: false} : prev);}},
@@ -559,6 +565,13 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     if (sendMounted.current && sendIdentity.current === chatIdentity && generation === captureGeneration.current && attempt === sendAttempt.current && result.ok && result.pane) setPaneText(result.pane.text ?? '');
     return result;
   }, [client, hq.pane_id, chatIdentity, zh]);
+  const hqInputEnabled = !historyReadOnly && !isGuest;
+  const keyControl = useTerminalKeys(`${client.base}|${hq.pane_id}`, hqInputEnabled && !!hq.pane_id, onLoadKeys, onSendKey);
+  const interaction = usePaneInteraction(client, hq.pane_id, focused && !!hq.pane_id && live.status === 'waiting', answeredAt);
+  const openTerminal = useCallback(() => {
+    Keyboard.dismiss();
+    setTerminalOpen(true);
+  }, []);
   const command = useCallback((text: string) => sendHQ({text, enter: true}), [sendHQ]);
   // What the composer opens with: the radar's pane mention on arrival, or a board
   // item's quote when the commander chose to word a decision himself (board-ask-reply).
@@ -853,6 +866,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 associationFailed={chatAssociationFailed}
                 failed={chatFailed}
                 onRetry={onRetryConsole}
+                onOpenTerminal={hq.pane_id ? openTerminal : undefined}
+                onRetryTurn={hqInputEnabled && hq.pane_id ? () => command(zh ? '继续' : 'continue') : undefined}
                 pendingPrompt={visiblePendingPrompt}
                 pendingEcho={pendingEchoSnapshot}
                 retrying={retrying} retryFailed={retryFailed}
@@ -868,7 +883,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 maxWidth={isRegular ? READING_WIDTH : undefined}
               />
     ),
-    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
+    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
   );
   const consoleEl = (_topPad: number, _onEdge?: (gap: number) => void) => consoleNode;
   const composerEl = (
@@ -900,6 +915,24 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             ))}
           </ScrollView>
         </View>}
+        {!!hq.pane_id && live.status === 'waiting' && (
+          <SessionInteractionCard
+            scope={`${client.base}|${hq.pane_id}`}
+            snapshot={interaction.snapshot}
+            loading={interaction.loading}
+            failed={interaction.failed}
+            enabled={hqInputEnabled}
+            control={keyControl}
+            pal={pal}
+            lang={lang}
+            onRetry={interaction.refresh}
+            onReply={n => {
+              if (!hqInputEnabled || keyControl.isBlocked() || Date.now() - answeredAt.current < 1500) return;
+              interaction.answered();
+              keyControl.digit(n);
+            }}
+          />
+        )}
         {failure && failedSend && (
           <SendFailedBar
             text={failedSend.text ?? failedSend.key ?? ''}
@@ -912,8 +945,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onRetry={() => recovery.retry(failure, sendHQ)}
             onBackToRadar={onBack}
             onPairAgain={navigation ? () => navigation.navigate('Servers') : undefined}
+            onViewTerminal={hq.pane_id ? openTerminal : undefined}
             canEdit={!!failedSend.text}
-          canRetry={!historyReadOnly}
+            canRetry={!historyReadOnly}
             onDismiss={() => recovery.edit(failure)}
           />
         )}
@@ -930,6 +964,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onSend={sendHQ}
             onUpload={onComposerUpload}
             keyTarget={`${client.base}|${hq.pane_id}`}
+            keyController={keyControl}
             onLoadKeys={onLoadKeys}
             onSendKey={onSendKey}
             prefill={prefill}
@@ -972,7 +1007,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onShowSidebar={onShowSidebar}
             backLabel={workspaceMode ? t('Overview', '总览') : undefined}
             pendingMatters={workspaceMode ? matterSummary?.needsInput : undefined}
-            tools={regular || activeZone === 'console' ? <SessionToolsMenu pal={pal} lang={lang} onTrace={() => {Keyboard.dismiss(); setTraceOpen(true);}} onDiff={live.branch ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} /> : undefined}
+            tools={regular || activeZone === 'console' ? <SessionToolsMenu pal={pal} lang={lang} onTrace={() => {Keyboard.dismiss(); setTraceOpen(true);}} onDiff={live.branch ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} onTerminal={hq.pane_id ? openTerminal : undefined} /> : undefined}
             onOpenBoard={() => setBoardOpen(true)}
             knowledgeValue={knowledgeValue(knowledge, zh)}
             pending={doorsPending}
@@ -1022,6 +1057,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     <>
       <TraceModal visible={traceOpen} agent={live} client={isGuest ? undefined : client} turns={turns} loading={!loaded} failed={chatRecord.identity === chatIdentity && chatRecord.failed} retrying={retrying} retryFailed={retryFailed} onRetry={() => traceRetry.current()} earlierAvailable={earlierAvailable} loadingEarlier={earlierLoading} onLoadEarlier={loadEarlier} pal={pal} lang={lang} fontSize={fontSize} onClose={() => setTraceOpen(false)} />
       <DiffModal fontSize={fontSize} visible={diffOpen} paneId={hq.pane_id} client={client} pal={pal} lang={lang} onClose={() => setDiffOpen(false)} />
+      <LiveTerminalModal visible={terminalOpen} paneId={hq.pane_id} title="HQ" initialText={paneText} fontSize={fontSize} client={client} canInput={hqInputEnabled} keyControl={keyControl} onSendKey={onSendKey} onPaneText={setPaneText} pal={pal} lang={lang} onClose={() => setTerminalOpen(false)} />
       {/* The situation board, read-only — the supervisor's own working memory. */}
       {/* The situation board, read-only.
           `pageSheet`, not a full-screen modal. A Modal renders in its OWN native

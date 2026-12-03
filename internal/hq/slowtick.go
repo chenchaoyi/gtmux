@@ -198,6 +198,8 @@ func wakeHeldCause() string {
 		return "the HQ pane " + pane + " is scrolled into copy-mode (press q there)"
 	case dispatch.ReachDraft:
 		return "the HQ pane " + pane + " has unsent text in its input box"
+	case dispatch.ReachWaiting:
+		return "the HQ pane " + pane + " is waiting for user input"
 	default:
 		return "no input box could be read in the HQ pane " + pane
 	}

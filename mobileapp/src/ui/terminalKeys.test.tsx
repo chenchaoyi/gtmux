@@ -188,3 +188,37 @@ test('catalog reuse includes its server boot and accepts new keys without a sche
  await act(async () => {await control.refresh();});
  expect(load).toHaveBeenLastCalledWith(1, 'updated-server');
 });
+
+test('HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter', async () => {
+  const send = jest.fn().mockResolvedValue({ok: true});
+  const load = jest.fn(async () => capabilities());
+  function Harness() {
+    control = useTerminalKeys('host|%33', true, load, send);
+    return null;
+  }
+  await act(async () => {
+    tree = renderer.create(<Harness />);
+  });
+  await act(async () => {
+    control.digit(0);
+  });
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0]).toMatchObject({key_event: {key: '0', modifiers: []}});
+  expect(send.mock.calls[0][0]).not.toHaveProperty('enter');
+
+  const legacySend = jest.fn().mockResolvedValue({ok: true});
+  const legacyLoad = jest.fn(async () => null);
+  function LegacyHarness() {
+    control = useTerminalKeys('host|%34', true, legacyLoad, legacySend);
+    return null;
+  }
+  await act(async () => {
+    tree.update(<LegacyHarness />);
+  });
+  await act(async () => {
+    control.digit(0);
+  });
+  expect(legacySend).toHaveBeenCalledTimes(1);
+  expect(legacySend.mock.calls[0][0]).toMatchObject({text: '0'});
+  expect(legacySend.mock.calls[0][0]).not.toHaveProperty('enter');
+});
