@@ -1,0 +1,2 @@
+- Doctor repair reliability: `gtmux doctor --fix` now preserves all three tmux recovery `@plugin` lines (`tpm`, `tmux-resurrect`, `tmux-continuum`), repairs truncated configs, surfaces real git errors, and keeps failed repair reasons visible at the bottom of the summary.
+- Smaller, cleaner packages across surfaces: removed unused code, styles, translations, and template dependencies from the mobile, macOS, Web, and CLI codebases, and excluded Web test files from the embedded server binary.
