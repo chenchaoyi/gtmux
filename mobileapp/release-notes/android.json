@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.229",
+    "en": [
+      "Local web server preview over shared tunnels: path-prefixed self-hosted tunnels (such as `https://tunnel.ccy.dev/p<port>`) now support live in-app localhost dev server preview with tenant-scoped cookies, asset/CSS/ESM rewriting, and clean URL display.",
+      "HQ inline prompt detection & mobile terminal recovery: horizontal bracketed prompts (`[1] Good  [2] Fine  [3] Bad  [0] Skip`) are no longer misclassified as unsent drafts; HQ Chat adds one-tap reply cards (including digit `0`), a live terminal viewer with recovery keys (`Esc`, `Ctrl+U`, `Ctrl+C`, `0`, `Enter`, `q`), and a View Terminal shortcut on send-failure and error banners.",
+      "Restored native edge swipe-back navigation: single-screen phones return to native stack navigation for smooth back navigation from Chat and Terminal to the Radar list, while compact SplitShell adds left-edge swipe-back for folded devices."
+    ],
+    "zh": [
+      "共享路径前缀隧道支持本地 Web 预览：自建路径前缀隧道（如 `https://tunnel.ccy.dev/p<port>`）现在也能在 App 内直接实时预览本机开发服务，Cookie 严格按租户路径隔离，自动重写静态资源/字体/ESM 模块路径，标题栏和复制链接保持真实本机路径。",
+      "HQ 内联提示识别与 App 端终端恢复：修复 Antigravity CLI 横向方括号选项条（如 `[1] Good  [2] Fine  [3] Bad  [0] Skip`）被误判为“未发出草稿”的问题；HQ 对话页补齐一键回复卡片（含数字 `0`）、新增实时终端画面与恢复按键条（`Esc` / `Ctrl+U` / `Ctrl+C` / `0` / `Enter` / `q`），并在发送失败条与报错条提供「查看终端」直达入口。",
+      "恢复手机端原生返回导航：普通单屏手机恢复走原生导航栈返回列表页；同时为折叠屏紧凑分屏视图补齐左边缘右滑返回。"
+    ]
+  },
+  {
     "version": "1.0.228",
     "en": [
       "In-app localhost web server preview: tap local dev server URLs (`127.0.0.1`, `localhost`, or `[::1]` with port) in Chat, Trace, or the Situation Board to open live sites inside an isolated viewer with root-relative assets, WebSocket HMR, mobile/desktop viewport toggle, predictive-back WebView navigation, and no exposed gtmux credentials.",
