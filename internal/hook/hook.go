@@ -1014,13 +1014,25 @@ func Run(stdin io.Reader, args []string) int {
 			// instead of the work session. See resumeowner.go.
 			if sid != "" && (terminalAttachment.Client != "" || ownsPane(loc, agentKey, sid)) {
 				var hqObservation resume.HQObservation
-				if agentKey == "claude" && (event == "SessionStart" || event == "UserPromptSubmit") &&
+				if (event == "SessionStart" || event == "UserPromptSubmit") &&
 					hqpane.SameDir(cwd, state.HQHome()) {
 					generation := tmux.PaneGeneration(pane)
-					client, ok := codexterminal.ForegroundClaude(pane, os.Getpid())
-					if generation != "" && ok && generation == tmux.PaneGeneration(pane) {
-						hqObservation = resume.HQObservation{Generation: generation, ObservedAtNS: observedAt,
-							ClientPID: client.PID, ClientBirth: client.Start, ClientTTY: client.TTY}
+					switch agentKey {
+					case "claude":
+						client, ok := codexterminal.ForegroundClaude(pane, os.Getpid())
+						if generation != "" && ok && generation == tmux.PaneGeneration(pane) {
+							hqObservation = resume.HQObservation{Generation: generation, ObservedAtNS: observedAt,
+								ClientPID: client.PID, ClientBirth: client.Start, ClientTTY: client.TTY}
+						}
+					case "agy":
+						client, ok := codexterminal.ForegroundAgy(pane, 0)
+						fresh, freshOK := launchhost.ReadAgent(client.PID)
+						if generation != "" && ok && freshOK && process.PID == client.PID &&
+							process.Start != "" && fresh.Start == process.Start &&
+							process.ObservedAtNS > 0 && generation == tmux.PaneGeneration(pane) {
+							hqObservation = resume.HQObservation{Generation: generation, ObservedAtNS: process.ObservedAtNS,
+								ClientPID: client.PID, ClientBirth: client.Start, ClientTTY: client.TTY}
+						}
 					}
 				}
 				_ = resume.SaveObserved(loc, resume.Record{
@@ -1091,7 +1103,7 @@ func Run(stdin io.Reader, args []string) int {
 		if st, remove := nativeStateFor(event); !remove && st != "" {
 			pid, comm := 0, ""
 			processStart := ""
-			if agentKey == "codex" {
+			if agentKey == "codex" || agentKey == "agy" {
 				pid, comm, processStart = process.PID, process.Comm, process.Start
 			} else {
 				pid, comm = agentAncestorPID()

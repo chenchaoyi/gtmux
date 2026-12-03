@@ -2131,7 +2131,7 @@ The shipped HQ playbook (`workspace` runbook, version >= 73, in both English and
 
 #### Scenario: Antigravity HQ rotates cleanly via /clear and handoff brief
 - **WHEN** an `agy` HQ session queues `gtmux hq --rotate` and finishes its turn with an empty composer
-- **THEN** the resident service submits `/clear`, waits for settlement with an idle empty composer, submits the startup handoff briefing once when briefing is enabled (triggering `agy` to create a new `conversationId`), and confirms rotation once a new session ID is observed.
+- **THEN** the resident service submits `/clear`, waits for settlement with an idle empty composer, submits the startup handoff briefing once when briefing is enabled (triggering `agy` to create a new `conversationId`), and confirms rotation once a new session ID is observed with a verified foreground `agy` pane witness captured before hook detachment.
 
 #### Scenario: DeepSeek Harness HQ rotates cleanly via /new and native handoff brief
 - **WHEN** a `dsh` (`dst`) HQ session queues `gtmux hq --rotate` and finishes its turn with an empty composer

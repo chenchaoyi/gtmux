@@ -1157,7 +1157,8 @@ MAP-2f4616d9d325,L1,reviewed implementation,internal/codexrpc/screenshot_input_t
 MAP-7bcaec9ec776,L1,reviewed implementation,internal/codexrpc/screenshot_input_test.go,83,reviewed-selector,TestSSI001RefusalsAndUncertaintyNeverMutateOrReplay,False,SSI-001
 MAP-570ce9eacef7,L1,reviewed implementation,internal/codexrpc/screenshot_input_test.go,121,reviewed-selector,TestSSI001LastMomentHoldStopsActiveInput,False,SSI-001
 MAP-bf7d87f214f5,L1,reviewed implementation,internal/codexrpc/screenshot_workflow_test.go,9,reviewed-selector,TestSCW005UnknownFlagsRefuseWithoutInventingHumanApproval,False,SCW-005
-MAP-a1e5ccc33f3e,L2,reviewed implementation,internal/codexterminal/claude_foreground_test.go,5,reviewed-selector,TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader,False,HRB-017
+MAP-a1e5ccc33f3e,L2,reviewed implementation,internal/codexterminal/claude_foreground_test.go,5,reviewed-selector,TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader,False,"AHR-001,HRB-017"
+MAP-ca474c60460f,L1,reviewed implementation,internal/codexterminal/claude_foreground_test.go,45,reviewed-selector,TestAHR001_InspectAgyVerifiesForegroundShellChild,False,"AHR-001,HRB-017"
 LEG-a0e23aa15f05,L1,Go core / CLI / server,internal/codexterminal/client_test.go,16,Test,TestWrappedCodexRequiresForegroundTerminalInput,False,legacy-not-retrospectively-reviewed
 LEG-0c669bc678ef,L1,Go core / CLI / server,internal/codexterminal/client_test.go,18,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-e50166084b79,L1,Go core / CLI / server,internal/codexterminal/client_test.go,93,Test,TestWrappedCodexBoundsAndProcessParsing,False,legacy-not-retrospectively-reviewed
@@ -1675,6 +1676,7 @@ LEG-3a89845319c6,L1,Go core / CLI / server,internal/hook/hook_test.go,260,subtes
 LEG-9114c7e872f8,L1,Go core / CLI / server,internal/hook/hook_test.go,282,Test,TestSessionStartFromTheSameSessionKeepsTheTurn,False,legacy-not-retrospectively-reviewed
 LEG-d47cf4dd7a30,L1,Go core / CLI / server,internal/hook/hook_test.go,291,Test,TestSessionStartFromAnotherSessionStillClears,False,legacy-not-retrospectively-reviewed
 LEG-ef27bb4f3131,L1,Go core / CLI / server,internal/hook/hook_test.go,302,Test,TestSessionEndAlwaysClears,False,legacy-not-retrospectively-reviewed
+MAP-4b73c7d8f413,L2,go:internal,internal/hook/hq_agy_foreground_test.go,24,reviewed-selector,TestAHR002_HQAgyDetachedHookWitnessesForegroundClient,False,AHR-002
 MAP-90bde5daa0e7,L2,reviewed implementation,internal/hook/hq_claude_foreground_test.go,22,reviewed-selector,TestHQClaudeHookFollowsForegroundShellChild,False,HRB-016
 LEG-46b2dd83170c,L1,Go core / CLI / server,internal/hook/journalworthy_test.go,17,Test,TestJournalWorthy,False,legacy-not-retrospectively-reviewed
 LEG-b07fbbe186aa,L1,Go core / CLI / server,internal/hook/journalworthy_test.go,41,Test,TestAnApprovedToolClearsTheWait,False,legacy-not-retrospectively-reviewed
@@ -1780,7 +1782,8 @@ LEG-24d3c84a465a,L1,Go core / CLI / server,internal/hook/usagewatch_audit_test.g
 LEG-f3aa2cccb3e3,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,8,Test,TestParsers,False,legacy-not-retrospectively-reviewed
 LEG-35d57d559cde,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,27,Test,TestGatherUsesTheCommandsOutput,False,legacy-not-retrospectively-reviewed
 LEG-abe665dd20ef,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,60,Test,TestOSReleaseIsParsedAsData,False,legacy-not-retrospectively-reviewed
-MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,18,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,HQ-AD-002
+MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,21,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,"AHR-002,HQ-AD-002"
+MAP-47bacefb56f4,L2,go:internal,internal/hq/agy_dsh_rotation_test.go,202,reviewed-selector,TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness,False,"AHR-002,HQ-AD-002"
 LEG-881c76198edb,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,13,Test,TestAutomaticGeneratedRelayVariants,False,legacy-not-retrospectively-reviewed
 LEG-9e6368290a09,G,Go core / CLI / server,internal/hq/archive_small_records_test.go,45,Test,TestAutomaticManySmallNotesRoundTrip,False,legacy-not-retrospectively-reviewed
 LEG-54333359c31a,G,Go core / CLI / server,internal/hq/archive_small_records_test.go,79,Test,TestSmallRecordImportEntryBoundary,False,legacy-not-retrospectively-reviewed

@@ -1,0 +1,36 @@
+{
+  "id": "agy-hq-rotate-proof",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Approve foreground process and detached hook witness verification for Antigravity HQ self-rotation",
+    "notes": "Antigravity CLI hooks detach via setsid so the worker no longer descends from agy. Capturing pre-detach parent agy process identity (PID, start time, synchronous ObservedAtNS) via hookAgentProcess and cross-checking against live ForegroundAgy + tmux PaneGeneration gives HQ rotation the same strict witness proof as Claude/Codex without false legacy-pane-proof-unavailable failures."
+  },
+  "cases": [
+    {
+      "id": "AHR-001",
+      "layer": "L1",
+      "description": "ForegroundAgy / inspectAgy verifies interactive foreground agy client on matching pane TTY and rejects non-agy or background processes",
+      "setup": "Synthetic process trees and pane snapshots covering foreground agy shell child, non-agy foreground command, non-foreground group process, unrelated parent outside pane shell, and mismatched stdin TTY.",
+      "action": "Run inspector.observeWith(inspectAgy) across all process tree variants.",
+      "expected": "Only the foreground agy process attached to the matching pane TTY and shell ancestry verifies with exact PID, birth, root birth, and TTY; all other cases fail closed with diagnostic codes.",
+      "planned_files": [
+        "internal/codexterminal/claude_foreground_test.go"
+      ]
+    },
+    {
+      "id": "AHR-002",
+      "layer": "L2",
+      "description": "Detached agy HQ hook records verified HQObservation witness and satisfies MatchesLegacyHQClient and hqSessionEvidence during self-rotation",
+      "setup": "Isolated tmux server with an interactive shell running a foreground agy fixture in state.HQHome(), invoking gtmux hook --agent agy SessionStart across a setsid-detached worker, plus a pending HQ rotation request.",
+      "action": "Execute synchronous hook front-end -> setsid detached worker, inspect saved resume.Record.HQObservation, call resume.MatchesLegacyHQClient and hqSessionEvidence(pane, &rotation), then test unrelated caller, stopped job (Ctrl-Z), and same-pane replacement process.",
+      "expected": "Detached worker saves HQObservation using pre-detach synchronous ObservedAtNS and verified ForegroundAgy client; MatchesLegacyHQClient and hqSessionEvidence confirm the new agy session without legacy-pane-proof-unavailable; unrelated callers, stopped jobs, and replacement processes are rejected.",
+      "planned_files": [
+        "internal/hook/hq_agy_foreground_test.go",
+        "internal/hq/agy_dsh_rotation_test.go"
+      ]
+    }
+  ],
+  "seal": "6b6fa7af1e2927bac07acaa92f0700139b2a0ff686cf9f26134ab151c6e08bc7"
+}

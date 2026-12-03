@@ -13,7 +13,7 @@ const agentProcessEnv = "GTMUX_HOOK_AGENT_PROCESS"
 var observeAgentProcess = launchhost.ObserveAgent
 
 func hookAgentProcess(agent string, detached bool) launchhost.AgentProcess {
-	if agent != "codex" {
+	if agent != "codex" && agent != "agy" {
 		return launchhost.AgentProcess{}
 	}
 	if detached {

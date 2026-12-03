@@ -789,6 +789,7 @@ MAP-2f4616d9d325,L1,reviewed implementation,internal/codexrpc/screenshot_input_t
 MAP-7bcaec9ec776,L1,reviewed implementation,internal/codexrpc/screenshot_input_test.go,83,reviewed-selector,TestSSI001RefusalsAndUncertaintyNeverMutateOrReplay,False,SSI-001
 MAP-570ce9eacef7,L1,reviewed implementation,internal/codexrpc/screenshot_input_test.go,121,reviewed-selector,TestSSI001LastMomentHoldStopsActiveInput,False,SSI-001
 MAP-bf7d87f214f5,L1,reviewed implementation,internal/codexrpc/screenshot_workflow_test.go,9,reviewed-selector,TestSCW005UnknownFlagsRefuseWithoutInventingHumanApproval,False,SCW-005
+MAP-ca474c60460f,L1,reviewed implementation,internal/codexterminal/claude_foreground_test.go,45,reviewed-selector,TestAHR001_InspectAgyVerifiesForegroundShellChild,False,"AHR-001,HRB-017"
 LEG-a0e23aa15f05,L1,Go core / CLI / server,internal/codexterminal/client_test.go,16,Test,TestWrappedCodexRequiresForegroundTerminalInput,False,legacy-not-retrospectively-reviewed
 LEG-0c669bc678ef,L1,Go core / CLI / server,internal/codexterminal/client_test.go,18,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-e50166084b79,L1,Go core / CLI / server,internal/codexterminal/client_test.go,93,Test,TestWrappedCodexBoundsAndProcessParsing,False,legacy-not-retrospectively-reviewed
@@ -1346,7 +1347,7 @@ LEG-24d3c84a465a,L1,Go core / CLI / server,internal/hook/usagewatch_audit_test.g
 LEG-f3aa2cccb3e3,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,8,Test,TestParsers,False,legacy-not-retrospectively-reviewed
 LEG-35d57d559cde,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,27,Test,TestGatherUsesTheCommandsOutput,False,legacy-not-retrospectively-reviewed
 LEG-abe665dd20ef,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,60,Test,TestOSReleaseIsParsedAsData,False,legacy-not-retrospectively-reviewed
-MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,18,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,HQ-AD-002
+MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,21,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,"AHR-002,HQ-AD-002"
 LEG-881c76198edb,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,13,Test,TestAutomaticGeneratedRelayVariants,False,legacy-not-retrospectively-reviewed
 LEG-618e86c9a264,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,126,Benchmark,BenchmarkSmallRecordArchive4800,False,legacy-not-retrospectively-reviewed
 LEG-01098dda3d23,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,127,Benchmark,BenchmarkSmallRecordArchive7000,False,legacy-not-retrospectively-reviewed
