@@ -469,6 +469,8 @@ var helpCommands = []command{
 
 	{Name: "spawn", Group: "more", Writes: true, OwnHelp: true,
 		EN: "launch an agent and hand it a task", ZH: "启动助手并分配任务"},
+	{Name: "route", Group: "more", OwnHelp: true,
+		EN: "inspect model and reasoning-effort routing presets", ZH: "查看与解析模型和推理强度路由档位"},
 	{Name: "relay", Group: "more", Writes: true, OwnHelp: true,
 		EN: "coordinate with HQ through requests and an inbox", ZH: "向 HQ 汇报、提问并读取收件箱",
 		DetailEN: "Use report/ask to save a request, inbox to list your unread replies, show to fetch one, or wait --timeout 30 after a blocking ask. Codex full replies are never queued as human turns; only a fresh, coalesced active-turn hint is attempted. Hint accepted is not read. Run relay --help for verbs and flags.",

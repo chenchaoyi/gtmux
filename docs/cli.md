@@ -1658,6 +1658,40 @@ User-directed items must be answered by the user in that pane; HQ cannot approve
 Antigravity's global instruction blocks; newly started sessions load it. Other agent types receive
 the note when dispatched by `gtmux spawn`.
 
+## `gtmux route`
+
+Inspect built-in and configured model/effort routing presets and preview deterministic resolution against live `gtmux limits` quota without launching any process:
+
+```sh
+gtmux route presets [--json]
+gtmux route resolve [--preset <name>] [--agent <key>] [--model <m>] [--effort <level>] [--for spawn|hq] [--json]
+```
+
+Built-in presets work out of the box with zero configuration and without hardcoding model version IDs (`cruise`, `fast`, `standard`, `deep`). Explicit `--agent`, `--model`, and `--effort` flags override preset defaults (`--effort` is validated per CLI: `claude` `low|medium|high|max`, `codex` `minimal|low|medium|high|xhigh`, `agy` `low|medium|high|xhigh|max`).
+
+Optional overrides live under `"routing"` in `~/.config/gtmux/config.json`:
+
+```json
+{
+  "routing": {
+    "quotaWarnPct": 85,
+    "hq": { "preset": "cruise" },
+    "presets": {
+      "deep": {
+        "effort": "high",
+        "fallbackEffort": "medium",
+        "candidates": [
+          { "agent": "claude", "effort": "high" },
+          { "agent": "codex", "effort": "high", "extra_args": ["-c", "service_tier=\"fast\""] }
+        ]
+      }
+    }
+  }
+}
+```
+
+The same routing layer powers `gtmux spawn --preset <name> --effort <level>` (interactive and `--oneshot`), `gtmux hq --preset/--model/--effort`, and `gtmux hq --rotate --preset/--model/--effort [--temporary | --reset-default] [--reason <text>]`. See [model & effort routing](design/model-effort-routing.md).
+
 ## `gtmux spawn` / `gtmux send` / `gtmux tasks` / `gtmux reap`: verified dispatch
 
 Direct Codex terminals launched by gtmux default to `--no-alt-screen`, including spawn, HQ and standard restore/adopt. This preserves future terminal scrollback. Explicit screen choices and custom launchers are retained; running clients and global Codex settings are not changed. Alternate-screen applications expose only their current terminal frame; Chat reads the persistent conversation. See [Codex integration](design/CODEX.md#terminal-history-and-screen-boundaries).

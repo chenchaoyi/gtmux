@@ -17,6 +17,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/radar"
 	"github.com/chenchaoyi/gtmux/internal/resume"
+	"github.com/chenchaoyi/gtmux/internal/routing"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
@@ -31,9 +32,10 @@ import (
 // StopFailure semantics, as a BACKSTOP: when the run's own hooks already
 // recorded it, nothing is double-appended.
 //
-// usage (plumbing, not a user command): gtmux oneshot-run --agent <key> [--model <m>] -- <goal…>
+// usage (plumbing, not a user command): gtmux oneshot-run --agent <key> [--model <m>] [--effort <e>] [--provider-profile <p>] [--extra-arg <a>]... -- <goal…>
 func cmdOneshotRun(args []string) int {
-	agent, model, goalFile := "", "", ""
+	agent, model, effort, providerProfile, goalFile := "", "", "", "", ""
+	var extraArgs []string
 	var goalParts []string
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -46,6 +48,21 @@ func cmdOneshotRun(args []string) int {
 			if i+1 < len(args) {
 				i++
 				model = args[i]
+			}
+		case "--effort":
+			if i+1 < len(args) {
+				i++
+				effort = args[i]
+			}
+		case "--provider-profile":
+			if i+1 < len(args) {
+				i++
+				providerProfile = args[i]
+			}
+		case "--extra-arg":
+			if i+1 < len(args) {
+				i++
+				extraArgs = append(extraArgs, args[i])
 			}
 		case "--goal-file":
 			if i+1 < len(args) {
@@ -81,7 +98,24 @@ func cmdOneshotRun(args []string) int {
 		_ = state.WriteMarker(state.ActivePath(pane), "") // the turn is live (idempotent with the hook's)
 	}
 
-	argv := spec.Args(goal, model)
+	prof := routing.Profile{
+		Agent:           agent,
+		Model:           model,
+		Effort:          effort,
+		ProviderProfile: providerProfile,
+		ExtraArgs:       extraArgs,
+	}
+	var argv []string
+	var argvErr error
+	if spec.ArgsFor != nil {
+		argv, argvErr = spec.ArgsFor(goal, prof)
+	} else {
+		argv = spec.Args(goal, model)
+	}
+	if argvErr != nil {
+		i18n.Sae("gtmux oneshot-run: "+argvErr.Error(), "gtmux oneshot-run: "+argvErr.Error())
+		return 2
+	}
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Env = scrubHookEnv(os.Environ())
 	cmd.Stderr = os.Stderr
@@ -227,9 +261,24 @@ func cwdOf(pane string) string {
 // agent-dispatch spec keeps one-shot goal bytes intact). staged is the file to remove if
 // the launch never happens ("" for an inline goal).
 func oneshotCommand(agent, model, goal string) (cmd, staged string, err error) {
-	cmd = "gtmux oneshot-run --agent " + agent
-	if model != "" {
-		cmd += " --model " + shellQuote(model)
+	return oneshotCommandWithProfile(routing.Profile{Agent: agent, Model: model}, goal)
+}
+
+func oneshotCommandWithProfile(p routing.Profile, goal string) (cmd, staged string, err error) {
+	cmd = "gtmux oneshot-run --agent " + p.Agent
+	if p.Model != "" {
+		cmd += " --model " + shellQuote(p.Model)
+	}
+	if p.Effort != "" {
+		cmd += " --effort " + shellQuote(p.Effort)
+	}
+	if p.ProviderProfile != "" {
+		cmd += " --provider-profile " + shellQuote(p.ProviderProfile)
+	}
+	for _, tok := range p.ExtraArgs {
+		if strings.TrimSpace(tok) != "" {
+			cmd += " --extra-arg " + shellQuote(tok)
+		}
 	}
 	path, err := stageGoalFile(goal)
 	switch {

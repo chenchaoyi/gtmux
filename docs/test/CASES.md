@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1642 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1646 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4051 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2903 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4058 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2904 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -109,6 +109,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STOR-005 | Refuse before writing or verifying/downloading. Reuse existing successful task-owned staging tests and preserve old output on rejection. |
 | AOP-004 | Restore button belongs to tile header and precedes its other children, never floats over the title or terminal. Header grid reserves its column; narrow layout shows a named return icon and leaves title/actions usable. Only one restore control exists. Restoring removes it and restores prior tile dimensions; other tiles and existing terminal-fit/Escape behavior are unchanged. No real user session or service is driven. |
 | WHS-007 | The compact entry and all dialog buttons have the original target floor. The pane ID and read-only chip are fully in bounds. All modes and tools can be reached through their existing handlers. Resizing taller restores direct controls. Dimensions stay 180 by 120 at the floor, and no input is sent. |
+| MER-005 | captureStdout returns the complete payload without blocking or losing bytes. |
 | CAR-001 | Text, bubble, markdown, activity/code/reader chrome and avatars use matching palette; transcript/bubble/expansion identity survives; actual terminal Live output remains on its dark terminal canvas |
 | CAR-002 | Only gtmux.themePref is used; overrides ignore system changes, system follows; saved choice survives; no per-chat preference or transport reset Compact and expanded composer keyboards resolve the same effective light/dark preference; no draft or send is changed. |
 | CAR-003 | Sending/accepted/submitted use small accessible marks in the existing avatar footprint, no standalone Received line; pending and confirmed user row, avatar footprint and bubble remain mounted with same geometry; recorded aliases have no receipt; queued text stays explicit; old prompt cannot acknowledge new send; no fabricated execution or transport retry Successful mark hides after 2.5 seconds without removing the optimistic bubble or changing queue/send state; later source preserves mounted row. |
@@ -949,6 +950,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | UCP-002 | Legacy uncertainty renders Continue without retry without throwing TypeError when cap arrives and keeps the original key label on retry; structured send and key refusals render localized EN/ZH guidance instead of raw English server errors; #pane uses flex column layout without a 49px top dead band or 82px composer overlap; and light-mode reload/parameter styles use defined theme variables. |
 | UCP-003 | CommandPalette emits distinct section IDs and amber ERRORED/出错 labels for errored idle rows; ShareStore exposes localized lastError rendered in NewShareSheet and PreferencesView; agent-to-agent turns pass agent family names for icon lookup; session quota windows render as 5h limit / 5 小时额度; and check-design.sh enforces >=12pt on single-line SF Symbols and .md/.zh.md pairs across appstore/android/mobileapp docs. |
 | UCP-004 | TextPromptModal works without Alert.prompt on Android and iOS; sheet inner containers do not swallow child accessibility focus; TasksSheet displays running.length; RestoreSessionsSheet renders a single Refresh preview button on stale plans and pluralizes counts; HQCard reflects waiting followed external sessions; HQOverview formats Updated X ago / X前更新; and localized EN/ZH strings contain no raw backend tokens, ChatGPT-only assumptions, or stray spaces. |
+| MER-001 | Claude/Codex/Agy receive exact native effort flags, provider profiles and shell-quoted extra_args apply without duplicating explicit flags, invalid or unsupported explicit --effort returns a clear error, zero-config presets omit effort cleanly on non-effort CLIs, and tight quota selects the next healthy candidate or steps down to fallbackEffort unless --effort was explicitly forced. |
+| MER-002 | route emits accurate preset listings and structured resolution JSON with quota/fallback reasons; spawn and oneshot apply translated effort flags and record preset/effort on dispatch.Task; unsupported explicit effort exits non-zero before creating any session; bare spawn retains prior default behavior. |
+| MER-003 | Context-only rotation keeps /new or /clear; gear-shift rotation refuses to send /exit over a draft, sends /exit once on empty box, waits for shell return with matching TargetStamp, relaunches once with resolved command, confirms successor, commits hq-gear-state.json, auto-reverts --temporary on next plain rotation, and dreamCLIArgs shares routing effort formatting. |
+| MER-004 | Playbook version and fingerprint tests pass for both languages and teach cruise gear, --preset/--effort dispatch, temporary HQ rotation, and cascade escalation. |
 | USG-CMP-001 | Kimi sessions report accurate input/output deltas, context window fraction, and tokens:true in sources; Activity.Series carries per-agent daily outputs; and FilterUsageReport / gtmux usage --agent scopes windows, balances, sessions, 7d totals, and 366-day activity metrics strictly to the requested agents. |
 | USG-CMP-002 | Unchecking or focusing agents updates the lead card, limit cards, 7d/366d activity figures, comparative share percentages, and session list to the active agent set, persists hidden agents via storage, and offers Reset/All recovery. |
 | USG-CMP-003 | Quota cards show plan badges, % used/% left headroom, and factual elapsed-vs-used pace; wallet balances keep exact currency strings unsummed; context-tracked agents surface peak session context and burn rate with an explicit no-local-quota label; and stale quota bars remain separated under History & sources. |

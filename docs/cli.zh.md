@@ -1402,6 +1402,40 @@ Codex 的同一个准确运行轮次最多收到一次简短收件箱提醒，�
 `gtmux knowledge sync` 会把简短入口写进 Claude、Codex、opencode、Kimi、DSH、Antigravity
 的全局指令块，新会话启动时加载。其他类型的 agent 通过 `gtmux spawn` 派发内容得到说明。
 
+## `gtmux route`
+
+查看内置与自定义的模型／推理强度路由预设，并在不启动任何进程的前提下按实时 `gtmux limits` 配额预览最终解析结果：
+
+```sh
+gtmux route presets [--json]
+gtmux route resolve [--preset <预设>] [--agent <命令>] [--model <模型>] [--effort <强度>] [--for spawn|hq] [--json]
+```
+
+内置 4 个预设（`cruise`、`fast`、`standard`、`deep`）零配置开箱即用，不写死具体模型版本号。显式 `--agent`、`--model`、`--effort` 永远优先于预设默认值（`--effort` 按各 CLI 能力严格校验：`claude` 为 `low|medium|high|max`，`codex` 为 `minimal|low|medium|high|xhigh`，`agy` 为 `low|medium|high|xhigh|max`）。
+
+如需进阶定制，可在 `~/.config/gtmux/config.json` 的 `"routing"` 字段覆盖预设或配置跨 Agent 候选退避链：
+
+```json
+{
+  "routing": {
+    "quotaWarnPct": 85,
+    "hq": { "preset": "cruise" },
+    "presets": {
+      "deep": {
+        "effort": "high",
+        "fallbackEffort": "medium",
+        "candidates": [
+          { "agent": "claude", "effort": "high" },
+          { "agent": "codex", "effort": "high", "extra_args": ["-c", "service_tier=\"fast\""] }
+        ]
+      }
+    }
+  }
+}
+```
+
+同一套路由底座同时驱动 `gtmux spawn --preset <预设> --effort <强度>`（交互式与 `--oneshot`）、`gtmux hq --preset/--model/--effort`，以及 `gtmux hq --rotate --preset/--model/--effort [--temporary | --reset-default] [--reason <说明>]`。详见[模型与推理强度路由设计](design/model-effort-routing.zh.md)。
+
 ## `gtmux spawn` / `gtmux send` / `gtmux tasks` / `gtmux reap`：带核验的派活
 
 gtmux 直接启动的 Codex 默认使用 `--no-alt-screen`，覆盖 spawn、HQ 和标准恢复/转入 tmux，保留后续终端滚动历史。显式屏幕设置和自定义启动器保持原样；正在运行的客户端和全局 Codex 配置不会被修改。独立屏幕程序只提供当前终端画面，持久会话内容在对话模式中查看。详见 [Codex 集成](design/CODEX.zh.md#终端历史与画面边界)。
