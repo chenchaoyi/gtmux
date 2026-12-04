@@ -1079,7 +1079,11 @@ struct CommandPaletteView: View {
                             statusPill(l10n.tr("errored", "报错"), color: Theme.Status.errored)
                         } else if a.bg {
                             let n = a.bgCount > 1 ? "\(a.bgCount) " : ""
-                            statusPill("⧗ " + n + l10n.tr("background", "后台运行中"), color: Theme.Status.errored)
+                            let allSubagents = !a.bgItems.isEmpty && a.bgItems.allSatisfy { $0.kind == "subagent" }
+                            let suffix = allSubagents
+                                ? l10n.tr(a.bgCount > 1 ? "subagents" : "subagent", "子代理运行中")
+                                : l10n.tr("background", "后台运行中")
+                            statusPill("⧗ " + n + suffix, color: Theme.Status.errored)
                         } else if a.latest {
                             statusPill(l10n.tr("latest", "最近完成"), color: Theme.Status.idle)
                         }

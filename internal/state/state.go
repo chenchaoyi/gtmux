@@ -17,6 +17,7 @@
 package state
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -362,38 +363,95 @@ func FinishedPath(pane string) string { return filepath.Join(FinishedDir(), pane
 // BackgroundDir is the directory of per-pane "background work still running" markers.
 func BackgroundDir() string { return StorePath("bg") }
 
+// BackgroundItem describes one in-flight background command or parallel subagent.
+type BackgroundItem struct {
+	Kind   string `json:"kind,omitempty"`   // "subagent" | "task"
+	Label  string `json:"label"`            // role/command title
+	Detail string `json:"detail,omitempty"` // optional live status/elapsed text
+}
+
+type backgroundRecord struct {
+	Count int              `json:"count"`
+	Label string           `json:"label,omitempty"`
+	Items []BackgroundItem `json:"items,omitempty"`
+}
+
 // BackgroundPath is the "background work still running" marker for a pane. Its
-// content is "<count>\t<label>" — the number of in-flight background tasks the
-// agent reported when its turn ended, plus a short label (e.g. the shell command).
+// content is either legacy "<count>\t<label>" or a JSON backgroundRecord carrying
+// structured parallel items.
 func BackgroundPath(pane string) string { return filepath.Join(BackgroundDir(), pane) }
 
 // WriteBackground records that pane's turn ended with count background tasks still
 // in flight, plus a short label. A count <= 0 clears the marker instead.
 func WriteBackground(pane string, count int, label string) error {
+	return WriteBackgroundItems(pane, count, label, nil)
+}
+
+// WriteBackgroundItems records background work count, primary label, and optional
+// structured items for a pane. A count <= 0 clears the marker instead.
+func WriteBackgroundItems(pane string, count int, label string, items []BackgroundItem) error {
 	if count <= 0 {
 		Remove(BackgroundPath(pane))
 		return nil
 	}
 	label = strings.ReplaceAll(strings.TrimSpace(label), "\t", " ")
-	return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	if len(items) == 0 {
+		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	}
+	clean := make([]BackgroundItem, 0, len(items))
+	for _, it := range items {
+		lbl := strings.TrimSpace(it.Label)
+		det := strings.TrimSpace(it.Detail)
+		if lbl == "" && det == "" {
+			continue
+		}
+		kind := strings.TrimSpace(it.Kind)
+		if kind != "subagent" && kind != "task" {
+			kind = "task"
+		}
+		clean = append(clean, BackgroundItem{Kind: kind, Label: lbl, Detail: det})
+	}
+	if len(clean) == 0 {
+		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	}
+	b, err := json.Marshal(backgroundRecord{Count: count, Label: label, Items: clean})
+	if err != nil {
+		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	}
+	return WriteMarker(BackgroundPath(pane), string(b))
 }
 
 // ReadBackground returns the pane's background-work count and label (0, "" when the
 // marker is missing or malformed).
 func ReadBackground(pane string) (count int, label string) {
+	count, label, _ = ReadBackgroundDetail(pane)
+	return count, label
+}
+
+// ReadBackgroundDetail returns the pane's background-work count, primary label, and
+// any recorded structured items. It accepts both JSON records and legacy TSV markers.
+func ReadBackgroundDetail(pane string) (count int, label string, items []BackgroundItem) {
 	s := ReadMarker(BackgroundPath(pane))
 	if s == "" {
-		return 0, ""
+		return 0, "", nil
+	}
+	trimmed := strings.TrimSpace(s)
+	if strings.HasPrefix(trimmed, "{") {
+		var rec backgroundRecord
+		if json.Unmarshal([]byte(trimmed), &rec) == nil && rec.Count > 0 {
+			return rec.Count, strings.TrimSpace(rec.Label), rec.Items
+		}
+		return 0, "", nil
 	}
 	c, rest, found := strings.Cut(s, "\t")
 	n, err := strconv.Atoi(strings.TrimSpace(c))
 	if err != nil || n <= 0 {
-		return 0, ""
+		return 0, "", nil
 	}
 	if !found {
-		return n, ""
+		return n, "", nil
 	}
-	return n, strings.TrimSpace(rest)
+	return n, strings.TrimSpace(rest), nil
 }
 
 // ClearBackground removes a pane's background-work marker.

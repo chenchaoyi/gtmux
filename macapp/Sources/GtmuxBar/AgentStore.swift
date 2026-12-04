@@ -205,6 +205,7 @@ struct Agent: Identifiable, Equatable {
     var bg = false
     var bgCount = 0
     var bgText = ""
+    var bgItems: [BackgroundItem] = []
     /// No terminal client is attached to this pane's session — nothing on screen is
     /// showing it, so a click cannot "bring its tab forward" (there is no tab). gtmux
     /// opens one instead of doing nothing, but the row says so first: a jump that
@@ -253,6 +254,24 @@ struct Agent: Identifiable, Equatable {
     }
 }
 
+struct BackgroundItem: Decodable, Equatable {
+    let kind: String
+    let label: String
+    let detail: String
+    init(kind: String = "task", label: String, detail: String = "") {
+        self.kind = kind
+        self.label = label
+        self.detail = detail
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = (try? c.decode(String.self, forKey: .kind)) ?? "task"
+        label = (try? c.decode(String.self, forKey: .label)) ?? ""
+        detail = (try? c.decode(String.self, forKey: .detail)) ?? ""
+    }
+    enum CodingKeys: String, CodingKey { case kind, label, detail }
+}
+
 struct ConversationObservation: Decodable, Equatable {
     let sessionID: String
     let homeID: String
@@ -284,6 +303,7 @@ extension Agent: Decodable {
         sessionID = s(.sessionID); adoptable = b(.adoptable)
         errored = b(.errored); errorText = s(.errorText)
         bg = b(.bg); bgCount = (try? c.decode(Int.self, forKey: .bgCount)) ?? 0; bgText = s(.bgText)
+        bgItems = (try? c.decode([BackgroundItem].self, forKey: .bgItems)) ?? []
         detached = b(.detached)
         watched = b(.watched)
     }
@@ -302,6 +322,7 @@ extension Agent: Decodable {
         case errorText = "error_text"
         case bgCount = "bg_count"
         case bgText = "bg_text"
+        case bgItems = "bg_items"
     }
 }
 

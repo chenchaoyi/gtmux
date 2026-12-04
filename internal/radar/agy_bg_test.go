@@ -184,3 +184,107 @@ func TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask(t *testing.T) {
 		}
 	})
 }
+
+// BG-SUB-003: Antigravity radar reconciler preserves N subagent(s) (including narrow
+// soft wraps) and live Agent(...) rows without clearing disk bg markers, and sums
+// tasks + subagents when both are present.
+func TestBGSUB003_AgyIdleSubagentsPreservedAndParsed(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	now := time.Now().Unix()
+	_ = state.WriteMarker(state.FinishedPath("%22"), strconv.FormatInt(now-5, 10))
+	_ = state.WriteBackgroundItems("%22", 3, "Mobile Settings UX Auditor", []state.BackgroundItem{
+		{Kind: "subagent", Label: "Web and CLI Settings Auditor"},
+		{Kind: "subagent", Label: "macOS Preferences UX Auditor"},
+		{Kind: "subagent", Label: "Mobile Settings UX Auditor"},
+	})
+
+	subagentsWrappedFrame := strings.Join([]string{
+		"──────────────────────────────────────────────",
+		">",
+		"──────────────────────────────────────────────",
+		"  ● Agent(research: Web and CLI Settings Audit",
+		"or) · Gemini 4 Neon Reading file · 1m50s",
+		"  ● Agent(research: macOS Preferences UX Audit",
+		"or) · Gemini 4 Neon Reading file · 1m51s",
+		"  ● Agent(research: Mobile Settings UX Auditor",
+		") · Gemini 4 Neon Reading file · 1m51s",
+		"──────────────────────────────────────────────",
+		"? for shortcuts",
+		"",
+		"     auto · Gemini 4 Neon · high · 3 subage",
+		"nt(s)",
+	}, "\n")
+
+	combinedFrame := strings.Join([]string{
+		"  ● [10:26:10] npm run dev running",
+		"  ● Agent(research: Mobile Settings UX Auditor) · Gemini 4 Neon Thinking · 42s",
+		"──────────────────────────────────────────────",
+		"? for shortcuts",
+		"     auto · Gemini 4 Neon · high · 1 task(s) · /tasks · 1 subagent(s)",
+	}, "\n")
+
+	settledZeroFrame := strings.Join([]string{
+		"──────────────────────────────────────────────",
+		">",
+		"──────────────────────────────────────────────",
+		"? for shortcuts",
+		"     auto · Gemini 4 Neon · high",
+	}, "\n")
+
+	currentFrame := subagentsWrappedFrame
+	origCapture := paneCapture
+	paneCapture = func(id string) string {
+		if id == "%22" {
+			return currentFrame
+		}
+		return ""
+	}
+	defer func() { paneCapture = origCapture }()
+
+	line := strings.Join([]string{
+		"%22", "gtmux antigravity", "0", "0",
+		"agy", "agy", "0", strconv.FormatInt(now-5, 10), "4244", t.TempDir(), "0", "", "1",
+	}, "\t")
+
+	withFixture(t, []string{line}, func() {
+		panes := GatherAgents()
+		if len(panes) != 1 {
+			t.Fatalf("GatherAgents len = %d, want 1", len(panes))
+		}
+		p := panes[0]
+		if !p.Bg || p.BgCount != 3 || len(p.BgItems) != 3 {
+			t.Fatalf("subagents bg = (bg=%v count=%d items=%+v), want 3 subagents", p.Bg, p.BgCount, p.BgItems)
+		}
+		if p.BgItems[0].Kind != "subagent" || p.BgItems[0].Label != "Web and CLI Settings Auditor" || !strings.Contains(p.BgItems[0].Detail, "1m50s") {
+			t.Fatalf("BgItems[0] = %+v", p.BgItems[0])
+		}
+		if p.BgItems[2].Label != "Mobile Settings UX Auditor" {
+			t.Fatalf("BgItems[2] = %+v", p.BgItems[2])
+		}
+		// Must NOT have wiped the on-disk bg marker.
+		if n, _ := state.ReadBackground("%22"); n != 3 {
+			t.Fatalf("disk bg marker after subagent poll = %d, want 3", n)
+		}
+
+		// Combined task + subagent frame sums counts and captures both kinds.
+		currentFrame = combinedFrame
+		panes = GatherAgents()
+		if !panes[0].Bg || panes[0].BgCount != 2 || len(panes[0].BgItems) != 2 {
+			t.Fatalf("combined bg = (bg=%v count=%d items=%+v), want 2 items", panes[0].Bg, panes[0].BgCount, panes[0].BgItems)
+		}
+		if panes[0].BgItems[0].Kind != "task" || panes[0].BgItems[1].Kind != "subagent" {
+			t.Fatalf("combined kinds = %+v", panes[0].BgItems)
+		}
+
+		// Settled idle frame with zero tasks and zero subagents clears stale disk marker.
+		currentFrame = settledZeroFrame
+		panes = GatherAgents()
+		if panes[0].Bg || panes[0].BgCount != 0 || len(panes[0].BgItems) != 0 {
+			t.Fatalf("settled bg = (%v, %d, %+v), want cleared", panes[0].Bg, panes[0].BgCount, panes[0].BgItems)
+		}
+		if n, _ := state.ReadBackground("%22"); n != 0 {
+			t.Fatalf("stale disk marker not cleared: %d", n)
+		}
+	})
+}

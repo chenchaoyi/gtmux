@@ -137,3 +137,33 @@ test('CBT-002 read-only background task bar renders as non-pressable View', () =
   expect(bar).toBeDefined();
   expect(tree.root.findAllByType(TouchableOpacity).filter(n => n.props.testID === TestIds.detail.chatBackground)).toHaveLength(0);
 });
+
+test('BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item', () => {
+  const subagentsAgent: Agent = {
+    pane_id: '%12',
+    session_id: 's-bg-sub',
+    agent: 'Antigravity',
+    status: 'idle',
+    bg: true,
+    bg_count: 3,
+    bg_text: 'Mobile Settings UX Auditor',
+    bg_items: [
+      {kind: 'subagent', label: 'Web and CLI Settings Auditor', detail: 'Reading file · 1m50s'},
+      {kind: 'subagent', label: 'macOS Preferences UX Auditor', detail: 'Reading file · 1m51s'},
+      {kind: 'subagent', label: 'Mobile Settings UX Auditor', detail: 'Reading file · 1m51s'},
+    ],
+  } as Agent;
+
+  const tree = renderChat({agent: subagentsAgent, lang: 'zh'});
+  const rows = tree.root.findAllByType(View).filter(n => n.props.testID === 'chat-bg-item');
+  expect(rows).toHaveLength(3);
+  const content = textOf(tree);
+  expect(content).toContain('⧗ 3 个子代理并行运行中');
+  expect(content).toContain('Web and CLI Settings Auditor');
+  expect(content).toContain('Reading file · 1m50s');
+  expect(content).toContain('macOS Preferences UX Auditor');
+  expect(content).toContain('Mobile Settings UX Auditor');
+
+  const enTree = renderChat({agent: subagentsAgent, lang: 'en'});
+  expect(textOf(enTree)).toContain('⧗ 3 subagents running');
+});

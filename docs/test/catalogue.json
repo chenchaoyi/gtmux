@@ -27302,7 +27302,7 @@
       ]
     },
     "internal/server/events_test.go": {
-      "sha256": "3ae86fd9e20c4e6efd1d02fd769c025b405f3f4f5669897361002b54cf057f2d",
+      "sha256": "8f7ae839cffa12a5d116364d72ac9481339e3155e93cc6d3d682db6cc51be685",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -27340,7 +27340,7 @@
         },
         {
           "id": "LEG-9fafbeb71e44",
-          "line": 172,
+          "line": 170,
           "kind": "Test",
           "name": "TestHubRenudge",
           "dynamic": false,
@@ -27364,7 +27364,7 @@
         },
         {
           "id": "LEG-3110a765217f",
-          "line": 278,
+          "line": 277,
           "kind": "Test",
           "name": "TestHubNilStatuses",
           "dynamic": false,
@@ -27489,6 +27489,15 @@
           "name": "[dynamic subtest]",
           "dynamic": true,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-e9a28907cb3b",
+          "line": 646,
+          "kind": "reviewed-selector",
+          "name": "TestBGSUB004_BackgroundRunningWithholdsDoneAlertUntilSettled",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BG-SUB-004"
         }
       ]
     },
@@ -29398,7 +29407,7 @@
       ]
     },
     "internal/server/web/app.test.cjs": {
-      "sha256": "61007dda0be4cb08fa907f8b1b60999c50b9fe7cf2448948175624d58c54b060",
+      "sha256": "e74614dfa6da588f2c42af52f20a2b2b89d56a09f151e97f0f7fb41b07276050",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -30009,7 +30018,7 @@
           "name": "CAS004 focused and tile chats disclose association failures and recover without losing messages",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-328002d4dfc3",
@@ -30018,7 +30027,7 @@
           "name": "CAS004 stale tile association failure cannot repaint a changed target",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-58ebad908f81",
@@ -30027,7 +30036,7 @@
           "name": "live preview keeps up to 2,000 captured rows and removes terminal control sequences",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-f2006bf17fc8",
@@ -30036,7 +30045,7 @@
           "name": "CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-a0ed9c78b238",
@@ -30045,7 +30054,7 @@
           "name": "CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-eb97b288bf74",
@@ -30054,7 +30063,7 @@
           "name": "a taller bar refits the terminal in flex flow without inline top offsets",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-6dea74dbe0c5",
@@ -30063,7 +30072,7 @@
           "name": "UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-e7b77d5745bd",
@@ -30072,7 +30081,7 @@
           "name": "UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-5fbffa59c8ad",
@@ -30081,7 +30090,7 @@
           "name": "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-64dc4ed231c5",
@@ -30090,7 +30099,7 @@
           "name": "CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-0a95c0696f93",
@@ -30099,7 +30108,7 @@
           "name": "SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-ee4f6246f06f",
@@ -30108,7 +30117,7 @@
           "name": "SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-d871712e316b",
@@ -30117,7 +30126,7 @@
           "name": "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-2238cb72873b",
@@ -30126,7 +30135,7 @@
           "name": "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-a6fcfb22ca57",
@@ -30135,7 +30144,7 @@
           "name": "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-4015313003d2",
@@ -30144,7 +30153,7 @@
           "name": "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-d177cececff5",
@@ -30153,7 +30162,7 @@
           "name": "WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-993aafdc0dc4",
@@ -30162,7 +30171,7 @@
           "name": "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-7a344bad78bc",
@@ -30171,7 +30180,7 @@
           "name": "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         },
         {
           "id": "MAP-fc5ca8b74110",
@@ -30180,7 +30189,16 @@
           "name": "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+        },
+        {
+          "id": "MAP-0c92799d514d",
+          "line": 2141,
+          "kind": "reviewed-selector",
+          "name": "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
         }
       ]
     },
@@ -31008,17 +31026,26 @@
       ]
     },
     "internal/state/background_test.go": {
-      "sha256": "aaf103a7ca679260dd8b6267be004e4e47047fe5d33ccf789c170d2288ab7fb2",
+      "sha256": "eeca8afb1ea5cbcdf5b6a13d9ab08491047fb7a4eade8daa5e2b4c4be942d285",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-ca6f3b862326",
-          "line": 10,
+          "line": 8,
           "kind": "Test",
           "name": "TestBackgroundMarker",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-5bf58654b4b5",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "TestBGSUB001_StructuredBackgroundItems",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BG-SUB-001"
         }
       ]
     },
@@ -44970,7 +44997,7 @@
       "sha256": "3a96ba726877b22d6a9aa5aa1af7902be4c3e623c80c238c0f93a0ec23c9b25f"
     },
     "mobileapp/src/api/types.test.ts": {
-      "sha256": "b764479464b4862debad4d63a6b06ae3bd0f83418f63508cd0e340f3319d0db8",
+      "sha256": "43ac58aa3f618b2111109369f700d8976838d0b59320ccbd24ac38547d75c502",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -45000,7 +45027,7 @@
         },
         {
           "id": "LEG-c59ac37b6b7b",
-          "line": 49,
+          "line": 64,
           "kind": "it",
           "name": "decodes the watched flag (a pinned plain pane → its own section, not RUNNING)",
           "dynamic": false,
@@ -45008,7 +45035,7 @@
         },
         {
           "id": "LEG-91b6e12127b1",
-          "line": 56,
+          "line": 71,
           "kind": "it",
           "name": "applies defaults for an empty object",
           "dynamic": false,
@@ -45016,7 +45043,7 @@
         },
         {
           "id": "LEG-9bed6451af56",
-          "line": 78,
+          "line": 93,
           "kind": "it",
           "name": "defaults status to \"running\" when absent",
           "dynamic": false,
@@ -45024,7 +45051,7 @@
         },
         {
           "id": "LEG-5b3b9e881066",
-          "line": 82,
+          "line": 97,
           "kind": "it",
           "name": "defaults source to \"tmux\" when absent or empty",
           "dynamic": false,
@@ -45032,7 +45059,7 @@
         },
         {
           "id": "LEG-ee000436ecfd",
-          "line": 88,
+          "line": 103,
           "kind": "it",
           "name": "coerces non-string string fields to empty string",
           "dynamic": false,
@@ -45040,7 +45067,7 @@
         },
         {
           "id": "LEG-35f3d0118b13",
-          "line": 96,
+          "line": 111,
           "kind": "it",
           "name": "treats only the literal `true` as a boolean flag",
           "dynamic": false,
@@ -45048,7 +45075,7 @@
         },
         {
           "id": "LEG-6fcfdf40ba21",
-          "line": 103,
+          "line": 118,
           "kind": "it",
           "name": "keeps numeric fields only when numbers, else undefined",
           "dynamic": false,
@@ -45056,7 +45083,7 @@
         },
         {
           "id": "LEG-1db89832a434",
-          "line": 110,
+          "line": 125,
           "kind": "it",
           "name": "maps empty optional strings to undefined, not \"\"",
           "dynamic": false,
@@ -45064,7 +45091,7 @@
         },
         {
           "id": "LEG-fd1cc6787fca",
-          "line": 118,
+          "line": 133,
           "kind": "it",
           "name": "preserves an unknown status string verbatim (cast)",
           "dynamic": false,
@@ -45072,7 +45099,7 @@
         },
         {
           "id": "LEG-e1c992e3bf64",
-          "line": 123,
+          "line": 138,
           "kind": "it",
           "name": "tolerates null/undefined raw input without throwing",
           "dynamic": false,
@@ -45080,7 +45107,7 @@
         },
         {
           "id": "LEG-f089bfaad5c5",
-          "line": 130,
+          "line": 145,
           "kind": "it",
           "name": "ignores unknown extra fields",
           "dynamic": false,
@@ -45088,7 +45115,7 @@
         },
         {
           "id": "LEG-481c3615ab25",
-          "line": 138,
+          "line": 153,
           "kind": "it",
           "name": "uses pane_id when present",
           "dynamic": false,
@@ -45096,7 +45123,7 @@
         },
         {
           "id": "LEG-52b5a426a4a8",
-          "line": 143,
+          "line": 158,
           "kind": "it",
           "name": "falls back to a composite identity when pane_id is empty",
           "dynamic": false,
@@ -45104,7 +45131,7 @@
         },
         {
           "id": "LEG-4755d4d8e9a2",
-          "line": 154,
+          "line": 169,
           "kind": "it",
           "name": "uses literal undefined in the composite when optionals are absent",
           "dynamic": false,
@@ -45112,7 +45139,7 @@
         },
         {
           "id": "LEG-0fc997b648dd",
-          "line": 162,
+          "line": 177,
           "kind": "it",
           "name": "prefers the task when present",
           "dynamic": false,
@@ -45120,7 +45147,7 @@
         },
         {
           "id": "LEG-e694ece32954",
-          "line": 167,
+          "line": 182,
           "kind": "it",
           "name": "for a tmux agent (no task) uses session, then loc",
           "dynamic": false,
@@ -45128,7 +45155,7 @@
         },
         {
           "id": "LEG-2a5096966da7",
-          "line": 172,
+          "line": 187,
           "kind": "it",
           "name": "returns \"\" for a bare tmux agent with no task/session/loc",
           "dynamic": false,
@@ -45136,7 +45163,7 @@
         },
         {
           "id": "LEG-ad264619e901",
-          "line": 176,
+          "line": 191,
           "kind": "it",
           "name": "for a native agent (no task) uses project, then terminal",
           "dynamic": false,
@@ -45144,7 +45171,7 @@
         },
         {
           "id": "LEG-2e43c44a8c3b",
-          "line": 182,
+          "line": 197,
           "kind": "it",
           "name": "task wins even for a native agent",
           "dynamic": false,
@@ -45152,7 +45179,7 @@
         },
         {
           "id": "LEG-eefafa0afc48",
-          "line": 189,
+          "line": 204,
           "kind": "it",
           "name": "for a native agent returns the terminal (or \"\")",
           "dynamic": false,
@@ -45160,7 +45187,7 @@
         },
         {
           "id": "LEG-a24f4a06f3f5",
-          "line": 196,
+          "line": 211,
           "kind": "it",
           "name": "for a tmux agent joins session and pane_id with \" · \"",
           "dynamic": false,
@@ -45168,7 +45195,7 @@
         },
         {
           "id": "LEG-571de685a8e3",
-          "line": 201,
+          "line": 216,
           "kind": "it",
           "name": "falls back to loc when session is empty",
           "dynamic": false,
@@ -45176,7 +45203,7 @@
         },
         {
           "id": "LEG-3890f82a700a",
-          "line": 206,
+          "line": 221,
           "kind": "it",
           "name": "omits the pane suffix when pane_id is empty",
           "dynamic": false,
@@ -45184,7 +45211,7 @@
         },
         {
           "id": "LEG-8e88bc2e44cb",
-          "line": 211,
+          "line": 226,
           "kind": "it",
           "name": "returns \"\" for an empty tmux agent",
           "dynamic": false,
@@ -45192,7 +45219,7 @@
         },
         {
           "id": "LEG-b753224112c9",
-          "line": 229,
+          "line": 244,
           "kind": "it",
           "name": "stays quiet while healthy",
           "dynamic": false,
@@ -45200,7 +45227,7 @@
         },
         {
           "id": "LEG-7720ae6870ed",
-          "line": 233,
+          "line": 248,
           "kind": "it",
           "name": "reddens when the safety guard is missing",
           "dynamic": false,
@@ -45208,7 +45235,7 @@
         },
         {
           "id": "LEG-10b7ccfd29c0",
-          "line": 240,
+          "line": 255,
           "kind": "it",
           "name": "reddens on a low battery, not merely on battery",
           "dynamic": false,
@@ -45216,7 +45243,7 @@
         },
         {
           "id": "LEG-1741b45181cf",
-          "line": 248,
+          "line": 263,
           "kind": "it",
           "name": "reddens when the setting cannot be read and gtmux may have it on",
           "dynamic": false,
@@ -45224,7 +45251,7 @@
         },
         {
           "id": "LEG-ca01c855a42d",
-          "line": 257,
+          "line": 272,
           "kind": "it",
           "name": "reddens when the setting lapsed",
           "dynamic": false,
@@ -45232,7 +45259,7 @@
         },
         {
           "id": "LEG-83706f8ee04c",
-          "line": 264,
+          "line": 279,
           "kind": "it",
           "name": "tolerates the fields Go omits",
           "dynamic": false,
@@ -45240,7 +45267,7 @@
         },
         {
           "id": "LEG-54756d450cf7",
-          "line": 284,
+          "line": 299,
           "kind": "it",
           "name": "carries branch from a plain pane in a repo",
           "dynamic": false,
@@ -45248,7 +45275,7 @@
         },
         {
           "id": "LEG-d12e519b24ab",
-          "line": 288,
+          "line": 303,
           "kind": "it",
           "name": "leaves branch undefined outside a repo",
           "dynamic": false,
@@ -45256,7 +45283,7 @@
         },
         {
           "id": "LEG-700da6a478d1",
-          "line": 294,
+          "line": 309,
           "kind": "it",
           "name": "keeps project as the cwd for display",
           "dynamic": false,
@@ -45264,7 +45291,7 @@
         },
         {
           "id": "LEG-910b5054e3ee",
-          "line": 306,
+          "line": 321,
           "kind": "test",
           "name": "a title someone chose wins",
           "dynamic": false,
@@ -45272,7 +45299,7 @@
         },
         {
           "id": "LEG-f7551410b630",
-          "line": 310,
+          "line": 325,
           "kind": "test",
           "name": "a title that is a whole path is not a name either",
           "dynamic": false,
@@ -45280,7 +45307,7 @@
         },
         {
           "id": "LEG-8738c15d289b",
-          "line": 317,
+          "line": 332,
           "kind": "test",
           "name": "a title that is just the command is not a name",
           "dynamic": false,
@@ -45288,7 +45315,7 @@
         },
         {
           "id": "LEG-dd4a4b13c974",
-          "line": 322,
+          "line": 337,
           "kind": "test",
           "name": "a window name counts, unless tmux auto-renamed it to the command",
           "dynamic": false,
@@ -45296,7 +45323,7 @@
         },
         {
           "id": "LEG-1edd4c93af85",
-          "line": 327,
+          "line": 342,
           "kind": "test",
           "name": "a shell in a repo is named by the repo, whatever subdirectory it sits in",
           "dynamic": false,
@@ -45304,7 +45331,7 @@
         },
         {
           "id": "LEG-e66d53c896b7",
-          "line": 331,
+          "line": 346,
           "kind": "test",
           "name": "outside a repo it is the folder",
           "dynamic": false,
@@ -45312,7 +45339,7 @@
         },
         {
           "id": "LEG-e9c7f26b920f",
-          "line": 336,
+          "line": 351,
           "kind": "test",
           "name": "with nothing else it is still the command, which is at least true",
           "dynamic": false,
@@ -45320,7 +45347,7 @@
         },
         {
           "id": "LEG-5bc6f4a07b1e",
-          "line": 344,
+          "line": 359,
           "kind": "test",
           "name": "role, not name, identifies HQ; plain panes never inherit it",
           "dynamic": false,
@@ -45328,7 +45355,7 @@
         },
         {
           "id": "LEG-79d9505b2fe2",
-          "line": 352,
+          "line": 367,
           "kind": "test",
           "name": "only the confirmed legacy default expands; custom names and targeting survive",
           "dynamic": false,
@@ -45336,7 +45363,7 @@
         },
         {
           "id": "LEG-ff2631414944",
-          "line": 370,
+          "line": 385,
           "kind": "test",
           "name": "adoptable is decoded from the core and nothing else",
           "dynamic": false,
@@ -45344,7 +45371,7 @@
         },
         {
           "id": "LEG-d10f013ffd4a",
-          "line": 375,
+          "line": 390,
           "kind": "test",
           "name": "an adoptable session names the command, in both languages",
           "dynamic": false,
@@ -45352,7 +45379,7 @@
         },
         {
           "id": "LEG-a621fb256ca6",
-          "line": 379,
+          "line": 394,
           "kind": "test",
           "name": "one adopt would refuse only says it is read-only",
           "dynamic": false,
@@ -45360,7 +45387,7 @@
         },
         {
           "id": "LEG-1a8df4d0531e",
-          "line": 391,
+          "line": 406,
           "kind": "test",
           "name": "session_id is decoded and keys the row",
           "dynamic": false,
@@ -45368,7 +45395,7 @@
         },
         {
           "id": "LEG-37addcbbf49b",
-          "line": 396,
+          "line": 411,
           "kind": "test",
           "name": "a native row is the same row only by its conversation id",
           "dynamic": false,
@@ -45376,7 +45403,7 @@
         },
         {
           "id": "LEG-0887da3ab80a",
-          "line": 402,
+          "line": 417,
           "kind": "test",
           "name": "a tmux row is still the same row by its pane",
           "dynamic": false,
@@ -45384,7 +45411,7 @@
         },
         {
           "id": "LEG-f05e2dc122cb",
-          "line": 410,
+          "line": 425,
           "kind": "test",
           "name": "native Codex scope separates equal IDs and creation does not claim current control",
           "dynamic": false,
@@ -45392,7 +45419,7 @@
         },
         {
           "id": "LEG-7b893fcb77af",
-          "line": 419,
+          "line": 434,
           "kind": "test",
           "name": "launch host is historical display metadata, not an input permission",
           "dynamic": false,
@@ -73893,15 +73920,24 @@
       "cases": [
         {
           "id": "MAP-89567ea7ad2f",
-          "line": 14,
+          "line": 15,
           "kind": "reviewed-selector",
           "name": "TestAGYBG001_StopHookBackgroundLifecycle",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001"
+          "design": "AGY-BG-001,BG-SUB-002"
+        },
+        {
+          "id": "MAP-a45eb9d831ed",
+          "line": 86,
+          "kind": "reviewed-selector",
+          "name": "TestBGSUB002_StopRecordsItemsAndSuppressesPrematureDoneNotify",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001,BG-SUB-002"
         }
       ],
-      "sha256": "791d7774398fa234b6a8e275efbdcfae99bda5fb5b7b83e34a0f09a877b0178b"
+      "sha256": "a932ed1017f933f9f64a83a94aa0eaa368f67d224973bbc65360396c9fe18f26"
     },
     "internal/radar/agy_bg_test.go": {
       "layer": "L1",
@@ -73914,7 +73950,7 @@
           "name": "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CBT-001"
+          "design": "AGY-BG-001,CBT-001,BG-SUB-003"
         },
         {
           "id": "MAP-620b36d2077b",
@@ -73923,10 +73959,19 @@
           "name": "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CBT-001"
+          "design": "AGY-BG-001,CBT-001,BG-SUB-003"
+        },
+        {
+          "id": "MAP-61cb6f2a3704",
+          "line": 191,
+          "kind": "reviewed-selector",
+          "name": "TestBGSUB003_AgyIdleSubagentsPreservedAndParsed",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001,CBT-001,BG-SUB-003"
         }
       ],
-      "sha256": "e727d0eaff899656cd2f5b152b6c5b8bef4ac1abacbb8dfba6ef826ca06061ef"
+      "sha256": "8c4cfe6b176f07af030741b6a00e7c60e77b6f800a3ff3f0fffe6b84c875e855"
     },
     "mobileapp/src/screens/DetailHeaderBg.test.ts": {
       "layer": "L1",
@@ -73939,7 +73984,7 @@
           "name": "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CHP-002"
+          "design": "AGY-BG-001,CHP-002,BG-SUB-005"
         },
         {
           "id": "MAP-f3e98e331c64",
@@ -73948,7 +73993,7 @@
           "name": "AGY-BG-001 preserves error precedence and plain idle/working labels",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CHP-002"
+          "design": "AGY-BG-001,CHP-002,BG-SUB-005"
         },
         {
           "id": "MAP-596420700ef2",
@@ -73957,10 +74002,19 @@
           "name": "CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CHP-002"
+          "design": "AGY-BG-001,CHP-002,BG-SUB-005"
+        },
+        {
+          "id": "MAP-d2554f6ab428",
+          "line": 60,
+          "kind": "reviewed-selector",
+          "name": "BG-SUB-005 subagent-only bg_items use subagent wording and list every running item in alert body",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001,CHP-002,BG-SUB-005"
         }
       ],
-      "sha256": "a8081f082783e4f37b9fc71d78cfba77de9890d732bdc001bb9f1da17bde1b69"
+      "sha256": "9a079f6c19825dd1063a0feb3f365937f23aa1e06a6125366d216b49c3506160"
     },
     "internal/app/usagecmd_agent_test.go": {
       "layer": "L1",
@@ -74655,7 +74709,7 @@
           "name": "CBT-002 idle+bg shows amber background task bar and opens Live View on press",
           "dynamic": false,
           "layer": "L1",
-          "design": "CBT-002"
+          "design": "CBT-002,BG-SUB-005"
         },
         {
           "id": "MAP-123ba4bb00eb",
@@ -74664,7 +74718,7 @@
           "name": "CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",
           "dynamic": false,
           "layer": "L1",
-          "design": "CBT-002"
+          "design": "CBT-002,BG-SUB-005"
         },
         {
           "id": "MAP-69ffb1b660d4",
@@ -74673,10 +74727,19 @@
           "name": "CBT-002 read-only background task bar renders as non-pressable View",
           "dynamic": false,
           "layer": "L1",
-          "design": "CBT-002"
+          "design": "CBT-002,BG-SUB-005"
+        },
+        {
+          "id": "MAP-84db3ffb07db",
+          "line": 141,
+          "kind": "reviewed-selector",
+          "name": "BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CBT-002,BG-SUB-005"
         }
       ],
-      "sha256": "b4e4ba1e6f809f2786a35c5b1c4049d044814ea4ec243a747888736fe724704c"
+      "sha256": "3760bd5616c540cf4ad4606b655103f4ee018c3f553bfd935622eba609f05dd6"
     },
     "internal/app/hqworkspace_briefing_test.go": {
       "layer": "L1",
@@ -76148,6 +76211,22 @@
         }
       ],
       "sha256": "06eba4c22080d3c1af2bdd7d4b19905fe53353339e90999d589133116dfe1714"
+    },
+    "mobileapp/src/ui/StatusBadge.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-9547fed174a7",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "BG-SUB-005 idle+bg renders amber hourglass instead of green finished checkmark",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BG-SUB-005"
+        }
+      ],
+      "sha256": "267405043c686de1c3a6431eea53161455935854b2da0cf7de3ea431fe76e8cb"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

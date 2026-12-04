@@ -1070,7 +1070,8 @@ button.appr-opt { width: 100%; background: transparent; color: inherit; text-ali
   height: var(--live-strip-height); max-height: 100%; overflow: hidden;
   border-top: 1px solid var(--divider); background: var(--surface);
 }
-.live-summary { display: flex; align-items: center; gap: 10px; height: var(--live-strip-height); padding: 8px 18px; cursor: pointer; list-style: none; color: var(--fg2); font-size: 12px; }
+.live-summary { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: var(--live-strip-height); padding: 8px 18px; cursor: pointer; list-style: none; color: var(--fg2); font-size: 12px; }
+.live-summary-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .live-summary::-webkit-details-marker { display: none; }
 .live-summary:hover { background: var(--control); }
 .live-summary:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -3px; }
@@ -1080,6 +1081,13 @@ button.appr-opt { width: 100%; background: transparent; color: inherit; text-ali
 .live-bg-badge { color: #b45309; font-weight: 600; white-space: nowrap; flex: none; }
 [data-theme="dark"] .live-bg-badge { color: #fbbf24; }
 .live-bg-detail { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--fg2); }
+.live-bg-list { list-style: none; margin: 0; padding: 2px 0 2px 17px; display: flex; flex-direction: column; gap: 3px; }
+.live-bg-list[hidden] { display: none; }
+.live-bg-item { display: flex; align-items: baseline; gap: 7px; font-size: 11.5px; line-height: 1.4; min-width: 0; }
+.live-bg-dot { width: 5px; height: 5px; border-radius: 50%; background: #F59E0B; flex: none; transform: translateY(-1px); }
+.live-bg-label { color: var(--fg); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-bg-item-detail { color: var(--fg2); font-family: ui-monospace, Menlo, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-live[open] .live-bg-list { display: none; }
 .live-action { margin-left: auto; white-space: nowrap; flex: none; }
 .live-chevron { flex: none; }
 .chat-live[data-bg='1']:not([data-status='working']) .live-dot { background: #F59E0B; }

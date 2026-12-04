@@ -176,8 +176,19 @@ export function elapsedText(since: number | undefined, nowSec: number): string |
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor((s % 3600) / 60)}m`;
 }
 
-export function backgroundTaskLabel(count: number | undefined, lang: Lang): string {
-  const n = count && count > 1 ? count : 1;
+export function backgroundTaskLabel(
+  count: number | undefined,
+  lang: Lang,
+  items?: Agent['bg_items'],
+): string {
+  const n = count && count > 1 ? count : (items && items.length > 1 ? items.length : 1);
+  const allSubagents = !!(items && items.length > 0 && items.every(i => i.kind === 'subagent'));
+  if (allSubagents) {
+    if (lang === 'zh') {
+      return n > 1 ? `⧗ ${n} 个子代理并行运行中` : '⧗ 子代理运行中';
+    }
+    return n > 1 ? `⧗ ${n} subagents running` : '⧗ Subagent running';
+  }
   if (lang === 'zh') {
     return n > 1 ? `⧗ ${n} 个后台任务运行中` : '⧗ 后台任务运行中';
   }
@@ -746,7 +757,11 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     </View>
   ) : null;
 
-  const bgTitle = agent.bg ? backgroundTaskLabel(agent.bg_count, lang) : '';
+  const bgItems = agent.bg && agent.bg_items && agent.bg_items.length > 0 ? agent.bg_items : undefined;
+  const bgTitle = agent.bg ? backgroundTaskLabel(agent.bg_count, lang, bgItems) : '';
+  const bgSpokenSummary = bgItems
+    ? bgItems.map(it => (it.detail ? `${it.label} (${it.detail})` : it.label)).join(', ')
+    : agent.bg_text;
   const bgBannerContent = agent.bg && (
     <>
       <View style={styles.bgHeader}>
@@ -758,7 +773,25 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           </View>
         )}
       </View>
-      {!!agent.bg_text && (
+      {bgItems ? (
+        <View style={styles.bgItemList}>
+          {bgItems.map((item, idx) => (
+            <View key={`bg-item:${idx}:${item.label}`} testID="chat-bg-item" style={styles.bgItemRow}>
+              <View style={styles.bgItemDot} />
+              <View style={styles.bgItemTextWrap}>
+                <Text style={styles.bgItemLabel} numberOfLines={1} ellipsizeMode="tail">
+                  {item.label}
+                </Text>
+                {!!item.detail && (
+                  <Text style={[styles.bgItemDetail, {fontFamily}]} numberOfLines={1} ellipsizeMode="tail">
+                    {item.detail}
+                  </Text>
+                )}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : !!agent.bg_text && (
         <Text style={[styles.bgDetail, {fontFamily}]} numberOfLines={2} ellipsizeMode="tail">
           {agent.bg_text}
         </Text>
@@ -770,7 +803,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       <TouchableOpacity
         testID={TestIds.detail.chatBackground}
         accessibilityRole="button"
-        accessibilityLabel={[bgTitle, agent.bg_text, lang === 'zh' ? '展开实时画面' : 'Show live view'].filter(Boolean).join(', ')}
+        accessibilityLabel={[bgTitle, bgSpokenSummary, lang === 'zh' ? '展开实时画面' : 'Show live view'].filter(Boolean).join(', ')}
         onPress={toggleLiveOverlay}
         activeOpacity={0.7}
         style={styles.bgCard}>
@@ -780,7 +813,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       <View
         testID={TestIds.detail.chatBackground}
         accessible
-        accessibilityLabel={[bgTitle, agent.bg_text].filter(Boolean).join(', ')}
+        accessibilityLabel={[bgTitle, bgSpokenSummary].filter(Boolean).join(', ')}
         style={styles.bgCard}>
         {bgBannerContent}
       </View>
@@ -1056,6 +1089,12 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   bgAction: {flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0},
   bgActionText: {fontSize: 12, fontWeight: '500', color: readingColors(pal).link},
   bgDetail: {fontSize: 11.5, lineHeight: 16, color: pal.fg2},
+  bgItemList: {gap: 5, marginTop: 2},
+  bgItemRow: {flexDirection: 'row', alignItems: 'flex-start', gap: 7},
+  bgItemDot: {width: 6, height: 6, borderRadius: 3, backgroundColor: ERRORED_COLOR, marginTop: 5, flexShrink: 0},
+  bgItemTextWrap: {flex: 1, minWidth: 0, gap: 1},
+  bgItemLabel: {fontSize: 12, fontWeight: '500', lineHeight: 16, color: pal.fg},
+  bgItemDetail: {fontSize: 11, lineHeight: 15, color: pal.fg3},
   errorCard: {
     marginLeft: 48,
     marginTop: 2,

@@ -32,9 +32,12 @@ struct StatusBadge: View {
     // errored-idle: an amber ⚠ modifier replacing the green ✓ (the idle session
     // ended on an error). Never for non-idle states.
     var errored = false
+    // background-running: an amber hourglass modifier replacing the green ✓ when
+    // an idle session still owns in-flight subagents or background commands.
+    var bg = false
 
     var body: some View {
-        StatusBadgeContent(status: status, size: size, errored: errored, visibility: surfaceVisibility)
+        StatusBadgeContent(status: status, size: size, errored: errored, bg: bg, visibility: surfaceVisibility)
     }
 }
 
@@ -42,6 +45,7 @@ private struct StatusBadgeContent: View {
     let status: Status
     let size: CGFloat
     let errored: Bool
+    let bg: Bool
     /// Drives the working ring's rotation. Honours the system's Reduce Motion — a
     /// preference a glance tool has no business overriding.
     @State private var spin = false
@@ -56,8 +60,10 @@ private struct StatusBadgeContent: View {
         .frame(width: size, height: size)
     }
 
+    private var bgIdle: Bool { !errored && status == .idle && bg }
+
     @ViewBuilder private var base: some View {
-        if errored {
+        if errored || bgIdle {
             Circle().fill(Theme.Status.errored)
         } else if status == .waiting {
             RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).fill(status.color)
@@ -70,6 +76,9 @@ private struct StatusBadgeContent: View {
         if errored {
             Image(systemName: "exclamationmark")
                 .font(.system(size: size * 0.56, weight: .bold)).foregroundStyle(.white)
+        } else if bgIdle {
+            Image(systemName: "hourglass")
+                .font(.system(size: size * 0.50, weight: .bold)).foregroundStyle(.white)
         } else {
             switch status {
             case .waiting:
@@ -171,7 +180,7 @@ struct AgentAvatar: View {
         avatar
             .frame(width: Theme.Size.avatar, height: Theme.Size.avatar)
             .overlay(alignment: .bottomTrailing) {
-                StatusBadge(status: agent.state, errored: agent.errored)
+                StatusBadge(status: agent.state, errored: agent.errored, bg: agent.bg)
                     .overlay(badgeRing)
                     .offset(x: 4, y: 4)
             }

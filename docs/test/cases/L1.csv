@@ -1195,7 +1195,8 @@ LEG-cb6e250f7ce7,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,44,
 LEG-3c71a0253fa0,L1,Go core / CLI / server,internal/ghostty/taborder_test.go,59,Test,TestTabOrderErrorDoesNotExposeScriptOutput,False,legacy-not-retrospectively-reviewed
 LEG-08c3a16bf6be,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,5,Test,TestLastTabKeepsExactTrailingWhitespace,False,legacy-not-retrospectively-reviewed
 LEG-5432cbe27ad3,L1,Go core / CLI / server,internal/ghostty/title_identity_test.go,20,Test,TestScriptResultTokensKeepExistingContract,False,legacy-not-retrospectively-reviewed
-MAP-89567ea7ad2f,L1,reviewed implementation,internal/hook/agy_bg_test.go,14,reviewed-selector,TestAGYBG001_StopHookBackgroundLifecycle,False,AGY-BG-001
+MAP-89567ea7ad2f,L1,reviewed implementation,internal/hook/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_StopHookBackgroundLifecycle,False,"AGY-BG-001,BG-SUB-002"
+MAP-a45eb9d831ed,L1,reviewed implementation,internal/hook/agy_bg_test.go,86,reviewed-selector,TestBGSUB002_StopRecordsItemsAndSuppressesPrematureDoneNotify,False,"AGY-BG-001,BG-SUB-002"
 MAP-c198c413b198,L1,reviewed implementation,internal/hook/agy_test.go,158,reviewed-selector,TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle,False,"AGY-UX-004,ASI-001,AGY-003"
 LEG-85922709a9da,L1,Go core / CLI / server,internal/hook/background_test.go,12,Test,TestSummarizeBackground,False,legacy-not-retrospectively-reviewed
 LEG-52406ced4735,L1,Go core / CLI / server,internal/hook/background_test.go,58,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -2067,8 +2068,9 @@ LEG-0bef1403145f,L1,Go core / CLI / server,internal/radar/agents_test.go,303,Tes
 LEG-afdda8c6ed08,L1,Go core / CLI / server,internal/radar/agents_test.go,313,Test,TestCodexReadyComposerContradictsMisroutedWait,False,legacy-not-retrospectively-reviewed
 LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
-MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,"AGY-BG-001,CBT-001"
-MAP-620b36d2077b,L1,reviewed implementation,internal/radar/agy_bg_test.go,98,reviewed-selector,TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask,False,"AGY-BG-001,CBT-001"
+MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,"AGY-BG-001,CBT-001,BG-SUB-003"
+MAP-620b36d2077b,L1,reviewed implementation,internal/radar/agy_bg_test.go,98,reviewed-selector,TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask,False,"AGY-BG-001,CBT-001,BG-SUB-003"
+MAP-61cb6f2a3704,L1,reviewed implementation,internal/radar/agy_bg_test.go,191,reviewed-selector,TestBGSUB003_AgyIdleSubagentsPreservedAndParsed,False,"AGY-BG-001,CBT-001,BG-SUB-003"
 MAP-a7a1fb94c48b,L1,reviewed implementation,internal/radar/agy_queued_test.go,8,reviewed-selector,TestAQM001ParseAgyQueuedMessages,False,"AQM-001,CHP-001"
 MAP-a4c028d9b09f,L1,reviewed implementation,internal/radar/agy_queued_test.go,67,reviewed-selector,TestCHP001ParseAgyQueuedMessagesIgnoresScrollbackCitationsAndThoughts,False,"AQM-001,CHP-001"
 LEG-4d993460939a,L1,Go core / CLI / server,internal/radar/codex_idle_time_test.go,14,Test,TestCodexIdleMaintenanceDoesNotPromoteOldCompletion,False,legacy-not-retrospectively-reviewed
@@ -2302,6 +2304,7 @@ LEG-0c7cae9aa015,L1,Go core / CLI / server,internal/resume/resume_test.go,117,Te
 MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,24,reviewed-selector,TestMER001_DialectTranslationAndValidation,False,MER-001
 MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,80,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,MER-001
 MAP-6eba1c7c4673,L1,reviewed implementation,internal/server/error_alert_test.go,13,reviewed-selector,TestTER003_HubEmitsErrorAlertAndPushManagerRoutesToWaitingTokens,False,TER-003
+MAP-e9a28907cb3b,L1,Go core / CLI / server,internal/server/events_test.go,646,reviewed-selector,TestBGSUB004_BackgroundRunningWithholdsDoneAlertUntilSettled,False,BG-SUB-004
 MAP-15110b3634bc,L1,go:internal,internal/server/preview_test.go,40,reviewed-selector,TestPreviewSessionCreationSecurityAndValidation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
 MAP-9e4d34d81dfc,L1,go:internal,internal/server/preview_test.go,145,reviewed-selector,TestPreviewProxyAssetsRedirectsWebSocketAndIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
 MAP-65af79eb8b6c,L1,go:internal,internal/server/preview_test.go,361,reviewed-selector,TestPreviewHardeningBoundaryRedirectsAndProxyIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
@@ -2309,18 +2312,19 @@ MAP-3d678d3ceae3,L1,go:internal,internal/server/preview_test.go,540,reviewed-sel
 MAP-4837682697c5,L1,go:internal,internal/server/push_overhaul_test.go,26,reviewed-selector,TestLiveActivityWaiterSortingAndHeadlineAlignment,False,"LAN-002,LAN-003"
 MAP-86fd10e974d7,L1,go:internal,internal/server/push_overhaul_test.go,77,reviewed-selector,TestLiveActivityLifecycleSerializationAndEnd,False,"LAN-002,LAN-003"
 MAP-5f2ee8dc7afb,L1,go:internal,internal/server/push_overhaul_test.go,228,reviewed-selector,TestNotificationsIsolationBadgeDismissRenudgeAndError,False,"LAN-002,LAN-003"
-MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1342,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-64dc4ed231c5,L1,Browser,internal/server/web/app.test.cjs,1642,reviewed-selector,CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-0a95c0696f93,L1,Browser,internal/server/web/app.test.cjs,1695,reviewed-selector,SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-ee4f6246f06f,L1,Browser,internal/server/web/app.test.cjs,1747,reviewed-selector,SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-d871712e316b,L1,Browser,internal/server/web/app.test.cjs,1770,reviewed-selector,"SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-2238cb72873b,L1,Browser,internal/server/web/app.test.cjs,1805,reviewed-selector,SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-a6fcfb22ca57,L1,Browser,internal/server/web/app.test.cjs,1829,reviewed-selector,TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-4015313003d2,L1,Browser,internal/server/web/app.test.cjs,1898,reviewed-selector,AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-d177cececff5,L1,Browser,internal/server/web/app.test.cjs,1939,reviewed-selector,"WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-993aafdc0dc4,L1,Browser,internal/server/web/app.test.cjs,2049,reviewed-selector,"WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-7a344bad78bc,L1,Browser,internal/server/web/app.test.cjs,2082,reviewed-selector,"WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
-MAP-fc5ca8b74110,L1,Browser,internal/server/web/app.test.cjs,807,reviewed-selector,CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1342,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-64dc4ed231c5,L1,Browser,internal/server/web/app.test.cjs,1642,reviewed-selector,CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-0a95c0696f93,L1,Browser,internal/server/web/app.test.cjs,1695,reviewed-selector,SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-ee4f6246f06f,L1,Browser,internal/server/web/app.test.cjs,1747,reviewed-selector,SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-d871712e316b,L1,Browser,internal/server/web/app.test.cjs,1770,reviewed-selector,"SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-2238cb72873b,L1,Browser,internal/server/web/app.test.cjs,1805,reviewed-selector,SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-a6fcfb22ca57,L1,Browser,internal/server/web/app.test.cjs,1829,reviewed-selector,TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-4015313003d2,L1,Browser,internal/server/web/app.test.cjs,1898,reviewed-selector,AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-d177cececff5,L1,Browser,internal/server/web/app.test.cjs,1939,reviewed-selector,"WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-993aafdc0dc4,L1,Browser,internal/server/web/app.test.cjs,2049,reviewed-selector,"WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-7a344bad78bc,L1,Browser,internal/server/web/app.test.cjs,2082,reviewed-selector,"WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-fc5ca8b74110,L1,Browser,internal/server/web/app.test.cjs,807,reviewed-selector,CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+MAP-0c92799d514d,L1,Browser,internal/server/web/app.test.cjs,2141,reviewed-selector,BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
 MAP-3bd1a5cb9551,L1,reviewed implementation,internal/server/web/argv-reading.test.cjs,2,reviewed-selector,ARGV-001 browser uses,False,ARGV-001
 MAP-404c6c242668,L1,Browser,internal/server/web/documents.test.cjs,21,reviewed-selector,browser document model formats localized storage_full server guidance,False,"CPH-002,ACD-005"
 MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,WFP-001
@@ -2371,7 +2375,8 @@ LEG-3198aae41eb5,L1,Go core / CLI / server,internal/sessionpolicy/policy_test.go
 LEG-4616d2a0d24f,L1,Go core / CLI / server,internal/sessionpolicy/policy_test.go,132,Test,TestSameSecondReEnrollmentHasDistinctKnowledgeInterval,False,legacy-not-retrospectively-reviewed
 LEG-63be17adad60,L1,Go core / CLI / server,internal/sessionpolicy/scope_test.go,13,Test,TestCopiedThreadCannotInheritConsentOrExternalFence,False,legacy-not-retrospectively-reviewed
 LEG-56506e843cd8,L1,Go core / CLI / server,internal/sessionpolicy/scope_test.go,63,Test,TestIDOnlyRequestsFailOnForeignRecordedScope,False,legacy-not-retrospectively-reviewed
-LEG-ca6f3b862326,L1,Go core / CLI / server,internal/state/background_test.go,10,Test,TestBackgroundMarker,False,legacy-not-retrospectively-reviewed
+LEG-ca6f3b862326,L1,Go core / CLI / server,internal/state/background_test.go,8,Test,TestBackgroundMarker,False,legacy-not-retrospectively-reviewed
+MAP-5bf58654b4b5,L1,Go core / CLI / server,internal/state/background_test.go,56,reviewed-selector,TestBGSUB001_StructuredBackgroundItems,False,BG-SUB-001
 LEG-ddab946877a9,L1,Go core / CLI / server,internal/state/completion_test.go,9,Test,TestCompletionRequiresProducerEvidence,False,legacy-not-retrospectively-reviewed
 LEG-bb83038fb70e,L1,Go core / CLI / server,internal/state/cpu_test.go,5,Test,TestCPUWorking,False,legacy-not-retrospectively-reviewed
 LEG-f894c6031547,L1,Go core / CLI / server,internal/state/cpu_test.go,23,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -3520,56 +3525,56 @@ LEG-9317901a472a,L1,RN / mobile harness,mobileapp/src/api/requestAbort.test.ts,1
 LEG-95727cbfc7d0,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,4,it,decodes a fully populated agent,False,legacy-not-retrospectively-reviewed
 LEG-b118b4a2d386,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,27,it,decodes the errored-idle modifier,False,legacy-not-retrospectively-reviewed
 LEG-dc0cc85093ef,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,37,it,decodes the background-running modifier,False,legacy-not-retrospectively-reviewed
-LEG-c59ac37b6b7b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,49,it,"decodes the watched flag (a pinned plain pane → its own section, not RUNNING)",False,legacy-not-retrospectively-reviewed
-LEG-91b6e12127b1,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,56,it,applies defaults for an empty object,False,legacy-not-retrospectively-reviewed
-LEG-9bed6451af56,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,78,it,"defaults status to ""running"" when absent",False,legacy-not-retrospectively-reviewed
-LEG-5b3b9e881066,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,82,it,"defaults source to ""tmux"" when absent or empty",False,legacy-not-retrospectively-reviewed
-LEG-ee000436ecfd,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,88,it,coerces non-string string fields to empty string,False,legacy-not-retrospectively-reviewed
-LEG-35f3d0118b13,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,96,it,treats only the literal `true` as a boolean flag,False,legacy-not-retrospectively-reviewed
-LEG-6fcfdf40ba21,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,103,it,"keeps numeric fields only when numbers, else undefined",False,legacy-not-retrospectively-reviewed
-LEG-1db89832a434,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,110,it,"maps empty optional strings to undefined, not """"",False,legacy-not-retrospectively-reviewed
-LEG-fd1cc6787fca,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,118,it,preserves an unknown status string verbatim (cast),False,legacy-not-retrospectively-reviewed
-LEG-e1c992e3bf64,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,123,it,tolerates null/undefined raw input without throwing,False,legacy-not-retrospectively-reviewed
-LEG-f089bfaad5c5,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,130,it,ignores unknown extra fields,False,legacy-not-retrospectively-reviewed
-LEG-481c3615ab25,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,138,it,uses pane_id when present,False,legacy-not-retrospectively-reviewed
-LEG-52b5a426a4a8,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,143,it,falls back to a composite identity when pane_id is empty,False,legacy-not-retrospectively-reviewed
-LEG-4755d4d8e9a2,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,154,it,uses literal undefined in the composite when optionals are absent,False,legacy-not-retrospectively-reviewed
-LEG-0fc997b648dd,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,162,it,prefers the task when present,False,legacy-not-retrospectively-reviewed
-LEG-e694ece32954,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,167,it,"for a tmux agent (no task) uses session, then loc",False,legacy-not-retrospectively-reviewed
-LEG-2a5096966da7,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,172,it,"returns """" for a bare tmux agent with no task/session/loc",False,legacy-not-retrospectively-reviewed
-LEG-ad264619e901,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,176,it,"for a native agent (no task) uses project, then terminal",False,legacy-not-retrospectively-reviewed
-LEG-2e43c44a8c3b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,182,it,task wins even for a native agent,False,legacy-not-retrospectively-reviewed
-LEG-eefafa0afc48,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,189,it,"for a native agent returns the terminal (or """")",False,legacy-not-retrospectively-reviewed
-LEG-a24f4a06f3f5,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,196,it,"for a tmux agent joins session and pane_id with "" · """,False,legacy-not-retrospectively-reviewed
-LEG-571de685a8e3,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,201,it,falls back to loc when session is empty,False,legacy-not-retrospectively-reviewed
-LEG-3890f82a700a,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,206,it,omits the pane suffix when pane_id is empty,False,legacy-not-retrospectively-reviewed
-LEG-8e88bc2e44cb,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,211,it,"returns """" for an empty tmux agent",False,legacy-not-retrospectively-reviewed
-LEG-b753224112c9,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,229,it,stays quiet while healthy,False,legacy-not-retrospectively-reviewed
-LEG-7720ae6870ed,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,233,it,reddens when the safety guard is missing,False,legacy-not-retrospectively-reviewed
-LEG-10b7ccfd29c0,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,240,it,"reddens on a low battery, not merely on battery",False,legacy-not-retrospectively-reviewed
-LEG-1741b45181cf,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,248,it,reddens when the setting cannot be read and gtmux may have it on,False,legacy-not-retrospectively-reviewed
-LEG-ca01c855a42d,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,257,it,reddens when the setting lapsed,False,legacy-not-retrospectively-reviewed
-LEG-83706f8ee04c,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,264,it,tolerates the fields Go omits,False,legacy-not-retrospectively-reviewed
-LEG-54756d450cf7,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,284,it,carries branch from a plain pane in a repo,False,legacy-not-retrospectively-reviewed
-LEG-d12e519b24ab,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,288,it,leaves branch undefined outside a repo,False,legacy-not-retrospectively-reviewed
-LEG-700da6a478d1,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,294,it,keeps project as the cwd for display,False,legacy-not-retrospectively-reviewed
-LEG-910b5054e3ee,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,306,test,a title someone chose wins,False,legacy-not-retrospectively-reviewed
-LEG-f7551410b630,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,310,test,a title that is a whole path is not a name either,False,legacy-not-retrospectively-reviewed
-LEG-8738c15d289b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,317,test,a title that is just the command is not a name,False,legacy-not-retrospectively-reviewed
-LEG-dd4a4b13c974,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,322,test,"a window name counts, unless tmux auto-renamed it to the command",False,legacy-not-retrospectively-reviewed
-LEG-1edd4c93af85,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,327,test,"a shell in a repo is named by the repo, whatever subdirectory it sits in",False,legacy-not-retrospectively-reviewed
-LEG-e66d53c896b7,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,331,test,outside a repo it is the folder,False,legacy-not-retrospectively-reviewed
-LEG-e9c7f26b920f,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,336,test,"with nothing else it is still the command, which is at least true",False,legacy-not-retrospectively-reviewed
-LEG-5bc6f4a07b1e,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,344,test,"role, not name, identifies HQ; plain panes never inherit it",False,legacy-not-retrospectively-reviewed
-LEG-79d9505b2fe2,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,352,test,only the confirmed legacy default expands; custom names and targeting survive,False,legacy-not-retrospectively-reviewed
-LEG-ff2631414944,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,370,test,adoptable is decoded from the core and nothing else,False,legacy-not-retrospectively-reviewed
-LEG-d10f013ffd4a,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,375,test,"an adoptable session names the command, in both languages",False,legacy-not-retrospectively-reviewed
-LEG-a621fb256ca6,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,379,test,one adopt would refuse only says it is read-only,False,legacy-not-retrospectively-reviewed
-LEG-1a8df4d0531e,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,391,test,session_id is decoded and keys the row,False,legacy-not-retrospectively-reviewed
-LEG-37addcbbf49b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,396,test,a native row is the same row only by its conversation id,False,legacy-not-retrospectively-reviewed
-LEG-0887da3ab80a,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,402,test,a tmux row is still the same row by its pane,False,legacy-not-retrospectively-reviewed
-LEG-f05e2dc122cb,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,410,test,native Codex scope separates equal IDs and creation does not claim current control,False,legacy-not-retrospectively-reviewed
-LEG-7b893fcb77af,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,419,test,"launch host is historical display metadata, not an input permission",False,legacy-not-retrospectively-reviewed
+LEG-c59ac37b6b7b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,64,it,"decodes the watched flag (a pinned plain pane → its own section, not RUNNING)",False,legacy-not-retrospectively-reviewed
+LEG-91b6e12127b1,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,71,it,applies defaults for an empty object,False,legacy-not-retrospectively-reviewed
+LEG-9bed6451af56,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,93,it,"defaults status to ""running"" when absent",False,legacy-not-retrospectively-reviewed
+LEG-5b3b9e881066,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,97,it,"defaults source to ""tmux"" when absent or empty",False,legacy-not-retrospectively-reviewed
+LEG-ee000436ecfd,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,103,it,coerces non-string string fields to empty string,False,legacy-not-retrospectively-reviewed
+LEG-35f3d0118b13,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,111,it,treats only the literal `true` as a boolean flag,False,legacy-not-retrospectively-reviewed
+LEG-6fcfdf40ba21,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,118,it,"keeps numeric fields only when numbers, else undefined",False,legacy-not-retrospectively-reviewed
+LEG-1db89832a434,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,125,it,"maps empty optional strings to undefined, not """"",False,legacy-not-retrospectively-reviewed
+LEG-fd1cc6787fca,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,133,it,preserves an unknown status string verbatim (cast),False,legacy-not-retrospectively-reviewed
+LEG-e1c992e3bf64,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,138,it,tolerates null/undefined raw input without throwing,False,legacy-not-retrospectively-reviewed
+LEG-f089bfaad5c5,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,145,it,ignores unknown extra fields,False,legacy-not-retrospectively-reviewed
+LEG-481c3615ab25,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,153,it,uses pane_id when present,False,legacy-not-retrospectively-reviewed
+LEG-52b5a426a4a8,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,158,it,falls back to a composite identity when pane_id is empty,False,legacy-not-retrospectively-reviewed
+LEG-4755d4d8e9a2,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,169,it,uses literal undefined in the composite when optionals are absent,False,legacy-not-retrospectively-reviewed
+LEG-0fc997b648dd,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,177,it,prefers the task when present,False,legacy-not-retrospectively-reviewed
+LEG-e694ece32954,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,182,it,"for a tmux agent (no task) uses session, then loc",False,legacy-not-retrospectively-reviewed
+LEG-2a5096966da7,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,187,it,"returns """" for a bare tmux agent with no task/session/loc",False,legacy-not-retrospectively-reviewed
+LEG-ad264619e901,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,191,it,"for a native agent (no task) uses project, then terminal",False,legacy-not-retrospectively-reviewed
+LEG-2e43c44a8c3b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,197,it,task wins even for a native agent,False,legacy-not-retrospectively-reviewed
+LEG-eefafa0afc48,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,204,it,"for a native agent returns the terminal (or """")",False,legacy-not-retrospectively-reviewed
+LEG-a24f4a06f3f5,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,211,it,"for a tmux agent joins session and pane_id with "" · """,False,legacy-not-retrospectively-reviewed
+LEG-571de685a8e3,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,216,it,falls back to loc when session is empty,False,legacy-not-retrospectively-reviewed
+LEG-3890f82a700a,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,221,it,omits the pane suffix when pane_id is empty,False,legacy-not-retrospectively-reviewed
+LEG-8e88bc2e44cb,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,226,it,"returns """" for an empty tmux agent",False,legacy-not-retrospectively-reviewed
+LEG-b753224112c9,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,244,it,stays quiet while healthy,False,legacy-not-retrospectively-reviewed
+LEG-7720ae6870ed,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,248,it,reddens when the safety guard is missing,False,legacy-not-retrospectively-reviewed
+LEG-10b7ccfd29c0,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,255,it,"reddens on a low battery, not merely on battery",False,legacy-not-retrospectively-reviewed
+LEG-1741b45181cf,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,263,it,reddens when the setting cannot be read and gtmux may have it on,False,legacy-not-retrospectively-reviewed
+LEG-ca01c855a42d,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,272,it,reddens when the setting lapsed,False,legacy-not-retrospectively-reviewed
+LEG-83706f8ee04c,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,279,it,tolerates the fields Go omits,False,legacy-not-retrospectively-reviewed
+LEG-54756d450cf7,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,299,it,carries branch from a plain pane in a repo,False,legacy-not-retrospectively-reviewed
+LEG-d12e519b24ab,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,303,it,leaves branch undefined outside a repo,False,legacy-not-retrospectively-reviewed
+LEG-700da6a478d1,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,309,it,keeps project as the cwd for display,False,legacy-not-retrospectively-reviewed
+LEG-910b5054e3ee,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,321,test,a title someone chose wins,False,legacy-not-retrospectively-reviewed
+LEG-f7551410b630,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,325,test,a title that is a whole path is not a name either,False,legacy-not-retrospectively-reviewed
+LEG-8738c15d289b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,332,test,a title that is just the command is not a name,False,legacy-not-retrospectively-reviewed
+LEG-dd4a4b13c974,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,337,test,"a window name counts, unless tmux auto-renamed it to the command",False,legacy-not-retrospectively-reviewed
+LEG-1edd4c93af85,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,342,test,"a shell in a repo is named by the repo, whatever subdirectory it sits in",False,legacy-not-retrospectively-reviewed
+LEG-e66d53c896b7,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,346,test,outside a repo it is the folder,False,legacy-not-retrospectively-reviewed
+LEG-e9c7f26b920f,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,351,test,"with nothing else it is still the command, which is at least true",False,legacy-not-retrospectively-reviewed
+LEG-5bc6f4a07b1e,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,359,test,"role, not name, identifies HQ; plain panes never inherit it",False,legacy-not-retrospectively-reviewed
+LEG-79d9505b2fe2,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,367,test,only the confirmed legacy default expands; custom names and targeting survive,False,legacy-not-retrospectively-reviewed
+LEG-ff2631414944,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,385,test,adoptable is decoded from the core and nothing else,False,legacy-not-retrospectively-reviewed
+LEG-d10f013ffd4a,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,390,test,"an adoptable session names the command, in both languages",False,legacy-not-retrospectively-reviewed
+LEG-a621fb256ca6,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,394,test,one adopt would refuse only says it is read-only,False,legacy-not-retrospectively-reviewed
+LEG-1a8df4d0531e,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,406,test,session_id is decoded and keys the row,False,legacy-not-retrospectively-reviewed
+LEG-37addcbbf49b,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,411,test,a native row is the same row only by its conversation id,False,legacy-not-retrospectively-reviewed
+LEG-0887da3ab80a,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,417,test,a tmux row is still the same row by its pane,False,legacy-not-retrospectively-reviewed
+LEG-f05e2dc122cb,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,425,test,native Codex scope separates equal IDs and creation does not claim current control,False,legacy-not-retrospectively-reviewed
+LEG-7b893fcb77af,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,434,test,"launch host is historical display metadata, not an input permission",False,legacy-not-retrospectively-reviewed
 MAP-c796b56b9ecf,L1,reviewed implementation,mobileapp/src/api/uploadState.test.ts,23,reviewed-selector,real byte progress stays distinct from processing and saved completion,False,MPU-003
 MAP-05bf7e503d9f,L1,reviewed implementation,mobileapp/src/api/uploadState.test.ts,47,reviewed-selector,unknown and invalid byte totals stay indeterminate rather than fabricating a percentage,False,MPU-003
 MAP-95663f9b385e,L1,reviewed implementation,mobileapp/src/api/uploadState.test.ts,65,reviewed-selector,a fully transferred file refused by the server never reports a successful save,False,MPU-003
@@ -3803,9 +3808,10 @@ MAP-b08f96dd2b62,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.ts
 MAP-a0929d9db228,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,372,reviewed-selector,"toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",False,"BRU-002,AUD-003"
 MAP-7211e53ded92,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,419,reviewed-selector,"never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",False,"BRU-002,AUD-003"
 MAP-87b43653126a,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,476,reviewed-selector,"allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",False,"BRU-002,AUD-003"
-MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,"AGY-BG-001,CHP-002"
-MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,"AGY-BG-001,CHP-002"
-MAP-596420700ef2,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,39,reviewed-selector,CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context,False,"AGY-BG-001,CHP-002"
+MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,"AGY-BG-001,CHP-002,BG-SUB-005"
+MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,"AGY-BG-001,CHP-002,BG-SUB-005"
+MAP-596420700ef2,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,39,reviewed-selector,CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context,False,"AGY-BG-001,CHP-002,BG-SUB-005"
+MAP-d2554f6ab428,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,60,reviewed-selector,BG-SUB-005 subagent-only bg_items use subagent wording and list every running item in alert body,False,"AGY-BG-001,CHP-002,BG-SUB-005"
 MAP-8af14b50c2bd,L1,reviewed implementation,mobileapp/src/screens/HQOverview.onHold.test.tsx,13,reviewed-selector,HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold,False,HCS-004
 MAP-7b1133d96020,L1,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,60,reviewed-selector,"HOB-002 Needs input cards inside HQOverview omit redundant Your reply needed stamp while preserving question, reason, and tap",False,HOB-002
 MAP-ce4b9f99f200,L1,RN / mobile harness,mobileapp/src/screens/HQResourceCards.test.tsx,71,reviewed-selector,"HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note",False,HOB-001
@@ -3988,9 +3994,10 @@ LEG-4386362cb604,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,62,
 LEG-4b5a90342a0d,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,78,test,bulk call folding includes single/two-call runs and stays independent of turns,False,legacy-not-retrospectively-reviewed
 MAP-5391c4745730,L1,RN / mobile harness,mobileapp/src/ui/AgentAvatar.test.tsx,8,reviewed-selector,jest.clearAllTimers(),False,ENG-003
 MAP-14b7fe9de0a8,L1,RN / mobile harness,mobileapp/src/ui/AgentRow.test.tsx,148,reviewed-selector,UCP-004 native non-desktop rows render localized External badge instead of raw native,False,UCP-004
-MAP-3136794a8381,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,51,reviewed-selector,CBT-002 idle+bg shows amber background task bar and opens Live View on press,False,CBT-002
-MAP-123ba4bb00eb,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,81,reviewed-selector,"CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",False,CBT-002
-MAP-69ffb1b660d4,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,124,reviewed-selector,CBT-002 read-only background task bar renders as non-pressable View,False,CBT-002
+MAP-3136794a8381,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,51,reviewed-selector,CBT-002 idle+bg shows amber background task bar and opens Live View on press,False,"CBT-002,BG-SUB-005"
+MAP-123ba4bb00eb,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,81,reviewed-selector,"CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",False,"CBT-002,BG-SUB-005"
+MAP-69ffb1b660d4,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,124,reviewed-selector,CBT-002 read-only background task bar renders as non-pressable View,False,"CBT-002,BG-SUB-005"
+MAP-84db3ffb07db,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,141,reviewed-selector,BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item,False,"CBT-002,BG-SUB-005"
 MAP-32c479f05777,L1,reviewed implementation,mobileapp/src/ui/ChatView.error.test.tsx,22,reviewed-selector,"TER-005 ChatView renders trailing error card with error_text, invokes Retry and View Terminal, and hides when cleared",False,TER-005
 MAP-e67a24f426f9,L1,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,99,reviewed-selector,CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent,False,CHP-003
 MAP-0ba7c8f984ef,L1,RN / mobile harness,mobileapp/src/ui/ChatView.liveElapsed.test.tsx,32,reviewed-selector,jest.clearAllTimers(),False,ENG-003
@@ -4005,6 +4012,7 @@ MAP-93a1e8d10ed2,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.
 MAP-cdd62e16434a,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,92,reviewed-selector,supports bold/italic bare loopback URLs and dispatches to updated openPreview after route switch,False,"LWP-004,AUD-002"
 MAP-598cdf17b8d3,L1,RN / mobile harness,mobileapp/src/ui/RangeText.test.tsx,160,reviewed-selector,CUA-002 angle-bracket and bare URLs serialize flat link runs in native RangeText and open native browser,False,CUA-002
 MAP-35f4d0652f42,L1,RN / mobile harness,mobileapp/src/ui/SessionDisplayMenu.test.tsx,116,reviewed-selector,UCP-004 original width option uses polished sentence-case English and spacing-clean Chinese copy,False,UCP-004
+MAP-9547fed174a7,L1,mobile:jest,mobileapp/src/ui/StatusBadge.test.tsx,8,reviewed-selector,BG-SUB-005 idle+bg renders amber hourglass instead of green finished checkmark,False,BG-SUB-005
 MAP-090916146c59,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,36,reviewed-selector,"UCP-004 TextPromptModal syncs defaultValue, focuses input, and reports confirm or cancel",False,UCP-004
 MAP-725936e3ae95,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,81,reviewed-selector,UCP-004 AttachSheet and ShareDeliverySheet avoid nested tap-stopper buttons and localize copy label,False,UCP-004
 MAP-909990f1977e,L1,reviewed implementation,mobileapp/src/ui/UICopyPolish.test.tsx,129,reviewed-selector,UCP-004 TasksSheet passes running.length to the Running group header,False,UCP-004

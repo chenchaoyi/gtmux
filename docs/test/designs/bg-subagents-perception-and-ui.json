@@ -1,0 +1,82 @@
+{
+  "id": "bg-subagents-perception-and-ui",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Preserve Antigravity parallel subagent background markers (N subagent(s) and Agent(...) rows), expose structured bg_items across state/hook/radar/API, suppress premature done alerts while bg is active, upgrade idle+bg StatusBadge to amber hourglass across Mobile/macOS/Web, and render parallel running lists in Mobile ChatView and Web Chat.",
+    "notes": "Covers Go L1 unit tests (state, hook, radar, server), Mobile Jest tests (StatusBadge, ChatView, DetailHeaderBg, api/types), and Web Node harness tests (app.test.cjs). Real device visual confirmation is out of scope for unit tests."
+  },
+  "cases": [
+    {
+      "id": "BG-SUB-001",
+      "layer": "L1",
+      "description": "State marker stores and reads structured bg_items while remaining backward compatible with legacy TSV markers",
+      "setup": "Isolated gtmux state directory in internal/state/background_test.go.",
+      "action": "Write multi-item background markers via WriteBackgroundItems and legacy TSV markers via WriteBackground, then read via both ReadBackgroundDetail and ReadBackground.",
+      "expected": "ReadBackgroundDetail returns count, primary label, and all ordered BackgroundItem entries (kind, label, detail); ReadBackground returns matching count and label for both JSON and legacy TSV markers; count <= 0 removes the marker.",
+      "planned_files": [
+        "internal/state/background_test.go"
+      ]
+    },
+    {
+      "id": "BG-SUB-002",
+      "layer": "L1",
+      "description": "Antigravity Stop hook records all active subagents/tasks as bg_items and suppresses premature desktop done notifications while bgCount > 0",
+      "setup": "Synthetic Antigravity transcript with multiple invoke_subagent launches and a run_command background task, plus desktop notify capture stub in internal/hook/agy_bg_test.go.",
+      "action": "Run Stop hook with fullyIdle:false while subagents are active, then Stop with fullyIdle:true after completion.",
+      "expected": "Stop with active subagents writes all items to state with kind=\"subagent\"/\"task\" and suppresses desktop done notification; Stop with fullyIdle:true clears background state and allows the done notification.",
+      "planned_files": [
+        "internal/hook/agy_bg_test.go"
+      ]
+    },
+    {
+      "id": "BG-SUB-003",
+      "layer": "L1",
+      "description": "Antigravity radar reconciler recognizes N subagent(s) (including narrow soft-wrap) and Agent(...) live banners without clearing disk bg markers",
+      "setup": "Captured Antigravity idle TUI frames containing `? for shortcuts`, soft-wrapped `3 subage\\nnt(s)`, `\u25cf Agent(research: ...) \u00b7 Gemini 4 Neon Reading file \u00b7 1m50s` rows, combined task+subagent frames, and settled zero frames in internal/radar/agy_bg_test.go.",
+      "action": "Run radar detection / reconcileAgyBackground against idle frames with an existing disk bg marker and without one.",
+      "expected": "Subagent-only idle frames keep bg=true, report bg_count=3 and 3 structured bg_items (kind=\"subagent\") with live details, and do not call ClearBackground; combined frames sum tasks + subagents; settled frames without tasks or subagents clear stale markers.",
+      "planned_files": [
+        "internal/radar/agy_bg_test.go"
+      ]
+    },
+    {
+      "id": "BG-SUB-004",
+      "layer": "L1",
+      "description": "Server completion alert hub withholds premature done push alerts while a.Bg is true and emits done once background work settles",
+      "setup": "Hub tick test in internal/server/events_test.go transitioning a pane from working to confirmed idle with bg=true, then to confirmed idle with bg=false.",
+      "action": "Tick the hub through working -> confirmed idle+bg -> confirmed idle (bg=false).",
+      "expected": "No done alert is emitted while bg=true; once bg clears on confirmed idle, the armed completion emits exactly one done alert.",
+      "planned_files": [
+        "internal/server/events_test.go"
+      ]
+    },
+    {
+      "id": "BG-SUB-005",
+      "layer": "L1",
+      "description": "Mobile types, StatusBadge, DetailHeaderBg, and ChatView surface amber idle+bg badge and structured parallel subagent list",
+      "setup": "Jest unit tests in mobileapp/src/api/types.test.ts, mobileapp/src/ui/ChatView.backgroundTask.test.tsx, mobileapp/src/screens/DetailHeaderBg.test.ts, and mobileapp/src/ui/StatusBadge.test.tsx.",
+      "action": "Parse bg_items in toAgent, render StatusBadge with status='idle' and bg=true vs plain idle, format detailHeaderSubtitle/detailHeaderAlertBody, and render ChatView with 3 parallel subagent bg_items.",
+      "expected": "toAgent preserves valid bg_items; idle+bg StatusBadge renders amber fill without the green finished checkmark; ChatView shows subagent-aware heading and renders all 3 parallel subagent labels and live details; plain bg_text fallback still works.",
+      "planned_files": [
+        "mobileapp/src/api/types.test.ts",
+        "mobileapp/src/screens/DetailHeaderBg.test.ts",
+        "mobileapp/src/ui/ChatView.backgroundTask.test.tsx",
+        "mobileapp/src/ui/StatusBadge.test.tsx"
+      ]
+    },
+    {
+      "id": "BG-SUB-006",
+      "layer": "L1",
+      "description": "Web badgeSVG and Chat live panel render amber idle+bg hourglass badge and structured parallel bg_items list",
+      "setup": "Node DOM harness in internal/server/web/app.test.cjs with an idle Antigravity agent carrying 3 subagent bg_items.",
+      "action": "Render radar row avatar badge and open focused chat view for the agent.",
+      "expected": "Avatar badge uses amber #F59E0B hourglass SVG instead of green checkmark; Chat live panel displays subagent-aware heading and renders all 3 bg_items labels and details.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "f17399a95a1208e6916ffeee64834fbbc7836ec232b471579bcb1b19d9f2d9d4"
+}

@@ -85,6 +85,7 @@ export interface Agent {
   bg?: boolean;
   bg_count?: number;
   bg_text?: string;
+  bg_items?: BackgroundItem[];
   queued_prompts?: string[];
   // watched (tiered-pane-control): a user-promoted PLAIN pane, not an agent — no
   // agent status. Absent/false for agent rows.
@@ -94,6 +95,27 @@ export interface Agent {
 // PaneRow mirrors `gtmux panes --json` (GET /api/panes) — EVERY tmux pane, tiered
 // agent/plain (tiered-pane-control). The superset of Agent used by the pane browser
 // and the Detail neighbor strip; focus/send/attach work on any of them.
+export interface BackgroundItem {
+  kind?: 'subagent' | 'task';
+  label: string;
+  detail?: string;
+}
+
+function parseBgItems(raw: unknown): BackgroundItem[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const out: BackgroundItem[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const rec = entry as Record<string, unknown>;
+    const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+    const detail = typeof rec.detail === 'string' ? rec.detail.trim() : '';
+    if (!label && !detail) continue;
+    const kind = rec.kind === 'subagent' ? 'subagent' : rec.kind === 'task' ? 'task' : undefined;
+    out.push({kind, label: label || detail, detail: detail || undefined});
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 export interface PaneRow {
   pane_id: string;
   loc: string;
@@ -233,6 +255,7 @@ export function toAgent(raw: any): Agent {
     bg: b('bg') || undefined,
     bg_count: n('bg_count'),
     bg_text: s('bg_text') || undefined,
+    bg_items: parseBgItems(raw?.bg_items),
     queued_prompts: Array.isArray(raw?.queued_prompts)
       ? raw.queued_prompts.filter((x: unknown): x is string => typeof x === 'string' && x.trim() !== '')
       : undefined,
