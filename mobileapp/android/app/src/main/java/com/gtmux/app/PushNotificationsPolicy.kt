@@ -1,13 +1,12 @@
 package com.gtmux.app
 
-import org.json.JSONObject
-
 object PushNotificationsPolicy {
   const val CHANNEL_WAITING = "gtmux-waiting"
   const val CHANNEL_DONE = "gtmux-done"
   const val CHANNEL_STATUS = "gtmux-status"
 
   private val PANE_RE = Regex("%[0-9]+")
+  private val AT_RE = Regex("\"at\"\\s*:\\s*(\\d+)")
   private val ALLOWED_KINDS = setOf("waiting", "done", "error")
 
   fun channelForKind(kind: String): String =
@@ -42,7 +41,7 @@ object PushNotificationsPolicy {
   fun evictOldestTapNonces(entries: Map<String, String>, maxKeep: Int = 63): List<String> {
     if (entries.size <= maxKeep) return emptyList()
     val sorted = entries.entries.sortedBy { (_, raw) ->
-      runCatching { JSONObject(raw).optLong("at", 0L) }.getOrDefault(0L)
+      AT_RE.find(raw)?.groupValues?.getOrNull(1)?.toLongOrNull() ?: 0L
     }
     return sorted.take(entries.size - maxKeep).map { it.key }
   }
