@@ -3,6 +3,7 @@ package hq
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strings"
 	"testing"
 )
 
@@ -55,4 +56,21 @@ func charterFingerprint() string {
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil))[:16]
+}
+
+func TestMER004_PlaybookTeachesRoutingAndGearShift(t *testing.T) {
+	for _, lang := range []string{"en", "zh"} {
+		dispatchDoc := playbookText(lang, "dispatch.md")
+		for _, token := range []string{"gtmux route resolve", "--preset", "--effort", "gtmux spawn --oneshot --preset deep"} {
+			if !strings.Contains(dispatchDoc, token) {
+				t.Errorf("playbook %s/dispatch.md missing %q", lang, token)
+			}
+		}
+		startupDoc := playbookText(lang, "startup.md")
+		for _, token := range []string{"cruise", "--temporary", "--reset-default"} {
+			if !strings.Contains(startupDoc, token) {
+				t.Errorf("playbook %s/startup.md missing %q", lang, token)
+			}
+		}
+	}
 }

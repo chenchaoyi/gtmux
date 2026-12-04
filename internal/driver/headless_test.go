@@ -3,6 +3,8 @@ package driver
 import (
 	"strings"
 	"testing"
+
+	"github.com/chenchaoyi/gtmux/internal/routing"
 )
 
 func TestHeadlessRegistration(t *testing.T) {
@@ -36,6 +38,41 @@ func TestHeadlessArgs(t *testing.T) {
 	got = strings.Join(codexHeadless.Args("fix the bug", ""), " ")
 	if got != "codex exec --json fix the bug" {
 		t.Errorf("codex args = %q", got)
+	}
+}
+
+func TestMER002_HeadlessArgsForEffortAndOptions(t *testing.T) {
+	cArgs, err := claudeHeadless.ArgsFor("audit diff", routing.Profile{
+		Agent:  "claude",
+		Model:  "opus",
+		Effort: "high",
+	})
+	if err != nil {
+		t.Fatalf("claude ArgsFor failed: %v", err)
+	}
+	if got := strings.Join(cArgs, " "); got != "claude -p audit diff --output-format stream-json --verbose --model opus --effort high" {
+		t.Fatalf("claude ArgsFor = %q", got)
+	}
+
+	xArgs, err := codexHeadless.ArgsFor("audit diff", routing.Profile{
+		Agent:           "codex",
+		Model:           "gpt-5.4",
+		Effort:          "xhigh",
+		ProviderProfile: "work",
+		ExtraArgs:       []string{"-c", `service_tier="fast"`},
+	})
+	if err != nil {
+		t.Fatalf("codex ArgsFor failed: %v", err)
+	}
+	got := strings.Join(xArgs, " ")
+	for _, want := range []string{"-m gpt-5.4", `-c model_reasoning_effort="xhigh"`, "-p work", `-c service_tier="fast"`, "audit diff"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("codex ArgsFor %q missing %q", got, want)
+		}
+	}
+
+	if _, err := claudeHeadless.ArgsFor("audit", routing.Profile{Agent: "claude", Effort: "bogus"}); err == nil {
+		t.Fatal("expected error for invalid claude effort")
 	}
 }
 

@@ -78,6 +78,10 @@ func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'
 // program is not something gtmux does. The old stamped window, if any, is unstamped
 // FIRST, so the next resolve (and every wake) finds the new pane and only it.
 func launchHQAt(kind, target, agentCmd string) int {
+	return launchHQAtWithGear(kind, target, agentCmd, "", "", "")
+}
+
+func launchHQAtWithGear(kind, target, agentCmd, preset, model, effort string) int {
 	if live := hqpane.Find(); live != "" && hqAgentAlive(live) {
 		diag.Did("act.hq.start", target, diag.Refused, "HQ is already running elsewhere", "reason", "running", "at", live)
 		where := hqWhere(live)
@@ -118,7 +122,11 @@ func launchHQAt(kind, target, agentCmd string) int {
 			return 1
 		}
 	}
-	rawCmd := hqLaunchOptions(resolveHQLaunchAgent(agentCmd))
+	rawCmd, _, _, gearErr := resolveHQLaunchCommand(agentCmd, preset, model, effort)
+	if gearErr != nil {
+		i18n.Sae("gtmux hq: "+gearErr.Error(), "gtmux hq: "+gearErr.Error())
+		return 2
+	}
 	cleared := hqpane.ClearStamps()
 	for _, old := range cleared {
 		if old != pane {

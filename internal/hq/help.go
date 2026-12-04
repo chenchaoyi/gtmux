@@ -21,6 +21,9 @@ type HelpFlag struct {
 func HelpFlags() []HelpFlag {
 	return []HelpFlag{
 		{Name: "--agent CMD", EN: "Choose the HQ agent, e.g. codex", ZH: "指定 HQ 使用的 agent，如 codex", section: 0},
+		{Name: "--preset NAME", EN: "Choose HQ gear preset (default: cruise)", ZH: "指定 HQ 档位预设（默认 cruise 巡航档）", section: 0},
+		{Name: "--model MODEL", EN: "Override HQ model (with start or --rotate)", ZH: "指定 HQ 模型（启动或 --rotate 时生效）", section: 0},
+		{Name: "--effort LEVEL", EN: "Override HQ reasoning effort (low/medium/high/xhigh/max)", ZH: "指定 HQ 推理强度（如 low/medium/high/xhigh/max）", section: 0},
 		{Name: "--here", EN: "Start in the current pane", ZH: "在当前窗格启动", section: 0},
 		{Name: "--pane %N", EN: "Start in an empty shell pane", ZH: "在指定的空闲 shell 窗格启动", section: 0},
 		{Name: "--new-pane", EN: "Start in a new split pane", ZH: "拆分新窗格并启动", section: 0},
@@ -32,7 +35,10 @@ func HelpFlags() []HelpFlag {
 		{Name: "--import PATH", EN: "Restore a full backup; stop HQ first", ZH: "恢复完整备份，需先退出 HQ", section: 2},
 		{Name: "migrate --help", EN: "Select content to move to another Mac", ZH: "查看换机迁移方法，按需选择内容", section: 2},
 		{Name: "--refresh-rules", EN: "Update managed rules only; leave sessions alone", ZH: "只更新受管规则，不操作会话", section: 3},
-		{Name: "--rotate", EN: "Request rotation after the current turn", ZH: "申请在当前回合结束后轮换会话", section: 3},
+		{Name: "--rotate", EN: "Request rotation after the current turn (add --preset/--model/--effort to shift gear)", ZH: "申请在当前回合结束后轮换会话（加 --preset/--model/--effort 可换挡）", section: 3},
+		{Name: "--temporary", EN: "Revert a gear-shift rotation back to cruise on the next routine rotate", ZH: "临时换挡，下次常规轮换自动回落默认巡航档", Requires: []string{"--rotate"}, section: 4},
+		{Name: "--reset-default", EN: "Rotate HQ back to its default cruise gear", ZH: "将 HQ 轮换回默认巡航档", Requires: []string{"--rotate"}, section: 4},
+		{Name: "--reason TEXT", EN: "Record why a rotation or gear shift was requested", ZH: "记录本次轮换或换挡原因", Requires: []string{"--rotate"}, section: 4},
 		{Name: "--lang en|zh", EN: "Set the HQ playbook language (space syntax)", ZH: "设置 HQ 守则语言（参数使用空格分隔）", Values: []string{"en", "zh"}, section: 4},
 		{Name: "--json", EN: "JSON output with --board or --records", ZH: "与 --board 或 --records 一起输出 JSON", section: 4},
 		{Name: "--memory", EN: "Alias for --records", ZH: "--records 的旧名称", section: 4},

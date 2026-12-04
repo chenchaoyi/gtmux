@@ -3,6 +3,8 @@ package driver
 import (
 	"encoding/json"
 	"strings"
+
+	"github.com/chenchaoyi/gtmux/internal/routing"
 )
 
 // HeadlessSpec is an agent's one-shot, non-interactive mode: how to build the
@@ -13,6 +15,10 @@ import (
 type HeadlessSpec struct {
 	// Args builds the one-shot argv for a goal (model optional, "" = default).
 	Args func(goal, model string) []string
+	// ArgsFor builds the one-shot argv using a full routing.Profile (model,
+	// reasoning effort, provider profile, extra args). When nil, callers fall
+	// back to Args(goal, p.Model).
+	ArgsFor func(goal string, p routing.Profile) ([]string, error)
 	// ParseLine folds one stdout line into the running outcome. TOLERANT by
 	// contract: an unknown or unparsable line changes nothing (agent stream
 	// formats drift across versions; the exit code is the backstop).
@@ -38,6 +44,23 @@ var claudeHeadless = &HeadlessSpec{
 			args = append(args, "--model", model)
 		}
 		return args
+	},
+	ArgsFor: func(goal string, p routing.Profile) ([]string, error) {
+		args := []string{"claude", "-p", goal, "--output-format", "stream-json", "--verbose"}
+		if p.Model != "" {
+			args = append(args, "--model", p.Model)
+		}
+		if eArgs, err := routing.EffortArgs("claude", p.Effort); err != nil {
+			return nil, err
+		} else {
+			args = append(args, eArgs...)
+		}
+		for _, tok := range p.ExtraArgs {
+			if strings.TrimSpace(tok) != "" {
+				args = append(args, tok)
+			}
+		}
+		return args, nil
 	},
 	ParseLine: func(line string, o *HeadlessOutcome) {
 		var ev struct {
@@ -76,6 +99,28 @@ var codexHeadless = &HeadlessSpec{
 			args = append(args, "-m", model)
 		}
 		return append(args, goal)
+	},
+	ArgsFor: func(goal string, p routing.Profile) ([]string, error) {
+		args := []string{"codex", "exec", "--json"}
+		if p.Model != "" {
+			args = append(args, "-m", p.Model)
+		}
+		if eArgs, err := routing.EffortArgs("codex", p.Effort); err != nil {
+			return nil, err
+		} else {
+			args = append(args, eArgs...)
+		}
+		if pArgs, err := routing.ProviderProfileArgs("codex", p.ProviderProfile); err != nil {
+			return nil, err
+		} else {
+			args = append(args, pArgs...)
+		}
+		for _, tok := range p.ExtraArgs {
+			if strings.TrimSpace(tok) != "" {
+				args = append(args, tok)
+			}
+		}
+		return append(args, goal), nil
 	},
 	ParseLine: func(line string, o *HeadlessOutcome) {
 		var ev struct {

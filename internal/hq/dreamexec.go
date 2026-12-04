@@ -19,6 +19,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/driver"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/knowledge"
+	"github.com/chenchaoyi/gtmux/internal/routing"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -36,7 +37,11 @@ func dreamCLIArgs(c knowledge.DreamChoice, instructions string) ([]string, error
 			"--safe-mode", "--tools", "", "--strict-mcp-config", "--mcp-config", `{"mcpServers":{}}`,
 			"--disable-slash-commands", "--no-session-persistence", "--no-chrome", "--permission-mode", "dontAsk", "--system-prompt", dreamInstructions}
 		if c.Effort != "" {
-			args = append(args, "--effort", c.Effort)
+			eArgs, err := routing.EffortArgs("claude", c.Effort)
+			if err != nil {
+				return nil, err
+			}
+			args = append(args, eArgs...)
 		}
 		return args, nil
 	}
@@ -49,7 +54,11 @@ func dreamCLIArgs(c knowledge.DreamChoice, instructions string) ([]string, error
 		args = append(args, "--disable", feature)
 	}
 	if c.Effort != "" {
-		args = append(args, "-c", "model_reasoning_effort="+strconv.Quote(c.Effort))
+		eArgs, err := routing.EffortArgs("codex", c.Effort)
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, eArgs...)
 	}
 	return append(args, "-"), nil
 }

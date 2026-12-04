@@ -155,7 +155,7 @@ gtmux spawn --pane %14 "keep going, then run the tests"
 ```
 
 - `--title` 用一个「动词-宾语」的短名给窗口起名，回报里给出 `<loc> (%pane) · <title>`，按编号就能跳过去。
-- `--cwd` 指定项目，`--worktree <分支>` 给 agent 一个独立的 git worktree，`--agent` 和 `--model` 决定谁来干。HQ 每次派活都把这两项定下来：agent 看哪个适合这件活，模型看任务有多难，并告诉你选了什么。
+- `--cwd` 指定项目，`--worktree <分支>` 给 agent 一个独立的 git worktree，`--preset`、`--agent`、`--model` 与 `--effort` 决定谁来干、以及思考多深。内置预设（`fast`、`standard`、`deep`）零配置开箱即用——默认沿用已装 CLI 自己的主力模型并结合 `gtmux limits` 配额调节推理强度。HQ 每次派活都会按任务轻重挑档位或显式参数，独立重推理优先用 `gtmux spawn --oneshot --preset deep` 外包，低档 worker 连续卡壳时会级联升级到 `deep`。详见[模型与推理强度路由设计](../design/model-effort-routing.zh.md)与 [`gtmux route`](../cli.zh.md#gtmux-route)。
 - 超过一行的任务写进文件，用 `--goal-file` 交出去，文字不经过 shell。
 - 送达是核验过的：gtmux 等 agent 就绪，把任务贴进去，再确认它真收到了（有 hook 的看 agent 自己的提交事件，没有就读屏幕）。没送到会打印 `✗ 未送达 → <loc> (%pane) · <title>。证据：`，后面是它看到的东西；同一条 spawn 再跑一次，会接着用上次建好的东西。
 - 输入框里有别人没发出去的字时，`spawn` 和 `gtmux send` 都不往里敲，而是拒绝，并把那段草稿原样给你看。
@@ -206,6 +206,21 @@ HQ 在知识库中记录可供后续任务参考的经验，例如登录方法�
 ```
 
 可复用的经验留在知识库，写明出处和适用范围。确实需要成为 HQ 常设规则的条目，可以提升到 `LOCAL.md` 的标记区。落到指令文件前先核对受众。
+
+## 模型与推理强度档位（HQ 巡航与派活预设）
+
+不需要先手写 `config.json`，gtmux 开箱自带 4 个默认档位预设，且不写死容易过时的模型版本号——默认直接沿用你本机各 CLI 自己的主力模型，按任务轻重与 `gtmux limits` 实时配额调节推理强度（`effort`）：
+
+| 内置预设 | 适用场景 | 默认 `effort` | 配额紧张时 |
+|---|---|---|---|
+| `cruise` | HQ 日常巡航、状态对账与常规推进 | `medium` | 自动降为 `low` |
+| `fast` | 查状态、写文案、轻量巡检、机械修改 | `low` | 保持 `low` |
+| `standard` | 日常功能开发、修 bug、补单测 | `medium` | 自动降为 `low` |
+| `deep` | 架构设计、复杂排查、独立严格审查 | `high` | 自动降为 `medium` |
+
+- **HQ 默认轻快巡航**：`gtmux hq` 启动时默认使用主力模型 + `cruise` 巡航档，日常唤醒响应快、省配额。遇到独立的深度分析或审查，HQ 优先派一个 `gtmux spawn --oneshot --preset deep` 外包跑完拿结论，不撑大自己的常驻上下文。
+- **按需临时升挡，用完自动回落**：当某段持续规划或跨仓仲裁确实需要 HQ 自己深度思考时，HQ（或你）可以执行 `gtmux hq --rotate --effort high --temporary --reason "架构评审"`。常驻 `serve` 会在确认输入框无草稿后安全退出旧进程并在原窗格以新档位拉起接棒；下一次常规 `gtmux hq --rotate` 会自动回落回默认 `cruise` 巡航档（也可随时显式执行 `gtmux hq --rotate --reset-default`）。
+- **透明预览与可选进阶定制**：运行 `gtmux route presets` 或 `gtmux route resolve --preset deep` 即可在不启动任何进程的前提下查看最终命令与配额依据。如果你有进阶需求（如配置跨 Agent 候选退避链，或附加 Codex `-c service_tier="fast"`、Claude `--fallback-model` 等扩展参数），可在 `~/.config/gtmux/config.json` 的 `"routing"` 字段覆盖，普通用户无需改动（详见 [CLI 参考](../cli.zh.md#gtmux-route) 与[路由设计文档](../design/model-effort-routing.zh.md)）。
 
 ## 自检与自轮换
 

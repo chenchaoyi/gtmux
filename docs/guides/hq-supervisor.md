@@ -214,9 +214,13 @@ gtmux spawn --pane %14 "keep going, then run the tests"
 - `--title` names the window with a short verb-object slug, and the report hands back
   `<loc> (%pane) · <title>` so you can jump by number.
 - `--cwd` picks the project, `--worktree <branch>` gives the agent its own git worktree,
-  and `--agent` and `--model` choose who does the work. HQ sets both on every dispatch,
-  the agent by what suits the work and the model by how hard the task is, and tells you
-  which it picked.
+  and `--preset`, `--agent`, `--model`, and `--effort` choose who does the work and how
+  deeply it reasons. Built-in presets (`fast`, `standard`, `deep`) work out of the box with
+  zero configuration—they inherit your installed CLI's own primary model and tune its
+  reasoning effort while checking `gtmux limits` for tight quota. HQ chooses the preset
+  or explicit `agent/model/effort` for each dispatch, offloads isolated deep analysis with
+  `gtmux spawn --oneshot --preset deep`, and escalates stalled lower-tier workers to `deep`.
+  See [model & effort routing](../design/model-effort-routing.md) and [`gtmux route`](../cli.md#gtmux-route).
 - A goal longer than a line goes through `--goal-file`, so no shell touches the text.
 - Delivery is verified: gtmux waits until the agent is ready, pastes the goal, and
   confirms it arrived, from the agent's own prompt event where a hook exists or by reading
@@ -295,6 +299,37 @@ apply to every session here.
 Store reusable lessons in the knowledge base with their source and scope. An applicable
 lesson can be promoted into `LOCAL.md` as a marked section. Review which audience should
 receive it before publishing it to instruction files.
+
+## Model & effort gears (HQ cruise and worker presets)
+
+You do not need to edit `config.json` to get sensible model and reasoning-effort defaults.
+gtmux ships four built-in presets that work out of the box without hardcoding brittle model
+version names—each keeps your installed CLI's own primary model and tunes reasoning effort
+against live `gtmux limits` quota:
+
+| Preset | Used for | Default effort | Under tight quota |
+|---|---|---|---|
+| `cruise` | HQ's default routine patrol and triage | `medium` | steps down to `low` |
+| `fast` | Quick lookups, docs, lightweight checks | `low` | stays `low` |
+| `standard` | Everyday feature work, bug fixes, tests | `medium` | steps down to `low` |
+| `deep` | Architecture, hard debugging, strict verification | `high` | steps down to `medium` |
+
+- **HQ stays light by default**: `gtmux hq` launches on your primary model at `cruise`
+  effort so routine wakes stay fast and economical. For an isolated deep analysis or review,
+  HQ offloads a `gtmux spawn --oneshot --preset deep` worker instead of bloating its own
+  context window.
+- **Temporary gear shifts**: When a prolonged planning or arbitration session genuinely
+  needs deeper reasoning inside HQ itself, HQ (or you) can run
+  `gtmux hq --rotate --effort high --temporary --reason "architecture review"`. Resident
+  `serve` waits for an empty composer (`BoxEmpty`), exits cleanly, and relaunches HQ with
+  the new gear in the same pane; the next routine `gtmux hq --rotate` automatically reverts
+  back to `cruise` (or run `gtmux hq --rotate --reset-default` any time).
+- **Inspect or customize optionally**: Run `gtmux route presets` or
+  `gtmux route resolve --preset deep` to see the exact command and quota check without
+  launching anything. Power users who want ordered cross-agent fallback chains or extra CLI
+  flags (such as Codex `-c service_tier="fast"` or Claude `--fallback-model`) can override
+  presets under `"routing"` in `~/.config/gtmux/config.json` ([CLI reference](../cli.md#gtmux-route),
+  [design notes](../design/model-effort-routing.md)).
 
 ## Self-check and self-rotation
 

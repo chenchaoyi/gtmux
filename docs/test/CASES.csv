@@ -825,6 +825,7 @@ LEG-3144dd0b77b4,L1,Go core / CLI / server,internal/app/restoresave_test.go,247,
 LEG-5d0ac680b4a2,L1,Go core / CLI / server,internal/app/resurrectsave_test.go,24,Test,TestSaveIsStale,False,legacy-not-retrospectively-reviewed
 LEG-ad43e052c509,L1,Go core / CLI / server,internal/app/resurrectsave_test.go,43,Test,TestSaveStalenessWarning,False,legacy-not-retrospectively-reviewed
 LEG-6193427553f7,L1,Go core / CLI / server,internal/app/resurrectsave_test.go,56,Test,TestStatusRightHasContinuumTrigger,False,legacy-not-retrospectively-reviewed
+MAP-27d2b58015fe,L1,go:internal,internal/app/route_test.go,13,reviewed-selector,TestMER002_RoutePresetsAndResolveCLI,False,MER-002
 LEG-0ea96f52347f,L1,Go core / CLI / server,internal/app/sanitize_test.go,10,Test,TestSanitizeFilename,False,legacy-not-retrospectively-reviewed
 LEG-72a48821547f,L1,Go core / CLI / server,internal/app/sanitize_test.go,24,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-f9b15f82cdb9,L1,Go core / CLI / server,internal/app/sanitize_test.go,35,Test,TestSanitizeFilenameEmptyish,False,legacy-not-retrospectively-reviewed
@@ -931,6 +932,7 @@ LEG-63fdd04c4c02,L1,Go core / CLI / server,internal/app/spawn_quarantine_test.go
 LEG-fc33e35288ff,L1,Go core / CLI / server,internal/app/spawn_quarantine_test.go,47,Test,TestSpawnDir_NormalProjectAllowed,False,legacy-not-retrospectively-reviewed
 LEG-71f7f4684381,L1,Go core / CLI / server,internal/app/spawn_readytimeout_test.go,19,Test,TestReadyTimeoutEvidence,False,legacy-not-retrospectively-reviewed
 LEG-446850d2971d,L1,Go core / CLI / server,internal/app/spawn_readytimeout_test.go,50,Test,TestDigestBucket_UndeliveredNeedsYou,False,legacy-not-retrospectively-reviewed
+MAP-3b3ce3a89529,L1,go:internal,internal/app/spawn_routing_test.go,10,reviewed-selector,TestMER002_SpawnLaunchAndOneshotEffortRouting,False,MER-002
 LEG-20f85373e2a9,L1,Go core / CLI / server,internal/app/spawn_slug_test.go,5,Test,TestSlugify,False,legacy-not-retrospectively-reviewed
 LEG-67760e1afe0c,L1,Go core / CLI / server,internal/app/spawn_slug_test.go,23,Test,TestWindowName,False,legacy-not-retrospectively-reviewed
 LEG-4fa336a7aff0,L1,Go core / CLI / server,internal/app/spawn_slug_test.go,36,Test,TestSpawnSlug,False,legacy-not-retrospectively-reviewed
@@ -1478,10 +1480,11 @@ LEG-660a75789461,L1,Go core / CLI / server,internal/driver/driver_test.go,76,Tes
 LEG-923f4e5dc99f,L1,Go core / CLI / server,internal/driver/driver_test.go,91,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-cbb1ef3d5f05,L1,Go core / CLI / server,internal/driver/driver_test.go,124,Test,TestContentRegistration,False,legacy-not-retrospectively-reviewed
 LEG-57d8000bef1d,L1,Go core / CLI / server,internal/driver/driver_test.go,146,Test,TestScopedContentRespectsSwitchAndCustomReader,False,legacy-not-retrospectively-reviewed
-LEG-f9b18d726438,L1,Go core / CLI / server,internal/driver/headless_test.go,8,Test,TestHeadlessRegistration,False,legacy-not-retrospectively-reviewed
-LEG-16cdaca087fa,L1,Go core / CLI / server,internal/driver/headless_test.go,30,Test,TestHeadlessArgs,False,legacy-not-retrospectively-reviewed
-LEG-75d79bdb29fa,L1,Go core / CLI / server,internal/driver/headless_test.go,44,Test,TestClaudeHeadlessParse,False,legacy-not-retrospectively-reviewed
-LEG-14f62527942e,L1,Go core / CLI / server,internal/driver/headless_test.go,71,Test,TestCodexHeadlessParse,False,legacy-not-retrospectively-reviewed
+LEG-f9b18d726438,L1,Go core / CLI / server,internal/driver/headless_test.go,10,Test,TestHeadlessRegistration,False,legacy-not-retrospectively-reviewed
+LEG-16cdaca087fa,L1,Go core / CLI / server,internal/driver/headless_test.go,32,Test,TestHeadlessArgs,False,legacy-not-retrospectively-reviewed
+LEG-75d79bdb29fa,L1,Go core / CLI / server,internal/driver/headless_test.go,81,Test,TestClaudeHeadlessParse,False,legacy-not-retrospectively-reviewed
+LEG-14f62527942e,L1,Go core / CLI / server,internal/driver/headless_test.go,108,Test,TestCodexHeadlessParse,False,legacy-not-retrospectively-reviewed
+MAP-6df49885a021,L1,Go core / CLI / server,internal/driver/headless_test.go,44,reviewed-selector,TestMER002_HeadlessArgsForEffortAndOptions,False,MER-002
 LEG-c24dcb9c603d,L1,Go core / CLI / server,internal/driver/receipt_test.go,11,Test,TestEventsReceipt,False,legacy-not-retrospectively-reviewed
 LEG-43a81c0097d5,L1,Go core / CLI / server,internal/driver/receipt_test.go,37,Test,TestFor_ReceiptReadsTheStream,False,legacy-not-retrospectively-reviewed
 LEG-5bc8e7446f4a,L1,Go core / CLI / server,internal/driver/receipt_test.go,54,Test,TestEventsReady,False,legacy-not-retrospectively-reviewed
@@ -1839,9 +1842,9 @@ LEG-4c52936d0ced,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,229,T
 LEG-203ef54cdfff,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,243,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-4aac3058d408,L1,Go core / CLI / server,internal/hq/distill_test.go,5,Test,TestShouldDistill,False,legacy-not-retrospectively-reviewed
 MAP-99b86a9378f3,L2,reviewed implementation,internal/hq/dreamdiagnostics_test.go,13,reviewed-selector,TestDreamDiagnosticsClassifiedBoundedAndPrivate,False,KBDREAM-DIAGNOSTICS
-MAP-f188a5a64e53,L2,reviewed implementation,internal/hq/dreamexec_test.go,15,reviewed-selector,TestDreamCLIModelSelectionAndIsolation,False,KBDREAM-EXECUTOR
-MAP-21a1b3d6966f,L2,reviewed implementation,internal/hq/dreamexec_test.go,43,reviewed-selector,TestDreamCLIParsesTerminalUsageAndRejectsTools,False,KBDREAM-EXECUTOR
-MAP-cb02aefedb71,L2,reviewed implementation,internal/hq/dreamexec_test.go,72,reviewed-selector,TestDreamCLIProcessCompletionCancellationAndBoundedOutput,False,KBDREAM-EXECUTOR
+MAP-f188a5a64e53,L2,reviewed implementation,internal/hq/dreamexec_test.go,15,reviewed-selector,TestDreamCLIModelSelectionAndIsolation,False,"KBDREAM-EXECUTOR,MER-003"
+MAP-21a1b3d6966f,L2,reviewed implementation,internal/hq/dreamexec_test.go,43,reviewed-selector,TestDreamCLIParsesTerminalUsageAndRejectsTools,False,"KBDREAM-EXECUTOR,MER-003"
+MAP-cb02aefedb71,L2,reviewed implementation,internal/hq/dreamexec_test.go,72,reviewed-selector,TestDreamCLIProcessCompletionCancellationAndBoundedOutput,False,"KBDREAM-EXECUTOR,MER-003"
 MAP-76cd2f1defcb,L1,go:internal,internal/hq/dsh_launch_test.go,11,reviewed-selector,TestHQAD001DeepSeekHarnessLaunchResolution,False,HQ-AD-001
 LEG-b93c1dc8efc6,L1,Go core / CLI / server,internal/hq/eventsattr_test.go,13,Test,TestAttributedPaneFromSession,False,legacy-not-retrospectively-reviewed
 LEG-21646333b344,L1,Go core / CLI / server,internal/hq/eventsattr_test.go,25,Test,TestRecordedPaneIsNeverOverridden,False,legacy-not-retrospectively-reviewed
@@ -1883,6 +1886,7 @@ LEG-afd57dfc4091,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,671,Tes
 LEG-854e69429861,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,691,Test,TestUnreadSensorGapKnocksInsteadOfConsuming,False,legacy-not-retrospectively-reviewed
 LEG-5b929e4e0757,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,719,Test,TestFollowWindow,False,legacy-not-retrospectively-reviewed
 MAP-19ccf3c49325,L2,reviewed implementation,internal/hq/eventscmd_validation_test.go,12,reviewed-selector,TestCLX001_EventsFlagValidationAndHelpExitCodes,False,CLX-001
+MAP-6d19e3a490c6,L1,go:internal,internal/hq/gear_rotate_test.go,12,reviewed-selector,TestMER003_HQCruiseGearAndRelaunchRotation,False,MER-003
 MAP-d05c83523017,L2,reviewed implementation,internal/hq/hardening_test.go,19,reviewed-selector,TestCHH008_BoardUTF8TruncationAndOversizeBudget,False,CHH-008
 MAP-c94c27b769bc,L2,reviewed implementation,internal/hq/hardening_test.go,57,reviewed-selector,TestCHH008_ManagedSnapshotPointsSkipsArchiveDecompression,False,CHH-008
 MAP-0bf991e05831,L2,reviewed implementation,internal/hq/hardening_test.go,78,reviewed-selector,TestCHH008_PruneDeadCodexFrontendSocketsAndMineErrorBackoff,False,CHH-008
@@ -1988,7 +1992,8 @@ MAP-16719f9f18d6,L2,reviewed implementation,internal/hq/playbook_layout_test.go,
 MAP-e90ab47cf8fd,L2,reviewed implementation,internal/hq/playbook_layout_test.go,117,reviewed-selector,TestHQPlaybookLanguageParity,False,"HQIL-001,HQIL-002"
 MAP-e023eadb98e8,L2,reviewed implementation,internal/hq/playbook_layout_test.go,140,reviewed-selector,TestHQPlaybookGatesStayInTheEntry,False,"HQIL-001,HQIL-002"
 MAP-3db00dc74303,L1,reviewed implementation,internal/hq/playbook_transient_retry_test.go,10,reviewed-selector,TestTER004_HQPlaybookTeachesBoundedTransientCrashRetry,False,TER-004
-LEG-48e101d4acbd,L1,Go core / CLI / server,internal/hq/playbook_version_test.go,27,Test,TestChangingTheCharterBumpsTheVersion,False,legacy-not-retrospectively-reviewed
+LEG-48e101d4acbd,L1,Go core / CLI / server,internal/hq/playbook_version_test.go,28,Test,TestChangingTheCharterBumpsTheVersion,False,legacy-not-retrospectively-reviewed
+MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,61,reviewed-selector,TestMER004_PlaybookTeachesRoutingAndGearShift,False,"HQIL-001,MER-004"
 MAP-ead7aeb8f6cb,L2,reviewed implementation,internal/hq/process_materials_test.go,27,reviewed-selector,TestDPC001AutomaticScopePreservesUnknownNotesAndIncludes,False,"DPC-001,DPC-002"
 MAP-09d9db3d9987,L2,reviewed implementation,internal/hq/process_materials_test.go,108,reviewed-selector,TestDPC002ProcessMaterialInventoryProtectsCoreAndUnknown,False,"DPC-001,DPC-002"
 MAP-5580d0a3574a,L2,reviewed implementation,internal/hq/relay_attention_review_test.go,11,reviewed-selector,TestHRF001UnsurfacedRelayReferencesGetIndependentNotice,False,HRF-001
@@ -3135,6 +3140,8 @@ LEG-8901edae106c,L1,Go core / CLI / server,internal/resume/resume_test.go,107,Te
 LEG-0c7cae9aa015,L1,Go core / CLI / server,internal/resume/resume_test.go,117,Test,TestAllLocatedRecoversLocator,False,legacy-not-retrospectively-reviewed
 MAP-e0f0d6088eea,L2,reviewed implementation,internal/resume/state_publication_test.go,14,reviewed-selector,TestCSR003SavePublishesAnAtomicResumeSnapshot,False,CSR-003
 MAP-1808038b01b0,L2,reviewed implementation,internal/resume/state_publication_test.go,51,reviewed-selector,TestCSR003CodexSaveAndHeartbeatRespectBindingLease,False,CSR-003
+MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,24,reviewed-selector,TestMER001_DialectTranslationAndValidation,False,MER-001
+MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,80,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,MER-001
 MAP-fb260993ae4c,L2,reviewed implementation,internal/screenshot/artifact_test.go,45,reviewed-selector,TestASC001ArtifactPublicationIsAtomicAndPreservesExistingFiles,False,"ASC-001,ASC-003"
 MAP-6431b235fa37,L2,reviewed implementation,internal/screenshot/artifact_test.go,98,reviewed-selector,TestASC003CoordinatesAndEditableImagesStayBoundToExactBytes,False,"ASC-001,ASC-003"
 MAP-28e4c80d7a50,L2,reviewed implementation,internal/screenshot/host_readiness_test.go,10,reviewed-selector,TestASC007HostObservationCannotAuthorizeAfterCancellation,False,ASC-007

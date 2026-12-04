@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -22,10 +23,13 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/notify"
 	"github.com/chenchaoyi/gtmux/internal/resume"
+	"github.com/chenchaoyi/gtmux/internal/routing"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 	"github.com/chenchaoyi/gtmux/internal/transcript"
 )
+
+const rotationModeRelaunch = "relaunch"
 
 // A rotation request is durable because the requesting HQ turn must finish before
 // Codex will accept /new. The resident serve owns delivery and settlement; the
@@ -46,15 +50,33 @@ type rotationRequest struct {
 	Agent                 string `json:"agent"`
 	Retiring              string `json:"retiring"`
 	Input                 string `json:"input"`
+	Mode                  string `json:"mode,omitempty"`
+	TargetAgent           string `json:"targetAgent,omitempty"`
+	TargetCmd             string `json:"targetCmd,omitempty"`
+	TargetPreset          string `json:"targetPreset,omitempty"`
+	TargetModel           string `json:"targetModel,omitempty"`
+	TargetEffort          string `json:"targetEffort,omitempty"`
+	TargetProviderProfile string `json:"targetProviderProfile,omitempty"`
+	Temporary             bool   `json:"temporary,omitempty"`
+	Reason                string `json:"reason,omitempty"`
+	RelaunchedAt          int64  `json:"relaunchedAt,omitempty"`
 	CreatedAt             int64  `json:"createdAt"`
 	SentAt                int64  `json:"sentAt,omitempty"`
 	SubmittedAtNS         int64  `json:"submittedAtNS,omitempty"`
 	ReserveBrief          bool   `json:"reserveBrief,omitempty"`
 }
 
+func (r rotationRequest) effectiveTargetAgent() string {
+	if r.Mode == rotationModeRelaunch && r.TargetAgent != "" {
+		return r.TargetAgent
+	}
+	return r.Agent
+}
+
 const (
 	rotationReadyDelay   = 3 * time.Second
 	rotationSettleWait   = hqinput.RotationSettleWait
+	rotationRelaunchWait = 90 * time.Second
 	rotationQueueLimit   = 30 * time.Minute
 	rotationReadyWait    = hqinput.RotationReadyWait
 	rotationIdentityWait = time.Minute
@@ -78,6 +100,8 @@ var rotationDSHSessionReady = func(id string, submittedAtNS int64) bool {
 }
 
 var rotationTargetStamp = tmux.PaneGeneration
+var rotationPaneCommand = func(pane string) string { return tmux.Display(pane, "#{pane_current_command}") }
+var rotationLaunchAgent = launchHQCommandInPane
 
 func rotationTargetMatches(expected, actual string) bool {
 	if expected == "" || actual != expected {
@@ -149,6 +173,14 @@ func writeRotationFile(r rotationRequest, create bool) error {
 // RequestHQRotation queues a single session-bound request. A second request for
 // that session is the same pending request; it never types a second /new.
 func RequestHQRotation() (rotationRequest, bool, string) {
+	return RequestHQRotationWithOptions(RotationOptions{})
+}
+
+// RequestHQRotationWithOptions queues either a fast context-only rotation
+// (/new or /clear) or a safe process-level gear-shift relaunch rotation when
+// gear flags are passed, --reset-default is set, or a previous --temporary
+// override is due to auto-revert.
+func RequestHQRotationWithOptions(opts RotationOptions) (rotationRequest, bool, string) {
 	pane := hqpane.Find()
 	if pane == "" {
 		return rotationRequest{}, false, "no live HQ pane"
@@ -157,15 +189,80 @@ func RequestHQRotation() (rotationRequest, bool, string) {
 	if sid == "" {
 		return rotationRequest{}, false, "HQ session ID is not known; cannot verify a successor"
 	}
-	input := rotateInput(agent)
-	if input == "" {
-		return rotationRequest{}, false, "this HQ agent has no known reset command"
-	}
 	stamp := rotationTargetStamp(pane)
 	if !rotationTargetMatches(stamp, stamp) {
 		return rotationRequest{}, false, "HQ process identity could not be verified"
 	}
-	return queueHQRotation(rotationRequest{Pane: pane, Agent: agent, Retiring: sid, Input: input, CreatedAt: time.Now().Unix(), TargetStamp: stamp})
+	return requestHQRotationForSession(pane, agent, sid, stamp, opts, time.Now().Unix())
+}
+
+func requestHQRotationForSession(pane, agent, sid, stamp string, opts RotationOptions, now int64) (rotationRequest, bool, string) {
+	// Plain `gtmux hq --rotate` auto-reverts an active --temporary gear shift
+	// back to HQ's default cruise gear so HQ never stays stuck in an elevated tier.
+	if !opts.hasGearFlags() && !opts.ResetDefault {
+		if st, ok := readHQGearState(); ok && st.Temporary {
+			opts.ResetDefault = true
+			if opts.Reason == "" {
+				opts.Reason = "auto-revert temporary gear to default cruise"
+			}
+		}
+	}
+	if opts.hasGearFlags() || opts.ResetDefault {
+		exitCmd := routing.ExitInput(agent)
+		if exitCmd == "" {
+			return rotationRequest{}, false, "this HQ agent does not support safe process-level gear-shift rotation"
+		}
+		var targetProfile routing.Profile
+		var targetPreset, targetCmd string
+		var err error
+		if opts.ResetDefault && !opts.hasGearFlags() {
+			targetProfile, targetPreset, targetCmd, err = resolveHQDefaultCruise(agent)
+			opts.Temporary = false
+		} else {
+			req := routing.Request{
+				For:          "hq",
+				Preset:       opts.Preset,
+				Agent:        opts.Agent,
+				Model:        opts.Model,
+				Effort:       opts.Effort,
+				DefaultAgent: agent,
+			}
+			if strings.TrimSpace(req.Agent) == "" {
+				req.Agent = agent
+			}
+			res, rerr := routing.ResolveLive(req)
+			if rerr != nil {
+				return rotationRequest{}, false, rerr.Error()
+			}
+			targetProfile, targetPreset = res.Profile, res.Preset
+			targetCmd, err = routing.ApplyLaunchCommand(hqLaunchOptions(res.Profile.Agent), res.Profile)
+		}
+		if err != nil {
+			return rotationRequest{}, false, err.Error()
+		}
+		return queueHQRotation(rotationRequest{
+			Pane:                  pane,
+			Agent:                 agent,
+			Retiring:              sid,
+			Input:                 exitCmd,
+			Mode:                  rotationModeRelaunch,
+			TargetAgent:           routing.AgentKey(targetProfile.Agent),
+			TargetCmd:             targetCmd,
+			TargetPreset:          targetPreset,
+			TargetModel:           targetProfile.Model,
+			TargetEffort:          targetProfile.Effort,
+			TargetProviderProfile: targetProfile.ProviderProfile,
+			Temporary:             opts.Temporary,
+			Reason:                strings.TrimSpace(opts.Reason),
+			CreatedAt:             now,
+			TargetStamp:           stamp,
+		})
+	}
+	input := rotateInput(agent)
+	if input == "" {
+		return rotationRequest{}, false, "this HQ agent has no known reset command"
+	}
+	return queueHQRotation(rotationRequest{Pane: pane, Agent: agent, Retiring: sid, Input: input, CreatedAt: now, TargetStamp: stamp})
 }
 
 func queueHQRotation(r rotationRequest) (rotationRequest, bool, string) {
@@ -266,7 +363,9 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 		return
 	}
 	r = current
-	if pane != r.Pane || agent != "" && agent != r.Agent {
+	targetAgent := r.effectiveTargetAgent()
+	agentMismatch := agent != "" && agent != r.Agent && !(r.Mode == rotationModeRelaunch && r.RelaunchedAt != 0 && agent == targetAgent)
+	if pane != r.Pane || agentMismatch {
 		failRotation(r, "HQ pane or agent changed", now.Unix())
 		return
 	}
@@ -295,6 +394,29 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 			}
 			return
 		}
+		// Process-level gear-shift rotation: wait for the retiring agent to exit
+		// cleanly back to the same pane's shell, then persist RelaunchedAt BEFORE
+		// launching the replacement command so a crash can never double-launch.
+		if r.Mode == rotationModeRelaunch && r.RelaunchedAt == 0 {
+			if isShellCommand(rotationPaneCommand(pane)) {
+				r.RelaunchedAt = clock().Unix()
+				if err := writeRotationFile(r, false); err != nil {
+					failRotation(r, "could not record HQ gear relaunch; nothing launched", now.Unix())
+					return
+				}
+				if err := rotationLaunchAgent(pane, r.TargetCmd); err != nil {
+					failRotation(r, "could not relaunch HQ with new gear: "+err.Error(), now.Unix())
+					return
+				}
+				diag.For("hq").Info("hq.rotation.relaunched", "HQ relaunched with updated gear",
+					"agent", targetAgent, "preset", r.TargetPreset, "effort", r.TargetEffort, "temporary", r.Temporary)
+				return
+			}
+			if now.Unix() >= deadline {
+				failSentRotationTimeout(r, agent, sid, "relaunch-shell-exit-timeout", now.Unix())
+			}
+			return
+		}
 		// Lifecycle events carry neither a pane generation nor send order within
 		// a second. Only the current pane's live evidence can establish a successor.
 		if agent != "" && sid != "" && sid != r.Retiring {
@@ -304,8 +426,8 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 			}
 			kind := ""
 			var boundaryAt time.Time
-			ready := r.Agent != "codex" && !(r.Agent == "dsh" && r.ReserveBrief)
-			if r.Agent == "codex" {
+			ready := targetAgent != "codex" && !(targetAgent == "dsh" && r.ReserveBrief)
+			if targetAgent == "codex" {
 				kind, boundaryAt = boundary(sid)
 				submittedAt, cutoff := time.Unix(0, r.SubmittedAtNS), time.Unix(deadline, 0)
 				inWindow := func(at time.Time) bool { return !at.Before(submittedAt) && !at.After(cutoff) }
@@ -318,7 +440,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 						ready = inWindow(boundaryAt)
 					}
 				}
-			} else if r.Agent == "dsh" && r.ReserveBrief && r.BootstrapAt > 0 {
+			} else if targetAgent == "dsh" && r.ReserveBrief && r.BootstrapAt > 0 {
 				if a, ok := rotationDSHAttachment(pane); ok && a.Agent == "dsh" && a.SessionID == sid {
 					if lc, ok := rotationDSHLifecycle(a, now); ok && lc.ObservedAt*1_000_000 >= r.SubmittedAtNS &&
 						(lc.Event == "UserPromptSubmit" || lc.Event == "TurnStarted" || lc.Event == "Stop") {
@@ -331,7 +453,8 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 			}
 			checkedAt := clock()
 			if ready && !boundaryAt.After(checkedAt) {
-				events.AuditRotateConfirmed(r.Agent, r.Retiring, sid, r.Input, checkedAt.Unix())
+				commitHQGearAfterRotation(r, checkedAt.Unix())
+				events.AuditRotateConfirmed(targetAgent, r.Retiring, sid, r.Input, checkedAt.Unix())
 				_ = os.Remove(rotationPendingPath())
 				return
 			}
@@ -352,7 +475,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 				!state.Exists(state.ActivePath(pane)) && !state.Exists(state.WaitingPath(pane)) && dispatch.BoxEmpty(io) {
 				var bHome, bInstance string
 				var bPID int
-				switch r.Agent {
+				switch targetAgent {
 				case "codex":
 					frontend, bound := rotationBriefFrontend(pane)
 					if !bound || frontend.SessionID != sid || frontend.HomeID != transcript.CodexHomeID() ||
@@ -383,19 +506,23 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 					return
 				}
 				bootstrap = hqinput.RotationBrief{
-					Request: r.BootstrapID, Pane: r.Pane, Agent: r.Agent, Home: r.BootstrapHome,
+					Request: r.BootstrapID, Pane: r.Pane, Agent: targetAgent, Home: r.BootstrapHome,
 					Session: r.Successor, Stamp: r.TargetStamp, Instance: r.BootstrapInstance,
 					ClientPID: r.BootstrapPID, Deadline: deadline,
 				}
 			}
 			return
 		}
-		// Antigravity (/clear) resets conversation context in-memory without emitting
-		// SessionStart until the next prompt is submitted. Submit the startup handoff
-		// briefing once after the reset settles so the fresh conversation starts and
-		// publishes its new conversationId.
-		if r.Agent == "agy" && r.BootstrapAt == 0 && hqBriefingEnabled() &&
-			now.UnixNano()-r.SubmittedAtNS >= int64(rotationReadyDelay) && now.Unix() < deadline &&
+		// Antigravity (/clear) and freshly relaunched agents that do not emit a
+		// new SessionStart until their first prompt receive the startup handoff
+		// briefing once after the composer settles empty.
+		readySince := r.SubmittedAtNS
+		if r.Mode == rotationModeRelaunch && r.RelaunchedAt > 0 {
+			readySince = r.RelaunchedAt * 1_000_000_000
+		}
+		needsPromptBootstrap := targetAgent == "agy" || (r.Mode == rotationModeRelaunch && r.RelaunchedAt > 0 && !isShellCommand(rotationPaneCommand(pane)))
+		if needsPromptBootstrap && r.BootstrapAt == 0 && hqBriefingEnabled() &&
+			now.UnixNano()-readySince >= int64(rotationReadyDelay) && now.Unix() < deadline &&
 			!state.Exists(state.ActivePath(pane)) && !state.Exists(state.WaitingPath(pane)) && dispatch.BoxEmpty(io) {
 			r.BootstrapAt = clock().Unix()
 			if err := writeRotationFile(r, false); err != nil {
@@ -481,6 +608,12 @@ func rotationDeadline(r rotationRequest) int64 {
 	if r.SwitchedAt != 0 {
 		return r.SwitchedAt + int64(rotationReadyWait/time.Second)
 	}
+	if r.Mode == rotationModeRelaunch {
+		if r.RelaunchedAt != 0 {
+			return r.RelaunchedAt + int64(rotationRelaunchWait/time.Second)
+		}
+		return r.SentAt + int64(rotationRelaunchWait/time.Second)
+	}
 	return r.SentAt + int64(rotationSettleWait/time.Second)
 }
 
@@ -529,7 +662,7 @@ func failRotation(r rotationRequest, reason string, now int64) {
 	// Every production caller owns the registration/input lease. A stale snapshot
 	// cannot repeat an alert or remove a successor request.
 	current, exists, err := readRotationRequest()
-	if err != nil || !exists || current != r {
+	if err != nil || !exists || !reflect.DeepEqual(current, r) {
 		return
 	}
 	events.AuditRotateFailed(r.Agent, r.Retiring, reason, now)

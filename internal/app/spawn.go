@@ -15,7 +15,6 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agentenv"
 	"github.com/chenchaoyi/gtmux/internal/agents"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
@@ -28,6 +27,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/limits"
 	"github.com/chenchaoyi/gtmux/internal/radar"
 	"github.com/chenchaoyi/gtmux/internal/resume"
+	"github.com/chenchaoyi/gtmux/internal/routing"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/terminal"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
@@ -47,6 +47,10 @@ type spawnJSON struct {
 	Loc       string `json:"loc,omitempty"`
 	Title     string `json:"title,omitempty"`
 	Session   string `json:"session"`
+	Preset    string `json:"preset,omitempty"`
+	Agent     string `json:"agent,omitempty"`
+	Model     string `json:"model,omitempty"`
+	Effort    string `json:"effort,omitempty"`
 	Delivered bool   `json:"delivered"`
 	State     string `json:"state"`
 	// JudgedBy attributes the verdict to its evidence layer — "driver" (the
@@ -75,10 +79,10 @@ var spawnActed bool
 
 func spawnRun(args []string) int {
 	var (
-		paneFlag, worktree, model, agent, cwd, title, goalFile, matter string
-		noOpen, headless, oneshot, force, asJSON, injectKB             bool
-		timeout                                                        time.Duration
-		goalParts                                                      []string
+		paneFlag, worktree, preset, model, effort, agent, cwd, title, goalFile, matter string
+		agentExplicit, noOpen, headless, oneshot, force, asJSON, injectKB              bool
+		timeout                                                                        time.Duration
+		goalParts                                                                      []string
 	)
 	agent = "claude"
 	for i := 0; i < len(args); i++ {
@@ -133,6 +137,18 @@ func spawnRun(args []string) int {
 				return 2
 			}
 			worktree = v
+		case a == "--preset":
+			v, ok := needVal("--preset")
+			if !ok {
+				return 2
+			}
+			preset = v
+		case strings.HasPrefix(a, "--preset="):
+			v, ok := needEqVal("--preset", "--preset=")
+			if !ok {
+				return 2
+			}
+			preset = v
 		case a == "--model" || a == "-m":
 			v, ok := needVal(a)
 			if !ok {
@@ -145,18 +161,32 @@ func spawnRun(args []string) int {
 				return 2
 			}
 			model = v
+		case a == "--effort":
+			v, ok := needVal("--effort")
+			if !ok {
+				return 2
+			}
+			effort = v
+		case strings.HasPrefix(a, "--effort="):
+			v, ok := needEqVal("--effort", "--effort=")
+			if !ok {
+				return 2
+			}
+			effort = v
 		case a == "--agent":
 			v, ok := needVal("--agent")
 			if !ok {
 				return 2
 			}
 			agent = v
+			agentExplicit = true
 		case strings.HasPrefix(a, "--agent="):
 			v, ok := needEqVal("--agent", "--agent=")
 			if !ok {
 				return 2
 			}
 			agent = v
+			agentExplicit = true
 		case a == "--cwd":
 			v, ok := needVal("--cwd")
 			if !ok {
@@ -264,9 +294,36 @@ func spawnRun(args []string) int {
 		fmt.Fprintln(os.Stderr, "gtmux spawn:", err)
 		return 2
 	}
+	profile := routing.Profile{Agent: agent, Model: model, Effort: effort}
+	var routeRes routing.Result
+	hasRoute := false
+	if preset != "" || effort != "" {
+		req := routing.Request{
+			For:          "spawn",
+			Preset:       preset,
+			Model:        model,
+			Effort:       effort,
+			DefaultAgent: "claude",
+		}
+		if agentExplicit || preset == "" {
+			req.Agent = agent
+		}
+		resolved, err := routing.ResolveLive(req)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "gtmux spawn:", err)
+			return 2
+		}
+		routeRes = resolved
+		hasRoute = true
+		profile = resolved.Profile
+		preset = resolved.Preset
+		agent = resolved.Profile.Agent
+		model = resolved.Profile.Model
+		effort = resolved.Profile.Effort
+	}
 	if agent == "dsh" && paneFlag == "" {
-		if oneshot || model != "" {
-			i18n.Sae("DSH terminal spawn does not accept --oneshot or --model; choose the model in dst.", "DSH 终端派发暂不接受 --oneshot 或 --model；请在 dst 中选择模型。")
+		if oneshot || model != "" || effort != "" {
+			i18n.Sae("DSH terminal spawn does not accept --oneshot, --model, or --effort; choose the model in dst.", "DSH 终端派发暂不接受 --oneshot、--model 或 --effort；请在 dst 中选择模型。")
 			return 2
 		}
 		profile, oldProfile, configuredProfile, profileErr := prepareDSTProfile(agentInstallers["dsh"], true)
@@ -286,6 +343,8 @@ func spawnRun(args []string) int {
 	record := func(id string, task dispatch.Task) string {
 		task.MatterID = matter
 		task.MatterBinding = bindingToken
+		task.Preset = preset
+		task.Effort = effort
 		if matter != "" && (task.Delivered || task.State == string(dispatch.StateQueued)) {
 			loc := tmux.Display(task.Pane, "#{session_name}:#{window_index}.#{pane_index}")
 			if rec, ok := resume.LoadLive(loc); ok && rec.Agent == agent && (rec.UpdatedAt >= started || explicitSID != "" && rec.SessionID == explicitSID) {
@@ -346,12 +405,28 @@ func spawnRun(args []string) int {
 		}
 	}
 	if !asJSON {
+		if hasRoute {
+			routeLine := routeRes.Profile.Agent
+			if routeRes.Preset != "" {
+				routeLine = routeRes.Preset + " → " + routeLine
+			}
+			if routeRes.Profile.Model != "" {
+				routeLine += " (" + routeRes.Profile.Model + ")"
+			}
+			if routeRes.Profile.Effort != "" {
+				routeLine += " effort=" + routeRes.Profile.Effort
+			}
+			if routeRes.Reason != "" {
+				routeLine += " · " + routeRes.Reason
+			}
+			i18n.Say("• route: "+routeLine, "• 路由："+routeLine)
+		}
 		spawnPreflight(model, cwd, goal)
 	}
 
 	// Target a pane: reuse --pane, RESUME a previous attempt's undelivered session, or
 	// create a fresh session (optionally in a worktree).
-	pane, session, ownSession, wtPath, branch, resumeID, rc, launchErr := spawnTarget(paneFlag, worktree, cwd, dispatchGoal, agent, model, title, noOpen, headless, oneshot, asJSON, matter)
+	pane, session, ownSession, wtPath, branch, resumeID, rc, launchErr := spawnTargetWithProfile(paneFlag, worktree, cwd, dispatchGoal, profile, title, noOpen, headless, oneshot, asJSON, matter)
 	if rc != 0 {
 		return rc
 	}
@@ -534,9 +609,14 @@ func spawnDirInHQHome(paneFlag, cwd string) (dir string, bad bool) {
 }
 
 func spawnTarget(paneFlag, worktree, cwd, goal, agent, model, title string, noOpen, headless, oneshot, asJSON bool, matters ...string) (pane, session string, ownSession bool, wtPath, branch, resumeID string, rc int, launchErr error) {
-	launch := func(pane string) error { launchAgent(pane, agent, model); return nil }
+	return spawnTargetWithProfile(paneFlag, worktree, cwd, goal, routing.Profile{Agent: agent, Model: model}, title, noOpen, headless, oneshot, asJSON, matters...)
+}
+
+func spawnTargetWithProfile(paneFlag, worktree, cwd, goal string, profile routing.Profile, title string, noOpen, headless, oneshot, asJSON bool, matters ...string) (pane, session string, ownSession bool, wtPath, branch, resumeID string, rc int, launchErr error) {
+	agent := profile.Agent
+	launch := func(pane string) error { launchAgentWithProfile(pane, profile); return nil }
 	if oneshot {
-		cmd, staged, err := oneshotCommand(agent, model, goal)
+		cmd, staged, err := oneshotCommandWithProfile(profile, goal)
 		if err != nil {
 			i18n.Sae("gtmux spawn: --oneshot could not stage its goal ("+err.Error()+"); nothing was launched",
 				"gtmux spawn: --oneshot 无法暂存任务内容（"+err.Error()+"）；什么都没有启动")
@@ -642,7 +722,7 @@ func spawnTarget(paneFlag, worktree, cwd, goal, agent, model, title string, noOp
 	// cannot swallow their launch Enter. Existing panes retain the usual path.
 	directCommand := ""
 	if manifest, known := agents.For(agent); known && len(manifest.TerminalClients) > 0 && !oneshot {
-		directCommand = agentenv.Launch(agentLaunchCommand(agent, model))
+		directCommand = agentenv.Launch(agentLaunchCommandWithProfile(profile))
 	}
 	// Create a detached session (named from the branch/goal), optionally in runDir.
 	create := newSessionArgs(uniqueSessionName(name, sessionExists))
@@ -810,18 +890,25 @@ func firstWords(s string, n int) string {
 // launchAgent types the proxy-wrapped agent launch command into a pane's shell —
 // the proxy is applied BY CONSTRUCTION (fixes incident ①).
 func launchAgent(pane, agent, model string) {
-	_ = tmux.SendText(pane, agentenv.Launch(agentLaunchCommand(agent, model)), true)
+	launchAgentWithProfile(pane, routing.Profile{Agent: agent, Model: model})
+}
+
+func launchAgentWithProfile(pane string, p routing.Profile) {
+	_ = tmux.SendText(pane, agentenv.Launch(agentLaunchCommandWithProfile(p)), true)
 }
 
 func agentLaunchCommand(agent, model string) string {
-	cmd := agents.InteractiveCommand(agent)
-	if manifest, ok := agents.For(strings.TrimSpace(agent)); ok && len(manifest.TerminalClients) > 0 {
-		if launch, ok := agentclient.Command(manifest.Key, manifest.TerminalClients[0], ""); ok {
-			cmd = launch
+	return agentLaunchCommandWithProfile(routing.Profile{Agent: agent, Model: model})
+}
+
+func agentLaunchCommandWithProfile(p routing.Profile) string {
+	base := routing.BaseInteractiveCommand(p.Agent)
+	cmd, err := routing.ApplyLaunchCommand(base, p)
+	if err != nil {
+		cmd = base
+		if p.Model != "" {
+			cmd += " --model " + p.Model
 		}
-	}
-	if model != "" {
-		cmd += " --model " + model
 	}
 	if fields := strings.Fields(cmd); len(fields) > 0 && path.Base(fields[0]) == "codex" && !strings.Contains(cmd, "--ask-for-approval") && !strings.Contains(cmd, "--approve-for-me") && !strings.Contains(cmd, "approval_policy=") && !strings.Contains(cmd, "approvals_reviewer=") && !strings.Contains(cmd, "--dangerously-bypass-approvals-and-sandbox") && !strings.Contains(" "+cmd+" ", " -a ") && !strings.Contains(cmd, "--sandbox") && !strings.Contains(" "+cmd+" ", " -s ") {
 		// The same auto-review mode HQ runs with: a dispatched worker's routine requests
@@ -1032,15 +1119,18 @@ func readyTimeoutEvidenceOf(blocker, capture string) string {
 // spawnReport prints the outcome and returns the exit code (non-zero unless landed).
 func spawnReport(asJSON bool, taskID, pane, session string, res dispatch.Result) int {
 	spawnActed = true
-	matter, membership := "", ""
-	if task, ok := dispatch.LoadTask(taskID); ok && task.MatterID != "" {
-		matter, membership = task.MatterID, "pending-binding"
-		if task.MatterLinked {
-			membership = "linked"
-		} else if linked, err := linkWorkspaceTask(workspaceStore(), task, workspaceCandidates(), time.Now().Unix()); err != nil {
-			diag.For("workspace").Warn("workspace.association.failed", "dispatch association could not be confirmed", "task", taskID, "error", err)
-		} else if linked {
-			membership = "linked"
+	matter, membership, taskPreset, taskAgent, taskModel, taskEffort := "", "", "", "", "", ""
+	if task, ok := dispatch.LoadTask(taskID); ok {
+		taskPreset, taskAgent, taskModel, taskEffort = task.Preset, task.Agent, task.Model, task.Effort
+		if task.MatterID != "" {
+			matter, membership = task.MatterID, "pending-binding"
+			if task.MatterLinked {
+				membership = "linked"
+			} else if linked, err := linkWorkspaceTask(workspaceStore(), task, workspaceCandidates(), time.Now().Unix()); err != nil {
+				diag.For("workspace").Warn("workspace.association.failed", "dispatch association could not be confirmed", "task", taskID, "error", err)
+			} else if linked {
+				membership = "linked"
+			}
 		}
 	}
 	// One rule for every act that ends in a delivery (events.Outcome): a refusal is not a
@@ -1055,6 +1145,7 @@ func spawnReport(asJSON bool, taskID, pane, session string, res dispatch.Result)
 	if asJSON {
 		b, _ := json.MarshalIndent(spawnJSON{
 			TaskID: taskID, MatterID: matter, Membership: membership, PaneID: pane, Loc: loc, Title: title, Session: session,
+			Preset: taskPreset, Agent: taskAgent, Model: taskModel, Effort: taskEffort,
 			Delivered: res.Delivered, State: string(res.State), JudgedBy: res.JudgedBy,
 			Evidence: res.Evidence,
 		}, "", "  ")
@@ -1148,16 +1239,20 @@ func commitsEN(n int) string {
 }
 
 func spawnHelp(w io.Writer) {
-	en := "usage: gtmux spawn [--pane <id>] [--worktree <branch>] [--title <slug>] [--matter <id>] [--model <m>] [--agent <cmd>] [--cwd <dir>] [--timeout <dur>] [--inject-kb] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <path|-> | <goal…>)\n" +
+	en := "usage: gtmux spawn [--pane <id>] [--worktree <branch>] [--title <slug>] [--matter <id>] [--preset <name>] [--model <m>] [--effort <level>] [--agent <cmd>] [--cwd <dir>] [--timeout <dur>] [--inject-kb] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <path|-> | <goal…>)\n" +
 		"  --goal-file reads the goal from a file (or - for stdin). Use it for any goal that is\n" +
 		"  more than one short line: a goal passed as an argument must survive shell parsing first,\n" +
 		"  and backticks/$/quotes/newlines do not.\n" +
+		"  --preset <name>  apply a named routing preset (built-in: fast, standard, deep, cruise; see `gtmux route presets`).\n" +
+		"  --effort <level>  set reasoning effort (agent-dependent, e.g. low, medium, high, xhigh, max).\n" +
 		"  --inject-kb  attach up to 3 scoped, non-sensitive KB cards (<=300 tokens) to the dispatched goal.\n" +
 		"  --matter <id>  explicitly associate this dispatch with an HQ workspace matter.\n" +
 		"  --timeout <dur>  override the delivery confirmation timeout (e.g. 45s, 2m)."
-	zh := "用法：gtmux spawn [--pane <id>] [--worktree <分支>] [--title <名>] [--matter <id>] [--model <模型>] [--agent <命令>] [--cwd <目录>] [--timeout <时长>] [--inject-kb] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <文件|-> | <任务…>)\n" +
+	zh := "用法：gtmux spawn [--pane <id>] [--worktree <分支>] [--title <名>] [--matter <id>] [--preset <预设>] [--model <模型>] [--effort <强度>] [--agent <命令>] [--cwd <目录>] [--timeout <时长>] [--inject-kb] [--headless] [--oneshot] [--no-open] [--force] [--json] (--goal-file <文件|-> | <任务…>)\n" +
 		"  --goal-file 从文件（或 - 即 stdin）读取任务内容；凡是超过一行的指令都用它：\n" +
 		"  作为命令行参数传的任务必须先过 shell 解析，反引号/$/引号/换行都活不下来。\n" +
+		"  --preset <预设>  应用命名路由预设（内置：fast、standard、deep、cruise；详见 `gtmux route presets`）。\n" +
+		"  --effort <强度>  设置推理强度（按 agent 支持情况，如 low、medium、high、xhigh、max）。\n" +
 		"  --inject-kb  自动附带最多 3 条匹配的非敏感、非假设知识库卡片（<=300 tokens）到任务正文。\n" +
 		"  --matter <id>  显式将本次派发关联到指定的 HQ 工作台事项。\n" +
 		"  --timeout <时长>  覆盖投递确认超时时间（如 45s、2m）。"

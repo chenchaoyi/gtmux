@@ -1435,12 +1435,14 @@
   },
   "internal/hq/dreamexec_test.go": {
     "cases": [
-      "KBDREAM-EXECUTOR"
+      "KBDREAM-EXECUTOR",
+      "MER-003"
     ],
     "selectors": [
       "TestDreamCLIModelSelectionAndIsolation",
       "TestDreamCLIParsesTerminalUsageAndRejectsTools",
-      "TestDreamCLIProcessCompletionCancellationAndBoundedOutput"
+      "TestDreamCLIProcessCompletionCancellationAndBoundedOutput",
+      "TestDreamCLIModelSelectionAndIsolation"
     ]
   },
   "internal/hq/hq_test.go": {
@@ -5810,10 +5812,12 @@
   },
   "internal/hq/playbook_version_test.go": {
     "cases": [
-      "HQIL-001"
+      "HQIL-001",
+      "MER-004"
     ],
     "selectors": [
-      "TestChangingTheCharterBumpsTheVersion"
+      "TestChangingTheCharterBumpsTheVersion",
+      "TestMER004_PlaybookTeachesRoutingAndGearShift"
     ]
   },
   "internal/hq/workspace_playbook_test.go": {
@@ -8244,6 +8248,47 @@
     ],
     "selectors": [
       "CUA-002 angle-bracket and bare URLs serialize flat link runs in native RangeText and open native browser"
+    ]
+  },
+  "internal/routing/routing_test.go": {
+    "cases": [
+      "MER-001"
+    ],
+    "selectors": [
+      "TestMER001_DialectTranslationAndValidation",
+      "TestMER001_ZeroConfigPresetsAndQuotaFallback"
+    ]
+  },
+  "internal/app/route_test.go": {
+    "cases": [
+      "MER-002"
+    ],
+    "selectors": [
+      "TestMER002_RoutePresetsAndResolveCLI"
+    ]
+  },
+  "internal/app/spawn_routing_test.go": {
+    "cases": [
+      "MER-002"
+    ],
+    "selectors": [
+      "TestMER002_SpawnLaunchAndOneshotEffortRouting"
+    ]
+  },
+  "internal/driver/headless_test.go": {
+    "cases": [
+      "MER-002"
+    ],
+    "selectors": [
+      "TestMER002_HeadlessArgsForEffortAndOptions"
+    ]
+  },
+  "internal/hq/gear_rotate_test.go": {
+    "cases": [
+      "MER-003"
+    ],
+    "selectors": [
+      "TestMER003_HQCruiseGearAndRelaunchRotation"
     ]
   }
 }

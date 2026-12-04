@@ -270,6 +270,8 @@ func Run(argv []string) int {
 		return cmdStatus(args)
 	case "spawn":
 		return cmdSpawn(args)
+	case "route":
+		return cmdRoute(args)
 	case "relay":
 		return cmdRelay(args)
 	case "tasks":

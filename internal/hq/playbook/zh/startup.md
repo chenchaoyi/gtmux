@@ -45,4 +45,4 @@
 
 ## 轮换
 
-收到 `self-rotate` 时记录未完工作、证据、待决、暂停、下次检查和已验证的驱动或 HQ 责任。更新态势板和工作台再运行 `gtmux hq --rotate`，结束回合让常驻服务处理空闲且无草稿的输入。排队回执只是暂态。Codex 与 DeepSeek Harness（`dsh`）要核新会话和可恢复的首轮活动，并确认继任者接棒。Claude 与 Antigravity（`agy`）核新会话及责任恢复。ID 未变先核原轮换回执。保留草稿和未知结果，避免盲重置。手动恢复查 `gtmux hq --help-all` 和当前诊断。
+收到 `self-rotate` 时记录未完工作、证据、待决、暂停、下次检查和已验证的驱动或 HQ 责任。更新态势板和工作台再运行 `gtmux hq --rotate`，结束回合让常驻服务处理空闲且无草稿的输入。排队回执只是暂态。日常巡检保持主力模型的 `cruise` 巡航档，独立重推理优先用 `gtmux spawn --oneshot --preset deep` 外包；确需在 HQ 主会话内进行持续重度规划或仲裁时，先更新态势板，再运行 `gtmux hq --rotate --effort high --temporary --reason "<原因>"`（或 `--preset deep --temporary`），由常驻服务在空框门禁下执行退出重拉接棒，并在下一次常规 `gtmux hq --rotate` 时自动回落默认巡航档（也可显式 `--reset-default`）。Codex 与 DeepSeek Harness（`dsh`）要核新会话和可恢复的首轮活动，并确认继任者接棒。Claude 与 Antigravity（`agy`）核新会话及责任恢复。ID 未变先核原轮换回执。保留草稿和未知结果，避免盲重置。手动恢复查 `gtmux hq --help-all` 和当前诊断。
