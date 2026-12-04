@@ -1,2 +1,3 @@
-- 直连配对自动带入服务器名称：`gtmux serve` 新增 `--name`（由 `gtmux tunnel` 自动透传）并在配对兑换接口返回 `serverName`，手机端扫码或链接配对直连主机时直接展示配置名或短主机名（不再默认显示为 `tunnel`），同时保留手机本地已设置的自定义别名。
-- HQ 轮换与唤醒队列自愈：为 Antigravity（`agy`）HQ 补齐脱离前前台进程见证核验，消除 `self-rotate` 自动轮换时的 `rotate-failed` 误报；终端驱动 HQ（`agy`/`claude`）支持安全排空或核销已过期的 `.hqrelay` 预留记录，将 5 分钟主动对账核销扩展至 `.legacy-uncertain` 并自动清理已轮换旧窗格的孤儿记录，消除 `1 待发送 · 1 状态不明` 持续告警。
+- 会话 Markdown 链接自动识别：移动端与网页端对话内容现在支持直接识别 `<https://...>`、`<mailto:...>` 与裸写 HTTP(S) 网址并点击跳转浏览器打开。
+- 统一 Model × Effort 档位路由与 HQ 换挡轮换：新增开箱即用的四档内置预设（`cruise` / `fast` / `standard` / `deep`），支持跨 Agent 参数翻译与配额回退，打通 `gtmux route`、`gtmux spawn --preset/--effort` 与 `gtmux hq --preset/--model/--effort` / `--rotate`。
+- 移动端会话页与 Antigravity 排队消息优化：精简会话头部副标题中与左侧图标、状态徽章重复的文字（保留后台任务计数、异常连接与会话上下文），为浮动「折叠全部」按钮增加轻量不透明胶囊底衬以消除文字重叠，并将 Antigravity 排队消息扫描严格限定在输入框横线上方连续区域，不再误收历史引用与思考标题。

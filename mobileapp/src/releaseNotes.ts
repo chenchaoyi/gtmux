@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.234',
+    en: [
+      '- Clickable URL autolinks in Chat: `<https://...>`, `<mailto:...>`, and bare HTTP(S) URLs in conversation Markdown are now recognized and open directly in the browser on both mobile and Web.',
+      '- Unified model & effort routing with HQ gear-shift rotation: adds zero-config built-in presets (`cruise`, `fast`, `standard`, `deep`) with cross-agent flag translation and quota fallback across `gtmux route`, `gtmux spawn --preset/--effort`, and `gtmux hq --preset/--model/--effort` / `--rotate`.',
+      '- Cleaner mobile Chat header & accurate Antigravity queued bubbles: removes redundant agent and status text from the session header subtitle (relying on the avatar and status badge while keeping background-task counts and context), gives the floating `Collapse all` button a subtle opaque surface pill so scrolled text never overlaps it, and scopes Antigravity queued-message detection strictly to the band above the composer rule.',
+    ],
+    zh: [
+      '- 会话 Markdown 链接自动识别：移动端与网页端对话内容现在支持直接识别 `<https://...>`、`<mailto:...>` 与裸写 HTTP(S) 网址并点击跳转浏览器打开。',
+      '- 统一 Model × Effort 档位路由与 HQ 换挡轮换：新增开箱即用的四档内置预设（`cruise` / `fast` / `standard` / `deep`），支持跨 Agent 参数翻译与配额回退，打通 `gtmux route`、`gtmux spawn --preset/--effort` 与 `gtmux hq --preset/--model/--effort` / `--rotate`。',
+      '- 移动端会话页与 Antigravity 排队消息优化：精简会话头部副标题中与左侧图标、状态徽章重复的文字（保留后台任务计数、异常连接与会话上下文），为浮动「折叠全部」按钮增加轻量不透明胶囊底衬以消除文字重叠，并将 Antigravity 排队消息扫描严格限定在输入框横线上方连续区域，不再误收历史引用与思考标题。',
+    ],
+  },
+  {
     version: '1.0.233',
     en: [
       '- Server display name on Direct pairing: `gtmux serve` now accepts `--name` (forwarded from `gtmux tunnel`) and returns `serverName` during enrollment so newly paired Direct hosts use their configured or short hostname instead of defaulting to `tunnel`, while preserving custom aliases on the phone.',

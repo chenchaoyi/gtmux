@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.234",
+    "en": [
+      "Clickable URL autolinks in Chat: `<https://...>`, `<mailto:...>`, and bare HTTP(S) URLs in conversation Markdown are now clickable and open in the browser.",
+      "Cleaner Chat header & Collapse all pill: removes redundant agent and status text from the session header subtitle (relying on the avatar and badge while keeping background-task counts and context) and adds a subtle opaque surface pill behind floating Collapse all so scrolled text never overlaps it.",
+      "Accurate Antigravity queued bubbles: scopes queued-message detection strictly above the composer rule so historical citations and thought headers are never misclassified as queued prompts."
+    ],
+    "zh": [
+      "会话 Markdown 链接自动识别：对话内容中 `<https://...>`、`<mailto:...>` 与裸写 HTTP(S) 网址可直接点击并在浏览器打开。",
+      "会话页头部精简与「折叠全部」胶囊底衬：去掉副标题中与左侧图标、状态徽章重复的文字（保留后台任务数、连接异常与上下文），并为浮动「折叠全部」加上轻量不透明底衬消除滚动遮挡。",
+      "Antigravity 排队消息精准识别：仅扫描输入框横线上方连续排队区域，不再将历史搜索引用与思考标题误判为排队消息。"
+    ]
+  },
+  {
     "version": "1.0.233",
     "en": [
       "Server name on Direct pairing: newly paired Direct hosts now adopt the server's configured `--name` or short hostname instead of defaulting to `tunnel`, while keeping custom aliases.",
