@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1648 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1650 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4072 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4080 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2908 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -683,6 +683,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | KVB-001 | Bundle is 0600 armored age ciphertext with zero plaintext secret key; host A status records last_backup_at and method=file; short passphrase on backup and wrong passphrase on restore both fail cleanly; right passphrase restores the key and unlocks the encrypted entry on host B. |
 | KVB-002 | Stdout and stderr contain no AGE-SECRET-KEY-1 prefix; clipboard holds the key; scheduled clear receives only the SHA-256 hash and 45s delay; hash-checked clear wipes matching clipboard content and preserves replaced clipboard content. |
 | KVB-003 | Neither 1password nor pass argv contains AGE-SECRET-KEY-1 while stdin receives the recovery key; `.vault-meta.json` records each method; host B imports the key from clipboard, unlocks the encrypted entry, and clears the clipboard immediately. |
+| LAN-M01 | Headline matches items[0] (newest waiter); statusOnlyDesktop rows are excluded; errored/bg/running counts and paneId/agent are populated; stop() calls native end() even when started==false; listeners subscribe and forward native events. |
+| LAN-M02 | serverId resolves duplicate-named Macs uniquely; gtmux-test tap is ignored; native session taps dispatch with sessionId/homeId; inline REPLY sends userText with enter=true and promptId; Android initial() still runs when token() fails and aborted signal prevents callbacks. |
+| LAN-M03 | Valid gtmux://pane URLs resolve target host and pane; invalid URLs return null; error alerts render error styling and carry error_text. |
+| LAN-M04 | waiting/error use gtmux-waiting channel and alert every time; done uses gtmux-done channel; silent badge=0 cancels only gtmux-waiting notifications for that server; error kind and native sessionId payloads pass validation; nonce eviction drops oldest timestamp first. |
 | LAN-001 | Both implementations produce byte-identical payloads and headers for all new fields while omitting unset optional keys so legacy fixtures remain unchanged. |
 | LAN-002 | Headline always matches Items[0] (newest waiter); errored/bg/running and paneId/agent are bounded; rapid updates are serialized with source timestamps; end/empty sends DismissalDate; Forget drops activity+start tokens; Push-to-Start triggers event='start'; /api/push/tokens exposes activityFails and pushFails. |
 | LAN-003 | CollapseID includes server identity so %1 on two Macs never collides; working->idle with waiting==0 emits done without pushBadge(0); resolving a waiting pane emits Silent+DismissPane push; re-nudges step 5m->15m->30m and cap at 3; intents carry agentKey, serverId, threadId, interruptionLevel, expiration, and promptId. |

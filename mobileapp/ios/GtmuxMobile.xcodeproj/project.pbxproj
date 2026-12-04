@@ -64,6 +64,7 @@
 		D00200000000000000000001 /* HingeBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = D00200000000000000000002 /* HingeBridge.m */; };
 		D146AEE5CD3CADCF570FDE12 /* TermSelection.m in Sources */ = {isa = PBXBuildFile; fileRef = 0DE4F217AE1C55AC5BC16A0B /* TermSelection.m */; };
 		D23582A8764B6A4F9D8F966D /* UsageWidgetSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E815F229EF6E539720EC3A /* UsageWidgetSelection.swift */; };
+		DFFB80A50833B12F4B5340C7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 20D906467D450616BB69C208 /* Assets.xcassets */; };
 		E190B585A37BBB5CBBB56670 /* Haptics.m in Sources */ = {isa = PBXBuildFile; fileRef = CD1AC6D8B3BC135CA56C5653 /* Haptics.m */; };
 		E25AA8FA4D868F3163B0419D /* HQMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D3A1A7B6F2AD4E90DF12E33 /* HQMemory.swift */; };
 		F0ECE9F715E0351FE5619846 /* ConversationTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63D39FD6CE1D201A21F8F0C /* ConversationTextView.swift */; };
@@ -650,6 +651,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DFFB80A50833B12F4B5340C7 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

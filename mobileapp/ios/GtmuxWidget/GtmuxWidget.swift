@@ -1,22 +1,15 @@
 import ActivityKit
 import SwiftUI
+import UIKit
 import WidgetKit
 
 // gtmux Live Activity — the live agent tally on the lock screen + Dynamic Island.
-// Status marks match the app's StatusBadge exactly (DESIGN §1, color + shape +
-// glyph): waiting = red rounded square + two bars, working = cyan circle + static
-// loading ring, idle = green circle + check, running = gray circle + dot.
+// Status marks match DESIGN §1 & §9: waiting = red rounded square + two bars,
+// error = amber rounded square + exclamation mark, working = cyan circle + static
+// ring, bg = amber circle + clock dot, idle = green circle + check, running = gray circle + dot.
 
-enum AgentStatus { case waiting, working, idle, running }
+enum AgentStatus { case waiting, error, working, bg, idle, running }
 
-// L — the widget's half of the app's bilingual rule.
-//
-// Everything else a user reads is en+zh; this card was English only, so a Chinese user's
-// lock screen — the one surface they see without opening anything — spoke a different
-// language from the rest of the product (2026-09-11).
-//
-// A widget extension cannot read the app's GTMUX_LANG preference, and its own process
-// follows the SYSTEM language, which is what a lock screen should follow anyway.
 func zhLocale() -> Bool {
   (Locale.preferredLanguages.first ?? "en").hasPrefix("zh")
 }
@@ -25,19 +18,19 @@ func L(_ en: String, _ zh: String) -> String { zhLocale() ? zh : en }
 private func statusColor(_ s: AgentStatus) -> Color {
   switch s {
   case .waiting: return Color(red: 0.937, green: 0.267, blue: 0.267) // #EF4444
+  case .error, .bg: return Color(red: 0.961, green: 0.620, blue: 0.043) // #F59E0B
   case .working: return Color(red: 0.024, green: 0.714, blue: 0.831) // #06B6D4
   case .idle: return Color(red: 0.133, green: 0.773, blue: 0.369) // #22C55E
   case .running: return Color(red: 0.557, green: 0.557, blue: 0.576) // #8E8E93
   }
 }
 
-// StatusBadge — faithful SwiftUI port of the app's StatusBadge SVG.
 struct StatusBadge: View {
   let status: AgentStatus
   var size: CGFloat = 18
   var body: some View {
     ZStack {
-      if status == .waiting {
+      if status == .waiting || status == .error {
         RoundedRectangle(cornerRadius: size * 0.28).fill(statusColor(status))
       } else {
         Circle().fill(statusColor(status))
@@ -54,21 +47,22 @@ struct StatusBadge: View {
         Capsule().fill(.white).frame(width: size * 0.11, height: size * 0.44)
         Capsule().fill(.white).frame(width: size * 0.11, height: size * 0.44)
       }
+    case .error:
+      VStack(spacing: size * 0.09) {
+        Capsule().fill(.white).frame(width: size * 0.12, height: size * 0.34)
+        Circle().fill(.white).frame(width: size * 0.13, height: size * 0.13)
+      }
     case .working:
-      // The ring is STATIC here, and deliberately so — the app's turns (DESIGN §10) but a
-      // Live Activity cannot. MEASURED on device 2026-08-13 (iPhone 15 Pro Max, iOS 26.6):
-      // a `.repeatForever` rotation shipped in this very view and did not run. WidgetKit
-      // renders timeline snapshots; only system-driven views update between them.
-      //
-      // Nothing is missing, because the motion is already here in the place the platform
-      // does support it: each row's elapsed time is `Text(style: .relative)` and counts up
-      // on its own. Same message — this is happening, and for how long — carried by the
-      // mechanism each surface actually has. Do not try to fake it by pushing updates to
-      // advance a rotation: Live Activity updates are rate-limited, and spending the push
-      // budget and the battery on a turning ring is a bad trade for a Lock Screen.
       Circle()
         .stroke(.white, style: StrokeStyle(lineWidth: size * 0.10, lineCap: .round, dash: [size * 0.88, size * 0.40]))
         .frame(width: size * 0.46, height: size * 0.46)
+    case .bg:
+      Circle()
+        .stroke(.white, lineWidth: size * 0.10)
+        .frame(width: size * 0.48, height: size * 0.48)
+        .overlay(
+          Circle().fill(.white).frame(width: size * 0.16, height: size * 0.16)
+        )
     case .idle:
       Path { p in
         p.move(to: CGPoint(x: size * 0.30, y: size * 0.52))
@@ -83,9 +77,6 @@ struct StatusBadge: View {
   }
 }
 
-// BrandMark — the actual gtmux app icon (from the widget's asset catalog),
-// rounded like a home-screen icon. Replaces the old "gtmux" wordmark / hand-drawn
-// motif in the banner's trailing corner so the activity reads as unmistakably ours.
 struct BrandMark: View {
   var size: CGFloat = 22
   var body: some View {
@@ -97,8 +88,20 @@ struct BrandMark: View {
   }
 }
 
-// OfflineTag — a small muted-red marker for a STALE activity (the server stopped
-// refreshing it, so the tally is old). Makes a frozen card unmistakably not-live.
+private struct AgentMark: View {
+  let agentKey: String
+  var size: CGFloat = 14
+  var body: some View {
+    if !agentKey.isEmpty, let ui = UIImage(named: "UsageAgent-\(agentKey)") {
+      Image(uiImage: ui)
+        .resizable()
+        .interpolation(.high)
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
+    }
+  }
+}
+
 private struct OfflineTag: View {
   var body: some View {
     HStack(spacing: 3) {
@@ -109,19 +112,19 @@ private struct OfflineTag: View {
   }
 }
 
-// MiniTally — the small "[badge]N · [badge]M · [badge]K" detail line; a bucket
-// dims to near-zero when empty so the row stays stable and uncluttered.
 private struct MiniTally: View {
-  let waiting: Int, working: Int, idle: Int
+  let state: GtmuxActivityAttributes.ContentState
   var body: some View {
-    HStack(spacing: 10) {
-      cell(.waiting, waiting)
-      cell(.working, working)
-      cell(.idle, idle)
+    HStack(spacing: 8) {
+      cell(.waiting, state.waiting)
+      if state.errored > 0 { cell(.error, state.errored) }
+      cell(.working, state.working)
+      if state.bg > 0 { cell(.bg, state.bg) }
+      cell(.idle, state.idle)
     }
   }
   @ViewBuilder private func cell(_ s: AgentStatus, _ n: Int) -> some View {
-    HStack(spacing: 4) {
+    HStack(spacing: 3.5) {
       StatusBadge(status: s, size: 12)
       Text("\(n)").font(.caption2).fontWeight(.semibold).foregroundColor(.white.opacity(0.85))
     }
@@ -132,37 +135,72 @@ private struct MiniTally: View {
 private func itemStatus(_ s: String) -> AgentStatus {
   switch s {
   case "waiting": return .waiting
+  case "error": return .error
   case "working": return .working
+  case "bg": return .bg
   case "idle": return .idle
   default: return .running
   }
 }
 
-// SessionRow — one listed session: [status badge] title …… time. The new
-// "concrete" line so the activity shows real sessions, not just a count.
+// Static wall-clock label for stale cards (never uses SwiftUI .relative/.timer
+// so an offline card's clock genuinely freezes).
+private func staticClockLabel(_ epoch: Int) -> String {
+  guard epoch > 0 else { return "" }
+  let fmt = DateFormatter()
+  fmt.dateFormat = "HH:mm"
+  return fmt.string(from: Date(timeIntervalSince1970: TimeInterval(epoch)))
+}
+
+private func paneDeepLink(server: String, serverId: String, pane: String) -> URL? {
+  var comps = URLComponents()
+  comps.scheme = "gtmux"
+  comps.host = "pane"
+  var items: [URLQueryItem] = []
+  if !server.isEmpty { items.append(URLQueryItem(name: "server", value: server)) }
+  if !serverId.isEmpty { items.append(URLQueryItem(name: "serverId", value: serverId)) }
+  if !pane.isEmpty { items.append(URLQueryItem(name: "pane", value: pane)) }
+  comps.queryItems = items.isEmpty ? nil : items
+  return comps.url
+}
+
 private struct SessionRow: View {
   let item: GtmuxActivityAttributes.Item
-  var body: some View {
+  let stale: Bool
+  let server: String
+  let serverId: String
+
+  private var rowContent: some View {
     HStack(spacing: 8) {
       StatusBadge(status: itemStatus(item.status), size: 13)
+        .saturation(stale ? 0 : 1)
+      AgentMark(agentKey: item.agent, size: 14)
       Text(item.title.isEmpty ? "—" : item.title)
         .font(.subheadline).foregroundColor(.white.opacity(0.92)).lineLimit(1)
       Spacer(minLength: 6)
       if item.since > 0 {
-        // Relative time rendered LOCALLY by SwiftUI — auto-updates on the lock
-        // screen with no push, so the server only pushes on substantive changes.
-        Text(Date(timeIntervalSince1970: TimeInterval(item.since)), style: .relative)
-          .font(.caption).foregroundColor(.white.opacity(0.5)).monospacedDigit()
-          .lineLimit(1)
+        if stale {
+          Text(staticClockLabel(item.since))
+            .font(.caption).foregroundColor(.white.opacity(0.45)).monospacedDigit()
+            .lineLimit(1)
+        } else {
+          Text(Date(timeIntervalSince1970: TimeInterval(item.since)), style: .relative)
+            .font(.caption).foregroundColor(.white.opacity(0.5)).monospacedDigit()
+            .lineLimit(1)
+        }
       }
+    }
+  }
+
+  var body: some View {
+    if !item.paneId.isEmpty, let url = paneDeepLink(server: server, serverId: serverId, pane: item.paneId) {
+      Link(destination: url) { rowContent }
+    } else {
+      rowContent
     }
   }
 }
 
-// tint — the card's ground, coloured by what is happening. A glance at the lock screen
-// answers "does something need me" before a word is read; a flat black card made that a
-// reading task. Very low alpha: this is a wash, not a fill, and the status marks stay the
-// thing that CARRIES the state (DESIGN §1 — colour + shape + glyph).
 private func tint(_ s: AgentStatus, stale: Bool) -> LinearGradient {
   let c = stale ? Color.white.opacity(0.02) : statusColor(s).opacity(0.15)
   return LinearGradient(
@@ -170,12 +208,6 @@ private func tint(_ s: AgentStatus, stale: Bool) -> LinearGradient {
     startPoint: .top, endPoint: .bottom)
 }
 
-// ServerLine — WHICH Mac this card is about, and how the fleet stands.
-//
-// gtmux pairs with several Macs and the phone switches between them (App.tsx keys the
-// whole store by the Mac's url, so a switch ends this activity and starts a fresh one).
-// Two Macs mean two cards that look alike, so the name is the card's IDENTITY, not a
-// caption: it leads the row, next to a dot in the fleet's colour.
 private struct ServerLine: View {
   let server: String
   let state: GtmuxActivityAttributes.ContentState
@@ -191,18 +223,13 @@ private struct ServerLine: View {
       if stale { OfflineTag() }
       Spacer(minLength: 6)
       if showCounts && !stale {
-        MiniTally(waiting: state.waiting, working: state.working, idle: state.idle)
+        MiniTally(state: state)
       }
       BrandMark(size: 20)
     }
   }
 }
 
-// PrimaryBand — the one thing that matters right now, at full size.
-//
-// It replaces a bold COUNT ("2 waiting · 3 working"). A count cannot answer the question
-// you unlock the phone to ask — which session wants me, and what does it want — and the
-// answer was already in the payload, shown only in the fallback nobody reaches.
 private struct PrimaryBand: View {
   let state: GtmuxActivityAttributes.ContentState
   let stale: Bool
@@ -210,7 +237,10 @@ private struct PrimaryBand: View {
     HStack(alignment: .center, spacing: 11) {
       StatusBadge(status: stale ? .running : primaryStatus(state), size: 26)
       VStack(alignment: .leading, spacing: 1) {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          if state.waiting > 0 && !state.waitingAgent.isEmpty {
+            AgentMark(agentKey: state.waitingAgent, size: 15)
+          }
           Text(primaryTitle(state))
             .font(.system(size: 16, weight: .bold)).foregroundColor(.white)
             .lineLimit(1).minimumScaleFactor(0.85)
@@ -226,66 +256,82 @@ private struct PrimaryBand: View {
 
   @ViewBuilder private var trailing: some View {
     if stale {
-      // A stopped clock, not a running one: the card is showing an old reading, and a
-      // timer still counting up would say the opposite.
+      // Static wall-clock timestamp so an offline card's clock never ticks upward.
       if let since = state.items.first?.since, since > 0 {
-        Text(Date(timeIntervalSince1970: TimeInterval(since)), style: .relative)
+        Text(staticClockLabel(since))
           .font(.system(size: 12.5)).foregroundColor(.white.opacity(0.45)).monospacedDigit().lineLimit(1)
       }
     } else if state.waiting > 0, let since = state.items.first?.since, since > 0 {
-      // Rendered locally by SwiftUI, so it moves with no push at all.
       Text(Date(timeIntervalSince1970: TimeInterval(since)), style: .timer)
         .font(.system(size: 15, weight: .bold)).foregroundColor(statusColor(.waiting))
         .monospacedDigit().lineLimit(1).frame(minWidth: 46, alignment: .trailing)
+    } else if state.errored > 0 {
+      Text(L("\(state.errored) err", "\(state.errored) 出错"))
+        .font(.system(size: 13, weight: .semibold)).foregroundColor(statusColor(.error)).lineLimit(1)
     } else if state.working > 0, let since = longestSince(state) {
       Text(Date(timeIntervalSince1970: TimeInterval(since)), style: .timer)
         .font(.system(size: 13)).foregroundColor(.white.opacity(0.5))
         .monospacedDigit().lineLimit(1).frame(minWidth: 44, alignment: .trailing)
+    } else if state.bg > 0 {
+      Text(L("\(state.bg) bg", "\(state.bg) 后台"))
+        .font(.system(size: 13)).foregroundColor(statusColor(.bg)).lineLimit(1)
+    } else if state.running > 0 {
+      Text(L("\(state.running) live", "\(state.running) 运行"))
+        .font(.system(size: 13)).foregroundColor(.white.opacity(0.55)).lineLimit(1)
     } else if state.idle > 0 {
       Text(L("\(state.idle) idle", "\(state.idle) 个空闲")).font(.system(size: 13)).foregroundColor(.white.opacity(0.5)).lineLimit(1)
     }
   }
 }
 
-// primaryTitle / primaryDetail — what the band says, by what is true.
 private func primaryTitle(_ st: GtmuxActivityAttributes.ContentState) -> String {
   if st.waiting > 0 {
     if !st.waitingSession.isEmpty { return st.waitingSession }
     return st.waitingTitle.isEmpty ? L("Needs you", "有人等你") : st.waitingTitle
   }
+  if st.errored > 0 { return L("\(st.errored) errored", "\(st.errored) 个出错") }
   if st.working > 0 { return L("\(st.working) running", "\(st.working) 个在跑") }
+  if st.bg > 0 { return L("\(st.bg) background", "\(st.bg) 个后台任务") }
+  if st.running > 0 { return L("\(st.running) active", "\(st.running) 个运行中") }
   if st.idle > 0 { return L("All quiet", "都停下来了") }
-  // A card that exists before its first push. "No agents" read as a verdict about the
-  // fleet; this says what it is actually doing.
   return L("Waiting for server…", "正在等待服务器同步…")
 }
+
 private func primaryDetail(_ st: GtmuxActivityAttributes.ContentState) -> String? {
   if st.waiting > 0 {
     let d = st.waitingTitle.isEmpty ? L("needs your input", "在等你回话") : st.waitingTitle
     return st.waiting > 1 ? L("\(d) · +\(st.waiting - 1) more waiting", "\(d) · 另有 \(st.waiting - 1) 个在等") : d
   }
+  if st.errored > 0, let firstErr = st.items.first(where: { $0.status == "error" }), !firstErr.title.isEmpty {
+    return firstErr.title
+  }
   return nil
 }
+
 private func longestSince(_ st: GtmuxActivityAttributes.ContentState) -> Int? {
   st.items.filter { $0.since > 0 }.map(\.since).min()
 }
+
 private func primaryStatus(_ st: GtmuxActivityAttributes.ContentState) -> AgentStatus {
   if st.waiting > 0 { return .waiting }
+  if st.errored > 0 { return .error }
   if st.working > 0 { return .working }
+  if st.bg > 0 { return .bg }
+  if st.running > 0 { return .running }
   if st.idle > 0 { return .idle }
   return .running
 }
 
-// secondary lists the sessions the primary band is NOT already showing, capped at two.
-// The count strip says how many there are in total, so a "+N more" line would spend a
-// line of a 160pt budget repeating it.
+private func primaryPane(_ st: GtmuxActivityAttributes.ContentState) -> String {
+  if !st.waitingPane.isEmpty { return st.waitingPane }
+  return st.items.first?.paneId ?? ""
+}
+
 private func secondary(_ st: GtmuxActivityAttributes.ContentState) -> [GtmuxActivityAttributes.Item] {
   let rest = st.waiting > 0 ? Array(st.items.dropFirst()) : st.items
   return Array(rest.prefix(2))
 }
 
-// isStale reads the activity's stale flag, guarded: the flag is iOS 16.2+ while this
-// widget target is 16.1. On 16.1 there's no stale-date mechanism, so it's never stale.
 @available(iOS 16.1, *)
 private func isStale(_ context: ActivityViewContext<GtmuxActivityAttributes>) -> Bool {
   if #available(iOS 16.2, *) { return context.isStale }
@@ -304,66 +350,77 @@ struct GtmuxWidgetBundle: WidgetBundle {
 struct GtmuxLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: GtmuxActivityAttributes.self) { context in
-      // Lock screen. THE HEIGHT BUDGET IS 160pt and this layout measures ~136 — every
-      // line added here has to come out of another. That is why the prompt is one line,
-      // the secondary list is two rows, and the remainder is left to the count strip
-      // rather than spelled out (the first draft of this design measured 206 and would
-      // simply have been cut off).
+      let stale = isStale(context)
+      let sid = context.state.serverId.isEmpty ? context.attributes.serverId : context.state.serverId
       VStack(alignment: .leading, spacing: 9) {
-        ServerLine(server: context.attributes.server, state: context.state, stale: isStale(context))
-        PrimaryBand(state: context.state, stale: isStale(context))
+        ServerLine(server: context.attributes.server, state: context.state, stale: stale)
+        PrimaryBand(state: context.state, stale: stale)
         if !secondary(context.state).isEmpty {
           Divider().overlay(Color.white.opacity(0.09))
           VStack(alignment: .leading, spacing: 7) {
             ForEach(Array(secondary(context.state).enumerated()), id: \.offset) { _, it in
-              SessionRow(item: it)
+              SessionRow(item: it, stale: stale, server: context.attributes.server, serverId: sid)
             }
           }
         }
-        if isStale(context) {
+        if stale {
           Text(L("Last reported state before the server went offline.", "这是服务器离线前最后一次同步的状态。"))
             .font(.system(size: 12.5)).foregroundColor(.white.opacity(0.5)).lineLimit(1)
         }
       }
-      .opacity(isStale(context) ? 0.62 : 1)
+      .opacity(stale ? 0.62 : 1)
       .padding(.horizontal, 14)
       .padding(.vertical, 12)
-      .background(tint(primaryStatus(context.state), stale: isStale(context)))
+      .background(tint(primaryStatus(context.state), stale: stale))
       .activityBackgroundTint(Color.black.opacity(0.55))
       .activitySystemActionForegroundColor(.white)
+      .widgetURL(paneDeepLink(server: context.attributes.server, serverId: sid, pane: primaryPane(context.state)))
     } dynamicIsland: { context in
-      DynamicIsland {
+      let stale = isStale(context)
+      let sid = context.state.serverId.isEmpty ? context.attributes.serverId : context.state.serverId
+      let activeStatus: AgentStatus = stale ? .running : primaryStatus(context.state)
+      return DynamicIsland {
         DynamicIslandExpandedRegion(.center) {
-          ServerLine(server: context.attributes.server, state: context.state, stale: isStale(context))
-            .opacity(isStale(context) ? 0.62 : 1)
+          ServerLine(server: context.attributes.server, state: context.state, stale: stale)
+            .opacity(stale ? 0.62 : 1)
         }
         DynamicIslandExpandedRegion(.bottom) {
           VStack(alignment: .leading, spacing: 9) {
-            PrimaryBand(state: context.state, stale: isStale(context))
+            PrimaryBand(state: context.state, stale: stale)
             if let first = secondary(context.state).first {
-              SessionRow(item: first)
+              SessionRow(item: first, stale: stale, server: context.attributes.server, serverId: sid)
             }
           }
-          .opacity(isStale(context) ? 0.62 : 1)
+          .opacity(stale ? 0.62 : 1)
         }
       } compactLeading: {
-        StatusBadge(status: primaryStatus(context.state), size: 16)
+        StatusBadge(status: activeStatus, size: 16)
       } compactTrailing: {
-        // Waiting: how LONG. The count is already said by the badge beside it, and "it
-        // has been waiting four minutes" is the number that decides whether you reach
-        // for the phone. Otherwise the count, where duration decides nothing.
-        if context.state.waiting > 0, let since = context.state.items.first?.since, since > 0 {
+        if stale {
+          Text(L("off", "离线"))
+            .font(.caption2).foregroundColor(.white.opacity(0.45)).lineLimit(1)
+        } else if context.state.waiting > 0, let since = context.state.items.first?.since, since > 0 {
           Text(Date(timeIntervalSince1970: TimeInterval(since)), style: .timer)
             .foregroundColor(statusColor(.waiting)).fontWeight(.bold)
             .monospacedDigit().frame(maxWidth: 54)
+        } else if context.state.waiting > 0 {
+          Text("\(context.state.waiting)").foregroundColor(statusColor(.waiting)).fontWeight(.bold)
+        } else if context.state.errored > 0 {
+          Text("\(context.state.errored)").foregroundColor(statusColor(.error)).fontWeight(.bold)
+        } else if context.state.working > 0 {
+          Text("\(context.state.working)").foregroundColor(.white).fontWeight(.semibold)
+        } else if context.state.bg > 0 {
+          Text("\(context.state.bg)").foregroundColor(statusColor(.bg)).fontWeight(.semibold)
+        } else if context.state.running > 0 {
+          Text("\(context.state.running)").foregroundColor(.white.opacity(0.8)).fontWeight(.semibold)
         } else {
-          Text("\(context.state.waiting > 0 ? context.state.waiting : context.state.working)")
-            .foregroundColor(.white).fontWeight(.semibold)
+          Text(L("ok", "闲")).font(.caption2).foregroundColor(statusColor(.idle)).fontWeight(.semibold)
         }
       } minimal: {
-        StatusBadge(status: primaryStatus(context.state), size: 16)
+        StatusBadge(status: activeStatus, size: 16)
       }
-      .keylineTint(statusColor(primaryStatus(context.state)))
+      .widgetURL(paneDeepLink(server: context.attributes.server, serverId: sid, pane: primaryPane(context.state)))
+      .keylineTint(statusColor(activeStatus))
     }
   }
 }

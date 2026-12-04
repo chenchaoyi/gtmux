@@ -28,6 +28,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     // Route notification taps/presentation through the push module → JS.
     UNUserNotificationCenter.current().delegate = self
+    registerGtmuxNotificationCategories()
     UsageWidgetRefresh.shared.register()
 
     self.launchOptions = launchOptions
@@ -64,15 +65,51 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     RNCPushNotificationIOS.didRegisterForRemoteNotifications(withDeviceToken: deviceToken)
   }
 
-  // (didFailToRegister… is intentionally omitted: it only reports registration
-  // failures to JS, which the MVP doesn't act on, and its ObjC→Swift name import
-  // is unstable. The token/notification/tap paths below are what matter.)
+  func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    let sel = NSSelectorFromString("didFailToRegisterForRemoteNotificationsWithError:")
+    if RNCPushNotificationIOS.responds(to: sel) {
+      RNCPushNotificationIOS.perform(sel, with: error as NSError)
+    }
+  }
 
   func application(
     _ application: UIApplication,
     didReceiveRemoteNotification userInfo: [AnyHashable: Any],
     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
   ) {
+    // Handle targeted silent dismissPane pushes natively so stale waiting banners
+    // disappear immediately even when the app is suspended or headless.
+    if let dismissPane = userInfo["dismissPane"] as? String, !dismissPane.isEmpty {
+      let targetServerId = userInfo["serverId"] as? String ?? ""
+      let targetServer = userInfo["server"] as? String ?? ""
+      let targetCollapse = userInfo["collapseId"] as? String ?? ""
+      UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
+        let ids = delivered.compactMap { note -> String? in
+          let info = note.request.content.userInfo
+          let notePane = (info["pane"] as? String) ?? (info["sessionId"] as? String) ?? ""
+          let noteCollapse = info["collapseId"] as? String ?? ""
+          if !targetCollapse.isEmpty && !noteCollapse.isEmpty && noteCollapse == targetCollapse {
+            return note.request.identifier
+          }
+          guard notePane == dismissPane else { return nil }
+          let noteServerId = info["serverId"] as? String ?? ""
+          let noteServer = info["server"] as? String ?? ""
+          if !targetServerId.isEmpty && !noteServerId.isEmpty {
+            return targetServerId == noteServerId ? note.request.identifier : nil
+          }
+          if !targetServer.isEmpty && !noteServer.isEmpty {
+            return targetServer == noteServer ? note.request.identifier : nil
+          }
+          return note.request.identifier
+        }
+        if !ids.isEmpty {
+          UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
+        }
+      }
+    }
     RNCPushNotificationIOS.didReceiveRemoteNotification(userInfo, fetchCompletionHandler: completionHandler)
   }
 
@@ -83,9 +120,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    // We surface foreground alerts as an in-app banner via SSE, so keep the
-    // system banner quiet here (badge/sound only).
-    completionHandler([.badge, .sound])
+    // Suppress the system banner ONLY when the user is already viewing the exact
+    // same (server, pane). Cross-host alerts and alerts for other panes always show
+    // visually in banner + notification center so nothing becomes a phantom sound.
+    if ActiveNotificationTarget.matches(userInfo: notification.request.content.userInfo) {
+      completionHandler([.badge])
+      return
+    }
+    if #available(iOS 14.0, *) {
+      completionHandler([.banner, .list, .sound, .badge])
+    } else {
+      completionHandler([.alert, .sound, .badge])
+    }
   }
 
   func userNotificationCenter(

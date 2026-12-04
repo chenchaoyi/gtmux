@@ -6,10 +6,10 @@ import React, {createContext, useContext, useEffect, useMemo, useRef, useState} 
 import {AppState} from 'react-native';
 import {ApiError, GtmuxClient, MacRoute, isAuthError} from '../api/client';
 import {Unsubscribe, subscribe} from '../api/events';
-import {Agent, Alert, primary} from '../api/types';
+import {Agent, Alert} from '../api/types';
 import {LiveActivity, apnsEnv} from '../native/liveActivity';
 import {setBadge} from '../push';
-import {buildActivityItems, isWorkerRow} from './activityItems';
+import {summarizeActivityTally} from './activityItems';
 import {findLiveAddress} from '../pairing/follow';
 import {createReadTask, ReadDeadlineError} from './readTask';
 
@@ -75,10 +75,12 @@ export function AgentsProvider({
   base,
   token,
   name = '',
+  serverId = '',
   scope = 'owner',
   liveActivity = true,
   alts,
   onAddresses,
+  onServerId,
   onMoved,
   onRevoked,
   children,
@@ -86,6 +88,7 @@ export function AgentsProvider({
   base: string;
   token: string;
   name?: string; // the paired Mac's display name → the Live Activity's server label
+  serverId?: string; // stable host ID for multi-host Live Activity & push routing
   scope?: 'owner' | 'guest'; // how this server was paired; confirmed via GET /api/share
   // Whether this Mac may keep a Live Activity on the lock screen. It follows the same
   // switches as its notifications (push/sync mayNotify): off means no card, from here
@@ -97,6 +100,7 @@ export function AgentsProvider({
   // (openspec/changes/direct-server-choice).
   alts?: string[];
   onAddresses?: (addresses: string[], route?: MacRoute) => void;
+  onServerId?: (serverId: string) => void;
   onMoved?: (toUrl: string) => void;
   /**
    * A GUEST connection the Mac has confirmed it refuses (401/403 on two reads in a row,
@@ -142,6 +146,8 @@ export function AgentsProvider({
   onMovedRef.current = onMoved;
   const liveActivityRef = useRef(liveActivity);
   liveActivityRef.current = liveActivity;
+  const serverIdRef = useRef(serverId);
+  serverIdRef.current = serverId;
   const onRevokedRef = useRef(onRevoked);
   onRevokedRef.current = onRevoked;
   // When a read last succeeded (the idle check), how many refusals in a row there have
@@ -180,28 +186,28 @@ export function AgentsProvider({
       updateRead({agents: a, lastUpdated: Date.now(), hasValue: true, error: null});
       setConn('live');
       reopenStreamRef.current();
-      // keep the iOS Live Activity (lock screen / Dynamic Island) in step,
-      // leading with the session that needs you (bold) + its prompt (detail),
-      // and LISTING the top in-flight sessions (concrete names + relative time).
-      // Count only the WORKERS — the supervisor has its own card and is not one of
-      // them (isWorkerRow; matches the Go push side and the radar list).
-      const workerRows = a.filter(isWorkerRow);
-      const waiters = workerRows.filter(x => x.status === 'waiting');
-      // App-icon badge = live count of sessions waiting on you (reconciled every
-      // refresh; the server's silent push covers backgrounded/killed).
-      setBadge(waiters.length);
-      const top = waiters[0];
-      const {items, more} = buildActivityItems(a);
-      if (liveActivityRef.current) LiveActivity.sync(
-        waiters.length,
-        workerRows.filter(x => x.status === 'working').length,
-        workerRows.filter(x => x.status === 'idle').length,
-        top ? top.task || primary(top) : '',
-        top ? top.session || top.loc : '',
-        items,
-        more,
-        name,
-      );
+      const summary = summarizeActivityTally(a);
+      setBadge(summary.waiting);
+      if (liveActivityRef.current) {
+        LiveActivity.sync(
+          summary.waiting,
+          summary.working,
+          summary.idle,
+          summary.waitingTitle,
+          summary.waitingSession,
+          summary.items,
+          summary.more,
+          name,
+          {
+            errored: summary.errored,
+            bg: summary.bg,
+            running: summary.running,
+            waitingPane: summary.waitingPane,
+            waitingAgent: summary.waitingAgent,
+            serverId: serverIdRef.current,
+          },
+        );
+      }
     }, {
       timeoutMs: 15_000,
       onError: e => {
@@ -459,7 +465,8 @@ export function AgentsProvider({
     if (conn === 'offline') {
       if (!offlineTimer.current) {
         offlineTimer.current = setTimeout(() => {
-          LiveActivity.stop();
+          if (typeof LiveActivity.stopServer === 'function') LiveActivity.stopServer(name, serverId);
+          else LiveActivity.stop();
           offlineTimer.current = null;
         }, 60_000);
       }
@@ -473,66 +480,79 @@ export function AgentsProvider({
         offlineTimer.current = null;
       }
     };
-  }, [conn]);
+  }, [conn, name, serverId]);
 
-  // Keep this Mac holding a CURRENT Live Activity push token, so it can update the
-  // lock-screen card while the app is closed.
-  //
-  // Everything about this used to be one-shot. The OS emits a token only when it
-  // CHANGES; the app forwarded that once, swallowed any error, and never tried again;
-  // and the only other attempt fired on a connection transition, using a token cached
-  // in JS. So a single failed POST — this Mac's relay leg measured 5.4s on a slow
-  // network — or a token the OS never re-emitted left the Mac holding nothing, for as
-  // long as the app stayed connected. The card does not look broken when that happens:
-  // its relative times are rendered on the phone from the last state it was given, so
-  // it keeps counting and reads as a session that has been working for hours. Measured
-  // 2026-08-22: 2h56m of that, phone connected throughout.
-  //
-  // So: assert it on a heartbeat instead, from the token the NATIVE side holds (the
-  // running activity's, not a JS copy), and stop retrying only once the Mac has
-  // confirmed. Registration is idempotent server-side, and a no-op when no activity is
-  // running (there is no token to send).
+  // Backfill stable serverId for already-paired Macs once connected.
+  const serverIdProbed = useRef(false);
+  useEffect(() => {
+    serverIdProbed.current = false;
+  }, [client]);
+  useEffect(() => {
+    if (serverId || isGuest || conn !== 'live' || !onServerId || serverIdProbed.current) return;
+    serverIdProbed.current = true;
+    client.host?.().then(ans => {
+      if (ans?.ok && ans.info?.server_id) onServerId(ans.info.server_id);
+    }).catch(() => {});
+  }, [client, conn, isGuest, onServerId, serverId]);
+
+  // Keep this Mac holding a CURRENT Live Activity push token, reacting IMMEDIATELY
+  // to native token issuance/rotation AND activity dismissal, plus a periodic
+  // re-assert heartbeat to recover across serve restarts.
   const registered = useRef<{token: string; at: number}>({token: '', at: 0});
   useEffect(() => {
     if (!liveActivity) return;
     let alive = true;
-    const assert = async () => {
-      if (!alive || conn !== 'live') return;
-      const tok = await LiveActivity.currentPushToken();
-      if (!alive || !tok) return;
+    const registerToken = async (tok: string) => {
+      if (!alive || !tok || conn !== 'live') return;
       const done = registered.current;
-      // Re-assert a token the Mac already confirmed only occasionally — enough to
-      // recover a serve restart that dropped its in-memory copy, rare enough to be free.
       if (tok === done.token && Date.now() - done.at < ACTIVITY_REASSERT_MS) return;
       const ok = await client.registerActivityToken(tok, apnsEnv()).catch(() => false);
       if (ok && alive) registered.current = {token: tok, at: Date.now()};
     };
-    assert();
-    const id = setInterval(assert, ACTIVITY_ASSERT_TICK_MS);
+    const assert = async () => {
+      if (!alive || conn !== 'live') return;
+      const tok = await LiveActivity.currentPushToken(name, serverId);
+      if (tok) await registerToken(tok);
+    };
+    const unsubToken = LiveActivity.onPushToken?.(ev => {
+      if (ev.serverId && serverId && ev.serverId !== serverId) return;
+      if (!ev.serverId && ev.server && name && ev.server !== name) return;
+      void registerToken(ev.token);
+    }, name, serverId);
+    const unsubState = LiveActivity.onActivityStateChange?.(ev => {
+      if (ev.state !== 'dismissed' && ev.state !== 'ended') return;
+      if (ev.serverId && serverId && ev.serverId !== serverId) return;
+      if (!ev.serverId && ev.server && name && ev.server !== name) return;
+      const staleTok = registered.current.token;
+      registered.current = {token: '', at: 0};
+      if (staleTok) client.unregisterPush('', staleTok).catch(() => false);
+    });
+    void assert();
+    const id = setInterval(() => void assert(), ACTIVITY_ASSERT_TICK_MS);
     return () => {
       alive = false;
+      unsubToken?.();
+      unsubState?.();
       clearInterval(id);
     };
-  }, [client, conn, liveActivity]);
+  }, [client, conn, liveActivity, name, serverId]);
 
-  // Notifications from this Mac turned off: so is its Live Activity. Ask the Mac to
-  // forget the card's token first (it also pushes the card an `end`), then end it here,
-  // which also covers a Mac that cannot be reached: a token whose activity ended is
-  // refused by APNs and dropped by the Mac. Turning it back on needs nothing: the next
-  // refresh starts a card and the heartbeat registers it.
   useEffect(() => {
     if (liveActivity) return;
     registered.current = {token: '', at: 0};
     let alive = true;
     (async () => {
-      const tok = await LiveActivity.currentPushToken().catch(() => null);
+      const tok = await LiveActivity.currentPushToken(name, serverId).catch(() => null);
       if (tok) await client.unregisterPush('', tok).catch(() => false);
-      if (alive) LiveActivity.stop();
+      if (alive) {
+        if (typeof LiveActivity.stopServer === 'function') LiveActivity.stopServer(name, serverId);
+        else LiveActivity.stop();
+      }
     })();
     return () => {
       alive = false;
     };
-  }, [client, liveActivity]);
+  }, [client, liveActivity, name, serverId]);
 
   // Resolve the caller's scope authoritatively from GET /api/share (all:true ⇒
   // owner). Re-reads on every successful agents refresh for guests so a mid-session

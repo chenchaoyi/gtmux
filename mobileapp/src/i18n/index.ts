@@ -203,6 +203,7 @@ const S: Dict = {
   // alerts
   alertWaiting: {en: 'needs you', zh: '等你输入'},
   alertDone: {en: 'finished', zh: '完成了'},
+  alertError: {en: 'hit an error', zh: '出错了'},
 };
 
 export function makeT(lang: Lang) {

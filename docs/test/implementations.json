@@ -8357,5 +8357,37 @@
     "selectors": [
       "TestOptionsBodyIncludesHeadlineAndPromptIDGuard"
     ]
+  },
+  "mobileapp/src/state/activityItems.test.ts": {
+    "cases": [
+      "LAN-M01"
+    ],
+    "selectors": [
+      "lists waiting first, then working, most-recent first, capped at 3 + more"
+    ]
+  },
+  "mobileapp/src/push/overhaul.test.ts": {
+    "cases": [
+      "LAN-M01",
+      "LAN-M02",
+      "LAN-M03"
+    ],
+    "selectors": [
+      "LAN-M01 summarizeActivityTally aligns newest waiter headline, excludes statusOnlyDesktop, and counts errored/bg/running",
+      "LAN-M01 LiveActivity cold-start stop and listeners never depend on JS started memory flag",
+      "LAN-M02 sourceForPush disambiguates duplicate Mac names via serverId and setupPush handles gtmux-test, REPLY, SNOOZE, and Android independence",
+      "LAN-M03 parsePaneDeepLink and error alert banner formatting"
+    ]
+  },
+  "mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt": {
+    "cases": [
+      "LAN-M04"
+    ],
+    "selectors": [
+      "channelAndAlertPolicySplitWaitingErrorFromDone",
+      "zeroBadgeCancelsOnlyWaitingNotifications",
+      "payloadAcceptanceIncludesErrorAndNativeSessions",
+      "tapNonceEvictionDropsOldestTimestampFirst"
+    ]
   }
 }

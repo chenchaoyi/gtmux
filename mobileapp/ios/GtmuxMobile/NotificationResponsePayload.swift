@@ -133,3 +133,43 @@ enum NotificationResponseCompletions {
     callback?()
   }
 }
+
+/// Tracks the currently visible pane on the foreground screen so iOS willPresent
+/// suppresses system banners ONLY for that exact (server, pane) while still showing
+/// banners for other panes or other paired Macs.
+enum ActiveNotificationTarget {
+  private static let lock = NSLock()
+  private static var serverId: String = ""
+  private static var serverName: String = ""
+  private static var pane: String = ""
+
+  static func set(serverId: String, serverName: String, pane: String) {
+    lock.lock()
+    self.serverId = serverId
+    self.serverName = serverName
+    self.pane = pane
+    lock.unlock()
+  }
+
+  static func matches(userInfo: [AnyHashable: Any]) -> Bool {
+    lock.lock()
+    let curId = serverId
+    let curName = serverName
+    let curPane = pane
+    lock.unlock()
+
+    guard !curPane.isEmpty else { return false }
+    let incomingPane = (userInfo["pane"] as? String) ?? (userInfo["sessionId"] as? String) ?? ""
+    guard incomingPane == curPane else { return false }
+
+    let incomingId = (userInfo["serverId"] as? String) ?? ""
+    if !curId.isEmpty && !incomingId.isEmpty {
+      return curId == incomingId
+    }
+    let incomingName = (userInfo["server"] as? String) ?? ""
+    if !curName.isEmpty && !incomingName.isEmpty {
+      return curName == incomingName
+    }
+    return false
+  }
+}

@@ -2,55 +2,290 @@ import ActivityKit
 import Foundation
 import React
 
-// RN bridge to start / update / end the gtmux Live Activity. Requests a push token
-// so the relay can push-to-update the lock screen even when the app is killed; the
-// token is emitted to JS via `onActivityPushToken` (and cached for a late getter).
-@objc(LiveActivityModule)
-class LiveActivityModule: RCTEventEmitter {
+// Serializes all ActivityKit lifecycle work (start / update / end) so rapid
+// state flips never race `Activity.request` against `act.end`, and maintains
+// per-server Live Activity cards independently for multi-host fleets.
+@available(iOS 16.1, *)
+private actor LiveActivityCoordinator {
+  private var tokenTasks: [String: Task<Void, Never>] = [:]
+  private var stateTasks: [String: Task<Void, Never>] = [:]
+  private var tokensByKey: [String: String] = [:]
+  private var pushToStartToken: String = ""
+  private var pushToStartTask: Task<Void, Never>?
 
-  private let lock = NSLock()
-  private var lastToken: String?
-  private var tokenTask: Task<Void, Never>?
-
-  private func cachedToken() -> String {
-    lock.lock()
-    defer { lock.unlock() }
-    return lastToken ?? ""
-  }
-
-  private func setCachedToken(_ token: String?) {
-    lock.lock()
-    defer { lock.unlock() }
-    lastToken = token
-  }
-
-  private func replaceTokenTask(_ next: Task<Void, Never>?) {
-    lock.lock()
-    let prev = tokenTask
-    tokenTask = next
-    if next == nil { lastToken = nil }
-    lock.unlock()
-    prev?.cancel()
-  }
-
-  // How far ahead each update marks the activity stale. iOS dims a stale card to the
-  // widget's "offline" state, so a dead server (no more pushes refreshing this) stops
-  // showing a frozen tally forever. Must match the serve's stale-date window (40m) —
-  // set locally too so a foreground app-driven update doesn't wipe the server's date.
   private let staleWindow: TimeInterval = 40 * 60
 
-  override static func requiresMainQueueSetup() -> Bool { false }
-  override func supportedEvents() -> [String]! { ["onActivityPushToken"] }
+  private static func keyFor(server: String, serverId: String) -> String {
+    let sid = serverId.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !sid.isEmpty { return "id:" + sid }
+    return "name:" + server.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
 
-  // Expose this build's APNs ENDPOINT to JS so it can tell the Mac which APNs host
-  // the token belongs to. APNS_ENV mirrors the `aps-environment` entitlement (both
-  // are `$(APS_ENVIRONMENT)`), whose values are Apple's "development"/"production" —
-  // but the push contract (and the relay) speaks "sandbox"/"production". A
-  // dev-signed build ("development") uses the APNs SANDBOX host, so MAP it here.
-  // Returning the raw "development" made the JS fall through to a __DEV__ default,
-  // which is false in a Release-configuration dev build → it mis-reported
-  // "production" and every backgrounded push / Live Activity update was routed to
-  // the wrong host and silently dropped.
+  private static func keyForActivity(_ act: Activity<GtmuxActivityAttributes>) -> String {
+    keyFor(server: act.attributes.server, serverId: act.attributes.serverId)
+  }
+
+  private static func relevanceScore(_ st: GtmuxActivityAttributes.ContentState) -> Double {
+    if st.waiting > 0 { return 100 }
+    if st.errored > 0 { return 90 }
+    if st.working > 0 || st.bg > 0 || st.running > 0 { return 60 }
+    if st.idle > 0 { return 20 }
+    return 10
+  }
+
+  func startObservingPushToStart(onToken: @escaping @Sendable (String) -> Void) {
+    if #available(iOS 17.2, *) {
+      guard pushToStartTask == nil else { return }
+      pushToStartTask = Task {
+        for await data in Activity<GtmuxActivityAttributes>.pushToStartTokenUpdates {
+          if Task.isCancelled { break }
+          let hex = data.map { String(format: "%02x", $0) }.joined()
+          self.setPushToStartToken(hex)
+          onToken(hex)
+        }
+      }
+    }
+  }
+
+  private func setPushToStartToken(_ hex: String) {
+    pushToStartToken = hex
+  }
+
+  func currentPushToStartToken() -> String {
+    if !pushToStartToken.isEmpty { return pushToStartToken }
+    if #available(iOS 17.2, *), let data = Activity<GtmuxActivityAttributes>.pushToStartToken {
+      let hex = data.map { String(format: "%02x", $0) }.joined()
+      pushToStartToken = hex
+      return hex
+    }
+    return ""
+  }
+
+  func currentToken(server: String, serverId: String) -> String {
+    let wantAll = server.isEmpty && serverId.isEmpty
+    let key = Self.keyFor(server: server, serverId: serverId)
+    if !wantAll, let cached = tokensByKey[key], !cached.isEmpty {
+      return cached
+    }
+    if wantAll, let anyCached = tokensByKey.values.first(where: { !$0.isEmpty }) {
+      return anyCached
+    }
+    // Cold-start fallback: read directly from ActivityKit's live list so a
+    // killed/restarted app still recovers the running card's push token.
+    for act in Activity<GtmuxActivityAttributes>.activities {
+      if !wantAll && Self.keyForActivity(act) != key && act.attributes.server != server {
+        continue
+      }
+      if let data = act.pushToken {
+        let hex = data.map { String(format: "%02x", $0) }.joined()
+        if !hex.isEmpty {
+          tokensByKey[Self.keyForActivity(act)] = hex
+          return hex
+        }
+      }
+    }
+    return ""
+  }
+
+  func startOrUpdate(
+    state: GtmuxActivityAttributes.ContentState,
+    server: String,
+    serverId: String,
+    onToken: @escaping @Sendable (String, String, String) -> Void,
+    onState: @escaping @Sendable (String, String, String) -> Void
+  ) async throws -> String {
+    let key = Self.keyFor(server: server, serverId: serverId)
+    let matches = Activity<GtmuxActivityAttributes>.activities.filter { act in
+      Self.keyForActivity(act) == key ||
+      (!serverId.isEmpty && act.attributes.serverId == serverId) ||
+      (serverId.isEmpty && act.attributes.server == server)
+    }
+
+    // Reuse an existing card for this server ONLY if its static display name still matches.
+    if let existing = matches.first, existing.attributes.server == server, matches.count == 1 {
+      observeActivity(existing, onToken: onToken, onState: onState)
+      await applyUpdate(existing, state)
+      return existing.id
+    }
+
+    // End duplicates or renamed cards for THIS server only (never disturb other Macs).
+    for stale in matches {
+      cancelObservers(for: stale.id)
+      tokensByKey.removeValue(forKey: Self.keyForActivity(stale))
+      await stale.end(dismissalPolicy: .immediate)
+    }
+
+    let attrs = GtmuxActivityAttributes(server: server, serverId: serverId)
+    let act: Activity<GtmuxActivityAttributes>
+    if #available(iOS 16.2, *) {
+      act = try Activity.request(
+        attributes: attrs,
+        content: ActivityContent(
+          state: state,
+          staleDate: Date().addingTimeInterval(staleWindow),
+          relevanceScore: Self.relevanceScore(state)
+        ),
+        pushType: .token
+      )
+    } else {
+      act = try Activity.request(attributes: attrs, contentState: state, pushType: .token)
+    }
+    observeActivity(act, onToken: onToken, onState: onState)
+    return act.id
+  }
+
+  func update(
+    state: GtmuxActivityAttributes.ContentState,
+    server: String,
+    serverId: String,
+    onToken: @escaping @Sendable (String, String, String) -> Void,
+    onState: @escaping @Sendable (String, String, String) -> Void
+  ) async {
+    let wantAll = server.isEmpty && serverId.isEmpty
+    let key = Self.keyFor(server: server, serverId: serverId)
+    for act in Activity<GtmuxActivityAttributes>.activities {
+      if !wantAll && Self.keyForActivity(act) != key && act.attributes.server != server {
+        continue
+      }
+      observeActivity(act, onToken: onToken, onState: onState)
+      await applyUpdate(act, state)
+    }
+  }
+
+  func end(server: String, serverId: String) async {
+    let wantAll = server.isEmpty && serverId.isEmpty
+    let key = Self.keyFor(server: server, serverId: serverId)
+    for act in Activity<GtmuxActivityAttributes>.activities {
+      if !wantAll && Self.keyForActivity(act) != key && act.attributes.server != server {
+        continue
+      }
+      cancelObservers(for: act.id)
+      tokensByKey.removeValue(forKey: Self.keyForActivity(act))
+      await act.end(dismissalPolicy: .immediate)
+    }
+    if wantAll {
+      tokensByKey.removeAll()
+    }
+  }
+
+  private func applyUpdate(_ act: Activity<GtmuxActivityAttributes>, _ s: GtmuxActivityAttributes.ContentState) async {
+    if #available(iOS 16.2, *) {
+      await act.update(ActivityContent(
+        state: s,
+        staleDate: Date().addingTimeInterval(staleWindow),
+        relevanceScore: Self.relevanceScore(s)
+      ))
+    } else {
+      await act.update(using: s)
+    }
+  }
+
+  private func cancelObservers(for actId: String) {
+    tokenTasks.removeValue(forKey: actId)?.cancel()
+    stateTasks.removeValue(forKey: actId)?.cancel()
+  }
+
+  private func observeActivity(
+    _ act: Activity<GtmuxActivityAttributes>,
+    onToken: @escaping @Sendable (String, String, String) -> Void,
+    onState: @escaping @Sendable (String, String, String) -> Void
+  ) {
+    let actId = act.id
+    let srv = act.attributes.server
+    let sid = act.attributes.serverId
+    let key = Self.keyForActivity(act)
+
+    if tokenTasks[actId] == nil {
+      if let current = act.pushToken {
+        let hex = current.map { String(format: "%02x", $0) }.joined()
+        if !hex.isEmpty {
+          tokensByKey[key] = hex
+          onToken(hex, srv, sid)
+        }
+      }
+      tokenTasks[actId] = Task {
+        for await data in act.pushTokenUpdates {
+          if Task.isCancelled { break }
+          let hex = data.map { String(format: "%02x", $0) }.joined()
+          self.storeToken(key: key, hex: hex)
+          onToken(hex, srv, sid)
+        }
+      }
+    }
+
+    if stateTasks[actId] == nil {
+      stateTasks[actId] = Task {
+        for await st in act.activityStateUpdates {
+          if Task.isCancelled { break }
+          let label: String
+          switch st {
+          case .active: label = "active"
+          case .dismissed: label = "dismissed"
+          case .ended: label = "ended"
+          case .stale: label = "stale"
+          default: label = "pending"
+          }
+          if st == .dismissed || st == .ended {
+            self.clearDismissed(actId: actId, key: key)
+          }
+          onState(label, srv, sid)
+        }
+      }
+    }
+  }
+
+  private func storeToken(key: String, hex: String) {
+    tokensByKey[key] = hex
+  }
+
+  private func clearDismissed(actId: String, key: String) {
+    tokensByKey.removeValue(forKey: key)
+    tokenTasks.removeValue(forKey: actId)?.cancel()
+    stateTasks.removeValue(forKey: actId)
+  }
+}
+
+@objc(LiveActivityModule)
+class LiveActivityModule: RCTEventEmitter {
+  private var hasListeners = false
+  private let listenerLock = NSLock()
+
+  @available(iOS 16.1, *)
+  private static let sharedCoordinator = LiveActivityCoordinator()
+
+  override static func requiresMainQueueSetup() -> Bool { false }
+
+  override func supportedEvents() -> [String]! {
+    ["onActivityPushToken", "onActivityPushToStartToken", "onActivityStateChange"]
+  }
+
+  override func startObserving() {
+    listenerLock.lock()
+    hasListeners = true
+    listenerLock.unlock()
+    if #available(iOS 16.1, *) {
+      Task { [weak self] in
+        await Self.sharedCoordinator.startObservingPushToStart { [weak self] token in
+          self?.emitIfListening(name: "onActivityPushToStartToken", body: ["token": token])
+        }
+      }
+    }
+  }
+
+  override func stopObserving() {
+    listenerLock.lock()
+    hasListeners = false
+    listenerLock.unlock()
+  }
+
+  private func emitIfListening(name: String, body: [String: Any]) {
+    listenerLock.lock()
+    let active = hasListeners
+    listenerLock.unlock()
+    guard active else { return }
+    sendEvent(withName: name, body: body)
+  }
+
   override func constantsToExport() -> [AnyHashable: Any]! {
     let raw = (Bundle.main.object(forInfoDictionaryKey: "APNS_ENV") as? String) ?? ""
     return ["apnsEnv": (raw == "production") ? "production" : "sandbox"]
@@ -65,11 +300,44 @@ class LiveActivityModule: RCTEventEmitter {
     }
   }
 
-  // getPushToken returns the most recent activity push token (or "") — a fallback
-  // for a JS listener that attaches after the token was first emitted.
   @objc(getPushToken:rejecter:)
   func getPushToken(_ resolve: @escaping RCTPromiseResolveBlock, rejecter _: @escaping RCTPromiseRejectBlock) {
-    resolve(cachedToken())
+    if #available(iOS 16.1, *) {
+      Task {
+        let tok = await Self.sharedCoordinator.currentToken(server: "", serverId: "")
+        resolve(tok)
+      }
+    } else {
+      resolve("")
+    }
+  }
+
+  @objc(getPushTokenForServer:serverId:resolver:rejecter:)
+  func getPushTokenForServer(_ server: NSString, serverId: NSString,
+                             resolver resolve: @escaping RCTPromiseResolveBlock,
+                             rejecter _: @escaping RCTPromiseRejectBlock) {
+    if #available(iOS 16.1, *) {
+      let srv = server as String
+      let sid = serverId as String
+      Task {
+        let tok = await Self.sharedCoordinator.currentToken(server: srv, serverId: sid)
+        resolve(tok)
+      }
+    } else {
+      resolve("")
+    }
+  }
+
+  @objc(getPushToStartToken:rejecter:)
+  func getPushToStartToken(_ resolve: @escaping RCTPromiseResolveBlock, rejecter _: @escaping RCTPromiseRejectBlock) {
+    if #available(iOS 16.1, *) {
+      Task {
+        let tok = await Self.sharedCoordinator.currentPushToStartToken()
+        resolve(tok)
+      }
+    } else {
+      resolve("")
+    }
   }
 
   @objc(start:working:idle:title:session:items:server:resolver:rejecter:)
@@ -82,39 +350,23 @@ class LiveActivityModule: RCTEventEmitter {
         return
       }
       let srv = server as String
-      let st = state(waiting, working, idle, title, session, items)
+      let st = parseState(waiting, working, idle, title, session, items)
+      let sid = st.serverId
       Task { [weak self] in
         guard let self else { return }
-        // Reuse the running activity ONLY if it tracks the SAME server. After a
-        // server switch, await ending every stale activity before requesting a new one.
-        let running = Activity<GtmuxActivityAttributes>.activities
-        if let existing = running.first, existing.attributes.server == srv, running.count == 1 {
-          self.observeToken(existing)
-          await self.applyUpdate(existing, st)
-          resolve(existing.id)
-          return
-        }
-        if !running.isEmpty {
-          self.replaceTokenTask(nil)
-          for act in running {
-            await act.end(dismissalPolicy: .immediate)
-          }
-        }
         do {
-          let act: Activity<GtmuxActivityAttributes>
-          if #available(iOS 16.2, *) {
-            act = try Activity.request(
-              attributes: GtmuxActivityAttributes(server: srv),
-              content: ActivityContent(state: st, staleDate: Date().addingTimeInterval(self.staleWindow)),
-              pushType: .token)
-          } else {
-            act = try Activity.request(
-              attributes: GtmuxActivityAttributes(server: srv),
-              contentState: st,
-              pushType: .token)
-          }
-          self.observeToken(act)
-          resolve(act.id)
+          let id = try await Self.sharedCoordinator.startOrUpdate(
+            state: st,
+            server: srv,
+            serverId: sid,
+            onToken: { [weak self] token, s, sId in
+              self?.emitIfListening(name: "onActivityPushToken", body: ["token": token, "server": s, "serverId": sId])
+            },
+            onState: { [weak self] stateName, s, sId in
+              self?.emitIfListening(name: "onActivityStateChange", body: ["state": stateName, "server": s, "serverId": sId])
+            }
+          )
+          resolve(id)
         } catch {
           reject("start_failed", error.localizedDescription, error)
         }
@@ -127,56 +379,61 @@ class LiveActivityModule: RCTEventEmitter {
   @objc(update:working:idle:title:session:items:)
   func update(_ waiting: NSNumber, working: NSNumber, idle: NSNumber, title: NSString, session: NSString, items: NSString) {
     if #available(iOS 16.1, *) {
-      let s = state(waiting, working, idle, title, session, items)
-      Task {
-        for act in Activity<GtmuxActivityAttributes>.activities {
-          await applyUpdate(act, s)
-        }
+      let st = parseState(waiting, working, idle, title, session, items)
+      let srv = parseServerName(items)
+      let sid = st.serverId
+      Task { [weak self] in
+        guard let self else { return }
+        await Self.sharedCoordinator.update(
+          state: st,
+          server: srv,
+          serverId: sid,
+          onToken: { [weak self] token, s, sId in
+            self?.emitIfListening(name: "onActivityPushToken", body: ["token": token, "server": s, "serverId": sId])
+          },
+          onState: { [weak self] stateName, s, sId in
+            self?.emitIfListening(name: "onActivityStateChange", body: ["state": stateName, "server": s, "serverId": sId])
+          }
+        )
       }
-    }
-  }
-
-  // applyUpdate pushes a new content state AND a fresh stale-date (iOS 16.2+), so a
-  // local/foreground update never wipes the stale-date the server's push set — keeping
-  // the "offline after a dead server" behavior intact. On 16.1 it degrades to the plain
-  // update (no stale-date available there).
-  @available(iOS 16.1, *)
-  private func applyUpdate(_ act: Activity<GtmuxActivityAttributes>, _ s: GtmuxActivityAttributes.ContentState) async {
-    if #available(iOS 16.2, *) {
-      await act.update(ActivityContent(state: s, staleDate: Date().addingTimeInterval(staleWindow)))
-    } else {
-      await act.update(using: s)
     }
   }
 
   @objc func end() {
-    replaceTokenTask(nil)
     if #available(iOS 16.1, *) {
       Task {
-        for act in Activity<GtmuxActivityAttributes>.activities {
-          await act.end(dismissalPolicy: .immediate)
-        }
+        await Self.sharedCoordinator.end(server: "", serverId: "")
       }
     }
   }
 
-  @available(iOS 16.1, *)
-  private func observeToken(_ act: Activity<GtmuxActivityAttributes>) {
-    let task = Task { [weak self] in
-      for await data in act.pushTokenUpdates {
-        guard !Task.isCancelled, let self else { break }
-        let hex = data.map { String(format: "%02x", $0) }.joined()
-        self.setCachedToken(hex)
-        self.sendEvent(withName: "onActivityPushToken", body: ["token": hex])
+  @objc(endForServer:serverId:)
+  func endForServer(_ server: NSString, serverId: NSString) {
+    if #available(iOS 16.1, *) {
+      let srv = server as String
+      let sid = serverId as String
+      Task {
+        await Self.sharedCoordinator.end(server: srv, serverId: sid)
       }
     }
-    replaceTokenTask(task)
+  }
+
+  private func parseServerName(_ itemsJson: NSString) -> String {
+    guard let data = (itemsJson as String).data(using: .utf8),
+          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return "" }
+    return obj["server"] as? String ?? ""
   }
 
   @available(iOS 16.1, *)
-  private func state(_ w: NSNumber, _ wk: NSNumber, _ i: NSNumber, _ title: NSString, _ session: NSString, _ itemsJson: NSString) -> GtmuxActivityAttributes.ContentState {
+  private func parseState(_ w: NSNumber, _ wk: NSNumber, _ i: NSNumber, _ title: NSString, _ session: NSString, _ itemsJson: NSString) -> GtmuxActivityAttributes.ContentState {
     var items: [GtmuxActivityAttributes.Item] = []
     var more = 0
+    var errored = 0
+    var bg = 0
+    var running = 0
+    var waitingPane = ""
+    var waitingAgent = ""
+    var serverId = ""
     if let data = (itemsJson as String).data(using: .utf8),
        let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
       if let arr = obj["items"] as? [[String: Any]] {
@@ -184,14 +441,34 @@ class LiveActivityModule: RCTEventEmitter {
           GtmuxActivityAttributes.Item(
             title: $0["title"] as? String ?? "",
             status: $0["status"] as? String ?? "",
-            since: $0["since"] as? Int ?? 0)
+            since: $0["since"] as? Int ?? 0,
+            paneId: $0["paneId"] as? String ?? "",
+            agent: $0["agent"] as? String ?? ""
+          )
         }
       }
       more = obj["more"] as? Int ?? 0
+      errored = obj["errored"] as? Int ?? 0
+      bg = obj["bg"] as? Int ?? 0
+      running = obj["running"] as? Int ?? 0
+      waitingPane = obj["waitingPane"] as? String ?? ""
+      waitingAgent = obj["waitingAgent"] as? String ?? ""
+      serverId = obj["serverId"] as? String ?? ""
     }
     return GtmuxActivityAttributes.ContentState(
-      waiting: w.intValue, working: wk.intValue, idle: i.intValue,
-      waitingTitle: title as String, waitingSession: session as String,
-      items: items, more: more)
+      waiting: w.intValue,
+      working: wk.intValue,
+      idle: i.intValue,
+      errored: errored,
+      bg: bg,
+      running: running,
+      waitingTitle: title as String,
+      waitingSession: session as String,
+      waitingPane: waitingPane,
+      waitingAgent: waitingAgent,
+      serverId: serverId,
+      items: items,
+      more: more
+    )
   }
 }

@@ -1,58 +1,86 @@
-// JS wrapper for the iOS Live Activity native module (LiveActivityModule). All
-// calls are safe no-ops off iOS or when the module/widget isn't present. The app
-// starts one activity and keeps it updated with the live agent tally; it ends it
-// when nothing is running.
+// JS wrapper for the iOS Live Activity native module (LiveActivityModule) and
+// Android ongoing status notification parity (PushNotifications.syncStatusNotification).
+// Never gates `end()` on brittle JS-memory flags so cold-started apps can always
+// clean up orphaned lock-screen cards.
 
 import {NativeEventEmitter, NativeModules, Platform} from 'react-native';
 import {ActivityItem} from '../state/activityItems';
 
-type Mod = {
+type IOSMod = {
   areEnabled(): Promise<boolean>;
   getPushToken(): Promise<string>;
-  // items is a JSON string {items:[{title,status,time}], more} — passed as a string
-  // since the RN bridge handles primitives cleanly; the native side decodes it.
-  // server = the paired Mac's name (static per activity → WHICH server this tracks).
+  getPushTokenForServer?(server: string, serverId: string): Promise<string>;
+  getPushToStartToken?(): Promise<string>;
   start(waiting: number, working: number, idle: number, title: string, session: string, items: string, server: string): Promise<string>;
   update(waiting: number, working: number, idle: number, title: string, session: string, items: string): void;
   end(): void;
+  endForServer?(server: string, serverId: string): void;
 };
 
-const M: Mod | undefined = NativeModules.LiveActivityModule;
-const ok = Platform.OS === 'ios' && !!M;
+type AndroidMod = {
+  syncStatusNotification?(
+    waiting: number,
+    working: number,
+    idle: number,
+    errored: number,
+    bg: number,
+    running: number,
+    waitingTitle: string,
+    waitingSession: string,
+    server: string,
+    serverId: string,
+  ): void;
+  clearStatusNotification?(server: string, serverId: string): void;
+};
 
-// The APNs environment this BUILD targets — 'sandbox' for a dev-signed build,
-// 'production' for App Store / TestFlight. Read from a native constant that mirrors
-// the `aps-environment` entitlement (both are the $(APS_ENVIRONMENT) build setting),
-// so the Mac routes each push token to the right APNs endpoint. Falls back to __DEV__
-// if the native constant is missing (an older build).
+const getIOSMod = (): IOSMod | undefined =>
+  Platform.OS === 'ios' ? (NativeModules.LiveActivityModule as IOSMod | undefined) : undefined;
+const getAndroidMod = (): AndroidMod | undefined =>
+  Platform.OS === 'android' ? (NativeModules.PushNotifications as AndroidMod | undefined) : undefined;
+
 export function apnsEnv(): 'sandbox' | 'production' {
   const e = (NativeModules.LiveActivityModule as {apnsEnv?: string} | undefined)?.apnsEnv;
   if (e === 'production') return 'production';
-  // The native constant now returns the endpoint contract directly, but tolerate the
-  // raw entitlement value too: Apple's aps-environment 'development' → APNs SANDBOX.
-  // (Without this, a Release-configuration DEV build — __DEV__ is false — reporting
-  // 'development' fell through to 'production' and its sandbox token was routed to the
-  // wrong APNs host, so backgrounded pushes / Live Activity updates never landed.)
   if (e === 'sandbox' || e === 'development') return 'sandbox';
   return __DEV__ ? 'sandbox' : 'production';
 }
 
-let started = false;
-// The server name the running activity was started with. The name is a STATIC attribute
-// of the activity (an update cannot change it), so a renamed Mac kept its old name on
-// the lock screen until the activity happened to end (the user, 2026-10-06). A different
-// name restarts it: the native start replaces an activity whose server differs.
-let startedServer = '';
+export interface ActivitySyncExtra {
+  errored?: number;
+  bg?: number;
+  running?: number;
+  waitingPane?: string;
+  waitingAgent?: string;
+  serverId?: string;
+}
+
+export interface ActivityTokenEvent {
+  token: string;
+  server?: string;
+  serverId?: string;
+}
+
+export interface ActivityStateEvent {
+  state: string;
+  server?: string;
+  serverId?: string;
+}
+
+// Track which per-server cards JS has started in this process so steady-state
+// updates take the lighter update() path, while stop()/empty ALWAYS hit native.
+const startedByServer = new Set<string>();
+const serverKey = (server: string, serverId: string) => serverId || server;
+
+export function resetLiveActivityTrackingForTesting() {
+  startedByServer.clear();
+}
 
 export const LiveActivity = {
   areEnabled(): Promise<boolean> {
-    return ok ? M!.areEnabled().catch(() => false) : Promise.resolve(false);
+    const M = getIOSMod();
+    return M ? M.areEnabled().catch(() => false) : Promise.resolve(false);
   },
 
-  // sync drives the activity from the current tally: start it on the first
-  // non-empty tally, update while anything runs, end when everything's gone.
-  // waitingSession is the tmux session that needs you (the bold headline) and
-  // waitingTitle is its prompt/task (the detail line).
   sync(
     waiting: number,
     working: number,
@@ -62,60 +90,139 @@ export const LiveActivity = {
     items: ActivityItem[] = [],
     more = 0,
     server = '',
+    extra: ActivitySyncExtra = {},
   ) {
-    if (!ok) return;
-    const any = waiting + working + idle > 0;
-    if (!any) {
-      if (started) {
-        M!.end();
-        started = false;
-        startedServer = '';
+    const errored = extra.errored ?? 0;
+    const bg = extra.bg ?? 0;
+    const running = extra.running ?? 0;
+    const serverId = extra.serverId ?? '';
+    const total = waiting + working + idle + errored + bg + running;
+
+    const android = getAndroidMod();
+    if (android?.syncStatusNotification) {
+      if (total <= 0) {
+        android.clearStatusNotification?.(server, serverId);
+      } else {
+        android.syncStatusNotification(waiting, working, idle, errored, bg, running, waitingTitle, waitingSession, server, serverId);
       }
       return;
     }
-    const itemsJson = JSON.stringify({items, more});
-    if (started && server === startedServer) {
-      M!.update(waiting, working, idle, waitingTitle, waitingSession, itemsJson);
+
+    const M = getIOSMod();
+    if (!M) return;
+    const key = serverKey(server, serverId);
+    if (total <= 0) {
+      // Always notify native even if `startedByServer` is cold-empty so orphaned
+      // Lock Screen cards from before an app kill are removed cleanly.
+      startedByServer.delete(key);
+      if (M.endForServer && (server || serverId)) M.endForServer(server, serverId);
+      else M.end();
+      return;
+    }
+
+    const itemsJson = JSON.stringify({
+      items,
+      more,
+      errored,
+      bg,
+      running,
+      waitingPane: extra.waitingPane ?? '',
+      waitingAgent: extra.waitingAgent ?? '',
+      serverId,
+      server,
+    });
+    if (startedByServer.has(key)) {
+      M.update(waiting, working, idle, waitingTitle, waitingSession, itemsJson);
     } else {
-      started = true;
-      startedServer = server;
-      M!.start(waiting, working, idle, waitingTitle, waitingSession, itemsJson, server).catch(() => {
-        started = false;
-        startedServer = '';
+      startedByServer.add(key);
+      M.start(waiting, working, idle, waitingTitle, waitingSession, itemsJson, server).catch(() => {
+        startedByServer.delete(key);
       });
     }
   },
 
+  // Ends ALL live cards unconditionally (no brittle `if (started)` guard).
   stop() {
-    if (ok && started) {
-      M!.end();
-      started = false;
-      startedServer = '';
+    startedByServer.clear();
+    const android = getAndroidMod();
+    if (android?.clearStatusNotification) {
+      android.clearStatusNotification('', '');
+      return;
     }
+    getIOSMod()?.end();
   },
 
-  // currentPushToken returns the running activity's push token (null off iOS or when
-  // no activity is live). removeServer sends it to the removed Mac so that Mac drops
-  // the token and stops pushing lock-screen updates for a server you've deleted.
-  currentPushToken(): Promise<string | null> {
-    return ok ? M!.getPushToken().then(t => t || null).catch(() => null) : Promise.resolve(null);
+  // Ends ONLY the card belonging to one host (multi-host safe).
+  stopServer(server: string, serverId = '') {
+    startedByServer.delete(serverKey(server, serverId));
+    const android = getAndroidMod();
+    if (android?.clearStatusNotification) {
+      android.clearStatusNotification(server, serverId);
+      return;
+    }
+    const M = getIOSMod();
+    if (!M) return;
+    if (M.endForServer && (server || serverId)) M.endForServer(server, serverId);
+    else M.end();
   },
 
-  // onPushToken subscribes to the Live Activity push token (emitted once iOS
-  // issues it for the running activity, and again on rotation). Forward it to the
-  // Mac so the relay can push-to-update the lock screen with the app closed.
-  // Returns an unsubscribe fn. Also flushes any token already cached natively.
-  onPushToken(cb: (token: string) => void): () => void {
-    if (!ok) return () => {};
+  currentPushToken(server = '', serverId = ''): Promise<string | null> {
+    const M = getIOSMod();
+    if (!M) return Promise.resolve(null);
+    const req = (server || serverId) && M.getPushTokenForServer
+      ? M.getPushTokenForServer(server, serverId)
+      : M.getPushToken();
+    return req.then(t => t || null).catch(() => null);
+  },
+
+  currentPushToStartToken(): Promise<string | null> {
+    const M = getIOSMod();
+    if (!M?.getPushToStartToken) return Promise.resolve(null);
+    return M.getPushToStartToken().then(t => t || null).catch(() => null);
+  },
+
+  onPushToken(cb: (event: ActivityTokenEvent) => void, server = '', serverId = ''): () => void {
+    const M = getIOSMod();
+    if (!M) return () => {};
     const emitter = new NativeEventEmitter(NativeModules.LiveActivityModule);
-    const sub = emitter.addListener('onActivityPushToken', (e: {token?: string}) => {
+    const sub = emitter.addListener('onActivityPushToken', (e: {token?: string; server?: string; serverId?: string}) => {
+      if (e?.token) cb({token: e.token, server: e.server, serverId: e.serverId});
+    });
+    LiveActivity.currentPushToken(server, serverId)
+      .then(t => {
+        if (t) cb({token: t, server: server || undefined, serverId: serverId || undefined});
+      })
+      .catch(() => {});
+    return () => sub.remove();
+  },
+
+  onPushToStartToken(cb: (token: string) => void): () => void {
+    const M = getIOSMod();
+    if (!M) return () => {};
+    const emitter = new NativeEventEmitter(NativeModules.LiveActivityModule);
+    const sub = emitter.addListener('onActivityPushToStartToken', (e: {token?: string}) => {
       if (e?.token) cb(e.token);
     });
-    M!.getPushToken()
+    LiveActivity.currentPushToStartToken()
       .then(t => {
         if (t) cb(t);
       })
       .catch(() => {});
+    return () => sub.remove();
+  },
+
+  onActivityStateChange(cb: (event: ActivityStateEvent) => void): () => void {
+    const M = getIOSMod();
+    if (!M) return () => {};
+    const emitter = new NativeEventEmitter(NativeModules.LiveActivityModule);
+    const sub = emitter.addListener('onActivityStateChange', (e: {state?: string; server?: string; serverId?: string}) => {
+      if (e?.state) {
+        if (e.state === 'dismissed' || e.state === 'ended') {
+          startedByServer.delete(serverKey(e.server ?? '', e.serverId ?? ''));
+        }
+        cb({state: e.state, server: e.server, serverId: e.serverId});
+      }
+    });
     return () => sub.remove();
   },
 };
