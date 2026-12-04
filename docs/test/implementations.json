@@ -8290,5 +8290,13 @@
     "selectors": [
       "TestMER003_HQCruiseGearAndRelaunchRotation"
     ]
+  },
+  "internal/app/digest_test.go": {
+    "cases": [
+      "MER-005"
+    ],
+    "selectors": [
+      "TestMER005_CaptureStdoutLargeOutput"
+    ]
   }
 }

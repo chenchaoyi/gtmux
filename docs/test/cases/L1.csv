@@ -164,10 +164,11 @@ LEG-e31928011d4e,L1,Go core / CLI / server,internal/app/devicename_test.go,54,Te
 LEG-3e93dc004875,L1,Go core / CLI / server,internal/app/diff_capture_test.go,15,Test,TestCommandPrefixChild,False,legacy-not-retrospectively-reviewed
 LEG-1c88b98cc813,L1,Go core / CLI / server,internal/app/diff_capture_test.go,27,Test,TestCommandPrefixBoundsAndStopsProducer,False,legacy-not-retrospectively-reviewed
 LEG-6e024a889e97,L1,Go core / CLI / server,internal/app/diff_capture_test.go,39,Test,TestDiffForCwdBoundsLargeDiffAndKeepsSmallOutput,False,legacy-not-retrospectively-reviewed
-LEG-ba9d2ad9cd78,L1,Go core / CLI / server,internal/app/digest_test.go,38,Test,TestRenderDigestTable,False,legacy-not-retrospectively-reviewed
-LEG-2b337d74fcbc,L1,Go core / CLI / server,internal/app/digest_test.go,92,Test,TestDigestBucket,False,legacy-not-retrospectively-reviewed
-LEG-43539f89e3dd,L1,Go core / CLI / server,internal/app/digest_test.go,112,Test,TestDigestBadge,False,legacy-not-retrospectively-reviewed
-LEG-fc72fc41119b,L1,Go core / CLI / server,internal/app/digest_test.go,134,Test,TestDigestInModeContract,False,legacy-not-retrospectively-reviewed
+LEG-ba9d2ad9cd78,L1,Go core / CLI / server,internal/app/digest_test.go,58,Test,TestRenderDigestTable,False,legacy-not-retrospectively-reviewed
+LEG-2b337d74fcbc,L1,Go core / CLI / server,internal/app/digest_test.go,112,Test,TestDigestBucket,False,legacy-not-retrospectively-reviewed
+LEG-43539f89e3dd,L1,Go core / CLI / server,internal/app/digest_test.go,132,Test,TestDigestBadge,False,legacy-not-retrospectively-reviewed
+LEG-fc72fc41119b,L1,Go core / CLI / server,internal/app/digest_test.go,154,Test,TestDigestInModeContract,False,legacy-not-retrospectively-reviewed
+MAP-5c5d5e5e851a,L1,Go core / CLI / server,internal/app/digest_test.go,42,reviewed-selector,TestMER005_CaptureStdoutLargeOutput,False,MER-005
 LEG-b422f974910d,L1,Go core / CLI / server,internal/app/digestwidth_test.go,17,Test,TestDigestTableFitsTheTerminal,False,legacy-not-retrospectively-reviewed
 LEG-a9a69f8edb48,L1,Go core / CLI / server,internal/app/digestwidth_test.go,43,Test,TestDigestLayoutGivesWayInOrder,False,legacy-not-retrospectively-reviewed
 LEG-a018663902fc,L1,Go core / CLI / server,internal/app/doctor_agent_hooks_test.go,22,Test,TestDoctorRejectsWrongDisabledAndScopedBindings,False,legacy-not-retrospectively-reviewed

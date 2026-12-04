@@ -1940,13 +1940,13 @@
       "sha256": "641eccdab3b447e9cd56a02bef3548a10f43b15296fabc7c32950ae53f7b9a5c"
     },
     "internal/app/digest_test.go": {
-      "sha256": "02bd0780f0a9318df820c7befddd9cfbe358195f9312dd4f58559cae25475617",
+      "sha256": "d208c6b31dcecbc552fcc87b74b573b14c76c3bc675110281af5c3df5274699e",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-ba9d2ad9cd78",
-          "line": 38,
+          "line": 58,
           "kind": "Test",
           "name": "TestRenderDigestTable",
           "dynamic": false,
@@ -1954,7 +1954,7 @@
         },
         {
           "id": "LEG-2b337d74fcbc",
-          "line": 92,
+          "line": 112,
           "kind": "Test",
           "name": "TestDigestBucket",
           "dynamic": false,
@@ -1962,7 +1962,7 @@
         },
         {
           "id": "LEG-43539f89e3dd",
-          "line": 112,
+          "line": 132,
           "kind": "Test",
           "name": "TestDigestBadge",
           "dynamic": false,
@@ -1970,11 +1970,20 @@
         },
         {
           "id": "LEG-fc72fc41119b",
-          "line": 134,
+          "line": 154,
           "kind": "Test",
           "name": "TestDigestInModeContract",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-5c5d5e5e851a",
+          "line": 42,
+          "kind": "reviewed-selector",
+          "name": "TestMER005_CaptureStdoutLargeOutput",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MER-005"
         }
       ]
     },
