@@ -243,15 +243,15 @@ func IsPaneID(name string) bool {
 // bare pane id. They are swept together because they share one lifecycle: the pane.
 var panePlainDirs = []string{
 	"active", "waiting", "finished", "watched", "turn-outcome", "turn-error", "turn-id", "terminal-lifecycle", // turn state (also ReapOrphanTurnMarkers')
-	"enrolled",          // "HQ has met this pane" — the new-session dedup
-	"goal",              // the pane's last user-direct goal, read back by the done wake
-	"goalchanged",       // the goal-changed wake's dedup record
-	"awaited",           // "HQ awaits this pane's completion"
-	"bg",                // background-work-still-running modifier
-	"usagewarn",         // the amber burn modifier
-	"usagewarn-gate",    // per-pane usage-warning restate cooldown gate
-	"frame", "cpu",      // the hook-free working/idle samplers
-	"watchdog",          // "already escalated this stuck episode"
+	"enrolled",       // "HQ has met this pane" — the new-session dedup
+	"goal",           // the pane's last user-direct goal, read back by the done wake
+	"goalchanged",    // the goal-changed wake's dedup record
+	"awaited",        // "HQ awaits this pane's completion"
+	"bg",             // background-work-still-running modifier
+	"usagewarn",      // the amber burn modifier
+	"usagewarn-gate", // per-pane usage-warning restate cooldown gate
+	"frame", "cpu",   // the hook-free working/idle samplers
+	"watchdog", // "already escalated this stuck episode"
 }
 
 // paneJSONDirs are pane-keyed directories whose entries carry a `.json` suffix.
