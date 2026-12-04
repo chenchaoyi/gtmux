@@ -1043,7 +1043,10 @@ function PaneDetailView({
               <ChromeText allowFontScaling={false} style={[styles.backText, {color: pal.fg2}]}>‹</ChromeText>
             </TouchableOpacity>
           )}
-          <View style={styles.avatarWrap}>
+          <View
+            accessible
+            accessibilityLabel={[live.agent, detailHeaderStatusText(live, lang)].filter(Boolean).join(', ')}
+            style={styles.avatarWrap}>
             <AgentAvatar agent={live} size={26} radius={7} bg={pal.surface} fg={pal.fg2} border={pal.divider} />
             <View style={styles.headerBadge}>
               <StatusBadge status={live.status} size={15} errored={!!live.error} />
@@ -1054,7 +1057,7 @@ function PaneDetailView({
           <TouchableOpacity
             activeOpacity={0.6}
             accessibilityRole="button"
-            accessibilityLabel={[lang === 'zh' ? '查看完整标题' : 'Show full title', primary(live), live.agent, detailHeaderStatusText(live, lang)].filter(Boolean).join(', ')}
+            accessibilityLabel={`${lang === 'zh' ? '查看完整标题' : 'Show full title'}, ${primary(live)}`}
             style={styles.headerText}
             onPress={() => {
               Alert.alert(live.agent || 'Agent', detailHeaderAlertBody(live), [{text: lang === 'zh' ? '关闭' : 'Close'}]);
