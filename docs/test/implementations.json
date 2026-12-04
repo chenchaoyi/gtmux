@@ -8499,5 +8499,87 @@
     "selectors": [
       "TestSETUX002ConfigOverviewAndList"
     ]
+  },
+  "internal/dispatch/pbt_test.go": {
+    "cases": [
+      "PBT-001"
+    ],
+    "selectors": [
+      "TestPBT001_DispatchDraftWrapAndFaintInvariants"
+    ]
+  },
+  "internal/prompt/pbt_test.go": {
+    "cases": [
+      "PBT-002"
+    ],
+    "selectors": [
+      "TestPBT002_PromptParserAndHistoryIsolation",
+      "FuzzParseOptions",
+      "FuzzIsStartupGate"
+    ]
+  },
+  "internal/events/pbt_test.go": {
+    "cases": [
+      "PBT-003"
+    ],
+    "selectors": [
+      "TestPBT003_AuthorOfPermutationBijectionAndTies"
+    ]
+  },
+  "internal/diag/pbt_test.go": {
+    "cases": [
+      "PBT-004"
+    ],
+    "selectors": [
+      "TestPBT004_RedactZeroLeakageAndIdempotence"
+    ]
+  },
+  "internal/resource/pbt_test.go": {
+    "cases": [
+      "PBT-005"
+    ],
+    "selectors": [
+      "TestPBT005_ResourceSeverityMonotonicityAndFailSafe"
+    ]
+  },
+  "internal/state/pbt_test.go": {
+    "cases": [
+      "PBT-006"
+    ],
+    "selectors": [
+      "TestPBT006_PaneLifecycleAndBgStateMachine"
+    ]
+  },
+  "internal/knowledge/pbt_test.go": {
+    "cases": [
+      "PBT-007"
+    ],
+    "selectors": [
+      "TestPBT007_KnowledgeGraphDeterminismAndCycleTermination"
+    ]
+  },
+  "mobileapp/src/diag/pbt.test.ts": {
+    "cases": [
+      "PBT-008"
+    ],
+    "selectors": [
+      "PBT-008 mobile diag redaction guarantees zero secret leakage and idempotence"
+    ]
+  },
+  "mobileapp/src/screens/pendingChatEcho.pbt.test.ts": {
+    "cases": [
+      "PBT-009"
+    ],
+    "selectors": [
+      "PBT-009 optimistic chat echo reconciliation never falsely confirms pre-existing prompts and preserves receipt timers"
+    ]
+  },
+  "mobileapp/src/ui/ansi.pbt.test.ts": {
+    "cases": [
+      "PBT-010"
+    ],
+    "selectors": [
+      "PBT-010 parseAnsi strips escape sequences while preserving printable text and summarizeActivityTally bounds Live Activity payload sizes"
+    ]
   }
 }

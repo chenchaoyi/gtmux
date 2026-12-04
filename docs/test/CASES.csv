@@ -1251,6 +1251,7 @@ LEG-a0eba6f3f480,L1,Go core / CLI / server,internal/diag/diag_test.go,350,subtes
 MAP-745f693c3a09,L2,reviewed implementation,internal/diag/failure_test.go,17,reviewed-selector,TestInteractiveStoreFailureLeavesStderrAlone,False,"DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003"
 MAP-58b2325d5509,L2,reviewed implementation,internal/diag/failure_test.go,70,reviewed-selector,TestInteractiveDiskFullWarningRearmsAfterWrite,False,"DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003"
 MAP-7cdc6cd87843,L2,reviewed implementation,internal/diag/failure_test.go,102,reviewed-selector,TestSystemStoreWarningUsesLocalSocket,False,"DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003"
+MAP-291a9676d8eb,L1,go:internal,internal/diag/pbt_test.go,11,reviewed-selector,TestPBT004_RedactZeroLeakageAndIdempotence,False,PBT-004
 MAP-2dc03996e486,L2,reviewed implementation,internal/diag/retention_warning_test.go,14,reviewed-selector,TestRetentionMarkerRearmsDiskFullWarning,False,DIAG-TERM-005
 MAP-a59ec76c9e66,L1,reviewed implementation,internal/dispatch/agy_placeholder_test.go,13,reviewed-selector,TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts,False,PSP-003
 LEG-5cad8d388db0,L1,Go core / CLI / server,internal/dispatch/attention_test.go,10,Test,TestDispositionRoundTripAndLegacy,False,legacy-not-retrospectively-reviewed
@@ -1397,6 +1398,7 @@ LEG-1b4ba0ff7857,L1,Go core / CLI / server,internal/dispatch/payload_test.go,89,
 LEG-7936dffc49ce,L1,Go core / CLI / server,internal/dispatch/payload_test.go,97,Test,TestReadPayload_Oversize,False,legacy-not-retrospectively-reviewed
 LEG-29e7be70a2a9,L1,Go core / CLI / server,internal/dispatch/payload_test.go,107,Test,TestReadPayload_MissingFile,False,legacy-not-retrospectively-reviewed
 LEG-24b894c243c3,L1,Go core / CLI / server,internal/dispatch/payload_test.go,136,Test,TestDeliver_FilePayloadReachesThePaneVerbatim,False,legacy-not-retrospectively-reviewed
+MAP-89af5a169af9,L1,go:internal,internal/dispatch/pbt_test.go,11,reviewed-selector,TestPBT001_DispatchDraftWrapAndFaintInvariants,False,PBT-001
 LEG-6445df7f8db0,L1,Go core / CLI / server,internal/dispatch/pending_test.go,12,Test,TestMarkAndClearAwaitingCommander,False,legacy-not-retrospectively-reviewed
 LEG-8f5eea08ae0e,L1,Go core / CLI / server,internal/dispatch/pending_test.go,61,Test,TestSetDispositionLeavesThePlate,False,legacy-not-retrospectively-reviewed
 LEG-f42843c7579f,L1,Go core / CLI / server,internal/dispatch/pending_test.go,92,Test,TestLegacyLedgerEntryWithoutAwaitingField,False,legacy-not-retrospectively-reviewed
@@ -1578,6 +1580,7 @@ LEG-df2d9834a5c8,L1,Go core / CLI / server,internal/events/messagesenders_test.g
 LEG-fd7a1c6cc576,L1,Go core / CLI / server,internal/events/messagesenders_test.go,56,Test,TestMessageSendersRefuseFailuresAmbiguityAndSequenceReuse,False,legacy-not-retrospectively-reviewed
 LEG-f77d69f19ac2,G,Go core / CLI / server,internal/events/messagesenders_test.go,73,Test,TestMessageSendersFollowRotationRewriteAndMissingJournal,False,legacy-not-retrospectively-reviewed
 LEG-36921cda62b5,L1,Go core / CLI / server,internal/events/messagesenders_test.go,103,Test,TestMessageSenderEvidenceIsBounded,False,legacy-not-retrospectively-reviewed
+MAP-b61bc7b73665,L1,go:internal,internal/events/pbt_test.go,12,reviewed-selector,TestPBT003_AuthorOfPermutationBijectionAndTies,False,PBT-003
 LEG-2134727ec533,L1,Go core / CLI / server,internal/events/privateio_test.go,12,Test,TestJournalAndSequenceArePrivateBeforeAppend,False,legacy-not-retrospectively-reviewed
 LEG-27ceae432bb8,L1,Go core / CLI / server,internal/events/reap_result_test.go,5,Test,TestReapResultCorrelationAndFailureRoundTrip,False,legacy-not-retrospectively-reviewed
 LEG-bb8d2a1fafd5,L1,Go core / CLI / server,internal/events/recent_test.go,13,Test,TestRecentFiltersBeforeLimitAndSpansRotation,False,legacy-not-retrospectively-reviewed
@@ -2531,6 +2534,7 @@ LEG-72016a7301ff,G,Go core / CLI / server,internal/knowledge/migration_test.go,9
 LEG-fc98b9e6de41,G,Go core / CLI / server,internal/knowledge/migration_test.go,118,Test,TestMigrationFailedWriteAndCommittedRenderFailure,False,legacy-not-retrospectively-reviewed
 LEG-e1043aa06f47,L1,Go core / CLI / server,internal/knowledge/migration_test.go,159,Test,TestMigrationRejectsUnknownFieldsInvalidTopicsAndMalformedStream,False,legacy-not-retrospectively-reviewed
 LEG-091e144f821c,L1,Go core / CLI / server,internal/knowledge/migration_test.go,177,Test,TestMigrationRetainsBothLanguageHalvesAndCustomTopic,False,legacy-not-retrospectively-reviewed
+MAP-45067503b78c,L1,go:internal,internal/knowledge/pbt_test.go,10,reviewed-selector,TestPBT007_KnowledgeGraphDeterminismAndCycleTermination,False,PBT-007
 LEG-1e4292b68337,L1,Go core / CLI / server,internal/knowledge/plainlang_test.go,20,Test,TestEveryRuleIsComplete,False,legacy-not-retrospectively-reviewed
 LEG-94d7dbe29710,L1,Go core / CLI / server,internal/knowledge/plainlang_test.go,47,Test,TestAMechanicalRuleAgreesWithItsOwnExample,False,legacy-not-retrospectively-reviewed
 LEG-3064925a35e5,L1,Go core / CLI / server,internal/knowledge/plainlang_test.go,67,Test,TestAGuessIsAFindingUnlessItIsFiledAsOne,False,legacy-not-retrospectively-reviewed
@@ -2756,6 +2760,9 @@ LEG-3ef35845ce99,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,
 LEG-d19606c0da2b,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,241,Test,TestHeadlessFocusRefusesBeforeChangingTmux,False,legacy-not-retrospectively-reviewed
 LEG-dbd3eed82f2a,L1,Go core / CLI / server,internal/prompt/dsh_test.go,5,Test,TestDSHCompactComposerReadiness,False,legacy-not-retrospectively-reviewed
 MAP-44bf0280e6d4,L2,reviewed implementation,internal/prompt/hardening_test.go,5,reviewed-selector,TestCHH008_BootBannerDisplayLabelAndAllStartupChoosers,False,CHH-008
+MAP-376d3fd24b32,L1,go:internal,internal/prompt/pbt_test.go,11,reviewed-selector,TestPBT002_PromptParserAndHistoryIsolation,False,PBT-002
+MAP-33ea7fa78f2e,L1,go:internal,internal/prompt/pbt_test.go,84,reviewed-selector,FuzzParseOptions,False,PBT-002
+MAP-65bfaae2f67c,L1,go:internal,internal/prompt/pbt_test.go,106,reviewed-selector,FuzzIsStartupGate,False,PBT-002
 MAP-c381a2b0e2db,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,10,reviewed-selector,TestWTR004CurrentFolderAccessBlocksReadiness,False,WTR-004
 MAP-ecbb737dd817,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,20,reviewed-selector,TestWTR004ReportsAndSettledComposersAreNotConsent,False,WTR-004
 LEG-2cbd2d6fc712,L1,Go core / CLI / server,internal/prompt/prompt_codex_test.go,101,Test,TestCodexStartupGates_RealFrames,False,legacy-not-retrospectively-reviewed
@@ -3001,6 +3008,7 @@ LEG-92ad9c72aa8e,L1,Go core / CLI / server,internal/resource/hysteresis_test.go,
 LEG-414d17112a23,L1,Go core / CLI / server,internal/resource/hysteresis_test.go,111,Test,TestConfig_HysteresisKeys,False,legacy-not-retrospectively-reviewed
 LEG-95dfea465372,L1,Go core / CLI / server,internal/resource/linuxhost_test.go,5,Test,TestLinuxResourcesDistinguishMissingSourcesAndNoBattery,False,legacy-not-retrospectively-reviewed
 LEG-7077a415249e,L1,Go core / CLI / server,internal/resource/linuxhost_test.go,18,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-7943ff40a1df,L1,go:internal,internal/resource/pbt_test.go,9,reviewed-selector,TestPBT005_ResourceSeverityMonotonicityAndFailSafe,False,PBT-005
 LEG-5a76852ad438,L1,Go core / CLI / server,internal/resource/registry_test.go,12,Test,TestEveryRegistryResourceNameIsAgentProcess,False,legacy-not-retrospectively-reviewed
 LEG-86a0c1fe9d2c,L1,Go core / CLI / server,internal/resource/registry_test.go,24,Test,TestVersionNamedProcessStillCounts,False,legacy-not-retrospectively-reviewed
 LEG-042e338cd08d,L1,Go core / CLI / server,internal/resource/resource_test.go,11,Test,TestEvalMachine,False,legacy-not-retrospectively-reviewed
@@ -3731,6 +3739,7 @@ MAP-14013c47ea74,L1,reviewed implementation,internal/state/layout_test.go,40,rev
 MAP-ba54652c5c86,L1,reviewed implementation,internal/state/layout_test.go,118,reviewed-selector,TestGSS002InterruptedLayoutAndConflicts,False,"GSS-001,GSS-002"
 LEG-b88159334c4d,L1,Go core / CLI / server,internal/state/lease_test.go,12,Test,TestLeaseChild,False,legacy-not-retrospectively-reviewed
 LEG-09533a4f4640,L1,Go core / CLI / server,internal/state/lease_test.go,27,Test,TestLeaseExcludesProcessesAndRecoversAfterExit,False,legacy-not-retrospectively-reviewed
+MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,202,reviewed-selector,TestPBT006_PaneLifecycleAndBgStateMachine,False,PBT-006
 LEG-27dff7fef98a,L1,Go core / CLI / server,internal/state/private_test.go,24,Test,TestNarrowTakesGroupAndOtherAwayAndLeavesTheOwner,False,legacy-not-retrospectively-reviewed
 LEG-bb018f97c2a6,L1,Go core / CLI / server,internal/state/private_test.go,71,Test,TestWriteForeignKeepsConventionalModes,False,legacy-not-retrospectively-reviewed
 LEG-542430710c5a,L1,Go core / CLI / server,internal/state/private_test.go,99,Test,TestThePrivateUmaskOverridesALiteralMode,False,legacy-not-retrospectively-reviewed
@@ -5375,6 +5384,7 @@ LEG-957cb13d5609,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,155,tes
 LEG-d60e39c11b12,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,162,test,a delayed callback does not turn elapsed wall time into a configured timeout,False,legacy-not-retrospectively-reviewed
 LEG-77f04b7fd089,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,171,test.each(),request and push descriptions identify their server without inventing legacy origins (zh=%s),True,legacy-not-retrospectively-reviewed
 LEG-c3096f48dbc0,L1,RN / mobile harness,mobileapp/src/diag/lines.test.ts,186,test.each(),gateway errors describe the connection and recovery keeps failure counts (zh=%s),True,legacy-not-retrospectively-reviewed
+MAP-17ec707d4006,L1,mobile:jest,mobileapp/src/diag/pbt.test.ts,13,reviewed-selector,PBT-008 mobile diag redaction guarantees zero secret leakage and idempotence,False,PBT-008
 MAP-bad029f2ca06,L1,reviewed implementation,mobileapp/src/diag/quietAndSuspend.test.ts,7,reviewed-selector,PDS-002 ApiWatch exponentially widens quiet window on persistent failures and classifies suspended timeouts as info,False,PDS-002
 MAP-5cee3909c2b1,L2,reviewed implementation,mobileapp/src/documents/availability.test.ts,3,reviewed-selector,unavailable attachment explains scope,False,DFC-009
 MAP-2a69d818015d,L2,reviewed implementation,mobileapp/src/documents/availability.test.ts,10,reviewed-selector,clearer recovery text preserves strict session,False,DFC-009
@@ -6199,6 +6209,7 @@ MAP-ac8739c1fd62,L1,reviewed implementation,mobileapp/src/screens/knowledgeReadi
 MAP-96eb433c9fcd,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.test.ts,32,reviewed-selector,comments and arbitrary headings do not hide prose as history,False,KRD-001
 MAP-42186d31aa22,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.test.ts,38,reviewed-selector,long guidance is preserved without generated or truncated advice,False,KRD-001
 MAP-3ca7e5d5d898,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.test.ts,46,reviewed-selector,language resolution happens before display-only sectioning,False,KRD-001
+MAP-5a1591ce91fc,L1,mobile:jest,mobileapp/src/screens/pendingChatEcho.pbt.test.ts,19,reviewed-selector,PBT-009 optimistic chat echo reconciliation never falsely confirms pre-existing prompts and preserves receipt timers,False,PBT-009
 LEG-2413084a27a5,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,5,test,confirms a prompt even when the same poll includes later turns,False,legacy-not-retrospectively-reviewed
 LEG-720efdce51e7,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,9,test,a previous identical prompt cannot confirm a repeated send,False,legacy-not-retrospectively-reviewed
 LEG-0ae50f0bbce3,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,15,test,missing timestamps require a new occurrence; response text is not confirmation,False,legacy-not-retrospectively-reviewed
@@ -6998,6 +7009,7 @@ LEG-fa3fa07b19a8,L2,RN / mobile harness,mobileapp/src/ui/agentMark.test.ts,35,it
 LEG-82309cb40ae3,L2,RN / mobile harness,mobileapp/src/ui/agentMark.test.ts,40,it,preserves original case in the 2-char fallback,False,legacy-not-retrospectively-reviewed
 LEG-df74f08bbba4,L2,RN / mobile harness,mobileapp/src/ui/agentMark.test.ts,44,it,returns a single char when the name is one char,False,legacy-not-retrospectively-reviewed
 LEG-d189733b0789,L2,RN / mobile harness,mobileapp/src/ui/agentMark.test.ts,48,it,"returns the terminal glyph ""$_"" for empty / whitespace-only / undefined / null (a plain pane, not an unknown agent)",False,legacy-not-retrospectively-reviewed
+MAP-de2610c284a8,L1,mobile:jest,mobileapp/src/ui/ansi.pbt.test.ts,27,reviewed-selector,PBT-010 parseAnsi strips escape sequences while preserving printable text and summarizeActivityTally bounds Live Activity payload sizes,False,PBT-010
 LEG-36e64d8af26d,L2,RN / mobile harness,mobileapp/src/ui/ansi.test.ts,14,it,wraps plain text in a single base-colored span,False,legacy-not-retrospectively-reviewed
 LEG-16ea59822668,L2,RN / mobile harness,mobileapp/src/ui/ansi.test.ts,18,it,returns one (empty) line for empty input,False,legacy-not-retrospectively-reviewed
 LEG-124481ddf427,L2,RN / mobile harness,mobileapp/src/ui/ansi.test.ts,23,it,splits on newlines into separate lines,False,legacy-not-retrospectively-reviewed

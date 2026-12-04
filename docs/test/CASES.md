@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1652 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1662 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4100 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2913 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4111 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2914 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -842,6 +842,16 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PBI-004 | chatScope changes when agent changes; stale Claude turns and ETag are cleared immediately so Antigravity never renders Claude history. |
 | PBI-005 | Pending prompt cleanup effect depends on chatIdentity rather than only pane_id, and association 409 clears etagRef.current. |
 | PCP-001 | No historical fact request without a message timestamp and no false assertion that metadata was read and empty. Current process read is on demand and must match exact source SID and explicit source agent (historical profile agent when actually available, otherwise recorded turn.agent); unknown source identity cannot borrow radar agent or cause futile retry. Current model/tier never fills message facts. Correct same-source chain displays/copies; wrong or rotated source cannot display/copy and has actionable explanation. Retry visibly enters loading, requests once, times out in 15s including uncooperative body/transport, ignores late answers and can recover. UI uses a44pt accessible retry with visible busy status and the shared three-pane loading mark; reduced motion is static; no service, binding, auth or send writes. |
+| PBT-001 | Unmodified wrapped payloads satisfy DraftIsExactly==true across all widths 20..240; mutated drafts return DraftIsExactly==false; SGR-2 faint ghost text yields empty draft while normal user input is preserved. |
+| PBT-002 | Zero panics; ParseOptions returns contiguous 1..N indices with no residual ESC sequences; PromptHeadline <= 120 runes; numbered lists or trust strings buried in scrollback above a clean composer box never trigger false positives. |
+| PBT-003 | AuthorOf(perm(recs)) equals AuthorOf(recs) for all permutations; attribution cardinality never exceeds landed ok sends; refused/failed sends claim zero prompts; exact symmetric ties remain unattributed. |
+| PBT-004 | No generated secret substring remains in Redact(s); non-sensitive key names stay intact; Redact(Redact(s)) == Redact(s). |
+| PBT-005 | Higher free disk / higher draining battery / lower load never increases WarnTier; valid 0GB free (DiskUsePct>0) and valid 0% draining battery yield TierRed; OnAC or !Present never raises battery severity; missing any required reading yields Complete()==false. |
+| PBT-006 | After every transition, SUT state matches the reference model: cross-agent pane reuse never retains prior agent bg/outcome/mismatched resume, bg count conservation holds, and distinct panes never interfere. |
+| PBT-007 | Cycle traversal terminates cleanly without hanging; output is deterministic across input permutations; non-blank titles produce non-empty ASCII-safe deterministic slugs. |
+| PBT-008 | Rendered diagnostic entries never contain any secret substring, and applying redaction twice produces the exact same output as applying it once. |
+| PBT-009 | Pre-existing turns never confirm the new echo; appending a matching turn confirms it regardless of surrounding turns; repeated acks never alter receiptExpiresAt; queued deliveries never set receiptExpiresAt. |
+| PBT-010 | parseAnsi never throws, emits zero ESC characters in span text, and concatenates back to the exact printable characters; summarizeActivityTally guarantees waitingTitle<=120, waitingSession<=64, items.length<=4, each item.title<=96, and items.length + more == non-idle active count. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |

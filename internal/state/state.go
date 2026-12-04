@@ -415,6 +415,9 @@ func WriteBackgroundItems(pane string, count int, label string, items []Backgrou
 	if len(clean) == 0 {
 		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
 	}
+	if count < len(clean) {
+		count = len(clean)
+	}
 	b, err := json.Marshal(backgroundRecord{Count: count, Label: label, Items: clean})
 	if err != nil {
 		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
