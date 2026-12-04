@@ -85,6 +85,10 @@ export function AgentRow({
   // `useNativeDriver` because it drives a transform only: the radar re-renders about every
   // 1.5s and a JS-driven scale would stutter against it.
   const grip = React.useRef(new Animated.Value(0)).current;
+  const gripScale = React.useMemo(
+    () => grip.interpolate({inputRange: [0, 1], outputRange: [1, PRESS_SCALE]}),
+    [grip],
+  );
   const armed = React.useRef(false);
   const [hover, setHover] = React.useState(false);
 
@@ -108,7 +112,7 @@ export function AgentRow({
   return (
     <Animated.View
       style={{
-        transform: [{scale: grip.interpolate({inputRange: [0, 1], outputRange: [1, PRESS_SCALE]})}],
+        transform: [{scale: gripScale}],
       }}>
     <Pressable
       testID={`${TestIds.agent.row}-${agent.pane_id}`}

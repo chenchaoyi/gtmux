@@ -1,7 +1,8 @@
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
 import {Linking, Text} from 'react-native';
-import {MarkdownView} from './MarkdownView';
+import {MarkdownView, MAX_MERGED_PARAGRAPH_CHARS, groupMarkdownBlocks} from './MarkdownView';
+import {parseBlocks} from './markdown';
 
 const colors = {text: '#000', dim: '#888', code: '#111', codeBg: '#fff', border: '#ccc', link: '#06f'};
 
@@ -78,5 +79,32 @@ test('CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native brow
   } finally {
     if (tree) act(() => tree.unmount());
     openURL.mockRestore();
+  }
+});
+
+test('SPC-003 splits long consecutive selectable prose paragraphs into bounded chunks', () => {
+  const shortGroups = groupMarkdownBlocks(parseBlocks('First short.\n\nSecond short.'), true);
+  expect(shortGroups).toHaveLength(1);
+  expect(shortGroups[0]).toHaveLength(2);
+
+  const longPara = 'Paragraph body with detailed diagnostic text. '.repeat(25);
+  expect(longPara.length).toBeGreaterThan(MAX_MERGED_PARAGRAPH_CHARS / 3);
+  const source = [longPara, longPara, longPara, longPara, longPara].join('\n\n');
+  const chunked = groupMarkdownBlocks(parseBlocks(source), true);
+  // Bounded chunking must partition oversized prose across multiple groups instead of one giant UITextView.
+  expect(chunked.length).toBeGreaterThan(1);
+  expect(chunked.every(g => g.length <= 12)).toBe(true);
+
+  let tree!: renderer.ReactTestRenderer;
+  try {
+    act(() => {
+      tree = renderer.create(
+        <MarkdownView source={source} colors={colors} selectable />,
+      );
+    });
+    const selectableNodes = tree.root.findAllByType(Text).filter(n => n.props.selectable === true);
+    expect(selectableNodes.length).toBeGreaterThan(1);
+  } finally {
+    if (tree) act(() => tree.unmount());
   }
 });

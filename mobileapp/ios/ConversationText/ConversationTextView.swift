@@ -34,6 +34,13 @@ final class ConversationTextView: UIView, UITextViewDelegate, UIGestureRecognize
 
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+  deinit {
+    if let tap = outsideTap {
+      tap.view?.removeGestureRecognizer(tap)
+      outsideTap = nil
+    }
+  }
+
   private var revision: String { displayed["revision"] as? String ?? "" }
 
   private func acceptDocument() {
@@ -61,6 +68,9 @@ final class ConversationTextView: UIView, UITextViewDelegate, UIGestureRecognize
   override func layoutSubviews() {
     super.layoutSubviews()
     textView.frame = bounds
+    // Never emit across RN 0.86 legacy interop while off-window / recycling:
+    // RCTLegacyViewManagerInteropComponentView dereferences _eventEmitter without a null check.
+    guard window != nil else { return }
     let unbounded = displayed["unbounded"] as? Bool == true
     // A temporary unresolved frame is not a measurement of wrapped prose.
     // Bounded RN text starts at its available width; only horizontal code uses
@@ -78,13 +88,13 @@ final class ConversationTextView: UIView, UITextViewDelegate, UIGestureRecognize
 
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    if window == nil { clearSelection() }
+    if window == nil { clearSelection(emit: false) }
   }
 
-  func clearSelection() {
+  func clearSelection(emit: Bool = true) {
     textView.selectedRange = NSRange(location: 0, length: 0)
     _ = textView.resignFirstResponder()
-    updateSelection(false)
+    updateSelection(false, emit: emit)
   }
 
   func textViewDidChangeSelection(_ textView: UITextView) {
@@ -94,7 +104,7 @@ final class ConversationTextView: UIView, UITextViewDelegate, UIGestureRecognize
 
   func textViewDidEndEditing(_ textView: UITextView) { updateSelection(false) }
 
-  private func updateSelection(_ active: Bool) {
+  private func updateSelection(_ active: Bool, emit: Bool = true) {
     guard active != selectionActive else { return }
     selectionActive = active
     if active, outsideTap == nil, let window {
@@ -107,7 +117,9 @@ final class ConversationTextView: UIView, UITextViewDelegate, UIGestureRecognize
       tap.view?.removeGestureRecognizer(tap)
       outsideTap = nil
     }
-    onSelection?(["active": active, "revision": revision])
+    if emit && window != nil {
+      onSelection?(["active": active, "revision": revision])
+    }
     if !active, let next = queued {
       queued = nil
       document = next
@@ -125,7 +137,7 @@ final class ConversationTextView: UIView, UITextViewDelegate, UIGestureRecognize
 
   func textView(_ textView: UITextView, shouldInteractWith URL: URL, in characterRange: NSRange,
                 interaction: UITextItemInteraction) -> Bool {
-    guard interaction == .invokeDefaultAction, URL.scheme == "gtmux-text-link",
+    guard window != nil, interaction == .invokeDefaultAction, URL.scheme == "gtmux-text-link",
           let index = Int(URL.absoluteString.dropFirst("gtmux-text-link:".count)) else { return false }
     onLink?(["index": index, "revision": revision])
     return false

@@ -5272,6 +5272,7 @@ MAP-f0ea1c518382,L3,reviewed implementation,mobileapp/src/api/conversation.test.
 LEG-e4ccbe92b909,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,23,test,"a refused stream reports the status the Mac answered with, and only that",False,legacy-not-retrospectively-reviewed
 LEG-fb700444ec3e,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,38,test,"an awake event asks for a server-mode re-read, and is harmless unhandled",False,legacy-not-retrospectively-reviewed
 LEG-e0457d0d24da,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,47,test,"intentional unsubscribe ignores late stream errors, data and open callbacks",False,legacy-not-retrospectively-reviewed
+MAP-e25322eff310,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,59,reviewed-selector,SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors,False,SPC-002
 MAP-2c624a8ebee0,L3,reviewed implementation,mobileapp/src/api/observed-client-contract.test.ts,3,reviewed-selector,SID009 ordinary reads stay compatible while UI history explicitly opts in,False,SID-009
 MAP-51014f850982,L3,reviewed implementation,mobileapp/src/api/observed-history.test.ts,4,reviewed-selector,SID006 observed history stays separate from current session authority and survives 304,False,SID-006
 LEG-5e72fc2ccb19,L1,RN / mobile harness,mobileapp/src/api/requestAbort.test.ts,3,test,only an observed signal abort is cancellation; marked deadlines remain timeouts,False,legacy-not-retrospectively-reviewed
@@ -5435,6 +5436,7 @@ LEG-dce86ed8e21a,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.t
 LEG-92eb494c7b7c,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,20,it,passes through the endpoint contract values,False,legacy-not-retrospectively-reviewed
 LEG-a3faeaa73c96,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,27,it,falls back to __DEV__ only when the constant is absent/garbage,False,legacy-not-retrospectively-reviewed
 LEG-fbb68134ab47,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,37,it,"starts once, updates, and restarts on a new name",False,legacy-not-retrospectively-reviewed
+MAP-f0f013d1157d,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,61,reviewed-selector,"SPC-001 LiveActivity.sync dedupes steady-state payloads, bounds field sizes, and backs off on start rejection",False,SPC-001
 LEG-9030ae6dc8a2,L1,RN / mobile harness,mobileapp/src/pairing/deadline.test.ts,12,it,answers with the fallback once the time is up,False,legacy-not-retrospectively-reviewed
 LEG-2b40bd0206c4,L1,RN / mobile harness,mobileapp/src/pairing/deadline.test.ts,17,it,passes a value through,False,legacy-not-retrospectively-reviewed
 LEG-dfa6952fa888,L1,RN / mobile harness,mobileapp/src/pairing/deadline.test.ts,20,it,passes a rejection through,False,legacy-not-retrospectively-reviewed
@@ -5929,6 +5931,9 @@ LEG-cd35d5d9def5,L2,RN / mobile harness,mobileapp/src/screens/ServersScreen.test
 MAP-f0b391956193,L2,RN / mobile harness,mobileapp/src/screens/ServersScreen.test.tsx,111,reviewed-selector,PFR-002 genuine notification syncing stays in the existing two-line row,False,"RSR-009,PFR-002"
 MAP-0be071c6814e,L2,RN / mobile harness,mobileapp/src/screens/ServersScreen.test.tsx,123,reviewed-selector,"PFR-002 a pending owner retries its own notification settings from More, with no guest action",False,"RSR-009,PFR-002"
 MAP-e2c1269d8b99,L1,reviewed implementation,mobileapp/src/screens/SessionDisplayParity.test.tsx,53,reviewed-selector,SPP-005 display persistence helpers and DesktopConversationView controls + DetailScreen detached-HEAD diff & light fullscreen + HistoryModal scoped clear,False,SPP-005
+MAP-0f0d1f276e1c,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,19,reviewed-selector,SPC-004 pauses /api/pane polling while idle in Chat mode and memoizes StatusBadge rotation interpolation,False,"SPC-004,SPC-005,SPC-006"
+MAP-710d6ae0bf08,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,98,reviewed-selector,SPC-005 ScreenErrorBoundary catches render exceptions and recovers cleanly on Reload,False,"SPC-004,SPC-005,SPC-006"
+MAP-a9b8a6b2ccfd,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,132,reviewed-selector,SPC-006 AlertBanner renders safely without SafeAreaProvider and AgentRow memoizes scale interpolation,False,"SPC-004,SPC-005,SPC-006"
 MAP-7d053fa3bb5b,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,49,reviewed-selector,global color scheme lives in Appearance,False,"DFC-006,SET-UX-004"
 MAP-909ee3cbdaaf,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,73,reviewed-selector,"SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",False,"DFC-006,SET-UX-004"
 MAP-099da5408ab7,L1,mobile:jest,mobileapp/src/screens/SplitShell.duo.test.tsx,56,reviewed-selector,SplitShell keeps standard 280pt sidebar on non-foldable 951x669 canvas and aligns to crease on flat-landscape Duo,False,DDU-003
@@ -6023,12 +6028,12 @@ LEG-b20ba4acad36,L2,RN / mobile harness,mobileapp/src/screens/connectionLine.tes
 LEG-e899832412c5,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,11,it,still reserves nothing at the top in full screen,False,legacy-not-retrospectively-reviewed
 LEG-b07a83ee86d8,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,28,it,counts each band’s height in chromeH,False,legacy-not-retrospectively-reviewed
 LEG-9909caa3185f,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,39,it,"folds by sliding, never by resizing — the whole point of the rewrite",False,legacy-not-retrospectively-reviewed
-LEG-d81d1316d8a4,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,54,it,"pads the content by the chrome’s height, in BOTH layers",False,legacy-not-retrospectively-reviewed
-LEG-8de58270406c,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,65,it,paints the chrome above the mode layers,False,legacy-not-retrospectively-reviewed
-LEG-f1e10dccde6d,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,79,it,gives the floating chrome its own ground,False,legacy-not-retrospectively-reviewed
-LEG-1c6a6181835a,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,88,it,"keeps the question action above content when chrome folds, with one entry",False,legacy-not-retrospectively-reviewed
-LEG-6f910ca0d716,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,99,it,keeps the mode toggle and the controls on ONE row,False,legacy-not-retrospectively-reviewed
-MAP-a510f24094ac,L1,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,106,reviewed-selector,PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409,False,PBI-005
+LEG-d81d1316d8a4,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,56,it,"pads the content by the chrome’s height, in BOTH layers",False,legacy-not-retrospectively-reviewed
+LEG-8de58270406c,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,67,it,paints the chrome above the mode layers,False,legacy-not-retrospectively-reviewed
+LEG-f1e10dccde6d,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,81,it,gives the floating chrome its own ground,False,legacy-not-retrospectively-reviewed
+LEG-1c6a6181835a,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,90,it,"keeps the question action above content when chrome folds, with one entry",False,legacy-not-retrospectively-reviewed
+LEG-6f910ca0d716,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,103,it,keeps the mode toggle and the controls on ONE row,False,legacy-not-retrospectively-reviewed
+MAP-a510f24094ac,L1,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,110,reviewed-selector,PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409,False,"PBI-005,SPC-004"
 LEG-e2c5853bee34,L2,RN / mobile harness,mobileapp/src/screens/detailFullscreen.test.ts,8,it,reserves NOTHING at the top in full screen,False,legacy-not-retrospectively-reviewed
 LEG-e680f5518e73,L2,RN / mobile harness,mobileapp/src/screens/detailFullscreen.test.ts,14,it,"keeps the top inset in the normal mode, where the header lives under the bar",False,legacy-not-retrospectively-reviewed
 LEG-58c8069b70b6,L2,RN / mobile harness,mobileapp/src/screens/detailFullscreen.test.ts,18,it,keeps the SIDE insets in both modes — in landscape the notch is on a side,False,legacy-not-retrospectively-reviewed
@@ -6521,8 +6526,8 @@ LEG-dc47da40588f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.follow.test.ts
 LEG-a33ed9aea65f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,11,test.each(),chat collapse control clears the safe top %s and still toggles,True,legacy-not-retrospectively-reviewed
 LEG-16b8800ca466,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,56,test,out of full screen the collapse bar sits under the chrome and moves with it,False,legacy-not-retrospectively-reviewed
 LEG-7d9d736a19c0,G,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,76,test,the detail screen hands the chat the chrome height and its slide,False,legacy-not-retrospectively-reviewed
-LEG-11abce5bfe4f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,85,test,entering and leaving full screen keeps the transform array valid for Android Fabric,False,legacy-not-retrospectively-reviewed
-MAP-e67a24f426f9,L1,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,99,reviewed-selector,CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent,False,CHP-003
+LEG-11abce5bfe4f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,87,test,entering and leaving full screen keeps the transform array valid for Android Fabric,False,legacy-not-retrospectively-reviewed
+MAP-e67a24f426f9,L1,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,101,reviewed-selector,CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent,False,"CHP-003,SPC-004"
 LEG-da97057cf6cc,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,33,test,"draws the seam where a later session began, with its clock and command",False,legacy-not-retrospectively-reviewed
 LEG-9949b8acfc09,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,40,test,"offers the earlier session while the serve says one exists, and asks for it on tap",False,legacy-not-retrospectively-reviewed
 LEG-dadf2965627f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,51,test,"draws the recorded acts between the turns, and folds a run",False,legacy-not-retrospectively-reviewed
@@ -6719,9 +6724,10 @@ LEG-fedf4b1b1e84,L2,RN / mobile harness,mobileapp/src/ui/MarkdownFold.test.tsx,1
 LEG-59a587268f25,L2,RN / mobile harness,mobileapp/src/ui/MarkdownFold.test.tsx,121,it,retains the opened pane when a new row is inserted before it,False,legacy-not-retrospectively-reviewed
 LEG-32b06a97e1b8,L2,RN / mobile harness,mobileapp/src/ui/MarkdownFold.test.tsx,131,it,reveals long status text within a field without dropping any text,False,legacy-not-retrospectively-reviewed
 MAP-70386de0653a,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.compat.test.tsx,8,reviewed-selector,MCE-004 preserves bare angles and decodes Markdown destination syntax once,False,MCE-004
-MAP-ea9a09cdf67e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,8,reviewed-selector,MCE-006 preserves raw query parameters and the paired file destination,False,"MCE-006,ENG-003,CUA-002"
-MAP-a90a965a020e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,8,reviewed-selector,MCE-006 preserves raw query parameters,False,"MCE-006,ENG-003,CUA-002"
-MAP-1297150c5806,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,43,reviewed-selector,CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries,False,"MCE-006,ENG-003,CUA-002"
+MAP-ea9a09cdf67e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,9,reviewed-selector,MCE-006 preserves raw query parameters and the paired file destination,False,"MCE-006,ENG-003,CUA-002,SPC-003"
+MAP-a90a965a020e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,9,reviewed-selector,MCE-006 preserves raw query parameters,False,"MCE-006,ENG-003,CUA-002,SPC-003"
+MAP-1297150c5806,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,44,reviewed-selector,CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries,False,"MCE-006,ENG-003,CUA-002,SPC-003"
+MAP-cb4c2073bbaa,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,85,reviewed-selector,SPC-003 splits long consecutive selectable prose paragraphs into bounded chunks,False,"MCE-006,ENG-003,CUA-002,SPC-003"
 MAP-253416f4c3f0,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx,8,reviewed-selector,MCE-007 requires strict external protocols before either opener,False,"MCE-007,ENG-003"
 MAP-dc32bee72f1c,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx,8,reviewed-selector,MCE-007 requires strict external protocols,False,"MCE-007,ENG-003"
 MAP-05e57393ae1a,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,21,reviewed-selector,"routes Markdown links, inline code spans, and bare loopback URLs to openPreview while preserving external links and plain code",False,"LWP-004,AUD-002"

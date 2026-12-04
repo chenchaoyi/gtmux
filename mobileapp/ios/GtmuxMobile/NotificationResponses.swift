@@ -38,7 +38,7 @@ class GtmuxNotificationResponses: RCTEventEmitter {
   override func supportedEvents() -> [String]! { ["gtmuxSceneLinksAvailable"] }
 
   override func startObserving() {
-    sceneObserver = NotificationCenter.default.addObserver(forName: sceneLinksAvailableNotification, object: nil, queue: nil) { [weak self] _ in
+    sceneObserver = NotificationCenter.default.addObserver(forName: sceneLinksAvailableNotification, object: nil, queue: .main) { [weak self] _ in
       self?.sendEvent(withName: "gtmuxSceneLinksAvailable", body: nil)
     }
   }

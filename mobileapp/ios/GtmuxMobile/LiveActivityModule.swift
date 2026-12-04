@@ -198,7 +198,7 @@ private actor LiveActivityCoordinator {
     if tokenTasks[actId] == nil {
       if let current = act.pushToken {
         let hex = current.map { String(format: "%02x", $0) }.joined()
-        if !hex.isEmpty {
+        if !hex.isEmpty && tokensByKey[key] != hex {
           tokensByKey[key] = hex
           onToken(hex, srv, sid)
         }
@@ -207,8 +207,10 @@ private actor LiveActivityCoordinator {
         for await data in act.pushTokenUpdates {
           if Task.isCancelled { break }
           let hex = data.map { String(format: "%02x", $0) }.joined()
-          self.storeToken(key: key, hex: hex)
-          onToken(hex, srv, sid)
+          let changed = self.storeTokenIfChanged(key: key, hex: hex)
+          if changed {
+            onToken(hex, srv, sid)
+          }
         }
       }
     }
@@ -234,8 +236,10 @@ private actor LiveActivityCoordinator {
     }
   }
 
-  private func storeToken(key: String, hex: String) {
+  private func storeTokenIfChanged(key: String, hex: String) -> Bool {
+    guard !hex.isEmpty, tokensByKey[key] != hex else { return false }
     tokensByKey[key] = hex
+    return true
   }
 
   private func clearDismissed(actId: String, key: String) {
@@ -253,7 +257,7 @@ class LiveActivityModule: RCTEventEmitter {
   @available(iOS 16.1, *)
   private static let sharedCoordinator = LiveActivityCoordinator()
 
-  override static func requiresMainQueueSetup() -> Bool { false }
+  override static func requiresMainQueueSetup() -> Bool { true }
 
   override func supportedEvents() -> [String]! {
     ["onActivityPushToken", "onActivityPushToStartToken", "onActivityStateChange"]
@@ -283,7 +287,14 @@ class LiveActivityModule: RCTEventEmitter {
     let active = hasListeners
     listenerLock.unlock()
     guard active else { return }
-    sendEvent(withName: name, body: body)
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      self.listenerLock.lock()
+      let stillActive = self.hasListeners
+      self.listenerLock.unlock()
+      guard stillActive else { return }
+      self.sendEvent(withName: name, body: body)
+    }
   }
 
   override func constantsToExport() -> [AnyHashable: Any]! {

@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1651 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1652 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4097 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2910 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4100 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2913 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -815,6 +815,12 @@
 | MSD-009 | The matching text echo becomes accepted, but old snapshot neither invalidates current reads nor replaces newer text, geometry or cursor. No replay and target guards stay in place. |
 | MSD-010 | Picker/upload ordering, cancellation, retry, no auto-send, draft/server/session isolation and matter state assertions all remain. Only callback shape changes; new receipt semantics are covered separately by MSD007/008. |
 | MSD-011 | Unresolved durable retries reuse one requestID regardless of age and remain protected at the existing spool cap. Only one nested handler may claim/mutate. Matching pending proof and input lease are required before native claim; pruned/settled/replaced old requests cannot regain authority. Changed target/body, claimed/uncertain and historical accepted results retain their safeguards; completed retention is unchanged. No real queue or RPC is accessed. Mismatched index and pending timestamps refuse before RPC and preserve the originals; matched older records allow both callers to observe the original ID but only one claims and submits, and retries reuse its accepted receipt. Compare the persisted v1 fields without the in-process store binding. |
+| SPC-001 | Identical payload invokes M.update 0 additional times; titles are truncated to bounded lengths; rejected start() suppresses immediate retry within backoff window. |
+| SPC-002 | Old EventSource closes cleanly, a fresh EventSource opens with identical headers, and handlers continue receiving events without triggering onError. |
+| SPC-003 | Prose is partitioned across multiple CopyableText/RangeText chunks rather than merged into one giant native text view. |
+| SPC-004 | client.pane is not polled every 1.5s while idle in Chat with Live View closed; StatusBadge keeps a stable AnimatedInterpolation across re-renders. |
+| SPC-005 | Fallback UI renders without throwing out of React, and tapping Reload re-mounts the child cleanly. |
+| SPC-006 | AlertBanner renders without throwing when SafeAreaInsetsContext is null; App.tsx mounts WorkspaceAlertBanner inside WorkspaceSurface children (inside SafeAreaProvider) rather than inside background WorkspacePushConsumer; AgentRow keeps the same AnimatedInterpolation reference across re-renders. |
 | MSB-001 | Returns false for non-foldable compact phone so native edge-swipe back works natively; returns true for regular canvas, iPad, or foldable hinge devices. |
 | MSB-002 | Only a horizontal rightward swipe starting near the left edge (x0 <= 28) while not fullscreen triggers back to the Radar list; mid-screen and vertical swipes are ignored. |
 | PFR-001 | No duplicate same-intent network writes or busy flicker; pending work remains authoritative through unrelated edits; successful current result remains synced until bounded refresh is due. Old provider fails call/state assertions semantically. |

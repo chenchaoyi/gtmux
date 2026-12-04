@@ -193,6 +193,15 @@ final class TermSelectionView: UIView {
 
   required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+  deinit {
+    menuTimer?.invalidate()
+    menuTimer = nil
+    if let lp = press {
+      pressHost?.removeGestureRecognizer(lp)
+      press = nil
+    }
+  }
+
   // MARK: pass-through until active
 
   // The whole trick: while no selection is active this view does not exist to
@@ -398,7 +407,9 @@ final class TermSelectionView: UIView {
     let active = isActive
     if active != reportedActive {
       reportedActive = active
-      onSelectionActive?(["active": active])
+      if window != nil {
+        onSelectionActive?(["active": active])
+      }
       if !active {
         dismissMenu()
         menuTimer?.invalidate()

@@ -14,6 +14,12 @@ export type Unsubscribe = () => void;
 /** Per-Mac stream state, so a retry loop does not re-record the same outage. */
 const streamState = new Map<string, {up: boolean | null; downAt: number}>();
 
+// react-native-sse accumulates the entire response body inside XMLHttpRequest.responseText
+// for the lifetime of an open stream. Recycle periodically so native NSMutableData and
+// JS string copies stay bounded while sitting on a live session page.
+export const SSE_RECYCLE_EVENTS = 250;
+const SSE_RECYCLE_MS = 10 * 60_000;
+
 export function subscribe(
   base: string,
   token: string,
@@ -27,54 +33,99 @@ export function subscribe(
     onError?: (status?: number) => void;
   },
 ): Unsubscribe {
-  const es = new EventSource(`${base}/api/events`, {
-    headers: {Authorization: `Bearer ${token}`, 'X-Gtmux-Client': clientTag()},
-    // react-native-sse reconnects on drop by default.
-  });
-
-  // The live stream's drops and returns go to the diagnostics buffer, once per change:
-  // react-native-sse retries every few seconds, and a dead Mac must not fill the buffer.
-  // Whether the stream to this Mac is up, and when it went down — kept ACROSS
-  // subscriptions, not inside one. The app rebuilds the subscription on every failed
-  // attempt (AgentsContext), so a per-call flag would write one "dropped" line per retry:
-  // a Mac left off for an hour would push the entries that explain it out of a 500-entry
-  // buffer with its own noise.
   const st = streamState.get(base) ?? {up: null, downAt: 0};
   streamState.set(base, st);
   let closed = false;
-  es.addEventListener('open', () => {
-    if (closed) return;
-    if (st.up === false) {
-      Diag.info('sse.connected', 'the live stream from the server is back',
-        st.downAt ? {downSec: Math.round((Date.now() - st.downAt) / 1000)} : undefined);
-    }
-    st.up = true;
-    st.downAt = 0;
-    handlers.onOpen?.();
-  });
-  es.addEventListener('error', (e: any) => {
-    if (closed) return;
-    const status = typeof e?.xhrStatus === 'number' && e.xhrStatus > 0 ? e.xhrStatus : undefined;
-    if (st.up !== false) {
-      st.downAt = Date.now();
-      Diag.warn('sse.disconnected', 'the live stream from the server dropped',
-        {error: String(e?.message ?? e?.type ?? ''), status});
-    }
-    st.up = false;
-    handlers.onError?.(status);
-  });
-  // Custom SSE event names from the server.
-  (es as any).addEventListener('agents', () => {if (!closed) handlers.onAgents();});
-  (es as any).addEventListener('awake', () => {if (!closed) handlers.onServerMode?.();});
-  (es as any).addEventListener('alert', (e: any) => {
-    if (closed) return;
-    try {
-      handlers.onAlert(JSON.parse(e.data) as Alert);
-    } catch {
-      // ignore malformed alert payloads
-    }
-  });
-  // 'ping' is intentionally ignored — it only keeps the stream alive.
+  let es: EventSource | null = null;
+  let recycleTimer: ReturnType<typeof setTimeout> | null = null;
+  let eventCount = 0;
 
-  return () => {closed = true; es.close();};
+  const clearRecycleTimer = () => {
+    if (recycleTimer !== null) {
+      clearTimeout(recycleTimer);
+      recycleTimer = null;
+    }
+  };
+
+  const openStream = (recycling: boolean) => {
+    if (closed) return;
+    clearRecycleTimer();
+    eventCount = 0;
+    const current = new EventSource(`${base}/api/events`, {
+      headers: {Authorization: `Bearer ${token}`, 'X-Gtmux-Client': clientTag()},
+      // react-native-sse reconnects on drop by default.
+    });
+    es = current;
+
+    const noteEvent = () => {
+      eventCount++;
+      if (eventCount >= SSE_RECYCLE_EVENTS) {
+        recycle();
+      }
+    };
+
+    const recycle = () => {
+      if (closed || es !== current) return;
+      clearRecycleTimer();
+      current.close();
+      openStream(true);
+    };
+
+    recycleTimer = setTimeout(recycle, SSE_RECYCLE_MS);
+
+    current.addEventListener('open', () => {
+      if (closed || es !== current) return;
+      if (st.up === false) {
+        Diag.info('sse.connected', 'the live stream from the server is back',
+          st.downAt ? {downSec: Math.round((Date.now() - st.downAt) / 1000)} : undefined);
+      }
+      st.up = true;
+      st.downAt = 0;
+      if (!recycling) handlers.onOpen?.();
+    });
+    current.addEventListener('error', (e: any) => {
+      if (closed || es !== current) return;
+      const status = typeof e?.xhrStatus === 'number' && e.xhrStatus > 0 ? e.xhrStatus : undefined;
+      if (st.up !== false) {
+        st.downAt = Date.now();
+        Diag.warn('sse.disconnected', 'the live stream from the server dropped',
+          {error: String(e?.message ?? e?.type ?? ''), status});
+      }
+      st.up = false;
+      handlers.onError?.(status);
+    });
+    // Custom SSE event names from the server.
+    (current as any).addEventListener('agents', () => {
+      if (closed || es !== current) return;
+      handlers.onAgents();
+      noteEvent();
+    });
+    (current as any).addEventListener('awake', () => {
+      if (closed || es !== current) return;
+      handlers.onServerMode?.();
+      noteEvent();
+    });
+    (current as any).addEventListener('alert', (e: any) => {
+      if (closed || es !== current) return;
+      try {
+        handlers.onAlert(JSON.parse(e.data) as Alert);
+      } catch {
+        // ignore malformed alert payloads
+      }
+      noteEvent();
+    });
+    (current as any).addEventListener('ping', () => {
+      if (closed || es !== current) return;
+      noteEvent();
+    });
+  };
+
+  openStream(false);
+
+  return () => {
+    closed = true;
+    clearRecycleTimer();
+    es?.close();
+    es = null;
+  };
 }

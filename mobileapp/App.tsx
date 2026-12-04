@@ -288,12 +288,63 @@ function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}
   return null;
 }
 
-// WorkspacePushConsumer runs inside the active server workspace to consume
-// queued pane intents, push active-target state to native foreground suppression,
-// and render the root tappable in-app AlertBanner.
+// Shared helper for opening a pane or readable desktop conversation from a push tap
+// or an in-app alert banner.
+function openWorkspacePane(
+  agents: Agent[],
+  select: ReturnType<typeof useWorkspace>['select'],
+  lang: string,
+  pane: string,
+  sessionId?: string,
+  homeId?: string,
+) {
+  if (!pane && !sessionId) return;
+  const found = agents.find(a =>
+    (pane && a.pane_id === pane) ||
+    (!pane && sessionId && a.session_id === sessionId && (!homeId || a.home_id === homeId)),
+  );
+  if (found?.source === 'native' || (!pane && sessionId)) {
+    if (found && canReadConversation(found) && found.session_id) {
+      select({kind: 'pane', agent: found});
+      return;
+    }
+    if (!found && sessionId) {
+      // Hydrate as a native placeholder if agents haven't loaded yet.
+      const nativePlaceholder: Agent = {
+        pane_id: '', session: '', window: '', pane: '', loc: '', agent: '',
+        status: 'working', task: '', latest: false, activity: false, source: 'native',
+        session_id: sessionId, ...(homeId ? {home_id: homeId} : {}), can_read_conversation: true,
+      };
+      select({kind: 'pane', agent: nativePlaceholder});
+      return;
+    }
+    const adoptable = found ? isAdoptable(found) : false;
+    Alert.alert(
+      lang === 'zh' ? '外部会话（不在 tmux）' : 'External session (not in tmux)',
+      lang === 'zh'
+        ? adoptable
+          ? '这个会话运行在外部客户端或普通终端窗口中，当前设备无法直接查看终端画面或输入。若要远程控制，可在服务器上用 gtmux adopt 加会话 ID 转入 tmux。'
+          : '这个会话运行在外部客户端或普通终端窗口中，当前设备只能感知状态，无法查看画面或输入。'
+        : adoptable
+        ? 'This session runs outside tmux, so this device cannot view its screen or send input directly. To control it remotely, move it into tmux on the server with gtmux adopt.'
+        : 'This session runs outside tmux, so this device can only see its status and cannot view its screen or send input.',
+    );
+    return;
+  }
+  const agent: Agent =
+    found ?? {
+      pane_id: pane, session: '', window: '', pane: '', loc: '', agent: '',
+      status: 'working', task: '', latest: false, activity: false, source: 'tmux',
+    };
+  select(agent.role === 'supervisor' ? {kind: 'hq', agent} : {kind: 'pane', agent});
+}
+
+// WorkspacePushConsumer runs in WorkspaceSurface's headless background slot to consume
+// queued pane intents and push active-target state to native foreground suppression.
+// It renders null so no visual UI ever mounts outside SafeAreaProvider.
 function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof usePaneIntent>}) {
-  const {agents, banner = null, dismissBanner} = useAgents();
-  const {mac, activeUrl, lang, t} = useApp();
+  const {agents} = useAgents();
+  const {mac, activeUrl, lang} = useApp();
   const {select, selection} = useWorkspace();
   const selectRef = useRef(select);
   selectRef.current = select;
@@ -301,6 +352,8 @@ function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnT
   activeUrlRef.current = activeUrl;
   const agentsRef = useRef(agents);
   agentsRef.current = agents;
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
   // Report the currently focused (server, pane) to native so iOS/Android suppress
   // redundant system banners ONLY for the exact pane already open on screen.
@@ -317,58 +370,14 @@ function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnT
     };
   }, [mac?.serverId, mac?.macName, mac?.name, selection]);
 
-  const openPane = (pane: string, sessionId?: string, homeId?: string) => {
-    if (!pane && !sessionId) return;
-    const found = agentsRef.current.find(a =>
-      (pane && a.pane_id === pane) ||
-      (!pane && sessionId && a.session_id === sessionId && (!homeId || a.home_id === homeId)),
-    );
-    if (found?.source === 'native' || (!pane && sessionId)) {
-      if (found && canReadConversation(found) && found.session_id) {
-        selectRef.current({kind: 'pane', agent: found});
-        return;
-      }
-      if (!found && sessionId) {
-        // Hydrate as a native placeholder if agents haven't loaded yet.
-        const nativePlaceholder: Agent = {
-          pane_id: '', session: '', window: '', pane: '', loc: '', agent: '',
-          status: 'working', task: '', latest: false, activity: false, source: 'native',
-          session_id: sessionId, ...(homeId ? {home_id: homeId} : {}), can_read_conversation: true,
-        };
-        selectRef.current({kind: 'pane', agent: nativePlaceholder});
-        return;
-      }
-      const adoptable = found ? isAdoptable(found) : false;
-      Alert.alert(
-        lang === 'zh' ? '外部会话（不在 tmux）' : 'External session (not in tmux)',
-        lang === 'zh'
-          ? adoptable
-            ? '这个会话运行在外部客户端或普通终端窗口中，当前设备无法直接查看终端画面或输入。若要远程控制，可在服务器上用 gtmux adopt 加会话 ID 转入 tmux。'
-            : '这个会话运行在外部客户端或普通终端窗口中，当前设备只能感知状态，无法查看画面或输入。'
-          : adoptable
-          ? 'This session runs outside tmux, so this device cannot view its screen or send input directly. To control it remotely, move it into tmux on the server with gtmux adopt.'
-          : 'This session runs outside tmux, so this device can only see its status and cannot view its screen or send input.',
-      );
-      return;
-    }
-    const agent: Agent =
-      found ?? {
-        pane_id: pane, session: '', window: '', pane: '', loc: '', agent: '',
-        status: 'working', task: '', latest: false, activity: false, source: 'tmux',
-      };
-    selectRef.current(agent.role === 'supervisor' ? {kind: 'hq', agent} : {kind: 'pane', agent});
-  };
-
   const handoffRef = useRef(handoff);
   handoffRef.current = handoff;
   const bridgeLive = useRef(true);
-  const openPaneRef = useRef(openPane);
-  openPaneRef.current = openPane;
   const flushPane = React.useCallback(() => {
     const intent = handoffRef.current.pending;
     if (!bridgeLive.current || !navRef.isReady() || !intent) return;
     if (handoffRef.current.take(intent, activeUrlRef.current)) {
-      openPaneRef.current(intent.pane, intent.sessionId, intent.homeId);
+      openWorkspacePane(agentsRef.current, selectRef.current, langRef.current, intent.pane, intent.sessionId, intent.homeId);
     }
   }, [navRef]);
   useEffect(() => {
@@ -379,15 +388,22 @@ function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnT
   }, [navRef, flushPane]);
   useEffect(() => {flushPane();}, [handoff.pending, flushPane]);
 
+  return null;
+}
+
+// WorkspaceAlertBanner renders inside WorkspaceSurface (inside SafeAreaProvider, above
+// NavigationContainer) so SSE alert banners have valid safe-area insets and visible z-order.
+function WorkspaceAlertBanner() {
+  const {agents, banner = null, dismissBanner} = useAgents();
+  const {lang, t} = useApp();
+  const {select} = useWorkspace();
+  if (!banner) return null;
   const onBannerPress = (alert: AlertType) => {
     if (alert.pane || alert.session_id) {
-      openPane(alert.pane, alert.session_id, alert.home_id);
+      openWorkspacePane(agents, select, lang, alert.pane, alert.session_id, alert.home_id);
     }
   };
-
-  return banner ? (
-    <AlertBanner alert={banner} t={t} onPress={onBannerPress} onDismiss={() => dismissBanner?.()} />
-  ) : null;
+  return <AlertBanner alert={banner} t={t} onPress={onBannerPress} onDismiss={() => dismissBanner?.()} />;
 }
 
 function SizeClassSync({navRef, inlineSelection}: {navRef: any; inlineSelection: boolean}) {
@@ -494,6 +510,7 @@ function Root() {
             <Stack.Screen name="Diag" component={DiagScreen} />
           </Stack.Navigator>
         </NavigationContainer>
+        <WorkspaceAlertBanner />
         </WorkspaceSurface>
         </WorkspaceProvider>
       </AgentsProvider>

@@ -41,10 +41,13 @@ function useSpin(active: boolean): Animated.AnimatedInterpolation<string> | stri
     loop.start();
     return () => loop.stop();
   }, [active, reduce, v]);
-  return v.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
+  return React.useMemo(
+    () => v.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']}),
+    [v],
+  );
 }
 
-export function StatusBadge({
+export const StatusBadge = React.memo(function StatusBadge({
   status,
   size = 16,
   errored = false,
@@ -135,4 +138,4 @@ export function StatusBadge({
       {status === 'running' && <Circle cx={8} cy={8} r={1.9} fill={WHITE} />}
     </Svg>
   );
-}
+});

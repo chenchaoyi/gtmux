@@ -499,6 +499,7 @@ export function AgentsProvider({
   // to native token issuance/rotation AND activity dismissal, plus a periodic
   // re-assert heartbeat to recover across serve restarts.
   const registered = useRef<{token: string; at: number}>({token: '', at: 0});
+  const registeringToken = useRef<string | null>(null);
   useEffect(() => {
     if (!liveActivity) return;
     let alive = true;
@@ -506,8 +507,14 @@ export function AgentsProvider({
       if (!alive || !tok || conn !== 'live') return;
       const done = registered.current;
       if (tok === done.token && Date.now() - done.at < ACTIVITY_REASSERT_MS) return;
-      const ok = await client.registerActivityToken(tok, apnsEnv()).catch(() => false);
-      if (ok && alive) registered.current = {token: tok, at: Date.now()};
+      if (registeringToken.current === tok) return;
+      registeringToken.current = tok;
+      try {
+        const ok = await client.registerActivityToken(tok, apnsEnv()).catch(() => false);
+        if (ok && alive) registered.current = {token: tok, at: Date.now()};
+      } finally {
+        if (registeringToken.current === tok) registeringToken.current = null;
+      }
     };
     const assert = async () => {
       if (!alive || conn !== 'live') return;

@@ -43,13 +43,15 @@ export function useTerminalKeys(
     try {
       const next = await load(cache.current?.version, cache.current?.context.boot);
       if (epoch !== active.current) return;
+      const prev = cache.current;
       const merged = next
         ? {
             ...next,
-            keys: next.keys ?? cache.current?.keys,
-            legacy_events: next.legacy_events ?? cache.current?.legacy_events,
+            keys: next.keys ?? prev?.keys,
+            legacy_events: next.legacy_events ?? prev?.legacy_events,
           }
         : null;
+      if (JSON.stringify(merged) === JSON.stringify(prev)) return;
       cache.current = merged;
       setCap(merged);
     } catch {
