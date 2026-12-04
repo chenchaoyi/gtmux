@@ -1,6 +1,35 @@
 import Foundation
 import React
 import UIKit
+import UserNotifications
+
+// Registers gtmux's notification categories natively so UNTextInputNotificationAction
+// ("Reply…") and "Snooze 30m" are guaranteed available alongside numeric quick replies.
+func registerGtmuxNotificationCategories() {
+  let zh = (Locale.preferredLanguages.first ?? "en").hasPrefix("zh")
+  let replyAction = UNTextInputNotificationAction(
+    identifier: "REPLY",
+    title: zh ? "回复…" : "Reply…",
+    options: [],
+    textInputButtonTitle: zh ? "发送" : "Send",
+    textInputPlaceholder: zh ? "输入回复内容" : "Type a reply"
+  )
+  let snoozeAction = UNNotificationAction(
+    identifier: "SNOOZE_30M",
+    title: zh ? "静音 30 分钟" : "Snooze 30m",
+    options: []
+  )
+  func numAction(_ n: Int) -> UNNotificationAction {
+    UNNotificationAction(identifier: "\(n)", title: "\(n)", options: [])
+  }
+  let categories: Set<UNNotificationCategory> = [
+    UNNotificationCategory(identifier: "AGENT_WAITING_2", actions: [numAction(1), numAction(2), replyAction, snoozeAction], intentIdentifiers: [], options: []),
+    UNNotificationCategory(identifier: "AGENT_WAITING_3", actions: [numAction(1), numAction(2), numAction(3), replyAction], intentIdentifiers: [], options: []),
+    UNNotificationCategory(identifier: "AGENT_WAITING_4", actions: [numAction(1), numAction(2), numAction(3), numAction(4)], intentIdentifiers: [], options: []),
+    UNNotificationCategory(identifier: "AGENT_WAITING", actions: [replyAction, snoozeAction], intentIdentifiers: [], options: []),
+  ]
+  UNUserNotificationCenter.current().setNotificationCategories(categories)
+}
 
 @objc(GtmuxNotificationResponses)
 class GtmuxNotificationResponses: RCTEventEmitter {
@@ -40,6 +69,19 @@ class GtmuxNotificationResponses: RCTEventEmitter {
   @objc(acknowledgeSceneLink:)
   func acknowledgeSceneLink(_ identifier: String) {
     SceneLinkBuffer.acknowledge(identifier)
+  }
+
+  @objc(setActiveTarget:serverName:pane:)
+  func setActiveTarget(_ serverId: NSString, serverName: NSString, pane: NSString) {
+    ActiveNotificationTarget.set(
+      serverId: serverId as String,
+      serverName: serverName as String,
+      pane: pane as String
+    )
+  }
+
+  @objc func registerRichCategories() {
+    registerGtmuxNotificationCategories()
   }
 
   @objc(currentSceneMetrics:rejecter:)

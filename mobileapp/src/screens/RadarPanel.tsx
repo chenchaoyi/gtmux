@@ -18,7 +18,7 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {HoverPressable} from '../ui/HoverPressable';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {Alert as AlertType, SectionKey} from '../api/types';
+import {SectionKey} from '../api/types';
 import type {ServerMode} from '../api/types';
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
@@ -86,7 +86,7 @@ export function RadarPanel({
   // cannot linger after a refresh replaces the list.
   const [followAgent, setFollowAgent] = useState<Agent | null>(null);
   const [sheetAgent, setSheetAgent] = useState<Agent | null>(null);
-  const {agents, conn, lastUpdated, banner, dismissBanner, refresh, isGuest, shareStale, client, serverModeRev = 0, read} = useAgents();
+  const {agents, conn, lastUpdated, refresh, isGuest, shareStale, client, serverModeRev = 0, read} = useAgents();
   const {t, pal, lang, mac} = useApp();
   const listRead = read ?? {hasValue: false, refreshing: conn === 'connecting', error: conn === 'unauthorized' ? 'access' as const : conn === 'offline' ? 'failed' as const : null};
   const pullOwner = useRef<object | null>(null);
@@ -350,7 +350,6 @@ export function RadarPanel({
   const cachedAccess = listRead.error === 'access' || conn === 'unauthorized';
   return (
     <Root style={[styles.safe, {backgroundColor: pal.bg}]} {...rootProps} testID={TestIds.radar.screen}>
-      {banner && <Banner alert={banner} t={t} onClose={dismissBanner} />}
       {cachedIssue && <OfflineBanner serverName={mac?.name} lastUpdated={lastUpdated} lang={lang} pal={pal}
         kind={listRead.error ?? (cachedAccess ? 'access' : 'offline')} isGuest={isGuest}
         retrying={!cachedAccess && refreshing}
@@ -485,23 +484,6 @@ function ConnDot({conn, t, lang, awake}: any) {
           READABLE and severity-coded — pal.fg3 (34% opacity) rendered it nearly invisible. */}
       {label ? <ChromeText style={[styles.connText, {color}]}>{label}</ChromeText> : null}
     </View>
-  );
-}
-
-function Banner({alert, t, onClose}: {alert: AlertType; t: any; onClose: () => void}) {
-  const isWaiting = alert.kind === 'waiting';
-  const verb = isWaiting ? t('alertWaiting') : t('alertDone');
-  const name = alert.agent || t('anAgent');
-  return (
-    <TouchableOpacity
-      onPress={onClose}
-      activeOpacity={0.9}
-      style={[styles.banner, {backgroundColor: isWaiting ? StatusColor.waiting : StatusColor.idle}]}>
-      <ChromeText style={styles.bannerText} numberOfLines={1}>
-        {name} {verb}
-        {alert.task ? ` · ${alert.task}` : ''}
-      </ChromeText>
-    </TouchableOpacity>
   );
 }
 

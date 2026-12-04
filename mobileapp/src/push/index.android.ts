@@ -2,44 +2,147 @@
 import {NativeEventEmitter, NativeModules} from 'react-native';
 
 export type Teardown = () => void;
+
+export interface PushTapMeta {
+  serverId?: string;
+  sessionId?: string;
+  homeId?: string;
+}
+
+export interface PushReplyMeta {
+  serverId?: string;
+  promptId?: string;
+  enter?: boolean;
+  action?: string;
+}
+
+interface NativePushEvent {
+  pane?: string;
+  server?: string;
+  serverId?: string;
+  sessionId?: string;
+  homeId?: string;
+  promptId?: string;
+  replyText?: string;
+}
+
 interface NativePush {
   token(askPermission: boolean): Promise<string | null>;
-  initial(): Promise<{pane?: string; server?: string; digit?: string} | null>;
+  cachedToken?(): Promise<string | null>;
+  initial(): Promise<NativePushEvent | null>;
   badge(n: number): void;
+  setActiveTarget?(serverId: string, serverName: string, pane: string): void;
 }
+
 const native = () => NativeModules.PushNotifications as NativePush | undefined;
 let lastToken: string | null = null;
 let launchHandled = false;
-export function resetLaunchNotificationForTesting() { launchHandled = false; }
+
+export function resetLaunchNotificationForTesting() {
+  launchHandled = false;
+}
+
 export async function loadPushToken(): Promise<string | null> {
-  try { lastToken = await native()?.token(false) ?? null; } catch { lastToken = null; }
+  try {
+    const mod = native();
+    lastToken = (await mod?.token(false)) ?? (await mod?.cachedToken?.()) ?? null;
+  } catch {
+    lastToken = null;
+  }
   return lastToken;
 }
-export function getPushToken() { return lastToken; }
-export function setBadge(n: number) { native()?.badge(Math.max(0, n)); }
+
+export function getPushToken() {
+  return lastToken;
+}
+
+export function setBadge(n: number) {
+  native()?.badge(Math.max(0, n));
+}
+
+export function setActiveNotificationTarget(serverId: string, serverName: string, pane: string): void {
+  native()?.setActiveTarget?.(serverId, serverName, pane);
+}
+
 export async function setupPush(
-  onTap: (pane: string, server?: string) => void,
+  onTap: (pane: string, server?: string, meta?: PushTapMeta) => void,
   onToken: (token: string) => void,
-  _onReply: (pane: string, server: string | undefined, text: string) => void,
+  onQuickReply: (pane: string, server: string | undefined, text: string, meta?: PushReplyMeta) => void | Promise<void>,
   askPermission = true,
+  lifecycle?: AbortSignal,
 ): Promise<Teardown> {
   const module = native();
   if (!module) return () => {};
-  let live = true;
-  const open = (event: {pane?: string; server?: string; digit?: string}) => {
-    if (!live || !event.pane || !/^%\d+$/.test(event.pane) || !event.server) return;
-    // Native actions are one-use, bounded-lived user taps, never received-data execution.
-    onTap(event.pane, event.server);
+  let live = !lifecycle?.aborted;
+  if (!live) return () => {};
+
+  const handleEvent = (event: NativePushEvent) => {
+    if (!live || !event) return;
+    const pane = event.pane ?? '';
+    const sessionId = event.sessionId ?? '';
+    const server = event.server;
+    if (!server && !event.serverId) return;
+    if (pane === 'gtmux-test') return;
+
+    if (event.replyText && /^%\d+$/.test(pane)) {
+      const meta: PushReplyMeta = {enter: true};
+      if (event.serverId) meta.serverId = event.serverId;
+      if (event.promptId) meta.promptId = event.promptId;
+      void onQuickReply(pane, server, event.replyText, meta);
+      return;
+    }
+
+    if (!/^%\d+$/.test(pane) && !sessionId) return;
+    const meta: PushTapMeta = {};
+    if (event.serverId) meta.serverId = event.serverId;
+    if (sessionId) meta.sessionId = sessionId;
+    if (event.homeId) meta.homeId = event.homeId;
+    if (Object.keys(meta).length > 0) onTap(pane, server, meta);
+    else onTap(pane, server);
   };
+
   const emitter = new NativeEventEmitter(NativeModules.PushNotifications);
   const tokenSub = emitter.addListener('onPushToken', (event: {token?: string}) => {
-    if (live && event.token) { lastToken = event.token; onToken(event.token); }
+    if (live && event.token) {
+      lastToken = event.token;
+      onToken(event.token);
+    }
   });
-  const tapSub = emitter.addListener('onPushTap', open);
-  try {
-    const token = await module.token(askPermission);
-    if (live && token) {lastToken = token; onToken(token);}
-    if (live && !launchHandled) { launchHandled = true; const event = await module.initial(); if (event) open(event); }
-  } catch { /* Missing services, denied permission or no Firebase config remains unavailable, never a fake registration. */ }
-  return () => {live = false; tokenSub.remove(); tapSub.remove();};
+  const tapSub = emitter.addListener('onPushTap', handleEvent);
+  const replySub = emitter.addListener('onPushReply', handleEvent);
+
+  const teardown = () => {
+    if (!live) return;
+    live = false;
+    lifecycle?.removeEventListener('abort', teardown);
+    tokenSub.remove();
+    tapSub.remove();
+    replySub.remove();
+  };
+  lifecycle?.addEventListener('abort', teardown, {once: true});
+
+  // Cold-start tap recovery runs INDEPENDENTLY of token()/permission so a denied
+  // permission or FCM failure never swallows a user's notification tap.
+  const initialPromise = !launchHandled
+    ? (() => {
+        launchHandled = true;
+        return module.initial().then(event => {
+          if (live && event) handleEvent(event);
+        }).catch(() => {});
+      })()
+    : Promise.resolve();
+
+  const tokenPromise = module.token(askPermission)
+    .then(token => {
+      if (live && token) {
+        lastToken = token;
+        onToken(token);
+      }
+    })
+    .catch(() => {
+      /* Missing services, denied permission or no Firebase config remains unavailable. */
+    });
+
+  await Promise.all([initialPromise, tokenPromise]);
+  return teardown;
 }

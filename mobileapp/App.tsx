@@ -12,10 +12,11 @@ import {
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {APP_STACK_OPTIONS} from './src/navigationOptions';
 import React, {useEffect, useRef} from 'react';
-import {Alert, Platform, StatusBar} from 'react-native';
+import {Alert, Linking, Platform, StatusBar} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {Agent, canReadConversation, isAdoptable} from './src/api/types';
+import {Agent, Alert as AlertType, canReadConversation, isAdoptable} from './src/api/types';
 import {GtmuxClient} from './src/api/client';
+import {AlertBanner} from './src/ui/AlertBanner';
 import {Splash} from './src/ui/Splash';
 import {WhatsNewModal} from './src/ui/WhatsNewModal';
 import {ReleaseNote} from './src/releaseNotes';
@@ -23,7 +24,8 @@ import {shouldUseInlineSplitShell, useSizeClass} from './src/ui/layout';
 import {WindowMetricsProvider} from './src/ui/windowMetrics';
 import {WorkspaceSurface} from './src/ui/WorkspaceSurface';
 import {HingeProvider, useHingeState} from './src/duo/HingeContext';
-import {setupPush} from './src/push';
+import {PushReplyMeta, PushTapMeta, setActiveNotificationTarget, setupPush} from './src/push';
+import {parsePaneDeepLink} from './src/push/deepLink';
 import {Debug} from './src/debug';
 import {DetailScreen} from './src/screens/DetailScreen';
 import {HQScreen} from './src/screens/HQScreen';
@@ -109,7 +111,14 @@ function RadarRoute() {
   return useInlineSplitShell() ? <SplitShell /> : <RadarScreen />;
 }
 
-type PaneIntent = {generation: number; target: string; pane: string; settled: boolean};
+type PaneIntent = {
+  generation: number;
+  target: string;
+  pane: string;
+  sessionId?: string;
+  homeId?: string;
+  settled: boolean;
+};
 
 // Notification ownership outlives the mac.url-keyed workspace. Selection is
 // persisted asynchronously: neither the old bridge nor a stale completion may
@@ -131,12 +140,19 @@ function usePaneIntent() {
     live.current = true;
     return () => {live.current = false; current.current = null;};
   }, []);
-  const request = React.useCallback((pane: string, target: string) => {
+  const request = React.useCallback((pane: string, target: string, sessionId?: string, homeId?: string) => {
     if (!live.current) return;
     // A newer tap for the current server must still queue behind an older
     // foreign selection, otherwise that write would switch away underneath it.
     const switching = target !== appRef.current.activeUrl || selections.current > 0;
-    const intent = {generation: ++generation.current, target, pane, settled: !switching};
+    const intent: PaneIntent = {
+      generation: ++generation.current,
+      target,
+      pane,
+      ...(sessionId ? {sessionId} : {}),
+      ...(homeId ? {homeId} : {}),
+      settled: !switching,
+    };
     publish(intent);
     if (!switching) return;
     selections.current++;
@@ -162,39 +178,167 @@ function usePaneIntent() {
   return {pending, request, take};
 }
 
-// PushBridge handles APNs events and deep-links while a workspace is open.
-// Renders nothing.
-function PushBridge({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof usePaneIntent>}) {
-  const {agents} = useAgents();
-  const {pushEnabled, servers, activeUrl, setPushToken, lang} = useApp();
-  const {select} = useWorkspace();
-  const selectRef = useRef(select);
-  selectRef.current = select;
-  // Refs so the tap handler routes against the CURRENT roster without re-running
-  // the setup effect (which would churn the native listeners).
+// RootPushListener stays mounted at Root even when no active Mac is open
+// (ServersScreen or headless background quick-reply launch), so taps,
+// Live Activity gtmux://pane deep links, and inline replies always execute.
+function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}) {
+  const {pushEnabled, servers, setPushToken, setServerPushEnabled, lang} = useApp();
   const serversRef = useRef(servers);
   serversRef.current = servers;
+  const handoffRef = useRef(handoff);
+  handoffRef.current = handoff;
+  const setServerPushRef = useRef(setServerPushEnabled);
+  setServerPushRef.current = setServerPushEnabled;
+  const snoozeTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const live = useRef(true);
+
+  useEffect(() => {
+    live.current = true;
+    const timers = snoozeTimers.current;
+    return () => {
+      live.current = false;
+      for (const id of timers.values()) clearTimeout(id);
+      timers.clear();
+    };
+  }, []);
+
+  const onTap = (pane: string, server?: string, meta?: PushTapMeta) => {
+    if (!live.current) return;
+    if (pane === 'gtmux-test') return;
+    const source = sourceForPush(serversRef.current, server ?? '', meta?.serverId);
+    if (!source) {
+      Alert.alert(lang === 'zh' ? '无法确认这条通知来自哪台已保存的服务器' : 'Could not match this notification to a saved server');
+      return;
+    }
+    handoffRef.current.request(pane, source.url, meta?.sessionId, meta?.homeId);
+  };
+
+  const onQuickReply = async (pane: string, server: string | undefined, value: string, meta?: PushReplyMeta) => {
+    const target = sourceForPush(serversRef.current, server ?? '', meta?.serverId);
+    if (Debug.logNet) Debug.record({event: 'push-quick-reply', at: Date.now(), matched: !!target, action: meta?.action ?? ''});
+    if (!target) return;
+
+    if (meta?.action === 'SNOOZE_30M') {
+      const prev = snoozeTimers.current.get(target.url);
+      if (prev) clearTimeout(prev);
+      await setServerPushRef.current(target.url, false).catch(() => {});
+      const timer = setTimeout(() => {
+        snoozeTimers.current.delete(target.url);
+        void setServerPushRef.current(target.url, true).catch(() => {});
+      }, 30 * 60_000);
+      snoozeTimers.current.set(target.url, timer);
+      return;
+    }
+
+    const candidates = [target.url, ...(target.alts ?? []).filter(u => u && u !== target.url)];
+    const payload = {
+      text: value,
+      ...(meta?.enter ? {enter: true} : {}),
+      ...(meta?.promptId ? {prompt_id: meta.promptId} : {}),
+    };
+    for (const url of candidates) {
+      const res = await new GtmuxClient(url, target.token).sendResult(pane, payload).catch(() => ({ok: false as const, status: 0, reason: 'network'}));
+      if (res.ok) {
+        if (Debug.logNet) Debug.record({event: 'push-send-ok', at: Date.now()});
+        return;
+      }
+      // 409 prompt-changed / 401 / 403 / 400 are authoritative server answers — stop trying alts.
+      if (res.status && res.status >= 400 && res.status < 500) {
+        if (Debug.logNet) Debug.record({event: 'push-send-refused', at: Date.now(), status: res.status});
+        return;
+      }
+    }
+    if (Debug.logNet) Debug.record({event: 'push-send-failed', at: Date.now()});
+  };
+
+  useEffect(() => {
+    if (Debug.noPush) return;
+    let teardown: (() => void) | undefined;
+    let cancelled = false;
+    const lifecycle = new AbortController();
+    setupPush(onTap, setPushToken, onQuickReply, pushEnabled, lifecycle.signal)
+      .then(t => {
+        if (cancelled) t();
+        else teardown = t;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      lifecycle.abort();
+      teardown?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pushEnabled]);
+
+  // Handle Live Activity Lock Screen / Dynamic Island deep links (`gtmux://pane?...`).
+  useEffect(() => {
+    const handleUrl = (url: string | null) => {
+      if (!url || !live.current) return;
+      const parsed = parsePaneDeepLink(url);
+      if (!parsed) return;
+      const source = sourceForPush(serversRef.current, parsed.server ?? '', parsed.serverId);
+      if (!source) return;
+      handoffRef.current.request(parsed.pane, source.url);
+    };
+    Linking.getInitialURL?.().then(handleUrl).catch(() => {});
+    const sub = Linking.addEventListener?.('url', e => handleUrl(e.url));
+    return () => sub?.remove?.();
+  }, []);
+
+  return null;
+}
+
+// WorkspacePushConsumer runs inside the active server workspace to consume
+// queued pane intents, push active-target state to native foreground suppression,
+// and render the root tappable in-app AlertBanner.
+function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof usePaneIntent>}) {
+  const {agents, banner = null, dismissBanner} = useAgents();
+  const {mac, activeUrl, lang, t} = useApp();
+  const {select, selection} = useWorkspace();
+  const selectRef = useRef(select);
+  selectRef.current = select;
   const activeUrlRef = useRef(activeUrl);
   activeUrlRef.current = activeUrl;
+  const agentsRef = useRef(agents);
+  agentsRef.current = agents;
 
-  // openPane deep-links to a pane ON THE ACTIVE SERVER through the workspace: the
-  // regular shell shows it in the main pane, the compact shell pushes Detail (a
-  // placeholder agent is fine — the screen fetches the pane by id).
-  const openPane = (pane: string) => {
-    const found = agents.find(a => a.pane_id === pane);
-    // A NATIVE (non-tmux) session — an agent running in a plain Warp/Terminal
-    // window. Sense-only by design: there is no tmux pane to capture or type
-    // into, so Detail would show an empty terminal and every send would fail.
-    // The radar list gates its taps; this push deep-link must too — a waiting
-    // push for a native session used to land in Detail and offer a composer
-    // that could never deliver (the "Warp sessions always fail to send"
-    // report, 2026-08-07). Explain + point at the adopt path instead.
-    if (found?.source === 'native') {
-      if (canReadConversation(found) && found.session_id) {
+  // Report the currently focused (server, pane) to native so iOS/Android suppress
+  // redundant system banners ONLY for the exact pane already open on screen.
+  useEffect(() => {
+    const activePane =
+      selection?.kind === 'pane'
+        ? selection.agent.pane_id || selection.agent.session_id || ''
+        : selection?.kind === 'hq'
+        ? selection.agent.pane_id || ''
+        : '';
+    setActiveNotificationTarget(mac?.serverId ?? '', mac?.macName ?? mac?.name ?? '', activePane);
+    return () => {
+      setActiveNotificationTarget('', '', '');
+    };
+  }, [mac?.serverId, mac?.macName, mac?.name, selection]);
+
+  const openPane = (pane: string, sessionId?: string, homeId?: string) => {
+    if (!pane && !sessionId) return;
+    const found = agentsRef.current.find(a =>
+      (pane && a.pane_id === pane) ||
+      (!pane && sessionId && a.session_id === sessionId && (!homeId || a.home_id === homeId)),
+    );
+    if (found?.source === 'native' || (!pane && sessionId)) {
+      if (found && canReadConversation(found) && found.session_id) {
         selectRef.current({kind: 'pane', agent: found});
         return;
       }
-      const adoptable = isAdoptable(found);
+      if (!found && sessionId) {
+        // Hydrate as a native placeholder if agents haven't loaded yet.
+        const nativePlaceholder: Agent = {
+          pane_id: '', session: '', window: '', pane: '', loc: '', agent: '',
+          status: 'working', task: '', latest: false, activity: false, source: 'native',
+          session_id: sessionId, ...(homeId ? {home_id: homeId} : {}), can_read_conversation: true,
+        };
+        selectRef.current({kind: 'pane', agent: nativePlaceholder});
+        return;
+      }
+      const adoptable = found ? isAdoptable(found) : false;
       Alert.alert(
         lang === 'zh' ? '外部会话（不在 tmux）' : 'External session (not in tmux)',
         lang === 'zh'
@@ -212,15 +356,9 @@ function PushBridge({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof 
         pane_id: pane, session: '', window: '', pane: '', loc: '', agent: '',
         status: 'working', task: '', latest: false, activity: false, source: 'tmux',
       };
-    // The supervisor opens its own command page, exactly as tapping its card does.
-    // A deep-link used to drop it into the generic Chat/Terminal detail — so the one
-    // session the radar deliberately does NOT list as a worker was the one a
-    // notification opened AS a worker, which is what made the meta-layer read as
-    // inconsistent rather than as a layer.
     selectRef.current(agent.role === 'supervisor' ? {kind: 'hq', agent} : {kind: 'pane', agent});
   };
-  // Read the current root-owned generation from readiness callbacks without
-  // resubscribing native push listeners on every render.
+
   const handoffRef = useRef(handoff);
   handoffRef.current = handoff;
   const bridgeLive = useRef(true);
@@ -229,7 +367,9 @@ function PushBridge({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof 
   const flushPane = React.useCallback(() => {
     const intent = handoffRef.current.pending;
     if (!bridgeLive.current || !navRef.isReady() || !intent) return;
-    if (handoffRef.current.take(intent, activeUrlRef.current)) openPaneRef.current(intent.pane);
+    if (handoffRef.current.take(intent, activeUrlRef.current)) {
+      openPaneRef.current(intent.pane, intent.sessionId, intent.homeId);
+    }
   }, [navRef]);
   useEffect(() => {
     bridgeLive.current = true;
@@ -239,48 +379,15 @@ function PushBridge({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof 
   }, [navRef, flushPane]);
   useEffect(() => {flushPane();}, [handoff.pending, flushPane]);
 
-  const onTap = (pane: string, server?: string) => {
-    if (!bridgeLive.current) return;
-    const source = sourceForPush(serversRef.current, server ?? '');
-    if (!source) {
-      Alert.alert(lang === 'zh' ? '无法确认这条通知来自哪台已保存的服务器' : 'Could not match this notification to a saved server');
-      return;
-    }
-    handoffRef.current.request(pane, source.url);
-  };
-  const onQuickReply = (pane: string, server: string | undefined, value: string) => {
-    const target = sourceForPush(serversRef.current, server ?? '');
-    if (Debug.logNet) Debug.record({event: 'push-quick-reply', at: Date.now(), matched: !!target});
-    if (target) {
-      return new GtmuxClient(target.url, target.token).send(pane, {text: value}).then(() => {
-        if (Debug.logNet) Debug.record({event: 'push-send-ok', at: Date.now()});
-      }).catch(() => { if (Debug.logNet) Debug.record({event: 'push-send-failed', at: Date.now()}); });
+  const onBannerPress = (alert: AlertType) => {
+    if (alert.pane || alert.session_id) {
+      openPane(alert.pane, alert.session_id, alert.home_id);
     }
   };
 
-  useEffect(() => {
-    // Listening while viewing a guest connection still handles notifications
-    // from owner Macs. Registration goes through the owner-only reconciler.
-    if (Debug.noPush) return; // Debug.noPush keeps the auth prompt out of UI tests
-    let teardown: (() => void) | undefined;
-    let cancelled = false;
-    const lifecycle = new AbortController();
-    setupPush(onTap, setPushToken, onQuickReply, pushEnabled, lifecycle.signal)
-      .then(t => {
-        if (cancelled) t();
-        else teardown = t;
-      })
-      .catch(() => {
-        // Push is best-effort: a setup failure (e.g. the native module missing)
-        // must not break the radar.
-      });
-    return () => { cancelled = true; lifecycle.abort(); teardown?.(); };
-    // agents/onTap intentionally omitted: re-subscribing on every refetch would
-    // churn the native listeners; the handler reads live state via refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pushEnabled, navRef]);
-
-  return null;
+  return banner ? (
+    <AlertBanner alert={banner} t={t} onPress={onBannerPress} onDismiss={() => dismissBanner?.()} />
+  ) : null;
 }
 
 function SizeClassSync({navRef, inlineSelection}: {navRef: any; inlineSelection: boolean}) {
@@ -306,7 +413,7 @@ function SizeClassSync({navRef, inlineSelection}: {navRef: any; inlineSelection:
 }
 
 function Root() {
-  const {ready, mac, pal, lang, scheme, rememberAddresses, followMove, removeServer, t, pushEnabled, pushKinds} = useApp();
+  const {ready, mac, pal, lang, scheme, rememberAddresses, rememberServerId, followMove, removeServer, t, pushEnabled, pushKinds} = useApp();
   const navRef = useNavigationContainerRef();
   const paneIntent = usePaneIntent();
   const sizeClass = useSizeClass();
@@ -332,58 +439,65 @@ function Root() {
   }
 
   // No active server → the connection page (it lists saved Macs + lets you add).
+  // RootPushListener stays mounted here too so taps and background quick-replies work!
   if (!mac) {
-    return <SafeAreaProvider><ServersScreen /></SafeAreaProvider>;
+    return (
+      <SafeAreaProvider>
+        <RootPushListener handoff={paneIntent} />
+        <ServersScreen />
+      </SafeAreaProvider>
+    );
   }
 
   // key={mac.url}: switching to another Mac fully remounts the agent store +
   // navigator with the new base/token (no stale SSE / selection bleed-over).
   return (
-    <AgentsProvider
-      key={mac.url}
-      base={mac.url}
-      token={mac.token}
-      name={mac.name}
-      scope={mac.scope}
-      liveActivity={mayNotify(pushEnabled, pushKinds, mac)}
-      alts={mac.alts}
-      onAddresses={(list, route) => void rememberAddresses(mac.url, list, route)}
-      onMoved={to => void followMove(mac.url, to)}
-      // A share link the Mac confirmed it refuses is gone for good: forget it and what it
-      // showed, and land on the connection page (pairing, when nothing else is saved),
-      // rather than sit on the radar over its last rows (spec: a revoked guest link ends
-      // access). Only a guest's; an owner pairing keeps its "access rejected" banner.
-      onRevoked={
-        mac.scope === 'guest'
-          ? () => {
-              Alert.alert(t('guestRevokedTitle'), t('guestRevokedBody').replace('{name}', mac.name));
-              void removeServer(mac.url);
-            }
-          : undefined
-      }>
-      <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection={inlineSplit} onInlineSelect={inlineSplit ? returnToWorkspace : undefined}>
-      <WorkspaceSurface background={<PushBridge navRef={navRef} handoff={paneIntent} />}>
-      <SizeClassSync navRef={navRef} inlineSelection={inlineSplit} />
-      <KeyCommandBridge navRef={navRef} />
-      <UsageWidgetBridge />
-      <WhatsNew />
-      <NavigationContainer ref={navRef} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack.Navigator screenOptions={APP_STACK_OPTIONS}>
-          <Stack.Screen name="Radar" component={RadarRoute} />
-          <Stack.Screen name="Detail" component={DetailScreen} />
-          <Stack.Screen name="Panes" component={PaneBrowserScreen} />
-          <Stack.Screen name="HQ" component={HQScreen} />
-          <Stack.Screen name="Servers" component={ServersScreen} />
-          <Stack.Screen name="Settings" component={SettingsScreen} />
-          <Stack.Screen name="ManageMac" component={ManageMacScreen} />
-          <Stack.Screen name="Route" component={RouteScreen} />
-          <Stack.Screen name="AccessHistory" component={AccessHistoryScreen} />
-          <Stack.Screen name="Diag" component={DiagScreen} />
-        </Stack.Navigator>
-      </NavigationContainer>
-      </WorkspaceSurface>
-      </WorkspaceProvider>
-    </AgentsProvider>
+    <>
+      <RootPushListener handoff={paneIntent} />
+      <AgentsProvider
+        key={mac.url}
+        base={mac.url}
+        token={mac.token}
+        name={mac.name}
+        serverId={mac.serverId}
+        scope={mac.scope}
+        liveActivity={mayNotify(pushEnabled, pushKinds, mac)}
+        alts={mac.alts}
+        onAddresses={(list, route) => void rememberAddresses(mac.url, list, route)}
+        onServerId={id => void rememberServerId(mac.url, id)}
+        onMoved={to => void followMove(mac.url, to)}
+        onRevoked={
+          mac.scope === 'guest'
+            ? () => {
+                Alert.alert(t('guestRevokedTitle'), t('guestRevokedBody').replace('{name}', mac.name));
+                void removeServer(mac.url);
+              }
+            : undefined
+        }>
+        <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection={inlineSplit} onInlineSelect={inlineSplit ? returnToWorkspace : undefined}>
+        <WorkspaceSurface background={<WorkspacePushConsumer navRef={navRef} handoff={paneIntent} />}>
+        <SizeClassSync navRef={navRef} inlineSelection={inlineSplit} />
+        <KeyCommandBridge navRef={navRef} />
+        <UsageWidgetBridge />
+        <WhatsNew />
+        <NavigationContainer ref={navRef} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+          <Stack.Navigator screenOptions={APP_STACK_OPTIONS}>
+            <Stack.Screen name="Radar" component={RadarRoute} />
+            <Stack.Screen name="Detail" component={DetailScreen} />
+            <Stack.Screen name="Panes" component={PaneBrowserScreen} />
+            <Stack.Screen name="HQ" component={HQScreen} />
+            <Stack.Screen name="Servers" component={ServersScreen} />
+            <Stack.Screen name="Settings" component={SettingsScreen} />
+            <Stack.Screen name="ManageMac" component={ManageMacScreen} />
+            <Stack.Screen name="Route" component={RouteScreen} />
+            <Stack.Screen name="AccessHistory" component={AccessHistoryScreen} />
+            <Stack.Screen name="Diag" component={DiagScreen} />
+          </Stack.Navigator>
+        </NavigationContainer>
+        </WorkspaceSurface>
+        </WorkspaceProvider>
+      </AgentsProvider>
+    </>
   );
 }
 

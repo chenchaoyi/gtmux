@@ -3293,6 +3293,10 @@ LEG-43b35034f78d,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux
 LEG-818e29919768,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,13,JUnit,resolverKeepsOriginAndRejectsCredentialOrQueryConfusion,False,legacy-not-retrospectively-reviewed
 LEG-8c6ac38aa254,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,19,JUnit,onlyParentLocalImagesUseAuthenticatedTransport,False,legacy-not-retrospectively-reviewed
 LEG-6035b476b108,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,23,JUnit,metadataMustMatchTheCompleteContentContract,False,legacy-not-retrospectively-reviewed
+MAP-a291dbdb95d6,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,10,reviewed-selector,channelAndAlertPolicySplitWaitingErrorFromDone,False,LAN-M04
+MAP-1c1900ead994,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,21,reviewed-selector,zeroBadgeCancelsOnlyWaitingNotifications,False,LAN-M04
+MAP-8fe0121f38c0,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,34,reviewed-selector,payloadAcceptanceIncludesErrorAndNativeSessions,False,LAN-M04
+MAP-dab7dd55e7ad,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,45,reviewed-selector,tapNonceEvictionDropsOldestTimestampFirst,False,LAN-M04
 MAP-f84810b94765,L1,reviewed implementation,mobileapp/e2e/android/journey.cjs,37,reviewed-selector,function selection,False,"CT-ANDROID-POLICY,CT-TIMING"
 MAP-87d616e2f9f2,L1,reviewed implementation,mobileapp/e2e/android/journey.cjs,68,reviewed-selector,function createJourney,False,"CT-ANDROID-POLICY,CT-TIMING"
 MAP-845b52602a47,L1,reviewed implementation,mobileapp/e2e/android/journey.test.ts,2,reviewed-selector,full Android journey retains,False,"CT-ANDROID-POLICY,CT-TIMING"
@@ -3778,6 +3782,10 @@ LEG-a79023052203,L1,RN / mobile harness,mobileapp/src/push/launchNotification.te
 MAP-43a5acb09524,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,123,reviewed-selector,a buffered native response and the launch copy dispatch one quick reply,False,ISL-002
 MAP-6ff5b017e4f6,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,135,reviewed-selector,async quick reply waits to acknowledge until the send settles,False,ISL-002
 MAP-0ce9b50687bd,L1,RN / mobile harness,mobileapp/src/push/launchNotification.test.ts,205,reviewed-selector,the initial action does not wait for notification permission and aborts cleanly,False,ISL-002
+MAP-f3b7fe6c376a,L1,mobile:jest,mobileapp/src/push/overhaul.test.ts,100,reviewed-selector,"LAN-M01 summarizeActivityTally aligns newest waiter headline, excludes statusOnlyDesktop, and counts errored/bg/running",False,"LAN-M01,LAN-M02,LAN-M03"
+MAP-fe1c919c8dc7,L1,mobile:jest,mobileapp/src/push/overhaul.test.ts,131,reviewed-selector,LAN-M01 LiveActivity cold-start stop and listeners never depend on JS started memory flag,False,"LAN-M01,LAN-M02,LAN-M03"
+MAP-4b0a1c04a7aa,L1,mobile:jest,mobileapp/src/push/overhaul.test.ts,158,reviewed-selector,"LAN-M02 sourceForPush disambiguates duplicate Mac names via serverId and setupPush handles gtmux-test, REPLY, SNOOZE, and Android independence",False,"LAN-M01,LAN-M02,LAN-M03"
+MAP-ec192f760ef5,L1,mobile:jest,mobileapp/src/push/overhaul.test.ts,227,reviewed-selector,LAN-M03 parsePaneDeepLink and error alert banner formatting,False,"LAN-M01,LAN-M02,LAN-M03"
 MAP-e58e96011773,L1,reviewed implementation,mobileapp/src/push/sync.backoff.test.ts,3,reviewed-selector,PDS-001 PushSyncPolicy escalates offline backoff up to 6 hours and prefers hydrated working route,False,PDS-001
 LEG-fbb65bc19bd8,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,9,it,"registers a selected Mac and unregisters a muted Mac, including silent badge pushes",False,legacy-not-retrospectively-reviewed
 LEG-c01ee8fb12d3,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,20,it,tries a reported alternate route and leaves a failed sync pending,False,legacy-not-retrospectively-reviewed

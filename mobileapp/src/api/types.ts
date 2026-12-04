@@ -306,10 +306,12 @@ export interface Alert {
   current_client?: string;
   can_read_conversation?: boolean;
   client?: string;
-  kind: 'waiting' | 'done';
+  kind: 'waiting' | 'done' | 'error';
   agent: string;
   loc: string;
   task: string;
+  error_text?: string;
+  prompt_id?: string;
 }
 
 // One parsed interactive choice from a waiting pane (GET /api/options) — the
@@ -409,6 +411,7 @@ export interface HostInfo {
   tmux?: string;
   gtmux_version: string;
   serve_started: number; // unix seconds
+  server_id?: string; // stable non-secret server identity for push & Live Activity routing
 }
 
 /**

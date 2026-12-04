@@ -71,6 +71,9 @@ export interface SendPayload {
   // that already landed (send-idempotent-receipt). Only the server's verified text+Enter
   // path uses it.
   send_id?: string;
+  // Optional waiting-prompt digest carried from a notification quick-reply; when
+  // set, the server refuses with 409 Conflict if the prompt has changed.
+  prompt_id?: string;
 }
 
 // ShareCapability mirrors GET /api/share — the CALLER's own scope. `all:true` ⇒ a
@@ -1453,6 +1456,18 @@ export class GtmuxClient {
       method: 'POST',
       headers: {...this.h(), 'Content-Type': 'application/json'},
       body: JSON.stringify({token, env}),
+    });
+    return r.ok;
+  }
+
+  // registerActivityStartToken hands the Mac an iOS 17.2+ ActivityKit
+  // push-to-start token so it can start a Lock Screen card remotely.
+  async registerActivityStartToken(token: string, env?: string, signal?: AbortSignal): Promise<boolean> {
+    const r = await tfetch(`${this.base}/api/push/activity-start`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify({token, env}),
+      signal,
     });
     return r.ok;
   }
