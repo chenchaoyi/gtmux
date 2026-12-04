@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.236',
+    en: [
+      '- Fixed session-page crashes on mobile: moved live AlertBanner inside SafeAreaProvider with safe-insets fallback so incoming session alerts no longer crash the app, hardened RN 0.86 native text-view lifecycle teardown, bounded Live Activity payload sizes and main-thread events, paused idle pane polling, chunked large Markdown replies, and added a recoverable screen error boundary.',
+      '- Unified Settings experience across platforms: aligned section taxonomy, bilingual terminology, live save status, and grouped navigation across Mobile, Web, macOS menu bar, and `gtmux config`.',
+      '- Parallel background subagents & cross-agent pane isolation: preserves dedicated `bg` amber hourglass state with structured background-task summaries when subagents are still running, and prevents stale transcripts from leaking across pane restarts or agent switches (e.g., Claude Code → Antigravity).',
+    ],
+    zh: [
+      '- 修复移动端会话页持续崩溃：将实时提醒横幅 `AlertBanner` 移入 `SafeAreaProvider` 内并提供安全兜底，彻底消除新增会话或提醒到达时的必现崩溃；同步加固 RN 0.86 原生文本视图销毁保护、Live Activity 载荷 4KB 限幅与主线程事件投递、空闲轮询暂停、超长 Markdown 分片与可恢复错误边界。',
+      '- 统一全平台设置页体验：对齐移动端、Web、macOS 菜单栏与 `gtmux config` 的分组结构、中英文术语与即时保存反馈，提升设置一致性与可发现性。',
+      '- 并行后台子任务状态与跨 Agent 窗格隔离：子任务仍在后台并行运行时展示专属 `bg` 琥珀色沙漏与任务明细，不再误标为「已完成」；同时收紧窗格重启与切换 Agent（如 Claude Code 切换为 Antigravity）时的会话绑定，杜绝旧对话记录串台。',
+    ],
+  },
+  {
     version: '1.0.235',
     en: [
       '- Clickable URL autolinks in Chat: `<https://...>`, `<mailto:...>`, and bare HTTP(S) URLs in conversation Markdown are now recognized and open directly in the browser on both mobile and Web.',
