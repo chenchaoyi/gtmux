@@ -4488,10 +4488,80 @@
 
   // ---- markdown (vanilla → DOM) -----------------------------------------
   // A tiny Markdown subset matching the phone's markdown.ts: **bold**/*italic*/
-  // `code`/[links] inline; heading/para/fenced-code/list/quote/hr/pipe-table
+  // `code`/[links]/<autolinks>/bare http(s) inline; heading/para/fenced-code/list/quote/hr/pipe-table
   // blocks. Underscore emphasis is intentionally OFF (snake_case). Built as DOM
   // with textContent (never innerHTML) so agent output can't inject markup.
-  function mdInline(s, context, depth, inLink) {
+  var MD_BARE_TRAILING = /[.,;:!?'，。；：！？、）】》」』]+$/;
+  var MD_BARE_PREV = /[A-Za-z0-9+.:/@-]/;
+  function mdTrimBareUrl(raw) {
+    var s = raw;
+    while (s.length > 0) {
+      var last = s.charAt(s.length - 1);
+      if (last === ')' && (s.match(/\(/g) || []).length < (s.match(/\)/g) || []).length) { s = s.slice(0, -1); continue; }
+      if (last === ']' && (s.match(/\[/g) || []).length < (s.match(/\]/g) || []).length) { s = s.slice(0, -1); continue; }
+      if (last === '}' && (s.match(/\{/g) || []).length < (s.match(/\}/g) || []).length) { s = s.slice(0, -1); continue; }
+      if (MD_BARE_TRAILING.test(last)) { s = s.slice(0, -1); continue; }
+      break;
+    }
+    return s;
+  }
+  function mdValidDomain(host, requireMulti) {
+    var labels = host.split('.');
+    if (requireMulti && labels.length < 2) return false;
+    for (var i = 0; i < labels.length; i++) {
+      var label = labels[i];
+      if (!label || label.charAt(0) === '-' || label.charAt(label.length - 1) === '-' || label.charAt(0) === '_' || label.charAt(label.length - 1) === '_') return false;
+      if (!/^[\p{L}\p{N}_-]+$/u.test(label) || !/[\p{L}\p{N}]/u.test(label)) return false;
+    }
+    if (labels.length >= 2) {
+      var tld = labels[labels.length - 1];
+      if (tld.length < 2 || !/\p{L}/u.test(tld)) return false;
+    }
+    return true;
+  }
+  function mdValidHttpUrl(raw, maxAllowed) {
+    if (!raw || raw.length > (maxAllowed || 4096) || !/^https?:\/\//i.test(raw) || /[\s<>`\u0000-\u001f\u007f]/.test(raw)) return false;
+    var rest = raw.replace(/^https?:\/\//i, ''), cut = rest.search(/[/?#]/);
+    var authority = cut >= 0 ? rest.slice(0, cut) : rest;
+    if (!authority || authority.indexOf('@') !== -1) return false;
+    var v6 = /^\[([0-9a-fA-F:]+)\](?::(\d{1,5}))?$/.exec(authority);
+    if (v6) {
+      if (v6[1].indexOf(':') === -1) return false;
+      if (v6[2] !== undefined) { var p6 = Number(v6[2]); if (!Number.isSafeInteger(p6) || p6 < 1 || p6 > 65535) return false; }
+      return true;
+    }
+    var hp = /^([^:]+)(?::(\d{1,5}))?$/.exec(authority);
+    if (!hp) return false;
+    var host = hp[1], hasPort = hp[2] !== undefined;
+    if (hasPort) { var p = Number(hp[2]); if (!Number.isSafeInteger(p) || p < 1 || p > 65535) return false; }
+    if (host.toLowerCase() === 'localhost') return true;
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return host.split('.').every(function (part) { return Number(part) <= 255; });
+    return mdValidDomain(host, !hasPort);
+  }
+  function mdValidMailto(raw) {
+    if (!raw || raw.length > 4096 || /[\s<>`\u0000-\u001f\u007f]/.test(raw)) return false;
+    var m = /^mailto:([^\s<>@?#/]+)@([^\s<>@?#/]+)(?:\?[^\s<>]*)?$/i.exec(raw);
+    if (!m) return false;
+    return m[2].toLowerCase() === 'localhost' || mdValidDomain(m[2], true);
+  }
+  function mdFindAngleAutolink(s) {
+    var re = /<(https?:\/\/[^\s<>`\u0000-\u001f\u007f]+|mailto:[^\s<>`\u0000-\u001f\u007f]+)>/gi, m;
+    while ((m = re.exec(s)) !== null) {
+      if (mdValidHttpUrl(m[1]) || mdValidMailto(m[1])) return {idx: m.index, len: m[0].length, kind: 'autolink', href: m[1]};
+    }
+    return null;
+  }
+  function mdFindBareHttpUrl(s, cutAtEnd) {
+    var re = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/gi, m;
+    while ((m = re.exec(s)) !== null) {
+      if (m.index > 0 && MD_BARE_PREV.test(s.charAt(m.index - 1))) continue;
+      if (cutAtEnd && m.index + m[0].length >= s.length) continue;
+      var trimmed = mdTrimBareUrl(m[0]);
+      if (mdValidHttpUrl(trimmed)) return {idx: m.index, len: trimmed.length, kind: 'autolink', href: trimmed};
+    }
+    return null;
+  }
+  function mdInline(s, context, depth, inLink, cutAtEnd) {
     depth = depth || 0;
     if (depth >= 12) return document.createTextNode(String(s));
     var frag = document.createDocumentFragment(), rest = String(s);
@@ -4503,6 +4573,12 @@
       };
       probe(/`([^`]+)`/, 'code');
       probe(/!?\[([^\]]+)\]\((<[^>]+>|[^)\s]+)\)/, 'link');
+      if (!inLink) {
+        var angle = mdFindAngleAutolink(rest);
+        if (angle && (!best || angle.idx < best.idx)) best = angle;
+        var bare = mdFindBareHttpUrl(rest, cutAtEnd);
+        if (bare && (!best || bare.idx < best.idx)) best = bare;
+      }
       probe(/\*\*([^*]+)\*\*/, 'b');
       probe(/\*([^*\n]+)\*/, 'i');
       probe(/~~([^~]+)~~/, 'del');
@@ -4510,6 +4586,7 @@
       if (best.idx > 0) frag.appendChild(document.createTextNode(rest.slice(0, best.idx)));
       var m = best.m, el;
       if (best.kind === 'code') { el = document.createElement('code'); el.className = 'md-ic'; el.textContent = m[1]; }
+      else if (best.kind === 'autolink') { el = document.createElement('a'); el.href = best.href; el.target = '_blank'; el.rel = 'noopener noreferrer'; el.appendChild(document.createTextNode(best.href)); }
       else if (best.kind === 'link') {
         var reference = m[2].replace(/^<|>$/g, '');
         if (!inLink && context && context.session_id && window.GtmuxDocuments && window.GtmuxDocuments.documentReference(reference)) {
@@ -4518,7 +4595,7 @@
           (function (path, scope) { el.onclick = function () { showConversationDocument(path, scope); }; })(reference, context);
         } else { el = document.createElement(!inLink && (/^https?:\/\//i.test(reference) || /^mailto:/i.test(reference)) ? 'a' : 'span'); if (!inLink && (/^https?:\/\//i.test(reference) || /^mailto:/i.test(reference))) { el.href = reference; el.target = '_blank'; el.rel = 'noopener noreferrer'; } el.appendChild(mdInline(m[1], null, depth + 1, true)); }
       }
-      else { el = document.createElement(best.kind === 'b' ? 'strong' : best.kind === 'del' ? 'del' : 'em'); el.appendChild(mdInline(m[1], context, depth + 1, inLink)); }
+      else { el = document.createElement(best.kind === 'b' ? 'strong' : best.kind === 'del' ? 'del' : 'em'); el.appendChild(mdInline(m[1], context, depth + 1, inLink, cutAtEnd && best.idx + best.len >= rest.length)); }
       frag.appendChild(el);
       rest = rest.slice(best.idx + best.len);
     }
@@ -4527,7 +4604,10 @@
   // Reuse the message renderer, then trim visible text rather than Markdown
   // source: an abbreviated URL must never become a different link target.
   function mdPreview(source) {
-    var root = mdRender(String(source).slice(0, 8192), null, {preview: true});
+    var text = String(source), limit = 8192;
+    while (limit < text.length && limit < 12288 && !/\s/.test(text.charAt(limit))) limit++;
+    var cutMidToken = limit < text.length && !/\s/.test(text.charAt(limit));
+    var root = mdRender(text.slice(0, limit), null, {preview: true, cutMidToken: cutMidToken});
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [], node, remaining = 320;
     while ((node = walker.nextNode())) nodes.push(node);
     nodes.forEach(function (text) {
@@ -4554,6 +4634,8 @@
         return l && r ? 'center' : r ? 'right' : 'left';
       });
     }
+    var cutEnd = !!(options && options.cutMidToken);
+    function inline(text, atEnd) { return mdInline(text, context, 0, false, !!(cutEnd && atEnd)); }
     while (i < lines.length) {
       var line = lines[i], fm = FENCE.exec(line);
       if (fm) {
@@ -4566,19 +4648,19 @@
       if (line.trim() === '') { i++; continue; }
       if (HR.test(line)) { root.appendChild(document.createElement('hr')); i++; continue; }
       var h = HEADING.exec(line);
-      if (h) { var he = document.createElement('div'); he.className = 'md-h md-h' + h[1].length; he.appendChild(mdInline(h[2].trim(), context)); root.appendChild(he); i++; continue; }
+      if (h) { i++; var he = document.createElement('div'); he.className = 'md-h md-h' + h[1].length; he.appendChild(inline(h[2].trim(), i >= lines.length)); root.appendChild(he); continue; }
       if (QUOTE.test(line)) {
         var q = []; while (i < lines.length && QUOTE.test(lines[i])) { q.push(lines[i].replace(QUOTE, '')); i++; }
-        var bq = document.createElement('blockquote'); bq.className = 'md-q'; bq.appendChild(mdInline(q.join(' '), context)); root.appendChild(bq); continue;
+        var bq = document.createElement('blockquote'); bq.className = 'md-q'; bq.appendChild(inline(q.join(' '), i >= lines.length)); root.appendChild(bq); continue;
       }
       if (BULLET.test(line)) {
         var ul = document.createElement('ul'); ul.className = 'md-list';
-        while (i < lines.length && BULLET.test(lines[i])) { var li = document.createElement('li'); li.appendChild(mdInline(lines[i].replace(BULLET, ''), context)); ul.appendChild(li); i++; }
+        while (i < lines.length && BULLET.test(lines[i])) { var bl = lines[i].replace(BULLET, ''); i++; var li = document.createElement('li'); li.appendChild(inline(bl, i >= lines.length)); ul.appendChild(li); }
         root.appendChild(ul); continue;
       }
       if (ORDERED.test(line)) {
         var ol = document.createElement('ol'); ol.className = 'md-list';
-        while (i < lines.length && ORDERED.test(lines[i])) { var li2 = document.createElement('li'); li2.appendChild(mdInline(lines[i].replace(ORDERED, ''), context)); ol.appendChild(li2); i++; }
+        while (i < lines.length && ORDERED.test(lines[i])) { var olLine = lines[i].replace(ORDERED, ''); i++; var li2 = document.createElement('li'); li2.appendChild(inline(olLine, i >= lines.length)); ol.appendChild(li2); }
         root.appendChild(ol); continue;
       }
       if (isTableStart(i)) {
@@ -4590,12 +4672,12 @@
         header.forEach(function (c, ci) { var th = document.createElement('th'); th.style.textAlign = align[ci] || 'left'; th.appendChild(mdInline(c, context)); htr.appendChild(th); });
         thead.appendChild(htr); tbl.appendChild(thead);
         var tb = document.createElement('tbody');
-        rows.forEach(function (r) { var tr = document.createElement('tr'); r.forEach(function (c, ci) { var td = document.createElement('td'); td.style.textAlign = align[ci] || 'left'; td.appendChild(mdInline(c, context)); tr.appendChild(td); }); tb.appendChild(tr); });
+        rows.forEach(function (r, ri) { var tr = document.createElement('tr'); r.forEach(function (c, ci) { var td = document.createElement('td'); td.style.textAlign = align[ci] || 'left'; td.appendChild(inline(c, i >= lines.length && ri === rows.length - 1 && ci === r.length - 1)); tr.appendChild(td); }); tb.appendChild(tr); });
         tbl.appendChild(tb); wrap.appendChild(tbl); root.appendChild(wrap); continue;
       }
       var para = [];
       while (i < lines.length && lines[i].trim() !== '' && !/^\s*```/.test(lines[i]) && !HR.test(lines[i]) && !HEADING.test(lines[i]) && !QUOTE.test(lines[i]) && !BULLET.test(lines[i]) && !ORDERED.test(lines[i]) && !isTableStart(i)) { para.push(lines[i]); i++; }
-      var p = document.createElement('p'); p.className = 'md-p'; p.appendChild(mdInline(para.join(' '), context)); root.appendChild(p);
+      var p = document.createElement('p'); p.className = 'md-p'; p.appendChild(inline(para.join(' '), i >= lines.length)); root.appendChild(p);
     }
     return root;
   }
