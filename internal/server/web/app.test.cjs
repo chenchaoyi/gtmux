@@ -91,8 +91,15 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   const copied = [];
   const context = {
     document: {documentElement: {dataset:{}}, readyState: 'loading', getElementById: node, createElement: element, createElementNS: (_, name) => element(name), createDocumentFragment: () => element("fragment"),
-      createTextNode: text => Object.assign(element("text"), {textContent: text}), addEventListener: (name, fn) => documentHandlers.set(name, fn),
+      createTextNode: text => Object.assign(element("text"), {textContent: text}),
+      createTreeWalker: root => {
+        const list = descendants(root).filter(n => n.tagName === 'text');
+        let idx = -1;
+        return {nextNode() { return list[++idx] || null; }};
+      },
+      addEventListener: (name, fn) => documentHandlers.set(name, fn),
       querySelector: sel => node('query:' + sel), querySelectorAll: () => []},
+    NodeFilter: {SHOW_TEXT: 4},
     window: {addEventListener() {}, getSelection() { return null; }, innerWidth: 1280, GtmuxActivity: require('./activity.js'), GtmuxPromptIdentity: require('./prompt-identity.js'),GtmuxCodeFormat:formattingContext.GtmuxCodeFormat,GtmuxCodeReading:require('./code-reading.js'),GtmuxTrace:require('./trace-model.js')},
     navigator: {language, clipboard: {writeText: s => { copied.push(s); return Promise.resolve(); }}},
     ResizeObserver: class { constructor(cb) { context.__resized = cb; } observe(el) { context.__observed = el; } },
@@ -108,7 +115,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions;
     globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
-      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
+      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       expandAllSteps, collapseAllSteps, maximizeTile, removeTile, jumpToChatTurn, relTime, maxedTile: () => maxedTile, chatExpanded: () => chatExpanded, setLastTurns: t => {lastTurns = t;},
@@ -795,6 +802,39 @@ test('markdown links only allow web and email destinations', () => {
   const h = harness({});
   const nodes = descendants(h.api.mdRender('[bad](javascript:alert) [local](file:///tmp/a) [ok](https://example.org)'));
   assert.deepEqual(nodes.filter(n => n.href).map(n => n.href), ['https://example.org']);
+});
+
+test('CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries', () => {
+  const h = harness({});
+  const install = 'https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518';
+  const root = h.api.mdRender([
+    `直接打开安装：<${install}>`,
+    '详见（https://example.org/docs_(v2)?a=1&copy=2），或 **https://example.org/bold** 与 <mailto:ops@example.org>',
+    '忽略 `https://code.example.org/v1` git+https://github.com/org/repo <https://...> <file:///tmp/a> <javascript:alert(1)>',
+  ].join('\n\n'));
+  const anchors = descendants(root).filter(n => n.tagName === 'a');
+  assert.deepEqual(anchors.map(n => n.href), [
+    install,
+    'https://example.org/docs_(v2)?a=1&copy=2',
+    'https://example.org/bold',
+    'mailto:ops@example.org',
+  ]);
+  for (const a of anchors) {
+    assert.equal(a.target, '_blank');
+    assert.equal(a.rel, 'noopener noreferrer');
+  }
+  const text = descendants(root).filter(n => n.tagName === 'text').map(n => n.textContent).join('');
+  assert.ok(!text.includes(`<${install}>`));
+  assert.ok(text.includes('），或 '));
+
+  // URL crossing the 8192-char mdPreview boundary keeps its full href rather than a sliced target.
+  const prefixHref = 'https://example.org/' + 'p'.repeat(8155);
+  const fullUrl = 'https://builds.ccy.dev/install/' + 'a'.repeat(64);
+  const padded = `[p](${prefixHref}) ${fullUrl} tail`;
+  assert.ok(padded.indexOf(fullUrl) < 8192 && padded.indexOf(fullUrl) + fullUrl.length > 8192);
+  const preview = h.api.mdPreview(padded);
+  const previewHrefs = descendants(preview).filter(n => n.href).map(n => n.href);
+  assert.deepEqual(previewHrefs, [prefixHref, fullUrl]);
 });
 
 test('native rows are status-only on the workbench and cannot create a tile or focus', () => {

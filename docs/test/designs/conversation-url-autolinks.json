@@ -1,0 +1,47 @@
+{
+  "id": "conversation-url-autolinks",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Approve CommonMark angle-bracket autolinks and GFM bare HTTP(S) URL recognition across mobile and Web conversation Markdown renderers",
+    "notes": "Enables one-tap opening of external HTTP(S) URLs (such as https://builds.ccy.dev/install/... OTA links) in the system native browser via Linking.openURL on mobile (including iOS ConversationTextView RangeText) and _blank anchors on Web, while preserving localhost preview routing, registered file:// security boundaries, inline code literalness, and Chinese/English punctuation trimming."
+  },
+  "cases": [
+    {
+      "id": "CUA-001",
+      "layer": "L1",
+      "description": "Mobile parseInline recognizes angle-bracket autolinks and bare prose HTTP(S) URLs while trimming trailing punctuation and rejecting unsafe or placeholder inputs",
+      "setup": "Markdown inline strings containing <https://...>, <http://...>, <mailto:...>, bare URLs adjacent to Chinese/English prose and balanced parentheses, inline code spans, git+https:// tokens, https://... placeholders, and <file:///...> / <javascript:...> tags.",
+      "action": "Run parseInline and parseBlocks across each input, including {allowLinks: false} for link labels.",
+      "expected": "Angle-bracket HTTP(S)/mailto autolinks strip < > and preserve raw query strings; bare HTTP(S) URLs emit link spans with balanced inner ()/[] kept and trailing prose punctuation excluded; code spans, scheme-prefixed tokens, placeholders, and non-HTTP/mailto angle brackets remain non-link nodes; {allowLinks: false} emits no nested links.",
+      "planned_files": [
+        "mobileapp/src/ui/markdown.test.ts"
+      ]
+    },
+    {
+      "id": "CUA-002",
+      "layer": "L1",
+      "description": "Mobile MarkdownView and iOS RangeText open external autolinks and bare URLs in the native browser while keeping loopback preview and file-link boundaries intact",
+      "setup": "MarkdownView and RangeText rendered with <https://builds.ccy.dev/install/...>, bare https:// URLs in Chinese prose and bold emphasis, <mailto:...>, <http://127.0.0.1:4321/path> with and without openPreview, and <file:///tmp/secret.md>.",
+      "action": "Trigger Text onPress and ConversationTextView onLink callbacks and inspect Linking.openURL, openPreview, openFile, and RangeText runs.",
+      "expected": "External autolinks and bare URLs invoke Linking.openURL with the exact URL and register one flat link run in RangeText; loopback autolinks route to openPreview when present and stay non-clickable muted text for guests; <file:///...> never triggers openFile or Linking.openURL.",
+      "planned_files": [
+        "mobileapp/src/ui/MarkdownView.externalLinks.test.tsx",
+        "mobileapp/src/ui/RangeText.test.tsx"
+      ]
+    },
+    {
+      "id": "CUA-003",
+      "layer": "L1",
+      "description": "Web mdRender and mdPreview render external autolinks and bare HTTP(S) URLs as safe _blank anchors without linking unsafe schemes, code spans, or truncated URLs",
+      "setup": "Web harness mdRender and mdPreview inputs with <https://...>, <mailto:...>, bare URLs in Chinese/English prose and emphasis, inline code, git+https://, <file:///tmp/a>, <javascript:alert>, https://... placeholders, and a long message whose bare URL crosses the 8192-char preview window.",
+      "action": "Render DOM via mdRender and mdPreview and inspect anchor href, target, rel, textContent, and non-anchor nodes.",
+      "expected": "Valid autolinks and bare HTTP(S) URLs render <a target=\"_blank\" rel=\"noopener noreferrer\"> with exact href and preserved surrounding punctuation; code spans, placeholders, and unsafe/local protocols produce no href; mdPreview never emits a truncated partial URL href.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "29f6d45d4b4d9ec9e35e888e3d9367c6b44fc87a9eda1f2baf13a0a5c4d4464e"
+}

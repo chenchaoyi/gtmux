@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4047 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4051 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2903 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -255,6 +255,9 @@
 | CRX-006 | One short state, no log/implementation tutorial, clear action only when available; failure never becomes empty; readonly and queued meaning survives. Existing permission, draft and identity checks unchanged. Include production string audit inventory with reviewed exclusions rather than claim all product strings rewritten. |
 | CRR-001 | Exact T UI must fail target assertions: earlier records cannot consume or label the new pending bubble, failure leaves the old row unchanged, and only a true new recent occurrence hands off the same rendered bubble. The new source record is located by exact session/record identity, independently of prepended indices. Original stable sendID/target/attempt and attachment distinction tests remain unchanged; no dispatch or input outside the fixture. |
 | CRR-002 | Exact T must fail ANSI and full-result copy target assertions. New expanded copy equals the complete recorded section including escapes and last marker, regardless of readable display/pagination; copy label stays truthful and reader snapshot stays internally consistent. Inline/Raw/default reader copies and existing code formatting/pagination remain valid. No real system clipboard, model success claim, file access or execution. |
+| CUA-001 | Angle-bracket HTTP(S)/mailto autolinks strip < > and preserve raw query strings; bare HTTP(S) URLs emit link spans with balanced inner ()/[] kept and trailing prose punctuation excluded; code spans, scheme-prefixed tokens, placeholders, and non-HTTP/mailto angle brackets remain non-link nodes; {allowLinks: false} emits no nested links. |
+| CUA-002 | External autolinks and bare URLs invoke Linking.openURL with the exact URL and register one flat link run in RangeText; loopback autolinks route to openPreview when present and stay non-clickable muted text for guests; <file:///...> never triggers openFile or Linking.openURL. |
+| CUA-003 | Valid autolinks and bare HTTP(S) URLs render <a target="_blank" rel="noopener noreferrer"> with exact href and preserved surrounding punctuation; code spans, placeholders, and unsafe/local protocols produce no href; mdPreview never emits a truncated partial URL href. |
 | CHH-001 | Aged or excess (>32 or >24h) terminal wake files are archived into bounded JSONL segments while retiring uncertain nativeIntent JSON and .pin anchors well below the 200/1600 budgets; aged colliding slots archive the older retained file with both digests, settle the pending claim, and allow clean recovery to clear claim-conflict; and InputDraftPresent/InputQuestion refusals requeue with bounded backoff without exhausting into .refused after three attempts. |
 | CHH-002 | Concurrent appends commit contiguous in-order Seq records across rotation without double-rotating events.1.jsonl or triggering false sequence-gap flags; markers and task JSON files publish atomically via private temp+rename; Consumed distinguishes missing (-1) from corrupt/empty (0) and serializes monotonic Consume; and ConsumeTick renames tally.log under lock so concurrent outcomes are never lost. |
 | CHH-003 | Tail reads return identical oldest-first records and gap verdicts without scanning events.1.jsonl when events.jsonl already reaches Seq <= cursor or Ts < cutoff, fall back across events.1.jsonl when needed, and skip ReadSince entirely in workspace reconciliation when cursor >= CurrentSeq(). |

@@ -88,7 +88,7 @@ function renderSpans(
 ): React.ReactNode[] {
   const nested = (text: string, linkLabel = inLink): React.ReactNode => {
     if (depth >= 12) return text;
-    const spans = parseInline(text);
+    const spans = parseInline(text, { allowAutolinks: !linkLabel });
     const mayContainBareLocal = !linkLabel && Boolean(openPreview) && /http:\/\//i.test(text);
     return !mayContainBareLocal && spans.every(span => span.t === 'text')
       ? text

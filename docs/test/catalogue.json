@@ -29362,7 +29362,7 @@
       ]
     },
     "internal/server/web/app.test.cjs": {
-      "sha256": "dfa3fa491f77a05209e3c1266c7d7325ba07627ca91642d9873d8b922b38fe91",
+      "sha256": "61007dda0be4cb08fa907f8b1b60999c50b9fe7cf2448948175624d58c54b060",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -29376,7 +29376,7 @@
         },
         {
           "id": "LEG-927e0ef77975",
-          "line": 152,
+          "line": 159,
           "kind": "test",
           "name": "stale share reaches guest scope and every empty radar, then recovers on a roster poll",
           "dynamic": false,
@@ -29384,7 +29384,7 @@
         },
         {
           "id": "LEG-914a035f442f",
-          "line": 191,
+          "line": 198,
           "kind": "test",
           "name": "owner and ordinary empty guest scopes do not claim expired access",
           "dynamic": false,
@@ -29392,7 +29392,7 @@
         },
         {
           "id": "LEG-367af905ddd6",
-          "line": 203,
+          "line": 210,
           "kind": "test",
           "name": "manual code uses the Mac path prefix, enrolls, and clears the code",
           "dynamic": false,
@@ -29400,7 +29400,7 @@
         },
         {
           "id": "LEG-2775e91b17b6",
-          "line": 215,
+          "line": 222,
           "kind": "test",
           "name": "browser entry resolves every asset and API inside the same Mac path",
           "dynamic": false,
@@ -29408,7 +29408,7 @@
         },
         {
           "id": "LEG-9f03db7b4523",
-          "line": 251,
+          "line": 258,
           "kind": "test",
           "name": "rejected code stays editable and shows a clear error",
           "dynamic": false,
@@ -29416,7 +29416,7 @@
         },
         {
           "id": "LEG-7c5b615be7de",
-          "line": 261,
+          "line": 268,
           "kind": "test",
           "name": "the rejected-code message also applies to the owner pairing a browser",
           "dynamic": false,
@@ -29424,7 +29424,7 @@
         },
         {
           "id": "LEG-b1dd8dd77e02",
-          "line": 268,
+          "line": 275,
           "kind": "test",
           "name": "connection badge distinguishes one retry from offline",
           "dynamic": false,
@@ -29432,7 +29432,7 @@
         },
         {
           "id": "LEG-476be0e7250e",
-          "line": 278,
+          "line": 285,
           "kind": "test",
           "name": "composer restores a refused message and shows the server reason",
           "dynamic": false,
@@ -29440,7 +29440,7 @@
         },
         {
           "id": "LEG-0314700bd33d",
-          "line": 294,
+          "line": 301,
           "kind": "test",
           "name": "attachments name the pane and preserve the input refusal",
           "dynamic": false,
@@ -29448,7 +29448,7 @@
         },
         {
           "id": "LEG-6664266b2957",
-          "line": 323,
+          "line": 330,
           "kind": "test",
           "name": "pane browser HQ identity uses role, preserves custom names and raw targets",
           "dynamic": false,
@@ -29456,7 +29456,7 @@
         },
         {
           "id": "LEG-3ec6e796e605",
-          "line": 340,
+          "line": 347,
           "kind": "test",
           "name": "real pane renderer marks HQ groups and rows, including a filtered sibling",
           "dynamic": false,
@@ -29464,7 +29464,7 @@
         },
         {
           "id": "LEG-f299b6edf339",
-          "line": 376,
+          "line": 383,
           "kind": "test",
           "name": "the header counts every non-zero agent state, running included",
           "dynamic": false,
@@ -29472,7 +29472,7 @@
         },
         {
           "id": "LEG-0057ed494fc4",
-          "line": 386,
+          "line": 393,
           "kind": "test",
           "name": "before the first read the browser says it is reading, and a failed read is not an empty Mac",
           "dynamic": false,
@@ -29480,7 +29480,7 @@
         },
         {
           "id": "LEG-49e15db0851c",
-          "line": 405,
+          "line": 412,
           "kind": "test",
           "name": "a failed refresh keeps the rows and says they were not refreshed; an empty list is still empty",
           "dynamic": false,
@@ -29488,7 +29488,7 @@
         },
         {
           "id": "LEG-2973273ca39b",
-          "line": 418,
+          "line": 425,
           "kind": "test",
           "name": "agent rows carry their real radar status, and the header rolls it up",
           "dynamic": false,
@@ -29496,7 +29496,7 @@
         },
         {
           "id": "LEG-6f7fb92603c6",
-          "line": 437,
+          "line": 444,
           "kind": "test",
           "name": "a folded session keeps its rollup, the fold is remembered, and a search looks inside it",
           "dynamic": false,
@@ -29520,7 +29520,7 @@
         },
         {
           "id": "LEG-cffde14bf2aa",
-          "line": 499,
+          "line": 506,
           "kind": "test",
           "name": "the pane view moves a recognised row into the bar and leaves everything else alone",
           "dynamic": false,
@@ -29528,7 +29528,7 @@
         },
         {
           "id": "LEG-d77851769356",
-          "line": 520,
+          "line": 527,
           "kind": "test",
           "name": "an unexplained cut row asks the log, at most once per 4 s, then shows the bar",
           "dynamic": false,
@@ -29536,7 +29536,7 @@
         },
         {
           "id": "LEG-c733bada1237",
-          "line": 537,
+          "line": 544,
           "kind": "test",
           "name": "chat mode never takes the row",
           "dynamic": false,
@@ -29544,7 +29544,7 @@
         },
         {
           "id": "LEG-188a56d517ad",
-          "line": 548,
+          "line": 555,
           "kind": "test",
           "name": "the bar is two real buttons, and each does its own thing",
           "dynamic": false,
@@ -29560,7 +29560,7 @@
         },
         {
           "id": "LEG-8cb281e187d0",
-          "line": 597,
+          "line": 604,
           "kind": "test",
           "name": "the log is asked again only with the ETag it last gave",
           "dynamic": false,
@@ -29568,7 +29568,7 @@
         },
         {
           "id": "LEG-cb3890d2c3e4",
-          "line": 614,
+          "line": 621,
           "kind": "test",
           "name": "a refused or unanswered send keeps the text and says why, without resending",
           "dynamic": false,
@@ -29576,7 +29576,7 @@
         },
         {
           "id": "LEG-225b8df3d1dc",
-          "line": 643,
+          "line": 650,
           "kind": "test",
           "name": "no parsed choices, no number buttons",
           "dynamic": false,
@@ -29584,7 +29584,7 @@
         },
         {
           "id": "LEG-3b7282184433",
-          "line": 666,
+          "line": 673,
           "kind": "test",
           "name": "a failed options request clears the choices it had shown",
           "dynamic": false,
@@ -29592,7 +29592,7 @@
         },
         {
           "id": "LEG-e1c0c2cb31db",
-          "line": 689,
+          "line": 696,
           "kind": "test",
           "name": "desktop work conversations have a distinct group and saved follow badge",
           "dynamic": false,
@@ -29600,7 +29600,7 @@
         },
         {
           "id": "LEG-006018049aa3",
-          "line": 702,
+          "line": 709,
           "kind": "test",
           "name": "`pane browser icon retains its accessible name and SVG in ${language}`",
           "dynamic": true,
@@ -29608,7 +29608,7 @@
         },
         {
           "id": "LEG-6f5d411e6e12",
-          "line": 714,
+          "line": 721,
           "kind": "test",
           "name": "`conversation controls match app order and omit Chat for shell panes in ${language}`",
           "dynamic": true,
@@ -29616,7 +29616,7 @@
         },
         {
           "id": "LEG-123b7c39e2f4",
-          "line": 728,
+          "line": 735,
           "kind": "test",
           "name": "opening a shell hides Chat without overwriting the saved agent layout",
           "dynamic": false,
@@ -29624,7 +29624,7 @@
         },
         {
           "id": "LEG-5f74591b0b97",
-          "line": 739,
+          "line": 746,
           "kind": "test",
           "name": "a plain pane keeps its roster label when opened in focus",
           "dynamic": false,
@@ -29632,7 +29632,7 @@
         },
         {
           "id": "LEG-867e608e0fae",
-          "line": 748,
+          "line": 755,
           "kind": "test",
           "name": "focus HTML preserves Chat before Terminal alongside the real tile controls",
           "dynamic": false,
@@ -29640,7 +29640,7 @@
         },
         {
           "id": "LEG-6781c16bf8da",
-          "line": 755,
+          "line": 762,
           "kind": "test",
           "name": "`pane status accessible names match shared labels in ${language}`",
           "dynamic": true,
@@ -29648,7 +29648,7 @@
         },
         {
           "id": "LEG-214216561ba3",
-          "line": 766,
+          "line": 773,
           "kind": "test",
           "name": "both Chat surfaces render user markdown without altering transcript or executing HTML",
           "dynamic": false,
@@ -29656,7 +29656,7 @@
         },
         {
           "id": "LEG-1613974e808a",
-          "line": 784,
+          "line": 791,
           "kind": "test",
           "name": "nested Markdown links retain their destination and emphasis in the composed DOM",
           "dynamic": false,
@@ -29664,7 +29664,7 @@
         },
         {
           "id": "LEG-bb9e09d0bab2",
-          "line": 794,
+          "line": 801,
           "kind": "test",
           "name": "markdown links only allow web and email destinations",
           "dynamic": false,
@@ -29672,7 +29672,7 @@
         },
         {
           "id": "LEG-16f233c82355",
-          "line": 800,
+          "line": 840,
           "kind": "test",
           "name": "native rows are status-only on the workbench and cannot create a tile or focus",
           "dynamic": false,
@@ -29680,7 +29680,7 @@
         },
         {
           "id": "LEG-404d4ad0ae04",
-          "line": 822,
+          "line": 862,
           "kind": "test",
           "name": "previous and next pane navigation skips native sessions",
           "dynamic": false,
@@ -29688,7 +29688,7 @@
         },
         {
           "id": "LEG-1be9d2260ef7",
-          "line": 834,
+          "line": 874,
           "kind": "test",
           "name": "cycling focused panes preserves the workbench return destination",
           "dynamic": false,
@@ -29696,7 +29696,7 @@
         },
         {
           "id": "LEG-04e0b94ddc07",
-          "line": 846,
+          "line": 886,
           "kind": "test",
           "name": "IME confirmation and Return preserve the draft; modified Enter sends once",
           "dynamic": false,
@@ -29704,7 +29704,7 @@
         },
         {
           "id": "LEG-0954effc37e5",
-          "line": 871,
+          "line": 911,
           "kind": "test",
           "name": "`a delayed terminal ${status} response cannot affect another pane`",
           "dynamic": true,
@@ -29712,7 +29712,7 @@
         },
         {
           "id": "LEG-8ad4e27cd013",
-          "line": 886,
+          "line": 926,
           "kind": "test",
           "name": "returning to the same pane and mode still discards its previous request",
           "dynamic": false,
@@ -29720,7 +29720,7 @@
         },
         {
           "id": "LEG-78d9a99fd201",
-          "line": 896,
+          "line": 936,
           "kind": "test",
           "name": "slow reads coalesce and a later completed read replaces them",
           "dynamic": false,
@@ -29728,7 +29728,7 @@
         },
         {
           "id": "LEG-e469d5ea47b9",
-          "line": 927,
+          "line": 967,
           "kind": "test",
           "name": "a delayed transcript body cannot replace the new pane conversation",
           "dynamic": false,
@@ -29736,7 +29736,7 @@
         },
         {
           "id": "LEG-33eb40895081",
-          "line": 938,
+          "line": 978,
           "kind": "test",
           "name": "chat refreshes step details and segment text without a turn/count change",
           "dynamic": false,
@@ -29744,7 +29744,7 @@
         },
         {
           "id": "LEG-ee73b8700d57",
-          "line": 949,
+          "line": 989,
           "kind": "test",
           "name": "tile chat refreshes segments even when prompt and response stay unchanged",
           "dynamic": false,
@@ -29752,7 +29752,7 @@
         },
         {
           "id": "LEG-2923dc925823",
-          "line": 960,
+          "line": 1000,
           "kind": "test",
           "name": "revocation clears focus and capability chrome and allows a fresh code",
           "dynamic": false,
@@ -29760,7 +29760,7 @@
         },
         {
           "id": "LEG-fbe14661bcac",
-          "line": 976,
+          "line": 1016,
           "kind": "test",
           "name": "revocation disposes cached tiles while retaining layout for scoped restoration",
           "dynamic": false,
@@ -29768,7 +29768,7 @@
         },
         {
           "id": "LEG-ae2f8264ea02",
-          "line": 990,
+          "line": 1030,
           "kind": "test",
           "name": "a late roster authorization failure cannot replace a focused view with a gate",
           "dynamic": false,
@@ -29776,7 +29776,7 @@
         },
         {
           "id": "LEG-ecafb173782a",
-          "line": 1000,
+          "line": 1040,
           "kind": "test",
           "name": "a late tile transcript cannot repaint a removed tile or a later mode instance",
           "dynamic": false,
@@ -29784,7 +29784,7 @@
         },
         {
           "id": "LEG-9eaa37420614",
-          "line": 1012,
+          "line": 1052,
           "kind": "test",
           "name": "radar polls coalesce slow reads; a view change aborts the old scope",
           "dynamic": false,
@@ -29792,7 +29792,7 @@
         },
         {
           "id": "LEG-1a02b7edcb57",
-          "line": 1024,
+          "line": 1064,
           "kind": "test",
           "name": "read deadline releases its slot even when the transport ignores abort",
           "dynamic": false,
@@ -29800,7 +29800,7 @@
         },
         {
           "id": "LEG-b4d5158372c5",
-          "line": 1038,
+          "line": 1078,
           "kind": "test",
           "name": "busy delivery feedback expires without an idle transition and never dismisses a later failure",
           "dynamic": false,
@@ -29808,7 +29808,7 @@
         },
         {
           "id": "LEG-9c73b34c2255",
-          "line": 1070,
+          "line": 1110,
           "kind": "test",
           "name": "DSH external history has scoped requests, read-only chrome and independent grants",
           "dynamic": false,
@@ -29816,7 +29816,7 @@
         },
         {
           "id": "LEG-db8c43aad41a",
-          "line": 1087,
+          "line": 1127,
           "kind": "test",
           "name": "a late external conversation cannot repaint another home or a closed reader",
           "dynamic": false,
@@ -29824,7 +29824,7 @@
         },
         {
           "id": "LEG-22477449e996",
-          "line": 1098,
+          "line": 1138,
           "kind": "test",
           "name": "external reader retries a failed body without accepting its validator",
           "dynamic": false,
@@ -29832,7 +29832,7 @@
         },
         {
           "id": "LEG-e01f783f4f7b",
-          "line": 1108,
+          "line": 1148,
           "kind": "test",
           "name": "native host presentation retains uncertainty and read-only routing in both languages",
           "dynamic": false,
@@ -29840,7 +29840,7 @@
         },
         {
           "id": "LEG-3477972cf0a2",
-          "line": 1122,
+          "line": 1162,
           "kind": "test",
           "name": "`neutral and completed agents share the existing quiet group in ${language}`",
           "dynamic": true,
@@ -29848,7 +29848,7 @@
         },
         {
           "id": "LEG-0933790bc2ef",
-          "line": 1143,
+          "line": 1183,
           "kind": "test",
           "name": "single-pane input sync uses the composer created during focus setup",
           "dynamic": false,
@@ -29856,7 +29856,7 @@
         },
         {
           "id": "LEG-2c216599ada0",
-          "line": 1152,
+          "line": 1192,
           "kind": "test",
           "name": "activity counts repeated tools and renders ordered plain-text details",
           "dynamic": false,
@@ -29864,7 +29864,7 @@
         },
         {
           "id": "LEG-cfa9ad3db0dd",
-          "line": 1175,
+          "line": 1215,
           "kind": "test",
           "name": "focused radar buttons keep Enter even when a different row is selected",
           "dynamic": false,
@@ -29872,7 +29872,7 @@
         },
         {
           "id": "LEG-52bff5800956",
-          "line": 1191,
+          "line": 1231,
           "kind": "test",
           "name": "chat shortcuts leave modified keys, composition and interactive targets alone",
           "dynamic": false,
@@ -29880,7 +29880,7 @@
         },
         {
           "id": "LEG-c02806f0a60c",
-          "line": 1216,
+          "line": 1256,
           "kind": "test",
           "name": "the explicit workbench palette shortcut stays available without taking other combinations",
           "dynamic": false,
@@ -29888,7 +29888,7 @@
         },
         {
           "id": "LEG-9c5790923661",
-          "line": 1237,
+          "line": 1277,
           "kind": "test",
           "name": "'copy uses its fallback when the Clipboard API is ' + failure",
           "dynamic": true,
@@ -29896,7 +29896,7 @@
         },
         {
           "id": "LEG-b04978c9c0ea",
-          "line": 1250,
+          "line": 1290,
           "kind": "test",
           "name": "clipboard failure never reports copied and repeated pending clicks are coalesced",
           "dynamic": false,
@@ -29904,7 +29904,7 @@
         },
         {
           "id": "LEG-ad4977637db7",
-          "line": 1265,
+          "line": 1305,
           "kind": "test",
           "name": "a focused composer keeps a separate draft per pane and restores failures to their original pane",
           "dynamic": false,
@@ -29912,7 +29912,7 @@
         },
         {
           "id": "LEG-b2734f8d8149",
-          "line": 1285,
+          "line": 1325,
           "kind": "test",
           "name": "resetting a composer clears every pane draft and ignores a late send failure",
           "dynamic": false,
@@ -29928,7 +29928,7 @@
         },
         {
           "id": "LEG-db13d973fbff",
-          "line": 1310,
+          "line": 1350,
           "kind": "test",
           "name": "composer persists a scoped draft and isolates another credential on the same pane",
           "dynamic": false,
@@ -29936,7 +29936,7 @@
         },
         {
           "id": "LEG-4fd9f327715a",
-          "line": 1324,
+          "line": 1364,
           "kind": "test",
           "name": "Return sends only after opting in; composition and repeated keys cannot double-submit",
           "dynamic": false,
@@ -29944,7 +29944,7 @@
         },
         {
           "id": "LEG-3eddecec9a49",
-          "line": 1337,
+          "line": 1377,
           "kind": "test",
           "name": "pending prompts require a newly recorded occurrence, including identical messages without clocks",
           "dynamic": false,
@@ -29952,7 +29952,7 @@
         },
         {
           "id": "LEG-46dcc46b1b27",
-          "line": 1347,
+          "line": 1387,
           "kind": "test",
           "name": "an unchanged retry keeps its send id while a new acknowledged message gets a new id",
           "dynamic": false,
@@ -29960,7 +29960,7 @@
         },
         {
           "id": "LEG-1307ca617db3",
-          "line": 1361,
+          "line": 1401,
           "kind": "test",
           "name": "radar keyboard selection skips rows inside a collapsed section",
           "dynamic": false,
@@ -29968,174 +29968,183 @@
         },
         {
           "id": "MAP-e2feefc515a3",
-          "line": 1372,
+          "line": 1412,
           "kind": "reviewed-selector",
           "name": "CAS004 focused and tile chats disclose association failures and recover without losing messages",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-328002d4dfc3",
-          "line": 1399,
+          "line": 1439,
           "kind": "reviewed-selector",
           "name": "CAS004 stale tile association failure cannot repaint a changed target",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-58ebad908f81",
-          "line": 1302,
+          "line": 1342,
           "kind": "reviewed-selector",
           "name": "live preview keeps up to 2,000 captured rows and removes terminal control sequences",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-f2006bf17fc8",
-          "line": 1408,
+          "line": 1448,
           "kind": "reviewed-selector",
           "name": "CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-a0ed9c78b238",
-          "line": 1467,
+          "line": 1507,
           "kind": "reviewed-selector",
           "name": "CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-eb97b288bf74",
-          "line": 580,
+          "line": 587,
           "kind": "reviewed-selector",
           "name": "a taller bar refits the terminal in flex flow without inline top offsets",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-6dea74dbe0c5",
-          "line": 1533,
+          "line": 1573,
           "kind": "reviewed-selector",
           "name": "UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-e7b77d5745bd",
-          "line": 1568,
+          "line": 1608,
           "kind": "reviewed-selector",
           "name": "UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-5fbffa59c8ad",
-          "line": 1590,
+          "line": 1630,
           "kind": "reviewed-selector",
           "name": "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-64dc4ed231c5",
-          "line": 1602,
+          "line": 1642,
           "kind": "reviewed-selector",
           "name": "CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-0a95c0696f93",
-          "line": 1655,
+          "line": 1695,
           "kind": "reviewed-selector",
           "name": "SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-ee4f6246f06f",
-          "line": 1707,
+          "line": 1747,
           "kind": "reviewed-selector",
           "name": "SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-d871712e316b",
-          "line": 1730,
+          "line": 1770,
           "kind": "reviewed-selector",
           "name": "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-2238cb72873b",
-          "line": 1765,
+          "line": 1805,
           "kind": "reviewed-selector",
           "name": "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-a6fcfb22ca57",
-          "line": 1789,
+          "line": 1829,
           "kind": "reviewed-selector",
           "name": "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-4015313003d2",
-          "line": 1858,
+          "line": 1898,
           "kind": "reviewed-selector",
           "name": "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-d177cececff5",
-          "line": 1899,
+          "line": 1939,
           "kind": "reviewed-selector",
           "name": "WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-993aafdc0dc4",
-          "line": 2009,
+          "line": 2049,
           "kind": "reviewed-selector",
           "name": "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         },
         {
           "id": "MAP-7a344bad78bc",
-          "line": 2042,
+          "line": 2082,
           "kind": "reviewed-selector",
           "name": "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
+        },
+        {
+          "id": "MAP-fc5ca8b74110",
+          "line": 807,
+          "kind": "reviewed-selector",
+          "name": "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
         }
       ]
     },
@@ -56980,7 +56989,7 @@
       ]
     },
     "mobileapp/src/ui/RangeText.test.tsx": {
-      "sha256": "b2ac4034b448b886bdc5b947b34c50e32781974aad2474b633fab21b59cca053",
+      "sha256": "3cbe4201b4a860c9dda6d9e4af4dd85a221c45a42f4c2dcfd27223e7e788ac35",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -57055,6 +57064,15 @@
           "name": "Markdown emphasis serializes a real styled link into the native range renderer",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-598cdf17b8d3",
+          "line": 160,
+          "kind": "reviewed-selector",
+          "name": "CUA-002 angle-bracket and bare URLs serialize flat link runs in native RangeText and open native browser",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CUA-002"
         }
       ]
     },
@@ -59965,7 +59983,7 @@
       ]
     },
     "mobileapp/src/ui/markdown.test.ts": {
-      "sha256": "e640a2f6fe0b66c440a95374c341713c87db580482b4b2f4aba44ed4447129bd",
+      "sha256": "60a14c15cee48dd8148a4f534fe4e56968a134fa0875b285d4f65705725f9989",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -60144,6 +60162,15 @@
           "name": "leaves a lone tilde alone",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-2fe59dbf8931",
+          "line": 191,
+          "kind": "reviewed-selector",
+          "name": "CUA-001 autolinks and bare HTTP(S) URLs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CUA-001"
         }
       ]
     },
@@ -70545,7 +70572,7 @@
           "name": "MCE-006 preserves raw query parameters and the paired file destination",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCE-006,ENG-003"
+          "design": "MCE-006,ENG-003,CUA-002"
         },
         {
           "id": "MAP-a90a965a020e",
@@ -70554,10 +70581,19 @@
           "name": "MCE-006 preserves raw query parameters",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCE-006,ENG-003"
+          "design": "MCE-006,ENG-003,CUA-002"
+        },
+        {
+          "id": "MAP-1297150c5806",
+          "line": 43,
+          "kind": "reviewed-selector",
+          "name": "CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MCE-006,ENG-003,CUA-002"
         }
       ],
-      "sha256": "acbfae2d1785568b806b0ffafcb4f509d40386bfb57cbbd51f753ed524ccee7f"
+      "sha256": "d7e19f75e2f2d3645993b47536e6078bc533994604a703444f003971948da3c3"
     },
     "mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx": {
       "layer": "L2",

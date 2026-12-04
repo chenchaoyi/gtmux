@@ -39,3 +39,44 @@ test('MCE-006 preserves raw query parameters and the paired file destination', a
     openURL.mockRestore();
   }
 });
+
+test('CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const openFile = jest.fn();
+  const openPreview = jest.fn();
+  const installUrl = 'https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518';
+  const source = [
+    `- 直接打开安装：<${installUrl}>`,
+    '- 裸链接：https://github.com/chenchaoyi/gtmux/pull/2045。',
+    '- 加粗：**https://ccy.dev/docs?mode=1&copy=2**',
+    '- 邮件：<mailto:team@ccy.dev?subject=Build>',
+    '- 本地预览：<http://127.0.0.1:4321/preview>',
+    '- 禁止裸文件与脚本：<file:///tmp/secret.md> `https://code.example.test/api` <https://...>',
+  ].join('\n');
+  let tree!: renderer.ReactTestRenderer;
+  try {
+    act(() => {
+      tree = renderer.create(
+        <MarkdownView source={source} colors={colors} openFile={openFile} openPreview={openPreview} />,
+      );
+    });
+    const links = tree.root.findAllByType(Text).filter(node => node.props.accessibilityRole === 'link');
+    expect(links).toHaveLength(5);
+    for (const node of links) {
+      await act(async () => {
+        await node.props.onPress();
+      });
+    }
+    expect(openURL.mock.calls).toEqual([
+      [installUrl],
+      ['https://github.com/chenchaoyi/gtmux/pull/2045'],
+      ['https://ccy.dev/docs?mode=1&copy=2'],
+      ['mailto:team@ccy.dev?subject=Build'],
+    ]);
+    expect(openPreview.mock.calls).toEqual([['http://127.0.0.1:4321/preview']]);
+    expect(openFile).not.toHaveBeenCalled();
+  } finally {
+    if (tree) act(() => tree.unmount());
+    openURL.mockRestore();
+  }
+});
