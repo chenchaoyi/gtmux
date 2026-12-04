@@ -11,7 +11,7 @@ LEG-02d8b275a09f,G,Go core / CLI / server,internal/app/codexterminal_setup_test.
 LEG-0c5589f341c7,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,79,Test,TestCodexTerminalSetupRefusesBrokenManagedBlock,False,legacy-not-retrospectively-reviewed
 LEG-b8de1c0ac00b,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,95,Test,TestCodexColdStartUsesOnlyOfficialStartAndPreservesForeignSocket,False,legacy-not-retrospectively-reviewed
 LEG-5f94fa4bf3a9,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,134,Test,TestCodexNativeFallbackPreservesOriginalArgv,False,legacy-not-retrospectively-reviewed
-LEG-1a179303cb74,G,Go core / CLI / server,internal/app/config_snapshots_test.go,11,Test,TestSnapshotSettingsPreserveOtherConfiguration,False,legacy-not-retrospectively-reviewed
+LEG-1a179303cb74,G,Go core / CLI / server,internal/app/config_snapshots_test.go,15,Test,TestSnapshotSettingsPreserveOtherConfiguration,False,legacy-not-retrospectively-reviewed
 LEG-a2878da734c1,G,Go core / CLI / server,internal/app/desktoptranscript_test.go,95,Test,TestCodexReaderScopeAndForkDoNotAlias,False,legacy-not-retrospectively-reviewed
 LEG-a88d6e65f0a6,G,Go core / CLI / server,internal/app/doctor_agent_hooks_test.go,170,Test,TestKiroV3MigrationPreservesForeignHooksAndRemovesDuplicateProfile,False,legacy-not-retrospectively-reviewed
 LEG-35ef9e5c385c,G,Go core / CLI / server,internal/app/doctor_agent_hooks_test.go,210,Test,TestOpencodePluginMigrationAndDoctorFreshness,False,legacy-not-retrospectively-reviewed

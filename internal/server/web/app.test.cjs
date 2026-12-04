@@ -112,8 +112,8 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   const marker = "  if (document.readyState === 'loading')";
   assert.ok(source.includes(marker), 'web boot marker changed');
   const script = source.replace(marker, `
-    var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions;
-    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
+    var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
+    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
       promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
@@ -2196,4 +2196,74 @@ test('PBI-004 Web Focus Chat clears cached Claude turns when pane switches to An
   const after = allNodes(h.node('chat')).map(n => n.textContent).join(' ');
   assert.doesNotMatch(after, /No response requested/);
   assert.doesNotMatch(after, /old claude prompt/);
+});
+
+test('SET-UX-001 Web Settings switches language live, persists default mode, renders connection summary, closes on document Escape, and confirms reset', () => {
+  const h = harness({ok: true}, 'en-US');
+  h.context.document.documentElement.style = {setProperty() {}, removeProperty() {}};
+  h.context.document.documentElement.dataset = {};
+  h.context.window.matchMedia = () => ({matches: false, addEventListener() {}});
+  h.context.window.addEventListener = () => {};
+  // Seed #settings DOM sub-elements expected by setupSettings.
+  const panel = h.node('settings');
+  panel.hidden = true;
+  panel.querySelectorAll = sel => {
+    if (sel === 'input[name="appearance"]') return [];
+    if (sel === '[data-settings-section]') return [];
+    if (sel === 'fieldset[id]') return [];
+    return [];
+  };
+  panel.querySelector = () => null;
+  h.node('lang-sel').value = 'system';
+  h.node('default-mode-sel').value = 'chat';
+  h.node('return-sends').checked = true;
+  h.node('chat-size-rng').value = '14';
+  h.node('font-sel').value = 'auto';
+  h.node('size-rng').value = '14';
+  h.api.setCredential('browser-tok');
+  h.api.labelChrome();
+  h.api.setupSettings();
+
+  // Open settings panel via gear click.
+  h.node('bar').getBoundingClientRect = () => ({top: 0, right: 800, bottom: 44, left: 0, width: 800, height: 44});
+  h.node('appearance-options').querySelector = () => null;
+  h.node('gear').onclick({stopPropagation() {}});
+  assert.equal(panel.hidden, false);
+  assert.match(h.node('settings-conn-summary').textContent, /Owner access|所有者访问/);
+
+  // Switch language to zh live.
+  h.node('lang-sel').value = 'zh';
+  h.node('lang-sel').onchange();
+  assert.equal(h.context.localStorage.getItem('gtmux.lang'), 'zh');
+  assert.equal(h.context.document.documentElement.lang, 'zh-CN');
+  assert.equal(h.node('settings-title').textContent, '设置');
+
+  // Persist default view mode.
+  h.node('default-mode-sel').value = 'chat';
+  h.node('default-mode-sel').onchange();
+  assert.equal(h.context.localStorage.getItem('gtmux.paneMode'), 'chat');
+  assert.equal(h.api.modes().preferred, 'chat');
+
+  // Reset restores defaults and prints inline confirmation status.
+  h.node('settings-reset').onclick();
+  assert.equal(h.context.localStorage.getItem('gtmux.lang') ?? null, null);
+  assert.equal(h.context.localStorage.getItem('gtmux.paneMode') ?? null, null);
+  assert.equal(h.node('lang-sel').value, 'system');
+  assert.equal(h.node('default-mode-sel').value, 'term');
+  assert.match(h.node('settings-reset-status').textContent, /Defaults restored|已恢复默认/);
+
+  // Document-level Escape closes #settings even when focus is outside #settings.
+  panel.hidden = false;
+  let prevented = false;
+  let stopped = false;
+  const escHandler = h.documentHandlers.get('keydown');
+  assert.ok(typeof escHandler === 'function', 'expected document keydown listener');
+  escHandler({
+    key: 'Escape',
+    preventDefault() { prevented = true; },
+    stopPropagation() { stopped = true; },
+  });
+  assert.equal(panel.hidden, true);
+  assert.equal(prevented, true);
+  assert.equal(stopped, true);
 });

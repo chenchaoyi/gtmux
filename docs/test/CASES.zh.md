@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4094 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2909 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4097 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2910 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -975,6 +975,10 @@
 | UCP-002 | Legacy uncertainty renders Continue without retry without throwing TypeError when cap arrives and keeps the original key label on retry; structured send and key refusals render localized EN/ZH guidance instead of raw English server errors; #pane uses flex column layout without a 49px top dead band or 82px composer overlap; and light-mode reload/parameter styles use defined theme variables. |
 | UCP-003 | CommandPalette emits distinct section IDs and amber ERRORED/出错 labels for errored idle rows; ShareStore exposes localized lastError rendered in NewShareSheet and PreferencesView; agent-to-agent turns pass agent family names for icon lookup; session quota windows render as 5h limit / 5 小时额度; and check-design.sh enforces >=12pt on single-line SF Symbols and .md/.zh.md pairs across appstore/android/mobileapp docs. |
 | UCP-004 | TextPromptModal works without Alert.prompt on Android and iOS; sheet inner containers do not swallow child accessibility focus; TasksSheet displays running.length; RestoreSessionsSheet renders a single Refresh preview button on stale plans and pluralizes counts; HQCard reflects waiting followed external sessions; HQOverview formats Updated X ago / X前更新; and localized EN/ZH strings contain no raw backend tokens, ChatGPT-only assumptions, or stray spaces. |
+| SET-UX-001 | gtmux.lang and documentElement.lang update immediately and relabel chrome; gtmux.paneMode persists; #settings-conn-summary renders role/host; Escape closes #settings; #settings-reset restores defaults and updates status text. |
+| SET-UX-002 | Exit code 0; stdout contains grouped effective values for lang, agent-proxy, tab-alert, debug, snapshots, and the config.json path. |
+| SET-UX-003 | All 4 tabs return clean bilingual labels; window title uses Settings / 设置; ShareStore clears lastMintedLink on reset/revoke. |
+| SET-UX-004 | Paused-notifications warning appears when both kinds are off; Android permission-denied exposes system-settings action invoking Linking.openSettings(); removal row names the active server; existing Color scheme / Appearance behavior remains intact. |
 | MER-001 | Claude/Codex/Agy receive exact native effort flags, provider profiles and shell-quoted extra_args apply without duplicating explicit flags, invalid or unsupported explicit --effort returns a clear error, zero-config presets omit effort cleanly on non-effort CLIs, and tight quota selects the next healthy candidate or steps down to fallbackEffort unless --effort was explicitly forced. |
 | MER-002 | route emits accurate preset listings and structured resolution JSON with quota/fallback reasons; spawn and oneshot apply translated effort flags and record preset/effort on dispatch.Task; unsupported explicit effort exits non-zero before creating any session; bare spawn retains prior default behavior. |
 | MER-003 | Context-only rotation keeps /new or /clear; gear-shift rotation refuses to send /exit over a draft, sends /exit once on empty box, waits for shell return with matching TargetStamp, relaunches once with resolved command, confirms successor, commits hq-gear-state.json, auto-reverts --temporary on next plain rotation, and dreamCLIArgs shares routing effort formatting. |

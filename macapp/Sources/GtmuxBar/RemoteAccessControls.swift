@@ -11,11 +11,12 @@ struct RemoteAccessControls: View {
     let modeSelection: Binding<RemoteMode>
     let backendSelection: Binding<TunnelBackend>
     let backendRevert: Int
-    let controlWidth: CGFloat
+    var controlWidth: CGFloat? = nil
     let currentAddress: String?
 
     @State private var showAccessHelp = false
     @State private var showMethodHelp = false
+    @State private var copiedAddress = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -37,10 +38,36 @@ struct RemoteAccessControls: View {
                     (.selfHosted, "Direct", "直连"),
                 ], selection: backendSelection)
                 .id(backendRevert)
+                if let address = currentAddress, !address.isEmpty {
+                    HStack(spacing: 8) {
+                        Text(address)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .textSelection(.enabled)
+                        Spacer(minLength: 4)
+                        Button(copiedAddress ? l10n.tr("Copied", "已复制") : l10n.tr("Copy address", "复制地址")) {
+                            copyAddress(address)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
+                }
             }
         }
         .frame(width: controlWidth, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: controlWidth == nil ? .infinity : nil, alignment: .leading)
+    }
+
+    private func copyAddress(_ address: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(address, forType: .string)
+        copiedAddress = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedAddress = false }
     }
 
     private var accessHelp: String {
@@ -78,9 +105,8 @@ struct RemoteAccessControls: View {
                         Text(address)
                             .font(.system(.caption, design: .monospaced))
                             .textSelection(.enabled)
-                        Button(l10n.tr("Copy address", "复制地址")) {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(address, forType: .string)
+                        Button(copiedAddress ? l10n.tr("Copied", "已复制") : l10n.tr("Copy address", "复制地址")) {
+                            copyAddress(address)
                         }
                     }
                 }
@@ -118,6 +144,7 @@ struct RemoteAccessControls: View {
         .padding(3)
         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
         .frame(width: controlWidth)
+        .frame(maxWidth: controlWidth == nil ? .infinity : nil)
         .disabled(busy)
     }
 }

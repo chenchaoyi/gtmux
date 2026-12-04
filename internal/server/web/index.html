@@ -95,9 +95,11 @@
             <label><input id="appearance-dark-radio" type="radio" name="appearance" value="dark"><span class="appearance-choice"><span class="appearance-icon" data-appearance-icon="moon" aria-hidden="true"></span><span id="appearance-dark">深色</span></span></label>
             <label><input id="appearance-system-radio" type="radio" name="appearance" value="system" checked><span class="appearance-choice"><span class="appearance-icon" data-appearance-icon="monitor" aria-hidden="true"></span><span id="appearance-system">跟随系统</span></span></label>
           </div>
+          <div class="srow settings-lang-row"><label id="lang-lbl" for="lang-sel">语言</label><select id="lang-sel"><option id="lang-system" value="system">跟随系统</option><option id="lang-en" value="en">English</option><option id="lang-zh" value="zh">中文</option></select></div>
         </fieldset>
         <fieldset id="settings-chat-section" tabindex="-1"><legend id="settings-chat">对话</legend>
-          <p id="settings-chat-hint" class="settings-hint">调整阅读字号和键盘发送方式。</p>
+          <p id="settings-chat-hint" class="settings-hint">调整默认视图、阅读字号和键盘发送方式。</p>
+          <div class="srow"><label id="default-mode-lbl" for="default-mode-sel">默认模式</label><select id="default-mode-sel"><option id="default-mode-chat" value="chat">对话</option><option id="default-mode-term" value="term">终端</option></select></div>
           <div class="srow setting-switch"><label class="settings-send-label" for="return-sends"><span id="return-send-lbl">回车发送</span><small id="return-send-hint" class="settings-hint"></small></label><input id="return-sends" type="checkbox" role="switch" aria-describedby="return-send-hint" /></div>
           <div class="setting-size"><label id="chat-size-lbl" for="chat-size-rng">正文字号</label><output id="chat-size-val" for="chat-size-rng"></output><input id="chat-size-rng" type="range" min="12" max="24" step="1" /></div>
         </fieldset>
@@ -106,8 +108,12 @@
           <div class="srow"><label id="font-lbl" for="font-sel">字体</label><select id="font-sel"><option id="font-auto" value="auto">跟随终端</option><option id="font-system" value="system">系统</option><option value="Hack">Hack</option><option value="JetBrains Mono">JetBrains Mono</option><option value="Fira Code">Fira Code</option><option value="IBM Plex Mono">IBM Plex Mono</option></select></div>
           <div class="setting-size"><label id="size-lbl" for="size-rng">字号</label><output id="size-val" for="size-rng"></output><input id="size-rng" type="range" min="10" max="22" step="1" /></div>
         </fieldset>
-        <button id="settings-reset" class="settings-reset" type="button">恢复默认</button>
+        <div class="settings-reset-row">
+          <button id="settings-reset" class="settings-reset" type="button">恢复默认</button>
+          <span id="settings-reset-status" class="settings-reset-status" role="status" aria-live="polite"></span>
+        </div>
         <div id="settings-connection-actions" class="settings-connection-actions" hidden>
+          <p id="settings-conn-summary" class="settings-hint settings-conn-summary"></p>
           <button id="settings-disconnect" class="settings-disconnect" type="button">断开此浏览器</button>
           <div id="settings-disconnect-confirm" class="settings-disconnect-confirm" hidden>
             <p id="settings-disconnect-note" class="settings-hint">将清除当前浏览器保存的凭证与草稿，并返回配对页面。</p>

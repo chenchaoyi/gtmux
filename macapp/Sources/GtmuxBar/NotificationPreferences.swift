@@ -10,6 +10,11 @@ struct NotificationPreferences: View {
     var tabAlertBusy: Bool
     var sendTest: () -> Void
     var openSystemSettings: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    private var warningColor: Color {
+        scheme == .dark ? Theme.Status.errored : Theme.Quota.amberTextLight
+    }
 
     var body: some View {
         Section {
@@ -25,7 +30,7 @@ struct NotificationPreferences: View {
                             .font(.system(size: 11)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
-                        Button(l10n.tr("System settings…", "系统设置…"), action: openSystemSettings)
+                        Button(l10n.tr("System Settings…", "系统设置…"), action: openSystemSettings)
                             .buttonStyle(.link).font(.system(size: 11)).fixedSize()
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -35,7 +40,7 @@ struct NotificationPreferences: View {
                         if let feedback = testFeedback {
                             Text(feedback).font(.system(size: 11))
                                 .foregroundStyle(testState == .failed || testState == .blocked
-                                    ? Theme.Status.errored : .secondary)
+                                    ? warningColor : .secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityAddTraits(.updatesFrequently)
                         }

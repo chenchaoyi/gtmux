@@ -152,7 +152,7 @@ final class DirectServerStore: ObservableObject {
 struct DirectServerChoice: View {
     @ObservedObject var store: DirectServerStore
     @ObservedObject var l10n: L10n
-    let controlWidth: CGFloat
+    var controlWidth: CGFloat? = nil
     var onMoved: () -> Void = {}
 
     var body: some View {
@@ -168,7 +168,7 @@ struct DirectServerChoice: View {
             }
         }
         .frame(width: controlWidth, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: controlWidth == nil ? .infinity : nil, alignment: .leading)
         .onAppear {
             store.configureLanguage(l10n)
             store.load()
@@ -198,7 +198,7 @@ struct DirectServerList: View {
             } else if store.servers.isEmpty {
                 Text(store.loading
                         ? l10n.tr("Measuring…", "正在测…")
-                        : l10n.tr("No Direct server is configured.", "没有配置任何 Direct 服务器。"))
+                        : l10n.tr("No Direct server is configured.", "未配置直连服务器。"))
                     .font(.system(size: 10)).foregroundStyle(.secondary)
                     .padding(.horizontal, 8).padding(.vertical, 6)
             }

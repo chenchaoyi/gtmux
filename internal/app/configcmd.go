@@ -30,9 +30,11 @@ func cmdConfig(args []string) int {
 		}
 	}
 	if len(args) == 0 {
-		return configUsage()
+		return configOverview()
 	}
 	switch args[0] {
+	case "list", "show":
+		return configOverview()
 	case "snapshots":
 		return configSnapshots(args[1:])
 	case "agent-proxy":
@@ -48,6 +50,55 @@ func cmdConfig(args []string) int {
 		configHelp(true)
 		return 2
 	}
+}
+
+func configOverview() int {
+	holder := struct {
+		Policy hq.SnapshotPolicy `json:"hqSnapshots"`
+	}{hq.DefaultSnapshotPolicy()}
+	_ = usercfg.Load(&holder)
+	snap := holder.Policy
+	snapState := "off"
+	if snap.Enabled {
+		snapState = fmt.Sprintf("on (keep %d, max %d MB, every %dm)", snap.Keep, snap.MaxMB, snap.IntervalMinutes)
+	}
+	tabState := "off"
+	if tabalert.Enabled() {
+		tabState = "on"
+	}
+	debugState := diag.DebugSwitch()
+	if debugState == "" {
+		debugState = "off"
+	}
+	i18n.Say(
+		fmt.Sprintf(
+			"gtmux settings (%s)\n\n"+
+				"General\n"+
+				"  lang          = %s  (GTMUX_LANG > config > locale)\n"+
+				"  agent-proxy   = %s  (GTMUX_AGENT_PROXY > config)\n\n"+
+				"Notifications & Alerts\n"+
+				"  tab-alert     = %s  (tmux title marker)\n\n"+
+				"Diagnostics & Snapshots\n"+
+				"  debug         = %s\n"+
+				"  snapshots     = %s\n\n"+
+				"Run `gtmux config --help` for usage.",
+			configPath(), i18n.Lang(), shownProxy(), tabState, debugState, snapState,
+		),
+		fmt.Sprintf(
+			"gtmux 设置（%s）\n\n"+
+				"通用\n"+
+				"  lang          = %s（GTMUX_LANG > 配置 > 系统 locale）\n"+
+				"  agent-proxy   = %s（GTMUX_AGENT_PROXY > 配置）\n\n"+
+				"通知与提示\n"+
+				"  tab-alert     = %s（tmux 标签标记）\n\n"+
+				"诊断与快照\n"+
+				"  debug         = %s\n"+
+				"  snapshots     = %s\n\n"+
+				"查看详细用法请运行 `gtmux config --help`。",
+			configPath(), i18n.Lang(), shownProxy(), tabState, debugState, snapState,
+		),
+	)
+	return 0
 }
 
 func configAgentProxy(args []string) int {

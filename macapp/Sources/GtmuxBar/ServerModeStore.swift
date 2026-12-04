@@ -95,6 +95,7 @@ final class ServerModeStore: ObservableObject {
     static let shared = ServerModeStore()
 
     @Published private(set) var status: ServerModeStatus?
+    @Published private(set) var busy = false
 
     private var timer: Timer?
     private let refreshGate = AgentRefreshGate()
@@ -124,16 +125,28 @@ final class ServerModeStore: ObservableObject {
     /// confirmation — the user just clicked "turn off" on an indicator whose whole
     /// purpose is to be the off switch.
     func turnOff(completion: @escaping () -> Void) {
+        guard !busy else { return }
+        busy = true
         DispatchQueue.global(qos: .userInitiated).async {
             _ = GtmuxCLI.captureResult(["awake", "off", "--yes"])
-            DispatchQueue.main.async { self.refresh(); completion() }
+            DispatchQueue.main.async {
+                self.busy = false
+                self.refresh()
+                completion()
+            }
         }
     }
 
     func turnOn(completion: @escaping (Bool, String) -> Void) {
+        guard !busy else { return }
+        busy = true
         DispatchQueue.global(qos: .userInitiated).async {
             let r = GtmuxCLI.captureResult(["awake", "on", "--yes"])
-            DispatchQueue.main.async { self.refresh(); completion(r.status == 0, r.stderr) }
+            DispatchQueue.main.async {
+                self.busy = false
+                self.refresh()
+                completion(r.status == 0, r.stderr)
+            }
         }
     }
 }

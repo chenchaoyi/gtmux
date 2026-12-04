@@ -112,6 +112,7 @@ final class PairStore: ObservableObject {
 
     @Published private(set) var devices: [PairedDevice] = []
     @Published var busy = false
+    @Published var lastError: String?
 
     // The pairing QR's ONE-TIME code lives here, not in a view's @State, for two
     // reasons. Preferences re-renders every ~1.5s (the agent poll), and a code held in
@@ -302,17 +303,25 @@ final class PairStore: ObservableObject {
 
     /// revoke drops one device (effective immediately), then reloads.
     func revoke(_ id: String) {
-        guard let tok = token(), let url = URL(string: base + "/api/devices/revoke") else { return }
+        guard let tok = token(), let url = URL(string: base + "/api/devices/revoke") else {
+            lastError = L10n.shared.tr("Local gtmux service is unavailable.", "本地 gtmux 服务不可用。")
+            return
+        }
         busy = true
+        lastError = nil
         var req = URLRequest(url: url, timeoutInterval: 3)
         req.httpMethod = "POST"
         req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
         req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["id": id])
-        URLSession.shared.dataTask(with: req) { _, _, _ in
+        URLSession.shared.dataTask(with: req) { _, resp, err in
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             DispatchQueue.main.async {
                 self.busy = false
+                if err != nil || code < 200 || code >= 300 {
+                    self.lastError = L10n.shared.tr("Could not revoke device. Please try again.", "撤销设备失败，请重试。")
+                }
                 self.refresh()
             }
         }.resume()

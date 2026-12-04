@@ -2505,7 +2505,8 @@
       "WFP-002",
       "CUA-003",
       "BG-SUB-006",
-      "PBI-004"
+      "PBI-004",
+      "SET-UX-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2532,7 +2533,8 @@
       "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",
       "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries",
       "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat",
-      "PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity"
+      "PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity",
+      "SET-UX-001 Web Settings switches language live, persists default mode, renders connection summary, closes on document Escape, and confirms reset"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -3444,7 +3446,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -3703,7 +3705,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -5561,10 +5563,12 @@
   },
   "mobileapp/src/screens/SettingsAppearance.test.tsx": {
     "cases": [
-      "DFC-006"
+      "DFC-006",
+      "SET-UX-004"
     ],
     "selectors": [
-      "global color scheme lives in Appearance"
+      "global color scheme lives in Appearance",
+      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal"
     ]
   },
   "mobileapp/src/documents/availability.test.ts": {
@@ -5624,7 +5628,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
@@ -6928,13 +6932,15 @@
   },
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
     "cases": [
-      "UCP-003"
+      "UCP-003",
+      "SET-UX-003"
     ],
     "selectors": [
       "testCommandPaletteSeparatesErroredAndNormalIdleHeaders",
       "testShareLinkScopeAndPaywallGateAndSheetErrorReset",
       "testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel",
-      "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles"
+      "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles",
+      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset"
     ]
   },
   "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {
@@ -8450,6 +8456,14 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409"
+    ]
+  },
+  "internal/app/config_snapshots_test.go": {
+    "cases": [
+      "SET-UX-002"
+    ],
+    "selectors": [
+      "TestSETUX002ConfigOverviewAndList"
     ]
   }
 }

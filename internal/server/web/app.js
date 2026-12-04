@@ -166,16 +166,22 @@
   // no gtmux setting to read here: the page is opened by someone who may have no gtmux
   // install at all. The gate screen keeps showing BOTH languages on purpose — it is the
   // screen you photograph and send to whoever can fix it.
-  var ZH = /^zh\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+  var langPref = lsGet('gtmux.lang', 'system');
+  if (!['system', 'en', 'zh'].includes(langPref)) langPref = 'system';
+  function resolveZH(pref) {
+    if (pref === 'zh') return true;
+    if (pref === 'en') return false;
+    return /^zh\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+  }
+  var ZH = resolveZH(langPref);
   function T(en, zh) { return ZH ? zh : en; }
-  // The radar's section headers, the rail's groups and the ⌘K rows. These were English on
-  // a Chinese page (%12, 2026-10-06, after #1441's first round); the words are the phone's.
-  // Set here, not where the other constants are, because T reads ZH, which is set above.
-  LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
+  function refreshLabels() {
+    LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
+  }
+  refreshLabels();
 
-  // Chrome that lives in index.html, labelled once at boot. Keeping the markup's text as
-  // the CHINESE half and translating in one place beats sprinkling data-en attributes
-  // through the HTML, and it puts every string a reader sees in one list.
+  // Chrome that lives in index.html, labelled at boot and on language switches.
+  function buildChrome() {
   var CHROME = [
     ['back', {html: uiIcon('back'), title: T('Back to workspace', '返回工作区'), label: T('Back to workspace', '返回工作区')}],
     ['panes-btn', {html: uiIcon('layout'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
@@ -203,6 +209,13 @@
     ['appearance-system', {text: T('System', '跟随系统')}],
     ['appearance-light', {text: T('Light', '浅色')}],
     ['appearance-dark', {text: T('Dark', '深色')}],
+    ['lang-lbl', {text: T('Language', '语言')}],
+    ['lang-system', {text: T('System', '跟随系统')}],
+    ['lang-en', {text: 'English'}],
+    ['lang-zh', {text: '中文'}],
+    ['default-mode-lbl', {text: T('Default mode', '默认模式')}],
+    ['default-mode-chat', {text: T('Chat', '对话')}],
+    ['default-mode-term', {text: T('Terminal', '终端')}],
     ['return-send-lbl', {text: T('Enter to send', '回车发送')}],
     ['settings-title', {text: T('Settings', '设置')}],
     ['settings-chat', {text: T('Chat', '对话')}],
@@ -212,7 +225,7 @@
     ['settings-nav-appearance', {html: uiIcon('sun') + T('Appearance', '外观')}],
     ['settings-nav-chat', {html: uiIcon('snippets') + T('Chat', '对话')}],
     ['settings-nav-terminal', {html: uiIcon('terminal') + T('Terminal', '终端')}],
-    ['settings-chat-hint', {text: T('Reading size and keyboard sending behavior.', '调整阅读字号和键盘发送方式。')}],
+    ['settings-chat-hint', {text: T('Default view, reading size, and keyboard sending behavior.', '调整默认视图、阅读字号和键盘发送方式。')}],
     ['settings-terminal-hint', {text: T('Font and size for the terminal display.', '字体和字号仅用于终端画面。')}],
     ['settings-close', {html: uiIcon('close'), label: T('Close settings', '关闭设置'), title: T('Close settings', '关闭设置')}],
     ['settings-reset', {text: T('Reset', '恢复默认')}],
@@ -232,11 +245,13 @@
     ['rail-tab', {html: uiIcon('sidebarOpen') + '<span id="rail-tab-n"></span>', title: T('Show sidebar', '显示侧栏'), label: T('Show sidebar', '显示侧栏')}],
     ['panes-back', {html: uiIcon('back'), title: T('Back', '返回'), label: T('Back', '返回')}],
   ];
+  return CHROME;
+  }
   function labelChrome() {
     // The page's language is the reader's, so screen readers, hyphenation and fonts pick
     // the right one (it was fixed at "en").
     document.documentElement.lang = ZH ? 'zh-CN' : 'en';
-    CHROME.forEach(function (row) {
+    buildChrome().forEach(function (row) {
       var e = $(row[0]); if (!e) return;
       var v = row[1];
       if (v.html != null) e.innerHTML = v.html;
@@ -5712,28 +5727,77 @@
     clearSavedComposeData();
     gate('unpaired');
   }
+  var settingsResetTimer = null;
+  function applyLanguagePref(next) {
+    langPref = ['system', 'en', 'zh'].includes(next) ? next : 'system';
+    try {
+      if (langPref === 'system') localStorage.removeItem('gtmux.lang');
+      else localStorage.setItem('gtmux.lang', langPref);
+    } catch (e) {}
+    ZH = resolveZH(langPref);
+    refreshLabels();
+    labelChrome();
+    var panel = $('settings');
+    if (panel) panel.setAttribute('aria-label', T('Settings', '设置'));
+    syncSettings();
+    lastSig = ''; chatSig = '';
+    if (WB.on && WB.agents) renderTree(WB.agents);
+    else if (lastAgents && !$('radar').hidden) renderRadar(lastAgents);
+    if (curAgent && !$('chat').hidden) drawChat(lastTurns);
+    syncFocusSessionHeader(!!curAgent);
+  }
   function syncSettings() {
     $('size-rng').value = String(termSize()); $('size-val').textContent = termSize() + ' px'; $('size-rng').setAttribute('aria-valuetext', termSize() + ' px');
     $('chat-size-rng').value = String(chatSizePref); $('chat-size-val').textContent = chatSizePref + ' px'; $('chat-size-rng').setAttribute('aria-valuetext', chatSizePref + ' px');
+    if ($('lang-sel')) $('lang-sel').value = langPref;
+    if ($('default-mode-sel')) $('default-mode-sel').value = preferredPaneMode;
     var hint = $('return-send-hint'); hint.textContent = '';
     var sends = $('return-sends').checked;
     hint.appendChild(el('kbd', '', sends ? 'Shift + Enter' : '⌘/Ctrl + Enter')); hint.appendChild(document.createTextNode(sends ? T(' new line', ' 换行') : T(' sends', ' 发送')));
     var connActions = $('settings-connection-actions');
     if (connActions) connActions.hidden = !token;
+    var connSummary = $('settings-conn-summary');
+    if (connSummary) {
+      var roleLabel = SHARE && SHARE.scope === 'guest' ? T('Guest access', '访客访问') : T('Owner access', '所有者访问');
+      var hostLabel = (typeof location !== 'undefined' && location.host) ? location.host : '';
+      connSummary.textContent = hostLabel ? roleLabel + ' · ' + hostLabel : roleLabel;
+    }
   }
   function setSettingsOpen(open, trigger) {
     $('settings').hidden = !open;
-    if (!open) resetDisconnectConfirm();
+    if (!open) {
+      resetDisconnectConfirm();
+      if ($('settings-reset-status')) $('settings-reset-status').textContent = '';
+    }
     if (trigger) settingsTrigger = trigger;
     ['gear', 'wb-gear'].forEach(function (id) { $(id).setAttribute('aria-expanded', String(open && $(id) === settingsTrigger)); });
   }
-  function toggleSettings(anchor, trigger) { placeSettings(anchor); setSettingsOpen($('settings').hidden, trigger); if (!$('settings').hidden) { syncSettings(); $('appearance-options').querySelector('input:checked').focus(); } }
+  function toggleSettings(anchor, trigger) {
+    placeSettings(anchor);
+    setSettingsOpen($('settings').hidden, trigger);
+    if (!$('settings').hidden) {
+      syncSettings();
+      var checked = $('appearance-options') && $('appearance-options').querySelector('input:checked');
+      if (checked && checked.focus) checked.focus();
+    }
+  }
   function setupSettings() {
     applyAppearance();
     var gear = $('gear'), panel = $('settings'), sel = $('font-sel'), rng = $('size-rng');
     gear.hidden = false;
     var appearance = $('appearance-options');
     appearance.onchange = function () { appearancePref = appearance.querySelector('input:checked').value; try { localStorage.setItem('gtmux.appearance', appearancePref); } catch (e) {} applyWebAppearance(); };
+    if ($('lang-sel')) {
+      $('lang-sel').value = langPref;
+      $('lang-sel').onchange = function () { applyLanguagePref(this.value); };
+    }
+    if ($('default-mode-sel')) {
+      $('default-mode-sel').value = preferredPaneMode;
+      $('default-mode-sel').onchange = function () {
+        preferredPaneMode = this.value === 'term' ? 'term' : 'chat';
+        try { localStorage.setItem('gtmux.paneMode', preferredPaneMode); } catch (e) {}
+      };
+    }
     sel.value = fontPref;
     function syncSize() { syncSettings(); }
     syncSize();
@@ -5743,21 +5807,31 @@
     if (panel.dataset.ready) return; panel.dataset.ready = '1';
     panel.querySelectorAll('[data-appearance-icon]').forEach(function (node) { node.innerHTML = uiIcon(node.dataset.appearanceIcon); });
     var settingsBody = panel.querySelector('.settings-body'), navigation = panel.querySelector('nav');
-    function markSection(id) { navigation.querySelectorAll('button').forEach(function (button) { if (button.dataset.settingsSection === id) button.setAttribute('aria-current', 'location'); else button.removeAttribute('aria-current'); }); }
-    navigation.onclick = function (event) {
+    function markSection(id) { if (!navigation) return; navigation.querySelectorAll('button').forEach(function (button) { if (button.dataset.settingsSection === id) button.setAttribute('aria-current', 'location'); else button.removeAttribute('aria-current'); }); }
+    if (navigation) navigation.onclick = function (event) {
       var button = event.target.closest('[data-settings-section]'); if (!button) return;
       var target = $(button.dataset.settingsSection); target.scrollIntoView({block: 'start'}); target.focus({preventScroll: true}); markSection(target.id);
     };
-    settingsBody.addEventListener('scroll', function () {
-      var top = settingsBody.getBoundingClientRect().top + 28, selected = 'settings-appearance-section';
-      settingsBody.querySelectorAll('fieldset').forEach(function (section) { if (section.getBoundingClientRect().top <= top) selected = section.id; }); if (settingsBody.scrollHeight - settingsBody.scrollTop - settingsBody.clientHeight < 4) selected = 'settings-terminal-section'; markSection(selected);
+    if (settingsBody) settingsBody.addEventListener('scroll', function () {
+      var sections = Array.prototype.slice.call(settingsBody.querySelectorAll('fieldset'));
+      if (!sections.length) return;
+      var top = settingsBody.getBoundingClientRect().top + 28, selected = sections[0].id;
+      sections.forEach(function (section) { if (section.getBoundingClientRect().top <= top) selected = section.id; });
+      if (settingsBody.scrollHeight - settingsBody.scrollTop - settingsBody.clientHeight < 4) selected = sections[sections.length - 1].id;
+      markSection(selected);
     }, {passive: true});
     $('settings-close').onclick = function () { setSettingsOpen(false); if (settingsTrigger) settingsTrigger.focus(); };
     $('chat-size-rng').oninput = function () { chatSizePref = Number(this.value); try { localStorage.setItem('gtmux.chatFontSize', String(chatSizePref)); } catch (e) {} applyAppearance(); syncSettings(); };
     $('settings-reset').onclick = function () {
-      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system';
-      ['gtmux.fontPref', 'gtmux.fontSize', 'gtmux.chatFontSize', 'gtmux.appearance', 'gtmux.returnSends'].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
-      sel.value = fontPref; returnSend.checked = false; returnSend.onchange(); applyWebAppearance(); applyAppearance(); syncSettings();
+      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system'; preferredPaneMode = 'term';
+      ['gtmux.fontPref', 'gtmux.fontSize', 'gtmux.chatFontSize', 'gtmux.appearance', 'gtmux.returnSends', 'gtmux.lang', 'gtmux.paneMode'].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
+      sel.value = fontPref; returnSend.checked = false; returnSend.onchange(); applyWebAppearance(); applyAppearance(); applyLanguagePref('system');
+      var status = $('settings-reset-status');
+      if (status) {
+        status.textContent = T('Defaults restored', '已恢复默认');
+        clearTimeout(settingsResetTimer);
+        settingsResetTimer = setTimeout(function () { if (status) status.textContent = ''; }, 2400);
+      }
     };
     if ($('settings-disconnect')) {
       $('settings-disconnect').onclick = function (e) {
@@ -5782,9 +5856,18 @@
     }
     gear.onclick = function (e) { e.stopPropagation(); toggleSettings($('bar'), gear); syncSize(); };
     document.addEventListener('click', function (e) {
-      if (!panel.hidden && !panel.contains(e.target) && e.target !== gear) setSettingsOpen(false);
+      if (!panel.hidden && !panel.contains(e.target) && e.target !== gear && e.target !== $('wb-gear')) setSettingsOpen(false);
     });
-    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSettingsOpen(false); if (settingsTrigger) settingsTrigger.focus(); } });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) {
+        e.preventDefault(); e.stopPropagation();
+        setSettingsOpen(false);
+        if (settingsTrigger && settingsTrigger.focus) settingsTrigger.focus();
+      }
+    }, true);
+    window.addEventListener('resize', function () {
+      if (!panel.hidden) placeSettings(WB.on ? $('wb-bar') : $('bar'));
+    });
     sel.onchange = function () {
       fontPref = sel.value;
       try { localStorage.setItem('gtmux.fontPref', fontPref); } catch (e) {}

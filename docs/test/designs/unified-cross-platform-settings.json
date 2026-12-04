@@ -1,0 +1,57 @@
+{
+  "id": "unified-cross-platform-settings",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Upgrade Settings UX and unify terminology across Web (language switcher, default view mode, connection summary, document-level Escape, resize re-anchor, reset feedback), CLI (`gtmux config` overview), macOS Menubar (4-tab resizable Settings window, reopen refresh, \u2318W/\u2318, shortcuts, inline error/loading feedback, light-mode contrast, unified copy), and Mobile (card horizontal margins, safe-area insets, themed switches, Live Activity/Android system-settings entry, both-kinds-off warning, named server removal, unified copy).",
+    "notes": "L1/L2 tests across Go CLI, Web DOM harness, macOS Swift tests, and Mobile Jest. Real device visual inspection follows installation."
+  },
+  "cases": [
+    {
+      "id": "SET-UX-001",
+      "layer": "L1",
+      "description": "Web Settings switches language live, updates default pane mode, displays connection role/host summary, shows reset confirmation, and closes on document-level Escape",
+      "setup": "Node DOM harness in internal/server/web/app.test.cjs with #settings panel open and authenticated token.",
+      "action": "Select language override in #lang-sel, change #default-mode-sel, trigger document-level Escape while focus is outside #settings, and click #settings-reset.",
+      "expected": "gtmux.lang and documentElement.lang update immediately and relabel chrome; gtmux.paneMode persists; #settings-conn-summary renders role/host; Escape closes #settings; #settings-reset restores defaults and updates status text.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "SET-UX-002",
+      "layer": "L1",
+      "description": "Bare gtmux config and gtmux config list print a grouped effective settings overview with config path while preserving --help and subcommand contracts",
+      "setup": "Isolated HOME temp dir in internal/app/config_snapshots_test.go with configured lang and snapshots values.",
+      "action": "Invoke cmdConfig(nil) and cmdConfig([]string{\"list\"}) and capture stdout.",
+      "expected": "Exit code 0; stdout contains grouped effective values for lang, agent-proxy, tab-alert, debug, snapshots, and the config.json path.",
+      "planned_files": [
+        "internal/app/config_snapshots_test.go"
+      ]
+    },
+    {
+      "id": "SET-UX-003",
+      "layer": "L1",
+      "description": "macOS Settings uses unified Settings title, exposes 4 focused PreferencesTab categories, and preserves bilingual linkScopeSummary and notification preferences layout",
+      "setup": "Swift unit tests in macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift.",
+      "action": "Verify PreferencesTab titles in EN/ZH, unified window title strings, and ShareStore lastMintedLink clearing.",
+      "expected": "All 4 tabs return clean bilingual labels; window title uses Settings / \u8bbe\u7f6e; ShareStore clears lastMintedLink on reset/revoke.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift"
+      ]
+    },
+    {
+      "id": "SET-UX-004",
+      "layer": "L2",
+      "description": "Mobile SettingsScreen applies horizontal padding and safe-area edges, warns when both alert kinds are off, exposes Live Activity / Android system settings entry, and names the active server in removal",
+      "setup": "Jest component tests in mobileapp/src/screens/SettingsAppearance.test.tsx.",
+      "action": "Render SettingsScreen with pushEnabled=true and both pushKinds false, and on Android with permission-denied, and inspect rendered controls and actions.",
+      "expected": "Paused-notifications warning appears when both kinds are off; Android permission-denied exposes system-settings action invoking Linking.openSettings(); removal row names the active server; existing Color scheme / Appearance behavior remains intact.",
+      "planned_files": [
+        "mobileapp/src/screens/SettingsAppearance.test.tsx"
+      ]
+    }
+  ],
+  "seal": "a2928b0747b44dfae7f2ea48a161aa48246026fd580154488274737c4c2cc2ac"
+}
