@@ -4,16 +4,47 @@ import {SettingsScreen} from './SettingsScreen';
 import {PickerSheet, SettingsGroup, SettingsRow} from '../ui/SettingsRow';
 import {paletteFor} from '../ui/theme';
 import {TestIds} from '../constants/testIds';
-import {TouchableOpacity} from 'react-native';
+import {Linking, NativeModules, Platform, TouchableOpacity} from 'react-native';
 
 const mockTheme = jest.fn();
-jest.mock('../state/AppContext', () => ({useApp: () => ({
-  t: (key: string) => key, lang: 'en', pal: require('../ui/theme').paletteFor('light'), langPref: 'system', setLangPref: jest.fn(),
-  mac: null, servers: [], pushEnabled: false, pushKinds: {}, themePref: 'system', setThemePref: mockTheme,
-})}));
-jest.mock('../state/AgentsContext', () => ({useAgents: () => ({isGuest: true, conn: 'offline', client: null})}));
+let mockAppState: Record<string, any> = {};
+let mockAgentsState: Record<string, any> = {};
+
+function resetMocks() {
+  mockAppState = {
+    t: (key: string) => key,
+    lang: 'en',
+    pal: paletteFor('light'),
+    langPref: 'system',
+    setLangPref: jest.fn(),
+    mac: null,
+    servers: [],
+    removeServer: jest.fn(),
+    pushEnabled: false,
+    setPushEnabled: jest.fn(),
+    pushKinds: {waiting: true, done: true},
+    setPushKinds: jest.fn(),
+    returnSends: true,
+    setReturnSends: jest.fn(),
+    defaultDetailMode: 'chat',
+    setDefaultDetailMode: jest.fn(),
+    themePref: 'system',
+    setThemePref: mockTheme,
+  };
+  mockAgentsState = {isGuest: true, conn: 'offline', client: null};
+}
+resetMocks();
+
+jest.mock('../state/AppContext', () => ({useApp: () => mockAppState}));
+jest.mock('../state/AgentsContext', () => ({useAgents: () => mockAgentsState}));
 jest.mock('./useRouteChoices', () => ({useRouteChoices: () => ({routes: [], loading: false, error: false, load: jest.fn()})}));
 jest.mock('../state/hqMemory', () => ({readCopy: async () => null}));
+jest.mock('../native/liveActivity', () => ({LiveActivity: {areEnabled: jest.fn().mockResolvedValue(true)}}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetMocks();
+});
 
 test('global color scheme lives in Appearance and uses the existing shared preference', async () => {
   let tree!: renderer.ReactTestRenderer;
@@ -37,4 +68,55 @@ test('global color scheme lives in Appearance and uses the existing shared prefe
       expect(other.findAllByType(SettingsRow).some(n => n.props.label === 'Color scheme')).toBe(false);
     }
   } finally {act(() => tree.unmount());}
+});
+
+test('SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal', async () => {
+  const origOS = Platform.OS;
+  const openSettingsSpy = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+  const prevPush = NativeModules.PushNotifications;
+  try {
+    mockAppState = {
+      ...mockAppState,
+      mac: {name: 'Mac Studio', url: 'https://studio.example', token: 'tok'},
+      servers: [{name: 'Mac Studio', url: 'https://studio.example', token: 'tok'}],
+      pushEnabled: true,
+      pushKinds: {waiting: false, done: false},
+    };
+    mockAgentsState = {isGuest: false, conn: 'live', client: null};
+
+    // 1. iOS: both alert kinds off -> paused warning, Live Activity row, named server removal.
+    Object.defineProperty(Platform, 'OS', {value: 'ios', configurable: true});
+    let tree!: renderer.ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<SettingsScreen navigation={{addListener: () => () => {}, goBack: jest.fn()}} />);
+    });
+    const pushRow = tree.root.findAllByType(SettingsRow).find(n => n.props.label === 'push')!;
+    expect(pushRow.props.sub).toContain('All alert types are off');
+    const liveRow = tree.root.findAllByType(SettingsRow).find(n => n.props.testID === TestIds.settings.liveActivity)!;
+    expect(liveRow).toBeDefined();
+    expect(liveRow.props.value).toBe('On');
+    act(() => liveRow.props.onPress());
+    expect(openSettingsSpy).toHaveBeenCalledTimes(1);
+    const removeRow = tree.root.findAllByType(SettingsRow).find(n => n.props.testID === TestIds.settings.removeServer)!;
+    expect(removeRow.props.label).toBe('Remove Mac Studio');
+    act(() => tree.unmount());
+
+    // 2. Android permission-denied: disables broken switch and offers System notification settings action.
+    Object.defineProperty(Platform, 'OS', {value: 'android', configurable: true});
+    NativeModules.PushNotifications = {status: jest.fn().mockResolvedValue({reason: 'permission-denied'})};
+    await act(async () => {
+      tree = renderer.create(<SettingsScreen navigation={{addListener: () => () => {}, goBack: jest.fn()}} />);
+    });
+    const androidPushRow = tree.root.findAllByType(SettingsRow).find(n => n.props.label === 'push')!;
+    expect(androidPushRow.props.toggleDisabled).toBe(true);
+    const sysRow = tree.root.findAllByType(SettingsRow).find(n => n.props.testID === TestIds.settings.androidNotifSettings)!;
+    expect(sysRow).toBeDefined();
+    act(() => sysRow.props.onPress());
+    expect(openSettingsSpy).toHaveBeenCalledTimes(2);
+    act(() => tree.unmount());
+  } finally {
+    Object.defineProperty(Platform, 'OS', {value: origOS, configurable: true});
+    NativeModules.PushNotifications = prevPush;
+    openSettingsSpy.mockRestore();
+  }
 });

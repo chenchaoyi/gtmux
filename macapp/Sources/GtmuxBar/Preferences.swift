@@ -1,33 +1,85 @@
 import AppKit
 import SwiftUI
 
-/// PreferencesController owns the Preferences window (DESIGN §8).
+/// PreferencesTab splits the settings window into four focused categories so
+/// users can jump directly to General, Remote & Sharing, Notifications, or Diagnostics.
+enum PreferencesTab: String, CaseIterable, Identifiable {
+    case general
+    case remote
+    case notifications
+    case diagnostics
+
+    var id: String { rawValue }
+
+    func title(_ l10n: L10n) -> String {
+        switch self {
+        case .general: return l10n.tr("General", "通用")
+        case .remote: return l10n.tr("Remote & Sharing", "远程与分享")
+        case .notifications: return l10n.tr("Notifications", "通知")
+        case .diagnostics: return l10n.tr("Diagnostics", "诊断")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: return "gearshape"
+        case .remote: return "network"
+        case .notifications: return "bell"
+        case .diagnostics: return "stethoscope"
+        }
+    }
+}
+
+/// Shared signal incremented whenever the Settings window opens or reopens so
+/// PreferencesView always refreshes live data even though the NSWindow is reused.
+final class PreferencesRefresh: ObservableObject {
+    @Published var tick = 0
+    @Published var selectedTab: PreferencesTab = .general
+}
+
+/// PreferencesController owns the Settings window (DESIGN §8).
 final class PreferencesController {
     static let shared = PreferencesController()
     private var window: NSWindow?
+    private let refreshSignal = PreferencesRefresh()
 
-    func show(l10n: L10n, store: AgentStore) {
+    func show(l10n: L10n, store: AgentStore, tab: PreferencesTab? = nil) {
+        if let tab {
+            refreshSignal.selectedTab = tab
+        }
         if window == nil {
             let w = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 460, height: 640),
-                styleMask: [.titled, .closable], backing: .buffered, defer: false)
+                contentRect: NSRect(x: 0, y: 0, width: 540, height: 580),
+                styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+            w.minSize = NSSize(width: 500, height: 480)
+            w.maxSize = NSSize(width: 680, height: 860)
             w.contentViewController = NSHostingController(
-                rootView: PreferencesView(l10n: l10n, settings: AppSettings.shared, store: store))
+                rootView: PreferencesView(
+                    l10n: l10n,
+                    settings: AppSettings.shared,
+                    refreshSignal: refreshSignal,
+                    store: store))
             w.isReleasedWhenClosed = false
             w.center()
             window = w
         }
-        window?.title = l10n.tr("gtmux Preferences", "gtmux 偏好设置")
+        updateTitle(l10n: l10n)
+        refreshSignal.tick += 1
         DirectServerStore.shared.windowOpened(
             direct: RemoteAccess.shared.mode == .anywhere && RemoteAccess.shared.backend == .selfHosted,
             l10n: l10n)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
+
+    func updateTitle(l10n: L10n) {
+        window?.title = l10n.tr("gtmux Settings", "gtmux 设置")
+    }
 }
 
-/// PreferencesView — a grouped macOS settings Form (sectioned cards, the native
-/// System-Settings idiom), so preferences read at a glance like Moshi's settings.
+/// PreferencesView — a tabbed, grouped macOS settings Form (sectioned cards, the
+/// native System-Settings idiom) keeping each category scannable without scrolling
+/// a long wall of unrelated sections.
 struct PreferencesView: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var settings: AppSettings
@@ -35,12 +87,17 @@ struct PreferencesView: View {
     @ObservedObject var remote = RemoteAccess.shared
     @ObservedObject private var directServers = DirectServerStore.shared
     @ObservedObject var serverMode = ServerModeStore.shared
+    @ObservedObject var refreshSignal = PreferencesRefresh()
+    @Environment(\.colorScheme) private var scheme
     @State private var showServerModeConfirm = false
     @State private var showServerModeHelp = false
     // tab-alert lives in tmux, not in defaults — read once when the pane appears and
     // after every write, so the switch reflects what tmux actually has.
     @State private var tabAlertOn = false
     @State private var tabAlertBusy = false
+    @State private var tabAlertError: String?
+    @State private var copiedVersion = false
+    @State private var copiedMintedLink = false
     @ObservedObject var ent = Entitlements.shared
     @ObservedObject var updater = Updater.shared
     @ObservedObject var share = ShareStore.shared
@@ -58,9 +115,7 @@ struct PreferencesView: View {
     @State private var renameDevice: PairedDevice?
     // The share link whose per-link scope editor is expanded ("" = none).
     @State private var expandedLink = ""
-    // Collapse state for the two long share lists (default expanded; the header
-    // shows a count so a collapsed list still tells you how much is inside).
-    @State private var panesExpanded = true
+    // Collapse state for the share links list (default expanded; the header shows a count).
     @State private var linksExpanded = true
     // Revoke is destructive and immediate (a device/link stops working at once), so it
     // goes through a confirmation alert. One target covers both the share-link and the
@@ -124,142 +179,200 @@ struct PreferencesView: View {
         }
     }
 
-    // A grouped Form (macOS System-Settings idiom) — sectioned cards instead of a
-    // flat grid, so the preferences read at a glance like Moshi's settings.
+    private var warningTextColor: Color {
+        scheme == .dark ? Theme.Status.errored : Theme.Quota.amberTextLight
+    }
+
+    private func refreshAll() {
+        remote.refresh()
+        share.refresh()
+        share.loadDetail()
+        share.clearLastMintedLink()
+        pairStore.lastError = nil
+        pairStore.refresh()
+        updater.autoCheck()
+        serverMode.refresh()
+        refreshTabAlert()
+        diag.refreshStats()
+        notifications.refreshAuthorization()
+        settings.syncLaunchAtLogin()
+    }
+
+    private var tabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(PreferencesTab.allCases) { tab in
+                let selected = refreshSignal.selectedTab == tab
+                Button {
+                    refreshSignal.selectedTab = tab
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: 12))
+                        Text(tab.title(l10n))
+                            .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(selected ? Color.white : Color.primary)
+                .background(selected ? Color.accentColor : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 6))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+
+    // A tabbed, grouped Form (macOS System-Settings idiom) — sectioned cards organized
+    // by category so users reach any preference in one click.
     var body: some View {
-        Form {
-            // THE DOOR — is this Mac reachable, and how (mode + tunnel backend). It's a
-            // SHARED reachability layer: BOTH your own paired devices AND shared
-            // collaborators come through it, so it's its own section above Pair and
-            // Sharing — not nested under "your devices" (the tunnel Standard/Direct
-            // choice governs share links' URLs too, not just pair).
-            Section(l10n.tr("Remote access", "远程访问")) {
-                RemoteAccessControls(l10n: l10n, mode: remote.mode, busy: remote.busy,
-                                     modeSelection: remoteModeBinding,
-                                     backendSelection: backendBinding,
-                                     backendRevert: backendRevert, controlWidth: 340,
-                                     currentAddress: remote.mode == .anywhere ? remote.url : nil)
-                if remote.mode == .anywhere && remote.backend == .selfHosted {
-                    DirectServerChoice(store: directServers, l10n: l10n, controlWidth: 340)
-                }
-                // The connection explanation and raw address are available from the
-                // shared help control; they need not occupy permanent settings rows.
-                // WHY a mode change didn't take. RemoteAccess has always published this,
-                // and the pair sheet has always shown it — this pane never did, so a
-                // failed switch to Anywhere looked like the confirmation dialog simply
-                // vanishing: the picker snapped back and nothing said a word. A control
-                // that can fail has to be able to say so where it is.
-                if let e = remote.lastError, !e.isEmpty {
-                    Text(e)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color(Theme.Status.errored))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                }
-                connectedDevices
-            }
-
-            // YOUR DEVICES (PAIR) — your own phone / browser / terminal, full control.
-            // They reach the Mac through the door above.
-
-            Section(l10n.tr("Paired devices", "已配对设备")) {
-                pairSection
-            }
-
-            // SHARE — collaborators, least privilege, per-link scope.
-            Section(l10n.tr("Sharing", "分享")) {
-                // A refusal nobody can see reads as a broken app. The Mac has always
-                // turned away a grant whose pane ids were made against a tmux that has
-                // since restarted — this is the part that says so, instead of showing a
-                // scope that looks like it still works.
-                if share.grantsStale {
-                    Text(l10n.tr("tmux restarted, so these grants no longer apply and links are being refused. Re-pick the panes to restore them.",
-                                 "tmux 重启过，这些授权已失效，链接目前一律被拒。重新勾选一次即可恢复。"))
-                        .font(.system(size: 11)).foregroundStyle(Theme.Status.waiting)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Toggle(isOn: shareEnabledBinding) {
-                    prefLabel("Collaborator input",
-                              "协作输入", symbol: "keyboard")
-                }.disabled(share.busy)
-                Text(shareSubtitle)
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                shareGuestLinks
-            }
-
-            NotificationPreferences(
-                l10n: l10n, enabled: $settings.notifications,
-                authorization: notifications.authorization, testState: notifications.testState,
-                tabAlert: Binding(get: { tabAlertOn }, set: { setTabAlert($0) }),
-                tabAlertBusy: tabAlertBusy,
-                sendTest: { notifications.sendTest() },
-                openSystemSettings: { notifications.openSystemSettings() })
-
-            // THIS MAC — what the machine itself does: does it stay awake, and what it
-            // puts in the menu bar. Server mode used to be a titled section of its own
-            // and the status-bar settings another, which made two one-row sections about
-            // the same machine sit on opposite sides of the window.
-            Section(l10n.tr("This Mac", "这台 Mac")) {
-                serverModeRow
-                Divider()
-                Picker(selection: $settings.displayMode) {
-                    Text(l10n.tr("Dot + count", "点 + 数字")).tag(DisplayMode.dotCount)
-                    Text(l10n.tr("Dot only", "仅圆点")).tag(DisplayMode.dot)
-                    Text(l10n.tr("Hide when idle", "空闲时隐藏")).tag(DisplayMode.hideWhenIdle)
-                } label: {
-                    prefLabel("Menu bar shows", "菜单栏显示", symbol: "menubar.rectangle")
-                }
-                LabeledContent {
-                    HStack {
-                        Slider(value: $settings.refreshInterval, in: 0.5...5.0, step: 0.5).frame(width: 170)
-                        Text(String(format: "%.1fs", settings.refreshInterval))
-                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            tabBar
+            Divider()
+            Form {
+                switch refreshSignal.selectedTab {
+                case .general:
+                    Section(l10n.tr("General", "通用")) {
+                        Picker(selection: $l10n.mode) {
+                            Text(l10n.tr("System", "跟随系统")).tag(LangMode.system)
+                            Text("English").tag(LangMode.en)
+                            Text("中文").tag(LangMode.zh)
+                        } label: {
+                            prefLabel("Language", "语言", symbol: "globe")
+                        }
+                        Toggle(isOn: $settings.launchAtLogin) {
+                            prefLabel("Launch at login", "开机自启", symbol: "power")
+                        }
+                        if let err = settings.launchAtLoginError, !err.isEmpty {
+                            Text(err)
+                                .font(.system(size: 11))
+                                .foregroundStyle(warningTextColor)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        LabeledContent {
+                            VStack(alignment: .leading, spacing: 6) {
+                                hotkeyRow("⌥⌘G", l10n.tr("opens the command palette", "打开命令面板"))
+                                hotkeyRow("⌥⌘4", l10n.tr("screenshot to an agent", "截图发给 agent"))
+                            }
+                        } label: {
+                            prefLabel("Global hotkey", "全局热键", symbol: "command")
+                        }
                     }
-                } label: {
-                    prefLabel("Refresh", "刷新间隔", symbol: "arrow.clockwise")
-                }
-            }
 
-            Section(l10n.tr("General", "通用")) {
-                Picker(selection: $l10n.mode) {
-                    Text(l10n.tr("System", "跟随系统")).tag(LangMode.system)
-                    Text("English").tag(LangMode.en)
-                    Text("中文").tag(LangMode.zh)
-                } label: {
-                    prefLabel("Language", "语言", symbol: "globe")
-                }
-                Toggle(isOn: $settings.launchAtLogin) {
-                    prefLabel("Launch at login", "开机自启", symbol: "power")
-                }
-                LabeledContent {
-                    VStack(alignment: .leading, spacing: 6) {
-                        hotkeyRow("⌥⌘G", l10n.tr("opens the command palette", "打开命令面板"))
-                        hotkeyRow("⌥⌘4", l10n.tr("screenshot to an agent", "截图发给 agent"))
+                    // THIS MAC — what the machine itself does: does it stay awake, and what it
+                    // puts in the menu bar.
+                    Section(l10n.tr("This Mac", "这台 Mac")) {
+                        serverModeRow
+                        Divider()
+                        Picker(selection: $settings.displayMode) {
+                            Text(l10n.tr("Dot + count", "点 + 数字")).tag(DisplayMode.dotCount)
+                            Text(l10n.tr("Dot only", "仅圆点")).tag(DisplayMode.dot)
+                            Text(l10n.tr("Hide when idle", "空闲时隐藏")).tag(DisplayMode.hideWhenIdle)
+                        } label: {
+                            prefLabel("Menu bar shows", "菜单栏显示", symbol: "menubar.rectangle")
+                        }
+                        LabeledContent {
+                            HStack {
+                                Slider(value: $settings.refreshInterval, in: 0.5...5.0, step: 0.5).frame(width: 170)
+                                Text(String(format: "%.1fs", settings.refreshInterval))
+                                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                            }
+                        } label: {
+                            prefLabel("Refresh", "刷新间隔", symbol: "arrow.clockwise")
+                        }
                     }
-                } label: {
-                    prefLabel("Global hotkey", "全局热键", symbol: "command")
+
+                    Section(l10n.tr("Software update", "软件更新")) {
+                        updateRow
+                        Button { WhatsNewController.shared.show(l10n: l10n) } label: {
+                            prefLabel("What's new…", "更新内容…", symbol: "text.alignleft")
+                        }.buttonStyle(.link)
+                    }
+
+                case .remote:
+                    // THE DOOR — is this Mac reachable, and how (mode + tunnel backend).
+                    Section(l10n.tr("Remote access", "远程访问")) {
+                        RemoteAccessControls(l10n: l10n, mode: remote.mode, busy: remote.busy,
+                                             modeSelection: remoteModeBinding,
+                                             backendSelection: backendBinding,
+                                             backendRevert: backendRevert, controlWidth: nil,
+                                             currentAddress: remote.mode == .anywhere ? remote.url : nil)
+                        if remote.mode == .anywhere && remote.backend == .selfHosted {
+                            DirectServerChoice(store: directServers, l10n: l10n, controlWidth: nil)
+                        }
+                        if let e = remote.lastError, !e.isEmpty {
+                            Text(e)
+                                .font(.system(size: 11))
+                                .foregroundStyle(warningTextColor)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                        }
+                        connectedDevices
+                    }
+
+                    // YOUR DEVICES (PAIR) — your own phone / browser / terminal, full control.
+                    Section(l10n.tr("Paired devices", "已配对设备")) {
+                        pairSection
+                    }
+
+                    // SHARE — collaborators, least privilege, per-link scope.
+                    Section(l10n.tr("Sharing", "分享")) {
+                        if share.grantsStale {
+                            Text(l10n.tr("tmux restarted, so these grants no longer apply and links are being refused. Re-pick the panes to restore them.",
+                                         "tmux 重启过，这些授权已失效，链接目前一律被拒。重新勾选一次即可恢复。"))
+                                .font(.system(size: 11)).foregroundStyle(Theme.Status.waiting)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Toggle(isOn: shareEnabledBinding) {
+                            prefLabel("Collaborator input",
+                                      "协作输入", symbol: "keyboard")
+                        }.disabled(share.busy)
+                        Text(shareSubtitle)
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        shareGuestLinks
+                    }
+
+                case .notifications:
+                    NotificationPreferences(
+                        l10n: l10n, enabled: $settings.notifications,
+                        authorization: notifications.authorization, testState: notifications.testState,
+                        tabAlert: Binding(get: { tabAlertOn }, set: { setTabAlert($0) }),
+                        tabAlertBusy: tabAlertBusy,
+                        sendTest: { notifications.sendTest() },
+                        openSystemSettings: { notifications.openSystemSettings() })
+                    if let err = tabAlertError, !err.isEmpty {
+                        Section {
+                            Text(err)
+                                .font(.system(size: 11))
+                                .foregroundStyle(warningTextColor)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+
+                case .diagnostics:
+                    // DIAGNOSTICS — see what gtmux recorded, export a report, toggle debug logging,
+                    // or open the config/logs directories directly in Finder.
+                    Section(l10n.tr("Diagnostics", "诊断")) {
+                        diagnosticsRows
+                    }
                 }
             }
-
-
-            // DIAGNOSTICS — the app is where a person is when something breaks, and
-            // until now the only way to see what gtmux had recorded was to know the
-            // command and have a terminal open. Three rows: look at it, pack it, or
-            // record more of it while chasing something.
-            Section(l10n.tr("Diagnostics", "诊断")) {
-                diagnosticsRows
-            }
-
-            Section(l10n.tr("Software update", "软件更新")) {
-                updateRow
-                Button { WhatsNewController.shared.show(l10n: l10n) } label: {
-                    prefLabel("What's new…", "更新内容…", symbol: "text.alignleft")
-                }.buttonStyle(.link)
-            }
+            .formStyle(.grouped)
         }
         .sheet(isPresented: $showServerModeConfirm) {
             ServerModeConfirmView(
@@ -274,11 +387,13 @@ struct PreferencesView: View {
                 },
                 onCancel: { showServerModeConfirm = false })
         }
-        .formStyle(.grouped)
-        .frame(width: 460, height: 640)
-        .onAppear { remote.refresh(); share.refresh(); share.loadDetail(); pairStore.refresh(); updater.autoCheck(); serverMode.refresh(); refreshTabAlert(); diag.refreshStats(); notifications.refreshAuthorization() }
+        .frame(minWidth: 500, minHeight: 460)
+        .onAppear { refreshAll() }
+        .onChange(of: refreshSignal.tick) { refreshAll() }
+        .onChange(of: l10n.mode) { PreferencesController.shared.updateTitle(l10n: l10n) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             notifications.refreshAuthorization()
+            settings.syncLaunchAtLogin()
         }
         .sheet(isPresented: $showPairSheet) {
             PairDeviceSheet(l10n: l10n) { showPairSheet = false; pairStore.refresh() }
@@ -373,9 +488,11 @@ struct PreferencesView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "laptopcomputer")
+                    .font(.system(size: 13))
                     .foregroundStyle(on ? (st?.needsAttention == true
                                            ? Theme.Status.waiting : Theme.Status.idle)
                                         : Color.secondary)
+                    .frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     // The row names the setting and then says which way it is, so the
                     // section heading does not have to carry the name for it. What it
@@ -413,8 +530,9 @@ struct PreferencesView: View {
                     }
                 }
                 Spacer()
-                // Unreadable but possibly on still gets Turn off: it is the safe direction.
-                if st?.mayBeOn == true {
+                if serverMode.busy {
+                    ProgressView().controlSize(.small)
+                } else if st?.mayBeOn == true {
                     Button(l10n.tr("Turn off", "关闭")) {
                         serverMode.turnOff {}
                     }
@@ -442,7 +560,10 @@ struct PreferencesView: View {
     // shows are the same store read the same way.
     @ViewBuilder private var diagnosticsRows: some View {
         HStack(spacing: 8) {
-            Image(systemName: "stethoscope").foregroundStyle(.secondary).frame(width: 20)
+            Image(systemName: "stethoscope")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
             VStack(alignment: .leading, spacing: 1) {
                 Text(l10n.tr("Environment check", "运行环境检查")).font(.system(size: 12))
                 Text(l10n.tr("Review setup and repair guidance.", "检查本机配置，查看修复方案。"))
@@ -498,7 +619,7 @@ struct PreferencesView: View {
             }
         }
         if let e = diag.packError {
-            Text(e).font(.system(size: 11)).foregroundStyle(Color(Theme.Status.errored))
+            Text(e).font(.system(size: 11)).foregroundStyle(warningTextColor)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
@@ -510,6 +631,30 @@ struct PreferencesView: View {
                            "记录详细日志用于故障排查，排查完成后可关闭。"),
             symbol: "waveform",
             isOn: Binding(get: { diag.debugOn }, set: { diag.setDebug($0) }))
+
+        HStack(spacing: 8) {
+            Image(systemName: "folder")
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(l10n.tr("Data folders", "数据目录")).font(.system(size: 12))
+                Text(l10n.tr("Open local configuration or log storage in Finder.",
+                             "在访达中打开本机配置或日志目录。"))
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+            }
+            Spacer()
+            HStack(spacing: 6) {
+                Button(l10n.tr("Config", "配置")) {
+                    NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: Paths.configDir)
+                }
+                .controlSize(.small)
+                Button(l10n.tr("Logs", "日志")) {
+                    NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: Paths.logsDir)
+                }
+                .controlSize(.small)
+            }
+        }
     }
 
     // What the record row says about itself. Problems lead when there are any: the
@@ -605,7 +750,23 @@ struct PreferencesView: View {
             // Idle / checking / up-to-date → collapse into the version row.
             LabeledContent {
                 HStack(spacing: 8) {
-                    Text(appVersion).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(appVersion, forType: .string)
+                        copiedVersion = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedVersion = false }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(appVersion).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+                            if copiedVersion {
+                                Text(l10n.tr("Copied", "已复制"))
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(Theme.Status.idle)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .help(l10n.tr("Click to copy version", "点击复制版本号"))
                     if let s = checkStatusText {
                         Text("·").foregroundStyle(.tertiary)
                         Text(s).font(.system(size: 11)).foregroundStyle(.tertiary)
@@ -679,7 +840,7 @@ struct PreferencesView: View {
         }
         if share.allowedPanes.isEmpty {
             return l10n.tr("On · no input permissions assigned. Select panes below.",
-                           "已开启，但还没允许任何 pane，请在下方勾选。")
+                           "已开启，尚未授权任何窗格，请在下方勾选。")
         }
         return l10n.tr("On · guests can input only in authorized panes.",
                        "已开启，访客仅可向已授权的窗格输入。")
@@ -760,24 +921,28 @@ struct PreferencesView: View {
                             Button {
                                 expandedLink = (expandedLink == g.id) ? "" : g.id
                             } label: {
-                                Image(systemName: expandedLink == g.id ? "chevron.down" : "chevron.right")
-                                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
-                                    .frame(width: 10)
-                            }.buttonStyle(.plain)
-                            Image(systemName: "link").font(.system(size: 12))
-                                .foregroundStyle(.secondary).frame(width: 14)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(g.label.isEmpty ? l10n.tr("Share link", "分享链接") : g.label)
-                                    .font(.system(size: 12))
-                                Text(shareLinkAge(g.enrolledAt) + "  ·  " + linkScopeSummary(g))
-                                    .font(.system(size: 11)).foregroundStyle(.secondary)
-                                // WHO used it. The rows above say what the link PERMITS;
-                                // a link handed to someone else is only really answered by
-                                // whether anyone walked through it, and from where.
-                                Text(g.usage(now: Int(Date().timeIntervalSince1970), tr: l10n.tr))
-                                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                                HStack(spacing: 8) {
+                                    Image(systemName: expandedLink == g.id ? "chevron.down" : "chevron.right")
+                                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                                        .frame(width: 10)
+                                    Image(systemName: "link").font(.system(size: 12))
+                                        .foregroundStyle(.secondary).frame(width: 14)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(g.label.isEmpty ? l10n.tr("Share link", "分享链接") : g.label)
+                                            .font(.system(size: 12))
+                                        Text(shareLinkAge(g.enrolledAt) + "  ·  " + linkScopeSummary(g))
+                                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                                        // WHO used it. The rows above say what the link PERMITS;
+                                        // a link handed to someone else is only really answered by
+                                        // whether anyone walked through it, and from where.
+                                        Text(g.usage(now: Int(Date().timeIntervalSince1970), tr: l10n.tr))
+                                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                                    }
+                                    Spacer(minLength: 4)
+                                }
+                                .contentShape(Rectangle())
                             }
-                            Spacer(minLength: 8)
+                            .buttonStyle(.plain)
                             // Show + Revoke as ONE tidy trailing group with matching
                             // chrome (both bordered). "Show" re-opens the full delivery
                             // panel (QR + browser + terminal, each with its own copy) for
@@ -814,16 +979,36 @@ struct PreferencesView: View {
             if let err = share.lastError, !err.isEmpty {
                 Text(err)
                     .font(.system(size: 11))
-                    .foregroundStyle(Theme.Status.errored)
+                    .foregroundStyle(warningTextColor)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
             }
             if let link = share.lastMintedLink, !link.isEmpty {
                 Divider()
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(l10n.tr("New link, copied to clipboard:", "新链接，已复制到剪贴板："))
-                        .font(.system(size: 10)).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text(l10n.tr("New link, copied to clipboard:", "新链接，已复制到剪贴板："))
+                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                        Spacer()
+                        Button(copiedMintedLink ? l10n.tr("Copied", "已复制") : l10n.tr("Copy", "复制")) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(link, forType: .string)
+                            copiedMintedLink = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedMintedLink = false }
+                        }
+                        .buttonStyle(.link)
+                        .font(.system(size: 10))
+                        Button {
+                            share.clearLastMintedLink()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .help(l10n.tr("Dismiss", "关闭"))
+                    }
                     Text(link).font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(.secondary).textSelection(.enabled)
                         .lineLimit(2).truncationMode(.middle)
@@ -863,6 +1048,13 @@ struct PreferencesView: View {
                         .disabled(pairStore.busy)
                 }
             }
+        }
+        if let err = pairStore.lastError, !err.isEmpty {
+            Text(err)
+                .font(.system(size: 11))
+                .foregroundStyle(warningTextColor)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         HStack {
             Button(l10n.tr("Access history…", "访问历史…")) { AccessHistoryController.shared.show(l10n: l10n) }
@@ -1006,12 +1198,21 @@ extension PreferencesView {
     /// has, not what was asked for.
     func setTabAlert(_ on: Bool) {
         tabAlertBusy = true
+        tabAlertError = nil
         DispatchQueue.global(qos: .userInitiated).async {
-            _ = GtmuxCLI.capture(["config", "tab-alert", on ? "on" : "off"])
+            let res = GtmuxCLI.captureResult(["config", "tab-alert", on ? "on" : "off"])
             let actual = Self.readTabAlertOn()
             DispatchQueue.main.async {
                 tabAlertOn = actual
                 tabAlertBusy = false
+                if res.status != 0 {
+                    let msg = res.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                    tabAlertError = msg.isEmpty
+                        ? l10n.tr("Could not update tmux tab marker.", "无法更新 tmux 标签标记。")
+                        : msg
+                } else {
+                    tabAlertError = nil
+                }
             }
         }
     }

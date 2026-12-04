@@ -80,6 +80,12 @@ export const TestIds = {
   },
   settings: {
     appearance: 'settings-appearance',
+    language: 'settings-language',
+    defaultMode: 'settings-default-mode',
+    liveActivity: 'settings-live-activity',
+    androidNotifSettings: 'settings-android-notif-settings',
+    diag: 'settings-diag',
+    removeServer: 'settings-remove-server',
     // one per PickerSheet option; suffixed with the option key →
     // `${settings.pickerOption}-<key>` (e.g. `picker-option-en`)
     pickerOption: 'picker-option',

@@ -289,7 +289,7 @@ export function ManageMacScreen({navigation}: any) {
   const scopeSummary = (g: GuestLink) => grantSummary(g, new Set(panes.map(p => p.pane_id)), zh);
 
   return (
-    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
       <ContentColumn>
         <View style={styles.header}>
           <TouchableOpacity
@@ -418,7 +418,7 @@ export function ManageMacScreen({navigation}: any) {
                   {expanded === g.id && (
                     <View style={styles.editor}>
                       {panes.length === 0 ? (
-                        <Text style={[styles.hint, {color: pal.fg3}]}>{zh ? '没有 tmux pane 可分享。' : 'No tmux panes to share.'}</Text>
+                        <Text style={[styles.hint, {color: pal.fg3}]}>{zh ? '没有可分享的 tmux 窗格。' : 'No tmux panes to share.'}</Text>
                       ) : (
                         paneGroups(panes).map(grp => [
                           // A SESSION band, the same shape the pane browser uses. Two panes
@@ -457,7 +457,7 @@ export function ManageMacScreen({navigation}: any) {
                         {/* One entry, not a menu of hand-off verbs: the panel holds the
                             ways, and which one to use is the owner's call. */}
                         <TouchableOpacity onPress={() => openDelivery(g)} hitSlop={hit}>
-                          <Text style={[styles.actionLink, {color: pal.fg}]}>{zh ? '交付…' : 'Hand it over…'}</Text>
+                          <Text style={[styles.actionLink, {color: pal.fg}]}>{zh ? '分享链接…' : 'Share link…'}</Text>
                         </TouchableOpacity>
                         <TouchableOpacity onPress={() => revoke(g)} hitSlop={hit}>
                           <Text style={[styles.actionLink, styles.actionDanger]}>{zh ? '撤销' : 'Revoke'}</Text>
@@ -473,7 +473,7 @@ export function ManageMacScreen({navigation}: any) {
           <SettingsGroup title={zh ? '访问记录' : 'Access'} pal={pal}>
             <SettingsRow icon="history" label={zh ? '访问历史' : 'Access history'}
               sub={zh ? '设备、浏览器及其操作记录' : 'Devices, browsers and their requests'}
-              pal={pal} onPress={() => navigation.navigate('AccessHistory')} />
+              pal={pal} chevron onPress={() => navigation.navigate('AccessHistory')} />
           </SettingsGroup>
 
           {/* PAIRED DEVICES — read-only. Revoking one is a Mac-only operation (B). */}
@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
   header: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10},
   back: {fontSize: 28, fontWeight: '300'},
   title: {fontSize: 20, fontWeight: '700'},
-  body: {paddingVertical: 16},
+  body: {paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28},
   empty: {fontSize: 13, paddingHorizontal: 14, paddingVertical: 12},
   note: {fontSize: 12, paddingHorizontal: 14, paddingVertical: 10, lineHeight: 17},
   hint: {fontSize: 12, paddingVertical: 6},
@@ -576,6 +576,6 @@ function serverModeSub(m: ServerMode, zh: boolean): string {
     parts.push(zh ? '接通电源' : 'on power');
   }
   if (m.state === 'lapsed') parts.push(zh ? '设置已不再生效' : 'the setting is no longer in force');
-  else if (!m.guard.healthy) parts.push(zh ? '⚠ 没有东西会把休眠开回来' : '⚠ nothing is set to turn sleep back on');
+  else if (!m.guard.healthy) parts.push(zh ? '⚠ 未设置自动恢复睡眠守护' : '⚠ sleep recovery guard is missing');
   return parts.join(' · ');
 }

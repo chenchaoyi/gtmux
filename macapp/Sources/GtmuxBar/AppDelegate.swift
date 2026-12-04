@@ -403,6 +403,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// agent app shows no menu bar — it exists purely for keyboard-shortcut routing.
     private func installEditMenu() {
         let mainMenu = NSMenu()
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu(title: "gtmux")
+        appItem.submenu = appMenu
+        let settingsItem = NSMenuItem(
+            title: l10n.tr("Settings…", "设置…"),
+            action: #selector(openSettingsFromMenu),
+            keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(settingsItem)
+        appMenu.addItem(.separator())
+        appMenu.addItem(NSMenuItem(title: l10n.tr("Close Window", "关闭窗口"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+
         let editItem = NSMenuItem()
         mainMenu.addItem(editItem)
         let edit = NSMenu(title: "Edit")
@@ -424,6 +437,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         NSApp.mainMenu = mainMenu
+    }
+
+    @objc private func openSettingsFromMenu() {
+        popover.performClose(nil)
+        PreferencesController.shared.show(l10n: l10n, store: store)
     }
 
     /// Route the status-item click by mouse button: right-click (or ctrl-click, the

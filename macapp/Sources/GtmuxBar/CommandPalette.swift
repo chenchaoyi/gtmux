@@ -110,7 +110,7 @@ struct PaletteCommand: Identifiable, Equatable {
             keywords: ["pair", "phone", "ipad", "qr", "remote", "tunnel", "配对", "手机", "平板", "远程"]),
         PaletteCommand(
             id: .preferences, symbol: "gearshape",
-            titleEn: "Preferences", titleZh: "偏好设置",
+            titleEn: "Settings", titleZh: "设置",
             subtitleEn: "Language, notifications, remote sharing, and updates",
             subtitleZh: "语言、通知、远程共享与更新设置",
             shortcut: nil,

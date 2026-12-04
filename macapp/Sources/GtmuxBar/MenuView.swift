@@ -843,7 +843,7 @@ struct MenuView: View {
                     Button(l10n.tr("Open local workspace", "打开本机工作台")) { onAction(.localWorkspace) }
                     Button(l10n.tr("Environment check…", "运行环境检查…")) { onAction(.environmentHealth) }
                     Divider()
-                    Button(l10n.tr("Preferences…", "偏好设置…")) { onAction(.preferences) }
+                    Button(l10n.tr("Settings…", "设置…")) { onAction(.preferences) }
                         .keyboardShortcut(",", modifiers: .command)
                     Button(l10n.tr("Pair a device…", "配对设备…")) { onAction(.pairPhone) }
                     Button(l10n.tr("Check for updates", "检查更新")) { updater.check() }

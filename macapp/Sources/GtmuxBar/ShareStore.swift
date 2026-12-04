@@ -164,7 +164,14 @@ final class ShareStore: ObservableObject {
 
     func setEnabled(_ on: Bool) { run(["share", on ? "on" : "off"]) }
 
-    func revoke(_ id: String) { run(["share", "revoke", id]) }
+    func revoke(_ id: String) {
+        lastMintedLink = nil
+        run(["share", "revoke", id])
+    }
+
+    func clearLastMintedLink() {
+        lastMintedLink = nil
+    }
 
     /// Re-fetch an EXISTING link, WITHOUT touching the clipboard — the caller re-opens
     /// the delivery panel (QR + browser + terminal + the two lines to read out), which
