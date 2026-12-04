@@ -1,0 +1,24 @@
+{
+  "id": "capture-stdout-pipe-drain",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Approve concurrent pipe draining in internal/app/digest_test.go captureStdout helper",
+    "notes": "Adding route and HQ gear-shift flags expanded gtmux --help --json past the 64 KiB OS pipe buffer, deadlocking the synchronous captureStdout test helper. Draining the read end concurrently prevents deadlocks on large stdout payloads."
+  },
+  "cases": [
+    {
+      "id": "MER-005",
+      "layer": "L1",
+      "description": "captureStdout drains stdout pipes concurrently without deadlocking when output exceeds the 64 KiB OS pipe buffer",
+      "setup": "A test closure writing 128 KiB to os.Stdout and gtmux --help --json invoked inside captureStdout.",
+      "action": "Invoke captureStdout on both a 128 KiB payload and usageJSON via TestUCP001HelpCatalogAliasesJSONAndDoctorCopy.",
+      "expected": "captureStdout returns the complete payload without blocking or losing bytes.",
+      "planned_files": [
+        "internal/app/digest_test.go"
+      ]
+    }
+  ],
+  "seal": "853252dfb0386c58f322e28cd0b4a068ebb13d6764ec0000f7653ad70c6cce6d"
+}
