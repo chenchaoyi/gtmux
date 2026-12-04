@@ -6,6 +6,31 @@ import relay from './index.ts';
 
 const fixtures = JSON.parse(readFileSync(new URL('../../api/testdata/fcm-contract.json', import.meta.url), 'utf8'));
 for (const row of fixtures) test(`FCM contract: ${row.name}`, () => assert.deepEqual(fcmMessage(row.intent), row.message));
+test('LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata', () => {
+  const msg = fcmMessage({
+    token: 'synthetic-fcm-token',
+    kind: 'error',
+    title: 'Codex',
+    body: 'rate limit',
+    subtitle: 'Mac A',
+    pane: '%2',
+    collapseId: 'srvA:%2',
+    threadId: 'srvA',
+    agentKey: 'codex',
+    serverId: 'srvA',
+    promptId: 'pr1',
+    errorText: 'rate limit',
+  });
+  assert.equal(msg.message.android.collapse_key, 'srvA:%2');
+  assert.equal(msg.message.data.kind, 'error');
+  assert.equal(msg.message.data.agentKey, 'codex');
+  assert.equal(msg.message.data.serverId, 'srvA');
+  assert.equal(msg.message.data.promptId, 'pr1');
+
+  const dismiss = fcmMessage({token: 'synthetic-fcm-token', silent: true, pane: '%2', dismissPane: '%2', collapseId: 'srvA:%2'});
+  assert.equal(dismiss.message.android.collapse_key, 'srvA:%2');
+  assert.equal(dismiss.message.data.dismissPane, '%2');
+});
 test('Android never falls through to APNs, including missing FCM config', async () => {
   const original = globalThis.fetch;
   let calls = 0;

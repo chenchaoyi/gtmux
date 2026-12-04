@@ -272,6 +272,7 @@ Types into a pane via `tmux send-keys`. JSON body — supply **exactly one** of:
 | `text` | string | literal text typed with `send-keys -l` (never interpreted as keys) |
 | `enter` | bool | with `text`: also press Enter afterward |
 | `send_id` | string | OPTIONAL client idempotency token (reused across a retry) |
+| `prompt_id` | string | OPTIONAL waiting-prompt digest from a push notification quick-reply; when set, the server refuses with `409 Conflict` (`{"error":"prompt changed","code":"prompt-changed","submission":"not-submitted"}`) if the pane is no longer waiting on that exact prompt |
 
 A `text`+`enter` send into an AGENT pane goes through the paste→confirm→submit core
 (`dispatch.PasteAndSubmit`): the full draft is confirmed present in the agent's input box,
@@ -1265,7 +1266,7 @@ secret) with their device binding, so the Mac's own CLI (`gtmux devices --push`)
 inspect + clean up the store. **Master-only** — a device/guest is `403`.
 
 ```
-200 {"tokens":[{"deviceId":"<id|empty>","tokenPrefix":"abc123…","platform":"ios","env":"sandbox","kinds":["waiting"],"origin":"master?","paused":true?}]}
+200 {"tokens":[{"deviceId":"<id|empty>","tokenPrefix":"abc123…","platform":"ios","env":"sandbox","kinds":["waiting"],"origin":"master?","paused":true?}],"activities":[{"tokenPrefix":"def456…","env":"production","registeredAt":1700000000}],"activityLastPush":1700000100,"activityFails":0,"activityLastFail":0,"pushFails":0,"pushLastFail":0,"activityStartTokens":1}
 403 {"error":"forbidden: host-only"} // a device/guest caller
 503 {"error":"push not configured"}
 ```
@@ -1307,6 +1308,20 @@ body: {"token":"<activity-push-token>","env":"production"}
 503 {"error":"push not configured"}
 ```
 
+### `POST /api/push/activity-start` — register a Live Activity Push-to-Start token
+
+Registers an iOS 17.2+ `Activity.pushToStartTokenUpdates` token for the calling
+paired device so the server can start a Live Activity remotely when agents become
+active and no live card is registered for that device (60 s per-device cooldown).
+
+```
+body: {"token":"<activity-start-token>","env":"production"}
+200 {"status":"ok"}
+400 {"error":"invalid token"}         // missing token / bad body
+403 {"error":"forbidden: not shared"} // a share-link (guest) caller
+503 {"error":"push not configured"}
+```
+
 ## Enrollment (per-device tokens)
 
 So a phone/browser never carries the master token, a trusted surface mints a
@@ -1320,7 +1335,7 @@ and then apply the endpoint's scope restrictions.
 
 ```
 body: {"enrollCode":"<code>","name":"<device label>"}
-200 {"token":"<per-device-token>","deviceId":"<id>","scope":"owner|guest","serverName":"<optional host display name>"}
+200 {"token":"<per-device-token>","deviceId":"<id>","scope":"owner|guest","serverName":"<optional host display name>","serverId":"<optional stable host id>"}
 400 {"error":"invalid request"}                 // missing/garbled body
 401 {"error":"invalid or expired enroll code"}
 405 {"error":"method not allowed"}              // non-POST

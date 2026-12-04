@@ -67,7 +67,7 @@ var accessWrites = map[string]string{
 	"/api/send":    "send", "/api/focus": "focus", "/api/sessions": "create_session", "/api/upload": "upload",
 	"/api/share/new": "sharing", "/api/share/set": "sharing", "/api/share/config": "sharing", "/api/share/link": "sharing", "/api/share/code": "sharing",
 	"/api/enroll/mint": "devices", "/api/devices/rename": "devices", "/api/devices/revoke": "devices",
-	"/api/push/register": "notifications", "/api/push/unregister": "notifications", "/api/push/activity": "notifications", "/api/push/test": "notifications", "/api/push/forget": "notifications",
+	"/api/push/register": "notifications", "/api/push/unregister": "notifications", "/api/push/activity": "notifications", "/api/push/activity-start": "notifications", "/api/push/test": "notifications", "/api/push/forget": "notifications",
 	"/api/routes": "routes", "/api/awake": "server_mode", "/api/hq/knowledge/act": "knowledge_write", "/api/session-follow": "follow",
 }
 

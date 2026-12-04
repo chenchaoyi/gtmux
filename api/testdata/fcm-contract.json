@@ -27,7 +27,8 @@
         },
         "android": {
           "priority": "HIGH",
-          "ttl": "120s"
+          "ttl": "120s",
+          "collapse_key": "%12"
         }
       }
     }
@@ -58,7 +59,52 @@
         },
         "android": {
           "priority": "NORMAL",
-          "ttl": "300s"
+          "ttl": "300s",
+          "collapse_key": "%12"
+        }
+      }
+    }
+  },
+  {
+    "name": "error with metadata and collapse key",
+    "intent": {
+      "token": "synthetic-fcm-token",
+      "platform": "android",
+      "title": "Antigravity",
+      "body": "quota exceeded",
+      "subtitle": "Test host",
+      "pane": "%12",
+      "kind": "error",
+      "collapseId": "srv1:%12",
+      "threadId": "srv1",
+      "interruptionLevel": "active",
+      "agentKey": "agy",
+      "serverId": "srv1",
+      "promptId": "p123",
+      "errorText": "quota exceeded"
+    },
+    "message": {
+      "message": {
+        "token": "synthetic-fcm-token",
+        "data": {
+          "title": "Antigravity",
+          "body": "quota exceeded",
+          "server": "Test host",
+          "pane": "%12",
+          "kind": "error",
+          "silent": "false",
+          "collapseId": "srv1:%12",
+          "threadId": "srv1",
+          "interruptionLevel": "active",
+          "agentKey": "agy",
+          "serverId": "srv1",
+          "promptId": "p123",
+          "errorText": "quota exceeded"
+        },
+        "android": {
+          "priority": "HIGH",
+          "ttl": "120s",
+          "collapse_key": "srv1:%12"
         }
       }
     }

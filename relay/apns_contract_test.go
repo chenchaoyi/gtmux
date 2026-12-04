@@ -124,3 +124,39 @@ func TestAPNSContractRejectsNonHexTokensBeforeGateway(t *testing.T) {
 		t.Fatalf("gateway received %d requests for invalid token", hits)
 	}
 }
+
+func TestLAN001_APNSLiveActivityAndAlertExtensions(t *testing.T) {
+	empty := ""
+	score := 90.0
+	payload, headers := apnsRequest(pushRequest{
+		Token:          validTestToken,
+		LiveActivity:   true,
+		Event:          &empty,
+		Timestamp:      1699999990,
+		Priority:       5,
+		RelevanceScore: &score,
+		ContentState:   map[string]any{"waiting": 1},
+	}, "jwt-abc", "com.gtmux.app", 1700000000)
+	aps := payload["aps"].(map[string]any)
+	if aps["event"] != "update" || aps["timestamp"] != int64(1699999990) || aps["relevance-score"] != 90.0 || headers["apns-priority"] != "5" {
+		t.Fatalf("unexpected live activity request: %#v %#v", payload, headers)
+	}
+
+	alertPayload, alertHeaders := apnsRequest(pushRequest{
+		Token:             validTestToken,
+		Kind:              "done",
+		Sound:             "none",
+		ThreadID:          "srv1",
+		InterruptionLevel: "passive",
+		Expiration:        1700000120,
+		AgentKey:          "agy",
+		ServerID:          "srv1",
+	}, "jwt-abc", "com.gtmux.app", 1700000000)
+	aaps := alertPayload["aps"].(map[string]any)
+	if _, hasSound := aaps["sound"]; hasSound {
+		t.Fatalf("sound=none must omit aps.sound: %#v", aaps)
+	}
+	if aaps["thread-id"] != "srv1" || aaps["interruption-level"] != "passive" || alertHeaders["apns-expiration"] != "1700000120" || alertPayload["agentKey"] != "agy" {
+		t.Fatalf("unexpected alert extensions: %#v %#v", alertPayload, alertHeaders)
+	}
+}
