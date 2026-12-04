@@ -66,6 +66,69 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual((rel['source'], rel['release'], rel['recovery']), (self.product, 'true', 'false'))
         self.assertIn('git/tags/' + 'd' * 40, called)
 
+    def test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs(self):
+        ancestor = 'e' * 40
+        base_runs = {
+            'workflow_runs': [
+                {'id': 102, 'head_sha': self.product, 'head_branch': 'main', 'event': 'push',
+                 'status': 'completed', 'conclusion': 'success', 'run_number': 12, 'run_attempt': 1},
+                {'id': 101, 'head_sha': ancestor, 'head_branch': 'main', 'event': 'push',
+                 'status': 'completed', 'conclusion': 'success', 'run_number': 11, 'run_attempt': 1},
+            ]
+        }
+        table = {
+            **copy.deepcopy(self.table),
+            'actions/workflows/ci.yml/runs?branch=main&event=push&per_page=30': copy.deepcopy(base_runs),
+            'actions/runs/102/jobs?per_page=100': {'jobs': [
+                {'name': 'test', 'status': 'completed', 'conclusion': 'skipped'},
+                {'name': 'mobile app (tsc + eslint + jest)', 'status': 'completed', 'conclusion': 'success'},
+            ]},
+            'actions/runs/101/jobs?per_page=100': {'jobs': [
+                {'name': 'test', 'status': 'completed', 'conclusion': 'success'},
+            ]},
+        }
+        api = lambda path: copy.deepcopy(table[path])
+        ok_anc = Mock(return_value=Mock(returncode=0))
+        push_env = {**self.env, 'RECOVERY_TAG': '', 'GITHUB_SHA': self.product,
+                    'GITHUB_EVENT_NAME': 'push', 'GITHUB_REF': 'refs/tags/' + self.tag}
+
+        # 1. Ancestor passed Go `test` and diff contains only mobile release metadata -> fast.
+        with unittest.mock.patch('macos_release_source.ci_scope.changed_files',
+                                 return_value=['mobileapp/src/version.ts', 'mobileapp/src/releaseNotes.ts',
+                                               'mobileapp/ios/GtmuxMobile.xcodeproj/project.pbxproj',
+                                               'mobileapp/release-notes/android.json']):
+            res = source.resolve(push_env, api, git_runner=ok_anc)
+            self.assertEqual(res['go_gate'], 'fast')
+
+        # 2. Exact release commit itself passed Go `test` -> fast without needing a diff.
+        table['actions/runs/102/jobs?per_page=100'] = {'jobs': [{'name': 'test', 'status': 'completed', 'conclusion': 'success'}]}
+        self.assertEqual(source.resolve_go_gate(self.product, api=api, git_runner=ok_anc), 'fast')
+        table['actions/runs/102/jobs?per_page=100'] = {'jobs': [{'name': 'test', 'status': 'completed', 'conclusion': 'skipped'}]}
+
+        # 3. Any Go, CLI, or shared-contract change since ancestor fails closed to full.
+        for changed in (['internal/radar/agy_queued.go'], ['api/contract.md'], ['scripts/check-design.sh']):
+            with self.subTest(changed=changed), unittest.mock.patch('macos_release_source.ci_scope.changed_files', return_value=changed):
+                self.assertEqual(source.resolve_go_gate(self.product, api=api, git_runner=ok_anc), 'full')
+
+        # 4. Latest attempt on ancestor failed -> cannot reuse older succeeded attempt.
+        table['actions/workflows/ci.yml/runs?branch=main&event=push&per_page=30']['workflow_runs'].append(
+            {'id': 103, 'head_sha': ancestor, 'head_branch': 'main', 'event': 'push',
+             'status': 'completed', 'conclusion': 'failure', 'run_number': 11, 'run_attempt': 2}
+        )
+        with unittest.mock.patch('macos_release_source.ci_scope.changed_files', return_value=['README.md']):
+            self.assertEqual(source.resolve_go_gate(self.product, api=api, git_runner=ok_anc), 'full')
+        table['actions/workflows/ci.yml/runs?branch=main&event=push&per_page=30'] = copy.deepcopy(base_runs)
+
+        # 5. Non-ancestor or API error fails closed to full.
+        bad_anc = Mock(return_value=Mock(returncode=1))
+        self.assertEqual(source.resolve_go_gate(self.product, api=api, git_runner=bad_anc), 'full')
+        self.assertEqual(source.resolve_go_gate(self.product, api=Mock(side_effect=OSError('net')), git_runner=ok_anc), 'full')
+
+        # 6. Snapshot dispatch always uses full gate.
+        snap = source.resolve({**self.env, 'RECOVERY_TAG': '', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                               'GITHUB_REF': 'refs/heads/topic'}, Mock(side_effect=AssertionError('unexpected API')))
+        self.assertEqual(snap['go_gate'], 'full')
+
     def test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks(self):
         push_env = {**self.env, 'RECOVERY_TAG': '', 'GITHUB_SHA': self.product, 'GITHUB_EVENT_NAME': 'push', 'GITHUB_REF': 'refs/tags/' + self.tag}
         # Lightweight tag is rejected on tag push.

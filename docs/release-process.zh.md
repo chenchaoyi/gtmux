@@ -78,6 +78,11 @@ CloudKit 连接中断（`stapler` 返回 68 且包含 `NSURLErrorDomain Code=-10
 不能把 QA APK 当正式包，也不能跨源码、版本或描述文件复用签名归档。编译缓存要
 先明确输入及信任边界，单次缓存命中较快不足以证明等价。
 
+在不削弱任何验证与信任边界的前提下，发版流水线采用三项有明确边界的提速机制：
+- **纯发版元数据 CI 范围判定（`scripts/ci.py`）**：当不可变 Git 差异与内容校验确认 PR 或 `main` 推送仅包含移动端版本戳与双语发版说明（`version.ts`、生成的 `releaseNotes.ts`、仅改 `MARKETING_VERSION` 的 `project.pbxproj`、`android.json`、`.srchash` 及 `.txt` 说明）时，CI 运行 `scope`、`quality` 与 `mobile`（`tsc`、`eslint` 与全量 Jest），跳过重复的 Android 模拟器与无签名 iOS 编译；任何非元数据文件或非版本号 Xcode 改动均 fail-closed 回退全量检查。
+- **已验证 Go 快速发版门禁（`scripts/macos_release_source.py`、`release.yml`）**：正式 `vX.Y.Z` 标签推送时，若某个已通过 `main` push CI `test` 任务的祖先提交到当前标签之间经 `scripts/ci.py` 证明无任何 Go、CLI 或共享契约变更，`goreleaser` 仍完整执行安全、格式、`vet`、`lint`、脚本与设计门禁（`check_go_security.py`、`fmt`、`vet`、`lint`、`publisher-test`、`ci-test`、`test-design`、`design-check`），仅跳过重复的 `go test -race ./...`；任何未测 Go/契约改动、快照触发或校验异常均 fail-closed 执行完整 `make check`。
+- **iOS 只读锁文件依赖缓存与多核 Xcode 编译（`ios-test-delivery.yml`、`ci.yml`）**：仅按精确锁文件哈希缓存只读下载目录（npm、Bundler 与 `~/Library/Caches/CocoaPods`，绝不缓存 `DerivedData`、`Pods/` 或签名材料），并将 `xcodebuild -jobs` 按 ARM64 核心数动态设置且上限封顶为 4。
+
 ## 同步官网文档
 
 README、参考文档和指南从 gtmux 源仓维护，官网独有的产品文案在网站仓库审校。

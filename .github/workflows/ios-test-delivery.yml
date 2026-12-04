@@ -185,10 +185,17 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+          cache: npm
+          cache-dependency-path: source/mobileapp/package-lock.json
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           working-directory: source/mobileapp
-          bundler-cache: false
+          bundler-cache: true
+      - name: Cache CocoaPods downloads (read-only lockfile key)
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: cocoapods-${{ runner.os }}-${{ hashFiles('source/mobileapp/ios/Podfile.lock') }}
       - name: Install dependencies and apply runner-only signing
         env:
           IOS_TEAM_ID: ${{ vars.IOS_TEAM_ID }}
@@ -198,7 +205,7 @@ jobs:
           trap 'echo "Dependencies/signing failed; inspect encrypted diagnostics."' ERR
           cd source/mobileapp
           npm ci > "$DELIVERY_ROOT/logs/npm.log" 2>&1
-          bundle install > "$DELIVERY_ROOT/logs/bundle.log" 2>&1
+          (bundle check || bundle install) > "$DELIVERY_ROOT/logs/bundle.log" 2>&1
           (cd ios && bundle exec pod install) > "$DELIVERY_ROOT/logs/pods.log" 2>&1
           bundle exec ruby "$GITHUB_WORKSPACE/workflow/mobileapp/scripts/hosted-signing.rb" "$DELIVERY_ROOT/signing/profiles.json" ios/GtmuxMobile.xcodeproj > "$DELIVERY_ROOT/logs/project-signing.log" 2>&1
           # Tagged version must already be stamped: never silently create new notes.
@@ -211,9 +218,12 @@ jobs:
           umask 077
           trap 'echo "Archive/export failed; inspect encrypted diagnostics."' ERR
           export PATH="/usr/bin:/bin:$PATH"
+          XCODE_JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 3)"
+          if [ "$XCODE_JOBS" -lt 1 ]; then XCODE_JOBS=1; fi
+          if [ "$XCODE_JOBS" -gt 4 ]; then XCODE_JOBS=4; fi
           cd source/mobileapp
           xcodebuild -workspace ios/GtmuxMobile.xcworkspace -scheme GtmuxMobile \
-            -configuration Release -destination 'generic/platform=iOS' -jobs 2 \
+            -configuration Release -destination 'generic/platform=iOS' -jobs "$XCODE_JOBS" \
             -derivedDataPath "$DELIVERY_ROOT/derived" -archivePath "$DELIVERY_ROOT/App.xcarchive" \
             DEVELOPMENT_TEAM="$IOS_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" APS_ENVIRONMENT=production \

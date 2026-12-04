@@ -43,9 +43,11 @@ jobs:
       definition: ${{ steps.resolve.outputs.definition }}
       recovery: ${{ steps.resolve.outputs.recovery }}
       release: ${{ steps.resolve.outputs.release }}
+      go_gate: ${{ steps.resolve.outputs.go_gate }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Validate immutable product and reviewed definition
         id: resolve
@@ -78,7 +80,14 @@ jobs:
           check-latest: true
           cache: true
 
+      - name: gate before release (verified fast static and design gate)
+        if: needs.source.outputs.go_gate == 'fast'
+        # Ancestor main push CI already passed `go test -race` with zero Go/CLI/contract
+        # changes since; still enforce security, fmt, vet, staticcheck, script and design gates.
+        run: python3 scripts/check_go_security.py && make fmt vet lint publisher-test ci-test test-design design-check
+
       - name: gate before release (same as PR CI)
+        if: needs.source.outputs.go_gate != 'fast'
         # `make check` = gofmt + go vet + staticcheck + go test -race + check-design,
         # so a tag can't ship a regression that a PR's CI would have caught.
         run: python3 scripts/check_go_security.py && make check

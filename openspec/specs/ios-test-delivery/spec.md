@@ -191,3 +191,10 @@ ASC preparation SHALL flush progress, optionally retain an owner-only journal wi
 
 - **WHEN** no target physical device is reachable on USB or LAN (or only `emulator-*` serials exist)
 - **THEN** `deliver-mobile-package.py` reuses a valid unexpired `publication.json` or publishes via `test-publisher.py` to `builds.ccy.dev`, outputs the clickable `installation_url` under `--audience user`, and redacts the URL token under `--audience receipt`
+
+### Requirement: Read-only dependency caching and bounded multi-core iOS archive builds
+`ios-test-delivery.yml` SHALL keep isolated ephemeral `DerivedData` and signing material uncached, while permitting exact lockfile-keyed read-only download caches for npm, Bundler, and CocoaPods (`~/Library/Caches/CocoaPods`) and scaling `xcodebuild -jobs` to available ARM64 cores capped at 4.
+
+#### Scenario: Hosted iOS delivery runs on an ARM64 macos-15 runner
+- **WHEN** `ios-test-delivery.yml` installs dependencies and archives the Ad Hoc IPA
+- **THEN** npm, Bundler, and CocoaPods download caches use exact lockfile keys without caching `DerivedData` or signing assets, and `xcodebuild` runs with `XCODE_JOBS` bounded to `[1, 4]`

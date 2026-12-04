@@ -39,7 +39,9 @@
       "ACS-001",
       "ACS-004",
       "WFG-004",
-      "TD-006"
+      "TD-006",
+      "ARP-001",
+      "ARP-003"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -52,7 +54,9 @@
       "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
       "test_RWN_002_release_source_guard_scripts_are_policy_only",
       "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
-      "test_ENG_001_workflow_timeouts_and_design_gates"
+      "test_ENG_001_workflow_timeouts_and_design_gates",
+      "test_ARP_001_release_metadata_only_scope_and_fail_closed",
+      "test_ARP_003_release_and_ios_workflow_speedup_contracts"
     ]
   },
   "scripts/ci.py": {
@@ -64,13 +68,15 @@
       "WFH-002",
       "RWN-002",
       "MDH-003",
-      "DCC-001"
+      "DCC-001",
+      "ARP-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
       "GO_GATE_SCRIPTS",
       "document",
-      "classify"
+      "classify",
+      "confirmed_release_metadata_only"
     ]
   },
   "internal/radar/usagesources_agy_test.go": {
@@ -6490,19 +6496,23 @@
   },
   "scripts/macos_release_source.py": {
     "cases": [
-      "RWN-001"
+      "RWN-001",
+      "ARP-002"
     ],
     "selectors": [
       "def validate_tag_notes(",
-      "def resolve("
+      "def resolve(",
+      "def resolve_go_gate("
     ]
   },
   "scripts/macos_release_source_test.py": {
     "cases": [
-      "RWN-001"
+      "RWN-001",
+      "ARP-002"
     ],
     "selectors": [
-      "test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks"
+      "test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks",
+      "test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs"
     ]
   },
   "internal/prompt/prompt_test.go": {
@@ -8309,6 +8319,14 @@
     ],
     "selectors": [
       "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent"
+    ]
+  },
+  "mobileapp/scripts/hosted_delivery_test.py": {
+    "cases": [
+      "ARP-003"
+    ],
+    "selectors": [
+      "test_ARP_003_hosted_ios_delivery_caches_read_only_downloads_not_derived_data"
     ]
   }
 }
