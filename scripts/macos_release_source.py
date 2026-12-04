@@ -7,7 +7,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mobileapp/scripts'))
+import ci as ci_scope
 from delivery_source import DeliveryError, validate_ci
 
 REPO = 'chenchaoyi/gtmux'
@@ -141,18 +143,70 @@ def recovery(tag, definition, api=gh, *, before_build=True):
             'recovery': 'true', 'release': 'true', 'cli_run': str(original['id'])}
 
 
-def resolve(env, api=gh):
+def resolve_go_gate(source_sha, api=gh, git_runner=subprocess.run):
+    """Return 'fast' only when an ancestor passed main push CI's Go `test` job
+    and `scripts/ci.py` proves no Go, CLI, or shared-contract inputs changed since."""
+    try:
+        require(SHA.fullmatch(source_sha), 'Valid source SHA required')
+        runs = api('actions/workflows/ci.yml/runs?branch=main&event=push&per_page=30').get('workflow_runs', [])
+        latest_by_sha = {}
+        for run in runs:
+            sha = run.get('head_sha', '')
+            if not SHA.fullmatch(sha) or run.get('event') != 'push' or run.get('head_branch') != 'main':
+                continue
+            rank = (run.get('run_number', 0), run.get('run_attempt', 0))
+            prev = latest_by_sha.get(sha)
+            if prev is None or rank > prev[0]:
+                latest_by_sha[sha] = (rank, run)
+
+        candidates = []
+        for _rank, run in sorted(latest_by_sha.values(), key=lambda pair: pair[0], reverse=True):
+            if run.get('status') != 'completed' or run.get('conclusion') != 'success':
+                continue
+            sha = run['head_sha']
+            anc = git_runner(['git', 'merge-base', '--is-ancestor', sha, source_sha], capture_output=True)
+            if anc.returncode != 0:
+                continue
+            candidates.append((sha, run.get('id')))
+            if len(candidates) >= 10:
+                break
+
+        for tested_sha, run_id in candidates:
+            if not run_id:
+                continue
+            jobs = api(f'actions/runs/{run_id}/jobs?per_page=100').get('jobs', [])
+            test_jobs = [j for j in jobs if j.get('name') == 'test']
+            if not (len(test_jobs) == 1 and test_jobs[0].get('status') == 'completed'
+                    and test_jobs[0].get('conclusion') == 'success'):
+                continue
+            if tested_sha == source_sha:
+                return 'fast'
+            diff_paths = ci_scope.changed_files(tested_sha, source_sha, 'push')
+            plan = ci_scope.classify(diff_paths)
+            selected = set(plan['selected'])
+            if not plan['full'] and 'test' not in selected and 'cross-build' not in selected:
+                return 'fast'
+            return 'full'
+    except Exception:
+        return 'full'
+    return 'full'
+
+
+def resolve(env, api=gh, git_runner=subprocess.run):
     require(env.get('GITHUB_REPOSITORY') == REPO and SHA.fullmatch(env.get('GITHUB_SHA', '')), 'Trusted repository and definition required')
     tag = env.get('RECOVERY_TAG', '')
     if tag:
         require(env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and env.get('GITHUB_REF') == 'refs/heads/main'
                 and env.get('GITHUB_ACTOR') == REPO.split('/')[0], 'Recovery dispatch must use owner and main')
-        return recovery(tag, env['GITHUB_SHA'], api)
+        res = recovery(tag, env['GITHUB_SHA'], api)
+        res['go_gate'] = 'full'
+        return res
     ref = env.get('GITHUB_REF', '')
     release = ref.startswith('refs/tags/')
     require((release and env.get('GITHUB_EVENT_NAME') == 'push' and TAG.fullmatch(ref[10:])) or
             (not release and env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and ref.startswith('refs/heads/')),
             'Expected a tag push or branch snapshot')
+    go_gate = 'full'
     if release:
         tag_name = ref[10:]
         ref_obj = api('git/ref/tags/' + tag_name)['object']
@@ -163,8 +217,10 @@ def resolve(env, api=gh):
                 'Product tag must name the exact release commit')
         validate_ci(env['GITHUB_SHA'], api(f"actions/workflows/ci.yml/runs?head_sha={env['GITHUB_SHA']}&event=push&per_page=100")['workflow_runs'])
         validate_tag_notes(annotated.get('message', ''))
+        go_gate = resolve_go_gate(env['GITHUB_SHA'], api=api, git_runner=git_runner)
     return {'source': env['GITHUB_SHA'], 'ref': ref, 'tag': ref[10:] if release else '',
-            'definition': env['GITHUB_SHA'], 'recovery': 'false', 'release': str(release).lower(), 'cli_run': ''}
+            'definition': env['GITHUB_SHA'], 'recovery': 'false', 'release': str(release).lower(),
+            'cli_run': '', 'go_gate': go_gate}
 
 
 def require_recovery_builds(source, run_id, version, definition, api=gh):

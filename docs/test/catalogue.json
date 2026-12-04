@@ -43366,7 +43366,7 @@
       ]
     },
     "mobileapp/scripts/hosted_delivery_test.py": {
-      "sha256": "03c483132d3ffab1ccffb611da9a555b5cbdc715cb51de9e694d8dd50865ea4c",
+      "sha256": "a36973b0a0636f3b4b6ce0a0f4e22e54321cb1acb3da72dcc875a1718a338369",
       "layer": "G",
       "stack": "RN / mobile harness",
       "cases": [
@@ -43444,7 +43444,7 @@
         },
         {
           "id": "LEG-571dca2a56ba",
-          "line": 131,
+          "line": 145,
           "kind": "unittest",
           "name": "test_fast_archive_waits_read_only_for_cli_without_rebuilding",
           "dynamic": false,
@@ -43452,7 +43452,7 @@
         },
         {
           "id": "LEG-439c473e148a",
-          "line": 155,
+          "line": 169,
           "kind": "unittest",
           "name": "test_pending_and_failed_cli_do_not_publish_or_poll_forever",
           "dynamic": true,
@@ -43460,7 +43460,7 @@
         },
         {
           "id": "LEG-589e32e3d5bc",
-          "line": 168,
+          "line": 182,
           "kind": "unittest",
           "name": "test_all_three_ad_hoc_profiles_supported",
           "dynamic": false,
@@ -43468,7 +43468,7 @@
         },
         {
           "id": "LEG-f82907433506",
-          "line": 174,
+          "line": 188,
           "kind": "unittest",
           "name": "test_der_scalars_preserve_boolean_types_and_long_lengths",
           "dynamic": false,
@@ -43476,7 +43476,7 @@
         },
         {
           "id": "LEG-c14e84ceb5aa",
-          "line": 180,
+          "line": 194,
           "kind": "unittest",
           "name": "test_malformed_or_unknown_der_fails_without_echoing_payload",
           "dynamic": true,
@@ -43484,7 +43484,7 @@
         },
         {
           "id": "LEG-199899b2477d",
-          "line": 194,
+          "line": 208,
           "kind": "unittest",
           "name": "test_exported_app_groups_require_profile_authorization",
           "dynamic": true,
@@ -43492,7 +43492,7 @@
         },
         {
           "id": "LEG-7353e7301519",
-          "line": 208,
+          "line": 222,
           "kind": "unittest",
           "name": "test_export_reads_der_and_rejects_debuggable_signed_extensions",
           "dynamic": true,
@@ -43500,7 +43500,7 @@
         },
         {
           "id": "LEG-a329eed0559c",
-          "line": 252,
+          "line": 266,
           "kind": "unittest",
           "name": "test_wrong_team_bundle_or_expired_profile_rejected",
           "dynamic": true,
@@ -43508,7 +43508,7 @@
         },
         {
           "id": "LEG-4edda06f5522",
-          "line": 262,
+          "line": 276,
           "kind": "unittest",
           "name": "test_store_enterprise_or_empty_device_profiles_rejected",
           "dynamic": true,
@@ -43516,7 +43516,7 @@
         },
         {
           "id": "LEG-c5455c640f14",
-          "line": 267,
+          "line": 281,
           "kind": "unittest",
           "name": "test_preflight_missing_fields_has_names_not_values",
           "dynamic": false,
@@ -43524,7 +43524,7 @@
         },
         {
           "id": "LEG-e89c5f128526",
-          "line": 274,
+          "line": 288,
           "kind": "unittest",
           "name": "test_preflight_requires_dedicated_uploader_key",
           "dynamic": false,
@@ -43532,7 +43532,7 @@
         },
         {
           "id": "LEG-609dc934d9fa",
-          "line": 286,
+          "line": 300,
           "kind": "unittest",
           "name": "test_recovery_allowlist_excludes_credentials_profiles_and_symlinks",
           "dynamic": false,
@@ -43540,7 +43540,7 @@
         },
         {
           "id": "LEG-ac53f83ea401",
-          "line": 297,
+          "line": 311,
           "kind": "unittest",
           "name": "test_failed_child_output_never_echoed",
           "dynamic": false,
@@ -43548,11 +43548,20 @@
         },
         {
           "id": "LEG-9a046471ca6c",
-          "line": 304,
+          "line": 318,
           "kind": "unittest",
           "name": "test_sealing_uses_recipient_and_excludes_secret_files",
           "dynamic": false,
           "layer": "G"
+        },
+        {
+          "id": "MAP-2e589e8069df",
+          "line": 131,
+          "kind": "reviewed-selector",
+          "name": "test_ARP_003_hosted_ios_delivery_caches_read_only_downloads_not_derived_data",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ARP-003"
         }
       ]
     },
@@ -62742,7 +62751,7 @@
           "name": "document",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
         },
         {
           "id": "MAP-95b2d459c856",
@@ -62751,7 +62760,7 @@
           "name": "QUALITY_ONLY_SCRIPTS",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
         },
         {
           "id": "MAP-38dd12ab9f25",
@@ -62760,22 +62769,31 @@
           "name": "GO_GATE_SCRIPTS",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
         },
         {
           "id": "MAP-515053c33d08",
-          "line": 102,
+          "line": 256,
           "kind": "reviewed-selector",
           "name": "classify",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
+        },
+        {
+          "id": "MAP-17453f21e47f",
+          "line": 171,
+          "kind": "reviewed-selector",
+          "name": "confirmed_release_metadata_only",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
         }
       ],
-      "sha256": "e13f0d39f213b683777b37113cbfc95afacb4bbe694eeb54bb45b34078781643"
+      "sha256": "5565121a54aa32dfdaed110c6c911604ed7861e7764d3fe50084c22f0c2f6771"
     },
     "scripts/ci_test.py": {
-      "sha256": "3a41ed41cd4ef2c28f9d70e8800091f7ce1f0df930d8f2bd65261017caa76e0a",
+      "sha256": "471765a4cbbf3f42e833e9fbcdf932667fc05c284f246360432fe261d6fbe1cc",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -62789,7 +62807,7 @@
         },
         {
           "id": "LEG-5e8793132c96",
-          "line": 106,
+          "line": 215,
           "kind": "unittest",
           "name": "test_shared_or_unknown_impact_is_full",
           "dynamic": true,
@@ -62797,7 +62815,7 @@
         },
         {
           "id": "LEG-7bbcfe8992be",
-          "line": 117,
+          "line": 226,
           "kind": "unittest",
           "name": "test_recognized_modules_include_consumers",
           "dynamic": false,
@@ -62805,7 +62823,7 @@
         },
         {
           "id": "LEG-bbdfd85a9000",
-          "line": 136,
+          "line": 245,
           "kind": "unittest",
           "name": "test_nul_parser_preserves_names_and_old_rename_path",
           "dynamic": true,
@@ -62813,7 +62831,7 @@
         },
         {
           "id": "LEG-30f2f4661935",
-          "line": 145,
+          "line": 254,
           "kind": "unittest",
           "name": "test_actual_git_rename_deletion_and_symlink",
           "dynamic": false,
@@ -62821,7 +62839,7 @@
         },
         {
           "id": "LEG-a0a184955335",
-          "line": 171,
+          "line": 280,
           "kind": "unittest",
           "name": "test_missing_refs_force_full_cli_outputs",
           "dynamic": false,
@@ -62829,7 +62847,7 @@
         },
         {
           "id": "LEG-513d57a7489a",
-          "line": 182,
+          "line": 291,
           "kind": "unittest",
           "name": "test_workflow_jobs_cannot_grow_outside_aggregation",
           "dynamic": false,
@@ -62837,7 +62855,7 @@
         },
         {
           "id": "LEG-1f71c99fb4dc",
-          "line": 194,
+          "line": 303,
           "kind": "unittest",
           "name": "test_unsigned_ios_preserves_arm64_target_and_verifies_products",
           "dynamic": false,
@@ -62845,7 +62863,7 @@
         },
         {
           "id": "LEG-2514a184abce",
-          "line": 206,
+          "line": 315,
           "kind": "unittest",
           "name": "test_android_package_is_built_once_and_both_devices_use_its_output",
           "dynamic": false,
@@ -62853,7 +62871,7 @@
         },
         {
           "id": "LEG-76200ceafcf2",
-          "line": 264,
+          "line": 373,
           "kind": "unittest",
           "name": "test_docs_can_skip_heavy_jobs_but_require_quality",
           "dynamic": false,
@@ -62861,7 +62879,7 @@
         },
         {
           "id": "LEG-ecfb4bf818ba",
-          "line": 270,
+          "line": 379,
           "kind": "unittest",
           "name": "test_missing_skipped_failed_cancelled_required_job_never_green",
           "dynamic": true,
@@ -62869,7 +62887,7 @@
         },
         {
           "id": "LEG-252965413bf3",
-          "line": 289,
+          "line": 398,
           "kind": "unittest",
           "name": "test_bad_plans_or_unselected_failure_are_rejected",
           "dynamic": false,
@@ -62877,7 +62895,7 @@
         },
         {
           "id": "LEG-8a6a845c7484",
-          "line": 299,
+          "line": 408,
           "kind": "unittest",
           "name": "test_mac_host_keeps_both_architectures_and_native_checks",
           "dynamic": false,
@@ -62898,7 +62916,7 @@
           "name": "test_harness_instructions_and_openspec_skills_are_policy_only",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
         },
         {
           "id": "MAP-abc39513e700",
@@ -62907,16 +62925,16 @@
           "name": "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
         },
         {
           "id": "MAP-871c9155622c",
-          "line": 317,
+          "line": 426,
           "kind": "reviewed-selector",
           "name": "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
         },
         {
           "id": "MAP-9986bcf32af7",
@@ -62925,7 +62943,7 @@
           "name": "test_RWN_002_release_source_guard_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
         },
         {
           "id": "MAP-a24f6708dac6",
@@ -62934,16 +62952,34 @@
           "name": "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
         },
         {
           "id": "MAP-3aa7ae8dc30b",
-          "line": 349,
+          "line": 458,
           "kind": "reviewed-selector",
           "name": "test_ENG_001_workflow_timeouts_and_design_gates",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
+        },
+        {
+          "id": "MAP-658dfd5b9c96",
+          "line": 106,
+          "kind": "reviewed-selector",
+          "name": "test_ARP_001_release_metadata_only_scope_and_fail_closed",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
+        },
+        {
+          "id": "MAP-27216ed77723",
+          "line": 486,
+          "kind": "reviewed-selector",
+          "name": "test_ARP_003_release_and_ios_workflow_speedup_contracts",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
         }
       ]
     },
@@ -63225,7 +63261,7 @@
       ]
     },
     "scripts/macos_release_source_test.py": {
-      "sha256": "f9403bf6406d8d2c9eff66a8ae29a6d6a4462fdd56c12e7388e86c2ae0c31d69",
+      "sha256": "27c5533c4a59e600d68f21c42da063966dc35a58e80dc412b172a1546caecaf0",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -63247,7 +63283,7 @@
         },
         {
           "id": "LEG-024e8902532b",
-          "line": 108,
+          "line": 171,
           "kind": "unittest",
           "name": "test_dispatch_identity_branch_and_tag_cannot_inject_source",
           "dynamic": true,
@@ -63255,7 +63291,7 @@
         },
         {
           "id": "LEG-3ec53d8da2ff",
-          "line": 114,
+          "line": 177,
           "kind": "unittest",
           "name": "test_moved_main_lightweight_tag_or_wrong_annotated_target_refused",
           "dynamic": true,
@@ -63263,7 +63299,7 @@
         },
         {
           "id": "LEG-d287d08892e1",
-          "line": 123,
+          "line": 186,
           "kind": "unittest",
           "name": "test_both_latest_product_and_definition_main_ci_required",
           "dynamic": true,
@@ -63271,7 +63307,7 @@
         },
         {
           "id": "LEG-7d91fb17352f",
-          "line": 131,
+          "line": 194,
           "kind": "unittest",
           "name": "test_cli_assets_and_current_stable_release_required",
           "dynamic": true,
@@ -63279,7 +63315,7 @@
         },
         {
           "id": "LEG-0f5c2d90cdb7",
-          "line": 139,
+          "line": 202,
           "kind": "unittest",
           "name": "test_existing_mac_is_not_rebuilt",
           "dynamic": false,
@@ -63287,7 +63323,7 @@
         },
         {
           "id": "LEG-6e59738888f6",
-          "line": 144,
+          "line": 207,
           "kind": "unittest",
           "name": "test_newer_failed_cli_cannot_reuse_old_success",
           "dynamic": false,
@@ -63295,7 +63331,7 @@
         },
         {
           "id": "LEG-7398b7442e11",
-          "line": 148,
+          "line": 211,
           "kind": "unittest",
           "name": "test_wrong_cli_source_run_failure_or_successful_mac_refused",
           "dynamic": true,
@@ -63303,7 +63339,7 @@
         },
         {
           "id": "LEG-4581141dbca6",
-          "line": 155,
+          "line": 218,
           "kind": "unittest",
           "name": "test_recovery_publication_requires_independent_staple_and_all_jobs",
           "dynamic": true,
@@ -63311,7 +63347,7 @@
         },
         {
           "id": "LEG-5b769fb296e9",
-          "line": 169,
+          "line": 232,
           "kind": "unittest",
           "name": "test_publication_is_bound_to_its_reviewed_definition_if_main_advances",
           "dynamic": false,
@@ -63319,7 +63355,7 @@
         },
         {
           "id": "LEG-5aad5158d068",
-          "line": 174,
+          "line": 237,
           "kind": "unittest",
           "name": "test_definition_and_product_cannot_be_swapped_at_publication",
           "dynamic": false,
@@ -63327,7 +63363,7 @@
         },
         {
           "id": "LEG-49bb706f9b27",
-          "line": 179,
+          "line": 242,
           "kind": "unittest",
           "name": "test_attach_is_idempotent_only_for_identical_published_bytes",
           "dynamic": false,
@@ -63335,12 +63371,21 @@
         },
         {
           "id": "MAP-ce8ff863ddc5",
-          "line": 69,
+          "line": 132,
           "kind": "reviewed-selector",
           "name": "test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001"
+          "design": "RWN-001,ARP-002"
+        },
+        {
+          "id": "MAP-cd2504b93931",
+          "line": 69,
+          "kind": "reviewed-selector",
+          "name": "test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RWN-001,ARP-002"
         }
       ]
     },
@@ -73067,24 +73112,33 @@
       "cases": [
         {
           "id": "MAP-3522d769fcb9",
-          "line": 71,
+          "line": 73,
           "kind": "reviewed-selector",
           "name": "def validate_tag_notes(",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001"
+          "design": "RWN-001,ARP-002"
         },
         {
           "id": "MAP-88aeb1cc998e",
-          "line": 144,
+          "line": 195,
           "kind": "reviewed-selector",
           "name": "def resolve(",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001"
+          "design": "RWN-001,ARP-002"
+        },
+        {
+          "id": "MAP-9a905305d060",
+          "line": 146,
+          "kind": "reviewed-selector",
+          "name": "def resolve_go_gate(",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RWN-001,ARP-002"
         }
       ],
-      "sha256": "da3a1a1d14de01732f1deab73fdfbd9d444abf6bfd6687c1faef6ee26b5fae17"
+      "sha256": "52704b38b88515e1fd6e12b64da0037d3a1000cfb83efbda1e2b3dffadf47cc9"
     },
     "internal/radar/agy_wait_test.go": {
       "layer": "L2",

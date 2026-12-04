@@ -537,6 +537,11 @@ jobs:
         with:
           working-directory: mobileapp
           bundler-cache: true
+      - name: Cache CocoaPods downloads (read-only lockfile key)
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: cocoapods-${{ runner.os }}-${{ hashFiles('mobileapp/ios/Podfile.lock') }}
       - name: Dependencies (no signing setup)
         working-directory: mobileapp
         run: npm ci && (cd ios && bundle exec pod install)
@@ -550,8 +555,11 @@ jobs:
         working-directory: mobileapp
         run: |
           set -o pipefail
+          XCODE_JOBS="$(sysctl -n hw.ncpu 2>/dev/null || echo 3)"
+          if [ "$XCODE_JOBS" -lt 1 ]; then XCODE_JOBS=1; fi
+          if [ "$XCODE_JOBS" -gt 4 ]; then XCODE_JOBS=4; fi
           xcodebuild -workspace ios/GtmuxMobile.xcworkspace -scheme GtmuxMobile \
-            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -jobs 2 \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -jobs "$XCODE_JOBS" \
             -derivedDataPath "$RUNNER_TEMP/gtmux-ios-ci" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee "$RUNNER_TEMP/gtmux-ios-build.log"
       - name: Verify actual ARM64 app and extension products

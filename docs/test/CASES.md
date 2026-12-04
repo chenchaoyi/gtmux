@@ -6,7 +6,7 @@ The catalogue covers 1646 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4061 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4067 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2904 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -21,6 +21,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 
 | ID | Expected behavior |
 | --- | --- |
+| ARP-001 | Pure release-prep diffs return confirmed_release_metadata_only=True and select ['mobile'] only (without ios-native or ANDROID_JOBS); any tampered blob, non-version pbxproj change, missing git ref, or product file returns False and fails closed to full native/emulator checks. |
+| ARP-002 | Returns go_gate='fast' only when an ancestor passed main CI test and ci.classify proves neither full nor test/cross-build is affected; all other cases fail closed to go_gate='full'. |
+| ARP-003 | release.yml wires needs.source.outputs.go_gate to full static/security/design/script gates under fast and full make check otherwise; ios-test-delivery.yml and ci.yml pin actions/cache by SHA for ~/Library/Caches/CocoaPods only (no DerivedData cache or prefix restore-keys), enable npm/bundler caches, and bound xcodebuild -jobs to <=4. |
 | ASA-001 | Only explicit skill methods or recorded read targets under a skills directory supply skill identity; no filesystem reads, frontmatter execution, shell-text guessing or claim of skill application. Mixed ordinary/skill reads remain file reads. Raw input/ref/name/status/order/count remain. |
 | ASA-002 | Specific web labels require a known method or complete recognized action structure. Search queries are not called page navigation; find patterns are not called web searches. Mixed/unknown remain a neutral web action. No result/body/credential scanning or additional arbitrary parameter retention. |
 | ASA-003 | Recorded target count and bounded names are visible; count describes targets, not extra calls. Exact-ID merge enriches metadata without changing original input/ref or inventing records, parentage or execution success; unknown/mixed commands remain command. |

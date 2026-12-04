@@ -14,6 +14,7 @@
 | 菜单栏 Swift 源码或测试 | 规范与文档 + Swift 构建与测试 |
 | 内嵌 Web 资源或浏览器测试 | 规范与文档 + 完整 Go + Web 逻辑与浏览器测试 |
 | 已由完整 Metro 配置摘要证明不进入产品包的 `mobileapp/src/**/*.test.ts(x)` | 规范与文档 + 完整 RN + Web；证明缺失则保留原生检查 |
+| 经不可变 Git 差异证明仅含移动端发版元数据（`version.ts`、生成的 `releaseNotes.ts`、仅改 `MARKETING_VERSION` 的 `project.pbxproj`、`android.json`、`.srchash`、`.txt` 说明） | 规范与文档 + RN 类型/lint/全量 Jest；任何未通过证明或非版本号 Xcode 改动均回退全量原生与模拟器检查 |
 | 其他手机/iPad JS/TS 源码或测试 | 规范与文档 + RN 类型、lint、Jest + Web + iOS 无签名构建 + Android QA/原生 + 手机/平板模拟器 |
 | iOS Swift/Objective-C 源码 | 规范与文档 + RN + iOS 无签名构建 |
 | 推送中继 TS 源码或测试 | 规范与文档 + 中继 + 完整 Go + RN + Android QA/原生 + 手机/平板模拟器 |

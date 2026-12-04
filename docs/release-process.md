@@ -105,6 +105,30 @@ production build or reuse signed archives across changed source/version/profile
 inputs. Any compilation cache needs explicit input and trust boundaries before
 adoption; a faster warm sample alone does not establish equivalence.
 
+Three bounded optimizations reduce release-prep and tag-build latency while
+preserving every verification and trust boundary:
+- **Release-prep metadata CI scope (`scripts/ci.py`)**: When immutable git blob
+  and diff checks prove a PR or `main` push modifies only mobile version stamps
+  and bilingual release notes (`version.ts`, generated `releaseNotes.ts`,
+  `MARKETING_VERSION`-only `project.pbxproj`, `android.json`, `.srchash`, and
+  `.txt` notes), CI runs `scope`, `quality`, and `mobile` (`tsc`, `eslint`, and
+  all Jest suites) without re-running redundant Android emulator E2E or unsigned
+  iOS compilation. Any non-metadata file or non-version Xcode edit fails closed
+  to full native and emulator checks.
+- **Verified fast Go release gate (`scripts/macos_release_source.py`, `release.yml`)**:
+  On official `vX.Y.Z` tag pushes, if a verified ancestor on `main` already
+  passed `ci.yml`'s `test` job and `scripts/ci.py` confirms zero Go, CLI, or
+  shared-contract changes since that ancestor, `goreleaser` runs the complete
+  static, security, script, and design gates (`check_go_security.py`, `fmt`,
+  `vet`, `lint`, `publisher-test`, `ci-test`, `test-design`, `design-check`)
+  without repeating `go test -race ./...`. Any untested Go/contract change,
+  snapshot dispatch, or verification error fails closed to full `make check`.
+- **Read-only iOS dependency caches and multi-core Xcode builds (`ios-test-delivery.yml`, `ci.yml`)**:
+  `setup-node` (npm), `setup-ruby` (`bundler-cache: true`), and SHA-pinned
+  `actions/cache` for `~/Library/Caches/CocoaPods` use exact lockfile keys only
+  (never caching `DerivedData`, `Pods/`, or signing material), and `xcodebuild`
+  scales `-jobs` to available ARM64 runner cores capped at 4.
+
 ## Publish the website documentation
 
 The gtmux repository owns the README, reference and guides. Review the product site
