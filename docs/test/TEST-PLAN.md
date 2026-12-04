@@ -1,6 +1,6 @@
 # Test system
 
-[中文](TEST-PLAN.zh.md) · [Case catalogue](CASES.md) · [Design workflow](DESIGN-WORKFLOW.md) · [Design traceability](DESIGN-TRACEABILITY.md)
+[中文](TEST-PLAN.zh.md) · [Case catalogue](CASES.md) · [Design workflow](DESIGN-WORKFLOW.md) · [PBT design](PBT.md) · [Design traceability](DESIGN-TRACEABILITY.md)
 
 Test **layers describe the boundary being exercised**. Go, React Native (RN), Swift
 and Cloudflare Workers describe implementations and runtimes; they are not parallel
@@ -111,6 +111,10 @@ Static single-turn fixtures miss cross-agent and lifecycle carryover bugs. Whene
 2. **Idle composer with parallel subagents / background tasks**: End the primary turn while background commands (`N task(s) · /tasks`) or parallel subagents (`N subagent(s)`, including narrow-viewport soft wraps and `● Agent(...)` rows) stay active. Verify `bg` survives radar reconciliation, `StatusBadge` shows the amber hourglass mark (never green done), premature `"done"` alerts are withheld, and session Chat lists the parallel items.
 3. **Subagent hook ordering races**: Fire child subagent `SessionStart` / `PreInvocation` hooks before flush, with non-empty `lastUserInput`, with parent transcripts exceeding 256 KB, and without `$TMUX_PANE` (ancestry fallback). Verify parent turn markers and `resume` bindings stay untouched.
 4. **Session rename, close-and-recreate, and abnormal exit**: Close or kill (`Ctrl-C` / `kill -9`) an agent pane and recreate the same locator name or restart a fresh session before Turn 1 flushes. Verify stale markers and leftover titles do not misclassify the new pane.
+
+## Property-based testing (PBT) and continuous evolution
+
+Alongside example-based tests, `gtmux` maintains a dedicated **Property-Based Testing (PBT)** track in [PBT.md](PBT.md) (`PBT-xxx` cases in L1 and L2). Go core uses pure-Go `pgregory.net/rapid` (generators, automatic shrinking, `rapid.StateMachine`) plus stdlib `testing.F` fuzzing (`CGO_ENABLED=0`); `mobileapp` uses `fast-check` in Jest. Every Tier A (stateful/lifecycle/race) or Tier B (parser/algebra/redaction) bug fix SHOULD extend an existing `PBT-*` invariant or add a new one with its 4-part specification (Bug Family, Universal Invariant, Generator & Shrinking, Oracle & Corpus Pinning). Standard PR CI runs fast bounded budgets (`go test -race ./...`, `cd mobileapp && npm run check`); deeper budgets run via `make test-pbt-deep`.
 
 ## Manual acceptance and reporting
 

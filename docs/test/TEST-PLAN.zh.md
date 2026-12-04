@@ -1,6 +1,6 @@
 # 测试体系
 
-[English](TEST-PLAN.md) · [用例目录](CASES.zh.md) · [设计工作流](DESIGN-WORKFLOW.zh.md) · [设计跟随矩阵](DESIGN-TRACEABILITY.zh.md)
+[English](TEST-PLAN.md) · [用例目录](CASES.zh.md) · [设计工作流](DESIGN-WORKFLOW.zh.md) · [属性测试设计](PBT.zh.md) · [设计跟随矩阵](DESIGN-TRACEABILITY.zh.md)
 
 **测试分层按验证的边界划分。** Go、React Native（RN）、Swift、Cloudflare Worker
 是实现技术或运行环境，不是并列的测试层次；同一种技术可以出现在多层。
@@ -100,6 +100,10 @@ mock 边界与范围，并验证刻意构造的反例能使门禁失败。
 2. **主轮次空闲但后台任务/并行子代理仍在运行**：覆盖后台命令（`N task(s) · /tasks`）与并行子代理（`N subagent(s)`，含窄屏折行与 `● Agent(...)` 状态行），验证雷达不会误清 `bg`，各端 `StatusBadge` 呈现琥珀色后台运行态（而非绿色已完成 ✓），不提前发送 `"done"` 通知，且会话页展示并行运行清单。
 3. **子代理 Hook 竞态与长日志边界**：覆盖子代理 `SessionStart` / `PreInvocation` 早于落盘、携带非空 `lastUserInput`、父日志超过 256 KB、无 `$TMUX_PANE`（由进程祖先反查），验证父窗格运行标记与 `resume` 绑定不受误伤。
 4. **会话重命名、关闭重建与异常退出**：覆盖强杀（`Ctrl-C` / `kill -9`）后残留标题与标记，以及新会话首轮落盘前窗口期，验证新窗格不会被旧状态误分类。
+
+## 属性测试（PBT）与持续演进
+
+在样例单测之外，`gtmux` 在 [PBT.zh.md](PBT.zh.md) 维护独立的**属性测试（PBT）**体系（以 `PBT-xxx` 归属 L1 / L2）：Go 核心采用纯 Go `pgregory.net/rapid`（生成器、自动最小化反例、`rapid.StateMachine`）加标准库 `testing.F` Fuzz（保持 `CGO_ENABLED=0`），`mobileapp` 在 Jest 中采用 `fast-check`。每次修复 Tier A（有状态/生命周期/竞态）或 Tier B（解析器/代数/脱敏）缺陷时，优先扩展对应 `PBT-*` 生成器或新增高密度不变量（写明 4 要素设计并固化最小反例）。PR 默认 CI 运行轻量确定性预算，发版前/深测可通过 `make test-pbt-deep` 加长预算。
 
 ## 人工验收与汇报
 
