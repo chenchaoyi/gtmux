@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4058 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4061 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2904 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -123,6 +123,9 @@
 | CBT-001 | Working pane with live TUI task footer keeps status='working' while setting bg=true, bg_count=1, and extracted bg_text without trailing 'running'; working pane without tasks footer keeps bg=false. |
 | CBT-002 | Amber bar displays count and bg_text for both idle+bg and working+bg, is omitted when bg is false, and pressing it opens chat-live-overlay with the background status label while idle. |
 | CBT-003 | idle+bg mounts .chat-live with data-bg='1' and bg_text and survives closing the disclosure; working+bg preserves working status while showing inline background text; idle with bg=false removes .chat-live when closed. |
+| CHP-001 | Returns only the real queued prompt contiguous with the composer top rule (ignoring historical ▸ citations and ▸ Thought for headers) and returns nil when no queued message sits directly above the composer top rule. |
+| CHP-002 | detailHeaderSubtitle shows secondary context without repeating agent name or ordinary working/idle/waiting words, prepends ⧗ background-running notes on idle non-error sessions, strips leading duplicated agent prefix from native secondary text, and falls back to agent name only when no other text is present. |
+| CHP-003 | When floating, chat-collapse-pill applies opaque pal.surface background, hairline pal.divider border, and rounded pill padding while chat-collapse-bar stays transparent with pointerEvents box-none and a minimum 44pt touch target; when inline, no floating pill chrome is added. |
 | LCL-004 | Observed turns102..145 remain unique and ordered with the paged prefix. A gap between known ordinals is not rendered as adjacent content: the existing older reader stays visible and Jump to bottom remains available. Explicit Jump selects recent20 with the authoritative before cursor and can page earlier; it does not invent missing records. Identity/auth rejection and original prepend window/abort cases remain valid. Against f38 production, the rolling-window missing-record assertion fails; restore exact bytes after the old negative control. |
 | LCL-001 | The full300-turn request returns every available requested complete turn unchanged, while a cache entry remains within32MiB by retaining only whole recent turns. An unchanged20-turn read reuses that entry rather than rescanning; a later300-turn request beyond its coverage returns full requested history by parsing again, never falsely claims a complete cache hit. Latest content, original ordinals and record IDs remain exact. Append resumes safely when coverage suffices and preserves prior returned snapshots; older source turns remain readable by valid cursor and reads never modify source bytes. A single individually oversized turn stays complete even if uncached. Old behavior must fail the large-entry-retained assertion, not normalization/setup/timeout. No global history truncation or cache budget increase. |
 | CPG-001 | At refusal the current content is retired, denied/failed visible and loading false; only subsequent fresh source data for the same reader restores content, without resurrecting cached prefix. Network errors retain current content; stale reader errors never erase a new reader. |

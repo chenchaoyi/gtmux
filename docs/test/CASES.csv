@@ -2811,7 +2811,8 @@ LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,sub
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
 MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,"AGY-BG-001,CBT-001"
 MAP-620b36d2077b,L1,reviewed implementation,internal/radar/agy_bg_test.go,98,reviewed-selector,TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask,False,"AGY-BG-001,CBT-001"
-MAP-a7a1fb94c48b,L1,reviewed implementation,internal/radar/agy_queued_test.go,8,reviewed-selector,TestAQM001ParseAgyQueuedMessages,False,AQM-001
+MAP-a7a1fb94c48b,L1,reviewed implementation,internal/radar/agy_queued_test.go,8,reviewed-selector,TestAQM001ParseAgyQueuedMessages,False,"AQM-001,CHP-001"
+MAP-a4c028d9b09f,L1,reviewed implementation,internal/radar/agy_queued_test.go,67,reviewed-selector,TestCHP001ParseAgyQueuedMessagesIgnoresScrollbackCitationsAndThoughts,False,"AQM-001,CHP-001"
 MAP-e248f9628d3a,L2,reviewed implementation,internal/radar/agy_wait_test.go,13,reviewed-selector,TestAGYSEL002_AntigravityScreenWaitLifecycleAndDigest,False,AGY-SEL-002
 MAP-e88c0ded5ae1,L2,reviewed implementation,internal/radar/closed_frontend_test.go,18,reviewed-selector,TestClosedBoundResumedWorkerHistoryAndPreservation,False,HXF-002
 MAP-c49705115ac9,L3,reviewed implementation,internal/radar/codex_completed_marker_test.go,15,reviewed-selector,TestGatherCompletedOwnTurnSurvivesLateActiveMarker,False,"CET-002,CET-003"
@@ -5599,8 +5600,9 @@ LEG-c637a06c99ec,L2,RN / mobile harness,mobileapp/src/screens/DesktopConversatio
 LEG-717f16a16975,L2,RN / mobile harness,mobileapp/src/screens/DesktopConversationView.test.tsx,159,test,switching external conversations closes details instead of carrying old metadata forward,False,legacy-not-retrospectively-reviewed
 MAP-418e70e2cded,L2,reviewed implementation,mobileapp/src/screens/DetailDraftSwitch.test.tsx,93,reviewed-selector,mounted Detail isolates drafts,False,CT-DRAFT
 MAP-9341e742825a,L2,reviewed implementation,mobileapp/src/screens/DetailDraftSwitch.test.tsx,129,reviewed-selector,late draft storage result,False,CT-DRAFT
-MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,AGY-BG-001
-MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,AGY-BG-001
+MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,"AGY-BG-001,CHP-002"
+MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,"AGY-BG-001,CHP-002"
+MAP-596420700ef2,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,39,reviewed-selector,CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context,False,"AGY-BG-001,CHP-002"
 LEG-c5d8e6d12769,L2,RN / mobile harness,mobileapp/src/screens/DetailInteraction.test.tsx,25,test,"Codex permission choices appear in Chat without visiting Terminal, and a rapid second tap cannot answer the next prompt",False,legacy-not-retrospectively-reviewed
 LEG-9219b8dc4945,L2,RN / mobile harness,mobileapp/src/screens/DetailInteraction.test.tsx,34,test,ordinary conversations have no Interact mode or prompt polling; existing Keys remains available,False,legacy-not-retrospectively-reviewed
 LEG-f278c8821674,L2,RN / mobile harness,mobileapp/src/screens/DetailInteraction.test.tsx,42,test,"a waiting card shares the composer controller, folds after a choice, and leaves when work resumes",False,legacy-not-retrospectively-reviewed
@@ -6488,6 +6490,7 @@ LEG-a33ed9aea65f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.tes
 LEG-16b8800ca466,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,56,test,out of full screen the collapse bar sits under the chrome and moves with it,False,legacy-not-retrospectively-reviewed
 LEG-7d9d736a19c0,G,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,76,test,the detail screen hands the chat the chrome height and its slide,False,legacy-not-retrospectively-reviewed
 LEG-11abce5bfe4f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,85,test,entering and leaving full screen keeps the transform array valid for Android Fabric,False,legacy-not-retrospectively-reviewed
+MAP-e67a24f426f9,L1,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,99,reviewed-selector,CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent,False,CHP-003
 LEG-da97057cf6cc,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,33,test,"draws the seam where a later session began, with its clock and command",False,legacy-not-retrospectively-reviewed
 LEG-9949b8acfc09,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,40,test,"offers the earlier session while the serve says one exists, and asks for it on tap",False,legacy-not-retrospectively-reviewed
 LEG-dadf2965627f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,51,test,"draws the recorded acts between the turns, and folds a run",False,legacy-not-retrospectively-reviewed

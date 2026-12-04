@@ -7,20 +7,25 @@ import (
 )
 
 var (
-	reAgyQueuedAltM = regexp.MustCompile(`(?i)\(\s*alt\+m\s+to\s+send\s+immediately\s*\)\s*$`)
-	reAgyEditQueued = regexp.MustCompile(`(?i)press\s+up\s+to\s+edit\s+queued\s+messages`)
+	reAgyQueuedAltM  = regexp.MustCompile(`(?i)\(\s*alt\+m\s+to\s+send\s+immediately\s*\)\s*$`)
+	reAgyEditQueued  = regexp.MustCompile(`(?i)press\s+up\s+to\s+edit\s+queued\s+messages`)
+	reAgyThoughtLine = regexp.MustCompile(`(?i)^▸\s*thought\s+for\b`)
 )
 
 const (
 	agyQueuedMaxItems = 8
 	agyQueuedMaxRunes = 240
+	agyQueuedMaxWrap  = 12
 )
 
 // parseAgyQueuedMessages extracts user messages queued inside Antigravity's TUI
-// while a turn is active. Antigravity renders queued messages directly above the
-// composer rule as `▸ <text> (alt+m to send immediately)` alongside the footer
-// hint `Press up to edit queued messages`, and does not persist them to
-// transcript.jsonl until the active turn finishes and dequeues them.
+// while a turn is active. Antigravity renders queued messages contiguously
+// directly above the composer top rule as `▸ <text> (alt+m to send immediately)`
+// alongside the footer hint `Press up to edit queued messages`, and does not
+// persist them to transcript.jsonl until the active turn finishes and dequeues
+// them. Scanning strictly upward from the composer top rule prevents historical
+// `▸` web-search citations or `▸ Thought for ...` headers earlier in scrollback
+// from being misclassified as queued messages.
 func parseAgyQueuedMessages(frame string) []string {
 	if strings.TrimSpace(frame) == "" {
 		return nil
@@ -39,57 +44,95 @@ func parseAgyQueuedMessages(frame string) []string {
 	}
 	hasFooterHint := reAgyEditQueued.MatchString(strings.Join(tail, " "))
 
-	// Only inspect lines above the composer prompt (`>`) so ordinary prose is ignored.
-	limit := len(lines)
+	// Locate the bottom-most composer prompt (`>`) and step directly above its top rule.
+	limit := -1
 	for i := len(lines) - 1; i >= 0; i-- {
-		trimmed := strings.TrimSpace(lines[i])
-		if strings.HasPrefix(trimmed, ">") {
+		if strings.HasPrefix(strings.TrimSpace(lines[i]), ">") {
 			limit = i
 			break
 		}
 	}
-
-	var out []string
-	for i := 0; i < limit && len(out) < agyQueuedMaxItems; i++ {
-		trimmed := strings.TrimSpace(lines[i])
-		if !strings.HasPrefix(trimmed, "▸") {
-			continue
-		}
-		var parts []string
-		first := strings.TrimSpace(strings.TrimPrefix(trimmed, "▸"))
-		if first != "" {
-			parts = append(parts, first)
-		}
-		j := i + 1
-		for ; j < limit && j < i+12; j++ {
-			next := strings.TrimSpace(lines[j])
-			if next == "" || isAgyRuleLine(next) || strings.HasPrefix(next, "▸") ||
-				strings.HasPrefix(next, "●") || strings.HasPrefix(next, ">") ||
-				strings.HasPrefix(next, "? for shortcuts") || strings.HasPrefix(next, "Press up to edit") {
-				break
-			}
-			parts = append(parts, next)
-		}
-		i = j - 1
-		joined := joinAgyWrappedLines(parts)
-		hasAltM := reAgyQueuedAltM.MatchString(joined)
-		if !hasAltM && !hasFooterHint {
-			continue
-		}
-		text := strings.TrimSpace(reAgyQueuedAltM.ReplaceAllString(joined, ""))
-		if text == "" {
-			continue
-		}
-		runes := []rune(text)
-		if len(runes) > agyQueuedMaxRunes {
-			text = strings.TrimSpace(string(runes[:agyQueuedMaxRunes-1])) + "…"
-		}
-		out = append(out, text)
-	}
-	if len(out) == 0 {
+	if limit <= 0 {
 		return nil
 	}
-	return out
+	bandEnd := limit - 1
+	for bandEnd >= 0 && strings.TrimSpace(lines[bandEnd]) == "" {
+		bandEnd--
+	}
+	for bandEnd >= 0 && isAgyRuleLine(strings.TrimSpace(lines[bandEnd])) {
+		bandEnd--
+	}
+	if bandEnd < 0 {
+		return nil
+	}
+
+	// Walk upward through the contiguous queued-messages band immediately above
+	// the composer top rule, stopping at the first boundary (blank line, rule,
+	// braille spinner, status marker, or thought disclosure header).
+	var revOut []string
+	var contRev []string
+	for i := bandEnd; i >= 0 && len(revOut) < agyQueuedMaxItems; i-- {
+		trimmed := strings.TrimSpace(lines[i])
+		if isAgyQueuedBoundary(trimmed) {
+			break
+		}
+		if strings.HasPrefix(trimmed, "▸") {
+			parts := make([]string, 0, len(contRev)+1)
+			if first := strings.TrimSpace(strings.TrimPrefix(trimmed, "▸")); first != "" {
+				parts = append(parts, first)
+			}
+			for k := len(contRev) - 1; k >= 0; k-- {
+				parts = append(parts, contRev[k])
+			}
+			contRev = nil
+
+			joined := joinAgyWrappedLines(parts)
+			hasAltM := reAgyQueuedAltM.MatchString(joined)
+			if !hasAltM && !hasFooterHint {
+				break
+			}
+			text := strings.TrimSpace(reAgyQueuedAltM.ReplaceAllString(joined, ""))
+			if text == "" {
+				continue
+			}
+			runes := []rune(text)
+			if len(runes) > agyQueuedMaxRunes {
+				text = strings.TrimSpace(string(runes[:agyQueuedMaxRunes-1])) + "…"
+			}
+			revOut = append(revOut, text)
+			continue
+		}
+		contRev = append(contRev, trimmed)
+		if len(contRev) > agyQueuedMaxWrap {
+			break
+		}
+	}
+	if len(revOut) == 0 {
+		return nil
+	}
+	for l, r := 0, len(revOut)-1; l < r; l, r = l+1, r-1 {
+		revOut[l], revOut[r] = revOut[r], revOut[l]
+	}
+	return revOut
+}
+
+// isAgyQueuedBoundary reports whether a trimmed line cannot belong to the
+// contiguous queued-messages block directly above Antigravity's composer rule.
+func isAgyQueuedBoundary(trimmed string) bool {
+	if trimmed == "" || isAgyRuleLine(trimmed) || reAgyThoughtLine.MatchString(trimmed) {
+		return true
+	}
+	if strings.HasPrefix(trimmed, "●") || strings.HasPrefix(trimmed, "○") ||
+		strings.HasPrefix(trimmed, "✓") || strings.HasPrefix(trimmed, "✗") ||
+		strings.HasPrefix(trimmed, "…") || strings.HasPrefix(trimmed, ">") ||
+		strings.HasPrefix(trimmed, "? for shortcuts") || strings.HasPrefix(trimmed, "Press up to edit") {
+		return true
+	}
+	for _, r := range trimmed {
+		// Braille Patterns (U+2800..U+28FF) are Antigravity's active turn spinner.
+		return r >= 0x2800 && r <= 0x28FF
+	}
+	return false
 }
 
 // joinAgyWrappedLines rejoins soft-wrapped terminal lines without inserting

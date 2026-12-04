@@ -54622,7 +54622,7 @@
       ]
     },
     "mobileapp/src/ui/ChatView.fullscreen.test.tsx": {
-      "sha256": "d3e50c88687ec66bcb892fee77a1e906dc9c85c2aeac2cefefc0f93f43e0dafc",
+      "sha256": "ae98b500405240a35c48ae69d3e27b84c01d53eba05761ad7f452f0643a4aedc",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -54657,6 +54657,15 @@
           "name": "entering and leaving full screen keeps the transform array valid for Android Fabric",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-e67a24f426f9",
+          "line": 99,
+          "kind": "reviewed-selector",
+          "name": "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CHP-003"
         }
       ]
     },
@@ -73831,7 +73840,7 @@
           "name": "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001"
+          "design": "AGY-BG-001,CHP-002"
         },
         {
           "id": "MAP-f3e98e331c64",
@@ -73840,10 +73849,19 @@
           "name": "AGY-BG-001 preserves error precedence and plain idle/working labels",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001"
+          "design": "AGY-BG-001,CHP-002"
+        },
+        {
+          "id": "MAP-596420700ef2",
+          "line": 39,
+          "kind": "reviewed-selector",
+          "name": "CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001,CHP-002"
         }
       ],
-      "sha256": "aefa9fb9499ef56c334b4d929fbe78bb94e4685a9774da964656b9fde0d11695"
+      "sha256": "a8081f082783e4f37b9fc71d78cfba77de9890d732bdc001bb9f1da17bde1b69"
     },
     "internal/app/usagecmd_agent_test.go": {
       "layer": "L1",
@@ -75005,10 +75023,19 @@
           "name": "TestAQM001ParseAgyQueuedMessages",
           "dynamic": false,
           "layer": "L1",
-          "design": "AQM-001"
+          "design": "AQM-001,CHP-001"
+        },
+        {
+          "id": "MAP-a4c028d9b09f",
+          "line": 67,
+          "kind": "reviewed-selector",
+          "name": "TestCHP001ParseAgyQueuedMessagesIgnoresScrollbackCitationsAndThoughts",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AQM-001,CHP-001"
         }
       ],
-      "sha256": "8e687a4cc161d5b201a19d9db9493dbbd7738b27cdfc99e7caf18a767e28069c"
+      "sha256": "6f12b239cf79126bb1b31f44e3cb4e5d72513965be5c539511670761ead52767"
     },
     "mobileapp/src/ui/ChatView.queued.test.tsx": {
       "layer": "L1",

@@ -1,0 +1,46 @@
+{
+  "id": "chat-header-queued-polish",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Three focused chat UX fixes: (1) scope parseAgyQueuedMessages to a contiguous upward scan from the composer top rule so historical \u25b8 citations and thought headers never pollute queued prompts; (2) remove redundant agent name and ordinary status text from mobile DetailScreen's visual header subtitle while keeping background-running notes, context, and full accessibility labels; (3) give the floating ChatView Collapse all label a compact opaque surface pill while keeping the outer 44pt bar transparent and pass-through.",
+    "notes": "Three L1 tests (CHP-001 Go radar queued-message boundary scan, CHP-002 mobile detailHeaderSubtitle deduplication, CHP-003 mobile ChatView floating Collapse all surface pill)."
+  },
+  "cases": [
+    {
+      "id": "CHP-001",
+      "layer": "L1",
+      "description": "parseAgyQueuedMessages scans contiguously upward from the composer top rule and ignores historical \u25b8 citations and thought headers",
+      "setup": "Synthetic Antigravity TUI frames containing 8 historical \u25b8 web-search citation lines and \u25b8 Thought for headers separated from the composer by a braille spinner or status line, with and without a real queued message directly above the composer top rule.",
+      "action": "Invoke parseAgyQueuedMessages on each frame.",
+      "expected": "Returns only the real queued prompt contiguous with the composer top rule (ignoring historical \u25b8 citations and \u25b8 Thought for headers) and returns nil when no queued message sits directly above the composer top rule.",
+      "planned_files": [
+        "internal/radar/agy_queued_test.go"
+      ]
+    },
+    {
+      "id": "CHP-002",
+      "layer": "L1",
+      "description": "detailHeaderSubtitle omits redundant agent name and ordinary status text while retaining background-running notes, secondary context, and fallback",
+      "setup": "Tmux and native Agent fixtures covering working, idle, idle-with-bg, errored, and minimal-metadata states in EN and ZH.",
+      "action": "Invoke detailHeaderSubtitle and detailHeaderStatusText on each fixture.",
+      "expected": "detailHeaderSubtitle shows secondary context without repeating agent name or ordinary working/idle/waiting words, prepends \u29d7 background-running notes on idle non-error sessions, strips leading duplicated agent prefix from native secondary text, and falls back to agent name only when no other text is present.",
+      "planned_files": [
+        "mobileapp/src/screens/DetailHeaderBg.test.ts"
+      ]
+    },
+    {
+      "id": "CHP-003",
+      "layer": "L1",
+      "description": "Floating ChatView Collapse all renders an opaque compact surface pill around its label while keeping the outer bar transparent and pass-through",
+      "setup": "ChatView rendered in both floating (controlsTop set) and inline (controlsTop undefined) modes across light and dark palettes.",
+      "action": "Inspect chat-collapse-bar, globalFold touch target, and chat-collapse-pill styles.",
+      "expected": "When floating, chat-collapse-pill applies opaque pal.surface background, hairline pal.divider border, and rounded pill padding while chat-collapse-bar stays transparent with pointerEvents box-none and a minimum 44pt touch target; when inline, no floating pill chrome is added.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.fullscreen.test.tsx"
+      ]
+    }
+  ],
+  "seal": "6073a085170b683240ce253ec389e998bd8c7ff322dfb8f8c1f076f6a2877eb9"
+}

@@ -6966,11 +6966,13 @@
   },
   "mobileapp/src/screens/DetailHeaderBg.test.ts": {
     "cases": [
-      "AGY-BG-001"
+      "AGY-BG-001",
+      "CHP-002"
     ],
     "selectors": [
       "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
-      "AGY-BG-001 preserves error precedence and plain idle/working labels"
+      "AGY-BG-001 preserves error precedence and plain idle/working labels",
+      "CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context"
     ]
   },
   "internal/usage/kimi_test.go": {
@@ -7604,10 +7606,12 @@
   },
   "internal/radar/agy_queued_test.go": {
     "cases": [
-      "AQM-001"
+      "AQM-001",
+      "CHP-001"
     ],
     "selectors": [
-      "TestAQM001ParseAgyQueuedMessages"
+      "TestAQM001ParseAgyQueuedMessages",
+      "TestCHP001ParseAgyQueuedMessagesIgnoresScrollbackCitationsAndThoughts"
     ]
   },
   "mobileapp/src/ui/ChatView.queued.test.tsx": {
@@ -8297,6 +8301,14 @@
     ],
     "selectors": [
       "TestMER005_CaptureStdoutLargeOutput"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.fullscreen.test.tsx": {
+    "cases": [
+      "CHP-003"
+    ],
+    "selectors": [
+      "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent"
     ]
   }
 }

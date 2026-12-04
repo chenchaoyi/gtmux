@@ -2067,7 +2067,8 @@ LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,sub
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
 MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,"AGY-BG-001,CBT-001"
 MAP-620b36d2077b,L1,reviewed implementation,internal/radar/agy_bg_test.go,98,reviewed-selector,TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask,False,"AGY-BG-001,CBT-001"
-MAP-a7a1fb94c48b,L1,reviewed implementation,internal/radar/agy_queued_test.go,8,reviewed-selector,TestAQM001ParseAgyQueuedMessages,False,AQM-001
+MAP-a7a1fb94c48b,L1,reviewed implementation,internal/radar/agy_queued_test.go,8,reviewed-selector,TestAQM001ParseAgyQueuedMessages,False,"AQM-001,CHP-001"
+MAP-a4c028d9b09f,L1,reviewed implementation,internal/radar/agy_queued_test.go,67,reviewed-selector,TestCHP001ParseAgyQueuedMessagesIgnoresScrollbackCitationsAndThoughts,False,"AQM-001,CHP-001"
 LEG-4d993460939a,L1,Go core / CLI / server,internal/radar/codex_idle_time_test.go,14,Test,TestCodexIdleMaintenanceDoesNotPromoteOldCompletion,False,legacy-not-retrospectively-reviewed
 LEG-2e444dfc9c9d,L1,Go core / CLI / server,internal/radar/codex_idle_time_test.go,20,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2e729e7c14cd,L1,Go core / CLI / server,internal/radar/codex_idle_time_test.go,72,Test,TestCodexIdleTimeCorrectionRequiresSettledMatchingSession,False,legacy-not-retrospectively-reviewed
@@ -3788,8 +3789,9 @@ MAP-b08f96dd2b62,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.ts
 MAP-a0929d9db228,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,372,reviewed-selector,"toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",False,"BRU-002,AUD-003"
 MAP-7211e53ded92,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,419,reviewed-selector,"never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",False,"BRU-002,AUD-003"
 MAP-87b43653126a,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,476,reviewed-selector,"allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",False,"BRU-002,AUD-003"
-MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,AGY-BG-001
-MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,AGY-BG-001
+MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,"AGY-BG-001,CHP-002"
+MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,"AGY-BG-001,CHP-002"
+MAP-596420700ef2,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,39,reviewed-selector,CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context,False,"AGY-BG-001,CHP-002"
 MAP-8af14b50c2bd,L1,reviewed implementation,mobileapp/src/screens/HQOverview.onHold.test.tsx,13,reviewed-selector,HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold,False,HCS-004
 MAP-7b1133d96020,L1,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,60,reviewed-selector,"HOB-002 Needs input cards inside HQOverview omit redundant Your reply needed stamp while preserving question, reason, and tap",False,HOB-002
 MAP-ce4b9f99f200,L1,RN / mobile harness,mobileapp/src/screens/HQResourceCards.test.tsx,71,reviewed-selector,"HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note",False,HOB-001
@@ -3976,6 +3978,7 @@ MAP-3136794a8381,L1,reviewed implementation,mobileapp/src/ui/ChatView.background
 MAP-123ba4bb00eb,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,81,reviewed-selector,"CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",False,CBT-002
 MAP-69ffb1b660d4,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,124,reviewed-selector,CBT-002 read-only background task bar renders as non-pressable View,False,CBT-002
 MAP-32c479f05777,L1,reviewed implementation,mobileapp/src/ui/ChatView.error.test.tsx,22,reviewed-selector,"TER-005 ChatView renders trailing error card with error_text, invokes Retry and View Terminal, and hides when cleared",False,TER-005
+MAP-e67a24f426f9,L1,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,99,reviewed-selector,CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent,False,CHP-003
 MAP-0ba7c8f984ef,L1,RN / mobile harness,mobileapp/src/ui/ChatView.liveElapsed.test.tsx,32,reviewed-selector,jest.clearAllTimers(),False,ENG-003
 MAP-73e750912d52,L1,reviewed implementation,mobileapp/src/ui/ChatView.queued.test.tsx,17,reviewed-selector,AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt,False,AQM-002
 MAP-cd7486f056d1,L1,reviewed implementation,mobileapp/src/ui/DiffModal.polish.test.tsx,46,reviewed-selector,"SPP-004 DiffModal adapts to light theme, enables selection, toggles expand/collapse, refreshes, and persists wrap",False,SPP-004

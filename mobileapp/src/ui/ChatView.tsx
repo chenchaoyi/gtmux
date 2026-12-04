@@ -852,7 +852,9 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
             {transform: [{translateY: controlsShift ?? 0}]},
           ]}>
           <TouchableOpacity testID={TestIds.detail.collapseAll} accessibilityRole="button" accessibilityLabel={collapsedAll ? (lang === 'zh' ? '展开全部' : 'Expand all') : (lang === 'zh' ? '折叠全部' : 'Collapse all')} onPress={collapsedAll ? expandAll : collapseAll} activeOpacity={0.7} hitSlop={hitSlop} style={styles.globalFold}>
-            <ChromeText style={styles.collapseBarText}>{collapsedAll ? (lang === 'zh' ? '展开全部' : 'Expand all') : (lang === 'zh' ? '折叠全部' : 'Collapse all')}</ChromeText>
+            <View testID="chat-collapse-pill" style={controlsTop !== undefined ? styles.collapseBarPill : undefined}>
+              <ChromeText style={styles.collapseBarText}>{collapsedAll ? (lang === 'zh' ? '展开全部' : 'Expand all') : (lang === 'zh' ? '折叠全部' : 'Collapse all')}</ChromeText>
+            </View>
           </TouchableOpacity>
         </Animated.View>
       )}
@@ -1111,6 +1113,14 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   earlierText: {fontSize: 12, color: pal.fg2, textAlign: 'center'},
   collapseBar: {flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4},
   collapseBarFloating: {position: 'absolute', right: 14, height: 44, zIndex: 2, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0},
+  collapseBarPill: {
+    backgroundColor: pal.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: pal.divider,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   collapseBarText: {fontSize: 12.5, color: readingColors(pal).link, fontWeight: '600'},
   // per-turn reply toggle shown while collapsed (chevron + preview).
   replyToggle: {alignSelf: 'flex-start', marginLeft: 35, paddingVertical: 3, maxWidth: '88%'},

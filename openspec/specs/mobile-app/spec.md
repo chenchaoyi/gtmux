@@ -2747,7 +2747,7 @@ Phone and iPad composers SHALL key drafts by server address, pane and agent sess
 
 ### Requirement: Global fold controls do not overprint messages
 
-The floating Collapse all control SHALL reserve a plain 44pt conversation-background strip, without a bordered or rounded button region, and initial content SHALL clear its bounds. It SHALL follow chrome translation and full-screen safe-area positioning. Fixed control text SHALL use the shared chrome scale cap independently of conversation text.
+The floating Collapse all control SHALL keep its outer 44pt bar transparent and pass-through (`pointerEvents="box-none"`) while wrapping its label in a compact opaque surface pill (`surface` fill with hairline divider border) so scrolled message glyphs never overprint the label, and initial content SHALL clear its bounds. It SHALL follow chrome translation and full-screen safe-area positioning. Fixed control text SHALL use the shared chrome scale cap independently of conversation text.
 
 #### Scenario: A long reply reaches the top edge
 

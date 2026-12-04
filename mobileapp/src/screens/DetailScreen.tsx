@@ -39,7 +39,7 @@ import {noteChatEchoReceipt, beginChatEcho, chatEchoRecorded, type PendingChatEc
 import {useApp} from '../state/AppContext';
 import {StatusBadge} from '../ui/StatusBadge';
 import {AgentAvatar} from '../ui/AgentAvatar';
-import {detailHeaderAlertBody, detailHeaderStatusText} from './detailHeaderBg';
+import {detailHeaderAlertBody, detailHeaderStatusText, detailHeaderSubtitle} from './detailHeaderBg';
 import {AnsiLine} from '../ui/ansi';
 import {MOBILE_SCROLLBACK_LINES, hasPaneOutput} from '../ui/term';
 import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
@@ -1043,7 +1043,10 @@ function PaneDetailView({
               <ChromeText allowFontScaling={false} style={[styles.backText, {color: pal.fg2}]}>‹</ChromeText>
             </TouchableOpacity>
           )}
-          <View style={styles.avatarWrap}>
+          <View
+            accessible
+            accessibilityLabel={[live.agent, detailHeaderStatusText(live, lang)].filter(Boolean).join(', ')}
+            style={styles.avatarWrap}>
             <AgentAvatar agent={live} size={26} radius={7} bg={pal.surface} fg={pal.fg2} border={pal.divider} />
             <View style={styles.headerBadge}>
               <StatusBadge status={live.status} size={15} errored={!!live.error} />
@@ -1070,7 +1073,7 @@ function PaneDetailView({
               {connDot !== null && <View style={[styles.liveDot, {backgroundColor: connDot}]} />}
               <ChromeText style={[styles.sub, {color: pal.fg3}]} numberOfLines={1}>
                 {connWord}
-                {[live.agent, detailHeaderStatusText(live, lang), secondary(live, lang)].filter(Boolean).join(' · ')}
+                {detailHeaderSubtitle(live, lang, secondary(live, lang))}
               </ChromeText>
             </View>
           </TouchableOpacity>
