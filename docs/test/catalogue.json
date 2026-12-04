@@ -44940,7 +44940,7 @@
       "sha256": "52a1c79abe21fb094d3ae9f517c1d5342b23103c77f1c6548c17046a8088e4b1"
     },
     "mobileapp/src/api/events.test.ts": {
-      "sha256": "733143c5797fd0822fc38d892f8afa09fca47f5491a0f4cb429fb7eeca4efaa6",
+      "sha256": "c30d14015f0b8f1cf4dffb9772c888e6e04f077b76a897d4933a954eb35dde95",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -44967,6 +44967,15 @@
           "name": "intentional unsubscribe ignores late stream errors, data and open callbacks",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-e25322eff310",
+          "line": 59,
+          "kind": "reviewed-selector",
+          "name": "SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPC-002"
         }
       ]
     },
@@ -46144,7 +46153,7 @@
       ]
     },
     "mobileapp/src/native/liveActivity.test.ts": {
-      "sha256": "da4f10028b15b861c0b08d8102ddc5d65f445c11b96962a98a3163e4f24fed5a",
+      "sha256": "d02ebd85f600e00705ebf3ff2eed8321e3016e7754ac4b7f4b6c83732f443566",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -46179,6 +46188,15 @@
           "name": "starts once, updates, and restarts on a new name",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-f0f013d1157d",
+          "line": 61,
+          "kind": "reviewed-selector",
+          "name": "SPC-001 LiveActivity.sync dedupes steady-state payloads, bounds field sizes, and backs off on start rejection",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPC-001"
         }
       ]
     },
@@ -50701,7 +50719,7 @@
       ]
     },
     "mobileapp/src/screens/detailChrome.test.ts": {
-      "sha256": "ae3a6fee2ccc9caaebea45a5de3d1dc582e1c80b8ca018258cc917c18e9561ae",
+      "sha256": "929a5e9a2843a411b9dc68f97c14bdb4845e822d364f452860f8413fa22c4298",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -50731,7 +50749,7 @@
         },
         {
           "id": "LEG-d81d1316d8a4",
-          "line": 54,
+          "line": 56,
           "kind": "it",
           "name": "pads the content by the chrome’s height, in BOTH layers",
           "dynamic": false,
@@ -50739,7 +50757,7 @@
         },
         {
           "id": "LEG-8de58270406c",
-          "line": 65,
+          "line": 67,
           "kind": "it",
           "name": "paints the chrome above the mode layers",
           "dynamic": false,
@@ -50747,7 +50765,7 @@
         },
         {
           "id": "LEG-f1e10dccde6d",
-          "line": 79,
+          "line": 81,
           "kind": "it",
           "name": "gives the floating chrome its own ground",
           "dynamic": false,
@@ -50755,7 +50773,7 @@
         },
         {
           "id": "LEG-1c6a6181835a",
-          "line": 88,
+          "line": 90,
           "kind": "it",
           "name": "keeps the question action above content when chrome folds, with one entry",
           "dynamic": false,
@@ -50763,7 +50781,7 @@
         },
         {
           "id": "LEG-6f910ca0d716",
-          "line": 99,
+          "line": 103,
           "kind": "it",
           "name": "keeps the mode toggle and the controls on ONE row",
           "dynamic": false,
@@ -50771,12 +50789,12 @@
         },
         {
           "id": "MAP-a510f24094ac",
-          "line": 106,
+          "line": 110,
           "kind": "reviewed-selector",
           "name": "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
           "dynamic": false,
           "layer": "L1",
-          "design": "PBI-005"
+          "design": "PBI-005,SPC-004"
         }
       ]
     },
@@ -54730,7 +54748,7 @@
       ]
     },
     "mobileapp/src/ui/ChatView.fullscreen.test.tsx": {
-      "sha256": "ae98b500405240a35c48ae69d3e27b84c01d53eba05761ad7f452f0643a4aedc",
+      "sha256": "e71a575b4dca33466586abdee1b1e56f67ed9a66821ce483832beb8772a7765e",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -54760,7 +54778,7 @@
         },
         {
           "id": "LEG-11abce5bfe4f",
-          "line": 85,
+          "line": 87,
           "kind": "test",
           "name": "entering and leaving full screen keeps the transform array valid for Android Fabric",
           "dynamic": false,
@@ -54768,12 +54786,12 @@
         },
         {
           "id": "MAP-e67a24f426f9",
-          "line": 99,
+          "line": 101,
           "kind": "reviewed-selector",
           "name": "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent",
           "dynamic": false,
           "layer": "L1",
-          "design": "CHP-003"
+          "design": "CHP-003,SPC-004"
         }
       ]
     },
@@ -70792,33 +70810,42 @@
       "cases": [
         {
           "id": "MAP-ea9a09cdf67e",
-          "line": 8,
+          "line": 9,
           "kind": "reviewed-selector",
           "name": "MCE-006 preserves raw query parameters and the paired file destination",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCE-006,ENG-003,CUA-002"
+          "design": "MCE-006,ENG-003,CUA-002,SPC-003"
         },
         {
           "id": "MAP-a90a965a020e",
-          "line": 8,
+          "line": 9,
           "kind": "reviewed-selector",
           "name": "MCE-006 preserves raw query parameters",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCE-006,ENG-003,CUA-002"
+          "design": "MCE-006,ENG-003,CUA-002,SPC-003"
         },
         {
           "id": "MAP-1297150c5806",
-          "line": 43,
+          "line": 44,
           "kind": "reviewed-selector",
           "name": "CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries",
           "dynamic": false,
           "layer": "L1",
-          "design": "MCE-006,ENG-003,CUA-002"
+          "design": "MCE-006,ENG-003,CUA-002,SPC-003"
+        },
+        {
+          "id": "MAP-cb4c2073bbaa",
+          "line": 85,
+          "kind": "reviewed-selector",
+          "name": "SPC-003 splits long consecutive selectable prose paragraphs into bounded chunks",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MCE-006,ENG-003,CUA-002,SPC-003"
         }
       ],
-      "sha256": "d7e19f75e2f2d3645993b47536e6078bc533994604a703444f003971948da3c3"
+      "sha256": "7645fa259065e81c89d46fffcd45f7f70c9cbb34f9a5389404e756e4fd877c74"
     },
     "mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx": {
       "layer": "L2",
@@ -76326,6 +76353,40 @@
         }
       ],
       "sha256": "267405043c686de1c3a6431eea53161455935854b2da0cf7de3ea431fe76e8cb"
+    },
+    "mobileapp/src/screens/SessionStability.test.tsx": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-0f0d1f276e1c",
+          "line": 19,
+          "kind": "reviewed-selector",
+          "name": "SPC-004 pauses /api/pane polling while idle in Chat mode and memoizes StatusBadge rotation interpolation",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SPC-004,SPC-005,SPC-006"
+        },
+        {
+          "id": "MAP-710d6ae0bf08",
+          "line": 98,
+          "kind": "reviewed-selector",
+          "name": "SPC-005 ScreenErrorBoundary catches render exceptions and recovers cleanly on Reload",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SPC-004,SPC-005,SPC-006"
+        },
+        {
+          "id": "MAP-a9b8a6b2ccfd",
+          "line": 132,
+          "kind": "reviewed-selector",
+          "name": "SPC-006 AlertBanner renders safely without SafeAreaProvider and AgentRow memoizes scale interpolation",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SPC-004,SPC-005,SPC-006"
+        }
+      ],
+      "sha256": "7f8724c9ee82c02ff0155e47986393cd14f3bd6d590f66fba79d7e89635a6a3e"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

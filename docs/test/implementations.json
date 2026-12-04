@@ -6028,12 +6028,14 @@
     "cases": [
       "MCE-006",
       "ENG-003",
-      "CUA-002"
+      "CUA-002",
+      "SPC-003"
     ],
     "selectors": [
       "MCE-006 preserves raw query parameters and the paired file destination",
       "MCE-006 preserves raw query parameters",
-      "CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries"
+      "CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries",
+      "SPC-003 splits long consecutive selectable prose paragraphs into bounded chunks"
     ]
   },
   "mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx": {
@@ -8351,10 +8353,12 @@
   },
   "mobileapp/src/ui/ChatView.fullscreen.test.tsx": {
     "cases": [
-      "CHP-003"
+      "CHP-003",
+      "SPC-004"
     ],
     "selectors": [
-      "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent"
+      "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent",
+      "the detail screen hands the chat the chrome height and its slide"
     ]
   },
   "mobileapp/scripts/hosted_delivery_test.py": {
@@ -8452,10 +8456,40 @@
   },
   "mobileapp/src/screens/detailChrome.test.ts": {
     "cases": [
-      "PBI-005"
+      "PBI-005",
+      "SPC-004"
     ],
     "selectors": [
-      "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409"
+      "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+    ]
+  },
+  "mobileapp/src/native/liveActivity.test.ts": {
+    "cases": [
+      "SPC-001"
+    ],
+    "selectors": [
+      "SPC-001 LiveActivity.sync dedupes steady-state payloads, bounds field sizes, and backs off on start rejection"
+    ]
+  },
+  "mobileapp/src/api/events.test.ts": {
+    "cases": [
+      "SPC-002"
+    ],
+    "selectors": [
+      "SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors"
+    ]
+  },
+  "mobileapp/src/screens/SessionStability.test.tsx": {
+    "cases": [
+      "SPC-004",
+      "SPC-005",
+      "SPC-006"
+    ],
+    "selectors": [
+      "SPC-004 pauses /api/pane polling while idle in Chat mode and memoizes StatusBadge rotation interpolation",
+      "SPC-005 ScreenErrorBoundary catches render exceptions and recovers cleanly on Reload",
+      "SPC-006 AlertBanner renders safely without SafeAreaProvider and AgentRow memoizes scale interpolation"
     ]
   },
   "internal/app/config_snapshots_test.go": {

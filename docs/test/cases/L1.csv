@@ -3528,6 +3528,7 @@ LEG-8ffc5536b2a3,L1,RN / mobile harness,mobileapp/src/api/clock.test.ts,58,test,
 LEG-e4ccbe92b909,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,23,test,"a refused stream reports the status the Mac answered with, and only that",False,legacy-not-retrospectively-reviewed
 LEG-fb700444ec3e,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,38,test,"an awake event asks for a server-mode re-read, and is harmless unhandled",False,legacy-not-retrospectively-reviewed
 LEG-e0457d0d24da,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,47,test,"intentional unsubscribe ignores late stream errors, data and open callbacks",False,legacy-not-retrospectively-reviewed
+MAP-e25322eff310,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,59,reviewed-selector,SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors,False,SPC-002
 LEG-5e72fc2ccb19,L1,RN / mobile harness,mobileapp/src/api/requestAbort.test.ts,3,test,only an observed signal abort is cancellation; marked deadlines remain timeouts,False,legacy-not-retrospectively-reviewed
 LEG-9317901a472a,L1,RN / mobile harness,mobileapp/src/api/requestAbort.test.ts,17,test,records the configured deadline independently of delayed JS execution,False,legacy-not-retrospectively-reviewed
 LEG-95727cbfc7d0,L1,RN / mobile harness,mobileapp/src/api/types.test.ts,4,it,decodes a fully populated agent,False,legacy-not-retrospectively-reviewed
@@ -3677,6 +3678,7 @@ LEG-dce86ed8e21a,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.t
 LEG-92eb494c7b7c,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,20,it,passes through the endpoint contract values,False,legacy-not-retrospectively-reviewed
 LEG-a3faeaa73c96,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,27,it,falls back to __DEV__ only when the constant is absent/garbage,False,legacy-not-retrospectively-reviewed
 LEG-fbb68134ab47,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,37,it,"starts once, updates, and restarts on a new name",False,legacy-not-retrospectively-reviewed
+MAP-f0f013d1157d,L1,RN / mobile harness,mobileapp/src/native/liveActivity.test.ts,61,reviewed-selector,"SPC-001 LiveActivity.sync dedupes steady-state payloads, bounds field sizes, and backs off on start rejection",False,SPC-001
 LEG-9030ae6dc8a2,L1,RN / mobile harness,mobileapp/src/pairing/deadline.test.ts,12,it,answers with the fallback once the time is up,False,legacy-not-retrospectively-reviewed
 LEG-2b40bd0206c4,L1,RN / mobile harness,mobileapp/src/pairing/deadline.test.ts,17,it,passes a value through,False,legacy-not-retrospectively-reviewed
 LEG-dfa6952fa888,L1,RN / mobile harness,mobileapp/src/pairing/deadline.test.ts,20,it,passes a rejection through,False,legacy-not-retrospectively-reviewed
@@ -3843,7 +3845,7 @@ MAP-51427de5650d,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,77,revi
 MAP-3623d2bfb110,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,60,reviewed-selector,"ignores URL percent-encodings, native agents, and captures errored-idle state",False,"BRU-001,AUD-003"
 MAP-2b0fa6d1eae7,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,106,reviewed-selector,caps child auto-expansion when many entries match a broad query and filters live panes,False,"BRU-001,AUD-003"
 MAP-e51f89ef8bda,L1,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,204,reviewed-selector,reads the shipped $lang legacy board example,False,HQBC-001
-MAP-a510f24094ac,L1,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,106,reviewed-selector,PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409,False,PBI-005
+MAP-a510f24094ac,L1,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,110,reviewed-selector,PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409,False,"PBI-005,SPC-004"
 MAP-4dfc41d98d20,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.semantics.test.ts,10,reviewed-selector,History API is current guidance rather than an explicit historical title,False,"KRDS-001,KRDS-002,KRDS-003"
 MAP-fea0656072e3,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.semantics.test.ts,17,reviewed-selector,a current peer section after History remains visible by default,False,"KRDS-001,KRDS-002,KRDS-003"
 MAP-deea1a99d411,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.semantics.test.ts,22,reviewed-selector,a multiline comment across the first blank stays hidden through actual Markdown parsing,False,"KRDS-001,KRDS-002,KRDS-003"
@@ -4008,13 +4010,14 @@ MAP-123ba4bb00eb,L1,reviewed implementation,mobileapp/src/ui/ChatView.background
 MAP-69ffb1b660d4,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,124,reviewed-selector,CBT-002 read-only background task bar renders as non-pressable View,False,"CBT-002,BG-SUB-005"
 MAP-84db3ffb07db,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,141,reviewed-selector,BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item,False,"CBT-002,BG-SUB-005"
 MAP-32c479f05777,L1,reviewed implementation,mobileapp/src/ui/ChatView.error.test.tsx,22,reviewed-selector,"TER-005 ChatView renders trailing error card with error_text, invokes Retry and View Terminal, and hides when cleared",False,TER-005
-MAP-e67a24f426f9,L1,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,99,reviewed-selector,CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent,False,CHP-003
+MAP-e67a24f426f9,L1,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,101,reviewed-selector,CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent,False,"CHP-003,SPC-004"
 MAP-0ba7c8f984ef,L1,RN / mobile harness,mobileapp/src/ui/ChatView.liveElapsed.test.tsx,32,reviewed-selector,jest.clearAllTimers(),False,ENG-003
 MAP-73e750912d52,L1,reviewed implementation,mobileapp/src/ui/ChatView.queued.test.tsx,17,reviewed-selector,AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt,False,AQM-002
 MAP-cd7486f056d1,L1,reviewed implementation,mobileapp/src/ui/DiffModal.polish.test.tsx,46,reviewed-selector,"SPP-004 DiffModal adapts to light theme, enables selection, toggles expand/collapse, refreshes, and persists wrap",False,SPP-004
 MAP-c9fb643dd616,L1,mobile:jest,mobileapp/src/ui/LiveTerminalModal.test.tsx,43,reviewed-selector,HTR-003 LiveTerminalModal polls live pane output and dispatches recovery keys,False,HTR-003
 MAP-d17546f317ae,L1,reviewed implementation,mobileapp/src/ui/LoadingUsage.test.ts,8,reviewed-selector,BLP-004 App-owned loading views share the brand engine instead of native ActivityIndicator,False,BLP-004
-MAP-1297150c5806,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,43,reviewed-selector,CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries,False,"MCE-006,ENG-003,CUA-002"
+MAP-1297150c5806,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,44,reviewed-selector,CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries,False,"MCE-006,ENG-003,CUA-002,SPC-003"
+MAP-cb4c2073bbaa,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,85,reviewed-selector,SPC-003 splits long consecutive selectable prose paragraphs into bounded chunks,False,"MCE-006,ENG-003,CUA-002,SPC-003"
 MAP-dc32bee72f1c,L1,reviewed implementation,mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx,8,reviewed-selector,MCE-007 requires strict external protocols,False,"MCE-007,ENG-003"
 MAP-05e57393ae1a,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,21,reviewed-selector,"routes Markdown links, inline code spans, and bare loopback URLs to openPreview while preserving external links and plain code",False,"LWP-004,AUD-002"
 MAP-93a1e8d10ed2,L1,mobile:jest,mobileapp/src/ui/MarkdownView.previewLinks.test.tsx,69,reviewed-selector,disables localhost preview links when openPreview is omitted (guest connections),False,"LWP-004,AUD-002"

@@ -999,6 +999,45 @@ function sameStringSet(a?: ReadonlySet<string>, b?: ReadonlySet<string>): boolea
   return true;
 }
 
+// Keep merged continuous-selection paragraph groups well below Metal's 16,384px
+// max GPU texture dimension (~5,461pt at @3x) so a single non-scrollable UITextView
+// never exhausts iOS backing-store memory.
+export const MAX_MERGED_PARAGRAPH_CHARS = 2400;
+const MAX_MERGED_PARAGRAPHS = 12;
+
+function inlineTextLength(nodes: Inline[]): number {
+  let len = 0;
+  for (const n of nodes) {
+    if ('s' in n && typeof n.s === 'string') len += n.s.length;
+    else if ('label' in n && typeof n.label === 'string') len += n.label.length;
+  }
+  return len;
+}
+
+export function groupMarkdownBlocks(blocks: Block[], continuous: boolean): Block[][] {
+  const groups: Block[][] = [];
+  let currentGroupChars = 0;
+  for (const block of blocks) {
+    const blockChars = block.t === 'p' ? inlineTextLength(block.spans) : 0;
+    const prev = groups.length ? groups[groups.length - 1] : null;
+    if (
+      continuous &&
+      block.t === 'p' &&
+      prev &&
+      prev.every(b => b.t === 'p') &&
+      prev.length < MAX_MERGED_PARAGRAPHS &&
+      currentGroupChars + blockChars <= MAX_MERGED_PARAGRAPH_CHARS
+    ) {
+      prev.push(block);
+      currentGroupChars += blockChars;
+    } else {
+      groups.push([block]);
+      currentGroupChars = blockChars;
+    }
+  }
+  return groups;
+}
+
 const MemoMarkdownBody = React.memo(
   function MarkdownBody({
     source,
@@ -1018,19 +1057,10 @@ const MemoMarkdownBody = React.memo(
   }: Props) {
     const blocks = React.useMemo(() => parseBlocks(source), [source]);
     const feedback = React.useContext(CopyFeedbackContext);
-    const continuous =
-      feedback && selectable && nativeRangeAvailable && !clampProse;
-    const groups: Block[][] = [];
-    for (const block of blocks) {
-      if (
-        continuous &&
-        block.t === 'p' &&
-        groups.length &&
-        groups[groups.length - 1].every(b => b.t === 'p')
-      )
-        groups[groups.length - 1].push(block);
-      else groups.push([block]);
-    }
+    const continuous = Boolean(
+      feedback && selectable && nativeRangeAvailable && !clampProse,
+    );
+    const groups = groupMarkdownBlocks(blocks, continuous);
     return (
       <RangeSourceContext.Provider value={source}>
         <View>

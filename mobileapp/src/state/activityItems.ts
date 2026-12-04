@@ -28,6 +28,14 @@ export interface ActivityTallySummary {
 }
 
 const MAX_ITEMS = 3;
+const MAX_WAITING_TITLE_CHARS = 120;
+const MAX_WAITING_SESSION_CHARS = 64;
+const MAX_ITEM_TITLE_CHARS = 96;
+
+function clampText(text: string, max: number): string {
+  if (text.length <= max) return text;
+  return text.slice(0, max - 1) + '…';
+}
 
 export function canonicalAgentKey(name?: string): string {
   const s = (name ?? '').trim().toLowerCase();
@@ -93,10 +101,10 @@ export function summarizeActivityTally(agents: Agent[]): ActivityTallySummary {
   runningRows.sort(byRecent);
 
   const top = waiters[0];
-  const waitingSession = top ? sessionOf(top) : '';
+  const waitingSession = top ? clampText(sessionOf(top), MAX_WAITING_SESSION_CHARS) : '';
   // Match Go events.go: leave waitingTitle empty when task is empty rather than
   // repeating the session name in both headline and subtitle.
-  const waitingTitle = top ? (top.task || '') : '';
+  const waitingTitle = top ? clampText(top.task || '', MAX_WAITING_TITLE_CHARS) : '';
   const waitingPane = top?.pane_id ?? '';
   const waitingAgent = top ? canonicalAgentKey(top.agent) : '';
 
@@ -111,7 +119,7 @@ export function summarizeActivityTally(agents: Agent[]): ActivityTallySummary {
   const items: ActivityItem[] = tagged.slice(0, MAX_ITEMS).map(({a, status}) => {
     const agentKey = canonicalAgentKey(a.agent);
     return {
-      title: a.task || sessionOf(a) || a.agent,
+      title: clampText(a.task || sessionOf(a) || a.agent, MAX_ITEM_TITLE_CHARS),
       status,
       since: a.since ?? 0,
       ...(a.pane_id ? {paneId: a.pane_id} : {}),

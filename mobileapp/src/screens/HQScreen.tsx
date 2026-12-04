@@ -5,6 +5,7 @@ import {newSendId} from '../api/sendId';
 import {noteChatEchoReceipt, beginChatEcho, chatEchoRecorded, type PendingChatEcho} from './pendingChatEcho';
 import type {SendDelivery} from '../ui/sendReceipt';
 import {HQWorkspaceView} from './HQWorkspaceView';
+import {ScreenErrorBoundary} from '../ui/ErrorBoundary';
 // HQ opens the shared matter overview when supported. HQConsoleView retains the
 // existing mediated input, live transcript, decisions and resource readers; it is
 // also the complete fallback for older servers. No direct worker send is added.
@@ -93,7 +94,12 @@ const HQ_ACTIVE_POLL_MS = 4000;
 const HQ_IDLE_POLL_MS = 8000;
 
 export function HQView(props: React.ComponentProps<typeof HQConsoleView>) {
-  return <HQWorkspaceView {...props} renderConsole={renderHQConsole} />;
+  const {pal, lang} = useApp();
+  return (
+    <ScreenErrorBoundary name="HQScreen" pal={pal} lang={lang} resetKey={props.agent.pane_id}>
+      <HQWorkspaceView {...props} renderConsole={renderHQConsole} />
+    </ScreenErrorBoundary>
+  );
 }
 const renderHQConsole = (props: React.ComponentProps<typeof HQConsoleView>) => <HQConsoleView {...props} />;
 
@@ -458,7 +464,22 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       ({turns: ts, reset, etag, unchanged, earlierAvailable: more, readOnlyHistory}) => {
         if (etagIdentity.current !== chatIdentity) return;
         etagRef.current = etag;
-        setChatRecord(previous => unchanged && previous.identity === chatIdentity ? {...previous, loaded: true, failed: false, associationFailed: false, earlierAvailable: !!more, readOnlyHistory} : {identity: chatIdentity, turns: ts, reset, includesEarlier: earlier > 0, loaded: true, earlierAvailable: !!more, readOnlyHistory});
+        setChatRecord(previous => {
+          if (unchanged && previous.identity === chatIdentity) {
+            const nextMore = !!more;
+            if (
+              previous.loaded &&
+              !previous.failed &&
+              !previous.associationFailed &&
+              previous.earlierAvailable === nextMore &&
+              previous.readOnlyHistory === readOnlyHistory
+            ) {
+              return previous;
+            }
+            return {...previous, loaded: true, failed: false, associationFailed: false, earlierAvailable: nextMore, readOnlyHistory};
+          }
+          return {identity: chatIdentity, turns: ts, reset, includesEarlier: earlier > 0, loaded: true, earlierAvailable: !!more, readOnlyHistory};
+        });
       }, {onError: error => {
         if (etagIdentity.current !== chatIdentity) return;
         const retryBinding = error instanceof ConversationReadError && error.status === 503;
@@ -1163,6 +1184,19 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     </>
   );
 
+  // Memoize native-driven interpolations so idle re-renders do not recreate Animated nodes.
+  const hqChromeOpacity = useMemo(
+    () => collapse.interpolate({inputRange: [0, 1], outputRange: [1, 0]}),
+    [collapse],
+  );
+  const hqChromeTranslateY = useMemo(
+    () => Animated.add(
+      collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]}),
+      zoneOffset.interpolate({inputRange: [0, Math.max(chromeH, 1)], outputRange: [0, -Math.max(chromeH, 1)], extrapolate: 'clamp'}),
+    ),
+    [collapse, zoneOffset, chromeH],
+  );
+
   // The keyboard avoider is the OUTERMOST view, above the SafeAreaView, as on Detail.
   // Nested inside it, RN measures the avoider's frame relative to its parent and so
   // under-pads by everything above it (the status-bar inset, here): the key row stopped
@@ -1235,15 +1269,10 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
           {
             // Opaque, because it FLOATS: the zone scrolls underneath it.
             backgroundColor: pal.bg,
-            opacity: collapse.interpolate({inputRange: [0, 1], outputRange: [1, 0]}),
+            opacity: hqChromeOpacity,
             // Two drivers, one at a time: the console's fold (collapse), or a top-anchored
             // zone's scroll offset (zoneOffset). The other is 0 whenever this one moves.
-            transform: [{
-              translateY: Animated.add(
-                collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]}),
-                zoneOffset.interpolate({inputRange: [0, Math.max(chromeH, 1)], outputRange: [0, -Math.max(chromeH, 1)], extrapolate: 'clamp'}),
-              ),
-            }],
+            transform: [{translateY: hqChromeTranslateY}],
           },
         ]}>
         {/* The header measures its NATURAL height on every layout while shown (not once):

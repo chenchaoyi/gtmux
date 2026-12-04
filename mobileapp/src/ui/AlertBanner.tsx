@@ -1,10 +1,12 @@
 import React from 'react';
 import {StyleSheet, TouchableOpacity} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {SafeAreaInsetsContext} from 'react-native-safe-area-context';
 import {Alert} from '../api/types';
 import {alertBannerColorKey, formatAlertBannerText} from '../push/deepLink';
 import {ChromeText} from './ChromeText';
 import {ERRORED_COLOR, StatusColor} from './theme';
+
+const ZERO_INSETS = {top: 0, right: 0, bottom: 0, left: 0};
 
 export function AlertBanner({
   alert,
@@ -17,7 +19,9 @@ export function AlertBanner({
   onPress?: (alert: Alert) => void;
   onDismiss: () => void;
 }) {
-  const insets = useSafeAreaInsets();
+  // Read the context directly with a zero fallback so an alert arriving outside or
+  // before SafeAreaProvider can never throw an uncaught fatal render exception.
+  const insets = React.useContext(SafeAreaInsetsContext) ?? ZERO_INSETS;
   const colorKey = alertBannerColorKey(alert.kind);
   const bg =
     colorKey === 'waiting'
