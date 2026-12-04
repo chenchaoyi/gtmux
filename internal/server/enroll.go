@@ -771,6 +771,9 @@ func (s *Server) handleEnroll(w http.ResponseWriter, r *http.Request) {
 	if name := strings.TrimSpace(s.cfg.ServerName); name != "" {
 		resp["serverName"] = name
 	}
+	if id := strings.TrimSpace(s.cfg.ServerID); id != "" {
+		resp["serverId"] = id
+	}
 	writeJSON(w, http.StatusOK, resp)
 }
 

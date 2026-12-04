@@ -3434,7 +3434,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -3693,7 +3693,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -5614,7 +5614,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
@@ -6518,11 +6518,13 @@
   "internal/prompt/prompt_test.go": {
     "cases": [
       "AGY-SEL-001",
-      "HTR-001"
+      "HTR-001",
+      "LAN-004"
     ],
     "selectors": [
       "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
-      "TestInlineBracketOptionsAndWaiting"
+      "TestInlineBracketOptionsAndWaiting",
+      "TestPromptHeadlineAndDigest"
     ]
   },
   "internal/radar/agy_wait_test.go": {
@@ -6572,20 +6574,24 @@
   },
   "relay-worker/src/index.test.ts": {
     "cases": [
-      "WKH-003"
+      "WKH-003",
+      "LAN-001"
     ],
     "selectors": [
       "relay validates APNs hex tokens strictly and accepts POST / alongside POST /push",
       "relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout",
-      "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits"
+      "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits",
+      "LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance"
     ]
   },
   "relay-worker/src/fcm.test.ts": {
     "cases": [
-      "WKH-003"
+      "WKH-003",
+      "LAN-001"
     ],
     "selectors": [
-      "client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502"
+      "client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502",
+      "LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata"
     ]
   },
   "relay/relay_test.go": {
@@ -6598,10 +6604,12 @@
   },
   "relay/apns_contract_test.go": {
     "cases": [
-      "WKH-004"
+      "WKH-004",
+      "LAN-001"
     ],
     "selectors": [
-      "TestAPNSContractRejectsNonHexTokensBeforeGateway"
+      "TestAPNSContractRejectsNonHexTokensBeforeGateway",
+      "TestLAN001_APNSLiveActivityAndAlertExtensions"
     ]
   },
   "relay/body_bounds_test.go": {
@@ -6614,10 +6622,12 @@
   },
   "relay/fcm_test.go": {
     "cases": [
-      "WKH-004"
+      "WKH-004",
+      "LAN-001"
     ],
     "selectors": [
-      "TestRelayFCMHandlerValidationAndUnconfiguredParity"
+      "TestRelayFCMHandlerValidationAndUnconfiguredParity",
+      "TestLAN001_FCMCollapseKeyAndRichMetadata"
     ]
   },
   "download-worker/test/service.test.mjs": {
@@ -8327,6 +8337,25 @@
     ],
     "selectors": [
       "test_ARP_003_hosted_ios_delivery_caches_read_only_downloads_not_derived_data"
+    ]
+  },
+  "internal/server/push_overhaul_test.go": {
+    "cases": [
+      "LAN-002",
+      "LAN-003"
+    ],
+    "selectors": [
+      "TestLiveActivityWaiterSortingAndHeadlineAlignment",
+      "TestLiveActivityLifecycleSerializationAndEnd",
+      "TestNotificationsIsolationBadgeDismissRenudgeAndError"
+    ]
+  },
+  "internal/app/push_overhaul_test.go": {
+    "cases": [
+      "LAN-004"
+    ],
+    "selectors": [
+      "TestOptionsBodyIncludesHeadlineAndPromptIDGuard"
     ]
   }
 }

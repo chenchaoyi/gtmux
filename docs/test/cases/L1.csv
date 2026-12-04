@@ -419,6 +419,7 @@ LEG-f3542ee21c1a,L1,Go core / CLI / server,internal/app/plainsend_test.go,61,Tes
 LEG-0ac309ef0587,L1,Go core / CLI / server,internal/app/plainsend_test.go,73,Test,TestKeystrokeTextShapes,False,legacy-not-retrospectively-reviewed
 LEG-ad07d1ebb5d9,L1,Go core / CLI / server,internal/app/profile_hooks_test.go,13,Test,TestProfileVersionProbeUsesBoundedKnownCLIOutput,False,legacy-not-retrospectively-reviewed
 LEG-7ffbf8810e09,L1,Go core / CLI / server,internal/app/profile_hooks_test.go,36,Test,TestProfileHookVersionGatesAndDowngrade,False,legacy-not-retrospectively-reviewed
+MAP-912d30202429,L1,go:internal,internal/app/push_overhaul_test.go,14,reviewed-selector,TestOptionsBodyIncludesHeadlineAndPromptIDGuard,False,LAN-004
 LEG-547b8c8f8228,L1,Go core / CLI / server,internal/app/qr_test.go,14,Test,TestPrintBrandQR,False,legacy-not-retrospectively-reviewed
 LEG-86e6bee05f51,L1,Go core / CLI / server,internal/app/qr_test.go,52,Test,TestTerminalQRUsesSmallerEC,False,legacy-not-retrospectively-reviewed
 LEG-0d2356e0742e,L1,Go core / CLI / server,internal/app/qr_test.go,69,Test,TestBuildGridEvenRows,False,legacy-not-retrospectively-reviewed
@@ -2037,8 +2038,9 @@ LEG-fb8bccc2fc27,L1,Go core / CLI / server,internal/prompt/prompt_test.go,453,Te
 LEG-fe58fc68d2e2,L1,Go core / CLI / server,internal/prompt/prompt_test.go,481,Test,TestParseOptions_ProseWithArrowIsNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-ac5c66648a95,L1,Go core / CLI / server,internal/prompt/prompt_test.go,492,Test,TestParseOptions_RealMenusStillParse,False,legacy-not-retrospectively-reviewed
 LEG-323818bd7f9a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,507,Test,TestSelectorLeads,False,legacy-not-retrospectively-reviewed
-MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001"
-MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001"
+MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004"
+MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004"
+MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004"
 LEG-800e5b255bfa,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,13,Test,TestIsStartupPicker,False,legacy-not-retrospectively-reviewed
 LEG-5a91cf2f426e,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,33,Test,TestIsStartupPicker_QuotedInScrollbackIsNotAPicker,False,legacy-not-retrospectively-reviewed
 LEG-904cb4d206e9,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,48,Test,TestIsStartupPicker_FaintTextIsNotChrome,False,legacy-not-retrospectively-reviewed
@@ -2304,6 +2306,9 @@ MAP-15110b3634bc,L1,go:internal,internal/server/preview_test.go,40,reviewed-sele
 MAP-9e4d34d81dfc,L1,go:internal,internal/server/preview_test.go,145,reviewed-selector,TestPreviewProxyAssetsRedirectsWebSocketAndIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
 MAP-65af79eb8b6c,L1,go:internal,internal/server/preview_test.go,361,reviewed-selector,TestPreviewHardeningBoundaryRedirectsAndProxyIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
 MAP-3d678d3ceae3,L1,go:internal,internal/server/preview_test.go,540,reviewed-selector,TestPreviewPathPrefixedTunnel,False,"LWP-001,LWP-002,AUD-001,LPP-001"
+MAP-4837682697c5,L1,go:internal,internal/server/push_overhaul_test.go,26,reviewed-selector,TestLiveActivityWaiterSortingAndHeadlineAlignment,False,"LAN-002,LAN-003"
+MAP-86fd10e974d7,L1,go:internal,internal/server/push_overhaul_test.go,77,reviewed-selector,TestLiveActivityLifecycleSerializationAndEnd,False,"LAN-002,LAN-003"
+MAP-5f2ee8dc7afb,L1,go:internal,internal/server/push_overhaul_test.go,228,reviewed-selector,TestNotificationsIsolationBadgeDismissRenudgeAndError,False,"LAN-002,LAN-003"
 MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1342,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
 MAP-64dc4ed231c5,L1,Browser,internal/server/web/app.test.cjs,1642,reviewed-selector,CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"
 MAP-0a95c0696f93,L1,Browser,internal/server/web/app.test.cjs,1695,reviewed-selector,SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003"

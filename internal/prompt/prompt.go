@@ -6,7 +6,10 @@
 package prompt
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/agents"
@@ -18,6 +21,83 @@ import (
 type Option struct {
 	N     int    `json:"n"`
 	Label string `json:"label"`
+}
+
+// PromptHeadline extracts the short question or tool-approval header line immediately
+// preceding the active numbered choice block so notifications show WHAT the user is
+// approving above `1. Yes / 2. No`. Returns "" when no live choice menu or header exists.
+func PromptHeadline(text string) string {
+	if len(ParseOptions(text)) == 0 {
+		return ""
+	}
+	lines := strings.Split(text, "\n")
+	startIdx := -1
+	want := 1
+	selected := false
+	for i, raw := range lines {
+		line := clean(raw)
+		m := numbered.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		glyph := selectorLeads(raw, promptGlyphs)
+		n := 0
+		for _, c := range m[1] {
+			n = n*10 + int(c-'0')
+		}
+		if n == 1 {
+			startIdx = i
+			want = 2
+			selected = glyph
+		} else if n == want {
+			want++
+			selected = selected || glyph
+		}
+	}
+	if !selected || startIdx <= 0 {
+		return ""
+	}
+	for i := startIdx - 1; i >= 0 && i >= startIdx-8; i-- {
+		cand := strings.TrimSpace(clean(lines[i]))
+		if cand == "" || isHeadlineChrome(cand) {
+			continue
+		}
+		runes := []rune(cand)
+		if len(runes) > 120 {
+			cand = strings.TrimSpace(string(runes[:119])) + "…"
+		}
+		return cand
+	}
+	return ""
+}
+
+func isHeadlineChrome(s string) bool {
+	lower := strings.ToLower(s)
+	if strings.HasPrefix(lower, "enter ") || strings.HasPrefix(lower, "esc ") ||
+		strings.HasPrefix(lower, "press enter") || strings.HasPrefix(lower, "↑/↓") ||
+		strings.HasPrefix(lower, "? for shortcuts") {
+		return true
+	}
+	for _, r := range s {
+		switch r {
+		case '─', '━', '═', '╭', '╮', '╰', '╯', '┌', '┐', '└', '┘', '│', '┃', '├', '┤', '-', '=', '_', ' ', '\t':
+			continue
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// PromptDigest computes a short deterministic identifier for a waiting pane's active
+// prompt so background quick-replies can verify the prompt has not changed before typing.
+func PromptDigest(pane string, since int64, body string) string {
+	trimmed := strings.TrimSpace(body)
+	if pane == "" && trimmed == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(pane + "\x00" + strconv.FormatInt(since, 10) + "\x00" + trimmed))
+	return fmt.Sprintf("%x", sum[:8])
 }
 
 // numbered matches a cleaned line like "1. Yes, proceed" → (1, "Yes, proceed").

@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1646 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1648 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4067 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2904 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4072 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2908 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -683,6 +683,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | KVB-001 | Bundle is 0600 armored age ciphertext with zero plaintext secret key; host A status records last_backup_at and method=file; short passphrase on backup and wrong passphrase on restore both fail cleanly; right passphrase restores the key and unlocks the encrypted entry on host B. |
 | KVB-002 | Stdout and stderr contain no AGE-SECRET-KEY-1 prefix; clipboard holds the key; scheduled clear receives only the SHA-256 hash and 45s delay; hash-checked clear wipes matching clipboard content and preserves replaced clipboard content. |
 | KVB-003 | Neither 1password nor pass argv contains AGE-SECRET-KEY-1 while stdin receives the recovery key; `.vault-meta.json` records each method; host B imports the key from clipboard, unlocks the encrypted entry, and clears the clipboard immediately. |
+| LAN-001 | Both implementations produce byte-identical payloads and headers for all new fields while omitting unset optional keys so legacy fixtures remain unchanged. |
+| LAN-002 | Headline always matches Items[0] (newest waiter); errored/bg/running and paneId/agent are bounded; rapid updates are serialized with source timestamps; end/empty sends DismissalDate; Forget drops activity+start tokens; Push-to-Start triggers event='start'; /api/push/tokens exposes activityFails and pushFails. |
+| LAN-003 | CollapseID includes server identity so %1 on two Macs never collides; working->idle with waiting==0 emits done without pushBadge(0); resolving a waiting pane emits Silent+DismissPane push; re-nudges step 5m->15m->30m and cap at 3; intents carry agentKey, serverId, threadId, interruptionLevel, expiration, and promptId. |
+| LAN-004 | optionsBody prepends the concise prompt headline above numbered options; POST /api/send succeeds when prompt_id matches or is omitted and returns 409 Conflict without typing when prompt_id mismatches. |
 | LBR-001 | Both surfaces keep the original viewport, frozen rows and 276-point height. A transient unconfirmed reader remains hidden until proof. |
 | LPV-001 | Pending historical Chat shows a real disclosure and its current-pane caption; raw output mounts only after expansion and uses a 220-point default viewport with up to 1,000 accessible rows; clearing the current pane capture discards the held history. No terminal output/disclosure for explicit desktop readOnly, native or missing pane. Existing input/read-only guidance and scope reset/retention semantics remain. |
 | LPV-002 | Old capture is absent immediately in the new Live scope; late A cannot replace B. Current B capture appears only after its read settles. Historical Chat send/keys/uploads remain disabled and no send is made. No additional poller is introduced. |

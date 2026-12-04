@@ -114,11 +114,42 @@ func fcmMessage(req pushRequest) (map[string]any, error) {
 	if req.CollapseID != "" {
 		data["collapseId"] = req.CollapseID
 	}
+	if req.ThreadID != "" {
+		data["threadId"] = req.ThreadID
+	}
+	if req.InterruptionLevel != "" {
+		data["interruptionLevel"] = req.InterruptionLevel
+	}
+	if req.AgentKey != "" {
+		data["agentKey"] = req.AgentKey
+	}
+	if req.ServerID != "" {
+		data["serverId"] = req.ServerID
+	}
+	if req.SessionID != "" {
+		data["sessionId"] = req.SessionID
+	}
+	if req.HomeID != "" {
+		data["homeId"] = req.HomeID
+	}
+	if req.PromptID != "" {
+		data["promptId"] = req.PromptID
+	}
+	if req.ErrorText != "" {
+		data["errorText"] = req.ErrorText
+	}
+	if req.DismissPane != "" {
+		data["dismissPane"] = req.DismissPane
+	}
 	priority, ttl := "HIGH", "120s"
 	if req.Silent {
 		priority, ttl = "NORMAL", "300s"
 	}
-	message := map[string]any{"message": map[string]any{"token": req.Token, "data": data, "android": map[string]string{"priority": priority, "ttl": ttl}}}
+	android := map[string]string{"priority": priority, "ttl": ttl}
+	if req.CollapseID != "" {
+		android["collapse_key"] = req.CollapseID
+	}
+	message := map[string]any{"message": map[string]any{"token": req.Token, "data": data, "android": android}}
 	encoded, _ := json.Marshal(message)
 	if len(encoded) > 4096 {
 		return nil, &fcmValidationError{msg: "FCM payload is too large"}

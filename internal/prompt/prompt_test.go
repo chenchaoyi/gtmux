@@ -627,3 +627,30 @@ func TestInlineBracketOptionsAndWaiting(t *testing.T) {
 		}
 	}
 }
+
+func TestPromptHeadlineAndDigest(t *testing.T) {
+	frame := strings.Join([]string{
+		"────────────────────────────────────────────",
+		"│ \x1b[1mRun bash command: npm test --watch=false\x1b[0m",
+		"│ Do you want to allow this command?",
+		"",
+		"  ❯ 1. Yes",
+		"    2. Yes, allow during session",
+		"    3. No",
+	}, "\n")
+	head := PromptHeadline(frame)
+	if head != "Do you want to allow this command?" {
+		t.Fatalf("PromptHeadline = %q, want %q", head, "Do you want to allow this command?")
+	}
+
+	d1 := PromptDigest("%7", 1700000100, "Do you want to allow?\n1. Yes\n2. No")
+	d2 := PromptDigest("%7", 1700000100, "Do you want to allow?\n1. Yes\n2. No")
+	d3 := PromptDigest("%7", 1700000105, "Do you want to allow?\n1. Yes\n2. No")
+	d4 := PromptDigest("%7", 1700000100, "Delete database?\n1. Yes\n2. No")
+	if d1 == "" || d1 != d2 {
+		t.Fatalf("expected deterministic non-empty digest: %q vs %q", d1, d2)
+	}
+	if d1 == d3 || d1 == d4 {
+		t.Fatalf("expected digest to change when since or body changes: %q %q %q", d1, d3, d4)
+	}
+}

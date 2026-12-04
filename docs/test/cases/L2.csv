@@ -2800,10 +2800,11 @@ LEG-aab5aceea630,L2,RN / mobile harness,mobileapp/src/ui/useModalDismiss.test.ts
 MAP-5ecd0bde4943,L2,reviewed implementation,mobileapp/src/ui/useSendRecovery.test.tsx,10,reviewed-selector,"SFR-005 retry is synchronous, keeps its record visible and cannot replay a settled action",False,SFR-005
 MAP-08699e656120,L2,reviewed implementation,mobileapp/src/ui/useSendRecovery.test.tsx,26,reviewed-selector,SFR-005 edits once and captured actions cannot cross a changed client or ABA scope,False,SFR-005
 LEG-18bbe205ead8,L2,Worker,relay-worker/src/fcm.test.ts,8,test,`FCM contract: ${row.name}`,True,legacy-not-retrospectively-reviewed
-LEG-71aba9531bf9,L2,Worker,relay-worker/src/fcm.test.ts,9,test,"Android never falls through to APNs, including missing FCM config",False,legacy-not-retrospectively-reviewed
-LEG-d69d7e5c069d,L2,Worker,relay-worker/src/fcm.test.ts,20,test,"unsupported activities, oversized bodies and malformed credentials fail closed",False,legacy-not-retrospectively-reviewed
-LEG-5337b4735cca,L2,Worker,relay-worker/src/fcm.test.ts,47,test,"FCM signs scoped RS256 assertions, caches OAuth and normalizes revoked tokens",False,legacy-not-retrospectively-reviewed
-MAP-dd004a40f53a,L2,Worker,relay-worker/src/fcm.test.ts,26,reviewed-selector,client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502,False,WKH-003
+LEG-71aba9531bf9,L2,Worker,relay-worker/src/fcm.test.ts,34,test,"Android never falls through to APNs, including missing FCM config",False,legacy-not-retrospectively-reviewed
+LEG-d69d7e5c069d,L2,Worker,relay-worker/src/fcm.test.ts,45,test,"unsupported activities, oversized bodies and malformed credentials fail closed",False,legacy-not-retrospectively-reviewed
+LEG-5337b4735cca,L2,Worker,relay-worker/src/fcm.test.ts,72,test,"FCM signs scoped RS256 assertions, caches OAuth and normalizes revoked tokens",False,legacy-not-retrospectively-reviewed
+MAP-dd004a40f53a,L2,Worker,relay-worker/src/fcm.test.ts,51,reviewed-selector,client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502,False,"WKH-003,LAN-001"
+MAP-9a1490022c80,L2,Worker,relay-worker/src/fcm.test.ts,9,reviewed-selector,"LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata",False,"WKH-003,LAN-001"
 LEG-b0f696691fdf,L2,Worker,relay-worker/src/index.test.ts,18,test,waiting alert → quick-reply category + mutable-content + routing fields,False,legacy-not-retrospectively-reviewed
 LEG-5e51c3095d37,L2,Worker,relay-worker/src/index.test.ts,42,test,non-waiting alert (done) → NO quick-reply category,False,legacy-not-retrospectively-reviewed
 LEG-5c4318bf80af,L2,Worker,relay-worker/src/index.test.ts,49,test,"silent badge-sync → content-available only, background priority, no alert",False,legacy-not-retrospectively-reviewed
@@ -2811,20 +2812,23 @@ LEG-e97ff79fc330,L2,Worker,relay-worker/src/index.test.ts,64,test,badge rides al
 LEG-640cea680e02,L2,Worker,relay-worker/src/index.test.ts,69,test,empty optionals default cleanly (no undefined leaks in the wire body),False,legacy-not-retrospectively-reviewed
 LEG-14d8300f2e11,L2,Worker,relay-worker/src/index.test.ts,79,test,live activity → timestamp + event + content-state + stale-date,False,legacy-not-retrospectively-reviewed
 LEG-4069af73c90d,L2,Worker,relay-worker/src/index.test.ts,92,test,live activity without a stale-date omits the key (no undefined leak),False,legacy-not-retrospectively-reviewed
-LEG-27fc550de261,L2,Worker,relay-worker/src/index.test.ts,133,test,relay rejects missing configuration and oversized or invalid objects before provider work,False,legacy-not-retrospectively-reviewed
-MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,151,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,WKH-003
-MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,203,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,WKH-003
-MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,238,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,WKH-003
+LEG-27fc550de261,L2,Worker,relay-worker/src/index.test.ts,155,test,relay rejects missing configuration and oversized or invalid objects before provider work,False,legacy-not-retrospectively-reviewed
+MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,173,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,"WKH-003,LAN-001"
+MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,225,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,"WKH-003,LAN-001"
+MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,260,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,"WKH-003,LAN-001"
+MAP-5c97d57199a5,L2,Worker,relay-worker/src/index.test.ts,98,reviewed-selector,"LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",False,"WKH-003,LAN-001"
 LEG-dfdc728c020a,L2,Go core / CLI / server,relay/apns_contract_test.go,53,Test,TestGoRelayRetiresAPNSGoneThroughRealClient,False,legacy-not-retrospectively-reviewed
 LEG-34dbe5bdf8e7,L2,Go core / CLI / server,relay/apns_contract_test.go,73,Test,TestAPNSLiveActivityUsesDedicatedWireType,False,legacy-not-retrospectively-reviewed
-MAP-901ee22b4503,L2,Go core / CLI / server,relay/apns_contract_test.go,106,reviewed-selector,TestAPNSContractRejectsNonHexTokensBeforeGateway,False,WKH-004
+MAP-901ee22b4503,L2,Go core / CLI / server,relay/apns_contract_test.go,106,reviewed-selector,TestAPNSContractRejectsNonHexTokensBeforeGateway,False,"WKH-004,LAN-001"
+MAP-ddf6a83b68b6,L2,Go core / CLI / server,relay/apns_contract_test.go,128,reviewed-selector,TestLAN001_APNSLiveActivityAndAlertExtensions,False,"WKH-004,LAN-001"
 LEG-8d579de9557c,L2,Go core / CLI / server,relay/body_bounds_test.go,10,Test,TestRelayMissingCredentialFailsClosedWithHealthAvailable,False,legacy-not-retrospectively-reviewed
 LEG-0b084245d668,L2,Go core / CLI / server,relay/body_bounds_test.go,22,Test,TestRelayRejectsLargeOrTrailingBodyBeforeProvider,False,legacy-not-retrospectively-reviewed
 LEG-5e09c8438ca5,L2,Go core / CLI / server,relay/body_bounds_test.go,35,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-b08be47a801f,L2,Go core / CLI / server,relay/body_bounds_test.go,55,Test,TestRelayAuthenticatesBeforeOpeningBody,False,legacy-not-retrospectively-reviewed
 MAP-944094bdd521,L2,Go core / CLI / server,relay/body_bounds_test.go,64,reviewed-selector,TestRelayRootEndpointSharesBodyAndAuthBounds,False,WKH-004
 LEG-c70164e9d22d,L2,Go core / CLI / server,relay/fcm_test.go,50,Test,TestFCMOAuthAndDelivery,False,legacy-not-retrospectively-reviewed
-MAP-616851bd596c,L2,Go core / CLI / server,relay/fcm_test.go,139,reviewed-selector,TestRelayFCMHandlerValidationAndUnconfiguredParity,False,WKH-004
+MAP-616851bd596c,L2,Go core / CLI / server,relay/fcm_test.go,139,reviewed-selector,TestRelayFCMHandlerValidationAndUnconfiguredParity,False,"WKH-004,LAN-001"
+MAP-d73d615566a3,L2,Go core / CLI / server,relay/fcm_test.go,168,reviewed-selector,TestLAN001_FCMCollapseKeyAndRichMetadata,False,"WKH-004,LAN-001"
 LEG-e04c0b1b373e,L2,Go core / CLI / server,relay/relay_test.go,49,Test,TestRelayPush,False,legacy-not-retrospectively-reviewed
 LEG-830df1204b31,L2,Go core / CLI / server,relay/relay_test.go,131,Test,TestAPNSPush,False,legacy-not-retrospectively-reviewed
 LEG-3adbdca9096b,L2,Go core / CLI / server,relay/relay_test.go,161,Test,TestAPNSSilentBadge,False,legacy-not-retrospectively-reviewed

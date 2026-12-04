@@ -164,3 +164,29 @@ func TestRelayFCMHandlerValidationAndUnconfiguredParity(t *testing.T) {
 		t.Fatal("invalid FCM intent reached pusher")
 	}
 }
+
+func TestLAN001_FCMCollapseKeyAndRichMetadata(t *testing.T) {
+	msg, err := fcmMessage(pushRequest{
+		Token:      "synthetic-fcm-token",
+		Kind:       "error",
+		Title:      "Codex",
+		Body:       "rate limit",
+		Subtitle:   "Mac A",
+		Pane:       "%2",
+		CollapseID: "srvA:%2",
+		ThreadID:   "srvA",
+		AgentKey:   "codex",
+		ServerID:   "srvA",
+		PromptID:   "pr1",
+		ErrorText:  "rate limit",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	inner := msg["message"].(map[string]any)
+	android := inner["android"].(map[string]string)
+	data := inner["data"].(map[string]string)
+	if android["collapse_key"] != "srvA:%2" || data["kind"] != "error" || data["agentKey"] != "codex" || data["promptId"] != "pr1" {
+		t.Fatalf("unexpected FCM message: %#v", msg)
+	}
+}

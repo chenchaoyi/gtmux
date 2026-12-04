@@ -492,9 +492,15 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		relayURL, relayToken = resolveRelay()
 	}
 	displayName := serverDisplayName(explicitName...)
+	serverID := resolveServerID()
+	deps.Host = func() any { return serveHostInfoWithID(serverID) }
+	deps.CheckPromptID = func(pane, promptID string) bool {
+		return checkWaitingPromptID(pane, promptID, serveAgentStatuses, deps.PaneText)
+	}
 	relay := server.NewHTTPRelay(relayURL, relayToken)
 	deps.Push = server.NewPushManager(relay, loadPushTokens(), savePushTokens, displayName,
 		func(a server.Alert) (string, string, int) { return pushCopy(a, deps.PaneText) })
+	deps.Push.SetServerID(serverID)
 
 	// Per-device enrollment: a phone pairs via a short-lived code for its own
 	// token (revocable, and the QR stops being a lasting credential). The master
@@ -516,7 +522,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 	deps.Enroll.MigrateGuestScopes(st.ViewPanes, st.Panes)
 	deps.Share.OnBroadcast(deps.Enroll.BroadcastGuestScopes)
 
-	srv := server.New(server.Config{Addr: addr, Token: token, ServerName: displayName}, deps)
+	srv := server.New(server.Config{Addr: addr, Token: token, ServerName: displayName, ServerID: serverID}, deps)
 	deps.Push.SetStatusSource(serveCachedAgentStatuses)
 	return srv
 }
@@ -796,11 +802,58 @@ func optionsBody(pane string, paneText func(string) (string, bool)) (string, int
 	if len(opts) == 0 {
 		return "", 0
 	}
-	parts := make([]string, 0, len(opts))
+	parts := make([]string, 0, len(opts)+1)
+	if head := prompt.PromptHeadline(text); head != "" {
+		parts = append(parts, head)
+	}
 	for _, o := range opts {
 		parts = append(parts, fmt.Sprintf("%d. %s", o.N, o.Label))
 	}
 	return strings.Join(parts, "\n"), len(opts)
+}
+
+// checkWaitingPromptID confirms that `pane` is still waiting on the exact prompt
+// that produced `promptID`, preventing a stale notification quick-reply from
+// typing into a different question or an active turn.
+func checkWaitingPromptID(pane, promptID string, statuses func() []server.AgentStatus, paneText func(string) (string, bool)) bool {
+	if pane == "" || promptID == "" || statuses == nil {
+		return false
+	}
+	for _, s := range statuses() {
+		if s.PaneID != pane {
+			continue
+		}
+		if s.Status != "waiting" {
+			return false
+		}
+		body, n := optionsBody(pane, paneText)
+		if n <= 0 {
+			body = ""
+		}
+		return prompt.PromptDigest(pane, s.Since, body) == promptID
+	}
+	return false
+}
+
+// resolveServerID returns a stable, non-secret per-host identifier persisted in
+// ~/.config/gtmux/server-id (16 hex chars). Used to disambiguate push routing,
+// collapse-ids, notification threads, and Live Activities across hosts sharing a
+// display name.
+func resolveServerID() string {
+	path := filepath.Join(state.ConfigDir(), "server-id")
+	if b, err := os.ReadFile(path); err == nil {
+		if id := strings.TrimSpace(string(b)); id != "" {
+			return id
+		}
+	}
+	id := randToken()
+	if len(id) > 16 {
+		id = id[:16]
+	}
+	if err := state.MkdirAll(filepath.Dir(path), 0o700); err == nil {
+		_ = state.WriteFile(path, []byte(id+"\n"), 0o600)
+	}
+	return id
 }
 
 // resolveServeToken returns the explicit flag token, or a persistent one from
@@ -1595,10 +1648,15 @@ type hostJSON struct {
 	hostinfo.Info
 	GtmuxVersion string `json:"gtmux_version"`
 	ServeStarted int64  `json:"serve_started"`
+	ServerID     string `json:"server_id,omitempty"`
 }
 
 func serveHostInfo() any {
-	return hostJSON{Info: hostinfo.Get(tmux.Bin), GtmuxVersion: Version, ServeStarted: serveStarted}
+	return serveHostInfoWithID(resolveServerID())
+}
+
+func serveHostInfoWithID(serverID string) any {
+	return hostJSON{Info: hostinfo.Get(tmux.Bin), GtmuxVersion: Version, ServeStarted: serveStarted, ServerID: serverID}
 }
 
 // serveAgentStatuses is the SSE loop's lean agent snapshot. Like /api/agents it is taken
@@ -1626,6 +1684,7 @@ func agentStatusesFromPanes(panes []radar.Pane) []server.AgentStatus {
 		}
 		out = append(out, server.AgentStatus{
 			FollowRevision: revision, PaneID: p.PaneID, Agent: p.Agent, Loc: p.Loc, Task: p.Task, Status: p.Status,
+			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText,
 			EndReason: p.EndReason, Errored: p.Errored, ErrorText: p.ErrorText, Confirmed: p.Confirmed, CompletionID: p.CompletionID, CompletedAt: p.CompletedAt, Instance: p.Instance,
 			Since: p.Since, Role: p.Role(), SessionID: p.NativeSessionID(), HomeID: p.NativeHomeID(), Client: p.DesktopClient(), StatusOnly: p.StatusOnlyDesktop(), Notify: p.DesktopNotifications(),
 		})

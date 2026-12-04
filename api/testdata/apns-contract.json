@@ -139,5 +139,158 @@
       "content-type": "application/json",
       "apns-priority": "10"
     }
+  },
+  {
+    "name": "live start with push-to-start attributes and source timestamp",
+    "now": 1700000000,
+    "intent": {
+      "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "liveActivity": true,
+      "event": "start",
+      "timestamp": 1699999995,
+      "priority": 10,
+      "relevanceScore": 100,
+      "attributesType": "GtmuxActivityAttributes",
+      "attributes": {
+        "title": "gtmux",
+        "server": "Test Mac"
+      },
+      "contentState": {
+        "waiting": 1,
+        "errored": 0,
+        "bg": 1
+      },
+      "staleDate": 1700002400
+    },
+    "payload": {
+      "aps": {
+        "timestamp": 1699999995,
+        "event": "start",
+        "attributes-type": "GtmuxActivityAttributes",
+        "attributes": {
+          "title": "gtmux",
+          "server": "Test Mac"
+        },
+        "content-state": {
+          "waiting": 1,
+          "errored": 0,
+          "bg": 1
+        },
+        "stale-date": 1700002400,
+        "relevance-score": 100
+      }
+    },
+    "headers": {
+      "authorization": "bearer jwt-abc",
+      "apns-topic": "com.gtmux.app.push-type.liveactivity",
+      "apns-push-type": "liveactivity",
+      "content-type": "application/json",
+      "apns-priority": "10"
+    }
+  },
+  {
+    "name": "live end immediate dismissal with priority 5",
+    "now": 1700000000,
+    "intent": {
+      "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "liveActivity": true,
+      "event": "end",
+      "dismissalDate": 1700000000,
+      "priority": 5
+    },
+    "payload": {
+      "aps": {
+        "timestamp": 1700000000,
+        "event": "end",
+        "content-state": {},
+        "dismissal-date": 1700000000
+      }
+    },
+    "headers": {
+      "authorization": "bearer jwt-abc",
+      "apns-topic": "com.gtmux.app.push-type.liveactivity",
+      "apns-push-type": "liveactivity",
+      "content-type": "application/json",
+      "apns-priority": "5"
+    }
+  },
+  {
+    "name": "rich error alert with thread, interruption-level, expiration, and metadata",
+    "now": 1700000000,
+    "intent": {
+      "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "kind": "error",
+      "title": "Antigravity",
+      "body": "quota exceeded",
+      "subtitle": "Test Mac",
+      "pane": "%12",
+      "collapseId": "srv1:%12",
+      "threadId": "srv1",
+      "interruptionLevel": "active",
+      "expiration": 1700000300,
+      "agentKey": "agy",
+      "serverId": "srv1",
+      "errorText": "quota exceeded"
+    },
+    "payload": {
+      "aps": {
+        "alert": {
+          "title": "Antigravity",
+          "body": "quota exceeded",
+          "subtitle": "Test Mac"
+        },
+        "sound": "default",
+        "mutable-content": 1,
+        "thread-id": "srv1",
+        "interruption-level": "active"
+      },
+      "pane": "%12",
+      "kind": "error",
+      "server": "Test Mac",
+      "agentKey": "agy",
+      "serverId": "srv1",
+      "errorText": "quota exceeded"
+    },
+    "headers": {
+      "authorization": "bearer jwt-abc",
+      "apns-topic": "com.gtmux.app",
+      "apns-push-type": "alert",
+      "content-type": "application/json",
+      "apns-collapse-id": "srv1:%12",
+      "apns-expiration": "1700000300"
+    }
+  },
+  {
+    "name": "silent targeted waiting dismiss",
+    "now": 1700000000,
+    "intent": {
+      "token": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "silent": true,
+      "subtitle": "Test Mac",
+      "serverId": "srv1",
+      "pane": "%12",
+      "dismissPane": "%12",
+      "collapseId": "srv1:%12",
+      "expiration": 1700000120
+    },
+    "payload": {
+      "aps": {
+        "content-available": 1
+      },
+      "pane": "%12",
+      "kind": "",
+      "server": "Test Mac",
+      "serverId": "srv1",
+      "dismissPane": "%12"
+    },
+    "headers": {
+      "authorization": "bearer jwt-abc",
+      "apns-topic": "com.gtmux.app",
+      "apns-push-type": "background",
+      "content-type": "application/json",
+      "apns-priority": "5",
+      "apns-collapse-id": "srv1:%12",
+      "apns-expiration": "1700000120"
+    }
   }
 ]

@@ -9,11 +9,13 @@ import (
 	"io"
 	"net/http"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/prompt"
 	"github.com/chenchaoyi/gtmux/internal/sessionpolicy"
 )
 
@@ -45,6 +47,9 @@ type DeviceToken struct {
 	// registered again, which the owner's app does on launch, on returning to the
 	// foreground and on a settings change; a share link can no longer register.
 	Origin string `json:"origin,omitempty"`
+	// ActivityStartToken is the iOS 17.2+ ActivityKit push-to-start token persisted per
+	// device so the server can start a Live Activity remotely even after app kill or restart.
+	ActivityStartToken string `json:"activityStartToken,omitempty"`
 }
 
 // originMaster marks a token registered with the serve's own token; see DeviceToken.Origin.
@@ -92,22 +97,36 @@ type PushIntent struct {
 	// A POINTER on purpose: absent (an older Mac that cannot count) must stay
 	// distinguishable from 0 (a new Mac saying "no parseable menu — offer no buttons").
 	Options *int `json:"options,omitempty"`
-	// Live Activity push-to-update: when set, Token is the activity push token and
-	// ContentState replaces the lock-screen activity's state (even app-killed).
-	LiveActivity bool           `json:"liveActivity,omitempty"`
-	Event        string         `json:"event,omitempty"` // "update" | "end"
-	ContentState map[string]any `json:"contentState,omitempty"`
-	// StaleDate (unix seconds) is when iOS should consider a Live Activity update
-	// STALE — after which the widget dims to an "offline" state. Refreshed on every
-	// push + a periodic heartbeat, so a dead server (no more pushes) lets the card go
-	// stale on its own instead of showing a frozen tally forever. Live Activity only.
-	StaleDate int64 `json:"staleDate,omitempty"`
-	// Silent badge/dismiss sync (6a): a content-available push (no alert) that keeps
-	// the app-icon badge correct on every device and collapses a resolved agent's
-	// banner. Badge is the absolute waiting count; CollapseID is the agent's pane.
-	Silent     bool   `json:"silent,omitempty"`
-	Badge      *int   `json:"badge,omitempty"`
-	CollapseID string `json:"collapseId,omitempty"`
+	// Live Activity push-to-start/update/end: when set, Token is the activity push token
+	// (or iOS 17.2+ push-to-start token when Event == "start").
+	LiveActivity   bool           `json:"liveActivity,omitempty"`
+	Event          string         `json:"event,omitempty"` // "start" | "update" | "end"
+	ContentState   map[string]any `json:"contentState,omitempty"`
+	StaleDate      int64          `json:"staleDate,omitempty"`
+	DismissalDate  int64          `json:"dismissalDate,omitempty"`
+	Timestamp      int64          `json:"timestamp,omitempty"`
+	Priority       int            `json:"priority,omitempty"` // 5 (keepalive) or 10 (urgent)
+	RelevanceScore *float64       `json:"relevanceScore,omitempty"`
+	AttributesType string         `json:"attributesType,omitempty"`
+	Attributes     map[string]any `json:"attributes,omitempty"`
+	Alert          map[string]any `json:"alert,omitempty"`
+	// Silent badge/dismiss sync: a content-available push (no alert) that keeps
+	// the app-icon badge correct on every device and dismisses a resolved agent's
+	// banner. Badge is the absolute waiting count; CollapseID is server-scoped.
+	Silent            bool   `json:"silent,omitempty"`
+	Badge             *int   `json:"badge,omitempty"`
+	CollapseID        string `json:"collapseId,omitempty"`
+	ThreadID          string `json:"threadId,omitempty"`
+	InterruptionLevel string `json:"interruptionLevel,omitempty"`
+	Expiration        int64  `json:"expiration,omitempty"`
+	Sound             string `json:"sound,omitempty"`
+	AgentKey          string `json:"agentKey,omitempty"`
+	ServerID          string `json:"serverId,omitempty"`
+	SessionID         string `json:"sessionId,omitempty"`
+	HomeID            string `json:"homeId,omitempty"`
+	PromptID          string `json:"promptId,omitempty"`
+	ErrorText         string `json:"errorText,omitempty"`
+	DismissPane       string `json:"dismissPane,omitempty"`
 }
 
 // Relay forwards a push intent onward to the push gateway (APNs/FCM/HMS). The
@@ -144,8 +163,18 @@ type PushManager struct {
 	lastPushAt int64
 	// A push that did not land. Counted rather than alerted: one failure on a phone in
 	// a lift is ordinary; a count that keeps climbing is a channel that has stopped.
-	activityFails int
-	lastFailAt    int64
+	activityFails  int
+	lastFailAt     int64
+	pushFails      int
+	lastPushFailAt int64
+	// lastBadgeWaiting tracks the last waiting count pushed via silent badge sync so
+	// working/idle flips with unchanged Waiting (especially 0->0) never emit redundant
+	// silent badge=0 pushes that wipe Android done banners or clobber multi-host badges.
+	lastBadgeWaiting int
+	// Per-token serialized + coalesced Live Activity queues (latest pending intent wins).
+	actQueues map[string]*actTokenQueue
+	// Per-device Push-to-Start cooldown (unix seconds) so active fleets don't spam starts.
+	startCooldown map[string]int64
 	// statusSource is checked immediately before a done push leaves the Mac. A pane
 	// can start a new turn after the hub queued the prior completion alert; sending
 	// that queued alert would make the phone report a finished task that is running.
@@ -159,6 +188,40 @@ type PushManager struct {
 	// quick-reply category can have that many buttons. -1 = unknown (no counting).
 	format     func(Alert) (title, body string, options int)
 	serverName string // this Mac's name → notification subtitle (WHICH server)
+	serverID   string // stable short server scope for collapse-id, thread-id, and routing
+}
+
+type actTokenQueue struct {
+	running bool
+	hasNext bool
+	next    PushIntent
+	nextDev string
+	endDrop bool
+}
+
+// SetServerID sets the stable server identifier used to scope collapse-id, thread-id,
+// and push routing across multi-host fleets.
+func (p *PushManager) SetServerID(id string) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	p.serverID = strings.TrimSpace(id)
+	p.mu.Unlock()
+}
+
+func (p *PushManager) effectiveServerID() string {
+	p.mu.Lock()
+	id, name := p.serverID, p.serverName
+	p.mu.Unlock()
+	if id != "" {
+		return id
+	}
+	if name == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte("gtmux-server\x00" + name))
+	return fmt.Sprintf("%x", sum[:6])
 }
 
 // SetStatusSource lets the server revalidate queued completion alerts against the
@@ -175,7 +238,16 @@ func (p *PushManager) SetStatusSource(source func() []AgentStatus) {
 // NewPushManager builds a manager seeded with any persisted tokens. relay may be
 // a no-op (empty relay URL) — registration still works, forwarding is just off.
 func NewPushManager(relay Relay, initial []DeviceToken, save func([]DeviceToken), serverName string, format func(Alert) (string, string, int)) *PushManager {
-	m := &PushManager{tokens: map[string]DeviceToken{}, activityTokens: map[string]string{}, relay: relay, save: save, format: format, serverName: serverName}
+	m := &PushManager{
+		tokens:         map[string]DeviceToken{},
+		activityTokens: map[string]string{},
+		actQueues:      map[string]*actTokenQueue{},
+		startCooldown:  map[string]int64{},
+		relay:          relay,
+		save:           save,
+		format:         format,
+		serverName:     serverName,
+	}
 	for _, d := range initial {
 		if d.Token != "" {
 			m.tokens[d.Token] = d
@@ -184,7 +256,8 @@ func NewPushManager(relay Relay, initial []DeviceToken, save func([]DeviceToken)
 	return m
 }
 
-// Register adds or refreshes a device token and persists the set.
+// Register adds or refreshes a device token and persists the set (preserving any
+// previously persisted ActivityStartToken for the same token when omitted).
 func (p *PushManager) Register(d DeviceToken) {
 	if d.Token == "" {
 		return
@@ -193,6 +266,9 @@ func (p *PushManager) Register(d DeviceToken) {
 		d.Platform = "ios"
 	}
 	p.mu.Lock()
+	if prev, ok := p.tokens[d.Token]; ok && d.ActivityStartToken == "" && prev.ActivityStartToken != "" {
+		d.ActivityStartToken = prev.ActivityStartToken
+	}
 	p.tokens[d.Token] = d
 	snap := p.snapshotLocked()
 	p.mu.Unlock()
@@ -281,6 +357,7 @@ func (p *PushManager) Forget(deviceID string, orphans, all bool) int {
 }
 
 func (p *PushManager) forget(deviceID string, orphans, all bool) int {
+	type endedAct struct{ token, env string }
 	p.mu.Lock()
 	removed := 0
 	for tok, d := range p.tokens {
@@ -292,20 +369,46 @@ func (p *PushManager) forget(deviceID string, orphans, all bool) int {
 			removed++
 		}
 	}
+	var ended []endedAct
+	for tok, env := range p.activityTokens {
+		dev := p.activityDev[tok]
+		match := all ||
+			(orphans && dev == "") ||
+			(deviceID != "" && dev == deviceID)
+		if match {
+			ended = append(ended, endedAct{tok, env})
+			delete(p.activityTokens, tok)
+			delete(p.activityAt, tok)
+			delete(p.activityDev, tok)
+		}
+	}
+	if all {
+		clear(p.startCooldown)
+	} else if deviceID != "" {
+		delete(p.startCooldown, deviceID)
+	}
 	snap := p.snapshotLocked()
+	relay := p.relay
 	p.mu.Unlock()
 	if removed > 0 && p.save != nil {
 		p.save(snap)
+	}
+	if relay != nil && len(ended) > 0 {
+		now := time.Now().Unix()
+		for _, ea := range ended {
+			p.enqueueActivityIntent(ea.token, "", PushIntent{
+				Token: ea.token, Env: ea.env, LiveActivity: true, Event: "end",
+				Timestamp: now, DismissalDate: now, Priority: 5,
+			}, false)
+		}
 	}
 	return removed
 }
 
 // UnregisterActivity drops a Live Activity push token (the device removed this
 // server) so this Mac stops pushing lock-screen tally updates to it — and, when the
-// token was actually held, best-effort pushes an END so a card this Mac was keeping
-// alive disappears even if the app couldn't end it locally (e.g. it was force-killed).
-// Activity tokens are in-memory (re-registered each launch), so nothing is persisted.
-// Idempotent.
+// token was actually held, best-effort pushes an END with immediate dismissal-date
+// so a card this Mac was keeping alive disappears right away. Idempotent.
 func (p *PushManager) UnregisterActivity(token string) {
 	if token == "" {
 		return
@@ -318,9 +421,11 @@ func (p *PushManager) UnregisterActivity(token string) {
 	relay := p.relay
 	p.mu.Unlock()
 	if had && relay != nil {
-		go func() {
-			_ = relay.Send(PushIntent{Token: token, Env: env, LiveActivity: true, Event: "end"})
-		}()
+		now := time.Now().Unix()
+		p.enqueueActivityIntent(token, "", PushIntent{
+			Token: token, Env: env, LiveActivity: true, Event: "end",
+			Timestamp: now, DismissalDate: now, Priority: 10,
+		}, false)
 	}
 }
 
@@ -344,7 +449,8 @@ func (p *PushManager) Tokens() []DeviceToken {
 func (p *PushManager) RegisterActivity(token, env string) { p.RegisterActivityFor(token, env, "") }
 
 // RegisterActivityFor is RegisterActivity for a token registered by an enrolled device,
-// so revoking that device drops it.
+// evicting any superseded activity tokens previously held for that same deviceID and
+// unicasting the current tally ONLY to the newly registered token.
 func (p *PushManager) RegisterActivityFor(token, env, deviceID string) {
 	if token == "" {
 		return
@@ -353,26 +459,62 @@ func (p *PushManager) RegisterActivityFor(token, env, deviceID string) {
 	if p.activityTokens == nil {
 		p.activityTokens = map[string]string{}
 	}
-	p.activityTokens[token] = env
 	if p.activityDev == nil {
 		p.activityDev = map[string]string{}
-	}
-	if deviceID != "" {
-		p.activityDev[token] = deviceID
-	} else {
-		delete(p.activityDev, token)
 	}
 	if p.activityAt == nil {
 		p.activityAt = map[string]int64{}
 	}
+	if deviceID != "" {
+		for oldTok, oldDev := range p.activityDev {
+			if oldDev == deviceID && oldTok != token {
+				delete(p.activityTokens, oldTok)
+				delete(p.activityAt, oldTok)
+				delete(p.activityDev, oldTok)
+			}
+		}
+		p.activityDev[token] = deviceID
+	} else {
+		delete(p.activityDev, token)
+	}
+	p.activityTokens[token] = env
 	p.activityAt[token] = time.Now().Unix()
 	p.mu.Unlock()
-	// Send the CURRENT tally right now. A fresh activity — the app relaunched, the
-	// phone rebooted, or it switched to this Mac and started a new card — otherwise
-	// shows whatever the app rendered locally and then waits for the fleet to CHANGE,
-	// which on a quiet fleet is the 30-minute keepalive away (2026-09-10).
 	if last := p.lastTally.Load(); last != nil {
-		p.PushLiveActivity(*last)
+		p.pushLiveActivityTo(*last, token, env, deviceID, 10)
+	}
+}
+
+// RegisterActivityStartFor persists an iOS 17.2+ ActivityKit push-to-start token on
+// the matching device's alert token record(s) so this Mac can remotely start a Live
+// Activity even when the app was killed or `gtmux serve` restarted.
+func (p *PushManager) RegisterActivityStartFor(startToken, env, deviceID string) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	changed := false
+	for tok, d := range p.tokens {
+		if d.Platform != "" && d.Platform != "ios" {
+			continue
+		}
+		match := (deviceID != "" && d.DeviceID == deviceID) || (deviceID == "" && d.Origin == originMaster)
+		if !match {
+			continue
+		}
+		if d.ActivityStartToken != startToken || (env != "" && d.Env == "") {
+			d.ActivityStartToken = startToken
+			if env != "" && d.Env == "" {
+				d.Env = env
+			}
+			p.tokens[tok] = d
+			changed = true
+		}
+	}
+	snap := p.snapshotLocked()
+	p.mu.Unlock()
+	if changed && p.save != nil {
+		p.save(snap)
 	}
 }
 
@@ -397,57 +539,305 @@ func (p *PushManager) RememberTally(t Tally) {
 	p.lastTally.Store(&t)
 }
 
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	if max <= 1 {
+		return string(r[:max])
+	}
+	return strings.TrimSpace(string(r[:max-1])) + "…"
+}
+
+func tallyTotalWorkers(t Tally) int {
+	return t.Waiting + t.Working + t.Idle + t.Errored + t.Bg + t.Running
+}
+
+func tallyRelevanceScore(t Tally) float64 {
+	switch {
+	case t.Waiting > 0:
+		return 100
+	case t.Errored > 0:
+		return 90
+	case t.Working > 0 || t.Bg > 0 || t.Running > 0:
+		return 60
+	case t.Idle > 0:
+		return 20
+	default:
+		return 10
+	}
+}
+
+func buildLiveActivityContentState(t Tally, serverID string) map[string]any {
+	items := make([]map[string]any, 0, len(t.Items))
+	for _, it := range t.Items {
+		row := map[string]any{
+			"title":  truncateRunes(it.Title, 90),
+			"status": it.Status,
+			"since":  it.Since,
+		}
+		if it.PaneID != "" {
+			row["paneId"] = it.PaneID
+		}
+		if key := canonicalAgentKey(it.Agent); key != "" {
+			row["agent"] = key
+		}
+		items = append(items, row)
+	}
+	cs := map[string]any{
+		"waiting":        t.Waiting,
+		"working":        t.Working,
+		"idle":           t.Idle,
+		"errored":        t.Errored,
+		"bg":             t.Bg,
+		"running":        t.Running,
+		"waitingTitle":   truncateRunes(t.WaitingTitle, 120),
+		"waitingSession": truncateRunes(t.WaitingSession, 64),
+		"items":          items,
+		"more":           t.More,
+	}
+	if t.WaitingPane != "" {
+		cs["waitingPane"] = t.WaitingPane
+	}
+	if key := canonicalAgentKey(t.WaitingAgent); key != "" {
+		cs["waitingAgent"] = key
+	}
+	if serverID != "" {
+		cs["serverId"] = serverID
+	}
+	return cs
+}
+
+// PushLiveActivityBeat refreshes Live Activity stale-dates on the periodic 5-minute
+// heartbeat using low priority (apns-priority: 5) so Apple's push budget is conserved.
+func (p *PushManager) PushLiveActivityBeat(t Tally) {
+	if tallyTotalWorkers(t) == 0 {
+		return
+	}
+	p.pushLiveActivityWithPriority(t, 5, false)
+}
+
 // PushLiveActivity forwards the current tally to every registered Live Activity
-// push token (best-effort, async). No-op when no relay or no activity is
-// registered. Wired as the hub's onTally hook.
+// push token (serialized + coalesced per token, with source timestamps). When all
+// workers have exited (total == 0), ends active cards immediately with dismissal-date.
 func (p *PushManager) PushLiveActivity(t Tally) {
+	p.pushLiveActivityWithPriority(t, 10, true)
+}
+
+func (p *PushManager) pushLiveActivityWithPriority(t Tally, priority int, allowStart bool) {
 	if p == nil || p.relay == nil {
 		return
 	}
 	type actTok struct{ token, env, dev string }
+	now := time.Now().Unix()
+	total := tallyTotalWorkers(t)
+	serverID := p.effectiveServerID()
+
 	p.mu.Lock()
 	toks := make([]actTok, 0, len(p.activityTokens))
+	activeDevs := make(map[string]bool, len(p.activityDev))
 	for tok, env := range p.activityTokens {
-		toks = append(toks, actTok{tok, env, p.activityDev[tok]})
+		dev := p.activityDev[tok]
+		toks = append(toks, actTok{tok, env, dev})
+		if dev != "" {
+			activeDevs[dev] = true
+		}
 	}
 	if len(toks) > 0 {
-		p.lastPushAt = time.Now().Unix()
+		p.lastPushAt = now
+	}
+	serverName := p.serverName
+	// Collect Push-to-Start candidates for devices with active work and no live card.
+	type startCand struct{ token, env, dev string }
+	var starts []startCand
+	if allowStart && (t.Waiting > 0 || t.Working > 0 || t.Errored > 0) {
+		if p.startCooldown == nil {
+			p.startCooldown = map[string]int64{}
+		}
+		seenStart := map[string]bool{}
+		for _, d := range p.tokens {
+			if d.ActivityStartToken == "" || seenStart[d.ActivityStartToken] {
+				continue
+			}
+			if d.Platform != "" && d.Platform != "ios" {
+				continue
+			}
+			if d.DeviceID != "" && activeDevs[d.DeviceID] {
+				continue
+			}
+			if d.DeviceID == "" && len(toks) > 0 {
+				continue
+			}
+			coolKey := d.DeviceID
+			if coolKey == "" {
+				coolKey = d.ActivityStartToken
+			}
+			if now-p.startCooldown[coolKey] < 60 {
+				continue
+			}
+			p.startCooldown[coolKey] = now
+			seenStart[d.ActivityStartToken] = true
+			starts = append(starts, startCand{token: d.ActivityStartToken, env: d.Env, dev: d.DeviceID})
+		}
 	}
 	p.mu.Unlock()
-	if len(toks) == 0 {
-		return
-	}
-	items := make([]map[string]any, 0, len(t.Items))
-	for _, it := range t.Items {
-		items = append(items, map[string]any{"title": it.Title, "status": it.Status, "since": it.Since})
-	}
-	cs := map[string]any{
-		"waiting": t.Waiting, "working": t.Working, "idle": t.Idle,
-		"waitingTitle": t.WaitingTitle, "waitingSession": t.WaitingSession,
-		"items": items, "more": t.More,
-	}
-	stale := time.Now().Add(liveActivityStale).Unix()
-	go func() {
+
+	if total == 0 {
 		for _, tk := range toks {
 			if !p.sendableTo(tk.dev) {
 				continue
 			}
-			err := p.relay.Send(PushIntent{Token: tk.token, Env: tk.env, LiveActivity: true, Event: "update", ContentState: cs, StaleDate: stale})
-			if err == nil {
-				continue
-			}
-			// The error used to be discarded. That made two failures invisible and
-			// unrecoverable: a card nobody could reach, and a token belonging to an
-			// activity that had already ended — which is what a phone switching between
-			// Macs leaves behind, since the old Mac keeps its registration (2026-09-10).
-			var ae *APNsError
-			if errors.As(err, &ae) && ae.Gone() {
-				p.forgetActivity(tk.token)
-				continue
-			}
-			p.noteActivityFailure()
+			p.enqueueActivityIntent(tk.token, tk.dev, PushIntent{
+				Token: tk.token, Env: tk.env, LiveActivity: true, Event: "end",
+				Timestamp: now, DismissalDate: now, Priority: 5,
+			}, true)
 		}
-	}()
+		return
+	}
+
+	cs := buildLiveActivityContentState(t, serverID)
+	stale := now + int64(liveActivityStale/time.Second)
+	score := tallyRelevanceScore(t)
+	for _, tk := range toks {
+		if !p.sendableTo(tk.dev) {
+			continue
+		}
+		p.enqueueActivityIntent(tk.token, tk.dev, PushIntent{
+			Token: tk.token, Env: tk.env, LiveActivity: true, Event: "update",
+			ContentState: cs, StaleDate: stale, Timestamp: now, Priority: priority,
+			RelevanceScore: &score,
+		}, false)
+	}
+	if len(starts) > 0 {
+		attrs := map[string]any{"title": "gtmux", "server": serverName}
+		if serverID != "" {
+			attrs["serverId"] = serverID
+		}
+		for _, sc := range starts {
+			if !p.sendableTo(sc.dev) {
+				continue
+			}
+			p.enqueueActivityIntent(sc.token, sc.dev, PushIntent{
+				Token: sc.token, Env: sc.env, LiveActivity: true, Event: "start",
+				AttributesType: "GtmuxActivityAttributes", Attributes: attrs,
+				ContentState: cs, StaleDate: stale, Timestamp: now, Priority: 10,
+				RelevanceScore: &score,
+			}, false)
+		}
+	}
+}
+
+func (p *PushManager) pushLiveActivityTo(t Tally, token, env, dev string, priority int) {
+	if p == nil || p.relay == nil || token == "" || !p.sendableTo(dev) {
+		return
+	}
+	now := time.Now().Unix()
+	if tallyTotalWorkers(t) == 0 {
+		p.enqueueActivityIntent(token, dev, PushIntent{
+			Token: token, Env: env, LiveActivity: true, Event: "end",
+			Timestamp: now, DismissalDate: now, Priority: 5,
+		}, true)
+		return
+	}
+	cs := buildLiveActivityContentState(t, p.effectiveServerID())
+	stale := now + int64(liveActivityStale/time.Second)
+	score := tallyRelevanceScore(t)
+	p.mu.Lock()
+	p.lastPushAt = now
+	p.mu.Unlock()
+	p.enqueueActivityIntent(token, dev, PushIntent{
+		Token: token, Env: env, LiveActivity: true, Event: "update",
+		ContentState: cs, StaleDate: stale, Timestamp: now, Priority: priority,
+		RelevanceScore: &score,
+	}, false)
+}
+
+// enqueueActivityIntent serializes Live Activity pushes per token and coalesces
+// bursts (keeping only the latest pending intent while one send is in flight), so
+// rapid status flips never race out of order over HTTP.
+func (p *PushManager) enqueueActivityIntent(token, dev string, intent PushIntent, dropAfterEnd bool) {
+	p.mu.Lock()
+	if p.actQueues == nil {
+		p.actQueues = map[string]*actTokenQueue{}
+	}
+	q := p.actQueues[token]
+	if q == nil {
+		q = &actTokenQueue{}
+		p.actQueues[token] = q
+	}
+	q.next = intent
+	q.nextDev = dev
+	q.hasNext = true
+	q.endDrop = dropAfterEnd
+	if q.running {
+		p.mu.Unlock()
+		return
+	}
+	q.running = true
+	p.mu.Unlock()
+
+	go p.drainActivityQueue(token, q)
+}
+
+func (p *PushManager) drainActivityQueue(token string, q *actTokenQueue) {
+	for {
+		p.mu.Lock()
+		if !q.hasNext {
+			q.running = false
+			delete(p.actQueues, token)
+			p.mu.Unlock()
+			return
+		}
+		intent := q.next
+		dev := q.nextDev
+		dropAfterEnd := q.endDrop
+		q.hasNext = false
+		q.endDrop = false
+		relay := p.relay
+		p.mu.Unlock()
+
+		if relay == nil {
+			continue
+		}
+		if dev != "" && !p.sendableTo(dev) {
+			continue
+		}
+		err := relay.Send(intent)
+		if err == nil {
+			if dropAfterEnd && intent.Event == "end" {
+				p.forgetActivity(token)
+			}
+			continue
+		}
+		var ae *APNsError
+		if errors.As(err, &ae) && ae.Gone() {
+			if intent.Event == "start" {
+				p.forgetActivityStartToken(token)
+			} else {
+				p.forgetActivity(token)
+			}
+			continue
+		}
+		p.noteActivityFailure()
+	}
+}
+
+func (p *PushManager) forgetActivityStartToken(startToken string) {
+	p.mu.Lock()
+	changed := false
+	for tok, d := range p.tokens {
+		if d.ActivityStartToken == startToken {
+			d.ActivityStartToken = ""
+			p.tokens[tok] = d
+			changed = true
+		}
+	}
+	snap := p.snapshotLocked()
+	p.mu.Unlock()
+	if changed && p.save != nil {
+		p.save(snap)
+	}
 }
 
 // forgetActivity drops a token APNs has told us is dead.
@@ -459,14 +849,31 @@ func (p *PushManager) forgetActivity(token string) {
 	p.mu.Unlock()
 }
 
-// noteActivityFailure records that a push did not land, so a channel that has quietly
-// stopped working is visible in `gtmux doctor` instead of only in a card that stopped
-// moving. Counting, not alerting: one failed push on a phone in a lift is ordinary.
+// noteActivityFailure records that a Live Activity push did not land, surfaced in
+// GET /api/push/tokens and `gtmux doctor`.
 func (p *PushManager) noteActivityFailure() {
 	p.mu.Lock()
 	p.activityFails++
 	p.lastFailAt = time.Now().Unix()
 	p.mu.Unlock()
+}
+
+// notePushFailure records a non-dead alert/silent push failure (429/5xx/network).
+func (p *PushManager) notePushFailure() {
+	p.mu.Lock()
+	p.pushFails++
+	p.lastPushFailAt = time.Now().Unix()
+	p.mu.Unlock()
+}
+
+// FailureStats reports accumulated non-dead Live Activity and alert push failures.
+func (p *PushManager) FailureStats() (activityFails int, activityLastFail int64, pushFails int, pushLastFail int64) {
+	if p == nil {
+		return 0, 0, 0, 0
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.activityFails, p.lastFailAt, p.pushFails, p.lastPushFailAt
 }
 
 // liveActivityStale is how far ahead each Live Activity push sets its stale-date. It
@@ -506,6 +913,26 @@ func (p *PushManager) dispatch(a Alert) {
 		}
 	}
 	title, body, opts := p.copy(a)
+	serverID := p.effectiveServerID()
+	agentKey := canonicalAgentKey(a.Agent)
+	promptID := a.PromptID
+	if promptID == "" && a.Kind == "waiting" && a.Pane != "" {
+		cleanBody := ""
+		if opts > 0 {
+			cleanBody = strings.TrimPrefix(body, "Still waiting · ")
+			cleanBody = strings.TrimPrefix(cleanBody, "仍在等待 · ")
+		}
+		promptID = prompt.PromptDigest(a.Pane, a.Since, cleanBody)
+	}
+	now := time.Now().Unix()
+	exp := now + 120
+	interruption := "passive"
+	if a.Kind == "waiting" || a.Kind == "error" {
+		exp = now + 300
+		interruption = "active"
+	}
+	collapseID := p.alertCollapseID(a)
+	threadID := serverID
 	for _, d := range p.Tokens() {
 		if !d.wants(a.Kind) || !p.sendableToken(d) {
 			continue
@@ -516,10 +943,17 @@ func (p *PushManager) dispatch(a Alert) {
 		p.sendNotification(PushIntent{
 			Token: d.Token, Platform: d.Platform, Env: d.Env,
 			Title: title, Body: body, Subtitle: p.serverName, Pane: a.Pane, Kind: a.Kind,
-			Options: optionCount(opts),
-			// Collapse an agent's banners into one: a re-nudge (#89) replaces the
-			// prior "needs you" instead of stacking a second banner per agent.
-			CollapseID: alertCollapseID(a),
+			Options:           optionCount(opts),
+			CollapseID:        collapseID,
+			ThreadID:          threadID,
+			InterruptionLevel: interruption,
+			Expiration:        exp,
+			AgentKey:          agentKey,
+			ServerID:          serverID,
+			SessionID:         a.SessionID,
+			HomeID:            a.HomeID,
+			PromptID:          promptID,
+			ErrorText:         a.ErrorText,
 		})
 	}
 }
@@ -552,12 +986,59 @@ func (p *PushManager) alertStillCurrent(a Alert) bool {
 	return false // the pane/session disappeared; do not deliver a stale completion
 }
 
-// OnTally is the hub's tally hook: it pushes the Live Activity update AND a silent
-// badge sync, so the app-icon badge tracks the live waiting count on every device.
+// OnTally is the hub's tally hook: it pushes the Live Activity update AND, only
+// when the waiting count itself changed, a silent badge sync so unrelated working
+// or idle churn does not burn silent push budget or disturb Android notifications.
 func (p *PushManager) OnTally(t Tally) {
 	p.RememberTally(t)
 	p.PushLiveActivity(t)
-	go p.pushBadge(t.Waiting)
+	p.mu.Lock()
+	changed := p.lastBadgeWaiting != t.Waiting
+	if changed {
+		p.lastBadgeWaiting = t.Waiting
+	}
+	p.mu.Unlock()
+	if changed {
+		go p.pushBadge(t.Waiting)
+	}
+}
+
+// OnWaitingResolved fans a silent push instructing paired devices to remove the
+// stale waiting banner for a pane (or native session) once it is answered or gone.
+func (p *PushManager) OnWaitingResolved(pane, sessionID, homeID string) {
+	if p == nil || p.relay == nil || (pane == "" && sessionID == "") {
+		return
+	}
+	go p.pushDismissPane(pane, sessionID, homeID)
+}
+
+func (p *PushManager) pushDismissPane(pane, sessionID, homeID string) {
+	if p == nil || p.relay == nil || (pane == "" && sessionID == "") {
+		return
+	}
+	collapseID := p.alertCollapseID(Alert{Pane: pane, SessionID: sessionID, HomeID: homeID, Kind: "waiting"})
+	serverID := p.effectiveServerID()
+	dismissTarget := pane
+	if dismissTarget == "" {
+		dismissTarget = sessionID
+	}
+	for _, d := range p.Tokens() {
+		if !p.sendableToken(d) {
+			continue
+		}
+		p.sendNotification(PushIntent{
+			Token:       d.Token,
+			Platform:    d.Platform,
+			Env:         d.Env,
+			Subtitle:    p.serverName,
+			ServerID:    serverID,
+			SessionID:   sessionID,
+			HomeID:      homeID,
+			Silent:      true,
+			DismissPane: dismissTarget,
+			CollapseID:  collapseID,
+		})
+	}
 }
 
 // pushBadge fans a silent, absolute-badge push out to every registered device so a
@@ -567,21 +1048,26 @@ func (p *PushManager) pushBadge(waiting int) {
 		return
 	}
 	n := waiting
+	serverID := p.effectiveServerID()
 	for _, d := range p.Tokens() {
 		if !p.sendableToken(d) {
 			continue
 		}
 		p.sendNotification(PushIntent{
-			Token: d.Token, Platform: d.Platform, Env: d.Env, Subtitle: p.serverName, Silent: true, Badge: &n,
+			Token: d.Token, Platform: d.Platform, Env: d.Env, Subtitle: p.serverName, ServerID: serverID, Silent: true, Badge: &n,
 		})
 	}
 }
 
 // sendNotification retires tokens only when the upstream push provider
 // definitively reports the device registration gone (FCM UNREGISTERED, or APNs
-// 410 Unregistered / 400 BadDeviceToken). Transient or config errors keep it.
+// 410 Unregistered / 400 BadDeviceToken). Transient or config errors keep it and
+// increment the failure counter surfaced by /api/push/tokens and `gtmux doctor`.
 func (p *PushManager) sendNotification(intent PushIntent) {
 	err := p.relay.Send(intent)
+	if err == nil {
+		return
+	}
 	var failure *FCMError
 	if intent.Platform == "android" && errors.As(err, &failure) && failure.Code == "UNREGISTERED" {
 		p.Unregister(intent.Token)
@@ -590,7 +1076,9 @@ func (p *PushManager) sendNotification(intent PushIntent) {
 	var apnsFailure *APNsError
 	if (intent.Platform == "" || intent.Platform == "ios") && errors.As(err, &apnsFailure) && apnsFailure.DeadDeviceToken() {
 		p.Unregister(intent.Token)
+		return
 	}
+	p.notePushFailure()
 }
 
 // Test sends a REALISTIC sample notification to every registered device so the
@@ -601,6 +1089,8 @@ func (p *PushManager) sendNotification(intent PushIntent) {
 func (p *PushManager) Test() int {
 	a := Alert{Kind: "waiting", Agent: "Claude Code", Task: "npm test · Bash", Pane: "gtmux-test"}
 	title, body, opts := p.copy(a)
+	serverID := p.effectiveServerID()
+	agentKey := canonicalAgentKey(a.Agent)
 	// Checked right before each send, as dispatch and pushBadge do: a device revoked
 	// while an earlier one is being sent to is skipped (%12's re-verification found this
 	// loop filtering everyone first). The count is the sends actually attempted.
@@ -613,7 +1103,8 @@ func (p *PushManager) Test() int {
 		p.sendNotification(PushIntent{
 			Token: d.Token, Platform: d.Platform, Env: d.Env,
 			Title: title, Body: body, Subtitle: p.serverName,
-			Pane: a.Pane, Kind: a.Kind, Options: optionCount(opts), CollapseID: alertCollapseID(a),
+			Pane: a.Pane, Kind: a.Kind, Options: optionCount(opts), CollapseID: p.alertCollapseID(a),
+			ThreadID: serverID, InterruptionLevel: "active", AgentKey: agentKey, ServerID: serverID,
 		})
 	}
 	return tried
@@ -762,15 +1253,27 @@ func (s *Server) handleTokens(w http.ResponseWriter, r *http.Request) {
 	// they are here at all is that a lock-screen card which stops updating had no
 	// observable surface anywhere — not in the CLI, not in doctor, not in a log.
 	acts, lastPush := s.deps.Push.ActivityStatus()
+	actFails, actLastFail, pushFails, pushLastFail := s.deps.Push.FailureStats()
+	startCount := 0
+	for _, d := range s.deps.Push.Tokens() {
+		if d.ActivityStartToken != "" {
+			startCount++
+		}
+	}
 	arows := make([]activityRow, 0, len(acts))
 	for tok, a := range acts {
 		arows = append(arows, activityRow{TokenPrefix: redactToken(tok), Env: a.Env, RegisteredAt: a.RegisteredAt})
 	}
 	sort.Slice(arows, func(i, j int) bool { return arows[i].RegisteredAt > arows[j].RegisteredAt })
 	writeJSON(w, http.StatusOK, map[string]any{
-		"tokens":           out,
-		"activities":       arows,
-		"activityLastPush": lastPush,
+		"tokens":              out,
+		"activities":          arows,
+		"activityLastPush":    lastPush,
+		"activityFails":       actFails,
+		"activityLastFail":    actLastFail,
+		"pushFails":           pushFails,
+		"pushLastFail":        pushLastFail,
+		"activityStartTokens": startCount,
 	})
 }
 
@@ -868,6 +1371,38 @@ func (s *Server) handleActivityRegister(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	s.deps.Push.RegisterActivityFor(body.Token, body.Env, devID)
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// handleActivityStartRegister implements POST /api/push/activity-start — store (or clear)
+// an iOS 17.2+ ActivityKit push-to-start token bound to the calling owner device.
+func (s *Server) handleActivityStartRegister(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+		return
+	}
+	if !s.fullOnly(w, r) {
+		return
+	}
+	if s.deps.Push == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("push not configured"))
+		return
+	}
+	var body struct {
+		Token string `json:"token"`
+		Env   string `json:"env"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONControlBodyBytes)).Decode(&body); err != nil || len(body.Token) > maxPushTokenBytes {
+		writeJSON(w, http.StatusBadRequest, errBody("invalid token"))
+		return
+	}
+	devID := ""
+	if s.deps.Enroll != nil {
+		if dev, ok := s.deps.Enroll.DeviceByToken(bearerToken(r)); ok {
+			devID = dev.ID
+		}
+	}
+	s.deps.Push.RegisterActivityStartFor(body.Token, body.Env, devID)
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
@@ -995,6 +1530,58 @@ func optionCount(n int) *int {
 		return nil
 	}
 	return &n
+}
+
+// canonicalAgentKey normalizes an agent's display name or alias to its short brand key
+// for mobile/notification icon lookup.
+func canonicalAgentKey(agent string) string {
+	low := strings.ToLower(strings.TrimSpace(agent))
+	switch {
+	case low == "":
+		return ""
+	case strings.Contains(low, "claude"):
+		return "claude"
+	case strings.Contains(low, "codex") || strings.Contains(low, "chatgpt"):
+		return "codex"
+	case strings.Contains(low, "antigravity") || low == "agy":
+		return "agy"
+	case strings.Contains(low, "deepseek") || low == "dsh":
+		return "dsh"
+	case strings.Contains(low, "kimi"):
+		return "kimi"
+	case strings.Contains(low, "gemini"):
+		return "gemini"
+	case strings.Contains(low, "opencode"):
+		return "opencode"
+	case strings.Contains(low, "cursor"):
+		return "cursor"
+	case strings.Contains(low, "grok"):
+		return "grok"
+	case strings.Contains(low, "glm"):
+		return "glm"
+	default:
+		return low
+	}
+}
+
+// alertCollapseID scopes collapse IDs by server identity so multi-host `%N` panes
+// never overwrite each other on iOS APNs. When server identity is empty (standalone
+// tests), falls back to the bare pane/session identifier.
+func (p *PushManager) alertCollapseID(a Alert) string {
+	base := alertCollapseID(a)
+	if base == "" {
+		return ""
+	}
+	sid := p.effectiveServerID()
+	if sid == "" {
+		return base
+	}
+	scoped := sid + ":" + base
+	if len(scoped) > 64 {
+		sum := sha256.Sum256([]byte(scoped))
+		return fmt.Sprintf("%x", sum[:16])
+	}
+	return scoped
 }
 
 // Native conversations have no pane; collapse by their stable conversation identity.

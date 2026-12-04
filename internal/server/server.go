@@ -134,6 +134,11 @@ type Deps struct {
 	// queued submission and neither means the model has read/completed the input.
 	SendWithReceipt func(id, text, key string, enter bool, sendID string) (InputReceipt, error)
 
+	// CheckPromptID optionally verifies that a waiting pane is still presenting the
+	// exact prompt digest carried in a notification quick-reply (`prompt_id`). When
+	// set and false, POST /api/send refuses with 409 Conflict before typing.
+	CheckPromptID func(pane, promptID string) bool
+
 	// Upload saves an uploaded file on the Mac and returns its local path (so the
 	// phone can hand a photo/file to an agent by path). Optional: nil → POST
 	// /api/upload returns 503.
@@ -311,6 +316,7 @@ type Config struct {
 	Addr       string // host:port to bind, e.g. "0.0.0.0:8765"
 	Token      string // required Bearer token for every /api/* route (except health)
 	ServerName string // optional human display name returned on POST /api/enroll
+	ServerID   string // optional stable non-secret server identifier returned on POST /api/enroll
 }
 
 // Server wraps Config + Deps into an http.Handler and a listener.
@@ -349,11 +355,16 @@ func New(cfg Config, deps Deps) *Server {
 		deps.Push.SetEligible(deps.Enroll.IsOwnerDevice)
 	}
 	if deps.Push != nil { // on every tally change: Live Activity update + silent badge sync
+		if cfg.ServerID != "" {
+			deps.Push.SetServerID(cfg.ServerID)
+		}
 		deps.Push.SetStatusSource(deps.AgentStatuses)
 		s.hub.onTally = deps.Push.OnTally
-		// Heartbeat re-pushes ONLY the Live Activity (refresh its stale-date) — not the
-		// badge — so a healthy idle server keeps the lock-screen card from going stale.
-		s.hub.onTallyBeat = deps.Push.PushLiveActivity
+		// Heartbeat re-pushes ONLY the Live Activity at low priority (apns-priority: 5)
+		// to refresh its stale-date without burning high-priority budget or waking the
+		// badge channel.
+		s.hub.onTallyBeat = deps.Push.PushLiveActivityBeat
+		s.hub.onWaitingResolved = deps.Push.OnWaitingResolved
 		s.hub.onClientBack = deps.Push.RepushLast
 	}
 	s.hub.onClients = deps.OnClients   // remote-viewer indicator (count of live SSE clients)
@@ -438,6 +449,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/push/register", s.auth(http.HandlerFunc(s.handleRegister)))
 	mux.Handle("/api/push/unregister", s.auth(http.HandlerFunc(s.handleUnregister)))
 	mux.Handle("/api/push/activity", s.auth(http.HandlerFunc(s.handleActivityRegister)))
+	mux.Handle("/api/push/activity-start", s.auth(http.HandlerFunc(s.handleActivityStartRegister)))
 	mux.Handle("/api/push/test", s.auth(http.HandlerFunc(s.handleTest)))
 	mux.Handle("/api/push/tokens", s.auth(http.HandlerFunc(s.handleTokens)))
 	mux.Handle("/api/push/forget", s.auth(http.HandlerFunc(s.handleForget)))
@@ -868,6 +880,10 @@ type sendRequest struct {
 	// ambiguous network failure can be retried without double-sending (send-idempotent-
 	// receipt). Optional — an old client that omits it falls back to the payload interlock.
 	SendID string `json:"send_id,omitempty"`
+	// PromptID optionally binds a notification quick-reply to the exact waiting
+	// prompt digest it came from. When set, the server refuses with 409 Conflict if
+	// the pane has moved on before typing.
+	PromptID string `json:"prompt_id,omitempty"`
 }
 
 // Keep legacy decoding tolerant; the new key protocol accepts exactly one form
@@ -948,6 +964,16 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Key == "" && req.Text == "" && !req.Enter {
 		writeJSON(w, http.StatusBadRequest, errBody("nothing to send"))
+		return
+	}
+	if req.PromptID != "" && s.deps.CheckPromptID != nil && !s.deps.CheckPromptID(req.ID, req.PromptID) {
+		lg.Act("act.send", actorOf(r.Context()), req.ID, diag.Refused,
+			"quick-reply refused: the waiting prompt has already changed", "reason", "prompt-changed")
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":      "prompt changed",
+			"code":       "prompt-changed",
+			"submission": "not-submitted",
+		})
 		return
 	}
 	var receipt *InputReceipt
