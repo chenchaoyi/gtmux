@@ -887,12 +887,8 @@ func firstWords(s string, n int) string {
 	return strings.Join(f, " ")
 }
 
-// launchAgent types the proxy-wrapped agent launch command into a pane's shell —
-// the proxy is applied BY CONSTRUCTION (fixes incident ①).
-func launchAgent(pane, agent, model string) {
-	launchAgentWithProfile(pane, routing.Profile{Agent: agent, Model: model})
-}
-
+// launchAgentWithProfile types the proxy-wrapped agent launch command into a
+// pane's shell — the proxy is applied BY CONSTRUCTION (fixes incident ①).
 func launchAgentWithProfile(pane string, p routing.Profile) {
 	_ = tmux.SendText(pane, agentenv.Launch(agentLaunchCommandWithProfile(p)), true)
 }

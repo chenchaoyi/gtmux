@@ -77,10 +77,6 @@ func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'
 // second. The target must be a bare shell — typing an agent command over a running
 // program is not something gtmux does. The old stamped window, if any, is unstamped
 // FIRST, so the next resolve (and every wake) finds the new pane and only it.
-func launchHQAt(kind, target, agentCmd string) int {
-	return launchHQAtWithGear(kind, target, agentCmd, "", "", "")
-}
-
 func launchHQAtWithGear(kind, target, agentCmd, preset, model, effort string) int {
 	if live := hqpane.Find(); live != "" && hqAgentAlive(live) {
 		diag.Did("act.hq.start", target, diag.Refused, "HQ is already running elsewhere", "reason", "running", "at", live)
