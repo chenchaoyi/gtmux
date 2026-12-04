@@ -102,4 +102,9 @@ describe('every band folds, and every folding band is counted', () => {
     expect(src).not.toContain('styles.segWrap');
     expect(src).toContain('styles.segInline');
   });
+
+  it('PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409', () => {
+    expect(src).toContain('setBusyHint(null);}, [client, chatIdentity]);');
+    expect(src).toContain('if (association) etagRef.current = undefined;');
+  });
 });

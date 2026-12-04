@@ -542,22 +542,31 @@ func classifyAgent(title, cmd string, profiles []agentProfile) (isAgent bool, ag
 	t := strings.TrimSpace(title)
 	rs := []rune(t)
 
+	name, live := cmdIsLiveAgent(cmd, profiles)
 	spinner := len(rs) > 0 && isSpinnerGlyph(rs[0])
 	idle := false
+	staleOtherAgentIdle := false
 	if len(rs) > 0 && !spinner {
 		if rs[0] == 0x2733 { // ✳ → idle/ready (Claude Code's marker)
-			idle = true
+			if !live || agents.KeyForLabel(name) == "claude" {
+				idle = true
+			} else {
+				staleOtherAgentIdle = true
+			}
 		} else {
 			for _, p := range profiles {
 				if p.IdleGlyph != "" && strings.HasPrefix(t, p.IdleGlyph) {
-					idle = true
+					if !live || p.Name == name {
+						idle = true
+					} else {
+						staleOtherAgentIdle = true
+					}
 					break
 				}
 			}
 		}
 	}
 
-	name, live := cmdIsLiveAgent(cmd, profiles)
 	titleName := ""
 	for i := range profiles {
 		if strings.Contains(t, profiles[i].Name) {
@@ -581,12 +590,16 @@ func classifyAgent(title, cmd string, profiles []agentProfile) (isAgent bool, ag
 		return false, "", "", ""
 	}
 
-	task = t
-	if (spinner || idle || leadingDecoration(rs)) && len(rs) > 1 {
-		task = strings.TrimSpace(string(rs[1:]))
-	}
-	if isAgentPlaceholderTitle(task, agent) { // title is just the placeholder name/command, not a real task
+	if staleOtherAgentIdle || (live && titleName != "" && titleName != name) {
 		task = ""
+	} else {
+		task = t
+		if (spinner || idle || leadingDecoration(rs)) && len(rs) > 1 {
+			task = strings.TrimSpace(string(rs[1:]))
+		}
+		if isAgentPlaceholderTitle(task, agent) { // title is just the placeholder name/command, not a real task
+			task = ""
+		}
 	}
 	return true, agent, status, task
 }
@@ -1015,11 +1028,18 @@ func identifyPane(f []string, procs map[int]procInfo, children map[int][]int, pr
 	// no glyph) OR identified-but-unnamed (a WORKING Codex: a spinner title set
 	// the status, but cmd=node + no name in the title → generic "agent"). The
 	// pane's process tree resolves the real agent in both cases.
+	_, cmdLive := cmdIsLiveAgent(f[5], profiles)
 	if len(f) >= 9 {
 		unnamed := agent == "" || agent == i18n.Tr("agent", "agent")
-		if !isAgent || unnamed {
+		if !isAgent || unnamed || !cmdLive {
 			if panePid, err := strconv.Atoi(f[8]); err == nil {
 				if name := agentInSubtree(panePid, procs, children, profiles); name != "" {
+					if !cmdLive && agent != "" && agent != name {
+						// Process subtree contradicts a leftover pane_title from another agent.
+						if strings.Contains(f[4], agent) || strings.HasPrefix(strings.TrimSpace(f[4]), "✳") {
+							task = ""
+						}
+					}
 					agent = name
 					if spinnerOverShell {
 						isAgent = true // a live agent beneath: the title's status and task stand

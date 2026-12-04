@@ -6,8 +6,8 @@ The catalogue covers 1651 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4088 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2908 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4094 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2909 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -830,6 +830,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | OSV-004 | Returns exit code 2 and prints tool/setup failure message without claiming drifted specs. |
 | OSV-005 | Valid JSON returns 'ok'; plain text returns 'tool'. |
 | OSV-006 | Case (a) returns 'ok', case (b) returns 'tool', and case (c) returns 'invalid' preserving only blocking issues for error reporting. |
+| PBI-001 | transcriptPaneReadFull and transcriptObservedForPane return ErrConversationUnassociated without leaking Claude turns; participantProfile returns sessionpolicy.ErrUnverified. |
+| PBI-002 | ownsPane returns true for cross-agent takeover; launcherFor returns empty instead of claude's wrapper; SessionStart clears stale cross-agent resume and usagewarn; StopFailure clears bg; subagent hook is still filtered and does not clobber parent markers. |
+| PBI-003 | agy with `✳ Old task` is classified as Antigravity running (not idle with Claude's task); node hosting codex under `⠋ Claude Code` identifies Codex; version-named Claude `2.1.220` resolves to `claude`; dead-pane reapers remove bg, usagewarn, usagewarn-gate, and turn-error. |
+| PBI-004 | chatScope changes when agent changes; stale Claude turns and ETag are cleared immediately so Antigravity never renders Claude history. |
+| PBI-005 | Pending prompt cleanup effect depends on chatIdentity rather than only pane_id, and association 409 clears etagRef.current. |
 | PCP-001 | No historical fact request without a message timestamp and no false assertion that metadata was read and empty. Current process read is on demand and must match exact source SID and explicit source agent (historical profile agent when actually available, otherwise recorded turn.agent); unknown source identity cannot borrow radar agent or cause futile retry. Current model/tier never fills message facts. Correct same-source chain displays/copies; wrong or rotated source cannot display/copy and has actionable explanation. Retry visibly enters loading, requests once, times out in 15s including uncooperative body/transport, ignores late answers and can recover. UI uses a44pt accessible retry with visible busy status and the shared three-pane loading mark; reduced motion is static; no service, binding, auth or send writes. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |

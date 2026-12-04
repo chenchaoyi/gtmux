@@ -143,21 +143,25 @@
     "cases": [
       "AGY-UX-004",
       "ASI-001",
-      "AGY-003"
+      "AGY-003",
+      "PBI-002"
     ],
     "selectors": [
       "TestAgyClassifyPayload",
       "TestAgyHookRunEmitsContractJSONAndRecordsState",
       "TestAgySubagentHookIgnoredWithoutMutatingParent",
-      "TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle"
+      "TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle",
+      "TestPBI002_AgySubagentLastUserInputAndMarkerCleanup"
     ]
   },
   "internal/hook/resumeowner_test.go": {
     "cases": [
-      "ASI-002"
+      "ASI-002",
+      "PBI-002"
     ],
     "selectors": [
-      "TestAgyPromptlessSubagentCannotStealPane"
+      "TestAgyPromptlessSubagentCannotStealPane",
+      "TestPBI002_CrossAgentTakeoverAndLauncherIsolation"
     ]
   },
   "internal/transcript/agy_test.go": {
@@ -849,10 +853,12 @@
   },
   "internal/app/conversation_read_test.go": {
     "cases": [
-      "CAS-003"
+      "CAS-003",
+      "PBI-001"
     ],
     "selectors": [
-      "TestCAS003PaneAssociationIsNotAnEmptyConversation"
+      "TestCAS003PaneAssociationIsNotAnEmptyConversation",
+      "TestPBI001_CrossAgentPaneRefusesStaleTranscriptAndProfile"
     ]
   },
   "internal/app/diff_context_test.go": {
@@ -2498,7 +2504,8 @@
       "WEB-AUD-002",
       "WFP-002",
       "CUA-003",
-      "BG-SUB-006"
+      "BG-SUB-006",
+      "PBI-004"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2524,7 +2531,8 @@
       "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",
       "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",
       "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries",
-      "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat"
+      "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat",
+      "PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -6982,12 +6990,14 @@
     "cases": [
       "AGY-BG-001",
       "CBT-001",
-      "BG-SUB-003"
+      "BG-SUB-003",
+      "PBI-003"
     ],
     "selectors": [
       "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
       "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask",
-      "TestBGSUB003_AgyIdleSubagentsPreservedAndParsed"
+      "TestBGSUB003_AgyIdleSubagentsPreservedAndParsed",
+      "TestPBI003_StaleTitleDefenseAndVersionedClaudeDriverKey"
     ]
   },
   "mobileapp/src/screens/DetailHeaderBg.test.ts": {
@@ -8402,10 +8412,12 @@
   },
   "internal/state/background_test.go": {
     "cases": [
-      "BG-SUB-001"
+      "BG-SUB-001",
+      "PBI-003"
     ],
     "selectors": [
-      "TestBGSUB001_StructuredBackgroundItems"
+      "TestBGSUB001_StructuredBackgroundItems",
+      "TestPBI003_ReapersCleanStaleBgUsageWarnAndTurnError"
     ]
   },
   "internal/server/events_test.go": {
@@ -8430,6 +8442,14 @@
     ],
     "selectors": [
       "BG-SUB-005 idle+bg renders amber hourglass instead of green finished checkmark"
+    ]
+  },
+  "mobileapp/src/screens/detailChrome.test.ts": {
+    "cases": [
+      "PBI-005"
+    ],
+    "selectors": [
+      "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409"
     ]
   }
 }

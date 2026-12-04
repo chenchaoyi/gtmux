@@ -404,7 +404,7 @@ function PaneDetailView({
       pendingEcho.current = null; setPendingPrompt(''); setBusyHint(null);
     }
   }, [turns, pendingPrompt]);
-  useEffect(() => {pendingEcho.current = null; echoAttempts.current.clear(); setPendingPrompt(''); setPendingDelivered(false); setBusyHint(null);}, [client, agent.pane_id]);
+  useEffect(() => {pendingEcho.current = null; echoAttempts.current.clear(); setPendingPrompt(''); setPendingDelivered(false); setBusyHint(null);}, [client, chatIdentity]);
   const historyReadOnly = (chatRecord.identity === chatIdentity && !!chatRecord.readOnlyHistory) || !!live.observed_conversation;
   const chatLoaded = chatRecord.identity === chatIdentity && chatRecord.loaded;
   const chatFailed = chatRecord.identity === chatIdentity && !!chatRecord.failed;
@@ -757,11 +757,13 @@ function PaneDetailView({
       }, {onError: error => {
         if (etagIdentity.current !== chatIdentity) return;
         const retryBinding = error instanceof ConversationReadError && error.status === 503;
+        const association = error instanceof ConversationReadError && error.association;
+        if (association) etagRef.current = undefined;
         if (isAuthError(error)) {
           etagRef.current = undefined;
           setTraceOpen(false); setDiffOpen(false);
-          setChatRecord({identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, associationFailed: error instanceof ConversationReadError && error.association});
-        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association} : {identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association});
+          setChatRecord({identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, associationFailed: association});
+        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: association} : {identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, retryBinding, associationFailed: association});
       }, onSettled: () => setReload(prev => prev.identity === chatIdentity ? {...prev, busy: false} : prev)},
     );
     // A page refusal may have retired the hook's snapshot while this parent

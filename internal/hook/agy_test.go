@@ -245,3 +245,64 @@ func TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle(t *testing.T) {
 		t.Fatalf("parent active marker was clobbered: got %q, want %s", got, parentID)
 	}
 }
+
+// PBI-002: Antigravity subagent hooks with non-empty lastUserInput and >256KB
+// transcript_full.jsonl still get filtered via compact transcript.jsonl, and
+// StopFailure/SessionStart clear stale bg and usagewarn markers.
+func TestPBI002_AgySubagentLastUserInputAndMarkerCleanup(t *testing.T) {
+	hermeticEnv(t)
+	agyHome := t.TempDir()
+	t.Setenv("AGY_HOME", agyHome)
+	t.Setenv("TMUX_PANE", "%94")
+
+	parentID := "aaaa1111-1111-4111-8111-111111111111"
+	childID := "bbbb2222-2222-4222-8222-222222222222"
+	logDir := filepath.Join(agyHome, "brain", parentID, ".system_generated", "logs")
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Compact transcript.jsonl records the spawn; transcript_full.jsonl overflows 256KB afterward.
+	spawnLine := `{"step_index":1,"source":"MODEL","type":"GENERIC","status":"DONE","content":"Created the following subagent:\n{\"conversationId\":\"` + childID + `\"}"}` + "\n"
+	if err := os.WriteFile(filepath.Join(logDir, "transcript.jsonl"), []byte(spawnLine), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	filler := strings.Repeat("x", 300*1024)
+	if err := os.WriteFile(filepath.Join(logDir, "transcript_full.jsonl"), []byte(spawnLine+`{"step_index":2,"content":"`+filler+`"}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = state.WriteMarker(state.ActivePath("%94"), parentID)
+
+	// Subagent PreInvocation carrying a non-empty lastUserInput must STILL be filtered.
+	raw := []byte(`{"conversationId":"` + childID + `","lastUserInput":"Audit settings","hookEventName":"PreInvocation"}`)
+	if !isAgySubagentHook("%94", raw) {
+		t.Fatal("expected subagent hook with non-empty lastUserInput and >256KB full log to be filtered")
+	}
+
+	// StopFailure clears stale bg marker, and SessionStart clears stale usagewarn marker.
+	origStdout := agyHookStdout
+	origStart := startHookWorker
+	defer func() {
+		agyHookStdout = origStdout
+		startHookWorker = origStart
+	}()
+	startHookWorker = func([]string, []byte, launchhost.Evidence, launchhost.AgentProcess) bool { return false }
+	var buf bytes.Buffer
+	agyHookStdout = &buf
+
+	_ = state.WriteBackground("%94", 2, "stale cmd")
+	_ = state.WriteMarker(state.UsageWarnPath("%94"), "ctx 92%")
+	stopFail := `{"conversationId":"` + parentID + `","cwd":"/tmp/work","terminationReason":"ERROR"}`
+	if rc := Run(strings.NewReader(stopFail), []string{"--detached", "--agent", "agy", "Stop"}); rc != 0 {
+		t.Fatalf("StopFailure rc = %d", rc)
+	}
+	if n, _ := state.ReadBackground("%94"); n != 0 {
+		t.Fatalf("StopFailure left stale bg marker count=%d", n)
+	}
+	sessStart := `{"conversationId":"cccc3333-3333-4333-8333-333333333333","cwd":"/tmp/work"}`
+	if rc := Run(strings.NewReader(sessStart), []string{"--detached", "--agent", "agy", "SessionStart"}); rc != 0 {
+		t.Fatalf("SessionStart rc = %d", rc)
+	}
+	if got := state.ReadMarker(state.UsageWarnPath("%94")); got != "" {
+		t.Fatalf("SessionStart left stale usagewarn marker %q", got)
+	}
+}

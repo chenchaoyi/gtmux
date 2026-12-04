@@ -155,3 +155,38 @@ func TestAgyPromptlessSubagentCannotStealPane(t *testing.T) {
 		t.Fatal("real new user-prompted agy conversation must be allowed to take over the pane")
 	}
 }
+
+// PBI-002: A different agent taking over a pane displaces the prior agent's resume
+// record immediately (before Turn 1 flushes to disk) and never inherits the prior
+// agent's launcher wrapper.
+func TestPBI002_CrossAgentTakeoverAndLauncherIsolation(t *testing.T) {
+	home := hookHome(t)
+	// Seed a real Claude log so logExists("claude", "claude-old") is true.
+	claudeLog := filepath.Join(home, ".claude", "projects", "-tmp-p", "claude-old.jsonl")
+	if err := os.MkdirAll(filepath.Dir(claudeLog), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(claudeLog, []byte(`{"type":"user","message":{"role":"user","content":"hi"}}`+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := resume.Save("Diting:0.0", resume.Record{
+		Agent:     "claude",
+		SessionID: "claude-old",
+		Launcher:  "claude-wrapper",
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Brand-new agy session has no log on disk yet, but MUST displace Claude.
+	if !ownsPane("Diting:0.0", "agy", "agy-new-unflushed") {
+		t.Fatal("ownsPane must allow a different agent to displace a prior agent before Turn 1 flushes")
+	}
+	// launcherFor on Stop must NOT copy Claude's wrapper onto agy.
+	if got := launcherFor("Diting:0.0", "", "agy", "Stop"); got != "" {
+		t.Fatalf("launcherFor(agy, Stop) inherited cross-agent launcher %q, want empty", got)
+	}
+	// Same-agent Stop still preserves its own launcher.
+	if got := launcherFor("Diting:0.0", "", "claude", "Stop"); got != "claude-wrapper" {
+		t.Fatalf("launcherFor(claude, Stop) = %q, want claude-wrapper", got)
+	}
+}

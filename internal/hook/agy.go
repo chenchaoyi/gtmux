@@ -397,6 +397,12 @@ func isAgySubagentHook(pane string, raw []byte) bool {
 	if convID != "" && isHelperSession(agySubagentMarkerKey(convID)) {
 		return true
 	}
+	// Check parent pane lineage BEFORE trusting lastUserInput so a subagent whose
+	// payload carries non-empty lastUserInput cannot bypass subagent filtering.
+	if pane != "" && convID != "" && isAgySubagentOfPane(pane, convID) {
+		markHelperSession(agySubagentMarkerKey(convID))
+		return true
+	}
 	// A subagent never carries an explicit human prompt; skip disk checks when a real prompt is present.
 	if cleanAgyPromptText(p.LastUserInput) != "" {
 		return false
@@ -412,10 +418,6 @@ func isAgySubagentHook(pane string, raw []byte) bool {
 		if convID != "" {
 			markHelperSession(agySubagentMarkerKey(convID))
 		}
-		return true
-	}
-	if pane != "" && convID != "" && isAgySubagentOfPane(pane, convID) {
-		markHelperSession(agySubagentMarkerKey(convID))
 		return true
 	}
 	return false
@@ -498,7 +500,22 @@ func agyTranscriptSpawnedSubagent(parentID, childID string) bool {
 	if p == "" {
 		return false
 	}
-	f, err := os.Open(p)
+	paths := []string{p}
+	if filepath.Base(p) == "transcript_full.jsonl" {
+		paths = append(paths, filepath.Join(filepath.Dir(p), "transcript.jsonl"))
+	} else if filepath.Base(p) == "transcript.jsonl" {
+		paths = append(paths, filepath.Join(filepath.Dir(p), "transcript_full.jsonl"))
+	}
+	for _, path := range paths {
+		if agyFileTailMentionsSubagent(path, childID) {
+			return true
+		}
+	}
+	return false
+}
+
+func agyFileTailMentionsSubagent(path, childID string) bool {
+	f, err := os.Open(path)
 	if err != nil {
 		return false
 	}

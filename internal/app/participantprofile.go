@@ -8,6 +8,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
+	"github.com/chenchaoyi/gtmux/internal/radar"
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/sessionpolicy"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
@@ -28,6 +29,9 @@ func participantProfile(pane, sid, home, at string) (any, error) {
 			return nil, sessionpolicy.ErrUnverified
 		}
 		if !ok {
+			return nil, sessionpolicy.ErrUnverified
+		}
+		if liveKey := radar.AgentDriverKey(pane); liveKey != "" && r.Agent != "" && r.Agent != liveKey {
 			return nil, sessionpolicy.ErrUnverified
 		}
 		if home != "" && home != r.HomeID {

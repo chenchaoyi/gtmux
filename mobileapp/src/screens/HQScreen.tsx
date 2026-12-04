@@ -462,11 +462,13 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       }, {onError: error => {
         if (etagIdentity.current !== chatIdentity) return;
         const retryBinding = error instanceof ConversationReadError && error.status === 503;
+        const association = error instanceof ConversationReadError && error.association;
+        if (association) etagRef.current = undefined;
         if (isAuthError(error)) {
           etagRef.current = undefined;
           setTraceOpen(false); setDiffOpen(false); setTerminalOpen(false);
-          setChatRecord({identity: chatIdentity, turns: [], loaded: true, failed: true, associationFailed: error instanceof ConversationReadError && error.association, earlierAvailable: false});
-        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association} : {identity: chatIdentity, turns: [], loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association, earlierAvailable: false});
+          setChatRecord({identity: chatIdentity, turns: [], loaded: true, failed: true, associationFailed: association, earlierAvailable: false});
+        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: association} : {identity: chatIdentity, turns: [], loaded: true, failed: true, retryBinding, associationFailed: association, earlierAvailable: false});
       }, onSettled: () => {setEarlierLoading(false); setReload(prev => prev.identity === chatIdentity ? {...prev, busy: false} : prev);}},
     );
     receiptRefresh.current = () => {task.invalidate(); etagRef.current = undefined; task.run();};

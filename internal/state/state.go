@@ -201,7 +201,7 @@ func ReapOrphanTurnMarkers(live map[string]bool) int {
 	removed := 0
 	// watched/ is included: a watched plain pane is dropped from the radar the moment
 	// its pane closes (tiered-pane-control), the same lifecycle as the turn markers.
-	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), StorePath("turn-outcome"), StorePath("turn-error"), StorePath("turn-id"), TerminalLifecycleDir()} {
+	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), BackgroundDir(), UsageWarnDir(), StorePath("usagewarn-gate"), StorePath("turn-outcome"), StorePath("turn-error"), StorePath("turn-id"), TerminalLifecycleDir()} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			continue
@@ -242,15 +242,16 @@ func IsPaneID(name string) bool {
 // panePlainDirs are the state directories whose every pane-keyed entry is named by the
 // bare pane id. They are swept together because they share one lifecycle: the pane.
 var panePlainDirs = []string{
-	"active", "waiting", "finished", "watched", "turn-outcome", "turn-id", "terminal-lifecycle", // turn state (also ReapOrphanTurnMarkers')
-	"enrolled",     // "HQ has met this pane" — the new-session dedup
-	"goal",         // the pane's last user-direct goal, read back by the done wake
-	"goalchanged",  // the goal-changed wake's dedup record
-	"awaited",      // "HQ awaits this pane's completion"
-	"bg",           // background-work-still-running modifier
-	"usagewarn",    // the amber burn modifier
-	"frame", "cpu", // the hook-free working/idle samplers
-	"watchdog", // "already escalated this stuck episode"
+	"active", "waiting", "finished", "watched", "turn-outcome", "turn-error", "turn-id", "terminal-lifecycle", // turn state (also ReapOrphanTurnMarkers')
+	"enrolled",          // "HQ has met this pane" — the new-session dedup
+	"goal",              // the pane's last user-direct goal, read back by the done wake
+	"goalchanged",       // the goal-changed wake's dedup record
+	"awaited",           // "HQ awaits this pane's completion"
+	"bg",                // background-work-still-running modifier
+	"usagewarn",         // the amber burn modifier
+	"usagewarn-gate",    // per-pane usage-warning restate cooldown gate
+	"frame", "cpu",      // the hook-free working/idle samplers
+	"watchdog",          // "already escalated this stuck episode"
 }
 
 // paneJSONDirs are pane-keyed directories whose entries carry a `.json` suffix.

@@ -3,6 +3,7 @@ package hq
 import (
 	"sync"
 
+	"github.com/chenchaoyi/gtmux/internal/agents"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/radar"
 	"github.com/chenchaoyi/gtmux/internal/resume"
@@ -56,6 +57,9 @@ func attributionMap(panes []radar.PaneRow, load func(string) (resume.Record, boo
 		}
 		rec, ok := load(p.Loc)
 		if !ok || rec.SessionID == "" {
+			continue
+		}
+		if liveKey := agents.KeyForLabel(p.Agent); liveKey != "" && rec.Agent != "" && rec.Agent != liveKey {
 			continue
 		}
 		// First binding wins: two panes claiming one session id is not something gtmux
