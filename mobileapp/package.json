@@ -62,6 +62,7 @@
     "appium-uiautomator2-driver": "8.7.3",
     "appium-xcuitest-driver": "^11.14.0",
     "eslint": "^8.19.0",
+    "fast-check": "^4.11.0",
     "jest": "^29.6.3",
     "react-test-renderer": "19.2.3",
     "ts-jest": "^29.4.11",

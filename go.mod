@@ -21,6 +21,8 @@ require github.com/klauspost/compress v1.20.2
 
 require gopkg.in/yaml.v3 v3.0.1
 
+require pgregory.net/rapid v1.3.0
+
 require (
 	filippo.io/hpke v0.4.0 // indirect
 	github.com/andrew-d/go-termutil v0.0.0-20150726205930-009166a695a2 // indirect

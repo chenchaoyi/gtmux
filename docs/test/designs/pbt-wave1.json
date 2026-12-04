@@ -1,0 +1,123 @@
+{
+  "id": "pbt-wave1",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation (aligned with user-approved PBT Wave 1 plan)",
+    "date": "2026-12-05",
+    "decision": "Introduce Property-Based Testing (PBT) foundation and Wave 1 high-ROI invariants (PBT-001 through PBT-010) across Go core (pgregory.net/rapid + stdlib testing.F, CGO_ENABLED=0) and Mobile TypeScript (fast-check in devDependencies), paired with bilingual PBT methodology & Wave 2 roadmap docs (docs/test/PBT.md + PBT.zh.md) and Makefile targets (make test-pbt, make test-pbt-deep).",
+    "notes": "L1 algebraic/parser/fuzz/redaction properties and L2 state-machine model tests. Default PR CI runs bounded fast budgets (100 checks/property); deeper exploration runs via make test-pbt-deep."
+  },
+  "cases": [
+    {
+      "id": "PBT-001",
+      "layer": "L1",
+      "description": "Dispatch draft protection satisfies full-width wrap inverse (W=20..240), refuses arbitrary user edits, and treats SGR-2 faint text as empty while preserving normal user input",
+      "setup": "Go rapid property suite in internal/dispatch/pbt_test.go generating multi-line wake/task payloads, widths 20..240, box chrome glyphs, single-rune user edits, and SGR-2 faint vs normal colored captures.",
+      "action": "Wrap generated payloads at arbitrary widths inside box chrome and extract via SplitInputRegion, mutate drafts with inserted/deleted/changed non-whitespace non-chrome runes, and evaluate DraftOfColored on SGR-2 faint vs normal input boxes.",
+      "expected": "Unmodified wrapped payloads satisfy DraftIsExactly==true across all widths 20..240; mutated drafts return DraftIsExactly==false; SGR-2 faint ghost text yields empty draft while normal user input is preserved.",
+      "planned_files": [
+        "internal/dispatch/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-002",
+      "layer": "L1",
+      "description": "Prompt option parser, headline extractor, and startup gate detector never panic on arbitrary ANSI/Unicode captures, emit strictly contiguous ANSI-clean options, bound headline length, and reject scrollback-quoted menus",
+      "setup": "Go rapid + testing.F fuzz suite in internal/prompt/pbt_test.go (TestPBT002_PromptParserAndHistoryIsolation, FuzzParseOptions, FuzzIsStartupGate).",
+      "action": "Feed arbitrary random byte/ANSI/Unicode captures and structured scrollback-plus-empty-composer captures to ParseOptions, PromptHeadline, and IsStartupGate.",
+      "expected": "Zero panics; ParseOptions returns contiguous 1..N indices with no residual ESC sequences; PromptHeadline <= 120 runes; numbered lists or trust strings buried in scrollback above a clean composer box never trigger false positives.",
+      "planned_files": [
+        "internal/prompt/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-003",
+      "layer": "L1",
+      "description": "Event AuthorOf bipartite prompt attribution is permutation-invariant, enforces 1-to-1 bijection, ignores refused/failed sends, and abstains on exact symmetric ties",
+      "setup": "Go rapid property suite in internal/events/pbt_test.go generating multi-pane UserPromptSubmit and gtmux:audit:send records with random outcomes, timestamps, permutations, and forced symmetric ties.",
+      "action": "Run AuthorOf on generated records and random shuffles of those records, plus symmetric two-send / two-prompt tie graphs.",
+      "expected": "AuthorOf(perm(recs)) equals AuthorOf(recs) for all permutations; attribution cardinality never exceeds landed ok sends; refused/failed sends claim zero prompts; exact symmetric ties remain unattributed.",
+      "planned_files": [
+        "internal/events/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-004",
+      "layer": "L1",
+      "description": "Go diag.Redact guarantees zero secret leakage across URL fragments, Authorization/Bearer headers, and registered secrets while remaining idempotent",
+      "setup": "Go rapid property suite in internal/diag/pbt_test.go generating random >=8-char credentials embedded in #c=, #code=, #g=, #t=, &code=, Bearer, Authorization, and RegisterSecret inputs.",
+      "action": "Apply diag.Redact once and twice to generated strings containing random credentials.",
+      "expected": "No generated secret substring remains in Redact(s); non-sensitive key names stay intact; Redact(Redact(s)) == Redact(s).",
+      "planned_files": [
+        "internal/diag/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-005",
+      "layer": "L1",
+      "description": "Resource severity classification is monotone across disk/battery/load, treats valid 0-remaining disk or draining battery as TierRed, exempts AC/absent battery, and detects incomplete readings",
+      "setup": "Go rapid property suite in internal/resource/pbt_test.go generating Machine snapshots and valid ordered threshold configs.",
+      "action": "Evaluate WarnTier, evalMachine, and Complete across ordered pairs of free disk, draining battery percent, load ratio, AC flags, and partial Readings flags.",
+      "expected": "Higher free disk / higher draining battery / lower load never increases WarnTier; valid 0GB free (DiskUsePct>0) and valid 0% draining battery yield TierRed; OnAC or !Present never raises battery severity; missing any required reading yields Complete()==false.",
+      "planned_files": [
+        "internal/resource/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-006",
+      "layer": "L2",
+      "description": "Pane binding, cross-agent isolation, and parallel subagent bg conservation match an independent reference model across arbitrary interleaved lifecycle operations",
+      "setup": "Go rapid.StateMachine in internal/state/pbt_test.go backed by isolated temp HOME and an independent in-memory reference map per pane.",
+      "action": "Randomly interleave BindResume, ReusePaneOtherAgent, SetBg, ClearBg, SetTurnOutcome, ClearPaneLifecycle, and active/waiting/finished marker transitions across multiple panes and agents.",
+      "expected": "After every transition, SUT state matches the reference model: cross-agent pane reuse never retains prior agent bg/outcome/mismatched resume, bg count conservation holds, and distinct panes never interfere.",
+      "planned_files": [
+        "internal/state/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-007",
+      "layer": "L1",
+      "description": "Knowledge slug generation and entry rendering/supersede graph traversal terminate on cycles and remain deterministic regardless of input order",
+      "setup": "Go rapid property suite in internal/knowledge/pbt_test.go generating random entry sets with arbitrary titles, links, supersede chains/cycles, and permutations.",
+      "action": "Generate slugs, construct and permute entry slices including cyclic supersedes pointers, and run rendering/lint/chain resolution.",
+      "expected": "Cycle traversal terminates cleanly without hanging; output is deterministic across input permutations; non-blank titles produce non-empty ASCII-safe deterministic slugs.",
+      "planned_files": [
+        "internal/knowledge/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-008",
+      "layer": "L1",
+      "description": "Mobile diag credential redaction prevents leakage of random >=8-char secrets across pairing/share URL fragments, Authorization headers, and registered secrets, and is idempotent",
+      "setup": "Mobile fast-check Jest suite in mobileapp/src/diag/pbt.test.ts exercising DiagBuffer/redactor.",
+      "action": "Generate random >=8-char secrets embedded in #c=, #code=, #g=, #t=, Bearer, Authorization, and registered secrets, record into a fresh DiagBuffer, and redact repeatedly.",
+      "expected": "Rendered diagnostic entries never contain any secret substring, and applying redaction twice produces the exact same output as applying it once.",
+      "planned_files": [
+        "mobileapp/src/diag/pbt.test.ts"
+      ]
+    },
+    {
+      "id": "PBT-009",
+      "layer": "L1",
+      "description": "Mobile optimistic chat echo reconciliation never falsely confirms on pre-existing prompts, confirms exactly once on new matching turns, and preserves receipt timer invariants",
+      "setup": "Mobile fast-check Jest suite in mobileapp/src/screens/pendingChatEcho.pbt.test.ts.",
+      "action": "Generate arbitrary existing transcript turn lists (including duplicate prompts and empty timestamps), begin an optimistic echo, interleave unrelated and matching turns, and invoke noteChatEchoReceipt repeatedly with submitted/queued deliveries.",
+      "expected": "Pre-existing turns never confirm the new echo; appending a matching turn confirms it regardless of surrounding turns; repeated acks never alter receiptExpiresAt; queued deliveries never set receiptExpiresAt.",
+      "planned_files": [
+        "mobileapp/src/screens/pendingChatEcho.pbt.test.ts"
+      ]
+    },
+    {
+      "id": "PBT-010",
+      "layer": "L1",
+      "description": "Mobile ANSI parser safely strips all escape sequences while preserving printable text, and summarizeActivityTally bounds all Live Activity payload fields under ActivityKit limits",
+      "setup": "Mobile fast-check Jest suite in mobileapp/src/ui/ansi.pbt.test.ts.",
+      "action": "Run parseAnsi on generated strings mixing printable text with random SGR/OSC8 escape sequences, and run summarizeActivityTally on random multi-status fleets with oversized titles and session names.",
+      "expected": "parseAnsi never throws, emits zero ESC characters in span text, and concatenates back to the exact printable characters; summarizeActivityTally guarantees waitingTitle<=120, waitingSession<=64, items.length<=4, each item.title<=96, and items.length + more == non-idle active count.",
+      "planned_files": [
+        "mobileapp/src/ui/ansi.pbt.test.ts"
+      ]
+    }
+  ],
+  "seal": "92ff73e963523611ff0380c940e9de51ea7e28c113add475f3417da3748221b4"
+}

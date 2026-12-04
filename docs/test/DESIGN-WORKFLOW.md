@@ -1,6 +1,6 @@
 # Test design workflow
 
-[中文](DESIGN-WORKFLOW.zh.md)
+[中文](DESIGN-WORKFLOW.zh.md) · [PBT design](PBT.md)
 
 Design and review precede test implementation. This initial record was self-reviewed by the implementation owner before changing tests; it is not independent approval.
 
