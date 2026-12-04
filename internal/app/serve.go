@@ -1030,6 +1030,9 @@ func transcriptPaneReadFull(id string, earlier, limit int, ifNoneMatch string, i
 	if !ok {
 		return empty, meta, server.ErrConversationUnassociated
 	}
+	if liveKey := radar.AgentDriverKey(id); liveKey != "" && rec.Agent != "" && rec.Agent != liveKey {
+		return empty, meta, server.ErrConversationUnassociated
+	}
 	return transcriptRecordReadFull(id, rec, recovered, earlier, limit, ifNoneMatch, includeContext, rawContext)
 }
 
@@ -1710,6 +1713,9 @@ func agentStatusesFromPanes(panes []radar.Pane) []server.AgentStatus {
 // current-session or input authority, nor stitches an unconfirmed HQ chain.
 func transcriptObservedForPane(id string, earlier, limit int) ([]byte, server.TranscriptMeta, error) {
 	loc := tmux.Display(id, "#{session_name}:#{window_index}.#{pane_index}")
+	if liveKey := radar.AgentDriverKey(id); liveKey != "" && liveKey != "codex" {
+		return nil, server.TranscriptMeta{}, server.ErrConversationUnassociated
+	}
 	views := observedConversationViews(transcript.NewCodexPathScope(), map[string]string{id: loc}, time.Now().Unix())
 	view, ok := views[id]
 	if !ok || loc == "" {

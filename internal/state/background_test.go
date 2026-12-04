@@ -94,3 +94,34 @@ func TestBGSUB001_StructuredBackgroundItems(t *testing.T) {
 		t.Fatalf("cleared marker = (%d, %+v), want empty", cn, citems)
 	}
 }
+
+// PBI-003: Dead-pane and orphan marker reapers remove bg, usagewarn, usagewarn-gate,
+// and turn-error markers so reused pane IDs never inherit stale state.
+func TestPBI003_ReapersCleanStaleBgUsageWarnAndTurnError(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	_ = WriteBackground("%99", 2, "stale")
+	_ = WriteMarker(UsageWarnPath("%99"), "ctx 95%")
+	_ = WriteMarker(StorePath("usagewarn-gate", "%99"), "123456")
+	_ = WriteMarker(TurnErrorPath("%99"), "old crash")
+
+	ReapOrphanTurnMarkers(map[string]bool{"%1": true})
+	for name, path := range map[string]string{
+		"bg":             BackgroundPath("%99"),
+		"usagewarn":      UsageWarnPath("%99"),
+		"usagewarn-gate": StorePath("usagewarn-gate", "%99"),
+		"turn-error":     TurnErrorPath("%99"),
+	} {
+		if Exists(path) {
+			t.Fatalf("ReapOrphanTurnMarkers left dead pane %s marker at %s", name, path)
+		}
+	}
+
+	_ = WriteMarker(StorePath("usagewarn-gate", "%98"), "123456")
+	_ = WriteMarker(TurnErrorPath("%98"), "old crash")
+	ReapDeadPaneState(map[string]bool{"%1": true})
+	if Exists(StorePath("usagewarn-gate", "%98")) || Exists(TurnErrorPath("%98")) {
+		t.Fatal("ReapDeadPaneState left usagewarn-gate or turn-error marker behind")
+	}
+}

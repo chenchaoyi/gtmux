@@ -2311,8 +2311,13 @@
           syncFocusSessionHeader(true);
           return;
         }
-        var changed = next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || JSON.stringify(next.bg_items || []) !== JSON.stringify(a.bg_items || []) || JSON.stringify(next.queued_prompts || []) !== JSON.stringify(a.queued_prompts || []) || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
-        if (chatScope(next) === chatScope(a)) next.history_read_only = a.history_read_only;
+        var scopeChanged = chatScope(next) !== chatScope(a);
+        var changed = scopeChanged || next.agent !== a.agent || next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || JSON.stringify(next.bg_items || []) !== JSON.stringify(a.bg_items || []) || JSON.stringify(next.queued_prompts || []) !== JSON.stringify(a.queued_prompts || []) || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
+        if (!scopeChanged) {
+          next.history_read_only = a.history_read_only;
+        } else {
+          lastTurns = []; chatHistory = null; chatEtag = ''; chatEtagScope = ''; chatSig = ''; chatReadFailure = '';
+        }
         curAgent = next; syncFocusSessionHeader(true);
         if (isNative(next) && !readableConversation(next)) {lastTurns = []; externalSettings = null;}
         if (changed) {
@@ -2529,7 +2534,7 @@
 
   // The same bounded history contract and stable merge as App/Trace. Each reader
   // owns its window; background tail polls never discard explicitly loaded pages.
-  function chatScope(a) { return JSON.stringify([a && a.pane_id || '', a && a.home_id || '', a && a.session_id || '', a && a.observed_conversation || null]); }
+  function chatScope(a) { return JSON.stringify([a && a.pane_id || '', a && a.agent || '', a && a.home_id || '', a && a.session_id || '', a && a.observed_conversation || null]); }
   function transcriptPath(a) { return hasPane(a) ? '/api/transcript?id=' + encodeURIComponent(a.pane_id) + '&observation=1' : '/api/session/transcript' + conversationQuery(a); }
   function historyState(state, a) {
     return state && state.scope === chatScope(a) && state.credential === token ? state : {scope: chatScope(a), credential: token, held: [], latest: [], turns: [], busy: false, error: '', gap: false};

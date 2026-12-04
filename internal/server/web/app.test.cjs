@@ -2178,3 +2178,22 @@ test('BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parall
   assert.match(text, /Reading file · 1m50s/);
   assert.match(text, /Mobile Settings UX Auditor/);
 });
+
+test('PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity', async () => {
+  const claudeAgent = {pane_id: '%42', session: 'Diting', loc: 'Diting:0.0', agent: 'Claude Code', status: 'idle'};
+  const agyAgent = {pane_id: '%42', session: 'Diting', loc: 'Diting:0.0', agent: 'Antigravity', status: 'idle'};
+  const h = harness({}, 'zh-CN');
+  h.context.fetch = async () => ({ok: true, status: 200, headers: {get: () => null}, json: async () => [agyAgent]});
+  h.api.setPin('%42', claudeAgent, 'chat', [{prompt: 'old claude prompt', response: 'No response requested.'}]);
+  h.node('chat').hidden = false;
+  h.api.drawChat([{prompt: 'old claude prompt', response: 'No response requested.'}]);
+  assert.match(allNodes(h.node('chat')).map(n => n.textContent).join(' '), /No response requested/);
+
+  // Roster poll reveals %42 switched from Claude Code to Antigravity: stale Claude turns must clear immediately.
+  h.api.pollConversationStatus();
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  const after = allNodes(h.node('chat')).map(n => n.textContent).join(' ');
+  assert.doesNotMatch(after, /No response requested/);
+  assert.doesNotMatch(after, /old claude prompt/);
+});

@@ -92,6 +92,15 @@ HQ 发言身份、Markdown 和会话范围内的文件动作。只比较共享�
 封印用于防误改漂移，不是身份认证或“断言有价值”的证明。评审仍须检查需求、失败判据、
 mock 边界与范围，并验证刻意构造的反例能使门禁失败。
 
+## 状态跃迁与残留污染专项检查
+
+静态单轮样例容易漏掉跨 Agent 切换和生命周期残留类故障。凡涉及窗格绑定、Hook、雷达分类、对话解析、后台/子代理状态或客户端对话缓存改动，以及每次探索性测试时，都须显式覆盖以下四类跃迁场景：
+
+1. **同窗格跨 Agent 复用（`Claude -> agy`、`Codex -> agy`、`agy -> Claude`、`Agent -> shell`）**：在同一 `session:window.pane` 保留旧 `resume`、`usagewarn`、`bg`、`turn-error` 及残留 `pane_title`（`✳ ...` / `⠋ ...`），验证 `agents`、`digest`、`/api/transcript`、`/api/participant-profile` 与各端会话页口径完全一致，绝不串出前任 Agent 的历史、配置、启动器或待发消息。
+2. **主轮次空闲但后台任务/并行子代理仍在运行**：覆盖后台命令（`N task(s) · /tasks`）与并行子代理（`N subagent(s)`，含窄屏折行与 `● Agent(...)` 状态行），验证雷达不会误清 `bg`，各端 `StatusBadge` 呈现琥珀色后台运行态（而非绿色已完成 ✓），不提前发送 `"done"` 通知，且会话页展示并行运行清单。
+3. **子代理 Hook 竞态与长日志边界**：覆盖子代理 `SessionStart` / `PreInvocation` 早于落盘、携带非空 `lastUserInput`、父日志超过 256 KB、无 `$TMUX_PANE`（由进程祖先反查），验证父窗格运行标记与 `resume` 绑定不受误伤。
+4. **会话重命名、关闭重建与异常退出**：覆盖强杀（`Ctrl-C` / `kill -9`）后残留标题与标记，以及新会话首轮落盘前窗口期，验证新窗格不会被旧状态误分类。
+
 ## 人工验收与汇报
 
 保留[产品设计矩阵](DESIGN-TRACEABILITY.zh.md)。Mac 验证状态图标、浅/深/着色菜单栏、搜索、

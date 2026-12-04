@@ -966,6 +966,9 @@ func Run(stdin io.Reader, args []string) int {
 			pane = p
 		}
 	}
+	if agentKey == "agy" && envPane == "" && pane != "" && isAgySubagentHook(pane, raw) {
+		return 0
+	}
 	if agentKey == "dsh" {
 		pane = terminalAttachment.Pane
 	}
@@ -1069,6 +1072,13 @@ func Run(stdin io.Reader, args []string) int {
 					Launcher:  launcherFor(loc, pane, agentKey, event),
 					UpdatedAt: time.Now().Unix(),
 				})
+			} else if sid == "" && event == "SessionStart" {
+				// A newly launched different agent with no conversation id yet must clear
+				// any stale resume binding left behind by a prior agent on this locator so
+				// chat/profile readers never serve the previous agent's conversation.
+				if prev, ok := resume.Load(loc); ok && prev.Agent != "" && prev.Agent != agentKey {
+					resume.Remove(loc)
+				}
 			}
 		}
 	}
@@ -1241,8 +1251,11 @@ func Run(stdin io.Reader, args []string) int {
 					"reason", "background_running", "agent", agentKey, "bg_count", count)
 			}
 			_ = state.WriteBackgroundItems(pane, count, label, items)
-		case d.clearFinished:
+		case d.clearFinished || event == "StopFailure":
 			state.ClearBackground(pane)
+		}
+		if event == "SessionEnd" || (event == "SessionStart" && !sameSessionTurn) {
+			state.Remove(state.UsageWarnPath(pane))
 		}
 	}
 	// Don't re-notify a Waiting already flagged with the same kind — a generic

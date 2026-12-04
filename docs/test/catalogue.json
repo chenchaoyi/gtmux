@@ -1797,15 +1797,24 @@
       "cases": [
         {
           "id": "MAP-f767974bfca8",
-          "line": 14,
+          "line": 15,
           "kind": "reviewed-selector",
           "name": "TestCAS003PaneAssociationIsNotAnEmptyConversation",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-003"
+          "design": "CAS-003,PBI-001"
+        },
+        {
+          "id": "MAP-257fab42a586",
+          "line": 66,
+          "kind": "reviewed-selector",
+          "name": "TestPBI001_CrossAgentPaneRefusesStaleTranscriptAndProfile",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CAS-003,PBI-001"
         }
       ],
-      "sha256": "f116e76800b507ffdc81658ee0edc5816f2635cc848576474cff269c955f42b1"
+      "sha256": "9e95c91533bcc9cca7551407e32287ff9d0cbc8036e169cdd13ac7f0d5b2c8bb"
     },
     "internal/app/desktoptranscript_test.go": {
       "sha256": "6289e0af73945af3e155100c0c584be54f953f9b9b320a0fee42b85c26cff697",
@@ -14711,7 +14720,7 @@
       ]
     },
     "internal/hook/resumeowner_test.go": {
-      "sha256": "93f5cc99bf75ec6456c56e5bb7569a16d6816b5c396ca6d9460cfcdb30a25afc",
+      "sha256": "a70998ee45f5a3d6d4426fe0090993bc420b8ec4995198ceb6e5e7cd6a01e9f1",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -14770,7 +14779,16 @@
           "name": "TestAgyPromptlessSubagentCannotStealPane",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASI-002"
+          "design": "ASI-002,PBI-002"
+        },
+        {
+          "id": "MAP-cf98c8fe5efe",
+          "line": 162,
+          "kind": "reviewed-selector",
+          "name": "TestPBI002_CrossAgentTakeoverAndLauncherIsolation",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ASI-002,PBI-002"
         }
       ]
     },
@@ -29407,7 +29425,7 @@
       ]
     },
     "internal/server/web/app.test.cjs": {
-      "sha256": "e74614dfa6da588f2c42af52f20a2b2b89d56a09f151e97f0f7fb41b07276050",
+      "sha256": "57bc300889135aaf9f184b6ee073a9c0fceb8aed2afcdee3093c2d2013d5352e",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -30018,7 +30036,7 @@
           "name": "CAS004 focused and tile chats disclose association failures and recover without losing messages",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-328002d4dfc3",
@@ -30027,7 +30045,7 @@
           "name": "CAS004 stale tile association failure cannot repaint a changed target",
           "dynamic": false,
           "layer": "L3",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-58ebad908f81",
@@ -30036,7 +30054,7 @@
           "name": "live preview keeps up to 2,000 captured rows and removes terminal control sequences",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-f2006bf17fc8",
@@ -30045,7 +30063,7 @@
           "name": "CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-a0ed9c78b238",
@@ -30054,7 +30072,7 @@
           "name": "CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-eb97b288bf74",
@@ -30063,7 +30081,7 @@
           "name": "a taller bar refits the terminal in flex flow without inline top offsets",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-6dea74dbe0c5",
@@ -30072,7 +30090,7 @@
           "name": "UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-e7b77d5745bd",
@@ -30081,7 +30099,7 @@
           "name": "UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-5fbffa59c8ad",
@@ -30090,7 +30108,7 @@
           "name": "UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-64dc4ed231c5",
@@ -30099,7 +30117,7 @@
           "name": "CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-0a95c0696f93",
@@ -30108,7 +30126,7 @@
           "name": "SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-ee4f6246f06f",
@@ -30117,7 +30135,7 @@
           "name": "SPP-002 Web header and .chat-state reflect errored and bg states consistently with jump-to-bottom and expand/collapse all",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-d871712e316b",
@@ -30126,7 +30144,7 @@
           "name": "SPP-003 Web tile renders waiting approval card, cmdk includes readable native sessions, and focused terminal arrows do not cycle panes",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-2238cb72873b",
@@ -30135,7 +30153,7 @@
           "name": "SPP-006 Web trace-view renders Jump to chat action and invokes onJumpToTurn without duplicate context=1",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-a6fcfb22ca57",
@@ -30144,7 +30162,7 @@
           "name": "TER-006 Web Focused Chat and Workbench Tile Chat render .chat-error banner with Retry and Terminal actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-4015313003d2",
@@ -30153,7 +30171,7 @@
           "name": "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-d177cececff5",
@@ -30162,7 +30180,7 @@
           "name": "WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-993aafdc0dc4",
@@ -30171,7 +30189,7 @@
           "name": "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-7a344bad78bc",
@@ -30180,7 +30198,7 @@
           "name": "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-fc5ca8b74110",
@@ -30189,7 +30207,7 @@
           "name": "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         },
         {
           "id": "MAP-0c92799d514d",
@@ -30198,7 +30216,16 @@
           "name": "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat",
           "dynamic": false,
           "layer": "L1",
-          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006"
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
+        },
+        {
+          "id": "MAP-650beae5bedb",
+          "line": 2182,
+          "kind": "reviewed-selector",
+          "name": "PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004"
         }
       ]
     },
@@ -31026,7 +31053,7 @@
       ]
     },
     "internal/state/background_test.go": {
-      "sha256": "eeca8afb1ea5cbcdf5b6a13d9ab08491047fb7a4eade8daa5e2b4c4be942d285",
+      "sha256": "1378eab8751c5e620464ecd8bf6d93a55cd260f9c893d3ae0bf3a17c5f81f072",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -31045,7 +31072,16 @@
           "name": "TestBGSUB001_StructuredBackgroundItems",
           "dynamic": false,
           "layer": "L1",
-          "design": "BG-SUB-001"
+          "design": "BG-SUB-001,PBI-003"
+        },
+        {
+          "id": "MAP-35af36c02795",
+          "line": 100,
+          "kind": "reviewed-selector",
+          "name": "TestPBI003_ReapersCleanStaleBgUsageWarnAndTurnError",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BG-SUB-001,PBI-003"
         }
       ]
     },
@@ -50647,7 +50683,7 @@
       ]
     },
     "mobileapp/src/screens/detailChrome.test.ts": {
-      "sha256": "c303f780d0b91b35cadf0deb87af8ebef345557d4e246b4e80d01e1e38842651",
+      "sha256": "ae3a6fee2ccc9caaebea45a5de3d1dc582e1c80b8ca018258cc917c18e9561ae",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -50714,6 +50750,15 @@
           "name": "keeps the mode toggle and the controls on ONE row",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-a510f24094ac",
+          "line": 106,
+          "kind": "reviewed-selector",
+          "name": "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBI-005"
         }
       ]
     },
@@ -72903,7 +72948,7 @@
           "name": "TestAgyClassifyPayload",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-UX-004,ASI-001,AGY-003"
+          "design": "AGY-UX-004,ASI-001,AGY-003,PBI-002"
         },
         {
           "id": "MAP-ba3519dd7ee0",
@@ -72912,7 +72957,7 @@
           "name": "TestAgyHookRunEmitsContractJSONAndRecordsState",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-UX-004,ASI-001,AGY-003"
+          "design": "AGY-UX-004,ASI-001,AGY-003,PBI-002"
         },
         {
           "id": "MAP-f6a4b269ba75",
@@ -72921,7 +72966,7 @@
           "name": "TestAgySubagentHookIgnoredWithoutMutatingParent",
           "dynamic": false,
           "layer": "L2",
-          "design": "AGY-UX-004,ASI-001,AGY-003"
+          "design": "AGY-UX-004,ASI-001,AGY-003,PBI-002"
         },
         {
           "id": "MAP-c198c413b198",
@@ -72930,10 +72975,19 @@
           "name": "TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-UX-004,ASI-001,AGY-003"
+          "design": "AGY-UX-004,ASI-001,AGY-003,PBI-002"
+        },
+        {
+          "id": "MAP-d9c849cfffd0",
+          "line": 252,
+          "kind": "reviewed-selector",
+          "name": "TestPBI002_AgySubagentLastUserInputAndMarkerCleanup",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-UX-004,ASI-001,AGY-003,PBI-002"
         }
       ],
-      "sha256": "2f5323bbede65c997923e6683e3896c31a2d6f7530a4650ec5948729831c9b9f"
+      "sha256": "27233d7d9f5ded161582f6d0f1f42ec659fe9d82795aae60a379d8b0910445bf"
     },
     "internal/mine/agy_test.go": {
       "layer": "L2",
@@ -73950,7 +74004,7 @@
           "name": "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CBT-001,BG-SUB-003"
+          "design": "AGY-BG-001,CBT-001,BG-SUB-003,PBI-003"
         },
         {
           "id": "MAP-620b36d2077b",
@@ -73959,7 +74013,7 @@
           "name": "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CBT-001,BG-SUB-003"
+          "design": "AGY-BG-001,CBT-001,BG-SUB-003,PBI-003"
         },
         {
           "id": "MAP-61cb6f2a3704",
@@ -73968,10 +74022,19 @@
           "name": "TestBGSUB003_AgyIdleSubagentsPreservedAndParsed",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-BG-001,CBT-001,BG-SUB-003"
+          "design": "AGY-BG-001,CBT-001,BG-SUB-003,PBI-003"
+        },
+        {
+          "id": "MAP-fc2a9015e6eb",
+          "line": 294,
+          "kind": "reviewed-selector",
+          "name": "TestPBI003_StaleTitleDefenseAndVersionedClaudeDriverKey",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-BG-001,CBT-001,BG-SUB-003,PBI-003"
         }
       ],
-      "sha256": "8c4cfe6b176f07af030741b6a00e7c60e77b6f800a3ff3f0fffe6b84c875e855"
+      "sha256": "f7309c723d09ce6491b1efc19ae5cf63f0056c302dd8f0a502ae2d656e475b42"
     },
     "mobileapp/src/screens/DetailHeaderBg.test.ts": {
       "layer": "L1",

@@ -26,12 +26,33 @@ func AgentDriverKey(paneID string) string {
 	if agentclient.CandidatePane(paneID) {
 		return "dsh" // the transport refuses input until the actual binding is verified
 	}
+	profiles := LoadProfiles()
 	pidStr := strings.TrimSpace(tmux.Display(paneID, "#{pane_pid}"))
-	pid, err := strconv.Atoi(pidStr)
-	if err != nil {
+	if pid, err := strconv.Atoi(pidStr); err == nil {
+		if key := driverKeyFromSubtree(pid, procSnapshot(), profiles); key != "" {
+			return key
+		}
+	}
+	cmd := strings.TrimSpace(tmux.Display(paneID, "#{pane_current_command}"))
+	return driverKeyFromCommand(cmd, profiles)
+}
+
+// driverKeyFromCommand resolves an agent driver key directly from a foreground command
+// name (including version-named native Claude Code binaries such as "2.1.220").
+func driverKeyFromCommand(cmd string, profiles []agentProfile) string {
+	if cmd == "" {
 		return ""
 	}
-	return driverKeyFromSubtree(pid, procSnapshot(), LoadProfiles())
+	name, live := cmdIsLiveAgent(cmd, profiles)
+	if !live || name == "" {
+		return ""
+	}
+	for i := range profiles {
+		if profiles[i].Name == name && len(profiles[i].Commands) > 0 {
+			return profiles[i].Commands[0]
+		}
+	}
+	return ""
 }
 
 // driverKeyFromSubtree is the pure core of AgentDriverKey: it walks pid's subtree in

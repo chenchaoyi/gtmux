@@ -42,7 +42,13 @@ func ownsPane(loc, agentKey, sid string) bool {
 	if !ok || prev.SessionID == "" || prev.SessionID == sid {
 		return true // nobody to displace, or the same conversation moving on
 	}
-	// A different session claims the pane. Adopt it only if it is a conversation.
+	// A different agent taking over the pane MUST displace the previous agent's
+	// record immediately (before Turn 1 flushes to disk), because internal command
+	// stubs like Claude `/usage` always share the incumbent's agent key.
+	if prev.Agent != "" && agentKey != "" && prev.Agent != agentKey {
+		return true
+	}
+	// A different session of the same agent claims the pane. Adopt it only if it is a conversation.
 	if isConversation(agentKey, sid) {
 		return true
 	}

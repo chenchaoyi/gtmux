@@ -103,6 +103,15 @@ A review seal protects against accidental drift. It is not a cryptographic ident
 or proof that an assertion is useful. Reviewers still check requirements, failure
 oracles, mocking boundaries and scope, and rerun a deliberate negative example.
 
+## State transition and stale-state chaos checks
+
+Static single-turn fixtures miss cross-agent and lifecycle carryover bugs. Whenever changing pane binding, hooks, radar classification, transcript resolution, background tasks, or client chat caches — and during every exploratory test pass — explicitly exercise and verify these four state transitions:
+
+1. **Cross-agent pane reuse (`Claude -> agy`, `Codex -> agy`, `agy -> Claude`, `agent -> shell`)**: Reuse the same tmux `session:window.pane` locator while leaving prior `resume`, `usagewarn`, `bg`, `turn-error`, and `pane_title` (`✳ ...` / `⠋ ...`) intact. Verify `agents`, `digest`, `/api/transcript`, `/api/participant-profile`, and client Chat views all agree on the live agent and never leak the prior agent's turns, profile, launcher, or pending prompts.
+2. **Idle composer with parallel subagents / background tasks**: End the primary turn while background commands (`N task(s) · /tasks`) or parallel subagents (`N subagent(s)`, including narrow-viewport soft wraps and `● Agent(...)` rows) stay active. Verify `bg` survives radar reconciliation, `StatusBadge` shows the amber hourglass mark (never green done), premature `"done"` alerts are withheld, and session Chat lists the parallel items.
+3. **Subagent hook ordering races**: Fire child subagent `SessionStart` / `PreInvocation` hooks before flush, with non-empty `lastUserInput`, with parent transcripts exceeding 256 KB, and without `$TMUX_PANE` (ancestry fallback). Verify parent turn markers and `resume` bindings stay untouched.
+4. **Session rename, close-and-recreate, and abnormal exit**: Close or kill (`Ctrl-C` / `kill -9`) an agent pane and recreate the same locator name or restart a fresh session before Turn 1 flushes. Verify stale markers and leftover titles do not misclassify the new pane.
+
 ## Manual acceptance and reporting
 
 Retain the [surface design matrix](DESIGN-TRACEABILITY.md). For Mac check state glyphs,

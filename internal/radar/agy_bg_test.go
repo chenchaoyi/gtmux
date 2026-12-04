@@ -288,3 +288,41 @@ func TestBGSUB003_AgyIdleSubagentsPreservedAndParsed(t *testing.T) {
 		}
 	})
 }
+
+// PBI-003: Radar ignores leftover Claude idle/spinner titles for non-Claude agents
+// and resolves version-named native Claude binaries in driverKeyFromCommand.
+func TestPBI003_StaleTitleDefenseAndVersionedClaudeDriverKey(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	profiles := LoadProfiles()
+
+	// 1. Leftover Claude `✳` title over live `agy` must not classify agy as idle or copy Claude's task.
+	isAgent, agent, status, task := classifyAgent("✳ Fix old Claude bug", "agy", profiles)
+	if !isAgent || agent != "Antigravity" || status != "running" || task != "" {
+		t.Fatalf("classifyAgent(✳ over agy) = (%v, %q, %q, %q), want (true, Antigravity, running, \"\")", isAgent, agent, status, task)
+	}
+	// Genuine Claude with `✳` still classifies as idle with its task.
+	isAgent, agent, status, task = classifyAgent("✳ Fix Claude bug", "2.1.220", profiles)
+	if !isAgent || agent != "Claude Code" || status != "idle" || task != "Fix Claude bug" {
+		t.Fatalf("classifyAgent(✳ over versioned claude) = (%v, %q, %q, %q)", isAgent, agent, status, task)
+	}
+
+	// 2. Leftover `⠋ Claude Code` spinner over `node` hosting `codex` resolves to Codex via subtree.
+	procs := map[int]procInfo{
+		100: {ppid: 1, command: "-zsh"},
+		200: {ppid: 100, command: "node /opt/bin/codex"},
+	}
+	children := processChildren(procs)
+	fields := []string{"%50", "work", "0", "0", "⠋ Claude Code", "node", "0", "100", "100"}
+	ident := identifyPane(fields, procs, children, profiles)
+	if !ident.isAgent || ident.agent != "Codex" || ident.task != "" {
+		t.Fatalf("identifyPane(stale Claude spinner over node codex) = %+v, want Codex with cleared stale task", ident)
+	}
+
+	// 3. driverKeyFromCommand recognizes version-named Claude Code and agy directly.
+	if got := driverKeyFromCommand("2.1.220", profiles); got != "claude" {
+		t.Fatalf("driverKeyFromCommand(2.1.220) = %q, want claude", got)
+	}
+	if got := driverKeyFromCommand("agy", profiles); got != "agy" {
+		t.Fatalf("driverKeyFromCommand(agy) = %q, want agy", got)
+	}
+}
