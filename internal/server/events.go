@@ -77,6 +77,7 @@ type AgentStatus struct {
 	Bg             bool   // true when an idle pane still owns running background commands/subagents
 	BgCount        int    // number of active background tasks
 	BgText         string // short background task label
+	BgSig          string // comparable digest of structured bg_items so live item updates trigger SSE rev
 	// Confirmed is true only when the idle state has lifecycle evidence
 	// (a hook-written finish marker or a native transcript boundary). Screen/CPU
 	// inference is useful for the radar display, but is not enough to push "done".

@@ -1682,9 +1682,22 @@ func agentStatusesFromPanes(panes []radar.Pane) []server.AgentStatus {
 		if p.Follow != nil {
 			revision = p.Follow.Revision
 		}
+		var bgSig string
+		if len(p.BgItems) > 0 {
+			var b strings.Builder
+			for _, it := range p.BgItems {
+				b.WriteString(it.Kind)
+				b.WriteByte('|')
+				b.WriteString(it.Label)
+				b.WriteByte('|')
+				b.WriteString(it.Detail)
+				b.WriteByte('\n')
+			}
+			bgSig = b.String()
+		}
 		out = append(out, server.AgentStatus{
 			FollowRevision: revision, PaneID: p.PaneID, Agent: p.Agent, Loc: p.Loc, Task: p.Task, Status: p.Status,
-			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText,
+			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText, BgSig: bgSig,
 			EndReason: p.EndReason, Errored: p.Errored, ErrorText: p.ErrorText, Confirmed: p.Confirmed, CompletionID: p.CompletionID, CompletedAt: p.CompletedAt, Instance: p.Instance,
 			Since: p.Since, Role: p.Role(), SessionID: p.NativeSessionID(), HomeID: p.NativeHomeID(), Client: p.DesktopClient(), StatusOnly: p.StatusOnlyDesktop(), Notify: p.DesktopNotifications(),
 		})

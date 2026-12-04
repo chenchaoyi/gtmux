@@ -2497,7 +2497,8 @@
       "WEB-AUD-001",
       "WEB-AUD-002",
       "WFP-002",
-      "CUA-003"
+      "CUA-003",
+      "BG-SUB-006"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2522,7 +2523,8 @@
       "WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",
       "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",
       "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",
-      "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries"
+      "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries",
+      "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -3434,7 +3436,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -3693,7 +3695,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -5614,7 +5616,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
@@ -6968,31 +6970,37 @@
   },
   "internal/hook/agy_bg_test.go": {
     "cases": [
-      "AGY-BG-001"
+      "AGY-BG-001",
+      "BG-SUB-002"
     ],
     "selectors": [
-      "TestAGYBG001_StopHookBackgroundLifecycle"
+      "TestAGYBG001_StopHookBackgroundLifecycle",
+      "TestBGSUB002_StopRecordsItemsAndSuppressesPrematureDoneNotify"
     ]
   },
   "internal/radar/agy_bg_test.go": {
     "cases": [
       "AGY-BG-001",
-      "CBT-001"
+      "CBT-001",
+      "BG-SUB-003"
     ],
     "selectors": [
       "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
-      "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask"
+      "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask",
+      "TestBGSUB003_AgyIdleSubagentsPreservedAndParsed"
     ]
   },
   "mobileapp/src/screens/DetailHeaderBg.test.ts": {
     "cases": [
       "AGY-BG-001",
-      "CHP-002"
+      "CHP-002",
+      "BG-SUB-005"
     ],
     "selectors": [
       "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
       "AGY-BG-001 preserves error precedence and plain idle/working labels",
-      "CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context"
+      "CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context",
+      "BG-SUB-005 subagent-only bg_items use subagent wording and list every running item in alert body"
     ]
   },
   "internal/usage/kimi_test.go": {
@@ -7404,12 +7412,14 @@
   },
   "mobileapp/src/ui/ChatView.backgroundTask.test.tsx": {
     "cases": [
-      "CBT-002"
+      "CBT-002",
+      "BG-SUB-005"
     ],
     "selectors": [
       "CBT-002 idle+bg shows amber background task bar and opens Live View on press",
       "CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",
-      "CBT-002 read-only background task bar renders as non-pressable View"
+      "CBT-002 read-only background task bar renders as non-pressable View",
+      "BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item"
     ]
   },
   "internal/hqworkspace/briefing_test.go": {
@@ -8388,6 +8398,38 @@
       "zeroBadgeCancelsOnlyWaitingNotifications",
       "payloadAcceptanceIncludesErrorAndNativeSessions",
       "tapNonceEvictionDropsOldestTimestampFirst"
+    ]
+  },
+  "internal/state/background_test.go": {
+    "cases": [
+      "BG-SUB-001"
+    ],
+    "selectors": [
+      "TestBGSUB001_StructuredBackgroundItems"
+    ]
+  },
+  "internal/server/events_test.go": {
+    "cases": [
+      "BG-SUB-004"
+    ],
+    "selectors": [
+      "TestBGSUB004_BackgroundRunningWithholdsDoneAlertUntilSettled"
+    ]
+  },
+  "mobileapp/src/api/types.test.ts": {
+    "cases": [
+      "BG-SUB-005"
+    ],
+    "selectors": [
+      "decodes the background-running modifier"
+    ]
+  },
+  "mobileapp/src/ui/StatusBadge.test.tsx": {
+    "cases": [
+      "BG-SUB-005"
+    ],
+    "selectors": [
+      "BG-SUB-005 idle+bg renders amber hourglass instead of green finished checkmark"
     ]
   }
 }

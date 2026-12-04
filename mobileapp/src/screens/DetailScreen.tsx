@@ -1049,7 +1049,7 @@ function PaneDetailView({
             style={styles.avatarWrap}>
             <AgentAvatar agent={live} size={26} radius={7} bg={pal.surface} fg={pal.fg2} border={pal.divider} />
             <View style={styles.headerBadge}>
-              <StatusBadge status={live.status} size={15} errored={!!live.error} />
+              <StatusBadge status={live.status} size={15} errored={!!live.error} bg={!!live.bg} />
             </View>
           </View>
           {/* The title is 1-line for space; tap it to read the FULL task (and error)

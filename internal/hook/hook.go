@@ -381,6 +381,11 @@ func notifySubtitle(pane, display string) string {
 }
 
 func summarizeBackground(tasks []backgroundTask) (count int, label string) {
+	count, label, _ = summarizeBackgroundDetail(tasks)
+	return count, label
+}
+
+func summarizeBackgroundDetail(tasks []backgroundTask) (count int, label string, items []state.BackgroundItem) {
 	inFlight := tasks[:0:0]
 	for _, t := range tasks {
 		if !terminalBGStatus(t.Status) {
@@ -388,12 +393,33 @@ func summarizeBackground(tasks []backgroundTask) (count int, label string) {
 		}
 	}
 	if len(inFlight) == 0 {
-		return 0, ""
+		return 0, "", nil
 	}
+	items = make([]state.BackgroundItem, 0, len(inFlight))
 	for _, t := range inFlight {
-		if c := firstMeaningfulCommand(t.Command); c != "" {
-			label = c
-			break
+		itemLabel := firstMeaningfulCommand(t.Command)
+		if itemLabel == "" {
+			if d := strings.TrimSpace(t.Description); d != "" {
+				itemLabel = d
+			} else {
+				itemLabel = strings.TrimSpace(t.Type)
+			}
+		}
+		kind := "task"
+		if strings.Contains(strings.ToLower(t.Type), "agent") {
+			kind = "subagent"
+		}
+		if itemLabel != "" {
+			items = append(items, state.BackgroundItem{
+				Kind:   kind,
+				Label:  clampBgLabel(itemLabel),
+				Detail: strings.TrimSpace(t.Status),
+			})
+		}
+		if label == "" {
+			if c := firstMeaningfulCommand(t.Command); c != "" {
+				label = c
+			}
 		}
 	}
 	if label == "" {
@@ -407,7 +433,7 @@ func summarizeBackground(tasks []backgroundTask) (count int, label string) {
 	if len(label) > bgLabelMax {
 		label = strings.TrimSpace(label[:bgLabelMax]) + "…"
 	}
-	return len(inFlight), label
+	return len(inFlight), label, items
 }
 
 // nativeStateFor maps a canonical lifecycle event to the state stored for a
@@ -1196,18 +1222,25 @@ func Run(stdin io.Reader, args []string) int {
 			tabalert.Reconcile()
 		}
 		// Background-work modifier: on Stop, record whether the settled turn still
-		// has in-flight background work (Claude's background_tasks) so the radar can
-		// mark the idle row "background running"; an empty array clears it. Any
-		// transition that leaves the pane not-idle (clearFinished) drops the marker
-		// too — it only annotates idle sessions. Non-Claude agents send no such
-		// field, so their Stop simply clears it (v1 is Claude-only, by construction).
+		// has in-flight background work (Claude's background_tasks or Antigravity's
+		// fullyIdle + transcript tail) so the radar can mark the idle row "background
+		// running" and list parallel items; an empty set clears it. Any transition
+		// that leaves the pane not-idle (clearFinished) drops the marker too.
 		switch {
 		case event == "Stop":
-			count, label := summarizeBackground(payload.BackgroundTasks)
+			count, label, items := summarizeBackgroundDetail(payload.BackgroundTasks)
 			if agentKey == "agy" && count == 0 {
-				count, label = summarizeAgyBackground(payload.FullyIdle, payload.TranscriptPath, agentSession)
+				count, label, items = summarizeAgyBackground(payload.FullyIdle, payload.TranscriptPath, agentSession)
 			}
-			_ = state.WriteBackground(pane, count, label)
+			if count > 0 {
+				// Do not fire a premature desktop "done" notification while parallel
+				// subagents or background commands are still in flight.
+				d.notify = false
+				diag.For("hook").Act("act.notify.suppressed", "system", pane, diag.OK,
+					"suppressed a completion notification while background work is still running",
+					"reason", "background_running", "agent", agentKey, "bg_count", count)
+			}
+			_ = state.WriteBackgroundItems(pane, count, label, items)
 		case d.clearFinished:
 			state.ClearBackground(pane)
 		}

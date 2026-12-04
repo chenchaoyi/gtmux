@@ -361,6 +361,7 @@ type Pane struct {
 	CompletedAt   int64  // Unix nanoseconds of that lifecycle boundary
 	Instance      string // notification identity, independent of the pane's display title
 	BgText        string
+	BgItems       []state.BackgroundItem
 	QueuedPrompts []string
 	// usage-watch modifier: this session breached (or projects into) a usage
 	// layer — content of the usagewarn marker, e.g. "ctx 86%". Amber, like bg.
@@ -435,9 +436,10 @@ type agentJSON struct {
 	// background-running modifier: an idle session whose turn ended with background
 	// work still in flight (Claude's Stop-payload background_tasks). Surfaces mark it
 	// with an amber ⧗ (NOT red). Absent/false = truly finished. bg_count = how many.
-	Bg      bool   `json:"bg,omitempty"`
-	BgCount int    `json:"bg_count,omitempty"`
-	BgText  string `json:"bg_text,omitempty"` // short label (e.g. the shell command)
+	Bg      bool                   `json:"bg,omitempty"`
+	BgCount int                    `json:"bg_count,omitempty"`
+	BgText  string                 `json:"bg_text,omitempty"` // short label (e.g. the shell command)
+	BgItems []state.BackgroundItem `json:"bg_items,omitempty"`
 	// queued_prompts: user messages queued inside the agent's TUI while the current turn
 	// runs (e.g. Antigravity's `▸ ... (alt+m to send immediately)` banner), not yet in transcript.
 	QueuedPrompts []string `json:"queued_prompts,omitempty"`
@@ -1424,6 +1426,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		var bg bool
 		var bgCount int
 		var bgText string
+		var bgItems []state.BackgroundItem
 		var queuedPrompts []string
 		if !nativeLifecycle {
 			switch status {
@@ -1472,12 +1475,12 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// during both idle and active turns, clearing stale markers only once
 			// the idle TUI positively settles with zero tasks.
 			if status == "idle" || status == "working" || status == "waiting" {
-				if n, label := state.ReadBackground(id); n > 0 {
-					bg, bgCount, bgText = true, n, label
+				if n, label, items := state.ReadBackgroundDetail(id); n > 0 {
+					bg, bgCount, bgText, bgItems = true, n, label, items
 				}
 				if agents.KeyForLabel(agent) == "agy" {
 					frame := capture(id)
-					bg, bgCount, bgText = reconcileAgyBackground(id, frame, bg, bgCount, bgText)
+					bg, bgCount, bgText, bgItems = reconcileAgyBackground(id, frame, bg, bgCount, bgText, bgItems)
 					queuedPrompts = parseAgyQueuedMessages(frame)
 				}
 			}
@@ -1566,6 +1569,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			Bg:            bg,
 			BgCount:       bgCount,
 			BgText:        bgText,
+			BgItems:       bgItems,
 			QueuedPrompts: queuedPrompts,
 			usageWarn:     usageWarn,
 			inMode:        inMode,
@@ -2237,7 +2241,7 @@ func agentsJSONBytes(panes []Pane) ([]byte, error) {
 			ActivityAt: p.activityAt, Since: p.Since, SinceUncertain: p.SinceUncertain, Icon: p.icon,
 			ObservedConversation: p.observedConversation, SessionID: p.sessionID, Adoptable: p.adoptable, Follow: p.Follow,
 			Error: p.Errored, ErrorText: p.ErrorText,
-			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText,
+			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText, BgItems: p.BgItems,
 			QueuedPrompts: p.QueuedPrompts,
 			UsageWarn:     p.usageWarn,
 			InMode:        p.inMode,

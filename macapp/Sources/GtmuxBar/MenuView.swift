@@ -1342,16 +1342,24 @@ private struct AgentRowView: View {
             .background(RoundedRectangle(cornerRadius: 3).fill(Theme.Status.errored.opacity(0.16)))
     }
 
-    // background-running modifier: an amber ⧗ pill (idle stays green ✓) telling the
-    // reader this session is paused waiting for background work, not truly done.
+    // background-running modifier: an amber ⧗ pill telling the reader this session
+    // still owns in-flight subagents or background commands rather than being done.
     private func bgPill(_ p: Theme.Palette) -> some View {
         let n = agent.bgCount > 1 ? "\(agent.bgCount) " : ""
-        return Text("⧗ " + n + l10n.tr("background running", "后台运行中"))
+        let allSubagents = !agent.bgItems.isEmpty && agent.bgItems.allSatisfy { $0.kind == "subagent" }
+        let suffix = allSubagents
+            ? l10n.tr(agent.bgCount > 1 ? "subagents running" : "subagent running", "子代理运行中")
+            : l10n.tr("background running", "后台运行中")
+        let tip = agent.bgItems.isEmpty
+            ? agent.bgText
+            : agent.bgItems.map { $0.detail.isEmpty ? $0.label : "\($0.label) · \($0.detail)" }.joined(separator: "\n")
+        return Text("⧗ " + n + suffix)
             .font(.system(size: 8.5, weight: .semibold))
             .lineLimit(1).fixedSize()
             .foregroundStyle(Theme.Status.errored)
             .padding(.horizontal, 4).padding(.vertical, 1)
             .background(RoundedRectangle(cornerRadius: 3).fill(Theme.Status.errored.opacity(0.16)))
+            .help(tip)
     }
 
     /// The pane id, in the dim mono the rest of the product uses for `%N`.

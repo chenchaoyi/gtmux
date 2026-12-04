@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1650 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1651 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4080 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4088 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2908 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -106,6 +106,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | AUD-001 | Expired sessions return 410 with a non-deleting sentinel cookie so subsequent navigations stay 410 and never fall through to gtmux Web UI; invalid enter requests leave active cookies intact; HEAD is rejected with 405; open-redirect paths are rejected or not rewritten; default-port Origin/Location headers rewrite cleanly; loopback proxy succeeds even when HTTP_PROXY is set. |
 | AUD-002 | Valid @ paths, query/fragment shorthands, and bracketed prose URLs parse cleanly; path-prefixed base URLs fail closed with unsupported_route; bold bare URLs invoke openPreview; guest links omit clickable preview affordance; rerendering with a new openPreview callback invokes the latest callback. |
 | AUD-003 | Zero live panes and struck-through rows never render Open %N buttons; reopening BoardSheet re-seeds reliably so later section updates do not collapse user selections; toggling an auto-expanded section during search collapses it without mutating pre-search open state; multi-term queries match across fields and filter live pane chips. |
+| BG-SUB-001 | ReadBackgroundDetail returns count, primary label, and all ordered BackgroundItem entries (kind, label, detail); ReadBackground returns matching count and label for both JSON and legacy TSV markers; count <= 0 removes the marker. |
+| BG-SUB-002 | Stop with active subagents writes all items to state with kind="subagent"/"task" and suppresses desktop done notification; Stop with fullyIdle:true clears background state and allows the done notification. |
+| BG-SUB-003 | Subagent-only idle frames keep bg=true, report bg_count=3 and 3 structured bg_items (kind="subagent") with live details, and do not call ClearBackground; combined frames sum tasks + subagents; settled frames without tasks or subagents clear stale markers. |
+| BG-SUB-004 | No done alert is emitted while bg=true; once bg clears on confirmed idle, the armed completion emits exactly one done alert. |
+| BG-SUB-005 | toAgent preserves valid bg_items; idle+bg StatusBadge renders amber fill without the green finished checkmark; ChatView shows subagent-aware heading and renders all 3 parallel subagent labels and live details; plain bg_text fallback still works. |
+| BG-SUB-006 | Avatar badge uses amber #F59E0B hourglass SVG instead of green checkmark; Chat live panel displays subagent-aware heading and renders all 3 bg_items labels and details. |
 | BRU-001 | Matching sections, children, and ask items are returned with auto-expand keys; unmatched items are dropped; live panes are deduplicated, omit closed panes, and sort waiting before working before idle. |
 | BRU-002 | Search auto-expands matches and restores prior open state on clear; live pane chips invoke onOpenPane with waiting panes first; expand/collapse-all toggles all ### entries in a section; boardMdColors uses high-contrast reading link color and forwards file/localhost taps. |
 | STOR-004 | At most 256 new lock files outside the data root top level. Old per-session lock and profile bytes are untouched by new writes. New observations stay isolated during contention, mixed reads retain independent facts, stale model options or cleared mode do not reappear, and a new identity is never attached to foreign data. |

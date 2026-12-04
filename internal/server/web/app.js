@@ -448,8 +448,9 @@
     return Math.floor(s / 86400) + T('d', '天');
   }
   // status badge — the triple-encoded mark (color+shape+glyph), same as the app.
-  function badgeSVG(st, errored) {
+  function badgeSVG(st, errored, bg) {
     if (errored) return '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F59E0B"/><path d="M8 4v5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.5" r="1" fill="#fff"/></svg>';
+    if (st === 'idle' && bg) return '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F59E0B"/><path d="M5.1 4.3 H10.9 M5.1 11.7 H10.9 M5.7 4.3 L8 7.7 L10.3 4.3 M5.7 11.7 L8 8.3 L10.3 11.7" stroke="#fff" stroke-width="1.35" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var c = COLORS[st] || COLORS.running, W = '#fff', shape, glyph = '';
     if (st === 'waiting') {
       shape = '<rect x="1" y="1" width="14" height="14" rx="4" fill="' + c + '"/>';
@@ -486,9 +487,13 @@
     var state = sessionHeaderState(agent, conversation);
     var bgIdle = state === 'idle' && !!agent.bg && !agent.error;
     var bgCount = agent.bg_count && agent.bg_count > 1 ? String(agent.bg_count) : '';
+    var allSubagents = !!(agent.bg_items && agent.bg_items.length > 0 && agent.bg_items.every(function (it) { return it && it.kind === 'subagent'; }));
+    var bgShort = allSubagents
+      ? (bgCount ? T('⧗' + bgCount + ' subagents running', '⧗' + bgCount + ' 子代理运行中') : T('⧗ subagent running', '⧗ 子代理运行中'))
+      : T('⧗' + bgCount + ' in the background', '⧗' + bgCount + ' 后台运行中');
     var label = state === 'terminal' ? T('terminal', '终端')
       : state === 'unknown' ? T('status unavailable', '状态未知')
-      : bgIdle ? (T('⧗' + bgCount + ' in the background', '⧗' + bgCount + ' 后台运行中'))
+      : bgIdle ? bgShort
       : LABEL[state];
     root.dataset.sessionState = state;
     caption.hidden = false;
@@ -529,7 +534,7 @@
     var img = document.createElement('img'); img.alt = ''; img.style.display = 'none';
     var mono = document.createElement('span'); mono.className = 'mono'; mono.textContent = agentMark(a.agent);
     av.appendChild(img); av.appendChild(mono);
-    if (withBadge) { var bdg = document.createElement('span'); bdg.className = 'badge'; bdg.innerHTML = badgeSVG(COLORS[a.status] ? a.status : 'running', a.error); bdg.setAttribute('role', 'img'); bdg.setAttribute('aria-label', a.error ? LABEL.errored : LABEL[a.status] || LABEL.running); av.appendChild(bdg); }
+    if (withBadge) { var stKey = COLORS[a.status] ? a.status : 'running'; var bdg = document.createElement('span'); bdg.className = 'badge'; bdg.innerHTML = badgeSVG(stKey, a.error, a.bg); bdg.setAttribute('role', 'img'); bdg.setAttribute('aria-label', a.error ? LABEL.errored : (stKey === 'idle' && a.bg ? chatBackgroundLabel(a) : (LABEL[a.status] || LABEL.running))); av.appendChild(bdg); }
     if (a.role === 'supervisor') {
       av.classList.add('avatar-hq'); av.title = 'gtmux HQ'; mono.hidden = true;
       var mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -706,7 +711,7 @@
 
   function renderRadar(agents) {
     // only repaint when something actually changed (avoids list flicker every poll)
-    var sig = JSON.stringify(agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.queued_prompts]; }));
+    var sig = JSON.stringify(agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.bg_items, a.queued_prompts]; }));
     if (sig === lastSig) return;
     lastSig = sig;
     // tmux agents bucket by status; native (non-tmux) agents are SENSED read-only, so
@@ -2306,7 +2311,7 @@
           syncFocusSessionHeader(true);
           return;
         }
-        var changed = next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || JSON.stringify(next.queued_prompts || []) !== JSON.stringify(a.queued_prompts || []) || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
+        var changed = next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || JSON.stringify(next.bg_items || []) !== JSON.stringify(a.bg_items || []) || JSON.stringify(next.queued_prompts || []) !== JSON.stringify(a.queued_prompts || []) || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
         if (chatScope(next) === chatScope(a)) next.history_read_only = a.history_read_only;
         curAgent = next; syncFocusSessionHeader(true);
         if (isNative(next) && !readableConversation(next)) {lastTurns = []; externalSettings = null;}
@@ -3211,7 +3216,14 @@
   }
 
   function chatBackgroundLabel(agent) {
-    var n = agent && agent.bg_count > 1 ? agent.bg_count : 1;
+    var items = agent && Array.isArray(agent.bg_items) ? agent.bg_items : null;
+    var n = agent && agent.bg_count > 1 ? agent.bg_count : (items && items.length > 1 ? items.length : 1);
+    var allSubagents = !!(items && items.length > 0 && items.every(function (it) { return it && it.kind === 'subagent'; }));
+    if (allSubagents) {
+      return n > 1
+        ? T('⧗ ' + n + ' subagents running', '⧗ ' + n + ' 个子代理并行运行中')
+        : T('⧗ Subagent running', '⧗ 子代理运行中');
+    }
     return n > 1
       ? T('⧗ ' + n + ' background tasks running', '⧗ ' + n + ' 个后台任务运行中')
       : T('⧗ Background task running', '⧗ 后台任务运行中');
@@ -3257,13 +3269,16 @@
     if (!panel) {
       panel = el('details', 'chat-live'); panel.dataset.pane = id; panel.liveState = state;
       var summary = el('summary', 'live-summary'); summary.dataset.chatFocus = 'live-summary';
-      var dot = el('span', 'live-dot'); dot.setAttribute('aria-hidden', 'true'); summary.appendChild(dot);
-      panel.statusLabel = el('strong'); summary.appendChild(panel.statusLabel);
-      panel.clock = el('span', 'live-clock'); summary.appendChild(panel.clock);
-      panel.bgBadge = el('span', 'live-bg-badge'); panel.bgBadge.hidden = true; summary.appendChild(panel.bgBadge);
-      panel.bgDetail = el('span', 'live-bg-detail'); panel.bgDetail.hidden = true; summary.appendChild(panel.bgDetail);
-      panel.action = el('span', 'live-action'); summary.appendChild(panel.action);
-      var chevron = el('span', 'live-chevron'); chevron.innerHTML = uiIcon('chevron'); summary.appendChild(chevron);
+      var summaryRow = el('div', 'live-summary-row');
+      var dot = el('span', 'live-dot'); dot.setAttribute('aria-hidden', 'true'); summaryRow.appendChild(dot);
+      panel.statusLabel = el('strong'); summaryRow.appendChild(panel.statusLabel);
+      panel.clock = el('span', 'live-clock'); summaryRow.appendChild(panel.clock);
+      panel.bgBadge = el('span', 'live-bg-badge'); panel.bgBadge.hidden = true; summaryRow.appendChild(panel.bgBadge);
+      panel.bgDetail = el('span', 'live-bg-detail'); panel.bgDetail.hidden = true; summaryRow.appendChild(panel.bgDetail);
+      panel.action = el('span', 'live-action'); summaryRow.appendChild(panel.action);
+      var chevron = el('span', 'live-chevron'); chevron.innerHTML = uiIcon('chevron'); summaryRow.appendChild(chevron);
+      panel.bgList = el('ul', 'live-bg-list'); panel.bgList.hidden = true;
+      summary.append(summaryRow, panel.bgList);
       panel.grip = el('div', 'live-resize'); panel.grip.dataset.chatFocus = 'live-resize';
       panel.grip.setAttribute('role', 'separator'); panel.grip.setAttribute('aria-orientation', 'horizontal');
       panel.grip.setAttribute('aria-label', T('Live terminal height', '实时终端高度'));
@@ -3346,11 +3361,38 @@
         panel.bgBadge.textContent = bg ? chatBackgroundLabel(state.agent) : '';
       }
     }
+    var bgItems = bg && state.agent && Array.isArray(state.agent.bg_items) && state.agent.bg_items.length > 0
+      ? state.agent.bg_items : null;
     if (panel.bgDetail) {
-      var bgText = bg && state.agent.bg_text ? state.agent.bg_text : '';
+      var bgText = bg && !bgItems && state.agent.bg_text ? state.agent.bg_text : '';
       panel.bgDetail.hidden = !bgText;
       panel.bgDetail.textContent = bgText;
       panel.bgDetail.title = bgText;
+    }
+    if (panel.bgList) {
+      if (bgItems) {
+        panel.bgList.hidden = false;
+        var sig = JSON.stringify(bgItems);
+        if (panel.bgList.dataset.sig !== sig) {
+          panel.bgList.dataset.sig = sig;
+          panel.bgList.innerHTML = '';
+          bgItems.forEach(function (it) {
+            var li = el('li', 'live-bg-item');
+            var dot = el('span', 'live-bg-dot'); dot.setAttribute('aria-hidden', 'true');
+            var lbl = el('span', 'live-bg-label', it.label || '');
+            li.append(dot, lbl);
+            if (it.detail) {
+              var det = el('span', 'live-bg-item-detail', it.detail);
+              li.appendChild(det);
+            }
+            panel.bgList.appendChild(li);
+          });
+        }
+      } else {
+        panel.bgList.hidden = true;
+        panel.bgList.dataset.sig = '';
+        panel.bgList.innerHTML = '';
+      }
     }
     panel.action.textContent = state.open ? T('Collapse', '收起') : T('Live output', '展开实时输出');
     freezeLiveSelection(panel, state);

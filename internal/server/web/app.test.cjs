@@ -2137,3 +2137,44 @@ test('WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconn
   assert.equal(h.node('settings').hidden, true);
   assert.equal(h.node('gate').hidden, false);
 });
+
+test('BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat', () => {
+  const h = harness({ok: true}, 'zh-CN');
+  const subAgent = {
+    pane_id: '%12',
+    agent: 'Antigravity',
+    status: 'idle',
+    bg: true,
+    bg_count: 3,
+    bg_text: 'Mobile Settings UX Auditor',
+    bg_items: [
+      {kind: 'subagent', label: 'Web and CLI Settings Auditor', detail: 'Reading file · 1m50s'},
+      {kind: 'subagent', label: 'macOS Preferences UX Auditor', detail: 'Reading file · 1m51s'},
+      {kind: 'subagent', label: 'Mobile Settings UX Auditor', detail: 'Reading file · 1m51s'},
+    ],
+  };
+
+  // Radar avatar badge uses amber #F59E0B hourglass SVG, not green finished checkmark.
+  h.api.renderRadar([subAgent]);
+  const badge = allNodes(h.node('radar')).find(n => n.className === 'badge');
+  assert.ok(badge, 'expected radar row badge');
+  assert.match(badge.innerHTML, /#F59E0B/);
+  assert.doesNotMatch(badge.innerHTML, /M4\.8 8\.3 L7 10\.5/);
+  assert.match(badge.attrs['aria-label'] || '', /3 个子代理并行运行中/);
+
+  // Chat live panel lists all 3 parallel subagents and their live details.
+  h.api.setPin('%12', subAgent, 'chat', []);
+  h.node('chat').hidden = false;
+  h.api.drawChat([{prompt: 'Audit settings', response: 'Running in parallel'}]);
+  const live = allNodes(h.node('chat')).find(n => n.className === 'chat-live');
+  assert.ok(live, 'expected .chat-live panel');
+  const list = allNodes(live).find(n => n.className === 'live-bg-list');
+  assert.ok(list && list.hidden === false, 'expected visible .live-bg-list');
+  const items = allNodes(list).filter(n => n.className === 'live-bg-item');
+  assert.equal(items.length, 3);
+  const text = allNodes(live).map(n => n.textContent).join(' ');
+  assert.match(text, /3 个子代理并行运行中/);
+  assert.match(text, /Web and CLI Settings Auditor/);
+  assert.match(text, /Reading file · 1m50s/);
+  assert.match(text, /Mobile Settings UX Auditor/);
+});
