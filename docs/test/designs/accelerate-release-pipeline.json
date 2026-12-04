@@ -1,0 +1,49 @@
+{
+  "id": "accelerate-release-pipeline",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Accelerate release pipeline across P0 (immutable release-metadata-only CI scope in scripts/ci.py), P1 (verified fast Go release gate in scripts/macos_release_source.py and release.yml), and P2 (lockfile-keyed read-only download caches and capped multi-core xcodebuild in ios-test-delivery.yml and ci.yml), keeping all fail-closed boundaries intact.",
+    "notes": "Three L1 test groups: ARP-001 (P0 immutable release-metadata proof and fail-closed fallback), ARP-002 (P1 ancestor main CI test proof and go_gate fast/full selection), ARP-003 (P2 workflow contract checks for SHA-pinned exact-key read-only caches and bounded XCODE_JOBS without caching DerivedData or signing material)."
+  },
+  "cases": [
+    {
+      "id": "ARP-001",
+      "layer": "L1",
+      "description": "confirmed_release_metadata_only and ci.classify narrow pure release-prep diffs to mobile only while failing closed on any non-metadata or non-version Xcode change",
+      "setup": "Isolated git repos and mocked blobs containing pure release-prep commits (version.ts, generated releaseNotes.ts, MARKETING_VERSION-only project.pbxproj, android.json, srchash, txt notes) versus tampered version.ts, executable code in releaseNotes.ts, non-version pbxproj edits, malformed android.json, or extra product files.",
+      "action": "Invoke ci.confirmed_release_metadata_only and ci.classify on both pure and tampered release-prep diffs.",
+      "expected": "Pure release-prep diffs return confirmed_release_metadata_only=True and select ['mobile'] only (without ios-native or ANDROID_JOBS); any tampered blob, non-version pbxproj change, missing git ref, or product file returns False and fails closed to full native/emulator checks.",
+      "planned_files": [
+        "scripts/ci_test.py",
+        "scripts/ci.py"
+      ]
+    },
+    {
+      "id": "ARP-002",
+      "layer": "L1",
+      "description": "macos_release_source emits go_gate=fast only when a verified main push CI ancestor passed test and no Go/CLI/shared-contract files changed since",
+      "setup": "Synthetic GitHub API responses and git ancestry/diff outputs covering (a) tag on release-prep commit whose ancestor passed main CI test with only mobile metadata changed, (b) tag whose exact commit passed test, (c) intermediate .go or shared-contract change, (d) failed/skipped test job, (e) snapshot dispatch, and (f) API/git error.",
+      "action": "Invoke macos_release_source.resolve and macos_release_source.resolve_go_gate across all cases.",
+      "expected": "Returns go_gate='fast' only when an ancestor passed main CI test and ci.classify proves neither full nor test/cross-build is affected; all other cases fail closed to go_gate='full'.",
+      "planned_files": [
+        "scripts/macos_release_source_test.py",
+        "scripts/macos_release_source.py"
+      ]
+    },
+    {
+      "id": "ARP-003",
+      "layer": "L1",
+      "description": "Workflow contracts verify release.yml fast/full Go gate wiring, lockfile-keyed read-only caches (npm, bundler, CocoaPods) without caching DerivedData, and capped multi-core xcodebuild",
+      "setup": "Checked-in .github/workflows/release.yml, .github/workflows/ios-test-delivery.yml, and .github/workflows/ci.yml.",
+      "action": "Inspect workflow definitions via scripts/ci_test.py and mobileapp/scripts/hosted_delivery_test.py.",
+      "expected": "release.yml wires needs.source.outputs.go_gate to full static/security/design/script gates under fast and full make check otherwise; ios-test-delivery.yml and ci.yml pin actions/cache by SHA for ~/Library/Caches/CocoaPods only (no DerivedData cache or prefix restore-keys), enable npm/bundler caches, and bound xcodebuild -jobs to <=4.",
+      "planned_files": [
+        "scripts/ci_test.py",
+        "mobileapp/scripts/hosted_delivery_test.py"
+      ]
+    }
+  ],
+  "seal": "25aec5a1b4a68007fea9545d3a58aaeab118fab9873f053cf9ea36d254a6b2fe"
+}
