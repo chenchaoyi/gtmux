@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.235",
+    "en": [
+      "Split HIGH/LOW notification channels & safe badge sync: routes waiting and error alerts to a high-priority channel, keeps done alerts low-priority, and scopes silent badge=0 strictly to waiting notifications so done and error banners are never wiped.",
+      "Rich error alerts, inline reply & ongoing status parity: supports error and native-session notifications, inline RemoteInput replies with server prompt_id protection, per-server grouping, active-pane foreground suppression, and an ongoing fleet status bar.",
+      "Multi-host serverId routing & deep links: disambiguates duplicate-named Macs via stable serverId, handles taps/replies even from ServersScreen, and restores independent cold-start tap recovery."
+    ],
+    "zh": [
+      "高低优通知渠道拆分与安全角标同步：等待与出错提醒走高优横幅渠道、完成提醒走低优渠道，静默 `badge=0` 仅清除等待通知，不再误删完成与报错提醒。",
+      "报错提醒、内联回复与常驻状态条：补齐 `error` 与原生会话通知、通知栏直接回复（带 `prompt_id` 防误操作校验）、按主机分组、当前窗格前台抑制及常驻实时状态条。",
+      "多主机 `serverId` 精准路由与冷启动恢复：按稳定 `serverId` 消除同名主机冲突，支持在服务器列表页响应通知点击/回复，且冷启动点击不再受 FCM token 拉取失败阻断。"
+    ]
+  },
+  {
     "version": "1.0.234",
     "en": [
       "Clickable URL autolinks in Chat: `<https://...>`, `<mailto:...>`, and bare HTTP(S) URLs in conversation Markdown are now clickable and open in the browser.",
