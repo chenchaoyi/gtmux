@@ -5741,7 +5741,7 @@
     if (panel) panel.setAttribute('aria-label', T('Settings', '设置'));
     syncSettings();
     lastSig = ''; chatSig = '';
-    if (WB.on && WB.agents) renderRail(WB.agents);
+    if (WB.on && WB.agents) renderTree(WB.agents);
     else if (lastAgents && !$('radar').hidden) renderRadar(lastAgents);
     if (curAgent && !$('chat').hidden) drawChat(lastTurns);
     syncFocusSessionHeader(!!curAgent);
