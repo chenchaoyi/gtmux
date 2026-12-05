@@ -1,0 +1,35 @@
+{
+  "id": "menubar-updater-and-notification-race",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity overnight audit owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve two macOS menu-bar app reliability fixes discovered in overnight audit: handle CLI-only updates cleanly without false updateFailed/Retry loop while preserving Homebrew PATH in detached updater, and dispatch UNUserNotificationCenterDelegate didReceive mutations onto the main thread",
+    "notes": "Strictly scoped to macapp/Sources/GtmuxBar/Updater.swift and NotificationManager.swift with unit tests in macapp/Tests/GtmuxBarTests/."
+  },
+  "cases": [
+    {
+      "id": "MUN-001",
+      "layer": "L1",
+      "description": "Updater distinguishes CLI-only updates (app_update=false) from app updates on exit:0, avoiding false updateFailed/Retry loops, and preserves Homebrew PATH in detached update commands",
+      "setup": "Swift unit tests invoking postExitZeroAction with expectsAppUpdate=false vs true, parseCheckResult JSON decoding cli_update/app_update, and Updater.detachedEnvironment PATH verification.",
+      "action": "Evaluate postExitZeroAction for CLI-only exit:0, parseCheckResult on CLI-only JSON, and build detached environment PATH.",
+      "expected": "CLI-only exit:0 returns .complete immediately without waiting for app swap or failing; parseCheckResult preserves cliUpdate/appUpdate flags; detached environment preserves /opt/homebrew/bin and /usr/local/bin.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift"
+      ]
+    },
+    {
+      "id": "MUN-002",
+      "layer": "L1",
+      "description": "NotificationManager dispatches notification action handling and waitingBanners mutations on the main thread when triggered off-main",
+      "setup": "Swift unit test exercising NotificationManager.dispatchNotificationAction from a background DispatchQueue with callbacks asserting Thread.isMainThread.",
+      "action": "Trigger reply/text/jump actions from a global background queue and await completion.",
+      "expected": "Every callback and waitingBanners mutation executes on Thread.isMainThread without data races.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift"
+      ]
+    }
+  ],
+  "seal": "3a169dcb314e2360cfa43bf21a8b4f7ef71235efbb0fb41897e9b1c79624b2ab"
+}
