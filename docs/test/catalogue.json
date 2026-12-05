@@ -22929,7 +22929,7 @@
       ]
     },
     "internal/prompt/prompt_test.go": {
-      "sha256": "9b75e15211ed67465f6d58d8e1561d81dcce8486ca25c01b0e86e635fa24557d",
+      "sha256": "9c614320440478d1d6404e28a2fb895fa8ab3b56d101d01861a08dbc55274f96",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -23140,7 +23140,7 @@
           "name": "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
         },
         {
           "id": "MAP-97912ccf3c11",
@@ -23149,7 +23149,7 @@
           "name": "TestInlineBracketOptionsAndWaiting",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
         },
         {
           "id": "MAP-63e1774204f4",
@@ -23158,7 +23158,7 @@
           "name": "TestPromptHeadlineAndDigest",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
         },
         {
           "id": "MAP-bf3fbc441c8a",
@@ -23167,7 +23167,16 @@
           "name": "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+        },
+        {
+          "id": "MAP-3dcd45ff035b",
+          "line": 690,
+          "kind": "reviewed-selector",
+          "name": "TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
         }
       ]
     },
@@ -23288,7 +23297,7 @@
       ]
     },
     "internal/radar/agents_test.go": {
-      "sha256": "060c8eb8453fdda5f67e46ec76a244d4fd15b9f464c9c1a87d9841e8aec1acb6",
+      "sha256": "102171173590d6562f8436a0b06ceb3b7291adb14b8b9ad86b4a3697d2848e02",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -23419,6 +23428,15 @@
           "name": "TestCodexScreenWaitRequiresLiveApprovalMenu",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-60128f88f826",
+          "line": 349,
+          "kind": "reviewed-selector",
+          "name": "TestAFS002_AntigravityFeedbackSurveyNotPromotedToScreenWait",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DCC-003,AFS-002"
         }
       ]
     },
@@ -27825,7 +27843,7 @@
       ]
     },
     "internal/server/interaction_test.go": {
-      "sha256": "1346ca445e8e0b3ca8c9530298a1c3f52e1b4cefabc03bd6a817debff9efdaa4",
+      "sha256": "53d5bc33994dffbb68ebf51c2595b82479edbde09389caa5d91e856222e7da80",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -27844,6 +27862,15 @@
           "name": "TestInteractionTextBoundedAndPlain",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-caadedd2faba",
+          "line": 83,
+          "kind": "reviewed-selector",
+          "name": "TestAFS003_InteractionExcludesFeedbackSurveyOptions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AFS-003"
         }
       ]
     },

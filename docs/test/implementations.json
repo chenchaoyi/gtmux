@@ -6542,13 +6542,15 @@
       "AGY-SEL-001",
       "HTR-001",
       "LAN-004",
-      "HQB-004"
+      "HQB-004",
+      "AFS-001"
     ],
     "selectors": [
       "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
       "TestInlineBracketOptionsAndWaiting",
       "TestPromptHeadlineAndDigest",
-      "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy"
+      "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy",
+      "TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions"
     ]
   },
   "internal/radar/agy_wait_test.go": {
@@ -8143,10 +8145,12 @@
   },
   "internal/radar/agents_test.go": {
     "cases": [
-      "DCC-003"
+      "DCC-003",
+      "AFS-002"
     ],
     "selectors": [
-      "TestCodexScreenWaitRequiresLiveApprovalMenu"
+      "TestCodexScreenWaitRequiresLiveApprovalMenu",
+      "TestAFS002_AntigravityFeedbackSurveyNotPromotedToScreenWait"
     ]
   },
   "internal/codexrpc/queue_test.go": {
@@ -8731,6 +8735,14 @@
     "selectors": [
       "TestHQB001_ClearStaleTurnMarkersOnlyTargetsRevivedPane",
       "TestHQB003_DeliverHQBriefingWithLockRetry"
+    ]
+  },
+  "internal/server/interaction_test.go": {
+    "cases": [
+      "AFS-003"
+    ],
+    "selectors": [
+      "TestAFS003_InteractionExcludesFeedbackSurveyOptions"
     ]
   }
 }

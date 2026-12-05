@@ -885,6 +885,64 @@ func hasMenuNavigationFooter(lines []string) bool {
 		strings.Contains(compact, "enter to confirm")
 }
 
+// ActionableWaitingOptions returns WaitingOptions only when the active
+// on-screen prompt represents an actionable agent wait (permission approval,
+// user question, or trust gate), excluding optional post-turn CLI feedback
+// surveys such as Antigravity's "[1] Good  [2] Fine  [3] Bad  [0] Skip".
+// Callers that promote a pane to waiting status (radar, notifications, HQ
+// wakes, interaction) should use this; dispatch keeps WaitingOptions so it
+// never pastes a normal prompt into a survey bar that replaced the composer.
+func ActionableWaitingOptions(text string) []Option {
+	opts := WaitingOptions(text)
+	if len(opts) == 0 || isFeedbackSurvey(text, opts) {
+		return nil
+	}
+	return opts
+}
+
+// IsFeedbackSurvey reports whether text currently shows an active optional CLI
+// feedback/satisfaction survey (such as Antigravity's "How's the CLI experience
+// so far? Help us improve: [1] Good [2] Fine [3] Bad [0] Skip") rather than an
+// actionable agent wait.
+func IsFeedbackSurvey(text string) bool {
+	opts := WaitingOptions(text)
+	return len(opts) > 0 && isFeedbackSurvey(text, opts)
+}
+
+func isFeedbackSurvey(text string, opts []Option) bool {
+	if isFeedbackSurveyOptions(opts) {
+		return true
+	}
+	// Secondary heading check over the bottom window with whitespace collapsed so
+	// narrow terminal soft-wraps (e.g. "Help us impr\nove:") still match.
+	lines := strings.Split(text, "\n")
+	lo := len(lines) - 28
+	if lo < 0 {
+		lo = 0
+	}
+	joined := strings.ToLower(strings.Join(strings.Fields(ansi.Strip(strings.Join(lines[lo:], "\n"))), " "))
+	compact := strings.ReplaceAll(joined, " ", "")
+	return strings.Contains(joined, "how's the cli experience") ||
+		strings.Contains(joined, "how is the cli experience") ||
+		strings.Contains(joined, "how is claude doing this session") ||
+		strings.Contains(compact, "how'sthecliexperience") ||
+		strings.Contains(compact, "howisthecliexperience")
+}
+
+func isFeedbackSurveyOptions(opts []Option) bool {
+	ratings := 0
+	hasDismiss := false
+	for _, o := range opts {
+		switch strings.ToLower(strings.TrimSpace(o.Label)) {
+		case "good", "fine", "bad", "great", "poor":
+			ratings++
+		case "skip", "dismiss":
+			hasDismiss = true
+		}
+	}
+	return ratings >= 2 && hasDismiss
+}
+
 // WaitingOptions returns the on-screen choice block ONLY when it looks like an
 // ACTIVE approval menu the agent is blocked on: a run of ≥2 numbered options in
 // the bottom of the capture, with a selector cursor present. It's deliberately
