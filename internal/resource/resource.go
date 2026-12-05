@@ -81,8 +81,19 @@ type Battery struct {
 
 // AgentUse is one agent's attributed resource use (its pane process tree).
 type AgentUse struct {
-	RSSMB int     `json:"rss_mb"`
-	CPU   float64 `json:"cpu"` // summed %CPU across the tree
+	RSSMB    int     `json:"rss_mb"`
+	CPU      float64 `json:"cpu"`                  // summed %CPU across the tree
+	Procs    int     `json:"procs,omitempty"`      // total processes in the pane subtree
+	TopCmd   string  `json:"top_cmd,omitempty"`    // basename of the heaviest process in the tree
+	TopRSSMB int     `json:"top_rss_mb,omitempty"` // RSS MB of TopCmd
+}
+
+// Sample is one bounded in-memory machine reading point for short-term trend sparklines.
+type Sample struct {
+	At         int64   `json:"at"`
+	MemFreePct int     `json:"mem_free_pct"`
+	DiskUsePct int     `json:"disk_use_pct"`
+	LoadRatio  float64 `json:"load_ratio"`
 }
 
 // Orphan is a heavy process no live pane owns — a reclaim candidate.
@@ -100,6 +111,7 @@ type Report struct {
 	Machine Machine             `json:"machine"`
 	Agents  map[string]AgentUse `json:"agents,omitempty"` // keyed by pane id
 	Orphans []Orphan            `json:"orphans,omitempty"`
+	History []Sample            `json:"history,omitempty"` // bounded in-memory recent trend samples
 }
 
 // Snapshot samples the machine and (given the live panes' pids) attributes use +

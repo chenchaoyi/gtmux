@@ -20,6 +20,8 @@ struct HQMachineMetricCard: Identifiable, Equatable {
     let tone: HQRowTone
     /// Normalized fill level in [0, 1] for the card's thin capacity bar.
     let fillRatio: Double
+    /// Recent normalized points in [0, 1] for an inline trend sparkline (>= 2 points to draw).
+    let trend: [Double]
 
     var id: String { kind.rawValue }
 }
@@ -35,6 +37,10 @@ struct HQMachinePaneRow: Identifiable, Equatable {
     let agent: Agent?
     let rss: Int
     let cpu: Double
+    let procs: Int
+    let topCmd: String?
+    let topRSSMB: Int
+    let procSummary: String?
     /// Relative share in [0, 1] compared against the heaviest row in the table.
     let rssShare: Double
     let cpuShare: Double
@@ -71,31 +77,39 @@ struct HQMachineOrphanPresentation: Identifiable, Equatable {
 /// Pure presentation rules for `HQMachineView`.
 /// Kept framework-free so every formatting, tone, sorting, and localization rule is unit-tested.
 enum HQMachinePresentation {
-    static func cards(for m: ResourceReport.Machine, zh: Bool) -> [HQMachineMetricCard] {
+    static func cards(
+        for m: ResourceReport.Machine,
+        history: [ResourceReport.Sample] = [],
+        zh: Bool
+    ) -> [HQMachineMetricCard] {
         var out: [HQMachineMetricCard] = []
 
         let memFree = clampPercent(m.memFreePct ?? 0)
         let memUsedRatio = Double(100 - memFree) / 100.0
         let memTier = m.memTier ?? ""
+        let memTrend = history.map { Double(100 - clampPercent($0.memFreePct)) / 100.0 }
         out.append(
             HQMachineMetricCard(
                 kind: .memory,
                 title: zh ? "内存 \(memFree)% 空闲" : "Memory \(memFree)% free",
                 subtitle: memTierWord(memTier, zh: zh),
                 tone: memTone(memTier, warnKey: m.warnKey ?? ""),
-                fillRatio: memUsedRatio
+                fillRatio: memUsedRatio,
+                trend: memTrend
             )
         )
 
         let diskUse = clampPercent(m.diskUsePct ?? 0)
         let diskFree = max(0, m.diskFreeGB ?? 0)
+        let diskTrend = history.map { Double(clampPercent($0.diskUsePct)) / 100.0 }
         out.append(
             HQMachineMetricCard(
                 kind: .disk,
                 title: zh ? "磁盘 \(diskUse)% 已用" : "Disk \(diskUse)% used",
                 subtitle: zh ? "剩 \(diskFree) GB" : "\(diskFree) GB free",
                 tone: diskTone(m),
-                fillRatio: Double(diskUse) / 100.0
+                fillRatio: Double(diskUse) / 100.0,
+                trend: diskTrend
             )
         )
 
@@ -116,13 +130,15 @@ enum HQMachinePresentation {
                 : String(format: "Load %.2f", ratio)
             loadSub = zh ? "系统均载" : "system load"
         }
+        let loadTrend = history.map { min(1.0, max(0.0, $0.loadRatio)) }
         out.append(
             HQMachineMetricCard(
                 kind: .load,
                 title: loadTitle,
                 subtitle: loadSub,
                 tone: loadTone(m),
-                fillRatio: min(1.0, max(0.0, ratio))
+                fillRatio: min(1.0, max(0.0, ratio)),
+                trend: loadTrend
             )
         )
 
@@ -134,7 +150,8 @@ enum HQMachinePresentation {
                     title: zh ? "电量 \(pct)%" : "Power \(pct)%",
                     subtitle: batterySubtitle(b, zh: zh),
                     tone: batteryTone(b, warnKey: m.warnKey ?? ""),
-                    fillRatio: Double(pct) / 100.0
+                    fillRatio: Double(pct) / 100.0,
+                    trend: []
                 )
             )
         }
@@ -239,6 +256,9 @@ enum HQMachinePresentation {
             let agent: Agent?
             let rss: Int
             let cpu: Double
+            let procs: Int
+            let topCmd: String?
+            let topRSSMB: Int
             let isIdleShell: Bool
         }
 
@@ -249,6 +269,9 @@ enum HQMachinePresentation {
             let matchedAgent = paneAgents[pane]
             let rss = max(0, use.rssMB)
             let cpu = max(0, use.cpu)
+            let procs = max(0, use.procs ?? 0)
+            let topCmd = use.topCmd?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let topRSSMB = max(0, use.topRSSMB ?? 0)
             totalRSS += rss
             totalCPU += cpu
             if rss > maxRSS { maxRSS = rss }
@@ -272,6 +295,9 @@ enum HQMachinePresentation {
                 agent: matchedAgent,
                 rss: rss,
                 cpu: cpu,
+                procs: procs,
+                topCmd: (topCmd?.isEmpty == false) ? topCmd : nil,
+                topRSSMB: topRSSMB,
                 isIdleShell: isIdleShell
             )
             if isIdleShell {
@@ -288,6 +314,10 @@ enum HQMachinePresentation {
                 agent: r.agent,
                 rss: r.rss,
                 cpu: r.cpu,
+                procs: r.procs,
+                topCmd: r.topCmd,
+                topRSSMB: r.topRSSMB,
+                procSummary: formatProcSummary(procs: r.procs, topCmd: r.topCmd, topRSSMB: r.topRSSMB, zh: zh),
                 rssShare: maxRSS > 0 ? Double(r.rss) / Double(maxRSS) : 0,
                 cpuShare: maxCPU > 0 ? r.cpu / maxCPU : 0,
                 isIdleShell: r.isIdleShell
@@ -346,6 +376,16 @@ enum HQMachinePresentation {
             command: command,
             isSuggestedCommand: extractedCmd != nil
         )
+    }
+
+    static func formatProcSummary(procs: Int, topCmd: String?, topRSSMB: Int, zh: Bool) -> String? {
+        guard procs > 1 else { return nil }
+        let countText = zh ? "\(procs) 个进程" : "\(procs) procs"
+        guard let cmd = topCmd, !cmd.isEmpty else { return countText }
+        if topRSSMB > 0 {
+            return "\(countText) · \(cmd) \(formatMemory(mb: topRSSMB))"
+        }
+        return "\(countText) · \(cmd)"
     }
 
     static func formatMemory(mb: Int) -> String {

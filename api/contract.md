@@ -895,7 +895,11 @@ absent from a ledger that knows no day), and the machine
 resource snapshot (`resource-watch`). Owner-only — it exposes the whole fleet's budget.
 `resource.machine` carries an optional additive `tier` (`amber` | `red`, omitted when
 normal) — the overall severity — so a client (e.g. the mobile HQ disc) can redden ONLY
-on a genuine `red` bottleneck, never on a soft amber. `limits` may also carry an additive `unknown`
+on a genuine `red` bottleneck, never on a soft amber. Each `resource.agents[pane]` entry
+additionally carries optional additive `procs` (process count in the pane subtree),
+`top_cmd` (heaviest process basename), and `top_rss_mb` (its RSS in MB); `resource.history`
+carries an optional bounded in-memory list (at most 24 points) of `{at, mem_free_pct,
+disk_use_pct, load_ratio}` samples for short-term trend sparklines. `limits` may also carry an additive `unknown`
 array (`[{agent, reason}]`) naming an agent whose plan could not be read — a log-sourced
 agent's windows roll over on their own once it goes unused, and a row that simply
 disappears is indistinguishable from a failure to read it. `reason` is a key the client

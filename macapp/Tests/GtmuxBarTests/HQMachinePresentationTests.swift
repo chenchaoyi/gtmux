@@ -203,4 +203,54 @@ final class HQMachinePresentationTests: XCTestCase {
         XCTAssertFalse(zhGeneric.isSuggestedCommand)
         XCTAssertNil(zhGeneric.kindLabel)
     }
+
+    func testMDX003SubprocessDrilldownAndTrendSparklines() throws {
+        let report = try JSONDecoder().decode(
+            ResourceReport.self,
+            from: Data(
+                """
+                {
+                  "machine": {
+                    "tier": "amber",
+                    "disk_free_gb": 18,
+                    "disk_use_pct": 96,
+                    "mem_free_pct": 39,
+                    "mem_tier": "warn",
+                    "load_ratio": 0.75,
+                    "ncpu": 14,
+                    "warn_key": "disk-low"
+                  },
+                  "agents": {
+                    "%7": {"rss_mb": 1276, "cpu": 12.4, "procs": 4, "top_cmd": "node", "top_rss_mb": 812},
+                    "%9": {"rss_mb": 42, "cpu": 0.2, "procs": 1, "top_cmd": "python3", "top_rss_mb": 42}
+                  },
+                  "history": [
+                    {"at": 1000, "mem_free_pct": 45, "disk_use_pct": 94, "load_ratio": 0.50},
+                    {"at": 1020, "mem_free_pct": 42, "disk_use_pct": 95, "load_ratio": 0.65},
+                    {"at": 1040, "mem_free_pct": 39, "disk_use_pct": 96, "load_ratio": 0.75}
+                  ]
+                }
+                """.utf8))
+
+        let zhCards = HQMachinePresentation.cards(for: report.machine, history: report.history ?? [], zh: true)
+        let memCard = try XCTUnwrap(zhCards.first { $0.kind == .memory })
+        let diskCard = try XCTUnwrap(zhCards.first { $0.kind == .disk })
+        let loadCard = try XCTUnwrap(zhCards.first { $0.kind == .load })
+        XCTAssertEqual(memCard.trend.count, 3)
+        XCTAssertEqual(memCard.trend[0], 0.55, accuracy: 0.001)
+        XCTAssertEqual(memCard.trend[2], 0.61, accuracy: 0.001)
+        XCTAssertEqual(diskCard.trend, [0.94, 0.95, 0.96])
+        XCTAssertEqual(loadCard.trend, [0.50, 0.65, 0.75])
+
+        let zhTable = HQMachinePresentation.table(
+            from: report, paneAgents: [:], paneNames: ["%7": "Build", "%9": "Script"],
+            sortBy: .rss, ascending: false, zh: true)
+        XCTAssertEqual(zhTable.activeRows.first?.procSummary, "4 个进程 · node 812 MB")
+        XCTAssertNil(zhTable.activeRows.last?.procSummary, "single-process row omits redundant proc summary")
+
+        let enTable = HQMachinePresentation.table(
+            from: report, paneAgents: [:], paneNames: ["%7": "Build", "%9": "Script"],
+            sortBy: .rss, ascending: false, zh: false)
+        XCTAssertEqual(enTable.activeRows.first?.procSummary, "4 procs · node 812 MB")
+    }
 }

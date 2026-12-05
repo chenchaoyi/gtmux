@@ -351,3 +351,40 @@ func TestIsFoundationNamesOnlyTheFloor(t *testing.T) {
 		}
 	}
 }
+
+func TestMDX001_SubprocessDrilldownAttribution(t *testing.T) {
+	procs := []proc{
+		{pid: 100, ppid: 1, rssKB: 8 * 1024, cpu: 0.1, comm: "-zsh"},
+		{pid: 101, ppid: 100, rssKB: 120 * 1024, cpu: 4.5, comm: "/usr/local/bin/claude"},
+		{pid: 102, ppid: 101, rssKB: 812 * 1024, cpu: 28.4, comm: "/opt/homebrew/bin/node /repo/jest"},
+		{pid: 103, ppid: 102, rssKB: 64 * 1024, cpu: 2.0, comm: "/usr/local/go/bin/go test ./..."},
+		// Single-process pane
+		{pid: 200, ppid: 1, rssKB: 42 * 1024, cpu: 1.2, comm: "/usr/bin/python3"},
+	}
+	agentsMap, _ := attribute(procs, map[string]int{"%7": 100, "%9": 200}, defaultConfig)
+
+	u7, ok := agentsMap["%7"]
+	if !ok {
+		t.Fatalf("expected attribution for %%7")
+	}
+	if u7.Procs != 4 {
+		t.Fatalf("%%7 Procs = %d, want 4", u7.Procs)
+	}
+	if u7.TopCmd != "node" {
+		t.Fatalf("%%7 TopCmd = %q, want %q", u7.TopCmd, "node")
+	}
+	if u7.TopRSSMB != 812 {
+		t.Fatalf("%%7 TopRSSMB = %d, want 812", u7.TopRSSMB)
+	}
+	if u7.RSSMB != 1004 {
+		t.Fatalf("%%7 RSSMB = %d, want 1004", u7.RSSMB)
+	}
+
+	u9, ok := agentsMap["%9"]
+	if !ok {
+		t.Fatalf("expected attribution for %%9")
+	}
+	if u9.Procs != 1 || u9.TopCmd != "python3" || u9.TopRSSMB != 42 {
+		t.Fatalf("%%9 unexpected attribution: %+v", u9)
+	}
+}

@@ -794,6 +794,25 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     pendingBoardPaneRef.current = null;
     if (target) select({kind: 'pane', agent: target});
   }, [select]);
+  const pendingUsagePaneRef = useRef<Agent | null>(null);
+  const onUsageOpenPane = useCallback((pane: string) => {
+    const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
+    if (!target) return;
+    if (Platform.OS === 'ios') {
+      pendingUsagePaneRef.current = target;
+      setUsageOpen(false);
+      if (openResource?.page === 'usage') onResourceExit?.('overview');
+    } else {
+      setUsageOpen(false);
+      if (openResource?.page === 'usage') onResourceExit?.('overview');
+      select({kind: 'pane', agent: target});
+    }
+  }, [agents, openResource?.page, onResourceExit, select]);
+  const onUsageDismiss = useCallback(() => {
+    const target = pendingUsagePaneRef.current;
+    pendingUsagePaneRef.current = null;
+    if (target) select({kind: 'pane', agent: target});
+  }, [select]);
   const onBoardRefresh = useCallback(() => refreshBoardRef.current(), []);
   const onBoardClose = useCallback(() => {
     setBoardOpen(false);
@@ -1130,6 +1149,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         pal={pal}
         lang={lang}
         layout={layout}
+        onOpenPane={onUsageOpenPane}
+        onDismiss={onUsageDismiss}
         onClose={() => {setUsageOpen(false); if (openResource?.page === 'usage') onResourceExit?.('overview');}}
       />
 

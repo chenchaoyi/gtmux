@@ -3446,7 +3446,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -3530,13 +3530,15 @@
   },
   "mobileapp/src/screens/UsageSheet.test.tsx": {
     "cases": [
-      "UR-003"
+      "UR-003",
+      "MDX-004"
     ],
     "selectors": [
       "usage states distinguish loading, a valid empty report and an older server",
       "a timeout keeps the previous report, offers retry, and folds technical detail",
       "usage failure guidance follows the actual refusal or transport",
-      "the shared regular sheet keeps the error card bounded and names retry in Chinese"
+      "the shared regular sheet keeps the error card bounded and names retry in Chinese",
+      "MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans"
     ]
   },
   "mobileapp/src/screens/attachmentEchoIdentity.test.ts": {
@@ -3705,7 +3707,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -5628,7 +5630,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
@@ -8463,7 +8465,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/native/liveActivity.test.ts": {
@@ -8630,13 +8632,49 @@
       "HMQ-001",
       "HMQ-002",
       "HMQ-003",
-      "HMQ-004"
+      "HMQ-004",
+      "MDX-003"
     ],
     "selectors": [
       "testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary",
       "testHMQ002LoadAndBatteryCardTypographyAndFillBounds",
       "testHMQ003TablePartitioningTotalsAndSorting",
-      "testHMQ004OrphanLocalizationAndCommandExtraction"
+      "testHMQ004OrphanLocalizationAndCommandExtraction",
+      "testMDX003SubprocessDrilldownAndTrendSparklines"
+    ]
+  },
+  "internal/resource/resource_test.go": {
+    "cases": [
+      "MDX-001"
+    ],
+    "selectors": [
+      "TestMDX001_SubprocessDrilldownAttribution"
+    ]
+  },
+  "internal/radar/resource_history_test.go": {
+    "cases": [
+      "MDX-002"
+    ],
+    "selectors": [
+      "TestMDX002_ResourceHistoryRingBoundedAndThrottled"
+    ]
+  },
+  "mobileapp/src/screens/usageModel.test.ts": {
+    "cases": [
+      "MDX-004"
+    ],
+    "selectors": [
+      "MDX-004 mobile machine diagnostics helpers"
+    ]
+  },
+  "internal/server/web/hq-machine.test.cjs": {
+    "cases": [
+      "MDX-005",
+      "MDX-006"
+    ],
+    "selectors": [
+      "MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",
+      "MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js"
     ]
   }
 }

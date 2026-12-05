@@ -332,9 +332,41 @@ export interface UnknownPlan {
   agent_name?: string;
   reason: string;
 }
+export interface ResourceAgentUse {
+  rss_mb: number;
+  cpu: number;
+  /** Number of attributed processes inside the pane subtree. */
+  procs?: number;
+  /** Executable basename of the highest-RSS process inside the pane subtree. */
+  top_cmd?: string;
+  /** RSS in MB of the highest-RSS process inside the pane subtree. */
+  top_rss_mb?: number;
+}
+export interface ResourceSample {
+  at: number;
+  mem_free_pct: number;
+  disk_use_pct: number;
+  load_ratio: number;
+}
 export interface ResourceReport {
-  machine?: {disk_free_gb?: number; disk_use_pct?: number; mem_free_pct?: number; mem_tier?: string; load_ratio?: number; ncpu?: number; warn?: string; tier?: 'amber' | 'red'; battery?: {percent?: number}; /** The warn as a key (serve ≥ 1.0.25): disk-low, disk-critical, memory-warn, …; the phone words it. */ warn_key?: string};
-  orphans?: {pid: number; rss_mb: number; comm: string; kind?: string; hint?: string}[];
+  machine?: {
+    disk_free_gb?: number;
+    disk_use_pct?: number;
+    mem_free_pct?: number;
+    mem_tier?: string;
+    load_ratio?: number;
+    ncpu?: number;
+    warn?: string;
+    tier?: 'amber' | 'red';
+    battery?: {percent?: number; on_ac?: boolean; time_left?: string; state?: string; present?: boolean};
+    /** The warn as a key (serve ≥ 1.0.25): disk-low, disk-critical, memory-warn, …; the phone words it. */
+    warn_key?: string;
+  };
+  /** Per-pane attributed process footprint keyed by tmux pane id (%12). */
+  agents?: Record<string, ResourceAgentUse>;
+  orphans?: {pid: number; rss_mb: number; cpu?: number; comm: string; kind?: string; hint?: string}[];
+  /** Bounded in-memory host trend points in chronological order. */
+  history?: ResourceSample[];
 }
 /**
  * One live session's accounting, as `/api/usage` actually sends it.
