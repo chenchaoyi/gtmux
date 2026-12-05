@@ -145,6 +145,59 @@ import XCTest
         XCTAssertEqual(dismissed, 1)
     }
 
+    func testSMR004QuitPromptDefaultsToKeepingServerMode() {
+        let old = L10n.shared.mode
+        defer { L10n.shared.mode = old }
+        L10n.shared.mode = .en
+        XCTAssertEqual(ServerModeQuitChoice.buttonTitles(l10n: .shared),
+                       ["Quit anyway", "Turn off and quit", "Cancel"])
+        L10n.shared.mode = .zh
+        XCTAssertEqual(ServerModeQuitChoice.buttonTitles(l10n: .shared),
+                       ["仍然退出", "关闭并退出", "取消"])
+        XCTAssertEqual(ServerModeQuitChoice.choice(for: .alertFirstButtonReturn), .quitKeepingServerMode)
+        XCTAssertEqual(ServerModeQuitChoice.choice(for: .alertSecondButtonReturn), .turnOffAndQuit)
+        XCTAssertEqual(ServerModeQuitChoice.choice(for: .alertThirdButtonReturn), .cancel)
+    }
+
+    func testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes() {
+        let agents = [
+            agent("%1", "Alpha"),
+            agent("%2", "Beta"),
+            agent("%3", "Gamma"),
+            agent("%4", "Delta"),
+        ]
+        var state = ScreenshotTargetHighlight()
+        state.initial(matches: agents, selected: "%2")
+        XCTAssertEqual(state.highlighted, "%2")
+        XCTAssertEqual(state.scrollTarget, "%2")
+        XCTAssertEqual(state.scrollRevision, 1)
+
+        // Mouse hover highlights the hovered row without issuing a scroll request.
+        state.hover("%4")
+        XCTAssertEqual(state.highlighted, "%4")
+        XCTAssertEqual(state.scrollRevision, 1)
+        state.hover("%1")
+        XCTAssertEqual(state.highlighted, "%1")
+        XCTAssertEqual(state.scrollRevision, 1)
+
+        // Background refreshes keep the viewport still even if the highlighted pane disappeared.
+        state.agentsChanged(matches: Array(agents.dropFirst()))
+        XCTAssertEqual(state.highlighted, "%2")
+        XCTAssertEqual(state.scrollRevision, 1)
+
+        // Keyboard movement and query changes request programmatic scroll to keep the row visible.
+        state.move(1, matches: Array(agents.dropFirst()))
+        XCTAssertEqual(state.highlighted, "%3")
+        XCTAssertEqual(state.scrollTarget, "%3")
+        XCTAssertEqual(state.scrollRevision, 2)
+        XCTAssertNil(state.scrollAnchor)
+
+        state.queryChanged(matches: [agents[3]])
+        XCTAssertEqual(state.highlighted, "%4")
+        XCTAssertEqual(state.scrollTarget, "%4")
+        XCTAssertEqual(state.scrollRevision, 3)
+    }
+
     func testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery() throws {
         let old = L10n.shared.mode; defer { L10n.shared.mode = old }
         for reason in ["codex-frontend-unavailable", "expected-conversation-changed", "input-state-unavailable", "input-metadata-unavailable"] {

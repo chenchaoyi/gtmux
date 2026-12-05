@@ -1763,3 +1763,32 @@ func TestMenuHints(t *testing.T) {
 		}
 	}
 }
+
+func TestDeliverRefusesInlineSurveyAsWaitingNotDraft(t *testing.T) {
+	screen := strings.Join([]string{
+		"────────────────────────────────────────────────────────────",
+		"> previous submitted instruction",
+		"",
+		"○ Thought for 5.0s",
+		"⚠ NOT_FOUND (code 404): Requested entity was not found.",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		" [1] Good  [2] Fine  [3] Bad  [0] Skip",
+		"",
+		"? for shortcuts                                    auto · Model · high",
+	}, "\n")
+	f := &fakeIO{caps: []string{screen, screen, screen}}
+	r := Deliver(f.rawIO(), Opts{Pane: "%33", HasComposer: true, DeliverTimeout: 4}, "continue")
+	if r.State != StateRefusedWaiting || !strings.HasPrefix(r.Evidence, EvidenceMenuOpen) {
+		t.Fatalf("Deliver on inline survey = %+v, want StateRefusedWaiting with %q", r, EvidenceMenuOpen)
+	}
+	if f.pasteCalls != 0 || f.enterCalls != 0 {
+		t.Fatalf("must not paste or press Enter into inline survey: pastes=%d enters=%d", f.pasteCalls, f.enterCalls)
+	}
+	// Answering the inline survey with one of its option digits ("0") still goes through.
+	f = &fakeIO{caps: []string{screen, screen, screen, boxEmpty("survey dismissed")}}
+	r = Deliver(f.rawIO(), Opts{Pane: "%33", HasComposer: true, DeliverTimeout: 4}, "0")
+	if r.State == StateRefusedWaiting || r.State == StateRefusedDraft || f.pasteCalls == 0 {
+		t.Fatalf("answering inline survey with 0 was refused: %+v (pastes=%d)", r, f.pasteCalls)
+	}
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Audit-driven dead-code cleanup review (PR B: macOS & Mobile clients)",
+    "date": "2026-12-03",
+    "decision": "Approve removal of confirmed zero-caller Swift/TS helpers, unused MoveKey component/test, unused i18n/icon/StyleSheet entries, and unused npm template dependency while preserving retained behavior tests on live APIs",
+    "notes": "Follow-up to PR #2035 covering P1 dead code in macapp/ and mobileapp/. Excludes items left untouched pending product decision (HQMemory.forget, grok/glm icons, genicon.swift). Every deleted/migrated test file is accounted for here and mapped in docs/test/implementations.json."
+  },
+  "cases": [
+    {
+      "id": "DCC-004",
+      "layer": "L2",
+      "description": "macOS menu-bar tests stay green after removing dead Swift helpers (shellInvocation, setCandidatesForTest, setPane/setView, RemoteAccess enable/disable shims, audienceShort, bringToFront) and stale RunLock comment",
+      "setup": "macapp Swift package test suite with GtmuxBarTests running under swift test.",
+      "action": "Migrate HQKnowledgeActionsTests.testTheAxesReadAsOneLine from dead audienceShort wrapper to live KnowledgeAudience.word, remove dead bringToFront call from ScreenshotTests.testEditorLifecycle while preserving open/visibility/current-window lifecycle assertions, and update stale RunLock comment in ModelTests.",
+      "expected": "swift test and swift build -c release succeed with zero references to removed helpers and full retention of knowledge axes, screenshot editor lifecycle, and restore-guard assertions.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift",
+        "macapp/Tests/GtmuxBarTests/ModelTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift"
+      ]
+    },
+    {
+      "id": "DCC-005",
+      "layer": "L2",
+      "description": "Mobile app tests stay green after deleting dead MoveKey module/test and removing unused TS helpers (demoPane, GUEST_PANES, font icon, audienceWord, actButtonLabel, hostSummary, liveLabel, focusCommand), 14 unused i18n keys, 42 unused StyleSheet entries, and unused @react-native/new-app-screen package",
+      "setup": "mobileapp TypeScript + ESLint + Jest test suite (npm run check).",
+      "action": "Delete MoveKey.tsx and MoveKey.test.ts (tombstoned in implementations.json), remove test cases targeting removed dead helpers in knowledgeModel.test.ts, hostInfo.test.ts, ChatView.test.ts, and rowSheetModel.test.ts while retaining all live-API assertions (retirePrompt, hostName/hostSystem/memoryLabel/sinceLabel, thinkingLabel, buildRowSheet).",
+      "expected": "npm run check (tsc --noEmit, eslint ., jest --ci) and ./scripts/check-design.sh pass cleanly with zero dangling imports or broken style/i18n/icon references.",
+      "planned_files": [
+        "mobileapp/src/ui/MoveKey.test.ts",
+        "mobileapp/src/screens/knowledgeModel.test.ts",
+        "mobileapp/src/state/hostInfo.test.ts",
+        "mobileapp/src/ui/ChatView.test.ts",
+        "mobileapp/src/ui/rowSheetModel.test.ts",
+        "mobileapp/e2e/fake-serve/server.ts"
+      ]
+    }
+  ],
+  "seal": "5bfff59657364fc2ad4967ee5ffb6d8e04bbf2d42c3acd3281f76a89f76b2803"
+}

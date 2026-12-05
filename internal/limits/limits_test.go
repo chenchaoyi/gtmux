@@ -272,35 +272,6 @@ func TestEveryWindowIsQualified(t *testing.T) {
 	}
 }
 
-// A summary line has room for one window per plan, so it keeps the tightest —
-// the one that runs out first, which is what "where do I stand" asks.
-func TestSummaryKeepsTheTightestPerPlan(t *testing.T) {
-	wins := []Window{
-		{Agent: "claude", Label: "claude session", PctUsed: 12},
-		{Agent: "claude", Label: "claude week (all models)", PctUsed: 18},
-		{Agent: "claude", Label: "claude week (fable)", PctUsed: 11},
-		{Agent: "codex", Label: "codex session", PctUsed: 0},
-		{Agent: "codex", Label: "codex week", PctUsed: 1},
-	}
-	got := Summary(wins)
-	if len(got) != 2 {
-		t.Fatalf("summary = %+v, want one per plan", got)
-	}
-	if got[0].Label != "claude week (all models)" || got[1].Label != "codex week" {
-		t.Errorf("summary kept %q / %q", got[0].Label, got[1].Label)
-	}
-	// Unlike warnOf, a session window is eligible: at 95% it IS where you stand.
-	wins[0].PctUsed = 95
-	if got := Summary(wins); got[0].Label != "claude session" {
-		t.Errorf("tightest = %q, want the session window", got[0].Label)
-	}
-	// An older serve sends no agent field; nothing is merged away.
-	old := []Window{{Label: "session", PctUsed: 12}, {Label: "week (all models)", PctUsed: 18}}
-	if got := Summary(old); len(got) != 2 {
-		t.Errorf("unqualified windows collapsed: %+v", got)
-	}
-}
-
 // A command failure must not delete the plan it reports. Codex's windows are free
 // to read, so a failing `claude -p /usage` was allowed to return "here is Codex"
 // — and, by saving that, to drop Claude's last good windows from every surface
@@ -818,23 +789,6 @@ func TestNameWordsAWindowInChinese(t *testing.T) {
 	i18n.SetLang("en")
 	if got := Name(w); got != "claude week (fable)" {
 		t.Errorf("English Name = %q", got)
-	}
-}
-
-func TestResetTextIsALocalDateInChinese(t *testing.T) {
-	old := i18n.Lang()
-	defer i18n.SetLang(old)
-	w := Window{ResetAt: "Sep 18 at 10:59pm", ResetUnix: time.Date(2026, 9, 18, 22, 59, 0, 0, time.Local).Unix()}
-	i18n.SetLang("zh")
-	if got := ResetText(w); got != "9月18日 22:59" {
-		t.Errorf("zh ResetText = %q", got)
-	}
-	if got := ResetText(Window{ResetAt: "soon"}); got != "soon" {
-		t.Errorf("zh ResetText without epoch = %q", got)
-	}
-	i18n.SetLang("en")
-	if got := ResetText(w); got != "Sep 18 at 10:59pm" {
-		t.Errorf("en ResetText = %q", got)
 	}
 }
 

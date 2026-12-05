@@ -18,7 +18,7 @@
 >   not current compatibility or benchmark guarantees. The archive does not record completion of
 >   its unchecked hardware tasks; archiving a proposal does not supply that evidence.
 
-Feasibility research for the `server-mode` change (`openspec/changes/server-mode/`):
+Feasibility research for the `server-mode` change (`openspec/changes/archive/2026-07-31-server-mode/`):
 can gtmux keep a MacBook working with the lid closed, so `serve` + `tunnel` + the phone
 keep answering, and can it do that without ever leaving the machine unable to sleep?
 

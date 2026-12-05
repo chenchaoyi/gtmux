@@ -6,7 +6,10 @@
 package prompt
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/agents"
@@ -18,6 +21,83 @@ import (
 type Option struct {
 	N     int    `json:"n"`
 	Label string `json:"label"`
+}
+
+// PromptHeadline extracts the short question or tool-approval header line immediately
+// preceding the active numbered choice block so notifications show WHAT the user is
+// approving above `1. Yes / 2. No`. Returns "" when no live choice menu or header exists.
+func PromptHeadline(text string) string {
+	if len(ParseOptions(text)) == 0 {
+		return ""
+	}
+	lines := strings.Split(text, "\n")
+	startIdx := -1
+	want := 1
+	selected := false
+	for i, raw := range lines {
+		line := clean(raw)
+		m := numbered.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		glyph := selectorLeads(raw, promptGlyphs)
+		n := 0
+		for _, c := range m[1] {
+			n = n*10 + int(c-'0')
+		}
+		if n == 1 {
+			startIdx = i
+			want = 2
+			selected = glyph
+		} else if n == want {
+			want++
+			selected = selected || glyph
+		}
+	}
+	if !selected || startIdx <= 0 {
+		return ""
+	}
+	for i := startIdx - 1; i >= 0 && i >= startIdx-8; i-- {
+		cand := strings.TrimSpace(clean(lines[i]))
+		if cand == "" || isHeadlineChrome(cand) {
+			continue
+		}
+		runes := []rune(cand)
+		if len(runes) > 120 {
+			cand = strings.TrimSpace(string(runes[:119])) + "…"
+		}
+		return cand
+	}
+	return ""
+}
+
+func isHeadlineChrome(s string) bool {
+	lower := strings.ToLower(s)
+	if strings.HasPrefix(lower, "enter ") || strings.HasPrefix(lower, "esc ") ||
+		strings.HasPrefix(lower, "press enter") || strings.HasPrefix(lower, "↑/↓") ||
+		strings.HasPrefix(lower, "? for shortcuts") {
+		return true
+	}
+	for _, r := range s {
+		switch r {
+		case '─', '━', '═', '╭', '╮', '╰', '╯', '┌', '┐', '└', '┘', '│', '┃', '├', '┤', '-', '=', '_', ' ', '\t':
+			continue
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// PromptDigest computes a short deterministic identifier for a waiting pane's active
+// prompt so background quick-replies can verify the prompt has not changed before typing.
+func PromptDigest(pane string, since int64, body string) string {
+	trimmed := strings.TrimSpace(body)
+	if pane == "" && trimmed == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(pane + "\x00" + strconv.FormatInt(since, 10) + "\x00" + trimmed))
+	return fmt.Sprintf("%x", sum[:8])
 }
 
 // numbered matches a cleaned line like "1. Yes, proceed" → (1, "Yes, proceed").
@@ -95,9 +175,112 @@ func ParseOptions(text string) []Option {
 	// invites one keypress to "answer" with. Presenting a wrong choice is worse than
 	// presenting none — with no card the user simply types their reply.
 	if len(opts) == 0 || !selected {
-		return nil
+		return parseInlineBracketOptions(strings.Split(text, "\n"))
 	}
 	return opts
+}
+
+var (
+	inlineMultiSpace = regexp.MustCompile(`\s{2,}`)
+	inlineBracketOpt = regexp.MustCompile(`^\[([0-9])\]\s+(.+)$`)
+)
+
+// parseInlineBracketOptions detects single-line bracketed choice prompts rendered
+// near the bottom of an agent screen when a survey or quick-choice bar replaces the
+// normal composer box (e.g. Antigravity CLI's "[1] Good  [2] Fine  [3] Bad  [0] Skip").
+func parseInlineBracketOptions(lines []string) []Option {
+	end := len(lines)
+	for end > 0 && strings.TrimSpace(ansi.Strip(lines[end-1])) == "" {
+		end--
+	}
+	if end == 0 {
+		return nil
+	}
+	checked := 0
+	for i := end - 1; i >= 0 && checked < 8; i-- {
+		stripped := ansi.Strip(lines[i])
+		trimmed := strings.TrimSpace(stripped)
+		if trimmed == "" {
+			continue
+		}
+		// A live composer line below an inline prompt means the prompt was already dismissed.
+		if isBareComposerLine(stripped) {
+			return nil
+		}
+		checked++
+		if isInlineFooterLine(trimmed) {
+			continue
+		}
+		opts := matchInlineBracketLine(trimmed)
+		if len(opts) < 2 {
+			continue
+		}
+		// Require a prompt/question line immediately above within 3 lines so a stray
+		// standalone table or status bar does not trigger false positives.
+		if hasPromptContextAbove(lines[:i]) {
+			return opts
+		}
+		return nil
+	}
+	return nil
+}
+
+func isInlineFooterLine(trimmed string) bool {
+	lt := strings.ToLower(trimmed)
+	return strings.HasPrefix(lt, "? for shortcuts") ||
+		isMenuFooterHint(trimmed) ||
+		strings.Contains(lt, "context left")
+}
+
+func matchInlineBracketLine(trimmed string) []Option {
+	// Strip optional leading/trailing box pipes only.
+	cleaned := strings.TrimSpace(strings.Trim(trimmed, "│┃"))
+	if !strings.HasPrefix(cleaned, "[") {
+		return nil
+	}
+	parts := inlineMultiSpace.Split(cleaned, -1)
+	if len(parts) < 2 || len(parts) > 9 {
+		return nil
+	}
+	seen := make(map[int]bool, len(parts))
+	opts := make([]Option, 0, len(parts))
+	for _, part := range parts {
+		m := inlineBracketOpt.FindStringSubmatch(strings.TrimSpace(part))
+		if m == nil {
+			return nil
+		}
+		n := int(m[1][0] - '0')
+		if seen[n] {
+			return nil
+		}
+		label := strings.TrimSpace(m[2])
+		runes := []rune(label)
+		if len(runes) == 0 || len(runes) > 24 {
+			return nil
+		}
+		if strings.Contains(label, "](") || strings.Contains(label, "http://") || strings.Contains(label, "https://") ||
+			strings.ContainsAny(label, "│┃.。;；,，") {
+			return nil
+		}
+		seen[n] = true
+		opts = append(opts, Option{N: n, Label: label})
+	}
+	return opts
+}
+
+func hasPromptContextAbove(above []string) bool {
+	for i := len(above) - 1; i >= 0; i-- {
+		stripped := ansi.Strip(above[i])
+		trimmed := strings.TrimSpace(stripped)
+		if trimmed == "" {
+			continue
+		}
+		if isBareComposerLine(stripped) || strings.Trim(trimmed, "─━═╭╮╰╯│┃ \t") == "" {
+			return false
+		}
+		return true
+	}
+	return false
 }
 
 const (
@@ -285,10 +468,11 @@ func pickerSignatures(agent string) []string {
 // input (dark placeholder text, 2026-08-06; a gate phrase in scrollback, 2026-08-10).
 func IsStartupPicker(capture, agent string) bool {
 	sigs := pickerSignatures(agent)
-	for _, raw := range bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines) {
+	lines := bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines)
+	for i, raw := range lines {
 		line := strings.TrimLeft(raw, "│╭╰╮╯─ \t")
 		for _, sig := range sigs {
-			if strings.Contains(line, sig) {
+			if strings.Contains(line, sig) && !hasBoxedComposerBelow(lines[i+1:]) {
 				return true
 			}
 		}
@@ -354,15 +538,54 @@ func IsStartupGate(capture, agent string) bool {
 		return true
 	}
 	sigs := gateSignatures(agent)
-	for _, raw := range bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines) {
+	lines := bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines)
+	for i, raw := range lines {
 		line := strings.TrimLeft(raw, "│╭╰╮╯─ \t")
 		for _, sig := range sigs {
-			if strings.Contains(line, sig) {
+			if strings.Contains(line, sig) && !hasBoxedComposerBelow(lines[i+1:]) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// hasBoxedComposerBelow reports whether tail contains a horizontal composer box
+// border followed by a bare non-numbered composer prompt line. A live startup gate
+// or resume picker owns the bottom of the screen and never renders a separate boxed
+// idle composer underneath it; when one is present, any gate/picker phrase above it
+// is historical conversation output (e.g. quoted prose or diffs), not a live prompt.
+func hasBoxedComposerBelow(tail []string) bool {
+	seenBorder := false
+	for _, raw := range tail {
+		if isComposerBoxRule(raw) {
+			seenBorder = true
+			continue
+		}
+		if seenBorder && isBareComposerLine(raw) && !numbered.MatchString(clean(raw)) {
+			return true
+		}
+	}
+	return false
+}
+
+func isComposerBoxRule(line string) bool {
+	t := strings.TrimSpace(line)
+	run, maxRun := 0, 0
+	for _, r := range t {
+		switch r {
+		case '─', '━', '═', '╌', '╍', '┄', '┅', '┈', '┉':
+			run++
+			if run > maxRun {
+				maxRun = run
+			}
+		case '╭', '╮', '╰', '╯', '┌', '┐', '└', '┘', '├', '┤', '┬', '┴', '┼', ' ', '\t':
+			run = 0
+		default:
+			return false
+		}
+	}
+	return maxRun >= 3
 }
 
 // The current Codex folder screen has distinctive chrome. A bare phrase in a
@@ -511,7 +734,9 @@ func hasPromptLine(capture, agent string) bool {
 	if WaitingOptions(capture) != nil {
 		return false
 	}
-	for _, raw := range bottomLines(capture, 14) {
+	lines := bottomLines(capture, 14)
+	lastMatch := -1
+	for i, raw := range lines {
 		s := ansi.Strip(raw)
 		s = strings.TrimLeft(s, "│╭╰╮╯─ \t")
 		// A revived HQ can show the previous agent's untouched screen after tmux
@@ -521,17 +746,51 @@ func hasPromptLine(capture, agent string) bool {
 		// composer begins with › in both the captured 0.146 and 0.157 UI.
 		if strings.EqualFold(agent, "dsh") || strings.EqualFold(agent, "DeepSeek Harness") {
 			if strings.HasPrefix(s, "⌸ ❯") && !strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(s, "⌸ ❯")), "NORMAL") {
-				return true
+				lastMatch = i
 			}
 			continue
 		}
 		if strings.EqualFold(agent, "codex") {
 			if strings.HasPrefix(s, "› ") || s == "›" {
-				return true
+				lastMatch = i
+			}
+			continue
+		}
+		if strings.EqualFold(agent, "agy") || strings.EqualFold(agent, "Antigravity") {
+			if strings.HasPrefix(s, "> ") || s == ">" {
+				lastMatch = i
 			}
 			continue
 		}
 		if strings.ContainsAny(s, promptGlyphs) {
+			lastMatch = i
+		}
+	}
+	if lastMatch < 0 {
+		return false
+	}
+	if hasSessionExitTail(lines[lastMatch+1:]) {
+		return false
+	}
+	return true
+}
+
+// hasSessionExitTail reports whether lines below a matched prompt row contain
+// session-exit or shell-revive output from an agent that already quit. When a
+// pane revives in place, the dead session's old prompt row can remain inside
+// the bottom window while the new process is still booting; treating that old
+// row as a live composer causes WaitAgentReady to fire prematurely.
+func hasSessionExitTail(tail []string) bool {
+	for _, raw := range tail {
+		s := strings.TrimSpace(ansi.Strip(raw))
+		if s == "" {
+			continue
+		}
+		if strings.HasPrefix(s, "Resume with -c") ||
+			strings.HasPrefix(s, "Resume this session with:") ||
+			strings.HasPrefix(s, "agy --conversation=") ||
+			strings.HasPrefix(s, "HQ had quit; restarting") ||
+			strings.HasPrefix(s, "HQ 之前退出了，正在它原来的窗口里重新拉起") {
 			return true
 		}
 	}
@@ -626,6 +885,64 @@ func hasMenuNavigationFooter(lines []string) bool {
 		strings.Contains(compact, "enter to confirm")
 }
 
+// ActionableWaitingOptions returns WaitingOptions only when the active
+// on-screen prompt represents an actionable agent wait (permission approval,
+// user question, or trust gate), excluding optional post-turn CLI feedback
+// surveys such as Antigravity's "[1] Good  [2] Fine  [3] Bad  [0] Skip".
+// Callers that promote a pane to waiting status (radar, notifications, HQ
+// wakes, interaction) should use this; dispatch keeps WaitingOptions so it
+// never pastes a normal prompt into a survey bar that replaced the composer.
+func ActionableWaitingOptions(text string) []Option {
+	opts := WaitingOptions(text)
+	if len(opts) == 0 || isFeedbackSurvey(text, opts) {
+		return nil
+	}
+	return opts
+}
+
+// IsFeedbackSurvey reports whether text currently shows an active optional CLI
+// feedback/satisfaction survey (such as Antigravity's "How's the CLI experience
+// so far? Help us improve: [1] Good [2] Fine [3] Bad [0] Skip") rather than an
+// actionable agent wait.
+func IsFeedbackSurvey(text string) bool {
+	opts := WaitingOptions(text)
+	return len(opts) > 0 && isFeedbackSurvey(text, opts)
+}
+
+func isFeedbackSurvey(text string, opts []Option) bool {
+	if isFeedbackSurveyOptions(opts) {
+		return true
+	}
+	// Secondary heading check over the bottom window with whitespace collapsed so
+	// narrow terminal soft-wraps (e.g. "Help us impr\nove:") still match.
+	lines := strings.Split(text, "\n")
+	lo := len(lines) - 28
+	if lo < 0 {
+		lo = 0
+	}
+	joined := strings.ToLower(strings.Join(strings.Fields(ansi.Strip(strings.Join(lines[lo:], "\n"))), " "))
+	compact := strings.ReplaceAll(joined, " ", "")
+	return strings.Contains(joined, "how's the cli experience") ||
+		strings.Contains(joined, "how is the cli experience") ||
+		strings.Contains(joined, "how is claude doing this session") ||
+		strings.Contains(compact, "how'sthecliexperience") ||
+		strings.Contains(compact, "howisthecliexperience")
+}
+
+func isFeedbackSurveyOptions(opts []Option) bool {
+	ratings := 0
+	hasDismiss := false
+	for _, o := range opts {
+		switch strings.ToLower(strings.TrimSpace(o.Label)) {
+		case "good", "fine", "bad", "great", "poor":
+			ratings++
+		case "skip", "dismiss":
+			hasDismiss = true
+		}
+	}
+	return ratings >= 2 && hasDismiss
+}
+
 // WaitingOptions returns the on-screen choice block ONLY when it looks like an
 // ACTIVE approval menu the agent is blocked on: a run of ≥2 numbered options in
 // the bottom of the capture, with a selector cursor present. It's deliberately
@@ -653,6 +970,13 @@ func WaitingOptions(text string) []Option {
 	opts := ParseOptions(joined)
 	if len(opts) < 2 {
 		return nil // a real menu has ≥2 choices; a lone "1." is likely a list item
+	}
+	// If the bottom of the window is an inline bracketed choice prompt (e.g.
+	// "[1] Good  [2] Fine  [3] Bad  [0] Skip") rather than a vertical numbered run,
+	// parseInlineBracketOptions already verified recency, prompt context, and no
+	// trailing composer below it.
+	if inline := parseInlineBracketOptions(window); len(inline) >= 2 {
+		return inline
 	}
 	// Track the LAST menu run in window (restarting whenever "1." appears) so both
 	// the highlighted row and the bottom-most option row belong to the active menu.

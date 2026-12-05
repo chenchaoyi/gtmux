@@ -13,7 +13,7 @@ import (
 // considered abandoned. It is a LIVENESS signal, never an expiry: server mode has
 // no time limit, so a fresh heartbeat means "gtmux is still here to keep serving",
 // not "the lease is still valid".
-const StaleAfter = 120 * time.Second
+const StaleAfter = 300 * time.Second
 
 // Record is gtmux's own note that IT disabled sleep — the ownership stamp. Its
 // existence is what separates "we did this" (ours to clean up) from "someone else

@@ -369,7 +369,7 @@ Review both when adding an agent:
   (`judged_by: driver`), for Tier 1.
 - [ ] Menu-bar + mobile mark/icon updated.
 - [ ] `make check` + `scripts/check-design.sh` green.
-- [ ] CLAUDE.md / `docs/cli.md` mention the agent if it's user-facing; spec updated if
+- [ ] `AGENTS.md` / `docs/cli.md` mention the agent if it's user-facing; spec updated if
   behavior changed.
 
 ## External conversation providers

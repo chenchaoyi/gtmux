@@ -8,6 +8,7 @@ import Svg, {Path, Circle, Rect, Line} from 'react-native-svg';
 export type IconName =
   | 'trace'
   | 'diff'
+  | 'terminal'
   | 'history'
   | 'usage'
   | 'knowledge'
@@ -15,7 +16,6 @@ export type IconName =
   | 'server'
   | 'phone'
   | 'palette'
-  | 'font'
   | 'layout'
   | 'display'
   | 'wrap'
@@ -43,6 +43,8 @@ export function SIcon({name, size = 22, color}: {name: IconName; size?: number; 
         return <><Path d="M4 5h16M4 12h16M4 19h16" {...s} /><Circle cx="8" cy="5" r="2" {...s} /><Circle cx="16" cy="12" r="2" {...s} /><Circle cx="10" cy="19" r="2" {...s} /></>;
       case 'diff':
         return <Path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z M14 2v6h6 M9 12h6 M12 9v6 M9 18h6" {...s} />;
+      case 'terminal':
+        return <><Rect x="3" y="4" width="18" height="16" rx="2" {...s} /><Path d="m7.5 9.5 3 2.5-3 2.5M12.5 14.5h4" {...s} /></>;
       case 'history':
         return <><Path d="M3 11a9 9 0 1 1 2.6 7" {...s} /><Path d="M3 5v6h6M12 7v5l3 2" {...s} /></>;
       case 'usage':
@@ -73,14 +75,6 @@ export function SIcon({name, size = 22, color}: {name: IconName; size?: number; 
             <Circle cx="7.5" cy="11" r="1" {...s} />
             <Circle cx="10" cy="7" r="1" {...s} />
             <Circle cx="14.5" cy="7.2" r="1" {...s} />
-          </>
-        );
-      case 'font':
-        return (
-          <>
-            <Path d="M5 18 10 6l5 12" {...s} />
-            <Line x1="6.8" y1="13.5" x2="13.2" y2="13.5" {...s} />
-            <Line x1="15" y1="18" x2="20" y2="18" {...s} />
           </>
         );
       case 'layout':

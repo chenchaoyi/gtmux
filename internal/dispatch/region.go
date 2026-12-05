@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/ansi"
+	"github.com/chenchaoyi/gtmux/internal/prompt"
 )
 
 // DraftOfColored answers "is there an unsubmitted draft in this pane's input box?".
@@ -182,7 +183,35 @@ func splitByPrompt(lines []string) (history, draft string, structured bool) {
 	for end < len(lines) && strings.TrimSpace(lines[end]) != "" {
 		end++
 	}
+	// When a boxed agent temporarily replaces its composer with a modal or inline survey,
+	// the last prompt line on screen is the ALREADY-SUBMITTED previous turn, with agent
+	// output, errors, or the replacement prompt sitting below the blank separator. Never
+	// mistake that historical prompt for an unsubmitted draft.
+	if looksLikePostPromptTurnOutput(lines[end:]) {
+		return strings.Join(lines, "\n"), "", false
+	}
 	return strings.Join(lines[:mark], "\n"), stripBoxChrome(lines[mark:end]), true
+}
+
+func looksLikePostPromptTurnOutput(tail []string) bool {
+	if len(tail) == 0 {
+		return false
+	}
+	if prompt.WaitingOptions(strings.Join(tail, "\n")) != nil {
+		return true
+	}
+	for _, raw := range tail {
+		t := strings.TrimSpace(raw)
+		if t == "" {
+			continue
+		}
+		for _, prefix := range []string{"○ ", "● ", "⏺ ", "⚠ ", "✦ ", "⟣ ", "Error ID:", "• Ran ", "• Edited ", "• Worked for ", "✻ "} {
+			if strings.HasPrefix(t, prefix) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // labeledBorderMinRun is the shortest CONTIGUOUS run of horizontal rule characters that
@@ -272,10 +301,14 @@ func isPromptLine(line string) bool {
 }
 
 // stripBoxChrome removes leading/trailing box pipes and prompt markers from draft
-// lines so the residual is the user's actual draft text, then joins them. It keeps
-// the text content (for the head match) while dropping the box furniture.
+// lines so the residual is the user's actual draft text, then joins them. Prompt
+// markers (❯, ›, >) appear only on the composer's first non-empty row; stripping them
+// on continuation rows corrupts wrapped user/wake payloads that happen to wrap a
+// literal ❯/›/> onto a subsequent row (especially the final row, which TrimSpace then
+// drops). Outer box walls (│, ┃) and gutter bars (▌) still strip per row.
 func stripBoxChrome(lines []string) string {
 	var out []string
+	promptDone := false
 	for _, ln := range lines {
 		t := ln
 		t = strings.TrimSpace(t)
@@ -284,11 +317,21 @@ func stripBoxChrome(lines []string) string {
 		t = strings.TrimPrefix(t, "┃")
 		t = strings.TrimSuffix(t, "┃")
 		t = strings.TrimSpace(t)
-		for _, p := range []string{"❯ ", "› ", "> ", "▌ ", "❯", "›", ">", "▌"} {
-			if strings.HasPrefix(t, p) {
-				t = strings.TrimSpace(strings.TrimPrefix(t, p))
-				break
+		if t == "" {
+			out = append(out, "")
+			continue
+		}
+		if strings.HasPrefix(t, "▌ ") || strings.HasPrefix(t, "▌") {
+			t = strings.TrimSpace(strings.TrimPrefix(t, "▌"))
+		}
+		if !promptDone {
+			for _, p := range []string{"❯ ", "› ", "> ", "❯", "›", ">"} {
+				if strings.HasPrefix(t, p) {
+					t = strings.TrimSpace(strings.TrimPrefix(t, p))
+					break
+				}
 			}
+			promptDone = true
 		}
 		out = append(out, t)
 	}
@@ -313,6 +356,9 @@ const (
 	// ReachDraft: someone has unsubmitted text in the box. Typing would append to it and
 	// submit both.
 	ReachDraft ReachReason = "draft"
+	// ReachWaiting: an interactive choice menu or inline prompt is active on screen in
+	// place of the composer (e.g. a permission prompt or CLI feedback bar).
+	ReachWaiting ReachReason = "waiting"
 	// ReachUnreadable: no input region could be located in the capture — an unknown TUI,
 	// a pane mid-render, or no agent at all. Never typed into on a guess.
 	ReachUnreadable ReachReason = "unreadable"
@@ -356,6 +402,9 @@ func Reach(io IO) (ReachReason, bool) {
 }
 
 func reachFrame(capture string) (ReachReason, bool) {
+	if prompt.WaitingOptions(ansi.StripDroppingFaint(capture)) != nil {
+		return ReachWaiting, false
+	}
 	draft, structured := DraftOfColored(capture)
 	if !structured {
 		return ReachUnreadable, false

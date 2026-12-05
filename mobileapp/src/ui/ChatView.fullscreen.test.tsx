@@ -79,7 +79,9 @@ test('the detail screen hands the chat the chrome height and its slide', () => {
   const req = require as unknown as {resolve: (m: string) => string};
   const src = fs.readFileSync(req.resolve('../screens/DetailScreen.tsx'), 'utf8');
   expect(src).toContain('controlsTop={fullscreen ? insets.top : chromeH + questionInset}');
-  expect(src).toMatch(/controlsShift=\{fullscreen \? undefined : collapse\.interpolate\(\{inputRange: \[0, 1\], outputRange: \[0, -chromeH\]\}\)\}/);
+  expect(src).toContain('const chatControlsShift = useMemo(');
+  expect(src).toContain('collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]})');
+  expect(src).toContain('controlsShift={fullscreen ? undefined : chatControlsShift}');
 });
 
 test('entering and leaving full screen keeps the transform array valid for Android Fabric', () => {
@@ -94,4 +96,55 @@ test('entering and leaving full screen keeps the transform array valid for Andro
     if (!shift) expect(style.transform).toEqual([{translateY:0}]);
   }
   act(()=>tree.unmount());
+});
+
+test('CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const pal = paletteFor(mode);
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <ChatView
+          agent={agent}
+          lines={[]}
+          status="idle"
+          fontSize={13}
+          pal={pal}
+          lang="en"
+          turns={[{prompt: 'hello', response: 'done', time: ''}]}
+          loading={false}
+          controlsTop={59}
+        />,
+      );
+    });
+    const bar = tree.root.findByProps({testID: 'chat-collapse-bar'});
+    const barStyle = StyleSheet.flatten(bar.props.style);
+    expect(barStyle.backgroundColor).toBe('transparent');
+    expect(bar.props.pointerEvents).toBe('box-none');
+    const pill = tree.root.findByProps({testID: 'chat-collapse-pill'});
+    const pillStyle = StyleSheet.flatten(pill.props.style);
+    expect(pillStyle.backgroundColor).toBe(pal.surface);
+    expect(pillStyle.borderColor).toBe(pal.divider);
+    expect(pillStyle.borderRadius).toBe(14);
+    act(() => tree.unmount());
+  }
+
+  let inlineTree!: renderer.ReactTestRenderer;
+  act(() => {
+    inlineTree = renderer.create(
+      <ChatView
+        agent={agent}
+        lines={[]}
+        status="idle"
+        fontSize={13}
+        pal={paletteFor('light')}
+        lang="en"
+        turns={[{prompt: 'hello', response: 'done', time: ''}]}
+        loading={false}
+      />,
+    );
+  });
+  const inlinePill = inlineTree.root.findByProps({testID: 'chat-collapse-pill'});
+  expect(inlinePill.props.style).toBeUndefined();
+  act(() => inlineTree.unmount());
 });

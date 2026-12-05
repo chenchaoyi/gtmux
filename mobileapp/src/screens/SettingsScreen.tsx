@@ -5,11 +5,12 @@
 // app falls back to Pairing automatically.
 
 import React, {useEffect, useState} from 'react';
-import {Alert, AppState, NativeModules, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Alert, AppState, Linking, NativeModules, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {APP_VERSION as appVersion} from '../version';
 import {TestIds} from '../constants/testIds';
 import {LangPref} from '../i18n';
+import {LiveActivity} from '../native/liveActivity';
 import {useApp} from '../state/AppContext';
 import {connectionHeading, routeSetting, showRouteRow, statusConnectionDetail} from './connectionGroup';
 import {useRouteChoices} from './useRouteChoices';
@@ -58,6 +59,22 @@ export function SettingsScreen({navigation}: any) {
     shareCopy(memCopy).catch(() => Alert.alert(lang === 'zh' ? '导出失败' : 'Export failed', lang === 'zh' ? '请重试。' : 'Please try again.'));
   };
 
+  const [liveActivityOn, setLiveActivityOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    let live = true;
+    const refresh = () => {
+      void LiveActivity.areEnabled().then(enabled => {
+        if (live) setLiveActivityOn(enabled);
+      }).catch(() => {
+        if (live) setLiveActivityOn(false);
+      });
+    };
+    refresh();
+    const sub = AppState.addEventListener('change', state => {if (state === 'active') refresh();});
+    return () => {live = false; sub.remove();};
+  }, []);
+
   const [androidPush, setAndroidPush] = useState('loading');
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -70,11 +87,12 @@ export function SettingsScreen({navigation}: any) {
     return () => {live = false; sub.remove();};
   }, []);
   const pushUnavailable = Platform.OS === 'android' && androidPush !== 'loading' && androidPush !== 'ready';
+  const pushAllKindsOff = pushEnabled && !pushUnavailable && !pushKinds.waiting && !pushKinds.done;
   const pushExplanation = androidPush === 'not-configured'
     ? (lang === 'zh' ? '此安装包尚未配置 Android 推送' : 'Android push is not configured in this build')
     : androidPush === 'google-services-unavailable'
     ? (lang === 'zh' ? '此设备没有可用的 Google Play 服务' : 'Google Play services are unavailable on this device')
-    : (lang === 'zh' ? '请在系统设置中允许 gtmux 通知' : 'Allow gtmux notifications in system settings');
+    : (lang === 'zh' ? '请在系统设置中允许 gtmux 通知' : 'Allow gtmux notifications in System Settings');
 
   // The diagnostics buffer (src/diag) is a PAGE now, not three rows here. This screen
   // keeps only what the row has to say: how much is in there, and whether any of it is a
@@ -154,17 +172,18 @@ export function SettingsScreen({navigation}: any) {
     ]);
 
   return (
-    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
       {/* The title rides in the same column as the rows: on iPad the page is centred,
           and a header outside the column sits alone at the far left of the screen. */}
       <ContentColumn>
         <View style={styles.header}>
           <TouchableOpacity
+            style={styles.backBtn}
             onPress={() => navigation.goBack()}
             hitSlop={hit}
             accessibilityRole="button"
             accessibilityLabel={lang === 'zh' ? '返回' : 'Back'}>
-            <Text style={[styles.back, {color: pal.fg2}]}>‹ </Text>
+            <Text style={[styles.back, {color: pal.fg2}]}>‹</Text>
           </TouchableOpacity>
           <Text style={[styles.title, {color: pal.fg}]}>{t('settings')}</Text>
         </View>
@@ -184,7 +203,7 @@ export function SettingsScreen({navigation}: any) {
             value={connWord}
             sub={statusConnectionDetail(mac?.route, mac?.url, isGuest, lang === 'zh')}
             pal={pal}
-            divider
+            divider={!isGuest}
           />
           {/* Owners always have a route entry: loading or failure must not hide a setting. */}
           {showRouteRow(isGuest) && (
@@ -208,7 +227,6 @@ export function SettingsScreen({navigation}: any) {
               sub={lang === 'zh' ? '分享链接、已配对设备' : 'Share links and paired devices'}
               pal={pal}
               chevron
-              divider
               onPress={() => navigation.navigate('ManageMac')}
             />
           )}
@@ -223,9 +241,121 @@ export function SettingsScreen({navigation}: any) {
             value={servers.length > 1 ? String(servers.length) : undefined}
             pal={pal}
             chevron
-            divider
             onPress={() => navigation.navigate('Servers')}
           />
+        </SettingsGroup>
+
+        <SettingsGroup title={lang === 'zh' ? '外观' : 'Appearance'} pal={pal}>
+          <SettingsRow testID={TestIds.settings.appearance} icon="palette" label={lang === 'zh' ? '配色模式' : 'Color scheme'}
+            sub={lang === 'zh' ? '用于应用和对话界面' : 'Used throughout the app and chat'}
+            value={labelOf(themes, themePref)} pal={pal} chevron onPress={() => setPicker('theme')} />
+        </SettingsGroup>
+
+        {/* TERMINAL */}
+        <SettingsGroup title={lang === 'zh' ? '终端' : 'Terminal'} pal={pal}>
+          <SettingsRow
+            testID={TestIds.settings.defaultMode}
+            icon="layout"
+            label={lang === 'zh' ? '默认模式' : 'Default mode'}
+            value={labelOf(detailModes, defaultDetailMode)}
+            pal={pal}
+            chevron
+            divider
+            onPress={() => setPicker('mode')}
+          />
+          <SettingsRow
+            icon="return"
+            label={lang === 'zh' ? '回车发送' : Platform.OS === 'android' ? 'Send on Enter' : 'Send on Return'}
+            sub={lang === 'zh'
+              ? '关闭后回车换行，使用发送按钮提交'
+              : Platform.OS === 'android'
+              ? 'Off: Enter inserts a newline; use the Send button'
+              : 'Off: Return inserts a newline; use the Send button'}
+            pal={pal}
+            toggle={returnSends}
+            onToggle={setReturnSends}
+          />
+        </SettingsGroup>
+
+        {/* NOTIFICATIONS — owner-only: a guest doesn't receive the host's alerts. */}
+        {!isGuest && (
+        <SettingsGroup title={lang === 'zh' ? '通知' : 'Notifications'} pal={pal}>
+          <SettingsRow icon="bell" label={t('push')}
+            sub={
+              pushUnavailable
+                ? pushExplanation
+                : pushAllKindsOff
+                ? (lang === 'zh' ? '所有提醒分类已关闭，当前不会推送通知' : 'All alert types are off; no notifications will be sent')
+                : lang === 'zh'
+                ? '可在服务器列表选择通知来源'
+                : 'Choose notification sources in Servers'
+            }
+            pal={pal} toggle={pushEnabled && !pushUnavailable} toggleDisabled={pushUnavailable} onToggle={setPushEnabled} divider />
+          <SettingsRow
+            inset
+            label={lang === 'zh' ? '待处理提醒' : 'Input requests'}
+            sub={lang === 'zh' ? '会话需要输入、确认或出错时通知' : 'Notify when a session needs input, confirmation, or errors'}
+            pal={pal}
+            toggle={pushEnabled && !pushUnavailable && pushKinds.waiting}
+            toggleDisabled={!pushEnabled || pushUnavailable}
+            disabledReason={pushUnavailable ? pushExplanation : lang === 'zh' ? '先开启推送通知' : 'Enable push notifications first'}
+            onToggle={v => setPushKinds({...pushKinds, waiting: v})}
+            divider
+          />
+          <SettingsRow
+            inset
+            label={lang === 'zh' ? '本轮结束' : 'Turn completion'}
+            sub={lang === 'zh' ? '会话本轮成功结束时通知' : 'Notify when a session completes a turn successfully'}
+            pal={pal}
+            toggle={pushEnabled && !pushUnavailable && pushKinds.done}
+            toggleDisabled={!pushEnabled || pushUnavailable}
+            disabledReason={pushUnavailable ? pushExplanation : lang === 'zh' ? '先开启推送通知' : 'Enable push notifications first'}
+            onToggle={v => setPushKinds({...pushKinds, done: v})}
+            divider={Platform.OS === 'ios' || (Platform.OS === 'android' && (androidPush === 'permission-denied' || androidPush === 'ready'))}
+          />
+          {Platform.OS === 'ios' && (
+            <SettingsRow
+              testID={TestIds.settings.liveActivity}
+              icon="sparkle"
+              label={lang === 'zh' ? '实时活动' : 'Live Activity'}
+              value={
+                liveActivityOn === null
+                  ? undefined
+                  : liveActivityOn
+                  ? (lang === 'zh' ? '已开启' : 'On')
+                  : (lang === 'zh' ? '系统设置中已关闭' : 'Off in System Settings')
+              }
+              sub={lang === 'zh' ? '在锁屏与灵动岛显示会话进展，前往系统设置管理' : 'Show live session progress on Lock Screen & Dynamic Island in System Settings'}
+              pal={pal}
+              chevron
+              onPress={() => { void Linking.openSettings(); }}
+            />
+          )}
+          {Platform.OS === 'android' && (androidPush === 'permission-denied' || androidPush === 'ready') && (
+            <SettingsRow
+              testID={TestIds.settings.androidNotifSettings}
+              icon="info"
+              label={
+                androidPush === 'permission-denied'
+                  ? (lang === 'zh' ? '系统通知设置' : 'System notification settings')
+                  : (lang === 'zh' ? '通知渠道与常驻状态' : 'Notification channels & live status')
+              }
+              sub={
+                androidPush === 'permission-denied'
+                  ? (lang === 'zh' ? '前往系统设置开启通知权限' : 'Open System Settings to allow notifications')
+                  : (lang === 'zh' ? '在系统设置中调整渠道声音、横幅与常驻通知' : 'Manage channels, alerts, and live status in System Settings')
+              }
+              pal={pal}
+              chevron
+              onPress={() => { void Linking.openSettings(); }}
+            />
+          )}
+        </SettingsGroup>
+        )}
+
+        {/* GENERAL */}
+        <SettingsGroup title={lang === 'zh' ? '通用' : 'General'} pal={pal}>
+          <SettingsRow testID={TestIds.settings.language} icon="globe" label={t('language')} value={labelOf(langs, langPref)} pal={pal} chevron onPress={() => setPicker('lang')} />
         </SettingsGroup>
 
         {/* THE SUPERVISOR'S MEMORY — owner only. It is the board, the knowledge base and
@@ -279,59 +409,7 @@ export function SettingsScreen({navigation}: any) {
           </SettingsGroup>
         )}
 
-        <SettingsGroup title={lang === 'zh' ? '外观' : 'Appearance'} pal={pal}>
-          <SettingsRow testID={TestIds.settings.appearance} icon="palette" label={lang === 'zh' ? '配色模式' : 'Color scheme'}
-            sub={lang === 'zh' ? '用于应用和对话界面' : 'Used throughout the app and chat'}
-            value={labelOf(themes, themePref)} pal={pal} chevron onPress={() => setPicker('theme')} />
-        </SettingsGroup>
-
-        {/* TERMINAL */}
-        <SettingsGroup title={lang === 'zh' ? '终端' : 'Terminal'} pal={pal}>
-          <SettingsRow icon="layout" label={lang === 'zh' ? '默认模式' : 'Default mode'} value={labelOf(detailModes, defaultDetailMode)} pal={pal} chevron divider onPress={() => setPicker('mode')} />
-          <SettingsRow icon="return" label={lang === 'zh' ? '回车发送' : 'Send on Return'} sub={lang === 'zh' ? '关闭后回车换行，使用发送按钮提交' : 'Off: Return inserts a newline; use the Send button'} pal={pal} toggle={returnSends} onToggle={setReturnSends} />
-        </SettingsGroup>
-
-        {/* NOTIFICATIONS — owner-only: a guest doesn't receive the host's alerts. The
-            heading names the SUBJECT and the row names the setting; both used to be
-            t('push'), so the group read "PUSH NOTIFICATIONS / Push notifications". */}
-        {!isGuest && (
-        <SettingsGroup title={lang === 'zh' ? '通知' : 'Notifications'} pal={pal}>
-          <SettingsRow icon="bell" label={t('push')}
-            sub={pushUnavailable ? pushExplanation : lang === 'zh' ? '可在服务器列表选择通知来源' : 'Choose notification sources in Servers'}
-            pal={pal} toggle={pushEnabled && !pushUnavailable} toggleDisabled={androidPush === 'not-configured' || androidPush === 'google-services-unavailable'} onToggle={setPushEnabled} divider />
-          <SettingsRow
-            inset
-            label={lang === 'zh' ? '待处理提醒' : 'Input requests'}
-            sub={lang === 'zh' ? '会话需要输入或确认时通知' : 'Notify when a session needs input or confirmation'}
-            pal={pal}
-            toggle={pushEnabled && !pushUnavailable && pushKinds.waiting}
-            toggleDisabled={!pushEnabled || pushUnavailable}
-            disabledReason={pushUnavailable ? pushExplanation : lang === 'zh' ? '先开启推送通知' : 'Enable push notifications first'}
-            onToggle={v => setPushKinds({...pushKinds, waiting: v})}
-            divider
-          />
-          <SettingsRow
-            inset
-            label={lang === 'zh' ? '本轮结束' : 'Turn completion'}
-            sub={lang === 'zh' ? '会话本轮成功结束时通知' : 'Notify when a session completes a turn successfully'}
-            pal={pal}
-            toggle={pushEnabled && !pushUnavailable && pushKinds.done}
-            toggleDisabled={!pushEnabled || pushUnavailable}
-            disabledReason={pushUnavailable ? pushExplanation : lang === 'zh' ? '先开启推送通知' : 'Enable push notifications first'}
-            onToggle={v => setPushKinds({...pushKinds, done: v})}
-          />
-        </SettingsGroup>
-        )}
-
-        {/* GENERAL */}
-        <SettingsGroup title={lang === 'zh' ? '通用' : 'General'} pal={pal}>
-          <SettingsRow icon="globe" label={t('language')} value={labelOf(langs, langPref)} pal={pal} chevron onPress={() => setPicker('lang')} />
-        </SettingsGroup>
-
-        {/* ABOUT AND DIAGNOSTICS — the end of the page: what this app is, what changed
-            in it, what it recorded, and the one irreversible thing on the screen.
-            "Remove this server" used to be the third row of the FIRST group, one thumb-width
-            from the row you tap to switch Macs. */}
+        {/* ABOUT AND DIAGNOSTICS — version, changelog, and local diagnostic record. */}
         <SettingsGroup title={lang === 'zh' ? '关于与诊断' : 'About & diagnostics'} pal={pal}>
           <SettingsRow icon="info" label={t('version')} value={appVersion} pal={pal} divider />
           {/* The same notes the update popup showed, on demand — `gtmux whatsnew` has
@@ -346,16 +424,30 @@ export function SettingsScreen({navigation}: any) {
             onPress={() => setWhatsNew(true)}
           />
           <SettingsRow
+            testID={TestIds.settings.diag}
             icon="phone"
             label={lang === 'zh' ? '诊断记录' : 'Diagnostic record'}
             value={describeRecord(diagStats, diagProblems, lang === 'zh')}
             pal={pal}
             chevron
-            divider
             onPress={() => navigation.navigate('Diag')}
           />
-          <SettingsRow icon="trash" label={t('removeMac')} danger pal={pal} onPress={confirmRemove} />
         </SettingsGroup>
+
+        {/* DESTRUCTIVE — isolated in its own bottom card naming the active server so an
+            accidental tap near diagnostics is impossible. */}
+        {mac && (
+          <SettingsGroup pal={pal}>
+            <SettingsRow
+              testID={TestIds.settings.removeServer}
+              icon="trash"
+              label={lang === 'zh' ? `移除 ${mac.name}` : `Remove ${mac.name}`}
+              danger
+              pal={pal}
+              onPress={confirmRemove}
+            />
+          </SettingsGroup>
+        )}
 
         </ContentColumn>
       </ScrollView>
@@ -415,9 +507,9 @@ const hit = {top: 10, bottom: 10, left: 10, right: 10};
 
 const styles = StyleSheet.create({
   safe: {flex: 1},
-  header: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10},
-  back: {fontSize: 28, fontWeight: '300'},
+  header: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6},
+  backBtn: {minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'flex-start', paddingLeft: 4},
+  back: {fontSize: 28, fontWeight: '300', lineHeight: 30},
   title: {fontSize: 20, fontWeight: '700'},
-  body: {paddingVertical: 16},
-  action: {fontSize: 20, fontWeight: '300'},
+  body: {paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28},
 });

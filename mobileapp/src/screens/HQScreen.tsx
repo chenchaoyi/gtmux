@@ -5,13 +5,15 @@ import {newSendId} from '../api/sendId';
 import {noteChatEchoReceipt, beginChatEcho, chatEchoRecorded, type PendingChatEcho} from './pendingChatEcho';
 import type {SendDelivery} from '../ui/sendReceipt';
 import {HQWorkspaceView} from './HQWorkspaceView';
+import {ScreenErrorBoundary} from '../ui/ErrorBoundary';
 // HQ opens the shared matter overview when supported. HQConsoleView retains the
 // existing mediated input, live transcript, decisions and resource readers; it is
 // also the complete fallback for older servers. No direct worker send is added.
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Animated, AppState, View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, KeyboardAvoidingView, Platform} from 'react-native';
+import {Alert, Animated, AppState, View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, KeyboardAvoidingView, Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Clipboard from '@react-native-clipboard/clipboard';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent} from '../api/types';
 import {Debug} from '../debug';
@@ -19,7 +21,7 @@ import {DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, T
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
-import {ERRORED_COLOR, MONO_FONT, StatusColor} from '../ui/theme';
+import {ERRORED_COLOR, paletteFor, StatusColor} from '../ui/theme';
 import {adjustSessionFont, DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 import {Composer} from '../ui/Composer';
 import {draftKeyFor} from '../state/drafts';
@@ -34,10 +36,18 @@ import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionToolsMenu} from '../ui/SessionToolsMenu';
 import {TraceModal} from '../trace/TraceModal';
 import {DiffModal} from '../ui/DiffModal';
+import {LiveTerminalModal} from '../ui/LiveTerminalModal';
+import {SessionInteractionCard} from '../ui/SessionInteractionCard';
+import {usePaneInteraction} from '../state/usePaneInteraction';
+import {useTerminalKeys} from '../ui/terminalKeys';
 import {CHROME_ANIM_MS, ChromeState, chromeDecision} from '../ui/liveEdge';
 import {useKeyboardChrome} from '../ui/useKeyboardChrome';
 import {HQ_INSPECTOR_WIDTH, READING_WIDTH, SizeClass} from '../ui/layout';
 import {KeyBus} from '../keys/bus';
+import {nativeDocumentPreview} from '../documents/nativePreview';
+import {DocumentError, documentErrorMessage} from '../documents/references';
+import {nativeWebPreview} from '../preview/nativeWebPreview';
+import {WebPreviewError, webPreviewErrorMessage} from '../preview/localhostUrl';
 import {BoardSheet} from './BoardSheet';
 import {KnowledgeSheet} from './KnowledgeSheet';
 import {UsageSheet} from './UsageSheet';
@@ -84,7 +94,12 @@ const HQ_ACTIVE_POLL_MS = 4000;
 const HQ_IDLE_POLL_MS = 8000;
 
 export function HQView(props: React.ComponentProps<typeof HQConsoleView>) {
-  return <HQWorkspaceView {...props} renderConsole={renderHQConsole} />;
+  const {pal, lang} = useApp();
+  return (
+    <ScreenErrorBoundary name="HQScreen" pal={pal} lang={lang} resetKey={props.agent.pane_id}>
+      <HQWorkspaceView {...props} renderConsole={renderHQConsole} />
+    </ScreenErrorBoundary>
+  );
 }
 const renderHQConsole = (props: React.ComponentProps<typeof HQConsoleView>) => <HQConsoleView {...props} />;
 
@@ -108,6 +123,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const [usageUnsupported, setUsageUnsupported] = useState(false);
   const [usageReadAt, setUsageReadAt] = useState(0);
   const retryUsage = useRef<() => void>(() => {});
+  const refreshBoardRef = useRef<() => void>(() => {});
+  const [boardRefreshing, setBoardRefreshing] = useState(false);
   const [usageOpen, setUsageOpen] = useState(openResource?.page === 'usage');
   const [res, setRes] = useState<ResourceState | null>(null);
   const [board, setBoard] = useState<HQBoard>({exists: false});
@@ -118,7 +135,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const settle = (k: 'board' | 'knowledge' | 'usage') => setDoorsPending(p => (p[k] ? {...p, [k]: false} : p));
   // The supervisor's own acts (a separate, narrowed feed — see the poll below).
   const [actFeed, setActFeed] = useState<HQEvent[]>([]);
-  const [traceOpen, setTraceOpen] = useState(false), [diffOpen, setDiffOpen] = useState(false);
+  const [traceOpen, setTraceOpen] = useState(false), [diffOpen, setDiffOpen] = useState(false), [terminalOpen, setTerminalOpen] = useState(false);
+  const answeredAt = useRef(0);
   const [fontSize, setFontSize] = useState(DEFAULT_SESSION_FONT);
   useEffect(() => {
     let alive = true;
@@ -206,6 +224,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         setBoardOpen(false);
         setUsageOpen(false);
         setTasksOpen(false);
+        setTerminalOpen(false);
       }),
     [],
   );
@@ -338,16 +357,32 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       setDoorsPending(p => ({...p, usage: true}));
       usageTask.run();
     };
+    const boardTask = createReadTask(signal => client.hqBoard(signal), setBoard, {
+      onSettled: () => {settle('board'); setBoardRefreshing(false);},
+    });
+    refreshBoardRef.current = () => {
+      setBoardRefreshing(true);
+      boardTask.run();
+    };
+    const appStateSub = AppState.addEventListener('change', state => {
+      if (state !== 'active') setBoardRefreshing(false);
+    });
     const resourceTasks = [
       usageTask,
-      createReadTask(signal => client.hqBoard(signal), setBoard, {onSettled: () => settle('board')}),
+      boardTask,
       createReadTask(signal => client.hqKnowledge(signal), k => {
         setKnowledge(k);
         setDoorsFailed(p => ({...p, knowledge: false}));
       }, {onError: () => setDoorsFailed(p => ({...p, knowledge: true})), onSettled: () => settle('knowledge')}),
     ];
     const stops = resourceTasks.map(task => startReadPolling(task, 30_000));
-    return () => {retryUsage.current = () => {}; stops.forEach(stop => stop());};
+    return () => {
+      retryUsage.current = () => {};
+      refreshBoardRef.current = () => {};
+      setBoardRefreshing(false);
+      appStateSub.remove();
+      stops.forEach(stop => stop());
+    };
   }, [client, zh, focused]);
 
   useEffect(() => {
@@ -415,7 +450,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const etagRef = useRef<string | undefined>(undefined);
   const etagIdentity = useRef(chatIdentity);
   if (etagIdentity.current !== chatIdentity) {etagIdentity.current = chatIdentity; etagRef.current = undefined;}
-  useEffect(() => {setChatRecord({identity: chatIdentity, turns: [], loaded: false, earlierAvailable: false}); setEarlier(0); setEarlierLoading(false); setTraceOpen(false); setDiffOpen(false);}, [chatIdentity]);
+  useEffect(() => {setChatRecord({identity: chatIdentity, turns: [], loaded: false, earlierAvailable: false}); setEarlier(0); setEarlierLoading(false); setTraceOpen(false); setDiffOpen(false); setTerminalOpen(false);}, [chatIdentity]);
   const receiptRefresh = useRef<() => void>(() => {});
   const traceRetry = useRef<() => void>(() => {});
   useEffect(() => {
@@ -429,15 +464,32 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       ({turns: ts, reset, etag, unchanged, earlierAvailable: more, readOnlyHistory}) => {
         if (etagIdentity.current !== chatIdentity) return;
         etagRef.current = etag;
-        setChatRecord(previous => unchanged && previous.identity === chatIdentity ? {...previous, loaded: true, failed: false, associationFailed: false, earlierAvailable: !!more, readOnlyHistory} : {identity: chatIdentity, turns: ts, reset, includesEarlier: earlier > 0, loaded: true, earlierAvailable: !!more, readOnlyHistory});
+        setChatRecord(previous => {
+          if (unchanged && previous.identity === chatIdentity) {
+            const nextMore = !!more;
+            if (
+              previous.loaded &&
+              !previous.failed &&
+              !previous.associationFailed &&
+              previous.earlierAvailable === nextMore &&
+              previous.readOnlyHistory === readOnlyHistory
+            ) {
+              return previous;
+            }
+            return {...previous, loaded: true, failed: false, associationFailed: false, earlierAvailable: nextMore, readOnlyHistory};
+          }
+          return {identity: chatIdentity, turns: ts, reset, includesEarlier: earlier > 0, loaded: true, earlierAvailable: !!more, readOnlyHistory};
+        });
       }, {onError: error => {
         if (etagIdentity.current !== chatIdentity) return;
         const retryBinding = error instanceof ConversationReadError && error.status === 503;
+        const association = error instanceof ConversationReadError && error.association;
+        if (association) etagRef.current = undefined;
         if (isAuthError(error)) {
           etagRef.current = undefined;
-          setTraceOpen(false); setDiffOpen(false);
-          setChatRecord({identity: chatIdentity, turns: [], loaded: true, failed: true, associationFailed: error instanceof ConversationReadError && error.association, earlierAvailable: false});
-        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association} : {identity: chatIdentity, turns: [], loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association, earlierAvailable: false});
+          setTraceOpen(false); setDiffOpen(false); setTerminalOpen(false);
+          setChatRecord({identity: chatIdentity, turns: [], loaded: true, failed: true, associationFailed: association, earlierAvailable: false});
+        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: association} : {identity: chatIdentity, turns: [], loaded: true, failed: true, retryBinding, associationFailed: association, earlierAvailable: false});
       }, onSettled: () => {setEarlierLoading(false); setReload(prev => prev.identity === chatIdentity ? {...prev, busy: false} : prev);}},
     );
     receiptRefresh.current = () => {task.invalidate(); etagRef.current = undefined; task.run();};
@@ -536,6 +588,13 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     if (sendMounted.current && sendIdentity.current === chatIdentity && generation === captureGeneration.current && attempt === sendAttempt.current && result.ok && result.pane) setPaneText(result.pane.text ?? '');
     return result;
   }, [client, hq.pane_id, chatIdentity, zh]);
+  const hqInputEnabled = !historyReadOnly && !isGuest;
+  const keyControl = useTerminalKeys(`${client.base}|${hq.pane_id}`, hqInputEnabled && !!hq.pane_id, onLoadKeys, onSendKey);
+  const interaction = usePaneInteraction(client, hq.pane_id, focused && !!hq.pane_id && live.status === 'waiting', answeredAt);
+  const openTerminal = useCallback(() => {
+    Keyboard.dismiss();
+    setTerminalOpen(true);
+  }, []);
   const command = useCallback((text: string) => sendHQ({text, enter: true}), [sendHQ]);
   // What the composer opens with: the radar's pane mention on arrival, or a board
   // item's quote when the commander chose to word a decision himself (board-ask-reply).
@@ -711,13 +770,95 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   // the knowledge entry a lesson wrote.
   const openAct = useCallback((link: {kind: 'pane'; id: string} | {kind: 'entry'; id: string}) => {
     if (link.kind === 'pane') {
-      const a = agents.find(x => x.pane_id === link.id);
+      const a = agents.find(x => x.pane_id === link.id && x.role !== 'supervisor' && x.source !== 'native');
       if (a) select({kind: 'pane', agent: a});
     } else {
       setKnowledgeOpenAt({id: link.id, at: Date.now()});
       setKnowledgeOpen(true);
     }
   }, [agents, select]);
+  const pendingBoardPaneRef = useRef<Agent | null>(null);
+  const onBoardOpenPane = useCallback((pane: string) => {
+    const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
+    if (!target) return;
+    if (Platform.OS === 'ios') {
+      pendingBoardPaneRef.current = target;
+      setBoardOpen(false);
+    } else {
+      setBoardOpen(false);
+      select({kind: 'pane', agent: target});
+    }
+  }, [agents, select]);
+  const onBoardDismiss = useCallback(() => {
+    const target = pendingBoardPaneRef.current;
+    pendingBoardPaneRef.current = null;
+    if (target) select({kind: 'pane', agent: target});
+  }, [select]);
+  const pendingUsagePaneRef = useRef<Agent | null>(null);
+  const onUsageOpenPane = useCallback((pane: string) => {
+    const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
+    if (!target) return;
+    if (Platform.OS === 'ios') {
+      pendingUsagePaneRef.current = target;
+      setUsageOpen(false);
+      if (openResource?.page === 'usage') onResourceExit?.('overview');
+    } else {
+      setUsageOpen(false);
+      if (openResource?.page === 'usage') onResourceExit?.('overview');
+      select({kind: 'pane', agent: target});
+    }
+  }, [agents, openResource?.page, onResourceExit, select]);
+  const onUsageDismiss = useCallback(() => {
+    const target = pendingUsagePaneRef.current;
+    pendingUsagePaneRef.current = null;
+    if (target) select({kind: 'pane', agent: target});
+  }, [select]);
+  const onBoardRefresh = useCallback(() => refreshBoardRef.current(), []);
+  const onBoardClose = useCallback(() => {
+    setBoardOpen(false);
+    if (openResource?.page === 'board') onResourceExit?.('overview');
+  }, [openResource?.page, onResourceExit]);
+  const boardAppearance = pal.bg === paletteFor('dark').bg ? 'dark' : 'light';
+  const boardSessionId = live.session_id || live.observed_conversation?.session_id || '';
+  const boardHomeId = live.home_id || live.observed_conversation?.home_id || '';
+  const onBoardOpenFile = useCallback((reference: string) => {
+    const showFailure = (error: unknown) => {
+      const reason = error instanceof DocumentError ? error.reason : 'failed';
+      Alert.alert(zh ? '文件预览' : 'File preview', documentErrorMessage(reason, zh), [
+        {text: zh ? '复制路径' : 'Copy path', onPress: () => Clipboard.setString(reference)},
+        {text: zh ? '关闭' : 'Close', style: 'cancel'},
+      ]);
+    };
+    try {
+      nativeDocumentPreview
+        .open({
+          ...client.documentRequest(reference, boardSessionId, boardHomeId, lang),
+          appearance: boardAppearance,
+        })
+        .catch(showFailure);
+    } catch (error) {
+      showFailure(error);
+    }
+  }, [client, boardSessionId, boardHomeId, lang, boardAppearance, zh]);
+  const onBoardOpenPreview = useCallback((url: string) => {
+    const showFailure = (error: unknown) => {
+      const reason = error instanceof WebPreviewError ? error.reason : 'failed';
+      Alert.alert(zh ? '本地服务预览' : 'Local preview', webPreviewErrorMessage(reason, zh), [
+        {text: zh ? '复制地址' : 'Copy URL', onPress: () => Clipboard.setString(url)},
+        {text: zh ? '关闭' : 'Close', style: 'cancel'},
+      ]);
+    };
+    try {
+      nativeWebPreview
+        .open({
+          ...client.webPreviewRequest(url, lang),
+          appearance: boardAppearance,
+        })
+        .catch(showFailure);
+    } catch (error) {
+      showFailure(error);
+    }
+  }, [client, lang, boardAppearance, zh]);
   const onRetryConsole = useCallback(() => traceRetry.current(), []);
   const [hqLiveFull, setHqLiveFull] = useState(false);
   useEffect(() => {
@@ -767,6 +908,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 associationFailed={chatAssociationFailed}
                 failed={chatFailed}
                 onRetry={onRetryConsole}
+                onOpenTerminal={hq.pane_id ? openTerminal : undefined}
+                onRetryTurn={hqInputEnabled && hq.pane_id ? () => command(zh ? '继续' : 'continue') : undefined}
                 pendingPrompt={visiblePendingPrompt}
                 pendingEcho={pendingEchoSnapshot}
                 retrying={retrying} retryFailed={retryFailed}
@@ -782,7 +925,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 maxWidth={isRegular ? READING_WIDTH : undefined}
               />
     ),
-    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
+    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
   );
   const consoleEl = (_topPad: number, _onEdge?: (gap: number) => void) => consoleNode;
   const composerEl = (
@@ -814,6 +957,24 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             ))}
           </ScrollView>
         </View>}
+        {!!hq.pane_id && live.status === 'waiting' && (
+          <SessionInteractionCard
+            scope={`${client.base}|${hq.pane_id}`}
+            snapshot={interaction.snapshot}
+            loading={interaction.loading}
+            failed={interaction.failed}
+            enabled={hqInputEnabled}
+            control={keyControl}
+            pal={pal}
+            lang={lang}
+            onRetry={interaction.refresh}
+            onReply={n => {
+              if (!hqInputEnabled || keyControl.isBlocked() || Date.now() - answeredAt.current < 1500) return;
+              interaction.answered();
+              keyControl.digit(n);
+            }}
+          />
+        )}
         {failure && failedSend && (
           <SendFailedBar
             text={failedSend.text ?? failedSend.key ?? ''}
@@ -826,8 +987,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onRetry={() => recovery.retry(failure, sendHQ)}
             onBackToRadar={onBack}
             onPairAgain={navigation ? () => navigation.navigate('Servers') : undefined}
+            onViewTerminal={hq.pane_id ? openTerminal : undefined}
             canEdit={!!failedSend.text}
-          canRetry={!historyReadOnly}
+            canRetry={!historyReadOnly}
             onDismiss={() => recovery.edit(failure)}
           />
         )}
@@ -844,6 +1006,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onSend={sendHQ}
             onUpload={onComposerUpload}
             keyTarget={`${client.base}|${hq.pane_id}`}
+            keyController={keyControl}
             onLoadKeys={onLoadKeys}
             onSendKey={onSendKey}
             prefill={prefill}
@@ -886,7 +1049,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onShowSidebar={onShowSidebar}
             backLabel={workspaceMode ? t('Overview', '总览') : undefined}
             pendingMatters={workspaceMode ? matterSummary?.needsInput : undefined}
-            tools={regular || activeZone === 'console' ? <SessionToolsMenu pal={pal} lang={lang} onTrace={() => {Keyboard.dismiss(); setTraceOpen(true);}} onDiff={live.branch ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} /> : undefined}
+            tools={regular || activeZone === 'console' ? <SessionToolsMenu pal={pal} lang={lang} onTrace={() => {Keyboard.dismiss(); setTraceOpen(true);}} onDiff={live.branch ? () => {Keyboard.dismiss(); setDiffOpen(true);} : undefined} onTerminal={hq.pane_id ? openTerminal : undefined} /> : undefined}
             onOpenBoard={() => setBoardOpen(true)}
             knowledgeValue={knowledgeValue(knowledge, zh)}
             pending={doorsPending}
@@ -936,6 +1099,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     <>
       <TraceModal visible={traceOpen} agent={live} client={isGuest ? undefined : client} turns={turns} loading={!loaded} failed={chatRecord.identity === chatIdentity && chatRecord.failed} retrying={retrying} retryFailed={retryFailed} onRetry={() => traceRetry.current()} earlierAvailable={earlierAvailable} loadingEarlier={earlierLoading} onLoadEarlier={loadEarlier} pal={pal} lang={lang} fontSize={fontSize} onClose={() => setTraceOpen(false)} />
       <DiffModal fontSize={fontSize} visible={diffOpen} paneId={hq.pane_id} client={client} pal={pal} lang={lang} onClose={() => setDiffOpen(false)} />
+      <LiveTerminalModal visible={terminalOpen} paneId={hq.pane_id} title="HQ" initialText={paneText} fontSize={fontSize} client={client} canInput={hqInputEnabled} keyControl={keyControl} onSendKey={onSendKey} onPaneText={setPaneText} pal={pal} lang={lang} onClose={() => setTerminalOpen(false)} />
       {/* The situation board, read-only — the supervisor's own working memory. */}
       {/* The situation board, read-only.
           `pageSheet`, not a full-screen modal. A Modal renders in its OWN native
@@ -985,6 +1149,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         pal={pal}
         lang={lang}
         layout={layout}
+        onOpenPane={onUsageOpenPane}
+        onDismiss={onUsageDismiss}
         onClose={() => {setUsageOpen(false); if (openResource?.page === 'usage') onResourceExit?.('overview');}}
       />
 
@@ -994,7 +1160,14 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         age={boardAge(board.updated_at, now, zh)}
         pal={pal}
         zh={zh}
-        onClose={() => {setBoardOpen(false); if (openResource?.page === 'board') onResourceExit?.('overview');}}
+        agents={agents}
+        onOpenPane={onBoardOpenPane}
+        onDismiss={onBoardDismiss}
+        onRefresh={demo ? undefined : onBoardRefresh}
+        refreshing={boardRefreshing}
+        openFile={demo || isGuest ? undefined : onBoardOpenFile}
+        openPreview={demo || isGuest ? undefined : onBoardOpenPreview}
+        onClose={onBoardClose}
         onTell={demo ? undefined : tellHQ}
       />
       <HQActsSheet
@@ -1030,6 +1203,19 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         }}
       />
     </>
+  );
+
+  // Memoize native-driven interpolations so idle re-renders do not recreate Animated nodes.
+  const hqChromeOpacity = useMemo(
+    () => collapse.interpolate({inputRange: [0, 1], outputRange: [1, 0]}),
+    [collapse],
+  );
+  const hqChromeTranslateY = useMemo(
+    () => Animated.add(
+      collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]}),
+      zoneOffset.interpolate({inputRange: [0, Math.max(chromeH, 1)], outputRange: [0, -Math.max(chromeH, 1)], extrapolate: 'clamp'}),
+    ),
+    [collapse, zoneOffset, chromeH],
   );
 
   // The keyboard avoider is the OUTERMOST view, above the SafeAreaView, as on Detail.
@@ -1104,15 +1290,10 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
           {
             // Opaque, because it FLOATS: the zone scrolls underneath it.
             backgroundColor: pal.bg,
-            opacity: collapse.interpolate({inputRange: [0, 1], outputRange: [1, 0]}),
+            opacity: hqChromeOpacity,
             // Two drivers, one at a time: the console's fold (collapse), or a top-anchored
             // zone's scroll offset (zoneOffset). The other is 0 whenever this one moves.
-            transform: [{
-              translateY: Animated.add(
-                collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]}),
-                zoneOffset.interpolate({inputRange: [0, Math.max(chromeH, 1)], outputRange: [0, -Math.max(chromeH, 1)], extrapolate: 'clamp'}),
-              ),
-            }],
+            transform: [{translateY: hqChromeTranslateY}],
           },
         ]}>
         {/* The header measures its NATURAL height on every layout while shown (not once):
@@ -1153,26 +1334,6 @@ const styles = StyleSheet.create({
   inspector: {width: HQ_INSPECTOR_WIDTH, borderLeftWidth: StyleSheet.hairlineWidth},
   chrome: {position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10},
   pad: {paddingHorizontal: 14, paddingVertical: 10},
-  strip: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth},
-  back: {fontSize: 30, fontWeight: '300', marginRight: 10, marginTop: -4},
-  close: {fontSize: 18, fontWeight: '400', paddingHorizontal: 4},
-  stripDetail: {paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth},
-  titleRow: {flexDirection: 'row', alignItems: 'center', flex: 1},
-  demoPill: {borderWidth: 1, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 0.5, marginLeft: 8},
-  demoPillText: {fontSize: 9, fontWeight: '700', letterSpacing: 0.06},
-  dot: {width: 8, height: 8, borderRadius: 4, marginLeft: 8},
-
-  assess: {paddingHorizontal: 14, paddingTop: 9, paddingBottom: 8, borderBottomWidth: StyleSheet.hairlineWidth},
-  assessText: {fontSize: 14, fontWeight: '600', lineHeight: 19},
-  boardRow: {
-    flexDirection: 'row', alignItems: 'center', marginTop: 8,
-    borderWidth: StyleSheet.hairlineWidth, borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 7, gap: 7,
-  },
-  boardIcon: {fontSize: 13},
-  boardLink: {fontSize: 12.5, fontWeight: '600', flex: 1},
-  boardChevron: {fontSize: 15},
-  boardText: {fontSize: 12.5, lineHeight: 19, fontFamily: MONO_FONT},
 
   // Pills, not a three-up underline bar. The three are different KINDS of thing — a
   // queue, a log, a conversation — and only the queue is ever urgent; the active pill
@@ -1203,13 +1364,6 @@ const styles = StyleSheet.create({
   actionPrimary: {borderWidth: 1},
   actionText: {fontSize: 12.5, fontWeight: '600'},
 
-  eventRow: {flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 7},
-  eventTime: {fontSize: 11, width: 34, fontVariant: ['tabular-nums']},
-  eventDot: {width: 6, height: 6, borderRadius: 3, marginTop: 5, marginRight: 9},
-  eventHead: {fontSize: 13, fontWeight: '600'},
-  eventSummary: {fontSize: 11.5, marginTop: 2, lineHeight: 16},
-
-  empty: {fontSize: 13, textAlign: 'center', paddingVertical: 30, lineHeight: 19},
   quiet: {paddingTop: 18, gap: 12},
   quietTitle: {fontSize: 15, fontWeight: '600', textAlign: 'center'},
   quietSub: {fontSize: 13, lineHeight: 19, textAlign: 'center', paddingHorizontal: 6},

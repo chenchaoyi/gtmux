@@ -58,6 +58,7 @@ interface AppContextValue {
   pushKinds: PushKinds;
   setPushKinds: (v: PushKinds) => void;
   setServerPushEnabled: (url: string, enabled: boolean) => Promise<void>;
+  rememberServerId: (url: string, serverId: string) => Promise<void>;
   pushSync: Record<string, 'syncing' | 'pending' | 'synced'>;
   retryPushSync: (options?: {url?: string; force?: boolean}) => void;
   setPushToken: (token: string) => void;
@@ -241,8 +242,40 @@ export function AppProvider({children}: {children: React.ReactNode}) {
   }, []);
 
   useEffect(() => {
-    if (ready && Platform.OS === 'android') NativeModules.PushNotifications?.configure(servers.filter(s => s.scope !== 'guest').flatMap(s => [s.name, ...(s.macName ? [s.macName] : [])]));
-  }, [ready, servers]);
+    if (ready && Platform.OS === 'android') {
+      NativeModules.PushNotifications?.configure(
+        servers
+          .filter(s => s.scope !== 'guest' && mayNotify(pushEnabled, pushKinds, s))
+          .flatMap(s => [s.name, ...(s.macName ? [s.macName] : []), ...(s.serverId ? [s.serverId] : [])]),
+      );
+    }
+  }, [ready, servers, pushEnabled, pushKinds]);
+
+  // Register iOS 17.2+ Live Activity Push-to-Start token on every push-enabled
+  // owner Mac so servers can start Lock Screen cards even when the app is closed.
+  const [activityStartToken, setActivityStartToken] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'ios' || Debug.noPush) return;
+    return LiveActivity.onPushToStartToken?.(tok => setActivityStartToken(tok));
+  }, [ready]);
+  const startSynced = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (!ready || !activityStartToken || Platform.OS !== 'ios' || Debug.noPush) return;
+    const env = apnsEnv();
+    for (const s of servers) {
+      if (s.scope === 'guest') continue;
+      const enabled = mayNotify(pushEnabled, pushKinds, s);
+      const tokenToSend = enabled ? activityStartToken : '';
+      const key = `${s.url}|${s.token}|${tokenToSend}|${env}`;
+      if (startSynced.current.get(s.url) === key) continue;
+      void new GtmuxClient(s.url, s.token)
+        .registerActivityStartToken(tokenToSend, env)
+        .then(ok => {
+          if (ok) startSynced.current.set(s.url, key);
+        })
+        .catch(() => {});
+    }
+  }, [ready, activityStartToken, servers, pushEnabled, pushKinds]);
 
   useEffect(() => {
     if (!ready || !['ios', 'android'].includes(Platform.OS) || Debug.noPush) return;
@@ -404,18 +437,15 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         if (gone) {
           const client = new GtmuxClient(gone.url, gone.token);
           const tok = getPushToken() ?? '';
-          // currentPushToken resolves to the ACTIVE server's activity token (or
-          // null); when removing the active server it matches and gets dropped +
-          // ended, and for a non-active server it's a harmless no-op on that Mac.
-          LiveActivity.currentPushToken()
+          LiveActivity.currentPushToken(gone.name, gone.serverId ?? '')
             .then(actTok => {
               if (tok || actTok) client.unregisterPush(tok, actTok ?? undefined).catch(() => {});
             })
             .catch(() => {});
+          if (typeof LiveActivity.stopServer === 'function') LiveActivity.stopServer(gone.name, gone.serverId ?? '');
+          else if (wasActive) LiveActivity.stop();
         }
-        // End the local lock-screen card at once if it was tracking the removed
-        // server (the provider unmount does this too, but don't wait on it).
-        if (wasActive) LiveActivity.stop();
+        startSynced.current.delete(url);
       }),
       renameServer: (url, name) => serialize(async (servers, activeUrl) => {
         if (!servers.some(s => s.url === url)) return;
@@ -453,6 +483,14 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         const next = servers.map(s => s.url === url ? {...s, pushEnabled: enabled} : s);
         // Persist before showing the new choice. A Keychain write failure must
         // not leave a switch that looks saved but reverts on the next launch.
+        await persist(next, activeUrl);
+      }),
+      rememberServerId: (url, serverId) => serialize(async (servers, activeUrl) => {
+        const clean = serverId.trim();
+        if (!clean) return;
+        const cur = servers.find(s => s.url === url);
+        if (!cur || cur.serverId === clean) return;
+        const next = servers.map(s => s.url === url ? {...s, serverId: clean} : s);
         await persist(next, activeUrl);
       }),
       pushSync,

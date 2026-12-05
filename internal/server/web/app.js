@@ -166,16 +166,22 @@
   // no gtmux setting to read here: the page is opened by someone who may have no gtmux
   // install at all. The gate screen keeps showing BOTH languages on purpose — it is the
   // screen you photograph and send to whoever can fix it.
-  var ZH = /^zh\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+  var langPref = lsGet('gtmux.lang', 'system');
+  if (!['system', 'en', 'zh'].includes(langPref)) langPref = 'system';
+  function resolveZH(pref) {
+    if (pref === 'zh') return true;
+    if (pref === 'en') return false;
+    return /^zh\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '');
+  }
+  var ZH = resolveZH(langPref);
   function T(en, zh) { return ZH ? zh : en; }
-  // The radar's section headers, the rail's groups and the ⌘K rows. These were English on
-  // a Chinese page (%12, 2026-10-06, after #1441's first round); the words are the phone's.
-  // Set here, not where the other constants are, because T reads ZH, which is set above.
-  LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
+  function refreshLabels() {
+    LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
+  }
+  refreshLabels();
 
-  // Chrome that lives in index.html, labelled once at boot. Keeping the markup's text as
-  // the CHINESE half and translating in one place beats sprinkling data-en attributes
-  // through the HTML, and it puts every string a reader sees in one list.
+  // Chrome that lives in index.html, labelled at boot and on language switches.
+  function buildChrome() {
   var CHROME = [
     ['back', {html: uiIcon('back'), title: T('Back to workspace', '返回工作区'), label: T('Back to workspace', '返回工作区')}],
     ['panes-btn', {html: uiIcon('layout'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
@@ -203,6 +209,13 @@
     ['appearance-system', {text: T('System', '跟随系统')}],
     ['appearance-light', {text: T('Light', '浅色')}],
     ['appearance-dark', {text: T('Dark', '深色')}],
+    ['lang-lbl', {text: T('Language', '语言')}],
+    ['lang-system', {text: T('System', '跟随系统')}],
+    ['lang-en', {text: 'English'}],
+    ['lang-zh', {text: '中文'}],
+    ['default-mode-lbl', {text: T('Default mode', '默认模式')}],
+    ['default-mode-chat', {text: T('Chat', '对话')}],
+    ['default-mode-term', {text: T('Terminal', '终端')}],
     ['return-send-lbl', {text: T('Enter to send', '回车发送')}],
     ['settings-title', {text: T('Settings', '设置')}],
     ['settings-chat', {text: T('Chat', '对话')}],
@@ -212,7 +225,7 @@
     ['settings-nav-appearance', {html: uiIcon('sun') + T('Appearance', '外观')}],
     ['settings-nav-chat', {html: uiIcon('snippets') + T('Chat', '对话')}],
     ['settings-nav-terminal', {html: uiIcon('terminal') + T('Terminal', '终端')}],
-    ['settings-chat-hint', {text: T('Reading size and keyboard sending behavior.', '调整阅读字号和键盘发送方式。')}],
+    ['settings-chat-hint', {text: T('Default view, reading size, and keyboard sending behavior.', '调整默认视图、阅读字号和键盘发送方式。')}],
     ['settings-terminal-hint', {text: T('Font and size for the terminal display.', '字体和字号仅用于终端画面。')}],
     ['settings-close', {html: uiIcon('close'), label: T('Close settings', '关闭设置'), title: T('Close settings', '关闭设置')}],
     ['settings-reset', {text: T('Reset', '恢复默认')}],
@@ -232,11 +245,13 @@
     ['rail-tab', {html: uiIcon('sidebarOpen') + '<span id="rail-tab-n"></span>', title: T('Show sidebar', '显示侧栏'), label: T('Show sidebar', '显示侧栏')}],
     ['panes-back', {html: uiIcon('back'), title: T('Back', '返回'), label: T('Back', '返回')}],
   ];
+  return CHROME;
+  }
   function labelChrome() {
     // The page's language is the reader's, so screen readers, hyphenation and fonts pick
     // the right one (it was fixed at "en").
     document.documentElement.lang = ZH ? 'zh-CN' : 'en';
-    CHROME.forEach(function (row) {
+    buildChrome().forEach(function (row) {
       var e = $(row[0]); if (!e) return;
       var v = row[1];
       if (v.html != null) e.innerHTML = v.html;
@@ -448,8 +463,9 @@
     return Math.floor(s / 86400) + T('d', '天');
   }
   // status badge — the triple-encoded mark (color+shape+glyph), same as the app.
-  function badgeSVG(st, errored) {
+  function badgeSVG(st, errored, bg) {
     if (errored) return '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F59E0B"/><path d="M8 4v5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.5" r="1" fill="#fff"/></svg>';
+    if (st === 'idle' && bg) return '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="#F59E0B"/><path d="M5.1 4.3 H10.9 M5.1 11.7 H10.9 M5.7 4.3 L8 7.7 L10.3 4.3 M5.7 11.7 L8 8.3 L10.3 11.7" stroke="#fff" stroke-width="1.35" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var c = COLORS[st] || COLORS.running, W = '#fff', shape, glyph = '';
     if (st === 'waiting') {
       shape = '<rect x="1" y="1" width="14" height="14" rx="4" fill="' + c + '"/>';
@@ -486,9 +502,13 @@
     var state = sessionHeaderState(agent, conversation);
     var bgIdle = state === 'idle' && !!agent.bg && !agent.error;
     var bgCount = agent.bg_count && agent.bg_count > 1 ? String(agent.bg_count) : '';
+    var allSubagents = !!(agent.bg_items && agent.bg_items.length > 0 && agent.bg_items.every(function (it) { return it && it.kind === 'subagent'; }));
+    var bgShort = allSubagents
+      ? (bgCount ? T('⧗' + bgCount + ' subagents running', '⧗' + bgCount + ' 子代理运行中') : T('⧗ subagent running', '⧗ 子代理运行中'))
+      : T('⧗' + bgCount + ' in the background', '⧗' + bgCount + ' 后台运行中');
     var label = state === 'terminal' ? T('terminal', '终端')
       : state === 'unknown' ? T('status unavailable', '状态未知')
-      : bgIdle ? (T('⧗' + bgCount + ' in the background', '⧗' + bgCount + ' 后台运行中'))
+      : bgIdle ? bgShort
       : LABEL[state];
     root.dataset.sessionState = state;
     caption.hidden = false;
@@ -529,7 +549,7 @@
     var img = document.createElement('img'); img.alt = ''; img.style.display = 'none';
     var mono = document.createElement('span'); mono.className = 'mono'; mono.textContent = agentMark(a.agent);
     av.appendChild(img); av.appendChild(mono);
-    if (withBadge) { var bdg = document.createElement('span'); bdg.className = 'badge'; bdg.innerHTML = badgeSVG(COLORS[a.status] ? a.status : 'running', a.error); bdg.setAttribute('role', 'img'); bdg.setAttribute('aria-label', a.error ? LABEL.errored : LABEL[a.status] || LABEL.running); av.appendChild(bdg); }
+    if (withBadge) { var stKey = COLORS[a.status] ? a.status : 'running'; var bdg = document.createElement('span'); bdg.className = 'badge'; bdg.innerHTML = badgeSVG(stKey, a.error, a.bg); bdg.setAttribute('role', 'img'); bdg.setAttribute('aria-label', a.error ? LABEL.errored : (stKey === 'idle' && a.bg ? chatBackgroundLabel(a) : (LABEL[a.status] || LABEL.running))); av.appendChild(bdg); }
     if (a.role === 'supervisor') {
       av.classList.add('avatar-hq'); av.title = 'gtmux HQ'; mono.hidden = true;
       var mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -706,7 +726,7 @@
 
   function renderRadar(agents) {
     // only repaint when something actually changed (avoids list flicker every poll)
-    var sig = JSON.stringify(agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.queued_prompts]; }));
+    var sig = JSON.stringify(agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.bg_items, a.queued_prompts]; }));
     if (sig === lastSig) return;
     lastSig = sig;
     // tmux agents bucket by status; native (non-tmux) agents are SENSED read-only, so
@@ -2306,8 +2326,13 @@
           syncFocusSessionHeader(true);
           return;
         }
-        var changed = next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || JSON.stringify(next.queued_prompts || []) !== JSON.stringify(a.queued_prompts || []) || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
-        if (chatScope(next) === chatScope(a)) next.history_read_only = a.history_read_only;
+        var scopeChanged = chatScope(next) !== chatScope(a);
+        var changed = scopeChanged || next.agent !== a.agent || next.status !== a.status || next.task !== a.task || next.since !== a.since || !!next.error !== !!a.error || (next.error_text || '') !== (a.error_text || '') || !!next.bg !== !!a.bg || (next.bg_count || 0) !== (a.bg_count || 0) || (next.bg_text || '') !== (a.bg_text || '') || JSON.stringify(next.bg_items || []) !== JSON.stringify(a.bg_items || []) || JSON.stringify(next.queued_prompts || []) !== JSON.stringify(a.queued_prompts || []) || next.can_read_conversation !== a.can_read_conversation || next.current_client !== a.current_client || JSON.stringify(next.observed_conversation) !== JSON.stringify(a.observed_conversation) || JSON.stringify(next.launch_host) !== JSON.stringify(a.launch_host);
+        if (!scopeChanged) {
+          next.history_read_only = a.history_read_only;
+        } else {
+          lastTurns = []; chatHistory = null; chatEtag = ''; chatEtagScope = ''; chatSig = ''; chatReadFailure = '';
+        }
         curAgent = next; syncFocusSessionHeader(true);
         if (isNative(next) && !readableConversation(next)) {lastTurns = []; externalSettings = null;}
         if (changed) {
@@ -2447,16 +2472,43 @@
     });
   }
   function lastKnownBanner() { return el('p', 'chat-history', T('Last-known conversation · Read only', '上次关联的对话 · 只读')); }
-  function chatReadBanner(reason, retry, state) {
+  function chatReadBanner(reason, retry, state, opts) {
+    opts = opts || {};
     var busy = state && state.busy;
+    var unlinkedFresh = reason === 'association' && !opts.hasTurns;
     var box = el('div', 'chat-history chat-read-error'); box.setAttribute('role', 'status');
-    box.appendChild(el('span', '', reason === 'association'
-      ? T('Conversation association unavailable.', '会话关联暂不可用。')
-      : state && state.attempted && !busy ? T('Still unable to load. Check the connection and try again.', '仍无法加载，请检查连接后重试。')
-      : T('Could not load the conversation. Existing messages are kept.', '对话暂时无法载入，当前内容已保留。')));
-    var button = el('button', 'conversation-reload', busy ? T('Reloading…', '正在重新加载…') : T('Reload conversation', '重新加载对话'));
+    if (unlinkedFresh && opts.hasPending) {
+      box.appendChild(el('span', '', T('Waiting for the first conversation record…', '正在等待生成首条对话记录…')));
+      return box;
+    }
+    var msg;
+    if (unlinkedFresh) {
+      if (state && state.attempted && !busy) {
+        msg = T('Still no conversation record yet — it appears once the first message is sent.', '暂未检测到对话记录，发送首条消息后会自动显示。');
+      } else if (opts.readOnly) {
+        msg = T('No conversation record linked yet. If this session just started, refresh once its first message appears.', '尚未读取到对话记录。如果会话刚启动，待产生首条消息后刷新即可查看。');
+      } else {
+        msg = T('No conversation record linked yet. If this session just started, send a message to begin, or view the terminal.', '尚未读取到对话记录。如果会话刚启动，发送消息即可开始，或先查看终端。');
+      }
+    } else if (reason === 'association') {
+      msg = T('Conversation association unavailable.', '会话关联暂不可用。');
+    } else if (state && state.attempted && !busy) {
+      msg = T('Still unable to load. Check the connection and try again.', '仍无法加载，请检查连接后重试。');
+    } else {
+      msg = T('Could not load the conversation. Existing messages are kept.', '对话暂时无法载入，当前内容已保留。');
+    }
+    box.appendChild(el('span', '', msg));
+    var buttonLabel = busy ? T('Reloading…', '正在重新加载…') : (unlinkedFresh ? T('Refresh', '刷新') : T('Reload conversation', '重新加载对话'));
+    var button = el('button', 'conversation-reload', buttonLabel);
     button.type = 'button'; button.disabled = !!busy; button.setAttribute('aria-busy', String(!!busy));
-    button.onclick = function () { if (!busy) retry(); }; box.appendChild(button); return box;
+    button.onclick = function () { if (!busy) retry(); }; box.appendChild(button);
+    if (unlinkedFresh && typeof opts.onTerminal === 'function') {
+      var termBtn = el('button', 'conversation-reload', T('View Terminal', '查看终端'));
+      termBtn.type = 'button';
+      termBtn.onclick = opts.onTerminal;
+      box.appendChild(termBtn);
+    }
+    return box;
   }
   function reloadConversation() {
     chatReload = {scope: chatScope(curAgent), credential: token, busy: true, attempted: true};
@@ -2524,7 +2576,7 @@
 
   // The same bounded history contract and stable merge as App/Trace. Each reader
   // owns its window; background tail polls never discard explicitly loaded pages.
-  function chatScope(a) { return JSON.stringify([a && a.pane_id || '', a && a.home_id || '', a && a.session_id || '', a && a.observed_conversation || null]); }
+  function chatScope(a) { return JSON.stringify([a && a.pane_id || '', a && a.agent || '', a && a.home_id || '', a && a.session_id || '', a && a.observed_conversation || null]); }
   function transcriptPath(a) { return hasPane(a) ? '/api/transcript?id=' + encodeURIComponent(a.pane_id) + '&observation=1' : '/api/session/transcript' + conversationQuery(a); }
   function historyState(state, a) {
     return state && state.scope === chatScope(a) && state.credential === token ? state : {scope: chatScope(a), credential: token, held: [], latest: [], turns: [], busy: false, error: '', gap: false};
@@ -2639,7 +2691,12 @@
     }
 
     if (observedReadOnly(a)) col.appendChild(lastKnownBanner());
-    if (chatReadFailure) col.appendChild(chatReadBanner(chatReadFailure, reloadConversation, chatReload && chatReload.scope === chatScope(curAgent) && chatReload.credential === token ? chatReload : null));
+    if (chatReadFailure) col.appendChild(chatReadBanner(chatReadFailure, reloadConversation, chatReload && chatReload.scope === chatScope(curAgent) && chatReload.credential === token ? chatReload : null, {
+      hasTurns: turns.length > 0,
+      hasPending: !!(pendingPrompts[curPane] || []).length || !!((a && a.queued_prompts) || []).length,
+      readOnly: readableConversation(a) || !paneCanInput(curPane),
+      onTerminal: hasPane(a) ? function () { setMode('term'); } : null,
+    }));
     if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length && !((a && a.queued_prompts) || []).length) {
       var e = document.createElement('div'); e.className = 'chat-empty';
       e.textContent = readableConversation(a) ? T('No messages yet.','暂无消息。') : T('No messages yet. Start a conversation.', '暂无对话，开始聊聊吧。');
@@ -3211,7 +3268,14 @@
   }
 
   function chatBackgroundLabel(agent) {
-    var n = agent && agent.bg_count > 1 ? agent.bg_count : 1;
+    var items = agent && Array.isArray(agent.bg_items) ? agent.bg_items : null;
+    var n = agent && agent.bg_count > 1 ? agent.bg_count : (items && items.length > 1 ? items.length : 1);
+    var allSubagents = !!(items && items.length > 0 && items.every(function (it) { return it && it.kind === 'subagent'; }));
+    if (allSubagents) {
+      return n > 1
+        ? T('⧗ ' + n + ' subagents running', '⧗ ' + n + ' 个子代理并行运行中')
+        : T('⧗ Subagent running', '⧗ 子代理运行中');
+    }
     return n > 1
       ? T('⧗ ' + n + ' background tasks running', '⧗ ' + n + ' 个后台任务运行中')
       : T('⧗ Background task running', '⧗ 后台任务运行中');
@@ -3257,13 +3321,16 @@
     if (!panel) {
       panel = el('details', 'chat-live'); panel.dataset.pane = id; panel.liveState = state;
       var summary = el('summary', 'live-summary'); summary.dataset.chatFocus = 'live-summary';
-      var dot = el('span', 'live-dot'); dot.setAttribute('aria-hidden', 'true'); summary.appendChild(dot);
-      panel.statusLabel = el('strong'); summary.appendChild(panel.statusLabel);
-      panel.clock = el('span', 'live-clock'); summary.appendChild(panel.clock);
-      panel.bgBadge = el('span', 'live-bg-badge'); panel.bgBadge.hidden = true; summary.appendChild(panel.bgBadge);
-      panel.bgDetail = el('span', 'live-bg-detail'); panel.bgDetail.hidden = true; summary.appendChild(panel.bgDetail);
-      panel.action = el('span', 'live-action'); summary.appendChild(panel.action);
-      var chevron = el('span', 'live-chevron'); chevron.innerHTML = uiIcon('chevron'); summary.appendChild(chevron);
+      var summaryRow = el('div', 'live-summary-row');
+      var dot = el('span', 'live-dot'); dot.setAttribute('aria-hidden', 'true'); summaryRow.appendChild(dot);
+      panel.statusLabel = el('strong'); summaryRow.appendChild(panel.statusLabel);
+      panel.clock = el('span', 'live-clock'); summaryRow.appendChild(panel.clock);
+      panel.bgBadge = el('span', 'live-bg-badge'); panel.bgBadge.hidden = true; summaryRow.appendChild(panel.bgBadge);
+      panel.bgDetail = el('span', 'live-bg-detail'); panel.bgDetail.hidden = true; summaryRow.appendChild(panel.bgDetail);
+      panel.action = el('span', 'live-action'); summaryRow.appendChild(panel.action);
+      var chevron = el('span', 'live-chevron'); chevron.innerHTML = uiIcon('chevron'); summaryRow.appendChild(chevron);
+      panel.bgList = el('ul', 'live-bg-list'); panel.bgList.hidden = true;
+      summary.append(summaryRow, panel.bgList);
       panel.grip = el('div', 'live-resize'); panel.grip.dataset.chatFocus = 'live-resize';
       panel.grip.setAttribute('role', 'separator'); panel.grip.setAttribute('aria-orientation', 'horizontal');
       panel.grip.setAttribute('aria-label', T('Live terminal height', '实时终端高度'));
@@ -3346,11 +3413,38 @@
         panel.bgBadge.textContent = bg ? chatBackgroundLabel(state.agent) : '';
       }
     }
+    var bgItems = bg && state.agent && Array.isArray(state.agent.bg_items) && state.agent.bg_items.length > 0
+      ? state.agent.bg_items : null;
     if (panel.bgDetail) {
-      var bgText = bg && state.agent.bg_text ? state.agent.bg_text : '';
+      var bgText = bg && !bgItems && state.agent.bg_text ? state.agent.bg_text : '';
       panel.bgDetail.hidden = !bgText;
       panel.bgDetail.textContent = bgText;
       panel.bgDetail.title = bgText;
+    }
+    if (panel.bgList) {
+      if (bgItems) {
+        panel.bgList.hidden = false;
+        var sig = JSON.stringify(bgItems);
+        if (panel.bgList.dataset.sig !== sig) {
+          panel.bgList.dataset.sig = sig;
+          panel.bgList.innerHTML = '';
+          bgItems.forEach(function (it) {
+            var li = el('li', 'live-bg-item');
+            var dot = el('span', 'live-bg-dot'); dot.setAttribute('aria-hidden', 'true');
+            var lbl = el('span', 'live-bg-label', it.label || '');
+            li.append(dot, lbl);
+            if (it.detail) {
+              var det = el('span', 'live-bg-item-detail', it.detail);
+              li.appendChild(det);
+            }
+            panel.bgList.appendChild(li);
+          });
+        }
+      } else {
+        panel.bgList.hidden = true;
+        panel.bgList.dataset.sig = '';
+        panel.bgList.innerHTML = '';
+      }
     }
     panel.action.textContent = state.open ? T('Collapse', '收起') : T('Live output', '展开实时输出');
     freezeLiveSelection(panel, state);
@@ -3516,7 +3610,7 @@
     return true;
   }
   function openHQMatters(initialMatterID, initialTab) {
-    if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub)) return;
+    if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub && !window.GtmuxHQMachine)) return;
     var sheet = browserDialog(T('HQ Hub', 'HQ 中心'));
     sheet.el.classList.add('hq-matters-dialog');
     var credential = token, closed = false, requestSeq = 0;
@@ -3528,10 +3622,12 @@
       {id: 'board', label: T('Board', '态势板')},
       {id: 'knowledge', label: T('Knowledge', '知识库')},
       {id: 'events', label: T('Events', '事件流')},
+      {id: 'machine', label: T('Machine', '机器')},
     ];
     var activeTab = initialTab && tabs.some(function (tb) { return tb.id === initialTab; }) ? initialTab : 'matters';
     var kbState = {query: '', topic: '', sort: 'recent', data: null};
     var eventsState = {severity: '', acts: false};
+    var machineState = {sortBy: 'rss', ascending: false, showIdle: false, copiedPid: null, data: null};
 
     var tablist = document.createElement('div');
     tablist.className = 'hq-hub-tabs';
@@ -3562,6 +3658,7 @@
       else if (id === 'board') loadBoard();
       else if (id === 'knowledge') loadKnowledge();
       else if (id === 'events') loadEvents();
+      else if (id === 'machine') loadMachine();
     }
 
     tabs.forEach(function (tb, idx) {
@@ -3759,6 +3856,64 @@
       }).catch(function () {
         if (!alive(seq)) return;
         renderTabError(T('Unable to load HQ events.', '暂时无法读取 HQ 事件。'), loadEvents);
+      });
+    }
+    function renderMachine(data) {
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(window.GtmuxHQMachine.renderMachineView(document, data, {
+        zh: ZH,
+        agents: lastAgents,
+        sortBy: machineState.sortBy,
+        ascending: machineState.ascending,
+        showIdle: machineState.showIdle,
+        copiedPid: machineState.copiedPid,
+        onSortChange: function (key, asc) {
+          machineState.sortBy = key;
+          machineState.ascending = asc;
+          if (machineState.data) renderMachine(machineState.data);
+        },
+        onToggleIdle: function (next) {
+          machineState.showIdle = next;
+          if (machineState.data) renderMachine(machineState.data);
+        },
+        onFocusPane: function (pane) {
+          var live = byId(lastAgents, pane);
+          if (!live) return;
+          sheet.el.close();
+          openAgent(live);
+        },
+        onCopyCommand: function (cmd, pid) {
+          copyText(cmd).then(function (ok) {
+            if (!ok || closed) return;
+            machineState.copiedPid = pid;
+            if (machineState.data && activeTab === 'machine') renderMachine(machineState.data);
+            setTimeout(function () {
+              if (machineState.copiedPid === pid) {
+                machineState.copiedPid = null;
+                if (!closed && machineState.data && activeTab === 'machine') renderMachine(machineState.data);
+              }
+            }, 1800);
+          });
+        },
+        onRefresh: loadMachine,
+      }));
+    }
+    function loadMachine() {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading host diagnostics…', '正在加载本机诊断…')));
+      api('/api/usage').then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (data) {
+        if (!data || !alive(seq)) return;
+        machineState.data = data;
+        renderMachine(data);
+      }).catch(function () {
+        if (!alive(seq)) return;
+        renderTabError(T('Unable to load host diagnostics.', '暂时无法读取本机诊断数据。'), loadMachine);
       });
     }
 
@@ -4384,6 +4539,7 @@
       function requireOK(response) {
         if (response.status === 401 || response.status === 403) throw new Error('forbidden');
         if (response.status === 404) throw new Error('unpublished');
+        if (response.status === 507) throw new Error('storage_full');
         if (!response.ok) throw new Error('failed');
       }
       requireOK(metadata);
@@ -4487,10 +4643,80 @@
 
   // ---- markdown (vanilla → DOM) -----------------------------------------
   // A tiny Markdown subset matching the phone's markdown.ts: **bold**/*italic*/
-  // `code`/[links] inline; heading/para/fenced-code/list/quote/hr/pipe-table
+  // `code`/[links]/<autolinks>/bare http(s) inline; heading/para/fenced-code/list/quote/hr/pipe-table
   // blocks. Underscore emphasis is intentionally OFF (snake_case). Built as DOM
   // with textContent (never innerHTML) so agent output can't inject markup.
-  function mdInline(s, context, depth, inLink) {
+  var MD_BARE_TRAILING = /[.,;:!?'，。；：！？、）】》」』]+$/;
+  var MD_BARE_PREV = /[A-Za-z0-9+.:/@-]/;
+  function mdTrimBareUrl(raw) {
+    var s = raw;
+    while (s.length > 0) {
+      var last = s.charAt(s.length - 1);
+      if (last === ')' && (s.match(/\(/g) || []).length < (s.match(/\)/g) || []).length) { s = s.slice(0, -1); continue; }
+      if (last === ']' && (s.match(/\[/g) || []).length < (s.match(/\]/g) || []).length) { s = s.slice(0, -1); continue; }
+      if (last === '}' && (s.match(/\{/g) || []).length < (s.match(/\}/g) || []).length) { s = s.slice(0, -1); continue; }
+      if (MD_BARE_TRAILING.test(last)) { s = s.slice(0, -1); continue; }
+      break;
+    }
+    return s;
+  }
+  function mdValidDomain(host, requireMulti) {
+    var labels = host.split('.');
+    if (requireMulti && labels.length < 2) return false;
+    for (var i = 0; i < labels.length; i++) {
+      var label = labels[i];
+      if (!label || label.charAt(0) === '-' || label.charAt(label.length - 1) === '-' || label.charAt(0) === '_' || label.charAt(label.length - 1) === '_') return false;
+      if (!/^[\p{L}\p{N}_-]+$/u.test(label) || !/[\p{L}\p{N}]/u.test(label)) return false;
+    }
+    if (labels.length >= 2) {
+      var tld = labels[labels.length - 1];
+      if (tld.length < 2 || !/\p{L}/u.test(tld)) return false;
+    }
+    return true;
+  }
+  function mdValidHttpUrl(raw, maxAllowed) {
+    if (!raw || raw.length > (maxAllowed || 4096) || !/^https?:\/\//i.test(raw) || /[\s<>`\u0000-\u001f\u007f]/.test(raw)) return false;
+    var rest = raw.replace(/^https?:\/\//i, ''), cut = rest.search(/[/?#]/);
+    var authority = cut >= 0 ? rest.slice(0, cut) : rest;
+    if (!authority || authority.indexOf('@') !== -1) return false;
+    var v6 = /^\[([0-9a-fA-F:]+)\](?::(\d{1,5}))?$/.exec(authority);
+    if (v6) {
+      if (v6[1].indexOf(':') === -1) return false;
+      if (v6[2] !== undefined) { var p6 = Number(v6[2]); if (!Number.isSafeInteger(p6) || p6 < 1 || p6 > 65535) return false; }
+      return true;
+    }
+    var hp = /^([^:]+)(?::(\d{1,5}))?$/.exec(authority);
+    if (!hp) return false;
+    var host = hp[1], hasPort = hp[2] !== undefined;
+    if (hasPort) { var p = Number(hp[2]); if (!Number.isSafeInteger(p) || p < 1 || p > 65535) return false; }
+    if (host.toLowerCase() === 'localhost') return true;
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return host.split('.').every(function (part) { return Number(part) <= 255; });
+    return mdValidDomain(host, !hasPort);
+  }
+  function mdValidMailto(raw) {
+    if (!raw || raw.length > 4096 || /[\s<>`\u0000-\u001f\u007f]/.test(raw)) return false;
+    var m = /^mailto:([^\s<>@?#/]+)@([^\s<>@?#/]+)(?:\?[^\s<>]*)?$/i.exec(raw);
+    if (!m) return false;
+    return m[2].toLowerCase() === 'localhost' || mdValidDomain(m[2], true);
+  }
+  function mdFindAngleAutolink(s) {
+    var re = /<(https?:\/\/[^\s<>`\u0000-\u001f\u007f]+|mailto:[^\s<>`\u0000-\u001f\u007f]+)>/gi, m;
+    while ((m = re.exec(s)) !== null) {
+      if (mdValidHttpUrl(m[1]) || mdValidMailto(m[1])) return {idx: m.index, len: m[0].length, kind: 'autolink', href: m[1]};
+    }
+    return null;
+  }
+  function mdFindBareHttpUrl(s, cutAtEnd) {
+    var re = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/gi, m;
+    while ((m = re.exec(s)) !== null) {
+      if (m.index > 0 && MD_BARE_PREV.test(s.charAt(m.index - 1))) continue;
+      if (cutAtEnd && m.index + m[0].length >= s.length) continue;
+      var trimmed = mdTrimBareUrl(m[0]);
+      if (mdValidHttpUrl(trimmed)) return {idx: m.index, len: trimmed.length, kind: 'autolink', href: trimmed};
+    }
+    return null;
+  }
+  function mdInline(s, context, depth, inLink, cutAtEnd) {
     depth = depth || 0;
     if (depth >= 12) return document.createTextNode(String(s));
     var frag = document.createDocumentFragment(), rest = String(s);
@@ -4502,6 +4728,12 @@
       };
       probe(/`([^`]+)`/, 'code');
       probe(/!?\[([^\]]+)\]\((<[^>]+>|[^)\s]+)\)/, 'link');
+      if (!inLink) {
+        var angle = mdFindAngleAutolink(rest);
+        if (angle && (!best || angle.idx < best.idx)) best = angle;
+        var bare = mdFindBareHttpUrl(rest, cutAtEnd);
+        if (bare && (!best || bare.idx < best.idx)) best = bare;
+      }
       probe(/\*\*([^*]+)\*\*/, 'b');
       probe(/\*([^*\n]+)\*/, 'i');
       probe(/~~([^~]+)~~/, 'del');
@@ -4509,6 +4741,7 @@
       if (best.idx > 0) frag.appendChild(document.createTextNode(rest.slice(0, best.idx)));
       var m = best.m, el;
       if (best.kind === 'code') { el = document.createElement('code'); el.className = 'md-ic'; el.textContent = m[1]; }
+      else if (best.kind === 'autolink') { el = document.createElement('a'); el.href = best.href; el.target = '_blank'; el.rel = 'noopener noreferrer'; el.appendChild(document.createTextNode(best.href)); }
       else if (best.kind === 'link') {
         var reference = m[2].replace(/^<|>$/g, '');
         if (!inLink && context && context.session_id && window.GtmuxDocuments && window.GtmuxDocuments.documentReference(reference)) {
@@ -4517,7 +4750,7 @@
           (function (path, scope) { el.onclick = function () { showConversationDocument(path, scope); }; })(reference, context);
         } else { el = document.createElement(!inLink && (/^https?:\/\//i.test(reference) || /^mailto:/i.test(reference)) ? 'a' : 'span'); if (!inLink && (/^https?:\/\//i.test(reference) || /^mailto:/i.test(reference))) { el.href = reference; el.target = '_blank'; el.rel = 'noopener noreferrer'; } el.appendChild(mdInline(m[1], null, depth + 1, true)); }
       }
-      else { el = document.createElement(best.kind === 'b' ? 'strong' : best.kind === 'del' ? 'del' : 'em'); el.appendChild(mdInline(m[1], context, depth + 1, inLink)); }
+      else { el = document.createElement(best.kind === 'b' ? 'strong' : best.kind === 'del' ? 'del' : 'em'); el.appendChild(mdInline(m[1], context, depth + 1, inLink, cutAtEnd && best.idx + best.len >= rest.length)); }
       frag.appendChild(el);
       rest = rest.slice(best.idx + best.len);
     }
@@ -4526,7 +4759,10 @@
   // Reuse the message renderer, then trim visible text rather than Markdown
   // source: an abbreviated URL must never become a different link target.
   function mdPreview(source) {
-    var root = mdRender(String(source).slice(0, 8192), null, {preview: true});
+    var text = String(source), limit = 8192;
+    while (limit < text.length && limit < 12288 && !/\s/.test(text.charAt(limit))) limit++;
+    var cutMidToken = limit < text.length && !/\s/.test(text.charAt(limit));
+    var root = mdRender(text.slice(0, limit), null, {preview: true, cutMidToken: cutMidToken});
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [], node, remaining = 320;
     while ((node = walker.nextNode())) nodes.push(node);
     nodes.forEach(function (text) {
@@ -4553,6 +4789,8 @@
         return l && r ? 'center' : r ? 'right' : 'left';
       });
     }
+    var cutEnd = !!(options && options.cutMidToken);
+    function inline(text, atEnd) { return mdInline(text, context, 0, false, !!(cutEnd && atEnd)); }
     while (i < lines.length) {
       var line = lines[i], fm = FENCE.exec(line);
       if (fm) {
@@ -4565,19 +4803,19 @@
       if (line.trim() === '') { i++; continue; }
       if (HR.test(line)) { root.appendChild(document.createElement('hr')); i++; continue; }
       var h = HEADING.exec(line);
-      if (h) { var he = document.createElement('div'); he.className = 'md-h md-h' + h[1].length; he.appendChild(mdInline(h[2].trim(), context)); root.appendChild(he); i++; continue; }
+      if (h) { i++; var he = document.createElement('div'); he.className = 'md-h md-h' + h[1].length; he.appendChild(inline(h[2].trim(), i >= lines.length)); root.appendChild(he); continue; }
       if (QUOTE.test(line)) {
         var q = []; while (i < lines.length && QUOTE.test(lines[i])) { q.push(lines[i].replace(QUOTE, '')); i++; }
-        var bq = document.createElement('blockquote'); bq.className = 'md-q'; bq.appendChild(mdInline(q.join(' '), context)); root.appendChild(bq); continue;
+        var bq = document.createElement('blockquote'); bq.className = 'md-q'; bq.appendChild(inline(q.join(' '), i >= lines.length)); root.appendChild(bq); continue;
       }
       if (BULLET.test(line)) {
         var ul = document.createElement('ul'); ul.className = 'md-list';
-        while (i < lines.length && BULLET.test(lines[i])) { var li = document.createElement('li'); li.appendChild(mdInline(lines[i].replace(BULLET, ''), context)); ul.appendChild(li); i++; }
+        while (i < lines.length && BULLET.test(lines[i])) { var bl = lines[i].replace(BULLET, ''); i++; var li = document.createElement('li'); li.appendChild(inline(bl, i >= lines.length)); ul.appendChild(li); }
         root.appendChild(ul); continue;
       }
       if (ORDERED.test(line)) {
         var ol = document.createElement('ol'); ol.className = 'md-list';
-        while (i < lines.length && ORDERED.test(lines[i])) { var li2 = document.createElement('li'); li2.appendChild(mdInline(lines[i].replace(ORDERED, ''), context)); ol.appendChild(li2); i++; }
+        while (i < lines.length && ORDERED.test(lines[i])) { var olLine = lines[i].replace(ORDERED, ''); i++; var li2 = document.createElement('li'); li2.appendChild(inline(olLine, i >= lines.length)); ol.appendChild(li2); }
         root.appendChild(ol); continue;
       }
       if (isTableStart(i)) {
@@ -4589,12 +4827,12 @@
         header.forEach(function (c, ci) { var th = document.createElement('th'); th.style.textAlign = align[ci] || 'left'; th.appendChild(mdInline(c, context)); htr.appendChild(th); });
         thead.appendChild(htr); tbl.appendChild(thead);
         var tb = document.createElement('tbody');
-        rows.forEach(function (r) { var tr = document.createElement('tr'); r.forEach(function (c, ci) { var td = document.createElement('td'); td.style.textAlign = align[ci] || 'left'; td.appendChild(mdInline(c, context)); tr.appendChild(td); }); tb.appendChild(tr); });
+        rows.forEach(function (r, ri) { var tr = document.createElement('tr'); r.forEach(function (c, ci) { var td = document.createElement('td'); td.style.textAlign = align[ci] || 'left'; td.appendChild(inline(c, i >= lines.length && ri === rows.length - 1 && ci === r.length - 1)); tr.appendChild(td); }); tb.appendChild(tr); });
         tbl.appendChild(tb); wrap.appendChild(tbl); root.appendChild(wrap); continue;
       }
       var para = [];
       while (i < lines.length && lines[i].trim() !== '' && !/^\s*```/.test(lines[i]) && !HR.test(lines[i]) && !HEADING.test(lines[i]) && !QUOTE.test(lines[i]) && !BULLET.test(lines[i]) && !ORDERED.test(lines[i]) && !isTableStart(i)) { para.push(lines[i]); i++; }
-      var p = document.createElement('p'); p.className = 'md-p'; p.appendChild(mdInline(para.join(' '), context)); root.appendChild(p);
+      var p = document.createElement('p'); p.className = 'md-p'; p.appendChild(inline(para.join(' '), i >= lines.length)); root.appendChild(p);
     }
     return root;
   }
@@ -4660,7 +4898,15 @@
         renderTree(agents); fetchShare();
         WB.tiles.forEach(function (t) {
           var a = byId(agents, t.id);
-          if (a) t.agent = a;
+          if (a) {
+            var scopeChanged = chatScope(a) !== chatScope(t.agent);
+            if (!scopeChanged) {
+              a.history_read_only = t.agent.history_read_only;
+            } else {
+              t.lastTurns = []; t.history = null; t.chatEtag = ''; t.chatEtagScope = ''; t.chatSig = ''; t.chatReadFailure = '';
+            }
+            t.agent = a;
+          }
           else if (readableConversation(t.agent)) { removeTile(t); return; }
           else if (t.agent.agent && (t.agent.status || t.agent.error)) t.agent = withoutRosterState(t.agent);
           else return;
@@ -4759,7 +5005,6 @@
       if (e.target === element && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); activate(); }
     });
   }
-  function shortAgent(s) { var w = String(s).split(' ')[0]; return w.length > 8 ? w.slice(0, 8) : w; }
 
   // ---- rail collapse / resize -------------------------------------------
   function applyRail() {
@@ -5159,7 +5404,12 @@
     var top = old ? old.scrollTop : 0, anchor=readingAnchor(old), prepended=hasPrependedTurns(old,turns,t.agent);
     var wrap = document.createElement('div'); wrap.className = 'tile-chat';
     if (observedReadOnly(t.agent)) wrap.appendChild(lastKnownBanner());
-    if (t.chatReadFailure) wrap.appendChild(chatReadBanner(t.chatReadFailure, function () { reloadTileConversation(t); }, t.chatReload));
+    if (t.chatReadFailure) wrap.appendChild(chatReadBanner(t.chatReadFailure, function () { reloadTileConversation(t); }, t.chatReload, {
+      hasTurns: turns.length > 0,
+      hasPending: !!(pendingPrompts[t.id] || []).length || !!((t.agent && t.agent.queued_prompts) || []).length,
+      readOnly: readableConversation(t.agent) || !paneCanInput(t.id),
+      onTerminal: hasPane(t.agent) ? function () { setTileMode(t, 'term'); } : null,
+    }));
     if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length && !((t.agent && t.agent.queued_prompts) || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
     var history = chatHistoryControl(t.history, t.agent, function () { t.chatSig = JSON.stringify(t.history.turns); renderTileChat(t, t.history.turns); }, function () { return WB.on && !t.removed && t.mode === 'chat' && t.history && t.history.scope === chatScope(t.agent); });
     if(history) wrap.appendChild(history);
@@ -5583,28 +5833,77 @@
     clearSavedComposeData();
     gate('unpaired');
   }
+  var settingsResetTimer = null;
+  function applyLanguagePref(next) {
+    langPref = ['system', 'en', 'zh'].includes(next) ? next : 'system';
+    try {
+      if (langPref === 'system') localStorage.removeItem('gtmux.lang');
+      else localStorage.setItem('gtmux.lang', langPref);
+    } catch (e) {}
+    ZH = resolveZH(langPref);
+    refreshLabels();
+    labelChrome();
+    var panel = $('settings');
+    if (panel) panel.setAttribute('aria-label', T('Settings', '设置'));
+    syncSettings();
+    lastSig = ''; chatSig = '';
+    if (WB.on && WB.agents) renderTree(WB.agents);
+    else if (lastAgents && !$('radar').hidden) renderRadar(lastAgents);
+    if (curAgent && !$('chat').hidden) drawChat(lastTurns);
+    syncFocusSessionHeader(!!curAgent);
+  }
   function syncSettings() {
     $('size-rng').value = String(termSize()); $('size-val').textContent = termSize() + ' px'; $('size-rng').setAttribute('aria-valuetext', termSize() + ' px');
     $('chat-size-rng').value = String(chatSizePref); $('chat-size-val').textContent = chatSizePref + ' px'; $('chat-size-rng').setAttribute('aria-valuetext', chatSizePref + ' px');
+    if ($('lang-sel')) $('lang-sel').value = langPref;
+    if ($('default-mode-sel')) $('default-mode-sel').value = preferredPaneMode;
     var hint = $('return-send-hint'); hint.textContent = '';
     var sends = $('return-sends').checked;
     hint.appendChild(el('kbd', '', sends ? 'Shift + Enter' : '⌘/Ctrl + Enter')); hint.appendChild(document.createTextNode(sends ? T(' new line', ' 换行') : T(' sends', ' 发送')));
     var connActions = $('settings-connection-actions');
     if (connActions) connActions.hidden = !token;
+    var connSummary = $('settings-conn-summary');
+    if (connSummary) {
+      var roleLabel = SHARE && SHARE.scope === 'guest' ? T('Guest access', '访客访问') : T('Owner access', '所有者访问');
+      var hostLabel = (typeof location !== 'undefined' && location.host) ? location.host : '';
+      connSummary.textContent = hostLabel ? roleLabel + ' · ' + hostLabel : roleLabel;
+    }
   }
   function setSettingsOpen(open, trigger) {
     $('settings').hidden = !open;
-    if (!open) resetDisconnectConfirm();
+    if (!open) {
+      resetDisconnectConfirm();
+      if ($('settings-reset-status')) $('settings-reset-status').textContent = '';
+    }
     if (trigger) settingsTrigger = trigger;
     ['gear', 'wb-gear'].forEach(function (id) { $(id).setAttribute('aria-expanded', String(open && $(id) === settingsTrigger)); });
   }
-  function toggleSettings(anchor, trigger) { placeSettings(anchor); setSettingsOpen($('settings').hidden, trigger); if (!$('settings').hidden) { syncSettings(); $('appearance-options').querySelector('input:checked').focus(); } }
+  function toggleSettings(anchor, trigger) {
+    placeSettings(anchor);
+    setSettingsOpen($('settings').hidden, trigger);
+    if (!$('settings').hidden) {
+      syncSettings();
+      var checked = $('appearance-options') && $('appearance-options').querySelector('input:checked');
+      if (checked && checked.focus) checked.focus();
+    }
+  }
   function setupSettings() {
     applyAppearance();
     var gear = $('gear'), panel = $('settings'), sel = $('font-sel'), rng = $('size-rng');
     gear.hidden = false;
     var appearance = $('appearance-options');
     appearance.onchange = function () { appearancePref = appearance.querySelector('input:checked').value; try { localStorage.setItem('gtmux.appearance', appearancePref); } catch (e) {} applyWebAppearance(); };
+    if ($('lang-sel')) {
+      $('lang-sel').value = langPref;
+      $('lang-sel').onchange = function () { applyLanguagePref(this.value); };
+    }
+    if ($('default-mode-sel')) {
+      $('default-mode-sel').value = preferredPaneMode;
+      $('default-mode-sel').onchange = function () {
+        preferredPaneMode = this.value === 'term' ? 'term' : 'chat';
+        try { localStorage.setItem('gtmux.paneMode', preferredPaneMode); } catch (e) {}
+      };
+    }
     sel.value = fontPref;
     function syncSize() { syncSettings(); }
     syncSize();
@@ -5614,21 +5913,31 @@
     if (panel.dataset.ready) return; panel.dataset.ready = '1';
     panel.querySelectorAll('[data-appearance-icon]').forEach(function (node) { node.innerHTML = uiIcon(node.dataset.appearanceIcon); });
     var settingsBody = panel.querySelector('.settings-body'), navigation = panel.querySelector('nav');
-    function markSection(id) { navigation.querySelectorAll('button').forEach(function (button) { if (button.dataset.settingsSection === id) button.setAttribute('aria-current', 'location'); else button.removeAttribute('aria-current'); }); }
-    navigation.onclick = function (event) {
+    function markSection(id) { if (!navigation) return; navigation.querySelectorAll('button').forEach(function (button) { if (button.dataset.settingsSection === id) button.setAttribute('aria-current', 'location'); else button.removeAttribute('aria-current'); }); }
+    if (navigation) navigation.onclick = function (event) {
       var button = event.target.closest('[data-settings-section]'); if (!button) return;
       var target = $(button.dataset.settingsSection); target.scrollIntoView({block: 'start'}); target.focus({preventScroll: true}); markSection(target.id);
     };
-    settingsBody.addEventListener('scroll', function () {
-      var top = settingsBody.getBoundingClientRect().top + 28, selected = 'settings-appearance-section';
-      settingsBody.querySelectorAll('fieldset').forEach(function (section) { if (section.getBoundingClientRect().top <= top) selected = section.id; }); if (settingsBody.scrollHeight - settingsBody.scrollTop - settingsBody.clientHeight < 4) selected = 'settings-terminal-section'; markSection(selected);
+    if (settingsBody) settingsBody.addEventListener('scroll', function () {
+      var sections = Array.prototype.slice.call(settingsBody.querySelectorAll('fieldset'));
+      if (!sections.length) return;
+      var top = settingsBody.getBoundingClientRect().top + 28, selected = sections[0].id;
+      sections.forEach(function (section) { if (section.getBoundingClientRect().top <= top) selected = section.id; });
+      if (settingsBody.scrollHeight - settingsBody.scrollTop - settingsBody.clientHeight < 4) selected = sections[sections.length - 1].id;
+      markSection(selected);
     }, {passive: true});
     $('settings-close').onclick = function () { setSettingsOpen(false); if (settingsTrigger) settingsTrigger.focus(); };
     $('chat-size-rng').oninput = function () { chatSizePref = Number(this.value); try { localStorage.setItem('gtmux.chatFontSize', String(chatSizePref)); } catch (e) {} applyAppearance(); syncSettings(); };
     $('settings-reset').onclick = function () {
-      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system';
-      ['gtmux.fontPref', 'gtmux.fontSize', 'gtmux.chatFontSize', 'gtmux.appearance', 'gtmux.returnSends'].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
-      sel.value = fontPref; returnSend.checked = false; returnSend.onchange(); applyWebAppearance(); applyAppearance(); syncSettings();
+      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system'; preferredPaneMode = 'term';
+      ['gtmux.fontPref', 'gtmux.fontSize', 'gtmux.chatFontSize', 'gtmux.appearance', 'gtmux.returnSends', 'gtmux.lang', 'gtmux.paneMode'].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
+      sel.value = fontPref; returnSend.checked = false; returnSend.onchange(); applyWebAppearance(); applyAppearance(); applyLanguagePref('system');
+      var status = $('settings-reset-status');
+      if (status) {
+        status.textContent = T('Defaults restored', '已恢复默认');
+        clearTimeout(settingsResetTimer);
+        settingsResetTimer = setTimeout(function () { if (status) status.textContent = ''; }, 2400);
+      }
     };
     if ($('settings-disconnect')) {
       $('settings-disconnect').onclick = function (e) {
@@ -5653,9 +5962,18 @@
     }
     gear.onclick = function (e) { e.stopPropagation(); toggleSettings($('bar'), gear); syncSize(); };
     document.addEventListener('click', function (e) {
-      if (!panel.hidden && !panel.contains(e.target) && e.target !== gear) setSettingsOpen(false);
+      if (!panel.hidden && !panel.contains(e.target) && e.target !== gear && e.target !== $('wb-gear')) setSettingsOpen(false);
     });
-    panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSettingsOpen(false); if (settingsTrigger) settingsTrigger.focus(); } });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !panel.hidden) {
+        e.preventDefault(); e.stopPropagation();
+        setSettingsOpen(false);
+        if (settingsTrigger && settingsTrigger.focus) settingsTrigger.focus();
+      }
+    }, true);
+    window.addEventListener('resize', function () {
+      if (!panel.hidden) placeSettings(WB.on ? $('wb-bar') : $('bar'));
+    });
     sel.onchange = function () {
       fontPref = sel.value;
       try { localStorage.setItem('gtmux.fontPref', fontPref); } catch (e) {}

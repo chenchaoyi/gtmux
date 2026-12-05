@@ -1,6 +1,6 @@
 # 测试设计工作流
 
-[English](DESIGN-WORKFLOW.md)
+[English](DESIGN-WORKFLOW.md) · [属性测试设计](PBT.zh.md)
 
 先完成测试设计与评审，再实现用例。本轮初始记录由实现负责人在修改测试前自审，不冒充独立评审或用户批准。
 

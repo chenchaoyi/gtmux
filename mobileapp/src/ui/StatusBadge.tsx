@@ -41,19 +41,25 @@ function useSpin(active: boolean): Animated.AnimatedInterpolation<string> | stri
     loop.start();
     return () => loop.stop();
   }, [active, reduce, v]);
-  return v.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']});
+  return React.useMemo(
+    () => v.interpolate({inputRange: [0, 1], outputRange: ['0deg', '360deg']}),
+    [v],
+  );
 }
 
-export function StatusBadge({
+export const StatusBadge = React.memo(function StatusBadge({
   status,
   size = 16,
   errored = false,
+  bg = false,
 }: {
   status: StatusName;
   size?: number;
   errored?: boolean;
+  bg?: boolean;
 }) {
-  const color = errored ? ERRORED_COLOR : StatusColor[status];
+  const bgIdle = !errored && status === 'idle' && bg;
+  const color = errored || bgIdle ? ERRORED_COLOR : StatusColor[status];
   const spin = useSpin(status === 'working' && !errored);
   if (errored) {
     return (
@@ -62,6 +68,23 @@ export function StatusBadge({
         {/* exclamation mark */}
         <Rect x={7.15} y={3.7} width={1.7} height={5.2} rx={0.85} fill={WHITE} />
         <Circle cx={8} cy={11.4} r={1} fill={WHITE} />
+      </Svg>
+    );
+  }
+  // Idle with in-flight background work or parallel subagents: amber circle + hourglass
+  // so it never reads as a finished green checkmark while work is still running.
+  if (bgIdle) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 16 16">
+        <Circle cx={8} cy={8} r={7} fill={color} />
+        <Path
+          d="M5.1 4.3 H10.9 M5.1 11.7 H10.9 M5.7 4.3 L8 7.7 L10.3 4.3 M5.7 11.7 L8 8.3 L10.3 11.7"
+          stroke={WHITE}
+          strokeWidth={1.35}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </Svg>
     );
   }
@@ -115,4 +138,4 @@ export function StatusBadge({
       {status === 'running' && <Circle cx={8} cy={8} r={1.9} fill={WHITE} />}
     </Svg>
   );
-}
+});

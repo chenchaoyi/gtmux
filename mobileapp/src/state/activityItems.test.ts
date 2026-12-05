@@ -29,8 +29,8 @@ describe('buildActivityItems', () => {
     const {items, more} = buildActivityItems(agents);
     expect(items.map(i => i.title)).toEqual(['fix bug', 'review', 'tests']);
     // since is passed verbatim — the widget renders the relative time locally.
-    expect(items[0]).toEqual({title: 'fix bug', status: 'waiting', since: 940});
-    expect(items[2]).toEqual({title: 'tests', status: 'working', since: 760});
+    expect(items[0]).toEqual({title: 'fix bug', status: 'waiting', since: 940, paneId: '%1', agent: 'claude'});
+    expect(items[2]).toEqual({title: 'tests', status: 'working', since: 760, paneId: '%3', agent: 'claude'});
     expect(more).toBe(1); // 4 active − 3 shown (idle excluded)
   });
 

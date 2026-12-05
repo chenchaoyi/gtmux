@@ -4,6 +4,8 @@ import {withSendDeadline, type SendDelivery} from './sendDeadline';
 import type {HQWorkspace, HQMatterDetail} from './hqWorkspace';
 import {DocumentError, documentReference} from '../documents/references';
 import type {DocumentRequest} from '../documents/nativePreview';
+import {WebPreviewError, parseLocalhostPreviewURL} from '../preview/localhostUrl';
+import type {WebPreviewRequest} from '../preview/nativeWebPreview';
 import type {ParticipantProfile, ConversationObservation} from './types';
 import type {AccessPage, AccessFilter} from './accessHistory';
 import {parseInputCapabilities, type InputCapabilities, type InputContext, type TerminalKeyEvent} from './terminalKeys';
@@ -69,6 +71,9 @@ export interface SendPayload {
   // that already landed (send-idempotent-receipt). Only the server's verified text+Enter
   // path uses it.
   send_id?: string;
+  // Optional waiting-prompt digest carried from a notification quick-reply; when
+  // set, the server refuses with 409 Conflict if the prompt has changed.
+  prompt_id?: string;
 }
 
 // ShareCapability mirrors GET /api/share — the CALLER's own scope. `all:true` ⇒ a
@@ -327,9 +332,41 @@ export interface UnknownPlan {
   agent_name?: string;
   reason: string;
 }
+export interface ResourceAgentUse {
+  rss_mb: number;
+  cpu: number;
+  /** Number of attributed processes inside the pane subtree. */
+  procs?: number;
+  /** Executable basename of the highest-RSS process inside the pane subtree. */
+  top_cmd?: string;
+  /** RSS in MB of the highest-RSS process inside the pane subtree. */
+  top_rss_mb?: number;
+}
+export interface ResourceSample {
+  at: number;
+  mem_free_pct: number;
+  disk_use_pct: number;
+  load_ratio: number;
+}
 export interface ResourceReport {
-  machine?: {disk_free_gb?: number; disk_use_pct?: number; mem_free_pct?: number; mem_tier?: string; load_ratio?: number; ncpu?: number; warn?: string; tier?: 'amber' | 'red'; battery?: {percent?: number}; /** The warn as a key (serve ≥ 1.0.25): disk-low, disk-critical, memory-warn, …; the phone words it. */ warn_key?: string};
-  orphans?: {pid: number; rss_mb: number; comm: string; kind?: string; hint?: string}[];
+  machine?: {
+    disk_free_gb?: number;
+    disk_use_pct?: number;
+    mem_free_pct?: number;
+    mem_tier?: string;
+    load_ratio?: number;
+    ncpu?: number;
+    warn?: string;
+    tier?: 'amber' | 'red';
+    battery?: {percent?: number; on_ac?: boolean; time_left?: string; state?: string; present?: boolean};
+    /** The warn as a key (serve ≥ 1.0.25): disk-low, disk-critical, memory-warn, …; the phone words it. */
+    warn_key?: string;
+  };
+  /** Per-pane attributed process footprint keyed by tmux pane id (%12). */
+  agents?: Record<string, ResourceAgentUse>;
+  orphans?: {pid: number; rss_mb: number; cpu?: number; comm: string; kind?: string; hint?: string}[];
+  /** Bounded in-memory host trend points in chronological order. */
+  history?: ResourceSample[];
 }
 /**
  * One live session's accounting, as `/api/usage` actually sends it.
@@ -671,6 +708,25 @@ export class GtmuxClient {
     if (!target || !session) throw new DocumentError('unpublished');
     return {resolveURL: `${this.base}/api/artifacts/resolve`, headers: this.h(), reference: target.reference,
       session_id: session, home_id: home, name: target.name, lang};
+  }
+
+  webPreviewRequest(rawURL: string, lang: string): WebPreviewRequest {
+    const target = parseLocalhostPreviewURL(rawURL);
+    if (!target) throw new WebPreviewError('invalid');
+    const baseMatch = /^https?:\/\/[^/?#]+([^?#]*)/i.exec(this.base);
+    const basePath = (baseMatch?.[1] ?? '').replace(/\/+$/, '');
+    if (basePath && (!basePath.startsWith('/') || basePath.startsWith('//') || basePath.includes('..') || basePath.includes('\\'))) {
+      throw new WebPreviewError('unsupported_route');
+    }
+    return {
+      sessionURL: `${this.base}/api/preview/sessions`,
+      baseURL: this.base,
+      ...(basePath ? {basePath} : {}),
+      headers: this.h(),
+      url: target.url,
+      title: target.hostPort,
+      lang,
+    };
   }
 
   // Unauthenticated reachability check.
@@ -1432,6 +1488,18 @@ export class GtmuxClient {
       method: 'POST',
       headers: {...this.h(), 'Content-Type': 'application/json'},
       body: JSON.stringify({token, env}),
+    });
+    return r.ok;
+  }
+
+  // registerActivityStartToken hands the Mac an iOS 17.2+ ActivityKit
+  // push-to-start token so it can start a Lock Screen card remotely.
+  async registerActivityStartToken(token: string, env?: string, signal?: AbortSignal): Promise<boolean> {
+    const r = await tfetch(`${this.base}/api/push/activity-start`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify({token, env}),
+      signal,
     });
     return r.ok;
   }

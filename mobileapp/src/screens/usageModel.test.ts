@@ -1,6 +1,6 @@
 import {UsageReport} from '../api/client';
 import {buildUsageView,
-  compactTok, quotaResetCaption, quotaWindowLabel,
+  compactTok, formatResourceMem, machineConditions, machineOrphans, machineProcesses, quotaResetCaption, quotaWindowLabel,
   machineLines,
   planByAgent,
   rankSessions,
@@ -486,4 +486,65 @@ it.each([
   ['battery-low', 'battery low'],
 ])('machine warning %s preserves severity without inventing a zero reading', (warn_key, expected) => {
   expect(machineWarn({tier:'red', warn_key}, false)).toBe(expected);
+});
+
+describe('MDX-004 mobile machine diagnostics helpers', () => {
+  it('formats memory as GB at >= 1024 MB and reports all concurrent host conditions', () => {
+    expect(formatResourceMem(512)).toBe('512 MB');
+    expect(formatResourceMem(2048)).toBe('2.0 GB');
+
+    const bannerZh = machineConditions(
+      {mem_free_pct: 18, mem_tier: 'warn', disk_free_gb: 9, disk_use_pct: 96, warn_key: 'disk-critical', load_ratio: 2.4},
+      true,
+    );
+    expect(bannerZh?.tone).toBe('red');
+    expect(bannerZh?.text).toContain('内存偏紧');
+    expect(bannerZh?.text).toContain('磁盘告急');
+    expect(bannerZh?.text).toContain('负载偏高');
+
+    const okEn = machineConditions({mem_free_pct: 60, mem_tier: 'normal', disk_free_gb: 200, disk_use_pct: 40, load_ratio: 0.4}, false);
+    expect(okEn).toEqual({tone: 'plain', text: 'All host metrics normal'});
+  });
+
+  it('sorts session processes by RSS/CPU, builds subprocess drilldown, and separates idle shells', () => {
+    const resource = {
+      agents: {
+        '%1': {rss_mb: 1536, cpu: 12, procs: 4, top_cmd: 'node', top_rss_mb: 812},
+        '%2': {rss_mb: 320, cpu: 95, procs: 2, top_cmd: 'go', top_rss_mb: 280},
+        '%9': {rss_mb: 0, cpu: 0, procs: 1, top_cmd: 'zsh', top_rss_mb: 0},
+      },
+    };
+    const meta = [
+      {pane_id: '%1', title: 'Frontend', agent: 'Claude Code', icon: 'claude'},
+      {pane_id: '%2', title: 'Backend', agent: 'Codex', icon: 'codex'},
+    ];
+
+    const byRss = machineProcesses(resource, meta, 'rss', true);
+    expect(byRss.formattedTotalRSS).toBe('1.8 GB');
+    expect(byRss.activeRows.map(r => r.pane)).toEqual(['%1', '%2']);
+    expect(byRss.activeRows[0].procSummary).toBe('4 个进程 · node 812 MB');
+    expect(byRss.idleShellRows.map(r => r.pane)).toEqual(['%9']);
+
+    const byCpu = machineProcesses(resource, meta, 'cpu', false);
+    expect(byCpu.activeRows.map(r => r.pane)).toEqual(['%2', '%1']);
+    expect(byCpu.activeRows[0].procSummary).toBe('2 procs · go 280 MB');
+  });
+
+  it('localizes orphan copy without raw markdown backticks and extracts copyable commands', () => {
+    const orphans = [
+      {pid: 4321, rss_mb: 1400, comm: 'claude', kind: 'agent', hint: 'detached agent · `kill 4321`'},
+      {pid: 8888, rss_mb: 420, comm: 'jest', kind: 'build'},
+    ];
+    const zhRows = machineOrphans(orphans, true);
+    expect(zhRows[0].kindLabel).toBe('孤儿 Agent');
+    expect(zhRows[0].description).not.toContain('`');
+    expect(zhRows[0].command).toBe('kill 4321');
+    expect(zhRows[0].formattedRSS).toBe('1.4 GB');
+    expect(zhRows[1].kindLabel).toBe('孤儿构建');
+    expect(zhRows[1].command).toBe('kill 8888');
+
+    const enRows = machineOrphans(orphans, false);
+    expect(enRows[0].kindLabel).toBe('Orphan agent');
+    expect(enRows[0].description).not.toContain('`');
+  });
 });

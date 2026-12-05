@@ -27,6 +27,8 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {nativeDocumentPreview} from '../documents/nativePreview';
 import {useAndroidTextSelection} from '../native/useTextSelection';
 import {DocumentError, documentErrorMessage} from '../documents/references';
+import {nativeWebPreview} from '../preview/nativeWebPreview';
+import {WebPreviewError, webPreviewErrorMessage} from '../preview/localhostUrl';
 import {JumpToBottom} from './JumpToBottom';
 import {SenderAvatar} from './SenderAvatar';
 import {TimeSeparator} from './TimeSeparator';
@@ -174,15 +176,19 @@ export function elapsedText(since: number | undefined, nowSec: number): string |
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor((s % 3600) / 60)}m`;
 }
 
-// Raw screen output indicates work, not a claim that the agent is thinking.
-export function liveLabel(since: number | undefined, nowSec: number, lang: Lang): string {
-  const base = lang === 'zh' ? '正在工作' : 'Working';
-  const el = elapsedText(since, nowSec);
-  return el ? `${base} · ${el}` : base;
-}
-
-export function backgroundTaskLabel(count: number | undefined, lang: Lang): string {
-  const n = count && count > 1 ? count : 1;
+export function backgroundTaskLabel(
+  count: number | undefined,
+  lang: Lang,
+  items?: Agent['bg_items'],
+): string {
+  const n = count && count > 1 ? count : (items && items.length > 1 ? items.length : 1);
+  const allSubagents = !!(items && items.length > 0 && items.every(i => i.kind === 'subagent'));
+  if (allSubagents) {
+    if (lang === 'zh') {
+      return n > 1 ? `⧗ ${n} 个子代理并行运行中` : '⧗ 子代理运行中';
+    }
+    return n > 1 ? `⧗ ${n} subagents running` : '⧗ Subagent running';
+  }
   if (lang === 'zh') {
     return n > 1 ? `⧗ ${n} 个后台任务运行中` : '⧗ 后台任务运行中';
   }
@@ -303,6 +309,20 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       nativeDocumentPreview.open({...client.documentRequest(reference, session, agent.home_id ?? '', lang), appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light'}).catch(showFailure);
     } catch (error) { showFailure(error); }
   }, [lang, client, agent.home_id, pal.bg]);
+  const openPreview = React.useCallback((url: string) => {
+    const zh = lang === 'zh';
+    const showFailure = (error: unknown) => {
+      const reason = error instanceof WebPreviewError ? error.reason : 'failed';
+      Alert.alert(zh ? '本地服务预览' : 'Local preview', webPreviewErrorMessage(reason, zh), [
+        {text: zh ? '复制地址' : 'Copy URL', onPress: () => Clipboard.setString(url)},
+        {text: zh ? '关闭' : 'Close', style: 'cancel'},
+      ]);
+    };
+    try {
+      if (!client) throw new WebPreviewError('forbidden');
+      nativeWebPreview.open({...client.webPreviewRequest(url, lang), appearance: pal.bg === paletteFor('dark').bg ? 'dark' : 'light'}).catch(showFailure);
+    } catch (error) { showFailure(error); }
+  }, [lang, client, pal.bg]);
 
   // Show the jump-to-bottom FAB once you've scrolled up away from the live tail.
   const [atBottom, setAtBottom] = React.useState(true);
@@ -610,7 +630,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                           {displayedPrompt}
                         </CopyableText>
                       ) : (
-                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={displayedPrompt} colors={USER_MD_COLORS} fontSize={fontSize}
+                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} openPreview={client ? openPreview : undefined} source={displayedPrompt} colors={USER_MD_COLORS} fontSize={fontSize}
                           fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
                       )}
                     </View>
@@ -664,7 +684,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                           follow-ups looking orphaned. */}
                       {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
                       <View style={[styles.agentBubble, styles.markdownBubble]}>
-                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} source={seg.text} colors={MD_COLORS} fontSize={fontSize} fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
+                        <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} openPreview={client ? openPreview : undefined} source={seg.text} colors={MD_COLORS} fontSize={fontSize} fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
                       </View>
                     </View>
                   )}
@@ -690,7 +710,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   ), [
     displayTurns, shown.length, offset, turns, echoState, pendingKey, pendingDelivered, pendingDelivery, receiptExpiresAt,
     turnOpen, collapsedAll, lang, toggleTurn, agent, styles, actRows, placed, timeLabels, promptOpen,
-    fontFamily, fontSize, lineHeight, openFile, USER_MD_COLORS, avatar, togglePrompt, pal.surface, pal.fg2,
+    fontFamily, fontSize, lineHeight, openFile, openPreview, USER_MD_COLORS, avatar, togglePrompt, pal.surface, pal.fg2,
     MD_COLORS, expanded, client, stepToggleFor, highlightedTurn, topPad, controlsTop,
   ]);
 
@@ -737,7 +757,11 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     </View>
   ) : null;
 
-  const bgTitle = agent.bg ? backgroundTaskLabel(agent.bg_count, lang) : '';
+  const bgItems = agent.bg && agent.bg_items && agent.bg_items.length > 0 ? agent.bg_items : undefined;
+  const bgTitle = agent.bg ? backgroundTaskLabel(agent.bg_count, lang, bgItems) : '';
+  const bgSpokenSummary = bgItems
+    ? bgItems.map(it => (it.detail ? `${it.label} (${it.detail})` : it.label)).join(', ')
+    : agent.bg_text;
   const bgBannerContent = agent.bg && (
     <>
       <View style={styles.bgHeader}>
@@ -749,7 +773,25 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           </View>
         )}
       </View>
-      {!!agent.bg_text && (
+      {bgItems ? (
+        <View style={styles.bgItemList}>
+          {bgItems.map((item, idx) => (
+            <View key={`bg-item:${idx}:${item.label}`} testID="chat-bg-item" style={styles.bgItemRow}>
+              <View style={styles.bgItemDot} />
+              <View style={styles.bgItemTextWrap}>
+                <Text style={styles.bgItemLabel} numberOfLines={1} ellipsizeMode="tail">
+                  {item.label}
+                </Text>
+                {!!item.detail && (
+                  <Text style={[styles.bgItemDetail, {fontFamily}]} numberOfLines={1} ellipsizeMode="tail">
+                    {item.detail}
+                  </Text>
+                )}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : !!agent.bg_text && (
         <Text style={[styles.bgDetail, {fontFamily}]} numberOfLines={2} ellipsizeMode="tail">
           {agent.bg_text}
         </Text>
@@ -761,7 +803,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       <TouchableOpacity
         testID={TestIds.detail.chatBackground}
         accessibilityRole="button"
-        accessibilityLabel={[bgTitle, agent.bg_text, lang === 'zh' ? '展开实时画面' : 'Show live view'].filter(Boolean).join(', ')}
+        accessibilityLabel={[bgTitle, bgSpokenSummary, lang === 'zh' ? '展开实时画面' : 'Show live view'].filter(Boolean).join(', ')}
         onPress={toggleLiveOverlay}
         activeOpacity={0.7}
         style={styles.bgCard}>
@@ -771,7 +813,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       <View
         testID={TestIds.detail.chatBackground}
         accessible
-        accessibilityLabel={[bgTitle, agent.bg_text].filter(Boolean).join(', ')}
+        accessibilityLabel={[bgTitle, bgSpokenSummary].filter(Boolean).join(', ')}
         style={styles.bgCard}>
         {bgBannerContent}
       </View>
@@ -790,6 +832,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
             <View testID="chat-user-bubble" style={[styles.userBubble, styles.markdownBubble, styles.userBubblePending]}>
               <MarkdownView
                 openFile={ref => openFile(ref, agent.session_id || '')}
+                openPreview={client ? openPreview : undefined}
                 source={promptText}
                 colors={USER_MD_COLORS}
                 fontSize={fontSize}
@@ -842,7 +885,9 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
             {transform: [{translateY: controlsShift ?? 0}]},
           ]}>
           <TouchableOpacity testID={TestIds.detail.collapseAll} accessibilityRole="button" accessibilityLabel={collapsedAll ? (lang === 'zh' ? '展开全部' : 'Expand all') : (lang === 'zh' ? '折叠全部' : 'Collapse all')} onPress={collapsedAll ? expandAll : collapseAll} activeOpacity={0.7} hitSlop={hitSlop} style={styles.globalFold}>
-            <ChromeText style={styles.collapseBarText}>{collapsedAll ? (lang === 'zh' ? '展开全部' : 'Expand all') : (lang === 'zh' ? '折叠全部' : 'Collapse all')}</ChromeText>
+            <View testID="chat-collapse-pill" style={controlsTop !== undefined ? styles.collapseBarPill : undefined}>
+              <ChromeText style={styles.collapseBarText}>{collapsedAll ? (lang === 'zh' ? '展开全部' : 'Expand all') : (lang === 'zh' ? '折叠全部' : 'Collapse all')}</ChromeText>
+            </View>
           </TouchableOpacity>
         </Animated.View>
       )}
@@ -904,12 +949,31 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       )}
 
       {readOnlyHistory && <Text testID="history-read-only" accessibilityRole="text" style={styles.earlierText}>{lang === 'zh' ? '上次关联的对话 · 只读' : 'Last-known conversation · Read only'}</Text>}
-      {(failed || associationFailed || history.denied) && (
+      {associationFailed && !history.denied && turns.length === 0 && (!!pendingPrompt || queuedPrompts.length > 0) ? (
+        <Text testID="chat-awaiting-record" accessibilityRole="text" style={[styles.empty, {color: pal.fg2}]}>
+          {lang === 'zh' ? '正在等待生成首条对话记录…' : 'Waiting for the first conversation record…'}
+        </Text>
+      ) : associationFailed && !history.denied && turns.length === 0 ? (
+        <ReadFeedback testID="chat-read-error" zh={lang === 'zh'}
+          label={lang === 'zh'
+            ? (conversationReadOnly
+              ? '尚未读取到对话记录。如果会话刚启动，待产生首条消息后刷新即可查看。'
+              : '尚未读取到对话记录。如果会话刚启动，发送消息即可开始，或先查看终端。')
+            : (conversationReadOnly
+              ? 'No conversation record linked yet. If this session just started, refresh once its first message appears.'
+              : 'No conversation record linked yet. If this session just started, send a message to begin, or view the terminal.')}
+          retryLabel={lang === 'zh' ? '刷新' : 'Refresh'}
+          retryFailedLabel={lang === 'zh'
+            ? '暂未检测到对话记录，发送首条消息后会自动显示。'
+            : 'Still no conversation record yet — it appears once the first message is sent.'}
+          onRetry={onRetry} busy={retrying} retryFailed={retryFailed}
+          secondary={onOpenTerminal && !readOnly ? {label: lang === 'zh' ? '查看终端' : 'View Terminal', onPress: onOpenTerminal, testID: 'chat-open-terminal'} : undefined} />
+      ) : (failed || associationFailed || history.denied) ? (
         <ReadFeedback testID="chat-read-error" zh={lang === 'zh'}
           label={lang === 'zh' ? (turns.length ? '暂时无法更新对话。' : '暂时无法载入对话。') : (turns.length ? 'Could not update conversation.' : 'Could not load conversation.')}
           onRetry={onRetry} busy={retrying} retryFailed={retryFailed}
           secondary={onOpenTerminal && !readOnly ? {label: lang === 'zh' ? '查看终端' : 'View Terminal', onPress: onOpenTerminal, testID: 'chat-open-terminal'} : undefined} />
-      )}
+      ) : null}
 
       {agent.role === 'supervisor'  && turns.length > 0 && turns.every(t => !t.prompt) && (
         <View style={styles.seamRow}>
@@ -1044,6 +1108,12 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   bgAction: {flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 0},
   bgActionText: {fontSize: 12, fontWeight: '500', color: readingColors(pal).link},
   bgDetail: {fontSize: 11.5, lineHeight: 16, color: pal.fg2},
+  bgItemList: {gap: 5, marginTop: 2},
+  bgItemRow: {flexDirection: 'row', alignItems: 'flex-start', gap: 7},
+  bgItemDot: {width: 6, height: 6, borderRadius: 3, backgroundColor: ERRORED_COLOR, marginTop: 5, flexShrink: 0},
+  bgItemTextWrap: {flex: 1, minWidth: 0, gap: 1},
+  bgItemLabel: {fontSize: 12, fontWeight: '500', lineHeight: 16, color: pal.fg},
+  bgItemDetail: {fontSize: 11, lineHeight: 15, color: pal.fg3},
   errorCard: {
     marginLeft: 48,
     marginTop: 2,
@@ -1101,6 +1171,14 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   earlierText: {fontSize: 12, color: pal.fg2, textAlign: 'center'},
   collapseBar: {flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4},
   collapseBarFloating: {position: 'absolute', right: 14, height: 44, zIndex: 2, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0},
+  collapseBarPill: {
+    backgroundColor: pal.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: pal.divider,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   collapseBarText: {fontSize: 12.5, color: readingColors(pal).link, fontWeight: '600'},
   // per-turn reply toggle shown while collapsed (chevron + preview).
   replyToggle: {alignSelf: 'flex-start', marginLeft: 35, paddingVertical: 3, maxWidth: '88%'},

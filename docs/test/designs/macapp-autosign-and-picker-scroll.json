@@ -1,0 +1,35 @@
+{
+  "id": "macapp-autosign-and-picker-scroll",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-03",
+    "decision": "Cover local Developer ID auto-signing in macapp/build.sh and hover-vs-keyboard scroll separation in ScreenshotTargetList",
+    "notes": "Auto-detecting a local Developer ID Application certificate outside CI prevents local make app installs from breaking macOS TCC grants with ad-hoc signatures, while GTMUX_ALLOW_ADHOC=1 and CI keep ad-hoc test builds working. Separating mouse hover highlight from programmatic scrollTo in ScreenshotTargetList stops the hover-scroll ping-pong loop."
+  },
+  "cases": [
+    {
+      "id": "MACS-001",
+      "layer": "L2",
+      "description": "macapp/build.sh auto-detects a local Developer ID Application identity outside CI and respects explicit ad-hoc opt-out",
+      "setup": "Inspect macapp/build.sh and execute its identity-resolution helper with synthetic security/codesign outputs across local auto-detect, explicit GTMUX_SIGN_ID, GTMUX_ALLOW_ADHOC=1, GTMUX_SIGN_ID=-, and CI=true.",
+      "action": "Resolve the signing identity under each environment mode and check build.sh uses the resolved identity for both widget team derivation and bundle signing.",
+      "expected": "Local builds without GTMUX_SIGN_ID auto-pick the keychain Developer ID Application identity (preferring the installed app's TeamIdentifier when multiple exist); CI=true without GTMUX_SIGN_ID, GTMUX_ALLOW_ADHOC=1, and GTMUX_SIGN_ID=- resolve to ad-hoc; explicit GTMUX_SIGN_ID is preserved verbatim.",
+      "planned_files": [
+        "scripts/mac_widget_test.py"
+      ]
+    },
+    {
+      "id": "MACS-002",
+      "layer": "L2",
+      "description": "ScreenshotTargetList hover highlights without triggering scrollTo while keyboard navigation and query resets scroll cleanly",
+      "setup": "Create a ScreenshotTargetHighlight state with multiple agent panes and an initial selected pane.",
+      "action": "Apply initial selection, mouse hover across multiple rows, background agent list refreshes, keyboard up/down moves, and search query changes.",
+      "expected": "Hover updates highlighted pane without advancing scrollRevision or scrollTarget; background refreshes never trigger programmatic scroll; initial open, keyboard move, and query changes advance scrollRevision to follow the target row.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift"
+      ]
+    }
+  ],
+  "seal": "be679a7879c434755a69daa65f4cd83ea184a35db936840b503aa38cfc25dc62"
+}

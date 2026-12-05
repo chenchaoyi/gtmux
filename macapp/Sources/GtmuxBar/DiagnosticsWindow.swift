@@ -189,7 +189,7 @@ struct DiagnosticsView: View {
                 .font(.system(size: 11)).foregroundStyle(.tertiary)
             Spacer()
             Button(l10n.tr("Show in Finder", "在访达中显示")) { diag.revealStore() }
-            Button(copied ? l10n.tr("Copied", "已拷贝") : l10n.tr("Copy these", "拷贝这些")) {
+            Button(copied ? l10n.tr("Copied", "已复制") : l10n.tr("Copy these", "复制这些")) {
                 diag.copyAll()
                 copied = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }

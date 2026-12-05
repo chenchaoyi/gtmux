@@ -72,6 +72,7 @@ func cmdServe(args []string) int {
 	port := defaultServePort
 	bind := "0.0.0.0"
 	token := ""
+	explicitName := ""
 	relayURL := ""
 	relayToken := ""
 	service := false
@@ -125,6 +126,14 @@ func cmdServe(args []string) int {
 			token = v
 		case strings.HasPrefix(a, "--token="):
 			token = strings.TrimPrefix(a, "--token=")
+		case a == "--name":
+			v, ok := next()
+			if !ok {
+				return serveUsageErr()
+			}
+			explicitName = v
+		case strings.HasPrefix(a, "--name="):
+			explicitName = strings.TrimPrefix(a, "--name=")
 		case a == "--relay-url":
 			v, ok := next()
 			if !ok {
@@ -172,7 +181,7 @@ func cmdServe(args []string) int {
 		return serviceRemoveAll()
 	}
 	if service {
-		return serveServiceInstall(port)
+		return serveServiceInstall(port, explicitName)
 	}
 
 	// Before the first byte is written: under launchd stdout and stderr are a log file
@@ -194,7 +203,7 @@ func cmdServe(args []string) int {
 	diag.RegisterSecret(relayToken)
 	// Other processes write under both roots with their own umask; start from private.
 	go hq.Housekeep()
-	srv := newServeServer(bind, port, token, relayURL, relayToken)
+	srv := newServeServer(bind, port, token, relayURL, relayToken, explicitName)
 	toTerminal := stdoutIsTerminal()
 	pairCode := ""
 	if toTerminal {
@@ -209,7 +218,10 @@ func cmdServe(args []string) int {
 	diag.SetProcess("serve", "system")
 	diag.For("serve").Info("serve.start", "serve started", "bind", bind, "port", port,
 		"boot", srv.Boot(), "backend", tunnelBackend())
-	stopOnSignal(func() { _ = memory.Close() })
+	hbCtx, stopHB := context.WithCancel(context.Background())
+	defer stopHB()
+	startServerModeHeartbeatLoop(hbCtx)
+	stopOnSignal(func() { stopHB(); _ = memory.Close() })
 	if err := srv.Serve(listener); err != nil {
 		diag.For("serve").Error("serve.stop", "serve stopped: it could not keep listening", "error", err)
 		i18n.Sae("gtmux serve: "+err.Error(), "gtmux serve: "+err.Error())
@@ -288,7 +300,7 @@ func startMemoryDiagnostics(dir string) *memdiag.Server {
 
 // newServeServer builds the gtmux HTTP server, radar and pane control (shared by `gtmux serve`
 // and `gtmux tunnel`, which starts it in-process when one isn't already up).
-func newServeServer(bind string, port int, token, relayURL, relayToken string) *server.Server {
+func newServeServer(bind string, port int, token, relayURL, relayToken string, explicitName ...string) *server.Server {
 	addr := net.JoinHostPort(bind, strconv.Itoa(port))
 
 	// Delivery-side premise probes for the standing wake classes (standing-wake-backoff).
@@ -479,9 +491,16 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string) *
 	if relayURL == "" {
 		relayURL, relayToken = resolveRelay()
 	}
+	displayName := serverDisplayName(explicitName...)
+	serverID := resolveServerID()
+	deps.Host = func() any { return serveHostInfoWithID(serverID) }
+	deps.CheckPromptID = func(pane, promptID string) bool {
+		return checkWaitingPromptID(pane, promptID, serveAgentStatuses, deps.PaneText)
+	}
 	relay := server.NewHTTPRelay(relayURL, relayToken)
-	deps.Push = server.NewPushManager(relay, loadPushTokens(), savePushTokens, serverDisplayName(),
+	deps.Push = server.NewPushManager(relay, loadPushTokens(), savePushTokens, displayName,
 		func(a server.Alert) (string, string, int) { return pushCopy(a, deps.PaneText) })
+	deps.Push.SetServerID(serverID)
 
 	// Per-device enrollment: a phone pairs via a short-lived code for its own
 	// token (revocable, and the QR stops being a lasting credential). The master
@@ -503,14 +522,14 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string) *
 	deps.Enroll.MigrateGuestScopes(st.ViewPanes, st.Panes)
 	deps.Share.OnBroadcast(deps.Enroll.BroadcastGuestScopes)
 
-	srv := server.New(server.Config{Addr: addr, Token: token}, deps)
+	srv := server.New(server.Config{Addr: addr, Token: token, ServerName: displayName, ServerID: serverID}, deps)
 	deps.Push.SetStatusSource(serveCachedAgentStatuses)
 	return srv
 }
 
 func serveUsageErr() int {
-	i18n.Sae("usage: gtmux serve [--port N] [--bind ADDR] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]",
-		"用法：gtmux serve [--port N] [--bind ADDR] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]")
+	i18n.Sae("usage: gtmux serve [--port N] [--bind ADDR] [--name NAME] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]",
+		"用法：gtmux serve [--port N] [--bind ADDR] [--name NAME] [--token TOKEN] [--service|--unservice] [--relay-url URL] [--relay-token TOKEN]")
 	return 2
 }
 
@@ -783,11 +802,58 @@ func optionsBody(pane string, paneText func(string) (string, bool)) (string, int
 	if len(opts) == 0 {
 		return "", 0
 	}
-	parts := make([]string, 0, len(opts))
+	parts := make([]string, 0, len(opts)+1)
+	if head := prompt.PromptHeadline(text); head != "" {
+		parts = append(parts, head)
+	}
 	for _, o := range opts {
 		parts = append(parts, fmt.Sprintf("%d. %s", o.N, o.Label))
 	}
 	return strings.Join(parts, "\n"), len(opts)
+}
+
+// checkWaitingPromptID confirms that `pane` is still waiting on the exact prompt
+// that produced `promptID`, preventing a stale notification quick-reply from
+// typing into a different question or an active turn.
+func checkWaitingPromptID(pane, promptID string, statuses func() []server.AgentStatus, paneText func(string) (string, bool)) bool {
+	if pane == "" || promptID == "" || statuses == nil {
+		return false
+	}
+	for _, s := range statuses() {
+		if s.PaneID != pane {
+			continue
+		}
+		if s.Status != "waiting" {
+			return false
+		}
+		body, n := optionsBody(pane, paneText)
+		if n <= 0 {
+			body = ""
+		}
+		return prompt.PromptDigest(pane, s.Since, body) == promptID
+	}
+	return false
+}
+
+// resolveServerID returns a stable, non-secret per-host identifier persisted in
+// ~/.config/gtmux/server-id (16 hex chars). Used to disambiguate push routing,
+// collapse-ids, notification threads, and Live Activities across hosts sharing a
+// display name.
+func resolveServerID() string {
+	path := filepath.Join(state.ConfigDir(), "server-id")
+	if b, err := os.ReadFile(path); err == nil {
+		if id := strings.TrimSpace(string(b)); id != "" {
+			return id
+		}
+	}
+	id := randToken()
+	if len(id) > 16 {
+		id = id[:16]
+	}
+	if err := state.MkdirAll(filepath.Dir(path), 0o700); err == nil {
+		_ = state.WriteFile(path, []byte(id+"\n"), 0o600)
+	}
+	return id
 }
 
 // resolveServeToken returns the explicit flag token, or a persistent one from
@@ -848,16 +914,33 @@ func diffForPane(id string) (string, error) {
 // Prefers the macOS ComputerName (matches the pairing QR's Host.localizedName —
 // e.g. "Alex's MacBook Pro"); falls back to the network hostname, then "Mac".
 // cgo-free (shells out to scutil).
-func serverDisplayName() string {
-	if n := hostinfo.Get(tmux.Bin).ComputerName; n != "" {
+func resolveServerDisplayName(explicitName, computerName, hostname string) string {
+	if n := strings.TrimSpace(explicitName); n != "" {
 		return n
 	}
-	if h, err := os.Hostname(); err == nil {
-		if n := strings.TrimSpace(strings.TrimSuffix(h, ".local")); n != "" {
-			return n
+	if n := strings.TrimSpace(computerName); n != "" {
+		return n
+	}
+	h := strings.TrimSpace(hostname)
+	for _, suffix := range []string{".localdomain", ".local"} {
+		if strings.HasSuffix(strings.ToLower(h), suffix) {
+			h = strings.TrimSpace(h[:len(h)-len(suffix)])
+			break
 		}
 	}
+	if h != "" {
+		return h
+	}
 	return "Server"
+}
+
+func serverDisplayName(explicitName ...string) string {
+	exp := ""
+	if len(explicitName) > 0 {
+		exp = explicitName[0]
+	}
+	h, _ := os.Hostname()
+	return resolveServerDisplayName(exp, hostinfo.Get(tmux.Bin).ComputerName, h)
 }
 
 // writeRemoteClients records the live remote-viewer roster + count + timestamp so
@@ -945,6 +1028,9 @@ func transcriptPaneReadFull(id string, earlier, limit int, ifNoneMatch string, i
 		return empty, meta, server.ErrConversationUnassociated
 	}
 	if !ok {
+		return empty, meta, server.ErrConversationUnassociated
+	}
+	if liveKey := radar.AgentDriverKey(id); liveKey != "" && rec.Agent != "" && rec.Agent != liveKey {
 		return empty, meta, server.ErrConversationUnassociated
 	}
 	return transcriptRecordReadFull(id, rec, recovered, earlier, limit, ifNoneMatch, includeContext, rawContext)
@@ -1565,10 +1651,15 @@ type hostJSON struct {
 	hostinfo.Info
 	GtmuxVersion string `json:"gtmux_version"`
 	ServeStarted int64  `json:"serve_started"`
+	ServerID     string `json:"server_id,omitempty"`
 }
 
 func serveHostInfo() any {
-	return hostJSON{Info: hostinfo.Get(tmux.Bin), GtmuxVersion: Version, ServeStarted: serveStarted}
+	return serveHostInfoWithID(resolveServerID())
+}
+
+func serveHostInfoWithID(serverID string) any {
+	return hostJSON{Info: hostinfo.Get(tmux.Bin), GtmuxVersion: Version, ServeStarted: serveStarted, ServerID: serverID}
 }
 
 // serveAgentStatuses is the SSE loop's lean agent snapshot. Like /api/agents it is taken
@@ -1594,8 +1685,22 @@ func agentStatusesFromPanes(panes []radar.Pane) []server.AgentStatus {
 		if p.Follow != nil {
 			revision = p.Follow.Revision
 		}
+		var bgSig string
+		if len(p.BgItems) > 0 {
+			var b strings.Builder
+			for _, it := range p.BgItems {
+				b.WriteString(it.Kind)
+				b.WriteByte('|')
+				b.WriteString(it.Label)
+				b.WriteByte('|')
+				b.WriteString(it.Detail)
+				b.WriteByte('\n')
+			}
+			bgSig = b.String()
+		}
 		out = append(out, server.AgentStatus{
 			FollowRevision: revision, PaneID: p.PaneID, Agent: p.Agent, Loc: p.Loc, Task: p.Task, Status: p.Status,
+			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText, BgSig: bgSig,
 			EndReason: p.EndReason, Errored: p.Errored, ErrorText: p.ErrorText, Confirmed: p.Confirmed, CompletionID: p.CompletionID, CompletedAt: p.CompletedAt, Instance: p.Instance,
 			Since: p.Since, Role: p.Role(), SessionID: p.NativeSessionID(), HomeID: p.NativeHomeID(), Client: p.DesktopClient(), StatusOnly: p.StatusOnlyDesktop(), Notify: p.DesktopNotifications(),
 		})
@@ -1608,6 +1713,9 @@ func agentStatusesFromPanes(panes []radar.Pane) []server.AgentStatus {
 // current-session or input authority, nor stitches an unconfirmed HQ chain.
 func transcriptObservedForPane(id string, earlier, limit int) ([]byte, server.TranscriptMeta, error) {
 	loc := tmux.Display(id, "#{session_name}:#{window_index}.#{pane_index}")
+	if liveKey := radar.AgentDriverKey(id); liveKey != "" && liveKey != "codex" {
+		return nil, server.TranscriptMeta{}, server.ErrConversationUnassociated
+	}
 	views := observedConversationViews(transcript.NewCodexPathScope(), map[string]string{id: loc}, time.Now().Unix())
 	view, ok := views[id]
 	if !ok || loc == "" {

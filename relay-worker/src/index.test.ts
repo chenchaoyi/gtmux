@@ -95,6 +95,28 @@ test('live activity without a stale-date omits the key (no undefined leak)', () 
   assert.equal('stale-date' in aps, false);
 });
 
+test('LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance', () => {
+  const defaulted = buildLiveActivityAps({token: 'act', liveActivity: true, event: '', timestamp: 1_699_999_990, relevanceScore: 80, contentState: {waiting: 1}}, 1_700_000_000);
+  assert.deepEqual(defaulted, {timestamp: 1_699_999_990, event: 'update', 'content-state': {waiting: 1}, 'relevance-score': 80});
+
+  const ended = buildLiveActivityAps({token: 'act', liveActivity: true, event: 'end', dismissalDate: 1_700_000_000}, 1_700_000_000);
+  assert.deepEqual(ended, {timestamp: 1_700_000_000, event: 'end', 'content-state': {}, 'dismissal-date': 1_700_000_000});
+
+  const started = buildLiveActivityAps({
+    token: 'act', liveActivity: true, event: 'start', attributesType: 'GtmuxActivityAttributes',
+    attributes: {title: 'gtmux', server: 'Dev Mac'}, contentState: {waiting: 1},
+  }, 1_700_000_000);
+  assert.equal(started['attributes-type'], 'GtmuxActivityAttributes');
+  assert.deepEqual(started.attributes, {title: 'gtmux', server: 'Dev Mac'});
+
+  const calm = buildApnsRequest({token: 't', kind: 'done', sound: 'none', threadId: 'srv1', interruptionLevel: 'passive', expiration: 1_700_000_120}, JWT, TOPIC);
+  const calmBody = JSON.parse(calm.payload);
+  assert.equal(calmBody.aps.sound, undefined);
+  assert.equal(calmBody.aps['thread-id'], 'srv1');
+  assert.equal(calmBody.aps['interruption-level'], 'passive');
+  assert.equal(calm.headers['apns-expiration'], '1700000120');
+});
+
 
 test('actual Worker requests match the shared Go/Worker APNs contract', async () => {
   const fixtures = JSON.parse(readFileSync(new URL('../../api/testdata/apns-contract.json', import.meta.url), 'utf8'));

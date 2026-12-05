@@ -27,9 +27,12 @@ struct ResourceReport: Decodable {
         var ncpu: Int?
         /// The core's own first-warning sentence ("memory warn"), "" or absent when fine.
         var warn: String?
+        /// Language-independent warning code ("disk-low", "disk-critical", "load-high", ...).
+        var warnKey: String?
         var battery: Battery?
         enum CodingKeys: String, CodingKey {
             case tier, ncpu, warn, battery
+            case warnKey = "warn_key"
             case diskFreeGB = "disk_free_gb", diskUsePct = "disk_use_pct"
             case memFreePct = "mem_free_pct", memTier = "mem_tier", loadRatio = "load_ratio"
         }
@@ -48,7 +51,23 @@ struct ResourceReport: Decodable {
     struct AgentUse: Decodable {
         var rssMB: Int
         var cpu: Double
-        enum CodingKeys: String, CodingKey { case rssMB = "rss_mb", cpu }
+        var procs: Int?
+        var topCmd: String?
+        var topRSSMB: Int?
+        enum CodingKeys: String, CodingKey {
+            case cpu, procs
+            case rssMB = "rss_mb", topCmd = "top_cmd", topRSSMB = "top_rss_mb"
+        }
+    }
+    struct Sample: Decodable, Equatable {
+        var at: Int64
+        var memFreePct: Int
+        var diskUsePct: Int
+        var loadRatio: Double
+        enum CodingKeys: String, CodingKey {
+            case at
+            case memFreePct = "mem_free_pct", diskUsePct = "disk_use_pct", loadRatio = "load_ratio"
+        }
     }
     struct Orphan: Decodable, Identifiable {
         var pid: Int
@@ -63,6 +82,7 @@ struct ResourceReport: Decodable {
     var machine: Machine
     var agents: [String: AgentUse]?
     var orphans: [ResourceReport.Orphan]?
+    var history: [ResourceReport.Sample]?
 }
 
 /// Status is the agent state language (DESIGN §1). Color is the ONLY status
@@ -205,6 +225,7 @@ struct Agent: Identifiable, Equatable {
     var bg = false
     var bgCount = 0
     var bgText = ""
+    var bgItems: [BackgroundItem] = []
     /// No terminal client is attached to this pane's session — nothing on screen is
     /// showing it, so a click cannot "bring its tab forward" (there is no tab). gtmux
     /// opens one instead of doing nothing, but the row says so first: a jump that
@@ -253,6 +274,24 @@ struct Agent: Identifiable, Equatable {
     }
 }
 
+struct BackgroundItem: Decodable, Equatable {
+    let kind: String
+    let label: String
+    let detail: String
+    init(kind: String = "task", label: String, detail: String = "") {
+        self.kind = kind
+        self.label = label
+        self.detail = detail
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = (try? c.decode(String.self, forKey: .kind)) ?? "task"
+        label = (try? c.decode(String.self, forKey: .label)) ?? ""
+        detail = (try? c.decode(String.self, forKey: .detail)) ?? ""
+    }
+    enum CodingKeys: String, CodingKey { case kind, label, detail }
+}
+
 struct ConversationObservation: Decodable, Equatable {
     let sessionID: String
     let homeID: String
@@ -284,6 +323,7 @@ extension Agent: Decodable {
         sessionID = s(.sessionID); adoptable = b(.adoptable)
         errored = b(.errored); errorText = s(.errorText)
         bg = b(.bg); bgCount = (try? c.decode(Int.self, forKey: .bgCount)) ?? 0; bgText = s(.bgText)
+        bgItems = (try? c.decode([BackgroundItem].self, forKey: .bgItems)) ?? []
         detached = b(.detached)
         watched = b(.watched)
     }
@@ -302,6 +342,7 @@ extension Agent: Decodable {
         case errorText = "error_text"
         case bgCount = "bg_count"
         case bgText = "bg_text"
+        case bgItems = "bg_items"
     }
 }
 

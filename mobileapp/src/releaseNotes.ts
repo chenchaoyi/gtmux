@@ -12,6 +12,128 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.237',
+    en: [
+      '- Cross-surface Machine diagnostics & trend sparklines: adds per-pane subprocess drilldown and 24-point in-memory host trend history on macOS and Linux, inline KPI sparklines and sortable session processes in macOS HQ, upgraded Phone/iPad UsageSheet Machine diagnostics (multi-condition summary, sortable tap-to-open session processes, and copyable localized orphans), and a new owner-only read-only Machine tab in Web HQ.',
+      '- Adaptive Radar header machine name display: smoothly scales medium-long host names onto one crisp line and wraps ultra-long or scaled names into two compact lines within the existing 40pt button height with middle-ellipsis fallback so distinguishing suffixes stay readable.',
+      '- Calm Chat onboarding for newly started agent sessions: replaces alarming load-error banners on freshly launched 0-turn sessions (e.g., new Antigravity, Codex, or Claude panes before the first prompt) with clear non-error guidance, Refresh/View Terminal actions, and a waiting-for-first-record status across Mobile and Web, alongside PBT-verified prompt and dispatch hardening.',
+    ],
+    zh: [
+      '- 跨端只读机器诊断与趋势折线：在 macOS 与 Linux 侧新增按窗格归因的子进程钻取与 24 点内存趋势历史；macOS HQ 机器页支持指标卡片内联趋势折线、进程排序与点击跳转；手机/iPad 用量页升级多条件汇总横幅、可排序/可点击跳转的会话进程表及一键复制孤儿清理命令；Web HQ 中心新增仅所有者可见的只读「机器」标签页。',
+      '- 移动端 Radar 顶栏机器名自适应展示：中长机器名在单行内平滑缩放完整显示，超长、中文或大字号名称自动切入 40pt 按钮等高内的紧凑两行并采用中间省略兜底，不再截断尾部型号与环境标识。',
+      '- 新启动 Agent 会话 Chat 引导态优化：针对刚启动尚未发送首条消息的 0 轮会话（如新建的 Antigravity / Codex / Claude 窗格），在移动端与 Web 端以平和清晰的引导提示（附「刷新」与「查看终端」）取代令人困惑的「暂时无法载入对话」报错，并同步完成多轮基于属性的提示词与派发边界加固。',
+    ],
+  },
+  {
+    version: '1.0.236',
+    en: [
+      '- Fixed session-page crashes on mobile: moved live AlertBanner inside SafeAreaProvider with safe-insets fallback so incoming session alerts no longer crash the app, hardened RN 0.86 native text-view lifecycle teardown, bounded Live Activity payload sizes and main-thread events, paused idle pane polling, chunked large Markdown replies, and added a recoverable screen error boundary.',
+      '- Unified Settings experience across platforms: aligned section taxonomy, bilingual terminology, live save status, and grouped navigation across Mobile, Web, macOS menu bar, and `gtmux config`.',
+      '- Parallel background subagents & cross-agent pane isolation: preserves dedicated `bg` amber hourglass state with structured background-task summaries when subagents are still running, and prevents stale transcripts from leaking across pane restarts or agent switches (e.g., Claude Code → Antigravity).',
+    ],
+    zh: [
+      '- 修复移动端会话页持续崩溃：将实时提醒横幅 `AlertBanner` 移入 `SafeAreaProvider` 内并提供安全兜底，彻底消除新增会话或提醒到达时的必现崩溃；同步加固 RN 0.86 原生文本视图销毁保护、Live Activity 载荷 4KB 限幅与主线程事件投递、空闲轮询暂停、超长 Markdown 分片与可恢复错误边界。',
+      '- 统一全平台设置页体验：对齐移动端、Web、macOS 菜单栏与 `gtmux config` 的分组结构、中英文术语与即时保存反馈，提升设置一致性与可发现性。',
+      '- 并行后台子任务状态与跨 Agent 窗格隔离：子任务仍在后台并行运行时展示专属 `bg` 琥珀色沙漏与任务明细，不再误标为「已完成」；同时收紧窗格重启与切换 Agent（如 Claude Code 切换为 Antigravity）时的会话绑定，杜绝旧对话记录串台。',
+    ],
+  },
+  {
+    version: '1.0.235',
+    en: [
+      '- Clickable URL autolinks in Chat: `<https://...>`, `<mailto:...>`, and bare HTTP(S) URLs in conversation Markdown are now recognized and open directly in the browser on both mobile and Web.',
+      '- Unified model & effort routing with HQ gear-shift rotation: adds zero-config built-in presets (`cruise`, `fast`, `standard`, `deep`) with cross-agent flag translation and quota fallback across `gtmux route`, `gtmux spawn --preset/--effort`, and `gtmux hq --preset/--model/--effort` / `--rotate`.',
+      '- Cleaner mobile Chat header & accurate Antigravity queued bubbles: removes redundant agent and status text from the session header subtitle (relying on the avatar and status badge while keeping background-task counts and context), gives the floating `Collapse all` button a subtle opaque surface pill so scrolled text never overlaps it, and scopes Antigravity queued-message detection strictly to the band above the composer rule.',
+    ],
+    zh: [
+      '- 会话 Markdown 链接自动识别：移动端与网页端对话内容现在支持直接识别 `<https://...>`、`<mailto:...>` 与裸写 HTTP(S) 网址并点击跳转浏览器打开。',
+      '- 统一 Model × Effort 档位路由与 HQ 换挡轮换：新增开箱即用的四档内置预设（`cruise` / `fast` / `standard` / `deep`），支持跨 Agent 参数翻译与配额回退，打通 `gtmux route`、`gtmux spawn --preset/--effort` 与 `gtmux hq --preset/--model/--effort` / `--rotate`。',
+      '- 移动端会话页与 Antigravity 排队消息优化：精简会话头部副标题中与左侧图标、状态徽章重复的文字（保留后台任务计数、异常连接与会话上下文），为浮动「折叠全部」按钮增加轻量不透明胶囊底衬以消除文字重叠，并将 Antigravity 排队消息扫描严格限定在输入框横线上方连续区域，不再误收历史引用与思考标题。',
+    ],
+  },
+  {
+    version: '1.0.234',
+    en: [
+      '- Clickable URL autolinks in Chat: `<https://...>`, `<mailto:...>`, and bare HTTP(S) URLs in conversation Markdown are now recognized and open directly in the browser on both mobile and Web.',
+      '- Unified model & effort routing with HQ gear-shift rotation: adds zero-config built-in presets (`cruise`, `fast`, `standard`, `deep`) with cross-agent flag translation and quota fallback across `gtmux route`, `gtmux spawn --preset/--effort`, and `gtmux hq --preset/--model/--effort` / `--rotate`.',
+      '- Cleaner mobile Chat header & accurate Antigravity queued bubbles: removes redundant agent and status text from the session header subtitle (relying on the avatar and status badge while keeping background-task counts and context), gives the floating `Collapse all` button a subtle opaque surface pill so scrolled text never overlaps it, and scopes Antigravity queued-message detection strictly to the band above the composer rule.',
+    ],
+    zh: [
+      '- 会话 Markdown 链接自动识别：移动端与网页端对话内容现在支持直接识别 `<https://...>`、`<mailto:...>` 与裸写 HTTP(S) 网址并点击跳转浏览器打开。',
+      '- 统一 Model × Effort 档位路由与 HQ 换挡轮换：新增开箱即用的四档内置预设（`cruise` / `fast` / `standard` / `deep`），支持跨 Agent 参数翻译与配额回退，打通 `gtmux route`、`gtmux spawn --preset/--effort` 与 `gtmux hq --preset/--model/--effort` / `--rotate`。',
+      '- 移动端会话页与 Antigravity 排队消息优化：精简会话头部副标题中与左侧图标、状态徽章重复的文字（保留后台任务计数、异常连接与会话上下文），为浮动「折叠全部」按钮增加轻量不透明胶囊底衬以消除文字重叠，并将 Antigravity 排队消息扫描严格限定在输入框横线上方连续区域，不再误收历史引用与思考标题。',
+    ],
+  },
+  {
+    version: '1.0.233',
+    en: [
+      '- Server display name on Direct pairing: `gtmux serve` now accepts `--name` (forwarded from `gtmux tunnel`) and returns `serverName` during enrollment so newly paired Direct hosts use their configured or short hostname instead of defaulting to `tunnel`, while preserving custom aliases on the phone.',
+      '- HQ rotation & wake-queue self-healing: Antigravity (`agy`) HQ sessions now record verified pre-detach foreground pane witnesses so automatic `self-rotate` handoffs no longer log false `rotate-failed` warnings; terminal-hosted HQs (`agy`/`claude`) now drain or drop superseded `.hqrelay` reservations, actively reconcile settled `.legacy-uncertain` wakes within 5 minutes, and clean up orphaned attempt records from rotated panes.',
+    ],
+    zh: [
+      '- 直连配对自动带入服务器名称：`gtmux serve` 新增 `--name`（由 `gtmux tunnel` 自动透传）并在配对兑换接口返回 `serverName`，手机端扫码或链接配对直连主机时直接展示配置名或短主机名（不再默认显示为 `tunnel`），同时保留手机本地已设置的自定义别名。',
+      '- HQ 轮换与唤醒队列自愈：为 Antigravity（`agy`）HQ 补齐脱离前前台进程见证核验，消除 `self-rotate` 自动轮换时的 `rotate-failed` 误报；终端驱动 HQ（`agy`/`claude`）支持安全排空或核销已过期的 `.hqrelay` 预留记录，将 5 分钟主动对账核销扩展至 `.legacy-uncertain` 并自动清理已轮换旧窗格的孤儿记录，消除 `1 待发送 · 1 状态不明` 持续告警。',
+    ],
+  },
+  {
+    version: '1.0.232',
+    en: [
+      '- Self-cleaning file preview cache & doctor repair: raised server preview cache capacity to 512 MiB / 512 copies, automatically reclaims superseded or recreatable link snapshots so repeated HTML/Markdown previews do not hit capacity cliffs, surfaces clear server-storage-full guidance with Retry when pinned copies fill the pool, and adds `gtmux artifact prune` plus `gtmux doctor --fix` cache inspection and cleanup.',
+      '- Reserved Direct route visibility restored: `gtmux tunnel --servers`, the macOS menu bar, and the mobile Route screen now include the local Direct credential when querying routes so code-reserved routes remain visible and selectable.',
+    ],
+    zh: [
+      '- 会话文件预览缓存自动回收与 `doctor` 修复：服务端预览池扩容至 512 MiB / 512 份，自动回收同路径旧版本与可重建的链接快照以避免频繁预览 HTML/Markdown 时卡满；显式固定快照占满空间时在移动端与网页端给出明确提示并提供重试，同时新增 `gtmux artifact prune` 与 `gtmux doctor --fix` 预览缓存巡检清理。',
+      '- 恢复专属直连线路展示：`gtmux tunnel --servers`、macOS 菜单栏及手机端「线路」页面在查询可用服务器时携带本机直连凭证，确保专属绑定线路（如上海直连节点）在连接期间正常显示与切换。',
+    ],
+  },
+  {
+    version: '1.0.231',
+    en: [
+      '- Doctor repair reliability: `gtmux doctor --fix` now preserves all three tmux recovery `@plugin` lines (`tpm`, `tmux-resurrect`, `tmux-continuum`), repairs truncated configs, surfaces real git errors, and keeps failed repair reasons visible at the bottom of the summary.',
+      '- Smaller, cleaner packages across surfaces: removed unused code, styles, translations, and template dependencies from the mobile, macOS, Web, and CLI codebases, and excluded Web test files from the embedded server binary.',
+    ],
+    zh: [
+      '- `doctor --fix` 修复可靠性提升：不再丢弃 `tmux-resurrect` 与 `tmux-continuum` 的 `@plugin` 声明，自动修补旧版写残的托管配置；缺 `git` 或克隆失败时不再写入失效配置，透出真实报错并在底部汇总展示失败原因。',
+      '- 全端瘦身与打包清理：移除移动端、macOS、Web 与 CLI 中已废弃的无用代码、样式、翻译键及模板依赖，并从嵌入式 Web 静态资源中排除测试文件。',
+    ],
+  },
+  {
+    version: '1.0.230',
+    en: [
+      '- Server Mode reliability hardening: atomic heartbeat writes, a dedicated serve heartbeat loop, 3-check lapse confirmation, widened reboot/stall grace windows, and diagnostic exit logging keep `/api/awake` stable across host load spikes and restarts.',
+      '- macOS companion polish: fixed the screenshot editor target dropdown hover-scroll jump loop, defaulted the menu-bar quit prompt to keeping Server Mode active, and auto-detected local Developer ID signing for stable TCC permissions.',
+    ],
+    zh: [
+      '- 服务器模式可靠性加固：`state.json` 原子写入与独立心跳循环、连续 3 次失效确认防抖、放宽开机与卡顿宽限窗口并补齐退出原因诊断日志，让手机端与本机 `/api/awake` 状态在重启和负载波动时更稳定。',
+      '- macOS 菜单栏体验打磨：修复截图目标搜索下拉列表鼠标滑动来回跳动问题，将菜单栏退出弹窗默认按钮改为保留服务器模式，并为本地构建自动识别 Developer ID 证书以保持系统权限稳定。',
+    ],
+  },
+  {
+    version: '1.0.229',
+    en: [
+      '- Local web server preview over shared tunnels: path-prefixed self-hosted tunnels (such as `https://tunnel.ccy.dev/p<port>`) now support live in-app localhost dev server preview with tenant-scoped cookies, asset/CSS/ESM rewriting, and clean URL display.',
+      '- HQ inline prompt detection & mobile terminal recovery: horizontal bracketed prompts (`[1] Good  [2] Fine  [3] Bad  [0] Skip`) are no longer misclassified as unsent drafts; HQ Chat adds one-tap reply cards (including digit `0`), a live terminal viewer with recovery keys (`Esc`, `Ctrl+U`, `Ctrl+C`, `0`, `Enter`, `q`), and a View Terminal shortcut on send-failure and error banners.',
+      '- Restored native edge swipe-back navigation: single-screen phones return to native stack navigation for smooth edge-swipe back from Chat and Terminal to the Radar list, while compact SplitShell adds left-edge swipe-back for iPad Slide Over and folded devices.',
+    ],
+    zh: [
+      '- 共享路径前缀隧道支持本地 Web 预览：自建路径前缀隧道（如 `https://tunnel.ccy.dev/p<port>`）现在也能在 App 内直接实时预览本机开发服务，Cookie 严格按租户路径隔离，自动重写静态资源/字体/ESM 模块路径，标题栏和复制链接保持真实本机路径。',
+      '- HQ 内联提示识别与 App 端终端恢复：修复 Antigravity CLI 横向方括号选项条（如 `[1] Good  [2] Fine  [3] Bad  [0] Skip`）被误判为“未发出草稿”的问题；HQ 对话页补齐一键回复卡片（含数字 `0`）、新增实时终端画面与恢复按键条（`Esc` / `Ctrl+U` / `Ctrl+C` / `0` / `Enter` / `q`），并在发送失败条与报错条提供「查看终端」直达入口。',
+      '- 恢复手机端原生右滑返回：普通单屏手机恢复走原生导航栈，从对话/终端页左边缘右滑即可丝滑退回列表页；同时为 iPad 侧拉和折叠屏合盖态的紧凑分屏视图补齐左边缘右滑返回。',
+    ],
+  },
+  {
+    version: '1.0.228',
+    en: [
+      '- In-app localhost web server preview: tap local dev server URLs (`127.0.0.1`, `localhost`, or `[::1]` with port) in Chat, Trace, or the Situation Board to open live sites inside an isolated viewer with root-relative assets, WebSocket HMR, mobile/desktop viewport toggle, and no exposed gtmux credentials.',
+      '- Situation Board reading upgrades: multi-term search with reversible section toggles, waiting-first live pane quick-jump chips and expanded-row pane jumps, pull-to-refresh, centered wide reading layout with Escape dismissal, and sub-entry counts with Expand/Collapse all.',
+      '- Security & cross-device polish: hardened preview session isolation, redirect/proxy safety, swipe-dismiss cleanup, and Android predictive-back WebView navigation, plus main-queue hinge synchronization and safe-area-aligned foldable crease gutters.',
+    ],
+    zh: [
+      '- App 内直接预览本机 Web 服务：在对话、轨迹或态势板中点按带端口的本机地址（`127.0.0.1`、`localhost` 或 `[::1]`），即可在隔离预览器里实时查看 Astro/Vite/Next.js 等开发站，完整支持根路径静态资源、WebSocket 热更新与移动/桌面视图切换，且不暴露 gtmux 凭证。',
+      '- 态势板阅读体验全面升级：支持多关键词实时搜索与可逆展开/收起、按待处理优先排序的在跑窗格快捷跳转栏、展开表格行直达窗格、下拉刷新、大屏居中阅读栏与 Esc 关闭，以及子条目计数与全部展开/收起。',
+      '- 安全与跨端打磨：加固预览会话过期隔离边界与本机代理直连、补齐下滑关闭会话回收与 Android 预测性返回 WebView 导航，并优化折叠屏铰链主线程同步与安全区折痕对齐。',
+    ],
+  },
+  {
     version: '1.0.227',
     en: [
       '- iPhone Duo & foldable dual-screen support: adopts the iOS UIWindowScene lifecycle with live viewport sizing, crease-aligned split layout, one-tap Chat + Terminal dual-screen workbench, and half-folded tabletop control deck with quick terminal keys.',

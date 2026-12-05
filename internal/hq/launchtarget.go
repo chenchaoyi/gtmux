@@ -77,7 +77,7 @@ func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'
 // second. The target must be a bare shell — typing an agent command over a running
 // program is not something gtmux does. The old stamped window, if any, is unstamped
 // FIRST, so the next resolve (and every wake) finds the new pane and only it.
-func launchHQAt(kind, target, agentCmd string) int {
+func launchHQAtWithGear(kind, target, agentCmd, preset, model, effort string) int {
 	if live := hqpane.Find(); live != "" && hqAgentAlive(live) {
 		diag.Did("act.hq.start", target, diag.Refused, "HQ is already running elsewhere", "reason", "running", "at", live)
 		where := hqWhere(live)
@@ -118,7 +118,11 @@ func launchHQAt(kind, target, agentCmd string) int {
 			return 1
 		}
 	}
-	rawCmd := hqLaunchOptions(resolveHQLaunchAgent(agentCmd))
+	rawCmd, _, _, gearErr := resolveHQLaunchCommand(agentCmd, preset, model, effort)
+	if gearErr != nil {
+		i18n.Sae("gtmux hq: "+gearErr.Error(), "gtmux hq: "+gearErr.Error())
+		return 2
+	}
 	cleared := hqpane.ClearStamps()
 	for _, old := range cleared {
 		if old != pane {
@@ -142,13 +146,15 @@ func launchHQAt(kind, target, agentCmd string) int {
 	}
 	// `--here` (and `--pane` naming this very pane): gtmux is holding this terminal, so it
 	// hands it to the agent instead of typing into itself (briefhere.go).
+	clearStaleTurnMarkers(pane)
 	if startsInOwnPane(pane) {
 		return startHQHere(pane, rawCmd, hereDir(kind))
 	}
+	preFrame := dispatchbridge.FrameHash(tmux.CaptureFull(pane))
 	_ = tmux.SendText(pane, cmd, true)
 	_ = panefocus.FocusPaneByID(pane)
 	noteAtPane(pane, i18n.Tr("gtmux: HQ starts here", "gtmux：HQ 从这里启动"))
-	deliverHQBriefing(pane, rawCmd)
+	deliverHQBriefingAfter(pane, rawCmd, preFrame)
 	return 0
 }
 

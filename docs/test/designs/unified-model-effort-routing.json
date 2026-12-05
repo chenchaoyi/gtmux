@@ -1,0 +1,60 @@
+{
+  "id": "unified-model-effort-routing",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Approve unified model, reasoning-effort, and named-preset routing across internal/routing, gtmux route, gtmux spawn, and gtmux hq gear-shift rotations",
+    "notes": "Covers zero-config built-in presets (cruise/fast/standard/deep), optional config.json candidate chains and extra CLI args, live limits-based quota fallback and effort step-down, per-agent CLI dialect translation and validation, spawn/oneshot flag wiring, and BoxEmpty-guarded HQ process-level gear-shift rotations with temporary auto-revert."
+  },
+  "cases": [
+    {
+      "id": "MER-001",
+      "layer": "L1",
+      "description": "internal/routing translates per-agent model, effort, provider profile, and extra args, validates capabilities, and resolves zero-config and configured presets with quota-aware fallback",
+      "setup": "Synthetic lookPath sets, limits.Report snapshots with healthy/warn/full windows, zero-config defaults, and config.json routing overrides with candidate chains, provider_profile, and extra_args.",
+      "action": "Invoke Capabilities, BuildLaunchCommand, BuildHeadlessArgs, and Resolve across claude, codex, agy, kimi, opencode, and dsh with built-in presets, custom presets, explicit overrides, and invalid efforts.",
+      "expected": "Claude/Codex/Agy receive exact native effort flags, provider profiles and shell-quoted extra_args apply without duplicating explicit flags, invalid or unsupported explicit --effort returns a clear error, zero-config presets omit effort cleanly on non-effort CLIs, and tight quota selects the next healthy candidate or steps down to fallbackEffort unless --effort was explicitly forced.",
+      "planned_files": [
+        "internal/routing/routing_test.go"
+      ]
+    },
+    {
+      "id": "MER-002",
+      "layer": "L1",
+      "description": "gtmux route CLI and gtmux spawn/oneshot honor --preset and --effort flags, reject invalid explicit effort before tmux side effects, and preserve bare spawn defaults",
+      "setup": "Isolated HOME with synthetic limits cache and routing config; spawn command-building and driver headless argv tests.",
+      "action": "Run gtmux route presets/resolve (text and --json), build spawn launch commands and oneshot headless argv with --preset/--effort/--model, and invoke spawn with unsupported explicit --effort on kimi/dsh.",
+      "expected": "route emits accurate preset listings and structured resolution JSON with quota/fallback reasons; spawn and oneshot apply translated effort flags and record preset/effort on dispatch.Task; unsupported explicit effort exits non-zero before creating any session; bare spawn retains prior default behavior.",
+      "planned_files": [
+        "internal/app/route_test.go",
+        "internal/app/spawn_routing_test.go",
+        "internal/driver/headless_test.go"
+      ]
+    },
+    {
+      "id": "MER-003",
+      "layer": "L1",
+      "description": "gtmux hq remembers cruise gear and gtmux hq --rotate performs BoxEmpty-guarded process-level relaunch gear shifts with temporary auto-revert and single-launch durability",
+      "setup": "Isolated HQ home and spyPane / fake shell-return harness covering empty box, user draft, TargetStamp mismatch, temporary elevation, explicit --reset-default, and dreamexec CLI args.",
+      "action": "Persist HQ gear via hq flags, queue and advance relaunch rotations across idle/draft/shell-return/successor ticks, trigger a follow-up plain rotation after --temporary, and inspect dreamCLIArgs.",
+      "expected": "Context-only rotation keeps /new or /clear; gear-shift rotation refuses to send /exit over a draft, sends /exit once on empty box, waits for shell return with matching TargetStamp, relaunches once with resolved command, confirms successor, commits hq-gear-state.json, auto-reverts --temporary on next plain rotation, and dreamCLIArgs shares routing effort formatting.",
+      "planned_files": [
+        "internal/hq/gear_rotate_test.go",
+        "internal/hq/dreamexec_test.go"
+      ]
+    },
+    {
+      "id": "MER-004",
+      "layer": "L1",
+      "description": "HQ bilingual playbooks teach cruise gear, deep oneshot offloading, temporary gear shifts, and cascade escalation while keeping playbook version fingerprints valid",
+      "setup": "Updated internal/hq/playbook/{en,zh}/{dispatch,startup,maintenance}.md and bumped hqPlaybookVersion and playbookFingerprints.",
+      "action": "Run playbook version, fingerprint, and content checks.",
+      "expected": "Playbook version and fingerprint tests pass for both languages and teach cruise gear, --preset/--effort dispatch, temporary HQ rotation, and cascade escalation.",
+      "planned_files": [
+        "internal/hq/playbook_version_test.go"
+      ]
+    }
+  ],
+  "seal": "2edff46d9856f6b8c55f0479aa2bf91ab7a6bdfe46bc5db18ee5bcc955505538"
+}

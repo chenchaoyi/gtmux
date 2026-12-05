@@ -19,6 +19,7 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agents"
+	"github.com/chenchaoyi/gtmux/internal/artifact"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/dispatchbridge"
@@ -345,7 +346,7 @@ func doctorSectionsWithProgress(progress func(string)) []dsection {
 		{i18n.Tr("Menu-bar app", "菜单栏 app"), appChecks},
 		{i18n.Tr("Remote access", "远程访问"), remoteChecks},
 		{i18n.Tr("Storage", "存储"), func() []dcheck {
-			return []dcheck{rowWorkflowStorageLayout(), rowWakeStorage(), rowCacheStaging(), rowDiskUsage(), rowUploads(),
+			return []dcheck{rowWorkflowStorageLayout(), rowWakeStorage(), rowCacheStaging(), rowDiskUsage(), rowUploads(), rowArtifacts(),
 				rowInputSpool(), rowInputArchive(), rowLegacyProfileLocks(), rowHQMemory(), rowHQProcessMaterials()}
 		}},
 		{i18n.Tr("Logs", "日志"), func() []dcheck { return logsChecks(time.Unix(now, 0)) }},
@@ -1539,19 +1540,63 @@ func rowLiveActivity() dcheck {
 			Env          string `json:"env"`
 			RegisteredAt int64  `json:"registeredAt"`
 		} `json:"activities"`
-		LastPush int64 `json:"activityLastPush"`
+		LastPush            int64 `json:"activityLastPush"`
+		ActivityFails       int   `json:"activityFails"`
+		ActivityLastFail    int64 `json:"activityLastFail"`
+		PushFails           int   `json:"pushFails"`
+		PushLastFail        int64 `json:"pushLastFail"`
+		ActivityStartTokens int   `json:"activityStartTokens"`
 	}
 	if json.Unmarshal(body, &payload) != nil {
 		return dcheck{stInfo, label, i18n.Tr("unreadable", "读不出"), note}
 	}
-	if len(payload.Activities) == 0 {
+	return evalLiveActivityCheck(
+		len(payload.Activities),
+		payload.LastPush,
+		payload.ActivityFails,
+		payload.ActivityLastFail,
+		payload.PushFails,
+		payload.PushLastFail,
+		payload.ActivityStartTokens,
+		time.Now().Unix(),
+	)
+}
+
+func evalLiveActivityCheck(registered int, lastPush int64, actFails int, actLastFail int64, pushFails int, pushLastFail int64, startTokens int, now int64) dcheck {
+	label := i18n.Tr("lock-screen card", "锁屏卡片")
+	note := i18n.Tr("This server pushes Live Activity updates to the phone.",
+		"手机实时活动由此服务器推送更新。")
+	if registered == 0 {
+		if startTokens > 0 {
+			val := fmt.Sprintf(i18n.Tr("idle · Push-to-Start ready (%d)", "空闲 · 已支持远程拉起 (%d)"), startTokens)
+			if actFails > 0 || pushFails > 0 {
+				val += fmt.Sprintf(i18n.Tr(" · %d push failures", " · %d 次推送失败"), actFails+pushFails)
+				return dcheck{stRec, label, val, i18n.Tr("Some recent push deliveries failed; check relay reachability and logs.", "近期有推送失败，请检查 relay 连通性与日志。")}
+			}
+			return dcheck{stOK, label, val, i18n.Tr("No card is currently open, but a Push-to-Start token is registered so active work can start one remotely.", "当前未开启卡片，但已注册远程拉起 token，有任务活跃时可自动开启。")}
+		}
+		if pushFails > 0 {
+			return dcheck{stRec, label, fmt.Sprintf(i18n.Tr("no card · %d alert failures", "无卡片 · %d 次通知失败"), pushFails),
+				i18n.Tr("Recent alert pushes failed; check relay reachability and `gtmux logs`.", "近期通知推送失败，请检查 relay 连通性与 `gtmux logs`。")}
+		}
 		return dcheck{stInfo, label, i18n.Tr("no card registered", "没有已注册的卡片"),
 			i18n.Tr("No Live Activity is registered with this server. Open the phone app to start one or register it again.",
 				"此服务器没有已注册的实时活动。请打开手机 App 启动或重新注册。")}
 	}
-	val := fmt.Sprintf(i18n.Tr("%d registered", "已注册 %d 个"), len(payload.Activities))
-	if payload.LastPush > 0 {
-		val += " · " + i18n.Tr("last push ", "上次推送 ") + humanize.AgeShort(time.Now().Unix()-payload.LastPush)
+	val := fmt.Sprintf(i18n.Tr("%d registered", "已注册 %d 个"), registered)
+	if lastPush > 0 {
+		val += " · " + i18n.Tr("last push ", "上次推送 ") + humanize.AgeShort(now-lastPush)
+	}
+	if actFails > 0 || pushFails > 0 {
+		failAt := actLastFail
+		if pushLastFail > failAt {
+			failAt = pushLastFail
+		}
+		val += fmt.Sprintf(i18n.Tr(" · %d failures", " · %d 次失败"), actFails+pushFails)
+		if failAt > 0 {
+			val += " (" + humanize.AgeShort(now-failAt) + ")"
+		}
+		return dcheck{stRec, label, val, i18n.Tr("Some push updates failed (non-dead errors). Check relay connectivity and `gtmux logs`.", "部分推送更新失败（非失效 token 错误）。请检查 relay 连通性与 `gtmux logs`。")}
 	}
 	return dcheck{stOK, label, val, note}
 }
@@ -1630,6 +1675,37 @@ func rowUploads() dcheck {
 	note := uploadsDir() + i18n.Tr(" · review active attachment references before removing anything", " · 清理前请核对仍在使用的附件引用")
 	val := fmt.Sprintf("%s (%d)", humanBytes(size), n)
 	if size >= 100<<20 { // 100 MB — worth clearing
+		return dcheck{stRec, label, val, note}
+	}
+	return dcheck{stInfo, label, val, note}
+}
+
+func rowArtifacts() dcheck {
+	label := i18n.Tr("conversation previews", "会话文件预览")
+	st, err := artifact.Inspect(time.Now())
+	if err != nil {
+		return dcheck{stRec, label, i18n.Tr("unreadable", "无法读取"),
+			state.RootStorePath("artifacts") + " · " + err.Error()}
+	}
+	if st.Files == 0 {
+		return dcheck{stInfo, label, i18n.Tr("empty", "空"),
+			i18n.Tr("private snapshots of conversation files opened on paired devices", "供已配对设备预览的会话文件私有快照")}
+	}
+	val := fmt.Sprintf("%s / %s (%d/%d)", humanBytes(st.Bytes), humanBytes(artifact.MaxStoredBytes), st.Files, artifact.MaxFiles)
+	note := state.RootStorePath("artifacts")
+	if st.ReclaimableFiles > 0 {
+		note += fmt.Sprintf(i18n.Tr(" · %s (%d) reclaimable (`gtmux doctor --fix` or `gtmux artifact prune`)",
+			" · 可安全回收 %s（%d 份，运行 `gtmux doctor --fix` 或 `gtmux artifact prune`）"),
+			humanBytes(st.ReclaimableBytes), st.ReclaimableFiles)
+	}
+	if st.Files >= artifact.MaxFiles || st.Bytes >= artifact.MaxStoredBytes {
+		if st.ReclaimableFiles == 0 {
+			note += i18n.Tr(" · preview storage is full; inspect pinned copies with `gtmux artifact list`",
+				" · 预览空间已满；可用 `gtmux artifact list` 查看显式保留的快照")
+		}
+		return dcheck{stMiss, label, val, note}
+	}
+	if st.Files >= artifact.MaxFiles*4/5 || st.Bytes >= artifact.MaxStoredBytes*4/5 || st.ReclaimableBytes >= 100<<20 {
 		return dcheck{stRec, label, val, note}
 	}
 	return dcheck{stInfo, label, val, note}
@@ -2306,6 +2382,9 @@ func reachSentence(pane string, why dispatch.ReachReason, ok bool) string {
 	case dispatch.ReachDraft:
 		return i18n.Tr("the HQ pane "+pane+" has unsent text in its input box, so knocks wait instead of appending to it",
 			"HQ 窗格 "+pane+" 的输入框里有未提交的内容，敲门会等着，不会拼在它后面")
+	case dispatch.ReachWaiting:
+		return i18n.Tr("the HQ pane "+pane+" is waiting on an on-screen prompt or choice menu, so knocks wait until it is answered",
+			"HQ 窗格 "+pane+" 正在等待屏幕上的选项或提示回应，处理后敲门会自动恢复")
 	default:
 		return i18n.Tr("gtmux cannot read an input box in the HQ pane "+pane+", and it will not type on a guess",
 			"gtmux 在 HQ 窗格 "+pane+" 里读不出输入框，它不会靠猜往里打字")

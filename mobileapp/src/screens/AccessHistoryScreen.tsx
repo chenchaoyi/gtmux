@@ -80,7 +80,7 @@ export function AccessHistoryScreen({navigation}: any) {
   const earlierEmpty = filter.group_by
     ? (zh ? '本页没有来源，可继续汇总。' : 'No sources on this page. Continue the summary.')
     : (zh ? '本页未找到访问记录，可继续载入更早记录。' : 'No access records in this page. Continue to earlier records.');
-  return <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']}>
+  return <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
     <ContentColumn><View style={styles.header}>
       <TouchableOpacity onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel={zh ? '返回' : 'Back'} style={styles.button}>
         <View style={styles.backGlyph}><Chevron size={22} color={pal.fg} /></View>

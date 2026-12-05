@@ -110,7 +110,7 @@ struct PaletteCommand: Identifiable, Equatable {
             keywords: ["pair", "phone", "ipad", "qr", "remote", "tunnel", "配对", "手机", "平板", "远程"]),
         PaletteCommand(
             id: .preferences, symbol: "gearshape",
-            titleEn: "Preferences", titleZh: "偏好设置",
+            titleEn: "Settings", titleZh: "设置",
             subtitleEn: "Language, notifications, remote sharing, and updates",
             subtitleZh: "语言、通知、远程共享与更新设置",
             shortcut: nil,
@@ -1079,7 +1079,11 @@ struct CommandPaletteView: View {
                             statusPill(l10n.tr("errored", "报错"), color: Theme.Status.errored)
                         } else if a.bg {
                             let n = a.bgCount > 1 ? "\(a.bgCount) " : ""
-                            statusPill("⧗ " + n + l10n.tr("background", "后台运行中"), color: Theme.Status.errored)
+                            let allSubagents = !a.bgItems.isEmpty && a.bgItems.allSatisfy { $0.kind == "subagent" }
+                            let suffix = allSubagents
+                                ? l10n.tr(a.bgCount > 1 ? "subagents" : "subagent", "子代理运行中")
+                                : l10n.tr("background", "后台运行中")
+                            statusPill("⧗ " + n + suffix, color: Theme.Status.errored)
                         } else if a.latest {
                             statusPill(l10n.tr("latest", "最近完成"), color: Theme.Status.idle)
                         }

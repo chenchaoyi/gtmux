@@ -1654,3 +1654,10 @@ The macOS menu-bar app SHALL surface localized `ShareStore.lastError` in `NewSha
 #### Scenario: Advisory-only doctor findings and targeted agent screenshot
 - **WHEN** environment health reports only non-blocking recommendations and the user right-clicks a tmux agent row
 - **THEN** the footer shows a compact advisory badge instead of a full-width banner, and the row context menu offers copy pane ID, copy session name, targeted screenshot preselecting that pane, and local workspace
+
+### Requirement: macOS Settings uses tabbed navigation, refreshes on reopen, supports standard shortcuts, and surfaces toggle errors
+The macOS menu-bar Settings window SHALL be titled `gtmux Settings` / `gtmux 设置` (updating live when Language changes), organize sections into clear tabs (`General`, `Remote & Sharing`, `Notifications`, `Diagnostics`), refresh all backing stores on every window reopen, support standard `⌘W` and `⌘,` shortcuts, and surface inline errors or system-approval guidance when stateful toggles fail.
+
+#### Scenario: Reopening the retained Settings window refreshes backing state
+- **WHEN** the Settings window is closed and reopened via `PreferencesController.show`
+- **THEN** the refresh trigger increments so remote access, paired devices, sharing, server mode, notifications, diagnostics, and launch-at-login status re-sync with live system state

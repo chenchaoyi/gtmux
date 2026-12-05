@@ -56,7 +56,7 @@ func measureStateStorage(root string) storageFootprint {
 			f.backups += info.Size()
 		case "reports", "reviews", "verification":
 			f.reports += info.Size()
-		case "active", "waiting", "finished", "bg", "native", "resume", "logs", "cache", "events", "mine", "usage", "notify", "uploads", "locks", "codex-frontends", "codex-processes", "events.jsonl", "events.1.jsonl", "events.seq":
+		case "active", "waiting", "finished", "bg", "native", "resume", "logs", "cache", "events", "mine", "usage", "notify", "uploads", "artifacts", "locks", "codex-frontends", "codex-processes", "events.jsonl", "events.1.jsonl", "events.seq":
 			f.working += info.Size()
 			groups[group] += info.Size()
 		default:

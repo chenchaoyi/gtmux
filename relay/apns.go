@@ -125,10 +125,23 @@ func apnsPayload(req pushRequest) map[string]any {
 			alert["subtitle"] = req.Subtitle
 		}
 		aps["alert"] = alert
-		aps["sound"] = "default"
+		if req.Sound != "none" {
+			if req.Sound != "" {
+				aps["sound"] = req.Sound
+			} else {
+				aps["sound"] = "default"
+			}
+		}
 		// mutable-content wakes the app's Notification Service Extension, which
-		// attaches a per-kind status badge (red stop / green ✓) to the banner.
+		// attaches an agent/status badge to the banner.
 		aps["mutable-content"] = 1
+		if req.ThreadID != "" {
+			aps["thread-id"] = req.ThreadID
+		}
+		switch req.InterruptionLevel {
+		case "passive", "active", "time-sensitive", "critical":
+			aps["interruption-level"] = req.InterruptionLevel
+		}
 		// `waiting` pushes carry a quick-reply category so iOS shows numbered actions
 		// the app answers in-background. WHICH one depends on how many choices the pane
 		// is actually offering — see waitingCategory.
@@ -143,7 +156,7 @@ func apnsPayload(req pushRequest) map[string]any {
 	if req.Badge != nil {
 		aps["badge"] = *req.Badge
 	}
-	return map[string]any{
+	out := map[string]any{
 		"aps":  aps,
 		"pane": req.Pane,
 		"kind": req.Kind,
@@ -151,6 +164,28 @@ func apnsPayload(req pushRequest) map[string]any {
 		// value as aps.alert.subtitle, which is display-only.
 		"server": req.Subtitle,
 	}
+	if req.AgentKey != "" {
+		out["agentKey"] = req.AgentKey
+	}
+	if req.ServerID != "" {
+		out["serverId"] = req.ServerID
+	}
+	if req.SessionID != "" {
+		out["sessionId"] = req.SessionID
+	}
+	if req.HomeID != "" {
+		out["homeId"] = req.HomeID
+	}
+	if req.PromptID != "" {
+		out["promptId"] = req.PromptID
+	}
+	if req.ErrorText != "" {
+		out["errorText"] = req.ErrorText
+	}
+	if req.DismissPane != "" {
+		out["dismissPane"] = req.DismissPane
+	}
+	return out
 }
 
 // bearer returns a cached provider JWT, minting a fresh one when older than

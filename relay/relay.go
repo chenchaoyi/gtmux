@@ -25,30 +25,46 @@ import (
 // pushRequest is the wire payload from `gtmux serve` (mirrors internal/server
 // PushIntent; the two services share a JSON contract, not a Go type).
 type pushRequest struct {
-	Token        string         `json:"token"`
-	Platform     string         `json:"platform"` // "ios" | "android" | "harmony"
-	Env          string         `json:"env,omitempty"`
-	LiveActivity bool           `json:"liveActivity,omitempty"`
-	Event        *string        `json:"event,omitempty"`
-	ContentState map[string]any `json:"contentState,omitempty"`
-	StaleDate    int64          `json:"staleDate,omitempty"`
-	Title        string         `json:"title"`
-	Body         string         `json:"body"`
-	Subtitle     string         `json:"subtitle,omitempty"` // the sending Mac's name (which server)
-	Pane         string         `json:"pane"`
-	Kind         string         `json:"kind"`
+	Token          string         `json:"token"`
+	Platform       string         `json:"platform"` // "ios" | "android"
+	Env            string         `json:"env,omitempty"`
+	LiveActivity   bool           `json:"liveActivity,omitempty"`
+	Event          *string        `json:"event,omitempty"`
+	ContentState   map[string]any `json:"contentState,omitempty"`
+	StaleDate      int64          `json:"staleDate,omitempty"`
+	DismissalDate  int64          `json:"dismissalDate,omitempty"`
+	Timestamp      int64          `json:"timestamp,omitempty"`
+	Priority       int            `json:"priority,omitempty"`
+	RelevanceScore *float64       `json:"relevanceScore,omitempty"`
+	AttributesType string         `json:"attributesType,omitempty"`
+	Attributes     map[string]any `json:"attributes,omitempty"`
+	Alert          map[string]any `json:"alert,omitempty"`
+	Title          string         `json:"title"`
+	Body           string         `json:"body"`
+	Subtitle       string         `json:"subtitle,omitempty"` // the sending Mac's name (which server)
+	Pane           string         `json:"pane"`
+	Kind           string         `json:"kind"`
 	// Options is how many numbered choices the waiting pane offers, so the quick-reply
 	// category can have that many buttons. Pointer: absent (older Mac) must stay
 	// distinguishable from 0 (nothing parseable → offer no buttons). See waitingCategory.
 	Options *int `json:"options,omitempty"`
-	// Silent badge/dismiss sync (6a): a content-available push with no alert, used
-	// to keep the app-icon badge correct across ALL devices and to collapse a
-	// resolved agent's banner. Badge is the absolute waiting count; CollapseID
-	// (apns-collapse-id) merges/replaces an agent's prior banner so re-nudges and
-	// cross-device dismissals don't stack.
-	Silent     bool   `json:"silent,omitempty"`
-	Badge      *int   `json:"badge,omitempty"`
-	CollapseID string `json:"collapseId,omitempty"`
+	// Silent badge/dismiss sync: a content-available push with no alert, used
+	// to keep the app-icon badge correct across devices and to dismiss a
+	// resolved agent's banner.
+	Silent            bool   `json:"silent,omitempty"`
+	Badge             *int   `json:"badge,omitempty"`
+	CollapseID        string `json:"collapseId,omitempty"`
+	ThreadID          string `json:"threadId,omitempty"`
+	InterruptionLevel string `json:"interruptionLevel,omitempty"`
+	Expiration        int64  `json:"expiration,omitempty"`
+	Sound             string `json:"sound,omitempty"`
+	AgentKey          string `json:"agentKey,omitempty"`
+	ServerID          string `json:"serverId,omitempty"`
+	SessionID         string `json:"sessionId,omitempty"`
+	HomeID            string `json:"homeId,omitempty"`
+	PromptID          string `json:"promptId,omitempty"`
+	ErrorText         string `json:"errorText,omitempty"`
+	DismissPane       string `json:"dismissPane,omitempty"`
 }
 
 // Pusher delivers one push to a platform gateway.

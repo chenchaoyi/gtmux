@@ -156,3 +156,30 @@ test('Markdown emphasis serializes a real styled link into the native range rend
  act(()=>native.props.onLink({nativeEvent:{index:0,revision:native.props.document.revision}}));expect(open).toHaveBeenCalledWith('https://downloads.example.test/install');
  act(()=>tree.unmount());open.mockRestore();
 });
+
+test('CUA-002 angle-bracket and bare URLs serialize flat link runs in native RangeText and open native browser', () => {
+  const {MarkdownView} = require('./MarkdownView');
+  const {CopyFeedbackContext} = require('./CopyableText');
+  const {Linking} = require('react-native');
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  let tree!: renderer.ReactTestRenderer;
+  const colors = {text: '#000', dim: '#888', code: '#111', codeBg: '#fff', border: '#ccc', link: '#06f'};
+  const install = 'https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518';
+  act(() => {
+    tree = renderer.create(
+      <CopyFeedbackContext.Provider value>
+        <MarkdownView source={`直接打开安装：<${install}> 或 https://ccy.dev/guide。`} colors={colors} selectable />
+      </CopyFeedbackContext.Provider>,
+    );
+  });
+  const native = tree.root.findByType('ConversationTextView' as any);
+  const runs = native.props.document.runs as Array<{text: string; link?: number}>;
+  expect(runs.map(r => r.text).join('')).toBe(`直接打开安装：${install} 或 https://ccy.dev/guide。`);
+  expect(runs.filter(r => r.link === 0).map(r => r.text)).toEqual([install]);
+  expect(runs.filter(r => r.link === 1).map(r => r.text)).toEqual(['https://ccy.dev/guide']);
+  act(() => native.props.onLink({nativeEvent: {index: 0, revision: native.props.document.revision}}));
+  act(() => native.props.onLink({nativeEvent: {index: 1, revision: native.props.document.revision}}));
+  expect(open.mock.calls).toEqual([[install], ['https://ccy.dev/guide']]);
+  act(() => tree.unmount());
+  open.mockRestore();
+});

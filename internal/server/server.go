@@ -36,6 +36,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
@@ -132,6 +133,11 @@ type Deps struct {
 	// SendWithReceipt is preferred when present. Acceptance is distinct from a
 	// queued submission and neither means the model has read/completed the input.
 	SendWithReceipt func(id, text, key string, enter bool, sendID string) (InputReceipt, error)
+
+	// CheckPromptID optionally verifies that a waiting pane is still presenting the
+	// exact prompt digest carried in a notification quick-reply (`prompt_id`). When
+	// set and false, POST /api/send refuses with 409 Conflict before typing.
+	CheckPromptID func(pane, promptID string) bool
 
 	// Upload saves an uploaded file on the Mac and returns its local path (so the
 	// phone can hand a photo/file to an agent by path). Optional: nil → POST
@@ -307,8 +313,10 @@ type Deps struct {
 
 // Config configures the listener and auth token.
 type Config struct {
-	Addr  string // host:port to bind, e.g. "0.0.0.0:8765"
-	Token string // required Bearer token for every /api/* route (except health)
+	Addr       string // host:port to bind, e.g. "0.0.0.0:8765"
+	Token      string // required Bearer token for every /api/* route (except health)
+	ServerName string // optional human display name returned on POST /api/enroll
+	ServerID   string // optional stable non-secret server identifier returned on POST /api/enroll
 }
 
 // Server wraps Config + Deps into an http.Handler and a listener.
@@ -318,9 +326,12 @@ type Server struct {
 	hub  *hub
 	// redeem bounds how fast a code can be guessed at the unauthenticated enroll door.
 	// A share link's code is short enough to read out loud only because of this.
-	redeem      *redeemLimiter
-	accessReads accessReads
-	keyInputs   keyInputs
+	redeem           *redeemLimiter
+	accessReads      accessReads
+	keyInputs        keyInputs
+	preview          *previewStore
+	previewTransport *http.Transport
+	listenPort       atomic.Int32
 }
 
 // New returns a Server. cfg.Token must be non-empty (callers generate one).
@@ -330,11 +341,13 @@ func New(cfg Config, deps Deps) *Server {
 		onAlert = deps.Push.OnAlert
 	}
 	s := &Server{
-		cfg:       cfg,
-		keyInputs: keyInputs{boot: newKeyBoot(), secret: newKeyBoot(), receipts: make(map[string]keyReceipt)},
-		deps:      deps,
-		redeem:    newRedeemLimiter(),
-		hub:       newHub(deps.AgentStatuses, eventsInterval, onAlert),
+		cfg:              cfg,
+		keyInputs:        keyInputs{boot: newKeyBoot(), secret: newKeyBoot(), receipts: make(map[string]keyReceipt)},
+		deps:             deps,
+		redeem:           newRedeemLimiter(),
+		preview:          newPreviewStore(),
+		previewTransport: newLoopbackPreviewTransport(),
+		hub:              newHub(deps.AgentStatuses, eventsInterval, onAlert),
 	}
 	if deps.Push != nil && deps.Enroll != nil {
 		// A push goes to the owner's devices only: an enrolled device that is not a
@@ -342,11 +355,16 @@ func New(cfg Config, deps Deps) *Server {
 		deps.Push.SetEligible(deps.Enroll.IsOwnerDevice)
 	}
 	if deps.Push != nil { // on every tally change: Live Activity update + silent badge sync
+		if cfg.ServerID != "" {
+			deps.Push.SetServerID(cfg.ServerID)
+		}
 		deps.Push.SetStatusSource(deps.AgentStatuses)
 		s.hub.onTally = deps.Push.OnTally
-		// Heartbeat re-pushes ONLY the Live Activity (refresh its stale-date) — not the
-		// badge — so a healthy idle server keeps the lock-screen card from going stale.
-		s.hub.onTallyBeat = deps.Push.PushLiveActivity
+		// Heartbeat re-pushes ONLY the Live Activity at low priority (apns-priority: 5)
+		// to refresh its stale-date without burning high-priority budget or waking the
+		// badge channel.
+		s.hub.onTallyBeat = deps.Push.PushLiveActivityBeat
+		s.hub.onWaitingResolved = deps.Push.OnWaitingResolved
 		s.hub.onClientBack = deps.Push.RepushLast
 	}
 	s.hub.onClients = deps.OnClients   // remote-viewer indicator (count of live SSE clients)
@@ -422,6 +440,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/transcript", s.auth(http.HandlerFunc(s.handleTranscript)))
 	mux.Handle("/api/artifacts/resolve", s.auth(http.HandlerFunc(s.handleArtifactResolve)))
 	mux.Handle("/api/artifacts/content", s.auth(http.HandlerFunc(s.handleArtifactContent)))
+	mux.Handle("/api/preview/sessions", s.auth(http.HandlerFunc(s.handlePreviewSessions)))
 	mux.Handle("/api/session/transcript", s.auth(http.HandlerFunc(s.handleSessionTranscript)))
 	mux.Handle("/api/participant-profile", s.auth(http.HandlerFunc(s.handleParticipantProfile)))
 	mux.Handle("/api/host", s.auth(http.HandlerFunc(s.handleHost)))
@@ -430,6 +449,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/push/register", s.auth(http.HandlerFunc(s.handleRegister)))
 	mux.Handle("/api/push/unregister", s.auth(http.HandlerFunc(s.handleUnregister)))
 	mux.Handle("/api/push/activity", s.auth(http.HandlerFunc(s.handleActivityRegister)))
+	mux.Handle("/api/push/activity-start", s.auth(http.HandlerFunc(s.handleActivityStartRegister)))
 	mux.Handle("/api/push/test", s.auth(http.HandlerFunc(s.handleTest)))
 	mux.Handle("/api/push/tokens", s.auth(http.HandlerFunc(s.handleTokens)))
 	mux.Handle("/api/push/forget", s.auth(http.HandlerFunc(s.handleForget)))
@@ -437,24 +457,13 @@ func (s *Server) Handler() http.Handler {
 	// at "/" so the specific /api/* patterns take precedence; this only ever serves
 	// non-API paths (index.html, app.js, style.css, vendor/*).
 	mux.Handle("/", webHandler())
-	return s.recoverPanics(mux)
-}
-
-// ListenAndServe binds before starting background work. Command entry points can
-// bind earlier and use Serve to publish their identity only after owning the port.
-func (s *Server) ListenAndServe() error {
-	addr := s.cfg.Addr
-	if addr == "" {
-		addr = ":http"
-	}
-	listener, err := net.Listen("tcp", addr)
-	if err != nil {
-		return err
-	}
-	return s.Serve(listener)
+	return s.recoverPanics(s.previewMiddleware(mux))
 }
 
 func (s *Server) Serve(listener net.Listener) error {
+	if tcp, ok := listener.Addr().(*net.TCPAddr); ok && tcp.Port > 0 {
+		s.listenPort.Store(int32(tcp.Port))
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go s.hub.run(ctx)
@@ -871,6 +880,10 @@ type sendRequest struct {
 	// ambiguous network failure can be retried without double-sending (send-idempotent-
 	// receipt). Optional — an old client that omits it falls back to the payload interlock.
 	SendID string `json:"send_id,omitempty"`
+	// PromptID optionally binds a notification quick-reply to the exact waiting
+	// prompt digest it came from. When set, the server refuses with 409 Conflict if
+	// the pane has moved on before typing.
+	PromptID string `json:"prompt_id,omitempty"`
 }
 
 // Keep legacy decoding tolerant; the new key protocol accepts exactly one form
@@ -951,6 +964,16 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Key == "" && req.Text == "" && !req.Enter {
 		writeJSON(w, http.StatusBadRequest, errBody("nothing to send"))
+		return
+	}
+	if req.PromptID != "" && s.deps.CheckPromptID != nil && !s.deps.CheckPromptID(req.ID, req.PromptID) {
+		lg.Act("act.send", actorOf(r.Context()), req.ID, diag.Refused,
+			"quick-reply refused: the waiting prompt has already changed", "reason", "prompt-changed")
+		writeJSON(w, http.StatusConflict, map[string]any{
+			"error":      "prompt changed",
+			"code":       "prompt-changed",
+			"submission": "not-submitted",
+		})
 		return
 	}
 	var receipt *InputReceipt

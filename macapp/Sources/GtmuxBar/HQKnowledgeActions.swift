@@ -91,12 +91,6 @@ enum KnowledgeAudience: String, CaseIterable {
     }
 }
 
-/// The short word an entry's audience wears in a line of metadata.
-func audienceShort(_ audience: String?, _ l10n: L10n) -> String {
-    guard let value = KnowledgeAudience(rawValue: audience ?? "") else { return "" }
-    return value.word(l10n)
-}
-
 /// The words one act wears: the row's button, and the confirm sheet's title, hint and
 /// example.
 ///

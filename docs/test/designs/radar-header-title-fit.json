@@ -1,0 +1,35 @@
+{
+  "id": "radar-header-title-fit",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation (approved by user for Mobile Radar header machine name display optimization)",
+    "date": "2026-12-05",
+    "decision": "Replace fixed 22pt single-line tail-truncated Radar header machine names with adaptive typography (20pt -> 18pt -> 16pt single-line with iOS adjustsFontSizeToFit, falling back to compact 2-line 15pt inside the existing 40pt button height and middle-ellipsis for extreme names) while preserving all non-overlapping touch targets and server-chip accessibility invariants.",
+    "notes": "Localized single-surface Mobile UI polish; deterministic em-width estimator works identically on iOS and Android (where RN adjustsFontSizeToFit is unsupported) and accounts for reconnecting label width and Dynamic Type fontScale."
+  },
+  "cases": [
+    {
+      "id": "RHT-001",
+      "layer": "L1",
+      "description": "radarTitleLayout keeps short names at 20pt single-line, fits medium-long names like 'ccy Office MBP2025' on one line without tail truncation, wraps ultra-long or reconnecting/CJK names into compact 2 lines within the 40pt header budget, and always uses middle ellipsis to preserve distinguishing suffixes",
+      "setup": "Jest unit test in mobileapp/src/screens/radarHeader.test.ts calling radarTitleLayout across short, medium ('ccy Office MBP2025'), long, CJK, narrow (375pt), reconnecting, large-fontScale, and iPad sidebar inputs.",
+      "action": "Evaluate radarTitleLayout(name, opts) for each scenario.",
+      "expected": "Short names get 20pt 1-line (18pt sidebar); 'ccy Office MBP2025' on 390pt iPhone fits on 1 line at <= 18pt with adjustsFontSizeToFit enabled; ultra-long / CJK / reconnecting names switch to numberOfLines=2 with 15pt font and 18pt lineHeight (36pt <= 40pt); ellipsizeMode is always 'middle'.",
+      "planned_files": [
+        "mobileapp/src/screens/radarHeader.test.ts"
+      ]
+    },
+    {
+      "id": "RHT-002",
+      "layer": "L1",
+      "description": "RadarPanel wires radarTitleLayout into the header machine title while preserving connection-dot + serverChip + brand + chevron ordering and non-overlapping touch target geometry",
+      "setup": "Source & layout contract tests in mobileapp/src/screens/radarTitle.test.ts inspecting RadarPanel.tsx.",
+      "action": "Verify RadarPanel passes radarTitleLayout's numberOfLines, ellipsizeMode, adjustsFontSizeToFit, minimumFontScale, and style into ChromeText inside serverChip while keeping ConnDot -> serverChip -> brand -> chevronDown order and titleHit reach.",
+      "expected": "All ordering, hitSlop, and adaptive title wiring assertions pass without regressing existing radarTitle contracts.",
+      "planned_files": [
+        "mobileapp/src/screens/radarTitle.test.ts"
+      ]
+    }
+  ],
+  "seal": "f647667888608c968423461bd67d343473770dbb4ae24cdcd06e8f1132e11fc4"
+}

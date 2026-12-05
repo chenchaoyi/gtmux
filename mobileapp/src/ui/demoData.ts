@@ -4,7 +4,7 @@
 // sample data, and never reaches a paired user. Covers every section so the status
 // language + ordering (needs-you → working → idle → running → Elsewhere) is on display.
 
-import {Agent, PaneResponse, PaneRow, ReplyOption, TermTheme, toAgent} from '../api/types';
+import {Agent, PaneRow, ReplyOption, TermTheme, toAgent} from '../api/types';
 import {DigestRow, HQEvent, KnowledgeEntry, KnowledgeIndex, TranscriptTurn} from '../api/client';
 
 export const DEMO_DESKTOP_ID = 'demo-desktop-codex';
@@ -129,9 +129,6 @@ const PANE_TEXT: Record<string, string> = {
 };
 export function demoPaneText(paneId: string): string {
   return PANE_TEXT[paneId] ?? '(no live screen for this demo session)\n';
-}
-export function demoPane(paneId: string): PaneResponse {
-  return {id: paneId, text: demoPaneText(paneId), cursor: {x: 2, up: 0, visible: true}};
 }
 
 // A believable dark terminal theme (macOS Terminal "Pro"-like) so the demo mirror —

@@ -18,3 +18,7 @@ test('browser document references and validation are generated from the App cont
   assert.equal(docs.documentReference('javascript:alert(1)'),null);
   assert.equal(docs.parseDocument({id:'a'.repeat(32),sha256:'b'.repeat(64),name:'a',kind:'image',media_type:'image/png',bytes:1,created_at:1,source:'/tmp/a',session_id:'other'},'one'),null);
 });
+test('browser document model formats localized storage_full server guidance', () => {
+  assert.match(docs.documentErrorMessage('storage_full', false), /gtmux doctor --fix/);
+  assert.match(docs.documentErrorMessage('storage_full', true), /预览空间已满/);
+});

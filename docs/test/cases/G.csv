@@ -11,7 +11,7 @@ LEG-02d8b275a09f,G,Go core / CLI / server,internal/app/codexterminal_setup_test.
 LEG-0c5589f341c7,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,79,Test,TestCodexTerminalSetupRefusesBrokenManagedBlock,False,legacy-not-retrospectively-reviewed
 LEG-b8de1c0ac00b,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,95,Test,TestCodexColdStartUsesOnlyOfficialStartAndPreservesForeignSocket,False,legacy-not-retrospectively-reviewed
 LEG-5f94fa4bf3a9,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,134,Test,TestCodexNativeFallbackPreservesOriginalArgv,False,legacy-not-retrospectively-reviewed
-LEG-1a179303cb74,G,Go core / CLI / server,internal/app/config_snapshots_test.go,11,Test,TestSnapshotSettingsPreserveOtherConfiguration,False,legacy-not-retrospectively-reviewed
+LEG-1a179303cb74,G,Go core / CLI / server,internal/app/config_snapshots_test.go,15,Test,TestSnapshotSettingsPreserveOtherConfiguration,False,legacy-not-retrospectively-reviewed
 LEG-a2878da734c1,G,Go core / CLI / server,internal/app/desktoptranscript_test.go,95,Test,TestCodexReaderScopeAndForkDoNotAlias,False,legacy-not-retrospectively-reviewed
 LEG-a88d6e65f0a6,G,Go core / CLI / server,internal/app/doctor_agent_hooks_test.go,170,Test,TestKiroV3MigrationPreservesForeignHooksAndRemovesDuplicateProfile,False,legacy-not-retrospectively-reviewed
 LEG-35ef9e5c385c,G,Go core / CLI / server,internal/app/doctor_agent_hooks_test.go,210,Test,TestOpencodePluginMigrationAndDoctorFreshness,False,legacy-not-retrospectively-reviewed
@@ -76,12 +76,12 @@ LEG-d2aaf37a48e1,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,74
 LEG-b4f2f1a769d2,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,112,Test,TestAutomaticRecoveryDoesNotRestartAHealthyUnchangedConnector,False,legacy-not-retrospectively-reviewed
 LEG-bde4cb76a241,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,127,Test,TestAutomaticRecoveryRefusesProviderFailureOrAddressRotation,False,legacy-not-retrospectively-reviewed
 LEG-ad532821c2d4,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,264,Test,TestAutomaticRecoveryRetriesInterruptedLocalReload,False,legacy-not-retrospectively-reviewed
-LEG-53f7d34be719,G,Go core / CLI / server,internal/app/tunnelservers_test.go,218,Test,TestMoveWritesTheNewServerAndKeepsTheAccount,False,legacy-not-retrospectively-reviewed
+LEG-53f7d34be719,G,Go core / CLI / server,internal/app/tunnelservers_test.go,281,Test,TestMoveWritesTheNewServerAndKeepsTheAccount,False,legacy-not-retrospectively-reviewed
 LEG-f861b1d7c736,G,Go core / CLI / server,internal/app/tunnelstatus_test.go,68,Test,TestTheTunnelReporterRecordsTransitionsNotEveryProbe,False,legacy-not-retrospectively-reviewed
 LEG-27677f31f3d4,G,Go core / CLI / server,internal/app/turnsender_test.go,258,Test,TestEveryDeliveryPathJournalsIt,False,legacy-not-retrospectively-reviewed
 LEG-19cda7dc228e,G,Go core / CLI / server,internal/app/update_test.go,127,Test,TestInstallScriptRelaunchesAppWithOpenN,False,legacy-not-retrospectively-reviewed
 LEG-574d36b2a89b,G,Go core / CLI / server,internal/app/uploadprivacy_test.go,15,Test,TestUploadWritersKeepPrivateModes,False,legacy-not-retrospectively-reviewed
-LEG-77f52af6f569,G,Go core / CLI / server,internal/artifact/store_test.go,126,Test,TestRepublishingUsesExactReferencesAndNewestRegisteredPath,False,legacy-not-retrospectively-reviewed
+LEG-77f52af6f569,G,Go core / CLI / server,internal/artifact/store_test.go,130,Test,TestRepublishingUsesExactReferencesAndNewestRegisteredPath,False,legacy-not-retrospectively-reviewed
 LEG-24f28a83daf7,G,Go core / CLI / server,internal/diag/access_test.go,93,Test,TestAccessRecordRejectsUnknownOperationsAndArbitraryTargets,False,legacy-not-retrospectively-reviewed
 LEG-73415a0352ca,G,Go core / CLI / server,internal/diag/access_test.go,155,Test,TestAccessSessionLocatorIsStructuredAndProjected,False,legacy-not-retrospectively-reviewed
 LEG-4be02b705e14,G,Go core / CLI / server,internal/diag/accessorigin_test.go,13,Test,TestHistoricalAccessOriginNeedsPositiveEvidenceAndDoesNotRewrite,False,legacy-not-retrospectively-reviewed
@@ -100,7 +100,7 @@ LEG-b1a5587f82bb,G,Go core / CLI / server,internal/dshfeed/feed_test.go,57,Test,
 LEG-a5986a80422d,G,Go core / CLI / server,internal/dshfeed/feed_test.go,119,Test,TestReconcileDoesNotAdvanceOnDisabledJournalOrImportOlderWebMessages,False,legacy-not-retrospectively-reviewed
 LEG-6797b781996e,G,Go core / CLI / server,internal/events/auditlog_test.go,17,Test,TestAuditActsReachTheLogWithoutTheirText,False,legacy-not-retrospectively-reviewed
 LEG-f77d69f19ac2,G,Go core / CLI / server,internal/events/messagesenders_test.go,73,Test,TestMessageSendersFollowRotationRewriteAndMissingJournal,False,legacy-not-retrospectively-reviewed
-LEG-99659c74b7cc,G,Go core / CLI / server,internal/hook/detach_test.go,39,Test,TestDetachedWorkerGetsThePayloadAfterTheHookExits,False,legacy-not-retrospectively-reviewed
+LEG-99659c74b7cc,G,Go core / CLI / server,internal/hook/detach_test.go,41,Test,TestDetachedWorkerGetsThePayloadAfterTheHookExits,False,legacy-not-retrospectively-reviewed
 LEG-4a64def14abd,G,Go core / CLI / server,internal/hook/launchhost_test.go,86,Test,TestDetachedWorkerReceivesFreshHostEnvironment,False,legacy-not-retrospectively-reviewed
 LEG-0a20f15d64cc,G,Go core / CLI / server,internal/hook/notifyicon_test.go,16,Test,TestNotifyAgentIcon,False,legacy-not-retrospectively-reviewed
 LEG-26f0c8142123,G,Go core / CLI / server,internal/hook/prompt_shape_test.go,44,Test,TestKimiPromptReachesTheGoalMarker,False,legacy-not-retrospectively-reviewed
@@ -165,9 +165,9 @@ LEG-f6599919d8d7,G,Go core / CLI / server,internal/knowledge/receipts_test.go,15
 LEG-66cc512dbdf3,G,Go core / CLI / server,internal/knowledge/receipts_test.go,326,Test,TestAtomicAppendFailureAndPartialLegacyTail,False,legacy-not-retrospectively-reviewed
 LEG-c5af1ca5c5e7,G,Go core / CLI / server,internal/knowledge/receipts_test.go,347,Test,TestCaptureDigestMismatchRefusesSettlement,False,legacy-not-retrospectively-reviewed
 LEG-c234a1ce7822,G,Go core / CLI / server,internal/launchhost/launchhost_test.go,120,Test,TestProcessReadOnlyRequestsNarrowMetadata,False,legacy-not-retrospectively-reviewed
-LEG-e8878c900ddb,G,Go core / CLI / server,internal/limits/limits_test.go,413,Test,TestTheLimitsCommandRunsInAnEmptyDirectoryOfItsOwn,False,legacy-not-retrospectively-reviewed
-LEG-794750637051,G,Go core / CLI / server,internal/limits/limits_test.go,923,Test,TestOnlyOneRefreshRunsAtATime,False,legacy-not-retrospectively-reviewed
-LEG-fda59f176539,G,Go core / CLI / server,internal/limits/limits_test.go,960,Test,TestAForcedRefreshTakesTheRunItWaitedFor,False,legacy-not-retrospectively-reviewed
+LEG-e8878c900ddb,G,Go core / CLI / server,internal/limits/limits_test.go,384,Test,TestTheLimitsCommandRunsInAnEmptyDirectoryOfItsOwn,False,legacy-not-retrospectively-reviewed
+LEG-794750637051,G,Go core / CLI / server,internal/limits/limits_test.go,877,Test,TestOnlyOneRefreshRunsAtATime,False,legacy-not-retrospectively-reviewed
+LEG-fda59f176539,G,Go core / CLI / server,internal/limits/limits_test.go,914,Test,TestAForcedRefreshTakesTheRunItWaitedFor,False,legacy-not-retrospectively-reviewed
 LEG-28048d8dbfea,G,Go core / CLI / server,internal/memdiag/server_test.go,162,Test,TestClosePreservesSubstitutedFile,False,legacy-not-retrospectively-reviewed
 LEG-1c90907f5eca,G,Go core / CLI / server,internal/mine/bounds_test.go,14,Test,TestTheLedgerBoundsItself,False,legacy-not-retrospectively-reviewed
 LEG-ab6d95a8dc5d,G,Go core / CLI / server,internal/mine/readers_test.go,53,Test,TestCodexReader,False,legacy-not-retrospectively-reviewed
@@ -191,22 +191,22 @@ LEG-6216dc04765e,G,Go core / CLI / server,internal/server/attach_flow_test.go,34
 LEG-9586890d355b,G,Go core / CLI / server,internal/server/attach_test.go,209,Test,TestAttach_LeavingAQuietPaneEndsItsTmuxClient,False,legacy-not-retrospectively-reviewed
 LEG-15be7b6d2905,G,Go core / CLI / server,internal/server/focusstatus_test.go,46,Test,TestUnsupportedFocusIsARefusalRatherThanAnOperationalError,False,legacy-not-retrospectively-reviewed
 LEG-6147f8559fe3,G,Browser,internal/server/web/activity.test.cjs,8,test,"browser activity tables match the phone labels, aliases and icon family",False,legacy-not-retrospectively-reviewed
-LEG-2775e91b17b6,G,Browser,internal/server/web/app.test.cjs,215,test,browser entry resolves every asset and API inside the same Mac path,False,legacy-not-retrospectively-reviewed
+LEG-2775e91b17b6,G,Browser,internal/server/web/app.test.cjs,222,test,browser entry resolves every asset and API inside the same Mac path,False,legacy-not-retrospectively-reviewed
 LEG-f091ef91ee97,G,Browser,internal/server/web/app.test.cjs,457,test,the browser costs characters with the phone's tmux-measured widths,False,legacy-not-retrospectively-reviewed
-LEG-188a56d517ad,G,Browser,internal/server/web/app.test.cjs,548,test,"the bar is two real buttons, and each does its own thing",False,legacy-not-retrospectively-reviewed
-LEG-867e608e0fae,G,Browser,internal/server/web/app.test.cjs,748,test,focus HTML preserves Chat before Terminal alongside the real tile controls,False,legacy-not-retrospectively-reviewed
+LEG-188a56d517ad,G,Browser,internal/server/web/app.test.cjs,555,test,"the bar is two real buttons, and each does its own thing",False,legacy-not-retrospectively-reviewed
+LEG-867e608e0fae,G,Browser,internal/server/web/app.test.cjs,755,test,focus HTML preserves Chat before Terminal alongside the real tile controls,False,legacy-not-retrospectively-reviewed
 LEG-a24ee8487c6a,G,Browser,internal/server/web/documents.test.cjs,7,test,browser document references and validation are generated from the App contract,False,legacy-not-retrospectively-reviewed
 LEG-dd62d73a080e,G,Browser,internal/server/web/reading.test.cjs,2,test,file+' follows its native model',True,legacy-not-retrospectively-reviewed
 LEG-25aecd2608d3,G,Browser,internal/server/web/reading.test.cjs,6,test,offline browser formatter and syntax reader retain complete inputs,False,legacy-not-retrospectively-reviewed
 LEG-beccbd42e1d4,G,Browser,internal/server/web/trace-model.test.cjs,74,test,the generated asset identifies the current canonical typed source,False,legacy-not-retrospectively-reviewed
-LEG-c815de5180bd,G,Go core / CLI / server,internal/server/webui_test.go,98,Test,TestWebChromeIsNotChineseOnly,False,legacy-not-retrospectively-reviewed
-LEG-8d452b57e7cd,G,Go core / CLI / server,internal/server/webui_test.go,210,Test,TestWebStatusBucketsCoverEverySection,False,legacy-not-retrospectively-reviewed
-LEG-05e3b0d8642f,G,Go core / CLI / server,internal/server/webui_test.go,246,Test,TestWebMarkupIsRelabelledForTheReader,False,legacy-not-retrospectively-reviewed
-LEG-7c8abc59a787,G,Go core / CLI / server,internal/server/webui_test.go,313,Test,TestWebStatusWordsFollowTheReader,False,legacy-not-retrospectively-reviewed
-LEG-69f8db02ec16,G,Go core / CLI / server,internal/servermode/guard_test.go,130,Test,TestGuardChargeFloor,False,legacy-not-retrospectively-reviewed
-LEG-354dcd4e833e,G,Go core / CLI / server,internal/servermode/guard_test.go,208,Test,TestGuardClearsTheOwnershipStampWhenItRestores,False,legacy-not-retrospectively-reviewed
-LEG-d23b417b1f12,G,Go core / CLI / server,internal/servermode/guard_test.go,304,Test,TestGuardKeepsEverythingWhenSleepIsNotBack,False,legacy-not-retrospectively-reviewed
-LEG-a0ab5111c4f5,G,Go core / CLI / server,internal/servermode/guard_test.go,342,Test,TestGuardCleansUpOnceSleepIsConfirmedBack,False,legacy-not-retrospectively-reviewed
+LEG-c815de5180bd,G,Go core / CLI / server,internal/server/webui_test.go,129,Test,TestWebChromeIsNotChineseOnly,False,legacy-not-retrospectively-reviewed
+LEG-8d452b57e7cd,G,Go core / CLI / server,internal/server/webui_test.go,241,Test,TestWebStatusBucketsCoverEverySection,False,legacy-not-retrospectively-reviewed
+LEG-05e3b0d8642f,G,Go core / CLI / server,internal/server/webui_test.go,277,Test,TestWebMarkupIsRelabelledForTheReader,False,legacy-not-retrospectively-reviewed
+LEG-7c8abc59a787,G,Go core / CLI / server,internal/server/webui_test.go,344,Test,TestWebStatusWordsFollowTheReader,False,legacy-not-retrospectively-reviewed
+LEG-69f8db02ec16,G,Go core / CLI / server,internal/servermode/guard_test.go,133,Test,TestGuardChargeFloor,False,legacy-not-retrospectively-reviewed
+LEG-354dcd4e833e,G,Go core / CLI / server,internal/servermode/guard_test.go,211,Test,TestGuardClearsTheOwnershipStampWhenItRestores,False,legacy-not-retrospectively-reviewed
+LEG-d23b417b1f12,G,Go core / CLI / server,internal/servermode/guard_test.go,307,Test,TestGuardKeepsEverythingWhenSleepIsNotBack,False,legacy-not-retrospectively-reviewed
+LEG-a0ab5111c4f5,G,Go core / CLI / server,internal/servermode/guard_test.go,345,Test,TestGuardCleansUpOnceSleepIsConfirmedBack,False,legacy-not-retrospectively-reviewed
 LEG-6c164e9f482f,G,Go core / CLI / server,internal/servermode/privileged_test.go,55,Test,TestInstallPayloadReproducesTheGuardExactly,False,legacy-not-retrospectively-reviewed
 LEG-1f3d71fb8aea,G,Go core / CLI / server,internal/state/privateappend_test.go,9,Test,TestPrivateAppendNarrowsOwnedFilesAndRejectsSymlinks,False,legacy-not-retrospectively-reviewed
 LEG-067c12754ea2,G,Go core / CLI / server,internal/state/privateio_test.go,48,Test,TestPrivateIOKeepsInodesFlagsAndForeignModes,False,legacy-not-retrospectively-reviewed
@@ -231,7 +231,7 @@ LEG-9e9f508dc69a,G,Go core / CLI / server,internal/userservice/service_test.go,5
 LEG-b62962745e7c,G,Go core / CLI / server,internal/userservice/service_test.go,99,Test,TestLaunchdRetainsExistingPlistContract,False,legacy-not-retrospectively-reviewed
 LEG-cb98946c10d3,G,Go core / CLI / server,internal/userservice/service_test.go,137,Test,TestServiceDescriptorsPrepareManagedCapturePrivately,False,legacy-not-retrospectively-reviewed
 LEG-3bdc2df08ae7,G,Go core / CLI / server,internal/userservice/systemd_integration_test.go,15,Test,TestSystemdUserManagerLifecycle,False,legacy-not-retrospectively-reviewed
-LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,287,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
+LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,293,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
 MAP-b7861a3a01d5,G,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,14,reviewed-selector,gated(,False,DG-001
 MAP-38c67a93a00d,G,RN / mobile harness,mobileapp/e2e/capture/knowledge-shot.test.ts,13,reviewed-selector,gated(,False,DG-001
 MAP-836da7d1fbb2,G,RN / mobile harness,mobileapp/e2e/diagnostics/ipad-keys-probe.test.ts,11,reviewed-selector,gated(,False,DG-001
@@ -331,20 +331,20 @@ LEG-33a0a88de46d,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py
 LEG-0edbc8948679,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,77,unittest,test_preparation_accepts_only_a_real_annotated_tag_at_green_source,True,legacy-not-retrospectively-reviewed
 LEG-ef1a953aae6e,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,104,unittest,test_upload_rechecks_publication_ci_cli_and_remote_tag,True,legacy-not-retrospectively-reviewed
 LEG-682222d4dc82,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,120,unittest,test_workflow_moves_release_gate_before_upload_without_moving_protection,False,legacy-not-retrospectively-reviewed
-LEG-571dca2a56ba,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,131,unittest,test_fast_archive_waits_read_only_for_cli_without_rebuilding,False,legacy-not-retrospectively-reviewed
-LEG-439c473e148a,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,155,unittest,test_pending_and_failed_cli_do_not_publish_or_poll_forever,True,legacy-not-retrospectively-reviewed
-LEG-589e32e3d5bc,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,168,unittest,test_all_three_ad_hoc_profiles_supported,False,legacy-not-retrospectively-reviewed
-LEG-f82907433506,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,174,unittest,test_der_scalars_preserve_boolean_types_and_long_lengths,False,legacy-not-retrospectively-reviewed
-LEG-c14e84ceb5aa,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,180,unittest,test_malformed_or_unknown_der_fails_without_echoing_payload,True,legacy-not-retrospectively-reviewed
-LEG-199899b2477d,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,194,unittest,test_exported_app_groups_require_profile_authorization,True,legacy-not-retrospectively-reviewed
-LEG-7353e7301519,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,208,unittest,test_export_reads_der_and_rejects_debuggable_signed_extensions,True,legacy-not-retrospectively-reviewed
-LEG-a329eed0559c,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,252,unittest,test_wrong_team_bundle_or_expired_profile_rejected,True,legacy-not-retrospectively-reviewed
-LEG-4edda06f5522,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,262,unittest,test_store_enterprise_or_empty_device_profiles_rejected,True,legacy-not-retrospectively-reviewed
-LEG-c5455c640f14,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,267,unittest,test_preflight_missing_fields_has_names_not_values,False,legacy-not-retrospectively-reviewed
-LEG-e89c5f128526,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,274,unittest,test_preflight_requires_dedicated_uploader_key,False,legacy-not-retrospectively-reviewed
-LEG-609dc934d9fa,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,286,unittest,test_recovery_allowlist_excludes_credentials_profiles_and_symlinks,False,legacy-not-retrospectively-reviewed
-LEG-ac53f83ea401,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,297,unittest,test_failed_child_output_never_echoed,False,legacy-not-retrospectively-reviewed
-LEG-9a046471ca6c,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,304,unittest,test_sealing_uses_recipient_and_excludes_secret_files,False,legacy-not-retrospectively-reviewed
+LEG-571dca2a56ba,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,145,unittest,test_fast_archive_waits_read_only_for_cli_without_rebuilding,False,legacy-not-retrospectively-reviewed
+LEG-439c473e148a,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,169,unittest,test_pending_and_failed_cli_do_not_publish_or_poll_forever,True,legacy-not-retrospectively-reviewed
+LEG-589e32e3d5bc,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,182,unittest,test_all_three_ad_hoc_profiles_supported,False,legacy-not-retrospectively-reviewed
+LEG-f82907433506,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,188,unittest,test_der_scalars_preserve_boolean_types_and_long_lengths,False,legacy-not-retrospectively-reviewed
+LEG-c14e84ceb5aa,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,194,unittest,test_malformed_or_unknown_der_fails_without_echoing_payload,True,legacy-not-retrospectively-reviewed
+LEG-199899b2477d,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,208,unittest,test_exported_app_groups_require_profile_authorization,True,legacy-not-retrospectively-reviewed
+LEG-7353e7301519,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,222,unittest,test_export_reads_der_and_rejects_debuggable_signed_extensions,True,legacy-not-retrospectively-reviewed
+LEG-a329eed0559c,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,266,unittest,test_wrong_team_bundle_or_expired_profile_rejected,True,legacy-not-retrospectively-reviewed
+LEG-4edda06f5522,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,276,unittest,test_store_enterprise_or_empty_device_profiles_rejected,True,legacy-not-retrospectively-reviewed
+LEG-c5455c640f14,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,281,unittest,test_preflight_missing_fields_has_names_not_values,False,legacy-not-retrospectively-reviewed
+LEG-e89c5f128526,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,288,unittest,test_preflight_requires_dedicated_uploader_key,False,legacy-not-retrospectively-reviewed
+LEG-609dc934d9fa,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,300,unittest,test_recovery_allowlist_excludes_credentials_profiles_and_symlinks,False,legacy-not-retrospectively-reviewed
+LEG-ac53f83ea401,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,311,unittest,test_failed_child_output_never_echoed,False,legacy-not-retrospectively-reviewed
+LEG-9a046471ca6c,G,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,318,unittest,test_sealing_uses_recipient_and_excludes_secret_files,False,legacy-not-retrospectively-reviewed
 LEG-abad73054d8d,G,RN / mobile harness,mobileapp/scripts/release_preflight_test.py,46,unittest,test_explicit_version_without_tag_and_independent_android_notes,False,legacy-not-retrospectively-reviewed
 LEG-cee15ef15a56,G,RN / mobile harness,mobileapp/scripts/release_preflight_test.py,59,unittest,test_legacy_tag_ignores_android_namespace,False,legacy-not-retrospectively-reviewed
 LEG-7a0303bf4920,G,RN / mobile harness,mobileapp/scripts/release_preflight_test.py,64,unittest,test_public_commit_identity_guard_redacts_rejected_addresses,True,legacy-not-retrospectively-reviewed
@@ -393,7 +393,7 @@ LEG-7d9d736a19c0,G,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test
 LEG-246bb7d75d82,G,RN / mobile harness,mobileapp/src/ui/SettingsRow.test.tsx,77,test,Needs you and Finished are inset under Push notifications,False,legacy-not-retrospectively-reviewed
 LEG-9912d4966a87,G,RN / mobile harness,mobileapp/src/ui/TimeSeparator.test.tsx,43,test,takes no palette,False,legacy-not-retrospectively-reviewed
 LEG-b0713c20fdb5,G,RN / mobile harness,mobileapp/src/ui/paneLines.test.ts,55,test,parseAnsi is called only where the renderer owns the normalization,False,legacy-not-retrospectively-reviewed
-LEG-d961adf7f844,G,Worker,relay-worker/src/index.test.ts,99,test,actual Worker requests match the shared Go/Worker APNs contract,False,legacy-not-retrospectively-reviewed
+LEG-d961adf7f844,G,Worker,relay-worker/src/index.test.ts,121,test,actual Worker requests match the shared Go/Worker APNs contract,False,legacy-not-retrospectively-reviewed
 LEG-ab574333cbac,G,Go core / CLI / server,relay/apns_contract_test.go,20,Test,TestSharedAPNSContract,False,legacy-not-retrospectively-reviewed
 LEG-4832b59a1b49,G,Go core / CLI / server,relay/fcm_test.go,22,Test,TestFCMContract,False,legacy-not-retrospectively-reviewed
 LEG-efd03aa8174a,G,CI / tooling,scripts/android_ci_package_test.py,18,unittest,test_same_package_and_failed_only_rerun,False,legacy-not-retrospectively-reviewed
@@ -426,28 +426,28 @@ LEG-c77bc44423da,G,CI / tooling,scripts/check_private_source_test.py,48,unittest
 LEG-3a0cbcd63152,G,CI / tooling,scripts/check_private_source_test.py,55,unittest,test_private_filenames_fail_without_repeating_the_name_in_diagnostics,False,legacy-not-retrospectively-reviewed
 LEG-36acddae2fe2,G,CI / tooling,scripts/check_private_source_test.py,63,unittest,test_unreadable_source_fails_and_exception_text_never_reaches_output,False,legacy-not-retrospectively-reviewed
 LEG-046c8bb3bdbc,G,CI / tooling,scripts/check_private_source_test.py,71,unittest,test_wrapper_clears_private_environment_before_build_or_spec_helpers,False,legacy-not-retrospectively-reviewed
-MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
-MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
-MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,102,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003"
+MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
+MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
+MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,256,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
 LEG-bb0f4dd7bc8b,G,CI / tooling,scripts/ci_test.py,35,unittest,test_docs_only_and_mixed_changes,False,legacy-not-retrospectively-reviewed
-LEG-5e8793132c96,G,CI / tooling,scripts/ci_test.py,106,unittest,test_shared_or_unknown_impact_is_full,True,legacy-not-retrospectively-reviewed
-LEG-7bbcfe8992be,G,CI / tooling,scripts/ci_test.py,117,unittest,test_recognized_modules_include_consumers,False,legacy-not-retrospectively-reviewed
-LEG-bbdfd85a9000,G,CI / tooling,scripts/ci_test.py,136,unittest,test_nul_parser_preserves_names_and_old_rename_path,True,legacy-not-retrospectively-reviewed
-LEG-30f2f4661935,G,CI / tooling,scripts/ci_test.py,145,unittest,test_actual_git_rename_deletion_and_symlink,False,legacy-not-retrospectively-reviewed
-LEG-a0a184955335,G,CI / tooling,scripts/ci_test.py,171,unittest,test_missing_refs_force_full_cli_outputs,False,legacy-not-retrospectively-reviewed
-LEG-513d57a7489a,G,CI / tooling,scripts/ci_test.py,182,unittest,test_workflow_jobs_cannot_grow_outside_aggregation,False,legacy-not-retrospectively-reviewed
-LEG-1f71c99fb4dc,G,CI / tooling,scripts/ci_test.py,194,unittest,test_unsigned_ios_preserves_arm64_target_and_verifies_products,False,legacy-not-retrospectively-reviewed
-LEG-2514a184abce,G,CI / tooling,scripts/ci_test.py,206,unittest,test_android_package_is_built_once_and_both_devices_use_its_output,False,legacy-not-retrospectively-reviewed
-LEG-76200ceafcf2,G,CI / tooling,scripts/ci_test.py,264,unittest,test_docs_can_skip_heavy_jobs_but_require_quality,False,legacy-not-retrospectively-reviewed
-LEG-ecfb4bf818ba,G,CI / tooling,scripts/ci_test.py,270,unittest,test_missing_skipped_failed_cancelled_required_job_never_green,True,legacy-not-retrospectively-reviewed
-LEG-252965413bf3,G,CI / tooling,scripts/ci_test.py,289,unittest,test_bad_plans_or_unselected_failure_are_rejected,False,legacy-not-retrospectively-reviewed
-LEG-8a6a845c7484,G,CI / tooling,scripts/ci_test.py,299,unittest,test_mac_host_keeps_both_architectures_and_native_checks,False,legacy-not-retrospectively-reviewed
+LEG-5e8793132c96,G,CI / tooling,scripts/ci_test.py,215,unittest,test_shared_or_unknown_impact_is_full,True,legacy-not-retrospectively-reviewed
+LEG-7bbcfe8992be,G,CI / tooling,scripts/ci_test.py,226,unittest,test_recognized_modules_include_consumers,False,legacy-not-retrospectively-reviewed
+LEG-bbdfd85a9000,G,CI / tooling,scripts/ci_test.py,245,unittest,test_nul_parser_preserves_names_and_old_rename_path,True,legacy-not-retrospectively-reviewed
+LEG-30f2f4661935,G,CI / tooling,scripts/ci_test.py,254,unittest,test_actual_git_rename_deletion_and_symlink,False,legacy-not-retrospectively-reviewed
+LEG-a0a184955335,G,CI / tooling,scripts/ci_test.py,280,unittest,test_missing_refs_force_full_cli_outputs,False,legacy-not-retrospectively-reviewed
+LEG-513d57a7489a,G,CI / tooling,scripts/ci_test.py,291,unittest,test_workflow_jobs_cannot_grow_outside_aggregation,False,legacy-not-retrospectively-reviewed
+LEG-1f71c99fb4dc,G,CI / tooling,scripts/ci_test.py,303,unittest,test_unsigned_ios_preserves_arm64_target_and_verifies_products,False,legacy-not-retrospectively-reviewed
+LEG-2514a184abce,G,CI / tooling,scripts/ci_test.py,315,unittest,test_android_package_is_built_once_and_both_devices_use_its_output,False,legacy-not-retrospectively-reviewed
+LEG-76200ceafcf2,G,CI / tooling,scripts/ci_test.py,373,unittest,test_docs_can_skip_heavy_jobs_but_require_quality,False,legacy-not-retrospectively-reviewed
+LEG-ecfb4bf818ba,G,CI / tooling,scripts/ci_test.py,379,unittest,test_missing_skipped_failed_cancelled_required_job_never_green,True,legacy-not-retrospectively-reviewed
+LEG-252965413bf3,G,CI / tooling,scripts/ci_test.py,398,unittest,test_bad_plans_or_unselected_failure_are_rejected,False,legacy-not-retrospectively-reviewed
+LEG-8a6a845c7484,G,CI / tooling,scripts/ci_test.py,408,unittest,test_mac_host_keeps_both_architectures_and_native_checks,False,legacy-not-retrospectively-reviewed
 LEG-28f4d1551b14,G,CI / tooling,scripts/ci_test.py,282,unittest,test_ios_delivery_pins_the_same_arm_toolchain_and_keeps_protection,False,legacy-not-retrospectively-reviewed
-MAP-abc39513e700,G,CI / tooling,scripts/ci_test.py,91,reviewed-selector,test_WFH_002_mobile_release_metadata_and_web_shared_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
-MAP-871c9155622c,G,CI / tooling,scripts/ci_test.py,317,reviewed-selector,test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
-MAP-9986bcf32af7,G,CI / tooling,scripts/ci_test.py,78,reviewed-selector,test_RWN_002_release_source_guard_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
-MAP-a24f6708dac6,G,CI / tooling,scripts/ci_test.py,83,reviewed-selector,test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
-MAP-3aa7ae8dc30b,G,CI / tooling,scripts/ci_test.py,349,reviewed-selector,test_ENG_001_workflow_timeouts_and_design_gates,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001"
+MAP-abc39513e700,G,CI / tooling,scripts/ci_test.py,91,reviewed-selector,test_WFH_002_mobile_release_metadata_and_web_shared_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
+MAP-871c9155622c,G,CI / tooling,scripts/ci_test.py,426,reviewed-selector,test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
+MAP-9986bcf32af7,G,CI / tooling,scripts/ci_test.py,78,reviewed-selector,test_RWN_002_release_source_guard_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
+MAP-a24f6708dac6,G,CI / tooling,scripts/ci_test.py,83,reviewed-selector,test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
+MAP-3aa7ae8dc30b,G,CI / tooling,scripts/ci_test.py,458,reviewed-selector,test_ENG_001_workflow_timeouts_and_design_gates,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
 LEG-0a1ce627fdd1,G,CI / tooling,scripts/install_platform_test.py,70,unittest,test_linux_archives_install_without_any_mac_application,True,legacy-not-retrospectively-reviewed
 LEG-8ccffb001b09,G,CI / tooling,scripts/install_platform_test.py,80,unittest,test_checksum_failure_never_installs,False,legacy-not-retrospectively-reviewed
 LEG-c81cb29009cc,G,CI / tooling,scripts/install_platform_test.py,86,unittest,test_existing_optional_client_is_updated_only_by_capable_release,True,legacy-not-retrospectively-reviewed
@@ -455,10 +455,10 @@ LEG-d7e7f47e97bb,G,CI / tooling,scripts/install_platform_test.py,96,unittest,tes
 LEG-0a6c8a046a0f,G,CI / tooling,scripts/install_platform_test.py,103,unittest,test_other_platform_is_refused_before_downloading,False,legacy-not-retrospectively-reviewed
 LEG-570b7a9ee467,G,CI / tooling,scripts/linux_ci_test.py,48,unittest,test_stopped_user_manager_does_not_mask_runtime_result,True,legacy-not-retrospectively-reviewed
 LEG-a53309dd85f9,G,CI / tooling,scripts/linux_ci_test.py,54,unittest,test_account_cleanup_failure_is_visible_without_hiding_test_failure,True,legacy-not-retrospectively-reviewed
-LEG-1c37868105a8,G,CI / tooling,scripts/mac_widget_test.py,12,unittest,test_only_parent_retains_automation_and_only_extension_is_sandboxed,False,legacy-not-retrospectively-reviewed
-LEG-febffd578225,G,CI / tooling,scripts/mac_widget_test.py,22,unittest,test_unsigned_build_cannot_claim_shared_access_and_invalid_team_is_rejected,False,legacy-not-retrospectively-reviewed
-LEG-d167c20547cb,G,CI / tooling,scripts/mac_widget_test.py,30,unittest,test_bundle_builder_signs_extension_before_parent_and_cli_has_no_group,False,legacy-not-retrospectively-reviewed
-LEG-9a3985909f06,G,CI / tooling,scripts/mac_widget_test.py,40,unittest,test_extension_has_no_cli_or_credentials_path,False,legacy-not-retrospectively-reviewed
+LEG-1c37868105a8,G,CI / tooling,scripts/mac_widget_test.py,15,unittest,test_only_parent_retains_automation_and_only_extension_is_sandboxed,False,legacy-not-retrospectively-reviewed
+LEG-febffd578225,G,CI / tooling,scripts/mac_widget_test.py,25,unittest,test_unsigned_build_cannot_claim_shared_access_and_invalid_team_is_rejected,False,legacy-not-retrospectively-reviewed
+LEG-d167c20547cb,G,CI / tooling,scripts/mac_widget_test.py,33,unittest,test_bundle_builder_signs_extension_before_parent_and_cli_has_no_group,False,legacy-not-retrospectively-reviewed
+LEG-9a3985909f06,G,CI / tooling,scripts/mac_widget_test.py,43,unittest,test_extension_has_no_cli_or_credentials_path,False,legacy-not-retrospectively-reviewed
 LEG-a511cc81c48e,G,CI / tooling,scripts/macos_notarize_test.py,28,unittest,test_success_submits_once_and_validates,False,legacy-not-retrospectively-reviewed
 LEG-41e8aec5acea,G,CI / tooling,scripts/macos_notarize_test.py,35,unittest,test_transport_loss_retries_only_ticket_not_submission,False,legacy-not-retrospectively-reviewed
 LEG-4fcafca53ce2,G,CI / tooling,scripts/macos_notarize_test.py,42,unittest,test_api_key_arguments_preserve_paths_without_shell_splitting,False,legacy-not-retrospectively-reviewed
@@ -477,22 +477,22 @@ LEG-5b4f0466d8be,G,CI / tooling,scripts/macos_release_artifact_test.py,76,unitte
 LEG-00e8674df08f,G,CI / tooling,scripts/macos_release_artifact_test.py,87,unittest,test_staging_does_not_replace_an_existing_build,False,legacy-not-retrospectively-reviewed
 LEG-2c4103097c81,G,CI / tooling,scripts/macos_release_artifact_test.py,106,unittest,test_builds_overlap_but_publication_and_mirror_wait_for_all_successes,False,legacy-not-retrospectively-reviewed
 MAP-bdae33b97993,G,CI / tooling,scripts/macos_release_artifact_test.py,91,reviewed-selector,test_staging_refuses_managed_state_alias,False,STOR-005
-MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,71,reviewed-selector,def validate_tag_notes(,False,RWN-001
-MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,144,reviewed-selector,def resolve(,False,RWN-001
+MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,73,reviewed-selector,def validate_tag_notes(,False,"RWN-001,ARP-002"
+MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,195,reviewed-selector,def resolve(,False,"RWN-001,ARP-002"
 LEG-f25be4639f14,G,CI / tooling,scripts/macos_release_source_test.py,48,unittest,test_exact_product_is_separate_from_workflow_definition,False,legacy-not-retrospectively-reviewed
 LEG-df83a87677f8,G,CI / tooling,scripts/macos_release_source_test.py,53,unittest,test_normal_tag_and_snapshot_do_not_fetch_recovery_authority,False,legacy-not-retrospectively-reviewed
-LEG-024e8902532b,G,CI / tooling,scripts/macos_release_source_test.py,108,unittest,test_dispatch_identity_branch_and_tag_cannot_inject_source,True,legacy-not-retrospectively-reviewed
-LEG-3ec53d8da2ff,G,CI / tooling,scripts/macos_release_source_test.py,114,unittest,test_moved_main_lightweight_tag_or_wrong_annotated_target_refused,True,legacy-not-retrospectively-reviewed
-LEG-d287d08892e1,G,CI / tooling,scripts/macos_release_source_test.py,123,unittest,test_both_latest_product_and_definition_main_ci_required,True,legacy-not-retrospectively-reviewed
-LEG-7d91fb17352f,G,CI / tooling,scripts/macos_release_source_test.py,131,unittest,test_cli_assets_and_current_stable_release_required,True,legacy-not-retrospectively-reviewed
-LEG-0f5c2d90cdb7,G,CI / tooling,scripts/macos_release_source_test.py,139,unittest,test_existing_mac_is_not_rebuilt,False,legacy-not-retrospectively-reviewed
-LEG-6e59738888f6,G,CI / tooling,scripts/macos_release_source_test.py,144,unittest,test_newer_failed_cli_cannot_reuse_old_success,False,legacy-not-retrospectively-reviewed
-LEG-7398b7442e11,G,CI / tooling,scripts/macos_release_source_test.py,148,unittest,test_wrong_cli_source_run_failure_or_successful_mac_refused,True,legacy-not-retrospectively-reviewed
-LEG-4581141dbca6,G,CI / tooling,scripts/macos_release_source_test.py,155,unittest,test_recovery_publication_requires_independent_staple_and_all_jobs,True,legacy-not-retrospectively-reviewed
-LEG-5b769fb296e9,G,CI / tooling,scripts/macos_release_source_test.py,169,unittest,test_publication_is_bound_to_its_reviewed_definition_if_main_advances,False,legacy-not-retrospectively-reviewed
-LEG-5aad5158d068,G,CI / tooling,scripts/macos_release_source_test.py,174,unittest,test_definition_and_product_cannot_be_swapped_at_publication,False,legacy-not-retrospectively-reviewed
-LEG-49bb706f9b27,G,CI / tooling,scripts/macos_release_source_test.py,179,unittest,test_attach_is_idempotent_only_for_identical_published_bytes,False,legacy-not-retrospectively-reviewed
-MAP-ce8ff863ddc5,G,CI / tooling,scripts/macos_release_source_test.py,69,reviewed-selector,test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks,False,RWN-001
+LEG-024e8902532b,G,CI / tooling,scripts/macos_release_source_test.py,171,unittest,test_dispatch_identity_branch_and_tag_cannot_inject_source,True,legacy-not-retrospectively-reviewed
+LEG-3ec53d8da2ff,G,CI / tooling,scripts/macos_release_source_test.py,177,unittest,test_moved_main_lightweight_tag_or_wrong_annotated_target_refused,True,legacy-not-retrospectively-reviewed
+LEG-d287d08892e1,G,CI / tooling,scripts/macos_release_source_test.py,186,unittest,test_both_latest_product_and_definition_main_ci_required,True,legacy-not-retrospectively-reviewed
+LEG-7d91fb17352f,G,CI / tooling,scripts/macos_release_source_test.py,194,unittest,test_cli_assets_and_current_stable_release_required,True,legacy-not-retrospectively-reviewed
+LEG-0f5c2d90cdb7,G,CI / tooling,scripts/macos_release_source_test.py,202,unittest,test_existing_mac_is_not_rebuilt,False,legacy-not-retrospectively-reviewed
+LEG-6e59738888f6,G,CI / tooling,scripts/macos_release_source_test.py,207,unittest,test_newer_failed_cli_cannot_reuse_old_success,False,legacy-not-retrospectively-reviewed
+LEG-7398b7442e11,G,CI / tooling,scripts/macos_release_source_test.py,211,unittest,test_wrong_cli_source_run_failure_or_successful_mac_refused,True,legacy-not-retrospectively-reviewed
+LEG-4581141dbca6,G,CI / tooling,scripts/macos_release_source_test.py,218,unittest,test_recovery_publication_requires_independent_staple_and_all_jobs,True,legacy-not-retrospectively-reviewed
+LEG-5b769fb296e9,G,CI / tooling,scripts/macos_release_source_test.py,232,unittest,test_publication_is_bound_to_its_reviewed_definition_if_main_advances,False,legacy-not-retrospectively-reviewed
+LEG-5aad5158d068,G,CI / tooling,scripts/macos_release_source_test.py,237,unittest,test_definition_and_product_cannot_be_swapped_at_publication,False,legacy-not-retrospectively-reviewed
+LEG-49bb706f9b27,G,CI / tooling,scripts/macos_release_source_test.py,242,unittest,test_attach_is_idempotent_only_for_identical_published_bytes,False,legacy-not-retrospectively-reviewed
+MAP-ce8ff863ddc5,G,CI / tooling,scripts/macos_release_source_test.py,132,reviewed-selector,test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks,False,"RWN-001,ARP-002"
 MAP-176254a5b730,G,reviewed implementation,scripts/openspec_check.py,8,reviewed-selector,COMMAND,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
 MAP-878d29975287,G,reviewed implementation,scripts/openspec_check.py,9,reviewed-selector,LEGACY_PROSE_LEN_WARNING,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
 MAP-ab19978fc91f,G,reviewed implementation,scripts/openspec_check.py,15,reviewed-selector,blocking_issues,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"

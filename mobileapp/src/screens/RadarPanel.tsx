@@ -13,12 +13,12 @@ import {canReadConversation} from '../api/types';
 // alert banner. Status language mirrors the menu-bar app.
 
 import React, {useEffect, useRef, useState} from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, Text, TouchableOpacity, useWindowDimensions, View} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {HoverPressable} from '../ui/HoverPressable';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {Alert as AlertType, SectionKey} from '../api/types';
+import {SectionKey} from '../api/types';
 import type {ServerMode} from '../api/types';
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
@@ -45,6 +45,7 @@ import {SIcon} from '../ui/SettingsIcons';
 import {NewSessionAction} from '../ui/NewSessionAction';
 import {TestIds} from '../constants/testIds';
 import {RADAR_COLLAPSED_KEY} from '../state/uiState';
+import {radarTitleLayout} from './radarHeader';
 
 const COLLAPSED_KEY = RADAR_COLLAPSED_KEY;
 
@@ -86,7 +87,7 @@ export function RadarPanel({
   // cannot linger after a refresh replaces the list.
   const [followAgent, setFollowAgent] = useState<Agent | null>(null);
   const [sheetAgent, setSheetAgent] = useState<Agent | null>(null);
-  const {agents, conn, lastUpdated, banner, dismissBanner, refresh, isGuest, shareStale, client, serverModeRev = 0, read} = useAgents();
+  const {agents, conn, lastUpdated, refresh, isGuest, shareStale, client, serverModeRev = 0, read} = useAgents();
   const {t, pal, lang, mac} = useApp();
   const listRead = read ?? {hasValue: false, refreshing: conn === 'connecting', error: conn === 'unauthorized' ? 'access' as const : conn === 'offline' ? 'failed' as const : null};
   const pullOwner = useRef<object | null>(null);
@@ -219,6 +220,14 @@ export function RadarPanel({
   // So on that shell the name takes a line of its own and the controls sit under it,
   // right-aligned — the shape an iPadOS sidebar uses anyway.
   const stacked = !!sidebar;
+  const {width: windowWidth, fontScale} = useWindowDimensions();
+  const titleText = demoChrome && !Debug.shotMode ? (lang === 'zh' ? '演示' : 'Demo') : mac?.name || 'gtmux';
+  const titleLayout = radarTitleLayout(titleText, {
+    sidebar,
+    reconnecting: String(conn) === 'reconnecting',
+    windowWidth,
+    fontScale,
+  });
   const Header = (
     <View style={styles.header}>
       <View style={[styles.headerTop, stacked && styles.headerStacked]}>
@@ -236,10 +245,20 @@ export function RadarPanel({
             disabled={!!demoChrome}
             onPress={() => navigation?.navigate('Servers')}
             hitSlop={titleHit}>
-            {/* A sidebar title is a size down from a screen title, and the smaller size
-                also carries a few more characters of a long machine name. */}
-            <ChromeText style={[styles.brand, sidebar && styles.brandNarrow, {color: pal.fg}]} numberOfLines={1}>
-              {demoChrome && !Debug.shotMode ? (lang === 'zh' ? '演示' : 'Demo') : mac?.name || 'gtmux'}
+            {/* Adaptive title sizing: fits medium-long machine names on one line, then
+                wraps cleanly into two compact lines inside the 40pt button height with
+                middle ellipsis so distinguishing suffixes stay readable. */}
+            <ChromeText
+              style={[
+                styles.brand,
+                sidebar && styles.brandNarrow,
+                {fontSize: titleLayout.fontSize, lineHeight: titleLayout.lineHeight, color: pal.fg},
+              ]}
+              numberOfLines={titleLayout.numberOfLines}
+              ellipsizeMode={titleLayout.ellipsizeMode}
+              adjustsFontSizeToFit={titleLayout.adjustsFontSizeToFit}
+              minimumFontScale={titleLayout.minimumFontScale}>
+              {titleText}
             </ChromeText>
             {!demoChrome && (
               <View style={styles.chevron} testID="radar-switch-chevron">
@@ -350,7 +369,6 @@ export function RadarPanel({
   const cachedAccess = listRead.error === 'access' || conn === 'unauthorized';
   return (
     <Root style={[styles.safe, {backgroundColor: pal.bg}]} {...rootProps} testID={TestIds.radar.screen}>
-      {banner && <Banner alert={banner} t={t} onClose={dismissBanner} />}
       {cachedIssue && <OfflineBanner serverName={mac?.name} lastUpdated={lastUpdated} lang={lang} pal={pal}
         kind={listRead.error ?? (cachedAccess ? 'access' : 'offline')} isGuest={isGuest}
         retrying={!cachedAccess && refreshing}
@@ -488,23 +506,6 @@ function ConnDot({conn, t, lang, awake}: any) {
   );
 }
 
-function Banner({alert, t, onClose}: {alert: AlertType; t: any; onClose: () => void}) {
-  const isWaiting = alert.kind === 'waiting';
-  const verb = isWaiting ? t('alertWaiting') : t('alertDone');
-  const name = alert.agent || t('anAgent');
-  return (
-    <TouchableOpacity
-      onPress={onClose}
-      activeOpacity={0.9}
-      style={[styles.banner, {backgroundColor: isWaiting ? StatusColor.waiting : StatusColor.idle}]}>
-      <ChromeText style={styles.bannerText} numberOfLines={1}>
-        {name} {verb}
-        {alert.task ? ` · ${alert.task}` : ''}
-      </ChromeText>
-    </TouchableOpacity>
-  );
-}
-
 // The title's target reaches left over the connection dot before the name.
 const titleHit = {top: 10, bottom: 10, left: 22, right: 10};
 
@@ -512,10 +513,10 @@ const styles = StyleSheet.create({
   safe: {flex: 1},
   header: {paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4},
   headerTop: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  titleRun: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, marginRight: 8},
-  serverChip: {flexDirection: 'row', alignItems: 'center', flexShrink: 1},
-  chevron: {marginLeft: 4, marginTop: 2},
-  brand: {fontSize: 22, fontWeight: '800', flexShrink: 1},
+  titleRun: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0, marginRight: 4},
+  serverChip: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0},
+  chevron: {marginLeft: 3, marginTop: 1, flexShrink: 0},
+  brand: {fontSize: 20, fontWeight: '800', flexShrink: 1},
   brandNarrow: {fontSize: 18},
   headerRight: {flexDirection: 'row', alignItems: 'center'},
   // the sidebar's two-line header: name on one line, controls under it

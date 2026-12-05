@@ -14,6 +14,8 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
+	"github.com/chenchaoyi/gtmux/internal/state"
+	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
 
 // Handing THIS pane to the agent, when `gtmux hq` is running in it.
@@ -42,6 +44,28 @@ const briefWatchBudget = 3 * time.Minute
 // briefPaneFlag is the hidden flag that runs the detached half.
 const briefPaneFlag = "--brief-pane"
 
+// briefPreFrameEnv carries the pre-launch frame hash to the detached briefing
+// watcher so WaitAgentReadyAfter rejects untouched scrollback from a prior session.
+const briefPreFrameEnv = "GTMUX_HQ_BRIEF_PREFRAME"
+
+const (
+	briefLockRetryBudget   = 15 * time.Second
+	briefLockRetryInterval = 500 * time.Millisecond
+)
+
+// clearStaleTurnMarkers removes orphaned active/waiting markers for a pane that
+// has already returned to a bare shell before launching a fresh HQ agent there.
+// An agent exited mid-turn without firing Stop/SessionEnd otherwise leaves a
+// stale active/<pane> marker that traps the new session in permanent working/busy
+// state and blocks all automatic wakes.
+func clearStaleTurnMarkers(pane string) {
+	if pane == "" {
+		return
+	}
+	state.Remove(state.ActivePath(pane))
+	state.Remove(state.WaitingPath(pane))
+}
+
 // startsInOwnPane reports whether pane is the pane this command is running in.
 func startsInOwnPane(pane string) bool {
 	own := ownPane()
@@ -56,6 +80,7 @@ func startsInOwnPane(pane string) bool {
 // It returns only when the hand-over could not happen at all, and then it says so and
 // names the command, because the one thing it must not do is type into this terminal.
 func startHQHere(pane, rawCmd, dir string) int {
+	clearStaleTurnMarkers(pane)
 	startBriefWatcher(pane, rawCmd)
 	shellCmd := hereCommand(rawCmd, dir)
 	err := execInShell(shellCmd)
@@ -104,6 +129,11 @@ func startBriefWatcher(pane, rawCmd string) bool {
 	}
 	c := exec.Command(exe, briefWatcherArgs(pane, rawCmd)...)
 	c.Dir = ownDir()
+	env := os.Environ()
+	if preFrame := dispatchbridge.FrameHash(tmux.CaptureFull(pane)); preFrame != "" {
+		env = append(env, briefPreFrameEnv+"="+preFrame)
+	}
+	c.Env = env
 	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // outlives this process's exec
 	if err := c.Start(); err != nil {
 		return false
@@ -134,22 +164,53 @@ func briefPaneWorker(pane, agentCmd string) int {
 		return 0
 	}
 	tune := dispatch.LoadTuning()
-	if !dispatchbridge.WaitAgentReady(pane, agentCmd, briefWatchBudget) {
+	preFrame := os.Getenv(briefPreFrameEnv)
+	if !dispatchbridge.WaitAgentReadyAfter(pane, agentCmd, briefWatchBudget, preFrame) {
 		blocker, _ := dispatchbridge.ReadyBlocker(pane, agentCmd)
 		diag.Did("act.hq.brief", pane, diag.Failed, "HQ's startup briefing never had a composer to land in",
 			"error", blocker, "agent", agentCmd)
 		return 1
 	}
-	res := deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
-		dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
+	res := deliverHQBriefingWithLockRetry(briefLockRetryBudget, briefLockRetryInterval, time.Sleep, func() dispatch.Result {
+		return deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
+			dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
+	})
 	landed := briefLanded(res)
 	diag.Did("act.hq.brief", pane, briefOutcome(res), "delivered HQ's startup briefing",
 		"state", string(res.State), "judgedBy", res.JudgedBy, "how", "detached",
-		"failureCode", string(res.FailureCode), "submission", string(res.Submission))
+		"failureCode", string(res.FailureCode), "submission", string(res.Submission),
+		"evidence", res.Evidence)
 	if !landed {
 		return 1
 	}
 	return 0
+}
+
+// deliverHQBriefingWithLockRetry retries boundedly when a competing HQ input
+// owner (such as serve's 3s fast tick) momentarily holds hqinput.Acquire(). Any
+// other outcome or refusal (such as a live user draft) returns immediately.
+func deliverHQBriefingWithLockRetry(budget, interval time.Duration, sleep func(time.Duration), attempt func() dispatch.Result) dispatch.Result {
+	res := attempt()
+	if res.State != dispatch.StateRefusedWaiting || res.Evidence != "hq-input-locked" || budget <= 0 {
+		return res
+	}
+	if interval <= 0 {
+		interval = time.Millisecond
+	}
+	maxRetries := int(budget / interval)
+	if maxRetries < 1 {
+		maxRetries = 1
+	}
+	for i := 0; i < maxRetries; i++ {
+		if sleep != nil {
+			sleep(interval)
+		}
+		res = attempt()
+		if res.State != dispatch.StateRefusedWaiting || res.Evidence != "hq-input-locked" {
+			return res
+		}
+	}
+	return res
 }
 
 // Startup input shares the lease with automatic wakes, rotation and workspace

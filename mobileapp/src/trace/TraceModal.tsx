@@ -54,6 +54,8 @@ import { SIcon } from '../ui/SettingsIcons';
 import { StatusBadge } from '../ui/StatusBadge';
 import { nativeDocumentPreview } from '../documents/nativePreview';
 import { DocumentError, documentErrorMessage } from '../documents/references';
+import { nativeWebPreview } from '../preview/nativeWebPreview';
+import { WebPreviewError, webPreviewErrorMessage } from '../preview/localhostUrl';
 import {
   build,
   mergeHistory,
@@ -483,6 +485,30 @@ export function TraceReader({
           {
             text: zh ? '复制路径' : 'Copy path',
             onPress: () => Clipboard.setString(reference),
+          },
+          { text: zh ? '关闭' : 'Close', style: 'cancel' },
+        ],
+      );
+    }
+  }
+  async function openPreview(url: string) {
+    if (!client) return;
+    try {
+      await nativeWebPreview.open({
+        ...client.webPreviewRequest(url, lang),
+        appearance: darkCodeBackground(pal.bg) ? 'dark' : 'light',
+      });
+    } catch (error) {
+      Alert.alert(
+        zh ? '本地服务预览' : 'Local preview',
+        webPreviewErrorMessage(
+          error instanceof WebPreviewError ? error.reason : 'failed',
+          zh,
+        ),
+        [
+          {
+            text: zh ? '复制地址' : 'Copy URL',
+            onPress: () => Clipboard.setString(url),
           },
           { text: zh ? '关闭' : 'Close', style: 'cancel' },
         ],
@@ -1424,6 +1450,7 @@ export function TraceReader({
                     selectable
                     lang={lang}
                     openFile={client ? openFile : undefined}
+                    openPreview={client ? openPreview : undefined}
                   />
                 )}
               </CopyFeedbackContext.Provider>
@@ -1655,16 +1682,7 @@ const styles = StyleSheet.create({
     maxWidth: 320,
     borderRightWidth: StyleSheet.hairlineWidth,
   },
-  record: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 5,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  recordHead: { flexDirection: 'row', gap: 10, alignItems: 'center' },
-  kind: { fontSize: 11, fontWeight: '600' },
   recordTitle: { fontSize: 15, fontWeight: '600', lineHeight: 22 },
-  preview: { fontSize: 13, lineHeight: 20 },
   detail: { flex: 1, minWidth: 0 },
   detailHeader: {
     flexDirection: 'row',
@@ -1681,9 +1699,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderBottomWidth: 2,
   },
-  source: { lineHeight: 24 },
-  mono: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
-  sourceBlock: { width: '100%', minWidth: 0 },
   update: { minHeight: 44, justifyContent: 'center', paddingVertical: 10 },
   historyBar: {
     minHeight: 44,

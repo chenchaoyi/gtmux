@@ -187,3 +187,65 @@ describe('inline markup the board actually uses', () => {
     expect(parseInline('~/config').map(s => s.t)).toEqual(['text']);
   });
 });
+
+describe('CUA-001 autolinks and bare HTTP(S) URLs', () => {
+  it('parses CommonMark angle-bracket HTTP(S) and mailto autolinks while stripping < > and keeping raw queries', () => {
+    expect(
+      parseInline('直接打开安装：<https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518>'),
+    ).toEqual([
+      {t: 'text', s: '直接打开安装：'},
+      {
+        t: 'link',
+        s: 'https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518',
+        href: 'https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518',
+      },
+    ]);
+    expect(parseInline('query <https://example.test/view?q=qa&copy=1> and <mailto:ops@example.test?subject=hi>')).toEqual([
+      {t: 'text', s: 'query '},
+      {t: 'link', s: 'https://example.test/view?q=qa&copy=1', href: 'https://example.test/view?q=qa&copy=1'},
+      {t: 'text', s: ' and '},
+      {t: 'link', s: 'mailto:ops@example.test?subject=hi', href: 'mailto:ops@example.test?subject=hi'},
+    ]);
+  });
+
+  it('parses bare HTTP(S) URLs in Chinese/English prose while trimming trailing punctuation and keeping balanced brackets', () => {
+    expect(parseInline('打开https://builds.ccy.dev/install/abc，或见（https://en.wikipedia.org/wiki/Tmux_(software)）。')).toEqual([
+      {t: 'text', s: '打开'},
+      {t: 'link', s: 'https://builds.ccy.dev/install/abc', href: 'https://builds.ccy.dev/install/abc'},
+      {t: 'text', s: '，或见（'},
+      {
+        t: 'link',
+        s: 'https://en.wikipedia.org/wiki/Tmux_(software)',
+        href: 'https://en.wikipedia.org/wiki/Tmux_(software)',
+      },
+      {t: 'text', s: '）。'},
+    ]);
+    expect(parseInline('(https://example.com/a(b)c) [http://[::1]:3000/home].')).toEqual([
+      {t: 'text', s: '('},
+      {t: 'link', s: 'https://example.com/a(b)c', href: 'https://example.com/a(b)c'},
+      {t: 'text', s: ') ['},
+      {t: 'link', s: 'http://[::1]:3000/home', href: 'http://[::1]:3000/home'},
+      {t: 'text', s: '].'},
+    ]);
+    expect(parseInline('请点击https://builds.ccy.dev/install/xyz直接安装')).toEqual([
+      {t: 'text', s: '请点击'},
+      {t: 'link', s: 'https://builds.ccy.dev/install/xyz', href: 'https://builds.ccy.dev/install/xyz'},
+      {t: 'text', s: '直接安装'},
+    ]);
+  });
+
+  it('keeps inline code, scheme-prefixed tokens, placeholders, and non-HTTP/mailto angle brackets inert', () => {
+    const line =
+      'Keep `https://api.example.com/v1`, git+https://github.com/org/repo, myhttps://bad.test, https://, https://..., <https://...>, <file:///tmp/a>, <javascript:alert(1)>, and <div> plain.';
+    const spans = parseInline(line);
+    expect(spans.filter(n => n.t === 'link')).toEqual([]);
+    expect(spans.filter(n => n.t === 'code')).toEqual([{t: 'code', s: 'https://api.example.com/v1'}]);
+  });
+
+  it('suppresses autolinks inside link labels when allowAutolinks is false', () => {
+    expect(parseInline('https://example.com **bold**', {allowAutolinks: false})).toEqual([
+      {t: 'text', s: 'https://example.com '},
+      {t: 'b', s: 'bold'},
+    ]);
+  });
+});

@@ -92,8 +92,14 @@ async function attach() {
   await tap(id('composer-kbd'));
   // Tap the visible + just as a user does. Appium's hideKeyboard sends ESC, then
   // BACK using a stale IME snapshot; on Android 36 tablets that can leave the app.
-  // The attach Modal takes focus itself; no navigation key is required here.
+  // Wait briefly for the IME slide before tapping +, and retry once if the rising
+  // keyboard intercepted the first tap before the attach Modal opened.
+  await wait(400);
   await tap(id('composer-attach'));
+  if (!(await shown(id('attach-1'))) && await shown(id('composer-attach'))) {
+    await wait(400);
+    await tap(id('composer-attach'));
+  }
   assert.equal(await driver.getCurrentPackage(), app, 'Attachment action must stay in the QA app');
 }
 async function check(name,action) {
@@ -205,7 +211,7 @@ async function run() {
     await id('detail-mode-chat').waitForDisplayed({timeout:10000});
   });
   await check('18-image-native-zoom-and-back',async()=>{
-    await launch();await open();await tap(id('detail-mode-chat'));await id('detail-chat').waitForDisplayed({timeout:15000});
+    await launch();await open();await id('detail-mode-chat').waitForDisplayed({timeout:30000});await tap(id('detail-mode-chat'));await id('detail-chat').waitForDisplayed({timeout:30000});
     await tapLink('Android image');await label('Share document').waitForDisplayed({timeout:15000});await label('logo.png').waitForDisplayed({timeout:15000});
     const rect=await driver.getWindowRect();await driver.execute('mobile: pinchOpenGesture',{left:100,top:250,width:rect.width-200,height:rect.height-500,percent:.6});
     await capture('18-image-zoomed');await driver.back();await id('detail-mode-chat').waitForDisplayed({timeout:10000});

@@ -1,4 +1,4 @@
-// Generated from mobileapp/src/documents/references.ts; SHA256 03520d548c0b5fd769816f26b44efb582ad3e3b58f895a94583c0c9f2df09834
+// Generated from mobileapp/src/documents/references.ts; SHA256 c56eefc5247df6640e592f0a147253e72c464ba9e5c2b17db591b0aa58faaf83
 (function(root){var exports={};
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -92,6 +92,8 @@ function documentErrorMessage(reason, zh) {
         return zh ? '当前对话无法读取此附件。请让发送者重新提供附件链接。' : 'This attachment is not available to this conversation. Ask the sender for a new attachment link.';
     if (reason === 'forbidden')
         return zh ? '此连接没有文件查看权限。' : 'This connection cannot view files.';
+    if (reason === 'storage_full')
+        return zh ? '服务器文件预览空间已满。请在服务器运行 gtmux doctor --fix 或 gtmux artifact prune 后重试。' : 'Document preview storage is full on the server. Run gtmux doctor --fix or gtmux artifact prune on the server, then retry.';
     return zh ? '暂时无法读取文件。请检查连接后重试。' : 'Could not read the file. Check the connection and retry.';
 }
 

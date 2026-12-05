@@ -113,23 +113,8 @@ func ScreenWaitKind(paneID, agent string) string {
 	return screenWaitKind(agent, paneCapture(paneID))
 }
 
-// CodexScreenWaitKind preserves compatibility for callers checking Codex specifically.
-func CodexScreenWaitKind(paneID, agent string) string {
-	if agents.KeyForLabel(agent) != "codex" {
-		return ""
-	}
-	return screenWaitKind(agent, paneCapture(paneID))
-}
-
-func codexScreenWaitKind(agent, frame string) string {
-	if agents.KeyForLabel(agent) != "codex" {
-		return ""
-	}
-	return screenWaitKind(agent, frame)
-}
-
 func screenWaitKind(agent, frame string) string {
-	if usesScreenApprovalWait(agent) && prompt.WaitingOptions(frame) != nil {
+	if usesScreenApprovalWait(agent) && prompt.ActionableWaitingOptions(frame) != nil {
 		return "permission"
 	}
 	return ""
@@ -376,6 +361,7 @@ type Pane struct {
 	CompletedAt   int64  // Unix nanoseconds of that lifecycle boundary
 	Instance      string // notification identity, independent of the pane's display title
 	BgText        string
+	BgItems       []state.BackgroundItem
 	QueuedPrompts []string
 	// usage-watch modifier: this session breached (or projects into) a usage
 	// layer — content of the usagewarn marker, e.g. "ctx 86%". Amber, like bg.
@@ -450,9 +436,10 @@ type agentJSON struct {
 	// background-running modifier: an idle session whose turn ended with background
 	// work still in flight (Claude's Stop-payload background_tasks). Surfaces mark it
 	// with an amber ⧗ (NOT red). Absent/false = truly finished. bg_count = how many.
-	Bg      bool   `json:"bg,omitempty"`
-	BgCount int    `json:"bg_count,omitempty"`
-	BgText  string `json:"bg_text,omitempty"` // short label (e.g. the shell command)
+	Bg      bool                   `json:"bg,omitempty"`
+	BgCount int                    `json:"bg_count,omitempty"`
+	BgText  string                 `json:"bg_text,omitempty"` // short label (e.g. the shell command)
+	BgItems []state.BackgroundItem `json:"bg_items,omitempty"`
 	// queued_prompts: user messages queued inside the agent's TUI while the current turn
 	// runs (e.g. Antigravity's `▸ ... (alt+m to send immediately)` banner), not yet in transcript.
 	QueuedPrompts []string `json:"queued_prompts,omitempty"`
@@ -555,22 +542,31 @@ func classifyAgent(title, cmd string, profiles []agentProfile) (isAgent bool, ag
 	t := strings.TrimSpace(title)
 	rs := []rune(t)
 
+	name, live := cmdIsLiveAgent(cmd, profiles)
 	spinner := len(rs) > 0 && isSpinnerGlyph(rs[0])
 	idle := false
+	staleOtherAgentIdle := false
 	if len(rs) > 0 && !spinner {
 		if rs[0] == 0x2733 { // ✳ → idle/ready (Claude Code's marker)
-			idle = true
+			if !live || agents.KeyForLabel(name) == "claude" {
+				idle = true
+			} else {
+				staleOtherAgentIdle = true
+			}
 		} else {
 			for _, p := range profiles {
 				if p.IdleGlyph != "" && strings.HasPrefix(t, p.IdleGlyph) {
-					idle = true
+					if !live || p.Name == name {
+						idle = true
+					} else {
+						staleOtherAgentIdle = true
+					}
 					break
 				}
 			}
 		}
 	}
 
-	name, live := cmdIsLiveAgent(cmd, profiles)
 	titleName := ""
 	for i := range profiles {
 		if strings.Contains(t, profiles[i].Name) {
@@ -594,12 +590,16 @@ func classifyAgent(title, cmd string, profiles []agentProfile) (isAgent bool, ag
 		return false, "", "", ""
 	}
 
-	task = t
-	if (spinner || idle || leadingDecoration(rs)) && len(rs) > 1 {
-		task = strings.TrimSpace(string(rs[1:]))
-	}
-	if isAgentPlaceholderTitle(task, agent) { // title is just the placeholder name/command, not a real task
+	if staleOtherAgentIdle || (live && titleName != "" && titleName != name) {
 		task = ""
+	} else {
+		task = t
+		if (spinner || idle || leadingDecoration(rs)) && len(rs) > 1 {
+			task = strings.TrimSpace(string(rs[1:]))
+		}
+		if isAgentPlaceholderTitle(task, agent) { // title is just the placeholder name/command, not a real task
+			task = ""
+		}
 	}
 	return true, agent, status, task
 }
@@ -1028,11 +1028,18 @@ func identifyPane(f []string, procs map[int]procInfo, children map[int][]int, pr
 	// no glyph) OR identified-but-unnamed (a WORKING Codex: a spinner title set
 	// the status, but cmd=node + no name in the title → generic "agent"). The
 	// pane's process tree resolves the real agent in both cases.
+	_, cmdLive := cmdIsLiveAgent(f[5], profiles)
 	if len(f) >= 9 {
 		unnamed := agent == "" || agent == i18n.Tr("agent", "agent")
-		if !isAgent || unnamed {
+		if !isAgent || unnamed || !cmdLive {
 			if panePid, err := strconv.Atoi(f[8]); err == nil {
 				if name := agentInSubtree(panePid, procs, children, profiles); name != "" {
+					if !cmdLive && agent != "" && agent != name {
+						// Process subtree contradicts a leftover pane_title from another agent.
+						if strings.Contains(f[4], agent) || strings.HasPrefix(strings.TrimSpace(f[4]), "✳") {
+							task = ""
+						}
+					}
 					agent = name
 					if spinnerOverShell {
 						isAgent = true // a live agent beneath: the title's status and task stand
@@ -1277,7 +1284,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			askOnScreen := func() bool {
 				frame := paneCapture(id)
 				if usesScreenApprovalWait(agent) {
-					return prompt.WaitingOptions(frame) != nil
+					return prompt.ActionableWaitingOptions(frame) != nil
 				}
 				return len(prompt.ParseOptions(frame)) > 0
 			}
@@ -1293,7 +1300,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// clear back to idle if no turn is active.
 			if agents.KeyForLabel(agent) == "agy" && status == "waiting" &&
 				state.ReadMarker(state.WaitingPath(id)) == "permission" &&
-				prompt.WaitingOptions(capture(id)) == nil {
+				prompt.ActionableWaitingOptions(capture(id)) == nil {
 				if turnInProgress(id, activityAt, now) {
 					status = "working"
 				} else {
@@ -1439,6 +1446,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		var bg bool
 		var bgCount int
 		var bgText string
+		var bgItems []state.BackgroundItem
 		var queuedPrompts []string
 		if !nativeLifecycle {
 			switch status {
@@ -1487,12 +1495,12 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// during both idle and active turns, clearing stale markers only once
 			// the idle TUI positively settles with zero tasks.
 			if status == "idle" || status == "working" || status == "waiting" {
-				if n, label := state.ReadBackground(id); n > 0 {
-					bg, bgCount, bgText = true, n, label
+				if n, label, items := state.ReadBackgroundDetail(id); n > 0 {
+					bg, bgCount, bgText, bgItems = true, n, label, items
 				}
 				if agents.KeyForLabel(agent) == "agy" {
 					frame := capture(id)
-					bg, bgCount, bgText = reconcileAgyBackground(id, frame, bg, bgCount, bgText)
+					bg, bgCount, bgText, bgItems = reconcileAgyBackground(id, frame, bg, bgCount, bgText, bgItems)
 					queuedPrompts = parseAgyQueuedMessages(frame)
 				}
 			}
@@ -1581,6 +1589,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			Bg:            bg,
 			BgCount:       bgCount,
 			BgText:        bgText,
+			BgItems:       bgItems,
 			QueuedPrompts: queuedPrompts,
 			usageWarn:     usageWarn,
 			inMode:        inMode,
@@ -2252,7 +2261,7 @@ func agentsJSONBytes(panes []Pane) ([]byte, error) {
 			ActivityAt: p.activityAt, Since: p.Since, SinceUncertain: p.SinceUncertain, Icon: p.icon,
 			ObservedConversation: p.observedConversation, SessionID: p.sessionID, Adoptable: p.adoptable, Follow: p.Follow,
 			Error: p.Errored, ErrorText: p.ErrorText,
-			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText,
+			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText, BgItems: p.BgItems,
 			QueuedPrompts: p.QueuedPrompts,
 			UsageWarn:     p.usageWarn,
 			InMode:        p.inMode,

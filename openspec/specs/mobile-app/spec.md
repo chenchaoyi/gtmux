@@ -2747,7 +2747,7 @@ Phone and iPad composers SHALL key drafts by server address, pane and agent sess
 
 ### Requirement: Global fold controls do not overprint messages
 
-The floating Collapse all control SHALL reserve a plain 44pt conversation-background strip, without a bordered or rounded button region, and initial content SHALL clear its bounds. It SHALL follow chrome translation and full-screen safe-area positioning. Fixed control text SHALL use the shared chrome scale cap independently of conversation text.
+The floating Collapse all control SHALL keep its outer 44pt bar transparent and pass-through (`pointerEvents="box-none"`) while wrapping its label in a compact opaque surface pill (`surface` fill with hairline divider border) so scrolled message glyphs never overprint the label, and initial content SHALL clear its bounds. It SHALL follow chrome translation and full-screen safe-area positioning. Fixed control text SHALL use the shared chrome scale cap independently of conversation text.
 
 #### Scenario: A long reply reaches the top edge
 
@@ -3269,3 +3269,55 @@ When a foldable device enters `tabletop` posture (`UIHingeStatusPartiallyOpen`),
 #### Scenario: Half-folded tabletop posture splits display and control deck across the horizontal fold
 - **WHEN** `posture.kind === 'tabletop'` and the session is not fullscreen
 - **THEN** `DuoTabletopLayout` sizes the top display to `posture.primarySize`, inserts a `posture.gutterSize` crease bar, and places quick terminal keys (`Esc`, `Ctrl+C`, `Tab`, `↑`, `↓`, `⏎`) together with the existing composer and approval controls on the bottom half
+
+### Requirement: Mobile Situation Board Search, Live Pane Jump, Refresh, and Reading Layout
+The mobile `BoardSheet` MUST support in-board search across decisions, sections, and `###` entries; one-tap jumping to live panes referenced on the board; pull-to-refresh; safe-area and centered wide-canvas layout with Escape dismissal; sub-entry counts with section expand/collapse controls; and readable accent links wired for document and localhost previews.
+
+#### Scenario: Searching filters decisions, sections, and entries while preserving prior open state
+- **WHEN** the user types a search query into `hq-board-search`
+- **THEN** only matching decision items, sections, and `###` entries are shown and auto-expanded
+- **AND** clearing the query restores the full board with the user's previous expansion state intact
+
+#### Scenario: Live panes referenced on the board offer one-tap session jumping
+- **WHEN** `BoardSheet` receives `agents` and `onOpenPane` and the board mentions live panes such as `%12` or `%7`
+- **THEN** live pane chips appear sorted with `waiting` panes first, and tapping a chip or the `"Open %N ›"` button inside an expanded table row invokes `onOpenPane` with that pane ID
+
+#### Scenario: Multi-entry section offers expand-all and collapse-all controls without bloating initial render
+- **WHEN** the user opens a section containing multiple `###` entries
+- **THEN** entries start collapsed with countable badges, and an inline Expand all / Collapse all toggle expands or collapses all entries in that section
+
+#### Scenario: Board links use high-contrast reading link color and support file/localhost previews
+- **WHEN** `BoardSheet` renders Markdown links or loopback URLs with `openFile` / `openPreview` provided
+- **THEN** links render in the theme's reading link color and invoke the corresponding preview handler on press
+
+### Requirement: HQ Waiting Interaction Card and On-Demand Live Terminal Recovery
+The mobile app MUST allow paired users to answer waiting HQ prompts directly inside `HQScreen`, inspect HQ's live tmux terminal screen with interactive recovery keys on demand, and jump directly to the live terminal screen from `SendFailedBar` whenever a send is refused due to screen state (`draft`, `asking`, `unavailable`, or `unconfirmed`).
+
+#### Scenario: Waiting HQ prompt or survey can be answered in one tap
+- **WHEN** HQ's status is `waiting` with replyable options (including digit `0`, such as `[0] Skip`)
+- **THEN** `HQScreen` renders `SessionInteractionCard` with the prompt options and dispatches the chosen digit key (`0..9`) on tap
+
+#### Scenario: User can inspect and recover HQ terminal on demand or from a send refusal
+- **WHEN** a user opens `SessionToolsMenu` in `HQScreen` or taps `Terminal` (`查看终端`) on `SendFailedBar` after a `draft-present` or screen-state send refusal
+- **THEN** the app opens `LiveTerminalModal` showing live colored pane output and interactive recovery keys (`Esc`, `Ctrl+U`, `Ctrl+C`, `0`, `↑`, `↓`, `Enter`, `q`)
+- **AND** tapping `Terminal` (`查看终端`) on `SendFailedBar` in `DetailScreen` switches directly to Terminal mode
+
+### Requirement: Mobile pairing adopts server-reported display name while preserving local aliases
+
+When redeeming a v2 pairing QR, pair URL, or share code via `POST /api/enroll`, the mobile app SHALL use a non-empty `serverName` from the enrollment response as the server's default display name (falling back to any QR `name` or URL host label on older servers) while preserving any custom local alias previously set by the user on that phone.
+
+#### Scenario: Direct pairing adopts serverName instead of tunnel host label
+
+- **WHEN** the user scans a Direct v2 pairing QR or opens `https://tunnel.ccy.dev/p59948/#c=<code>` for a server reporting `serverName: "bwh"`
+- **THEN** the newly saved server displays `"bwh"` rather than `"tunnel"`, and re-pairing an already renamed server keeps the user's custom local alias while updating its underlying `macName`
+
+### Requirement: Mobile Settings cards respect safe-area insets and surface Live Activity and system notification guidance
+Phone and iPad Settings screens SHALL inset grouped cards horizontally, honor bottom and horizontal safe areas, remove dangling dividers on trailing rows, theme switches consistently, and expose iOS Live Activity status or Android notification-settings deep-linking alongside a clear warning when both notification alert kinds are disabled while master push is enabled.
+
+#### Scenario: Android denied notification permission provides system-settings escape hatch
+- **WHEN** Android reports `permission-denied` for push notifications in `SettingsScreen`
+- **THEN** tapping the system-settings action calls `Linking.openSettings()` so the user can grant notification permission directly
+
+#### Scenario: Master push enabled with both alert kinds disabled warns the user
+- **WHEN** `pushEnabled` is true and both `pushKinds.waiting` and `pushKinds.done` are false
+- **THEN** `SettingsScreen` displays an explicit warning subtitle explaining that notifications and Live Activity are paused

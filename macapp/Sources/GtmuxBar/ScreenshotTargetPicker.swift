@@ -48,6 +48,54 @@ enum ScreenshotTargetSearch {
     }
 }
 
+/// Tracks the highlighted row separately from programmatic scroll requests so mouse
+/// hover never triggers `ScrollViewProxy.scrollTo` (which would yank the list under
+/// the pointer and create a hover-scroll jump loop).
+struct ScreenshotTargetHighlight: Equatable {
+    private(set) var highlighted: String?
+    private(set) var scrollTarget: String?
+    private(set) var scrollAnchor: UnitPoint?
+    private(set) var scrollRevision: Int = 0
+
+    mutating func initial(matches: [Agent], selected: String?) {
+        let next = matches.first(where: { $0.paneID == selected })?.paneID ?? matches.first?.paneID
+        set(next, followScroll: true, anchor: .center)
+    }
+
+    mutating func queryChanged(matches: [Agent]) {
+        set(matches.first?.paneID, followScroll: true, anchor: nil)
+    }
+
+    mutating func agentsChanged(matches: [Agent]) {
+        if !matches.contains(where: { $0.paneID == highlighted }) {
+            set(matches.first?.paneID, followScroll: false, anchor: nil)
+        }
+    }
+
+    mutating func hover(_ paneID: String) {
+        set(paneID, followScroll: false, anchor: nil)
+    }
+
+    mutating func move(_ delta: Int, matches: [Agent]) {
+        guard !matches.isEmpty else {
+            highlighted = nil
+            return
+        }
+        let index = matches.firstIndex { $0.paneID == highlighted } ?? (delta > 0 ? -1 : matches.count)
+        let next = matches[max(0, min(matches.count - 1, index + delta))].paneID
+        set(next, followScroll: true, anchor: nil)
+    }
+
+    private mutating func set(_ next: String?, followScroll: Bool, anchor: UnitPoint?) {
+        highlighted = next
+        if followScroll, let next {
+            scrollTarget = next
+            scrollAnchor = anchor
+            scrollRevision &+= 1
+        }
+    }
+}
+
 struct ScreenshotTargetList: View {
     let agents: [Agent]
     let selected: String?
@@ -56,7 +104,7 @@ struct ScreenshotTargetList: View {
     let dismiss: () -> Void
     let pick: (String) -> Void
     @State private var query = ""
-    @State private var highlighted: String?
+    @State private var selection = ScreenshotTargetHighlight()
 
     private var matches: [Agent] { ScreenshotTargetSearch.results(agents, query: query) }
 
@@ -75,12 +123,14 @@ struct ScreenshotTargetList: View {
                             ForEach(matches) { agent in
                                 Button { pick(agent.paneID) } label: { row(agent) }
                                     .buttonStyle(.plain).id(agent.paneID)
-                                    .onHover { over in if over { highlighted = agent.paneID } }
+                                    .onHover { over in if over { selection.hover(agent.paneID) } }
                             }
                         }.padding(6)
                     }
-                    .onChange(of: highlighted) { value in
-                        if let value { proxy.scrollTo(value, anchor: .center) }
+                    .onChange(of: selection.scrollRevision) { _ in
+                        if let value = selection.scrollTarget {
+                            proxy.scrollTo(value, anchor: selection.scrollAnchor)
+                        }
                     }
                 }.frame(height: min(310, CGFloat(matches.count) * 50 + 12))
             }
@@ -88,21 +138,17 @@ struct ScreenshotTargetList: View {
                 .font(.system(size: 11)).foregroundStyle(.secondary).padding(.bottom, 6)
         }
         .frame(width: 440)
-        .onAppear { highlighted = matches.first(where: { $0.paneID == selected })?.paneID ?? matches.first?.paneID }
-        .onChange(of: query) { _ in highlighted = matches.first?.paneID }
-        .onChange(of: agents.map(\.paneID)) { _ in
-            if !matches.contains(where: { $0.paneID == highlighted }) { highlighted = matches.first?.paneID }
-        }
+        .onAppear { selection.initial(matches: matches, selected: selected) }
+        .onChange(of: query) { _ in selection.queryChanged(matches: matches) }
+        .onChange(of: agents.map(\.paneID)) { _ in selection.agentsChanged(matches: matches) }
     }
 
     private func move(_ delta: Int) {
-        guard !matches.isEmpty else { highlighted = nil; return }
-        let index = matches.firstIndex { $0.paneID == highlighted } ?? (delta > 0 ? -1 : matches.count)
-        highlighted = matches[max(0, min(matches.count - 1, index + delta))].paneID
+        selection.move(delta, matches: matches)
     }
 
     private func chooseHighlighted() {
-        guard let agent = matches.first(where: { $0.paneID == highlighted }) else { return }
+        guard let agent = matches.first(where: { $0.paneID == selection.highlighted }) else { return }
         pick(agent.paneID)
     }
 
@@ -121,7 +167,7 @@ struct ScreenshotTargetList: View {
             StatusBadge(status: agent.state, size: 13, errored: agent.errored)
         }
         .padding(.horizontal, 10).frame(height: 48)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(agent.paneID == highlighted ? 0.16 : 0)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.accentColor.opacity(agent.paneID == selection.highlighted ? 0.16 : 0)))
         .contentShape(Rectangle())
         .help(agent.primary + " · " + ScreenshotTargetSearch.context(agent))
         .accessibilityAddTraits(agent.paneID == selected ? .isSelected : [])

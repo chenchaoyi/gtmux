@@ -82,34 +82,39 @@ var (
 const agyBgTailBytes = 128 * 1024
 
 // summarizeAgyBackground inspects Antigravity's Stop payload (`fullyIdle`) and bounded
-// transcript tail to report in-flight background commands and subagents (`bg_count`, `bg_text`).
+// transcript tail to report in-flight background commands and subagents (`bg_count`,
+// `bg_text`, and structured `bg_items`).
 //
-//   - `fullyIdle: true` guarantees zero background tasks in flight -> (0, "").
+//   - `fullyIdle: true` guarantees zero background tasks in flight -> (0, "", nil).
 //   - `fullyIdle: false` guarantees at least one background task/subagent in flight ->
-//     returns (max(count, 1), label).
+//     returns (max(count, 1), label, items).
 //   - `fullyIdle == nil` (e.g. proto3 default-false omission) reports active tasks
 //     started since the latest explicit user input in the transcript, avoiding false
 //     positives on minimal synthetic payloads that omit `fullyIdle`.
-func summarizeAgyBackground(fullyIdle *bool, transcriptPath, sessionID string) (int, string) {
+func summarizeAgyBackground(fullyIdle *bool, transcriptPath, sessionID string) (int, string, []state.BackgroundItem) {
 	if fullyIdle != nil && *fullyIdle {
-		return 0, ""
+		return 0, "", nil
 	}
 	lines := readAgyTranscriptTail(transcriptPath, sessionID)
-	count, label := scanAgyActiveTasks(lines, true)
+	count, label, items := scanAgyActiveTasks(lines, true)
 	if count == 0 && fullyIdle != nil && !*fullyIdle {
 		// An earlier turn's long-running task or daemon may have started before the
 		// latest USER_INPUT; broaden to the full bounded tail before falling back.
-		count, label = scanAgyActiveTasks(lines, false)
+		count, label, items = scanAgyActiveTasks(lines, false)
 		if count == 0 {
 			count = 1
 		}
 	}
-	if r := []rune(strings.TrimSpace(label)); len(r) > bgLabelMax {
-		label = strings.TrimSpace(string(r[:bgLabelMax-1])) + "…"
-	} else {
-		label = strings.TrimSpace(label)
+	label = clampBgLabel(label)
+	return count, label, items
+}
+
+func clampBgLabel(label string) string {
+	label = strings.TrimSpace(label)
+	if r := []rune(label); len(r) > bgLabelMax {
+		return strings.TrimSpace(string(r[:bgLabelMax-1])) + "…"
 	}
-	return count, label
+	return label
 }
 
 func readAgyTranscriptTail(transcriptPath, sessionID string) []string {
@@ -160,6 +165,7 @@ func readAgyTranscriptTail(transcriptPath, sessionID string) []string {
 
 type agyTrackedTask struct {
 	id        string
+	kind      string
 	label     string
 	timerCond string
 }
@@ -176,9 +182,9 @@ func unquoteAgyArg(v string) string {
 	return v
 }
 
-func scanAgyActiveTasks(lines []string, sinceLastUserTurn bool) (int, string) {
+func scanAgyActiveTasks(lines []string, sinceLastUserTurn bool) (int, string, []state.BackgroundItem) {
 	if len(lines) == 0 {
-		return 0, ""
+		return 0, "", nil
 	}
 	type step struct {
 		Source    string `json:"source"`
@@ -283,7 +289,7 @@ func scanAgyActiveTasks(lines []string, sinceLastUserTurn bool) (int, string) {
 						label = firstMeaningfulCommand(dm[1])
 					}
 				}
-				order = append(order, agyTrackedTask{id: id, label: label, timerCond: pendingTimerCond})
+				order = append(order, agyTrackedTask{id: id, kind: "task", label: label, timerCond: pendingTimerCond})
 				pendingTimerCond = ""
 			}
 			if strings.Contains(s.Content, "Created the following subagent:") {
@@ -293,7 +299,7 @@ func scanAgyActiveTasks(lines []string, sinceLastUserTurn bool) (int, string) {
 						role = pendingSubRoles[0]
 						pendingSubRoles = pendingSubRoles[1:]
 					}
-					order = append(order, agyTrackedTask{id: sm[1], label: role})
+					order = append(order, agyTrackedTask{id: sm[1], kind: "subagent", label: role})
 				}
 			}
 		case "SYSTEM_MESSAGE":
@@ -307,7 +313,22 @@ func scanAgyActiveTasks(lines []string, sinceLastUserTurn bool) (int, string) {
 	}
 
 	if len(order) == 0 {
-		return 0, ""
+		return 0, "", nil
+	}
+	items := make([]state.BackgroundItem, 0, len(order))
+	for _, it := range order {
+		lbl := clampBgLabel(it.label)
+		if lbl == "" {
+			if it.kind == "subagent" {
+				lbl = "subagent"
+			} else {
+				lbl = "background task"
+			}
+		}
+		items = append(items, state.BackgroundItem{
+			Kind:  it.kind,
+			Label: lbl,
+		})
 	}
 	label := order[len(order)-1].label
 	if label == "" {
@@ -318,7 +339,7 @@ func scanAgyActiveTasks(lines []string, sinceLastUserTurn bool) (int, string) {
 			}
 		}
 	}
-	return len(order), label
+	return len(order), label, items
 }
 
 const (
@@ -376,6 +397,12 @@ func isAgySubagentHook(pane string, raw []byte) bool {
 	if convID != "" && isHelperSession(agySubagentMarkerKey(convID)) {
 		return true
 	}
+	// Check parent pane lineage BEFORE trusting lastUserInput so a subagent whose
+	// payload carries non-empty lastUserInput cannot bypass subagent filtering.
+	if pane != "" && convID != "" && isAgySubagentOfPane(pane, convID) {
+		markHelperSession(agySubagentMarkerKey(convID))
+		return true
+	}
 	// A subagent never carries an explicit human prompt; skip disk checks when a real prompt is present.
 	if cleanAgyPromptText(p.LastUserInput) != "" {
 		return false
@@ -391,10 +418,6 @@ func isAgySubagentHook(pane string, raw []byte) bool {
 		if convID != "" {
 			markHelperSession(agySubagentMarkerKey(convID))
 		}
-		return true
-	}
-	if pane != "" && convID != "" && isAgySubagentOfPane(pane, convID) {
-		markHelperSession(agySubagentMarkerKey(convID))
 		return true
 	}
 	return false
@@ -477,7 +500,22 @@ func agyTranscriptSpawnedSubagent(parentID, childID string) bool {
 	if p == "" {
 		return false
 	}
-	f, err := os.Open(p)
+	paths := []string{p}
+	if filepath.Base(p) == "transcript_full.jsonl" {
+		paths = append(paths, filepath.Join(filepath.Dir(p), "transcript.jsonl"))
+	} else if filepath.Base(p) == "transcript.jsonl" {
+		paths = append(paths, filepath.Join(filepath.Dir(p), "transcript_full.jsonl"))
+	}
+	for _, path := range paths {
+		if agyFileTailMentionsSubagent(path, childID) {
+			return true
+		}
+	}
+	return false
+}
+
+func agyFileTailMentionsSubagent(path, childID string) bool {
+	f, err := os.Open(path)
 	if err != nil {
 		return false
 	}

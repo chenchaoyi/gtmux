@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"mime"
 	"net/http"
@@ -55,6 +56,10 @@ func (s *Server) handleArtifactResolve(w http.ResponseWriter, r *http.Request) {
 		f, err = s.deps.ArtifactResolve(req.Reference, req.SessionID, req.HomeID)
 	}
 	if err != nil {
+		if errors.Is(err, artifact.ErrLimit) {
+			writeJSON(w, http.StatusInsufficientStorage, map[string]string{"error": "document preview storage is full on the server", "code": "document_storage_full"})
+			return
+		}
 		writeJSON(w, 404, map[string]string{"error": "file is unavailable for this conversation", "code": "document_unpublished"})
 		return
 	}

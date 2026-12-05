@@ -1,0 +1,57 @@
+{
+  "id": "in-app-localhost-preview",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-02",
+    "decision": "Implement owner-only loopback reverse-proxy preview sessions (HTTP + WebSocket HMR) in internal/server/preview.go, pure loopback URL parsing and Markdown/Chat wiring in mobileapp/src/preview/, isolated native iOS/Android preview viewers, and paired bilingual in-app previews guides.",
+    "notes": "L1 Go server unit/security tests covering guest refusal, SSRF/self-port guards, unreachable 502, single-use entry exchange, root-relative asset and cookie isolation, Host/Location rewriting, WebSocket HMR tunneling, expiry/delete 410, and Bearer precedence; L1 Jest unit/component tests covering loopback URL detection across Markdown links, inline code, bare text, and guest omission."
+  },
+  "cases": [
+    {
+      "id": "LWP-001",
+      "layer": "L1",
+      "description": "Server preview session creation enforces owner-only scope, loopback-only HTTP targets with explicit ports, self-port refusal, and structured unreachable errors",
+      "setup": "Go httptest server wrapping server.New with master, paired device, and guest tokens plus a local fake HTTP backend.",
+      "action": "Send POST /api/preview/sessions as guest, as owner targeting non-loopback/non-HTTP/userinfo/missing-port/self-port URLs, as owner targeting a closed loopback port, and as owner targeting the live local backend.",
+      "expected": "Guest receives 403; invalid/SSRF/self-port targets receive 400; closed loopback port receives 502 with code=unreachable; live backend returns 200 with session id, target, normalized path, single-use entry_url, and expires_at.",
+      "planned_files": [
+        "internal/server/preview_test.go"
+      ]
+    },
+    {
+      "id": "LWP-002",
+      "layer": "L1",
+      "description": "Server preview entry and reverse proxy enforce single-use token exchange, HttpOnly cookie isolation, Host/Origin/Location rewriting, WebSocket HMR tunneling, expiry 410 without Web UI fallthrough, and Bearer precedence",
+      "setup": "Go httptest server wrapping server.New paired with an upstream HTTP + gorilla/websocket echo server.",
+      "action": "Redeem entry_url twice, fetch root-relative assets and upstream routes with gtmux_preview + app cookies, follow upstream loopback redirects, open a WebSocket upgrade through the proxy, verify authenticated Bearer /api/health or /api/agents calls are not hijacked, then DELETE the session and retry.",
+      "expected": "First entry sets HttpOnly gtmux_preview cookie and returns 302 to initial path; second entry returns 410; upstream receives rewritten Host/Origin and app cookie without gtmux_preview; loopback Location redirects become relative; WebSocket frames round-trip; Bearer API calls still reach gtmux mux; deleted/revoked session returns 410 and clears cookie without serving Web UI.",
+      "planned_files": [
+        "internal/server/preview_test.go"
+      ]
+    },
+    {
+      "id": "LWP-003",
+      "layer": "L1",
+      "description": "Pure mobile localhost URL parser and text splitter accurately recognize explicit-port loopback URLs and reject non-loopback, non-HTTP, userinfo, or portless strings",
+      "setup": "Jest unit test suite for mobileapp/src/preview/localhostUrl.ts.",
+      "action": "Run parseLocalhostPreviewURL and splitTextWithLocalhostURLs on 127.0.0.1, localhost, and [::1] URLs with paths/queries/hashes/trailing punctuation, as well as public domains, LAN IPs, https, userinfo, port 0/70000, and portless localhost.",
+      "expected": "Valid explicit-port loopback HTTP URLs parse into normalized target objects and split cleanly out of surrounding English/Chinese prose; all non-loopback or malformed candidates return null / stay plain text.",
+      "planned_files": [
+        "mobileapp/src/preview/localhostUrl.test.ts"
+      ]
+    },
+    {
+      "id": "LWP-004",
+      "layer": "L1",
+      "description": "MarkdownView routes loopback URLs in Markdown links, inline code spans, and bare text to openPreview while preserving non-loopback links, non-URL code spans, and guest omission",
+      "setup": "Jest component test suite for mobileapp/src/ui/MarkdownView.tsx with mocked openPreview, openFile, and Linking.openURL.",
+      "action": "Render Markdown containing loopback Markdown links, inline code spans with loopback URLs, bare loopback URLs, external https links, local file links, and non-URL code spans with and without openPreview.",
+      "expected": "When openPreview is provided, tapping each loopback link/code/bare URL invokes openPreview with the normalized URL and never calls Linking.openURL; external links still call Linking.openURL, non-URL code spans stay plain code, and omitting openPreview (guest mode) disables loopback preview links.",
+      "planned_files": [
+        "mobileapp/src/ui/MarkdownView.previewLinks.test.tsx"
+      ]
+    }
+  ],
+  "seal": "303d82b824e49e23b96348b82443e7ce1ae8e3b6c85be2b450d4a145b6e6e6e8"
+}

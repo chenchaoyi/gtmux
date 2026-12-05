@@ -18,6 +18,13 @@ func MatchesLegacyHQClient(pane string, rec Record) bool {
 		p, ok := codexterminal.ForegroundClaude(pane, 0)
 		return ok && p.PID == w.ClientPID && p.Start == w.ClientBirth && p.TTY == w.ClientTTY &&
 			tmux.PaneGeneration(pane) == w.Generation
+	case "agy":
+		if w.ClientTTY == "" || w.Generation == "" || tmux.PaneGeneration(pane) != w.Generation {
+			return false
+		}
+		p, ok := codexterminal.ForegroundAgy(pane, 0)
+		return ok && p.PID == w.ClientPID && p.Start == w.ClientBirth && p.TTY == w.ClientTTY &&
+			tmux.PaneGeneration(pane) == w.Generation
 	default:
 		return false
 	}

@@ -91,8 +91,15 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   const copied = [];
   const context = {
     document: {documentElement: {dataset:{}}, readyState: 'loading', getElementById: node, createElement: element, createElementNS: (_, name) => element(name), createDocumentFragment: () => element("fragment"),
-      createTextNode: text => Object.assign(element("text"), {textContent: text}), addEventListener: (name, fn) => documentHandlers.set(name, fn),
+      createTextNode: text => Object.assign(element("text"), {textContent: text}),
+      createTreeWalker: root => {
+        const list = descendants(root).filter(n => n.tagName === 'text');
+        let idx = -1;
+        return {nextNode() { return list[++idx] || null; }};
+      },
+      addEventListener: (name, fn) => documentHandlers.set(name, fn),
       querySelector: sel => node('query:' + sel), querySelectorAll: () => []},
+    NodeFilter: {SHOW_TEXT: 4},
     window: {addEventListener() {}, getSelection() { return null; }, innerWidth: 1280, GtmuxActivity: require('./activity.js'), GtmuxPromptIdentity: require('./prompt-identity.js'),GtmuxCodeFormat:formattingContext.GtmuxCodeFormat,GtmuxCodeReading:require('./code-reading.js'),GtmuxTrace:require('./trace-model.js')},
     navigator: {language, clipboard: {writeText: s => { copied.push(s); return Promise.resolve(); }}},
     ResizeObserver: class { constructor(cb) { context.__resized = cb; } observe(el) { context.__observed = el; } },
@@ -105,10 +112,10 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   const marker = "  if (document.readyState === 'loading')";
   assert.ok(source.includes(marker), 'web boot marker changed');
   const script = source.replace(marker, `
-    var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions;
-    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
+    var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
+    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
-      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
+      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       expandAllSteps, collapseAllSteps, maximizeTile, removeTile, jumpToChatTurn, relTime, maxedTile: () => maxedTile, chatExpanded: () => chatExpanded, setLastTurns: t => {lastTurns = t;},
@@ -795,6 +802,39 @@ test('markdown links only allow web and email destinations', () => {
   const h = harness({});
   const nodes = descendants(h.api.mdRender('[bad](javascript:alert) [local](file:///tmp/a) [ok](https://example.org)'));
   assert.deepEqual(nodes.filter(n => n.href).map(n => n.href), ['https://example.org']);
+});
+
+test('CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries', () => {
+  const h = harness({});
+  const install = 'https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518';
+  const root = h.api.mdRender([
+    `直接打开安装：<${install}>`,
+    '详见（https://example.org/docs_(v2)?a=1&copy=2），或 **https://example.org/bold** 与 <mailto:ops@example.org>',
+    '忽略 `https://code.example.org/v1` git+https://github.com/org/repo <https://...> <file:///tmp/a> <javascript:alert(1)>',
+  ].join('\n\n'));
+  const anchors = descendants(root).filter(n => n.tagName === 'a');
+  assert.deepEqual(anchors.map(n => n.href), [
+    install,
+    'https://example.org/docs_(v2)?a=1&copy=2',
+    'https://example.org/bold',
+    'mailto:ops@example.org',
+  ]);
+  for (const a of anchors) {
+    assert.equal(a.target, '_blank');
+    assert.equal(a.rel, 'noopener noreferrer');
+  }
+  const text = descendants(root).filter(n => n.tagName === 'text').map(n => n.textContent).join('');
+  assert.ok(!text.includes(`<${install}>`));
+  assert.ok(text.includes('），或 '));
+
+  // URL crossing the 8192-char mdPreview boundary keeps its full href rather than a sliced target.
+  const prefixHref = 'https://example.org/' + 'p'.repeat(8155);
+  const fullUrl = 'https://builds.ccy.dev/install/' + 'a'.repeat(64);
+  const padded = `[p](${prefixHref}) ${fullUrl} tail`;
+  assert.ok(padded.indexOf(fullUrl) < 8192 && padded.indexOf(fullUrl) + fullUrl.length > 8192);
+  const preview = h.api.mdPreview(padded);
+  const previewHrefs = descendants(preview).filter(n => n.href).map(n => n.href);
+  assert.deepEqual(previewHrefs, [prefixHref, fullUrl]);
 });
 
 test('native rows are status-only on the workbench and cannot create a tile or focus', () => {
@@ -2096,4 +2136,168 @@ test('WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconn
   assert.equal(h.context.localStorage.getItem('gtmux.compose:/p8765:scope-1') ?? null, null);
   assert.equal(h.node('settings').hidden, true);
   assert.equal(h.node('gate').hidden, false);
+});
+
+test('BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat', () => {
+  const h = harness({ok: true}, 'zh-CN');
+  const subAgent = {
+    pane_id: '%12',
+    agent: 'Antigravity',
+    status: 'idle',
+    bg: true,
+    bg_count: 3,
+    bg_text: 'Mobile Settings UX Auditor',
+    bg_items: [
+      {kind: 'subagent', label: 'Web and CLI Settings Auditor', detail: 'Reading file · 1m50s'},
+      {kind: 'subagent', label: 'macOS Preferences UX Auditor', detail: 'Reading file · 1m51s'},
+      {kind: 'subagent', label: 'Mobile Settings UX Auditor', detail: 'Reading file · 1m51s'},
+    ],
+  };
+
+  // Radar avatar badge uses amber #F59E0B hourglass SVG, not green finished checkmark.
+  h.api.renderRadar([subAgent]);
+  const badge = allNodes(h.node('radar')).find(n => n.className === 'badge');
+  assert.ok(badge, 'expected radar row badge');
+  assert.match(badge.innerHTML, /#F59E0B/);
+  assert.doesNotMatch(badge.innerHTML, /M4\.8 8\.3 L7 10\.5/);
+  assert.match(badge.attrs['aria-label'] || '', /3 个子代理并行运行中/);
+
+  // Chat live panel lists all 3 parallel subagents and their live details.
+  h.api.setPin('%12', subAgent, 'chat', []);
+  h.node('chat').hidden = false;
+  h.api.drawChat([{prompt: 'Audit settings', response: 'Running in parallel'}]);
+  const live = allNodes(h.node('chat')).find(n => n.className === 'chat-live');
+  assert.ok(live, 'expected .chat-live panel');
+  const list = allNodes(live).find(n => n.className === 'live-bg-list');
+  assert.ok(list && list.hidden === false, 'expected visible .live-bg-list');
+  const items = allNodes(list).filter(n => n.className === 'live-bg-item');
+  assert.equal(items.length, 3);
+  const text = allNodes(live).map(n => n.textContent).join(' ');
+  assert.match(text, /3 个子代理并行运行中/);
+  assert.match(text, /Web and CLI Settings Auditor/);
+  assert.match(text, /Reading file · 1m50s/);
+  assert.match(text, /Mobile Settings UX Auditor/);
+});
+
+test('PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity', async () => {
+  const claudeAgent = {pane_id: '%42', session: 'Diting', loc: 'Diting:0.0', agent: 'Claude Code', status: 'idle'};
+  const agyAgent = {pane_id: '%42', session: 'Diting', loc: 'Diting:0.0', agent: 'Antigravity', status: 'idle'};
+  const h = harness({}, 'zh-CN');
+  h.context.fetch = async () => ({ok: true, status: 200, headers: {get: () => null}, json: async () => [agyAgent]});
+  h.api.setPin('%42', claudeAgent, 'chat', [{prompt: 'old claude prompt', response: 'No response requested.'}]);
+  h.node('chat').hidden = false;
+  h.api.drawChat([{prompt: 'old claude prompt', response: 'No response requested.'}]);
+  assert.match(allNodes(h.node('chat')).map(n => n.textContent).join(' '), /No response requested/);
+
+  // Roster poll reveals %42 switched from Claude Code to Antigravity: stale Claude turns must clear immediately.
+  h.api.pollConversationStatus();
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  const after = allNodes(h.node('chat')).map(n => n.textContent).join(' ');
+  assert.doesNotMatch(after, /No response requested/);
+  assert.doesNotMatch(after, /old claude prompt/);
+});
+
+test('SET-UX-001 Web Settings switches language live, persists default mode, renders connection summary, closes on document Escape, and confirms reset', () => {
+  const h = harness({ok: true}, 'en-US');
+  h.context.document.documentElement.style = {setProperty() {}, removeProperty() {}};
+  h.context.document.documentElement.dataset = {};
+  h.context.window.matchMedia = () => ({matches: false, addEventListener() {}});
+  h.context.window.addEventListener = () => {};
+  // Seed #settings DOM sub-elements expected by setupSettings.
+  const panel = h.node('settings');
+  panel.hidden = true;
+  panel.querySelectorAll = sel => {
+    if (sel === 'input[name="appearance"]') return [];
+    if (sel === '[data-settings-section]') return [];
+    if (sel === 'fieldset[id]') return [];
+    return [];
+  };
+  panel.querySelector = () => null;
+  h.node('lang-sel').value = 'system';
+  h.node('default-mode-sel').value = 'chat';
+  h.node('return-sends').checked = true;
+  h.node('chat-size-rng').value = '14';
+  h.node('font-sel').value = 'auto';
+  h.node('size-rng').value = '14';
+  h.api.setCredential('browser-tok');
+  h.api.labelChrome();
+  h.api.setupSettings();
+
+  // Open settings panel via gear click.
+  h.node('bar').getBoundingClientRect = () => ({top: 0, right: 800, bottom: 44, left: 0, width: 800, height: 44});
+  h.node('appearance-options').querySelector = () => null;
+  h.node('gear').onclick({stopPropagation() {}});
+  assert.equal(panel.hidden, false);
+  assert.match(h.node('settings-conn-summary').textContent, /Owner access|所有者访问/);
+
+  // Switch language to zh live.
+  h.node('lang-sel').value = 'zh';
+  h.node('lang-sel').onchange();
+  assert.equal(h.context.localStorage.getItem('gtmux.lang'), 'zh');
+  assert.equal(h.context.document.documentElement.lang, 'zh-CN');
+  assert.equal(h.node('settings-title').textContent, '设置');
+
+  // Persist default view mode.
+  h.node('default-mode-sel').value = 'chat';
+  h.node('default-mode-sel').onchange();
+  assert.equal(h.context.localStorage.getItem('gtmux.paneMode'), 'chat');
+  assert.equal(h.api.modes().preferred, 'chat');
+
+  // Reset restores defaults and prints inline confirmation status.
+  h.node('settings-reset').onclick();
+  assert.equal(h.context.localStorage.getItem('gtmux.lang') ?? null, null);
+  assert.equal(h.context.localStorage.getItem('gtmux.paneMode') ?? null, null);
+  assert.equal(h.node('lang-sel').value, 'system');
+  assert.equal(h.node('default-mode-sel').value, 'term');
+  assert.match(h.node('settings-reset-status').textContent, /Defaults restored|已恢复默认/);
+
+  // Document-level Escape closes #settings even when focus is outside #settings.
+  panel.hidden = false;
+  let prevented = false;
+  let stopped = false;
+  const escHandler = h.documentHandlers.get('keydown');
+  assert.ok(typeof escHandler === 'function', 'expected document keydown listener');
+  escHandler({
+    key: 'Escape',
+    preventDefault() { prevented = true; },
+    stopPropagation() { stopped = true; },
+  });
+  assert.equal(panel.hidden, true);
+  assert.equal(prevented, true);
+  assert.equal(stopped, true);
+});
+
+test('NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn', async () => {
+  for (const language of ['en-US', 'zh-CN']) for (const tileMode of [false, true]) {
+    const h = harness({}, language);
+    h.api.enableChatPolling();
+    const agent = {pane_id: '%44', agent: 'Antigravity', status: 'idle'};
+    h.api.setPin('%44', agent, 'chat', []);
+    h.node('chat').hidden = false;
+    h.api.workbench().on = true;
+    const tile = {id: '%44', agent, mode: 'chat', readEpoch: 1, body: h.node('tile-body')};
+    let unlinked = true;
+    h.context.fetch = async url => url.includes('/transcript')
+      ? {ok: !unlinked, status: unlinked ? 409 : 200, headers: {get: () => null}, json: async () => unlinked ? {code: 'conversation-unassociated'} : [{prompt: 'hello', response: 'hi there'}]}
+      : {ok: true, status: 200, headers: {get: () => null}, json: async () => []};
+    const poll = () => tileMode ? h.api.tilePollChat(tile) : h.api.pollChat();
+    const root = tileMode ? tile.body : h.node('chat');
+    const text = () => descendants(root).map(n => n.textContent).join(' ');
+
+    poll(); await flush();
+    assert.match(text(), language === 'zh-CN' ? /尚未读取到对话记录/ : /No conversation record linked yet/);
+    assert.doesNotMatch(text(), /Conversation association unavailable|会话关联暂不可用|Could not load|暂时无法载入/);
+    assert.doesNotMatch(text(), /No messages yet|暂无对话|还没有对话/);
+    const refreshBtn = descendants(root).find(n => n.tagName === 'button' && n.textContent === (language === 'zh-CN' ? '刷新' : 'Refresh'));
+    const termBtn = descendants(root).find(n => n.tagName === 'button' && n.textContent === (language === 'zh-CN' ? '查看终端' : 'View Terminal'));
+    assert.ok(refreshBtn, 'expected Refresh button');
+    assert.ok(termBtn, 'expected View Terminal button');
+
+    unlinked = false;
+    refreshBtn.onclick();
+    await flush();
+    assert.match(text(), /hi there/);
+    assert.doesNotMatch(text(), /尚未读取到对话记录|No conversation record linked yet/);
+  }
 });

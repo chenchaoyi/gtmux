@@ -128,6 +128,20 @@ class HostedDeliveryTests(unittest.TestCase):
         self.assertIn("if: inputs.purpose == 'release-test'", late)
         self.assertNotIn('continue-on-error:', late)
 
+    def test_ARP_003_hosted_ios_delivery_caches_read_only_downloads_not_derived_data(self):
+        text = (Path(__file__).resolve().parents[2] / '.github/workflows/ios-test-delivery.yml').read_text()
+        late = text.split('  delivery:\n', 1)[1]
+        self.assertIn('cache: npm', late)
+        self.assertIn('cache-dependency-path: source/mobileapp/package-lock.json', late)
+        self.assertIn('bundler-cache: true', late)
+        self.assertIn('path: ~/Library/Caches/CocoaPods', late)
+        self.assertIn("key: cocoapods-${{ runner.os }}-${{ hashFiles('source/mobileapp/ios/Podfile.lock') }}", late)
+        self.assertNotIn('restore-keys:', late)
+        self.assertNotIn('DerivedData', late)
+        self.assertIn('(bundle check || bundle install)', late)
+        self.assertIn('if [ "$XCODE_JOBS" -gt 4 ]; then XCODE_JOBS=4; fi', late)
+        self.assertIn('-jobs "$XCODE_JOBS"', late)
+
     def test_fast_archive_waits_read_only_for_cli_without_rebuilding(self):
         run, job = self.publication()
         reads, pauses = [], []

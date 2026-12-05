@@ -88,6 +88,11 @@ func TestTheLiftedHeadingIsSpelledTheSameOnAllThreeSurfaces(t *testing.T) {
 	}
 }
 
+func isAskHeading(title string) bool {
+	t := strings.TrimSpace(strings.TrimLeft(title, "# "))
+	return t == AskHeadingEN || t == AskHeadingZH
+}
+
 func TestTheSeededBoardCarriesTheLiftedSection(t *testing.T) {
 	// A seeded board must contain the heading the surfaces look for, or a fresh HQ home
 	// has a band that can never appear.
@@ -97,7 +102,7 @@ func TestTheSeededBoardCarriesTheLiftedSection(t *testing.T) {
 		i18n.SetLang(lang)
 		seed := boardSeed()
 		i18n.SetLang(prev)
-		if !IsAskHeading(pickAskHeading(seed)) {
+		if !isAskHeading(pickAskHeading(seed)) {
 			t.Errorf("the %s seed has no heading the surfaces would lift:\n%s", lang, seed)
 		}
 	}
@@ -118,13 +123,13 @@ func TestAnEmptySectionIsTheNormalState(t *testing.T) {
 	// recogniser's half of that: a heading is a heading whatever level it sits at, so the
 	// surfaces find it under ① as the seed writes it.
 	for _, h := range []string{"### " + AskHeadingZH, "## " + AskHeadingEN, AskHeadingZH, "  ### " + AskHeadingEN + "  "} {
-		if !IsAskHeading(h) {
-			t.Errorf("IsAskHeading(%q) = false", h)
+		if !isAskHeading(h) {
+			t.Errorf("isAskHeading(%q) = false", h)
 		}
 	}
 	for _, h := range []string{"### 现状", "### Still waiting", "", "###"} {
-		if IsAskHeading(h) {
-			t.Errorf("IsAskHeading(%q) = true — that is not the section", h)
+		if isAskHeading(h) {
+			t.Errorf("isAskHeading(%q) = true — that is not the section", h)
 		}
 	}
 }

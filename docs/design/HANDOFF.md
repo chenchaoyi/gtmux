@@ -9,7 +9,8 @@
 ## What you (the user) do
 
 These import steps belong to the original external design bundle. An existing
-checkout already has its design documents and `CLAUDE.md`; `CLAUDE.snippet.md` is not
+checkout already has its design documents and `AGENTS.md` (with `CLAUDE.md` as a thin
+import pointer); `CLAUDE.snippet.md` is not
 tracked in this repository. Do not use these steps to overwrite the current files
 with an older bundle; reconcile changes against the current versions.
 

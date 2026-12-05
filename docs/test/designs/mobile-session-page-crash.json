@@ -1,0 +1,81 @@
+{
+  "id": "mobile-session-page-crash",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-05",
+    "decision": "Eliminate all five verified session-page crash mechanisms on RN 0.86 Bridgeless Fabric / iOS: (1) prevent ConversationTextView & TermSelectionView from emitting interop events when off-window/tearing down + add deinit cleanup; (2) stop polling /api/pane while idle in Chat mode, chunk merged Markdown paragraphs to stay below Metal 16,384px texture limits, and recycle react-native-sse EventSource before XHR responseText grows unbounded; (3) bail on 304/unchanged cap/unchanged live agent and memoize all Animated.interpolate() nodes + StatusBadge; (4) deduplicate LiveActivity.sync payloads, cap ContentState field lengths, back off start() failures, dispatch LiveActivityModule sendEvent on main queue, and dedupe in-flight activity token registration; (5) wrap session views in a recoverable ErrorBoundary.",
+    "notes": "L1/L2 Jest tests for JS/TS state, memoization, LiveActivity dedupe, SSE recycle, Markdown chunking, and ErrorBoundary, plus iOS native Swift compilation in CI."
+  },
+  "cases": [
+    {
+      "id": "SPC-001",
+      "layer": "L1",
+      "description": "LiveActivity.sync deduplicates unchanged payloads, truncates oversized titles under ActivityKit 4KB limits, and backs off after start() rejection instead of storming every 1.5s",
+      "setup": "Jest test in mobileapp/src/native/liveActivity.test.ts with mocked iOS LiveActivityModule.",
+      "action": "Call LiveActivity.sync twice with identical payloads, call summarizeActivityTally with very long task titles, and reject M.start() then immediately re-sync.",
+      "expected": "Identical payload invokes M.update 0 additional times; titles are truncated to bounded lengths; rejected start() suppresses immediate retry within backoff window.",
+      "planned_files": [
+        "mobileapp/src/native/liveActivity.test.ts"
+      ]
+    },
+    {
+      "id": "SPC-002",
+      "layer": "L1",
+      "description": "SSE subscribe recycles EventSource after bounded event count without emitting spurious disconnect diagnostics",
+      "setup": "Jest test in mobileapp/src/api/events.test.ts with mocked react-native-sse EventSource.",
+      "action": "Emit events past the recycle threshold on an open EventSource.",
+      "expected": "Old EventSource closes cleanly, a fresh EventSource opens with identical headers, and handlers continue receiving events without triggering onError.",
+      "planned_files": [
+        "mobileapp/src/api/events.test.ts"
+      ]
+    },
+    {
+      "id": "SPC-003",
+      "layer": "L2",
+      "description": "MarkdownView splits long consecutive prose paragraphs into bounded chunks so no single native ConversationTextView grows unbounded",
+      "setup": "Jest test in mobileapp/src/ui/MarkdownView.externalLinks.test.tsx with selectable prose exceeding the chunk budget.",
+      "action": "Render MarkdownView with multiple long paragraphs when continuous range selection is active.",
+      "expected": "Prose is partitioned across multiple CopyableText/RangeText chunks rather than merged into one giant native text view.",
+      "planned_files": [
+        "mobileapp/src/ui/MarkdownView.externalLinks.test.tsx"
+      ]
+    },
+    {
+      "id": "SPC-004",
+      "layer": "L2",
+      "description": "DetailScreen pauses /api/pane polling while idle in Chat mode with Live View collapsed, and preserves state identity on 304 transcript polls",
+      "setup": "Jest test in mobileapp/src/screens/SessionStability.test.tsx rendering DetailScreen and StatusBadge.",
+      "action": "Render DetailScreen in Chat mode on an idle agent and verify pane polling and StatusBadge memoized rotation interpolation.",
+      "expected": "client.pane is not polled every 1.5s while idle in Chat with Live View closed; StatusBadge keeps a stable AnimatedInterpolation across re-renders.",
+      "planned_files": [
+        "mobileapp/src/screens/SessionStability.test.tsx",
+        "mobileapp/src/screens/detailChrome.test.ts",
+        "mobileapp/src/ui/ChatView.fullscreen.test.tsx"
+      ]
+    },
+    {
+      "id": "SPC-005",
+      "layer": "L2",
+      "description": "ScreenErrorBoundary catches render exceptions and allows clean recovery instead of crashing the app",
+      "setup": "Jest test in mobileapp/src/screens/SessionStability.test.tsx with a child component that throws once.",
+      "action": "Render throwing child inside ScreenErrorBoundary, then press the Reload recovery button.",
+      "expected": "Fallback UI renders without throwing out of React, and tapping Reload re-mounts the child cleanly.",
+      "planned_files": [
+        "mobileapp/src/screens/SessionStability.test.tsx"
+      ]
+    },
+    {
+      "id": "SPC-006",
+      "layer": "L2",
+      "description": "AlertBanner renders safely inside SafeAreaProvider and tolerates null SafeAreaInsetsContext without throwing on SSE alert events, while AgentRow memoizes its scale interpolation across fleet updates",
+      "setup": "Jest test in mobileapp/src/screens/SessionStability.test.tsx rendering AlertBanner with null SafeAreaInsetsContext, inspecting App.tsx WorkspaceSurface placement, and re-rendering AgentRow.",
+      "action": "Render AlertBanner under SafeAreaInsetsContext.Provider value={null}, inspect App.tsx banner mount location, and re-render AgentRow with updated agent props.",
+      "expected": "AlertBanner renders without throwing when SafeAreaInsetsContext is null; App.tsx mounts WorkspaceAlertBanner inside WorkspaceSurface children (inside SafeAreaProvider) rather than inside background WorkspacePushConsumer; AgentRow keeps the same AnimatedInterpolation reference across re-renders.",
+      "planned_files": [
+        "mobileapp/src/screens/SessionStability.test.tsx"
+      ]
+    }
+  ],
+  "seal": "154db1c7347357a3fdf6cc7a32301528e03a75f176cd49de77c1108f755c19d1"
+}

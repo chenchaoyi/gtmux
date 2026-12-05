@@ -6,6 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("widget_signing", ROOT / "macapp/Widget/prepare_signing.py")
 signing = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(signing)
+sign_spec = importlib.util.spec_from_file_location("resolve_sign_id", ROOT / "macapp/resolve_sign_id.py")
+resolve_sign = importlib.util.module_from_spec(sign_spec)
+sign_spec.loader.exec_module(resolve_sign)
 
 
 class MacWidgetTests(unittest.TestCase):
@@ -42,3 +45,48 @@ class MacWidgetTests(unittest.TestCase):
             text = path.read_text()
             for forbidden in ["GtmuxCLI", "URLSession", "Process(", "remotes.json", "serve-token", "UserDefaults.standard"]:
                 self.assertNotIn(forbidden, text)
+
+    def test_macs001_build_script_auto_detects_developer_id_outside_ci(self):
+        sample_identities = "\n".join([
+            '  1) 1111111111111111111111111111111111111111 "Apple Development: Test User (TEAMDEV001)"',
+            '  2) 2222222222222222222222222222222222222222 "Developer ID Application: First Org (TEAMAAA111)"',
+            '  3) 3333333333333333333333333333333333333333 "Developer ID Application: Second Org (TEAMBBB222)"',
+        ])
+        self.assertEqual(
+            resolve_sign.resolve_sign_id({}, sample_identities),
+            ("Developer ID Application: First Org (TEAMAAA111)", "auto"),
+        )
+        self.assertEqual(
+            resolve_sign.resolve_sign_id({}, sample_identities, installed_team="TEAMBBB222"),
+            ("Developer ID Application: Second Org (TEAMBBB222)", "auto"),
+        )
+        self.assertEqual(
+            resolve_sign.resolve_sign_id({"CI": "true"}, sample_identities),
+            ("", "ci-adhoc"),
+        )
+        self.assertEqual(
+            resolve_sign.resolve_sign_id({"GTMUX_ALLOW_ADHOC": "1"}, sample_identities),
+            ("", "adhoc-explicit"),
+        )
+        self.assertEqual(
+            resolve_sign.resolve_sign_id({"GTMUX_SIGN_ID": "-"}, sample_identities),
+            ("", "adhoc-explicit"),
+        )
+        self.assertEqual(
+            resolve_sign.resolve_sign_id(
+                {"CI": "true", "GTMUX_SIGN_ID": "Developer ID Application: CI Cert (TEAMCI9999)"},
+                sample_identities,
+            ),
+            ("Developer ID Application: CI Cert (TEAMCI9999)", "env"),
+        )
+        self.assertEqual(resolve_sign.resolve_sign_id({}, "0 valid identities found"), ("", "none"))
+        self.assertEqual(
+            resolve_sign.parse_team_identifier("Identifier=com.gtmux.menubar\nTeamIdentifier=TEAMBBB222\n"),
+            "TEAMBBB222",
+        )
+        text = (ROOT / "macapp/build.sh").read_text()
+        resolver = text.index("resolve_sign_id.py --describe")
+        widget_team = text.index('WIDGET_TEAM=""')
+        bundle_sign = text.index('if [ -n "$SIGN_ID" ]; then', widget_team)
+        self.assertLess(resolver, widget_team)
+        self.assertLess(widget_team, bundle_sign)

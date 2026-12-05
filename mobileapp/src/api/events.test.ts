@@ -55,3 +55,27 @@ test('intentional unsubscribe ignores late stream errors, data and open callback
   source.listeners.alert({data: '{"pane_id":"%1"}'});
   for (const callback of [onError, onOpen, onAgents, onAlert]) expect(callback).not.toHaveBeenCalled();
 });
+
+test('SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors', () => {
+  const onError = jest.fn();
+  const onAgents = jest.fn();
+  const before = mockSources.length;
+  const stop = subscribe('https://recycle.example', 't', {onAgents, onAlert: jest.fn(), onError});
+  expect(mockSources.length).toBe(before + 1);
+  const first = mockSources[mockSources.length - 1] as Source & {close: jest.Mock};
+  for (let i = 0; i < 250; i++) {
+    first.listeners.agents({data: '{}'});
+  }
+  // Reaching the recycle threshold closes the old EventSource and opens a fresh one cleanly.
+  expect(first.close).toHaveBeenCalledTimes(1);
+  expect(mockSources.length).toBe(before + 2);
+  expect(onError).not.toHaveBeenCalled();
+  // Late error on the retired EventSource is ignored; events on the fresh one keep delivering.
+  first.listeners.error({xhrStatus: 0});
+  expect(onError).not.toHaveBeenCalled();
+  const second = mockSources[mockSources.length - 1] as Source & {close: jest.Mock};
+  second.listeners.agents({data: '{}'});
+  expect(onAgents).toHaveBeenCalledTimes(251);
+  stop();
+  expect(second.close).toHaveBeenCalledTimes(1);
+});

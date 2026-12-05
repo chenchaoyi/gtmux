@@ -63,3 +63,59 @@ func TestAQM001ParseAgyQueuedMessages(t *testing.T) {
 		t.Fatalf("proseFrame got %#v, want nil", gotProse)
 	}
 }
+
+func TestCHP001ParseAgyQueuedMessagesIgnoresScrollbackCitationsAndThoughts(t *testing.T) {
+	// Historical web-search citations (▸ github.com) and ▸ Thought for headers
+	// earlier in scrollback must never be misclassified as queued messages even
+	// when the footer shows "Press up to edit queued messages", and must not
+	// crowd out the real queued prompt sitting directly above the composer rule.
+	frameWithHistory := "● Searched web for \"model effort routing\"\n" +
+		"  ▸ github.com\n" +
+		"  ▸ github.com\n" +
+		"  ▸ github.com\n" +
+		"  ▸ github.com\n" +
+		"  ▸ github.com\n" +
+		"  ▸ github.com\n" +
+		"  ▸ github.com\n" +
+		"  ▸ github.com\n" +
+		"▸ Thought for 15s\n" +
+		"● Drafted routing proposal.\n" +
+		"⣾ Running command... 2s\n" +
+		"▸ 可以 (alt+m to send immediately)\n" +
+		"──────────────────────────────────────\n" +
+		"> \n" +
+		"──────────────────────────────────────\n" +
+		"Press up to edit queued messages\n"
+
+	got := parseAgyQueuedMessages(frameWithHistory)
+	want := []string{"可以"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("frameWithHistory got %#v, want %#v", got, want)
+	}
+
+	// When no queued message sits directly above the composer top rule (e.g. a
+	// stale footer hint or only historical citations + thought header above the
+	// rule), return nil rather than promoting historical lines.
+	noQueuedBand := "● Searched web\n" +
+		"  ▸ github.com\n" +
+		"▸ Thought for 12s\n" +
+		"──────────────────────────────────────\n" +
+		"> \n" +
+		"──────────────────────────────────────\n" +
+		"Press up to edit queued messages\n"
+	if gotEmpty := parseAgyQueuedMessages(noQueuedBand); gotEmpty != nil {
+		t.Fatalf("noQueuedBand got %#v, want nil", gotEmpty)
+	}
+
+	// A blank line separating historical ▸ output from the composer top rule
+	// also terminates the queued band.
+	blankSeparated := "  ▸ github.com\n" +
+		"\n" +
+		"──────────────────────────────────────\n" +
+		"> \n" +
+		"──────────────────────────────────────\n" +
+		"Press up to edit queued messages\n"
+	if gotBlank := parseAgyQueuedMessages(blankSeparated); gotBlank != nil {
+		t.Fatalf("blankSeparated got %#v, want nil", gotBlank)
+	}
+}

@@ -48,5 +48,8 @@ func launcherFor(loc, pane, agentKey, event string) string {
 		return paneLauncher(pane, agentKey)
 	}
 	prev, _ := resume.Load(loc)
+	if prev.Agent != "" && agentKey != "" && prev.Agent != agentKey {
+		return ""
+	}
 	return prev.Launcher
 }

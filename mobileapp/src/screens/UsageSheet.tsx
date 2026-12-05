@@ -3,9 +3,10 @@
 // Provider capacity, recorded output and session detail use distinct units.
 // Amber remains the core's verdict; this view does not infer billing or freshness.
 
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+import Clipboard from '@react-native-clipboard/clipboard';
 import {LoadingMark} from '../ui/LoadingMark';
 import {UsageReport} from '../api/client';
 import {Agent} from '../api/types';
@@ -23,7 +24,11 @@ import {
   compactTok,
   dayReadout,
   discoverUsageAgents,
+  machineConditions,
   machineLines,
+  machineOrphans,
+  machineProcesses,
+  MachineProcessSort,
   machineWarn,
   quotaResetCaption,
   quotaWindowLabel,
@@ -51,6 +56,8 @@ export function UsageSheet({
   pal,
   lang,
   onClose,
+  onDismiss,
+  onOpenPane,
   layout = 'compact',
   loading = false,
   loadError = false,
@@ -75,6 +82,8 @@ export function UsageSheet({
   pal: Palette;
   lang: Lang;
   onClose: () => void;
+  onDismiss?: () => void;
+  onOpenPane?: (paneId: string) => void;
 }) {
   const zh = lang === 'zh';
   const t = (en: string, cn: string) => (zh ? cn : en);
@@ -193,6 +202,38 @@ export function UsageSheet({
   const tightReset = tight ? quotaResetCaption(tight.resetAt, tight.resetUnix, nowSecs, zh) : '';
   const mWarn = machineWarn(v.machine, zh);
   const {shown, rest, restTok} = splitSessions(v.sessions);
+  const [procSort, setProcSort] = useState<MachineProcessSort>('rss');
+  const [showAllProcs, setShowAllProcs] = useState(false);
+  const [showIdleShells, setShowIdleShells] = useState(false);
+  const [copiedPid, setCopiedPid] = useState<number | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
+  const copyOrphanCommand = (pid: number, command: string) => {
+    Clipboard.setString(command);
+    setCopiedPid(pid);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopiedPid(null), 1800);
+  };
+  const mLines = machineLines(v.machine, zh);
+  const machineBanner = machineConditions(v.machine, zh);
+  const procView = useMemo(
+    () => machineProcesses(usage?.resource, agents, procSort, zh),
+    [usage?.resource, agents, procSort, zh],
+  );
+  const orphanRows = useMemo(
+    () => machineOrphans(usage?.resource?.orphans, zh),
+    [usage?.resource?.orphans, zh],
+  );
+  const compactLimit = layout === 'compact' && !showAllProcs ? 3 : procView.activeRows.length;
+  const visibleProcs = procView.activeRows.slice(0, compactLimit);
+  const hiddenProcCount = Math.max(0, procView.activeRows.length - visibleProcs.length);
+  const hasMachine =
+    mLines.length > 0 ||
+    procView.activeRows.length > 0 ||
+    procView.idleShellRows.length > 0 ||
+    orphanRows.length > 0;
   const [restOpen, setRestOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -259,6 +300,7 @@ export function UsageSheet({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
+      onDismiss={onDismiss}
       onRequestClose={onClose}>
       <SafeAreaProvider style={[styles.root, {backgroundColor: pal.bg}]}>
       <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
@@ -698,10 +740,29 @@ export function UsageSheet({
             </>
           )}
 
-          {machineLines(v.machine, zh).length > 0 && (
+          {hasMachine && (
             <>
               <Section pal={pal} text={t('Machine', '机器')} />
-              {machineLines(v.machine, zh).map(m => {
+              {machineBanner && (
+                <View
+                  testID="usage-machine-summary"
+                  style={[
+                    styles.machineBanner,
+                    {
+                      borderColor: machineBanner.tone === 'plain' ? pal.divider : ERRORED_COLOR,
+                      backgroundColor: machineBanner.tone === 'plain' ? pal.surface : AMBER_WASH,
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.machineBannerText,
+                      {color: machineBanner.tone === 'plain' ? pal.fg2 : ERRORED_COLOR},
+                    ]}>
+                    {machineBanner.text}
+                  </Text>
+                </View>
+              )}
+              {mLines.map(m => {
                 const kind = machineKind(m.label);
                 const tone = m.warn ? ERRORED_COLOR : pal.fg3;
                 return (
@@ -717,10 +778,196 @@ export function UsageSheet({
                   </View>
                 );
               })}
+
+              {(procView.activeRows.length > 0 || procView.idleShellRows.length > 0) && (
+                <View style={styles.procBlock} testID="usage-machine-processes">
+                  <View style={styles.procHead}>
+                    <View style={styles.mid}>
+                      <Text style={[styles.procTitle, {color: pal.fg2}]}>
+                        {t('Session processes', '会话进程')}
+                      </Text>
+                      <Text style={[styles.procMeta, {color: pal.fg3}]}>
+                        {t(
+                          `Total ${procView.formattedTotalRSS} · CPU ${procView.totalCPU.toFixed(0)}%`,
+                          `合计 ${procView.formattedTotalRSS} · CPU ${procView.totalCPU.toFixed(0)}%`,
+                        )}
+                      </Text>
+                    </View>
+                    <View style={styles.sortChips}>
+                      {(['rss', 'cpu'] as const).map(key => {
+                        const active = procSort === key;
+                        return (
+                          <TouchableOpacity
+                            key={key}
+                            testID={`usage-proc-sort-${key}`}
+                            accessibilityRole="button"
+                            accessibilityState={{selected: active}}
+                            onPress={() => setProcSort(key)}
+                            style={[
+                              styles.sortChip,
+                              {
+                                borderColor: active ? BRAND : pal.divider,
+                                backgroundColor: active ? BRAND : pal.surface,
+                              },
+                            ]}>
+                            <Text style={[styles.sortChipText, {color: active ? '#FFF' : pal.fg2}]}>
+                              {key === 'rss' ? t('Memory', '内存') : 'CPU'}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {visibleProcs.map(row => {
+                    const rowAvatar = agentOf(row.pane, row.agent || row.title);
+                    const content = (
+                      <>
+                        <AgentAvatar agent={rowAvatar} size={20} radius={6} bg={pal.surface} fg={pal.fg3} />
+                        <View style={styles.mid}>
+                          <Text style={[styles.loc, {color: pal.fg}]} numberOfLines={1}>
+                            {row.title}
+                          </Text>
+                          <Text style={[styles.sessionSub, {color: pal.fg3}]} numberOfLines={1}>
+                            {row.subtitle}
+                          </Text>
+                          {row.procSummary ? (
+                            <Text style={[styles.procDrilldown, {color: pal.fg3}]} numberOfLines={1}>
+                              {row.procSummary}
+                            </Text>
+                          ) : null}
+                        </View>
+                        <View style={styles.procMetrics}>
+                          <Text style={[styles.pct, {color: pal.fg}]}>{row.formattedRSS}</Text>
+                          <Text style={[styles.procCpu, {color: pal.fg3}]}>{row.cpu.toFixed(0)}%</Text>
+                        </View>
+                      </>
+                    );
+                    if (onOpenPane) {
+                      return (
+                        <TouchableOpacity
+                          key={row.pane}
+                          testID={`usage-proc-${row.pane}`}
+                          accessibilityRole="button"
+                          onPress={() => onOpenPane(row.pane)}
+                          style={[styles.procRow, {borderColor: pal.divider}]}>
+                          {content}
+                        </TouchableOpacity>
+                      );
+                    }
+                    return (
+                      <View
+                        key={row.pane}
+                        testID={`usage-proc-${row.pane}`}
+                        style={[styles.procRow, {borderColor: pal.divider}]}>
+                        {content}
+                      </View>
+                    );
+                  })}
+
+                  {layout === 'compact' && (hiddenProcCount > 0 || showAllProcs) && procView.activeRows.length > 3 && (
+                    <TouchableOpacity
+                      testID="usage-proc-toggle-all"
+                      accessibilityRole="button"
+                      accessibilityState={{expanded: showAllProcs}}
+                      onPress={() => setShowAllProcs(x => !x)}
+                      style={[styles.rest, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
+                      <Text style={[styles.restText, {color: pal.fg2}]}>
+                        {showAllProcs
+                          ? t('Show top 3', '收起为前 3 项')
+                          : t(`Show all ${procView.activeRows.length} sessions`, `查看全部 ${procView.activeRows.length} 个会话`)}
+                      </Text>
+                      <Text style={[styles.restChevron, {color: pal.fg3}]}>{showAllProcs ? '⌃' : '⌄'}</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {procView.idleShellRows.length > 0 && (
+                    <>
+                      <TouchableOpacity
+                        testID="usage-proc-idle-toggle"
+                        accessibilityRole="button"
+                        accessibilityState={{expanded: showIdleShells}}
+                        onPress={() => setShowIdleShells(x => !x)}
+                        style={[styles.rest, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
+                        <Text style={[styles.restText, {color: pal.fg2}]}>
+                          {showIdleShells
+                            ? t('Hide idle shells', '收起空闲终端')
+                            : t(
+                                `${procView.idleShellRows.length} idle shell(s) (0 MB)`,
+                                `${procView.idleShellRows.length} 个空闲终端（0 MB）`,
+                              )}
+                        </Text>
+                        <Text style={[styles.restChevron, {color: pal.fg3}]}>{showIdleShells ? '⌃' : '⌄'}</Text>
+                      </TouchableOpacity>
+                      {showIdleShells && procView.idleShellRows.map(row => (
+                        <View
+                          key={row.pane}
+                          testID={`usage-proc-idle-${row.pane}`}
+                          style={[styles.procRow, {borderColor: pal.divider}]}>
+                          <View style={styles.mid}>
+                            <Text style={[styles.rowKey, {color: pal.fg2}]} numberOfLines={1}>
+                              {row.title}
+                            </Text>
+                            <Text style={[styles.sessionSub, {color: pal.fg3}]} numberOfLines={1}>
+                              {row.subtitle}
+                            </Text>
+                          </View>
+                          <Text style={[styles.procCpu, {color: pal.fg3}]}>{row.formattedRSS}</Text>
+                        </View>
+                      ))}
+                    </>
+                  )}
+                </View>
+              )}
+
+              {orphanRows.length > 0 && (
+                <View style={styles.orphanBlock} testID="usage-machine-orphans">
+                  <Text style={[styles.procTitle, {color: pal.fg2}]}>
+                    {t(`Orphan processes (${orphanRows.length})`, `孤儿进程（${orphanRows.length}）`)}
+                  </Text>
+                  {orphanRows.map(o => {
+                    const copied = copiedPid === o.pid;
+                    return (
+                      <View
+                        key={o.pid}
+                        testID={`usage-orphan-${o.pid}`}
+                        style={[styles.orphanCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                        <View style={styles.orphanTop}>
+                          <View style={styles.mid}>
+                            <Text style={[styles.loc, {color: pal.fg}]} numberOfLines={1}>
+                              {o.comm}
+                            </Text>
+                            <Text style={[styles.sessionSub, {color: pal.fg3}]}>
+                              {`${o.kindLabel} · PID ${o.pid} · ${o.formattedRSS}`}
+                            </Text>
+                          </View>
+                          <TouchableOpacity
+                            testID={`usage-orphan-copy-${o.pid}`}
+                            accessibilityRole="button"
+                            accessibilityLabel={t(`Copy command ${o.command}`, `复制命令 ${o.command}`)}
+                            onPress={() => copyOrphanCommand(o.pid, o.command)}
+                            style={[
+                              styles.copyChip,
+                              {borderColor: copied ? BRAND : pal.divider, backgroundColor: pal.raised},
+                            ]}>
+                            <Text style={[styles.copyChipText, {color: copied ? BRAND : pal.fg}]}>
+                              {copied ? t('Copied', '已复制') : t('Copy', '复制')}
+                            </Text>
+                          </TouchableOpacity>
+                        </View>
+                        <Text style={[styles.orphanDesc, {color: pal.fg2}]}>{o.description}</Text>
+                        <Text selectable style={[styles.orphanCmd, {color: pal.fg, backgroundColor: pal.raised}]}>
+                          {o.command}
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
             </>
           )}
 
-          {v.windows.length === 0 && v.sessions.length === 0 && !(scopedUsage?.limits?.balances?.length) && !tokens && (
+          {v.windows.length === 0 && v.sessions.length === 0 && !(scopedUsage?.limits?.balances?.length) && !tokens && !hasMachine && (
             <Text style={[styles.empty, {color: pal.fg3}]}>
               {allowedSet
                 ? t(
@@ -934,4 +1181,70 @@ const styles = StyleSheet.create({
   cumTotal: {fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums']},
   loc: {fontSize: 13.5, fontWeight: '600'},
   empty: {fontSize: 13, paddingHorizontal: 14, paddingTop: 24},
+  machineBanner: {
+    marginHorizontal: 14,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  machineBannerText: {fontSize: 12.5, fontWeight: '600', lineHeight: 17},
+  procBlock: {paddingTop: 10},
+  procHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 6,
+  },
+  procTitle: {fontSize: 12, fontWeight: '700'},
+  procMeta: {fontSize: 11, marginTop: 2, fontVariant: ['tabular-nums']},
+  sortChips: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  sortChip: {
+    minHeight: 28,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  sortChipText: {fontSize: 11.5, fontWeight: '600'},
+  procRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  procDrilldown: {fontSize: 11, marginTop: 2, fontVariant: ['tabular-nums']},
+  procMetrics: {alignItems: 'flex-end'},
+  procCpu: {fontSize: 11, marginTop: 2, fontVariant: ['tabular-nums']},
+  orphanBlock: {paddingHorizontal: 14, paddingTop: 12, gap: 8},
+  orphanCard: {
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: 6,
+  },
+  orphanTop: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  orphanDesc: {fontSize: 12, lineHeight: 17},
+  orphanCmd: {
+    fontSize: 11.5,
+    fontFamily: 'Menlo',
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  copyChip: {
+    minHeight: 30,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  copyChipText: {fontSize: 12, fontWeight: '600'},
 });

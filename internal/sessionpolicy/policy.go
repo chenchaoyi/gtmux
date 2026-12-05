@@ -45,8 +45,6 @@ var ErrUnverified = errors.New("not a verified conversation")
 // Desktop requires the session's own explicit originator, not a cwd or app name.
 func Desktop(id string) bool { return transcript.CodexClient(id) == "chatgpt_desktop" }
 
-func Eligible(id string) bool { _, ok := transcript.CodexIdentityFor(id); return ok }
-
 func path(id string) string { return pathFor("codex", id) }
 
 func pathFor(agent, id string) string {

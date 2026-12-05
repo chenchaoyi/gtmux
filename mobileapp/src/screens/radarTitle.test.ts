@@ -32,6 +32,15 @@ describe('the radar title', () => {
     expect(m && dot).toBeTruthy();
     expect(Number(m![1])).toBeGreaterThanOrEqual(Number(dot![1]) + Number(dot![2]));
   });
+
+  it('RHT-002 wires adaptive radarTitleLayout sizing, wrapping, and middle ellipsis onto the machine title', () => {
+    expect(src).toContain('radarTitleLayout(');
+    expect(run).toContain('numberOfLines={titleLayout.numberOfLines}');
+    expect(run).toContain('ellipsizeMode={titleLayout.ellipsizeMode}');
+    expect(run).toContain('adjustsFontSizeToFit={titleLayout.adjustsFontSizeToFit}');
+    expect(run).toContain('minimumFontScale={titleLayout.minimumFontScale}');
+    expect(run).toContain('fontSize: titleLayout.fontSize');
+  });
 });
 
 // A module, so its names do not collide with the other source-reading tests.

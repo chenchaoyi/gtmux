@@ -39,7 +39,7 @@ import {noteChatEchoReceipt, beginChatEcho, chatEchoRecorded, type PendingChatEc
 import {useApp} from '../state/AppContext';
 import {StatusBadge} from '../ui/StatusBadge';
 import {AgentAvatar} from '../ui/AgentAvatar';
-import {detailHeaderAlertBody, detailHeaderStatusText} from './detailHeaderBg';
+import {detailHeaderAlertBody, detailHeaderStatusText, detailHeaderSubtitle} from './detailHeaderBg';
 import {AnsiLine} from '../ui/ansi';
 import {MOBILE_SCROLLBACK_LINES, hasPaneOutput} from '../ui/term';
 import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
@@ -83,6 +83,7 @@ import {historyScope} from '../state/history';
 import {CHROME_ANIM_MS, ChromeState, chromeDecision} from '../ui/liveEdge';
 import {adjustSessionFont, restoreSessionFont, restoreTerminalLayout, MIN_SESSION_FONT, MAX_SESSION_FONT, DEFAULT_SESSION_FONT, SESSION_FONT_KEY, LEGACY_FONT_KEY, TERMINAL_LAYOUT_KEY} from '../ui/fontSettings';
 import {useKeyboardChrome} from '../ui/useKeyboardChrome';
+import {ScreenErrorBoundary} from '../ui/ErrorBoundary';
 
 // Shared by BOTH the terminal renderer and the chat view (A−/A+ adjusts both, in
 // either mode) so switching modes never jumps the text size. Middle = default.
@@ -147,18 +148,24 @@ export function DetailScreen({route, navigation}: any) {
 }
 
 export function DetailView(props: Parameters<typeof PaneDetailView>[0]) {
-  if (canReadConversation(props.agent)) {
-    return (
-      <DesktopConversationView
-        agent={props.agent}
-        layout={props.layout}
-        onBack={props.onBack}
-        onShowSidebar={props.onShowSidebar}
-        onFullscreenChange={props.onFullscreenChange}
-      />
-    );
-  }
-  return <PaneDetailView {...props} />;
+  const {pal, lang} = useApp();
+  const resetKey = props.agent.pane_id || props.agent.session_id || props.agent.home_id || 'detail';
+  const content = canReadConversation(props.agent) ? (
+    <DesktopConversationView
+      agent={props.agent}
+      layout={props.layout}
+      onBack={props.onBack}
+      onShowSidebar={props.onShowSidebar}
+      onFullscreenChange={props.onFullscreenChange}
+    />
+  ) : (
+    <PaneDetailView {...props} />
+  );
+  return (
+    <ScreenErrorBoundary name="DetailScreen" pal={pal} lang={lang} resetKey={resetKey}>
+      {content}
+    </ScreenErrorBoundary>
+  );
 }
 
 const DUO_DUAL_WORKBENCH_KEY = 'duo.dualWorkbench';
@@ -204,7 +211,14 @@ function PaneDetailView({
   // Fall back to the snapshot if it's momentarily absent from the list (e.g. between polls
   // / pane just closed). Matching a native row by its empty pane_id took the FIRST native
   // session's state, adoptable included (%12, 2026-10-06).
-  const live = agents.find(a => sameAgent(a, agent)) ?? agent;
+  // Keep the previous Agent object when the matched row's fields are unchanged so
+  // periodic SSE refreshes for other panes do not churn memoized session subtrees.
+  const matchedLive = agents.find(a => sameAgent(a, agent)) ?? agent;
+  const stableLiveRef = useRef<Agent>(matchedLive);
+  if (stableLiveRef.current !== matchedLive && !sameJSON(stableLiveRef.current, matchedLive)) {
+    stableLiveRef.current = matchedLive;
+  }
+  const live = stableLiveRef.current;
   // A PLAIN pane (tiered-pane-control): a tmux pane with no coding agent — opened
   // from a neighbor strip / the browser. It has no chat transcript, so the Chat tab
   // is meaningless: only the live terminal makes sense. `live.agent` is empty for a
@@ -404,7 +418,7 @@ function PaneDetailView({
       pendingEcho.current = null; setPendingPrompt(''); setBusyHint(null);
     }
   }, [turns, pendingPrompt]);
-  useEffect(() => {pendingEcho.current = null; echoAttempts.current.clear(); setPendingPrompt(''); setPendingDelivered(false); setBusyHint(null);}, [client, agent.pane_id]);
+  useEffect(() => {pendingEcho.current = null; echoAttempts.current.clear(); setPendingPrompt(''); setPendingDelivered(false); setBusyHint(null);}, [client, chatIdentity]);
   const historyReadOnly = (chatRecord.identity === chatIdentity && !!chatRecord.readOnlyHistory) || !!live.observed_conversation;
   const chatLoaded = chatRecord.identity === chatIdentity && chatRecord.loaded;
   const chatFailed = chatRecord.identity === chatIdentity && !!chatRecord.failed;
@@ -636,6 +650,10 @@ function PaneDetailView({
     [client, agent.pane_id, bumpPane, live.status, lang, recovery],
   );
 
+  const [chatLiveOpen, setChatLiveOpen] = useState(false);
+  const [chatLiveFull, setChatLiveFull] = useState(false);
+  const needPanePoll = mode === 'terminal' || duoDualActive || (seenChat && (live.status === 'working' || chatLiveOpen));
+
   useEffect(() => {
     setCaptureIdentity(undefined);
   }, [client, agent.pane_id, paneReadIdentity]);
@@ -672,9 +690,36 @@ function PaneDetailView({
       }
     }, onSettled: () => setLoading(false)});
     paneRead.current = task;
-    const stop = startReadPolling(task, 1500);
-    return () => {stop(); if (paneRead.current === task) paneRead.current = null;};
+    if (AppState.currentState !== 'background' && AppState.currentState !== 'inactive') {
+      task.run();
+    }
+    return () => {task.dispose(); if (paneRead.current === task) paneRead.current = null;};
   }, [client, agent.pane_id, paneReadIdentity, focused]);
+
+  // Continuous 1.5s pane capture is only needed when the terminal or live tail is visible
+  // or the pane is actively working. Keeping it paused in idle Chat avoids waking JS and
+  // the hidden terminal subtree when nothing can change.
+  useEffect(() => {
+    if (!focused || !needPanePoll) return;
+    let active = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+    const pull = () => {
+      if (active) paneRead.current?.run();
+    };
+    const sub = AppState.addEventListener('change', state => {
+      const next = state === 'active';
+      if (next === active) return;
+      active = next;
+      if (active) pull();
+      else paneRead.current?.invalidate();
+    });
+    pull();
+    const timer = setInterval(pull, 1500);
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+      paneRead.current?.invalidate();
+    };
+  }, [focused, needPanePoll, client, agent.pane_id, paneReadIdentity]);
 
   // The composer's callbacks keep their identity across renders, so the memoized
   // Composer skips the re-render every terminal refresh causes (see ComposerKey). They
@@ -753,15 +798,30 @@ function PaneDetailView({
       }, ({turns: ts, dropped, reset, etag, unchanged, readOnlyHistory}) => {
         if (etagIdentity.current !== chatIdentity) return;
         etagRef.current = etag;
-        setChatRecord(previous => unchanged && previous.identity === chatIdentity ? {...previous, loaded: true, failed: false, associationFailed: false, readOnlyHistory} : {identity: chatIdentity, turns: ts, dropped, reset, loaded: true, readOnlyHistory});
+        setChatRecord(previous => {
+          if (unchanged && previous.identity === chatIdentity) {
+            if (
+              previous.loaded &&
+              !previous.failed &&
+              !previous.associationFailed &&
+              previous.readOnlyHistory === readOnlyHistory
+            ) {
+              return previous;
+            }
+            return {...previous, loaded: true, failed: false, associationFailed: false, readOnlyHistory};
+          }
+          return {identity: chatIdentity, turns: ts, dropped, reset, loaded: true, readOnlyHistory};
+        });
       }, {onError: error => {
         if (etagIdentity.current !== chatIdentity) return;
         const retryBinding = error instanceof ConversationReadError && error.status === 503;
+        const association = error instanceof ConversationReadError && error.association;
+        if (association) etagRef.current = undefined;
         if (isAuthError(error)) {
           etagRef.current = undefined;
           setTraceOpen(false); setDiffOpen(false);
-          setChatRecord({identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, associationFailed: error instanceof ConversationReadError && error.association});
-        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association} : {identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, retryBinding, associationFailed: error instanceof ConversationReadError && error.association});
+          setChatRecord({identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, associationFailed: association});
+        } else setChatRecord(previous => previous.identity === chatIdentity ? {...previous, loaded: true, failed: true, retryBinding, associationFailed: association} : {identity: chatIdentity, turns: [], dropped: 0, loaded: true, failed: true, retryBinding, associationFailed: association});
       }, onSettled: () => setReload(prev => prev.identity === chatIdentity ? {...prev, busy: false} : prev)},
     );
     // A page refusal may have retired the hook's snapshot while this parent
@@ -776,8 +836,6 @@ function PaneDetailView({
 
   // Parse only the compact tail while Live View is collapsed so opening paints frame 1
   // immediately with zero parse stall, then hydrate the full scrollback via transition.
-  const [chatLiveOpen, setChatLiveOpen] = useState(false);
-  const [chatLiveFull, setChatLiveFull] = useState(false);
   useEffect(() => {
     if (!chatLiveOpen) {
       setChatLiveFull(false);
@@ -812,11 +870,17 @@ function PaneDetailView({
   // → React skips reconciling their trees entirely → the switch is instant. Without
   // this, every setState (the switch itself AND each 1.5s poll) re-ran both render
   // trees in JS even when nothing changed — that was the "停顿 on unchanging content".
+  // Memoize native-driven Animated interpolations so idle re-renders do not recreate
+  // AnimatedInterpolation nodes on every parent update (RN 0.86 native animated graph).
+  const chatControlsShift = useMemo(
+    () => collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]}),
+    [collapse, chromeH],
+  );
   const chatEl = useMemo(
     () => (
-      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeH]})} maxWidth={isWide && !duoDualActive ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} />
+      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : chatControlsShift} maxWidth={isWide && !duoDualActive ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} />
     ),
-    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, inputEnabled, sendPane, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, duoDualActive, fullscreen, insets.top, isWide, collapse, chatJumpTarget],
+    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, inputEnabled, sendPane, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, duoDualActive, fullscreen, insets.top, isWide, chatControlsShift, chatJumpTarget],
   );
   // Codex pins the prompt of the turn on screen to the top row, cut to the pane's width
   // (ui/codexPinned). When that row is recognised, the full prompt from the conversation
@@ -854,6 +918,18 @@ function PaneDetailView({
   const termTopPad = chromeH + questionInset + (pinned ? pinH : 0);
   // The chrome slides out by its whole height, the bar included while it is showing.
   const chromeSlide = chromeH + (pinned && mode === 'terminal' ? pinH : 0);
+  const questionDockTranslateY = useMemo(
+    () => collapse.interpolate({inputRange: [0, 1], outputRange: [chromeSlide, 0]}),
+    [collapse, chromeSlide],
+  );
+  const chromeOpacity = useMemo(
+    () => collapse.interpolate({inputRange: [0, 1], outputRange: [1, 0]}),
+    [collapse],
+  );
+  const chromeTranslateY = useMemo(
+    () => collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeSlide]}),
+    [collapse, chromeSlide],
+  );
   const termEl = useMemo(
     () => <NativeTerm text={termText} paneCols={paneCols} layout={terminalLayout} onSelectionChange={setTerminalSelection} fontSize={fontSize} cursor={cursor} theme={theme} fontPref={fontPref} lang={lang} onLiveEdge={termEdge} topPad={termTopPad} />,
     [termText, paneCols, terminalLayout, fontSize, cursor, theme, fontPref, lang, termEdge, termTopPad],
@@ -985,7 +1061,7 @@ function PaneDetailView({
         </View>
       {showQuestionBanner && <Animated.View testID="session-question-dock"
         onLayout={e => { const height = e.nativeEvent.layout.height; setQuestionBannerH(h => Math.abs(h - height) > 1 ? height : h); }}
-        style={[styles.questionDock, {transform: [{translateY: collapse.interpolate({inputRange: [0, 1], outputRange: [chromeSlide, 0]})}]}]}>
+        style={[styles.questionDock, {transform: [{translateY: questionDockTranslateY}]}]}>
         <SessionQuestionBanner control={keyControl} enabled={inputEnabled} pal={pal} lang={lang}
           onOpen={action => {
             if (action.id === 'codex.view-question') {
@@ -1005,8 +1081,8 @@ function PaneDetailView({
               // Opaque, because it FLOATS: the terminal scrolls underneath it, and without
               // its own ground the title and the controls read on top of scrollback.
               backgroundColor: pal.bg,
-              opacity: collapse.interpolate({inputRange: [0, 1], outputRange: [1, 0]}),
-              transform: [{translateY: collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeSlide]})}],
+              opacity: chromeOpacity,
+              transform: [{translateY: chromeTranslateY}],
             },
           ]}>
       {/* header: back · badge · title/sub. Auto-collapses to reclaim space while you
@@ -1043,10 +1119,13 @@ function PaneDetailView({
               <ChromeText allowFontScaling={false} style={[styles.backText, {color: pal.fg2}]}>‹</ChromeText>
             </TouchableOpacity>
           )}
-          <View style={styles.avatarWrap}>
+          <View
+            accessible
+            accessibilityLabel={[live.agent, detailHeaderStatusText(live, lang)].filter(Boolean).join(', ')}
+            style={styles.avatarWrap}>
             <AgentAvatar agent={live} size={26} radius={7} bg={pal.surface} fg={pal.fg2} border={pal.divider} />
             <View style={styles.headerBadge}>
-              <StatusBadge status={live.status} size={15} errored={!!live.error} />
+              <StatusBadge status={live.status} size={15} errored={!!live.error} bg={!!live.bg} />
             </View>
           </View>
           {/* The title is 1-line for space; tap it to read the FULL task (and error)
@@ -1070,7 +1149,7 @@ function PaneDetailView({
               {connDot !== null && <View style={[styles.liveDot, {backgroundColor: connDot}]} />}
               <ChromeText style={[styles.sub, {color: pal.fg3}]} numberOfLines={1}>
                 {connWord}
-                {[live.agent, detailHeaderStatusText(live, lang), secondary(live, lang)].filter(Boolean).join(' · ')}
+                {detailHeaderSubtitle(live, lang, secondary(live, lang))}
               </ChromeText>
             </View>
           </TouchableOpacity>
@@ -1253,6 +1332,7 @@ function PaneDetailView({
           onRetry={() => recovery.retry(failure, sendPane)}
           onBackToRadar={onBack}
           onPairAgain={navigation ? () => navigation.navigate('Servers') : undefined}
+          onViewTerminal={!isNative && mode !== 'terminal' ? () => pickMode('terminal') : undefined}
           onDismiss={() => recovery.edit(failure)}
         />
       )}
@@ -1502,7 +1582,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     maxWidth: 180,
   },
-  neighborMark: {fontSize: 11, fontWeight: '700'},
   neighborLabel: {fontSize: 11, flexShrink: 1},
   neighborLoc: {fontSize: 9, fontVariant: ['tabular-nums']},
   busyNote: {fontSize: 11.5, lineHeight: 16, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8},
@@ -1536,7 +1615,6 @@ const styles = StyleSheet.create({
   layer: {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0},
   layerOn: {opacity: 1, zIndex: 1},
   layerOff: {opacity: 0, zIndex: 0},
-  termWrap: {flex: 1},
   loadingOverlay: {position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 10},
   // The way OUT of full screen sits on top of arbitrary terminal output, so it cannot
   // borrow contrast from what is behind it. It used to: a translucent fill let the

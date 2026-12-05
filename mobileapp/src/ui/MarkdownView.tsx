@@ -17,6 +17,10 @@ import { DisclosureChevron } from './DisclosureChevron';
 import { CopyableText, CopyFeedbackContext } from './CopyableText';
 import { RangeSourceContext, nativeRangeAvailable } from './RangeText';
 import { documentReference } from '../documents/references';
+import {
+  parseLocalhostPreviewURL,
+  splitTextWithLocalhostURLs,
+} from '../preview/localhostUrl';
 import { Lang } from '../i18n';
 
 export interface MdColors {
@@ -31,6 +35,9 @@ export interface MdColors {
 interface Props {
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
+  onOpenPane?: (paneId: string) => void;
+  livePaneIds?: ReadonlySet<string>;
   source: string;
   colors: MdColors;
   fontSize?: number;
@@ -77,13 +84,15 @@ function renderSpans(
   openFile?: (reference: string) => void,
   depth = 0,
   inLink = false,
+  openPreview?: (url: string) => void,
 ): React.ReactNode[] {
   const nested = (text: string, linkLabel = inLink): React.ReactNode => {
     if (depth >= 12) return text;
-    const spans = parseInline(text);
-    return spans.every(span => span.t === 'text')
+    const spans = parseInline(text, { allowAutolinks: !linkLabel });
+    const mayContainBareLocal = !linkLabel && Boolean(openPreview) && /http:\/\//i.test(text);
+    return !mayContainBareLocal && spans.every(span => span.t === 'text')
       ? text
-      : renderSpans(spans, c, fs, calm, openFile, depth + 1, linkLabel);
+      : renderSpans(spans, c, fs, calm, openFile, depth + 1, linkLabel, openPreview);
   };
   return nodes.map((n, i) => {
     switch (n.t) {
@@ -99,7 +108,42 @@ function renderSpans(
             {nested(n.s)}
           </Text>
         );
-      case 'code':
+      case 'code': {
+        const local = !inLink && openPreview ? parseLocalhostPreviewURL(n.s) : null;
+        if (local && openPreview) {
+          const codeStyle = calm
+            ? [
+                styles.codeCalm,
+                {
+                  color: c.link,
+                  textDecorationLine: 'underline' as const,
+                  fontSize: Math.round(fs * CODE_IN_PROSE * 2) / 2,
+                },
+              ]
+            : [
+                styles.codeInline,
+                {
+                  color: c.link,
+                  backgroundColor: c.codeBg,
+                  textDecorationLine: 'underline' as const,
+                  fontSize: fs - 1,
+                },
+              ];
+          return (
+            <Text
+              key={i}
+              style={codeStyle}
+              accessibilityRole="link"
+              accessibilityHint={local.hostPort}
+              onPress={() => openPreview(local.url)}
+            >
+              {calm ? '' : ' '}
+              {'▸ '}
+              {n.s}
+              {calm ? '' : ' '}
+            </Text>
+          );
+        }
         // The chip (background + the spaces that fake its padding, since iOS ignores
         // padding on a nested <Text>) is right on the chat's dark surface, where a code
         // span is rare and wants to stand out.
@@ -142,6 +186,7 @@ function renderSpans(
             {n.s}{' '}
           </Text>
         );
+      }
       case 'del':
         return (
           <Text key={i} style={styles.del}>
@@ -168,6 +213,28 @@ function renderSpans(
               {!openFile && file.path ? ` (${file.path})` : ''}
             </Text>
           );
+        const local = parseLocalhostPreviewURL(n.href);
+        if (local) {
+          if (!openPreview) {
+            return (
+              <Text key={i} style={{ color: c.dim }}>
+                {nested(n.s, true)}
+              </Text>
+            );
+          }
+          return (
+            <Text
+              key={i}
+              style={{ color: c.link, textDecorationLine: 'underline' }}
+              accessibilityRole="link"
+              accessibilityHint={local.hostPort}
+              onPress={() => openPreview(local.url)}
+            >
+              {'▸ '}
+              {nested(n.s, true)}
+            </Text>
+          );
+        }
         if (!/^(https?:\/\/|mailto:)/i.test(n.href))
           return <Text key={i}>{nested(n.s, true)}</Text>;
         return (
@@ -181,8 +248,34 @@ function renderSpans(
           </Text>
         );
       }
-      default:
+      default: {
+        if (!inLink && openPreview) {
+          const parts = splitTextWithLocalhostURLs(n.s);
+          if (parts.some(p => p.t === 'preview')) {
+            return (
+              <Text key={i}>
+                {parts.map((part, idx) =>
+                  part.t === 'preview' ? (
+                    <Text
+                      key={idx}
+                      style={{ color: c.link, textDecorationLine: 'underline' }}
+                      accessibilityRole="link"
+                      accessibilityHint={part.target.hostPort}
+                      onPress={() => openPreview(part.target.url)}
+                    >
+                      {'▸ '}
+                      {part.raw}
+                    </Text>
+                  ) : (
+                    <Text key={idx}>{part.s}</Text>
+                  ),
+                )}
+              </Text>
+            );
+          }
+        }
         return <Text key={i}>{n.s}</Text>;
+      }
     }
   });
 }
@@ -218,6 +311,7 @@ function TableRow({
   calm,
   lang,
   openFile,
+  openPreview,
 }: {
   cells: Inline[][];
   align: import('./markdown').Align[];
@@ -230,6 +324,7 @@ function TableRow({
   calm?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
 }) {
   return (
     <View style={styles.tr}>
@@ -257,7 +352,7 @@ function TableRow({
               textAlign: align[i] ?? 'left',
             }}
           >
-            {renderSpans(cell, c, fs, calm, openFile)}
+            {renderSpans(cell, c, fs, calm, openFile, 0, false, openPreview)}
           </CopyableText>
         </View>
       ))}
@@ -287,6 +382,7 @@ function Paragraph({
   clamp,
   lang = 'en',
   openFile,
+  openPreview,
 }: {
   b: Extract<Block, { t: 'p' }>;
   c: MdColors;
@@ -298,6 +394,7 @@ function Paragraph({
   clamp?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
 }) {
   const long = clamp === true && plainLength(b.spans) > PROSE_CLAMP_CHARS;
   const [open, setOpen] = React.useState(false);
@@ -312,7 +409,7 @@ function Paragraph({
         { color: c.text, fontFamily: ff, fontSize: fs, lineHeight: fs * 1.45 },
       ]}
     >
-      {renderSpans(b.spans, c, fs, calm, openFile)}
+      {renderSpans(b.spans, c, fs, calm, openFile, 0, false, openPreview)}
     </CopyableText>
   );
   if (!long) return body;
@@ -463,6 +560,9 @@ function StackedTable({
   fold,
   lang = 'en',
   openFile,
+  openPreview,
+  onOpenPane,
+  livePaneIds,
 }: {
   b: Extract<Block, { t: 'table' }>;
   c: MdColors;
@@ -474,6 +574,9 @@ function StackedTable({
   fold?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
+  onOpenPane?: (paneId: string) => void;
+  livePaneIds?: ReadonlySet<string>;
 }) {
   const rows = stackRows(b.header, b.rows);
   // Keys identify rows, not positions: inserting a new pane during a poll must not
@@ -547,7 +650,7 @@ function StackedTable({
                       lineHeight: fs * 1.4,
                     }}
                   >
-                    {summary || renderSpans(r.head, c, fs, calm, openFile)}
+                    {summary || renderSpans(r.head, c, fs, calm, openFile, 0, false, openPreview)}
                   </Text>
                   {(summary || subtitle) && (
                     <Text
@@ -586,7 +689,7 @@ function StackedTable({
                   marginBottom: 3,
                 }}
               >
-                {renderSpans(r.head, c, fs, calm, openFile)}
+                {renderSpans(r.head, c, fs, calm, openFile, 0, false, openPreview)}
               </CopyableText>
             )}
             {!shut &&
@@ -615,6 +718,7 @@ function StackedTable({
                       clamp
                       lang={lang}
                       openFile={openFile}
+                      openPreview={openPreview}
                     />
                   ) : (
                     <CopyableText
@@ -629,11 +733,32 @@ function StackedTable({
                         lineHeight: (fs - 1) * 1.4,
                       }}
                     >
-                      {renderSpans(f.value, c, fs - 1, calm, openFile)}
+                      {renderSpans(f.value, c, fs - 1, calm, openFile, 0, false, openPreview)}
                     </CopyableText>
                   )}
                 </View>
               ))}
+            {!shut && onOpenPane && livePaneIds && (() => {
+              if (r.head.some(n => n.t === 'del')) return null;
+              const m = /^`?(%\d+)`?$/.exec(identity);
+              const pid = m ? m[1] : null;
+              if (!pid || !livePaneIds.has(pid)) return null;
+              return (
+                <TouchableOpacity
+                  testID={`md-stack-open-${pid}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={lang === 'zh' ? `打开窗格 ${pid}` : `Open pane ${pid}`}
+                  activeOpacity={0.6}
+                  hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                  onPress={() => onOpenPane(pid)}
+                  style={[styles.stackOpenPane, { borderColor: c.border }]}
+                >
+                  <Text style={[styles.stackOpenPaneText, { color: c.link }]}>
+                    {lang === 'zh' ? `打开 ${pid} ›` : `Open ${pid} ›`}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })()}
           </View>
         );
       })}
@@ -653,6 +778,9 @@ function BlockView({
   clampProse,
   lang,
   openFile,
+  openPreview,
+  onOpenPane,
+  livePaneIds,
 }: {
   b: Block;
   c: MdColors;
@@ -665,6 +793,9 @@ function BlockView({
   clampProse?: boolean;
   lang?: Lang;
   openFile?: (reference: string) => void;
+  openPreview?: (url: string) => void;
+  onOpenPane?: (paneId: string) => void;
+  livePaneIds?: ReadonlySet<string>;
 }) {
   switch (b.t) {
     case 'h':
@@ -686,7 +817,7 @@ function BlockView({
             },
           ]}
         >
-          {renderSpans(b.spans, c, fs, calm, openFile)}
+          {renderSpans(b.spans, c, fs, calm, openFile, 0, false, openPreview)}
         </CopyableText>
       );
     case 'p':
@@ -702,6 +833,7 @@ function BlockView({
           clamp={clampProse}
           lang={lang}
           openFile={openFile}
+          openPreview={openPreview}
         />
       );
     case 'code':
@@ -752,7 +884,7 @@ function BlockView({
                   },
                 ]}
               >
-                {renderSpans(item, c, fs, calm, openFile)}
+                {renderSpans(item, c, fs, calm, openFile, 0, false, openPreview)}
               </CopyableText>
             </View>
           ))}
@@ -773,7 +905,7 @@ function BlockView({
               fontStyle: 'italic',
             }}
           >
-            {renderSpans(b.spans, c, fs, calm, openFile)}
+            {renderSpans(b.spans, c, fs, calm, openFile, 0, false, openPreview)}
           </CopyableText>
         </View>
       );
@@ -793,6 +925,9 @@ function BlockView({
             fold={fold}
             lang={lang}
             openFile={openFile}
+            openPreview={openPreview}
+            onOpenPane={onOpenPane}
+            livePaneIds={livePaneIds}
           />
         );
       }
@@ -815,6 +950,7 @@ function BlockView({
               calm={calm}
               lang={lang}
               openFile={openFile}
+              openPreview={openPreview}
             />
             {b.rows.map((row, i) => (
               <TableRow
@@ -829,6 +965,7 @@ function BlockView({
                 calm={calm}
                 lang={lang}
                 openFile={openFile}
+                openPreview={openPreview}
               />
             ))}
           </View>
@@ -853,6 +990,54 @@ function sameColors(a: MdColors, b: MdColors): boolean {
   );
 }
 
+function sameStringSet(a?: ReadonlySet<string>, b?: ReadonlySet<string>): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.size !== b.size) return false;
+  for (const item of a) {
+    if (!b.has(item)) return false;
+  }
+  return true;
+}
+
+// Keep merged continuous-selection paragraph groups well below Metal's 16,384px
+// max GPU texture dimension (~5,461pt at @3x) so a single non-scrollable UITextView
+// never exhausts iOS backing-store memory.
+export const MAX_MERGED_PARAGRAPH_CHARS = 2400;
+const MAX_MERGED_PARAGRAPHS = 12;
+
+function inlineTextLength(nodes: Inline[]): number {
+  let len = 0;
+  for (const n of nodes) {
+    if ('s' in n && typeof n.s === 'string') len += n.s.length;
+    else if ('label' in n && typeof n.label === 'string') len += n.label.length;
+  }
+  return len;
+}
+
+export function groupMarkdownBlocks(blocks: Block[], continuous: boolean): Block[][] {
+  const groups: Block[][] = [];
+  let currentGroupChars = 0;
+  for (const block of blocks) {
+    const blockChars = block.t === 'p' ? inlineTextLength(block.spans) : 0;
+    const prev = groups.length ? groups[groups.length - 1] : null;
+    if (
+      continuous &&
+      block.t === 'p' &&
+      prev &&
+      prev.every(b => b.t === 'p') &&
+      prev.length < MAX_MERGED_PARAGRAPHS &&
+      currentGroupChars + blockChars <= MAX_MERGED_PARAGRAPH_CHARS
+    ) {
+      prev.push(block);
+      currentGroupChars += blockChars;
+    } else {
+      groups.push([block]);
+      currentGroupChars = blockChars;
+    }
+  }
+  return groups;
+}
+
 const MemoMarkdownBody = React.memo(
   function MarkdownBody({
     source,
@@ -866,29 +1051,16 @@ const MemoMarkdownBody = React.memo(
     clampProse,
     lang,
     openFile,
+    openPreview,
+    onOpenPane,
+    livePaneIds,
   }: Props) {
-    const openFileRef = React.useRef(openFile);
-    openFileRef.current = openFile;
-    const stableOpenFile = React.useCallback(
-      (reference: string) => openFileRef.current?.(reference),
-      [],
-    );
-    const activeOpenFile = openFile ? stableOpenFile : undefined;
     const blocks = React.useMemo(() => parseBlocks(source), [source]);
     const feedback = React.useContext(CopyFeedbackContext);
-    const continuous =
-      feedback && selectable && nativeRangeAvailable && !clampProse;
-    const groups: Block[][] = [];
-    for (const block of blocks) {
-      if (
-        continuous &&
-        block.t === 'p' &&
-        groups.length &&
-        groups[groups.length - 1].every(b => b.t === 'p')
-      )
-        groups[groups.length - 1].push(block);
-      else groups.push([block]);
-    }
+    const continuous = Boolean(
+      feedback && selectable && nativeRangeAvailable && !clampProse,
+    );
+    const groups = groupMarkdownBlocks(blocks, continuous);
     return (
       <RangeSourceContext.Provider value={source}>
         <View>
@@ -918,7 +1090,10 @@ const MemoMarkdownBody = React.memo(
                         colors,
                         fontSize,
                         calmEmphasis,
-                        activeOpenFile,
+                        openFile,
+                        0,
+                        false,
+                        openPreview,
                       )}
                     </Text>
                   ) : null,
@@ -937,7 +1112,10 @@ const MemoMarkdownBody = React.memo(
                 fold={foldRows}
                 clampProse={clampProse}
                 lang={lang}
-                openFile={activeOpenFile}
+                openFile={openFile}
+                openPreview={openPreview}
+                onOpenPane={onOpenPane}
+                livePaneIds={livePaneIds}
               />
             ),
           )}
@@ -956,11 +1134,41 @@ const MemoMarkdownBody = React.memo(
     prev.foldRows === next.foldRows &&
     prev.clampProse === next.clampProse &&
     prev.lang === next.lang &&
-    Boolean(prev.openFile) === Boolean(next.openFile),
+    Boolean(prev.openFile) === Boolean(next.openFile) &&
+    Boolean(prev.openPreview) === Boolean(next.openPreview) &&
+    Boolean(prev.onOpenPane) === Boolean(next.onOpenPane) &&
+    sameStringSet(prev.livePaneIds, next.livePaneIds),
 );
 
 export function MarkdownView(props: Props) {
-  return <MemoMarkdownBody {...props} />;
+  // Keep callback refs outside React.memo so client route switches (e.g. LAN <-> Tunnel)
+  // always dispatch to the latest handler without re-parsing or re-rendering Markdown blocks.
+  const openFileRef = React.useRef(props.openFile);
+  openFileRef.current = props.openFile;
+  const stableOpenFile = React.useCallback(
+    (reference: string) => openFileRef.current?.(reference),
+    [],
+  );
+  const openPreviewRef = React.useRef(props.openPreview);
+  openPreviewRef.current = props.openPreview;
+  const stableOpenPreview = React.useCallback(
+    (url: string) => openPreviewRef.current?.(url),
+    [],
+  );
+  const openPaneRef = React.useRef(props.onOpenPane);
+  openPaneRef.current = props.onOpenPane;
+  const stableOpenPane = React.useCallback(
+    (paneId: string) => openPaneRef.current?.(paneId),
+    [],
+  );
+  return (
+    <MemoMarkdownBody
+      {...props}
+      openFile={props.openFile ? stableOpenFile : undefined}
+      openPreview={props.openPreview ? stableOpenPreview : undefined}
+      onOpenPane={props.onOpenPane ? stableOpenPane : undefined}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
@@ -986,14 +1194,6 @@ const styles = StyleSheet.create({
   del: { textDecorationLine: 'line-through' },
   codeInline: { fontFamily: 'Menlo', borderRadius: 3 },
   codeCalm: { fontFamily: 'Menlo' },
-  codeBlock: {
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 8,
-    maxWidth: '100%',
-  },
-  codeBlockContent: { padding: 10 },
-  codeBlockText: { fontFamily: 'Menlo' },
   li: { flexDirection: 'row', alignItems: 'flex-start' },
   bullet: { fontVariant: ['tabular-nums'] },
   liText: { flex: 1 },
@@ -1032,6 +1232,17 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   stackLabel: { minWidth: 58, fontVariant: ['tabular-nums'] },
+  stackOpenPane: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 7,
+    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+  },
+  stackOpenPaneText: { fontSize: 12.5, fontWeight: '600' },
   tr: { flexDirection: 'row' },
   td: {
     borderWidth: StyleSheet.hairlineWidth,

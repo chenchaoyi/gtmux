@@ -1747,3 +1747,32 @@ When an agent TUI renders a boxed status or background-task drawer directly bene
 
 - **WHEN** a pane renders `> draft message` inside the upper composer box above a boxed background-task row
 - **THEN** `SplitInputRegion` extracts `"draft message"` as the draft without including the background-task drawer text, and `BoxEmpty` reports `ReachDraft`
+
+### Requirement: Inline Bracketed Prompt Detection and Historical Prompt Exclusion
+The prompt parser and dispatch draft guard MUST recognize active bottom-of-screen inline bracketed choice prompts (such as `[1] Good  [2] Fine  [3] Bad  [0] Skip`) as waiting options rather than unsubmitted drafts, and MUST NOT misclassify an already-submitted historical prompt line that has agent turn output below it as an unsubmitted composer draft. Optional CLI satisfaction/feedback surveys (such as Antigravity's `How's the CLI experience so far? Help us improve: [1] Good  [2] Fine  [3] Bad  [0] Skip`) SHALL be excluded from actionable waiting status (`prompt.ActionableWaitingOptions`) so radar, notifications, HQ wakes, and `/api/interaction` keep the pane `idle` instead of alerting the user for a reply, while `prompt.WaitingOptions` continues to protect `dispatch` from pasting prompts into the survey bar.
+
+#### Scenario: Inline bracketed survey is detected by dispatch without promoting radar to waiting
+- **WHEN** a pane displays a previous submitted `> ...` turn, agent output/error lines, and an inline `[1] Good  [2] Fine  [3] Bad  [0] Skip` feedback survey replacing the composer box
+- **THEN** `prompt.WaitingOptions` returns the four choices (`1`, `2`, `3`, `0`)
+- **AND** `prompt.IsFeedbackSurvey` returns true and `prompt.ActionableWaitingOptions` returns nil so radar keeps the pane `idle` rather than `waiting`
+- **AND** `dispatch.DraftOfColored` does NOT report the historical `> ...` line as an unsubmitted draft
+- **AND** `dispatch.Deliver` refuses with `StateRefusedWaiting` (`EvidenceMenuOpen`) instead of `StateRefusedDraft`
+- **AND** `dispatch.Reach` reports `ReachWaiting` rather than `ReachDraft`
+
+#### Scenario: Prose citations and dismissed inline prompts do not trigger waiting options
+- **WHEN** a pane contains Markdown links or numbered citations in prose, or shows an empty composer prompt below an earlier inline survey
+- **THEN** `prompt.WaitingOptions` returns nil
+
+### Requirement: Preset and reasoning-effort dispatch flags on `gtmux spawn`
+
+`gtmux spawn` SHALL accept `--preset <name>` and `--effort <level>` for interactive panes and `--oneshot` runs, resolving them via `internal/routing` with explicit flags overriding preset defaults. `dispatch.Task` and `--json` output SHALL record resolved `preset`, `model`, and `effort`, while bare `gtmux spawn` preserves its prior default behavior.
+
+#### Scenario: Interactive and oneshot spawn pass resolved effort flags
+
+- **WHEN** `gtmux spawn --preset deep --agent codex` or `gtmux spawn --oneshot --agent claude --effort high` runs
+- **THEN** the launched agent receives the translated effort flags (`-c model_reasoning_effort="high"` for Codex, `--effort high` for Claude) and the ledger records `preset` and `effort`
+
+#### Scenario: Unsupported explicit effort refuses before creating a tmux session
+
+- **WHEN** `gtmux spawn --agent dsh --effort high <goal>` or `gtmux spawn --agent kimi --effort high <goal>` runs
+- **THEN** `spawn` exits non-zero with a clear capability error before creating any tmux session or worktree

@@ -35,15 +35,30 @@ describe('toAgent', () => {
   });
 
   it('decodes the background-running modifier', () => {
-    const a = toAgent({pane_id: '%1', status: 'idle', bg: true, bg_count: 2, bg_text: 'npm run dev'});
+    const a = toAgent({
+      pane_id: '%1',
+      status: 'idle',
+      bg: true,
+      bg_count: 2,
+      bg_text: 'npm run dev',
+      bg_items: [
+        {kind: 'subagent', label: 'Mobile Settings UX Auditor', detail: 'Reading file · 1m51s'},
+        {kind: 'task', label: 'npm run dev'},
+      ],
+    });
     expect(a.bg).toBe(true);
     expect(a.bg_count).toBe(2);
     expect(a.bg_text).toBe('npm run dev');
+    expect(a.bg_items).toEqual([
+      {kind: 'subagent', label: 'Mobile Settings UX Auditor', detail: 'Reading file · 1m51s'},
+      {kind: 'task', label: 'npm run dev', detail: undefined},
+    ]);
     // absent → undefined (a bg-unaware row is unaffected)
     const b = toAgent({pane_id: '%2', status: 'idle'});
     expect(b.bg).toBeUndefined();
     expect(b.bg_count).toBeUndefined();
     expect(b.bg_text).toBeUndefined();
+    expect(b.bg_items).toBeUndefined();
   });
 
   it('decodes the watched flag (a pinned plain pane → its own section, not RUNNING)', () => {

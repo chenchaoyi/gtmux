@@ -49,7 +49,7 @@ start time, so this unauthenticated probe says nothing about uptime.
 
 A paired client stores the address it scanned, and that address carries one Direct
 server's host name. When the Mac moves to another server (`gtmux tunnel --server <id>`,
-`openspec/changes/direct-server-choice`) the address dies, and without this the client has
+`openspec/changes/archive/2026-09-23-direct-server-choice`) the address dies, and without this the client has
 nothing to try: it reports the Mac unreachable until someone scans a fresh pairing code.
 
 ```
@@ -272,6 +272,7 @@ Types into a pane via `tmux send-keys`. JSON body — supply **exactly one** of:
 | `text` | string | literal text typed with `send-keys -l` (never interpreted as keys) |
 | `enter` | bool | with `text`: also press Enter afterward |
 | `send_id` | string | OPTIONAL client idempotency token (reused across a retry) |
+| `prompt_id` | string | OPTIONAL waiting-prompt digest from a push notification quick-reply; when set, the server refuses with `409 Conflict` (`{"error":"prompt changed","code":"prompt-changed","submission":"not-submitted"}`) if the pane is no longer waiting on that exact prompt |
 
 A `text`+`enter` send into an AGENT pane goes through the paste→confirm→submit core
 (`dispatch.PasteAndSubmit`): the full draft is confirmed present in the agent's input box,
@@ -894,7 +895,11 @@ absent from a ledger that knows no day), and the machine
 resource snapshot (`resource-watch`). Owner-only — it exposes the whole fleet's budget.
 `resource.machine` carries an optional additive `tier` (`amber` | `red`, omitted when
 normal) — the overall severity — so a client (e.g. the mobile HQ disc) can redden ONLY
-on a genuine `red` bottleneck, never on a soft amber. `limits` may also carry an additive `unknown`
+on a genuine `red` bottleneck, never on a soft amber. Each `resource.agents[pane]` entry
+additionally carries optional additive `procs` (process count in the pane subtree),
+`top_cmd` (heaviest process basename), and `top_rss_mb` (its RSS in MB); `resource.history`
+carries an optional bounded in-memory list (at most 24 points) of `{at, mem_free_pct,
+disk_use_pct, load_ratio}` samples for short-term trend sparklines. `limits` may also carry an additive `unknown`
 array (`[{agent, reason}]`) naming an agent whose plan could not be read — a log-sourced
 agent's windows roll over on their own once it goes unused, and a row that simply
 disappears is indistinguishable from a failure to read it. `reason` is a key the client
@@ -1265,7 +1270,7 @@ secret) with their device binding, so the Mac's own CLI (`gtmux devices --push`)
 inspect + clean up the store. **Master-only** — a device/guest is `403`.
 
 ```
-200 {"tokens":[{"deviceId":"<id|empty>","tokenPrefix":"abc123…","platform":"ios","env":"sandbox","kinds":["waiting"],"origin":"master?","paused":true?}]}
+200 {"tokens":[{"deviceId":"<id|empty>","tokenPrefix":"abc123…","platform":"ios","env":"sandbox","kinds":["waiting"],"origin":"master?","paused":true?}],"activities":[{"tokenPrefix":"def456…","env":"production","registeredAt":1700000000}],"activityLastPush":1700000100,"activityFails":0,"activityLastFail":0,"pushFails":0,"pushLastFail":0,"activityStartTokens":1}
 403 {"error":"forbidden: host-only"} // a device/guest caller
 503 {"error":"push not configured"}
 ```
@@ -1307,6 +1312,20 @@ body: {"token":"<activity-push-token>","env":"production"}
 503 {"error":"push not configured"}
 ```
 
+### `POST /api/push/activity-start` — register a Live Activity Push-to-Start token
+
+Registers an iOS 17.2+ `Activity.pushToStartTokenUpdates` token for the calling
+paired device so the server can start a Live Activity remotely when agents become
+active and no live card is registered for that device (60 s per-device cooldown).
+
+```
+body: {"token":"<activity-start-token>","env":"production"}
+200 {"status":"ok"}
+400 {"error":"invalid token"}         // missing token / bad body
+403 {"error":"forbidden: not shared"} // a share-link (guest) caller
+503 {"error":"push not configured"}
+```
+
 ## Enrollment (per-device tokens)
 
 So a phone/browser never carries the master token, a trusted surface mints a
@@ -1320,7 +1339,7 @@ and then apply the endpoint's scope restrictions.
 
 ```
 body: {"enrollCode":"<code>","name":"<device label>"}
-200 {"token":"<per-device-token>","deviceId":"<id>","scope":"owner|guest"}
+200 {"token":"<per-device-token>","deviceId":"<id>","scope":"owner|guest","serverName":"<optional host display name>","serverId":"<optional stable host id>"}
 400 {"error":"invalid request"}                 // missing/garbled body
 401 {"error":"invalid or expired enroll code"}
 405 {"error":"method not allowed"}              // non-POST
@@ -1338,6 +1357,9 @@ JSON (including a second JSON value) returns `400`; exactly 4096 bytes is allowe
 `scope` says what the token is: `owner` for a pairing code (a new device), `guest` for a
 share link's code (that link's own token, with the panes it was given). Additive: a client
 reading an older serve gets no `scope` and should treat a share link's code as `guest`.
+`serverName` (optional, omitted when empty) carries the host's display name (`--name`, OS
+computer name, or short hostname) so compact v2 QRs and Direct `/p<port>` URLs adopt the
+real server name without altering unauthenticated `GET /api/health`.
 
 ### `POST /api/enroll/mint` — mint a fresh enroll code
 
@@ -1668,10 +1690,13 @@ click; unknown paths never grant arbitrary file access. Explicitly published cop
 - `GET /api/artifacts/content?id=ID&session_id=SESSION&home_id=HOME`: verified
   immutable bytes, HTTP range support, always `application/octet-stream` plus
   attachment, `nosniff`, `no-store`, sandbox CSP, SHA-256 header and ETag. Limits:
-  30 MiB each, 256 copies / 240 MiB server total.
+  30 MiB each, 512 copies / 512 MiB server total (automatic conversation-link copies
+  evict superseded or recreatable cache entries at capacity; explicit `artifact add`
+  copies stay pinned).
 
 Errors: 400 invalid request, 401/403 no permission, 404 absent/wrong-identity/revoked
-copy (`code:document_unpublished` on resolve), 503 capability unavailable. Old servers
+copy (`code:document_unpublished` on resolve), 503 capability unavailable, 507 preview
+storage exhausted by non-evictable copies (`code:document_storage_full` on resolve). Old servers
 may have a generic route 404. No response exposes whether another conversation has the
 file. Removal cannot recall a copy already downloaded. Clients must not forward bearer
 headers across redirects or into document content, must validate metadata/size/digest,
@@ -1680,6 +1705,15 @@ open with file scripts disabled and external resource loads blocked. Running scr
 requires explicit per-file native consent; interactive scripts must not be represented
 as universally network-isolated (for example, WebRTC may use non-HTTP networking).
 See [native preview design](../docs/design/conversation-documents.md).
+
+## Localhost web preview
+
+Owner/full-scope only; guest share links receive 403. Enables isolated native mobile WebViews to preview local HTTP dev servers running on the paired host over LAN or tunnel without exposing gtmux Bearer credentials.
+
+- `POST /api/preview/sessions`: JSON `{"url":"http://127.0.0.1:<port>/path"}` (bounded to 4096 bytes). Requires `http://`, no userinfo, literal loopback host (`127.0.0.1`, `localhost`, or `[::1]`), and an explicit port (`1..65535`) that is not `gtmux serve`'s own listening port. Probes local TCP reachability (502 `code:"unreachable"` if closed) and returns `{id, target, path, entry_url, expires_at}`. Sessions are bounded (32 active, 30m idle TTL) and bound to the creating enrolled device so device revocation immediately invalidates them.
+- `DELETE /api/preview/sessions?id=ID`: Owner-only immediate session revocation.
+- `GET /_gtmux/preview/enter/<token>`: Single-use entry token (30s TTL) that sets `Cookie: gtmux_preview=<id>; Path=/; HttpOnly; SameSite=Lax` (plus `Secure` over HTTPS) and returns `302 Found` to the target path. Reused/expired tokens return `410 Gone`.
+- Subsequent requests carrying a valid `gtmux_preview` cookie (and no valid gtmux `Authorization: Bearer` header) are reverse-proxied — including root-relative assets, cookies (with `gtmux_preview` stripped), `Host`/`Origin`/`Location` rewriting, and WebSocket upgrades (HMR) — to the bound loopback port. Expired or revoked preview cookies return `410 Gone` (`X-Gtmux-Preview-Status: expired`) and clear the cookie rather than falling through to gtmux's Web UI. See [In-app conversation previews](../docs/guides/in-app-previews.md).
 
 ### GET /api/hq/workspace
 

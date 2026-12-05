@@ -529,7 +529,6 @@ const styles = StyleSheet.create({
   toolRow: {flexDirection: 'row', justifyContent: 'space-between', gap: 8},
   tool: {flex: 1, minHeight: 44, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.06)'},
   toolOn: {backgroundColor: 'rgba(255,255,255,0.18)'},
-  toolGlyph: {color: 'rgba(255,255,255,0.7)', fontSize: 18, lineHeight: 22},
   toolGlyphOn: {color: '#fff'},
   toolLabel: {color: 'rgba(255,255,255,0.6)', fontSize: 11, marginTop: 2},
   colorRow: {flexDirection: 'row', justifyContent: 'center', gap: 16, paddingTop: 2},

@@ -1,0 +1,58 @@
+{
+  "id": "live-activity-notification-mobile",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Upgrade iOS Widget/ActivityKit/NotificationService/AppDelegate, Android PushNotificationsModule/index.android.ts, and RN push/LiveActivity/state/UI layers to deliver all Batch A/B/C mobile Live Activity and Notification fixes and enhancements.",
+    "notes": "Four L1 test groups: LAN-M01 (activityItems sorting, statusOnlyDesktop exclusion, errored/bg/running counts, LiveActivity cold-start stop/subscriptions), LAN-M02 (sourceForPush serverId routing, iOS setupPush gtmux-test ignore, free-text reply, snooze, native session tap, promptId forwarding, Android setupPush independent initial + AbortSignal), LAN-M03 (gtmux://pane deep-link parsing, root error banner rendering/tap, active target foreground suppression), LAN-M04 (Android Kotlin notification channel selection, waiting-only badge=0 cancellation, error/native session acceptance, tap nonce timestamp eviction)."
+  },
+  "cases": [
+    {
+      "id": "LAN-M01",
+      "layer": "L1",
+      "description": "Mobile Live Activity state builder aligns newest waiter headline with items[0], excludes statusOnlyDesktop rows, includes errored/bg/running/paneId/agent, and LiveActivity wrapper removes brittle cold-start started guards while subscribing to token/start/state events",
+      "setup": "Synthetic agent rosters with multiple waiters, errored/bg/running rows, statusOnlyDesktop sessions, and mocked NativeModules.LiveActivityModule.",
+      "action": "Invoke buildActivityItems, summarizeActivityTally, LiveActivity.stop, LiveActivity.onPushToken, LiveActivity.onPushToStartToken, and LiveActivity.onActivityStateChange.",
+      "expected": "Headline matches items[0] (newest waiter); statusOnlyDesktop rows are excluded; errored/bg/running counts and paneId/agent are populated; stop() calls native end() even when started==false; listeners subscribe and forward native events.",
+      "planned_files": [
+        "mobileapp/src/state/activityItems.test.ts",
+        "mobileapp/src/push/overhaul.test.ts"
+      ]
+    },
+    {
+      "id": "LAN-M02",
+      "layer": "L1",
+      "description": "Notification routing disambiguates hosts via serverId, ignores gtmux-test taps, supports native sessions, forwards promptId and inline text replies, and Android setupPush runs initial() independently of token() while honoring AbortSignal",
+      "setup": "Duplicate-named PairedMac entries with distinct serverIds, mocked PushNotificationIOS and Android PushNotifications native modules.",
+      "action": "Call sourceForPush and iOS/Android setupPush with gtmux-test taps, native session taps, inline REPLY/SNOOZE_30M actions, and failing token() promises.",
+      "expected": "serverId resolves duplicate-named Macs uniquely; gtmux-test tap is ignored; native session taps dispatch with sessionId/homeId; inline REPLY sends userText with enter=true and promptId; Android initial() still runs when token() fails and aborted signal prevents callbacks.",
+      "planned_files": [
+        "mobileapp/src/push/overhaul.test.ts"
+      ]
+    },
+    {
+      "id": "LAN-M03",
+      "layer": "L1",
+      "description": "Live Activity gtmux://pane deep links parse server/serverId/pane cleanly, and foreground alert banner supports error kind and tap-to-navigate",
+      "setup": "Synthetic gtmux://pane URLs with encoded server/serverId/pane query params and alert payloads for waiting, done, and error.",
+      "action": "Parse Live Activity deep-link URLs and evaluate banner presentation helpers.",
+      "expected": "Valid gtmux://pane URLs resolve target host and pane; invalid URLs return null; error alerts render error styling and carry error_text.",
+      "planned_files": [
+        "mobileapp/src/push/overhaul.test.ts"
+      ]
+    },
+    {
+      "id": "LAN-M04",
+      "layer": "L1",
+      "description": "Android notification policy routes waiting/error to HIGH channel and done to LOW channel, scopes silent badge=0 cancellation to waiting-channel notifications only, accepts error and native sessions, and evicts tap nonces by timestamp",
+      "setup": "Pure Kotlin policy helpers on Android push notification module with synthetic FCM payloads, active notification channel metadata, and timestamped tap nonce maps.",
+      "action": "Run JUnit tests in PushNotificationsPolicyTest.kt.",
+      "expected": "waiting/error use gtmux-waiting channel and alert every time; done uses gtmux-done channel; silent badge=0 cancels only gtmux-waiting notifications for that server; error kind and native sessionId payloads pass validation; nonce eviction drops oldest timestamp first.",
+      "planned_files": [
+        "mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt"
+      ]
+    }
+  ],
+  "seal": "03d24afdb27d6fe2259055eb098da4fc1a1c1f97b3f867b402b516b5e151203d"
+}

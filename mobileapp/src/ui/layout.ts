@@ -39,6 +39,20 @@ export function useSizeClass(): SizeClass {
   return sizeClassFor(width, height);
 }
 
+/**
+ * Ordinary single-screen phones stay on NativeStackNavigator so native iOS interactive
+ * edge-swipe back and push transitions work natively. iPads, regular canvases, and
+ * foldable hinge devices host selections inline in SplitShell to keep readers mounted
+ * across compact <-> regular resizes and fold transitions.
+ */
+export function shouldUseInlineSplitShell(input: {
+  sizeClass: SizeClass;
+  isPad: boolean;
+  hingeAvailable: boolean;
+}): boolean {
+  return input.sizeClass === 'regular' || input.isPad || input.hingeAvailable;
+}
+
 /** The sidebar's width on the regular shell: 300 on a wide window, 280 under 1000. */
 export const sidebarWidth = (windowWidth: number): number => (windowWidth >= 1000 ? 300 : 280);
 

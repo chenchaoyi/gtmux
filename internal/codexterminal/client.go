@@ -89,6 +89,33 @@ func ForegroundClaude(pane string, hookPID int) (Client, bool) {
 	return o.Client, o.Code == "" && o.PID > 1 && ctx.Err() == nil
 }
 
+// ForegroundAgy verifies the live interactive Antigravity CLI process, including
+// one launched as a foreground child of the pane's shell. A nonzero hookPID must
+// descend from that same client in both snapshots.
+func ForegroundAgy(pane string, hookPID int) (Client, bool) {
+	if pane == "" {
+		return Client{}, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	p, ok := ReadLaunchPane(ctx, pane)
+	if !ok {
+		return Client{}, false
+	}
+	inspect := func(p Pane, procs map[int]process) (process, []int, string) {
+		client, chain, code := inspectAgy(p, procs)
+		if code == "" && hookPID != 0 {
+			missing, conflict := launchAncestryEvidence(procs, client.pid, 0, 0, hookPID)
+			if hookPID == client.pid || missing || conflict {
+				return process{}, nil, "hook-ancestry-unverified"
+			}
+		}
+		return client, chain, code
+	}
+	o := liveInspector(ctx).observeWith([]Pane{p}, inspect)[pane]
+	return o.Client, o.Code == "" && o.PID > 1 && ctx.Err() == nil
+}
+
 func paneMatches(p Pane, raw string) bool {
 	f := strings.Split(raw, "\t")
 	return len(f) == 6 && f[0] == p.ID && f[1] == strconv.Itoa(p.PID) && tty(f[2]) == tty(p.TTY) && f[3] == p.Command && (p.Cwd == "" || f[4] == p.Cwd) && (p.Loc == "" || f[5] == p.Loc)
@@ -133,6 +160,15 @@ func inspectClaude(p Pane, procs map[int]process, platform string) (process, []i
 		linuxLauncher := platform == "linux" && reported == "claude" && proc.pid == proc.group
 		return command == "claude" || (agents.LooksLikeVersion(command) &&
 			(command == reported || linuxLauncher))
+	})
+}
+
+func inspectAgy(p Pane, procs map[int]process) (process, []int, string) {
+	if filepath.Base(p.Command) != "agy" {
+		return process{}, nil, "other-agent"
+	}
+	return inspectForeground(p, procs, func(proc process) bool {
+		return filepath.Base(proc.command) == "agy"
 	})
 }
 

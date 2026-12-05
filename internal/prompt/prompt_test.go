@@ -584,3 +584,173 @@ func TestAGYSEL001_AntigravityApprovalAndWrappedOptions(t *testing.T) {
 		t.Fatalf("WaitingOptions(trustGate) = %#v, want 2 choices", got)
 	}
 }
+
+func TestInlineBracketOptionsAndWaiting(t *testing.T) {
+	survey := strings.Join([]string{
+		"────────────────────────────────────────────────────────────",
+		"> previous submitted instruction",
+		"",
+		"○ Thought for 4.2s (checking state)",
+		"● Ran 1 command",
+		"",
+		"⚠ NOT_FOUND (code 404): Requested entity was not found.",
+		"Error ID: 00000000-0000-0000-0000-000000000001",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		" [1] Good  [2] Fine  [3] Bad  [0] Skip",
+		"",
+		"? for shortcuts                                    auto · Model · high",
+	}, "\n")
+
+	opts := WaitingOptions(survey)
+	if len(opts) != 4 || opts[0].N != 1 || opts[0].Label != "Good" || opts[3].N != 0 || opts[3].Label != "Skip" {
+		t.Fatalf("WaitingOptions(survey) = %#v, want 4 options [1..3,0]", opts)
+	}
+	if !OptionsReplyable(opts) {
+		t.Fatalf("OptionsReplyable(survey) = false, want true")
+	}
+
+	// Dismissed survey above a redrawn composer must clear.
+	dismissed := survey + "\n──────────────────────────────────────────────\n> \n──────────────────────────────────────────────\n"
+	if got := WaitingOptions(dismissed); got != nil {
+		t.Fatalf("WaitingOptions(dismissed) = %#v, want nil", got)
+	}
+
+	// Prose citations and Markdown links must never trigger inline options.
+	for _, prose := range []string{
+		"References:\n[1] First paper.  [2] Second paper.\n",
+		"See links:\n[1](https://example.com)  [2](https://example.org)\n",
+		"[1] Only one choice\n",
+	} {
+		if got := WaitingOptions(prose); got != nil {
+			t.Fatalf("WaitingOptions(%q) = %#v, want nil", prose, got)
+		}
+	}
+}
+
+func TestPromptHeadlineAndDigest(t *testing.T) {
+	frame := strings.Join([]string{
+		"────────────────────────────────────────────",
+		"│ \x1b[1mRun bash command: npm test --watch=false\x1b[0m",
+		"│ Do you want to allow this command?",
+		"",
+		"  ❯ 1. Yes",
+		"    2. Yes, allow during session",
+		"    3. No",
+	}, "\n")
+	head := PromptHeadline(frame)
+	if head != "Do you want to allow this command?" {
+		t.Fatalf("PromptHeadline = %q, want %q", head, "Do you want to allow this command?")
+	}
+
+	d1 := PromptDigest("%7", 1700000100, "Do you want to allow?\n1. Yes\n2. No")
+	d2 := PromptDigest("%7", 1700000100, "Do you want to allow?\n1. Yes\n2. No")
+	d3 := PromptDigest("%7", 1700000105, "Do you want to allow?\n1. Yes\n2. No")
+	d4 := PromptDigest("%7", 1700000100, "Delete database?\n1. Yes\n2. No")
+	if d1 == "" || d1 != d2 {
+		t.Fatalf("expected deterministic non-empty digest: %q vs %q", d1, d2)
+	}
+	if d1 == d3 || d1 == d4 {
+		t.Fatalf("expected digest to change when since or body changes: %q %q %q", d1, d3, d4)
+	}
+}
+
+func TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy(t *testing.T) {
+	exitedRevive := strings.Join([]string{
+		"────────────────────────────────────────────────────",
+		">",
+		"────────────────────────────────────────────────────",
+		"",
+		"Resume with -c (or command below):",
+		"agy --conversation=d67d338e-0eda-483d-8745-2cebbd4981d1",
+		"user@host ~/.config/gtmux/hq $ gtmux hq",
+		"HQ 之前退出了，正在它原来的窗口里重新拉起（Gtmux HQ:0.0 · %33）。",
+	}, "\n")
+	if IsComposerReady(exitedRevive, "agy") {
+		t.Fatal("IsComposerReady must reject exited agy prompt buried above Resume/revive lines")
+	}
+	if IsComposerReady(exitedRevive, "") {
+		t.Fatal("IsComposerReady must reject exited session tail for generic agent checks too")
+	}
+
+	liveAgy := strings.Join([]string{
+		"  Antigravity CLI 1.5.25",
+		"  ~/.config/gtmux/hq",
+		"",
+		"────────────────────────────────────────────────────",
+		"> Auto mode: edits & safe commands auto-approved (shift+tab to cycle)",
+		"────────────────────────────────────────────────────",
+		"? for shortcuts                    auto · Gemini 4 Neon · medium",
+	}, "\n")
+	if !IsComposerReady(liveAgy, "agy") {
+		t.Fatal("IsComposerReady must accept a live Antigravity CLI composer")
+	}
+}
+
+func TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions(t *testing.T) {
+	wideSurvey := strings.Join([]string{
+		"────────────────────────────────────────────────────",
+		"> finish phase 1",
+		"",
+		"  Done.",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		"   [1] Good   [2] Fine   [3] Bad   [0] Skip",
+		"",
+		"? for shortcuts                    auto · Gemini 4 Neon · high",
+	}, "\n")
+	narrowSurvey := strings.Join([]string{
+		"  Done.",
+		"",
+		" How's the CLI experience so far? Help us impr",
+		"ove:",
+		"   [1] Good   [2] Fine   [3] Bad   [0] Skip",
+		"",
+		"? for shortcuts",
+		"",
+		"                    auto · Gemini 4 Neon ·",
+		"high",
+	}, "\n")
+	for name, frame := range map[string]string{
+		"wide":   wideSurvey,
+		"narrow": narrowSurvey,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if len(WaitingOptions(frame)) != 4 {
+				t.Fatalf("WaitingOptions(%s) must still protect dispatch, got %#v", name, WaitingOptions(frame))
+			}
+			if !IsFeedbackSurvey(frame) {
+				t.Fatalf("IsFeedbackSurvey(%s) = false, want true", name)
+			}
+			if got := ActionableWaitingOptions(frame); got != nil {
+				t.Fatalf("ActionableWaitingOptions(%s) = %#v, want nil", name, got)
+			}
+		})
+	}
+
+	approval := strings.Join([]string{
+		"Run command: rm -rf /tmp/demo",
+		"  ❯ 1. Allow once",
+		"    2. Allow for session",
+		"    3. Deny",
+		"Enter to select · Esc to cancel",
+	}, "\n")
+	if IsFeedbackSurvey(approval) {
+		t.Fatal("real approval menu must not be classified as feedback survey")
+	}
+	if got := ActionableWaitingOptions(approval); len(got) != 3 {
+		t.Fatalf("ActionableWaitingOptions(approval) = %#v, want 3 options", got)
+	}
+
+	trustGate := strings.Join([]string{
+		"Do you trust this folder?",
+		"  ❯ 1. Yes, trust this folder",
+		"    2. No, exit",
+	}, "\n")
+	if IsFeedbackSurvey(trustGate) {
+		t.Fatal("trust gate must not be classified as feedback survey")
+	}
+	if got := ActionableWaitingOptions(trustGate); len(got) != 2 {
+		t.Fatalf("ActionableWaitingOptions(trustGate) = %#v, want 2 options", got)
+	}
+}

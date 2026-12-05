@@ -164,20 +164,14 @@ final class ShareStore: ObservableObject {
 
     func setEnabled(_ on: Bool) { run(["share", on ? "on" : "off"]) }
 
-    func setPane(_ pane: String, allowed: Bool) {
-        guard !pane.isEmpty else { return }
-        run(["share", allowed ? "add" : "remove", pane])
+    func revoke(_ id: String) {
+        lastMintedLink = nil
+        run(["share", "revoke", id])
     }
 
-    /// Toggle a pane on the VIEW allowlist. `gtmux share view remove` also drops the
-    /// pane from the input allowlist (input ⊆ view), so a guest can never type into a
-    /// pane it can't see.
-    func setView(_ pane: String, visible: Bool) {
-        guard !pane.isEmpty else { return }
-        run(["share", "view", visible ? "add" : "remove", pane])
+    func clearLastMintedLink() {
+        lastMintedLink = nil
     }
-
-    func revoke(_ id: String) { run(["share", "revoke", id]) }
 
     /// Re-fetch an EXISTING link, WITHOUT touching the clipboard — the caller re-opens
     /// the delivery panel (QR + browser + terminal + the two lines to read out), which

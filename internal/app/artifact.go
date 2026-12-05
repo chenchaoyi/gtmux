@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/artifact"
 	"github.com/chenchaoyi/gtmux/internal/diag"
@@ -16,8 +17,8 @@ func artifactHelp(toStderr bool) {
 	if toStderr {
 		out = i18n.Sae
 	}
-	out("Usage: gtmux artifact add FILE --session-id ID [--home-id ID] [--json]\nAlso: gtmux artifact list | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\nPublishes one private, immutable document for your paired devices; guests cannot read it. The original file is unchanged.",
-		"用法：gtmux artifact add 文件 --session-id 会话ID [--home-id 目录身份] [--json]\n其他操作：gtmux artifact list | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\n发布一个私有文件快照，供本人已配对设备查看；访客不能读取。原文件不变。")
+	out("Usage: gtmux artifact add FILE --session-id ID [--home-id ID] [--json]\nAlso: gtmux artifact list | gtmux artifact prune [--json] | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\nPublishes one private, immutable document for your paired devices; guests cannot read it. The original file is unchanged.",
+		"用法：gtmux artifact add 文件 --session-id 会话ID [--home-id 目录身份] [--json]\n其他操作：gtmux artifact list | gtmux artifact prune [--json] | gtmux artifact remove ID | gtmux artifact show REF [--json] | gtmux artifact open REF [--print-url] [--port PORT]\n发布一个私有文件快照，供本人已配对设备查看；访客不能读取。原文件不变。")
 }
 
 func cmdArtifact(args []string) int {
@@ -29,6 +30,35 @@ func cmdArtifact(args []string) int {
 	}
 	if len(args) > 0 && (args[0] == "show" || args[0] == "open") {
 		return cmdArtifactView(args)
+	}
+	if len(args) > 0 && args[0] == "prune" {
+		asJSON := false
+		for _, a := range args[1:] {
+			if a == "--json" {
+				asJSON = true
+				continue
+			}
+			i18n.Sae("gtmux artifact prune: unexpected argument '"+a+"'", "gtmux artifact prune: 多余的参数 '"+a+"'")
+			return 2
+		}
+		res, err := artifact.Prune(time.Now())
+		if err != nil {
+			diag.For("artifact").Act("act.artifact", diag.Caller(), "", diag.Failed, "document prune failed")
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		diag.For("artifact").Act("act.artifact", diag.Caller(), "", diag.OK, "document copies pruned", "removed", res.Removed, "freed_bytes", res.Freed)
+		if asJSON {
+			_ = json.NewEncoder(os.Stdout).Encode(res)
+			return 0
+		}
+		if res.Removed == 0 {
+			i18n.Say("No cached preview copies need pruning.", "没有需要清理的预览缓存副本。")
+			return 0
+		}
+		i18n.Say(fmt.Sprintf("Pruned %d cached preview copies (%s freed).", res.Removed, humanBytes(res.Freed)),
+			fmt.Sprintf("已清理 %d 份预览缓存副本（释放 %s）。", res.Removed, humanBytes(res.Freed)))
+		return 0
 	}
 	if len(args) > 0 && args[0] == "list" {
 		if len(args) != 1 {

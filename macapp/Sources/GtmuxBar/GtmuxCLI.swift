@@ -274,11 +274,4 @@ enum GtmuxCLI {
             if let onExit { DispatchQueue.main.async(execute: onExit) }
         }
     }
-
-    /// A shell-quoted invocation string for embedding in an AppleScript command.
-    static func shellInvocation(_ args: [String]) -> String {
-        let quoted = ([path == "/usr/bin/env" ? "gtmux" : path] + args)
-            .map { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }
-        return quoted.joined(separator: " ")
-    }
 }

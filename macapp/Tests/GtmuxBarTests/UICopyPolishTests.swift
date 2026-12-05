@@ -138,4 +138,29 @@ import XCTest
         XCTAssertEqual(whatsNew.show(l10n: .shared).title, "更新内容 — gtmux")
         XCTAssertEqual(health.show(l10n: .shared).title, "运行环境检查")
     }
+
+    // SET-UX-003
+    func testSettingsTabsUnifiedCopyAndShareMintedLinkReset() {
+        let original = L10n.shared.mode
+        defer { L10n.shared.mode = original }
+
+        XCTAssertEqual(PreferencesTab.allCases, [.general, .remote, .notifications, .diagnostics])
+
+        L10n.shared.mode = .en
+        XCTAssertEqual(PreferencesTab.general.title(.shared), "General")
+        XCTAssertEqual(PreferencesTab.remote.title(.shared), "Remote & Sharing")
+        XCTAssertEqual(PreferencesTab.notifications.title(.shared), "Notifications")
+        XCTAssertEqual(PreferencesTab.diagnostics.title(.shared), "Diagnostics")
+
+        L10n.shared.mode = .zh
+        XCTAssertEqual(PreferencesTab.general.title(.shared), "通用")
+        XCTAssertEqual(PreferencesTab.remote.title(.shared), "远程与分享")
+        XCTAssertEqual(PreferencesTab.notifications.title(.shared), "通知")
+        XCTAssertEqual(PreferencesTab.diagnostics.title(.shared), "诊断")
+
+        let share = ShareStore()
+        share.lastMintedLink = "https://example.test/#code=ABCD-EFGH"
+        share.clearLastMintedLink()
+        XCTAssertNil(share.lastMintedLink)
+    }
 }

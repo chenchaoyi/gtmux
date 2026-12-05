@@ -112,7 +112,7 @@ final class HQKnowledgeActionsTests: XCTestCase {
         XCTAssertTrue(line.hasPrefix(knowledgeKind("pitfalls", l10n)), line)
         XCTAssertTrue(line.contains(l10n.tr("unconfirmed category", "类别待确认")), line)
         XCTAssertTrue(line.contains(knowledgeProvenance("mined", l10n) + " ×6"), line)
-        XCTAssertTrue(e.usage(l10n).line.contains(audienceShort("machine", l10n)))
+        XCTAssertTrue(e.usage(l10n).line.contains(KnowledgeAudience.machine.word(l10n)))
         XCTAssertEqual(entry("b").axesLine(l10n), "", "a legacy row with no axes says nothing")
     }
 

@@ -307,7 +307,8 @@ func drain(x io, pane string) {
 	if !agentUp(x, pane) {
 		return // held until the agent holds the pane (agentUp)
 	}
-	repairStranded(x, pane) // a stranded batch is finished BEFORE the draft-guard sees it
+	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
+	rescueStrandedLegacyAttempts(x, pane) // self-heal exact unsubmitted legacy drafts before boxEmpty blocks
 	if boxEmpty(x, pane) {
 		drainInto(x, pane)
 	}
@@ -328,35 +329,6 @@ func hasPending() bool {
 		}
 	}
 	return false
-}
-
-// Degraded reports whether the wake channel is failing to reach HQ: either
-// wakeFailLimit consecutive deliveries went unconfirmed, or a due entry has been stuck
-// in the queue past staleQueueSecs (a swallowed Enter leaves our own paste in the box,
-// which blocks every later attempt at the draft guard — so the failure counter alone
-// would never climb). Callers gate on a live HQ pane: no HQ means nothing to wake, not
-// a degradation. now is unix seconds.
-func Degraded(now int64) bool {
-	if readFailCount() >= wakeFailLimit {
-		return true
-	}
-	oldest := int64(0)
-	for _, e := range readQueue() {
-		if !isPendingWake(e.Name()) && !strings.HasSuffix(e.Name(), nativeUncertainSuffix) {
-			continue
-		}
-		if dueOf(e.Name()) > now*int64(time.Second) {
-			continue // still inside its merge window — not stuck, just not due
-		}
-		info, err := e.Info()
-		if err != nil {
-			continue
-		}
-		if ts := info.ModTime().Unix(); oldest == 0 || ts < oldest {
-			oldest = ts
-		}
-	}
-	return oldest > 0 && now-oldest > effectiveStaleQueueSecs(now)
 }
 
 // readQueue is used by the active producers and drainer. Health inspection
@@ -687,8 +659,11 @@ func drainInto(x io, pane string) {
 		return // even the gap before publication belongs to the handoff
 	}
 	reservedTarget := ""
-	if reserved != "" && submit != nil && emptyRecognizedWakeBox(x, pane) {
-		reservedTarget = wakeIdentity(x, pane)
+	if reserved != "" && emptyRecognizedWakeBox(x, pane) {
+		candidateTarget := wakeIdentity(x, pane)
+		if submit != nil || readyLegacyTarget(x, pane, candidateTarget) {
+			reservedTarget = candidateTarget
+		}
 	}
 	if !validWakeTarget(reservedTarget) {
 		reserved = ""

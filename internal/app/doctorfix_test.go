@@ -298,7 +298,9 @@ func TestManagedKey(t *testing.T) {
 		"set -g @continuum-restore 'on'":               "@continuum-restore",
 		"set -g set-titles-string '#S — #W'":           "set-titles-string",
 		"run '~/.tmux/plugins/tpm/tpm'":                "run",
-		"set -g @plugin 'tmux-plugins/tmux-resurrect'": "@plugin",
+		"set -g @plugin 'tmux-plugins/tpm'":            "@plugin:tmux-plugins/tpm",
+		"set -g @plugin 'tmux-plugins/tmux-resurrect'": "@plugin:tmux-plugins/tmux-resurrect",
+		"set -g @plugin 'tmux-plugins/tmux-continuum'": "@plugin:tmux-plugins/tmux-continuum",
 	}
 	for line, want := range cases {
 		if got := managedKey(line); got != want {
@@ -471,5 +473,140 @@ func TestInsertTomlTopLevel(t *testing.T) {
 	ni, ti := strings.Index(got, "notify"), strings.Index(got, "[mcp.y]")
 	if ni < 0 || ti < 0 || ni > ti {
 		t.Errorf("notify must come before the table header:\n%s", got)
+	}
+}
+
+func TestDFP001_MergePreservesAllTPMPluginsAndRepairsTruncatedBlock(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	// Fresh merge must retain all three @plugin declarations with run last,
+	// and deduplicate an identical second pass.
+	merged := mergeManagedLines("", tpmWiringLines())
+	joined := strings.Join(merged, "\n")
+	for _, want := range []string{
+		"set -g @plugin 'tmux-plugins/tpm'",
+		"set -g @plugin 'tmux-plugins/tmux-resurrect'",
+		"set -g @plugin 'tmux-plugins/tmux-continuum'",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("mergeManagedLines dropped %q:\n%s", want, joined)
+		}
+	}
+	if managedKey(merged[len(merged)-1]) != "run" {
+		t.Fatalf("run line must be last, got: %v", merged)
+	}
+	conf := upsertManagedBlock("", merged)
+	mergedAgain := mergeManagedLines(conf, tpmWiringLines())
+	if len(mergedAgain) != len(merged) {
+		t.Fatalf("duplicate pass changed line count from %d to %d: %v", len(merged), len(mergedAgain), mergedAgain)
+	}
+
+	// Legacy truncated managed block (from older doctor --fix) gets repaired once plugins exist.
+	for _, p := range fixPlugins {
+		if err := os.MkdirAll(filepath.Join(home, ".tmux", "plugins", p.name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	confPath := filepath.Join(home, ".tmux.conf")
+	truncated := upsertManagedBlock("", []string{
+		"set -g @plugin 'tmux-plugins/tpm'",
+		"run '~/.tmux/plugins/tpm/tpm'",
+	})
+	if err := os.WriteFile(confPath, []byte(truncated), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s := &fixState{confPath: confPath, yes: true}
+	if changed := s.stepPlugins(); changed != 1 || s.rc != 0 {
+		t.Fatalf("repair truncated managed TPM block: changed=%d rc=%d errs=%v", changed, s.rc, s.errs)
+	}
+	repairedBytes, err := os.ReadFile(confPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repaired := string(repairedBytes)
+	for _, want := range []string{"tmux-plugins/tpm", "tmux-plugins/tmux-resurrect", "tmux-plugins/tmux-continuum"} {
+		if !strings.Contains(repaired, want) {
+			t.Fatalf("repaired config missing %q:\n%s", want, repaired)
+		}
+	}
+	if strings.LastIndex(repaired, "run '~/.tmux/plugins/tpm/tpm'") < strings.LastIndex(repaired, "tmux-continuum") {
+		t.Fatalf("run line must remain last after repair:\n%s", repaired)
+	}
+}
+
+func TestDFP002_StepPluginsMissingGitAndCloneFailure(t *testing.T) {
+	t.Run("missing git", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		t.Setenv("PATH", t.TempDir()) // no git in PATH
+		confPath := filepath.Join(home, ".tmux.conf")
+		s := &fixState{confPath: confPath, yes: true}
+		out := captureStdout(t, func() {
+			prev := os.Stderr
+			os.Stderr = os.Stdout
+			defer func() { os.Stderr = prev }()
+			if changed := s.stepPlugins(); changed != 0 {
+				t.Fatalf("missing git must apply 0 changes, got %d", changed)
+			}
+		})
+		if s.rc != 1 || len(s.errs) != 1 || !strings.Contains(strings.ToLower(s.errs[0]), "git") {
+			t.Fatalf("missing git must record actionable error: rc=%d errs=%v out=%q", s.rc, s.errs, out)
+		}
+		if _, err := os.Stat(filepath.Join(home, ".tmux", "plugins")); !os.IsNotExist(err) {
+			t.Fatalf("missing git should not create empty plugins dir: %v", err)
+		}
+		if _, err := os.Stat(confPath); !os.IsNotExist(err) {
+			t.Fatalf("missing git should not write tmux.conf: %v", err)
+		}
+	})
+
+	t.Run("clone failure surfaces stderr without broken wiring", func(t *testing.T) {
+		home := t.TempDir()
+		binDir := t.TempDir()
+		t.Setenv("HOME", home)
+		t.Setenv("PATH", binDir)
+		fakeGit := filepath.Join(binDir, "git")
+		if err := os.WriteFile(fakeGit, []byte("#!/bin/sh\necho 'fatal: unable to access https://github.com/: Could not resolve host' >&2\nexit 128\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		confPath := filepath.Join(home, ".tmux.conf")
+		s := &fixState{confPath: confPath, yes: true}
+		out := captureStdout(t, func() {
+			prev := os.Stderr
+			os.Stderr = os.Stdout
+			defer func() { os.Stderr = prev }()
+			if changed := s.stepPlugins(); changed != 0 {
+				t.Fatalf("failed clones must apply 0 changes, got %d", changed)
+			}
+		})
+		if s.rc != 1 || len(s.errs) != len(fixPlugins) {
+			t.Fatalf("expected %d recorded clone errors, got rc=%d errs=%v", len(fixPlugins), s.rc, s.errs)
+		}
+		if !strings.Contains(s.errs[0], "Could not resolve host") || !strings.Contains(out, "Could not resolve host") {
+			t.Fatalf("clone failure did not surface git stderr: errs=%v out=%q", s.errs, out)
+		}
+		if _, err := os.Stat(confPath); !os.IsNotExist(err) {
+			t.Fatalf("all-failed clone must not write broken TPM wiring into tmux.conf: %v", err)
+		}
+	})
+}
+
+func TestDFP003_FinishRepeatsFailedRepairSteps(t *testing.T) {
+	s := &fixState{}
+	s.recordErr("tmux plugins: git is not installed in PATH")
+	sections := []dsection{{
+		title: "Restore after reboot",
+		rows:  []dcheck{{status: stRec, label: "TPM", value: "missing", note: "plugin manager"}},
+	}}
+	out := captureStdout(t, func() {
+		if rc := s.finish(0, sections); rc != 1 {
+			t.Fatalf("finish rc = %d, want 1", rc)
+		}
+	})
+	errIdx := strings.Index(out, "git is not installed in PATH")
+	recIdx := strings.Index(out, "missing")
+	if errIdx < 0 || recIdx < 0 || errIdx > recIdx {
+		t.Fatalf("expected failed step summary before remaining findings:\n%s", out)
 	}
 }

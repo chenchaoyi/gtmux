@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -46,6 +47,36 @@ func TestWebUIRouting(t *testing.T) {
 	// The web "/" route must NOT shadow the guarded API.
 	if rr := get("/api/agents"); rr.Code != http.StatusUnauthorized {
 		t.Errorf("GET /api/agents (no token) = %d, want 401", rr.Code)
+	}
+}
+
+// DCC-001: Production webFS embeds only browser assets and never exposes *.test.cjs files.
+func TestDCC001_WebFSExcludesTestFiles(t *testing.T) {
+	if err := fs.WalkDir(webFS, "web", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(path, ".test.cjs") {
+			t.Errorf("test file embedded in production webFS: %s", path)
+		}
+		return nil
+	}); err != nil {
+		t.Fatalf("WalkDir(webFS): %v", err)
+	}
+
+	s := New(Config{Addr: "x", Token: "master"}, Deps{})
+	h := s.Handler()
+
+	okRec := httptest.NewRecorder()
+	h.ServeHTTP(okRec, httptest.NewRequest(http.MethodGet, "/app.js", nil))
+	if okRec.Code != http.StatusOK {
+		t.Fatalf("GET /app.js = %d, want 200", okRec.Code)
+	}
+
+	testRec := httptest.NewRecorder()
+	h.ServeHTTP(testRec, httptest.NewRequest(http.MethodGet, "/app.test.cjs", nil))
+	if testRec.Code != http.StatusNotFound {
+		t.Fatalf("GET /app.test.cjs = %d, want 404", testRec.Code)
 	}
 }
 

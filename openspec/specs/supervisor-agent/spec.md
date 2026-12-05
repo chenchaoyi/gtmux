@@ -2131,7 +2131,7 @@ The shipped HQ playbook (`workspace` runbook, version >= 73, in both English and
 
 #### Scenario: Antigravity HQ rotates cleanly via /clear and handoff brief
 - **WHEN** an `agy` HQ session queues `gtmux hq --rotate` and finishes its turn with an empty composer
-- **THEN** the resident service submits `/clear`, waits for settlement with an idle empty composer, submits the startup handoff briefing once when briefing is enabled (triggering `agy` to create a new `conversationId`), and confirms rotation once a new session ID is observed.
+- **THEN** the resident service submits `/clear`, waits for settlement with an idle empty composer, submits the startup handoff briefing once when briefing is enabled (triggering `agy` to create a new `conversationId`), and confirms rotation once a new session ID is observed with a verified foreground `agy` pane witness captured before hook detachment.
 
 #### Scenario: DeepSeek Harness HQ rotates cleanly via /new and native handoff brief
 - **WHEN** a `dsh` (`dst`) HQ session queues `gtmux hq --rotate` and finishes its turn with an empty composer
@@ -2140,3 +2140,17 @@ The shipped HQ playbook (`workspace` runbook, version >= 73, in both English and
 #### Scenario: Unsupported HQ agent avoids futile self-rotate knock loop
 - **WHEN** HQ runs an agent with `rotateInput(agent) == ""` and crosses age/turns/ctx thresholds
 - **THEN** `selfRotateSensor` continues tracking turns and age for `gtmux doctor` without emitting `self-rotate` wakes instructing HQ to run `gtmux hq --rotate`, and `gtmux doctor` reports that automatic rotation is unavailable for that agent.
+
+### Requirement: HQ cruise gear and safe process-level gear-shift rotation
+
+`gtmux hq` SHALL accept `--preset`, `--model`, and `--effort` for its remembered cruise gear. `gtmux hq --rotate` SHALL accept `--preset`, `--model`, `--effort`, `--temporary`, `--reset-default`, and `--reason`. Context-only rotations SHALL keep `/new` or `/clear`; gear-changing rotations SHALL queue a durable `BoxEmpty`-guarded exit-and-relaunch handoff in `serve` preserving `TargetStamp`, and `--temporary` overrides SHALL auto-revert on the next routine rotation.
+
+#### Scenario: Temporary gear shift elevates effort and auto-reverts on next routine rotation
+
+- **WHEN** HQ runs `gtmux hq --rotate --effort high --temporary` while idle
+- **THEN** `serve` waits for an empty composer, exits the old agent cleanly, relaunches HQ in the same pane with `effort: high`, records `temporary: true`, and a subsequent plain `gtmux hq --rotate` automatically relaunches back to the default cruise gear
+
+#### Scenario: Gear-shift rotation refuses to type over a user draft
+
+- **WHEN** a relaunch gear-shift rotation is queued and the HQ composer holds a user draft
+- **THEN** `serve` holds the request without sending `/exit` or relaunching until the composer is confirmed empty

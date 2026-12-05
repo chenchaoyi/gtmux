@@ -1,0 +1,35 @@
+{
+  "id": "local-preview-path-prefix",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-03",
+    "decision": "Support path-prefixed shared tunnels (e.g. /p35047) for localhost web preview via tenant-scoped cookie Path, base_path-prefixed entry/redirects, HTML/CSS/ESM rewriting + runtime shim in Go server, and matching iOS/Android/TS native preview controllers.",
+    "notes": "L1 Go tests in internal/server/preview_test.go covering base_path validation, cookie scoping, expired tenant cookie isolation, HTML/inline-CSS/CSS/JS/Location rewriting, and Referer stripping; Mobile Jest tests in mobileapp/src/preview/localhostUrl.test.ts; iOS Swift compile check via swiftc."
+  },
+  "cases": [
+    {
+      "id": "LPP-001",
+      "layer": "L1",
+      "description": "Path-prefixed preview sessions validate base_path, scope entry/session/expired cookies to base_path, and rewrite HTML, inline style, CSS, JS ESM, Location, and Referer accurately",
+      "setup": "Go httptest server in internal/server/preview_test.go with a synthetic Astro/Vite-style loopback upstream serving HTML (root-relative links, srcset, inline @font-face style), CSS, JS ESM imports, and redirects.",
+      "action": "Create preview session with base_path=/p35047 (and malformed base_path values), redeem entry token, fetch HTML/CSS/JS/redirect through previewMiddleware, and delete session to test expired sentinel cookie.",
+      "expected": "Malformed base_path returns 400; valid base_path returns /p35047/_gtmux/preview/enter/<token>, sets Path=/p35047 cookie, rewrites root-relative assets/CSS/ESM/Location without double-prefixing or touching external URLs, injects runtime shim, strips base_path from upstream Referer, and keeps 410 sentinel cookie scoped to /p35047.",
+      "planned_files": [
+        "internal/server/preview_test.go"
+      ]
+    },
+    {
+      "id": "LPP-002",
+      "layer": "L1",
+      "description": "Mobile GtmuxClient.webPreviewRequest supports path-prefixed shared tunnel base URLs by populating basePath while keeping dedicated origins empty",
+      "setup": "Jest tests in mobileapp/src/preview/localhostUrl.test.ts with both path-prefixed shared tunnel and dedicated-origin GtmuxClient instances.",
+      "action": "Call webPreviewRequest for loopback URLs on https://tunnel.ccy.dev/p35047 and https://mac.gtmux.ccy.dev.",
+      "expected": "Path-prefixed tunnel returns WebPreviewRequest with basePath='/p35047' and matching sessionURL/baseURL; dedicated origin omits or empties basePath; invalid loopback URLs still throw WebPreviewError('invalid').",
+      "planned_files": [
+        "mobileapp/src/preview/localhostUrl.test.ts"
+      ]
+    }
+  ],
+  "seal": "7b3e476f09eb65c7a58365d28506137133d90186df681e3b7841ddca30e18662"
+}

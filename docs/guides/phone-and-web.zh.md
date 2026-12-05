@@ -152,4 +152,4 @@ Codex 会话中的 HQ 回信在 App 和浏览器中使用 HQ 发送者标识，�
 
 ---
 
-选择连接方式或排查问题：[远程访问参考](../phone.zh.md)。想在另一台电脑上直接用终端：[从任意电脑接回会话](attach-from-anywhere.zh.md)。完整参数：[Pair](../cli.zh.md#gtmux-pair接入你自己的设备全权) · [Share](../cli.zh.md#gtmux-share给协作者的受限可吊销访问)。
+选择连接方式或排查问题：[远程访问参考](../phone.zh.md)。在对话里直接预览本机文件或本地 Web 开发服务：[对话内预览：本地文件与 Web 服务](in-app-previews.zh.md)。想在另一台电脑上直接用终端：[从任意电脑接回会话](attach-from-anywhere.zh.md)。完整参数：[Pair](../cli.zh.md#gtmux-pair接入你自己的设备全权) · [Share](../cli.zh.md#gtmux-share给协作者的受限可吊销访问)。

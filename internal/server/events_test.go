@@ -640,3 +640,35 @@ func TestInterruptedAndFailedTurnsDoNotEmitDoneAlerts(t *testing.T) {
 		})
 	}
 }
+
+// BG-SUB-004: Server completion hub withholds premature done alerts while a.Bg is
+// active and emits done once background work settles on confirmed idle.
+func TestBGSUB004_BackgroundRunningWithholdsDoneAlertUntilSettled(t *testing.T) {
+	st := AgentStatus{PaneID: "%12", Agent: "Antigravity", Status: "working", Since: 100}
+	var alerts []Alert
+	h := newHub(func() []AgentStatus { return []AgentStatus{st} }, time.Hour, func(a Alert) { alerts = append(alerts, a) })
+	ch := h.subscribe(ClientInfo{})
+	h.tick()
+	drain(ch)
+
+	// Main turn stops with 3 subagents still running: confirmed idle + bg=true must NOT fire done.
+	st.Status, st.Confirmed, st.CompletionID, st.CompletedAt = "idle", true, "c-1", 110*int64(time.Second)
+	st.Bg, st.BgCount, st.BgText = true, 3, "Mobile Settings UX Auditor"
+	h.tick()
+	if len(alerts) != 0 {
+		t.Fatalf("idle+bg emitted premature alerts: %+v", alerts)
+	}
+
+	// Subagents finish and bg clears on confirmed idle: armed completion now fires once.
+	st.Bg, st.BgCount, st.BgText = false, 0, ""
+	h.tick()
+	if len(alerts) != 1 || alerts[0].Kind != "done" {
+		t.Fatalf("expected 1 done alert once bg settled, got %+v", alerts)
+	}
+
+	// Subsequent identical idle poll does not duplicate the done alert.
+	h.tick()
+	if len(alerts) != 1 {
+		t.Fatalf("duplicate done alert after settle: %+v", alerts)
+	}
+}

@@ -1,13 +1,22 @@
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
-import {BackHandler, Button as MockButton, StyleSheet, Text as MockText} from 'react-native';
+import {BackHandler, Button as MockButton, PanResponder, StyleSheet, Text as MockText} from 'react-native';
 import {NavigationContext} from '@react-navigation/native';
 import {WorkspaceProvider} from '../state/WorkspaceContext';
-import {SplitShell} from './SplitShell';
+import {
+  shouldCommitEdgeBackGesture,
+  shouldTriggerEdgeBackGesture,
+  SplitShell,
+} from './SplitShell';
 
 let mockWide = false;
 const mockAgent: any = {pane_id: '%1', session: 'work', window: '0', pane: '1', loc: 'work:0.1', agent: 'Codex', source: 'tmux'};
-jest.mock('../ui/layout', () => ({useSizeClass: () => (mockWide ? 'regular' : 'compact'), sidebarWidth: () => 280, hqInspectorFits: () => false}));
+jest.mock('../ui/layout', () => ({
+  ...jest.requireActual('../ui/layout'),
+  useSizeClass: () => (mockWide ? 'regular' : 'compact'),
+  sidebarWidth: () => 280,
+  hqInspectorFits: () => false,
+}));
 jest.mock('../state/AgentsContext', () => ({
   useAgents: () => ({
     agents: [mockAgent],
@@ -115,4 +124,41 @@ test('a hidden workspace does not consume Android back on another stack page', (
   expect(listener?.()).toBe(false);
   act(() => tree.unmount());
   subscription.mockRestore();
+});
+
+test('MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows', () => {
+  const {shouldUseInlineSplitShell} = require('../ui/layout');
+  expect(shouldUseInlineSplitShell({sizeClass: 'compact', isPad: false, hingeAvailable: false})).toBe(false);
+  expect(shouldUseInlineSplitShell({sizeClass: 'compact', isPad: true, hingeAvailable: false})).toBe(true);
+  expect(shouldUseInlineSplitShell({sizeClass: 'compact', isPad: false, hingeAvailable: true})).toBe(true);
+  expect(shouldUseInlineSplitShell({sizeClass: 'regular', isPad: false, hingeAvailable: false})).toBe(true);
+});
+
+test('MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures', () => {
+  expect(shouldTriggerEdgeBackGesture(12, 24, 4, true)).toBe(true);
+  expect(shouldTriggerEdgeBackGesture(80, 40, 2, true)).toBe(false);
+  expect(shouldTriggerEdgeBackGesture(10, 24, 24, true)).toBe(false);
+  expect(shouldTriggerEdgeBackGesture(10, 24, 2, false)).toBe(false);
+  expect(shouldCommitEdgeBackGesture(70, 0.1)).toBe(true);
+  expect(shouldCommitEdgeBackGesture(32, 0.6)).toBe(true);
+  expect(shouldCommitEdgeBackGesture(20, 0.1)).toBe(false);
+
+  let captured: any;
+  const spy = jest.spyOn(PanResponder, 'create').mockImplementation(cfg => {
+    captured = cfg;
+    return {panHandlers: {}} as any;
+  });
+  let tree!: renderer.ReactTestRenderer;
+  try {
+    act(() => { tree = renderer.create(<Harness />); });
+    act(() => tree.root.findAllByType(MockButton).find(x => x.props.title === 'Open')!.props.onPress());
+    expect(StyleSheet.flatten(tree.root.findByProps({testID: 'workspace-list'}).props.style).display).toBe('none');
+    expect(captured.onMoveShouldSetPanResponder(null, {x0: 14, dx: 24, dy: 2})).toBe(true);
+    expect(captured.onMoveShouldSetPanResponder(null, {x0: 120, dx: 40, dy: 2})).toBe(false);
+    act(() => captured.onPanResponderRelease(null, {x0: 14, dx: 80, dy: 2, vx: 0.2}));
+    expect(StyleSheet.flatten(tree.root.findByProps({testID: 'workspace-list'}).props.style).display).not.toBe('none');
+    act(() => tree.unmount());
+  } finally {
+    spy.mockRestore();
+  }
 });

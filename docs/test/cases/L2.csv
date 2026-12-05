@@ -42,8 +42,8 @@ MAP-daaea5392f1c,L2,reviewed implementation,internal/agentclient/pending_retry_l
 MAP-e76ce32b2c0e,L2,reviewed implementation,internal/agentclient/pending_target_test.go,8,reviewed-selector,TestMSD006PendingTargetIdentity,False,MSD-006
 MAP-23ca08bdac67,L2,reviewed implementation,internal/agentclient/spool_lifecycle_test.go,16,reviewed-selector,TestSPL001AdmissionReservesCompletion,False,"SPL-001,SPL-002,SPL-012"
 MAP-7d70f501da1d,L2,reviewed implementation,internal/agentclient/spool_lifecycle_test.go,65,reviewed-selector,TestSPL002SettlementAndUnconfirmedRecovery,False,"SPL-001,SPL-002,SPL-012"
-MAP-d3825db0a2cf,L2,reviewed implementation,internal/agentprofile/agy_profile_test.go,9,reviewed-selector,TestAgyProfileHookAndTranscript,False,AGY-UX-005
-MAP-0c742b9b0429,L2,reviewed implementation,internal/agentprofile/agy_profile_test.go,26,reviewed-selector,TestAgyAutoModelRouterGuardAndHomeIsolation,False,AGY-UX-005
+MAP-d3825db0a2cf,L2,reviewed implementation,internal/agentprofile/agy_profile_test.go,9,reviewed-selector,TestAgyProfileHookAndTranscript,False,"AGY-UX-005,AGY-006"
+MAP-0c742b9b0429,L2,reviewed implementation,internal/agentprofile/agy_profile_test.go,26,reviewed-selector,TestAgyAutoModelRouterGuardAndHomeIsolation,False,"AGY-UX-005,AGY-006"
 MAP-60af8cd5535c,L2,reviewed implementation,internal/agentprofile/mixed_effort_reset_test.go,13,reviewed-selector,TestMixedProfileEffortResetSurvivesLegacyRefresh,False,STOR-007
 MAP-5ac8306c6077,L2,reviewed implementation,internal/agentprofile/mixed_effort_reset_test.go,76,reviewed-selector,TestMixedProfileEffortResetPersistsWithoutOtherFacts,False,STOR-007
 MAP-f8fc1aa4a521,L2,reviewed implementation,internal/agentprofile/mixed_effort_review_test.go,10,reviewed-selector,TestMixedProfileLegacyEffortOnlyAfterReset,False,STOR-009
@@ -61,6 +61,7 @@ MAP-66f016a34c89,L2,reviewed implementation,internal/app/artifact_endpoint_test.
 MAP-61ca47d1d1d3,L2,reviewed implementation,internal/app/artifact_preview_test.go,30,reviewed-selector,TestLAP001LocalShowReadsSnapshotAfterOriginalChanges,False,"LAP-001,LAP-002"
 MAP-5ca59e22715c,L2,reviewed implementation,internal/app/artifact_preview_test.go,52,reviewed-selector,TestLAP001LocalShowRejectsBadRemovedAndCorruptFiles,False,"LAP-001,LAP-002"
 MAP-99f641958692,L2,reviewed implementation,internal/app/artifact_preview_test.go,72,reviewed-selector,TestLAP002RegistrationAndOpenUseSameLocalURL,False,"LAP-001,LAP-002"
+MAP-ea497453c688,L2,go:internal,internal/app/artifact_prune_test.go,15,reviewed-selector,TestACD004_DoctorAndCLIPruneConversationPreviews,False,ACD-004
 MAP-6dc6885b13d1,L2,reviewed implementation,internal/app/cli_ux_audit_test.go,23,reviewed-selector,TestCLX001_CLIFlagSafetyLangParsingAndHelpExitCodes,False,"CLX-001,CLX-002"
 MAP-f37265e4088a,L2,reviewed implementation,internal/app/cli_ux_audit_test.go,175,reviewed-selector,TestCLX002_LimitsAgentFilterWalletDisplayAndChineseCopy,False,"CLX-001,CLX-002"
 MAP-398a5c016585,L2,reviewed implementation,internal/app/cli_ux_polish_test.go,18,reviewed-selector,TestUCP001ReapFlagValidationAndSnoozeClear,False,UCP-001
@@ -84,7 +85,8 @@ MAP-24d3c61bba70,L2,reviewed implementation,internal/app/codex_restore_native_te
 MAP-f2fac5bc69f5,L2,reviewed implementation,internal/app/codex_restore_native_test.go,401,reviewed-selector,TestCNR102ExecutableFailureNeverChoosesCompatibility,False,"CNRV4-001,CNRV4-003"
 MAP-c525550a2589,L2,reviewed implementation,internal/app/codex_restore_native_test.go,465,reviewed-selector,TestCNR102IncumbentChangesRefuseBeforeWrite,False,"CNRV4-001,CNRV4-003"
 MAP-3d87c76df13d,L2,reviewed implementation,internal/app/codex_restore_native_test.go,570,reviewed-selector,TestCNR102ConfiguredProxyTargetsNativeCommand,False,"CNRV4-001,CNRV4-003"
-MAP-f767974bfca8,L2,reviewed implementation,internal/app/conversation_read_test.go,14,reviewed-selector,TestCAS003PaneAssociationIsNotAnEmptyConversation,False,CAS-003
+MAP-f767974bfca8,L2,reviewed implementation,internal/app/conversation_read_test.go,15,reviewed-selector,TestCAS003PaneAssociationIsNotAnEmptyConversation,False,"CAS-003,PBI-001"
+MAP-257fab42a586,L2,reviewed implementation,internal/app/conversation_read_test.go,66,reviewed-selector,TestPBI001_CrossAgentPaneRefusesStaleTranscriptAndProfile,False,"CAS-003,PBI-001"
 LEG-ba12d8af1486,L2,Go core / CLI / server,internal/app/devices_push_test.go,16,Test,TestListPush_ShowsEveryPausedToken,False,legacy-not-retrospectively-reviewed
 MAP-0f1a3a4682ef,L2,Go core / CLI / server,internal/app/doctor_agent_hooks_test.go,69,reviewed-selector,TestAppHookFixturesIgnoreInheritedCodexHome,False,"CHI-001,CHI-002"
 MAP-3d8c62b101e2,L2,Go core / CLI / server,internal/app/doctor_agent_hooks_test.go,95,reviewed-selector,TestDoctorRepairsUnusableCodexHookExecutable,False,"CHI-001,CHI-002"
@@ -117,6 +119,9 @@ MAP-add7dca03617,L2,reviewed implementation,internal/app/doctor_storage_revision
 MAP-23b08a3a33d1,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,15,reviewed-selector,TestGSW003DoctorStorageMaintenanceWindow,False,"GSW-003,GSW-004,DWI-002,DCH-001"
 MAP-cac9795bd1ab,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,62,reviewed-selector,TestGSW004DoctorCacheCleanupProtectsDeliveryState,False,"GSW-003,GSW-004,DWI-002,DCH-001"
 MAP-b4cd96101fe3,L2,reviewed implementation,internal/app/doctor_storage_workflow_test.go,100,reviewed-selector,TestDWI002DoctorWakeStorageShowsIndependentDiagnostics,False,"GSW-003,GSW-004,DWI-002,DCH-001"
+MAP-0d95bb4b1035,L2,Go core / CLI / server,internal/app/doctorfix_test.go,479,reviewed-selector,TestDFP001_MergePreservesAllTPMPluginsAndRepairsTruncatedBlock,False,"DFP-001,DFP-002,DFP-003"
+MAP-267652707b0d,L2,Go core / CLI / server,internal/app/doctorfix_test.go,538,reviewed-selector,TestDFP002_StepPluginsMissingGitAndCloneFailure,False,"DFP-001,DFP-002,DFP-003"
+MAP-d079319e5cf7,L2,Go core / CLI / server,internal/app/doctorfix_test.go,595,reviewed-selector,TestDFP003_FinishRepeatsFailedRepairSteps,False,"DFP-001,DFP-002,DFP-003"
 MAP-c7f093bf6da7,L2,reviewed implementation,internal/app/dsh_terminal_spool_test.go,21,reviewed-selector,TestDSHTerminalReceiverSharesSpoolWithGo,False,"SPL-004,SPL-012"
 MAP-6ea7958bb0e6,L2,Go core / CLI / server,internal/app/dsh_terminal_test.go,211,reviewed-selector,TestSTM001_DSHTerminalSurvivesRebootDevRenumbering,False,"SPL-006,SPL-013,SPL-017,STM-001"
 MAP-800c507bcf35,L2,reviewed implementation,internal/app/frontend_location_restore_test.go,13,reviewed-selector,TestCFL001RestoreUsesCurrentSavedLayoutOnceAndKeepsOriginalHistory,False,CFL-001
@@ -171,11 +176,11 @@ MAP-991e0cd98702,L2,reviewed implementation,internal/app/restore_dispatch_bounda
 MAP-f1a1a1779293,L2,reviewed implementation,internal/app/restore_dispatch_boundary_test.go,118,reviewed-selector,TestRSDLocalArchiveBoundaries,False,"RSD-001,RSD-002,RSD-003"
 MAP-f1d3eb79ff4d,L2,reviewed implementation,internal/app/restore_queued_ownership_test.go,68,reviewed-selector,TestQueuedHistoricalOwnership,False,"RQO-001,RQO-002"
 MAP-ec2dd64339af,L2,reviewed implementation,internal/app/restore_queued_ownership_test.go,106,reviewed-selector,TestQueuedCompatibilityTarget,False,"RQO-001,RQO-002"
-MAP-912002a39f12,L2,reviewed implementation,internal/app/restore_remote_test.go,189,reviewed-selector,TestRemoteAgentProducerKeepsApprovedIdentityAndSkipsOtherSessions,False,RRB-R6
-MAP-e4407b68de5d,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,19,reviewed-selector,TestRRBFinalPauseConfirmsBeforeNextStart,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6"
-MAP-9546c6cf8013,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,45,reviewed-selector,TestRRBSelectionChangeDuringQueueRefusesSecond,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6"
-MAP-392311ef00a4,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,95,reviewed-selector,TestRRBUnknownRemainsOccupiedAcrossCompatibilityRoute,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6"
-MAP-39702e2506f0,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,160,reviewed-selector,TestRRBNativeEntryUsesFullPaneEvidenceAndExactTargets,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6"
+MAP-912002a39f12,L2,reviewed implementation,internal/app/restore_remote_test.go,189,reviewed-selector,TestRemoteAgentProducerKeepsApprovedIdentityAndSkipsOtherSessions,False,"RRB-R6,RSR-003,RSR-004,RSR-005,RRB-R4,RRB-R5"
+MAP-e4407b68de5d,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,19,reviewed-selector,TestRRBFinalPauseConfirmsBeforeNextStart,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
+MAP-9546c6cf8013,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,45,reviewed-selector,TestRRBSelectionChangeDuringQueueRefusesSecond,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
+MAP-392311ef00a4,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,95,reviewed-selector,TestRRBUnknownRemainsOccupiedAcrossCompatibilityRoute,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
+MAP-39702e2506f0,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,160,reviewed-selector,TestRRBNativeEntryUsesFullPaneEvidenceAndExactTargets,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
 MAP-6e6e6841404a,L2,reviewed implementation,internal/app/restore_serial_test.go,23,reviewed-selector,TestRestoreSerialWaitsForReadyBeforeNextStart,False,"CNRV4-003,CNRV4-004,CNRV4-005"
 MAP-88f5716457f9,L2,reviewed implementation,internal/app/restore_serial_test.go,57,reviewed-selector,TestRestoreSerialTimeoutVisibleBeforeNextStartAndBudgetShared,False,"CNRV4-003,CNRV4-004,CNRV4-005"
 MAP-934de1f9f3b2,L2,reviewed implementation,internal/app/restore_serial_test.go,85,reviewed-selector,TestRestoreSerialCancelStopsFurtherStarts,False,"CNRV4-003,CNRV4-004,CNRV4-005"
@@ -202,6 +207,7 @@ MAP-eead4da54a3b,L2,reviewed implementation,internal/app/send_transport_fallback
 MAP-59b391120a04,L2,reviewed implementation,internal/app/serve_energy_snapshot_test.go,14,reviewed-selector,TestPWR003SSEPublishesItsActualNativeObservationForREST,False,PWR-003
 LEG-0a1e3b761625,L2,Go core / CLI / server,internal/app/serve_startup_test.go,94,Test,TestExistingRadarRequiresIdentityAndSavedCredential,False,legacy-not-retrospectively-reviewed
 LEG-13803c4faffb,L2,Go core / CLI / server,internal/app/servememory_test.go,80,Test,TestMemoryDiagnosticsAbsentFromApplicationRoutes,False,legacy-not-retrospectively-reviewed
+MAP-e1568d131fdb,L2,Go core / CLI / server,internal/app/servermode_exit_test.go,148,reviewed-selector,TestSMR003_LapseRequiresConsecutiveConfirmationsAndLogsExits,False,SMR-003
 MAP-c282c98b7ee6,L2,reviewed implementation,internal/app/spool_failure_test.go,10,reviewed-selector,TestSPL003PhoneClassifiesCapacityAndUnknown,False,"SPL-003,SPL-009"
 MAP-9a6a3a611b56,L2,Go core / CLI / server,internal/app/testmain_test.go,8,reviewed-selector,func TestMain,False,CHI-001
 LEG-05c78436c10b,L2,Go core / CLI / server,internal/app/tunnel_pairing_test.go,19,Test,TestPairingBlockSaysItGrantsControl,False,legacy-not-retrospectively-reviewed
@@ -213,10 +219,11 @@ LEG-4b2f36c6bd36,L2,Go core / CLI / server,internal/app/tunnelrecovery_test.go,1
 LEG-54c636944978,L2,Go core / CLI / server,internal/app/tunnelrecovery_test.go,164,Test,TestAutomaticRecoveryHonorsOffLANAndDirectDuringNetworkRequest,False,legacy-not-retrospectively-reviewed
 LEG-67a8cc98647b,L2,Go core / CLI / server,internal/app/tunnelrecovery_test.go,166,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-c9ae283fa784,L2,Go core / CLI / server,internal/app/tunnelrecovery_test.go,302,Test,TestAutomaticRecoveryCannotInvokeLegacyAddressRotatingProvisioner,False,legacy-not-retrospectively-reviewed
-LEG-8a4945e9a706,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,84,Test,TestLocalDialRouteWinsOverStaleProvisionerCurrent,False,legacy-not-retrospectively-reviewed
-LEG-36eb2e440043,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,174,Test,TestPingSeparatesAnsweringFromNot,False,legacy-not-retrospectively-reviewed
-LEG-463c4daa87c6,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,200,Test,TestPingAllTimesEveryServerIncludingOneThatIsDown,False,legacy-not-retrospectively-reviewed
-LEG-82215133e21d,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,321,Test,TestAProvisionerWithNoServerListIsNotAnError,False,legacy-not-retrospectively-reviewed
+LEG-8a4945e9a706,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,147,Test,TestLocalDialRouteWinsOverStaleProvisionerCurrent,False,legacy-not-retrospectively-reviewed
+LEG-36eb2e440043,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,237,Test,TestPingSeparatesAnsweringFromNot,False,legacy-not-retrospectively-reviewed
+LEG-463c4daa87c6,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,263,Test,TestPingAllTimesEveryServerIncludingOneThatIsDown,False,legacy-not-retrospectively-reviewed
+LEG-82215133e21d,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,384,Test,TestAProvisionerWithNoServerListIsNotAnError,False,legacy-not-retrospectively-reviewed
+MAP-5d5f5fce0a33,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,81,reviewed-selector,TestDSS001_FetchDirectServersSendsDeviceSecretForReservedRoutes,False,DSS-001
 LEG-a148094d1182,L2,Go core / CLI / server,internal/app/tunnelstatus_test.go,33,Test,TestStandardTunnelCountsRegisteredConnectionsNotDials,False,legacy-not-retrospectively-reviewed
 LEG-31e32aaa4339,L2,Go core / CLI / server,internal/app/tunnelstatus_test.go,45,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-087141967dfd,L2,reviewed implementation,internal/codexbridge/analytics_identity_test.go,9,reviewed-selector,TestSID002AnalyticsLabelDoesNotEraseRootIdentity,False,SID-002
@@ -245,8 +252,8 @@ MAP-05e3b5d18e88,L2,reviewed implementation,internal/codexbridge/binding_recover
 MAP-2264d7fedcc2,L2,reviewed implementation,internal/codexbridge/binding_recovery_test.go,258,reviewed-selector,TestCBA003UnrelatedTrafficCannotReplacePendingRoot,False,"CBA-002,CBA-003"
 MAP-7da2773582d5,L2,reviewed implementation,internal/codexbridge/binding_recovery_test.go,291,reviewed-selector,TestCBA002SameRootReconnectRecoversWithoutRefreshingUnverifiedProof,False,"CBA-002,CBA-003"
 MAP-67cdcc44a1a8,L2,reviewed implementation,internal/codexbridge/daemon_readiness_test.go,10,reviewed-selector,TestCFR007ActualAdmissionDialKeepsCancellationAndDeadlineReasons,False,CFR-007
-MAP-eafea2f78a37,L2,reviewed implementation,internal/codexbridge/hq_title_test.go,61,reviewed-selector,TestHCOTitleFramesKeepNativeRenameAfterStaleRoot,False,"HCO-001,HCO-002"
-MAP-28db191ece5e,L2,reviewed implementation,internal/codexbridge/hq_title_test.go,81,reviewed-selector,TestHCORetiredFrontendCannotReclaimDelayedRoot,False,"HCO-001,HCO-002"
+MAP-eafea2f78a37,L2,reviewed implementation,internal/codexbridge/hq_title_test.go,61,reviewed-selector,TestHCOTitleFramesKeepNativeRenameAfterStaleRoot,False,"HCO-001,HCO-002,HCT-001,HCT-002"
+MAP-28db191ece5e,L2,reviewed implementation,internal/codexbridge/hq_title_test.go,81,reviewed-selector,TestHCORetiredFrontendCannotReclaimDelayedRoot,False,"HCO-001,HCO-002,HCT-001,HCT-002"
 MAP-4bb0cccd29ff,L2,reviewed implementation,internal/codexbridge/readiness_test.go,12,reviewed-selector,TestCFR003AdmissionRetriesOnlyTransientEvidence,False,CFR-003
 MAP-3cb7a6a952c7,L2,reviewed implementation,internal/codexbridge/readiness_test.go,68,reviewed-selector,TestCFR003LaunchPublicationAndCancellation,False,CFR-003
 MAP-a35414decb85,L2,reviewed implementation,internal/codexbridge/trust_alias_policy_test.go,17,reviewed-selector,TestWTR005CanonicalProjectDecisionsKeepResponseUnchanged,False,WTR-005
@@ -263,7 +270,7 @@ MAP-b2659a0a9502,L2,reviewed implementation,internal/codexrpc/direct_user_input_
 MAP-09d632a0de8e,L2,reviewed implementation,internal/codexrpc/direct_user_input_test.go,76,reviewed-selector,TestMSD001UserInputRefusesUnsafeMetadataAndNeverReplaysAmbiguousWrite,False,MSD-001
 MAP-0457021e01bc,L2,reviewed implementation,internal/codexrpc/idle_wake_test.go,9,reviewed-selector,TestHRW001AutomaticWakeUsesFreshIdleWithoutQueueOrSteer,False,HRW-001
 MAP-980af6c817a4,L2,reviewed implementation,internal/codexrpc/input_cancel_test.go,8,reviewed-selector,TestSPL022WireChecksCancellationAroundFinalGuard,False,SPL-022
-MAP-a1e5ccc33f3e,L2,reviewed implementation,internal/codexterminal/claude_foreground_test.go,5,reviewed-selector,TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader,False,HRB-017
+MAP-a1e5ccc33f3e,L2,reviewed implementation,internal/codexterminal/claude_foreground_test.go,5,reviewed-selector,TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader,False,"AHR-001,HRB-017"
 MAP-3e51272e8fb2,L2,reviewed implementation,internal/connect/hardening_test.go,8,reviewed-selector,TestCHH006_AttachWSURLCarriesExplicitPredictFlag,False,CHH-006
 LEG-5eb1eb0e8cd5,L2,Go core / CLI / server,internal/connect/remotes_test.go,38,Test,TestAHostThatMovedIsFoundThroughTheAddressesItGave,False,legacy-not-retrospectively-reviewed
 LEG-953eea56e22d,L2,Go core / CLI / server,internal/connect/remotes_test.go,85,Test,TestAnAddressThatAnswersToSomeoneElseIsNotThisHost,False,legacy-not-retrospectively-reviewed
@@ -295,16 +302,19 @@ MAP-3f6433329ad1,L2,reviewed implementation,internal/dispatchbridge/trust_gate_t
 MAP-cdcf768bbc4e,L2,reviewed implementation,internal/dispatchbridge/trust_gate_test.go,19,reviewed-selector,TestWTR004NormalTransportStillRequiredAndHistoricalTrustIgnored,False,WTR-004
 MAP-84dfd88c6ab3,L2,reviewed implementation,internal/events/hardening_test.go,12,reviewed-selector,TestCHH002_ConcurrentAppendAcrossRotationPreservesContiguousSequence,False,"CHH-002,CHH-003"
 MAP-6808fa5ad99a,L2,reviewed implementation,internal/events/hardening_test.go,62,reviewed-selector,TestCHH003_TailReadSinceAndReadSkipRotatedGenerationWhenCovered,False,"CHH-002,CHH-003"
-MAP-040f67f36421,L2,reviewed implementation,internal/hook/agy_test.go,15,reviewed-selector,TestAgyClassifyPayload,False,"AGY-UX-004,ASI-001"
-MAP-ba3519dd7ee0,L2,reviewed implementation,internal/hook/agy_test.go,44,reviewed-selector,TestAgyHookRunEmitsContractJSONAndRecordsState,False,"AGY-UX-004,ASI-001"
-MAP-f6a4b269ba75,L2,reviewed implementation,internal/hook/agy_test.go,118,reviewed-selector,TestAgySubagentHookIgnoredWithoutMutatingParent,False,"AGY-UX-004,ASI-001"
+MAP-040f67f36421,L2,reviewed implementation,internal/hook/agy_test.go,15,reviewed-selector,TestAgyClassifyPayload,False,"AGY-UX-004,ASI-001,AGY-003,PBI-002"
+MAP-ba3519dd7ee0,L2,reviewed implementation,internal/hook/agy_test.go,44,reviewed-selector,TestAgyHookRunEmitsContractJSONAndRecordsState,False,"AGY-UX-004,ASI-001,AGY-003,PBI-002"
+MAP-f6a4b269ba75,L2,reviewed implementation,internal/hook/agy_test.go,118,reviewed-selector,TestAgySubagentHookIgnoredWithoutMutatingParent,False,"AGY-UX-004,ASI-001,AGY-003,PBI-002"
 MAP-7bf0b97f95d1,L2,reviewed implementation,internal/hook/codex_completed_turn_test.go,38,reviewed-selector,TestCompletedCodexTurnRejectsExplicitLateRearm,False,"CET-004,CET-005"
 MAP-6752a622a3e4,L2,reviewed implementation,internal/hook/codex_completed_turn_test.go,72,reviewed-selector,TestCompletedCodexTurnKeepsLegacyAndUncertainCallbacks,False,"CET-004,CET-005"
 MAP-2dd42a3caeb8,L2,reviewed implementation,internal/hook/codex_completed_turn_test.go,114,reviewed-selector,TestCodexContinuationPreservesActiveStart,False,"CET-004,CET-005"
 MAP-7e65dd794cb9,L2,reviewed implementation,internal/hook/codex_cross_pane_stop_test.go,20,reviewed-selector,TestCPR005DetachedCodexStopUsesOnlyCurrentPaneBinding,False,CPR-005
 MAP-cce8e70a6d32,L2,reviewed implementation,internal/hook/codex_manual_compact_test.go,11,reviewed-selector,TestCompletedCodexTurnPreservesManualCompactReceipt,False,CET-006
+MAP-b6f17e043c12,L2,Go core / CLI / server,internal/hook/detach_test.go,15,reviewed-selector,TestShouldDetachSyncHook,False,DCC-003
+MAP-4b73c7d8f413,L2,go:internal,internal/hook/hq_agy_foreground_test.go,24,reviewed-selector,TestAHR002_HQAgyDetachedHookWitnessesForegroundClient,False,AHR-002
 MAP-90bde5daa0e7,L2,reviewed implementation,internal/hook/hq_claude_foreground_test.go,22,reviewed-selector,TestHQClaudeHookFollowsForegroundShellChild,False,HRB-016
-MAP-12d0b2f69c9b,L2,Go core / CLI / server,internal/hook/resumeowner_test.go,123,reviewed-selector,TestAgyPromptlessSubagentCannotStealPane,False,ASI-002
+MAP-12d0b2f69c9b,L2,Go core / CLI / server,internal/hook/resumeowner_test.go,123,reviewed-selector,TestAgyPromptlessSubagentCannotStealPane,False,"ASI-002,PBI-002"
+MAP-47bacefb56f4,L2,go:internal,internal/hq/agy_dsh_rotation_test.go,202,reviewed-selector,TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness,False,"AHR-002,HQ-AD-002"
 MAP-9b9c261b96f9,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,17,reviewed-selector,TestHND014WorkspaceDecisionWaitsForDurableReservation,False,"HND-013,HND-014"
 MAP-f2c4dd204e5a,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,52,reviewed-selector,TestHND014WorkspaceDecisionRepairsKnownRefusal,False,"HND-013,HND-014"
 MAP-e11f6a361946,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,102,reviewed-selector,TestHND014WorkspaceDecisionRepairsKnownAdmission,False,"HND-013,HND-014"
@@ -322,18 +332,18 @@ MAP-40ff8e1d0e6e,L2,reviewed implementation,internal/hq/attention_lifecycle_test
 MAP-6d2a56c8d3b3,L2,reviewed implementation,internal/hq/attention_publication_test.go,12,reviewed-selector,TestHND005SnapshotFailureDoesNotConsumeAlertOpportunity,False,HND-005
 MAP-20be41ebaa2b,L2,Go core / CLI / server,internal/hq/board_shape_test.go,8,reviewed-selector,TestRunbookSpecifiesTheBoardShape,False,"HQIL-001,HQIL-003"
 MAP-99b86a9378f3,L2,reviewed implementation,internal/hq/dreamdiagnostics_test.go,13,reviewed-selector,TestDreamDiagnosticsClassifiedBoundedAndPrivate,False,KBDREAM-DIAGNOSTICS
-MAP-f188a5a64e53,L2,reviewed implementation,internal/hq/dreamexec_test.go,15,reviewed-selector,TestDreamCLIModelSelectionAndIsolation,False,KBDREAM-EXECUTOR
-MAP-21a1b3d6966f,L2,reviewed implementation,internal/hq/dreamexec_test.go,43,reviewed-selector,TestDreamCLIParsesTerminalUsageAndRejectsTools,False,KBDREAM-EXECUTOR
-MAP-cb02aefedb71,L2,reviewed implementation,internal/hq/dreamexec_test.go,72,reviewed-selector,TestDreamCLIProcessCompletionCancellationAndBoundedOutput,False,KBDREAM-EXECUTOR
+MAP-f188a5a64e53,L2,reviewed implementation,internal/hq/dreamexec_test.go,15,reviewed-selector,TestDreamCLIModelSelectionAndIsolation,False,"KBDREAM-EXECUTOR,MER-003"
+MAP-21a1b3d6966f,L2,reviewed implementation,internal/hq/dreamexec_test.go,43,reviewed-selector,TestDreamCLIParsesTerminalUsageAndRejectsTools,False,"KBDREAM-EXECUTOR,MER-003"
+MAP-cb02aefedb71,L2,reviewed implementation,internal/hq/dreamexec_test.go,72,reviewed-selector,TestDreamCLIProcessCompletionCancellationAndBoundedOutput,False,"KBDREAM-EXECUTOR,MER-003"
 MAP-19ccf3c49325,L2,reviewed implementation,internal/hq/eventscmd_validation_test.go,12,reviewed-selector,TestCLX001_EventsFlagValidationAndHelpExitCodes,False,CLX-001
 MAP-d05c83523017,L2,reviewed implementation,internal/hq/hardening_test.go,19,reviewed-selector,TestCHH008_BoardUTF8TruncationAndOversizeBudget,False,CHH-008
 MAP-c94c27b769bc,L2,reviewed implementation,internal/hq/hardening_test.go,57,reviewed-selector,TestCHH008_ManagedSnapshotPointsSkipsArchiveDecompression,False,CHH-008
 MAP-0bf991e05831,L2,reviewed implementation,internal/hq/hardening_test.go,78,reviewed-selector,TestCHH008_PruneDeadCodexFrontendSocketsAndMineErrorBackoff,False,CHH-008
 MAP-1b1c3d5256d8,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,53,reviewed-selector,TestUCP001HQRejectsEmptyEqualsFlags,False,UCP-001
 MAP-600d62837f38,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,82,reviewed-selector,TestUCP001HQHelpWorkspaceAndLocalizedArchiveErrors,False,UCP-001
-MAP-d6cd13ff80b3,L2,Go core / CLI / server,internal/hq/hq_test.go,56,reviewed-selector,TestStorageBoundaryUpgradePreservesLocalRulesAndExistingRecords,False,"HQIL-001,HQIL-002"
-MAP-49d3148748c4,L2,Go core / CLI / server,internal/hq/hq_test.go,126,reviewed-selector,TestStartupPreservesIndependentRules,False,"HQIL-001,HQIL-002"
-MAP-f1c24debc01b,L2,Go core / CLI / server,internal/hq/hq_test.go,163,reviewed-selector,TestSeedHQHomePreservesFullLegacyClaude,False,"HQIL-001,HQIL-002"
+MAP-d6cd13ff80b3,L2,Go core / CLI / server,internal/hq/hq_test.go,56,reviewed-selector,TestStorageBoundaryUpgradePreservesLocalRulesAndExistingRecords,False,"HQIL-001,HQIL-002,STOR-002"
+MAP-49d3148748c4,L2,Go core / CLI / server,internal/hq/hq_test.go,126,reviewed-selector,TestStartupPreservesIndependentRules,False,"HQIL-001,HQIL-002,STOR-002"
+MAP-f1c24debc01b,L2,Go core / CLI / server,internal/hq/hq_test.go,163,reviewed-selector,TestSeedHQHomePreservesFullLegacyClaude,False,"HQIL-001,HQIL-002,STOR-002"
 MAP-426d8c4b1e7f,L2,reviewed implementation,internal/hq/identity_launch_test.go,11,reviewed-selector,TestSID001ActualHQRecipeRetainsManagedFrontend,False,SID-001
 MAP-13f40b32c332,L2,Go core / CLI / server,internal/hq/legacybackup_test.go,11,reviewed-selector,TestRepairMissingEntryKeepsLocalAndEarlierLegacyBackup,False,HQIL-002
 MAP-5e7886aee75b,L2,Go core / CLI / server,internal/hq/memory_test.go,251,reviewed-selector,TestPlaybookUpgradeKeepsExistingBackups,False,HQIL-002
@@ -343,6 +353,7 @@ MAP-a223febc4970,L2,reviewed implementation,internal/hq/playbook_layout_test.go,
 MAP-16719f9f18d6,L2,reviewed implementation,internal/hq/playbook_layout_test.go,99,reviewed-selector,TestHQRunbookConflictKeepsEntryAndLocal,False,"HQIL-001,HQIL-002"
 MAP-e90ab47cf8fd,L2,reviewed implementation,internal/hq/playbook_layout_test.go,117,reviewed-selector,TestHQPlaybookLanguageParity,False,"HQIL-001,HQIL-002"
 MAP-e023eadb98e8,L2,reviewed implementation,internal/hq/playbook_layout_test.go,140,reviewed-selector,TestHQPlaybookGatesStayInTheEntry,False,"HQIL-001,HQIL-002"
+MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,61,reviewed-selector,TestMER004_PlaybookTeachesRoutingAndGearShift,False,"HQIL-001,MER-004"
 MAP-ead7aeb8f6cb,L2,reviewed implementation,internal/hq/process_materials_test.go,27,reviewed-selector,TestDPC001AutomaticScopePreservesUnknownNotesAndIncludes,False,"DPC-001,DPC-002"
 MAP-09d9db3d9987,L2,reviewed implementation,internal/hq/process_materials_test.go,108,reviewed-selector,TestDPC002ProcessMaterialInventoryProtectsCoreAndUnknown,False,"DPC-001,DPC-002"
 MAP-5580d0a3574a,L2,reviewed implementation,internal/hq/relay_attention_review_test.go,11,reviewed-selector,TestHRF001UnsurfacedRelayReferencesGetIndependentNotice,False,HRF-001
@@ -370,12 +381,12 @@ MAP-21d9bf41c0b2,L2,reviewed implementation,internal/hq/rulesrefresh_boundary_te
 MAP-578e146c5570,L2,reviewed implementation,internal/hq/rulesrefresh_boundary_test.go,98,reviewed-selector,TestHQR009MixedRulesAreNotSilentlyRebuilt,False,"HQR-007,HQR-008,HQR-009,HQR-010"
 MAP-44bbae26a68a,L2,reviewed implementation,internal/hq/rulesrefresh_boundary_test.go,136,reviewed-selector,TestHQR010HardlinkedLockCannotChangeExternalPermissions,False,"HQR-007,HQR-008,HQR-009,HQR-010"
 MAP-2c176da9ae7f,L2,reviewed implementation,internal/hq/rulesrefresh_inline_block_test.go,14,reviewed-selector,TestHQR011InlineInSyncKnowledgeRemainsEffective,False,HQR-011
-MAP-f07cf6ea366b,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,84,reviewed-selector,TestHQR001RefreshOnlyUpdatesManagedRules,False,"HQIL-001,HQIL-002"
-MAP-f3c6fa0664ed,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,147,reviewed-selector,TestHQR002RefreshKeepsLanguageAndConverges,False,"HQIL-001,HQIL-002"
-MAP-26c222f9b436,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,190,reviewed-selector,TestHQR003RefreshRejectsConflictingOptions,False,"HQIL-001,HQIL-002"
-MAP-27e9b5f03486,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,208,reviewed-selector,TestHQR004RefreshUsesExistingApplyLock,False,"HQIL-001,HQIL-002"
-MAP-564acb685125,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,229,reviewed-selector,TestHQR005RefreshRefusesUnsafeManagedFiles,False,"HQIL-001,HQIL-002"
-MAP-1b8457abb5dd,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,288,reviewed-selector,TestHQR006RefreshPreservesBackupNamesAndFailsSafely,False,"HQIL-001,HQIL-002"
+MAP-f07cf6ea366b,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,84,reviewed-selector,TestHQR001RefreshOnlyUpdatesManagedRules,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+MAP-f3c6fa0664ed,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,147,reviewed-selector,TestHQR002RefreshKeepsLanguageAndConverges,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+MAP-26c222f9b436,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,190,reviewed-selector,TestHQR003RefreshRejectsConflictingOptions,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+MAP-27e9b5f03486,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,208,reviewed-selector,TestHQR004RefreshUsesExistingApplyLock,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+MAP-564acb685125,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,229,reviewed-selector,TestHQR005RefreshRefusesUnsafeManagedFiles,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+MAP-1b8457abb5dd,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,288,reviewed-selector,TestHQR006RefreshPreservesBackupNamesAndFailsSafely,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
 MAP-5ac6bcaf0b06,L2,reviewed implementation,internal/hq/wake_accepted_notice_test.go,16,reviewed-selector,TestWAP001LiveReceiptsDriveWakeProofNotices,False,WAP-001
 MAP-d3fb86c5d55c,L2,reviewed implementation,internal/hq/wake_autorecovery_test.go,14,reviewed-selector,TestHWA004WakeNoticesRespondToChangedCauseAndOverdueMatter,False,"HWA-004,WNR-003"
 MAP-fb32a730b2aa,L2,reviewed implementation,internal/hq/wake_autorecovery_test.go,63,reviewed-selector,TestWNR003WakeNoticeCoalescesNewCausesAndSkipsHistoricalInventory,False,"HWA-004,WNR-003"
@@ -387,18 +398,18 @@ MAP-e4cfa47e623e,L2,reviewed implementation,internal/hqinput/rotation_test.go,14
 MAP-e492c26b62e3,L2,reviewed implementation,internal/hqinput/rotation_test.go,72,reviewed-selector,TestHRB005SentRotationWindowIsBoundedAndOptIn,False,"HRW-003,HRB-005"
 MAP-23d161981468,L2,reviewed implementation,internal/hqnudge/autorecovery_review_test.go,35,reviewed-selector,TestHWA009LateReceiptRespectsProtectedClaim,False,"HWA-009,HWA-010"
 MAP-f684d0fb5b52,L2,reviewed implementation,internal/hqnudge/autorecovery_review_test.go,99,reviewed-selector,TestHWA010MixedRecoveryFaultHoldsAdmission,False,"HWA-009,HWA-010"
-MAP-160c471f4831,L2,reviewed implementation,internal/hqnudge/autorecovery_test.go,98,reviewed-selector,TestHWA002KeyedMergePreservesOnlyCurrentPendingIncarnation,False,HWA-011
+MAP-160c471f4831,L2,reviewed implementation,internal/hqnudge/autorecovery_test.go,98,reviewed-selector,TestHWA002KeyedMergePreservesOnlyCurrentPendingIncarnation,False,"HWA-011,HWA-001,HWA-002"
 MAP-164f0dc7b9bd,L2,reviewed implementation,internal/hqnudge/hardening_test.go,17,reviewed-selector,TestCHH001_TerminalWakeArchivalCapsIntentsAndPins,False,CHH-001
 MAP-01e0f0d2a0d2,L2,reviewed implementation,internal/hqnudge/hardening_test.go,68,reviewed-selector,TestCHH001_CollidingSlotReconcilesAndClearsClaimConflict,False,CHH-001
 MAP-12d087a72139,L2,reviewed implementation,internal/hqnudge/hardening_test.go,160,reviewed-selector,TestCHH001_DraftAndQuestionRefusalsHoldWithoutExhausting,False,CHH-001
-MAP-c04e11139e42,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,344,reviewed-selector,TestDrain_PasteErrorRetainsUnknownWithoutReplay,False,HWA-007
-MAP-fa9443bacf5a,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,355,reviewed-selector,TestDrain_EnterErrorKeepsExactDraftForRepair,False,HWA-007
-MAP-975da3db68ae,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,396,reviewed-selector,TestDrain_UnconfirmedAckNeverRepastes,False,HWA-007
-MAP-e7ca4c936963,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,409,reviewed-selector,TestDrain_UnconfirmedEntryPreservesItsHealthEvidence,False,HWA-007
-MAP-3176df767224,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,422,reviewed-selector,TestDrain_SendErrorDoesNotBlockUnrelatedWork,False,HWA-007
-MAP-db9ce206f907,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,529,reviewed-selector,TestReclaim_StrandedClaimHoldsWithoutReplaying,False,HWA-007
-MAP-71a6c19d9a3d,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,933,reviewed-selector,TestUnackableClaimIsRetainedWithoutFalseAudit,False,HWA-007
-MAP-ac4800759c12,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1163,reviewed-selector,TestDrain_NewWakeDoesNotReplayUnconfirmedOldEntry,False,HWA-007
+MAP-c04e11139e42,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,344,reviewed-selector,TestDrain_PasteErrorRetainsUnknownWithoutReplay,False,"HWA-007,DCC-003"
+MAP-fa9443bacf5a,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,355,reviewed-selector,TestDrain_EnterErrorKeepsExactDraftForRepair,False,"HWA-007,DCC-003"
+MAP-975da3db68ae,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,396,reviewed-selector,TestDrain_UnconfirmedAckNeverRepastes,False,"HWA-007,DCC-003"
+MAP-e7ca4c936963,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,409,reviewed-selector,TestDrain_UnconfirmedEntryPreservesItsHealthEvidence,False,"HWA-007,DCC-003"
+MAP-3176df767224,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,422,reviewed-selector,TestDrain_SendErrorDoesNotBlockUnrelatedWork,False,"HWA-007,DCC-003"
+MAP-db9ce206f907,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,529,reviewed-selector,TestReclaim_StrandedClaimHoldsWithoutReplaying,False,"HWA-007,DCC-003"
+MAP-71a6c19d9a3d,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,942,reviewed-selector,TestUnackableClaimIsRetainedWithoutFalseAudit,False,"HWA-007,DCC-003"
+MAP-ac4800759c12,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1172,reviewed-selector,TestDrain_NewWakeDoesNotReplayUnconfirmedOldEntry,False,"HWA-007,DCC-003"
 MAP-e935b38f669b,L2,reviewed implementation,internal/hqnudge/native_generation_test.go,12,reviewed-selector,TestHRW014GenerationChangeWithSameInodeBodyAndMtimeCannotBeDeleted,False,HRW-014
 MAP-19d11525d239,L2,reviewed implementation,internal/hqnudge/native_generation_test.go,85,reviewed-selector,TestHRW014UncertainPublicationOnlyRetiresItsExactOwnedLink,False,HRW-014
 MAP-2cb4bfc00acc,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,36,reviewed-selector,TestHRW015NativeIntentKeepsOriginalIncarnationAlive,False,HRW-015
@@ -406,11 +417,13 @@ MAP-cdf679bae21a,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,
 MAP-591f185108a2,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,133,reviewed-selector,TestHRW015UnknownMetadataCannotSupplyAnIdentity,False,HRW-015
 MAP-130f71c491d4,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,170,reviewed-selector,TestHRW015AnchorBudgetHoldsBeforeJournalOrInput,False,HRW-015
 MAP-909375e317dd,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,217,reviewed-selector,TestHRW015UncertainRestartRequiresItsRetainedAnchor,False,HRW-015
-MAP-10606a0f2e3f,L2,reviewed implementation,internal/hqnudge/native_recovery_test.go,113,reviewed-selector,TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer,False,HWA-011
+MAP-10606a0f2e3f,L2,reviewed implementation,internal/hqnudge/native_recovery_test.go,113,reviewed-selector,TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer,False,"HWA-011,HRW-009,HRW-010"
+MAP-d39036ab3d24,L2,go:internal,internal/hqnudge/pbt_test.go,152,reviewed-selector,TestPBT011_HQNudgeQueueAndRecoveryStateMachine,False,PBT-011
 MAP-ac1ffa61f5b2,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,13,reviewed-selector,TestHWA003IncomingStandingWakeCannotEvictDecisions,False,"HWA-003,HWA-004"
 MAP-392ca77cfaeb,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,38,reviewed-selector,TestHWA004ConflictNeedsCleanScanAndPositiveReceipt,False,"HWA-003,HWA-004"
-MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,13,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002"
-MAP-50abbb3e7060,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,57,reviewed-selector,TestHRA002ProtectedRelayRequiresGuardedNativeWindow,False,"HRA-001,HRA-002"
+MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,15,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002,HWL-001"
+MAP-50abbb3e7060,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,59,reviewed-selector,TestHRA002ProtectedRelayRequiresGuardedNativeWindow,False,"HRA-001,HRA-002,HWL-001"
+MAP-74d409f4bb2e,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,125,reviewed-selector,TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ,False,"HRA-001,HRA-002,HWL-001"
 MAP-09aa1c3d8012,L2,reviewed implementation,internal/hqnudge/rotation_brief_identity_gap_test.go,12,reviewed-selector,TestBoundRotationBriefWaitsOnlyForMissingOriginalProof,False,HRB-009
 MAP-46012b0cc511,L2,reviewed implementation,internal/hqnudge/rotation_brief_identity_gap_test.go,120,reviewed-selector,TestBoundRotationBriefUsesExactProofAcrossGenericFingerprintGap,False,HRB-009
 MAP-e18928535cdf,L2,reviewed implementation,internal/hqnudge/rotation_brief_recovery_test.go,16,reviewed-selector,TestHRB003RotationBriefJournalReadableAfterRestart,False,"HRB-003,HRB-004"
@@ -420,10 +433,10 @@ MAP-974764f4f5ce,L2,reviewed implementation,internal/hqnudge/rotation_brief_test
 MAP-3e2e3fefb84f,L2,reviewed implementation,internal/hqnudge/rotation_brief_test.go,266,reviewed-selector,TestHRB005ReservedSuccessorPrecedesImmediateAndPeriodicWakes,False,"HRB-001,HRB-002,HRB-005,HRB-006"
 MAP-d583da1c618e,L2,reviewed implementation,internal/hqnudge/rotation_brief_test.go,335,reviewed-selector,TestHRB005SentHandoffHoldsLegacyRepair,False,"HRB-001,HRB-002,HRB-005,HRB-006"
 MAP-5b7f8ed801fa,L2,reviewed implementation,internal/hqnudge/rotation_brief_test.go,364,reviewed-selector,TestHRB006ComposerWaitPreservesBriefing,False,"HRB-001,HRB-002,HRB-005,HRB-006"
-MAP-2f393b4dfbb1,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,29,reviewed-selector,TestHRW004PublicChannelsHoldBehindRotationAndPreservePriority,False,HWA-012
-MAP-ad61e9898864,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,103,reviewed-selector,TestHRW004ExactOwnStrandedRepairPrecedesReservation,False,HWA-012
-MAP-62d7c36b98c4,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,121,reviewed-selector,TestHRW005AutomaticProducerSetsPolicyAndKeepsHQIdentity,False,HWA-012
-MAP-f6f7a40c985c,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,152,reviewed-selector,TestHRW008BusyRetentionAndAcceptedReceiptDoNotConsumeImportantSource,False,HWA-012
+MAP-2f393b4dfbb1,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,29,reviewed-selector,TestHRW004PublicChannelsHoldBehindRotationAndPreservePriority,False,"HWA-012,HRW-004,HRW-005,HRW-008"
+MAP-ad61e9898864,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,103,reviewed-selector,TestHRW004ExactOwnStrandedRepairPrecedesReservation,False,"HWA-012,HRW-004,HRW-005,HRW-008"
+MAP-62d7c36b98c4,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,121,reviewed-selector,TestHRW005AutomaticProducerSetsPolicyAndKeepsHQIdentity,False,"HWA-012,HRW-004,HRW-005,HRW-008"
+MAP-f6f7a40c985c,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,152,reviewed-selector,TestHRW008BusyRetentionAndAcceptedReceiptDoNotConsumeImportantSource,False,"HWA-012,HRW-004,HRW-005,HRW-008"
 MAP-047069ddfab6,L2,reviewed implementation,internal/hqnudge/startup_witness_test.go,17,reviewed-selector,TestHSP003StartupReceiptObservationDoesNotReplayInput,False,HSP-003
 MAP-0f1d97d1a516,L2,reviewed implementation,internal/hqnudge/storage_inspect_test.go,12,reviewed-selector,TestGSW004WakeStorageInventory,False,"GSW-004,DWI-001"
 MAP-dac5bb4a6387,L2,reviewed implementation,internal/hqnudge/waiting_relay_retry_test.go,14,reviewed-selector,TestHWW004ProtectedRelayUsesFirstWindowWithDueWaitingRetry,False,HWW-004
@@ -444,6 +457,7 @@ MAP-5a37fd2ce65b,L2,reviewed implementation,internal/hqnudge/wake_storage_review
 MAP-aac3046273e3,L2,reviewed implementation,internal/hqnudge/workspace_successor_witness_test.go,18,reviewed-selector,TestHSW001HSW002ObserveWorkspaceSuccessorReceipt,False,"HSW-001,HSW-002"
 MAP-24220c5c1e3e,L2,reviewed implementation,internal/hqwake/hardening_test.go,11,reviewed-selector,TestCHH002_ConsumedDistinguishesMissingFromCorruptAndSerializesConsume,False,CHH-002
 MAP-71be234af5df,L2,reviewed implementation,internal/hqwake/hardening_test.go,45,reviewed-selector,TestCHH002_ConcurrentAddOutcomeAndConsumeTickLoseZeroOutcomes,False,CHH-002
+MAP-dba7a99c1770,L2,go:internal,internal/hqwake/pbt_test.go,79,reviewed-selector,TestPBT012_WatermarkMonotonicityAndSkipAheadRefusal,False,PBT-012
 MAP-b11d9203eec1,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,15,reviewed-selector,TestWorkspaceSnapshotOver32MiBPreservesHistory,False,"WSC-001,WSC-002"
 MAP-a3d22594e4e9,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,56,reviewed-selector,TestWorkspaceSnapshotCapacityBoundary,False,"WSC-001,WSC-002"
 MAP-513a9f37d300,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,79,reviewed-selector,TestWorkspaceSnapshotCapacityFailuresPreserveSavedBytes,False,"WSC-001,WSC-002"
@@ -473,7 +487,7 @@ MAP-05f8c00db7ff,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,
 MAP-13073625e63f,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,5,reviewed-selector,TestHRF002DueDeferredReportKeepsItsConsumedReservation,False,"HRF-002,HRF-003"
 MAP-f939c98ca273,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,20,reviewed-selector,TestHRF003PairedRelayRetainsEarlierMatchingStop,False,"HRF-002,HRF-003"
 MAP-6655d6f58f73,L2,reviewed implementation,internal/hqworkspace/triage_test.go,8,reviewed-selector,TestWorkspaceTriageAssessment,False,HPT-001
-MAP-259bfbcda714,L2,Go core / CLI / server,internal/knowledge/distribute_test.go,165,reviewed-selector,TestBuiltinStorageBoundariesReachEveryCarrierWithoutPromotions,False,"AGY-007,LCG-001"
+MAP-259bfbcda714,L2,Go core / CLI / server,internal/knowledge/distribute_test.go,165,reviewed-selector,TestBuiltinStorageBoundariesReachEveryCarrierWithoutPromotions,False,"AGY-007,LCG-001,STOR-001"
 MAP-f2c2067e1564,L2,reviewed implementation,internal/knowledge/dreamallowance_test.go,13,reviewed-selector,TestDreamAllowancePreservesProgressCostsAndIdempotency,False,KBDREAM-ALLOWANCE
 MAP-ff7b915f1ef1,L2,reviewed implementation,internal/knowledge/dreamallowance_test.go,72,reviewed-selector,TestDreamAllowanceRejectsInvalidActiveAndRetryBypass,False,KBDREAM-ALLOWANCE
 MAP-0006a0195b2d,L2,reviewed implementation,internal/knowledge/dreamdiagnostics_test.go,12,reviewed-selector,TestDreamDiagnosticsJournalAllowlistAndLegacyEncoding,False,KBDREAM-DIAGNOSTICS
@@ -512,8 +526,8 @@ MAP-afe47be3eae8,L2,reviewed implementation,internal/knowledge/source_lineage_te
 MAP-612f85bd86d7,L2,reviewed implementation,internal/knowledge/source_lineage_test.go,190,reviewed-selector,TestSourceLineageReviewApply,False,"KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
 MAP-653639d05776,L2,reviewed implementation,internal/knowledge/source_lineage_test.go,297,reviewed-selector,TestSourceLineageReplay,False,"KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
 MAP-01de870ed64f,L2,reviewed implementation,internal/knowledge/source_lineage_test.go,348,reviewed-selector,TestSourceLineageNewCapture,False,"KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
-MAP-e5314cedb7a1,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,78,reviewed-selector,TestPublicSyncSerializesSnapshotAndPublication,False,AGY-007
-MAP-59a004277dc8,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,218,reviewed-selector,TestPublicSyncReleasesLockOnErrorAndRefusal,False,AGY-007
+MAP-e5314cedb7a1,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,78,reviewed-selector,TestPublicSyncSerializesSnapshotAndPublication,False,"AGY-007,KBSYNC-SERIALIZATION"
+MAP-59a004277dc8,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,218,reviewed-selector,TestPublicSyncReleasesLockOnErrorAndRefusal,False,"AGY-007,KBSYNC-SERIALIZATION"
 MAP-e7a25aaee18c,L2,reviewed implementation,internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
 MAP-a5ff1afcf8f7,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""task"":""t-9""",False,"KBL-GOLDEN,KBS-003,KBU-001"
 MAP-9b246423c4b0,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""desc"":""where the eval sets live""",False,"KBL-GOLDEN,KBS-003,KBU-001"
@@ -538,6 +552,7 @@ MAP-1176b6e7ceff,L2,reviewed implementation,internal/native/closed_frontend_test
 MAP-44bf0280e6d4,L2,reviewed implementation,internal/prompt/hardening_test.go,5,reviewed-selector,TestCHH008_BootBannerDisplayLabelAndAllStartupChoosers,False,CHH-008
 MAP-c381a2b0e2db,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,10,reviewed-selector,TestWTR004CurrentFolderAccessBlocksReadiness,False,WTR-004
 MAP-ecbb737dd817,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,20,reviewed-selector,TestWTR004ReportsAndSettledComposersAreNotConsent,False,WTR-004
+MAP-60128f88f826,L2,Go core / CLI / server,internal/radar/agents_test.go,349,reviewed-selector,TestAFS002_AntigravityFeedbackSurveyNotPromotedToScreenWait,False,"DCC-003,AFS-002"
 MAP-e248f9628d3a,L2,reviewed implementation,internal/radar/agy_wait_test.go,13,reviewed-selector,TestAGYSEL002_AntigravityScreenWaitLifecycleAndDigest,False,AGY-SEL-002
 MAP-e88c0ded5ae1,L2,reviewed implementation,internal/radar/closed_frontend_test.go,18,reviewed-selector,TestClosedBoundResumedWorkerHistoryAndPreservation,False,HXF-002
 MAP-8c62d9a14381,L2,reviewed implementation,internal/radar/codex_foreign_marker_test.go,15,reviewed-selector,TestForeignActiveRequiresCurrentIdentityEndedTurnAndReadyFrame,False,CORE-CODEX-FOREIGN-ACTIVE
@@ -546,7 +561,7 @@ MAP-3b7c2c0858d3,L2,reviewed implementation,internal/radar/codex_stale_state_tes
 MAP-3a420ae89cea,L2,reviewed implementation,internal/radar/codex_stale_state_test.go,158,reviewed-selector,TestCSR002SupersededActiveDoesNotDateCurrentWork,False,"CSR-001,CSR-002"
 MAP-981c45e6de6f,L2,reviewed implementation,internal/radar/energy_gather_test.go,8,reviewed-selector,TestPWR002GatherSharesFramesOnlyInsideOnePass,False,PWR-002
 MAP-345866479160,L2,reviewed implementation,internal/radar/hardening_test.go,15,reviewed-selector,TestCHH005_IdleSinceFastPathAndCachedAgentsSnapshot,False,"CHH-004,CHH-005"
-MAP-f8bc4e82bd07,L2,reviewed implementation,internal/radar/hq_title_test.go,14,reviewed-selector,TestHQAgentTaskUsesCurrentCodexName,False,HCO-003
+MAP-f8bc4e82bd07,L2,reviewed implementation,internal/radar/hq_title_test.go,14,reviewed-selector,TestHQAgentTaskUsesCurrentCodexName,False,"HCO-003,HCT-003"
 MAP-95b503a0bcfb,L2,reviewed implementation,internal/radar/observed_identity_test.go,13,reviewed-selector,TestSID004HistoricalProjectionIsUniqueAndDoesNotBorrowAuthority,False,SID-004
 MAP-081f78baa59f,L2,reviewed implementation,internal/relay/inbox_test.go,30,reviewed-selector,TestRBL002InboxCoalescesConcurrentNoticesAndPreservesReceipts,False,RBL-002
 MAP-6010cd28478a,L2,reviewed implementation,internal/relay/inbox_test.go,95,reviewed-selector,TestRBL002FreshnessLegacyAndBoundedSourceWait,False,RBL-002
@@ -670,6 +685,7 @@ LEG-f970d6665694,L2,Go core / CLI / server,internal/server/addresses_test.go,137
 LEG-5d90b9ffd80a,L2,Go core / CLI / server,internal/server/artifacts_test.go,17,Test,TestDocumentScopeIsCheckedBeforeAnyLookup,False,legacy-not-retrospectively-reviewed
 LEG-eb8955ae2e8b,L2,Go core / CLI / server,internal/server/artifacts_test.go,48,Test,TestDocumentDownloadNeverRendersHTMLOnTheAPIOrigin,False,legacy-not-retrospectively-reviewed
 LEG-c255ea6b43cc,L2,Go core / CLI / server,internal/server/artifacts_test.go,79,Test,TestRelatedDocumentLookupUsesParentAndRejectsInvalidRequests,False,legacy-not-retrospectively-reviewed
+MAP-2dd0ce9e69ad,L2,Go core / CLI / server,internal/server/artifacts_test.go,113,reviewed-selector,TestACD003_ArtifactResolveStorageFullReturns507,False,ACD-003
 LEG-f661dcc9c9d3,L2,Go core / CLI / server,internal/server/attach_backpressure_test.go,72,Test,TestAttach_RevokeEndsASessionStuckInAWrite,False,legacy-not-retrospectively-reviewed
 LEG-e77d1c359d7b,L2,Go core / CLI / server,internal/server/attach_flow_test.go,113,Test,TestAttach_PauseHoldsOutputUntilResume,False,legacy-not-retrospectively-reviewed
 LEG-381c164c5b28,L2,Go core / CLI / server,internal/server/attach_flow_test.go,167,Test,TestAttach_OutputResumesWhole,False,legacy-not-retrospectively-reviewed
@@ -708,9 +724,9 @@ LEG-f99b51c5a8aa,L2,Go core / CLI / server,internal/server/enroll_test.go,14,Tes
 LEG-9fdfa208450d,L2,Go core / CLI / server,internal/server/enroll_test.go,42,Test,TestEnrollCodeExpiry,False,legacy-not-retrospectively-reviewed
 LEG-725840691868,L2,Go core / CLI / server,internal/server/enroll_test.go,54,Test,TestEnrollRevoke,False,legacy-not-retrospectively-reviewed
 LEG-39272623aaf4,L2,Go core / CLI / server,internal/server/enroll_test.go,71,Test,TestEnrollSeedsRoster,False,legacy-not-retrospectively-reviewed
-LEG-7952ca8f8291,L2,Go core / CLI / server,internal/server/enroll_test.go,80,Test,TestAuthAcceptsDeviceToken,False,legacy-not-retrospectively-reviewed
-LEG-1b7c577196a8,L2,Go core / CLI / server,internal/server/enroll_test.go,111,Test,TestDeviceListAndRevoke,False,legacy-not-retrospectively-reviewed
-LEG-d661e94c4e6b,L2,Go core / CLI / server,internal/server/enroll_test.go,147,Test,TestEnrollEndpoints,False,legacy-not-retrospectively-reviewed
+LEG-7952ca8f8291,L2,Go core / CLI / server,internal/server/enroll_test.go,78,Test,TestAuthAcceptsDeviceToken,False,legacy-not-retrospectively-reviewed
+LEG-1b7c577196a8,L2,Go core / CLI / server,internal/server/enroll_test.go,109,Test,TestDeviceListAndRevoke,False,legacy-not-retrospectively-reviewed
+LEG-d661e94c4e6b,L2,Go core / CLI / server,internal/server/enroll_test.go,146,Test,TestEnrollEndpoints,False,legacy-not-retrospectively-reviewed
 LEG-63cf5fa73a55,L2,Go core / CLI / server,internal/server/enroll_test.go,192,Test,TestRosterOrderIsMostRecentlySeenFirst,False,legacy-not-retrospectively-reviewed
 LEG-de80ece0d8f3,L2,Go core / CLI / server,internal/server/enroll_test.go,224,Test,TestBootNamesTheLifetimeOfEveryCode,False,legacy-not-retrospectively-reviewed
 LEG-5d46ffc448bf,L2,Go core / CLI / server,internal/server/enroll_test.go,263,Test,TestHealthOmitsBootWithoutEnrollment,False,legacy-not-retrospectively-reviewed
@@ -718,6 +734,7 @@ LEG-0791fffaac2b,L2,Go core / CLI / server,internal/server/enroll_test.go,272,Te
 LEG-64a501228b42,L2,Go core / CLI / server,internal/server/enroll_test.go,300,Test,TestRenameDeviceEndpointScopeAndValidation,False,legacy-not-retrospectively-reviewed
 LEG-e37a047dc854,L2,Go core / CLI / server,internal/server/enroll_test.go,335,Test,TestBrowserEnrollmentRecordsAvailableClientDetails,False,legacy-not-retrospectively-reviewed
 LEG-1531f8b7cff2,L2,Go core / CLI / server,internal/server/enroll_test.go,366,Test,TestDeviceNameLimitPreservesUTF8,False,legacy-not-retrospectively-reviewed
+MAP-867fa286a4ea,L2,Go core / CLI / server,internal/server/enroll_test.go,376,reviewed-selector,TestESN002_EnrollReturnsOptionalServerNameAndLeavesHealthUnchanged,False,ESN-002
 LEG-94fb50e7cbd0,L2,Go core / CLI / server,internal/server/enrollscope_test.go,19,Test,TestAGuestCannotTradeItsLinkForADeviceToken,False,legacy-not-retrospectively-reviewed
 LEG-e89618f04227,L2,Go core / CLI / server,internal/server/enrollscope_test.go,62,Test,TestMasterAndDeviceStillMint,False,legacy-not-retrospectively-reviewed
 LEG-23297bd91cda,L2,Go core / CLI / server,internal/server/events_native_test.go,12,Test,TestHubKeepsNativeSessionsApart,False,legacy-not-retrospectively-reviewed
@@ -726,10 +743,10 @@ LEG-4bcdd0c1ec2d,L2,Go core / CLI / server,internal/server/events_test.go,31,Tes
 LEG-c153e57117bd,L2,Go core / CLI / server,internal/server/events_test.go,65,Test,TestHubClientDedup,False,legacy-not-retrospectively-reviewed
 LEG-1c43235ae44d,L2,Go core / CLI / server,internal/server/events_test.go,100,Test,TestHubDiffAndAlerts,False,legacy-not-retrospectively-reviewed
 LEG-a0f194c5acc1,L2,Go core / CLI / server,internal/server/events_test.go,150,Test,TestHubDoesNotAlertForScreenOnlyIdle,False,legacy-not-retrospectively-reviewed
-LEG-9fafbeb71e44,L2,Go core / CLI / server,internal/server/events_test.go,172,Test,TestHubRenudge,False,legacy-not-retrospectively-reviewed
+LEG-9fafbeb71e44,L2,Go core / CLI / server,internal/server/events_test.go,170,Test,TestHubRenudge,False,legacy-not-retrospectively-reviewed
 LEG-eb6d85c76629,L2,Go core / CLI / server,internal/server/events_test.go,216,Test,TestHubTally,False,legacy-not-retrospectively-reviewed
 LEG-debea6c635a9,L2,Go core / CLI / server,internal/server/events_test.go,249,Test,TestHubTallyExcludesSupervisor,False,legacy-not-retrospectively-reviewed
-LEG-3110a765217f,L2,Go core / CLI / server,internal/server/events_test.go,278,Test,TestHubNilStatuses,False,legacy-not-retrospectively-reviewed
+LEG-3110a765217f,L2,Go core / CLI / server,internal/server/events_test.go,277,Test,TestHubNilStatuses,False,legacy-not-retrospectively-reviewed
 LEG-707b3988d707,L2,Go core / CLI / server,internal/server/events_test.go,292,Test,TestBrowserPlatform,False,legacy-not-retrospectively-reviewed
 LEG-a9991af2c41b,L2,Go core / CLI / server,internal/server/events_test.go,310,Test,TestSanitizeClientTag,False,legacy-not-retrospectively-reviewed
 LEG-7d179311546d,L2,Go core / CLI / server,internal/server/events_test.go,329,Test,TestClientInfoIdentity,False,legacy-not-retrospectively-reviewed
@@ -751,10 +768,10 @@ LEG-4df76fd72d67,L2,Go core / CLI / server,internal/server/focusscope_test.go,59
 LEG-5d5a1e20f60e,L2,Go core / CLI / server,internal/server/focusstatus_test.go,21,Test,TestFocusStatusSaysWhatTheJumpDid,False,legacy-not-retrospectively-reviewed
 LEG-7c5f3f336bfd,L2,Go core / CLI / server,internal/server/focusstatus_test.go,33,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-db98e85f761f,L2,Go core / CLI / server,internal/server/focusstatus_test.go,54,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37,reviewed-selector,TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007"
-MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007"
+MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37,reviewed-selector,TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -883,6 +900,7 @@ LEG-ed3dce1bdc2b,L2,Go core / CLI / server,internal/server/share_epoch_test.go,4
 LEG-3d5505233d72,L2,Go core / CLI / server,internal/server/share_epoch_test.go,55,Test,TestGrantsNotStaleWithoutATmuxIdentity,False,legacy-not-retrospectively-reviewed
 LEG-9f69c762706a,L2,Go core / CLI / server,internal/server/share_epoch_test.go,68,Test,TestGuestRadarIsEmptyWhenGrantsAreStale,False,legacy-not-retrospectively-reviewed
 LEG-a91c0b0e0e02,L2,Go core / CLI / server,internal/server/share_epoch_test.go,81,Test,TestShareCapabilityStaleAndRecovery,False,legacy-not-retrospectively-reviewed
+MAP-65538b032e78,L2,go:internal,internal/server/share_pbt_test.go,174,reviewed-selector,TestPBT013_SharePermissionLatticeAndEpochStateMachine,False,PBT-013
 LEG-da325092cba0,L2,Go core / CLI / server,internal/server/share_scope_test.go,36,Test,TestPerLinkScopes_Isolation,False,legacy-not-retrospectively-reviewed
 LEG-fc12a7d1647a,L2,Go core / CLI / server,internal/server/share_scope_test.go,65,Test,TestShareCapability_PerLink,False,legacy-not-retrospectively-reviewed
 LEG-4c5a30d76994,L2,Go core / CLI / server,internal/server/share_scope_test.go,83,Test,TestGuestExpiry,False,legacy-not-retrospectively-reviewed
@@ -904,7 +922,7 @@ LEG-a0916f3460c5,L2,Go core / CLI / server,internal/server/share_view_test.go,64
 LEG-2cf65dbba48e,L2,Go core / CLI / server,internal/server/share_view_test.go,83,Test,TestGuestUsageDigest_Refused,False,legacy-not-retrospectively-reviewed
 LEG-72b39d937581,L2,Go core / CLI / server,internal/server/share_view_test.go,97,Test,TestShareCapability_CarriesViewPanes,False,legacy-not-retrospectively-reviewed
 LEG-8062184c3b07,L2,Go core / CLI / server,internal/server/share_view_test.go,112,Test,TestShareManager_ViewInvariant,False,legacy-not-retrospectively-reviewed
-LEG-2ebf7db67dda,L2,Go core / CLI / server,internal/server/share_view_test.go,137,Test,TestHostDetails,False,legacy-not-retrospectively-reviewed
+LEG-2ebf7db67dda,L2,Go core / CLI / server,internal/server/share_view_test.go,145,Test,TestHostDetails,False,legacy-not-retrospectively-reviewed
 LEG-6f6a60266b78,L2,Go core / CLI / server,internal/server/sharecode_test.go,23,Test,TestALinkIsMintedWithItsCode,False,legacy-not-retrospectively-reviewed
 LEG-3ea3394114fb,L2,Go core / CLI / server,internal/server/sharecode_test.go,35,Test,TestTheCodeOpensTheLinkAndKeepsWorking,False,legacy-not-retrospectively-reviewed
 LEG-010f4094a913,L2,Go core / CLI / server,internal/server/sharecode_test.go,63,Test,TestTheLinkEndsTheCode,False,legacy-not-retrospectively-reviewed
@@ -938,82 +956,82 @@ LEG-1b433e4e5c31,L2,Browser,internal/server/web/activity.test.cjs,18,test,activi
 LEG-a01ff337ffdb,L2,Browser,internal/server/web/activity.test.cjs,28,test,delegation and wait previews explain only explicit recorded parameters,False,legacy-not-retrospectively-reviewed
 LEG-ad0634dff277,L2,Browser,internal/server/web/activity.test.cjs,51,test,previews bound whitespace and spoken length without splitting a surrogate pair,False,legacy-not-retrospectively-reviewed
 LEG-5d9d3e1cd25a,L2,Browser,internal/server/web/app.test.cjs,15,test,browser and native attachment prompt identities share the same contract,False,legacy-not-retrospectively-reviewed
-LEG-927e0ef77975,L2,Browser,internal/server/web/app.test.cjs,152,test,"stale share reaches guest scope and every empty radar, then recovers on a roster poll",False,legacy-not-retrospectively-reviewed
-LEG-914a035f442f,L2,Browser,internal/server/web/app.test.cjs,191,test,owner and ordinary empty guest scopes do not claim expired access,False,legacy-not-retrospectively-reviewed
-LEG-367af905ddd6,L2,Browser,internal/server/web/app.test.cjs,203,test,"manual code uses the Mac path prefix, enrolls, and clears the code",False,legacy-not-retrospectively-reviewed
-LEG-9f03db7b4523,L2,Browser,internal/server/web/app.test.cjs,251,test,rejected code stays editable and shows a clear error,False,legacy-not-retrospectively-reviewed
-LEG-7c5b615be7de,L2,Browser,internal/server/web/app.test.cjs,261,test,the rejected-code message also applies to the owner pairing a browser,False,legacy-not-retrospectively-reviewed
-LEG-b1dd8dd77e02,L2,Browser,internal/server/web/app.test.cjs,268,test,connection badge distinguishes one retry from offline,False,legacy-not-retrospectively-reviewed
-LEG-476be0e7250e,L2,Browser,internal/server/web/app.test.cjs,278,test,composer restores a refused message and shows the server reason,False,legacy-not-retrospectively-reviewed
-LEG-0314700bd33d,L2,Browser,internal/server/web/app.test.cjs,294,test,attachments name the pane and preserve the input refusal,False,legacy-not-retrospectively-reviewed
-LEG-6664266b2957,L2,Browser,internal/server/web/app.test.cjs,323,test,"pane browser HQ identity uses role, preserves custom names and raw targets",False,legacy-not-retrospectively-reviewed
-LEG-3ec6e796e605,L2,Browser,internal/server/web/app.test.cjs,340,test,"real pane renderer marks HQ groups and rows, including a filtered sibling",False,legacy-not-retrospectively-reviewed
-LEG-f299b6edf339,L2,Browser,internal/server/web/app.test.cjs,376,test,"the header counts every non-zero agent state, running included",False,legacy-not-retrospectively-reviewed
-LEG-0057ed494fc4,L2,Browser,internal/server/web/app.test.cjs,386,test,"before the first read the browser says it is reading, and a failed read is not an empty Mac",False,legacy-not-retrospectively-reviewed
-LEG-49e15db0851c,L2,Browser,internal/server/web/app.test.cjs,405,test,a failed refresh keeps the rows and says they were not refreshed; an empty list is still empty,False,legacy-not-retrospectively-reviewed
-LEG-2973273ca39b,L2,Browser,internal/server/web/app.test.cjs,418,test,"agent rows carry their real radar status, and the header rolls it up",False,legacy-not-retrospectively-reviewed
-LEG-6f7fb92603c6,L2,Browser,internal/server/web/app.test.cjs,437,test,"a folded session keeps its rollup, the fold is remembered, and a search looks inside it",False,legacy-not-retrospectively-reviewed
+LEG-927e0ef77975,L2,Browser,internal/server/web/app.test.cjs,159,test,"stale share reaches guest scope and every empty radar, then recovers on a roster poll",False,legacy-not-retrospectively-reviewed
+LEG-914a035f442f,L2,Browser,internal/server/web/app.test.cjs,198,test,owner and ordinary empty guest scopes do not claim expired access,False,legacy-not-retrospectively-reviewed
+LEG-367af905ddd6,L2,Browser,internal/server/web/app.test.cjs,210,test,"manual code uses the Mac path prefix, enrolls, and clears the code",False,legacy-not-retrospectively-reviewed
+LEG-9f03db7b4523,L2,Browser,internal/server/web/app.test.cjs,258,test,rejected code stays editable and shows a clear error,False,legacy-not-retrospectively-reviewed
+LEG-7c5b615be7de,L2,Browser,internal/server/web/app.test.cjs,268,test,the rejected-code message also applies to the owner pairing a browser,False,legacy-not-retrospectively-reviewed
+LEG-b1dd8dd77e02,L2,Browser,internal/server/web/app.test.cjs,275,test,connection badge distinguishes one retry from offline,False,legacy-not-retrospectively-reviewed
+LEG-476be0e7250e,L2,Browser,internal/server/web/app.test.cjs,285,test,composer restores a refused message and shows the server reason,False,legacy-not-retrospectively-reviewed
+LEG-0314700bd33d,L2,Browser,internal/server/web/app.test.cjs,301,test,attachments name the pane and preserve the input refusal,False,legacy-not-retrospectively-reviewed
+LEG-6664266b2957,L2,Browser,internal/server/web/app.test.cjs,330,test,"pane browser HQ identity uses role, preserves custom names and raw targets",False,legacy-not-retrospectively-reviewed
+LEG-3ec6e796e605,L2,Browser,internal/server/web/app.test.cjs,347,test,"real pane renderer marks HQ groups and rows, including a filtered sibling",False,legacy-not-retrospectively-reviewed
+LEG-f299b6edf339,L2,Browser,internal/server/web/app.test.cjs,383,test,"the header counts every non-zero agent state, running included",False,legacy-not-retrospectively-reviewed
+LEG-0057ed494fc4,L2,Browser,internal/server/web/app.test.cjs,393,test,"before the first read the browser says it is reading, and a failed read is not an empty Mac",False,legacy-not-retrospectively-reviewed
+LEG-49e15db0851c,L2,Browser,internal/server/web/app.test.cjs,412,test,a failed refresh keeps the rows and says they were not refreshed; an empty list is still empty,False,legacy-not-retrospectively-reviewed
+LEG-2973273ca39b,L2,Browser,internal/server/web/app.test.cjs,425,test,"agent rows carry their real radar status, and the header rolls it up",False,legacy-not-retrospectively-reviewed
+LEG-6f7fb92603c6,L2,Browser,internal/server/web/app.test.cjs,444,test,"a folded session keeps its rollup, the fold is remembered, and a search looks inside it",False,legacy-not-retrospectively-reviewed
 LEG-75849b0de514,L2,Browser,internal/server/web/app.test.cjs,448,test,the browser matcher gives the phone's answer for every shared case,False,legacy-not-retrospectively-reviewed
-LEG-cffde14bf2aa,L2,Browser,internal/server/web/app.test.cjs,499,test,the pane view moves a recognised row into the bar and leaves everything else alone,False,legacy-not-retrospectively-reviewed
-LEG-d77851769356,L2,Browser,internal/server/web/app.test.cjs,520,test,"an unexplained cut row asks the log, at most once per 4 s, then shows the bar",False,legacy-not-retrospectively-reviewed
-LEG-c733bada1237,L2,Browser,internal/server/web/app.test.cjs,537,test,chat mode never takes the row,False,legacy-not-retrospectively-reviewed
+LEG-cffde14bf2aa,L2,Browser,internal/server/web/app.test.cjs,506,test,the pane view moves a recognised row into the bar and leaves everything else alone,False,legacy-not-retrospectively-reviewed
+LEG-d77851769356,L2,Browser,internal/server/web/app.test.cjs,527,test,"an unexplained cut row asks the log, at most once per 4 s, then shows the bar",False,legacy-not-retrospectively-reviewed
+LEG-c733bada1237,L2,Browser,internal/server/web/app.test.cjs,544,test,chat mode never takes the row,False,legacy-not-retrospectively-reviewed
 LEG-25ff00791f7b,L2,Browser,internal/server/web/app.test.cjs,564,test,a taller bar moves the terminal down,False,legacy-not-retrospectively-reviewed
-LEG-8cb281e187d0,L2,Browser,internal/server/web/app.test.cjs,597,test,the log is asked again only with the ETag it last gave,False,legacy-not-retrospectively-reviewed
-LEG-cb3890d2c3e4,L2,Browser,internal/server/web/app.test.cjs,614,test,"a refused or unanswered send keeps the text and says why, without resending",False,legacy-not-retrospectively-reviewed
-LEG-225b8df3d1dc,L2,Browser,internal/server/web/app.test.cjs,643,test,"no parsed choices, no number buttons",False,legacy-not-retrospectively-reviewed
-LEG-3b7282184433,L2,Browser,internal/server/web/app.test.cjs,666,test,a failed options request clears the choices it had shown,False,legacy-not-retrospectively-reviewed
-LEG-e1c0c2cb31db,L2,Browser,internal/server/web/app.test.cjs,689,test,desktop work conversations have a distinct group and saved follow badge,False,legacy-not-retrospectively-reviewed
-LEG-006018049aa3,L2,Browser,internal/server/web/app.test.cjs,702,test,`pane browser icon retains its accessible name and SVG in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-6f5d411e6e12,L2,Browser,internal/server/web/app.test.cjs,714,test,`conversation controls match app order and omit Chat for shell panes in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-123b7c39e2f4,L2,Browser,internal/server/web/app.test.cjs,728,test,opening a shell hides Chat without overwriting the saved agent layout,False,legacy-not-retrospectively-reviewed
-LEG-5f74591b0b97,L2,Browser,internal/server/web/app.test.cjs,739,test,a plain pane keeps its roster label when opened in focus,False,legacy-not-retrospectively-reviewed
-LEG-6781c16bf8da,L2,Browser,internal/server/web/app.test.cjs,755,test,`pane status accessible names match shared labels in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-214216561ba3,L2,Browser,internal/server/web/app.test.cjs,766,test,both Chat surfaces render user markdown without altering transcript or executing HTML,False,legacy-not-retrospectively-reviewed
-LEG-1613974e808a,L2,Browser,internal/server/web/app.test.cjs,784,test,nested Markdown links retain their destination and emphasis in the composed DOM,False,legacy-not-retrospectively-reviewed
-LEG-bb9e09d0bab2,L2,Browser,internal/server/web/app.test.cjs,794,test,markdown links only allow web and email destinations,False,legacy-not-retrospectively-reviewed
-LEG-16f233c82355,L2,Browser,internal/server/web/app.test.cjs,800,test,native rows are status-only on the workbench and cannot create a tile or focus,False,legacy-not-retrospectively-reviewed
-LEG-404d4ad0ae04,L2,Browser,internal/server/web/app.test.cjs,822,test,previous and next pane navigation skips native sessions,False,legacy-not-retrospectively-reviewed
-LEG-1be9d2260ef7,L2,Browser,internal/server/web/app.test.cjs,834,test,cycling focused panes preserves the workbench return destination,False,legacy-not-retrospectively-reviewed
-LEG-04e0b94ddc07,L2,Browser,internal/server/web/app.test.cjs,846,test,IME confirmation and Return preserve the draft; modified Enter sends once,False,legacy-not-retrospectively-reviewed
-LEG-0954effc37e5,L2,Browser,internal/server/web/app.test.cjs,871,test,`a delayed terminal ${status} response cannot affect another pane`,True,legacy-not-retrospectively-reviewed
-LEG-8ad4e27cd013,L2,Browser,internal/server/web/app.test.cjs,886,test,returning to the same pane and mode still discards its previous request,False,legacy-not-retrospectively-reviewed
-LEG-78d9a99fd201,L2,Browser,internal/server/web/app.test.cjs,896,test,slow reads coalesce and a later completed read replaces them,False,legacy-not-retrospectively-reviewed
-LEG-e469d5ea47b9,L2,Browser,internal/server/web/app.test.cjs,927,test,a delayed transcript body cannot replace the new pane conversation,False,legacy-not-retrospectively-reviewed
-LEG-33eb40895081,L2,Browser,internal/server/web/app.test.cjs,938,test,chat refreshes step details and segment text without a turn/count change,False,legacy-not-retrospectively-reviewed
-LEG-ee73b8700d57,L2,Browser,internal/server/web/app.test.cjs,949,test,tile chat refreshes segments even when prompt and response stay unchanged,False,legacy-not-retrospectively-reviewed
-LEG-2923dc925823,L2,Browser,internal/server/web/app.test.cjs,960,test,revocation clears focus and capability chrome and allows a fresh code,False,legacy-not-retrospectively-reviewed
-LEG-fbe14661bcac,L2,Browser,internal/server/web/app.test.cjs,976,test,revocation disposes cached tiles while retaining layout for scoped restoration,False,legacy-not-retrospectively-reviewed
-LEG-ae2f8264ea02,L2,Browser,internal/server/web/app.test.cjs,990,test,a late roster authorization failure cannot replace a focused view with a gate,False,legacy-not-retrospectively-reviewed
-LEG-ecafb173782a,L2,Browser,internal/server/web/app.test.cjs,1000,test,a late tile transcript cannot repaint a removed tile or a later mode instance,False,legacy-not-retrospectively-reviewed
-LEG-9eaa37420614,L2,Browser,internal/server/web/app.test.cjs,1012,test,radar polls coalesce slow reads; a view change aborts the old scope,False,legacy-not-retrospectively-reviewed
-LEG-1a02b7edcb57,L2,Browser,internal/server/web/app.test.cjs,1024,test,read deadline releases its slot even when the transport ignores abort,False,legacy-not-retrospectively-reviewed
-LEG-b4d5158372c5,L2,Browser,internal/server/web/app.test.cjs,1038,test,busy delivery feedback expires without an idle transition and never dismisses a later failure,False,legacy-not-retrospectively-reviewed
-LEG-9c73b34c2255,L2,Browser,internal/server/web/app.test.cjs,1070,test,"DSH external history has scoped requests, read-only chrome and independent grants",False,legacy-not-retrospectively-reviewed
-LEG-db8c43aad41a,L2,Browser,internal/server/web/app.test.cjs,1087,test,a late external conversation cannot repaint another home or a closed reader,False,legacy-not-retrospectively-reviewed
-LEG-22477449e996,L2,Browser,internal/server/web/app.test.cjs,1098,test,external reader retries a failed body without accepting its validator,False,legacy-not-retrospectively-reviewed
-LEG-e01f783f4f7b,L2,Browser,internal/server/web/app.test.cjs,1108,test,native host presentation retains uncertainty and read-only routing in both languages,False,legacy-not-retrospectively-reviewed
-LEG-3477972cf0a2,L2,Browser,internal/server/web/app.test.cjs,1122,test,`neutral and completed agents share the existing quiet group in ${language}`,True,legacy-not-retrospectively-reviewed
-LEG-0933790bc2ef,L2,Browser,internal/server/web/app.test.cjs,1143,test,single-pane input sync uses the composer created during focus setup,False,legacy-not-retrospectively-reviewed
-LEG-2c216599ada0,L2,Browser,internal/server/web/app.test.cjs,1152,test,activity counts repeated tools and renders ordered plain-text details,False,legacy-not-retrospectively-reviewed
-LEG-cfa9ad3db0dd,L2,Browser,internal/server/web/app.test.cjs,1175,test,focused radar buttons keep Enter even when a different row is selected,False,legacy-not-retrospectively-reviewed
-LEG-52bff5800956,L2,Browser,internal/server/web/app.test.cjs,1191,test,"chat shortcuts leave modified keys, composition and interactive targets alone",False,legacy-not-retrospectively-reviewed
-LEG-c02806f0a60c,L2,Browser,internal/server/web/app.test.cjs,1216,test,the explicit workbench palette shortcut stays available without taking other combinations,False,legacy-not-retrospectively-reviewed
-LEG-9c5790923661,L2,Browser,internal/server/web/app.test.cjs,1237,test,'copy uses its fallback when the Clipboard API is ' + failure,True,legacy-not-retrospectively-reviewed
-LEG-b04978c9c0ea,L2,Browser,internal/server/web/app.test.cjs,1250,test,clipboard failure never reports copied and repeated pending clicks are coalesced,False,legacy-not-retrospectively-reviewed
-LEG-ad4977637db7,L2,Browser,internal/server/web/app.test.cjs,1265,test,a focused composer keeps a separate draft per pane and restores failures to their original pane,False,legacy-not-retrospectively-reviewed
-LEG-b2734f8d8149,L2,Browser,internal/server/web/app.test.cjs,1285,test,resetting a composer clears every pane draft and ignores a late send failure,False,legacy-not-retrospectively-reviewed
+LEG-8cb281e187d0,L2,Browser,internal/server/web/app.test.cjs,604,test,the log is asked again only with the ETag it last gave,False,legacy-not-retrospectively-reviewed
+LEG-cb3890d2c3e4,L2,Browser,internal/server/web/app.test.cjs,621,test,"a refused or unanswered send keeps the text and says why, without resending",False,legacy-not-retrospectively-reviewed
+LEG-225b8df3d1dc,L2,Browser,internal/server/web/app.test.cjs,650,test,"no parsed choices, no number buttons",False,legacy-not-retrospectively-reviewed
+LEG-3b7282184433,L2,Browser,internal/server/web/app.test.cjs,673,test,a failed options request clears the choices it had shown,False,legacy-not-retrospectively-reviewed
+LEG-e1c0c2cb31db,L2,Browser,internal/server/web/app.test.cjs,696,test,desktop work conversations have a distinct group and saved follow badge,False,legacy-not-retrospectively-reviewed
+LEG-006018049aa3,L2,Browser,internal/server/web/app.test.cjs,709,test,`pane browser icon retains its accessible name and SVG in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-6f5d411e6e12,L2,Browser,internal/server/web/app.test.cjs,721,test,`conversation controls match app order and omit Chat for shell panes in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-123b7c39e2f4,L2,Browser,internal/server/web/app.test.cjs,735,test,opening a shell hides Chat without overwriting the saved agent layout,False,legacy-not-retrospectively-reviewed
+LEG-5f74591b0b97,L2,Browser,internal/server/web/app.test.cjs,746,test,a plain pane keeps its roster label when opened in focus,False,legacy-not-retrospectively-reviewed
+LEG-6781c16bf8da,L2,Browser,internal/server/web/app.test.cjs,762,test,`pane status accessible names match shared labels in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-214216561ba3,L2,Browser,internal/server/web/app.test.cjs,773,test,both Chat surfaces render user markdown without altering transcript or executing HTML,False,legacy-not-retrospectively-reviewed
+LEG-1613974e808a,L2,Browser,internal/server/web/app.test.cjs,791,test,nested Markdown links retain their destination and emphasis in the composed DOM,False,legacy-not-retrospectively-reviewed
+LEG-bb9e09d0bab2,L2,Browser,internal/server/web/app.test.cjs,801,test,markdown links only allow web and email destinations,False,legacy-not-retrospectively-reviewed
+LEG-16f233c82355,L2,Browser,internal/server/web/app.test.cjs,840,test,native rows are status-only on the workbench and cannot create a tile or focus,False,legacy-not-retrospectively-reviewed
+LEG-404d4ad0ae04,L2,Browser,internal/server/web/app.test.cjs,862,test,previous and next pane navigation skips native sessions,False,legacy-not-retrospectively-reviewed
+LEG-1be9d2260ef7,L2,Browser,internal/server/web/app.test.cjs,874,test,cycling focused panes preserves the workbench return destination,False,legacy-not-retrospectively-reviewed
+LEG-04e0b94ddc07,L2,Browser,internal/server/web/app.test.cjs,886,test,IME confirmation and Return preserve the draft; modified Enter sends once,False,legacy-not-retrospectively-reviewed
+LEG-0954effc37e5,L2,Browser,internal/server/web/app.test.cjs,911,test,`a delayed terminal ${status} response cannot affect another pane`,True,legacy-not-retrospectively-reviewed
+LEG-8ad4e27cd013,L2,Browser,internal/server/web/app.test.cjs,926,test,returning to the same pane and mode still discards its previous request,False,legacy-not-retrospectively-reviewed
+LEG-78d9a99fd201,L2,Browser,internal/server/web/app.test.cjs,936,test,slow reads coalesce and a later completed read replaces them,False,legacy-not-retrospectively-reviewed
+LEG-e469d5ea47b9,L2,Browser,internal/server/web/app.test.cjs,967,test,a delayed transcript body cannot replace the new pane conversation,False,legacy-not-retrospectively-reviewed
+LEG-33eb40895081,L2,Browser,internal/server/web/app.test.cjs,978,test,chat refreshes step details and segment text without a turn/count change,False,legacy-not-retrospectively-reviewed
+LEG-ee73b8700d57,L2,Browser,internal/server/web/app.test.cjs,989,test,tile chat refreshes segments even when prompt and response stay unchanged,False,legacy-not-retrospectively-reviewed
+LEG-2923dc925823,L2,Browser,internal/server/web/app.test.cjs,1000,test,revocation clears focus and capability chrome and allows a fresh code,False,legacy-not-retrospectively-reviewed
+LEG-fbe14661bcac,L2,Browser,internal/server/web/app.test.cjs,1016,test,revocation disposes cached tiles while retaining layout for scoped restoration,False,legacy-not-retrospectively-reviewed
+LEG-ae2f8264ea02,L2,Browser,internal/server/web/app.test.cjs,1030,test,a late roster authorization failure cannot replace a focused view with a gate,False,legacy-not-retrospectively-reviewed
+LEG-ecafb173782a,L2,Browser,internal/server/web/app.test.cjs,1040,test,a late tile transcript cannot repaint a removed tile or a later mode instance,False,legacy-not-retrospectively-reviewed
+LEG-9eaa37420614,L2,Browser,internal/server/web/app.test.cjs,1052,test,radar polls coalesce slow reads; a view change aborts the old scope,False,legacy-not-retrospectively-reviewed
+LEG-1a02b7edcb57,L2,Browser,internal/server/web/app.test.cjs,1064,test,read deadline releases its slot even when the transport ignores abort,False,legacy-not-retrospectively-reviewed
+LEG-b4d5158372c5,L2,Browser,internal/server/web/app.test.cjs,1078,test,busy delivery feedback expires without an idle transition and never dismisses a later failure,False,legacy-not-retrospectively-reviewed
+LEG-9c73b34c2255,L2,Browser,internal/server/web/app.test.cjs,1110,test,"DSH external history has scoped requests, read-only chrome and independent grants",False,legacy-not-retrospectively-reviewed
+LEG-db8c43aad41a,L2,Browser,internal/server/web/app.test.cjs,1127,test,a late external conversation cannot repaint another home or a closed reader,False,legacy-not-retrospectively-reviewed
+LEG-22477449e996,L2,Browser,internal/server/web/app.test.cjs,1138,test,external reader retries a failed body without accepting its validator,False,legacy-not-retrospectively-reviewed
+LEG-e01f783f4f7b,L2,Browser,internal/server/web/app.test.cjs,1148,test,native host presentation retains uncertainty and read-only routing in both languages,False,legacy-not-retrospectively-reviewed
+LEG-3477972cf0a2,L2,Browser,internal/server/web/app.test.cjs,1162,test,`neutral and completed agents share the existing quiet group in ${language}`,True,legacy-not-retrospectively-reviewed
+LEG-0933790bc2ef,L2,Browser,internal/server/web/app.test.cjs,1183,test,single-pane input sync uses the composer created during focus setup,False,legacy-not-retrospectively-reviewed
+LEG-2c216599ada0,L2,Browser,internal/server/web/app.test.cjs,1192,test,activity counts repeated tools and renders ordered plain-text details,False,legacy-not-retrospectively-reviewed
+LEG-cfa9ad3db0dd,L2,Browser,internal/server/web/app.test.cjs,1215,test,focused radar buttons keep Enter even when a different row is selected,False,legacy-not-retrospectively-reviewed
+LEG-52bff5800956,L2,Browser,internal/server/web/app.test.cjs,1231,test,"chat shortcuts leave modified keys, composition and interactive targets alone",False,legacy-not-retrospectively-reviewed
+LEG-c02806f0a60c,L2,Browser,internal/server/web/app.test.cjs,1256,test,the explicit workbench palette shortcut stays available without taking other combinations,False,legacy-not-retrospectively-reviewed
+LEG-9c5790923661,L2,Browser,internal/server/web/app.test.cjs,1277,test,'copy uses its fallback when the Clipboard API is ' + failure,True,legacy-not-retrospectively-reviewed
+LEG-b04978c9c0ea,L2,Browser,internal/server/web/app.test.cjs,1290,test,clipboard failure never reports copied and repeated pending clicks are coalesced,False,legacy-not-retrospectively-reviewed
+LEG-ad4977637db7,L2,Browser,internal/server/web/app.test.cjs,1305,test,a focused composer keeps a separate draft per pane and restores failures to their original pane,False,legacy-not-retrospectively-reviewed
+LEG-b2734f8d8149,L2,Browser,internal/server/web/app.test.cjs,1325,test,resetting a composer clears every pane draft and ignores a late send failure,False,legacy-not-retrospectively-reviewed
 LEG-fbaa0fe75e31,L2,Browser,internal/server/web/app.test.cjs,1268,test,live preview uses the last fourteen captured rows and removes terminal control sequences,False,legacy-not-retrospectively-reviewed
-LEG-db13d973fbff,L2,Browser,internal/server/web/app.test.cjs,1310,test,composer persists a scoped draft and isolates another credential on the same pane,False,legacy-not-retrospectively-reviewed
-LEG-4fd9f327715a,L2,Browser,internal/server/web/app.test.cjs,1324,test,Return sends only after opting in; composition and repeated keys cannot double-submit,False,legacy-not-retrospectively-reviewed
-LEG-3eddecec9a49,L2,Browser,internal/server/web/app.test.cjs,1337,test,"pending prompts require a newly recorded occurrence, including identical messages without clocks",False,legacy-not-retrospectively-reviewed
-LEG-46dcc46b1b27,L2,Browser,internal/server/web/app.test.cjs,1347,test,an unchanged retry keeps its send id while a new acknowledged message gets a new id,False,legacy-not-retrospectively-reviewed
-LEG-1307ca617db3,L2,Browser,internal/server/web/app.test.cjs,1361,test,radar keyboard selection skips rows inside a collapsed section,False,legacy-not-retrospectively-reviewed
-MAP-f2006bf17fc8,L2,Browser,internal/server/web/app.test.cjs,1408,reviewed-selector,CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
-MAP-a0ed9c78b238,L2,Browser,internal/server/web/app.test.cjs,1467,reviewed-selector,CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
-MAP-eb97b288bf74,L2,Browser,internal/server/web/app.test.cjs,580,reviewed-selector,a taller bar refits the terminal in flex flow without inline top offsets,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
-MAP-6dea74dbe0c5,L2,Browser,internal/server/web/app.test.cjs,1533,reviewed-selector,UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
-MAP-e7b77d5745bd,L2,Browser,internal/server/web/app.test.cjs,1568,reviewed-selector,UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
-MAP-5fbffa59c8ad,L2,Browser,internal/server/web/app.test.cjs,1590,reviewed-selector,UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002"
+LEG-db13d973fbff,L2,Browser,internal/server/web/app.test.cjs,1350,test,composer persists a scoped draft and isolates another credential on the same pane,False,legacy-not-retrospectively-reviewed
+LEG-4fd9f327715a,L2,Browser,internal/server/web/app.test.cjs,1364,test,Return sends only after opting in; composition and repeated keys cannot double-submit,False,legacy-not-retrospectively-reviewed
+LEG-3eddecec9a49,L2,Browser,internal/server/web/app.test.cjs,1377,test,"pending prompts require a newly recorded occurrence, including identical messages without clocks",False,legacy-not-retrospectively-reviewed
+LEG-46dcc46b1b27,L2,Browser,internal/server/web/app.test.cjs,1387,test,an unchanged retry keeps its send id while a new acknowledged message gets a new id,False,legacy-not-retrospectively-reviewed
+LEG-1307ca617db3,L2,Browser,internal/server/web/app.test.cjs,1401,test,radar keyboard selection skips rows inside a collapsed section,False,legacy-not-retrospectively-reviewed
+MAP-f2006bf17fc8,L2,Browser,internal/server/web/app.test.cjs,1448,reviewed-selector,CPH006 tilePollPane stops when workbench is off and document.hidden pauses web pollers until visibilitychange,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002"
+MAP-a0ed9c78b238,L2,Browser,internal/server/web/app.test.cjs,1507,reviewed-selector,CPH006 pollChat and tilePollChat send If-None-Match ETag and short-circuit 304 Not Modified before JSON parsing,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002"
+MAP-eb97b288bf74,L2,Browser,internal/server/web/app.test.cjs,587,reviewed-selector,a taller bar refits the terminal in flex flow without inline top offsets,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002"
+MAP-6dea74dbe0c5,L2,Browser,internal/server/web/app.test.cjs,1573,reviewed-selector,UCP-002 composer maps structured SendFailureCode and HTTP 403/413/429 refusals to localized guidance,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002"
+MAP-e7b77d5745bd,L2,Browser,internal/server/web/app.test.cjs,1608,reviewed-selector,UCP-002 HQ section headers use HQ in both languages and localize Chinese pane and native labels,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002"
+MAP-5fbffa59c8ad,L2,Browser,internal/server/web/app.test.cjs,1630,reviewed-selector,UCP-002 style.css stacks #pane in flex flow without dead offsets and uses defined light-mode variables,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002"
 MAP-837adcf0e185,L2,reviewed implementation,internal/server/web/artifact-open.test.cjs,5,reviewed-selector,LAP-003 canonical startup keeps the original scope and pairing stays separate,False,LAP-003
 MAP-e4b832555966,L2,reviewed implementation,internal/server/web/artifact-open.test.cjs,10,reviewed-selector,LAP-003 rejects ambiguous or malformed ,False,LAP-003
 MAP-82ccdde7a852,L2,reviewed implementation,internal/server/web/design-consistency.test.cjs,114,reviewed-selector,actual XHR byte stages stay on the thumbnail,False,"DFC-002,DFC-003,DFC-004,DFC-007,DFC-009"
@@ -1048,30 +1066,34 @@ LEG-98547b2cdc6c,L2,Browser,internal/server/web/trace-model.test.cjs,42,test,"se
 LEG-f4d549bddbca,L2,Browser,internal/server/web/trace-model.test.cjs,49,test,"bounded overview covers every event, including the last of a long history",False,legacy-not-retrospectively-reviewed
 LEG-450e8ae683ba,L2,Browser,internal/server/web/trace-model.test.cjs,58,test,empty and malformed optional data never invents events or active content,False,legacy-not-retrospectively-reviewed
 LEG-48c1050764f9,L2,Browser,internal/server/web/trace-model.test.cjs,68,test,'shared native fixture: ' + fixture.name,True,legacy-not-retrospectively-reviewed
-LEG-9ba6285dc523,L2,Go core / CLI / server,internal/server/webui_test.go,16,Test,TestWebUIRouting,False,legacy-not-retrospectively-reviewed
-LEG-d0796bd9ffc4,L2,Go core / CLI / server,internal/server/webui_test.go,55,Test,TestWebHandlerCacheBusting,False,legacy-not-retrospectively-reviewed
+LEG-9ba6285dc523,L2,Go core / CLI / server,internal/server/webui_test.go,17,Test,TestWebUIRouting,False,legacy-not-retrospectively-reviewed
+LEG-d0796bd9ffc4,L2,Go core / CLI / server,internal/server/webui_test.go,86,Test,TestWebHandlerCacheBusting,False,legacy-not-retrospectively-reviewed
+MAP-c33f6926bf63,L2,Go core / CLI / server,internal/server/webui_test.go,54,reviewed-selector,TestDCC001_WebFSExcludesTestFiles,False,DCC-001
+MAP-16d4f6fb4c44,L2,Go core / CLI / server,internal/servermode/guard_test.go,480,reviewed-selector,TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic,False,"SMR-001,SMR-002"
+MAP-ff71ea011c54,L2,Go core / CLI / server,internal/servermode/guard_test.go,545,reviewed-selector,TestSMR002_GuardFiltersInternalBatteryAndWidensGrace,False,"SMR-001,SMR-002"
 MAP-e5d2427c7d6d,L2,reviewed implementation,internal/state/cpu_repeated_poll_test.go,5,reviewed-selector,TestCSR005RepeatedPollPreservesObservedCPUWork,False,CSR-005
 MAP-33d2a35b1094,L2,reviewed implementation,internal/state/cpu_repeated_poll_test.go,30,reviewed-selector,TestCSR005RepeatedPollRequiresValidPriorEvidence,False,CSR-005
 MAP-d7491fb9bc6a,L2,reviewed implementation,internal/state/hardening_test.go,10,reviewed-selector,TestCHH002_AtomicMarkersAndWaitingSetIgnorePrivateTemps,False,"CHH-002,CHH-008"
 MAP-c2c52f23019e,L2,reviewed implementation,internal/state/hardening_test.go,43,reviewed-selector,TestCHH008_InspectPrivateTreeAllowsManagedCodexFrontendSymlinkOnly,False,"CHH-002,CHH-008"
+MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,202,reviewed-selector,TestPBT006_PaneLifecycleAndBgStateMachine,False,PBT-006
 MAP-c2cbd0d02497,L2,reviewed implementation,internal/state/privatewrite_durability_test.go,14,reviewed-selector,TestPrivateWriteRetriesDirectorySyncAfterRename,False,PRIVATEWRITE-DIRECTORY-SYNC
 MAP-495d9fb7b0a9,L2,Go core / CLI / server,internal/state/privatewrite_test.go,201,reviewed-selector,TestPrivateWritePrePublicationFailurePreservesOriginal,False,KBCARRIER-ATOMIC
 MAP-247c4d81b321,L2,reviewed implementation,internal/state/workflow_layout_test.go,11,reviewed-selector,TestGSW001WorkflowStorageRoundTrip,False,"GSW-001,GSW-002"
 MAP-a074d430cfc5,L2,reviewed implementation,internal/state/workflow_layout_test.go,80,reviewed-selector,TestGSW002WorkflowResumeAndConflict,False,"GSW-001,GSW-002"
 MAP-5742c32c97ef,L2,reviewed implementation,internal/tmux/hardening_test.go,10,reviewed-selector,TestCHH005_CommandTimeoutBoundsHungTmuxBinary,False,CHH-005
-MAP-3cff5fa16242,L2,reviewed implementation,internal/transcript/activity_action_test.go,83,reviewed-selector,TestASA001RecordedSkillIdentityAcrossFiveAdapters,False,AGY-UX-006
-MAP-005983dcced4,L2,reviewed implementation,internal/transcript/activity_action_test.go,101,reviewed-selector,TestASA001ShellTextAndBareNamesDoNotInventSkillReads,False,AGY-UX-006
-MAP-6f4234fa9eea,L2,reviewed implementation,internal/transcript/activity_action_test.go,116,reviewed-selector,TestASA002WebIntentUsesExplicitMethodsOrCompleteActions,False,AGY-UX-006
-MAP-86e4d7539d34,L2,reviewed implementation,internal/transcript/activity_action_test.go,155,reviewed-selector,TestASA003NativeTargetCountEnrichesOneCallAndKeepsScopedInput,False,AGY-UX-006
-MAP-4ebad51532c4,L2,reviewed implementation,internal/transcript/activity_action_test.go,198,reviewed-selector,TestASA003NativeTargetsStayDistinctWithoutGuessingMixedCommands,False,AGY-UX-006
-MAP-82d0542c06e1,L2,reviewed implementation,internal/transcript/activity_action_test.go,231,reviewed-selector,TestASA003ActionMetadataParticipatesInRetentionBudget,False,AGY-UX-006
+MAP-3cff5fa16242,L2,reviewed implementation,internal/transcript/activity_action_test.go,83,reviewed-selector,TestASA001RecordedSkillIdentityAcrossFiveAdapters,False,"AGY-UX-006,ASA-001,ASA-002,ASA-003"
+MAP-005983dcced4,L2,reviewed implementation,internal/transcript/activity_action_test.go,101,reviewed-selector,TestASA001ShellTextAndBareNamesDoNotInventSkillReads,False,"AGY-UX-006,ASA-001,ASA-002,ASA-003"
+MAP-6f4234fa9eea,L2,reviewed implementation,internal/transcript/activity_action_test.go,116,reviewed-selector,TestASA002WebIntentUsesExplicitMethodsOrCompleteActions,False,"AGY-UX-006,ASA-001,ASA-002,ASA-003"
+MAP-86e4d7539d34,L2,reviewed implementation,internal/transcript/activity_action_test.go,155,reviewed-selector,TestASA003NativeTargetCountEnrichesOneCallAndKeepsScopedInput,False,"AGY-UX-006,ASA-001,ASA-002,ASA-003"
+MAP-4ebad51532c4,L2,reviewed implementation,internal/transcript/activity_action_test.go,198,reviewed-selector,TestASA003NativeTargetsStayDistinctWithoutGuessingMixedCommands,False,"AGY-UX-006,ASA-001,ASA-002,ASA-003"
+MAP-82d0542c06e1,L2,reviewed implementation,internal/transcript/activity_action_test.go,231,reviewed-selector,TestASA003ActionMetadataParticipatesInRetentionBudget,False,"AGY-UX-006,ASA-001,ASA-002,ASA-003"
 MAP-eb016323a1eb,L2,reviewed implementation,internal/transcript/activity_dsh_identity_test.go,8,reviewed-selector,TestASA009DSHDoesNotBorrowOpenCodeIdentity,False,ASA-009
 MAP-528289833275,L2,reviewed implementation,internal/transcript/activity_native_facts_test.go,9,reviewed-selector,TestASA006NativeSkillSchema,False,"ASA-006,ASA-007"
 MAP-fe36601b6e24,L2,reviewed implementation,internal/transcript/activity_native_facts_test.go,41,reviewed-selector,TestASA007NativeQueriesSchema,False,"ASA-006,ASA-007"
-MAP-7a9d698b805e,L2,reviewed implementation,internal/transcript/agy_test.go,27,reviewed-selector,TestAgyTranscriptLoadAndMetadata,False,"AGY-UX-002,AGY-UX-006"
-MAP-9ded5f3706ea,L2,reviewed implementation,internal/transcript/agy_test.go,91,reviewed-selector,TestAgyTranscriptErrorAndPathTraversalGuard,False,"AGY-UX-002,AGY-UX-006"
-MAP-0525b4b3f08a,L2,reviewed implementation,internal/transcript/agy_test.go,107,reviewed-selector,TestAgySessionTitlePbtxtEscapesAndSafety,False,"AGY-UX-002,AGY-UX-006"
-MAP-e190428c9de3,L2,reviewed implementation,internal/transcript/agy_test.go,127,reviewed-selector,TestAgySystemMessageFilteringAndToolActions,False,"AGY-UX-002,AGY-UX-006"
+MAP-7a9d698b805e,L2,reviewed implementation,internal/transcript/agy_test.go,27,reviewed-selector,TestAgyTranscriptLoadAndMetadata,False,"AGY-UX-002,AGY-UX-006,AGY-004"
+MAP-9ded5f3706ea,L2,reviewed implementation,internal/transcript/agy_test.go,91,reviewed-selector,TestAgyTranscriptErrorAndPathTraversalGuard,False,"AGY-UX-002,AGY-UX-006,AGY-004"
+MAP-0525b4b3f08a,L2,reviewed implementation,internal/transcript/agy_test.go,107,reviewed-selector,TestAgySessionTitlePbtxtEscapesAndSafety,False,"AGY-UX-002,AGY-UX-006,AGY-004"
+MAP-e190428c9de3,L2,reviewed implementation,internal/transcript/agy_test.go,127,reviewed-selector,TestAgySystemMessageFilteringAndToolActions,False,"AGY-UX-002,AGY-UX-006,AGY-004"
 MAP-79929223fc37,L2,reviewed implementation,internal/transcript/codex_large_cache_test.go,13,reviewed-selector,TestLCL001LargeCodexTailStaysCachedAndEarlierHistoryRemainsReadable,False,LCL-001
 MAP-9661b1f33d22,L2,reviewed implementation,internal/transcript/codex_large_cache_test.go,112,reviewed-selector,TestLCL001IndividuallyOversizedTurnIsCompleteAndUncached,False,LCL-001
 MAP-7a3a056eb5f9,L2,reviewed implementation,internal/transcript/hardening_test.go,9,reviewed-selector,TestCHH005_StatCachesAndO1AgySessionTitle,False,CHH-005
@@ -1093,13 +1115,14 @@ MAP-ae59716ae51d,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceR
 MAP-fa1c60fa2d92,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift,62,reviewed-selector,testSourceTimeoutDoesNotBecomeTheQuestionOrDraftError,False,"MC-HQ-CHOICE,MC-HQ-READ"
 MAP-ed56b3b277a8,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift,79,reviewed-selector,testStoredClientUsesReadOnlyFlagAndOnlyLegacyUsageFallsBack,False,"MC-HQ-CHOICE,MC-HQ-READ"
 MAP-b135d4ac2897,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift,117,reviewed-selector,testUnavailableSourceMetadataNeverClaimsTheSessionIsGone,False,"MC-HQ-CHOICE,MC-HQ-READ"
-MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,KBCARRIER-REVISION
+MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,"KBCARRIER-REVISION,DCC-004"
 MAP-0df995bbdfb6,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,25,reviewed-selector,testStaleAndActiveBriefingPresentationInBothLanguages,False,HITL-005
 MAP-bc169ce05c9e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,62,reviewed-selector,testDecisionStatusResolutionUsesCoreAnnotationAndFallback,False,HITL-005
 MAP-13000f6f2e66,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,95,reviewed-selector,testStatusCheckAndGuidancePreserveUnsentDraft,False,HITL-005
 MAP-4c7b07ad7d86,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,126,reviewed-selector,testBriefingCardAndActionBarRenderForActiveAndClosedMatters,False,HITL-005
 MAP-b4f647d0a506,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,44,reviewed-selector,testCanonicalGroupsAndHiddenCountIgnoreEndedMergedStaleAndDuplicateRows,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
 MAP-67fdd9c30f6e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,63,reviewed-selector,testCurrentAssessmentTakesPriorityWithoutBorrowingReceiptOrMetadataTime,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
+MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,202,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005"
 MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002"
 MAP-c4231cd4ede9,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,6,reviewed-selector,testLAP005CanonicalFileLinkUsesSeparateArguments,False,LAP-005
 MAP-51e8de4c5d0c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,10,reviewed-selector,testLAP005RejectsOtherRoutesAndCommandText,False,LAP-005
@@ -1110,8 +1133,8 @@ MAP-1a382996af6d,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/Notificatio
 MAP-63df7f9b4531,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,284,reviewed-selector,testInputNotificationResolvesOptionsOffMainActorBeforePosting,False,"HND-003,CPH-007,HQW-003"
 MAP-9a1f99f206ec,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RestoreMenuActionTests.swift,5,reviewed-selector,testRestoreDispatchPolicyKeepsActualProgressPopoverVisible,False,RSR-008
 MAP-fffefe900850,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift,29,reviewed-selector,testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards,False,HRW-011
-MAP-a968227ee19e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,7,reviewed-selector,testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct,False,SCW-003
-MAP-f5d04607e020,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,30,reviewed-selector,testSSI003BothLanguagesDescribeQueuedAndActiveInputTruthfully,False,SCW-003
+MAP-a968227ee19e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,7,reviewed-selector,testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct,False,"SCW-003,SSI-003"
+MAP-f5d04607e020,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,30,reviewed-selector,testSSI003BothLanguagesDescribeQueuedAndActiveInputTruthfully,False,"SCW-003,SSI-003"
 MAP-31d7a6a6f502,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,6,reviewed-selector,testASC002ProtocolAndDescriptorsRefuseUnexpectedAuthority,False,"ASC-002,ASC-006"
 MAP-31827d0afbb7,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,39,reviewed-selector,testASC006GoConsumerUsesActualSwiftSocketAndRenderer,False,"ASC-002,ASC-006"
 MAP-165be0cea83d,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentLifecycleTests.swift,64,reviewed-selector,testASC010RealSocketDeadlineDisconnectAndStopCloseRequestsWithoutSDKCompletion,False,ASC-010
@@ -1123,16 +1146,18 @@ MAP-196ea6b01422,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/Screensho
 MAP-ef73ff4b694c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift,20,reviewed-selector,testASC008FractionalRedactionOverwritesEveryIntersectedDevicePixel,False,ASC-008
 MAP-eb6d9f0a3446,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift,53,reviewed-selector,testASC008DerivedArtifactPreviewKeepsSmallRedactionsOpaque,False,ASC-008
 MAP-6e2c5d1a0073,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotSourceMappingTests.swift,6,reviewed-selector,testASC011ChangedDisplayMappingAndScaleRefuseBeforeAndAfterCapture,False,ASC-011
-MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,SCW-003
+MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,"SCW-003,DCC-004"
 MAP-e7b5f07e2603,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift,20,reviewed-selector,testASC013SuccessAndErrorCloseActualDuplicatesBeforeAdmissionReturn,False,ASC-013
-MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-67fd43e70193,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,101,reviewed-selector,testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-a6ffb365d9b0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,119,reviewed-selector,testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-685850c28e4c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,148,reviewed-selector,testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-d734ea7663af,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,175,reviewed-selector,testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-96208183d130,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,207,reviewed-selector,testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore,False,"SCW-001,SCW-002,SCW-003,SCW-004"
-MAP-c62877f2ca18,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,236,reviewed-selector,testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture,False,"SCW-001,SCW-002,SCW-003,SCW-004"
+MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-67fd43e70193,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,101,reviewed-selector,testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-a6ffb365d9b0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,119,reviewed-selector,testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-685850c28e4c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,201,reviewed-selector,testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-d734ea7663af,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,228,reviewed-selector,testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-96208183d130,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,260,reviewed-selector,testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-c62877f2ca18,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,289,reviewed-selector,testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-f191d296cb63,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,148,reviewed-selector,testSMR004QuitPromptDefaultsToKeepingServerMode,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-7e436185c36f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,162,reviewed-selector,testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
 MAP-47650912eb8d,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/StateDurationTests.swift,6,reviewed-selector,testCSR004DecodedUncertainDurationDoesNotUseEitherClock,False,CSR-004
 MAP-df2f3b5544be,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SurfaceTeardownTests.swift,61,reviewed-selector,testClosingPaneBrowserLeavesMenuPopoverVisibilityUntouched,False,CPH-007
 MAP-8146b69754a9,L2,reviewed implementation,mobileapp/__tests__/chatAutoRefresh.test.tsx,37,reviewed-selector,CPG008 automatic cut-row refresh lets a six-second initial read finish,False,"CPG-008,CPG-009"
@@ -1167,7 +1192,7 @@ MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,CT-HTTP
 MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,CT-HTTP
 MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
-MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,139,reviewed-selector,startFake,False,"CT-HTTP,HITL-008"
+MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005"
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
 MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"
@@ -1212,23 +1237,23 @@ LEG-0ab7a482ddae,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScree
 LEG-a51bfdba3e04,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScreen.test.tsx,103,test,changing filters ignores a late unfiltered response,False,legacy-not-retrospectively-reviewed
 LEG-e4e766d1f5d6,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScreen.test.tsx,114,test,switching server resets identity filters instead of sending another server’s device ID,False,legacy-not-retrospectively-reviewed
 MAP-1377523bc209,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryScreen.test.tsx,53,reviewed-selector,opens one access record with full selectable request details,False,AHP-001
-LEG-803e902f79d3,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,54,it,"lists every ### entry of a section, not just the section",False,legacy-not-retrospectively-reviewed
-LEG-067a76bb1796,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,65,it,shows an entry’s heading without its body until you open it,False,legacy-not-retrospectively-reviewed
-LEG-f06f34eae84c,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,75,it,costs a fraction of what rendering the whole section did,False,legacy-not-retrospectively-reviewed
-LEG-24c763c3980b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,93,it,"counts a section by its OWN content first, by its entries only when it has none",False,legacy-not-retrospectively-reviewed
-LEG-c7db94ff1e93,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,99,it,does not let sub-headings hide the number the title just promised,False,legacy-not-retrospectively-reviewed
-LEG-3e9a1868e0bb,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,115,it,survives a poll that re-parses an unchanged board,False,legacy-not-retrospectively-reviewed
-LEG-6c4135bedc82,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,138,it,"opens the pinned first section on arrival, and only that one",False,legacy-not-retrospectively-reviewed
-LEG-d775a5e5ef78,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,145,it,"lets you close the pinned section, and it stays closed",False,legacy-not-retrospectively-reviewed
-LEG-185843668319,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,166,it,"says how old the board is, and that it is read-only",False,legacy-not-retrospectively-reviewed
-LEG-36985dae5300,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,170,it,"has a labelled way out, not a bare glyph",False,legacy-not-retrospectively-reviewed
-LEG-4d6aa0327d65,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,174,it,renders a board with no headings at all rather than nothing,False,legacy-not-retrospectively-reviewed
-LEG-0e25640ef30a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,184,it,"renders one row per item, grouped, with tell HQ when a handler is given",False,legacy-not-retrospectively-reviewed
-LEG-ecb9af49ab18,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,200,it,"offers ""do as you suggest"" only for an item that suggests, and reports the choice",False,legacy-not-retrospectively-reviewed
-LEG-27a16899e05a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,224,it,"stays read-only without a handler, and a section with no items renders as before",False,legacy-not-retrospectively-reviewed
-LEG-4e45ff2dc33b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,245,it,omits empty decision headings and does not repeat lifted decisions in the outline,False,legacy-not-retrospectively-reviewed
-LEG-70364f9a7957,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,254,it,has whole-row buttons with readable labels and expanded state,False,legacy-not-retrospectively-reviewed
-LEG-478b726c4c25,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,270,it,keeps the open entry when another entry is inserted ahead of it on a poll,False,legacy-not-retrospectively-reviewed
+LEG-803e902f79d3,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,55,it,"lists every ### entry of a section, not just the section",False,legacy-not-retrospectively-reviewed
+LEG-067a76bb1796,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,66,it,shows an entry’s heading without its body until you open it,False,legacy-not-retrospectively-reviewed
+LEG-f06f34eae84c,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,76,it,costs a fraction of what rendering the whole section did,False,legacy-not-retrospectively-reviewed
+LEG-24c763c3980b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,94,it,"counts a section by its OWN content first, by its entries only when it has none",False,legacy-not-retrospectively-reviewed
+LEG-c7db94ff1e93,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,100,it,does not let sub-headings hide the number the title just promised,False,legacy-not-retrospectively-reviewed
+LEG-3e9a1868e0bb,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,116,it,survives a poll that re-parses an unchanged board,False,legacy-not-retrospectively-reviewed
+LEG-6c4135bedc82,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,139,it,"opens the pinned first section on arrival, and only that one",False,legacy-not-retrospectively-reviewed
+LEG-d775a5e5ef78,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,146,it,"lets you close the pinned section, and it stays closed",False,legacy-not-retrospectively-reviewed
+LEG-185843668319,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,167,it,"says how old the board is, and that it is read-only",False,legacy-not-retrospectively-reviewed
+LEG-36985dae5300,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,171,it,"has a labelled way out, not a bare glyph",False,legacy-not-retrospectively-reviewed
+LEG-4d6aa0327d65,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,175,it,renders a board with no headings at all rather than nothing,False,legacy-not-retrospectively-reviewed
+LEG-0e25640ef30a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,185,it,"renders one row per item, grouped, with tell HQ when a handler is given",False,legacy-not-retrospectively-reviewed
+LEG-ecb9af49ab18,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,201,it,"offers ""do as you suggest"" only for an item that suggests, and reports the choice",False,legacy-not-retrospectively-reviewed
+LEG-27a16899e05a,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,225,it,"stays read-only without a handler, and a section with no items renders as before",False,legacy-not-retrospectively-reviewed
+LEG-4e45ff2dc33b,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,246,it,omits empty decision headings and does not repeat lifted decisions in the outline,False,legacy-not-retrospectively-reviewed
+LEG-70364f9a7957,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,255,it,has whole-row buttons with readable labels and expanded state,False,legacy-not-retrospectively-reviewed
+LEG-478b726c4c25,L2,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,271,it,keeps the open entry when another entry is inserted ahead of it on a poll,False,legacy-not-retrospectively-reviewed
 LEG-317e581f5a92,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,27,test,"before the first read lands: the loading mark and what it is reading, never ""no panes""",False,legacy-not-retrospectively-reviewed
 LEG-15ad74d5c228,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,35,test,the caption reads in the reader language,False,legacy-not-retrospectively-reviewed
 LEG-fad576930dbf,L2,RN / mobile harness,mobileapp/src/screens/BrowserPlaceholder.test.tsx,39,test,"once read, an empty result is stated and the mark is gone",False,legacy-not-retrospectively-reviewed
@@ -1372,7 +1397,7 @@ MAP-dc827bff21af,L2,RN / mobile harness,mobileapp/src/screens/HQWorkspaceView.te
 MAP-f38035a7c2fe,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,112,reviewed-selector,pending HQ question opens the original matter,False,"CT-DRAFT,CT-HQ,MSD-010"
 MAP-f119dbaabb64,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,162,reviewed-selector,late HQ overview and matter responses,False,"CT-DRAFT,CT-HQ,MSD-010"
 MAP-acb5ed213eb0,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,209,reviewed-selector,a prepared HQ question stays scoped,False,"CT-DRAFT,CT-HQ,MSD-010"
-MAP-f74e6b218e01,L2,reviewed implementation,mobileapp/src/screens/HistoryEchoHandoff.test.tsx,41,reviewed-selector,CRR-001,False,CAR-003
+MAP-f74e6b218e01,L2,reviewed implementation,mobileapp/src/screens/HistoryEchoHandoff.test.tsx,41,reviewed-selector,CRR-001,False,"CAR-003,CRR-001"
 MAP-fe09993bb816,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,52,reviewed-selector,reading hierarchy keeps original guidance first in ${layout} ${theme},False,"KRD-002,KRD-003,KRD-005"
 MAP-d496770965aa,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,66,reviewed-selector,another entry resets disclosures and resolves its actual language before reading,False,"KRD-002,KRD-003,KRD-005"
 MAP-703b51bdb072,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,76,reviewed-selector,feedback opens only its existing draft while secondary landing retains the viewed revision,False,"KRD-002,KRD-003,KRD-005"
@@ -1464,10 +1489,10 @@ LEG-50852e38e078,L2,RN / mobile harness,mobileapp/src/screens/PaneBrowserScreen.
 LEG-5d721affd782,L2,RN / mobile harness,mobileapp/src/screens/PaneBrowserScreen.test.ts,115,it,draws the band for a single window too — one predictable tree,False,legacy-not-retrospectively-reviewed
 LEG-9bf974a93a06,L2,RN / mobile harness,mobileapp/src/screens/PaneBrowserScreen.test.ts,121,it,still draws nothing when there are no windows at all,False,legacy-not-retrospectively-reviewed
 LEG-e3fa56652cd5,L2,RN / mobile harness,mobileapp/src/screens/PaneBrowserScreen.test.ts,130,it,"is a runnable command, sigil included",False,legacy-not-retrospectively-reviewed
-MAP-f568d67044af,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,59,reviewed-selector,a cached read failure remains visible when SSE reconnects before the next result: %s,False,MEX-003
-MAP-6e4f9ec5d357,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,102,reviewed-selector,changing the client drops cached failure and rejects a late old reread,False,MEX-003
-MAP-fe0ae75b4bd3,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,113,reviewed-selector,cached access failure stays visible across reconnect with the existing %s authority,False,MEX-003
-MAP-797dd9b30da0,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,82,reviewed-selector,manual cached-list retry ends at its deadline even when an automatic read follows,False,MEX-003
+MAP-f568d67044af,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,59,reviewed-selector,a cached read failure remains visible when SSE reconnects before the next result: %s,False,"MEX-003,RDRC-002"
+MAP-6e4f9ec5d357,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,102,reviewed-selector,changing the client drops cached failure and rejects a late old reread,False,"MEX-003,RDRC-002"
+MAP-fe0ae75b4bd3,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,113,reviewed-selector,cached access failure stays visible across reconnect with the existing %s authority,False,"MEX-003,RDRC-002"
+MAP-797dd9b30da0,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx,82,reviewed-selector,manual cached-list retry ends at its deadline even when an automatic read follows,False,"MEX-003,RDRC-002"
 MAP-b28728f9d63d,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.readState.test.tsx,47,reviewed-selector,stream connection before the first result displays loading rather than zero or empty,False,RDR-003
 MAP-3cb5a05e3dd6,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.readState.test.tsx,54,reviewed-selector,confirmed empty is stable in ${variant} ${theme} ${lang},False,RDR-003
 MAP-7ac4e613f331,L2,reviewed implementation,mobileapp/src/screens/RadarPanel.readState.test.tsx,69,reviewed-selector,failed and unavailable access reads never display a cheerful empty quote or owner creation for guests,False,RDR-003
@@ -1530,7 +1555,11 @@ LEG-dab2495366f0,L2,RN / mobile harness,mobileapp/src/screens/ServersScreen.test
 LEG-cd35d5d9def5,L2,RN / mobile harness,mobileapp/src/screens/ServersScreen.test.tsx,462,test,"a server-mode change on the server is read at once, not on the next poll",False,legacy-not-retrospectively-reviewed
 MAP-f0b391956193,L2,RN / mobile harness,mobileapp/src/screens/ServersScreen.test.tsx,111,reviewed-selector,PFR-002 genuine notification syncing stays in the existing two-line row,False,"RSR-009,PFR-002"
 MAP-0be071c6814e,L2,RN / mobile harness,mobileapp/src/screens/ServersScreen.test.tsx,123,reviewed-selector,"PFR-002 a pending owner retries its own notification settings from More, with no guest action",False,"RSR-009,PFR-002"
-MAP-7d053fa3bb5b,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,18,reviewed-selector,global color scheme lives in Appearance,False,DFC-006
+MAP-0f0d1f276e1c,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,19,reviewed-selector,SPC-004 pauses /api/pane polling while idle in Chat mode and memoizes StatusBadge rotation interpolation,False,"SPC-004,SPC-005,SPC-006"
+MAP-710d6ae0bf08,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,98,reviewed-selector,SPC-005 ScreenErrorBoundary catches render exceptions and recovers cleanly on Reload,False,"SPC-004,SPC-005,SPC-006"
+MAP-a9b8a6b2ccfd,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,132,reviewed-selector,SPC-006 AlertBanner renders safely without SafeAreaProvider and AgentRow memoizes scale interpolation,False,"SPC-004,SPC-005,SPC-006"
+MAP-7d053fa3bb5b,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,49,reviewed-selector,global color scheme lives in Appearance,False,"DFC-006,SET-UX-004"
+MAP-909ee3cbdaaf,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,73,reviewed-selector,"SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",False,"DFC-006,SET-UX-004"
 MAP-8524f471c8a2,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,47,reviewed-selector,regular main respects loading and timeout in ${lang} ${theme},False,RDRC-001
 MAP-7c742f998d7d,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,62,reviewed-selector,hidden sidebar does not turn an unfinished main read into an empty fleet,False,RDRC-001
 MAP-6f2c71730f2c,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,70,reviewed-selector,unselected access and expired guest states retain shared guidance and no owner creation,False,RDRC-001
@@ -1538,30 +1567,31 @@ MAP-e1527f7afcbf,L2,reviewed implementation,mobileapp/src/screens/SplitShell.rea
 MAP-6942966da3d2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,127,reviewed-selector,"USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-dfb0a6e504f2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,143,reviewed-selector,"USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-3d90041d6617,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,167,reviewed-selector,"USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
-LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,106,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
-LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,114,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
-LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,133,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed
-LEG-5007c47dbdef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,141,it,keeps a warned session on screen and counts only the quiet ones,False,legacy-not-retrospectively-reviewed
-LEG-9d5e4971c9f6,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,152,it,omits a duplicate ordinary quota while retaining a single warned window,False,legacy-not-retrospectively-reviewed
-LEG-ca6862d2e924,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,157,it,names the selected quota without internal window jargon,False,legacy-not-retrospectively-reviewed
-LEG-dc5d89c8d69b,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,161,it,lifts the machine warning out of the bottom of the page,False,legacy-not-retrospectively-reviewed
-LEG-dfdb96d9f479,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,167,it,draws nothing when there is neither,False,legacy-not-retrospectively-reviewed
-LEG-7c36e1b2d4bc,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,175,it,names each resource with an icon,False,legacy-not-retrospectively-reviewed
-LEG-775a63fcb598,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,180,it,"still encodes state three ways, so the icon can stay identity-only",False,legacy-not-retrospectively-reviewed
-LEG-4046c05b4431,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,188,it,opens the idle ones back up,False,legacy-not-retrospectively-reviewed
-LEG-d96598b1f49d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,217,it,"draws the heatmap by default, with the figures, the stats and the chips",False,legacy-not-retrospectively-reviewed
-LEG-4b085d225971,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,228,it,switches to the weekly bars and the cumulative line,False,legacy-not-retrospectively-reviewed
-LEG-6e8e04740c2a,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,237,it,keeps the seven bars for a serve without activity,False,legacy-not-retrospectively-reviewed
-LEG-8daa26038fff,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,244,test,usage close announces an action rather than its test identifier,False,legacy-not-retrospectively-reviewed
-LEG-dfb0c59ba9e4,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,253,test,native DSH balance keeps exact money strings separate from percentage windows,False,legacy-not-retrospectively-reviewed
-LEG-794d8a2b1e69,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,276,it,keeps output visible while historical quotas and source gaps start folded,False,legacy-not-retrospectively-reviewed
-LEG-bab51363d152,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,290,it,still requests the built-in icon when a live row has no icon hint,False,legacy-not-retrospectively-reviewed
-LEG-c4e189276e48,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,296,it,can inspect and re-fold history and account limitations without changing current figures,False,legacy-not-retrospectively-reviewed
-LEG-6c6da13ec45f,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,313,it,"retains an unreadable provider inside the disclosure, without inventing a zero quota",False,legacy-not-retrospectively-reviewed
-MAP-91a05cef488e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,44,reviewed-selector,"usage states distinguish loading, a valid empty report and an older server",False,UR-003
-MAP-0c19bc621fef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,56,reviewed-selector,"a timeout keeps the previous report, offers retry, and folds technical detail",False,UR-003
-MAP-911abd5d651c,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,72,reviewed-selector,usage failure guidance follows the actual refusal or transport,False,UR-003
-MAP-9e1cb875a273,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,86,reviewed-selector,the shared regular sheet keeps the error card bounded and names retry in Chinese,False,UR-003
+LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,107,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
+LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,115,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
+LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,134,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed
+LEG-5007c47dbdef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,142,it,keeps a warned session on screen and counts only the quiet ones,False,legacy-not-retrospectively-reviewed
+LEG-9d5e4971c9f6,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,153,it,omits a duplicate ordinary quota while retaining a single warned window,False,legacy-not-retrospectively-reviewed
+LEG-ca6862d2e924,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,158,it,names the selected quota without internal window jargon,False,legacy-not-retrospectively-reviewed
+LEG-dc5d89c8d69b,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,162,it,lifts the machine warning out of the bottom of the page,False,legacy-not-retrospectively-reviewed
+LEG-dfdb96d9f479,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,168,it,draws nothing when there is neither,False,legacy-not-retrospectively-reviewed
+LEG-7c36e1b2d4bc,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,176,it,names each resource with an icon,False,legacy-not-retrospectively-reviewed
+LEG-775a63fcb598,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,181,it,"still encodes state three ways, so the icon can stay identity-only",False,legacy-not-retrospectively-reviewed
+LEG-4046c05b4431,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,189,it,opens the idle ones back up,False,legacy-not-retrospectively-reviewed
+LEG-d96598b1f49d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,218,it,"draws the heatmap by default, with the figures, the stats and the chips",False,legacy-not-retrospectively-reviewed
+LEG-4b085d225971,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,229,it,switches to the weekly bars and the cumulative line,False,legacy-not-retrospectively-reviewed
+LEG-6e8e04740c2a,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,238,it,keeps the seven bars for a serve without activity,False,legacy-not-retrospectively-reviewed
+LEG-8daa26038fff,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,245,test,usage close announces an action rather than its test identifier,False,legacy-not-retrospectively-reviewed
+LEG-dfb0c59ba9e4,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,254,test,native DSH balance keeps exact money strings separate from percentage windows,False,legacy-not-retrospectively-reviewed
+LEG-794d8a2b1e69,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,277,it,keeps output visible while historical quotas and source gaps start folded,False,legacy-not-retrospectively-reviewed
+LEG-bab51363d152,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,291,it,still requests the built-in icon when a live row has no icon hint,False,legacy-not-retrospectively-reviewed
+LEG-c4e189276e48,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,297,it,can inspect and re-fold history and account limitations without changing current figures,False,legacy-not-retrospectively-reviewed
+LEG-6c6da13ec45f,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,314,it,"retains an unreadable provider inside the disclosure, without inventing a zero quota",False,legacy-not-retrospectively-reviewed
+MAP-91a05cef488e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,45,reviewed-selector,"usage states distinguish loading, a valid empty report and an older server",False,"UR-003,MDX-004"
+MAP-0c19bc621fef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,57,reviewed-selector,"a timeout keeps the previous report, offers retry, and folds technical detail",False,"UR-003,MDX-004"
+MAP-911abd5d651c,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,73,reviewed-selector,usage failure guidance follows the actual refusal or transport,False,"UR-003,MDX-004"
+MAP-9e1cb875a273,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,87,reviewed-selector,the shared regular sheet keeps the error card bounded and names retry in Chinese,False,"UR-003,MDX-004"
+MAP-84d6257eec5e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,323,reviewed-selector,"MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans",False,"UR-003,MDX-004"
 LEG-8fa5ed148b52,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryExploration.test.ts,4,test,"merges disjoint pages by full identity, sums counters and keeps the latest name",False,legacy-not-retrospectively-reviewed
 LEG-cfbaf865cec0,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryExploration.test.ts,10,test,"drills into the exact ID, preserves operation/outcome and leaves summary mode",False,legacy-not-retrospectively-reviewed
 LEG-ea43bb282de3,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryPresentation.test.ts,4,test,"groups by local date across UTC midnight, formats Chinese independently of system locale",False,legacy-not-retrospectively-reviewed
@@ -1608,11 +1638,11 @@ LEG-b20ba4acad36,L2,RN / mobile harness,mobileapp/src/screens/connectionLine.tes
 LEG-e899832412c5,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,11,it,still reserves nothing at the top in full screen,False,legacy-not-retrospectively-reviewed
 LEG-b07a83ee86d8,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,28,it,counts each band’s height in chromeH,False,legacy-not-retrospectively-reviewed
 LEG-9909caa3185f,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,39,it,"folds by sliding, never by resizing — the whole point of the rewrite",False,legacy-not-retrospectively-reviewed
-LEG-d81d1316d8a4,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,54,it,"pads the content by the chrome’s height, in BOTH layers",False,legacy-not-retrospectively-reviewed
-LEG-8de58270406c,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,65,it,paints the chrome above the mode layers,False,legacy-not-retrospectively-reviewed
-LEG-f1e10dccde6d,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,79,it,gives the floating chrome its own ground,False,legacy-not-retrospectively-reviewed
-LEG-1c6a6181835a,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,88,it,"keeps the question action above content when chrome folds, with one entry",False,legacy-not-retrospectively-reviewed
-LEG-6f910ca0d716,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,99,it,keeps the mode toggle and the controls on ONE row,False,legacy-not-retrospectively-reviewed
+LEG-d81d1316d8a4,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,56,it,"pads the content by the chrome’s height, in BOTH layers",False,legacy-not-retrospectively-reviewed
+LEG-8de58270406c,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,67,it,paints the chrome above the mode layers,False,legacy-not-retrospectively-reviewed
+LEG-f1e10dccde6d,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,81,it,gives the floating chrome its own ground,False,legacy-not-retrospectively-reviewed
+LEG-1c6a6181835a,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,90,it,"keeps the question action above content when chrome folds, with one entry",False,legacy-not-retrospectively-reviewed
+LEG-6f910ca0d716,L2,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,103,it,keeps the mode toggle and the controls on ONE row,False,legacy-not-retrospectively-reviewed
 LEG-e2c5853bee34,L2,RN / mobile harness,mobileapp/src/screens/detailFullscreen.test.ts,8,it,reserves NOTHING at the top in full screen,False,legacy-not-retrospectively-reviewed
 LEG-e680f5518e73,L2,RN / mobile harness,mobileapp/src/screens/detailFullscreen.test.ts,14,it,"keeps the top inset in the normal mode, where the header lives under the bar",False,legacy-not-retrospectively-reviewed
 LEG-58c8069b70b6,L2,RN / mobile harness,mobileapp/src/screens/detailFullscreen.test.ts,18,it,keeps the SIDE insets in both modes — in landscape the notch is on a side,False,legacy-not-retrospectively-reviewed
@@ -1728,35 +1758,36 @@ MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolis
 MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003"
 MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,151,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003"
 LEG-3a8b9b641364,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,15,test,retire uses the same plain action name in the button and confirmation,False,legacy-not-retrospectively-reviewed
-LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,43,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
-LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,47,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed
-LEG-54ef4db42cca,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,51,test,past the doctor floor it is overdue,False,legacy-not-retrospectively-reviewed
-LEG-d80a9c342e61,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,72,test,"recent is a glance, not a page",False,legacy-not-retrospectively-reviewed
-LEG-31191424edac,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,76,test,"an empty topic is vocabulary, not content",False,legacy-not-retrospectively-reviewed
-LEG-4dd2d9d99d1f,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,82,test,a topic drill-down keeps the index order,False,legacy-not-retrospectively-reviewed
-LEG-ba54afc87524,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,86,test,the candidate spool is carried through,False,legacy-not-retrospectively-reviewed
-LEG-2f68b63fa3bf,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,91,test,"a base nobody has written to is empty, and says so once",False,legacy-not-retrospectively-reviewed
-LEG-f29e8b1d5913,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,99,test,says only what was actually recorded,False,legacy-not-retrospectively-reviewed
-LEG-7da1e24a91dd,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,113,test,a key longer than the id still splits when its first six words are the id,False,legacy-not-retrospectively-reviewed
-LEG-39d13134696c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,131,test,a key longer than the id whose first six words differ from it stays unsplit,False,legacy-not-retrospectively-reviewed
-LEG-4d87ef6c1da9,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,136,test,pulls a kebab key off the head,False,legacy-not-retrospectively-reviewed
-LEG-6794febc95b7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,145,test,a colon separates it too,False,legacy-not-retrospectively-reviewed
-LEG-9d0028113671,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,152,test,a hyphenated first word that is NOT the id keeps its place in the sentence,False,legacy-not-retrospectively-reviewed
-LEG-13648db19ec7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,181,test,"says the size, and the debt when there is one",False,legacy-not-retrospectively-reviewed
-LEG-d3809f227dfc,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,187,test,"a base of one entry says ""entry""",False,legacy-not-retrospectively-reviewed
-LEG-ebf719050535,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,191,test,"no base at all gets no row, rather than a row saying zero",False,legacy-not-retrospectively-reviewed
-LEG-7cb99c830f54,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,206,it,"finds by title, in either language",False,legacy-not-retrospectively-reviewed
-LEG-2d5f2475937d,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,211,it,"finds by id, because that is how HQ names one in a dispatch",False,legacy-not-retrospectively-reviewed
-LEG-4a2a60013bbe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,215,it,"finds by topic, so ""corrections"" narrows to the topic",False,legacy-not-retrospectively-reviewed
-LEG-3e1684dcb395,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,219,it,ignores case,False,legacy-not-retrospectively-reviewed
-LEG-de27465874a2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,224,it,"makes every term match, so two words narrow instead of widen",False,legacy-not-retrospectively-reviewed
-LEG-342ac65d19e4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,229,it,"returns nothing for an empty query — the caller shows the index, not everything",False,legacy-not-retrospectively-reviewed
-LEG-8da85bf567ff,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,238,it,"reads the axes as one line, with a ? while the kind is a guess",False,legacy-not-retrospectively-reviewed
-LEG-e831d8e7cc17,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,244,it,"offers gtmux carrying for hq / machine / repo, the issue for everyone, by-hand for none",False,legacy-not-retrospectively-reviewed
+LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,40,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
+LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,44,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed
+LEG-54ef4db42cca,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,48,test,past the doctor floor it is overdue,False,legacy-not-retrospectively-reviewed
+LEG-d80a9c342e61,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,69,test,"recent is a glance, not a page",False,legacy-not-retrospectively-reviewed
+LEG-31191424edac,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,73,test,"an empty topic is vocabulary, not content",False,legacy-not-retrospectively-reviewed
+LEG-4dd2d9d99d1f,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,79,test,a topic drill-down keeps the index order,False,legacy-not-retrospectively-reviewed
+LEG-ba54afc87524,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,83,test,the candidate spool is carried through,False,legacy-not-retrospectively-reviewed
+LEG-2f68b63fa3bf,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,88,test,"a base nobody has written to is empty, and says so once",False,legacy-not-retrospectively-reviewed
+LEG-f29e8b1d5913,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,96,test,says only what was actually recorded,False,legacy-not-retrospectively-reviewed
+LEG-7da1e24a91dd,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,110,test,a key longer than the id still splits when its first six words are the id,False,legacy-not-retrospectively-reviewed
+LEG-39d13134696c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,128,test,a key longer than the id whose first six words differ from it stays unsplit,False,legacy-not-retrospectively-reviewed
+LEG-4d87ef6c1da9,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,133,test,pulls a kebab key off the head,False,legacy-not-retrospectively-reviewed
+LEG-6794febc95b7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,142,test,a colon separates it too,False,legacy-not-retrospectively-reviewed
+LEG-9d0028113671,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,149,test,a hyphenated first word that is NOT the id keeps its place in the sentence,False,legacy-not-retrospectively-reviewed
+LEG-13648db19ec7,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,178,test,"says the size, and the debt when there is one",False,legacy-not-retrospectively-reviewed
+LEG-d3809f227dfc,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,184,test,"a base of one entry says ""entry""",False,legacy-not-retrospectively-reviewed
+LEG-ebf719050535,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,188,test,"no base at all gets no row, rather than a row saying zero",False,legacy-not-retrospectively-reviewed
+LEG-7cb99c830f54,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,203,it,"finds by title, in either language",False,legacy-not-retrospectively-reviewed
+LEG-2d5f2475937d,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,208,it,"finds by id, because that is how HQ names one in a dispatch",False,legacy-not-retrospectively-reviewed
+LEG-4a2a60013bbe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,212,it,"finds by topic, so ""corrections"" narrows to the topic",False,legacy-not-retrospectively-reviewed
+LEG-3e1684dcb395,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,216,it,ignores case,False,legacy-not-retrospectively-reviewed
+LEG-de27465874a2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,221,it,"makes every term match, so two words narrow instead of widen",False,legacy-not-retrospectively-reviewed
+LEG-342ac65d19e4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,226,it,"returns nothing for an empty query — the caller shows the index, not everything",False,legacy-not-retrospectively-reviewed
+LEG-8da85bf567ff,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,235,it,"reads the axes as one line, with a ? while the kind is a guess",False,legacy-not-retrospectively-reviewed
+LEG-e831d8e7cc17,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,241,it,"offers gtmux carrying for hq / machine / repo, the issue for everyone, by-hand for none",False,legacy-not-retrospectively-reviewed
 LEG-b19ff8d8d88c,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,257,it,"names the audience in one word, both languages",False,legacy-not-retrospectively-reviewed
-LEG-bbceba0186d3,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,269,it,shows the alternate half to a reader of the other language,False,legacy-not-retrospectively-reviewed
-LEG-a430e138ff3a,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,273,it,"falls back to the source with a tag, and an older serve reads untagged",False,legacy-not-retrospectively-reviewed
-LEG-6f6fb08f05f2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,279,it,finds an entry by its other half,False,legacy-not-retrospectively-reviewed
+LEG-bbceba0186d3,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,261,it,shows the alternate half to a reader of the other language,False,legacy-not-retrospectively-reviewed
+LEG-a430e138ff3a,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,265,it,"falls back to the source with a tag, and an older serve reads untagged",False,legacy-not-retrospectively-reviewed
+LEG-6f6fb08f05f2,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,271,it,finds an entry by its other half,False,legacy-not-retrospectively-reviewed
+MAP-eeedabe69748,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,14,reviewed-selector,retire confirmation uses plain wording and keeps ledger reason note,False,DCC-005
 LEG-265ef2b14e7e,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,6,test,default HQ lookup is visible and is different from a standing HQ instruction,False,legacy-not-retrospectively-reviewed
 LEG-1ffb0b44117e,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,16,test,"planning, recorded application and product feedback do not promise agent loading or a product release",False,legacy-not-retrospectively-reviewed
 LEG-93dc2b85a3d0,L2,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,26,test,legacy and future scopes remain unknown rather than being guessed as HQ-only or already applied,False,legacy-not-retrospectively-reviewed
@@ -1766,9 +1797,9 @@ LEG-720efdce51e7,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.te
 LEG-0ae50f0bbce3,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,15,test,missing timestamps require a new occurrence; response text is not confirmation,False,legacy-not-retrospectively-reviewed
 LEG-d24217de68c1,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,22,test.each(),attachment prompt identity $same: $sent -> $recorded,True,legacy-not-retrospectively-reviewed
 MAP-c67e93a9f960,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,33,reviewed-selector,CAR-004,False,CAR-004
-LEG-e555dc3acce5,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,14,it,overlapped in the shape that was shipped,False,legacy-not-retrospectively-reviewed
-LEG-d1ea939dcf43,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,21,it,does not overlap as 40pt squares 4pt apart,False,legacy-not-retrospectively-reviewed
-LEG-82b52c2b4f44,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,27,it,keeps each target big enough to hit,False,legacy-not-retrospectively-reviewed
+LEG-e555dc3acce5,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,16,it,overlapped in the shape that was shipped,False,legacy-not-retrospectively-reviewed
+LEG-d1ea939dcf43,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,23,it,does not overlap as 40pt squares 4pt apart,False,legacy-not-retrospectively-reviewed
+LEG-82b52c2b4f44,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,29,it,keeps each target big enough to hit,False,legacy-not-retrospectively-reviewed
 LEG-087235ee8480,L2,RN / mobile harness,mobileapp/src/screens/radarTitle.test.ts,12,it,"leads with the connection dot and ends in a brand chevron, in one run",False,legacy-not-retrospectively-reviewed
 LEG-1dcafd328070,L2,RN / mobile harness,mobileapp/src/screens/radarTitle.test.ts,23,it,has no ⇄ square any more,False,legacy-not-retrospectively-reviewed
 LEG-8a3f5da5b0f7,L2,RN / mobile harness,mobileapp/src/screens/radarTitle.test.ts,29,it,reaches over the dot: the title target extends left past the dot and its gap,False,legacy-not-retrospectively-reviewed
@@ -1837,7 +1868,7 @@ LEG-60bc9ea4dcc9,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts
 LEG-8b56dec8bcdd,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,455,test,DSH native rows have scoped stable identities and meaningful external titles,False,legacy-not-retrospectively-reviewed
 LEG-c7b989bdb347,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,464,test,stale windows retain recorded facts without driving the lead,False,legacy-not-retrospectively-reviewed
 LEG-e1bd6994ac19,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,470,test,quota captions identify legacy dates without guessing a timezone or duration,False,legacy-not-retrospectively-reviewed
-LEG-bd513f6e6bc5,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,480,it.each(),machine warning %s preserves severity without inventing a zero reading,True,legacy-not-retrospectively-reviewed
+LEG-bd513f6e6bc5,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,487,it.each(),machine warning %s preserves severity without inventing a zero reading,True,legacy-not-retrospectively-reviewed
 LEG-ea5392baeaef,L2,RN / mobile harness,mobileapp/src/screens/useRouteChoices.test.tsx,24,test,empty success and failure stay distinct; retry succeeds,False,legacy-not-retrospectively-reviewed
 LEG-26fdef392a94,L2,RN / mobile harness,mobileapp/src/screens/useRouteChoices.test.tsx,34,test,failed refresh retains known choices,False,legacy-not-retrospectively-reviewed
 LEG-5eeb3f5fa726,L2,RN / mobile harness,mobileapp/src/screens/useRouteChoices.test.tsx,40,test,a late response from the previous Mac cannot populate the new Mac,False,legacy-not-retrospectively-reviewed
@@ -1856,7 +1887,7 @@ MAP-284ac5f2f4c9,L2,reviewed implementation,mobileapp/src/state/AppContext.pushS
 MAP-640cabd832f8,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,104,reviewed-selector,"PFR-003 a newer disable remains ordered after the old transport, and stale completion cannot resync it",False,"PFR-001,PFR-002,PFR-003"
 MAP-ebe54a58f556,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,115,reviewed-selector,PFR-003 a changed owner credential is immediate during cooldown and another Mac remains independent,False,"PFR-001,PFR-002,PFR-003"
 MAP-aa2b69d99bd9,L2,reviewed implementation,mobileapp/src/state/AppContext.pushSync.test.tsx,124,reviewed-selector,PFR-003 unmount invalidates pending callbacks and every retry timer,False,"PFR-001,PFR-002,PFR-003"
-MAP-b48734ad467c,L2,reviewed implementation,mobileapp/src/state/ChatAppearancePreference.test.tsx,22,reviewed-selector,CAR-002,False,CAR-002
+MAP-b48734ad467c,L2,reviewed implementation,mobileapp/src/state/ChatAppearancePreference.test.tsx,23,reviewed-selector,CAR-002,False,"CAR-002,ESN-004"
 MAP-114ecc94ce0f,L2,reviewed implementation,mobileapp/src/state/desktopReload.test.tsx,6,reviewed-selector,"CRX-002 external reload retains content, enforces parent deadline and retires old scope",False,CRX-002
 LEG-3f9ca980a593,L2,RN / mobile harness,mobileapp/src/trace/TraceModal.test.tsx,113,test,session name leads the heading; each expanded call opens its own fully wrapped input,False,legacy-not-retrospectively-reviewed
 LEG-d0e57172ba4f,L2,RN / mobile harness,mobileapp/src/trace/TraceModal.test.tsx,193,test,bulk disclosures survive streaming and programmatic scroll without reopening calls or turns,False,legacy-not-retrospectively-reviewed
@@ -1922,10 +1953,10 @@ LEG-e6e7b244f26a,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,43
 LEG-a2ee828f06f8,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,56,it,still slides when you dismiss it by the backdrop — there the motion IS the answer,False,legacy-not-retrospectively-reviewed
 LEG-9ebc3d2fb720,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,63,it,runs the chosen action only after the sheet has actually gone,False,legacy-not-retrospectively-reviewed
 LEG-8b9b6cbb1dad,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,76,it,slides again the next time it opens,False,legacy-not-retrospectively-reviewed
-MAP-a80d799158ea,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,41,reviewed-selector,Reduce Motion presents measured values without starting progress animation,False,MEX-004
-MAP-0539f7a138fa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,50,reviewed-selector,progress animation only targets the latest measured byte fraction,False,MEX-004
-MAP-424b86d74eaa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,21,reviewed-selector,thumbnail status names its file and keeps queued preparation and saving indeterminate,False,MEX-004
-MAP-b67f20be93e4,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,60,reviewed-selector,a failed thumbnail retries only on explicit action and respects send availability,False,MEX-004
+MAP-a80d799158ea,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,41,reviewed-selector,Reduce Motion presents measured values without starting progress animation,False,"MEX-004,MPU-004"
+MAP-0539f7a138fa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,50,reviewed-selector,progress animation only targets the latest measured byte fraction,False,"MEX-004,MPU-004"
+MAP-424b86d74eaa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,21,reviewed-selector,thumbnail status names its file and keeps queued preparation and saving indeterminate,False,"MEX-004,MPU-004"
+MAP-b67f20be93e4,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,60,reviewed-selector,a failed thumbnail retries only on explicit action and respects send availability,False,"MEX-004,MPU-004"
 MAP-ca6228d2bf6a,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test.tsx,15,reviewed-selector,CAR-001,False,CAR-001
 MAP-bc8cc6baa2e3,L2,reviewed implementation,mobileapp/src/ui/ChatEchoHandoff.test.tsx,9,reviewed-selector,CRX-004 %s confirmed echo keeps the same mounted bubble,False,CRX-004
 MAP-2641a502533a,L2,reviewed implementation,mobileapp/src/ui/ChatReceiptPresentation.test.tsx,20,reviewed-selector,CAR-003,False,CAR-003
@@ -1934,7 +1965,7 @@ LEG-067d2f8bfcb3,L2,RN / mobile harness,mobileapp/src/ui/ChatView.follow.test.ts
 LEG-dc47da40588f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.follow.test.tsx,89,test,the host revealing its chrome does not count as leaving the tail,False,legacy-not-retrospectively-reviewed
 LEG-a33ed9aea65f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,11,test.each(),chat collapse control clears the safe top %s and still toggles,True,legacy-not-retrospectively-reviewed
 LEG-16b8800ca466,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,56,test,out of full screen the collapse bar sits under the chrome and moves with it,False,legacy-not-retrospectively-reviewed
-LEG-11abce5bfe4f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,85,test,entering and leaving full screen keeps the transform array valid for Android Fabric,False,legacy-not-retrospectively-reviewed
+LEG-11abce5bfe4f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,87,test,entering and leaving full screen keeps the transform array valid for Android Fabric,False,legacy-not-retrospectively-reviewed
 LEG-da97057cf6cc,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,33,test,"draws the seam where a later session began, with its clock and command",False,legacy-not-retrospectively-reviewed
 LEG-9949b8acfc09,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,40,test,"offers the earlier session while the serve says one exists, and asks for it on tap",False,legacy-not-retrospectively-reviewed
 LEG-dadf2965627f,L2,RN / mobile harness,mobileapp/src/ui/ChatView.history.test.tsx,51,test,"draws the recorded acts between the turns, and folds a run",False,legacy-not-retrospectively-reviewed
@@ -2004,10 +2035,10 @@ LEG-a780c6bf8b23,L2,RN / mobile harness,mobileapp/src/ui/Composer.draft.test.tsx
 LEG-28f705f86458,L2,RN / mobile harness,mobileapp/src/ui/Composer.draft.test.tsx,198,test,switching Macs with the same pane discards the mounted box and never imports its draft,False,legacy-not-retrospectively-reviewed
 MAP-86d816cbc380,L2,RN / mobile harness,mobileapp/src/ui/Composer.draft.test.tsx,221,reviewed-selector,binding an empty session_id preserves unsent text and staged attachments and migrates stored drafts,False,CPH-005
 MAP-73a3325bdf6e,L2,RN / mobile harness,mobileapp/src/ui/Composer.draft.test.tsx,294,reviewed-selector,"mounting an untouched composer does not rewrite drafts, unmount flushes dirty text, and send clears stored draft immediately",False,CPH-005
-MAP-291296b7e5bc,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,44,reviewed-selector,batch photos stage in picker order and one edit replaces only its thumbnail,False,MEX-004
-MAP-88c2a76e87c4,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,68,reviewed-selector,cancelling or failing a later selection preserves caption and staged batch,False,MEX-004
-MAP-0e806a0076e7,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,80,reviewed-selector,a late picker result after unmount cannot stage or submit images,False,MEX-004
-MAP-948f3ef4f0e9,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,95,reviewed-selector,upload phases keep the batch and caption on failure until an explicit successful retry,False,MEX-004
+MAP-291296b7e5bc,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,44,reviewed-selector,batch photos stage in picker order and one edit replaces only its thumbnail,False,"MEX-004,MPU-001,MPU-002,MPU-004"
+MAP-88c2a76e87c4,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,68,reviewed-selector,cancelling or failing a later selection preserves caption and staged batch,False,"MEX-004,MPU-001,MPU-002,MPU-004"
+MAP-0e806a0076e7,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,80,reviewed-selector,a late picker result after unmount cannot stage or submit images,False,"MEX-004,MPU-001,MPU-002,MPU-004"
+MAP-948f3ef4f0e9,L2,reviewed implementation,mobileapp/src/ui/Composer.multiPhoto.test.tsx,95,reviewed-selector,upload phases keep the batch and caption on failure until an explicit successful retry,False,"MEX-004,MPU-001,MPU-002,MPU-004"
 MAP-514d6a154aac,L2,reviewed implementation,mobileapp/src/ui/Composer.photoSelection.test.tsx,38,reviewed-selector,pending photo reading blocks button Return and captured callbacks until all photos stage,False,"PPR-001,PPR-002,PPR-003"
 MAP-dac1fa753f4c,L2,reviewed implementation,mobileapp/src/ui/Composer.photoSelection.test.tsx,64,reviewed-selector,cancel error and rejection release photo reading while preserving the existing draft,False,"PPR-001,PPR-002,PPR-003"
 MAP-c0f8e3373076,L2,reviewed implementation,mobileapp/src/ui/Composer.photoSelection.test.tsx,81,reviewed-selector,a successful send removes only its snapshot and preserves a file returned during upload,False,"PPR-001,PPR-002,PPR-003"
@@ -2039,7 +2070,7 @@ LEG-f6cd838784d1,L2,RN / mobile harness,mobileapp/src/ui/ComposerKeys.test.tsx,9
 LEG-f57985c2680b,L2,RN / mobile harness,mobileapp/src/ui/ComposerKeys.test.tsx,110,test,"symbol keys have readable glyphs, 44pt targets and spoken labels",False,legacy-not-retrospectively-reviewed
 LEG-a649b68a0a4a,L2,RN / mobile harness,mobileapp/src/ui/ComposerKeys.test.tsx,125,test,a terminal key blocks even a text-send callback captured before the next render,False,legacy-not-retrospectively-reviewed
 LEG-582590149374,L2,RN / mobile harness,mobileapp/src/ui/ComposerKeys.test.tsx,144,test,draft send and expand controls expose actionable native semantics,False,legacy-not-retrospectively-reviewed
-MAP-2dadc610ad24,L2,reviewed implementation,mobileapp/src/ui/ConversationCopy.test.tsx,8,reviewed-selector,CRX-006 %s empty state is concise and its Terminal action works,False,CRX-006
+MAP-2dadc610ad24,L2,reviewed implementation,mobileapp/src/ui/ConversationCopy.test.tsx,8,reviewed-selector,CRX-006 %s empty state is concise and its Terminal action works,False,"CRX-006,NSC-001"
 MAP-3b3304b11ffa,L2,reviewed implementation,mobileapp/src/ui/ConversationReload.test.tsx,8,reviewed-selector,"CRX-001 %s reload is visible, busy and keeps messages",False,CRX-001
 LEG-7d0bd8dfcfd9,L2,RN / mobile harness,mobileapp/src/ui/CopyableText.fallback.test.tsx,9,test,an older binary without the native view keeps the original selectable Text,False,legacy-not-retrospectively-reviewed
 LEG-30e4d7819427,L2,RN / mobile harness,mobileapp/src/ui/CopyableText.test.tsx,20,test,"iOS block copy retains rich text and links, moving only outer layout to the menu wrapper",False,legacy-not-retrospectively-reviewed
@@ -2120,8 +2151,8 @@ LEG-fedf4b1b1e84,L2,RN / mobile harness,mobileapp/src/ui/MarkdownFold.test.tsx,1
 LEG-59a587268f25,L2,RN / mobile harness,mobileapp/src/ui/MarkdownFold.test.tsx,121,it,retains the opened pane when a new row is inserted before it,False,legacy-not-retrospectively-reviewed
 LEG-32b06a97e1b8,L2,RN / mobile harness,mobileapp/src/ui/MarkdownFold.test.tsx,131,it,reveals long status text within a field without dropping any text,False,legacy-not-retrospectively-reviewed
 MAP-70386de0653a,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.compat.test.tsx,8,reviewed-selector,MCE-004 preserves bare angles and decodes Markdown destination syntax once,False,MCE-004
-MAP-ea9a09cdf67e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,8,reviewed-selector,MCE-006 preserves raw query parameters and the paired file destination,False,"MCE-006,ENG-003"
-MAP-a90a965a020e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,8,reviewed-selector,MCE-006 preserves raw query parameters,False,"MCE-006,ENG-003"
+MAP-ea9a09cdf67e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,9,reviewed-selector,MCE-006 preserves raw query parameters and the paired file destination,False,"MCE-006,ENG-003,CUA-002,SPC-003"
+MAP-a90a965a020e,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalLinks.test.tsx,9,reviewed-selector,MCE-006 preserves raw query parameters,False,"MCE-006,ENG-003,CUA-002,SPC-003"
 MAP-253416f4c3f0,L2,reviewed implementation,mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx,8,reviewed-selector,MCE-007 requires strict external protocols before either opener,False,"MCE-007,ENG-003"
 LEG-17cea6d58228,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,39,it,wears no background under calmEmphasis — a page of prose filled with white chips,False,legacy-not-retrospectively-reviewed
 LEG-177e871affa2,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,45,it,"keeps its chip in chat, where a code span is rare and should stand out",False,legacy-not-retrospectively-reviewed
@@ -2139,12 +2170,6 @@ LEG-570d49e784eb,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,1
 LEG-8ddb135d5819,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,207,test.each(),emphasis preserves an actionable nested link: %s,True,legacy-not-retrospectively-reviewed
 LEG-22184a07bca3,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,215,test,"nested local links keep scoped file open, while code and unsafe URLs stay inert",False,legacy-not-retrospectively-reviewed
 MAP-7b7ea91cf1fc,L2,RN / mobile harness,mobileapp/src/ui/MarkdownView.test.tsx,192,reviewed-selector,MCE-001 angle-delimited document links open the exact filename,False,MCE-001
-LEG-43cadc3b96e0,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,4,it,returns null inside the dead zone,False,legacy-not-retrospectively-reviewed
-LEG-1ec9ebc183e8,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,10,it,maps the dominant horizontal axis past the threshold,False,legacy-not-retrospectively-reviewed
-LEG-1b9fae0acb02,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,15,it,maps the dominant vertical axis past the threshold,False,legacy-not-retrospectively-reviewed
-LEG-2284f6fca5bc,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,20,it,picks the larger axis on a diagonal,False,legacy-not-retrospectively-reviewed
-LEG-14f91bd9e586,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,25,it,honors a custom threshold,False,legacy-not-retrospectively-reviewed
-LEG-9ec137f5325a,L2,RN / mobile harness,mobileapp/src/ui/MoveKey.test.ts,30,it,registers once either axis clears the threshold (one axis still small),False,legacy-not-retrospectively-reviewed
 LEG-a9850cee0670,L2,RN / mobile harness,mobileapp/src/ui/NativeTerm.android.test.tsx,14,test,"Android terminal has one colored selectable paragraph, readable defaults and working links",False,legacy-not-retrospectively-reviewed
 LEG-bd863a2d262c,L2,RN / mobile harness,mobileapp/src/ui/NativeTerm.android.test.tsx,26,test,Android system selection holds the capture until its action mode ends,False,legacy-not-retrospectively-reviewed
 MAP-7301e6f19975,L2,reviewed implementation,mobileapp/src/ui/NativeTerm.history.test.tsx,23,reviewed-selector,history survives released gestures and polls beyond the thaw delay until an explicit live jump,False,MEX-002
@@ -2262,7 +2287,8 @@ LEG-8bd9311e3acc,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,62
 LEG-b54d4603046d,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,72,test,"words return only when a folded section makes ""that was all"" untrue",False,legacy-not-retrospectively-reviewed
 LEG-03b2aea64e81,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,94,it,mutes the rows and their section bars,False,legacy-not-retrospectively-reviewed
 LEG-c31b50e70ea2,L2,RN / mobile harness,mobileapp/src/ui/SectionList.test.tsx,98,it,leaves them alone while it is reachable,False,legacy-not-retrospectively-reviewed
-MAP-a69e5d06a0d4,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,8,reviewed-selector,"SFR-004 %s recovery is neutral, readable and exposes busy actions",False,SFR-004
+MAP-a69e5d06a0d4,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,8,reviewed-selector,"SFR-004 %s recovery is neutral, readable and exposes busy actions",False,"SFR-004,HTR-003"
+MAP-64ddf526c07d,L2,reviewed implementation,mobileapp/src/ui/SendFailedBar.recovery.test.tsx,31,reviewed-selector,HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals,False,"SFR-004,HTR-003"
 LEG-994f05553010,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,37,test,"a pane someone is typing in says so, and does not pretend an override exists",False,legacy-not-retrospectively-reviewed
 LEG-fc19fc399751,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,43,test,a session that is gone offers the way out rather than a retry that cannot work,False,legacy-not-retrospectively-reviewed
 LEG-7f7081eb354d,L2,RN / mobile harness,mobileapp/src/ui/SendFailedBar.test.tsx,54,test,a key the app chose and the server refuses shows nothing at all,False,legacy-not-retrospectively-reviewed
@@ -2605,17 +2631,17 @@ LEG-66d642b0f331,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,7
 LEG-f425ab356f03,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,78,it,offers the diff only where there is a repo,False,legacy-not-retrospectively-reviewed
 LEG-275bf38055e9,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,89,it,offers nothing that cannot be undone,False,legacy-not-retrospectively-reviewed
 LEG-44c99ec2882a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,100,it,names the pane the way every other surface does,False,legacy-not-retrospectively-reviewed
-LEG-6c9824c4082e,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,112,test,tapping the row is not an action,False,legacy-not-retrospectively-reviewed
-LEG-e780ae5fc0ef,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,119,test,a blocked session leads with answering it,False,legacy-not-retrospectively-reviewed
-LEG-5b9e0320c101,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,126,test,a session that is not blocked has nothing to answer,False,legacy-not-retrospectively-reviewed
-LEG-3eb20402de6a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,131,test,every session can be driven or handed to the supervisor,False,legacy-not-retrospectively-reviewed
-LEG-96ba01da3ff3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,137,test,"a sensed session offers none of the talking actions, and says why it cannot jump",False,legacy-not-retrospectively-reviewed
-LEG-0cf70d034141,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,146,test,the read-only actions come last,False,legacy-not-retrospectively-reviewed
-LEG-dab44716d9f2,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,157,test,jumping to it on the Mac is never buried,False,legacy-not-retrospectively-reviewed
-LEG-4a6ecd1359f3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,172,it,splits the list into its declared groups,False,legacy-not-retrospectively-reviewed
-LEG-64b90d3f9879,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,177,it,never reorders — the order encodes a decision of its own,False,legacy-not-retrospectively-reviewed
-LEG-c92d2410f9e8,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,184,it,does not merge two runs of the same group that are apart,False,legacy-not-retrospectively-reviewed
-LEG-efb8f2e0a86f,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,191,it,has nothing to group when there is nothing,False,legacy-not-retrospectively-reviewed
+LEG-6c9824c4082e,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,107,test,tapping the row is not an action,False,legacy-not-retrospectively-reviewed
+LEG-e780ae5fc0ef,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,114,test,a blocked session leads with answering it,False,legacy-not-retrospectively-reviewed
+LEG-5b9e0320c101,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,121,test,a session that is not blocked has nothing to answer,False,legacy-not-retrospectively-reviewed
+LEG-3eb20402de6a,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,126,test,every session can be driven or handed to the supervisor,False,legacy-not-retrospectively-reviewed
+LEG-96ba01da3ff3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,132,test,"a sensed session offers none of the talking actions, and says why it cannot jump",False,legacy-not-retrospectively-reviewed
+LEG-0cf70d034141,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,141,test,the read-only actions come last,False,legacy-not-retrospectively-reviewed
+LEG-dab44716d9f2,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,152,test,jumping to it on the Mac is never buried,False,legacy-not-retrospectively-reviewed
+LEG-4a6ecd1359f3,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,167,it,splits the list into its declared groups,False,legacy-not-retrospectively-reviewed
+LEG-64b90d3f9879,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,172,it,never reorders — the order encodes a decision of its own,False,legacy-not-retrospectively-reviewed
+LEG-c92d2410f9e8,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,179,it,does not merge two runs of the same group that are apart,False,legacy-not-retrospectively-reviewed
+LEG-efb8f2e0a86f,L2,RN / mobile harness,mobileapp/src/ui/rowSheetModel.test.ts,186,it,has nothing to group when there is nothing,False,legacy-not-retrospectively-reviewed
 LEG-6344e7ef51db,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,14,test.each(),%s,True,legacy-not-retrospectively-reviewed
 LEG-10e6c745cf1c,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,20,test,"the draft case names the cause and offers no override, because there is none",False,legacy-not-retrospectively-reviewed
 LEG-5de7bad6281d,L2,RN / mobile harness,mobileapp/src/ui/sendFailure.test.ts,32,test,"a pane that is asking says to answer it, and offers no retry that cannot get past it",False,legacy-not-retrospectively-reviewed
@@ -2786,10 +2812,11 @@ LEG-aab5aceea630,L2,RN / mobile harness,mobileapp/src/ui/useModalDismiss.test.ts
 MAP-5ecd0bde4943,L2,reviewed implementation,mobileapp/src/ui/useSendRecovery.test.tsx,10,reviewed-selector,"SFR-005 retry is synchronous, keeps its record visible and cannot replay a settled action",False,SFR-005
 MAP-08699e656120,L2,reviewed implementation,mobileapp/src/ui/useSendRecovery.test.tsx,26,reviewed-selector,SFR-005 edits once and captured actions cannot cross a changed client or ABA scope,False,SFR-005
 LEG-18bbe205ead8,L2,Worker,relay-worker/src/fcm.test.ts,8,test,`FCM contract: ${row.name}`,True,legacy-not-retrospectively-reviewed
-LEG-71aba9531bf9,L2,Worker,relay-worker/src/fcm.test.ts,9,test,"Android never falls through to APNs, including missing FCM config",False,legacy-not-retrospectively-reviewed
-LEG-d69d7e5c069d,L2,Worker,relay-worker/src/fcm.test.ts,20,test,"unsupported activities, oversized bodies and malformed credentials fail closed",False,legacy-not-retrospectively-reviewed
-LEG-5337b4735cca,L2,Worker,relay-worker/src/fcm.test.ts,47,test,"FCM signs scoped RS256 assertions, caches OAuth and normalizes revoked tokens",False,legacy-not-retrospectively-reviewed
-MAP-dd004a40f53a,L2,Worker,relay-worker/src/fcm.test.ts,26,reviewed-selector,client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502,False,WKH-003
+LEG-71aba9531bf9,L2,Worker,relay-worker/src/fcm.test.ts,34,test,"Android never falls through to APNs, including missing FCM config",False,legacy-not-retrospectively-reviewed
+LEG-d69d7e5c069d,L2,Worker,relay-worker/src/fcm.test.ts,45,test,"unsupported activities, oversized bodies and malformed credentials fail closed",False,legacy-not-retrospectively-reviewed
+LEG-5337b4735cca,L2,Worker,relay-worker/src/fcm.test.ts,72,test,"FCM signs scoped RS256 assertions, caches OAuth and normalizes revoked tokens",False,legacy-not-retrospectively-reviewed
+MAP-dd004a40f53a,L2,Worker,relay-worker/src/fcm.test.ts,51,reviewed-selector,client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502,False,"WKH-003,LAN-001"
+MAP-9a1490022c80,L2,Worker,relay-worker/src/fcm.test.ts,9,reviewed-selector,"LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata",False,"WKH-003,LAN-001"
 LEG-b0f696691fdf,L2,Worker,relay-worker/src/index.test.ts,18,test,waiting alert → quick-reply category + mutable-content + routing fields,False,legacy-not-retrospectively-reviewed
 LEG-5e51c3095d37,L2,Worker,relay-worker/src/index.test.ts,42,test,non-waiting alert (done) → NO quick-reply category,False,legacy-not-retrospectively-reviewed
 LEG-5c4318bf80af,L2,Worker,relay-worker/src/index.test.ts,49,test,"silent badge-sync → content-available only, background priority, no alert",False,legacy-not-retrospectively-reviewed
@@ -2797,25 +2824,29 @@ LEG-e97ff79fc330,L2,Worker,relay-worker/src/index.test.ts,64,test,badge rides al
 LEG-640cea680e02,L2,Worker,relay-worker/src/index.test.ts,69,test,empty optionals default cleanly (no undefined leaks in the wire body),False,legacy-not-retrospectively-reviewed
 LEG-14d8300f2e11,L2,Worker,relay-worker/src/index.test.ts,79,test,live activity → timestamp + event + content-state + stale-date,False,legacy-not-retrospectively-reviewed
 LEG-4069af73c90d,L2,Worker,relay-worker/src/index.test.ts,92,test,live activity without a stale-date omits the key (no undefined leak),False,legacy-not-retrospectively-reviewed
-LEG-27fc550de261,L2,Worker,relay-worker/src/index.test.ts,133,test,relay rejects missing configuration and oversized or invalid objects before provider work,False,legacy-not-retrospectively-reviewed
-MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,151,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,WKH-003
-MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,203,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,WKH-003
-MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,238,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,WKH-003
+LEG-27fc550de261,L2,Worker,relay-worker/src/index.test.ts,155,test,relay rejects missing configuration and oversized or invalid objects before provider work,False,legacy-not-retrospectively-reviewed
+MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,173,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,"WKH-003,LAN-001"
+MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,225,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,"WKH-003,LAN-001"
+MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,260,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,"WKH-003,LAN-001"
+MAP-5c97d57199a5,L2,Worker,relay-worker/src/index.test.ts,98,reviewed-selector,"LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",False,"WKH-003,LAN-001"
 LEG-dfdc728c020a,L2,Go core / CLI / server,relay/apns_contract_test.go,53,Test,TestGoRelayRetiresAPNSGoneThroughRealClient,False,legacy-not-retrospectively-reviewed
 LEG-34dbe5bdf8e7,L2,Go core / CLI / server,relay/apns_contract_test.go,73,Test,TestAPNSLiveActivityUsesDedicatedWireType,False,legacy-not-retrospectively-reviewed
-MAP-901ee22b4503,L2,Go core / CLI / server,relay/apns_contract_test.go,106,reviewed-selector,TestAPNSContractRejectsNonHexTokensBeforeGateway,False,WKH-004
+MAP-901ee22b4503,L2,Go core / CLI / server,relay/apns_contract_test.go,106,reviewed-selector,TestAPNSContractRejectsNonHexTokensBeforeGateway,False,"WKH-004,LAN-001"
+MAP-ddf6a83b68b6,L2,Go core / CLI / server,relay/apns_contract_test.go,128,reviewed-selector,TestLAN001_APNSLiveActivityAndAlertExtensions,False,"WKH-004,LAN-001"
 LEG-8d579de9557c,L2,Go core / CLI / server,relay/body_bounds_test.go,10,Test,TestRelayMissingCredentialFailsClosedWithHealthAvailable,False,legacy-not-retrospectively-reviewed
 LEG-0b084245d668,L2,Go core / CLI / server,relay/body_bounds_test.go,22,Test,TestRelayRejectsLargeOrTrailingBodyBeforeProvider,False,legacy-not-retrospectively-reviewed
 LEG-5e09c8438ca5,L2,Go core / CLI / server,relay/body_bounds_test.go,35,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-b08be47a801f,L2,Go core / CLI / server,relay/body_bounds_test.go,55,Test,TestRelayAuthenticatesBeforeOpeningBody,False,legacy-not-retrospectively-reviewed
 MAP-944094bdd521,L2,Go core / CLI / server,relay/body_bounds_test.go,64,reviewed-selector,TestRelayRootEndpointSharesBodyAndAuthBounds,False,WKH-004
 LEG-c70164e9d22d,L2,Go core / CLI / server,relay/fcm_test.go,50,Test,TestFCMOAuthAndDelivery,False,legacy-not-retrospectively-reviewed
-MAP-616851bd596c,L2,Go core / CLI / server,relay/fcm_test.go,139,reviewed-selector,TestRelayFCMHandlerValidationAndUnconfiguredParity,False,WKH-004
+MAP-616851bd596c,L2,Go core / CLI / server,relay/fcm_test.go,139,reviewed-selector,TestRelayFCMHandlerValidationAndUnconfiguredParity,False,"WKH-004,LAN-001"
+MAP-d73d615566a3,L2,Go core / CLI / server,relay/fcm_test.go,168,reviewed-selector,TestLAN001_FCMCollapseKeyAndRichMetadata,False,"WKH-004,LAN-001"
 LEG-e04c0b1b373e,L2,Go core / CLI / server,relay/relay_test.go,49,Test,TestRelayPush,False,legacy-not-retrospectively-reviewed
 LEG-830df1204b31,L2,Go core / CLI / server,relay/relay_test.go,131,Test,TestAPNSPush,False,legacy-not-retrospectively-reviewed
 LEG-3adbdca9096b,L2,Go core / CLI / server,relay/relay_test.go,161,Test,TestAPNSSilentBadge,False,legacy-not-retrospectively-reviewed
 LEG-72ab23403100,L2,Go core / CLI / server,relay/relay_test.go,197,Test,TestAPNSPushError,False,legacy-not-retrospectively-reviewed
 MAP-69f30d171c6b,L2,Go core / CLI / server,relay/relay_test.go,211,reviewed-selector,TestRelayParityAndAPNSTokenValidation,False,WKH-004
+MAP-cc2d322ce6d4,L2,CI / tooling,scripts/mac_widget_test.py,49,reviewed-selector,test_macs001_build_script_auto_detects_developer_id_outside_ci,False,MACS-001
 MAP-2a8e1df3263e,L2,reviewed implementation,tests/contracts/http-contract.cjs,5,reviewed-selector,async function observe,False,CT-HTTP
 MAP-c856d62bb0c7,L2,reviewed implementation,tests/contracts/http-contract.cjs,36,reviewed-selector,function verify,False,CT-HTTP
 MAP-aeaadc032b3b,L2,reviewed implementation,tests/contracts/http-contract.json,307,reviewed-selector,"""hq-overview""",False,"HGD-007,HITL-008"

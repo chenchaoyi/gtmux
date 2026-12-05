@@ -1,0 +1,36 @@
+{
+  "id": "new-session-chat-empty-state",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation (requested by user after opening a freshly launched agy session in Chat)",
+    "date": "2026-12-05",
+    "decision": "Distinguish a newly started / unlinked 0-turn session (HTTP 409 conversation-unassociated with turns.length === 0) from genuine read errors and mid-conversation association drops across Mobile ChatView and Web Chat (focused + workbench tile). Present calm, honest, actionable onboarding copy instead of an alarming load failure while still refusing to claim a verified empty log.",
+    "notes": "Preserves CAS003/PBI-001 server 409 semantics, CAS004/CAS005 mid-conversation association banners, and genuine 503/network error cards. Updates LRE-002 Web browser test for the calm 0-turn unassociated state."
+  },
+  "cases": [
+    {
+      "id": "NSC-001",
+      "layer": "L1",
+      "description": "Mobile ChatView distinguishes genuine load failures from 0-turn unlinked fresh sessions (writable, read-only, retry-after-empty, and awaiting first pendingPrompt) without claiming verified empty history",
+      "setup": "Jest test in mobileapp/src/ui/ConversationCopy.test.tsx rendering ChatView in both en and zh across genuine failed (without associationFailed), 0-turn failed+associationFailed (writable and readOnly), retryFailed on unlinked fresh session, and pendingPrompt in-flight on unlinked fresh session.",
+      "action": "Mount and update ChatView across each state and inspect rendered text and action buttons.",
+      "expected": "Genuine read failure keeps 'Could not load conversation' / '\u6682\u65f6\u65e0\u6cd5\u8f7d\u5165\u5bf9\u8bdd'; 0-turn unlinked fresh session shows calm 'No conversation record linked yet' / '\u5c1a\u672a\u8bfb\u53d6\u5230\u5bf9\u8bdd\u8bb0\u5f55' with Refresh + View Terminal (and never claims 'No messages yet' / '\u6682\u65e0\u5bf9\u8bdd' or 'Could not load'); pendingPrompt shows waiting-for-first-record status instead of an error card.",
+      "planned_files": [
+        "mobileapp/src/ui/ConversationCopy.test.tsx"
+      ]
+    },
+    {
+      "id": "NSC-002",
+      "layer": "L1",
+      "description": "Web Chat (focused, workbench tile, and rendered LRE-002 flow) shows calm non-error guidance with Refresh and View Terminal for 0-turn 409 conversation-unassociated sessions while keeping mid-conversation CAS004 and genuine failure banners intact",
+      "setup": "Node test in internal/server/web/app.test.cjs and Playwright test in tests/web/live-history-boundaries.test.cjs simulating a 0-turn session returning HTTP 409 conversation-unassociated.",
+      "action": "Poll transcript on a 0-turn pane returning 409 conversation-unassociated, then verify rendered text, button actions, and recovery once turns arrive.",
+      "expected": "0-turn unlinked session shows calm guidance ('No conversation record linked yet' / '\u5c1a\u672a\u8bfb\u53d6\u5230\u5bf9\u8bdd\u8bb0\u5f55') with Refresh and View Terminal instead of plumbing error jargon, never claims verified empty history, and clears once the first turn arrives.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs",
+        "tests/web/live-history-boundaries.test.cjs"
+      ]
+    }
+  ],
+  "seal": "68e4122af2baece1ce2034c9562f6a005cc6bf7954cffe92bb533ddb4044902a"
+}

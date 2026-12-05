@@ -15,6 +15,7 @@ GitHub account; ordinary PR tests do not use the protected delivery environment.
 | Menu-bar Swift source/tests | Policy/docs + Swift build/tests |
 | Embedded Web assets or browser tests | Policy/docs + complete Go + Web logic/browser |
 | Proven Jest-only `mobileapp/src/**/*.test.ts(x)` excluded by the pinned Metro resolver | Policy/docs + complete RN + Web; unavailable proof retains native checks |
+| Proven release-prep metadata only (`version.ts`, generated `releaseNotes.ts`, `MARKETING_VERSION`-only `project.pbxproj`, `android.json`, `.srchash`, `.txt` notes) | Policy/docs + RN typecheck/lint/Jest; any unverified diff or non-version Xcode edit fails closed to native + emulator checks |
 | Other phone/iPad JS/TS source/tests | Policy/docs + RN typecheck/lint/Jest + Web + unsigned iOS build + Android QA/native + phone/tablet emulator |
 | iOS Swift/Objective-C source | Policy/docs + RN + unsigned iOS build |
 | Push relay TS source/tests | Policy/docs + relay + complete Go + RN + Android QA/native + phone/tablet emulator |

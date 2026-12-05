@@ -91,7 +91,7 @@ export function DiagScreen({navigation}: any) {
       : `${stats.count} entr${stats.count === 1 ? 'y' : 'ies'} · ${kb} KB. Stored on this device; shared only when you choose.`;
 
   return (
-    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
       <ContentColumn>
         <View style={styles.header}>
           <TouchableOpacity
@@ -170,7 +170,7 @@ export function DiagScreen({navigation}: any) {
             <View style={styles.actions}>
               <View style={styles.actionRow}>
                 <Action
-                  label={copied ? (zh ? '已拷贝' : 'Copied') : zh ? `拷贝全部 ${stats.count} 条` : `Copy all ${stats.count}`}
+                  label={copied ? (zh ? '已复制' : 'Copied') : zh ? `复制全部 ${stats.count} 条` : `Copy all ${stats.count}`}
                   pal={pal}
                   onPress={copyAll}
                 />

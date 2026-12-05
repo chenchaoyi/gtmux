@@ -34,13 +34,31 @@ func attribute(procs []proc, panePIDs map[string]int, cfg config) (map[string]Ag
 		}
 		var rssKB int
 		var cpu float64
+		var procCount int
+		var topProc proc
+		var hasTop bool
 		walk(root, children, byPID, func(p proc) {
 			owned[p.pid] = true
 			rssKB += p.rssKB
 			cpu += p.cpu
+			procCount++
+			if !hasTop || p.rssKB > topProc.rssKB ||
+				(p.rssKB == topProc.rssKB && (p.cpu > topProc.cpu || (p.cpu == topProc.cpu && p.pid < topProc.pid))) {
+				topProc = p
+				hasTop = true
+			}
 		})
 		if rssKB > 0 || cpu > 0 {
-			agents[pane] = AgentUse{RSSMB: rssKB / 1024, CPU: round1(cpu)}
+			use := AgentUse{
+				RSSMB: rssKB / 1024,
+				CPU:   round1(cpu),
+				Procs: procCount,
+			}
+			if hasTop && validComm(topProc.comm) {
+				use.TopCmd = shortCmdName(topProc.comm)
+				use.TopRSSMB = topProc.rssKB / 1024
+			}
+			agents[pane] = use
 		}
 	}
 
@@ -83,6 +101,16 @@ func attribute(procs []proc, panePIDs map[string]int, cfg config) (map[string]Ag
 	}
 	sortOrphansByRSS(orphans)
 	return agents, orphans
+}
+
+// shortCmdName extracts only the executable basename (never CLI arguments) so
+// top_cmd stays compact and never leaks command-line secrets or paths.
+func shortCmdName(comm string) string {
+	fields := strings.Fields(comm)
+	if len(fields) == 0 {
+		return ""
+	}
+	return strings.TrimPrefix(baseComm(fields[0]), "-")
 }
 
 // isAgentProcess reports whether comm looks like a coding-agent process (Claude

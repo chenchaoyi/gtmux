@@ -27,7 +27,10 @@ export function KeyCommandBridge({navRef}: {navRef?: any} = {}) {
   const {agents, isGuest} = useAgents();
   const {lang} = useApp();
   const {mode, selection, cursor, setCursor, select} = useWorkspace();
-  // Refs so the handler is stable and always reads the current roster / selection.
+  // Refs so the handler is stable and always reads the current roster / selection
+  // without tearing down and recreating NativeEventEmitter on every SSE agent update.
+  const agentsRef = useRef<Agent[]>(agents);
+  agentsRef.current = agents;
   const rowsRef = useRef<Agent[]>([]);
   rowsRef.current = orderedRows(agents, isGuest);
   const stateRef = useRef({mode, selection, cursor});
@@ -64,7 +67,7 @@ export function KeyCommandBridge({navRef}: {navRef?: any} = {}) {
         return;
       }
       if (id === 'open.hq') {
-        const hq = agents.find(a => a.role === 'supervisor');
+        const hq = agentsRef.current.find(a => a.role === 'supervisor');
         if (hq) select({kind: 'hq', agent: hq});
         return;
       }
@@ -89,7 +92,7 @@ export function KeyCommandBridge({navRef}: {navRef?: any} = {}) {
       }
       KeyBus.emit(id);
     },
-    [agents, navRef, select, setCursor],
+    [navRef, select, setCursor],
   );
   useKeyCommands(lang, onCommand);
   // A cursor pointing at a row that left the roster is stale: drop it.

@@ -899,3 +899,30 @@ When a tmux pane settles to idle with `turn-outcome == "error"`, the radar SHALL
 #### Scenario: Antigravity StopFailure without transcript error surfaces as errored idle
 - **WHEN** `gtmux hook --agent agy Stop` receives `terminationReason: "ERROR"` with a transport 404 summary not written to `transcript.jsonl`
 - **THEN** `turn-outcome/<pane>` records `"error"`, `turn-error/<pane>` stores the clamped error summary, and `GatherAgents` reports `status: "idle"`, `error: true`, `error_text` populated, and `latest: false`
+
+### Requirement: Preserve Antigravity parallel subagent background state
+The system SHALL track in-flight parallel subagents and background commands via additive `bg_items` (`kind`, `label`, `detail`) alongside `bg`, `bg_count`, and `bg_text`. Antigravity screen reconciliation SHALL recognize both `N task(s) · /tasks` and `N subagent(s)` (including narrow soft wraps) plus live `● Agent(...)` banners, and SHALL NOT clear background markers while subagents remain active.
+
+#### Scenario: Antigravity idle pane has running subagents on screen
+- **WHEN** an Antigravity pane is `idle` showing `? for shortcuts` alongside `3 subagent(s)` (including narrow-viewport soft wraps such as `3 subage\nnt(s)`) and `● Agent(...)` status lines
+- **THEN** radar preserves `bg: true`, reports `bg_count: 3`, populates `bg_items` with each subagent's role and detail, and does not clear the background marker
+
+#### Scenario: Idle session with background work uses an amber background badge
+- **WHEN** Mobile, macOS menubar, or Web renders a `StatusBadge` for a session with `status: "idle"`, `bg: true`, and `error: false`
+- **THEN** the badge renders an amber background-running hourglass mark rather than a green finished checkmark
+
+#### Scenario: Stop with in-flight background work suppresses premature done alert
+- **WHEN** a session settles into `idle` with `bg: true` (`bg_count > 0`)
+- **THEN** hook desktop notifications and server push completion alerts withhold the `"done"` notification until background work finishes
+
+### Requirement: Isolate pane conversation bindings, markers, and titles across agent switches
+Live pane read endpoints, hook ownership rules, and radar classification SHALL verify that stored `resume` records, launchers, per-pane markers (`usagewarn`, `bg`, `turn-error`), and leftover `pane_title` glyphs belong to the pane's current live agent. Switching agents on a reused tmux locator SHALL never serve the prior agent's transcript, participant profile, launcher, or idle glyph classification.
+
+#### Scenario: Newly started Antigravity pane in a locator previously used by Claude Code
+- **WHEN** `Diting:0.0` holds a stale `resume` record with `agent: "claude"` and a fresh `agy` process starts in that pane
+- **THEN** `/api/transcript` and `/api/participant-profile` refuse the mismatched Claude record (`ErrConversationUnassociated` / `ErrUnverified`) instead of leaking Claude's conversation
+- **AND** `ownsPane` allows Antigravity to displace the Claude record without inheriting Claude's launcher
+
+#### Scenario: Stale Claude title does not override a newly launched agent in radar
+- **WHEN** a pane has leftover `pane_title: "✳ Old Claude task"` or `"⠋ Claude Code"` while running `agy` or `codex`
+- **THEN** radar identifies the live agent from the process command/subtree and does not apply Claude's `✳` idle marker to a non-Claude agent

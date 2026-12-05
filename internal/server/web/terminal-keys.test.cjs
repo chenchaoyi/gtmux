@@ -191,3 +191,52 @@ test('UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages 
     }
   }
 });
+
+test('HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes', async () => {
+  dom();
+  const sent = [];
+  const current = cap();
+  const keyboard = create({
+    zh: false,
+    getId: () => '%33',
+    canInput: () => true,
+    request: async () => ({ok: true, json: async () => current}),
+    send: async (id, body) => {sent.push({id, body}); return {ok: true, json: async () => ({})};},
+    echo: () => {},
+  });
+  document.body.appendChild(keyboard.button);
+  try {
+    await keyboard.refresh();
+    keyboard.digit(0);
+    await flush();
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].body.key_event, {key: '0', modifiers: []});
+    assert.equal('enter' in sent[0].body, false);
+  } finally {
+    keyboard.dispose();
+    delete global.document;
+  }
+
+  dom();
+  const legacySent = [];
+  const legacyKb = create({
+    zh: false,
+    getId: () => '%34',
+    canInput: () => true,
+    request: async () => ({ok: false}),
+    send: async (id, body) => {legacySent.push({id, body}); return {ok: true, json: async () => ({})};},
+    echo: () => {},
+  });
+  document.body.appendChild(legacyKb.button);
+  try {
+    await legacyKb.refresh();
+    legacyKb.digit(0);
+    await flush();
+    assert.equal(legacySent.length, 1);
+    assert.equal(legacySent[0].body.text, '0');
+    assert.equal('enter' in legacySent[0].body, false);
+  } finally {
+    legacyKb.dispose();
+    delete global.document;
+  }
+});

@@ -4,9 +4,9 @@
 // item intentionally replaces the reader; resizing, folding, or unfolding does not.
 // This file must never grow a list, banner, or header of its own — `shellDrift.test.ts` guards it.
 
-import React, {useContext, useEffect, useRef, useState} from 'react';
-import {BackHandler, StyleSheet, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {BackHandler, PanResponder, StyleSheet, View} from 'react-native';
+import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {agentId, paneRowToAgent, sameAgent} from '../api/types';
@@ -28,6 +28,22 @@ import {DemoChrome, RadarPanel} from './RadarPanel';
 import {RadarReadState} from './RadarReadState';
 
 const SIDEBAR_KEY = 'workspace.sidebarHidden';
+export const EDGE_BACK_ZONE_PX = 28;
+export const EDGE_BACK_COMMIT_DX = 64;
+export const EDGE_BACK_COMMIT_VX = 0.45;
+
+export function shouldTriggerEdgeBackGesture(
+  x0: number,
+  dx: number,
+  dy: number,
+  enabled: boolean,
+): boolean {
+  return enabled && x0 <= EDGE_BACK_ZONE_PX && dx > 14 && dx > Math.abs(dy) * 1.5;
+}
+
+export function shouldCommitEdgeBackGesture(dx: number, vx: number): boolean {
+  return dx >= EDGE_BACK_COMMIT_DX || (dx >= 28 && vx >= EDGE_BACK_COMMIT_VX);
+}
 
 export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const {agents, read, conn, isGuest, shareStale, refresh} = useAgents();
@@ -40,6 +56,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const {mode, selection, selectionRevision, initialize, select} = useWorkspace();
   const regular = mode === 'regular';
   const {width} = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const posture = useDevicePosture();
 
   const [showList, setShowList] = useState(!regular);
@@ -108,7 +125,22 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const effectiveHidden = hidden || detailFullscreen || detailDuoWorkbench;
   const onShowSidebar = regular && hidden && !detailFullscreen && !detailDuoWorkbench ? () => setSidebar(false) : undefined;
   const onCompactBack = regular ? undefined : () => setShowList(true);
-  const sidebarGeo = duoSplitSidebarGeometry(posture, sidebarWidth(width));
+  const edgeBackEnabled = useRef(false);
+  edgeBackEnabled.current = !regular && !showList && !!selection && !detailFullscreen;
+  const edgeBackResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_evt, g) =>
+          shouldTriggerEdgeBackGesture(g.x0, g.dx, g.dy, edgeBackEnabled.current),
+        onPanResponderRelease: (_evt, g) => {
+          if (edgeBackEnabled.current && shouldCommitEdgeBackGesture(g.dx, g.vx)) {
+            setShowList(true);
+          }
+        },
+      }),
+    [],
+  );
+  const sidebarGeo = duoSplitSidebarGeometry(posture, sidebarWidth(width), insets.left);
   let hasMainHeader = false;
 
   let main: React.ReactNode;
@@ -221,7 +253,8 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
         <SafeAreaView
           testID="workspace-reader"
           edges={regular && !detailFullscreen ? ['top'] : []}
-          style={[styles.main, !regular && showList && styles.hidden]}>
+          style={[styles.main, !regular && showList && styles.hidden]}
+          {...edgeBackResponder.panHandlers}>
           {main}
           {onShowSidebar && !hasMainHeader && (
             <HoverPressable

@@ -11,6 +11,116 @@
 import {decodeHTML, decodeHTMLStrict} from 'entities/lib/decode.js';
 
 const EXTERNAL_LINK = /^(https?:\/\/|mailto:)/i;
+const BARE_URL_TRAILING_PUNCT = /[.,;:!?'，。；：！？、）】》」』]+$/;
+const BARE_URL_PREV_SCHEME = /[A-Za-z0-9+.:/@-]/;
+
+function trimBalancedUrlTrailing(raw: string): string {
+  let s = raw;
+  while (s.length > 0) {
+    const last = s[s.length - 1];
+    if (last === ')' && (s.match(/\(/g) ?? []).length < (s.match(/\)/g) ?? []).length) {
+      s = s.slice(0, -1);
+      continue;
+    }
+    if (last === ']' && (s.match(/\[/g) ?? []).length < (s.match(/\]/g) ?? []).length) {
+      s = s.slice(0, -1);
+      continue;
+    }
+    if (last === '}' && (s.match(/\{/g) ?? []).length < (s.match(/\}/g) ?? []).length) {
+      s = s.slice(0, -1);
+      continue;
+    }
+    if (BARE_URL_TRAILING_PUNCT.test(last)) {
+      s = s.slice(0, -1);
+      continue;
+    }
+    break;
+  }
+  return s;
+}
+
+function isValidDomainLabels(host: string, requireMultiLabel: boolean): boolean {
+  const labels = host.split('.');
+  if (requireMultiLabel && labels.length < 2) return false;
+  for (const label of labels) {
+    if (!label || label.startsWith('-') || label.endsWith('-') || label.startsWith('_') || label.endsWith('_')) {
+      return false;
+    }
+    if (!/^[\p{L}\p{N}_-]+$/u.test(label) || !/[\p{L}\p{N}]/u.test(label)) {
+      return false;
+    }
+  }
+  if (labels.length >= 2) {
+    const tld = labels[labels.length - 1];
+    if (tld.length < 2 || !/\p{L}/u.test(tld)) return false;
+  }
+  return true;
+}
+
+function isValidHttpDestination(raw: string): boolean {
+  if (!raw || raw.length > 4096 || !/^https?:\/\//i.test(raw) || /[\s<>`\u0000-\u001f\u007f]/.test(raw)) {
+    return false;
+  }
+  const rest = raw.replace(/^https?:\/\//i, '');
+  const cut = rest.search(/[/?#]/);
+  const authority = cut >= 0 ? rest.slice(0, cut) : rest;
+  if (!authority || authority.includes('@')) return false;
+  const v6 = /^\[([0-9a-fA-F:]+)\](?::(\d{1,5}))?$/.exec(authority);
+  if (v6) {
+    if (!v6[1].includes(':')) return false;
+    if (v6[2] !== undefined) {
+      const port = Number(v6[2]);
+      if (!Number.isSafeInteger(port) || port < 1 || port > 65535) return false;
+    }
+    return true;
+  }
+  const hostPort = /^([^:]+)(?::(\d{1,5}))?$/.exec(authority);
+  if (!hostPort) return false;
+  const host = hostPort[1];
+  const hasPort = hostPort[2] !== undefined;
+  if (hasPort) {
+    const port = Number(hostPort[2]);
+    if (!Number.isSafeInteger(port) || port < 1 || port > 65535) return false;
+  }
+  if (host.toLowerCase() === 'localhost') return true;
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) {
+    return host.split('.').every(part => Number(part) <= 255);
+  }
+  return isValidDomainLabels(host, !hasPort);
+}
+
+function isValidMailtoAutolink(raw: string): boolean {
+  if (!raw || raw.length > 4096 || /[\s<>`\u0000-\u001f\u007f]/.test(raw)) return false;
+  const m = /^mailto:([^\s<>@?#/]+)@([^\s<>@?#/]+)(?:\?[^\s<>]*)?$/i.exec(raw);
+  if (!m) return false;
+  const domain = m[2];
+  return domain.toLowerCase() === 'localhost' || isValidDomainLabels(domain, true);
+}
+
+function findAngleAutolink(s: string): {idx: number; len: number; href: string} | null {
+  const re = /<(https?:\/\/[^\s<>`\u0000-\u001f\u007f]+|mailto:[^\s<>`\u0000-\u001f\u007f]+)>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s)) !== null) {
+    const inner = m[1];
+    if (isValidHttpDestination(inner) || isValidMailtoAutolink(inner)) {
+      return {idx: m.index, len: m[0].length, href: inner};
+    }
+  }
+  return null;
+}
+
+function findBareHttpUrl(s: string): {idx: number; len: number; href: string} | null {
+  const re = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(s)) !== null) {
+    if (m.index > 0 && BARE_URL_PREV_SCHEME.test(s[m.index - 1])) continue;
+    const trimmed = trimBalancedUrlTrailing(m[0]);
+    if (isValidHttpDestination(trimmed)) {
+      return {idx: m.index, len: trimmed.length, href: trimmed};
+    }
+  }
+  return null;
+}
 
 export type Inline =
   | {t: 'text'; s: string}
@@ -79,7 +189,8 @@ function codeSpan(s: string): {idx: number; len: number; s: string} | null {
 
 // parseInline splits a line of text into styled spans. It repeatedly finds the
 // LEFTMOST match among the patterns, emitting the plain text before it.
-export function parseInline(s: string): Inline[] {
+export function parseInline(s: string, options?: {allowAutolinks?: boolean}): Inline[] {
+  const allowAutolinks = options?.allowAutolinks !== false;
   const out: Inline[] = [];
   let rest = s;
   while (rest.length > 0) {
@@ -100,6 +211,12 @@ export function parseInline(s: string): Inline[] {
         if (!EXTERNAL_LINK.test(href)) href = '';
       }
       consider(m.index, m[0].length, {t: 'link', s: m[1], href});
+    }
+    if (allowAutolinks) {
+      const angle = findAngleAutolink(rest);
+      if (angle) consider(angle.idx, angle.len, {t: 'link', s: angle.href, href: angle.href});
+      const bare = findBareHttpUrl(rest);
+      if (bare) consider(bare.idx, bare.len, {t: 'link', s: bare.href, href: bare.href});
     }
     if ((m = /\*\*([^*]+)\*\*/.exec(rest))) consider(m.index, m[0].length, {t: 'b', s: m[1]});
     if ((m = /\*([^*\n]+)\*/.exec(rest))) consider(m.index, m[0].length, {t: 'i', s: m[1]});

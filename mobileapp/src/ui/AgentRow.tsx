@@ -52,7 +52,10 @@ export function AgentRow({
 
   // Line 1 (task) is clamped to one line for density; the long-press sheet is where
   // the clamped text becomes reachable.
-  const bgLabel = (lang === 'zh' ? '后台运行中' : 'in the background');
+  const allSubagents = !!(agent.bg_items && agent.bg_items.length > 0 && agent.bg_items.every(i => i.kind === 'subagent'));
+  const bgLabel = allSubagents
+    ? (lang === 'zh' ? '子代理运行中' : (agent.bg_count && agent.bg_count > 1 ? 'subagents running' : 'subagent running'))
+    : (lang === 'zh' ? '后台运行中' : 'in the background');
   const bgMark = `⧗${agent.bg_count && agent.bg_count > 1 ? agent.bg_count : ''} ${bgLabel}`;
 
   // The pane's own account of why it is red, when it has one. It replaces the second
@@ -65,7 +68,9 @@ export function AgentRow({
       : {s: 'second', m: 'minute', h: 'hour', d: 'day'};
     return lang === 'zh' ? `${n}${units[unit]}` : `${n} ${units[unit]}${n === '1' ? '' : 's'}`;
   });
-  const spokenStatus = agent.error ? (lang === 'zh' ? '报错' : 'errored') : statusLabel(agent.status, lang);
+  const spokenStatus = agent.error
+    ? (lang === 'zh' ? '报错' : 'errored')
+    : (agent.status === 'idle' && agent.bg ? bgMark : statusLabel(agent.status, lang));
   const accessibleLabel = Array.from(new Set([
     primary(agent), agent.agent, spokenStatus, agent.session, agent.loc, agent.pane_id,
     message, spokenTime && `${lang === 'zh' ? '状态持续' : 'status duration'} ${spokenTime}`,
@@ -80,6 +85,10 @@ export function AgentRow({
   // `useNativeDriver` because it drives a transform only: the radar re-renders about every
   // 1.5s and a JS-driven scale would stutter against it.
   const grip = React.useRef(new Animated.Value(0)).current;
+  const gripScale = React.useMemo(
+    () => grip.interpolate({inputRange: [0, 1], outputRange: [1, PRESS_SCALE]}),
+    [grip],
+  );
   const armed = React.useRef(false);
   const [hover, setHover] = React.useState(false);
 
@@ -103,7 +112,7 @@ export function AgentRow({
   return (
     <Animated.View
       style={{
-        transform: [{scale: grip.interpolate({inputRange: [0, 1], outputRange: [1, PRESS_SCALE]})}],
+        transform: [{scale: gripScale}],
       }}>
     <Pressable
       testID={`${TestIds.agent.row}-${agent.pane_id}`}
@@ -141,7 +150,7 @@ export function AgentRow({
           border={pal.divider}
         />
         <View style={styles.badge}>
-          <StatusBadge status={agent.status} size={Size.badge} errored={!!agent.error} />
+          <StatusBadge status={agent.status} size={Size.badge} errored={!!agent.error} bg={!!agent.bg} />
         </View>
       </View>
 

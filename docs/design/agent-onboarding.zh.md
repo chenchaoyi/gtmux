@@ -272,7 +272,7 @@ App 已读取 Go 提供的 `icon` hint，但各自保留备用字母标表；加
 - [ ] 一个活会话驱动了 `waiting`/`done` 和带回执校验的 `gtmux send`（`judged_by: driver`），层级 1 要求。
 - [ ] 菜单栏 + 手机的标记/图标已更新。
 - [ ] `make check` + `scripts/check-design.sh` 绿。
-- [ ] 面向用户的 agent 在 CLAUDE.md / `docs/cli.md` 里有提及；行为变了就更新 spec。
+- [ ] 面向用户的 agent 在 `AGENTS.md` / `docs/cli.md` 里有提及；行为变了就更新 spec。
 
 ## 外部对话提供器
 

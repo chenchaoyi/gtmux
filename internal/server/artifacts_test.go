@@ -109,3 +109,31 @@ func TestRelatedDocumentLookupUsesParentAndRejectsInvalidRequests(t *testing.T) 
 		t.Fatal(response.Code, response.Body.String(), calls)
 	}
 }
+
+func TestACD003_ArtifactResolveStorageFullReturns507(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	s := New(Config{Token: testToken}, Deps{
+		ArtifactResolve: func(ref, sid, home string) (artifact.File, error) {
+			if ref == "/full.html" {
+				return artifact.File{}, artifact.ErrLimit
+			}
+			return artifact.File{}, artifact.ErrUnavailable
+		},
+	})
+
+	reqFull := httptest.NewRequest("POST", "/api/artifacts/resolve", strings.NewReader(`{"reference":"/full.html","session_id":"session"}`))
+	reqFull.Header.Set("Authorization", "Bearer "+testToken)
+	resFull := httptest.NewRecorder()
+	s.Handler().ServeHTTP(resFull, reqFull)
+	if resFull.Code != 507 || !strings.Contains(resFull.Body.String(), `"document_storage_full"`) {
+		t.Fatalf("expected 507 document_storage_full, got %d %s", resFull.Code, resFull.Body.String())
+	}
+
+	reqMiss := httptest.NewRequest("POST", "/api/artifacts/resolve", strings.NewReader(`{"reference":"/missing.html","session_id":"session"}`))
+	reqMiss.Header.Set("Authorization", "Bearer "+testToken)
+	resMiss := httptest.NewRecorder()
+	s.Handler().ServeHTTP(resMiss, reqMiss)
+	if resMiss.Code != 404 || !strings.Contains(resMiss.Body.String(), `"document_unpublished"`) {
+		t.Fatalf("expected 404 document_unpublished, got %d %s", resMiss.Code, resMiss.Body.String())
+	}
+}

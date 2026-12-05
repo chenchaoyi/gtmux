@@ -44,12 +44,13 @@ import (
 
 // Bump the version when the shipped entry or any runbook changes. History is
 // available in git; the fingerprint test covers both languages and every file.
-const hqPlaybookVersion = 74
+const hqPlaybookVersion = 75
 
 // playbookFingerprints files the charter text under the version that carries it, so an
 // edit that forgets to bump the number fails instead of shipping to nobody (see
 // playbook_version_test.go for why the floors above cannot catch that).
 var playbookFingerprints = map[int]string{
+	75: "7acf2096153836e4",
 	74: "d8d7412274a30fdd",
 	73: "c6293c362b3c8d0e",
 	72: "056a17024c42cf58",
@@ -512,12 +513,6 @@ const (
 	AskHeadingZH = "还等你定的"
 )
 
-// IsAskHeading reports whether a board heading is the one the surfaces hoist.
-func IsAskHeading(title string) bool {
-	t := strings.TrimSpace(strings.TrimLeft(title, "# "))
-	return t == AskHeadingEN || t == AskHeadingZH
-}
-
 func boardSeedHeadings() (h1, cols, h2 string) {
 	return i18n.Tr("## ① Now — live panes", "## ① 现状 — 在跑的 pane"),
 		i18n.Tr("| pane | doing | dispatched by | priority | state | your call | lesson |",
@@ -689,7 +684,13 @@ func CmdHQ(args []string) int {
 		return migrationCmd(args[1:])
 	}
 	agentCmd := ""
+	preset := ""
+	model := ""
+	effort := ""
 	rotate := false
+	rotateTemporary := false
+	rotateResetDefault := false
+	rotateReason := ""
 	board := false       // --board: print the situation board instead of opening HQ
 	boardJSON := false   // --json alongside --board, for a surface that wants the mtime too
 	home := false        // --home: print where a knowledge mutation has to run
@@ -711,6 +712,62 @@ func CmdHQ(args []string) int {
 			return 0
 		case a == "--rotate":
 			rotate = true
+		case a == "--temporary":
+			rotateTemporary = true
+		case a == "--reset-default":
+			rotateResetDefault = true
+		case a == "--preset":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux hq: --preset needs a preset name", "gtmux hq: --preset 需要预设名")
+				return 2
+			}
+			i++
+			preset = args[i]
+		case strings.HasPrefix(a, "--preset="):
+			preset = strings.TrimPrefix(a, "--preset=")
+			if preset == "" {
+				i18n.Sae("gtmux hq: --preset needs a preset name", "gtmux hq: --preset 需要预设名")
+				return 2
+			}
+		case a == "--model" || a == "-m":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux hq: "+a+" needs a model name", "gtmux hq: "+a+" 需要模型名")
+				return 2
+			}
+			i++
+			model = args[i]
+		case strings.HasPrefix(a, "--model="):
+			model = strings.TrimPrefix(a, "--model=")
+			if model == "" {
+				i18n.Sae("gtmux hq: --model needs a model name", "gtmux hq: --model 需要模型名")
+				return 2
+			}
+		case a == "--effort":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux hq: --effort needs a level", "gtmux hq: --effort 需要推理强度值")
+				return 2
+			}
+			i++
+			effort = args[i]
+		case strings.HasPrefix(a, "--effort="):
+			effort = strings.TrimPrefix(a, "--effort=")
+			if effort == "" {
+				i18n.Sae("gtmux hq: --effort needs a level", "gtmux hq: --effort 需要推理强度值")
+				return 2
+			}
+		case a == "--reason":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux hq: --reason needs text", "gtmux hq: --reason 需要说明文字")
+				return 2
+			}
+			i++
+			rotateReason = args[i]
+		case strings.HasPrefix(a, "--reason="):
+			rotateReason = strings.TrimPrefix(a, "--reason=")
+			if rotateReason == "" {
+				i18n.Sae("gtmux hq: --reason needs text", "gtmux hq: --reason 需要说明文字")
+				return 2
+			}
 		case a == "--maintenance-done":
 			if i+1 >= len(args) {
 				i18n.Sae("gtmux hq: --maintenance-done needs distill or self-check", "gtmux hq: --maintenance-done 需要 distill 或 self-check")
@@ -881,12 +938,45 @@ func CmdHQ(args []string) int {
 	// focus. It is HQ's own hand on its own session (see the self-rotate sensor), so it
 	// must never be the thing that CREATES a supervisor — an HQ that isn't running has no
 	// session to retire, and saying so plainly beats silently starting one.
+	if (rotateTemporary || rotateResetDefault || rotateReason != "") && !rotate {
+		i18n.Sae("gtmux hq: --temporary, --reset-default, and --reason require --rotate",
+			"gtmux hq: --temporary、--reset-default 和 --reason 只能与 --rotate 一起使用")
+		return 2
+	}
 	if rotate {
-		req, ok, held := RequestHQRotation()
+		req, ok, held := RequestHQRotationWithOptions(RotationOptions{
+			Preset:       preset,
+			Agent:        agentCmd,
+			Model:        model,
+			Effort:       effort,
+			Temporary:    rotateTemporary,
+			ResetDefault: rotateResetDefault,
+			Reason:       rotateReason,
+		})
 		if !ok {
 			diag.Did("act.hq.rotate", "hq", diag.Refused, "HQ rotation was not queued", "reason", held)
 			i18n.Sae("gtmux hq --rotate: "+held, "gtmux hq --rotate: "+held)
 			return 1
+		}
+		if req.Mode == rotationModeRelaunch {
+			gearDesc := req.TargetAgent
+			if req.TargetPreset != "" {
+				gearDesc = req.TargetPreset + " (" + gearDesc + ")"
+			}
+			if req.TargetModel != "" {
+				gearDesc += " model=" + req.TargetModel
+			}
+			if req.TargetEffort != "" {
+				gearDesc += " effort=" + req.TargetEffort
+			}
+			if req.Temporary {
+				i18n.Say("HQ temporary gear-shift rotation queued for session "+req.Retiring+" → "+gearDesc+"; it will run after this turn ends and auto-revert on the next routine rotation.",
+					"已为 HQ 会话 "+req.Retiring+" 安排临时换挡轮换 → "+gearDesc+"；本回合结束后执行，下次常规轮换自动回落默认巡航档。")
+			} else {
+				i18n.Say("HQ gear-shift rotation queued for session "+req.Retiring+" → "+gearDesc+"; it will run after this turn ends.",
+					"已为 HQ 会话 "+req.Retiring+" 安排换挡轮换 → "+gearDesc+"；本回合结束后执行。")
+			}
+			return 0
 		}
 		i18n.Say("HQ rotation queued for session "+req.Retiring+"; it will run after this turn ends. Codex completion requires a recoverable successor and confirmed handoff.",
 			"已为 HQ 会话 "+req.Retiring+" 安排轮换；本回合结束后执行。Codex 需确认新会话已接棒且可恢复。")
@@ -924,7 +1014,7 @@ func CmdHQ(args []string) int {
 			i18n.Sae("gtmux hq: "+err.Error(), "gtmux hq: "+err.Error())
 			return 2
 		}
-		return launchHQAt(kind, at, agentCmd)
+		return launchHQAtWithGear(kind, at, agentCmd, preset, model, effort)
 	}
 
 	// A stamped HQ pane exists — but is the supervisor AGENT actually alive in it? If
@@ -959,24 +1049,37 @@ func CmdHQ(args []string) int {
 		// Stamped but dead → relaunch the agent in the same pane, then focus. Reuse the
 		// remembered choice (resolveHQLaunchAgent) so a revive doesn't silently fall back to
 		// claude after the user picked another agent.
-		rawCmd := hqLaunchOptions(resolveHQLaunchAgent(agentCmd))
+		rawCmd, _, _, gearErr := resolveHQLaunchCommand(agentCmd, preset, model, effort)
+		if gearErr != nil {
+			i18n.Sae("gtmux hq: "+gearErr.Error(), "gtmux hq: "+gearErr.Error())
+			return 2
+		}
 		nameHQWindow(pane, false)
 		diag.Did("act.hq.start", pane, diag.OK, "restarted HQ in the window it had", "agent", rawCmd, "how", "revive")
 		i18n.Say("HQ had quit; restarting it in the window it already had ("+where+").",
 			"HQ 之前退出了，正在它原来的窗口里重新拉起（"+where+"）。")
 		// Reviving the pane we are sitting in: gtmux cannot type into a terminal it is
 		// holding itself (briefhere.go), so it becomes the agent instead.
+		clearStaleTurnMarkers(pane)
 		if startsInOwnPane(pane) {
 			return startHQHere(pane, rawCmd, "")
 		}
+		preFrame := dispatchbridge.FrameHash(tmux.CaptureFull(pane))
 		_ = tmux.SendText(pane, agentenv.Launch(rawCmd), true)
 		_ = panefocus.FocusPaneByID(pane)
 		noteAtPane(pane, i18n.Tr("gtmux: your HQ had quit, and it is restarted here",
 			"gtmux：你的 HQ 之前退出了，已在这里重新拉起"))
-		deliverHQBriefing(pane, rawCmd)
+		deliverHQBriefingAfter(pane, rawCmd, preFrame)
 		return 0
 	}
 
+	// Resolve the agent and cruise/explicit gear before creating a tmux session
+	// so invalid --preset/--model/--effort flags fail cleanly without orphans.
+	rawCmd, _, _, gearErr := resolveHQLaunchCommand(agentCmd, preset, model, effort)
+	if gearErr != nil {
+		i18n.Sae("gtmux hq: "+gearErr.Error(), "gtmux hq: "+gearErr.Error())
+		return 2
+	}
 	// Spawn: detached session in the hq home, type the agent command (the same
 	// mechanism restore/adopt use), then open a terminal tab onto it.
 	name, err := tmux.Run(append(newSessionArgs(hqSessionName), "-c", state.HQHome())...)
@@ -988,10 +1091,6 @@ func CmdHQ(args []string) int {
 		i18n.Sae("failed to create the HQ tmux session", "创建 HQ 的 tmux session 失败")
 		return 1
 	}
-	// Resolve the agent to launch: --agent flag › GTMUX_HQ_AGENT › remembered choice ›
-	// interactive picker of the installed agents (at a TTY) › claude. Fixes HQ silently
-	// starting claude on a machine only signed into Codex.
-	rawCmd := hqLaunchOptions(resolveHQLaunchAgent(agentCmd))
 	// Auto-apply the network proxy so the agent starts correctly on whatever
 	// network the user is on (home VPN vs office intranet) — no manual toggling.
 	cmd := agentenv.Launch(rawCmd)
@@ -1023,6 +1122,13 @@ func CmdHQ(args []string) int {
 	return 0
 }
 
+// launchHQCommandInPane types a proxy-wrapped HQ launch command into an empty
+// shell pane (used by process-level gear-shift rotations after the retiring
+// agent has exited back to the shell).
+func launchHQCommandInPane(pane, rawCmd string) error {
+	return tmux.SendText(pane, agentenv.Launch(rawCmd), true)
+}
+
 // hqBriefingEnabled reports whether the startup briefing is on (the default). Set
 // GTMUX_HQ_BRIEF to off/0/false/no to spawn HQ silently — for a user who prefers a
 // quiet start, or who drives the first prompt themselves.
@@ -1052,11 +1158,15 @@ func hqBriefingPrompt() string {
 // briefing is disabled, and a delivery that doesn't land never fails `gtmux hq` (the
 // session is already up and usable — the user can simply type to it).
 func deliverHQBriefing(pane, agentCmd string) {
+	deliverHQBriefingAfter(pane, agentCmd, "")
+}
+
+func deliverHQBriefingAfter(pane, agentCmd, preFrame string) {
 	if pane == "" || !hqBriefingEnabled() {
 		return
 	}
 	tune := dispatch.LoadTuning()
-	if !dispatchbridge.WaitAgentReady(pane, agentCmd, time.Duration(tune.ReadyTimeout)*time.Second) {
+	if !dispatchbridge.WaitAgentReadyAfter(pane, agentCmd, time.Duration(tune.ReadyTimeout)*time.Second, preFrame) {
 		blocker, _ := dispatchbridge.ReadyBlocker(pane, agentCmd)
 		diag.Did("act.hq.brief", pane, diag.Failed, "HQ's startup briefing never had a composer to land in",
 			"error", blocker, "agent", agentCmd)
@@ -1065,11 +1175,14 @@ func deliverHQBriefing(pane, agentCmd string) {
 	// Non-fatal, but not SILENT. A refusal here has a cause the operator can act on — most
 	// plainly a draft already sitting in the box — and swallowing it leaves an HQ that
 	// simply never briefs, with nothing on screen to explain why.
-	res := deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
-		dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
+	res := deliverHQBriefingWithLockRetry(briefLockRetryBudget, briefLockRetryInterval, time.Sleep, func() dispatch.Result {
+		return deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
+			dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
+	})
 	diag.Did("act.hq.brief", pane, briefOutcome(res), "delivered HQ's startup briefing",
 		"state", string(res.State), "judgedBy", res.JudgedBy, "how", "inline",
-		"failureCode", string(res.FailureCode), "submission", string(res.Submission))
+		"failureCode", string(res.FailureCode), "submission", string(res.Submission),
+		"evidence", res.Evidence)
 	switch {
 	case res.State == dispatch.StateQueued:
 		i18n.Say("  the startup briefing is queued; HQ runs it after the turn it is in",

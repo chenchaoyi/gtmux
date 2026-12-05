@@ -381,6 +381,11 @@ func notifySubtitle(pane, display string) string {
 }
 
 func summarizeBackground(tasks []backgroundTask) (count int, label string) {
+	count, label, _ = summarizeBackgroundDetail(tasks)
+	return count, label
+}
+
+func summarizeBackgroundDetail(tasks []backgroundTask) (count int, label string, items []state.BackgroundItem) {
 	inFlight := tasks[:0:0]
 	for _, t := range tasks {
 		if !terminalBGStatus(t.Status) {
@@ -388,12 +393,33 @@ func summarizeBackground(tasks []backgroundTask) (count int, label string) {
 		}
 	}
 	if len(inFlight) == 0 {
-		return 0, ""
+		return 0, "", nil
 	}
+	items = make([]state.BackgroundItem, 0, len(inFlight))
 	for _, t := range inFlight {
-		if c := firstMeaningfulCommand(t.Command); c != "" {
-			label = c
-			break
+		itemLabel := firstMeaningfulCommand(t.Command)
+		if itemLabel == "" {
+			if d := strings.TrimSpace(t.Description); d != "" {
+				itemLabel = d
+			} else {
+				itemLabel = strings.TrimSpace(t.Type)
+			}
+		}
+		kind := "task"
+		if strings.Contains(strings.ToLower(t.Type), "agent") {
+			kind = "subagent"
+		}
+		if itemLabel != "" {
+			items = append(items, state.BackgroundItem{
+				Kind:   kind,
+				Label:  clampBgLabel(itemLabel),
+				Detail: strings.TrimSpace(t.Status),
+			})
+		}
+		if label == "" {
+			if c := firstMeaningfulCommand(t.Command); c != "" {
+				label = c
+			}
 		}
 	}
 	if label == "" {
@@ -407,7 +433,7 @@ func summarizeBackground(tasks []backgroundTask) (count int, label string) {
 	if len(label) > bgLabelMax {
 		label = strings.TrimSpace(label[:bgLabelMax]) + "…"
 	}
-	return len(inFlight), label
+	return len(inFlight), label, items
 }
 
 // nativeStateFor maps a canonical lifecycle event to the state stored for a
@@ -520,13 +546,9 @@ func stdinIsTerminal(stdin io.Reader) bool {
 // blocked `gtmux hook … Stop` held the pane's input). A TTY carries no JSON payload
 // anyway (the event is the positional arg), so skip it. Always returns 0 — a hook must
 // never fail the agent's turn.
-// shouldDetachCodexHook reports whether this invocation should re-exec itself detached: a
-// codex hook (installed SYNC, so it blocks the turn) that is not already the detached
-// worker. Pure, so the decision is unit-testable without spawning a process.
-func shouldDetachCodexHook(agentKey string, args []string) bool {
-	return agentKey == "codex" && !argsHave(args, "--detached")
-}
-
+// shouldDetachSyncHook reports whether this invocation should re-exec itself detached: a
+// sync hook (codex/agy, which blocks the turn) that is not already the detached worker.
+// Pure, so the decision is unit-testable without spawning a process.
 func shouldDetachSyncHook(agentKey string, args []string) bool {
 	return (agentKey == "codex" || agentKey == "agy") && !argsHave(args, "--detached")
 }
@@ -542,9 +564,9 @@ func argsHave(args []string, flag string) bool {
 
 // startDetachedHookWorker re-execs `gtmux hook --detached <args>` in its OWN session
 // (setsid, so it survives this process exiting) with the buffered payload on stdin, and
-// returns immediately — so a Codex SYNC hook does not block Codex's turn on the tmux
+// returns immediately — so a SYNC hook does not block the agent's turn on tmux
 // captures/nudges. Returns false if it could not start (caller then runs synchronously).
-// darwin-only build (goreleaser targets darwin), so SysProcAttr.Setsid is available.
+// Unix-only build (darwin/linux), so SysProcAttr.Setsid is available.
 func startDetachedHookWorker(args []string, payload []byte, origin launchhost.Evidence, process launchhost.AgentProcess) bool {
 	exe, err := os.Executable()
 	if err != nil {
@@ -944,6 +966,9 @@ func Run(stdin io.Reader, args []string) int {
 			pane = p
 		}
 	}
+	if agentKey == "agy" && envPane == "" && pane != "" && isAgySubagentHook(pane, raw) {
+		return 0
+	}
 	if agentKey == "dsh" {
 		pane = terminalAttachment.Pane
 	}
@@ -1018,13 +1043,25 @@ func Run(stdin io.Reader, args []string) int {
 			// instead of the work session. See resumeowner.go.
 			if sid != "" && (terminalAttachment.Client != "" || ownsPane(loc, agentKey, sid)) {
 				var hqObservation resume.HQObservation
-				if agentKey == "claude" && (event == "SessionStart" || event == "UserPromptSubmit") &&
+				if (event == "SessionStart" || event == "UserPromptSubmit") &&
 					hqpane.SameDir(cwd, state.HQHome()) {
 					generation := tmux.PaneGeneration(pane)
-					client, ok := codexterminal.ForegroundClaude(pane, os.Getpid())
-					if generation != "" && ok && generation == tmux.PaneGeneration(pane) {
-						hqObservation = resume.HQObservation{Generation: generation, ObservedAtNS: observedAt,
-							ClientPID: client.PID, ClientBirth: client.Start, ClientTTY: client.TTY}
+					switch agentKey {
+					case "claude":
+						client, ok := codexterminal.ForegroundClaude(pane, os.Getpid())
+						if generation != "" && ok && generation == tmux.PaneGeneration(pane) {
+							hqObservation = resume.HQObservation{Generation: generation, ObservedAtNS: observedAt,
+								ClientPID: client.PID, ClientBirth: client.Start, ClientTTY: client.TTY}
+						}
+					case "agy":
+						client, ok := codexterminal.ForegroundAgy(pane, 0)
+						fresh, freshOK := launchhost.ReadAgent(client.PID)
+						if generation != "" && ok && freshOK && process.PID == client.PID &&
+							process.Start != "" && fresh.Start == process.Start &&
+							process.ObservedAtNS > 0 && generation == tmux.PaneGeneration(pane) {
+							hqObservation = resume.HQObservation{Generation: generation, ObservedAtNS: process.ObservedAtNS,
+								ClientPID: client.PID, ClientBirth: client.Start, ClientTTY: client.TTY}
+						}
 					}
 				}
 				_ = resume.SaveObserved(loc, resume.Record{
@@ -1035,6 +1072,13 @@ func Run(stdin io.Reader, args []string) int {
 					Launcher:  launcherFor(loc, pane, agentKey, event),
 					UpdatedAt: time.Now().Unix(),
 				})
+			} else if sid == "" && event == "SessionStart" {
+				// A newly launched different agent with no conversation id yet must clear
+				// any stale resume binding left behind by a prior agent on this locator so
+				// chat/profile readers never serve the previous agent's conversation.
+				if prev, ok := resume.Load(loc); ok && prev.Agent != "" && prev.Agent != agentKey {
+					resume.Remove(loc)
+				}
 			}
 		}
 	}
@@ -1095,7 +1139,7 @@ func Run(stdin io.Reader, args []string) int {
 		if st, remove := nativeStateFor(event); !remove && st != "" {
 			pid, comm := 0, ""
 			processStart := ""
-			if agentKey == "codex" {
+			if agentKey == "codex" || agentKey == "agy" {
 				pid, comm, processStart = process.PID, process.Comm, process.Start
 			} else {
 				pid, comm = agentAncestorPID()
@@ -1188,20 +1232,30 @@ func Run(stdin io.Reader, args []string) int {
 			tabalert.Reconcile()
 		}
 		// Background-work modifier: on Stop, record whether the settled turn still
-		// has in-flight background work (Claude's background_tasks) so the radar can
-		// mark the idle row "background running"; an empty array clears it. Any
-		// transition that leaves the pane not-idle (clearFinished) drops the marker
-		// too — it only annotates idle sessions. Non-Claude agents send no such
-		// field, so their Stop simply clears it (v1 is Claude-only, by construction).
+		// has in-flight background work (Claude's background_tasks or Antigravity's
+		// fullyIdle + transcript tail) so the radar can mark the idle row "background
+		// running" and list parallel items; an empty set clears it. Any transition
+		// that leaves the pane not-idle (clearFinished) drops the marker too.
 		switch {
 		case event == "Stop":
-			count, label := summarizeBackground(payload.BackgroundTasks)
+			count, label, items := summarizeBackgroundDetail(payload.BackgroundTasks)
 			if agentKey == "agy" && count == 0 {
-				count, label = summarizeAgyBackground(payload.FullyIdle, payload.TranscriptPath, agentSession)
+				count, label, items = summarizeAgyBackground(payload.FullyIdle, payload.TranscriptPath, agentSession)
 			}
-			_ = state.WriteBackground(pane, count, label)
-		case d.clearFinished:
+			if count > 0 {
+				// Do not fire a premature desktop "done" notification while parallel
+				// subagents or background commands are still in flight.
+				d.notify = false
+				diag.For("hook").Act("act.notify.suppressed", "system", pane, diag.OK,
+					"suppressed a completion notification while background work is still running",
+					"reason", "background_running", "agent", agentKey, "bg_count", count)
+			}
+			_ = state.WriteBackgroundItems(pane, count, label, items)
+		case d.clearFinished || event == "StopFailure":
 			state.ClearBackground(pane)
+		}
+		if event == "SessionEnd" || (event == "SessionStart" && !sameSessionTurn) {
+			state.Remove(state.UsageWarnPath(pane))
 		}
 	}
 	// Don't re-notify a Waiting already flagged with the same kind — a generic
@@ -1453,9 +1507,9 @@ func doneNotificationSuppression(agentKey, pane string, isHQ bool) string {
 // Poll briefly because Codex paints the menu after firing PermissionRequest.
 func confirmCodexHumanWait(pane string, capture func(string) string, sleep func(time.Duration)) bool {
 	for i := 0; i < 8; i++ {
-		if prompt.WaitingOptions(capture(pane)) != nil {
+		if prompt.ActionableWaitingOptions(capture(pane)) != nil {
 			sleep(750 * time.Millisecond)
-			if prompt.WaitingOptions(capture(pane)) != nil {
+			if prompt.ActionableWaitingOptions(capture(pane)) != nil {
 				return true
 			}
 		}

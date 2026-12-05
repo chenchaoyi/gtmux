@@ -11,12 +11,14 @@ export function SessionToolsMenu({
   lang,
   onTrace,
   onDiff,
+  onTerminal,
   presentation = 'menu',
 }: {
   pal: Palette;
   lang: Lang;
   onTrace?: () => void;
   onDiff?: () => void;
+  onTerminal?: () => void;
   presentation?: 'menu' | 'direct';
 }) {
   const ref = useRef<View>(null),
@@ -44,11 +46,21 @@ export function SessionToolsMenu({
         : 'Changes in the session’s repository',
       onPress: onDiff,
     });
+  if (onTerminal)
+    items.push({
+      key: 'terminal',
+      label: zh ? '终端画面' : 'Terminal',
+      icon: 'terminal',
+      description: zh
+        ? '查看实时终端画面并发送按键'
+        : 'View live terminal screen and send keys',
+      onPress: onTerminal,
+    });
   if (!items.length) return null;
   if (presentation === 'direct') return <View style={styles.direct}>
     {items.map(item => <TouchableOpacity key={item.key} testID={`session-tool-${item.key}`}
       accessibilityRole="button" accessibilityLabel={item.label} style={[styles.button, styles.floatingButton, {backgroundColor:pal.surface}]} onPress={item.onPress}>
-      <SIcon name={item.key === 'trace' ? 'trace' : 'diff'} size={23} color={pal.fg} />
+      <SIcon name={item.icon} size={23} color={pal.fg} />
     </TouchableOpacity>)}
   </View>;
   return (

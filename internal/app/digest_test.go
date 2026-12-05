@@ -21,12 +21,32 @@ func captureStdout(t *testing.T, fn func()) string {
 	}
 	orig := os.Stdout
 	os.Stdout = w
-	defer func() { os.Stdout = orig }()
-	fn()
-	w.Close()
 	var buf bytes.Buffer
-	io.Copy(&buf, r)
+	done := make(chan struct{})
+	go func() {
+		_, _ = io.Copy(&buf, r)
+		close(done)
+	}()
+	defer func() {
+		os.Stdout = orig
+		_ = w.Close()
+		<-done
+		_ = r.Close()
+	}()
+	fn()
+	_ = w.Close()
+	<-done
 	return buf.String()
+}
+
+func TestMER005_CaptureStdoutLargeOutput(t *testing.T) {
+	payload := strings.Repeat("a", 128*1024)
+	got := captureStdout(t, func() {
+		_, _ = os.Stdout.WriteString(payload)
+	})
+	if len(got) != len(payload) {
+		t.Fatalf("captured %d bytes, want %d", len(got), len(payload))
+	}
 }
 
 // The formatted digest report (RULE from CLAUDE.md: HQ's status report must be a

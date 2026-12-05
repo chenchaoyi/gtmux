@@ -1,30 +1,44 @@
+import AppKit
 import SwiftUI
 
 struct HQMachineView: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var store: HQResourceStore
+    var onFocusPane: (String) -> Void = { pane in GtmuxCLI.spawn(["focus", pane]) }
     @Environment(\.colorScheme) private var scheme
+
+    @State private var sortBy: HQMachineSortField = .rss
+    @State private var sortAscending = false
+    @State private var showIdleShells = false
+    @State private var hoveredPane: String?
+    @State private var copiedPID: Int?
+
     var body: some View { machineBody(Theme.Palette.of(scheme)) }
 
     // MARK: machine (menubar-hq-report)
 
-    /// `gtmux resource`, laid out to read: the four readings, the core's own warning
-    /// sentence, the per-agent table heaviest first, and the orphans it calls reclaimable
-    /// with its own hint. READING ONLY — nothing here kills a process; that would be the
-    /// first act in this window that touches the machine, and it gets its own change.
+    /// `gtmux resource`, laid out to read: the four capacity cards, multi-condition summary,
+    /// sortable per-session table with click-to-focus, collapsible idle shell rows, and
+    /// reclaimable orphan processes with one-click copyable commands.
+    /// READING ONLY — nothing here kills a process; destructive actions stay separate.
     @ViewBuilder private func machineBody(_ p: Theme.Palette) -> some View {
         if let r = store.resource {
+            let cards = HQMachinePresentation.cards(for: r.machine, history: r.history ?? [], zh: zh)
+            let summary = HQMachinePresentation.summary(for: r.machine, zh: zh)
+            let table = HQMachinePresentation.table(
+                from: r,
+                paneAgents: store.paneAgents,
+                paneNames: store.paneNames,
+                sortBy: sortBy,
+                ascending: sortAscending,
+                zh: zh
+            )
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    readings(r.machine, p)
-                    // The core's own words, or its silence: the tier is what the medallion
-                    // reads, and this line is the reason behind it.
-                    HStack(spacing: 6) {
-                        Circle().fill(tierColor(r.machine.tier ?? "", p)).frame(width: 7, height: 7)
-                        Text(machineSentence(r.machine)).font(HQTypography.caption).foregroundStyle(p.fg2)
-                    }
+                VStack(alignment: .leading, spacing: 12) {
+                    readingsRow(cards, p)
+                    statusBanner(summary, p)
                     Divider()
-                    procTable(r, p)
+                    procSection(table, red: (r.machine.tier ?? "") == "red", p)
                     if let orphans = r.orphans, !orphans.isEmpty {
                         Divider()
                         orphanList(orphans, p)
@@ -37,170 +51,440 @@ struct HQMachineView: View {
         }
     }
 
-    @ViewBuilder private func readings(_ m: ResourceReport.Machine, _ p: Theme.Palette) -> some View {
-        let mem = m.memFreePct ?? 0
-        let disk = m.diskUsePct ?? 0
-        let diskFree = m.diskFreeGB ?? 0
-        let warn = m.warn ?? ""
-        let loadText = String(format: "%.2f × %d", m.loadRatio ?? 0, m.ncpu ?? 0)
+    @ViewBuilder private func readingsRow(_ cards: [HQMachineMetricCard], _ p: Theme.Palette) -> some View {
         HStack(spacing: 8) {
-            readingCard(
-                zh ? "内存 \(mem)% 空闲" : "memory \(mem)% free",
-                memTierWord(m.memTier ?? ""), tone: memTierTone(m.memTier ?? ""), p)
-            readingCard(
-                zh ? "磁盘 \(disk)% 已用" : "disk \(disk)% used",
-                zh ? "剩 \(diskFree) GB" : "\(diskFree) GB left",
-                tone: warn.hasPrefix("disk") ? .amber : .plain, p)
-            readingCard(
-                (zh ? "负载 " : "load ") + loadText, zh ? "核" : "cores",
-                tone: warn.hasPrefix("load") ? .amber : .plain, p)
-            if let b = m.battery, b.present {
-                readingCard(
-                    zh ? "电量 \(b.percent)%" : "power \(b.percent)%", batteryWord(b),
-                    tone: (!b.onAC && b.percent <= 20) ? .amber : .plain, p)
+            ForEach(cards) { card in
+                readingCard(card, p)
             }
         }
     }
 
-    private func batteryWord(_ b: ResourceReport.Battery) -> String {
-        if b.onAC { return l10n.tr("AC", "电源") }
-        if let t = b.timeLeft, !t.isEmpty { return l10n.tr("battery \(t)", "电池 \(t)") }
-        return l10n.tr("battery", "电池")
+    @ViewBuilder private func readingCard(_ card: HQMachineMetricCard, _ p: Theme.Palette) -> some View {
+        let accent = toneAccent(card.tone, p)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .bottom, spacing: 6) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(card.title)
+                        .font(HQTypography.rowTitle)
+                        .foregroundStyle(p.fg)
+                        .lineLimit(1)
+                    Text(card.subtitle)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(card.tone == .plain ? p.fg3 : accent)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if card.trend.count >= 2 {
+                    sparkline(card.trend, color: card.tone == .plain ? p.fg3.opacity(0.6) : accent)
+                        .frame(width: 44, height: 18)
+                }
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(p.fg3.opacity(0.14))
+                    Capsule()
+                        .fill(card.tone == .plain ? p.fg3.opacity(0.45) : accent)
+                        .frame(width: max(2, geo.size.width * CGFloat(card.fillRatio)))
+                }
+            }
+            .frame(height: 3)
+            .padding(.top, 1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(card.tone == .plain ? p.rowSelected.opacity(0.5) : accent.opacity(0.08))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(card.tone == .plain ? p.divider : accent.opacity(0.35), lineWidth: 1)
+        )
     }
 
-    @ViewBuilder private func procTable(_ r: ResourceReport, _ p: Theme.Palette) -> some View {
-        let rows = (r.agents ?? [:]).map { (pane: $0.key, rss: $0.value.rssMB, cpu: $0.value.cpu) }
-            .sorted { $0.rss != $1.rss ? $0.rss > $1.rss : $0.pane < $1.pane }
-        let heaviest = rows.first?.rss ?? 0
-        let red = (r.machine.tier ?? "") == "red"
-        if rows.isEmpty {
-            Text(l10n.tr("No agent process to measure", "没有可测量的 agent 进程"))
-                .font(HQTypography.caption).foregroundStyle(p.fg3)
-        } else {
-            procHeader(p)
-            ForEach(rows, id: \.pane) { row in
-                procRow(
-                    pane: row.pane, name: store.paneNames[row.pane] ?? "", rss: row.rss, cpu: row.cpu,
-                    hot: red && row.rss >= heaviest, p)
+    @ViewBuilder private func statusBanner(_ summary: HQMachineSummary, _ p: Theme.Palette) -> some View {
+        let dotColor = summary.tone == .red
+            ? Theme.Status.waiting
+            : summary.tone == .amber ? Theme.Status.errored : Theme.Status.idle
+        HStack(spacing: 6) {
+            Circle().fill(dotColor).frame(width: 7, height: 7)
+            Text(summary.text)
+                .font(HQTypography.caption)
+                .foregroundStyle(summary.tone == .plain ? p.fg2 : p.fg)
+            Spacer()
+        }
+    }
+
+    @ViewBuilder private func procSection(_ table: HQMachineTableModel, red: Bool, _ p: Theme.Palette) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(l10n.tr("Session Processes", "会话进程"))
+                    .font(HQTypography.rowTitle)
+                    .foregroundStyle(p.fg2)
+                Spacer()
+                if table.activePaneCount > 0 || !table.idleShellRows.isEmpty {
+                    Text(fleetSummaryText(table))
+                        .font(HQTypography.caption)
+                        .foregroundStyle(p.fg3)
+                }
+            }
+            .padding(.bottom, 2)
+
+            if table.activeRows.isEmpty && table.idleShellRows.isEmpty {
+                Text(l10n.tr("No agent process to measure", "没有可测量的 agent 进程"))
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg3)
+            } else {
+                procHeader(p)
+                ForEach(table.activeRows) { row in
+                    procRow(row, hot: red && row.rssShare >= 0.99 && row.rss > 0, p)
+                }
+                if !table.idleShellRows.isEmpty {
+                    idleShellDisclosure(table.idleShellRows, p)
+                }
             }
         }
     }
 
-    @ViewBuilder private func orphanList(_ orphans: [ResourceReport.Orphan], _ p: Theme.Palette)
-        -> some View
-    {
-        Text(l10n.tr("Processes without an active agent", "无活跃 agent 关联的进程"))
-            .font(HQTypography.rowTitle).foregroundStyle(p.fg3)
-        ForEach(orphans) { o in
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text("pid \(o.pid)").font(HQTypography.code).foregroundStyle(p.fg3)
-                    Text(o.comm).font(HQTypography.caption).foregroundStyle(p.fg)
-                    if let k = o.kind, !k.isEmpty {
-                        Text(k).font(HQTypography.caption).foregroundStyle(p.fg3)
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(p.fg3.opacity(0.12)))
+    private func fleetSummaryText(_ table: HQMachineTableModel) -> String {
+        let cpuStr = String(format: "%.1f%%", table.totalCPU)
+        if zh {
+            return "\(table.activePaneCount) 个活跃窗格合计 \(table.formattedTotalRSS) · \(cpuStr) CPU"
+        }
+        return "\(table.activePaneCount) active panes · \(table.formattedTotalRSS) · \(cpuStr) CPU"
+    }
+
+    @ViewBuilder private func procHeader(_ p: Theme.Palette) -> some View {
+        HStack(spacing: 10) {
+            sortableHeader(title: l10n.tr("PANE", "窗格"), field: .pane, alignment: .leading, p)
+                .frame(width: 48, alignment: .leading)
+            Text(l10n.tr("SESSION", "会话"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            sortableHeader(title: "RSS", field: .rss, alignment: .trailing, p)
+                .frame(width: 112, alignment: .trailing)
+            sortableHeader(title: "CPU", field: .cpu, alignment: .trailing, p)
+                .frame(width: 82, alignment: .trailing)
+        }
+        .font(HQTypography.caption)
+        .kerning(0.4)
+        .foregroundStyle(p.fg3)
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder private func sortableHeader(
+        title: String,
+        field: HQMachineSortField,
+        alignment: Alignment,
+        _ p: Theme.Palette
+    ) -> some View {
+        let active = sortBy == field
+        Button {
+            if sortBy == field {
+                sortAscending.toggle()
+            } else {
+                sortBy = field
+                sortAscending = (field == .pane)
+            }
+        } label: {
+            HStack(spacing: 3) {
+                if alignment == .trailing, active {
+                    Image(systemName: sortAscending ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                }
+                Text(title)
+                if alignment == .leading, active {
+                    Image(systemName: sortAscending ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                }
+            }
+            .foregroundStyle(active ? p.fg : p.fg3)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func procRow(_ row: HQMachinePaneRow, hot: Bool, _ p: Theme.Palette) -> some View {
+        let isHover = hoveredPane == row.pane
+        Button {
+            onFocusPane(row.pane)
+        } label: {
+            HStack(spacing: 10) {
+                Text(row.pane)
+                    .font(HQTypography.code)
+                    .foregroundStyle(p.fg3)
+                    .frame(width: 48, alignment: .leading)
+
+                HStack(spacing: 7) {
+                    rowBadge(row, p)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 5) {
+                            Text(row.name)
+                                .font(HQTypography.body)
+                                .foregroundStyle(row.isIdleShell ? p.fg3 : p.fg)
+                                .lineLimit(1)
+                            if isHover {
+                                Image(systemName: "arrow.up.forward")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(p.fg3)
+                            }
+                        }
+                        if let procSummary = row.procSummary {
+                            Text(procSummary)
+                                .font(HQTypography.caption)
+                                .foregroundStyle(p.fg3)
+                                .lineLimit(1)
+                        }
                     }
-                    Spacer()
-                    Text("\(o.rssMB) MB · " + String(format: "%.1f%%", o.cpu))
-                        .font(HQTypography.code).foregroundStyle(p.fg2)
                 }
-                if let h = o.hint, !h.isEmpty {
-                    Text(h).font(HQTypography.caption).foregroundStyle(p.fg3).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                metricBarCell(
+                    label: HQMachinePresentation.formatMemory(mb: row.rss),
+                    share: row.rssShare,
+                    hot: hot,
+                    barColor: hot ? Theme.Status.waiting : p.fg3.opacity(0.45),
+                    width: 112,
+                    p
+                )
+                metricBarCell(
+                    label: String(format: "%.1f%%", row.cpu),
+                    share: row.cpuShare,
+                    hot: row.cpu >= 50.0 || hot,
+                    barColor: row.cpu >= 50.0 ? Theme.Status.errored : p.fg3.opacity(0.45),
+                    width: 82,
+                    p
+                )
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(isHover ? p.rowSelected.opacity(0.65) : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            hoveredPane = hovering ? row.pane : (hoveredPane == row.pane ? nil : hoveredPane)
+        }
+        .help(l10n.tr("Jump to pane \(row.pane)", "跳转到窗格 \(row.pane)"))
+        .overlay(alignment: .top) { Divider().overlay(p.divider) }
+    }
+
+    @ViewBuilder private func rowBadge(_ row: HQMachinePaneRow, _ p: Theme.Palette) -> some View {
+        if let agent = row.agent {
+            ZStack(alignment: .bottomTrailing) {
+                if let icon = AgentIcons.image(for: agent) {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                        .frame(width: 18, height: 18)
+                        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                } else {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(p.fg3.opacity(0.14))
+                        .frame(width: 18, height: 18)
+                        .overlay(
+                            Text(agentMonogram(agent.agent))
+                                .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                .foregroundStyle(p.fg2)
+                        )
+                }
+                StatusBadge(status: agent.state, size: 8, errored: agent.errored, bg: agent.bg)
+                    .offset(x: 2, y: 2)
+            }
+            .frame(width: 20, height: 20)
+        } else {
+            Image(systemName: "terminal")
+                .font(.system(size: 12))
+                .foregroundStyle(p.fg3)
+                .frame(width: 20, height: 20)
+        }
+    }
+
+    @ViewBuilder private func metricBarCell(
+        label: String,
+        share: Double,
+        hot: Bool,
+        barColor: Color,
+        width: CGFloat,
+        _ p: Theme.Palette
+    ) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(label)
+                .font(HQTypography.code)
+                .foregroundStyle(hot ? Theme.Status.waiting : p.fg2)
+                .lineLimit(1)
+            GeometryReader { geo in
+                ZStack(alignment: .trailing) {
+                    Capsule().fill(p.fg3.opacity(0.10))
+                    if share > 0 {
+                        Capsule()
+                            .fill(barColor)
+                            .frame(width: max(2, geo.size.width * CGFloat(min(1, share))))
+                    }
                 }
             }
-            .padding(.vertical, 3)
+            .frame(height: 2.5)
+        }
+        .frame(width: width, alignment: .trailing)
+    }
+
+    @ViewBuilder private func idleShellDisclosure(_ rows: [HQMachinePaneRow], _ p: Theme.Palette) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                showIdleShells.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: showIdleShells ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(p.fg3)
+                    Text(
+                        zh
+                            ? (showIdleShells
+                                ? "收起 \(rows.count) 个空闲终端窗格（0 MB · 0.0%）"
+                                : "已折叠 \(rows.count) 个空闲终端窗格（0 MB · 0.0%）")
+                            : (showIdleShells
+                                ? "Hide \(rows.count) idle shell panes (0 MB · 0.0%)"
+                                : "\(rows.count) idle shell panes collapsed (0 MB · 0.0%)")
+                    )
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg3)
+                    Spacer()
+                }
+                .padding(.vertical, 6)
+                .padding(.horizontal, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .top) { Divider().overlay(p.divider) }
+
+            if showIdleShells {
+                ForEach(rows) { row in
+                    procRow(row, hot: false, p)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func orphanList(_ orphans: [ResourceReport.Orphan], _ p: Theme.Palette) -> some View {
+        let items = orphans.map { HQMachinePresentation.orphan($0, zh: zh) }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(l10n.tr("Processes without an active agent", "无活跃 agent 关联的进程"))
+                .font(HQTypography.rowTitle)
+                .foregroundStyle(p.fg2)
+
+            ForEach(items) { item in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Text("pid \(item.pid)")
+                            .font(HQTypography.code)
+                            .foregroundStyle(p.fg3)
+                        Text(item.comm)
+                            .font(HQTypography.body)
+                            .foregroundStyle(p.fg)
+                            .lineLimit(1)
+                        if let kindLabel = item.kindLabel {
+                            Text(kindLabel)
+                                .font(HQTypography.caption)
+                                .foregroundStyle(p.fg2)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 1)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(p.fg3.opacity(0.14)))
+                        }
+                        Spacer()
+                        Text("\(HQMachinePresentation.formatMemory(mb: item.rssMB)) · " + String(format: "%.1f%%", item.cpu))
+                            .font(HQTypography.code)
+                            .foregroundStyle(p.fg2)
+                    }
+
+                    Text(item.description)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(p.fg3)
+
+                    HStack(spacing: 8) {
+                        Text(item.command)
+                            .font(HQTypography.code)
+                            .foregroundStyle(p.fg)
+                            .textSelection(.enabled)
+                            .lineLimit(1)
+                        Spacer()
+                        Button {
+                            copyCommand(item.command, pid: item.pid)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: copiedPID == item.pid ? "checkmark" : "doc.on.doc")
+                                    .font(.system(size: 12))
+                                Text(
+                                    copiedPID == item.pid
+                                        ? l10n.tr("Copied", "已复制")
+                                        : l10n.tr("Copy", "复制命令")
+                                )
+                                .font(HQTypography.caption)
+                            }
+                            .foregroundStyle(copiedPID == item.pid ? Theme.Status.idle : p.fg2)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 5).fill(p.fg3.opacity(0.12)))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(p.rowSelected.opacity(0.45)))
+                }
+                .padding(8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(p.divider, lineWidth: 1)
+                )
+            }
+        }
+    }
+
+    private func copyCommand(_ cmd: String, pid: Int) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(cmd, forType: .string)
+        copiedPID = pid
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if copiedPID == pid {
+                copiedPID = nil
+            }
         }
     }
 
     private var zh: Bool { l10n.lang == "zh" }
 
-    private func memTierWord(_ tier: String) -> String {
-        switch tier {
-        case "critical": return l10n.tr("critical", "临界")
-        case "warn": return l10n.tr("warn", "警戒")
-        default: return l10n.tr("normal", "正常")
-        }
-    }
-
-    private func memTierTone(_ tier: String) -> HQRowTone {
-        switch tier {
-        case "critical": return .red
-        case "warn": return .amber
-        default: return .plain
-        }
-    }
-
-    private func tierColor(_ tier: String, _ p: Theme.Palette) -> Color {
-        switch tier {
-        case "red": return Theme.Status.waiting
-        case "amber": return Theme.Status.errored
-        default: return Theme.Status.idle
-        }
-    }
-
-    /// The sentence under the readings: the core's warning verbatim when it has one.
-    private func machineSentence(_ m: ResourceReport.Machine) -> String {
-        if let w = m.warn, !w.isEmpty {
-            switch m.tier ?? "" {
-            case "red":
-                return l10n.tr(
-                    "Critical resource warning: \(w)", "资源告警：\(w)")
-            default:
-                return l10n.tr(
-                    "Resource warning: \(w)", "资源提醒：\(w)")
+    @ViewBuilder private func sparkline(_ points: [Double], color: Color) -> some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let minV = points.min() ?? 0
+            let maxV = points.max() ?? 1
+            let span = max(0.05, maxV - minV)
+            Path { path in
+                for (idx, val) in points.enumerated() {
+                    let x = points.count > 1 ? w * CGFloat(idx) / CGFloat(points.count - 1) : 0
+                    let norm = (val - minV) / span
+                    let y = h - 2 - (h - 4) * CGFloat(min(1, max(0, norm)))
+                    if idx == 0 {
+                        path.move(to: CGPoint(x: x, y: y))
+                    } else {
+                        path.addLine(to: CGPoint(x: x, y: y))
+                    }
+                }
             }
+            .stroke(color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
         }
-        return l10n.tr(
-            "No resource warnings", "资源状态正常")
     }
 
-    @ViewBuilder private func readingCard(
-        _ value: String, _ sub: String, tone: HQRowTone, _ p: Theme.Palette
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(value).font(HQTypography.rowTitle).foregroundStyle(p.fg).lineLimit(1)
-            Text(sub).font(HQTypography.caption)
-                .foregroundStyle(
-                    tone == .red ? Theme.Status.waiting : tone == .amber ? Theme.Status.errored : p.fg3
-                )
-                .lineLimit(1)
+    private func toneAccent(_ tone: HQRowTone, _ p: Theme.Palette) -> Color {
+        switch tone {
+        case .red: return Theme.Status.waiting
+        case .amber: return Theme.Status.errored
+        case .plain: return p.fg3
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 10).padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.5))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
     }
-
-    @ViewBuilder private func procHeader(_ p: Theme.Palette) -> some View {
-        HStack(spacing: 10) {
-            Text(l10n.tr("PANE", "窗格")).frame(width: 44, alignment: .leading)
-            Text(l10n.tr("SESSION", "会话")).frame(maxWidth: .infinity, alignment: .leading)
-            Text("RSS").frame(width: 72, alignment: .trailing)
-            Text("CPU").frame(width: 60, alignment: .trailing)
-        }
-        .font(HQTypography.rowTitle).kerning(0.5).foregroundStyle(p.fg3)
-    }
-
-    @ViewBuilder private func procRow(
-        pane: String, name: String, rss: Int, cpu: Double, hot: Bool, _ p: Theme.Palette
-    ) -> some View {
-        HStack(spacing: 10) {
-            Text(pane).font(HQTypography.code).foregroundStyle(p.fg3).frame(width: 44, alignment: .leading)
-            Text(name).font(HQTypography.body).foregroundStyle(p.fg).lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(rss) MB").font(HQTypography.code).foregroundStyle(hot ? Theme.Status.waiting : p.fg2)
-                .frame(width: 72, alignment: .trailing)
-            Text(String(format: "%.1f%%", cpu)).font(HQTypography.code).foregroundStyle(
-                hot ? Theme.Status.waiting : p.fg2
-            )
-            .frame(width: 60, alignment: .trailing)
-        }
-        .padding(.vertical, 4)
-        .overlay(alignment: .top) { Divider().overlay(p.divider) }
-    }
-
 }

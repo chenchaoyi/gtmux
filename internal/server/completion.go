@@ -29,7 +29,7 @@ func (h *hub) completionReady(a, prev AgentStatus, existed bool) bool {
 			h.pendingDone[key] = a
 		}
 	}
-	if a.Status != "idle" || !a.Confirmed {
+	if a.Status != "idle" || !a.Confirmed || a.Bg {
 		return false
 	}
 	work, armed := h.pendingDone[key]

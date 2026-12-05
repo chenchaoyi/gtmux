@@ -42,6 +42,7 @@ func cmdTunnel(args []string) int {
 	if name == "" {
 		name = "Mac"
 	}
+	explicitName := ""
 	quick := false
 	force := false
 	recover := false
@@ -144,8 +145,10 @@ func cmdTunnel(args []string) int {
 				return tunnelUsageErr()
 			}
 			name = v
+			explicitName = v
 		case strings.HasPrefix(a, "--name="):
 			name = strings.TrimPrefix(a, "--name=")
+			explicitName = name
 		default:
 			i18n.Sae("gtmux tunnel: unknown option '"+a+"'", "gtmux tunnel: 未知选项 '"+a+"'")
 			return 2
@@ -191,10 +194,10 @@ func cmdTunnel(args []string) int {
 	switch service {
 	case "install":
 		if backend == "self" {
-			return diag.DidRC("act.tunnel.on", "direct", tunnelSelfServiceInstall(port, name, yes),
+			return diag.DidRC("act.tunnel.on", "direct", tunnelSelfServiceInstall(port, name, yes, explicitName),
 				"turned the always-on tunnel on", "backend", "direct", "port", port)
 		}
-		return diag.DidRC("act.tunnel.on", "standard", tunnelServiceInstall(port, name, yes, force, recover),
+		return diag.DidRC("act.tunnel.on", "standard", tunnelServiceInstall(port, name, yes, force, recover, explicitName),
 			"turned the always-on tunnel on", "backend", "standard", "port", port)
 	case "remove":
 		return diag.DidRC("act.tunnel.off", "tunnel", tunnelServiceRemove(), "turned the always-on tunnel off")
@@ -208,12 +211,12 @@ func cmdTunnel(args []string) int {
 		return reuseRunningTunnel(name, port)
 	}
 	if backend == "self" {
-		return tunnelSelf(port, name)
+		return tunnelSelf(port, name, explicitName)
 	}
 	if quick {
-		return tunnelQuick(port, name, yes)
+		return tunnelQuick(port, name, yes, explicitName)
 	}
-	return tunnelHosted(port, name, yes)
+	return tunnelHosted(port, name, yes, explicitName)
 }
 
 // serviceBackend preserves an already enabled Direct route unless the caller
@@ -260,7 +263,7 @@ func reuseRunningTunnel(name string, port int) int {
 
 var registeredRe = regexp.MustCompile(`Registered tunnel connection`)
 
-func tunnelHosted(port int, name string, yes bool) int {
+func tunnelHosted(port int, name string, yes bool, explicitName ...string) int {
 	reg := tunnelRegSecret()
 	if reg == "" {
 		i18n.Sae("gtmux tunnel: hosted mode isn't configured in this build. Use `gtmux tunnel --quick` for an ephemeral tunnel, or set GTMUX_TUNNEL_REG.",
@@ -281,7 +284,7 @@ func tunnelHosted(port int, name string, yes bool) int {
 		return 1
 	}
 
-	token, err := startLocalRadar(port)
+	token, err := startLocalRadar(port, explicitName...)
 	if err != nil {
 		i18n.Sae("gtmux tunnel: local radar unavailable: "+err.Error(), "gtmux tunnel: 本机雷达未就绪："+err.Error())
 		return 1
@@ -445,12 +448,12 @@ func resolveDeviceID() string {
 // tryCloudflareRe matches the public URL cloudflared prints for a quick tunnel.
 var tryCloudflareRe = regexp.MustCompile(`https://[a-z0-9-]+\.trycloudflare\.com`)
 
-func tunnelQuick(port int, name string, yes bool) int {
+func tunnelQuick(port int, name string, yes bool, explicitName ...string) int {
 	bin := requireCloudflared(yes)
 	if bin == "" {
 		return 1
 	}
-	token, err := startLocalRadar(port)
+	token, err := startLocalRadar(port, explicitName...)
 	if err != nil {
 		i18n.Sae("gtmux tunnel: local radar unavailable: "+err.Error(), "gtmux tunnel: 本机雷达未就绪："+err.Error())
 		return 1
@@ -481,7 +484,7 @@ func cloudflaredProtocol() string {
 
 // startLocalRadar reuses the authenticated local API or starts one under the
 // same port lease as foreground serve. A failed bind never announces readiness.
-func startLocalRadar(port int) (string, error) {
+func startLocalRadar(port int, explicitName ...string) (string, error) {
 	if portInUse(port) {
 		token, err := existingRadarToken(port)
 		if err != nil {
@@ -503,7 +506,7 @@ func startLocalRadar(port int) (string, error) {
 		return "", err
 	}
 	token := resolveServeToken("")
-	srv := newServeServer("127.0.0.1", port, token, "", "")
+	srv := newServeServer("127.0.0.1", port, token, "", "", explicitName...)
 	serveRunning = serveIdentity{bind: "127.0.0.1", port: port, boot: srv.Boot()}
 	publishServeStatus()
 	go func() { defer lease.Close(); _ = srv.Serve(listener) }()

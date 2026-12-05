@@ -198,6 +198,8 @@ func wakeHeldCause() string {
 		return "the HQ pane " + pane + " is scrolled into copy-mode (press q there)"
 	case dispatch.ReachDraft:
 		return "the HQ pane " + pane + " has unsent text in its input box"
+	case dispatch.ReachWaiting:
+		return "the HQ pane " + pane + " is waiting for user input"
 	default:
 		return "no input box could be read in the HQ pane " + pane
 	}
@@ -222,15 +224,6 @@ func wakeNotifyMessage(cause string) string {
 	}
 	return i18n.Tr("Wake lines aren't reaching the HQ pane. Check its input box for text stuck there.",
 		"唤醒信号没能进入 HQ 窗格，检查输入框里是不是卡着没提交的内容。")
-}
-
-// resourceTierKey is the dedup key for a machine warning: the tier (amber/red), or
-// "" when fine (which clears the marker).
-func resourceTierKey(m resource.Machine) string {
-	if m.Warn == "" {
-		return ""
-	}
-	return resource.MachineTier(m).String()
 }
 
 // resourceHeldPath records the tier the anti-flap rules currently HOLD for the
@@ -363,7 +356,7 @@ func resolvedTransitionSweep(gather func() []radar.Pane) {
 		screenWaits := false
 		if p.Status != "waiting" && last != "" {
 			cap := tmux.CaptureFull(pane)
-			screenWaits = prompt.WaitingOptions(cap) != nil || prompt.IsStartupGate(cap, p.Agent)
+			screenWaits = prompt.ActionableWaitingOptions(cap) != nil || prompt.IsStartupGate(cap, p.Agent)
 		}
 		switch v, kind := resolvedDecide(p.Status, last, markerKind, screenWaits); v {
 		case resolvedTrack:

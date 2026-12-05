@@ -1,0 +1,50 @@
+{
+  "id": "hq-terminal-recovery",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-03",
+    "decision": "Recognize inline bracketed choice prompts ([1] Good [2] Fine [3] Bad [0] Skip), prevent historical submitted prompts from reading as drafts when a prompt replaces the composer, add ReachWaiting reporting, allow digit 0 key sends on mobile and web, and add HQ SessionInteractionCard, LiveTerminalModal, and SendFailedBar View Terminal recovery.",
+    "notes": "L1 Go tests in internal/prompt/prompt_test.go, internal/dispatch/region_test.go, and internal/dispatch/deliver_test.go; Web test in internal/server/web/terminal-keys.test.cjs; Mobile Jest tests in mobileapp/src/ui/SendFailedBar.recovery.test.tsx, mobileapp/src/ui/terminalKeys.test.tsx, and mobileapp/src/ui/LiveTerminalModal.test.tsx."
+  },
+  "cases": [
+    {
+      "id": "HTR-001",
+      "layer": "L1",
+      "description": "Inline bracketed choice prompts are parsed as waiting options (including digit 0) while prose citations and dismissed prompts below an active composer return nil",
+      "setup": "Go unit tests in internal/prompt/prompt_test.go with synthetic Antigravity inline survey frames, prose citations, and dismissed surveys above a fresh composer.",
+      "action": "Call ParseOptions, WaitingOptions, and OptionsReplyable on each synthetic frame.",
+      "expected": "Active inline survey returns 4 replyable options (1, 2, 3, 0); prose citations and dismissed surveys above a composer return nil.",
+      "planned_files": [
+        "internal/prompt/prompt_test.go"
+      ]
+    },
+    {
+      "id": "HTR-002",
+      "layer": "L1",
+      "description": "Dispatch draft guard rejects historical submitted prompts followed by turn output as non-drafts, detects waiting inline prompts via ReachWaiting and StateRefusedWaiting, and preserves genuine no-box drafts",
+      "setup": "Go unit tests in internal/dispatch/region_test.go and internal/dispatch/deliver_test.go using synthetic frames with turn output and inline surveys versus genuine no-box drafts.",
+      "action": "Run DraftOfColored, Reach, and Deliver against synthetic frames where an inline prompt replaces the composer and against a genuine Codex no-box draft.",
+      "expected": "Historical prompt above turn output + inline survey yields structured=false/draft='', Reach returns ReachWaiting, Deliver returns StateRefusedWaiting (not StateRefusedDraft); genuine no-box drafts with a compact footer remain protected as StateRefusedDraft.",
+      "planned_files": [
+        "internal/dispatch/region_test.go",
+        "internal/dispatch/deliver_test.go"
+      ]
+    },
+    {
+      "id": "HTR-003",
+      "layer": "L1",
+      "description": "Mobile and Web terminal key controllers support digit 0, SendFailedBar offers View Terminal on screen-state refusals, and LiveTerminalModal renders live pane text with interactive recovery keys",
+      "setup": "Jest unit/component tests in mobileapp/src/ui/terminalKeys.test.tsx, mobileapp/src/ui/SendFailedBar.recovery.test.tsx, and mobileapp/src/ui/LiveTerminalModal.test.tsx, plus Web node test in internal/server/web/terminal-keys.test.cjs.",
+      "action": "Invoke control.digit(0) on mobile and web; render SendFailedBar for draft-present and asking failures with onViewTerminal; mount LiveTerminalModal and press recovery keys and refresh.",
+      "expected": "Digit 0 dispatches key '0'; SendFailedBar renders and triggers View Terminal for draft/asking/unavailable/unconfirmed refusals; LiveTerminalModal displays fetched pane output and sends recovery keys via onSendKey.",
+      "planned_files": [
+        "mobileapp/src/ui/terminalKeys.test.tsx",
+        "mobileapp/src/ui/SendFailedBar.recovery.test.tsx",
+        "mobileapp/src/ui/LiveTerminalModal.test.tsx",
+        "internal/server/web/terminal-keys.test.cjs"
+      ]
+    }
+  ],
+  "seal": "7401dda044dcd9b81360f8c9ef8a3fd6c955fd8ef5920cb7ac33e93a9d5d8195"
+}

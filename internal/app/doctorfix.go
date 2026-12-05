@@ -1,12 +1,16 @@
 package app
 
 import (
+	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/artifact"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/hostplatform"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
@@ -51,10 +55,18 @@ type fixState struct {
 	yes      bool
 	backedUp bool
 	rc       int
+	errs     []string
 	// bin is the gtmux path written into an agent's hooks config. Empty means this
 	// binary — the seam exists so a test exercises the REAL "is this gtmux's hook?"
 	// predicate rather than a copy of it (a test binary is not named gtmux).
 	bin string
+}
+
+func (s *fixState) recordErr(msg string) {
+	s.rc = 1
+	if msg != "" {
+		s.errs = append(s.errs, msg)
+	}
 }
 
 func (s *fixState) hookBin() string {
@@ -104,6 +116,7 @@ func doctorFix(yes bool, progress func(string)) int {
 	applied += s.applied("cloudflared", s.stepCloudflared)
 	applied += s.applied("app", s.stepAppInstall)
 	applied += s.applied("cache-staging", s.stepCacheStaging)
+	applied += s.applied("artifact-cache", s.stepArtifactPrune)
 	applied += s.applied("recovery-scaffold", s.stepRecoveryScaffold)
 	applied += s.applied("retired-icons", s.stepRetiredIcons)
 	applied += s.applied("legacy-profile-locks", s.stepLegacyProfileLocks)
@@ -125,8 +138,15 @@ func (s *fixState) finish(applied int, sections []dsection) int {
 	}
 	switch {
 	case s.rc != 0:
-		i18n.Say("Fix pass finished with errors or conditions affecting features; see the errors above and any remaining checks below:",
-			"修复检查结束，仍有错误或影响功能的检查项；请查看上面的错误及下面的剩余检查：")
+		i18n.Say("Fix pass finished with errors or conditions affecting features; see the errors and any remaining checks below:",
+			"修复检查结束，仍有错误或影响功能的检查项；请查看下面的错误及剩余检查：")
+		if len(s.errs) > 0 {
+			fmt.Println()
+			fmt.Printf("  %s%s (%d)%s\n", i18n.Bold, i18n.Tr("Failed repair steps", "失败的修复步骤"), len(s.errs), i18n.Reset)
+			for _, e := range s.errs {
+				fmt.Printf("    ✗  %s\n", e)
+			}
+		}
 		renderDoctorFindings(os.Stdout, sections)
 	case applied == 0 && len(remaining) == 0:
 		i18n.Say("Nothing to fix, everything's already set.", "没什么要修的，都配好了。")
@@ -548,14 +568,30 @@ func (s *fixState) stepPlugins() int {
 			clones = append(clones, p)
 		}
 	}
-	if len(clones) == 0 {
-		return 0
-	}
 	conf := ""
 	if b, err := os.ReadFile(s.confPath); err == nil {
 		conf = string(b)
 	}
 	wire := !hasTPMWiring(conf)
+	repairPlugins := missingManagedTPMPlugins(conf)
+	if len(clones) == 0 && len(repairPlugins) == 0 {
+		return 0
+	}
+	if len(clones) == 0 {
+		detail := "  " + i18n.Tr(
+			"Add missing tmux-resurrect / tmux-continuum @plugin declarations to the managed block in "+tildeify(s.confPath)+" (run line last).",
+			"在 "+tildeify(s.confPath)+" 的托管块中补回缺失的 tmux-resurrect / tmux-continuum @plugin 声明（run 行置末）。",
+		)
+		if !s.ask(i18n.Tr("tmux plugin config (restore missing @plugin lines)", "tmux 插件配置（补全缺失的 @plugin 行）"), detail) {
+			return 0
+		}
+		if s.applyConf(repairPlugins, nil) == 1 {
+			i18n.Say("  • reload tmux to activate: tmux source "+tildeify(s.confPath)+"  (or restart tmux)",
+				"  • 重载 tmux 生效：tmux source "+tildeify(s.confPath)+"  （或重启 tmux）")
+			return 1
+		}
+		return 0
+	}
 	var names []string
 	for _, c := range clones {
 		names = append(names, c.name)
@@ -565,36 +601,78 @@ func (s *fixState) stepPlugins() int {
 	if wire {
 		detail += "\n  " + i18n.Tr("and add TPM loader lines to "+tildeify(s.confPath)+" (run line last)",
 			"并在 "+tildeify(s.confPath)+" 写入 TPM 加载行（run 行置末）")
+	} else if len(repairPlugins) > 0 {
+		detail += "\n  " + i18n.Tr("and restore missing @plugin lines in "+tildeify(s.confPath),
+			"并补全 "+tildeify(s.confPath)+" 中缺失的 @plugin 行")
 	}
 	detail += "\n  " + i18n.Tr("Why: restore-after-reboot & scrollback snapshots need these plugins.",
 		"原因：重启恢复与 scrollback 快照依赖这些插件。")
 	if !s.ask(i18n.Tr("tmux plugins (TPM + resurrect + continuum)", "tmux 插件（TPM + resurrect + continuum）"), detail) {
 		return 0
 	}
+	if _, err := exec.LookPath("git"); err != nil {
+		msg := i18n.Tr(
+			"tmux plugins: git is not installed in PATH — install git first, then re-run `gtmux doctor --fix`",
+			"tmux 插件：未在 PATH 中找到 git，请先安装 git 后再重新运行 `gtmux doctor --fix`",
+		)
+		i18n.Sae("  ✗ "+msg, "  ✗ "+msg)
+		s.recordErr(msg)
+		return 0
+	}
 	base := pluginBaseDir()
 	if err := state.MkdirAll(base, 0o755); err != nil {
+		msg := "tmux plugins: " + err.Error()
 		i18n.Sae("  ✗ "+err.Error(), "  ✗ "+err.Error())
-		s.rc = 1
+		s.recordErr(msg)
 		return 0
 	}
 	applied := 0
 	for _, p := range clones {
-		if err := runQuiet("git", "clone", "--depth", "1", p.repo, filepath.Join(base, p.name)); err != nil {
-			i18n.Sae("  ✗ clone "+p.name+" failed: "+err.Error(), "  ✗ 克隆 "+p.name+" 失败："+err.Error())
-			s.rc = 1
+		if err := runCaptureErr("git", "clone", "--depth", "1", p.repo, filepath.Join(base, p.name)); err != nil {
+			msg := i18n.Tr("clone "+p.name+" failed: "+err.Error(), "克隆 "+p.name+" 失败："+err.Error())
+			i18n.Sae("  ✗ "+msg, "  ✗ "+msg)
+			s.recordErr(msg)
 		} else {
 			i18n.Say("  ✓ cloned "+p.name, "  ✓ 已克隆 "+p.name)
 			applied = 1
 		}
 	}
-	if wire {
-		if s.applyConf(tpmWiringLines(), nil) == 1 {
-			applied = 1
+	haveTPM := pluginDir("tpm") != ""
+	if haveTPM {
+		if wire {
+			if s.applyConf(tpmWiringLines(), nil) == 1 {
+				applied = 1
+			}
+		} else if len(repairPlugins) > 0 {
+			if s.applyConf(repairPlugins, nil) == 1 {
+				applied = 1
+			}
 		}
 	}
-	i18n.Say("  • reload tmux to activate: tmux source "+tildeify(s.confPath)+"  (or restart tmux)",
-		"  • 重载 tmux 生效：tmux source "+tildeify(s.confPath)+"  （或重启 tmux）")
+	if applied > 0 {
+		i18n.Say("  • reload tmux to activate: tmux source "+tildeify(s.confPath)+"  (or restart tmux)",
+			"  • 重载 tmux 生效：tmux source "+tildeify(s.confPath)+"  （或重启 tmux）")
+	}
 	return applied
+}
+
+// runCaptureErr runs a command and includes the last non-empty stderr line in any error
+// so failures such as network/TLS errors are actionable instead of an opaque exit code.
+func runCaptureErr(bin string, args ...string) error {
+	cmd := exec.Command(bin, args...)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	if err == nil {
+		return nil
+	}
+	lines := strings.Split(stderr.String(), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if msg := strings.TrimSpace(lines[i]); msg != "" {
+			return fmt.Errorf("%s (%w)", msg, err)
+		}
+	}
+	return err
 }
 
 // stepAutoSave repairs a custom status-right that displaced continuum's save hook.
@@ -874,6 +952,28 @@ func hasTPMWiring(conf string) bool {
 	return strings.Contains(conf, "tpm/tpm") || strings.Contains(conf, "@plugin")
 }
 
+// missingManagedTPMPlugins detects managed TPM blocks written by older versions where
+// managedKey collapsed all @plugin lines onto one key, dropping tmux-resurrect and
+// tmux-continuum. Untouched user configs outside our managed block return nil.
+func missingManagedTPMPlugins(conf string) []string {
+	managed := strings.Join(extractManagedLines(conf), "\n")
+	if !strings.Contains(managed, "tmux-plugins/tpm") {
+		return nil
+	}
+	var missing []string
+	for _, line := range tpmWiringLines() {
+		key := managedKey(line)
+		if !strings.HasPrefix(key, "@plugin:") {
+			continue
+		}
+		pkg := strings.TrimPrefix(key, "@plugin:")
+		if !strings.Contains(conf, pkg) {
+			missing = append(missing, line)
+		}
+	}
+	return missing
+}
+
 // tildeify shortens $HOME to ~ for display.
 func tildeify(p string) string {
 	if h := homeDir(); h != "" && strings.HasPrefix(p, h) {
@@ -883,7 +983,7 @@ func tildeify(p string) string {
 }
 
 // managedKey is the option/command a managed line sets, used to de-dupe across
-// runs ("set -g X …" → "X"; "run …" → "run").
+// runs ("set -g X …" → "X"; "set -g @plugin 'a/b'" → "@plugin:a/b"; "run …" → "run").
 func managedKey(line string) string {
 	f := strings.Fields(line)
 	if len(f) == 0 {
@@ -893,6 +993,9 @@ func managedKey(line string) string {
 		return "run"
 	}
 	if f[0] == "set" && len(f) >= 3 {
+		if f[2] == "@plugin" && len(f) >= 4 {
+			return "@plugin:" + strings.Trim(f[3], `'"`)
+		}
 		return f[2]
 	}
 	return line
@@ -996,5 +1099,38 @@ func (s *fixState) stepKnowledgeSync() int {
 	}
 	i18n.Say("  ✓ written: "+strings.Join(rep.Written, ", ")+". Agents load it on their next session",
 		"  ✓ 已写入："+strings.Join(rep.Written, "、")+"，agent 下次开会话生效")
+	return 1
+}
+
+func (s *fixState) stepArtifactPrune() int {
+	now := time.Now()
+	st, err := artifact.Inspect(now)
+	if err != nil || st.ReclaimableFiles == 0 {
+		return 0
+	}
+	if st.Files < artifact.MaxFiles*4/5 && st.Bytes < artifact.MaxStoredBytes*4/5 && st.ReclaimableBytes < 100<<20 {
+		return 0
+	}
+	title := i18n.Tr("Conversation preview cache  (superseded or expired private copies)", "会话文件预览缓存（已被取代或过期的私有快照副本）")
+	detail := fmt.Sprintf(i18n.Tr(
+		"  Prune %d cached preview copies (%s) from %s.\n  Only superseded automatic copies and expired missing /tmp snapshots are removed;\n  explicit `gtmux artifact add` deliverables and original source files are never touched.",
+		"  从 %s 清理 %d 份预览缓存副本（释放 %s）。\n  仅清理已被新版本取代的自动快照和源文件已不存在的过期 /tmp 副本；\n  显式 `gtmux artifact add` 固定的快照与原始源文件一律不动。"),
+		st.ReclaimableFiles, humanBytes(st.ReclaimableBytes), tildeify(state.RootStorePath("artifacts")))
+	if i18n.Lang() == "zh" {
+		detail = fmt.Sprintf("  从 %s 清理 %d 份预览缓存副本（释放 %s）。\n  仅清理已被新版本取代的自动快照和源文件已不存在的过期 /tmp 副本；\n  显式 `gtmux artifact add` 固定的快照与原始源文件一律不动。",
+			tildeify(state.RootStorePath("artifacts")), st.ReclaimableFiles, humanBytes(st.ReclaimableBytes))
+	}
+	if !s.ask(title, detail) {
+		return 0
+	}
+	res, err := artifact.Prune(now)
+	if err != nil {
+		msg := i18n.Tr("conversation preview prune: ", "会话文件预览缓存清理：") + err.Error()
+		i18n.Sae("  ✗ "+msg, "  ✗ "+msg)
+		s.recordErr(msg)
+		return 0
+	}
+	i18n.Say(fmt.Sprintf("  ✓ pruned %d preview copies (%s freed)", res.Removed, humanBytes(res.Freed)),
+		fmt.Sprintf("  ✓ 已清理 %d 份预览副本（释放 %s）", res.Removed, humanBytes(res.Freed)))
 	return 1
 }

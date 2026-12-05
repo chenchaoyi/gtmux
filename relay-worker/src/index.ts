@@ -33,21 +33,45 @@ interface PushIntent {
   // category); 0 = nothing parseable (offer no buttons). See waitingCategory.
   options?: number;
   subtitle?: string; // the sending Mac's name — shown as the notification subtitle (which server)
-  // Live Activity update (push-to-update): when set, `token` is the activity push
-  // token and contentState replaces the activity's state on the lock screen.
+  // Live Activity update/start/end: when set, `token` is the activity push token
+  // (or iOS 17.2+ push-to-start token on event="start").
   liveActivity?: boolean;
-  event?: string; // "update" | "end"
+  event?: string; // "start" | "update" | "end"
   contentState?: Record<string, unknown>;
   // staleDate (unix seconds): iOS marks the activity stale after this, so the widget
-  // dims to "offline". Refreshed on every push + a 30m heartbeat; a dead server stops
-  // refreshing it and the card goes stale on its own instead of freezing forever.
+  // dims to "offline". Refreshed on every push + a periodic heartbeat.
   staleDate?: number;
-  // Silent badge/dismiss sync (6a): a content-available push with no alert, used to
-  // keep the app-icon badge correct across ALL devices and collapse a resolved
-  // agent's banner. badge = absolute waiting count; collapseId = the agent's pane.
+  // dismissalDate (unix seconds): when event="end", tells iOS when to remove the ended
+  // card (e.g. now for immediate dismissal instead of Apple's 4-hour default).
+  dismissalDate?: number;
+  // timestamp (unix seconds): source observation time for Live Activity ordering so
+  // out-of-order HTTP delivery cannot overwrite newer state with older state.
+  timestamp?: number;
+  // priority (5 or 10): APNs apns-priority for Live Activity pushes (5 for keepalives).
+  priority?: number;
+  // relevanceScore (0..100): APNs aps.relevance-score for Live Activity prominence.
+  relevanceScore?: number;
+  // Push-to-Start fields (iOS 17.2+, event="start").
+  attributesType?: string;
+  attributes?: Record<string, unknown>;
+  alert?: Record<string, unknown>;
+  // Silent badge/dismiss sync: a content-available push with no alert, used to
+  // keep the app-icon badge correct across devices and dismiss resolved banners.
   silent?: boolean;
   badge?: number;
   collapseId?: string;
+  // Rich alert & routing metadata (optional; omitted on the wire when absent).
+  threadId?: string;
+  interruptionLevel?: string; // "passive" | "active" | "time-sensitive" | "critical"
+  expiration?: number; // apns-expiration (unix seconds)
+  sound?: string; // "none" omits sound; empty defaults to "default"
+  agentKey?: string;
+  serverId?: string;
+  sessionId?: string;
+  homeId?: string;
+  promptId?: string;
+  errorText?: string;
+  dismissPane?: string;
 }
 
 const APNS_TOKEN_RE = /^[0-9a-fA-F]{32,512}$/;
@@ -104,10 +128,11 @@ export default {
 
     try {
       const jwt = await providerJWT(env);
-      // Live Activity push-to-update: a different topic + push-type, and an
+      // Live Activity push-to-start/update/end: a different topic + push-type, and an
       // aps.content-state that replaces the activity's state even with the app killed.
       if (intent.liveActivity) {
         const laPayload = JSON.stringify({aps: buildLiveActivityAps(intent, Math.floor(Date.now() / 1000))});
+        const laPriority = intent.priority === 5 ? '5' : '10';
         const lr = await fetch(base + '/3/device/' + intent.token, {
           method: 'POST',
           signal: AbortSignal.timeout(APNS_TIMEOUT_MS),
@@ -115,7 +140,7 @@ export default {
             authorization: 'bearer ' + jwt,
             'apns-topic': env.APNS_TOPIC + '.push-type.liveactivity',
             'apns-push-type': 'liveactivity',
-            'apns-priority': '10',
+            'apns-priority': laPriority,
             'content-type': 'application/json',
           },
           body: laPayload,
@@ -276,16 +301,37 @@ function waitingCategory(options?: number): string | null {
 // the intent carries one — it tells iOS when to dim the card to "offline", so a dead
 // server (no more pushes refreshing it) stops showing a frozen tally forever.
 export function buildLiveActivityAps(intent: PushIntent, nowSec: number): Record<string, unknown> {
+  const event = typeof intent.event === 'string' && intent.event.trim() ? intent.event.trim() : 'update';
+  const ts = typeof intent.timestamp === 'number' && intent.timestamp > 0 ? Math.floor(intent.timestamp) : nowSec;
   const aps: Record<string, unknown> = {
-    timestamp: nowSec,
-    event: intent.event ?? 'update',
+    timestamp: ts,
+    event,
     'content-state': intent.contentState ?? {},
   };
   if (typeof intent.staleDate === 'number' && intent.staleDate > 0) {
     aps['stale-date'] = intent.staleDate;
   }
+  if (typeof intent.dismissalDate === 'number' && intent.dismissalDate > 0) {
+    aps['dismissal-date'] = intent.dismissalDate;
+  }
+  if (typeof intent.relevanceScore === 'number' && Number.isFinite(intent.relevanceScore) && intent.relevanceScore >= 0 && intent.relevanceScore <= 100) {
+    aps['relevance-score'] = intent.relevanceScore;
+  }
+  if (event === 'start') {
+    if (typeof intent.attributesType === 'string' && intent.attributesType) {
+      aps['attributes-type'] = intent.attributesType;
+    }
+    if (intent.attributes && typeof intent.attributes === 'object') {
+      aps.attributes = intent.attributes;
+    }
+    if (intent.alert && typeof intent.alert === 'object') {
+      aps.alert = intent.alert;
+    }
+  }
   return aps;
 }
+
+const VALID_INTERRUPTION_LEVELS = new Set(['passive', 'active', 'time-sensitive', 'critical']);
 
 // buildApnsRequest builds the {payload, headers} for a standard alert/silent push.
 // This payload SHAPE is a cross-runtime contract that MUST stay in sync with the Go
@@ -308,10 +354,16 @@ export function buildApnsRequest(
     // subtitle = which Mac (multi-server): the bold line between title and body.
     if (intent.subtitle) alert.subtitle = intent.subtitle;
     aps.alert = alert;
-    aps.sound = 'default';
+    if (intent.sound !== 'none') {
+      aps.sound = intent.sound || 'default';
+    }
     // mutable-content wakes the app's Notification Service Extension, which
-    // attaches a per-kind status badge (red stop / green ✓) to the banner.
+    // attaches an agent/status badge to the banner.
     aps['mutable-content'] = 1;
+    if (intent.threadId) aps['thread-id'] = intent.threadId;
+    if (intent.interruptionLevel && VALID_INTERRUPTION_LEVELS.has(intent.interruptionLevel)) {
+      aps['interruption-level'] = intent.interruptionLevel;
+    }
     // `waiting` pushes carry a quick-reply category so iOS shows numbered actions the
     // app answers without being opened. WHICH category depends on how many choices the
     // pane is actually offering — see waitingCategory.
@@ -321,14 +373,22 @@ export function buildApnsRequest(
     }
   }
   if (typeof intent.badge === 'number') aps.badge = intent.badge;
-  const payload = JSON.stringify({
+  const bodyObj: Record<string, unknown> = {
     aps,
     pane: intent.pane ?? '',
     kind: intent.kind ?? '',
     // top-level (readable on tap) so the app can route to the RIGHT server; same
     // value as aps.alert.subtitle, which is display-only.
     server: intent.subtitle ?? '',
-  });
+  };
+  if (intent.agentKey) bodyObj.agentKey = intent.agentKey;
+  if (intent.serverId) bodyObj.serverId = intent.serverId;
+  if (intent.sessionId) bodyObj.sessionId = intent.sessionId;
+  if (intent.homeId) bodyObj.homeId = intent.homeId;
+  if (intent.promptId) bodyObj.promptId = intent.promptId;
+  if (intent.errorText) bodyObj.errorText = intent.errorText;
+  if (intent.dismissPane) bodyObj.dismissPane = intent.dismissPane;
+  const payload = JSON.stringify(bodyObj);
   const headers: Record<string, string> = {
     authorization: 'bearer ' + jwt,
     'apns-topic': topic,
@@ -338,6 +398,9 @@ export function buildApnsRequest(
   };
   if (intent.silent) headers['apns-priority'] = '5';
   if (intent.collapseId) headers['apns-collapse-id'] = intent.collapseId;
+  if (typeof intent.expiration === 'number' && intent.expiration > 0) {
+    headers['apns-expiration'] = String(Math.floor(intent.expiration));
+  }
   return {payload, headers};
 }
 

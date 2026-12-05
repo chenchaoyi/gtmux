@@ -1,0 +1,70 @@
+{
+  "id": "pane-binding-cross-agent-isolation",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Enforce live-agent verification on pane transcript/profile/summary/attribution reads, allow cross-agent resume handover in ownsPane and SessionStart, isolate launcher and per-pane markers (usagewarn/bg/turn-error), defend radar against leftover pane titles, and isolate Web/Mobile chat caches across agent switches.",
+    "notes": "L1/L2 tests across Go (app, hook, radar, state), Web (app.test.cjs), and Mobile (DetailScreen). Real tmux/device cross-agent restart remains an M/L4 acceptance check documented in TEST-PLAN.md."
+  },
+  "cases": [
+    {
+      "id": "PBI-001",
+      "layer": "L2",
+      "description": "Cross-agent pane reuse refuses stale transcript, observed history, and participant profile when live pane agent differs from resume record",
+      "setup": "Isolated tmux stub reporting %42 as Diting:0.0 running foreground command agy while resume/Diting:0.0 stores an older claude session with a real transcript on disk.",
+      "action": "Call transcriptPaneReadFull, transcriptObservedForPane, and participantProfile for %42.",
+      "expected": "transcriptPaneReadFull and transcriptObservedForPane return ErrConversationUnassociated without leaking Claude turns; participantProfile returns sessionpolicy.ErrUnverified.",
+      "planned_files": [
+        "internal/app/conversation_read_test.go"
+      ]
+    },
+    {
+      "id": "PBI-002",
+      "layer": "L1",
+      "description": "ownsPane displaces stale cross-agent resume bindings before Turn 1 flushes, launcherFor never inherits another agent's launcher, and SessionStart/StopFailure clear stale cross-agent resume, usagewarn, and bg markers",
+      "setup": "Hermetic hook environment with an existing claude resume record (with wrapper launcher), usagewarn marker, and bg marker on the same pane/locator.",
+      "action": "Invoke ownsPane for agy with an empty/unflushed session, launcherFor on Stop, agy SessionStart (both empty and populated sessionId), Claude StopFailure, and agy subagent hook with non-empty lastUserInput + compact transcript fallback.",
+      "expected": "ownsPane returns true for cross-agent takeover; launcherFor returns empty instead of claude's wrapper; SessionStart clears stale cross-agent resume and usagewarn; StopFailure clears bg; subagent hook is still filtered and does not clobber parent markers.",
+      "planned_files": [
+        "internal/hook/resumeowner_test.go",
+        "internal/hook/agy_test.go"
+      ]
+    },
+    {
+      "id": "PBI-003",
+      "layer": "L1",
+      "description": "Radar ignores leftover Claude idle/spinner pane titles for non-Claude agents, resolves version-named Claude commands in AgentDriverKey, and state orphan reapers include bg, usagewarn, usagewarn-gate, and turn-error",
+      "setup": "Synthetic radar pane lines with leftover `\u2733 Old task` over `agy` and `\u280b Claude Code` over `node` hosting `codex`, plus state temp dir with dead-pane markers.",
+      "action": "Run classifyAgent, identifyPane, driverKeyFromCommand/AgentDriverKey, and state.ReapOrphanTurnMarkers / ReapDeadPaneState.",
+      "expected": "agy with `\u2733 Old task` is classified as Antigravity running (not idle with Claude's task); node hosting codex under `\u280b Claude Code` identifies Codex; version-named Claude `2.1.220` resolves to `claude`; dead-pane reapers remove bg, usagewarn, usagewarn-gate, and turn-error.",
+      "planned_files": [
+        "internal/radar/agy_bg_test.go",
+        "internal/state/background_test.go"
+      ]
+    },
+    {
+      "id": "PBI-004",
+      "layer": "L1",
+      "description": "Web Focus Chat and Workbench Tile clear cached turns, history, and ETag when a pane switches agent while preserving CAS-004 same-agent transient 409 behavior",
+      "setup": "Node DOM harness in internal/server/web/app.test.cjs with %42 loaded as Claude Code turns and cached ETag.",
+      "action": "Update %42 agent from Claude Code to Antigravity in pollConversationStatus / chatScope and verify cache invalidation.",
+      "expected": "chatScope changes when agent changes; stale Claude turns and ETag are cleared immediately so Antigravity never renders Claude history.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "PBI-005",
+      "layer": "L1",
+      "description": "Mobile DetailScreen resets optimistic pending prompts on chatIdentity (agent switch) and clears ETag on association 409",
+      "setup": "Source/unit verification in mobileapp/src/screens/detailChrome.test.ts checking chatIdentity pending-prompt reset dependency and association 409 ETag clearing.",
+      "action": "Inspect DetailScreen reset effect and association error handler.",
+      "expected": "Pending prompt cleanup effect depends on chatIdentity rather than only pane_id, and association 409 clears etagRef.current.",
+      "planned_files": [
+        "mobileapp/src/screens/detailChrome.test.ts"
+      ]
+    }
+  ],
+  "seal": "eca714f24e21097b39cd1fab65e8e5540449a6d4ef8ba86d456503eaa7298aca"
+}

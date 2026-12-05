@@ -3,6 +3,8 @@ import {readJSONObject} from '../../shared/worker-json.mts';
 export interface FCMIntent {
   token: string; title?: string; body?: string; subtitle?: string; pane?: string; kind?: string;
   options?: number; silent?: boolean; badge?: number; collapseId?: string; liveActivity?: boolean;
+  threadId?: string; interruptionLevel?: string; agentKey?: string; serverId?: string;
+  sessionId?: string; homeId?: string; promptId?: string; errorText?: string; dismissPane?: string;
 }
 export interface FCMCredentials {project_id: string; client_email: string; private_key: string; type: string}
 export class FCMValidationError extends Error {}
@@ -27,7 +29,18 @@ export function fcmMessage(intent: FCMIntent) {
   if (intent.options !== undefined) data.options = String(intent.options);
   if (intent.badge !== undefined) data.badge = String(intent.badge);
   if (intent.collapseId) data.collapseId = intent.collapseId;
-  const result = {message: {token: intent.token, data, android: {priority: intent.silent ? 'NORMAL' : 'HIGH', ttl: intent.silent ? '300s' : '120s'}}};
+  if (intent.threadId) data.threadId = intent.threadId;
+  if (intent.interruptionLevel) data.interruptionLevel = intent.interruptionLevel;
+  if (intent.agentKey) data.agentKey = intent.agentKey;
+  if (intent.serverId) data.serverId = intent.serverId;
+  if (intent.sessionId) data.sessionId = intent.sessionId;
+  if (intent.homeId) data.homeId = intent.homeId;
+  if (intent.promptId) data.promptId = intent.promptId;
+  if (intent.errorText) data.errorText = intent.errorText;
+  if (intent.dismissPane) data.dismissPane = intent.dismissPane;
+  const android: Record<string, string> = {priority: intent.silent ? 'NORMAL' : 'HIGH', ttl: intent.silent ? '300s' : '120s'};
+  if (intent.collapseId) android.collapse_key = intent.collapseId;
+  const result = {message: {token: intent.token, data, android}};
   if (encoder.encode(JSON.stringify(result)).length > 4096) throw new FCMValidationError('FCM payload is too large');
   return result;
 }

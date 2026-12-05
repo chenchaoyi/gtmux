@@ -1,0 +1,2 @@
+- Server Mode reliability hardening: atomic heartbeat writes, a dedicated serve heartbeat loop, 3-check lapse confirmation, widened reboot/stall grace windows, and diagnostic exit logging keep `/api/awake` stable across host load spikes and restarts.
+- macOS companion polish: fixed the screenshot editor target dropdown hover-scroll jump loop, defaulted the menu-bar quit prompt to keeping Server Mode active, and auto-detected local Developer ID signing for stable TCC permissions.

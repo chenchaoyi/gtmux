@@ -1,4 +1,4 @@
-import {buildRowSheet, focusCommand, groupsOf, SheetAction} from './rowSheetModel';
+import {buildRowSheet, groupsOf, SheetAction} from './rowSheetModel';
 import {Agent} from '../api/types';
 
 const NOW = 1_800_000_000;
@@ -94,11 +94,6 @@ it('offers nothing that cannot be undone', () => {
   for (const k of all) {
     expect(['reply', 'continue', 'stop', 'ask-hq', 'diff', 'jump']).toContain(k);
   }
-});
-
-// The same token means the same thing on every surface — that is the point of showing %N.
-it('names the pane the way every other surface does', () => {
-  expect(focusCommand('%60')).toBe('gtmux focus %60');
 });
 
 // The first action set was ranked by what was easy to build, not by what a phone is for:

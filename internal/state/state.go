@@ -17,6 +17,7 @@
 package state
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -200,7 +201,7 @@ func ReapOrphanTurnMarkers(live map[string]bool) int {
 	removed := 0
 	// watched/ is included: a watched plain pane is dropped from the radar the moment
 	// its pane closes (tiered-pane-control), the same lifecycle as the turn markers.
-	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), StorePath("turn-outcome"), StorePath("turn-error"), StorePath("turn-id"), TerminalLifecycleDir()} {
+	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), BackgroundDir(), UsageWarnDir(), StorePath("usagewarn-gate"), StorePath("turn-outcome"), StorePath("turn-error"), StorePath("turn-id"), TerminalLifecycleDir()} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			continue
@@ -241,14 +242,15 @@ func IsPaneID(name string) bool {
 // panePlainDirs are the state directories whose every pane-keyed entry is named by the
 // bare pane id. They are swept together because they share one lifecycle: the pane.
 var panePlainDirs = []string{
-	"active", "waiting", "finished", "watched", "turn-outcome", "turn-id", "terminal-lifecycle", // turn state (also ReapOrphanTurnMarkers')
-	"enrolled",     // "HQ has met this pane" — the new-session dedup
-	"goal",         // the pane's last user-direct goal, read back by the done wake
-	"goalchanged",  // the goal-changed wake's dedup record
-	"awaited",      // "HQ awaits this pane's completion"
-	"bg",           // background-work-still-running modifier
-	"usagewarn",    // the amber burn modifier
-	"frame", "cpu", // the hook-free working/idle samplers
+	"active", "waiting", "finished", "watched", "turn-outcome", "turn-error", "turn-id", "terminal-lifecycle", // turn state (also ReapOrphanTurnMarkers')
+	"enrolled",       // "HQ has met this pane" — the new-session dedup
+	"goal",           // the pane's last user-direct goal, read back by the done wake
+	"goalchanged",    // the goal-changed wake's dedup record
+	"awaited",        // "HQ awaits this pane's completion"
+	"bg",             // background-work-still-running modifier
+	"usagewarn",      // the amber burn modifier
+	"usagewarn-gate", // per-pane usage-warning restate cooldown gate
+	"frame", "cpu",   // the hook-free working/idle samplers
 	"watchdog", // "already escalated this stuck episode"
 }
 
@@ -362,38 +364,98 @@ func FinishedPath(pane string) string { return filepath.Join(FinishedDir(), pane
 // BackgroundDir is the directory of per-pane "background work still running" markers.
 func BackgroundDir() string { return StorePath("bg") }
 
+// BackgroundItem describes one in-flight background command or parallel subagent.
+type BackgroundItem struct {
+	Kind   string `json:"kind,omitempty"`   // "subagent" | "task"
+	Label  string `json:"label"`            // role/command title
+	Detail string `json:"detail,omitempty"` // optional live status/elapsed text
+}
+
+type backgroundRecord struct {
+	Count int              `json:"count"`
+	Label string           `json:"label,omitempty"`
+	Items []BackgroundItem `json:"items,omitempty"`
+}
+
 // BackgroundPath is the "background work still running" marker for a pane. Its
-// content is "<count>\t<label>" — the number of in-flight background tasks the
-// agent reported when its turn ended, plus a short label (e.g. the shell command).
+// content is either legacy "<count>\t<label>" or a JSON backgroundRecord carrying
+// structured parallel items.
 func BackgroundPath(pane string) string { return filepath.Join(BackgroundDir(), pane) }
 
 // WriteBackground records that pane's turn ended with count background tasks still
 // in flight, plus a short label. A count <= 0 clears the marker instead.
 func WriteBackground(pane string, count int, label string) error {
+	return WriteBackgroundItems(pane, count, label, nil)
+}
+
+// WriteBackgroundItems records background work count, primary label, and optional
+// structured items for a pane. A count <= 0 clears the marker instead.
+func WriteBackgroundItems(pane string, count int, label string, items []BackgroundItem) error {
 	if count <= 0 {
 		Remove(BackgroundPath(pane))
 		return nil
 	}
 	label = strings.ReplaceAll(strings.TrimSpace(label), "\t", " ")
-	return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	if len(items) == 0 {
+		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	}
+	clean := make([]BackgroundItem, 0, len(items))
+	for _, it := range items {
+		lbl := strings.TrimSpace(it.Label)
+		det := strings.TrimSpace(it.Detail)
+		if lbl == "" && det == "" {
+			continue
+		}
+		kind := strings.TrimSpace(it.Kind)
+		if kind != "subagent" && kind != "task" {
+			kind = "task"
+		}
+		clean = append(clean, BackgroundItem{Kind: kind, Label: lbl, Detail: det})
+	}
+	if len(clean) == 0 {
+		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	}
+	if count < len(clean) {
+		count = len(clean)
+	}
+	b, err := json.Marshal(backgroundRecord{Count: count, Label: label, Items: clean})
+	if err != nil {
+		return WriteMarker(BackgroundPath(pane), strconv.Itoa(count)+"\t"+label)
+	}
+	return WriteMarker(BackgroundPath(pane), string(b))
 }
 
 // ReadBackground returns the pane's background-work count and label (0, "" when the
 // marker is missing or malformed).
 func ReadBackground(pane string) (count int, label string) {
+	count, label, _ = ReadBackgroundDetail(pane)
+	return count, label
+}
+
+// ReadBackgroundDetail returns the pane's background-work count, primary label, and
+// any recorded structured items. It accepts both JSON records and legacy TSV markers.
+func ReadBackgroundDetail(pane string) (count int, label string, items []BackgroundItem) {
 	s := ReadMarker(BackgroundPath(pane))
 	if s == "" {
-		return 0, ""
+		return 0, "", nil
+	}
+	trimmed := strings.TrimSpace(s)
+	if strings.HasPrefix(trimmed, "{") {
+		var rec backgroundRecord
+		if json.Unmarshal([]byte(trimmed), &rec) == nil && rec.Count > 0 {
+			return rec.Count, strings.TrimSpace(rec.Label), rec.Items
+		}
+		return 0, "", nil
 	}
 	c, rest, found := strings.Cut(s, "\t")
 	n, err := strconv.Atoi(strings.TrimSpace(c))
 	if err != nil || n <= 0 {
-		return 0, ""
+		return 0, "", nil
 	}
 	if !found {
-		return n, ""
+		return n, "", nil
 	}
-	return n, strings.TrimSpace(rest)
+	return n, strings.TrimSpace(rest), nil
 }
 
 // ClearBackground removes a pane's background-work marker.

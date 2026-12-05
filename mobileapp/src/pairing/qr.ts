@@ -32,6 +32,9 @@ export interface PairedMac {
   route?: {id: string; en?: string; zh?: string};
   // Whether this Mac may send this phone alerts. Missing on older pairings = on.
   pushEnabled?: boolean;
+  // Stable non-secret server ID learned from /api/enroll or /api/host to
+  // disambiguate push routing across Macs sharing the same display name.
+  serverId?: string;
 }
 
 // PairResult is what a scanned QR / entered credential means: a ready-to-use device
@@ -55,8 +58,14 @@ export async function enrollAndSave(
   deviceName: string,
   save: (mac: PairedMac) => Promise<void>,
 ): Promise<void> {
-  const token = await enrollDevice(result.url, result.enrollCode, deviceName);
-  await save({url: result.url, token, name: result.name, scope: 'owner'});
+  const {token, serverName, serverId} = await enrollRedeem(result.url, result.enrollCode, deviceName);
+  await save({
+    url: result.url,
+    token,
+    name: serverName || result.name,
+    scope: 'owner',
+    ...(serverId ? {serverId} : {}),
+  });
 }
 
 // redeemShareCodeAndSave redeems a share link's code for that link's token and keeps it
@@ -68,8 +77,8 @@ export async function redeemShareCodeAndSave(
   deviceName: string,
   save: (mac: PairedMac) => Promise<void>,
 ): Promise<void> {
-  const {token, scope} = await enrollRedeem(result.url, result.code, deviceName);
-  await save({url: result.url, token, name: result.name, scope: scope === 'owner' ? 'owner' : 'guest'});
+  const {token, scope, serverName} = await enrollRedeem(result.url, result.code, deviceName);
+  await save({url: result.url, token, name: serverName || result.name, scope: scope === 'owner' ? 'owner' : 'guest'});
 }
 
 // labelFromUrl makes a friendly server label from a base URL when the QR omits
@@ -215,7 +224,7 @@ export async function enrollRedeem(
   enrollCode: string,
   name: string,
   timeoutMs: number = PAIR_STEP_MS,
-): Promise<{token: string; scope?: 'owner' | 'guest'}> {
+): Promise<{token: string; scope?: 'owner' | 'guest'; serverName?: string; serverId?: string}> {
   // The pairing, whatever its outcome, goes to the diagnostics buffer: the record the
   // phone did not keep on 2026-09-19. The code is a credential and never written.
   Diag.secret(enrollCode);
@@ -266,8 +275,10 @@ export async function enrollRedeem(
       if (ctl.signal.aborted) throw new EnrollError('unreachable', 'Enrollment timed out.');
       Diag.secret(String(j.token));
       const scope = j.scope === 'owner' || j.scope === 'guest' ? (j.scope as 'owner' | 'guest') : undefined;
+      const serverName = typeof j.serverName === 'string' && j.serverName.trim() ? j.serverName.trim() : undefined;
+      const serverId = typeof j.serverId === 'string' && j.serverId.trim() ? j.serverId.trim() : undefined;
       Diag.act('act.pair', host, 'ok', 'paired with a server', {status: r.status, scope});
-      return {token: String(j.token), scope};
+      return {token: String(j.token), scope, ...(serverName ? {serverName} : {}), ...(serverId ? {serverId} : {})};
     })(), deadline]);
   } catch (e) {
     if (ctl.signal.aborted) return refuse('unreachable', undefined, 'response deadline exceeded');

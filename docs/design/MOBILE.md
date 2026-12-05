@@ -604,7 +604,7 @@ Selection/copy on iOS is a native implementation (Android keeps the flat `<Text 
 failed attempts (RN selectable gives only a menu; a UITextView overlay misaligns and stutters; a full-screen select sheet's estimates drift;
 drag works only downward) the decision: a uniform grid + a self-implemented read-only subset of UITextInput, so the system selection UI (band +
 two-way handles + loupe + Copy menu) draws directly on our own coloured rendering, with geometry entirely supplied by us → zero misalignment.
-Design and verification record in `openspec/changes/mobile-native-term-selection/` (device acceptance 2026-08-08).
+Design and verification record in `openspec/changes/archive/2026-08-08-mobile-native-term-selection/` (device acceptance 2026-08-08).
 
 How it works:
 

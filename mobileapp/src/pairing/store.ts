@@ -51,6 +51,7 @@ export function sanitize(raw: any): ServerStore {
           token: s.token,
           name: typeof s.name === 'string' ? s.name : '',
           ...(typeof s.macName === 'string' && s.macName ? {macName: s.macName} : {}),
+          ...(typeof s.serverId === 'string' && s.serverId.trim() ? {serverId: s.serverId.trim()} : {}),
           // A stored blob without `scope` predates guest mode → it's an owner pairing.
           scope: s.scope === 'guest' ? 'guest' : 'owner',
           ...(typeof s.pushEnabled === 'boolean' ? {pushEnabled: s.pushEnabled} : {}),
@@ -158,11 +159,16 @@ export function renameServer(servers: PairedMac[], url: string, next: string): P
   });
 }
 
-// A push carries the Mac's own name, not one the user gave it on this phone. Names
-// may collide; never guess which token/pane should receive a tap or a quick reply. A
-// legacy push without a name is safe only when there is exactly one owner Mac.
-export function sourceForPush(servers: PairedMac[], serverName: string): PairedMac | null {
+// A push carries the Mac's stable serverId (when available) and its own display
+// name. Match by serverId first so identically named Macs never collide; fall back
+// to unique macName ?? name. A legacy unnamed push is safe only with one owner Mac.
+export function sourceForPush(servers: PairedMac[], serverName: string, serverId?: string): PairedMac | null {
   const owners = servers.filter(s => s.scope !== 'guest');
+  const sid = (serverId ?? '').trim();
+  if (sid) {
+    const byId = owners.filter(s => s.serverId === sid);
+    if (byId.length === 1) return byId[0];
+  }
   const matches = serverName ? owners.filter(s => (s.macName ?? s.name) === serverName) : owners;
   return matches.length === 1 ? matches[0] : null;
 }

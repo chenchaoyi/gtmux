@@ -74,6 +74,10 @@ type AgentStatus struct {
 	EndReason      string // interrupted | error suppress the successful-completion alert
 	Errored        bool   // true when the pane settled on an error (transcript or StopFailure)
 	ErrorText      string // short error summary for push and UI surfacing
+	Bg             bool   // true when an idle pane still owns running background commands/subagents
+	BgCount        int    // number of active background tasks
+	BgText         string // short background task label
+	BgSig          string // comparable digest of structured bg_items so live item updates trigger SSE rev
 	// Confirmed is true only when the idle state has lifecycle evidence
 	// (a hook-written finish marker or a native transcript boundary). Screen/CPU
 	// inference is useful for the radar display, but is not enough to push "done".
@@ -115,6 +119,8 @@ type Alert struct {
 	HomeID       string `json:"home_id,omitempty"`
 	SessionID    string `json:"session_id,omitempty"`
 	Client       string `json:"client,omitempty"`
+	Since        int64  `json:"since,omitempty"`
+	PromptID     string `json:"prompt_id,omitempty"`
 	Repeat       bool   `json:"repeat,omitempty"` // a re-nudge: still waiting, not a fresh transition
 	CompletionID string `json:"-"`                // internal delivery guard; no wire-contract change
 	Instance     string `json:"-"`
@@ -127,12 +133,16 @@ type Tally struct {
 	Waiting        int
 	Working        int
 	Idle           int
+	Errored        int
+	Bg             int
+	Running        int
 	WaitingTitle   string // the waiting agent's prompt/task (detail line)
 	WaitingSession string // the waiting agent's session name (bold headline)
+	WaitingPane    string // the waiting agent's pane id (deep-link target)
+	WaitingAgent   string // the waiting agent's display/key name
 	// Items is the top few in-flight sessions to LIST concretely on the lock screen
-	// (waiting first, then working, most-recent first), so the activity shows real
-	// session names + a relative time, not just a count. More is how many active
-	// sessions are not shown.
+	// (waiting first, then errored, working, bg, running — most-recent first), so the
+	// activity shows real session names + a relative time, not just a count.
 	Items []TallyItem
 	More  int
 }
@@ -144,38 +154,80 @@ type Tally struct {
 // a tally change — pushes fire only on substantive changes.
 type TallyItem struct {
 	Title  string `json:"title"`
-	Status string `json:"status"` // waiting | working
+	Status string `json:"status"` // waiting | error | working | bg | running
 	Since  int64  `json:"since"`  // epoch seconds the state started; 0 if unknown
+	PaneID string `json:"paneId,omitempty"`
+	Agent  string `json:"agent,omitempty"`
 }
 
 // tallyMaxItems is how many sessions the Live Activity lists before "+N more".
 const tallyMaxItems = 3
 
-// topTallyItems builds the listed sessions: waiting first, then working, each
-// most-recent-first, capped at tallyMaxItems. Returns the items + how many active
-// (waiting+working) sessions are NOT shown.
+// maxRenudges caps repeated waiting notifications per waiting episode (stepped 1x, 1x, 3x).
+const maxRenudges = 3
+
+// topTallyItems is the two-bucket convenience wrapper kept for callers and tests
+// that only pass waiting and working rows.
 func topTallyItems(waiters, workers []AgentStatus) ([]TallyItem, int) {
+	return topTallyItemsFull(waiters, nil, workers, nil, nil)
+}
+
+// topTallyItemsFull builds the listed sessions: waiting, errored, working, bg, running — each
+// most-recent-first, capped at tallyMaxItems. Waiters are sorted in-place so callers can
+// read waiters[0] as the exact same headline item as Items[0].
+func topTallyItemsFull(waiters, errored, workers, bgRows, running []AgentStatus) ([]TallyItem, int) {
 	byRecent := func(s []AgentStatus) {
 		sort.SliceStable(s, func(i, j int) bool { return s[i].Since > s[j].Since }) // newest first
 	}
 	byRecent(waiters)
+	byRecent(errored)
 	byRecent(workers)
-	ordered := append(append([]AgentStatus{}, waiters...), workers...)
+	byRecent(bgRows)
+	byRecent(running)
+
+	type tagged struct {
+		a      AgentStatus
+		status string
+	}
+	ordered := make([]tagged, 0, len(waiters)+len(errored)+len(workers)+len(bgRows)+len(running))
+	for _, a := range waiters {
+		ordered = append(ordered, tagged{a, "waiting"})
+	}
+	for _, a := range errored {
+		ordered = append(ordered, tagged{a, "error"})
+	}
+	for _, a := range workers {
+		ordered = append(ordered, tagged{a, "working"})
+	}
+	for _, a := range bgRows {
+		ordered = append(ordered, tagged{a, "bg"})
+	}
+	for _, a := range running {
+		ordered = append(ordered, tagged{a, "running"})
+	}
+
 	items := make([]TallyItem, 0, tallyMaxItems)
-	for _, a := range ordered {
+	for _, entry := range ordered {
 		if len(items) >= tallyMaxItems {
 			break
 		}
+		a := entry.a
 		title := a.Task
+		if title == "" && entry.status == "error" && a.ErrorText != "" {
+			title = a.ErrorText
+		}
+		if title == "" && entry.status == "bg" && a.BgText != "" {
+			title = a.BgText
+		}
 		if title == "" {
 			title = waitSession(a)
 		}
 		if title == "" {
 			title = a.Agent
 		}
-		items = append(items, TallyItem{Title: title, Status: a.Status, Since: a.Since})
+		items = append(items, TallyItem{Title: title, Status: entry.status, Since: a.Since, PaneID: a.PaneID, Agent: a.Agent})
 	}
-	more := len(waiters) + len(workers) - len(items)
+	more := len(ordered) - len(items)
 	if more < 0 {
 		more = 0
 	}
@@ -185,12 +237,18 @@ func topTallyItems(waiters, workers []AgentStatus) ([]TallyItem, int) {
 // tallyEqual compares two tallies (Tally has a slice, so it isn't `==`-comparable).
 func tallyEqual(a, b Tally) bool {
 	if a.Waiting != b.Waiting || a.Working != b.Working || a.Idle != b.Idle ||
+		a.Errored != b.Errored || a.Bg != b.Bg || a.Running != b.Running ||
 		a.WaitingTitle != b.WaitingTitle || a.WaitingSession != b.WaitingSession ||
+		(a.WaitingPane != "" && b.WaitingPane != "" && a.WaitingPane != b.WaitingPane) ||
+		(a.WaitingAgent != "" && b.WaitingAgent != "" && a.WaitingAgent != b.WaitingAgent) ||
 		a.More != b.More || len(a.Items) != len(b.Items) {
 		return false
 	}
 	for i := range a.Items {
-		if a.Items[i] != b.Items[i] {
+		ai, bi := a.Items[i], b.Items[i]
+		if ai.Title != bi.Title || ai.Status != bi.Status || ai.Since != bi.Since ||
+			(ai.PaneID != "" && bi.PaneID != "" && ai.PaneID != bi.PaneID) ||
+			(ai.Agent != "" && bi.Agent != "" && ai.Agent != bi.Agent) {
 			return false
 		}
 	}
@@ -237,18 +295,19 @@ func (c ClientInfo) dedupKey() string {
 // waiting/done transition. onAlert (optional) lets a push manager hook the same
 // transitions without re-deriving them.
 type hub struct {
-	statuses     func() []AgentStatus
-	onAlert      func(Alert)
-	onTally      func(Tally)        // fired when the status tally changes (Live Activity push)
-	onTallyBeat  func(Tally)        // periodic re-push of the last tally, to refresh the Live Activity stale-date
-	onClientBack func()             // a phone reconnected: hand it the current tally (its card may be behind)
-	onClients    func([]ClientInfo) // fired with the live remote-viewer roster (who's connected)
-	interval     time.Duration
-	onSlowTick   func()           // resource/limits evaluator, single-goroutine (no nudge race)
-	onFastTick   func()           // HQ nudge drain, same goroutine — cheap-gated, ~3s
-	fastEvery    time.Duration    // onFastTick's cadence (fastTickInterval; tests shorten it)
-	renudge      time.Duration    // re-alert a still-waiting pane after this long
-	now          func() time.Time // injectable clock (tests)
+	statuses          func() []AgentStatus
+	onAlert           func(Alert)
+	onWaitingResolved func(pane, sessionID, homeID string)
+	onTally           func(Tally)        // fired when the status tally changes (Live Activity push)
+	onTallyBeat       func(Tally)        // periodic re-push of the last tally, to refresh the Live Activity stale-date
+	onClientBack      func()             // a phone reconnected: hand it the current tally (its card may be behind)
+	onClients         func([]ClientInfo) // fired with the live remote-viewer roster (who's connected)
+	interval          time.Duration
+	onSlowTick        func()           // resource/limits evaluator, single-goroutine (no nudge race)
+	onFastTick        func()           // HQ nudge drain, same goroutine — cheap-gated, ~3s
+	fastEvery         time.Duration    // onFastTick's cadence (fastTickInterval; tests shorten it)
+	renudge           time.Duration    // re-alert a still-waiting pane after this long
+	now               func() time.Time // injectable clock (tests)
 
 	// serverModeSig reports the server-mode signature the slow tick last read; a change
 	// becomes an `awake` event. modeMu serializes checkServerMode across the single-flight
@@ -262,11 +321,13 @@ type hub struct {
 	subs map[chan sseEvent]ClientInfo
 	rev  int
 	prev map[string]AgentStatus
-	// waitAlertAt[pane] is when we last alerted that pane is waiting; used to time
-	// re-nudges. Touched only inside tick() (serial), so it needs no extra lock.
-	waitAlertAt map[string]time.Time
-	pendingDone map[string]AgentStatus // observed work awaiting its completion evidence
-	lastDone    map[string]string      // completion generations already observed, including startup
+	// waitAlertAt[pane] is when we last alerted that pane is waiting; waitAlertCount[pane]
+	// counts re-nudges sent for the current waiting episode (capped at maxRenudges).
+	// Touched only inside tick() (serial), so they need no extra lock.
+	waitAlertAt    map[string]time.Time
+	waitAlertCount map[string]int
+	pendingDone    map[string]AgentStatus // observed work awaiting its completion evidence
+	lastDone       map[string]string      // completion generations already observed, including startup
 	// lastTally / tallyKnown drive Live Activity push-on-change. Touched only in
 	// tick() (serial).
 	lastTally  Tally
@@ -298,15 +359,23 @@ func indexByte(s string, b byte) int {
 
 func newHub(statuses func() []AgentStatus, interval time.Duration, onAlert func(Alert)) *hub {
 	return &hub{
-		statuses:    statuses,
-		onAlert:     onAlert,
-		interval:    interval,
-		fastEvery:   fastTickInterval,
-		renudge:     renudgeInterval,
-		now:         time.Now,
-		subs:        map[chan sseEvent]ClientInfo{},
-		waitAlertAt: map[string]time.Time{},
+		statuses:       statuses,
+		onAlert:        onAlert,
+		interval:       interval,
+		fastEvery:      fastTickInterval,
+		renudge:        renudgeInterval,
+		now:            time.Now,
+		subs:           map[chan sseEvent]ClientInfo{},
+		waitAlertAt:    map[string]time.Time{},
+		waitAlertCount: map[string]int{},
 	}
+}
+
+func (h *hub) renudgeDelay(sent int) time.Duration {
+	if sent >= 2 {
+		return 3 * h.renudge
+	}
+	return h.renudge
 }
 
 // subscribe registers a new client channel (buffered so a momentarily slow
@@ -424,7 +493,7 @@ func (h *hub) tick() {
 
 	changed := prev == nil // first observation always publishes an initial rev
 	tally := Tally{}
-	var waiters, workers []AgentStatus // collected to LIST the top in-flight sessions
+	var waiters, errored, workers, bgRows, running []AgentStatus // collected to LIST the top in-flight sessions
 	for _, a := range cur {
 		curMap[a.key()] = a
 		// The supervisor (HQ) is a META layer — it never counts toward the WORKER
@@ -435,15 +504,22 @@ func (h *hub) tick() {
 			case "waiting":
 				tally.Waiting++
 				waiters = append(waiters, a)
-				if tally.Waiting == 1 { // the first waiter sets the headline
-					tally.WaitingTitle = a.Task
-					tally.WaitingSession = waitSession(a)
-				}
 			case "working":
 				tally.Working++
 				workers = append(workers, a)
+			case "running":
+				tally.Running++
+				running = append(running, a)
 			case "idle":
-				tally.Idle++
+				if a.Errored {
+					tally.Errored++
+					errored = append(errored, a)
+				} else if a.Bg {
+					tally.Bg++
+					bgRows = append(bgRows, a)
+				} else {
+					tally.Idle++
+				}
 			}
 		}
 		p, existed := prev[a.key()]
@@ -451,12 +527,12 @@ func (h *hub) tick() {
 			changed = true
 		}
 		if h.completionReady(a, p, existed) {
-			h.emitAlert(Alert{Pane: a.PaneID, Kind: "done", Agent: a.Agent, Loc: a.Loc, Task: a.Task, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client, CompletionID: a.CompletionID, Instance: a.Instance})
+			h.emitAlert(Alert{Pane: a.PaneID, Kind: "done", Agent: a.Agent, Loc: a.Loc, Task: a.Task, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client, Since: a.Since, CompletionID: a.CompletionID, Instance: a.Instance})
 		}
 		if prev != nil && a.Role != "supervisor" && !a.StatusOnly && (!a.explicitNotifyConsent() || a.Notify) &&
 			a.Status == "idle" && a.Errored &&
 			(!existed || !p.Errored) {
-			h.emitAlert(Alert{Pane: a.PaneID, Kind: "error", Agent: a.Agent, Loc: a.Loc, Task: a.Task, ErrorText: a.ErrorText, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client})
+			h.emitAlert(Alert{Pane: a.PaneID, Kind: "error", Agent: a.Agent, Loc: a.Loc, Task: a.Task, ErrorText: a.ErrorText, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client, Since: a.Since})
 		}
 		// ALERTS are worker events too. hq-meta-layer took the supervisor out of the
 		// tally and the headline but left this loop alerting for it, so HQ still pushed
@@ -471,41 +547,65 @@ func (h *hub) tick() {
 		// category in the supervisor's own voice), not this one wearing worker clothes.
 		if a.Role == "supervisor" || a.StatusOnly || (a.explicitNotifyConsent() && !a.Notify) {
 			delete(h.waitAlertAt, a.key())
+			delete(h.waitAlertCount, a.key())
 		} else if a.Status == "waiting" {
-			al := Alert{Pane: a.PaneID, Kind: "waiting", Agent: a.Agent, Loc: a.Loc, Task: a.Task, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client}
+			al := Alert{Pane: a.PaneID, Kind: "waiting", Agent: a.Agent, Loc: a.Loc, Task: a.Task, SessionID: a.SessionID, HomeID: a.HomeID, Client: a.Client, Since: a.Since}
 			last, tracked := h.waitAlertAt[a.key()]
+			sent := h.waitAlertCount[a.key()]
 			switch {
 			case prev != nil && ((!a.explicitNotifyConsent() && (!existed || p.Status != "waiting")) || (a.explicitNotifyConsent() && existed && !p.StatusOnly && p.Notify && p.Status != "waiting")):
 				// fresh transition into waiting (skip the very first snapshot so a
 				// reconnect doesn't replay every agent as a new alert)
 				h.emitAlert(al)
 				h.waitAlertAt[a.key()] = now
+				h.waitAlertCount[a.key()] = 0
 			case !tracked:
 				// already waiting at first observation — start the clock, don't alert
 				h.waitAlertAt[a.key()] = now
-			case now.Sub(last) >= h.renudge:
-				// still waiting after the re-nudge interval → alert again
+				h.waitAlertCount[a.key()] = 0
+			case sent < maxRenudges && now.Sub(last) >= h.renudgeDelay(sent):
+				// still waiting after the re-nudge interval → alert again (capped at maxRenudges)
 				al.Repeat = true
 				h.emitAlert(al)
 				h.waitAlertAt[a.key()] = now
+				h.waitAlertCount[a.key()] = sent + 1
 			}
 		} else {
-			delete(h.waitAlertAt, a.key()) // no longer waiting → stop tracking
+			if _, wasWaiting := h.waitAlertAt[a.key()]; wasWaiting {
+				delete(h.waitAlertAt, a.key())
+				delete(h.waitAlertCount, a.key())
+				if h.onWaitingResolved != nil {
+					h.onWaitingResolved(a.PaneID, a.SessionID, a.HomeID)
+				}
+			}
 		}
 	}
-	for id := range prev { // a pane that disappeared is also a change
+	for id, old := range prev { // a pane that disappeared is also a change
 		if _, ok := curMap[id]; !ok {
 			changed = true
-			delete(h.waitAlertAt, id)
+			if _, wasWaiting := h.waitAlertAt[id]; wasWaiting {
+				delete(h.waitAlertAt, id)
+				delete(h.waitAlertCount, id)
+				if h.onWaitingResolved != nil {
+					h.onWaitingResolved(old.PaneID, old.SessionID, old.HomeID)
+				}
+			}
 			delete(h.pendingDone, id)
 			delete(h.lastDone, id)
 		}
 	}
 
-	// List the top in-flight sessions (waiting first, then working; most-recent
-	// first) so the Live Activity shows concrete session names + a relative time
-	// (rendered locally by the widget from each item's Since).
-	tally.Items, tally.More = topTallyItems(waiters, workers)
+	// List the top in-flight sessions (waiting first, then errored, working, bg, running;
+	// most-recent first). Sort waiters BEFORE picking the headline so WaitingSession /
+	// WaitingTitle / WaitingPane match Items[0] exactly.
+	tally.Items, tally.More = topTallyItemsFull(waiters, errored, workers, bgRows, running)
+	if len(waiters) > 0 {
+		top := waiters[0]
+		tally.WaitingTitle = top.Task
+		tally.WaitingSession = waitSession(top)
+		tally.WaitingPane = top.PaneID
+		tally.WaitingAgent = top.Agent
+	}
 
 	// Push the Live Activity tally when it changes (counts, headline, or the listed
 	// items). Fired outside the lock; the push manager forwards it async to the relay.

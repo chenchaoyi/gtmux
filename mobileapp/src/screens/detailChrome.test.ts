@@ -43,7 +43,9 @@ describe('every band folds, and every folding band is counted', () => {
     // being cancelled by the compensation. The chrome floats now. If a `height:` shows up
     // on the collapse driver again, all four come back with it.
     expect(src).not.toMatch(/height:[^\n]*collapse\.interpolate/);
-    expect(src).toContain('transform: [{translateY: collapse.interpolate(');
+    expect(src).toContain('const chromeTranslateY = useMemo(');
+    expect(src).toContain('collapse.interpolate({inputRange: [0, 1], outputRange: [0, -chromeSlide]})');
+    expect(src).toContain('transform: [{translateY: chromeTranslateY}]');
     expect(src).toContain('styles.chrome');
     // Nothing may drive the scroll offset from the fold any more; there is nothing to
     // compensate, and those writes are what cancelled the arrival animation.
@@ -81,7 +83,7 @@ describe('every band folds, and every folding band is counted', () => {
     // of terminal output — legible in neither direction (measured on the simulator,
     // 2026-09-10, before this line existed).
     const start = src.indexOf('styles.chrome,');
-    const style = src.slice(start, src.indexOf('translateY: collapse', start));
+    const style = src.slice(start, src.indexOf('translateY: chromeTranslateY', start));
     expect(style).toContain('backgroundColor: pal.bg');
   });
 
@@ -89,7 +91,9 @@ describe('every band folds, and every folding band is counted', () => {
     const start = src.indexOf('{showQuestionBanner && <Animated.View');
     const dock = src.slice(start, src.indexOf('</Animated.View>', start));
     expect(start).toBeGreaterThan(0);
-    expect(dock).toContain('outputRange: [chromeSlide, 0]');
+    expect(src).toContain('const questionDockTranslateY = useMemo(');
+    expect(src).toContain('outputRange: [chromeSlide, 0]');
+    expect(dock).toContain('translateY: questionDockTranslateY');
     expect(dock).not.toContain('opacity: collapse');
     expect(dock).not.toContain('keyboardVisible');
     expect(src).toContain('showActions={false}');
@@ -101,5 +105,10 @@ describe('every band folds, and every folding band is counted', () => {
     // segmented gets its own wrapper again, this is the reminder of why it did not.
     expect(src).not.toContain('styles.segWrap');
     expect(src).toContain('styles.segInline');
+  });
+
+  it('PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409', () => {
+    expect(src).toContain('setBusyHint(null);}, [client, chatIdentity]);');
+    expect(src).toContain('if (association) etagRef.current = undefined;');
   });
 });

@@ -1,0 +1,35 @@
+{
+  "id": "go-ci-test-flakes",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Approve synchronization hardening for TestWorkspaceContinuationIncidentReplay and TestCHH006 under race CI load",
+    "notes": "In TestWorkspaceContinuationIncidentReplay, workspaceFixtureTurn claims relay-formal-review before removing the active marker and re-printing the next \u276f prompt; under -race load (>150ms), deliverPayload parks the batch as unacked before the prompt prints, and the test loop previously exited before DrainHQNudges could run settleEarlierAttempts. In TestCHH006, attachIdleCursorWindow=250ms on a quiet sleep PTY could expire before the cursor ticker fired under -race scheduling jitter."
+  },
+  "cases": [
+    {
+      "id": "GCF-001",
+      "layer": "L2",
+      "description": "TestWorkspaceContinuationIncidentReplay waits for fixture turn completion and prompt return before final wake settlement read",
+      "setup": "Private tmux session running workspaceContinuationFixture across idle, quiet, lost-wake, unclaimed, and draft modes under -race.",
+      "action": "After q.State reaches leased, wait for the fixture active marker to clear and the post-claim \u276f prompt to appear, then invoke hq.DrainHQNudges() once before reading events.AuditEventWakeDelivered.",
+      "expected": "Late screen-confirmed wake batches settle deterministically via settleEarlierAttempts so AuditEventWakeDelivered always matches wantDelivered even when subprocess CLI execution exceeds 150ms.",
+      "planned_files": [
+        "internal/app/hqworkspace_continuation_test.go"
+      ]
+    },
+    {
+      "id": "GCF-002",
+      "layer": "L2",
+      "description": "TestCHH006_AttachDeadPeerReapAndCursorSamplerGating avoids false idle-window expiry on loaded -race runners",
+      "setup": "Attach WebSocket test server with attachPingInterval=50ms, attachPongWait=450ms, and attachIdleCursorWindow=1500ms.",
+      "action": "Connect with predict=0 and predict=1, suppress automatic Pong replies on predict=1, verify cursor sampling while active, and verify quiet PTY child process reap on missed Pong.",
+      "expected": "predict=0 never invokes AttachCursor; predict=1 reliably observes AttachCursor > 0 before the 1500ms idle window expires even under -race scheduling latency, then reaps the quiet PTY child on missed Pong.",
+      "planned_files": [
+        "internal/server/hardening_test.go"
+      ]
+    }
+  ],
+  "seal": "88007e490e0bdef292025f756c379467c655dc16c82f5395e28a7e15c16a7b94"
+}

@@ -35,7 +35,13 @@
       "WFH-003",
       "RWN-002",
       "MDH-003",
-      "ENG-001"
+      "ENG-001",
+      "ACS-001",
+      "ACS-004",
+      "WFG-004",
+      "TD-006",
+      "ARP-001",
+      "ARP-003"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -48,7 +54,9 @@
       "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
       "test_RWN_002_release_source_guard_scripts_are_policy_only",
       "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
-      "test_ENG_001_workflow_timeouts_and_design_gates"
+      "test_ENG_001_workflow_timeouts_and_design_gates",
+      "test_ARP_001_release_metadata_only_scope_and_fail_closed",
+      "test_ARP_003_release_and_ios_workflow_speedup_contracts"
     ]
   },
   "scripts/ci.py": {
@@ -59,13 +67,16 @@
       "CIS-004",
       "WFH-002",
       "RWN-002",
-      "MDH-003"
+      "MDH-003",
+      "DCC-001",
+      "ARP-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
       "GO_GATE_SCRIPTS",
       "document",
-      "classify"
+      "classify",
+      "confirmed_release_metadata_only"
     ]
   },
   "internal/radar/usagesources_agy_test.go": {
@@ -131,27 +142,33 @@
   "internal/hook/agy_test.go": {
     "cases": [
       "AGY-UX-004",
-      "ASI-001"
+      "ASI-001",
+      "AGY-003",
+      "PBI-002"
     ],
     "selectors": [
       "TestAgyClassifyPayload",
       "TestAgyHookRunEmitsContractJSONAndRecordsState",
       "TestAgySubagentHookIgnoredWithoutMutatingParent",
-      "TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle"
+      "TestAgySubagentWithoutRootIDIgnoredAcrossLifecycle",
+      "TestPBI002_AgySubagentLastUserInputAndMarkerCleanup"
     ]
   },
   "internal/hook/resumeowner_test.go": {
     "cases": [
-      "ASI-002"
+      "ASI-002",
+      "PBI-002"
     ],
     "selectors": [
-      "TestAgyPromptlessSubagentCannotStealPane"
+      "TestAgyPromptlessSubagentCannotStealPane",
+      "TestPBI002_CrossAgentTakeoverAndLauncherIsolation"
     ]
   },
   "internal/transcript/agy_test.go": {
     "cases": [
       "AGY-UX-002",
-      "AGY-UX-006"
+      "AGY-UX-006",
+      "AGY-004"
     ],
     "selectors": [
       "TestAgyTranscriptLoadAndMetadata",
@@ -170,7 +187,8 @@
   },
   "internal/agentprofile/agy_profile_test.go": {
     "cases": [
-      "AGY-UX-005"
+      "AGY-UX-005",
+      "AGY-006"
     ],
     "selectors": [
       "TestAgyProfileHookAndTranscript",
@@ -188,7 +206,8 @@
   "internal/knowledge/distribute_test.go": {
     "cases": [
       "AGY-007",
-      "LCG-001"
+      "LCG-001",
+      "STOR-001"
     ],
     "selectors": [
       "TestCarriersResolveHomeAndEnv",
@@ -200,7 +219,8 @@
   },
   "internal/knowledge/sync_serialization_test.go": {
     "cases": [
-      "AGY-007"
+      "AGY-007",
+      "KBSYNC-SERIALIZATION"
     ],
     "selectors": [
       "TestPublicSyncSerializesSnapshotAndPublication",
@@ -304,7 +324,8 @@
   "tests/web/live-history-boundaries.test.cjs": {
     "cases": [
       "LRE-001",
-      "LRE-002"
+      "LRE-002",
+      "NSC-002"
     ],
     "selectors": [
       "verified empty replacement",
@@ -411,9 +432,11 @@
   },
   "internal/codexterminal/claude_foreground_test.go": {
     "cases": [
+      "AHR-001",
       "HRB-017"
     ],
     "selectors": [
+      "TestAHR001_InspectAgyVerifiesForegroundShellChild",
       "TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader"
     ]
   },
@@ -657,7 +680,9 @@
   "internal/codexbridge/hq_title_test.go": {
     "cases": [
       "HCO-001",
-      "HCO-002"
+      "HCO-002",
+      "HCT-001",
+      "HCT-002"
     ],
     "selectors": [
       "TestHCOTitleFramesKeepNativeRenameAfterStaleRoot",
@@ -673,7 +698,8 @@
   },
   "internal/radar/hq_title_test.go": {
     "cases": [
-      "HCO-003"
+      "HCO-003",
+      "HCT-003"
     ],
     "selectors": [
       "TestHQAgentTaskUsesCurrentCodexName"
@@ -828,10 +854,12 @@
   },
   "internal/app/conversation_read_test.go": {
     "cases": [
-      "CAS-003"
+      "CAS-003",
+      "PBI-001"
     ],
     "selectors": [
-      "TestCAS003PaneAssociationIsNotAnEmptyConversation"
+      "TestCAS003PaneAssociationIsNotAnEmptyConversation",
+      "TestPBI001_CrossAgentPaneRefusesStaleTranscriptAndProfile"
     ]
   },
   "internal/app/diff_context_test.go": {
@@ -980,7 +1008,12 @@
   },
   "internal/app/restore_remote_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RSR-003",
+      "RSR-004",
+      "RSR-005",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRemoteAgentProducerKeepsApprovedIdentityAndSkipsOtherSessions"
@@ -1415,18 +1448,21 @@
   },
   "internal/hq/dreamexec_test.go": {
     "cases": [
-      "KBDREAM-EXECUTOR"
+      "KBDREAM-EXECUTOR",
+      "MER-003"
     ],
     "selectors": [
       "TestDreamCLIModelSelectionAndIsolation",
       "TestDreamCLIParsesTerminalUsageAndRejectsTools",
-      "TestDreamCLIProcessCompletionCancellationAndBoundedOutput"
+      "TestDreamCLIProcessCompletionCancellationAndBoundedOutput",
+      "TestDreamCLIModelSelectionAndIsolation"
     ]
   },
   "internal/hq/hq_test.go": {
     "cases": [
       "HQIL-001",
-      "HQIL-002"
+      "HQIL-002",
+      "STOR-002"
     ],
     "selectors": [
       "TestStartupPreservesIndependentRules",
@@ -1444,7 +1480,8 @@
   },
   "internal/hq/knowledge_workflow_test.go": {
     "cases": [
-      "HQIL-003"
+      "HQIL-003",
+      "KBMEM-HQ-WORKFLOW"
     ],
     "selectors": [
       "TestKnowledgeWorkflowUsesBoundedReviewWithoutManufacturedReuse"
@@ -1536,7 +1573,13 @@
   "internal/hq/rulesrefresh_test.go": {
     "cases": [
       "HQIL-001",
-      "HQIL-002"
+      "HQIL-002",
+      "HQR-001",
+      "HQR-002",
+      "HQR-003",
+      "HQR-004",
+      "HQR-005",
+      "HQR-006"
     ],
     "selectors": [
       "TestHQR001RefreshOnlyUpdatesManagedRules",
@@ -1560,11 +1603,13 @@
   "internal/hqnudge/relay_attention_test.go": {
     "cases": [
       "HRA-001",
-      "HRA-002"
+      "HRA-002",
+      "HWL-001"
     ],
     "selectors": [
       "TestHRA001ReservedRelaySharesFullDecisionBatch",
-      "TestHRA002ProtectedRelayRequiresGuardedNativeWindow"
+      "TestHRA002ProtectedRelayRequiresGuardedNativeWindow",
+      "TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ"
     ]
   },
   "internal/hqnudge/native_generation_test.go": {
@@ -1590,7 +1635,9 @@
   },
   "internal/hqnudge/autorecovery_test.go": {
     "cases": [
-      "HWA-011"
+      "HWA-011",
+      "HWA-001",
+      "HWA-002"
     ],
     "selectors": [
       "TestHWA002KeyedMergePreservesOnlyCurrentPendingIncarnation"
@@ -1608,7 +1655,9 @@
   },
   "internal/hqnudge/native_recovery_test.go": {
     "cases": [
-      "HWA-011"
+      "HWA-011",
+      "HRW-009",
+      "HRW-010"
     ],
     "selectors": [
       "TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer"
@@ -1626,7 +1675,8 @@
   },
   "internal/hqnudge/hqnudge_test.go": {
     "cases": [
-      "HWA-007"
+      "HWA-007",
+      "DCC-003"
     ],
     "selectors": [
       "TestDrain_PasteErrorRetainsUnknownWithoutReplay",
@@ -1638,7 +1688,10 @@
       "TestUnackableClaimIsRetainedWithoutFalseAudit",
       "TestDrain_NewWakeDoesNotReplayUnconfirmedOldEntry",
       "TestRepair_ExhaustedHandsBack",
-      "TestRepair_ExactBatch_IsSubmitted"
+      "TestRepair_ExactBatch_IsSubmitted",
+      "TestDegraded_AfterConsecutiveFailures",
+      "TestDegraded_OnAStuckQueue",
+      "TestDegraded_UndueEntryIsNotStuck"
     ]
   },
   "internal/hqnudge/wake_retry_test.go": {
@@ -1741,7 +1794,10 @@
   },
   "internal/hqnudge/rotation_priority_test.go": {
     "cases": [
-      "HWA-012"
+      "HWA-012",
+      "HRW-004",
+      "HRW-005",
+      "HRW-008"
     ],
     "selectors": [
       "TestHRW004PublicChannelsHoldBehindRotationAndPreservePriority",
@@ -2447,7 +2503,12 @@
       "AQM-003",
       "WEB-AUD-001",
       "WEB-AUD-002",
-      "WFP-002"
+      "WFP-002",
+      "CUA-003",
+      "BG-SUB-006",
+      "PBI-004",
+      "SET-UX-001",
+      "NSC-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2471,7 +2532,12 @@
       "AQM-003 Web focused and tile Chat render agent.queued_prompts as queued user bubbles without duplicating local pendingPrompts",
       "WEB-AUD-001 Web Expand all, Workbench waiting fallback, maximized tile removal, Trace Jump to chat, Compose close order, and 401 token cleanup",
       "WEB-AUD-002 Web CSS styles dynamic controls and mobile bottom sheets, All-Panes uses button headers and correct plurals, relTime localizes in ZH, and briefing copy avoids jargon",
-      "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal"
+      "WFP-002 Desktop Workbench All-Panes adds plain pane tile, Settings Disconnect clears token and drafts, and preset saving replaces window.prompt with an in-app modal",
+      "CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries",
+      "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat",
+      "PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity",
+      "SET-UX-001 Web Settings switches language live, persists default mode, renders connection summary, closes on document Escape, and confirms reset",
+      "NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -2553,7 +2619,10 @@
   },
   "internal/transcript/activity_action_test.go": {
     "cases": [
-      "AGY-UX-006"
+      "AGY-UX-006",
+      "ASA-001",
+      "ASA-002",
+      "ASA-003"
     ],
     "selectors": [
       "TestASA001RecordedSkillIdentityAcrossFiveAdapters",
@@ -2654,10 +2723,12 @@
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
     "cases": [
-      "KBCARRIER-REVISION"
+      "KBCARRIER-REVISION",
+      "DCC-004"
     ],
     "selectors": [
-      "testLandingCarriesTheViewedRevision"
+      "testLandingCarriesTheViewedRevision",
+      "testTheAxesReadAsOneLine"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift": {
@@ -2705,7 +2776,8 @@
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift": {
     "cases": [
-      "SCW-003"
+      "SCW-003",
+      "SSI-003"
     ],
     "selectors": [
       "testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct",
@@ -2787,12 +2859,14 @@
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift": {
     "cases": [
-      "SCW-003"
+      "SCW-003",
+      "DCC-004"
     ],
     "selectors": [
       "testStatusLineSaysWhatHappened",
       "testRefusedWaitingWithoutEvidenceStaysUnconfirmed",
-      "testRefusedWaitingSaysWhetherTheTextWasPasted"
+      "testRefusedWaitingSaysWhetherTheTextWasPasted",
+      "testEditorLifecycle"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift": {
@@ -2808,7 +2882,9 @@
       "SCW-001",
       "SCW-002",
       "SCW-003",
-      "SCW-004"
+      "SCW-004",
+      "SMR-004",
+      "MACS-002"
     ],
     "selectors": [
       "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
@@ -2818,7 +2894,9 @@
       "testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery",
       "testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft",
       "testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore",
-      "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture"
+      "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture",
+      "testSMR004QuitPromptDefaultsToKeepingServerMode",
+      "testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes"
     ]
   },
   "macapp/Tests/GtmuxBarTests/StateDurationTests.swift": {
@@ -3005,7 +3083,8 @@
       "CT-TIMING",
       "ACP-003",
       "DTV-006",
-      "DFR-002"
+      "DFR-002",
+      "ESN-004"
     ],
     "selectors": [
       "async function check",
@@ -3059,7 +3138,8 @@
   "mobileapp/e2e/fake-serve/server.ts": {
     "cases": [
       "CT-HTTP",
-      "HITL-008"
+      "HITL-008",
+      "DCC-005"
     ],
     "selectors": [
       "startFake"
@@ -3369,7 +3449,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -3453,13 +3533,15 @@
   },
   "mobileapp/src/screens/UsageSheet.test.tsx": {
     "cases": [
-      "UR-003"
+      "UR-003",
+      "MDX-004"
     ],
     "selectors": [
       "usage states distinguish loading, a valid empty report and an older server",
       "a timeout keeps the previous report, offers retry, and folds technical detail",
       "usage failure guidance follows the actual refusal or transport",
-      "the shared regular sheet keeps the error card bounded and names retry in Chinese"
+      "the shared regular sheet keeps the error card bounded and names retry in Chinese",
+      "MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans"
     ]
   },
   "mobileapp/src/screens/attachmentEchoIdentity.test.ts": {
@@ -3564,7 +3646,8 @@
   },
   "mobileapp/src/ui/ConversationCopy.test.tsx": {
     "cases": [
-      "CRX-006"
+      "CRX-006",
+      "NSC-001"
     ],
     "selectors": [
       "CRX-006 %s empty state is concise and its Terminal action works"
@@ -3628,7 +3711,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -4019,7 +4102,8 @@
   },
   "mobileapp/src/screens/HistoryEchoHandoff.test.tsx": {
     "cases": [
-      "CAR-003"
+      "CAR-003",
+      "CRR-001"
     ],
     "selectors": [
       "CRR-001"
@@ -4051,7 +4135,8 @@
   },
   "mobileapp/src/state/ChatAppearancePreference.test.tsx": {
     "cases": [
-      "CAR-002"
+      "CAR-002",
+      "ESN-004"
     ],
     "selectors": [
       "CAR-002"
@@ -4125,7 +4210,10 @@
   },
   "mobileapp/src/ui/Composer.multiPhoto.test.tsx": {
     "cases": [
-      "MEX-004"
+      "MEX-004",
+      "MPU-001",
+      "MPU-002",
+      "MPU-004"
     ],
     "selectors": [
       "batch photos stage in picker order and one edit replaces only its thumbnail",
@@ -4146,7 +4234,8 @@
   },
   "mobileapp/src/ui/AttachmentUploadStatus.test.tsx": {
     "cases": [
-      "MEX-004"
+      "MEX-004",
+      "MPU-004"
     ],
     "selectors": [
       "thumbnail status names its file and keeps queued preparation and saving indeterminate",
@@ -4248,10 +4337,12 @@
   },
   "mobileapp/src/ui/SendFailedBar.recovery.test.tsx": {
     "cases": [
-      "SFR-004"
+      "SFR-004",
+      "HTR-003"
     ],
     "selectors": [
-      "SFR-004 %s recovery is neutral, readable and exposes busy actions"
+      "SFR-004 %s recovery is neutral, readable and exposes busy actions",
+      "HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals"
     ]
   },
   "mobileapp/src/ui/useSendRecovery.test.tsx": {
@@ -4356,7 +4447,8 @@
   },
   "mobileapp/src/screens/RadarPanel.cachedReadFailure.test.tsx": {
     "cases": [
-      "MEX-003"
+      "MEX-003",
+      "RDRC-002"
     ],
     "selectors": [
       "a cached read failure remains visible when SSE reconnects before the next result: %s",
@@ -4798,7 +4890,9 @@
       "RRB-R1",
       "RRB-R2",
       "RRB-R3",
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRRBFinalPauseConfirmsBeforeNextStart",
@@ -4809,7 +4903,9 @@
   },
   "internal/app/agent_resume_launcher_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRestoreResumesThroughTheRecordedLauncher",
@@ -4818,7 +4914,9 @@
   },
   "internal/app/agent_resume_ownership_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestRestoreConversationOwnership"
@@ -4826,7 +4924,10 @@
   },
   "internal/app/newsession_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RQO-003",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestANewSessionFromTheRootStartsAtHome",
@@ -4835,7 +4936,9 @@
   },
   "internal/app/sendhold_test.go": {
     "cases": [
-      "RRB-R6"
+      "RRB-R6",
+      "RRB-R4",
+      "RRB-R5"
     ],
     "selectors": [
       "TestAttachHoldOnRealPanes",
@@ -5248,6 +5351,8 @@
   },
   "internal/app/hqworkspace_continuation_test.go": {
     "cases": [
+      "GCF-001",
+      "HPC-002",
       "HWA-016"
     ],
     "selectors": [
@@ -5265,7 +5370,9 @@
   },
   "internal/app/hqworkspace_continuation_cli_test.go": {
     "cases": [
-      "HWA-016"
+      "HWA-016",
+      "HPC-005",
+      "HWL-003"
     ],
     "selectors": [
       "TestWorkspaceDraftKeepsBothWakeQueues",
@@ -5400,7 +5507,8 @@
   },
   "internal/app/hqworkspace_triage_cli_test.go": {
     "cases": [
-      "HWA-019"
+      "HWA-019",
+      "HPT-003"
     ],
     "selectors": [
       "TestWorkspaceTriageCLI"
@@ -5461,10 +5569,12 @@
   },
   "mobileapp/src/screens/SettingsAppearance.test.tsx": {
     "cases": [
-      "DFC-006"
+      "DFC-006",
+      "SET-UX-004"
     ],
     "selectors": [
-      "global color scheme lives in Appearance"
+      "global color scheme lives in Appearance",
+      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal"
     ]
   },
   "mobileapp/src/documents/availability.test.ts": {
@@ -5524,7 +5634,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
@@ -5728,10 +5838,12 @@
   },
   "internal/hq/playbook_version_test.go": {
     "cases": [
-      "HQIL-001"
+      "HQIL-001",
+      "MER-004"
     ],
     "selectors": [
-      "TestChangingTheCharterBumpsTheVersion"
+      "TestChangingTheCharterBumpsTheVersion",
+      "TestMER004_PlaybookTeachesRoutingAndGearShift"
     ]
   },
   "internal/hq/workspace_playbook_test.go": {
@@ -5921,11 +6033,15 @@
   "mobileapp/src/ui/MarkdownView.externalLinks.test.tsx": {
     "cases": [
       "MCE-006",
-      "ENG-003"
+      "ENG-003",
+      "CUA-002",
+      "SPC-003"
     ],
     "selectors": [
       "MCE-006 preserves raw query parameters and the paired file destination",
-      "MCE-006 preserves raw query parameters"
+      "MCE-006 preserves raw query parameters",
+      "CUA-002 opens angle-bracket autolinks and bare HTTP(S) URLs in native browser while keeping preview and file boundaries",
+      "SPC-003 splits long consecutive selectable prose paragraphs into bounded chunks"
     ]
   },
   "mobileapp/src/ui/MarkdownView.externalProtocol.test.tsx": {
@@ -6349,10 +6465,12 @@
   },
   "internal/dispatch/region_test.go": {
     "cases": [
-      "AGY-UX-001"
+      "AGY-UX-001",
+      "HTR-002"
     ],
     "selectors": [
-      "TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer"
+      "TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer",
+      "TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft"
     ]
   },
   "internal/dispatch/agy_placeholder_test.go": {
@@ -6400,27 +6518,39 @@
   },
   "scripts/macos_release_source.py": {
     "cases": [
-      "RWN-001"
+      "RWN-001",
+      "ARP-002"
     ],
     "selectors": [
       "def validate_tag_notes(",
-      "def resolve("
+      "def resolve(",
+      "def resolve_go_gate("
     ]
   },
   "scripts/macos_release_source_test.py": {
     "cases": [
-      "RWN-001"
+      "RWN-001",
+      "ARP-002"
     ],
     "selectors": [
-      "test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks"
+      "test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks",
+      "test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs"
     ]
   },
   "internal/prompt/prompt_test.go": {
     "cases": [
-      "AGY-SEL-001"
+      "AGY-SEL-001",
+      "HTR-001",
+      "LAN-004",
+      "HQB-004",
+      "AFS-001"
     ],
     "selectors": [
-      "TestAGYSEL001_AntigravityApprovalAndWrappedOptions"
+      "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
+      "TestInlineBracketOptionsAndWaiting",
+      "TestPromptHeadlineAndDigest",
+      "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy",
+      "TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions"
     ]
   },
   "internal/radar/agy_wait_test.go": {
@@ -6470,20 +6600,24 @@
   },
   "relay-worker/src/index.test.ts": {
     "cases": [
-      "WKH-003"
+      "WKH-003",
+      "LAN-001"
     ],
     "selectors": [
       "relay validates APNs hex tokens strictly and accepts POST / alongside POST /push",
       "relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout",
-      "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits"
+      "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits",
+      "LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance"
     ]
   },
   "relay-worker/src/fcm.test.ts": {
     "cases": [
-      "WKH-003"
+      "WKH-003",
+      "LAN-001"
     ],
     "selectors": [
-      "client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502"
+      "client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502",
+      "LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata"
     ]
   },
   "relay/relay_test.go": {
@@ -6496,10 +6630,12 @@
   },
   "relay/apns_contract_test.go": {
     "cases": [
-      "WKH-004"
+      "WKH-004",
+      "LAN-001"
     ],
     "selectors": [
-      "TestAPNSContractRejectsNonHexTokensBeforeGateway"
+      "TestAPNSContractRejectsNonHexTokensBeforeGateway",
+      "TestLAN001_APNSLiveActivityAndAlertExtensions"
     ]
   },
   "relay/body_bounds_test.go": {
@@ -6512,10 +6648,12 @@
   },
   "relay/fcm_test.go": {
     "cases": [
-      "WKH-004"
+      "WKH-004",
+      "LAN-001"
     ],
     "selectors": [
-      "TestRelayFCMHandlerValidationAndUnconfiguredParity"
+      "TestRelayFCMHandlerValidationAndUnconfiguredParity",
+      "TestLAN001_FCMCollapseKeyAndRichMetadata"
     ]
   },
   "download-worker/test/service.test.mjs": {
@@ -6529,21 +6667,25 @@
   },
   "mobileapp/src/documents/references.test.ts": {
     "cases": [
-      "CPH-001"
+      "CPH-001",
+      "ACD-005"
     ],
     "selectors": [
       "parseFileURI resolves empty and localhost authorities and strips fragments before decoding",
       "parseFileURI rejects missing double-slash, non-localhost authorities, queries, UNC paths, and bad escapes",
       "documentReference strips fragments on file:// and local paths while keeping gtmux-file strict",
-      "documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug"
+      "documentReference and displayWorkdir work when globalThis.URL has React Native Blob URL file:// bug",
+      "documentErrorMessage formats localized storage_full server guidance"
     ]
   },
   "internal/server/web/documents.test.cjs": {
     "cases": [
-      "CPH-002"
+      "CPH-002",
+      "ACD-005"
     ],
     "selectors": [
-      "browser document references and validation are generated from the App contract"
+      "browser document references and validation are generated from the App contract",
+      "browser document model formats localized storage_full server guidance"
     ]
   },
   "mobileapp/src/screens/HQWorkspaceView.test.tsx": {
@@ -6647,7 +6789,8 @@
       "CHH-004",
       "CHH-005",
       "CHH-006",
-      "CHH-007"
+      "CHH-007",
+      "GCF-002"
     ],
     "selectors": [
       "TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking",
@@ -6790,22 +6933,26 @@
   },
   "internal/server/web/terminal-keys.test.cjs": {
     "cases": [
-      "UCP-002"
+      "UCP-002",
+      "HTR-003"
     ],
     "selectors": [
       "UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",
-      "UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors"
+      "UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors",
+      "HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes"
     ]
   },
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
     "cases": [
-      "UCP-003"
+      "UCP-003",
+      "SET-UX-003"
     ],
     "selectors": [
       "testCommandPaletteSeparatesErroredAndNormalIdleHeaders",
       "testShareLinkScopeAndPaywallGateAndSheetErrorReset",
       "testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel",
-      "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles"
+      "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles",
+      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset"
     ]
   },
   "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {
@@ -6849,29 +6996,39 @@
   },
   "internal/hook/agy_bg_test.go": {
     "cases": [
-      "AGY-BG-001"
+      "AGY-BG-001",
+      "BG-SUB-002"
     ],
     "selectors": [
-      "TestAGYBG001_StopHookBackgroundLifecycle"
+      "TestAGYBG001_StopHookBackgroundLifecycle",
+      "TestBGSUB002_StopRecordsItemsAndSuppressesPrematureDoneNotify"
     ]
   },
   "internal/radar/agy_bg_test.go": {
     "cases": [
       "AGY-BG-001",
-      "CBT-001"
+      "CBT-001",
+      "BG-SUB-003",
+      "PBI-003"
     ],
     "selectors": [
       "TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear",
-      "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask"
+      "TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask",
+      "TestBGSUB003_AgyIdleSubagentsPreservedAndParsed",
+      "TestPBI003_StaleTitleDefenseAndVersionedClaudeDriverKey"
     ]
   },
   "mobileapp/src/screens/DetailHeaderBg.test.ts": {
     "cases": [
-      "AGY-BG-001"
+      "AGY-BG-001",
+      "CHP-002",
+      "BG-SUB-005"
     ],
     "selectors": [
       "AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command",
-      "AGY-BG-001 preserves error precedence and plain idle/working labels"
+      "AGY-BG-001 preserves error precedence and plain idle/working labels",
+      "CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context",
+      "BG-SUB-005 subagent-only bg_items use subagent wording and list every running item in alert body"
     ]
   },
   "internal/usage/kimi_test.go": {
@@ -6942,12 +7099,15 @@
   },
   "internal/hqnudge/wake_reconcile_hardening_test.go": {
     "cases": [
+      "DCC-003",
       "HQW-001",
-      "HQW-002"
+      "HQW-002",
+      "HWL-002"
     ],
     "selectors": [
       "TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation",
-      "TestHQW002_BusyHQTurnExtendsQueueStallThreshold"
+      "TestHQW002_BusyHQTurnExtendsQueueStallThreshold",
+      "TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup"
     ]
   },
   "internal/hq/wake_notice_i18n_test.go": {
@@ -7121,12 +7281,14 @@
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
     "cases": [
       "KBS-006",
-      "KBV-005"
+      "KBV-005",
+      "HMQ-005"
     ],
     "selectors": [
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
       "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
-      "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries"
+      "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
+      "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp"
     ]
   },
   "internal/radar/taskmatch_test.go": {
@@ -7280,12 +7442,14 @@
   },
   "mobileapp/src/ui/ChatView.backgroundTask.test.tsx": {
     "cases": [
-      "CBT-002"
+      "CBT-002",
+      "BG-SUB-005"
     ],
     "selectors": [
       "CBT-002 idle+bg shows amber background task bar and opens Live View on press",
       "CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",
-      "CBT-002 read-only background task bar renders as non-pressable View"
+      "CBT-002 read-only background task bar renders as non-pressable View",
+      "BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item"
     ]
   },
   "internal/hqworkspace/briefing_test.go": {
@@ -7502,10 +7666,12 @@
   },
   "internal/radar/agy_queued_test.go": {
     "cases": [
-      "AQM-001"
+      "AQM-001",
+      "CHP-001"
     ],
     "selectors": [
-      "TestAQM001ParseAgyQueuedMessages"
+      "TestAQM001ParseAgyQueuedMessages",
+      "TestCHP001ParseAgyQueuedMessagesIgnoresScrollbackCitationsAndThoughts"
     ]
   },
   "mobileapp/src/ui/ChatView.queued.test.tsx": {
@@ -7576,9 +7742,11 @@
   },
   "internal/hq/agy_dsh_rotation_test.go": {
     "cases": [
+      "AHR-002",
       "HQ-AD-002"
     ],
     "selectors": [
+      "TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness",
       "TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression"
     ]
   },
@@ -7673,7 +7841,8 @@
   "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {
     "cases": [
       "ISL-003",
-      "DAH-001"
+      "DAH-001",
+      "MSB-001"
     ],
     "selectors": [
       "generation-checked cross-server handoff never routes on the old workspace and drops superseded intents",
@@ -7683,13 +7852,17 @@
   },
   "mobileapp/src/screens/SplitShell.resize.test.tsx": {
     "cases": [
-      "DAH-001"
+      "DAH-001",
+      "MSB-001",
+      "MSB-002"
     ],
     "selectors": [
       "resizing keeps the mounted detail state and back/reopen remains usable",
       "folding after the wide workspace chooses its first session keeps that reader visible",
       "returning to the compact list survives expanding and folding the workspace",
-      "a hidden workspace does not consume Android back on another stack page"
+      "a hidden workspace does not consume Android back on another stack page",
+      "MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows",
+      "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures"
     ]
   },
   "mobileapp/src/state/WorkspaceContext.test.tsx": {
@@ -7755,6 +7928,821 @@
     ],
     "selectors": [
       "TestDCH001DoctorStorageAndHQCopyOmitsZeroClutterAndTranslationese"
+    ]
+  },
+  "internal/server/preview_test.go": {
+    "cases": [
+      "LWP-001",
+      "LWP-002",
+      "AUD-001",
+      "LPP-001"
+    ],
+    "selectors": [
+      "TestPreviewSessionCreationSecurityAndValidation",
+      "TestPreviewProxyAssetsRedirectsWebSocketAndIsolation",
+      "TestPreviewHardeningBoundaryRedirectsAndProxyIsolation",
+      "TestPreviewPathPrefixedTunnel"
+    ]
+  },
+  "mobileapp/src/preview/localhostUrl.test.ts": {
+    "cases": [
+      "LWP-003",
+      "AUD-002",
+      "LPP-002"
+    ],
+    "selectors": [
+      "accepts explicit-port loopback HTTP URLs for 127.0.0.1, localhost, and [::1]",
+      "rejects non-loopback, https, userinfo, portless, out-of-range, and malformed URLs",
+      "extracts bare loopback URLs from English and Chinese prose without swallowing punctuation",
+      "keeps non-loopback text unchanged",
+      "handles bracketed prose and query-only loopback URLs cleanly",
+      "supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty"
+    ]
+  },
+  "mobileapp/src/ui/MarkdownView.previewLinks.test.tsx": {
+    "cases": [
+      "LWP-004",
+      "AUD-002"
+    ],
+    "selectors": [
+      "routes Markdown links, inline code spans, and bare loopback URLs to openPreview while preserving external links and plain code",
+      "disables localhost preview links when openPreview is omitted (guest connections)",
+      "supports bold/italic bare loopback URLs and dispatches to updated openPreview after route switch"
+    ]
+  },
+  "mobileapp/src/screens/boardModel.test.ts": {
+    "cases": [
+      "BRU-001",
+      "AUD-003"
+    ],
+    "selectors": [
+      "matches single pane heads and rejects retired or grouped heads",
+      "extracts live non-supervisor panes referenced on board and sorts waiting first",
+      "filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",
+      "ignores URL percent-encodings, native agents, and captures errored-idle state",
+      "caps child auto-expansion when many entries match a broad query and filters live panes"
+    ]
+  },
+  "mobileapp/src/screens/BoardSheet.test.tsx": {
+    "cases": [
+      "BRU-002",
+      "AUD-003"
+    ],
+    "selectors": [
+      "filters sections, entries, and decisions by search query and restores prior open state on clear",
+      "shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane",
+      "toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",
+      "never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",
+      "allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen"
+    ]
+  },
+  "internal/dispatch/deliver_test.go": {
+    "cases": [
+      "HTR-002"
+    ],
+    "selectors": [
+      "TestDeliverRefusesInlineSurveyAsWaitingNotDraft"
+    ]
+  },
+  "mobileapp/src/ui/terminalKeys.test.tsx": {
+    "cases": [
+      "HTR-003"
+    ],
+    "selectors": [
+      "HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter"
+    ]
+  },
+  "mobileapp/src/ui/LiveTerminalModal.test.tsx": {
+    "cases": [
+      "HTR-003"
+    ],
+    "selectors": [
+      "HTR-003 LiveTerminalModal polls live pane output and dispatches recovery keys"
+    ]
+  },
+  "internal/servermode/guard_test.go": {
+    "cases": [
+      "SMR-001",
+      "SMR-002"
+    ],
+    "selectors": [
+      "TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic",
+      "TestSMR002_GuardFiltersInternalBatteryAndWidensGrace"
+    ]
+  },
+  "internal/app/servermode_exit_test.go": {
+    "cases": [
+      "SMR-003"
+    ],
+    "selectors": [
+      "TestSMR003_LapseRequiresConsecutiveConfirmationsAndLogsExits"
+    ]
+  },
+  "internal/servermode/sample_test.go": {
+    "cases": [
+      "SMR-002"
+    ],
+    "selectors": [
+      "TestRecordStale"
+    ]
+  },
+  "scripts/mac_widget_test.py": {
+    "cases": [
+      "MACS-001"
+    ],
+    "selectors": [
+      "test_macs001_build_script_auto_detects_developer_id_outside_ci"
+    ]
+  },
+  "internal/server/webui_test.go": {
+    "cases": [
+      "DCC-001"
+    ],
+    "selectors": [
+      "TestDCC001_WebFSExcludesTestFiles"
+    ]
+  },
+  "internal/state/runlock_test.go": {
+    "cases": [
+      "DCC-002"
+    ],
+    "removed": true,
+    "reason": "Removed dead internal/state/runlock.go and its zero-caller tests"
+  },
+  "internal/hqsurface/surface_test.go": {
+    "cases": [
+      "DCC-002"
+    ],
+    "removed": true,
+    "reason": "Removed dead SurfaceTier/SurfaceRank helpers and their test-only unit tests"
+  },
+  "internal/hqsurface/config_test.go": {
+    "cases": [
+      "DCC-002"
+    ],
+    "selectors": [
+      "TestResolveThresholdDefault",
+      "TestResolveThresholdPrecedence"
+    ]
+  },
+  "internal/limits/limits_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestTierOf",
+      "TestWarnOf"
+    ]
+  },
+  "internal/limits/dsh_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestStaleWindowsDoNotDriveAlertsOrSummaries"
+    ]
+  },
+  "internal/server/share_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestShareConfigGet_FullOnly"
+    ]
+  },
+  "internal/server/share_view_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestShareManager_ViewInvariant"
+    ]
+  },
+  "internal/hq/slowtick_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestLimitsTierKey"
+    ]
+  },
+  "internal/hq/boardsize_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestTheSeededBoardCarriesTheLiftedSection",
+      "TestAnEmptySectionIsTheNormalState"
+    ]
+  },
+  "internal/hook/detach_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestShouldDetachSyncHook"
+    ]
+  },
+  "internal/radar/agents_test.go": {
+    "cases": [
+      "DCC-003",
+      "AFS-002"
+    ],
+    "selectors": [
+      "TestCodexScreenWaitRequiresLiveApprovalMenu",
+      "TestAFS002_AntigravityFeedbackSurveyNotPromotedToScreenWait"
+    ]
+  },
+  "internal/codexrpc/queue_test.go": {
+    "cases": [
+      "DCC-003"
+    ],
+    "selectors": [
+      "TestQueueTargetsExactConversation",
+      "TestQueueRefusesDifferentServerHomeBeforeInput",
+      "TestQueueDoesNotReplayMissingOrUncertainReceipts",
+      "TestQueueRecognizesPreExecutionRejections",
+      "TestQueueRejectsInvalidScopeBeforeConnecting",
+      "TestQueueRefusesChangedBackendAndRevokedTargetBeforeMutation"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/ModelTests.swift": {
+    "cases": [
+      "DCC-004"
+    ],
+    "selectors": [
+      "testASecondBeginIsHarmless"
+    ]
+  },
+  "mobileapp/src/ui/MoveKey.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "removed": true,
+    "reason": "Removed dead MoveKey.tsx thumb joystick component and its zero-caller unit tests"
+  },
+  "mobileapp/src/screens/knowledgeModel.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "retire confirmation uses plain wording and keeps ledger reason note"
+    ]
+  },
+  "mobileapp/src/state/hostInfo.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "labels"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "carries the elapsed time, not just a state word"
+    ]
+  },
+  "mobileapp/src/ui/rowSheetModel.test.ts": {
+    "cases": [
+      "DCC-005"
+    ],
+    "selectors": [
+      "offers nothing that cannot be undone"
+    ]
+  },
+  "internal/app/doctorfix_test.go": {
+    "cases": [
+      "DFP-001",
+      "DFP-002",
+      "DFP-003"
+    ],
+    "selectors": [
+      "TestManagedKey",
+      "TestDFP001_MergePreservesAllTPMPluginsAndRepairsTruncatedBlock",
+      "TestDFP002_StepPluginsMissingGitAndCloneFailure",
+      "TestDFP003_FinishRepeatsFailedRepairSteps"
+    ]
+  },
+  "internal/app/tunnelservers_test.go": {
+    "cases": [
+      "DSS-001"
+    ],
+    "selectors": [
+      "TestDSS001_FetchDirectServersSendsDeviceSecretForReservedRoutes"
+    ]
+  },
+  "internal/artifact/store_test.go": {
+    "cases": [
+      "ACD-001",
+      "ACD-002"
+    ],
+    "selectors": [
+      "TestACD001_AutomaticLinkSnapshotsEvictWithoutRevoking",
+      "TestACD002_InspectAndPruneReclaimSafeEntriesOnly"
+    ]
+  },
+  "internal/server/artifacts_test.go": {
+    "cases": [
+      "ACD-003"
+    ],
+    "selectors": [
+      "TestACD003_ArtifactResolveStorageFullReturns507"
+    ]
+  },
+  "internal/app/artifact_prune_test.go": {
+    "cases": [
+      "ACD-004"
+    ],
+    "selectors": [
+      "TestACD004_DoctorAndCLIPruneConversationPreviews"
+    ]
+  },
+  "internal/hook/hq_agy_foreground_test.go": {
+    "cases": [
+      "AHR-002"
+    ],
+    "selectors": [
+      "TestAHR002_HQAgyDetachedHookWitnessesForegroundClient"
+    ]
+  },
+  "internal/app/serve_name_test.go": {
+    "cases": [
+      "ESN-001"
+    ],
+    "selectors": [
+      "TestESN001_ResolveServerDisplayNameAndServeArgs"
+    ]
+  },
+  "internal/server/enroll_test.go": {
+    "cases": [
+      "ESN-002"
+    ],
+    "selectors": [
+      "TestESN002_EnrollReturnsOptionalServerNameAndLeavesHealthUnchanged"
+    ]
+  },
+  "mobileapp/src/pairing/qr.test.ts": {
+    "cases": [
+      "ESN-003"
+    ],
+    "selectors": [
+      "ESN-003 Direct enroll serverName and custom alias preservation"
+    ]
+  },
+  "mobileapp/src/diag/index.test.ts": {
+    "cases": [
+      "ESN-004"
+    ],
+    "selectors": [
+      "ESN-004 clear cancels pending debounced saveTimer so stale diagnostics never write after teardown"
+    ]
+  },
+  "mobileapp/src/ui/markdown.test.ts": {
+    "cases": [
+      "CUA-001"
+    ],
+    "selectors": [
+      "CUA-001 autolinks and bare HTTP(S) URLs"
+    ]
+  },
+  "mobileapp/src/ui/RangeText.test.tsx": {
+    "cases": [
+      "CUA-002"
+    ],
+    "selectors": [
+      "CUA-002 angle-bracket and bare URLs serialize flat link runs in native RangeText and open native browser"
+    ]
+  },
+  "internal/routing/routing_test.go": {
+    "cases": [
+      "MER-001"
+    ],
+    "selectors": [
+      "TestMER001_DialectTranslationAndValidation",
+      "TestMER001_ZeroConfigPresetsAndQuotaFallback"
+    ]
+  },
+  "internal/app/route_test.go": {
+    "cases": [
+      "MER-002"
+    ],
+    "selectors": [
+      "TestMER002_RoutePresetsAndResolveCLI"
+    ]
+  },
+  "internal/app/spawn_routing_test.go": {
+    "cases": [
+      "MER-002"
+    ],
+    "selectors": [
+      "TestMER002_SpawnLaunchAndOneshotEffortRouting"
+    ]
+  },
+  "internal/driver/headless_test.go": {
+    "cases": [
+      "MER-002"
+    ],
+    "selectors": [
+      "TestMER002_HeadlessArgsForEffortAndOptions"
+    ]
+  },
+  "internal/hq/gear_rotate_test.go": {
+    "cases": [
+      "MER-003"
+    ],
+    "selectors": [
+      "TestMER003_HQCruiseGearAndRelaunchRotation"
+    ]
+  },
+  "internal/app/digest_test.go": {
+    "cases": [
+      "MER-005"
+    ],
+    "selectors": [
+      "TestMER005_CaptureStdoutLargeOutput"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.fullscreen.test.tsx": {
+    "cases": [
+      "CHP-003",
+      "SPC-004"
+    ],
+    "selectors": [
+      "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent",
+      "the detail screen hands the chat the chrome height and its slide"
+    ]
+  },
+  "mobileapp/scripts/hosted_delivery_test.py": {
+    "cases": [
+      "ARP-003"
+    ],
+    "selectors": [
+      "test_ARP_003_hosted_ios_delivery_caches_read_only_downloads_not_derived_data"
+    ]
+  },
+  "internal/server/push_overhaul_test.go": {
+    "cases": [
+      "LAN-002",
+      "LAN-003"
+    ],
+    "selectors": [
+      "TestLiveActivityWaiterSortingAndHeadlineAlignment",
+      "TestLiveActivityLifecycleSerializationAndEnd",
+      "TestNotificationsIsolationBadgeDismissRenudgeAndError"
+    ]
+  },
+  "internal/app/push_overhaul_test.go": {
+    "cases": [
+      "LAN-004"
+    ],
+    "selectors": [
+      "TestOptionsBodyIncludesHeadlineAndPromptIDGuard"
+    ]
+  },
+  "mobileapp/src/state/activityItems.test.ts": {
+    "cases": [
+      "LAN-M01"
+    ],
+    "selectors": [
+      "lists waiting first, then working, most-recent first, capped at 3 + more"
+    ]
+  },
+  "mobileapp/src/push/overhaul.test.ts": {
+    "cases": [
+      "LAN-M01",
+      "LAN-M02",
+      "LAN-M03"
+    ],
+    "selectors": [
+      "LAN-M01 summarizeActivityTally aligns newest waiter headline, excludes statusOnlyDesktop, and counts errored/bg/running",
+      "LAN-M01 LiveActivity cold-start stop and listeners never depend on JS started memory flag",
+      "LAN-M02 sourceForPush disambiguates duplicate Mac names via serverId and setupPush handles gtmux-test, REPLY, SNOOZE, and Android independence",
+      "LAN-M03 parsePaneDeepLink and error alert banner formatting"
+    ]
+  },
+  "mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt": {
+    "cases": [
+      "LAN-M04"
+    ],
+    "selectors": [
+      "channelAndAlertPolicySplitWaitingErrorFromDone",
+      "zeroBadgeCancelsOnlyWaitingNotifications",
+      "payloadAcceptanceIncludesErrorAndNativeSessions",
+      "tapNonceEvictionDropsOldestTimestampFirst"
+    ]
+  },
+  "internal/state/background_test.go": {
+    "cases": [
+      "BG-SUB-001",
+      "PBI-003"
+    ],
+    "selectors": [
+      "TestBGSUB001_StructuredBackgroundItems",
+      "TestPBI003_ReapersCleanStaleBgUsageWarnAndTurnError"
+    ]
+  },
+  "internal/server/events_test.go": {
+    "cases": [
+      "BG-SUB-004"
+    ],
+    "selectors": [
+      "TestBGSUB004_BackgroundRunningWithholdsDoneAlertUntilSettled"
+    ]
+  },
+  "mobileapp/src/api/types.test.ts": {
+    "cases": [
+      "BG-SUB-005"
+    ],
+    "selectors": [
+      "decodes the background-running modifier"
+    ]
+  },
+  "mobileapp/src/ui/StatusBadge.test.tsx": {
+    "cases": [
+      "BG-SUB-005"
+    ],
+    "selectors": [
+      "BG-SUB-005 idle+bg renders amber hourglass instead of green finished checkmark"
+    ]
+  },
+  "mobileapp/src/screens/detailChrome.test.ts": {
+    "cases": [
+      "PBI-005",
+      "SPC-004"
+    ],
+    "selectors": [
+      "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+    ]
+  },
+  "mobileapp/src/native/liveActivity.test.ts": {
+    "cases": [
+      "SPC-001"
+    ],
+    "selectors": [
+      "SPC-001 LiveActivity.sync dedupes steady-state payloads, bounds field sizes, and backs off on start rejection"
+    ]
+  },
+  "mobileapp/src/api/events.test.ts": {
+    "cases": [
+      "SPC-002"
+    ],
+    "selectors": [
+      "SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors"
+    ]
+  },
+  "mobileapp/src/screens/SessionStability.test.tsx": {
+    "cases": [
+      "SPC-004",
+      "SPC-005",
+      "SPC-006"
+    ],
+    "selectors": [
+      "SPC-004 pauses /api/pane polling while idle in Chat mode and memoizes StatusBadge rotation interpolation",
+      "SPC-005 ScreenErrorBoundary catches render exceptions and recovers cleanly on Reload",
+      "SPC-006 AlertBanner renders safely without SafeAreaProvider and AgentRow memoizes scale interpolation"
+    ]
+  },
+  "internal/app/config_snapshots_test.go": {
+    "cases": [
+      "SET-UX-002"
+    ],
+    "selectors": [
+      "TestSETUX002ConfigOverviewAndList"
+    ]
+  },
+  "internal/dispatch/pbt_test.go": {
+    "cases": [
+      "PBT-001"
+    ],
+    "selectors": [
+      "TestPBT001_DispatchDraftWrapAndFaintInvariants"
+    ]
+  },
+  "internal/prompt/pbt_test.go": {
+    "cases": [
+      "PBT-002"
+    ],
+    "selectors": [
+      "TestPBT002_PromptParserAndHistoryIsolation",
+      "FuzzParseOptions",
+      "FuzzIsStartupGate"
+    ]
+  },
+  "internal/events/pbt_test.go": {
+    "cases": [
+      "PBT-003"
+    ],
+    "selectors": [
+      "TestPBT003_AuthorOfPermutationBijectionAndTies"
+    ]
+  },
+  "internal/diag/pbt_test.go": {
+    "cases": [
+      "PBT-004"
+    ],
+    "selectors": [
+      "TestPBT004_RedactZeroLeakageAndIdempotence"
+    ]
+  },
+  "internal/resource/pbt_test.go": {
+    "cases": [
+      "PBT-005"
+    ],
+    "selectors": [
+      "TestPBT005_ResourceSeverityMonotonicityAndFailSafe"
+    ]
+  },
+  "internal/state/pbt_test.go": {
+    "cases": [
+      "PBT-006"
+    ],
+    "selectors": [
+      "TestPBT006_PaneLifecycleAndBgStateMachine"
+    ]
+  },
+  "internal/knowledge/pbt_test.go": {
+    "cases": [
+      "PBT-007"
+    ],
+    "selectors": [
+      "TestPBT007_KnowledgeGraphDeterminismAndCycleTermination"
+    ]
+  },
+  "mobileapp/src/diag/pbt.test.ts": {
+    "cases": [
+      "PBT-008"
+    ],
+    "selectors": [
+      "PBT-008 mobile diag redaction guarantees zero secret leakage and idempotence"
+    ]
+  },
+  "mobileapp/src/screens/pendingChatEcho.pbt.test.ts": {
+    "cases": [
+      "PBT-009"
+    ],
+    "selectors": [
+      "PBT-009 optimistic chat echo reconciliation never falsely confirms pre-existing prompts and preserves receipt timers"
+    ]
+  },
+  "mobileapp/src/ui/ansi.pbt.test.ts": {
+    "cases": [
+      "PBT-010"
+    ],
+    "selectors": [
+      "PBT-010 parseAnsi strips escape sequences while preserving printable text and summarizeActivityTally bounds Live Activity payload sizes"
+    ]
+  },
+  "internal/hqnudge/pbt_test.go": {
+    "cases": [
+      "PBT-011"
+    ],
+    "selectors": [
+      "TestPBT011_HQNudgeQueueAndRecoveryStateMachine"
+    ]
+  },
+  "internal/hqwake/pbt_test.go": {
+    "cases": [
+      "PBT-012"
+    ],
+    "selectors": [
+      "TestPBT012_WatermarkMonotonicityAndSkipAheadRefusal"
+    ]
+  },
+  "internal/server/share_pbt_test.go": {
+    "cases": [
+      "PBT-013"
+    ],
+    "selectors": [
+      "TestPBT013_SharePermissionLatticeAndEpochStateMachine"
+    ]
+  },
+  "internal/usage/pbt_test.go": {
+    "cases": [
+      "PBT-014"
+    ],
+    "selectors": [
+      "TestPBT014_DailyLedgerIncrementalConservation"
+    ]
+  },
+  "internal/radar/stuck_test.go": {
+    "cases": [
+      "PBT-002"
+    ],
+    "selectors": [
+      "TestClassifyStuck",
+      "TestClassifyStuck_QuotedGatePhraseInScrollback"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift": {
+    "cases": [
+      "HMQ-001",
+      "HMQ-002",
+      "HMQ-003",
+      "HMQ-004",
+      "MDX-003"
+    ],
+    "selectors": [
+      "testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary",
+      "testHMQ002LoadAndBatteryCardTypographyAndFillBounds",
+      "testHMQ003TablePartitioningTotalsAndSorting",
+      "testHMQ004OrphanLocalizationAndCommandExtraction",
+      "testMDX003SubprocessDrilldownAndTrendSparklines"
+    ]
+  },
+  "internal/resource/resource_test.go": {
+    "cases": [
+      "MDX-001"
+    ],
+    "selectors": [
+      "TestMDX001_SubprocessDrilldownAttribution"
+    ]
+  },
+  "internal/radar/resource_history_test.go": {
+    "cases": [
+      "MDX-002"
+    ],
+    "selectors": [
+      "TestMDX002_ResourceHistoryRingBoundedAndThrottled"
+    ]
+  },
+  "mobileapp/src/screens/usageModel.test.ts": {
+    "cases": [
+      "MDX-004"
+    ],
+    "selectors": [
+      "MDX-004 mobile machine diagnostics helpers"
+    ]
+  },
+  "internal/server/web/hq-machine.test.cjs": {
+    "cases": [
+      "MDX-005",
+      "MDX-006"
+    ],
+    "selectors": [
+      "MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",
+      "MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js"
+    ]
+  },
+  "mobileapp/src/screens/radarHeader.test.ts": {
+    "cases": [
+      "RHT-001"
+    ],
+    "selectors": [
+      "RHT-001 adaptive radar header machine title layout"
+    ]
+  },
+  "mobileapp/src/screens/radarTitle.test.ts": {
+    "cases": [
+      "RHT-002"
+    ],
+    "selectors": [
+      "RHT-002 wires adaptive radarTitleLayout sizing, wrapping, and middle ellipsis onto the machine title"
+    ]
+  },
+  "internal/hqnudge/wake_legacy_hardening_test.go": {
+    "cases": [
+      "HWR-001",
+      "HWR-002",
+      "HWR-003",
+      "HWR-004",
+      "HWR-005"
+    ],
+    "selectors": [
+      "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
+      "TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt",
+      "TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue",
+      "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
+      "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry"
+    ]
+  },
+  "internal/dispatchbridge/dispatchbridge_test.go": {
+    "cases": [
+      "HQB-002"
+    ],
+    "selectors": [
+      "TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame"
+    ]
+  },
+  "internal/hq/revive_brief_hardening_test.go": {
+    "cases": [
+      "HQB-001",
+      "HQB-003"
+    ],
+    "selectors": [
+      "TestHQB001_ClearStaleTurnMarkersOnlyTargetsRevivedPane",
+      "TestHQB003_DeliverHQBriefingWithLockRetry"
+    ]
+  },
+  "internal/server/interaction_test.go": {
+    "cases": [
+      "AFS-003"
+    ],
+    "selectors": [
+      "TestAFS003_InteractionExcludesFeedbackSurveyOptions"
     ]
   },
   "internal/ansi/ansi_test.go": {

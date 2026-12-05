@@ -4,7 +4,7 @@ These PNGs are each vendor's **official mark**, committed for **one purpose**: t
 identify which coding agent a tmux pane is running inside gtmux's UI (menu-bar /
 mobile / web). This is nominative use — they are not gtmux's branding, and gtmux
 draws no third-party mark of its own. This directory is the deliberate exception to
-"no third-party marks in the repo" — see `CLAUDE.md` §6.
+"no third-party marks in the repo" — see `AGENTS.md`.
 
 Each icon is provided by the repository owner from the vendor's official source.
 Trademarks belong to their respective owners. To update or remove one, replace or

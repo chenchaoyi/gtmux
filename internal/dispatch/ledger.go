@@ -27,7 +27,9 @@ type Task struct {
 	Pane            string `json:"pane"`
 	Session         string `json:"session"`
 	Agent           string `json:"agent"`
+	Preset          string `json:"preset,omitempty"`
 	Model           string `json:"model,omitempty"`
+	Effort          string `json:"effort,omitempty"`
 	Cwd             string `json:"cwd,omitempty"`
 	Worktree        string `json:"worktree,omitempty"` // git worktree path spawn created ("" = none)
 	Branch          string `json:"branch,omitempty"`   // branch spawn created ("" = none)

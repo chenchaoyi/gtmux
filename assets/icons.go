@@ -3,7 +3,7 @@
 // OFFICIAL marks, committed for ONE purpose: to IDENTIFY which coding agent a pane
 // is running (nominative use), never as gtmux's own branding. Provenance +
 // attribution per file live in agent-icons/SOURCES.md. This is the deliberate
-// exception to the "no third-party marks in the repo" rule — see CLAUDE.md §6.
+// exception to the "no third-party marks in the repo" rule — see AGENTS.md.
 //
 // Embedding (not runtime-fetching) is what makes it out-of-box + stable: the icons
 // ship with `gtmux update` and the serve hands them to every surface (mobile / web

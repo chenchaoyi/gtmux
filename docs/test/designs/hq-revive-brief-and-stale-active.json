@@ -1,0 +1,57 @@
+{
+  "id": "hq-revive-brief-and-stale-active",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-05",
+    "decision": "Approve three-part HQ revive reliability fix: clear stale active/waiting turn markers on dead-pane revive, reject untouched pre-launch scrollback in WaitAgentReadyAfter and exited-session prompts in IsComposerReady, and retry transient hq-input-locked refusals during startup briefing delivery",
+    "notes": "Fixes same-pane `exit` + `gtmux hq` revive where (1) an uncleaned active/<pane> marker from a mid-turn exited agent trapped the newly launched HQ in permanent working/wakeBusy state blocking all wakes, (2) WaitAgentReady false-matched the dead session's leftover composer row in scrollback within 400ms before the new agy painted, and (3) a transient hqinput.Acquire() collision with serve's fast tick caused briefPaneWorker to exit immediately with zero retry."
+  },
+  "cases": [
+    {
+      "id": "HQB-001",
+      "layer": "L1",
+      "description": "Reviving or starting HQ in a dead pane clears orphaned active and waiting turn markers for that pane only",
+      "setup": "Isolated state directory with stale active and waiting markers on both the revived HQ pane (%33) and an unrelated live worker pane (%7).",
+      "action": "Invoke clearStaleTurnMarkers on %33 and inspect marker existence for %33 and %7.",
+      "expected": "Both active/%33 and waiting/%33 are removed so the newly launched HQ starts idle and wakeable, while %7's active and waiting markers remain untouched.",
+      "planned_files": [
+        "internal/hq/revive_brief_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HQB-002",
+      "layer": "L1",
+      "description": "readyGate with pre-launch staleHash ignores untouched scrollback carrying a dead session's prompt until the new agent paints and settles",
+      "setup": "readyGate configured with agent=agy and staleHash equal to FrameHash(preLaunchCapture) where preLaunchCapture contains an old dead session's composer row.",
+      "action": "Feed preLaunchCapture repeatedly after foreground command becomes agy, then feed the new agy's booting banner frame, then feed two identical live composer frames.",
+      "expected": "readyGate stays false on all identical pre-launch frames and on the first changed frame, returning true only after two consecutive identical live composer frames.",
+      "planned_files": [
+        "internal/dispatchbridge/dispatchbridge_test.go"
+      ]
+    },
+    {
+      "id": "HQB-003",
+      "layer": "L1",
+      "description": "Startup briefing retries boundedly on transient hq-input-locked contention and stops immediately on real refusals",
+      "setup": "Stub delivery function simulating (a) two transient StateRefusedWaiting/hq-input-locked responses followed by StateLanded, (b) persistent hq-input-locked exhausting the retry budget, and (c) an immediate StateRefusedDraft refusal.",
+      "action": "Invoke deliverHQBriefingWithLockRetry for each scenario and count attempts and returned results.",
+      "expected": "Transient lock contention retries and delivers cleanly on attempt 3; persistent lock contention stops at the bounded retry budget; StateRefusedDraft returns immediately after 1 attempt without retrying.",
+      "planned_files": [
+        "internal/hq/revive_brief_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HQB-004",
+      "layer": "L1",
+      "description": "IsComposerReady rejects an exited agent's leftover prompt buried above Resume/revive shell lines while accepting live agy composers",
+      "setup": "Captured terminal frames showing (a) an exited agy prompt above `Resume with -c` and shell/gtmux hq revive output, and (b) a live Antigravity CLI 1.5.x composer (`> Auto mode: ... (shift+tab to cycle)` + `? for shortcuts`).",
+      "action": "Evaluate prompt.IsComposerReady on each frame for agent `agy`.",
+      "expected": "The exited-session scrollback returns false so WaitAgentReady cannot fire prematurely during revive; the live agy composer returns true.",
+      "planned_files": [
+        "internal/prompt/prompt_test.go"
+      ]
+    }
+  ],
+  "seal": "5741e9ea37c4f911f56e30d25b3a77626df13576663dcf4410dddf27b0355110"
+}

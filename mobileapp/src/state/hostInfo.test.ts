@@ -1,15 +1,12 @@
-import {chipLabel, forgetHosts, hostName, hostSummary, hostSystem, loadHost, memoryLabel, sinceLabel, cachedHost} from './hostInfo';
+import {chipLabel, forgetHosts, hostName, hostSystem, loadHost, memoryLabel, sinceLabel, cachedHost} from './hostInfo';
 import {HostInfo} from '../api/types';
 
 const mac: HostInfo = {hostname: 'studio.local', computer_name: 'Studio', os: 'macOS', os_version: '26.1', os_build: '25B78',
   arch: 'arm64', cores: 16, memory_bytes: 64 * 2 ** 30, gtmux_version: '1.0.95', serve_started: 0};
 
 test('labels', () => {
-  expect(hostSummary(mac)).toBe('Studio · macOS 26.1');
   expect(hostSystem(mac, true)).toBe('macOS 26.1 (25B78)');
   expect(hostName({...mac, computer_name: undefined})).toBe('studio');
-  expect(hostSummary({...mac, os: 'Linux', os_version: 'Debian GNU/Linux 12 (bookworm)', computer_name: undefined, hostname: 'box'}))
-    .toBe('box · Debian GNU/Linux 12 (bookworm)');
   expect(memoryLabel(mac.memory_bytes)).toBe('64 GB');
   expect(memoryLabel(undefined)).toBe('');
   const now = 1_000_000_000_000;

@@ -1,0 +1,63 @@
+{
+  "id": "live-activity-notification-relay-server",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-04",
+    "decision": "Overhaul relay-worker, Go relay reference, and Go server Live Activity and Notification subsystems (Batch A + B + C server/relay scope): backwards-compatible APNs/FCM contract extensions, aligned waiter sorting, errored/bg/running tally fields, serialized/coalesced Live Activity pushes with source timestamps, immediate dismissal-date on end/empty fleet, Push-to-Start persistence, server-scoped collapse IDs, badge-change-only silent sync, targeted waiting-dismiss pushes, stepped/capped re-nudges, prompt headlines in optionsBody, prompt_id validation on /api/send, and doctor failure surfacing.",
+    "notes": "Four L1 test groups: LAN-001 (relay-worker & Go relay APNs/FCM contract parity), LAN-002 (server Live Activity ordering, serialization, dismissal-date, empty-fleet end, same-device eviction, Forget cleanup, Push-to-Start, doctor counters), LAN-003 (notification multi-host collapse ID, badge storm prevention, waiting-resolved dismiss, stepped re-nudge cap, error kind), LAN-004 (prompt headline extraction + optionsBody + /api/send prompt_id 409 guard)."
+  },
+  "cases": [
+    {
+      "id": "LAN-001",
+      "layer": "L1",
+      "description": "relay-worker and Go relay emit identical APNs/FCM payloads for Live Activity start/update/end, source timestamp, dismissal-date, priority 5/10, relevance-score, thread-id, interruption-level, apns-expiration, android.collapse_key, and routing metadata",
+      "setup": "Shared apns-contract.json golden fixtures plus new Live Activity start/end/priority/timestamp and alert thread-id/interruption-level/expiration/collapse_key/error intents across relay-worker and Go relay.",
+      "action": "Invoke buildApnsRequest/buildLiveActivityAps/fcmMessage in relay-worker and apnsRequest/fcmMessage in Go relay.",
+      "expected": "Both implementations produce byte-identical payloads and headers for all new fields while omitting unset optional keys so legacy fixtures remain unchanged.",
+      "planned_files": [
+        "relay-worker/src/index.test.ts",
+        "relay-worker/src/fcm.test.ts",
+        "relay/apns_contract_test.go",
+        "relay/fcm_test.go"
+      ]
+    },
+    {
+      "id": "LAN-002",
+      "layer": "L1",
+      "description": "Server Live Activity aligns waiter headline with items[0], includes errored/bg/running within size bounds, serializes updates with source timestamps, sends dismissal-date on end/empty fleet, evicts stale same-device tokens, clears on Forget, supports Push-to-Start, and surfaces failure metrics",
+      "setup": "Hub and PushManager fixtures with multiple waiting/working/errored/bg panes, rapid concurrent transitions, unregister/empty fleet, same-device re-registration, Forget, Push-to-Start registration, and relay failures.",
+      "action": "Run hub.tick and PushManager lifecycle methods and inspect emitted PushIntents and /api/push/tokens JSON.",
+      "expected": "Headline always matches Items[0] (newest waiter); errored/bg/running and paneId/agent are bounded; rapid updates are serialized with source timestamps; end/empty sends DismissalDate; Forget drops activity+start tokens; Push-to-Start triggers event='start'; /api/push/tokens exposes activityFails and pushFails.",
+      "planned_files": [
+        "internal/server/push_test.go",
+        "internal/server/push_overhaul_test.go"
+      ]
+    },
+    {
+      "id": "LAN-003",
+      "layer": "L1",
+      "description": "Server notifications isolate multi-host collapse IDs, avoid silent badge storms, emit targeted waiting-resolved dismiss pushes, cap stepped re-nudges, and propagate error/agent/serverId metadata",
+      "setup": "Hub and PushManager fixtures across two server names, working->idle transitions with waiting=0, waiting->working resolution, prolonged waiting across multiple intervals, and errored pane transitions.",
+      "action": "Advance hub.tick across transitions and inspect emitted PushIntents.",
+      "expected": "CollapseID includes server identity so %1 on two Macs never collides; working->idle with waiting==0 emits done without pushBadge(0); resolving a waiting pane emits Silent+DismissPane push; re-nudges step 5m->15m->30m and cap at 3; intents carry agentKey, serverId, threadId, interruptionLevel, expiration, and promptId.",
+      "planned_files": [
+        "internal/server/push_test.go",
+        "internal/server/push_overhaul_test.go"
+      ]
+    },
+    {
+      "id": "LAN-004",
+      "layer": "L1",
+      "description": "prompt.PromptHeadline and optionsBody surface the triggering prompt header above choices, and POST /api/send refuses mismatched prompt_id with 409 Conflict",
+      "setup": "Synthetic waiting-pane terminal frames with tool-approval headers and numbered choices, plus HTTP Server with /api/send prompt_id checker.",
+      "action": "Call prompt.PromptHeadline, optionsBody, and POST /api/send with matching and stale prompt_id.",
+      "expected": "optionsBody prepends the concise prompt headline above numbered options; POST /api/send succeeds when prompt_id matches or is omitted and returns 409 Conflict without typing when prompt_id mismatches.",
+      "planned_files": [
+        "internal/prompt/prompt_test.go",
+        "internal/app/push_overhaul_test.go"
+      ]
+    }
+  ],
+  "seal": "8c085e2551a7c794ee3f3aafe96669d33b5b45e2faf39b91c7f6bc59b86e7b2b"
+}
