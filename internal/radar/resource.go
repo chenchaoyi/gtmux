@@ -3,13 +3,53 @@
 package radar
 
 import (
+	"math"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/resource"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
+
+const (
+	maxResourceHistoryPoints = 24
+	minResourceSampleGapSecs = 10
+)
+
+type resourceHistoryRing struct {
+	mu      sync.Mutex
+	samples []resource.Sample
+}
+
+var processResourceHistory resourceHistoryRing
+
+func (r *resourceHistoryRing) record(nowUnix int64, m resource.Machine) []resource.Sample {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	next := resource.Sample{
+		At:         nowUnix,
+		MemFreePct: m.MemFreePct,
+		DiskUsePct: m.DiskUsePct,
+		LoadRatio:  math.Round(m.LoadRatio*100) / 100,
+	}
+	if n := len(r.samples); n > 0 {
+		last := r.samples[n-1]
+		unchanged := last.MemFreePct == next.MemFreePct &&
+			last.DiskUsePct == next.DiskUsePct &&
+			last.LoadRatio == next.LoadRatio
+		if nowUnix-last.At < minResourceSampleGapSecs && unchanged {
+			return append([]resource.Sample(nil), r.samples...)
+		}
+	}
+	r.samples = append(r.samples, next)
+	if len(r.samples) > maxResourceHistoryPoints {
+		r.samples = append([]resource.Sample(nil), r.samples[len(r.samples)-maxResourceHistoryPoints:]...)
+	}
+	return append([]resource.Sample(nil), r.samples...)
+}
 
 // livePanePIDs maps each live tmux pane id → its pane pid (the process-tree root
 // for attribution). Empty when no tmux server.
@@ -32,7 +72,9 @@ func livePanePIDs() map[string]int {
 // CurrentResource is the live snapshot (shared by the CLI, the usage report, and
 // the serve-tick evaluator).
 func CurrentResource() resource.Report {
-	return resource.Snapshot(livePanePIDs())
+	rep := resource.Snapshot(livePanePIDs())
+	rep.History = processResourceHistory.record(time.Now().Unix(), rep.Machine)
+	return rep
 }
 
 // PreflightResource warns (to stderr) when a machine resource is at its RED line

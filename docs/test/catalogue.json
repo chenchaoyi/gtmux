@@ -25140,7 +25140,7 @@
       ]
     },
     "internal/resource/resource_test.go": {
-      "sha256": "f362cd38b940de61fc11df441abd60a787dd89ee93599f86b3c845d95a93d571",
+      "sha256": "91ba0ee50194bbf6fae66f9f9b82d9ddca5ae09d1938845a7912eab8cfded696",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -25255,6 +25255,15 @@
           "name": "TestIsFoundationNamesOnlyTheFloor",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-0baee7e3756c",
+          "line": 355,
+          "kind": "reviewed-selector",
+          "name": "TestMDX001_SubprocessDrilldownAttribution",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDX-001"
         }
       ]
     },
@@ -50110,13 +50119,13 @@
       ]
     },
     "mobileapp/src/screens/UsageSheet.test.tsx": {
-      "sha256": "050fc408424a88a3c0953888b3ab62b5af7798e143b5586f59185ba8c365166f",
+      "sha256": "6543f3bcdda514148239d2243ff128d8eee3bf33ffb1cfb179957b03a72c36af",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-2aba97e994c5",
-          "line": 106,
+          "line": 107,
           "kind": "it",
           "name": "is called by its name, not by its registry key",
           "dynamic": false,
@@ -50124,7 +50133,7 @@
         },
         {
           "id": "LEG-f259cfaf2c4d",
-          "line": 114,
+          "line": 115,
           "kind": "it",
           "name": "asks for an icon at all — the fallback used to carry no hint",
           "dynamic": false,
@@ -50132,7 +50141,7 @@
         },
         {
           "id": "LEG-450351da14b3",
-          "line": 133,
+          "line": 134,
           "kind": "it",
           "name": "states ctx ONCE — two roundings of it used to sit side by side",
           "dynamic": false,
@@ -50140,7 +50149,7 @@
         },
         {
           "id": "LEG-5007c47dbdef",
-          "line": 141,
+          "line": 142,
           "kind": "it",
           "name": "keeps a warned session on screen and counts only the quiet ones",
           "dynamic": false,
@@ -50148,7 +50157,7 @@
         },
         {
           "id": "LEG-9d5e4971c9f6",
-          "line": 152,
+          "line": 153,
           "kind": "it",
           "name": "omits a duplicate ordinary quota while retaining a single warned window",
           "dynamic": false,
@@ -50156,7 +50165,7 @@
         },
         {
           "id": "LEG-ca6862d2e924",
-          "line": 157,
+          "line": 158,
           "kind": "it",
           "name": "names the selected quota without internal window jargon",
           "dynamic": false,
@@ -50164,7 +50173,7 @@
         },
         {
           "id": "LEG-dc5d89c8d69b",
-          "line": 161,
+          "line": 162,
           "kind": "it",
           "name": "lifts the machine warning out of the bottom of the page",
           "dynamic": false,
@@ -50172,7 +50181,7 @@
         },
         {
           "id": "LEG-dfdb96d9f479",
-          "line": 167,
+          "line": 168,
           "kind": "it",
           "name": "draws nothing when there is neither",
           "dynamic": false,
@@ -50180,7 +50189,7 @@
         },
         {
           "id": "LEG-7c36e1b2d4bc",
-          "line": 175,
+          "line": 176,
           "kind": "it",
           "name": "names each resource with an icon",
           "dynamic": false,
@@ -50188,7 +50197,7 @@
         },
         {
           "id": "LEG-775a63fcb598",
-          "line": 180,
+          "line": 181,
           "kind": "it",
           "name": "still encodes state three ways, so the icon can stay identity-only",
           "dynamic": false,
@@ -50196,7 +50205,7 @@
         },
         {
           "id": "LEG-4046c05b4431",
-          "line": 188,
+          "line": 189,
           "kind": "it",
           "name": "opens the idle ones back up",
           "dynamic": false,
@@ -50204,7 +50213,7 @@
         },
         {
           "id": "LEG-d96598b1f49d",
-          "line": 217,
+          "line": 218,
           "kind": "it",
           "name": "draws the heatmap by default, with the figures, the stats and the chips",
           "dynamic": false,
@@ -50212,7 +50221,7 @@
         },
         {
           "id": "LEG-4b085d225971",
-          "line": 228,
+          "line": 229,
           "kind": "it",
           "name": "switches to the weekly bars and the cumulative line",
           "dynamic": false,
@@ -50220,7 +50229,7 @@
         },
         {
           "id": "LEG-6e8e04740c2a",
-          "line": 237,
+          "line": 238,
           "kind": "it",
           "name": "keeps the seven bars for a serve without activity",
           "dynamic": false,
@@ -50228,7 +50237,7 @@
         },
         {
           "id": "LEG-8daa26038fff",
-          "line": 244,
+          "line": 245,
           "kind": "test",
           "name": "usage close announces an action rather than its test identifier",
           "dynamic": false,
@@ -50236,7 +50245,7 @@
         },
         {
           "id": "LEG-dfb0c59ba9e4",
-          "line": 253,
+          "line": 254,
           "kind": "test",
           "name": "native DSH balance keeps exact money strings separate from percentage windows",
           "dynamic": false,
@@ -50244,7 +50253,7 @@
         },
         {
           "id": "LEG-794d8a2b1e69",
-          "line": 276,
+          "line": 277,
           "kind": "it",
           "name": "keeps output visible while historical quotas and source gaps start folded",
           "dynamic": false,
@@ -50252,7 +50261,7 @@
         },
         {
           "id": "LEG-bab51363d152",
-          "line": 290,
+          "line": 291,
           "kind": "it",
           "name": "still requests the built-in icon when a live row has no icon hint",
           "dynamic": false,
@@ -50260,7 +50269,7 @@
         },
         {
           "id": "LEG-c4e189276e48",
-          "line": 296,
+          "line": 297,
           "kind": "it",
           "name": "can inspect and re-fold history and account limitations without changing current figures",
           "dynamic": false,
@@ -50268,7 +50277,7 @@
         },
         {
           "id": "LEG-6c6da13ec45f",
-          "line": 313,
+          "line": 314,
           "kind": "it",
           "name": "retains an unreadable provider inside the disclosure, without inventing a zero quota",
           "dynamic": false,
@@ -50276,39 +50285,48 @@
         },
         {
           "id": "MAP-91a05cef488e",
-          "line": 44,
+          "line": 45,
           "kind": "reviewed-selector",
           "name": "usage states distinguish loading, a valid empty report and an older server",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003"
+          "design": "UR-003,MDX-004"
         },
         {
           "id": "MAP-0c19bc621fef",
-          "line": 56,
+          "line": 57,
           "kind": "reviewed-selector",
           "name": "a timeout keeps the previous report, offers retry, and folds technical detail",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003"
+          "design": "UR-003,MDX-004"
         },
         {
           "id": "MAP-911abd5d651c",
-          "line": 72,
+          "line": 73,
           "kind": "reviewed-selector",
           "name": "usage failure guidance follows the actual refusal or transport",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003"
+          "design": "UR-003,MDX-004"
         },
         {
           "id": "MAP-9e1cb875a273",
-          "line": 86,
+          "line": 87,
           "kind": "reviewed-selector",
           "name": "the shared regular sheet keeps the error card bounded and names retry in Chinese",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003"
+          "design": "UR-003,MDX-004"
+        },
+        {
+          "id": "MAP-84d6257eec5e",
+          "line": 323,
+          "kind": "reviewed-selector",
+          "name": "MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "UR-003,MDX-004"
         }
       ]
     },
@@ -52362,7 +52380,7 @@
       ]
     },
     "mobileapp/src/screens/usageModel.test.ts": {
-      "sha256": "2e3e0c921fddc54b7476e77749be32bd0c759eef1c7baa5b4c58de605e8cd7f2",
+      "sha256": "54dfb77706fa4d992eccb90d7cb663e114e3896174f001a09a274320f9e5a8c9",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -52728,11 +52746,20 @@
         },
         {
           "id": "LEG-bd513f6e6bc5",
-          "line": 480,
+          "line": 487,
           "kind": "it.each()",
           "name": "machine warning %s preserves severity without inventing a zero reading",
           "dynamic": true,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-02c0e29eed4f",
+          "line": 491,
+          "kind": "reviewed-selector",
+          "name": "MDX-004 mobile machine diagnostics helpers",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDX-004"
         }
       ]
     },
@@ -76650,7 +76677,7 @@
           "name": "testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary",
           "dynamic": false,
           "layer": "L1",
-          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004"
+          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
         },
         {
           "id": "MAP-cb7bdc6acf31",
@@ -76659,7 +76686,7 @@
           "name": "testHMQ002LoadAndBatteryCardTypographyAndFillBounds",
           "dynamic": false,
           "layer": "L1",
-          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004"
+          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
         },
         {
           "id": "MAP-792eb96bb888",
@@ -76668,7 +76695,7 @@
           "name": "testHMQ003TablePartitioningTotalsAndSorting",
           "dynamic": false,
           "layer": "L1",
-          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004"
+          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
         },
         {
           "id": "MAP-34e2feb9e586",
@@ -76677,10 +76704,60 @@
           "name": "testHMQ004OrphanLocalizationAndCommandExtraction",
           "dynamic": false,
           "layer": "L1",
-          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004"
+          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+        },
+        {
+          "id": "MAP-ab152af4aa47",
+          "line": 207,
+          "kind": "reviewed-selector",
+          "name": "testMDX003SubprocessDrilldownAndTrendSparklines",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
         }
       ],
-      "sha256": "22c7bea55e78ba3916c4ccf047c515846637c814846d28c4182a6820d4cf4063"
+      "sha256": "2b07a46494074e2b70c7f8ac3b378919e7ac5dffe4582d7660fd9f99cad4903a"
+    },
+    "internal/radar/resource_history_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-ab846e907357",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestMDX002_ResourceHistoryRingBoundedAndThrottled",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDX-002"
+        }
+      ],
+      "sha256": "7633f6b1a93047f93f9753033cb68040c2d444a12fc79f2773c5ff7cf590f073"
+    },
+    "internal/server/web/hq-machine.test.cjs": {
+      "layer": "L1",
+      "stack": "go:testdata",
+      "cases": [
+        {
+          "id": "MAP-cba5c7f3a642",
+          "line": 43,
+          "kind": "reviewed-selector",
+          "name": "MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDX-005,MDX-006"
+        },
+        {
+          "id": "MAP-cc689c673152",
+          "line": 144,
+          "kind": "reviewed-selector",
+          "name": "MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDX-005,MDX-006"
+        }
+      ],
+      "sha256": "e5cc848360d4878a9a597fe816bce94efa51766328ce6f3ec236cd532d60835f"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

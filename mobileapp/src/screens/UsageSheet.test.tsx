@@ -1,5 +1,6 @@
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
+import Clipboard from '@react-native-clipboard/clipboard';
 import {UsageSheet} from './UsageSheet';
 import {UsageReport} from '../api/client';
 import {Agent} from '../api/types';
@@ -316,5 +317,80 @@ describe('provider capacity and recorded output', () => {
     expect(texts(tree).join('|')).not.toContain('0%');
     act(() => tree.root.findByProps({testID: 'usage-account-details'}).props.onPress());
     expect(texts(tree).join('|')).toContain('上次报告的窗口已经过去');
+  });
+});
+
+describe('MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans', () => {
+  const richUsage: UsageReport = {
+    resource: {
+      machine: {disk_free_gb: 45, disk_use_pct: 70, mem_free_pct: 22, mem_tier: 'warn', load_ratio: 0.9, ncpu: 10},
+      agents: {
+        '%1': {rss_mb: 1600, cpu: 10, procs: 4, top_cmd: 'node', top_rss_mb: 900},
+        '%2': {rss_mb: 800, cpu: 90, procs: 2, top_cmd: 'go', top_rss_mb: 650},
+        '%3': {rss_mb: 400, cpu: 5, procs: 1, top_cmd: 'python3', top_rss_mb: 400},
+        '%4': {rss_mb: 200, cpu: 2, procs: 1, top_cmd: 'ruby', top_rss_mb: 200},
+      },
+      orphans: [{pid: 7777, rss_mb: 640, comm: 'jest', kind: 'build', hint: 'leftover · `kill 7777`'}],
+    },
+  };
+  const liveAgents = [
+    {pane_id: '%1', project: 'Alpha', loc: 'alpha:0.0', agent: 'Claude Code', icon: 'claude'} as unknown as Agent,
+    {pane_id: '%2', project: 'Beta', loc: 'beta:0.0', agent: 'Codex', icon: 'codex'} as unknown as Agent,
+    {pane_id: '%3', project: 'Gamma', loc: 'gamma:0.0', agent: 'Claude Code', icon: 'claude'} as unknown as Agent,
+    {pane_id: '%4', project: 'Delta', loc: 'delta:0.0', agent: 'Claude Code', icon: 'claude'} as unknown as Agent,
+  ];
+
+  it('caps compact phone view to Top 3 expandable, opens pane on tap, and copies orphan command cleanly', () => {
+    const onOpenPane = jest.fn();
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <UsageSheet
+          visible
+          usage={richUsage}
+          agents={liveAgents}
+          pal={paletteFor('dark')}
+          lang="zh"
+          layout="compact"
+          onOpenPane={onOpenPane}
+          onClose={() => {}}
+        />,
+      );
+    });
+    const before = texts(tree).join('|');
+    expect(before).toContain('Alpha');
+    expect(before).toContain('4 个进程 · node 900 MB');
+    expect(before).not.toContain('Delta');
+    expect(before).not.toContain('`kill 7777`');
+
+    act(() => tree.root.findByProps({testID: 'usage-proc-toggle-all'}).props.onPress());
+    expect(texts(tree).join('|')).toContain('Delta');
+
+    act(() => tree.root.findByProps({testID: 'usage-proc-%1'}).props.onPress());
+    expect(onOpenPane).toHaveBeenCalledWith('%1');
+
+    act(() => tree.root.findByProps({testID: 'usage-orphan-copy-7777'}).props.onPress());
+    expect(Clipboard.setString).toHaveBeenLastCalledWith('kill 7777');
+    act(() => tree.unmount());
+  });
+
+  it('shows all sessions immediately on regular iPad layout', () => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <UsageSheet
+          visible
+          usage={richUsage}
+          agents={liveAgents}
+          pal={paletteFor('dark')}
+          lang="en"
+          layout="regular"
+          onClose={() => {}}
+        />,
+      );
+    });
+    expect(texts(tree).join('|')).toContain('Delta');
+    expect(tree.root.findAllByProps({testID: 'usage-proc-toggle-all'})).toHaveLength(0);
+    act(() => tree.unmount());
   });
 });

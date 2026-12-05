@@ -23,7 +23,7 @@ struct HQMachineView: View {
     /// READING ONLY — nothing here kills a process; destructive actions stay separate.
     @ViewBuilder private func machineBody(_ p: Theme.Palette) -> some View {
         if let r = store.resource {
-            let cards = HQMachinePresentation.cards(for: r.machine, zh: zh)
+            let cards = HQMachinePresentation.cards(for: r.machine, history: r.history ?? [], zh: zh)
             let summary = HQMachinePresentation.summary(for: r.machine, zh: zh)
             let table = HQMachinePresentation.table(
                 from: r,
@@ -62,14 +62,23 @@ struct HQMachineView: View {
     @ViewBuilder private func readingCard(_ card: HQMachineMetricCard, _ p: Theme.Palette) -> some View {
         let accent = toneAccent(card.tone, p)
         VStack(alignment: .leading, spacing: 5) {
-            Text(card.title)
-                .font(HQTypography.rowTitle)
-                .foregroundStyle(p.fg)
-                .lineLimit(1)
-            Text(card.subtitle)
-                .font(HQTypography.caption)
-                .foregroundStyle(card.tone == .plain ? p.fg3 : accent)
-                .lineLimit(1)
+            HStack(alignment: .bottom, spacing: 6) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(card.title)
+                        .font(HQTypography.rowTitle)
+                        .foregroundStyle(p.fg)
+                        .lineLimit(1)
+                    Text(card.subtitle)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(card.tone == .plain ? p.fg3 : accent)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if card.trend.count >= 2 {
+                    sparkline(card.trend, color: card.tone == .plain ? p.fg3.opacity(0.6) : accent)
+                        .frame(width: 44, height: 18)
+                }
+            }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(p.fg3.opacity(0.14))
@@ -208,14 +217,24 @@ struct HQMachineView: View {
 
                 HStack(spacing: 7) {
                     rowBadge(row, p)
-                    Text(row.name)
-                        .font(HQTypography.body)
-                        .foregroundStyle(row.isIdleShell ? p.fg3 : p.fg)
-                        .lineLimit(1)
-                    if isHover {
-                        Image(systemName: "arrow.up.forward")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(p.fg3)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 5) {
+                            Text(row.name)
+                                .font(HQTypography.body)
+                                .foregroundStyle(row.isIdleShell ? p.fg3 : p.fg)
+                                .lineLimit(1)
+                            if isHover {
+                                Image(systemName: "arrow.up.forward")
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(p.fg3)
+                            }
+                        }
+                        if let procSummary = row.procSummary {
+                            Text(procSummary)
+                                .font(HQTypography.caption)
+                                .foregroundStyle(p.fg3)
+                                .lineLimit(1)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -437,6 +456,29 @@ struct HQMachineView: View {
     }
 
     private var zh: Bool { l10n.lang == "zh" }
+
+    @ViewBuilder private func sparkline(_ points: [Double], color: Color) -> some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let minV = points.min() ?? 0
+            let maxV = points.max() ?? 1
+            let span = max(0.05, maxV - minV)
+            Path { path in
+                for (idx, val) in points.enumerated() {
+                    let x = points.count > 1 ? w * CGFloat(idx) / CGFloat(points.count - 1) : 0
+                    let norm = (val - minV) / span
+                    let y = h - 2 - (h - 4) * CGFloat(min(1, max(0, norm)))
+                    if idx == 0 {
+                        path.move(to: CGPoint(x: x, y: y))
+                    } else {
+                        path.addLine(to: CGPoint(x: x, y: y))
+                    }
+                }
+            }
+            .stroke(color, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+        }
+    }
 
     private func toneAccent(_ tone: HQRowTone, _ p: Theme.Palette) -> Color {
         switch tone {

@@ -3578,7 +3578,7 @@
     return true;
   }
   function openHQMatters(initialMatterID, initialTab) {
-    if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub)) return;
+    if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub && !window.GtmuxHQMachine)) return;
     var sheet = browserDialog(T('HQ Hub', 'HQ 中心'));
     sheet.el.classList.add('hq-matters-dialog');
     var credential = token, closed = false, requestSeq = 0;
@@ -3590,10 +3590,12 @@
       {id: 'board', label: T('Board', '态势板')},
       {id: 'knowledge', label: T('Knowledge', '知识库')},
       {id: 'events', label: T('Events', '事件流')},
+      {id: 'machine', label: T('Machine', '机器')},
     ];
     var activeTab = initialTab && tabs.some(function (tb) { return tb.id === initialTab; }) ? initialTab : 'matters';
     var kbState = {query: '', topic: '', sort: 'recent', data: null};
     var eventsState = {severity: '', acts: false};
+    var machineState = {sortBy: 'rss', ascending: false, showIdle: false, copiedPid: null, data: null};
 
     var tablist = document.createElement('div');
     tablist.className = 'hq-hub-tabs';
@@ -3624,6 +3626,7 @@
       else if (id === 'board') loadBoard();
       else if (id === 'knowledge') loadKnowledge();
       else if (id === 'events') loadEvents();
+      else if (id === 'machine') loadMachine();
     }
 
     tabs.forEach(function (tb, idx) {
@@ -3821,6 +3824,64 @@
       }).catch(function () {
         if (!alive(seq)) return;
         renderTabError(T('Unable to load HQ events.', '暂时无法读取 HQ 事件。'), loadEvents);
+      });
+    }
+    function renderMachine(data) {
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(window.GtmuxHQMachine.renderMachineView(document, data, {
+        zh: ZH,
+        agents: lastAgents,
+        sortBy: machineState.sortBy,
+        ascending: machineState.ascending,
+        showIdle: machineState.showIdle,
+        copiedPid: machineState.copiedPid,
+        onSortChange: function (key, asc) {
+          machineState.sortBy = key;
+          machineState.ascending = asc;
+          if (machineState.data) renderMachine(machineState.data);
+        },
+        onToggleIdle: function (next) {
+          machineState.showIdle = next;
+          if (machineState.data) renderMachine(machineState.data);
+        },
+        onFocusPane: function (pane) {
+          var live = byId(lastAgents, pane);
+          if (!live) return;
+          sheet.el.close();
+          openAgent(live);
+        },
+        onCopyCommand: function (cmd, pid) {
+          copyText(cmd).then(function (ok) {
+            if (!ok || closed) return;
+            machineState.copiedPid = pid;
+            if (machineState.data && activeTab === 'machine') renderMachine(machineState.data);
+            setTimeout(function () {
+              if (machineState.copiedPid === pid) {
+                machineState.copiedPid = null;
+                if (!closed && machineState.data && activeTab === 'machine') renderMachine(machineState.data);
+              }
+            }, 1800);
+          });
+        },
+        onRefresh: loadMachine,
+      }));
+    }
+    function loadMachine() {
+      var seq = ++requestSeq;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading host diagnostics…', '正在加载本机诊断…')));
+      api('/api/usage').then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (data) {
+        if (!data || !alive(seq)) return;
+        machineState.data = data;
+        renderMachine(data);
+      }).catch(function () {
+        if (!alive(seq)) return;
+        renderTabError(T('Unable to load host diagnostics.', '暂时无法读取本机诊断数据。'), loadMachine);
       });
     }
 

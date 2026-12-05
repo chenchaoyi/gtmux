@@ -2178,6 +2178,119 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 .wb-preset-error { margin: 0; font-size: 12px; font-weight: 600; color: var(--session-waiting-ink, var(--waiting)); }
 .wb-preset-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
+/* Web HQ Hub Machine diagnostics view (owner-only read-only). */
+.hq-machine-banner {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--fg2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.hq-machine-banner.is-amber {
+  border-color: var(--waiting);
+  color: var(--session-waiting-ink, var(--waiting));
+}
+.hq-machine-banner.is-red {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+.hq-machine-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.hq-machine-kpi {
+  padding: 10px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.hq-machine-kpi.is-amber { border-color: var(--waiting); color: var(--session-waiting-ink, var(--waiting)); }
+.hq-machine-kpi.is-red { border-color: #ef4444; color: #ef4444; }
+.hq-machine-kpi-label { font-size: 11.5px; color: var(--fg2); font-weight: 600; }
+.hq-machine-kpi-value { font-size: 20px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.hq-machine-kpi.is-amber .hq-machine-kpi-value { color: var(--session-waiting-ink, var(--waiting)); }
+.hq-machine-kpi.is-red .hq-machine-kpi-value { color: #ef4444; }
+.hq-machine-kpi-detail { font-size: 11.5px; color: var(--fg2); }
+.hq-machine-sparkline { display: block; width: 100%; height: 20px; margin-top: 4px; color: var(--accent-ink, var(--fg2)); }
+.hq-machine-kpi.is-amber .hq-machine-sparkline { color: var(--session-waiting-ink, var(--waiting)); }
+.hq-machine-kpi.is-red .hq-machine-sparkline { color: #ef4444; }
+.hq-machine-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.hq-machine-sec-titles { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.hq-machine-sec-titles .hq-matters-group-title { margin: 0; }
+.hq-machine-proc-list { display: flex; flex-direction: column; gap: 6px; }
+.hq-machine-proc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.hq-machine-proc-row:hover { border-color: var(--fg3); }
+.hq-machine-proc-main { min-width: 0; flex: 1; }
+.hq-machine-proc-title { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hq-machine-proc-sub { font-size: 12px; color: var(--fg2); }
+.hq-machine-proc-drilldown { font-size: 11.5px; color: var(--fg2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.hq-machine-proc-metrics { display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.hq-machine-proc-rss { font-size: 13.5px; font-weight: 700; color: var(--fg); }
+.hq-machine-proc-cpu { font-size: 11.5px; color: var(--fg2); }
+.hq-machine-idle-toggle { margin-top: 8px; }
+.hq-machine-idle-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.hq-machine-idle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--divider);
+}
+.hq-machine-orphan-card {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--divider);
+  border-radius: 9px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hq-machine-orphan-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hq-machine-orphan-desc { margin: 0; font-size: 12.5px; color: var(--fg2); line-height: 1.45; }
+.hq-machine-orphan-cmd {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--fg);
+  font-size: 12px;
+  overflow-x: auto;
+}
+.hq-machine-copy-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; flex: 0 0 auto; }
+
 /* Keep mobile bottom-sheet dialogs full-width after variant width rules. */
 @media (max-width: 600px) {
   .browser-dialog.tile-actions-dialog,

@@ -265,6 +265,251 @@ export function machineLines(
   return out;
 }
 
+export type MachineProcessSort = 'rss' | 'cpu';
+
+export interface MachineConditionBanner {
+  tone: 'plain' | 'amber' | 'red';
+  text: string;
+}
+
+export interface MachineProcessRow {
+  pane: string;
+  title: string;
+  subtitle: string;
+  agent: string;
+  icon: string;
+  rssMB: number;
+  formattedRSS: string;
+  cpu: number;
+  procs: number;
+  topCmd: string;
+  topRSSMB: number;
+  procSummary: string;
+  rssShare: number;
+  cpuShare: number;
+  isIdleShell: boolean;
+}
+
+export interface MachineProcessView {
+  activeRows: MachineProcessRow[];
+  idleShellRows: MachineProcessRow[];
+  totalRSSMB: number;
+  formattedTotalRSS: string;
+  totalCPU: number;
+}
+
+export interface MachineOrphanRow {
+  pid: number;
+  rssMB: number;
+  formattedRSS: string;
+  comm: string;
+  kindLabel: string;
+  description: string;
+  command: string;
+}
+
+/** formatResourceMem shows GB at >= 1024 MB so large agent trees stay scannable. */
+export function formatResourceMem(mb: number): string {
+  const safe = Math.max(0, Math.round(mb));
+  if (safe >= 1024) return `${(safe / 1024).toFixed(1)} GB`;
+  return `${safe} MB`;
+}
+
+/**
+ * machineConditions summarizes all active host pressure conditions (memory, disk, load,
+ * battery) in one banner so secondary issues are never hidden behind a single warn_key.
+ */
+export function machineConditions(
+  m: ResourceReport['machine'] | null | undefined,
+  zh: boolean,
+): MachineConditionBanner | null {
+  if (!m) return null;
+  const issues: string[] = [];
+  let severity: 'plain' | 'amber' | 'red' = 'plain';
+  const bump = (next: 'amber' | 'red') => {
+    if (next === 'red' || severity === 'plain') severity = next;
+  };
+
+  if (m.mem_tier === 'critical') {
+    issues.push(zh ? `内存告急（剩 ${m.mem_free_pct ?? 0}%）` : `Memory critical (${m.mem_free_pct ?? 0}% free)`);
+    bump('red');
+  } else if (m.mem_tier === 'warn') {
+    issues.push(zh ? `内存偏紧（剩 ${m.mem_free_pct ?? 0}%）` : `Memory tight (${m.mem_free_pct ?? 0}% free)`);
+    bump('amber');
+  }
+
+  if (m.warn_key === 'disk-critical' || (m.disk_use_pct ?? 0) >= 95) {
+    const free = m.disk_free_gb != null ? `${m.disk_free_gb} GB` : '';
+    issues.push(zh ? `磁盘告急${free ? `（剩 ${free}）` : ''}` : `Disk critical${free ? ` (${free} free)` : ''}`);
+    bump('red');
+  } else if (m.warn_key === 'disk-low' || (m.disk_use_pct ?? 0) >= 90) {
+    const free = m.disk_free_gb != null ? `${m.disk_free_gb} GB` : '';
+    issues.push(zh ? `磁盘快满${free ? `（剩 ${free}）` : ''}` : `Disk low${free ? ` (${free} free)` : ''}`);
+    bump('amber');
+  }
+
+  if (m.warn_key === 'load-high' || (m.load_ratio ?? 0) >= 2.0) {
+    const lr = m.load_ratio != null ? `${m.load_ratio.toFixed(1)}×` : '';
+    issues.push(zh ? `负载偏高${lr ? `（${lr}）` : ''}` : `High load${lr ? ` (${lr})` : ''}`);
+    bump('amber');
+  }
+
+  if (
+    m.warn_key === 'battery-critical' ||
+    m.warn_key === 'battery-low' ||
+    (m.battery?.present && !m.battery.on_ac && m.battery.percent != null && m.battery.percent <= 20)
+  ) {
+    const pct = m.battery?.percent ?? 0;
+    const red = m.warn_key === 'battery-critical' || pct <= 10;
+    issues.push(zh ? `电量${red ? '告急' : '偏低'}（${pct}%）` : `Battery ${red ? 'critical' : 'low'} (${pct}%)`);
+    bump(red ? 'red' : 'amber');
+  }
+
+  if (issues.length > 0) {
+    return {tone: severity, text: issues.join(' · ')};
+  }
+  const fallback = machineWarn(m, zh);
+  if (fallback) {
+    return {tone: m.tier === 'red' ? 'red' : 'amber', text: fallback};
+  }
+  return {
+    tone: 'plain',
+    text: zh ? '机器各项指标正常' : 'All host metrics normal',
+  };
+}
+
+/**
+ * machineProcesses projects resource.agents into sorted active and idle-shell rows
+ * enriched with pane metadata and subprocess drilldown summaries.
+ */
+export function machineProcesses(
+  resource: ResourceReport | null | undefined,
+  agents: {pane_id?: string; title?: string; project?: string; session?: string; loc?: string; agent?: string; icon?: string; cwd?: string}[] = [],
+  sortBy: MachineProcessSort = 'rss',
+  zh = false,
+): MachineProcessView {
+  const map = resource?.agents;
+  if (!map) {
+    return {activeRows: [], idleShellRows: [], totalRSSMB: 0, formattedTotalRSS: '0 MB', totalCPU: 0};
+  }
+  const byPane = new Map<string, (typeof agents)[number]>();
+  for (const a of agents) {
+    if (a.pane_id) byPane.set(a.pane_id, a);
+  }
+  const entries = Object.entries(map);
+  const totalRSSMB = entries.reduce((sum, [, u]) => sum + Math.max(0, u.rss_mb || 0), 0);
+  const totalCPU = entries.reduce((sum, [, u]) => sum + Math.max(0, u.cpu || 0), 0);
+
+  const rows: MachineProcessRow[] = entries.map(([pane, u]) => {
+    const meta = byPane.get(pane);
+    const rssMB = Math.max(0, Math.round(u.rss_mb || 0));
+    const cpu = Math.max(0, u.cpu || 0);
+    const procs = Math.max(0, Math.round(u.procs || 0));
+    const topCmd = (u.top_cmd || '').trim();
+    const topRSSMB = Math.max(0, Math.round(u.top_rss_mb || 0));
+    const title = (meta?.title || meta?.project || meta?.session || meta?.loc || pane).trim() || pane;
+    const subtitleParts: string[] = [pane];
+    if (meta?.agent) subtitleParts.push(meta.agent);
+    let procSummary = '';
+    if (procs > 1) {
+      const countText = zh ? `${procs} 个进程` : `${procs} procs`;
+      if (topCmd && topRSSMB > 0) {
+        procSummary = `${countText} · ${topCmd} ${formatResourceMem(topRSSMB)}`;
+      } else if (topCmd) {
+        procSummary = `${countText} · ${topCmd}`;
+      } else {
+        procSummary = countText;
+      }
+    } else if (topCmd) {
+      procSummary = topCmd;
+    }
+    const isIdleShell = rssMB === 0 && cpu < 0.1 && !meta?.agent;
+    return {
+      pane,
+      title,
+      subtitle: subtitleParts.join(' · '),
+      agent: meta?.agent || '',
+      icon: meta?.icon || '',
+      rssMB,
+      formattedRSS: formatResourceMem(rssMB),
+      cpu,
+      procs,
+      topCmd,
+      topRSSMB,
+      procSummary,
+      rssShare: totalRSSMB > 0 ? rssMB / totalRSSMB : 0,
+      cpuShare: totalCPU > 0 ? cpu / totalCPU : 0,
+      isIdleShell,
+    };
+  });
+
+  rows.sort((a, b) => {
+    if (sortBy === 'cpu') {
+      if (a.cpu !== b.cpu) return b.cpu - a.cpu;
+      if (a.rssMB !== b.rssMB) return b.rssMB - a.rssMB;
+    } else {
+      if (a.rssMB !== b.rssMB) return b.rssMB - a.rssMB;
+      if (a.cpu !== b.cpu) return b.cpu - a.cpu;
+    }
+    return a.pane.localeCompare(b.pane);
+  });
+
+  return {
+    activeRows: rows.filter(r => !r.isIdleShell),
+    idleShellRows: rows.filter(r => r.isIdleShell),
+    totalRSSMB,
+    formattedTotalRSS: formatResourceMem(totalRSSMB),
+    totalCPU,
+  };
+}
+
+/**
+ * machineOrphans localizes orphan descriptions and extracts a clean copyable command
+ * without raw markdown backticks.
+ */
+export function machineOrphans(
+  orphans: ResourceReport['orphans'],
+  zh: boolean,
+): MachineOrphanRow[] {
+  if (!orphans || orphans.length === 0) return [];
+  return orphans.map(o => {
+    const rawHint = (o.hint || '').trim();
+    const tickMatch = rawHint.match(/`([^`]+)`/);
+    const command = tickMatch ? tickMatch[1].trim() : `kill ${o.pid}`;
+    let kindLabel: string;
+    let description: string;
+    switch (o.kind) {
+      case 'agent':
+        kindLabel = zh ? '孤儿 Agent' : 'Orphan agent';
+        description = zh
+          ? '该 Agent 进程已脱离 tmux 会话，仍在后台占用内存，可在终端执行以下命令清理：'
+          : 'Detached from tmux and still holding memory. Run in terminal to clean up:';
+        break;
+      case 'build':
+        kindLabel = zh ? '孤儿构建' : 'Orphan build';
+        description = zh
+          ? '该构建/测试进程已失去父终端，仍在后台驻留，可在终端执行以下命令清理：'
+          : 'Detached build or test runner still running in the background. Run in terminal to clean up:';
+        break;
+      default:
+        kindLabel = zh ? '孤儿进程' : 'Orphan process';
+        description = zh
+          ? '该后台进程已脱离 tmux 会话，可在终端执行以下命令清理：'
+          : 'Detached background process outside tmux. Run in terminal to clean up:';
+        break;
+    }
+    return {
+      pid: o.pid,
+      rssMB: Math.max(0, Math.round(o.rss_mb || 0)),
+      formattedRSS: formatResourceMem(o.rss_mb || 0),
+      comm: o.comm,
+      kindLabel,
+      description,
+      command,
+    };
+  });
+}
+
 // ── what the page leads with ────────────────────────────────────────────────
 //
 // The sheet opened with a section header and then a flat list. The two facts a reader

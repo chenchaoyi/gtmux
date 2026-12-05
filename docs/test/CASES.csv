@@ -2955,6 +2955,7 @@ LEG-decd5e0da6c5,L1,Go core / CLI / server,internal/radar/procdetect_test.go,8,T
 LEG-1591ce30c79c,L1,Go core / CLI / server,internal/radar/procdetect_test.go,31,Test,TestAgentInSubtree,False,legacy-not-retrospectively-reviewed
 LEG-610c3adc7c74,L1,Go core / CLI / server,internal/radar/profiles_registry_test.go,13,Test,TestBuiltinProfilesDerivedFromRegistry,False,legacy-not-retrospectively-reviewed
 LEG-996496857617,L1,Go core / CLI / server,internal/radar/profiles_registry_test.go,35,Test,TestOpencodeAndCursorProfilesPresent,False,legacy-not-retrospectively-reviewed
+MAP-ab846e907357,L1,go:internal,internal/radar/resource_history_test.go,9,reviewed-selector,TestMDX002_ResourceHistoryRingBoundedAndThrottled,False,MDX-002
 LEG-8a4e7c7f2786,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,12,Test,TestServeSnapshotSharesWorkAndDoesNotExposeMutableStorage,False,legacy-not-retrospectively-reviewed
 LEG-401ff527feec,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,54,Test,TestServeSnapshotDoesNotCrossProfileHomes,False,legacy-not-retrospectively-reviewed
 LEG-4497bf595ac4,L1,Go core / CLI / server,internal/radar/stuck_test.go,5,Test,TestClassifyStuck,False,legacy-not-retrospectively-reviewed
@@ -3027,6 +3028,7 @@ LEG-7d00b1a2a4ea,L1,Go core / CLI / server,internal/resource/resource_test.go,27
 LEG-051b5e5888a7,L1,Go core / CLI / server,internal/resource/resource_test.go,311,Test,TestTheFoundationIsNeverAReclaimCandidate,False,legacy-not-retrospectively-reviewed
 LEG-876c25fc8879,L1,Go core / CLI / server,internal/resource/resource_test.go,332,Test,TestALeftoverStillSurfaces,False,legacy-not-retrospectively-reviewed
 LEG-a853a02e1cb9,L1,Go core / CLI / server,internal/resource/resource_test.go,342,Test,TestIsFoundationNamesOnlyTheFloor,False,legacy-not-retrospectively-reviewed
+MAP-0baee7e3756c,L1,Go core / CLI / server,internal/resource/resource_test.go,355,reviewed-selector,TestMDX001_SubprocessDrilldownAttribution,False,MDX-001
 LEG-a5908bbc8931,L1,Go core / CLI / server,internal/resource/sample_read_test.go,52,Test,TestSampleRecordsWhichSourcesGaveAReading,False,legacy-not-retrospectively-reviewed
 LEG-e5abee20c5df,L1,Go core / CLI / server,internal/resource/sample_read_test.go,67,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-f75c1937016c,L1,Go core / CLI / server,internal/resource/sample_read_test.go,86,Test,TestSampleWithAFailedDfHasNoDiskReading,False,legacy-not-retrospectively-reviewed
@@ -3615,6 +3617,8 @@ MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.
 MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,WFP-001
 MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,WFP-001
 MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,WFP-001
+MAP-cba5c7f3a642,L1,go:testdata,internal/server/web/hq-machine.test.cjs,43,reviewed-selector,"MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",False,"MDX-005,MDX-006"
+MAP-cc689c673152,L1,go:testdata,internal/server/web/hq-machine.test.cjs,144,reviewed-selector,MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js,False,"MDX-005,MDX-006"
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,"HITL-007,HCS-005"
 MAP-aeb3eacd9176,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,94,reviewed-selector,"HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",False,"HITL-007,HCS-005"
 MAP-e73758978a96,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,180,reviewed-selector,HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable,False,"HITL-007,HCS-005"
@@ -4294,10 +4298,11 @@ LEG-795d812d64c4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledge
 LEG-06a08e20f7a1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,168,XCTest,testResolvesByTheReadersLanguage,False,legacy-not-retrospectively-reviewed
 LEG-5f8ace08940d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,177,XCTest,testFallsBackToTheSourceWithATag,False,legacy-not-retrospectively-reviewed
 MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,"KBCARRIER-REVISION,DCC-004"
-MAP-0788cca89728,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,10,reviewed-selector,testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
-MAP-cb7bdc6acf31,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,67,reviewed-selector,testHMQ002LoadAndBatteryCardTypographyAndFillBounds,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
-MAP-792eb96bb888,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,123,reviewed-selector,testHMQ003TablePartitioningTotalsAndSorting,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
-MAP-34e2feb9e586,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,171,reviewed-selector,testHMQ004OrphanLocalizationAndCommandExtraction,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
+MAP-0788cca89728,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,10,reviewed-selector,testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-cb7bdc6acf31,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,67,reviewed-selector,testHMQ002LoadAndBatteryCardTypographyAndFillBounds,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-792eb96bb888,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,123,reviewed-selector,testHMQ003TablePartitioningTotalsAndSorting,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-34e2feb9e586,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,171,reviewed-selector,testHMQ004OrphanLocalizationAndCommandExtraction,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-ab152af4aa47,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,207,reviewed-selector,testMDX003SubprocessDrilldownAndTrendSparklines,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-0df995bbdfb6,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,25,reviewed-selector,testStaleAndActiveBriefingPresentationInBothLanguages,False,HITL-005
 MAP-bc169ce05c9e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,62,reviewed-selector,testDecisionStatusResolutionUsesCoreAnnotationAndFallback,False,HITL-005
 MAP-13000f6f2e66,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,95,reviewed-selector,testStatusCheckAndGuidancePreserveUnsentDraft,False,HITL-005
@@ -5970,30 +5975,31 @@ MAP-6942966da3d2,L2,reviewed implementation,mobileapp/src/screens/UsageCompariso
 MAP-dfb0a6e504f2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,143,reviewed-selector,"USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-3d90041d6617,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,167,reviewed-selector,"USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-f93ac8116925,L1,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,199,reviewed-selector,AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows,False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
-LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,106,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
-LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,114,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
-LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,133,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed
-LEG-5007c47dbdef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,141,it,keeps a warned session on screen and counts only the quiet ones,False,legacy-not-retrospectively-reviewed
-LEG-9d5e4971c9f6,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,152,it,omits a duplicate ordinary quota while retaining a single warned window,False,legacy-not-retrospectively-reviewed
-LEG-ca6862d2e924,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,157,it,names the selected quota without internal window jargon,False,legacy-not-retrospectively-reviewed
-LEG-dc5d89c8d69b,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,161,it,lifts the machine warning out of the bottom of the page,False,legacy-not-retrospectively-reviewed
-LEG-dfdb96d9f479,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,167,it,draws nothing when there is neither,False,legacy-not-retrospectively-reviewed
-LEG-7c36e1b2d4bc,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,175,it,names each resource with an icon,False,legacy-not-retrospectively-reviewed
-LEG-775a63fcb598,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,180,it,"still encodes state three ways, so the icon can stay identity-only",False,legacy-not-retrospectively-reviewed
-LEG-4046c05b4431,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,188,it,opens the idle ones back up,False,legacy-not-retrospectively-reviewed
-LEG-d96598b1f49d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,217,it,"draws the heatmap by default, with the figures, the stats and the chips",False,legacy-not-retrospectively-reviewed
-LEG-4b085d225971,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,228,it,switches to the weekly bars and the cumulative line,False,legacy-not-retrospectively-reviewed
-LEG-6e8e04740c2a,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,237,it,keeps the seven bars for a serve without activity,False,legacy-not-retrospectively-reviewed
-LEG-8daa26038fff,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,244,test,usage close announces an action rather than its test identifier,False,legacy-not-retrospectively-reviewed
-LEG-dfb0c59ba9e4,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,253,test,native DSH balance keeps exact money strings separate from percentage windows,False,legacy-not-retrospectively-reviewed
-LEG-794d8a2b1e69,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,276,it,keeps output visible while historical quotas and source gaps start folded,False,legacy-not-retrospectively-reviewed
-LEG-bab51363d152,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,290,it,still requests the built-in icon when a live row has no icon hint,False,legacy-not-retrospectively-reviewed
-LEG-c4e189276e48,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,296,it,can inspect and re-fold history and account limitations without changing current figures,False,legacy-not-retrospectively-reviewed
-LEG-6c6da13ec45f,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,313,it,"retains an unreadable provider inside the disclosure, without inventing a zero quota",False,legacy-not-retrospectively-reviewed
-MAP-91a05cef488e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,44,reviewed-selector,"usage states distinguish loading, a valid empty report and an older server",False,UR-003
-MAP-0c19bc621fef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,56,reviewed-selector,"a timeout keeps the previous report, offers retry, and folds technical detail",False,UR-003
-MAP-911abd5d651c,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,72,reviewed-selector,usage failure guidance follows the actual refusal or transport,False,UR-003
-MAP-9e1cb875a273,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,86,reviewed-selector,the shared regular sheet keeps the error card bounded and names retry in Chinese,False,UR-003
+LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,107,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
+LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,115,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
+LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,134,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed
+LEG-5007c47dbdef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,142,it,keeps a warned session on screen and counts only the quiet ones,False,legacy-not-retrospectively-reviewed
+LEG-9d5e4971c9f6,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,153,it,omits a duplicate ordinary quota while retaining a single warned window,False,legacy-not-retrospectively-reviewed
+LEG-ca6862d2e924,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,158,it,names the selected quota without internal window jargon,False,legacy-not-retrospectively-reviewed
+LEG-dc5d89c8d69b,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,162,it,lifts the machine warning out of the bottom of the page,False,legacy-not-retrospectively-reviewed
+LEG-dfdb96d9f479,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,168,it,draws nothing when there is neither,False,legacy-not-retrospectively-reviewed
+LEG-7c36e1b2d4bc,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,176,it,names each resource with an icon,False,legacy-not-retrospectively-reviewed
+LEG-775a63fcb598,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,181,it,"still encodes state three ways, so the icon can stay identity-only",False,legacy-not-retrospectively-reviewed
+LEG-4046c05b4431,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,189,it,opens the idle ones back up,False,legacy-not-retrospectively-reviewed
+LEG-d96598b1f49d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,218,it,"draws the heatmap by default, with the figures, the stats and the chips",False,legacy-not-retrospectively-reviewed
+LEG-4b085d225971,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,229,it,switches to the weekly bars and the cumulative line,False,legacy-not-retrospectively-reviewed
+LEG-6e8e04740c2a,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,238,it,keeps the seven bars for a serve without activity,False,legacy-not-retrospectively-reviewed
+LEG-8daa26038fff,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,245,test,usage close announces an action rather than its test identifier,False,legacy-not-retrospectively-reviewed
+LEG-dfb0c59ba9e4,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,254,test,native DSH balance keeps exact money strings separate from percentage windows,False,legacy-not-retrospectively-reviewed
+LEG-794d8a2b1e69,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,277,it,keeps output visible while historical quotas and source gaps start folded,False,legacy-not-retrospectively-reviewed
+LEG-bab51363d152,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,291,it,still requests the built-in icon when a live row has no icon hint,False,legacy-not-retrospectively-reviewed
+LEG-c4e189276e48,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,297,it,can inspect and re-fold history and account limitations without changing current figures,False,legacy-not-retrospectively-reviewed
+LEG-6c6da13ec45f,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,314,it,"retains an unreadable provider inside the disclosure, without inventing a zero quota",False,legacy-not-retrospectively-reviewed
+MAP-91a05cef488e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,45,reviewed-selector,"usage states distinguish loading, a valid empty report and an older server",False,"UR-003,MDX-004"
+MAP-0c19bc621fef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,57,reviewed-selector,"a timeout keeps the previous report, offers retry, and folds technical detail",False,"UR-003,MDX-004"
+MAP-911abd5d651c,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,73,reviewed-selector,usage failure guidance follows the actual refusal or transport,False,"UR-003,MDX-004"
+MAP-9e1cb875a273,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,87,reviewed-selector,the shared regular sheet keeps the error card bounded and names retry in Chinese,False,"UR-003,MDX-004"
+MAP-84d6257eec5e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,323,reviewed-selector,"MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans",False,"UR-003,MDX-004"
 LEG-8fa5ed148b52,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryExploration.test.ts,4,test,"merges disjoint pages by full identity, sums counters and keeps the latest name",False,legacy-not-retrospectively-reviewed
 LEG-cfbaf865cec0,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryExploration.test.ts,10,test,"drills into the exact ID, preserves operation/outcome and leaves summary mode",False,legacy-not-retrospectively-reviewed
 LEG-ea43bb282de3,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryPresentation.test.ts,4,test,"groups by local date across UTC midnight, formats Chinese independently of system locale",False,legacy-not-retrospectively-reviewed
@@ -6297,7 +6303,8 @@ LEG-60bc9ea4dcc9,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts
 LEG-8b56dec8bcdd,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,455,test,DSH native rows have scoped stable identities and meaningful external titles,False,legacy-not-retrospectively-reviewed
 LEG-c7b989bdb347,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,464,test,stale windows retain recorded facts without driving the lead,False,legacy-not-retrospectively-reviewed
 LEG-e1bd6994ac19,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,470,test,quota captions identify legacy dates without guessing a timezone or duration,False,legacy-not-retrospectively-reviewed
-LEG-bd513f6e6bc5,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,480,it.each(),machine warning %s preserves severity without inventing a zero reading,True,legacy-not-retrospectively-reviewed
+LEG-bd513f6e6bc5,L2,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,487,it.each(),machine warning %s preserves severity without inventing a zero reading,True,legacy-not-retrospectively-reviewed
+MAP-02c0e29eed4f,L1,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,491,reviewed-selector,MDX-004 mobile machine diagnostics helpers,False,MDX-004
 LEG-ea5392baeaef,L2,RN / mobile harness,mobileapp/src/screens/useRouteChoices.test.tsx,24,test,empty success and failure stay distinct; retry succeeds,False,legacy-not-retrospectively-reviewed
 LEG-26fdef392a94,L2,RN / mobile harness,mobileapp/src/screens/useRouteChoices.test.tsx,34,test,failed refresh retains known choices,False,legacy-not-retrospectively-reviewed
 LEG-5eeb3f5fa726,L2,RN / mobile harness,mobileapp/src/screens/useRouteChoices.test.tsx,40,test,a late response from the previous Mac cannot populate the new Mac,False,legacy-not-retrospectively-reviewed

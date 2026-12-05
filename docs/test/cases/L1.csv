@@ -2193,6 +2193,7 @@ LEG-decd5e0da6c5,L1,Go core / CLI / server,internal/radar/procdetect_test.go,8,T
 LEG-1591ce30c79c,L1,Go core / CLI / server,internal/radar/procdetect_test.go,31,Test,TestAgentInSubtree,False,legacy-not-retrospectively-reviewed
 LEG-610c3adc7c74,L1,Go core / CLI / server,internal/radar/profiles_registry_test.go,13,Test,TestBuiltinProfilesDerivedFromRegistry,False,legacy-not-retrospectively-reviewed
 LEG-996496857617,L1,Go core / CLI / server,internal/radar/profiles_registry_test.go,35,Test,TestOpencodeAndCursorProfilesPresent,False,legacy-not-retrospectively-reviewed
+MAP-ab846e907357,L1,go:internal,internal/radar/resource_history_test.go,9,reviewed-selector,TestMDX002_ResourceHistoryRingBoundedAndThrottled,False,MDX-002
 LEG-8a4e7c7f2786,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,12,Test,TestServeSnapshotSharesWorkAndDoesNotExposeMutableStorage,False,legacy-not-retrospectively-reviewed
 LEG-401ff527feec,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,54,Test,TestServeSnapshotDoesNotCrossProfileHomes,False,legacy-not-retrospectively-reviewed
 LEG-4497bf595ac4,L1,Go core / CLI / server,internal/radar/stuck_test.go,5,Test,TestClassifyStuck,False,legacy-not-retrospectively-reviewed
@@ -2258,6 +2259,7 @@ LEG-7d00b1a2a4ea,L1,Go core / CLI / server,internal/resource/resource_test.go,27
 LEG-051b5e5888a7,L1,Go core / CLI / server,internal/resource/resource_test.go,311,Test,TestTheFoundationIsNeverAReclaimCandidate,False,legacy-not-retrospectively-reviewed
 LEG-876c25fc8879,L1,Go core / CLI / server,internal/resource/resource_test.go,332,Test,TestALeftoverStillSurfaces,False,legacy-not-retrospectively-reviewed
 LEG-a853a02e1cb9,L1,Go core / CLI / server,internal/resource/resource_test.go,342,Test,TestIsFoundationNamesOnlyTheFloor,False,legacy-not-retrospectively-reviewed
+MAP-0baee7e3756c,L1,Go core / CLI / server,internal/resource/resource_test.go,355,reviewed-selector,TestMDX001_SubprocessDrilldownAttribution,False,MDX-001
 LEG-a5908bbc8931,L1,Go core / CLI / server,internal/resource/sample_read_test.go,52,Test,TestSampleRecordsWhichSourcesGaveAReading,False,legacy-not-retrospectively-reviewed
 LEG-e5abee20c5df,L1,Go core / CLI / server,internal/resource/sample_read_test.go,67,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-f75c1937016c,L1,Go core / CLI / server,internal/resource/sample_read_test.go,86,Test,TestSampleWithAFailedDfHasNoDiskReading,False,legacy-not-retrospectively-reviewed
@@ -2344,6 +2346,8 @@ MAP-404c6c242668,L1,Browser,internal/server/web/documents.test.cjs,21,reviewed-s
 MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,WFP-001
 MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,WFP-001
 MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,WFP-001
+MAP-cba5c7f3a642,L1,go:testdata,internal/server/web/hq-machine.test.cjs,43,reviewed-selector,"MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",False,"MDX-005,MDX-006"
+MAP-cc689c673152,L1,go:testdata,internal/server/web/hq-machine.test.cjs,144,reviewed-selector,MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js,False,"MDX-005,MDX-006"
 MAP-2351b58dcd18,L1,Browser,internal/server/web/terminal-keys.test.cjs,104,reviewed-selector,"UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",False,"UCP-002,HTR-003"
 MAP-29a70fcdd8dd,L1,Browser,internal/server/web/terminal-keys.test.cjs,154,reviewed-selector,UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors,False,"UCP-002,HTR-003"
 MAP-7076c3249318,L1,Browser,internal/server/web/terminal-keys.test.cjs,195,reviewed-selector,HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes,False,"UCP-002,HTR-003"
@@ -2905,10 +2909,11 @@ LEG-206d9b93b229,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledge
 LEG-795d812d64c4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,139,XCTest,testLookupStandingInstructionsAndUnknownLegacyRecordsStayDistinct,False,legacy-not-retrospectively-reviewed
 LEG-06a08e20f7a1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,168,XCTest,testResolvesByTheReadersLanguage,False,legacy-not-retrospectively-reviewed
 LEG-5f8ace08940d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,177,XCTest,testFallsBackToTheSourceWithATag,False,legacy-not-retrospectively-reviewed
-MAP-0788cca89728,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,10,reviewed-selector,testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
-MAP-cb7bdc6acf31,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,67,reviewed-selector,testHMQ002LoadAndBatteryCardTypographyAndFillBounds,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
-MAP-792eb96bb888,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,123,reviewed-selector,testHMQ003TablePartitioningTotalsAndSorting,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
-MAP-34e2feb9e586,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,171,reviewed-selector,testHMQ004OrphanLocalizationAndCommandExtraction,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004"
+MAP-0788cca89728,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,10,reviewed-selector,testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-cb7bdc6acf31,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,67,reviewed-selector,testHMQ002LoadAndBatteryCardTypographyAndFillBounds,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-792eb96bb888,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,123,reviewed-selector,testHMQ003TablePartitioningTotalsAndSorting,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-34e2feb9e586,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,171,reviewed-selector,testHMQ004OrphanLocalizationAndCommandExtraction,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
+MAP-ab152af4aa47,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,207,reviewed-selector,testMDX003SubprocessDrilldownAndTrendSparklines,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-f4f30cc95607,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOnHoldGroupingTests.swift,10,reviewed-selector,testHCS003_HeldOpenMattersRouteToCollapsedOnHoldGroupWithDistinctLabels,False,HCS-003
 LEG-aa6ce457a2ff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,67,XCTest,testQuestionSummaryKeepsDistinctContentWithSharedFixtures,False,legacy-not-retrospectively-reviewed
 LEG-9e0d5a7bc26c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,77,XCTest,testExplicitProjectionAndIdentityDoNotInferTaskCompletionOrPaneOwnership,False,legacy-not-retrospectively-reviewed
@@ -3876,6 +3881,7 @@ MAP-96eb433c9fcd,L1,reviewed implementation,mobileapp/src/screens/knowledgeReadi
 MAP-42186d31aa22,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.test.ts,38,reviewed-selector,long guidance is preserved without generated or truncated advice,False,KRD-001
 MAP-3ca7e5d5d898,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.test.ts,46,reviewed-selector,language resolution happens before display-only sectioning,False,KRD-001
 MAP-5a1591ce91fc,L1,mobile:jest,mobileapp/src/screens/pendingChatEcho.pbt.test.ts,19,reviewed-selector,PBT-009 optimistic chat echo reconciliation never falsely confirms pre-existing prompts and preserves receipt timers,False,PBT-009
+MAP-02c0e29eed4f,L1,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,491,reviewed-selector,MDX-004 mobile machine diagnostics helpers,False,MDX-004
 LEG-1d362d67d68f,L1,RN / mobile harness,mobileapp/src/state/AgentsContext.liveActivity.test.tsx,50,test,on: the card is kept in step and its token reaches the Mac,False,legacy-not-retrospectively-reviewed
 LEG-d8fc4d4ae3c0,L1,RN / mobile harness,mobileapp/src/state/AgentsContext.liveActivity.test.tsx,58,test,"turned off: the Mac forgets the token, the card ends, and nothing restarts it",False,legacy-not-retrospectively-reviewed
 LEG-b3168453fd95,L1,RN / mobile harness,mobileapp/src/state/AgentsContext.liveActivity.test.tsx,77,test,"off from the start: no card, and an unreachable Mac still loses the card here",False,legacy-not-retrospectively-reviewed

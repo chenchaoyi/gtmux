@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1667 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1669 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4116 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2918 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4122 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2919 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -740,6 +740,12 @@
 | MBP-004 | Valid preferredPaneID wins over recently viewed/last target; absent or nil preferredPaneID falls back cleanly to ScreenshotTargets.defaultTarget. |
 | MACS-001 | Local builds without GTMUX_SIGN_ID auto-pick the keychain Developer ID Application identity (preferring the installed app's TeamIdentifier when multiple exist); CI=true without GTMUX_SIGN_ID, GTMUX_ALLOW_ADHOC=1, and GTMUX_SIGN_ID=- resolve to ad-hoc; explicit GTMUX_SIGN_ID is preserved verbatim. |
 | MACS-002 | Hover updates highlighted pane without advancing scrollRevision or scrollTarget; background refreshes never trigger programmatic scroll; initial open, keyboard move, and query changes advance scrollRevision to follow the target row. |
+| MDX-001 | Procs equals total unique PIDs in the pane subtree; TopCmd equals baseComm of the heaviest RSS process; TopRSSMB equals its RSS in MB; summed RSSMB and CPU remain unchanged. |
+| MDX-002 | Ring retains at most 24 chronological samples (keeping the newest 24), skips rapid identical samples within 10s, and mutating the returned slice does not corrupt internal ring state. |
+| MDX-003 | Memory/Disk/Load cards receive normalized trend series from history; multi-process rows emit localized procSummary ('4 个进程 · node 812 MB' / '4 procs · node 812 MB'); single-process rows omit redundant noise when top_cmd is empty. |
+| MDX-004 | Concurrent Disk + Memory warnings both appear; active rows sort deterministically and expose localized procSummary; 0 MB non-agent panes separate into idleShells; orphans strip raw backticks and extract exact copyable command or 'kill <pid>'. |
+| MDX-005 | Disk/Load card tones follow warn_key regardless of Chinese warn copy; SVG sparkline polyline renders when history >= 2; RSS/CPU sorting reorders rows; clicking a pane row invokes onFocusPane(pane); orphan hint strips raw backticks and exposes clean copyable command. |
+| MDX-006 | Missing resource renders a clean empty state without throwing; guest callers never mount the host Machine tab. |
 | HMQ-001 | Disk and Load cards highlight amber/red accurately even when warn is localized Chinese; disk-critical and memTier critical render .red; concurrent Disk low + Memory warn surfaces both conditions in the status sentence rather than hiding Memory. |
 | HMQ-002 | Load card shows load percentage and core count with average load in one clean subtitle (never an orphaned '核'/'cores' line); Battery card distinguishes AC charging/charged vs discharging remaining time; fill ratios stay bounded within [0, 1]. |
 | HMQ-003 | Non-agent 0 MB / 0.0% panes are partitioned into idleShellRows with localized fallback titles ('空闲终端'/'Idle shell'); activeRows carry matched Agent metadata and relative RSS/CPU ratios; totals equal exact sum of RSS and CPU; sorting orders rows deterministically. |

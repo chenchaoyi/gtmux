@@ -51,7 +51,23 @@ struct ResourceReport: Decodable {
     struct AgentUse: Decodable {
         var rssMB: Int
         var cpu: Double
-        enum CodingKeys: String, CodingKey { case rssMB = "rss_mb", cpu }
+        var procs: Int?
+        var topCmd: String?
+        var topRSSMB: Int?
+        enum CodingKeys: String, CodingKey {
+            case cpu, procs
+            case rssMB = "rss_mb", topCmd = "top_cmd", topRSSMB = "top_rss_mb"
+        }
+    }
+    struct Sample: Decodable, Equatable {
+        var at: Int64
+        var memFreePct: Int
+        var diskUsePct: Int
+        var loadRatio: Double
+        enum CodingKeys: String, CodingKey {
+            case at
+            case memFreePct = "mem_free_pct", diskUsePct = "disk_use_pct", loadRatio = "load_ratio"
+        }
     }
     struct Orphan: Decodable, Identifiable {
         var pid: Int
@@ -66,6 +82,7 @@ struct ResourceReport: Decodable {
     var machine: Machine
     var agents: [String: AgentUse]?
     var orphans: [ResourceReport.Orphan]?
+    var history: [ResourceReport.Sample]?
 }
 
 /// Status is the agent state language (DESIGN §1). Color is the ONLY status
