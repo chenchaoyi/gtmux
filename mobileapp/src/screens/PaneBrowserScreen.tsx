@@ -272,13 +272,16 @@ export function PaneBrowserView({onBack, onShowSidebar, layout = 'compact'}: {on
 
   // A section's data interleaves WINDOW BANDS with panes, so the list keeps one flat
   // SectionList (its recycling and sticky headers) while showing three levels.
+  // When searching, temporarily reveal matches inside collapsed sessions without
+  // mutating the user's saved fold state.
+  const searching = q.trim() !== '';
   const sections: Section[] = useMemo(
     () =>
       groups.map(g => {
-        if (collapsed.has(g.title)) return {...g, data: []};
+        if (!searching && collapsed.has(g.title)) return {...g, data: []};
         return {...g, data: browserItems(g.windows, g.showsWindows)};
       }),
-    [groups, collapsed],
+    [groups, collapsed, searching],
   );
 
   const total = panes.length;
@@ -289,7 +292,7 @@ export function PaneBrowserView({onBack, onShowSidebar, layout = 'compact'}: {on
 
   // One session header and one item renderer, for the phone's list and the grid alike.
   const sessionHeader = (s: Section) => {
-          const isCollapsed = collapsed.has(s.title);
+          const isCollapsed = !searching && collapsed.has(s.title);
           return (
             <TouchableOpacity
               activeOpacity={0.65}

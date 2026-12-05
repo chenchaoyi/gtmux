@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1682 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1685 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4153 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4157 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2920 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -1053,6 +1053,10 @@
 | UR-001 | The 34-second HTTP-200-equivalent report is shown; the stalled read is classified as timeout, the next valid report is shown, and the late old report cannot overwrite it. |
 | UR-002 | Valid empty reports remain data, 404 is unsupported, other failures throw typed causes; no failure becomes zero usage or a fabricated report. |
 | UR-003 | Loading and empty are distinct; retry is available only where it can help; prior usage remains visibly labelled; technical details begin folded; actions and alerts have accessible roles/labels. |
+| WMU-001 | Code spans carry semantic tok-* classes without hardcoded inline style.color so theme toggling updates colors instantaneously; Settings displays 'Guest access' when SHARE.known && !SHARE.all and 'Owner access' when SHARE.all. |
+| WMU-002 | Composer receives returnSends, fontPref, and enabled={hqInputEnabled} (disabled for guests); TraceSheet receives onJumpToTurn wiring to jumpTarget. |
+| WMU-003 | Both sheets wrap modal content with SafeAreaProvider/SafeAreaView; LiveTerminalModal clears stale text across pane/server switches and shows an actionable Retry banner when refresh fails over existing output. |
+| WMU-004 | Matching pane becomes visible during search and collapses again when search is cleared. |
 | WFP-001 | Untrusted markup is escaped via textContent/mdRender; bilingual title/body follows locale preference; pending candidates render inside collapsible details; empty and error states remain explicit. |
 | WFP-002 | Workbench All-Panes selection adds a terminal tile for plain panes and Back returns to workbench; disconnectBrowser clears TOKEN_KEY and gtmux.compose:* drafts and transitions to gate('unpaired'); app.js contains no window.prompt() calls and save-preset modal validates empty input. |
 | WFP-003 | All HQ Hub tabs render expected content with zero console/page errors; plain shell pane %904 opens on Workbench board; layout preset saves without native browser prompt; Disconnect clears localStorage token/drafts and lands on #gate with #gate-code-input visible. |

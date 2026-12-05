@@ -113,7 +113,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   assert.ok(source.includes(marker), 'web boot marker changed');
   const script = source.replace(marker, `
     var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
-    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
+    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), syncSettings, renderCode, applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
       promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
@@ -2390,4 +2390,41 @@ test('PCS-005 Web composer opens Commands & Skills palette, confirms /exit, subm
   await flush();
   const termCall = calls.find(c => c.url.includes('/api/send') && c.body && c.body.text === '/status');
   assert.ok(termCall && termCall.body.mode === 'terminal', 'terminal view submit must pass mode="terminal"');
+});
+
+test('WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all', async () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  for (const v of ['--syn-plain', '--syn-keyword', '--syn-string', '--syn-number', '--syn-comment', '--syn-property']) {
+    assert.ok(css.includes(v), 'style.css must define ' + v);
+  }
+  let shareReply = {all: false, input: true, view_panes: ['%1'], panes: ['%1']};
+  const h = harness({}, 'en-US');
+  h.context.fetch = async url => ({
+    ok: true,
+    status: 200,
+    headers: {get: () => null},
+    json: async () => (String(url).includes('/api/share') ? shareReply : {}),
+    text: async () => '',
+  });
+
+  // 1. renderCode sets CSS var colors and tok-* classes instead of fixed theme hexes.
+  const pre = h.context.document.createElement('pre');
+  h.api.renderCode(pre, 'const n = 42; // hi', 'js');
+  assert.ok(pre.children.length > 0, 'renderCode must emit token spans');
+  for (const span of pre.children) {
+    assert.match(span.className, /^tok-/);
+    assert.match(span.style.color, /^var\(--syn-/);
+  }
+
+  // 2. Guest share updates Settings connection summary to Guest access.
+  h.api.enableShare();
+  h.api.fetchShare();
+  await flush();
+  assert.ok(h.node('settings-conn-summary').textContent.includes('Guest access'), 'expected Guest access in Settings summary, got: ' + h.node('settings-conn-summary').textContent);
+
+  // 3. Owner share updates Settings connection summary to Owner access.
+  shareReply = {all: true, input: true, view_panes: [], panes: []};
+  h.api.fetchShare();
+  await flush();
+  assert.ok(h.node('settings-conn-summary').textContent.includes('Owner access'), 'expected Owner access in Settings summary, got: ' + h.node('settings-conn-summary').textContent);
 });

@@ -39,6 +39,12 @@
   --session-errored-bg: #fff7e9; --session-errored-ink: #875615;
   --terminal-bg: #17171a;
   --live-terminal-fg: #d6d6da;
+  --syn-plain: #273242;
+  --syn-keyword: #6F3B93;
+  --syn-string: #376139;
+  --syn-number: #8F4B16;
+  --syn-comment: #606C76;
+  --syn-property: #245E82;
   --col: 900px;
   --icon-size: 20px;
   --control-size: 36px;
@@ -64,6 +70,12 @@
   --session-waiting-bg: #321f24; --session-waiting-ink: #f4a1aa;
   --session-idle-bg: #1b2c24; --session-idle-ink: #8bd5a4;
   --session-errored-bg: #32291c; --session-errored-ink: #e8c483;
+  --syn-plain: #D8DEE9;
+  --syn-keyword: #C4A7E7;
+  --syn-string: #A8C997;
+  --syn-number: #E6B98D;
+  --syn-comment: #A1A7B2;
+  --syn-property: #9FC7E9;
 }
 
 * { box-sizing: border-box; }
