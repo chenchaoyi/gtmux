@@ -1,0 +1,203 @@
+import React from 'react';
+import {Alert} from 'react-native';
+import renderer, {act} from 'react-test-renderer';
+import {Composer} from './Composer';
+import {paletteFor} from './theme';
+import {TestIds} from '../constants/testIds';
+import type {CommandPayload, PaneCommandCatalog, SendPayload} from '../api/client';
+
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaProvider: ({children}: {children: React.ReactNode}) => children,
+  SafeAreaView: ({children}: {children: React.ReactNode}) => children,
+  useSafeAreaInsets: () => ({top: 0, right: 0, bottom: 0, left: 0}),
+}));
+jest.mock('@react-native-clipboard/clipboard', () => ({
+  getString: jest.fn(async () => ''),
+  setString: jest.fn(),
+}));
+jest.mock('react-native-image-picker', () => ({
+  ErrorCode: {},
+  launchCamera: jest.fn(async () => ({didCancel: true})),
+  launchImageLibrary: jest.fn(async () => ({didCancel: true})),
+}));
+jest.mock('@react-native-documents/picker', () => ({pick: jest.fn(async () => [])}));
+jest.mock('../state/drafts', () => ({
+  getDraft: () => '',
+  loadDrafts: async () => ({}),
+  mutateDrafts: async () => ({}),
+  parseDraftKey: () => null,
+  putDraft: (m: unknown) => m,
+}));
+jest.mock('../state/snippets', () => ({loadSnippets: async () => [], saveSnippets: async () => {}}));
+jest.mock('../state/history', () => ({
+  clearScopeHistory: (s: unknown) => s,
+  emptyStore: () => ({scopes: {}, recent: []}),
+  historyFor: () => [],
+  loadHistory: async () => ({scopes: {}, recent: []}),
+  pushHistory: (s: unknown) => s,
+  removeHistory: (s: unknown) => s,
+  saveHistory: async () => {},
+}));
+jest.mock('../native/haptics', () => ({Haptics: {tap: jest.fn(), success: jest.fn(), warning: jest.fn()}}));
+jest.mock('../native/cameraPermission', () => ({cameraPermission: async () => true}));
+jest.mock('../native/clipboardImage', () => ({clipboardImageUri: async () => null, releaseClipboardImage: jest.fn()}));
+
+const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+
+const sampleCatalog: PaneCommandCatalog = {
+  agent: 'codex',
+  cwd: '/tmp/repo',
+  skill_prefix: '$',
+  commands: [
+    {
+      id: 'control.clear',
+      kind: 'control',
+      action: 'clear',
+      slash: '/new',
+      title: 'New conversation',
+      description: 'Start fresh',
+      source: 'builtin',
+    },
+    {
+      id: 'control.exit',
+      kind: 'control',
+      action: 'exit',
+      slash: '/exit',
+      title: 'Exit agent',
+      description: 'Close agent CLI',
+      requires_confirm: true,
+      source: 'builtin',
+    },
+  ],
+  skills: [
+    {
+      slug: 'openspec-propose',
+      name: 'openspec-propose',
+      description: 'Propose change',
+      argument_hint: '<change-id>',
+      source: 'project',
+    },
+    {
+      slug: 'code-review',
+      name: 'code-review',
+      description: 'Review diff',
+      source: 'user',
+    },
+  ],
+};
+
+test('PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode', async () => {
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+    const confirmBtn = buttons?.find(b => b.style === 'destructive');
+    confirmBtn?.onPress?.();
+  });
+
+  const sent: SendPayload[] = [];
+  const commands: CommandPayload[] = [];
+  const loadCommands = jest.fn(async () => sampleCatalog);
+
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        inputMode="terminal"
+        onSend={p => sent.push(p)}
+        onLoadCommands={loadCommands}
+        onRunCommand={c => {
+          commands.push(c);
+        }}
+      />,
+    );
+    await flush();
+  });
+
+  // 1. Open palette via `/` button and press `/exit` -> triggers Alert confirmation then onRunCommand.
+  const cmdBtn = tree.root.findByProps({testID: 'composer-commands'});
+  await act(async () => {
+    cmdBtn.props.onPress();
+    await flush();
+  });
+  expect(loadCommands).toHaveBeenCalledTimes(1);
+
+  const exitItem = tree.root.findByProps({testID: 'command-item-exit'});
+  await act(async () => {
+    exitItem.props.onPress();
+    await flush();
+  });
+  expect(alertSpy).toHaveBeenCalled();
+  expect(commands).toHaveLength(1);
+  expect(commands[0].action).toBe('exit');
+  expect(commands[0].slash).toBe('/exit');
+
+  // 2. Open keyboard, type `$` -> slash hint opens Skills tab; attach two skills, remove one, send with prompt.
+  const kbdBtn = tree.root.findByProps({testID: TestIds.composer.keyboard});
+  await act(async () => {
+    kbdBtn.props.onPress();
+    await flush();
+  });
+  const input = tree.root.findByProps({testID: TestIds.composer.input});
+  await act(async () => {
+    input.props.onChangeText('$');
+    await flush();
+  });
+  const slashHint = tree.root.findByProps({testID: 'composer-slash-hint'});
+  await act(async () => {
+    slashHint.props.onPress();
+    await flush();
+  });
+
+  await act(async () => {
+    tree.root.findByProps({testID: 'skill-item-openspec-propose'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-palette-tab-skills'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'skill-item-code-review'}).props.onPress();
+    await flush();
+  });
+
+  // Both chips exist; remove `code-review`, type prompt, send via onRunCommand.
+  expect(tree.root.findByProps({testID: 'skill-chip-openspec-propose'})).toBeTruthy();
+  expect(tree.root.findByProps({testID: 'skill-chip-code-review'})).toBeTruthy();
+  await act(async () => {
+    tree.root.findByProps({testID: 'skill-chip-remove-code-review'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.input}).props.onChangeText('draft change');
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.send}).props.onPress();
+    await flush();
+  });
+  expect(commands).toHaveLength(2);
+  expect(commands[1].kind).toBe('skill');
+  expect(commands[1].skills).toEqual(['openspec-propose']);
+  expect(commands[1].prompt).toBe('draft change');
+
+  // 3. In terminal mode, sending `/status` passes mode: 'terminal' to onSend.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.input}).props.onChangeText('/status');
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.send}).props.onPress();
+    await flush();
+  });
+  expect(sent).toHaveLength(1);
+  expect(sent[0].text).toBe('/status');
+  expect(sent[0].mode).toBe('terminal');
+
+  alertSpy.mockRestore();
+});

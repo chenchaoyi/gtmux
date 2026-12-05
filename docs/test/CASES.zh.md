@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1673 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1677 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4142 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4148 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2920 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -872,6 +872,12 @@
 | PBI-003 | agy with `✳ Old task` is classified as Antigravity running (not idle with Claude's task); node hosting codex under `⠋ Claude Code` identifies Codex; version-named Claude `2.1.220` resolves to `claude`; dead-pane reapers remove bg, usagewarn, usagewarn-gate, and turn-error. |
 | PBI-004 | chatScope changes when agent changes; stale Claude turns and ETag are cleared immediately so Antigravity never renders Claude history. |
 | PBI-005 | Pending prompt cleanup effect depends on chatIdentity rather than only pane_id, and association 409 clears etagRef.current. |
+| PCS-001 | Built-ins map /clear for claude and /new for codex with requires_confirm=true on /exit; project skills shadow duplicate user slugs; frontmatter metadata and language-agnostic slugs are preserved. |
+| PCS-002 | Codex formats $slug prefixes while other agents format /slug prefixes; bare single-line control commands and terminal-mode slash lines route as commands while multi-line or prose mentioning /exit stay ordinary chat. |
+| PCS-003 | Owner succeeds with catalog and command receipt; unshared guest receives 403 Forbidden on both discovery and execution; POST /api/send forwards mode cleanly; access_coverage_test accepts both routes. |
+| PCS-004 | Refuses on foreign draft without typing; on empty box sends literal keystrokes (never paste) + Enter; sends one bounded follow-up Enter when autocomplete keeps exact slash command unsubmitted. |
+| PCS-005 | Palette fetches /api/pane/commands, confirms before posting /exit to /api/command, submits selected skill slugs + prompt to /api/command with kind=skill, and sends mode=terminal in Terminal mode. |
+| PCS-006 | Palette renders Commands and Skills tabs cleanly, requires confirmation for /exit, displays removable skill chips above the input, and calls onRunCommand with remaining skill slug and prompt text. |
 | PCP-001 | No historical fact request without a message timestamp and no false assertion that metadata was read and empty. Current process read is on demand and must match exact source SID and explicit source agent (historical profile agent when actually available, otherwise recorded turn.agent); unknown source identity cannot borrow radar agent or cause futile retry. Current model/tier never fills message facts. Correct same-source chain displays/copies; wrong or rotated source cannot display/copy and has actionable explanation. Retry visibly enters loading, requests once, times out in 15s including uncooperative body/transport, ignores late answers and can recover. UI uses a44pt accessible retry with visible busy status and the shared three-pane loading mark; reduced motion is static; no service, binding, auth or send writes. |
 | PBT-001 | Unmodified wrapped payloads (including payloads ending in bare ❯/›/>/│/┃ wrapped onto the final row inside a box) satisfy DraftIsExactly==true across all widths 20..240; mutated drafts return DraftIsExactly==false; SGR-2 faint ghost text yields empty draft while normal user input is preserved. |
 | PBT-002 | Zero panics; ParseOptions returns contiguous 1..N indices with no residual ESC sequences; PromptHeadline <= 120 runes; numbered lists, trust strings, or resume-picker lines quoted at any distance (0..48 lines) above a boxed active composer never trigger false positives in ParseOptions, IsStartupGate, or IsStartupPicker. |

@@ -129,6 +129,25 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
       return {version: 1, can_input: can, context: {boot: 'demo', pane_binding: `demo-${id}`, expires_at: serverNowSec() + 120, proof: 'demo'}, actions: [], retry_seconds: 120,
         ...(version === 1 && boot === 'demo' ? {} : demoKeyCatalog)} as InputCapabilities;
     },
+    async paneCommands(id) {
+      const a = currentAgents().find(x => x.pane_id === id);
+      const isCodex = (a?.agent ?? '').toLowerCase().includes('codex');
+      return {
+        agent: isCodex ? 'codex' : 'claude',
+        skill_prefix: isCodex ? '$' : '/',
+        commands: [
+          {id: 'control.clear', kind: 'control', action: 'clear', slash: isCodex ? '/new' : '/clear', title: 'New / Clear conversation', title_zh: '清空 / 新建对话', description: 'Start a fresh conversation', description_zh: '开启一轮全新对话', source: 'builtin'},
+          {id: 'control.compact', kind: 'control', action: 'compact', slash: '/compact', title: 'Compact context', title_zh: '压缩上下文', description: 'Summarize history to free context', description_zh: '总结对话历史以释放上下文', input_hint: 'Optional focus instructions…', input_hint_zh: '可选：指定压缩保留重点…', source: 'builtin'},
+          {id: 'control.exit', kind: 'control', action: 'exit', slash: '/exit', title: 'Exit agent', title_zh: '退出 Agent', description: 'Close the running agent CLI', description_zh: '退出当前运行的 Agent CLI', requires_confirm: true, source: 'builtin'},
+        ],
+        skills: [
+          {slug: 'code-review', name: 'code-review', description: 'Review current git changes', source: 'project'},
+        ],
+      };
+    },
+    async runCommandResult(id) {
+      return {ok: true, pane: snap(id), delivery: 'submitted'};
+    },
     dispose() { clearTimeout(timer); },
     // No Mac behind this one. Anything building a URL from it would be reaching for a
     // server that does not exist, so it is empty rather than plausible.

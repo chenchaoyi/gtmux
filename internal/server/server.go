@@ -40,6 +40,7 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/panecommands"
 	"github.com/chenchaoyi/gtmux/internal/panefocus"
 	"github.com/chenchaoyi/gtmux/internal/prompt"
 	"github.com/chenchaoyi/gtmux/internal/restorejob"
@@ -133,6 +134,15 @@ type Deps struct {
 	// SendWithReceipt is preferred when present. Acceptance is distinct from a
 	// queued submission and neither means the model has read/completed the input.
 	SendWithReceipt func(id, text, key string, enter bool, sendID string) (InputReceipt, error)
+	// SendWithMode is preferred over SendWithReceipt when present so explicit
+	// terminal/command mode submissions route slash commands cleanly.
+	SendWithMode func(id, text, key string, enter bool, sendID, mode string) (InputReceipt, error)
+	// PaneCommands discovers built-in controls, custom commands, and SKILL.md
+	// skills scoped to a pane's agent and working directory. Optional: nil → 503.
+	PaneCommands func(id string) (panecommands.Catalog, error)
+	// RunCommand executes a structured control command, TUI slash command, or
+	// multi-skill invocation for a pane. Optional: nil → 503.
+	RunCommand func(req panecommands.CommandRequest) (InputReceipt, error)
 
 	// CheckPromptID optionally verifies that a waiting pane is still presenting the
 	// exact prompt digest carried in a notification quick-reply (`prompt_id`). When
@@ -424,6 +434,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))     // owner: land / retire / carry / withdraw
 	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                  // owner: the whole memory, as one archive
 	mux.Handle("/api/pane", s.auth(http.HandlerFunc(s.handlePane)))
+	mux.Handle("/api/pane/commands", s.auth(http.HandlerFunc(s.handlePaneCommands)))
 	mux.Handle("/api/attach", s.auth(http.HandlerFunc(s.handleAttach))) // WS: raw PTY attach, scope-gated
 	mux.Handle("/api/options", s.auth(http.HandlerFunc(s.handleOptions)))
 	mux.Handle("/api/interaction", s.auth(http.HandlerFunc(s.handleInteraction)))
@@ -432,6 +443,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/sessions", s.auth(http.HandlerFunc(s.handleCreateSession)))
 	mux.Handle("/api/focus", s.auth(http.HandlerFunc(s.handleFocus)))
 	mux.Handle("/api/send", s.auth(http.HandlerFunc(s.handleSend)))
+	mux.Handle("/api/command", s.auth(http.HandlerFunc(s.handleCommand)))
 	mux.Handle("/api/input-capabilities", s.auth(http.HandlerFunc(s.handleInputCapabilities)))
 	mux.Handle("/api/upload", s.auth(http.HandlerFunc(s.handleUpload)))
 	mux.Handle("/api/icon", s.auth(http.HandlerFunc(s.handleIcon)))
@@ -884,6 +896,9 @@ type sendRequest struct {
 	// prompt digest it came from. When set, the server refuses with 409 Conflict if
 	// the pane has moved on before typing.
 	PromptID string `json:"prompt_id,omitempty"`
+	// Mode optionally tags the composer surface ("chat", "terminal", "command")
+	// so terminal-view slash commands execute via keystrokes rather than chat prompts.
+	Mode string `json:"mode,omitempty"`
 }
 
 // Keep legacy decoding tolerant; the new key protocol accepts exactly one form
@@ -927,7 +942,7 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
-	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.InputKey == nil {
+	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil && s.deps.InputKey == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("input not available"))
 		return
 	}
@@ -958,7 +973,7 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		s.writeSendResponse(w, req.ID)
 		return
 	}
-	if s.deps.Send == nil && s.deps.SendWithReceipt == nil {
+	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("input not available"))
 		return
 	}
@@ -978,7 +993,14 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 	}
 	var receipt *InputReceipt
 	var sendErr error
-	if s.deps.SendWithReceipt != nil {
+	if s.deps.SendWithMode != nil {
+		got, err := s.deps.SendWithMode(req.ID, req.Text, req.Key, req.Enter, req.SendID, req.Mode)
+		sendErr = err
+		if got.State == "queued" || got.State == "accepted" || got.State == "submitted" {
+			got.SendID = req.SendID
+			receipt = &got
+		}
+	} else if s.deps.SendWithReceipt != nil {
 		got, err := s.deps.SendWithReceipt(req.ID, req.Text, req.Key, req.Enter, req.SendID)
 		sendErr = err
 		if got.State == "queued" || got.State == "accepted" || got.State == "submitted" {

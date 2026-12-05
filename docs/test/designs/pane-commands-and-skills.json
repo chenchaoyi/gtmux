@@ -1,0 +1,79 @@
+{
+  "id": "pane-commands-and-skills",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve per-pane command & skill discovery, dedicated command execution routing bypassing native prompt/paste wrappers, and cross-surface Commands & Skills palette with multi-skill chips",
+    "notes": "Covers Go discovery/formatting, HTTP contract and share-scope access gates, keystroke TUI execution routing, Web composer palette & terminal mode, and Mobile/iPad CommandPaletteSheet & multi-skill chips."
+  },
+  "cases": [
+    {
+      "id": "PCS-001",
+      "layer": "L1",
+      "description": "Discover per-pane built-in controls, custom commands, and SKILL.md skills with project-over-user precedence and frontmatter metadata",
+      "setup": "Isolated temp HOME and project cwd containing overlapping project and user SKILL.md files (with name, description, argument-hint, disable-model-invocation) plus custom .claude/commands markdown files.",
+      "action": "Call panecommands.Discover for claude and codex panes pointing at the temp project cwd.",
+      "expected": "Built-ins map /clear for claude and /new for codex with requires_confirm=true on /exit; project skills shadow duplicate user slugs; frontmatter metadata and language-agnostic slugs are preserved.",
+      "planned_files": [
+        "internal/panecommands/panecommands_test.go"
+      ]
+    },
+    {
+      "id": "PCS-002",
+      "layer": "L1",
+      "description": "Format multi-skill invocations per agent syntax and classify bare slash commands vs ordinary chat prose",
+      "setup": "Test inputs for codex vs claude/agy agents, single and multiple skill slugs, with and without prompt text, plus bare /exit, Terminal-mode /model, and prose mentioning /exit.",
+      "action": "Invoke ComposeSkillInvocation and ShouldRouteAsCommand across chat, terminal, and command modes.",
+      "expected": "Codex formats $slug prefixes while other agents format /slug prefixes; bare single-line control commands and terminal-mode slash lines route as commands while multi-line or prose mentioning /exit stay ordinary chat.",
+      "planned_files": [
+        "internal/panecommands/panecommands_test.go"
+      ]
+    },
+    {
+      "id": "PCS-003",
+      "layer": "L1",
+      "description": "GET /api/pane/commands and POST /api/command enforce pane read/input share scope and pass structured payloads cleanly",
+      "setup": "HTTP test server with owner token, share-guest token (one shared pane, one unshared pane), and fake PaneCommands / RunCommand / SendWithMode deps.",
+      "action": "Issue GET /api/pane/commands, POST /api/command, and POST /api/send with mode across owner and guest tokens.",
+      "expected": "Owner succeeds with catalog and command receipt; unshared guest receives 403 Forbidden on both discovery and execution; POST /api/send forwards mode cleanly; access_coverage_test accepts both routes.",
+      "planned_files": [
+        "internal/server/commands_test.go"
+      ]
+    },
+    {
+      "id": "PCS-004",
+      "layer": "L1",
+      "description": "Keystroke slash-command executor bypasses native prompt wrapping and bracketed paste, guards with BoxEmpty, and handles autocomplete Enter",
+      "setup": "Fake command IO recording keystroke vs paste calls, draft frames (empty box, foreign draft, and slash command still in box behind autocomplete popup after first Enter).",
+      "action": "Execute runSlashCommand with /exit under empty-box, foreign-draft, and autocomplete-popup frames.",
+      "expected": "Refuses on foreign draft without typing; on empty box sends literal keystrokes (never paste) + Enter; sends one bounded follow-up Enter when autocomplete keeps exact slash command unsubmitted.",
+      "planned_files": [
+        "internal/app/pane_command_test.go"
+      ]
+    },
+    {
+      "id": "PCS-005",
+      "layer": "L1",
+      "description": "Web composer exposes Commands & Skills palette, confirms /exit, attaches multi-skill chips, and sends mode=terminal in Terminal view",
+      "setup": "Web app test harness with mocked /api/pane/commands, /api/command, and /api/send responses in Focus Chat and Terminal modes.",
+      "action": "Open / palette, confirm /exit, select multiple skills as chips with prompt text and submit, and submit /status in Terminal mode.",
+      "expected": "Palette fetches /api/pane/commands, confirms before posting /exit to /api/command, submits selected skill slugs + prompt to /api/command with kind=skill, and sends mode=terminal in Terminal mode.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "PCS-006",
+      "layer": "L1",
+      "description": "Mobile/iPad Composer and CommandPaletteSheet support / and $ triggers, /exit confirmation, removable multi-skill chips, and terminal mode",
+      "setup": "React Native test render of Composer with mocked onLoadCommands, onRunCommand, and onSend callbacks.",
+      "action": "Trigger palette via / button and $ input, select /exit (confirming alert), attach two skill chips, remove one, enter prompt text, and send.",
+      "expected": "Palette renders Commands and Skills tabs cleanly, requires confirmation for /exit, displays removable skill chips above the input, and calls onRunCommand with remaining skill slug and prompt text.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.commands.test.tsx"
+      ]
+    }
+  ],
+  "seal": "e294f59827a09deadf0ad97f42a5c3c3095317afaab1f375ab75b80892cc80a7"
+}

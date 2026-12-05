@@ -54,7 +54,7 @@ var accessRoutes = map[string]string{
 	"/api/tool-input":          "conversation",
 	"/api/participant-profile": "conversation",
 	"/api/agents":              "sessions", "/api/panes": "sessions", "/api/digest": "hq",
-	"/api/pane": "terminal", "/api/input-capabilities": "terminal", "/api/transcript": "conversation", "/api/session/transcript": "conversation",
+	"/api/pane": "terminal", "/api/pane/commands": "terminal", "/api/input-capabilities": "terminal", "/api/transcript": "conversation", "/api/session/transcript": "conversation",
 	"/api/diff": "terminal", "/api/usage": "usage", "/api/hq/board": "hq", "/api/hq/workspace": "hq", "/api/hq/events": "hq",
 	"/api/hq/knowledge": "knowledge", "/api/hq/knowledge/entry": "knowledge", "/api/hq/memory": "archive_export",
 	"/api/push/tokens": "notification_read",
@@ -64,7 +64,7 @@ var accessRoutes = map[string]string{
 }
 var accessWrites = map[string]string{
 	"/api/restore": "restore",
-	"/api/send":    "send", "/api/focus": "focus", "/api/sessions": "create_session", "/api/upload": "upload",
+	"/api/send":    "send", "/api/command": "send", "/api/focus": "focus", "/api/sessions": "create_session", "/api/upload": "upload",
 	"/api/share/new": "sharing", "/api/share/set": "sharing", "/api/share/config": "sharing", "/api/share/link": "sharing", "/api/share/code": "sharing",
 	"/api/enroll/mint": "devices", "/api/devices/rename": "devices", "/api/devices/revoke": "devices",
 	"/api/push/register": "notifications", "/api/push/unregister": "notifications", "/api/push/activity": "notifications", "/api/push/activity-start": "notifications", "/api/push/test": "notifications", "/api/push/forget": "notifications",

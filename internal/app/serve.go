@@ -36,6 +36,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"github.com/chenchaoyi/gtmux/internal/memdiag"
+	"github.com/chenchaoyi/gtmux/internal/panecommands"
 	"github.com/chenchaoyi/gtmux/internal/panefocus"
 	"github.com/chenchaoyi/gtmux/internal/prompt"
 	"github.com/chenchaoyi/gtmux/internal/radar"
@@ -406,6 +407,9 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		Focus:           func(id string) error { return panefocus.FocusPaneByID(id) },
 		Send:            sendToPane,
 		SendWithReceipt: sendToPaneWithReceipt,
+		SendWithMode:    sendToPaneWithMode,
+		PaneCommands:    paneCommandsForPane,
+		RunCommand:      runPaneCommand,
 		InputTarget:     terminalInputTarget,
 		InputKey:        sendTerminalKey,
 		// `gtmux attach` bridges a tmux client (spawned in a server-side PTY) to a WS.
@@ -1250,6 +1254,26 @@ func sendToPane(id, text, key string, enter bool, sendID string) error {
 }
 
 func sendToPaneWithReceipt(id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
+	return sendToPaneWithMode(id, text, key, enter, sendID, "")
+}
+
+func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (server.InputReceipt, error) {
+	if key == "" && enter && text != "" {
+		if slashLine, ok := panecommands.ShouldRouteAsCommand(text, mode); ok {
+			pane := tmux.Display(id, "#{pane_id}")
+			if pane == "" {
+				return server.InputReceipt{}, fmt.Errorf("pane not found")
+			}
+			agentCmd, plain := resolvePaneAgent(pane)
+			if !plain {
+				return runSlashCommandForPane(pane, agentCmd, slashLine, sendID)
+			}
+		}
+	}
+	return sendToPaneWithReceiptCore(id, text, key, enter, sendID)
+}
+
+func sendToPaneWithReceiptCore(id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
 	receipt := server.InputReceipt{State: "submitted", SendID: sendID}
 	cacheKey := ""
 	if sendID != "" && text != "" && enter && key == "" {
@@ -1425,6 +1449,146 @@ func sendToPaneObserved(id, text, key string, enter bool, sendID string, observe
 // newlines don't reach the TUI as bare Returns that submit each line separately.
 func keystrokeText(text string) bool {
 	return text != "" && !strings.Contains(text, "\n")
+}
+
+// paneCommandsForPane discovers the built-in controls, interactive TUI commands,
+// custom command files, and SKILL.md skills scoped to a pane's agent and cwd.
+func paneCommandsForPane(id string) (panecommands.Catalog, error) {
+	pane := tmux.Display(id, "#{pane_id}")
+	if pane == "" {
+		return panecommands.Catalog{}, fmt.Errorf("pane not found")
+	}
+	agentCmd, plain := resolvePaneAgent(pane)
+	if plain {
+		agentCmd = ""
+	}
+	cwd := strings.TrimSpace(tmux.Display(pane, "#{pane_current_path}"))
+	return panecommands.Discover(agentCmd, cwd), nil
+}
+
+// runPaneCommand executes a structured command or multi-skill invocation for a pane.
+func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error) {
+	pane := tmux.Display(req.ID, "#{pane_id}")
+	if pane == "" {
+		return server.InputReceipt{}, fmt.Errorf("pane not found")
+	}
+	agentCmd, plain := resolvePaneAgent(pane)
+	if strings.EqualFold(req.Kind, "skill") {
+		text, useKeystroke := panecommands.ComposeSkillInvocation(agentCmd, req.Skills, req.Prompt)
+		if text == "" {
+			return server.InputReceipt{}, fmt.Errorf("nothing to send")
+		}
+		if useKeystroke && !plain {
+			return runSlashCommandForPane(pane, agentCmd, text, req.SendID)
+		}
+		return sendToPaneWithReceiptCore(pane, text, "", true, req.SendID)
+	}
+	slashLine, ok := panecommands.ResolveCommandLine(agentCmd, req)
+	if !ok {
+		return server.InputReceipt{}, fmt.Errorf("invalid command")
+	}
+	if plain {
+		if err := typePlain(pane, slashLine); err != nil {
+			return server.InputReceipt{}, phoneSendFailure(dispatch.InputFailureResult(err, 0))
+		}
+		return server.InputReceipt{State: "submitted", SendID: req.SendID}, nil
+	}
+	return runSlashCommandForPane(pane, agentCmd, slashLine, req.SendID)
+}
+
+type slashCommandIO struct {
+	boxEmpty     func() bool
+	exitCopyMode func() error
+	sendKeys     func(text string) error
+	enter        func() error
+	captureColor func() string
+	sleep        func(time.Duration)
+}
+
+// runSlashCommand executes a TUI slash command via literal keystrokes (never
+// native user-prompt wrapping or bracketed paste) after confirming an empty
+// composer. If a TUI autocomplete popup consumes the first Enter while leaving
+// the exact slash line in the composer, one bounded follow-up Enter submits it.
+func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
+	if io.exitCopyMode != nil {
+		_ = io.exitCopyMode()
+	}
+	if io.boxEmpty != nil && !io.boxEmpty() {
+		return dispatch.Result{
+			State:       dispatch.StateRefusedDraft,
+			Submission:  dispatch.SubmissionNotSubmitted,
+			FailureCode: dispatch.InputDraftPresent,
+			Evidence:    "input box holds unsubmitted text",
+		}
+	}
+	if err := io.sendKeys(slashLine); err != nil {
+		return dispatch.InputFailureResult(err, 0)
+	}
+	if io.sleep != nil {
+		io.sleep(80 * time.Millisecond)
+	}
+	if err := io.enter(); err != nil {
+		return dispatch.InputFailureResult(err, 1)
+	}
+	attempts := 1
+	if io.captureColor != nil {
+		if io.sleep != nil {
+			io.sleep(120 * time.Millisecond)
+		}
+		if draft, structured := dispatch.DraftOfColored(io.captureColor()); structured &&
+			strings.TrimSpace(draft) == strings.TrimSpace(slashLine) {
+			if err := io.enter(); err != nil {
+				return dispatch.InputFailureResult(err, 2)
+			}
+			attempts = 2
+		}
+	}
+	return dispatch.Result{State: dispatch.StateSubmitted, Attempts: attempts}
+}
+
+func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string) (server.InputReceipt, error) {
+	cacheKey := ""
+	if sendID != "" {
+		cacheKey = pane + "\x00cmd\x00" + sendID
+		cached, known, busy := beginPhoneSend(cacheKey)
+		if known {
+			return cached, nil
+		}
+		if busy {
+			return server.InputReceipt{}, phoneSendFailure(dispatch.Result{Submission: dispatch.SubmissionUnknown})
+		}
+		defer endPhoneSend(cacheKey)
+	}
+	isDSH := panecommands.NormalizeAgent(agentCmd) == "dsh"
+	captureColor := func() string {
+		raw := tmux.CaptureFullColor(pane)
+		if isDSH {
+			return agentclient.NormalizeFrame(raw, true)
+		}
+		return raw
+	}
+	res := runSlashCommand(slashCommandIO{
+		boxEmpty: func() bool {
+			return dispatch.BoxEmpty(dispatch.IO{
+				CaptureColor: captureColor,
+				InMode:       func() bool { return tmux.InMode(pane) },
+				Sleep:        func() { time.Sleep(120 * time.Millisecond) },
+			})
+		},
+		exitCopyMode: func() error { return tmux.ExitCopyMode(pane) },
+		sendKeys:     func(text string) error { return tmux.SendText(pane, text, false) },
+		enter:        func() error { return tmux.SendKey(pane, "Enter") },
+		captureColor: captureColor,
+		sleep:        time.Sleep,
+	}, slashLine)
+	if !res.Submitted() {
+		return server.InputReceipt{}, phoneSendFailure(res)
+	}
+	receipt := server.InputReceipt{State: "submitted", SendID: sendID}
+	if cacheKey != "" {
+		rememberPhoneReceipt(cacheKey, receipt)
+	}
+	return receipt, nil
 }
 
 // saveUpload writes an uploaded file under ~/.local/share/gtmux/uploads with a
