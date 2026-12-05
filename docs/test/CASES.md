@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1669 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1670 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4125 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4130 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2919 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -561,6 +561,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HWA-013 | An old or unrelated turn cannot establish wake delivery or new start. The exact matching composite yields timestamps without waiving a pending workspace obligation. |
 | HWA-017 | Original old-target evidence remains and is never submitted. Independent work proceeds exactly once, with no Paste or Enter. |
 | HWA-018 | Direct inspection and failed producers expose a queue I/O reason even without a drain or HQ. Healthy directory alone cannot erase the observed issue before confirmed progress. |
+| HWR-001 | Zero pastes and zero enters occur on the aborted attempt; the claim is returned to pending (.txt) with zero .legacy-uncertain entries, zero stray attempt records, and failCount == 0; the subsequent healthy drain delivers and confirms the wake once. |
+| HWR-002 | waitExactWakeDraft waits boundedly for the exact draft to render and verifies two agreeing frames before issuing Enter; waitAckConfirmed waits boundedly after Enter clears the draft; both scenarios confirm delivery cleanly in one attempt with pastes == 1, enters == 1, queued == 0, stuck == 0, legacyUncertain == 0, and failCount == 0. |
+| HWR-003 | deliver parks the batch as .stuck with enter-repair (zero Enters while busy, zero .legacy-uncertain); draining while busy waits without abandoning; once idle, repairStranded sends Enter-only (pastes == 1), settles the batch, and the same drain flushes the queued second wake. |
+| HWR-004 | rescueStrandedLegacyAttempts verifies the same verified target and two agreeing color frames of the exact draft, persists rescue state before Enter, sends Enter-only (no re-paste), settles the .legacy-uncertain batch, and immediately drains the queued wakes behind it. |
+| HWR-005 | Zero Enters are ever sent on edited drafts, changed targets, empty boxes, or guarded windows; permanently swallowed rescues stop cleanly at legacyRescueMaxAttempts with persisted attempt state and zero re-pastes; a subsequent late receipt settles the original generation without pasting again. |
 | HWA-011 | The newer unclaimed generation retains its original deadline and remains eligible; a stale generation never overwrites or replays into it. |
 | HWA-003 | The warning is explicitly rejected and all prior decision entries survive. An equal-priority new entry may replace the oldest of its rank with a truthful eviction audit. Both pressure outcomes have distinct stages. |
 | HWA-004 | First and changed wake causes alert even with the old down marker. Recorded pressure or retained conflicts do not cause periodic reannouncement. Separately projected confirmed blockers alert independently, without changing the wake queue or treating a routine check as a user deadline. |
