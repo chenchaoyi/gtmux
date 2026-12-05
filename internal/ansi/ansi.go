@@ -13,14 +13,14 @@ func Strip(s string) string { return strip(s, false) }
 // StripDroppingFaint removes ANSI escapes AND drops any literal text emitted while SGR
 // FAINT (code 2) is active — Claude Code renders its suggested-next-command GHOST text
 // faint, and on a plain capture that dim text is indistinguishable from a real draft.
-// Box chrome and normal-brightness input (never faint) survive.
+// Row separators and normal-brightness input survive.
 func StripDroppingFaint(s string) string { return strip(s, true) }
 
 // strip is the shared one pass over the string:
 //   - an SGR sequence (ESC[…m) updates the faint flag (2 → on; 0 or 22 → off) and emits
 //     nothing;
 //   - any other CSI (ESC[…<final>) or OSC (ESC]…BEL/ST) escape emits nothing;
-//   - a literal rune is emitted — unless dropFaint is set and faint is currently on.
+//   - line feeds retain row boundaries even when dropFaint suppresses surrounding text.
 //
 // It keys narrowly on SGR 2 (the confirmed ghost-text signal). Extended-color params —
 // 256-color `38;5;n` and 24-bit truecolor `38;2;r;g;b` (and the `48`/`58` variants) —
@@ -34,7 +34,7 @@ func strip(s string, dropFaint bool) string {
 	rs := []rune(s)
 	for i := 0; i < len(rs); i++ {
 		if rs[i] != 0x1b { // not ESC — a literal rune
-			if !(dropFaint && faint) {
+			if rs[i] == '\n' || !dropFaint || !faint {
 				b.WriteRune(rs[i])
 			}
 			continue

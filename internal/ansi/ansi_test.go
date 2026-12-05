@@ -20,6 +20,13 @@ func TestStripDroppingFaint(t *testing.T) {
 	}
 }
 
+func TestStripDroppingFaintPreservesRows(t *testing.T) {
+	in := esc + "[2mfirst\nsecond\n" + esc + "[0m\nfooter"
+	if got, want := StripDroppingFaint(in), "\n\n\nfooter"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestStrip_KeepsTextRemovesEscapes(t *testing.T) {
 	// Strip (unlike StripDroppingFaint) keeps the faint TEXT — it only removes escapes.
 	cases := []struct{ name, in, want string }{

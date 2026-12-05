@@ -8744,5 +8744,21 @@
     "selectors": [
       "TestAFS003_InteractionExcludesFeedbackSurveyOptions"
     ]
+  },
+  "internal/ansi/ansi_test.go": {
+    "cases": [
+      "FCR-001"
+    ],
+    "selectors": [
+      "TestStripDroppingFaintPreservesRows"
+    ]
+  },
+  "internal/dispatch/region_realframe_test.go": {
+    "cases": [
+      "FCR-002"
+    ],
+    "selectors": [
+      "TestDraftOfColoredCodexFaintLineBreak"
+    ]
   }
 }

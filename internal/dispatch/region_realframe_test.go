@@ -30,6 +30,24 @@ func TestDraftOfColored_CodexIdlePlaceholder_NotADraft(t *testing.T) {
 	}
 }
 
+func TestDraftOfColoredCodexFaintLineBreak(t *testing.T) {
+	const prompt = "\x1b[1m›\x1b[0m "
+	const ghost = "\x1b[2mAsk Codex to do anything"
+	const footer = "\n  GPT-6.2-Astra · master\n  ? for shortcuts\n"
+	for _, tc := range []struct{ name, composer, want string }{
+		{"reset after newline", ghost + "\n\x1b[0m", ""},
+		{"reset before newline", ghost + "\x1b[0m\n", ""},
+		{"real multiline draft", "first line\nsecond line\x1b[2m suggestion\n\x1b[0m", "first line\nsecond line"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			draft, structured := DraftOfColored(prompt + tc.composer + footer)
+			if !structured || draft != tc.want {
+				t.Errorf("got draft=%q structured=%t, want draft=%q structured=true", draft, structured, tc.want)
+			}
+		})
+	}
+}
+
 // Bug A in isolation: a truecolor footer must survive the faint-drop, and its newline must
 // too; a genuine SGR-2 faint span must still be dropped.
 func TestStripDroppingFaint_TruecolorSurvives_RealFaintDropped(t *testing.T) {

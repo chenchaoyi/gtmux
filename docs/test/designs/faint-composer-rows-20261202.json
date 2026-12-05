@@ -1,0 +1,35 @@
+{
+  "id": "faint-composer-rows-20261202",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex, implementation owner (self-review)",
+    "date": "2026-12-02",
+    "decision": "Check physical row boundaries during faint-text filtering and the resulting draft in a Codex composer.",
+    "notes": "Capture fixtures exercise host-side parsing shared by phone and terminal sends. They do not establish device delivery."
+  },
+  "cases": [
+    {
+      "id": "FCR-001",
+      "layer": "L1",
+      "description": "A faint span crossing physical rows preserves every newline and remains faint until reset.",
+      "setup": "Use two faint text rows followed by an empty row and a normal-brightness footer.",
+      "action": "Strip ANSI styling and faint text.",
+      "expected": "Only the row separators and the normal footer remain.",
+      "planned_files": [
+        "internal/ansi/ansi_test.go"
+      ]
+    },
+    {
+      "id": "FCR-002",
+      "layer": "L1",
+      "description": "An idle Codex prompt and a populated prompt above the same footer yield distinct draft contents.",
+      "setup": "Replay a prompt with a faint placeholder ending before or after the line break, plus a real multiline draft with a faint suggestion.",
+      "action": "Read each colored capture with the draft parser used by the phone send guard.",
+      "expected": "Both idle frames produce an empty structured draft. Both lines of the real draft survive exactly, excluding its ghost text and the status footer.",
+      "planned_files": [
+        "internal/dispatch/region_realframe_test.go"
+      ]
+    }
+  ],
+  "seal": "ada39fa64d12e9bb8727c0b9f5517757315ad6a02ca20fd1dba70fc514f63597"
+}
