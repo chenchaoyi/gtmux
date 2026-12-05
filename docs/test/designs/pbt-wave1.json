@@ -14,7 +14,7 @@
       "description": "Dispatch draft protection satisfies full-width wrap inverse (W=20..240), refuses arbitrary user edits, and treats SGR-2 faint text as empty while preserving normal user input",
       "setup": "Go rapid property suite in internal/dispatch/pbt_test.go generating multi-line wake/task payloads, widths 20..240, box chrome glyphs, single-rune user edits, and SGR-2 faint vs normal colored captures.",
       "action": "Wrap generated payloads at arbitrary widths inside box chrome and extract via SplitInputRegion, mutate drafts with inserted/deleted/changed non-whitespace non-chrome runes, and evaluate DraftOfColored on SGR-2 faint vs normal input boxes.",
-      "expected": "Unmodified wrapped payloads satisfy DraftIsExactly==true across all widths 20..240; mutated drafts return DraftIsExactly==false; SGR-2 faint ghost text yields empty draft while normal user input is preserved.",
+      "expected": "Unmodified wrapped payloads (including payloads ending in bare \u276f/\u203a/>/\u2502/\u2503 wrapped onto the final row inside a box) satisfy DraftIsExactly==true across all widths 20..240; mutated drafts return DraftIsExactly==false; SGR-2 faint ghost text yields empty draft while normal user input is preserved.",
       "planned_files": [
         "internal/dispatch/pbt_test.go"
       ]
@@ -25,9 +25,10 @@
       "description": "Prompt option parser, headline extractor, and startup gate detector never panic on arbitrary ANSI/Unicode captures, emit strictly contiguous ANSI-clean options, bound headline length, and reject scrollback-quoted menus",
       "setup": "Go rapid + testing.F fuzz suite in internal/prompt/pbt_test.go (TestPBT002_PromptParserAndHistoryIsolation, FuzzParseOptions, FuzzIsStartupGate).",
       "action": "Feed arbitrary random byte/ANSI/Unicode captures and structured scrollback-plus-empty-composer captures to ParseOptions, PromptHeadline, and IsStartupGate.",
-      "expected": "Zero panics; ParseOptions returns contiguous 1..N indices with no residual ESC sequences; PromptHeadline <= 120 runes; numbered lists or trust strings buried in scrollback above a clean composer box never trigger false positives.",
+      "expected": "Zero panics; ParseOptions returns contiguous 1..N indices with no residual ESC sequences; PromptHeadline <= 120 runes; numbered lists, trust strings, or resume-picker lines quoted at any distance (0..48 lines) above a boxed active composer never trigger false positives in ParseOptions, IsStartupGate, or IsStartupPicker.",
       "planned_files": [
-        "internal/prompt/pbt_test.go"
+        "internal/prompt/pbt_test.go",
+        "internal/radar/stuck_test.go"
       ]
     },
     {
@@ -80,7 +81,7 @@
       "description": "Knowledge slug generation and entry rendering/supersede graph traversal terminate on cycles and remain deterministic regardless of input order",
       "setup": "Go rapid property suite in internal/knowledge/pbt_test.go generating random entry sets with arbitrary titles, links, supersede chains/cycles, and permutations.",
       "action": "Generate slugs, construct and permute entry slices including cyclic supersedes pointers, and run rendering/lint/chain resolution.",
-      "expected": "Cycle traversal terminates cleanly without hanging; output is deterministic across input permutations; non-blank titles produce non-empty ASCII-safe deterministic slugs.",
+      "expected": "Cycle traversal terminates cleanly without hanging; output is deterministic across input permutations; valid letter-headed entry IDs (with or without numeric -N deduplication suffixes) produce non-empty ASCII-safe deterministic slugs.",
       "planned_files": [
         "internal/knowledge/pbt_test.go"
       ]
@@ -119,5 +120,5 @@
       ]
     }
   ],
-  "seal": "92ff73e963523611ff0380c940e9de51ea7e28c113add475f3417da3748221b4"
+  "seal": "66b60381a9e3aa408954f2ef5f4e30ad50a38238053f10fa277f47aa48d5ddcc"
 }

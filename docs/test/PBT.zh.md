@@ -60,6 +60,10 @@
 | **PBT-008** | L1 | Mobile (`fast-check`) · `mobileapp/src/diag/pbt.test.ts` | 三端凭证脱敏口径一致（#1444） | 与 Go `PBT-004` 同构：任意 `>= 8` 字节随机密钥在 `#c=`/`#code=`/`#g=`/`#t=`/`Bearer`/`Authorization` 或 `Diag.secret` 注册后绝不泄漏进诊断记录，且脱敏幂等。 | `fast-check` 随机密钥 + URL/请求头/JSON 组合。 |
 | **PBT-009** | L1 | Mobile (`fast-check`) · `mobileapp/src/screens/pendingChatEcho.pbt.test.ts` | 会话乐观回声对账（#1bfc97424, #80c92f03f） | (a) 既有同名旧消息绝不误确认新发送；(b) 新增匹配 turn 无论夹杂多少其他轮次都精确确认一次；(c) 重复回执绝不续期 `receiptExpiresAt`；(d) `queued` 投递绝不提前启动短过期倒计时。 | `fast-check` 随机历史 turn（含无时间戳/重复文案）+ 交错新消息与回执。 |
 | **PBT-010** | L1 | Mobile (`fast-check`) · `mobileapp/src/ui/ansi.pbt.test.ts` | ANSI 解析安全与 Live Activity 4KB 载荷有界（#95fb0179c, #2057） | (a) `parseAnsi` 对任意 SGR/OSC8/控制序列不抛异常、输出零残余 ESC 转义、按序保留全部可打印字符；(b) `summarizeActivityTally` 恒满足 `waitingTitle <= 120`、`waitingSession <= 64`、`items.length <= 4`、单条 `title <= 96` 且 `items.length + more == 非空闲活跃数`。 | `fast-check` 随机 ANSI/Unicode 文本 + 含超长标题的随机多状态队列。 |
+| **PBT-011** | L2 | Go (`rapid.StateMachine`) · `internal/hqnudge/pbt_test.go` | HQ 唤醒队列投递、草稿保护与吞回车修复（#1294, #647） | (a) 零草稿污染：用户草稿绝不与唤醒载荷合并提交；(b) copy-mode 期间绝不粘贴；(c) 吞回车 `.stuck` 恢复仅补发 Enter（零新增 paste）；(d) 恢复可达且空框后全部排队唤醒最终投递清空。 | `rapid.StateMachine` 随机交错多级入队、用户编辑/清空草稿、copy-mode 切换、吞回车注入与 `drain`。 |
+| **PBT-012** | L2 | Go (`rapid.StateMachine`) · `internal/hqwake/pbt_test.go` | HQ 消费水印单调性与跳读拒推（`hq-watermark-wakes`） | (a) 严格单调（乱序/较小 seq 永不倒退）；(b) 跳读 `ConsumeRead(from, to)`（`from > wm`）绝不推进水印；(c) 从 `WatermarkUnset` 首次引导正确；(d) 损坏/负值文件安全回落为 `0` 而非 `WatermarkUnset`。 | `rapid.StateMachine` 交错 `Consume`、连续/跳读 `ConsumeRead`、负值与文件损坏，对照最小参考模型。 |
+| **PBT-013** | L2 | Go (`rapid.StateMachine`) · `internal/server/share_pbt_test.go` | 访客分享权限偏序与 `pane_epoch` 失配保护 | (a) 每步恒满足 `input_panes ⊆ view_panes`；(b) `Panes`/`ViewPanes` 严格有序、去重且无空项；(c) 仅当窗格列表变化时触发广播且参数一致；(d) `curEpoch != "" && curEpoch != stampedEpoch` 时 `GrantsStale()` 严格 fail-closed。 | `rapid.StateMachine` 交错部分 `SetConfig` 更新、tmux epoch 变更与 `StampEpoch`。 |
+| **PBT-014** | L1 | Go (`rapid`) · `internal/usage/pbt_test.go` | 用量按日台账增量读取代数守恒（%12 跨休眠重复计数） | 任意随机字节切分增量追加（含半截行、跨 >8 天时钟休眠后再续写）经多次 `updateDaily` 累加的各日 `In`/`Out` 总量，与从 0 字节单次全量读取严格相等。 | `rapid` 多日 Claude 逐轮与 Codex 累积 JSONL 生成器 + 随机切块与休眠跨日跳变。 |
 
 ---
 
@@ -73,13 +77,13 @@
    - 若出现新缺陷家族：**分配下一个 `PBT-xxx` ID**，补齐 4 要素设计并纳入本文目录。
 3. **固化最小反例**：不依赖随机种子撞大运，将 shrink 出的最小反例或 seed 永久保留在确定性回归用例或 fuzz 语料中。
 
-### Wave 2 优先演进清单（下一阶段高价值 PBT）
+### Wave 2 优先演进清单（落地进度与后续规划）
 
-| 优先级 | 目标模块 / 端侧 | 规划不变量家族 |
-|---|---|---|
-| **W2-1** | `internal/hqnudge` | `rapid.StateMachine` 覆盖 wake 优先级队列、`.sending`/`.stuck` 崩溃回收、attempt-ID 迟到收据去重关单与 `repairStranded` 草稿保护。 |
-| **W2-2** | `internal/events` | `rapid.StateMachine` 覆盖 HQ 水印单调性、`--severity`/`--acts` 不推进水印、retention gap 未读债务守恒与 `--follow` 无缺口连续性。 |
-| **W2-3** | `internal/server` | `rapid.StateMachine` 覆盖分享权限偏序（`input_panes ⊆ view_panes`）、`pane_epoch` 失配 fail-closed、guest 权限天花板与 roster 单调持久化防乱序复活。 |
-| **W2-4** | `internal/radar` + `internal/hook` | `rapid.StateMachine` 覆盖完整窗格绑定 / tmux epoch / 子代理 hook 乱序竞态 / idle 告警重绘防闪烁。 |
-| **W2-5** | `internal/usage` | 代数守恒属性：任意切分多段增量读取（含 >8 天休眠缺口与轮转）与从 0 字节单次全量读取总和完全相等。 |
-| **W2-6** | `mobileapp/src/state` & `internal/server/web` | `fast-check` 多机切换与旧服 in-flight 响应淘汰状态机 + CJK/Emoji 终端折行宽度 `<= cols` 不变量。 |
+| 优先级 | 状态 | 目标模块 / 端侧 | 规划不变量家族 |
+|---|---|---|---|
+| **W2-1** | 已落地（`PBT-011`） | `internal/hqnudge` | `rapid.StateMachine` 覆盖 wake 队列投递、草稿保护、copy-mode 暂缓与吞回车 `.stuck` 仅补发 Enter 修复。 |
+| **W2-2** | 已落地（`PBT-012`） | `internal/hqwake` | `rapid.StateMachine` 覆盖 HQ 水印单调性、首次引导、损坏文件保护与跳读不推进水印。 |
+| **W2-3** | 已落地（`PBT-013`） | `internal/server` | `rapid.StateMachine` 覆盖分享权限偏序（`input_panes ⊆ view_panes`）、广播一致与 `pane_epoch` 失配 fail-closed。 |
+| **W2-4** | 待落地 | `internal/radar` + `internal/hook` | `rapid.StateMachine` 覆盖完整窗格绑定 / tmux epoch / 子代理 hook 乱序竞态 / idle 告警重绘防闪烁。 |
+| **W2-5** | 已落地（`PBT-014`） | `internal/usage` | 代数守恒属性：任意切分多段增量读取（含 >8 天休眠缺口与半截行）与从 0 字节单次全量读取总和完全相等。 |
+| **W2-6** | 待落地 | `mobileapp/src/state` & `internal/server/web` | `fast-check` 多机切换与旧服 in-flight 响应淘汰状态机 + CJK/Emoji 终端折行宽度 `<= cols` 不变量。 |
