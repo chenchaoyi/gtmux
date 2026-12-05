@@ -7,7 +7,8 @@ func TestClassifyStuck(t *testing.T) {
 	box := func(draft string) string {
 		return "history\n╭──────────────────────────────╮\n│ ❯ " + draft + " │\n╰──────────────────────────────╯"
 	}
-	gate := "Do you trust the files in this folder?\n" + box("")
+	gate := "Do you trust the files in this folder?\n\n  ❯ 1. Yes, proceed\n    2. No, exit\n"
+	quotedAboveBox := "Do you trust the files in this folder?\n" + box("")
 	realDraft := box("please finish the migration")
 	ghost := box(esc + "[2mping %14 to coordinate the charter" + esc + "[0m") // faint suggestion
 	empty := box("")
@@ -20,6 +21,7 @@ func TestClassifyStuck(t *testing.T) {
 	}{
 		{"not a pre-turn dispatch → empty", realDraft, false, ""},
 		{"startup gate", gate, true, "startup"},
+		{"quoted gate text above boxed composer is not a startup gate", quotedAboveBox, true, ""},
 		{"real unsubmitted draft", realDraft, true, "draft"},
 		{"faint ghost is not a draft", ghost, true, ""},
 		{"empty composer", empty, true, ""},

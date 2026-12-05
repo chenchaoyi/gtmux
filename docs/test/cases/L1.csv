@@ -2019,8 +2019,8 @@ LEG-3ef35845ce99,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,
 LEG-d19606c0da2b,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,241,Test,TestHeadlessFocusRefusesBeforeChangingTmux,False,legacy-not-retrospectively-reviewed
 LEG-dbd3eed82f2a,L1,Go core / CLI / server,internal/prompt/dsh_test.go,5,Test,TestDSHCompactComposerReadiness,False,legacy-not-retrospectively-reviewed
 MAP-376d3fd24b32,L1,go:internal,internal/prompt/pbt_test.go,11,reviewed-selector,TestPBT002_PromptParserAndHistoryIsolation,False,PBT-002
-MAP-33ea7fa78f2e,L1,go:internal,internal/prompt/pbt_test.go,84,reviewed-selector,FuzzParseOptions,False,PBT-002
-MAP-65bfaae2f67c,L1,go:internal,internal/prompt/pbt_test.go,106,reviewed-selector,FuzzIsStartupGate,False,PBT-002
+MAP-33ea7fa78f2e,L1,go:internal,internal/prompt/pbt_test.go,89,reviewed-selector,FuzzParseOptions,False,PBT-002
+MAP-65bfaae2f67c,L1,go:internal,internal/prompt/pbt_test.go,111,reviewed-selector,FuzzIsStartupGate,False,PBT-002
 LEG-2cbd2d6fc712,L1,Go core / CLI / server,internal/prompt/prompt_codex_test.go,101,Test,TestCodexStartupGates_RealFrames,False,legacy-not-retrospectively-reviewed
 LEG-6d1d5c5843f7,L1,Go core / CLI / server,internal/prompt/prompt_codex_test.go,129,Test,TestCodexBootBanner_MCPStartingBlocks_StandingWarnDoesNot,False,legacy-not-retrospectively-reviewed
 LEG-a4f63710811d,L1,Go core / CLI / server,internal/prompt/prompt_codex_test.go,154,Test,TestCodexApprovalMenu_RealFrame,False,legacy-not-retrospectively-reviewed
@@ -2196,7 +2196,7 @@ LEG-996496857617,L1,Go core / CLI / server,internal/radar/profiles_registry_test
 LEG-8a4e7c7f2786,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,12,Test,TestServeSnapshotSharesWorkAndDoesNotExposeMutableStorage,False,legacy-not-retrospectively-reviewed
 LEG-401ff527feec,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,54,Test,TestServeSnapshotDoesNotCrossProfileHomes,False,legacy-not-retrospectively-reviewed
 LEG-4497bf595ac4,L1,Go core / CLI / server,internal/radar/stuck_test.go,5,Test,TestClassifyStuck,False,legacy-not-retrospectively-reviewed
-LEG-5e81f8e4bf9a,L1,Go core / CLI / server,internal/radar/stuck_test.go,39,Test,TestClassifyStuck_QuotedGatePhraseInScrollback,False,legacy-not-retrospectively-reviewed
+LEG-5e81f8e4bf9a,L1,Go core / CLI / server,internal/radar/stuck_test.go,41,Test,TestClassifyStuck_QuotedGatePhraseInScrollback,False,legacy-not-retrospectively-reviewed
 LEG-fda65dc84586,L1,Go core / CLI / server,internal/radar/stuckpicker_test.go,24,Test,TestClassifyStuck_ResumeMenuIsNotADraft,False,legacy-not-retrospectively-reviewed
 LEG-42285f33950b,L1,Go core / CLI / server,internal/radar/stuckpicker_test.go,37,Test,TestClassifyStuck_ResumeMenuIsNotAStartupGateEither,False,legacy-not-retrospectively-reviewed
 LEG-abc3740db9b5,L1,Go core / CLI / server,internal/radar/stuckpicker_test.go,46,Test,TestClassifyStuck_ResumeWordingInScrollbackIsNotAMenu,False,legacy-not-retrospectively-reviewed
@@ -2670,6 +2670,7 @@ LEG-2785cc83ebaf,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,52
 LEG-7f341641b101,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,61,Test,TestEvidenceOnlyEverRises,False,legacy-not-retrospectively-reviewed
 LEG-7f4b73c0dd3d,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,72,Test,TestNoModelNameIsNotEvidence,False,legacy-not-retrospectively-reviewed
 LEG-3a90c7df4ac0,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,88,Test,TestBackfillReadsTheHistoryOnce,False,legacy-not-retrospectively-reviewed
+MAP-d2a58cac08c3,L1,go:internal,internal/usage/pbt_test.go,14,reviewed-selector,TestPBT014_DailyLedgerIncrementalConservation,False,PBT-014
 LEG-9d4ea7559def,L1,Go core / CLI / server,internal/usage/privateio_test.go,12,Test,TestDailyWriterIsLocallyPrivate,False,legacy-not-retrospectively-reviewed
 LEG-764b4fed821a,L1,Go core / CLI / server,internal/usage/scoped_test.go,12,Test,TestScopedAccountingKeepsBaseRolloutIdentityAndReadsAppends,False,legacy-not-retrospectively-reviewed
 LEG-f6d715e08826,L1,Go core / CLI / server,internal/usage/usage_test.go,31,Test,TestPersistentCounterKeysIncludeAgent,False,legacy-not-retrospectively-reviewed

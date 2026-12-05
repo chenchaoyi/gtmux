@@ -345,6 +345,11 @@ Property-based test suites (`PBT-*`) in Go (`pgregory.net/rapid`, `testing.F`) a
 - **THEN** all `PBT-001` through `PBT-010` property tests and fuzz seed corpora execute deterministically within bounded budgets
 - **AND** `CGO_ENABLED=0 go build ./cmd/gtmux` remains unaffected because PBT helpers are confined to `_test.go` and `devDependencies`
 
+#### Scenario: Wave 2 state-machine and conservation suites run in PR CI
+
+- **WHEN** `go test -race ./...` or `make test-pbt` runs on a PR
+- **THEN** `PBT-011` through `PBT-014` (`hqnudge`, `hqwake`, `server` share lattice, `usage` incremental conservation) execute deterministically within bounded budgets
+
 #### Scenario: Shrunk counterexample is reproducible
 
 - **WHEN** a `rapid` or `fast-check` property fails on a generated input or state-machine sequence
