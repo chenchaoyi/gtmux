@@ -6805,10 +6805,12 @@
   },
   "internal/server/push_test.go": {
     "cases": [
-      "CHH-004"
+      "CHH-004",
+      "CSW-004"
     ],
     "selectors": [
-      "TestOnTallyBadgeSync"
+      "TestOnTallyBadgeSync",
+      "TestPushManagerRespectsNativeDshConsent"
     ]
   },
   "internal/radar/collection_test.go": {
@@ -8400,10 +8402,12 @@
   },
   "internal/app/push_overhaul_test.go": {
     "cases": [
-      "LAN-004"
+      "LAN-004",
+      "CSW-004"
     ],
     "selectors": [
-      "TestOptionsBodyIncludesHeadlineAndPromptIDGuard"
+      "TestOptionsBodyIncludesHeadlineAndPromptIDGuard",
+      "TestOptionsBodySkipsNonReplyableMultiSelectPicker"
     ]
   },
   "mobileapp/src/state/activityItems.test.ts": {
@@ -8875,6 +8879,30 @@
     ],
     "selectors": [
       "WMU-004 PaneBrowserView reveals matching panes inside collapsed sessions while searching and restores fold on clear"
+    ]
+  },
+  "internal/hqnudge/wake_identity_test.go": {
+    "cases": [
+      "CSW-001"
+    ],
+    "selectors": [
+      "TestWakeAgentMatchesAndReceiptResolution"
+    ]
+  },
+  "internal/server/share_epoch_test.go": {
+    "cases": [
+      "CSW-002"
+    ],
+    "selectors": [
+      "TestPerLinkShareEpochIsolation"
+    ]
+  },
+  "internal/app/panes_focus_guard_test.go": {
+    "cases": [
+      "CSW-003"
+    ],
+    "selectors": [
+      "TestPanesUnwatchAndFocusSessionGuards"
     ]
   }
 }

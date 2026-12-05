@@ -643,6 +643,7 @@ LEG-5eb80b001d7b,L1,Go core / CLI / server,internal/app/paneids_test.go,391,Test
 LEG-1025e96d7d42,L1,Go core / CLI / server,internal/app/paneids_test.go,432,Test,TestOutdatedSnippetIsNotMistakenForCurrent,False,legacy-not-retrospectively-reviewed
 LEG-57a9af9abe9e,L1,Go core / CLI / server,internal/app/paneids_test.go,466,Test,TestTmuxAtLeastToleratesTmuxVersionStrings,False,legacy-not-retrospectively-reviewed
 LEG-77f77dd75cdb,G,Go core / CLI / server,internal/app/paneids_test.go,490,Test,TestFixStepEnablesHyperlinks,False,legacy-not-retrospectively-reviewed
+MAP-073aa2b87a81,L1,go:internal,internal/app/panes_focus_guard_test.go,12,reviewed-selector,TestPanesUnwatchAndFocusSessionGuards,False,CSW-003
 LEG-e74a5cb0ba7f,L1,Go core / CLI / server,internal/app/panes_hq_test.go,9,Test,TestPaneTreeMarksOnlyVerifiedHQ,False,legacy-not-retrospectively-reviewed
 LEG-99051be6780b,L1,Go core / CLI / server,internal/app/participantprofile_test.go,10,Test,TestParticipantProfileBindsHistoricalExternalConversation,False,legacy-not-retrospectively-reviewed
 LEG-78edea1b6214,L1,Go core / CLI / server,internal/app/participantprofile_test.go,45,Test,TestProfileTurnIntervalRejectsAmbiguity,False,legacy-not-retrospectively-reviewed
@@ -658,7 +659,8 @@ LEG-0ac309ef0587,L1,Go core / CLI / server,internal/app/plainsend_test.go,73,Tes
 LEG-7b0d4db52a86,G,Go core / CLI / server,internal/app/privateio_test.go,13,Test,TestConfigurationAndCredentialsArePrivateOnRewrite,False,legacy-not-retrospectively-reviewed
 LEG-ad07d1ebb5d9,L1,Go core / CLI / server,internal/app/profile_hooks_test.go,13,Test,TestProfileVersionProbeUsesBoundedKnownCLIOutput,False,legacy-not-retrospectively-reviewed
 LEG-7ffbf8810e09,L1,Go core / CLI / server,internal/app/profile_hooks_test.go,36,Test,TestProfileHookVersionGatesAndDowngrade,False,legacy-not-retrospectively-reviewed
-MAP-912d30202429,L1,go:internal,internal/app/push_overhaul_test.go,14,reviewed-selector,TestOptionsBodyIncludesHeadlineAndPromptIDGuard,False,LAN-004
+MAP-912d30202429,L1,go:internal,internal/app/push_overhaul_test.go,14,reviewed-selector,TestOptionsBodyIncludesHeadlineAndPromptIDGuard,False,"LAN-004,CSW-004"
+MAP-f4aced342803,L1,go:internal,internal/app/push_overhaul_test.go,106,reviewed-selector,TestOptionsBodySkipsNonReplyableMultiSelectPicker,False,"LAN-004,CSW-004"
 LEG-547b8c8f8228,L1,Go core / CLI / server,internal/app/qr_test.go,14,Test,TestPrintBrandQR,False,legacy-not-retrospectively-reviewed
 LEG-86e6bee05f51,L1,Go core / CLI / server,internal/app/qr_test.go,52,Test,TestTerminalQRUsesSmallerEC,False,legacy-not-retrospectively-reviewed
 LEG-0d2356e0742e,L1,Go core / CLI / server,internal/app/qr_test.go,69,Test,TestBuildGridEvenRows,False,legacy-not-retrospectively-reviewed
@@ -2276,6 +2278,7 @@ MAP-e97fcddb77e7,L2,reviewed implementation,internal/hqnudge/waiting_witness_tes
 MAP-809457712075,L2,reviewed implementation,internal/hqnudge/wake_evidence_review_test.go,18,reviewed-selector,TestHWA014AcceptedProofBudgetDoesNotFreezeAdmission,False,"HWA-014,HWA-015"
 MAP-d8bc2e7c48ba,L2,reviewed implementation,internal/hqnudge/wake_evidence_review_test.go,87,reviewed-selector,TestHWA015AcceptedProofCrashRetryKeepsOneDeliveryAudit,False,"HWA-014,HWA-015"
 MAP-60d41c147213,L2,reviewed implementation,internal/hqnudge/wake_evidence_test.go,13,reviewed-selector,TestHWA012AcceptanceWaitsForIndependentProof,False,HWA-012
+MAP-668432a74697,L1,go:internal,internal/hqnudge/wake_identity_test.go,5,reviewed-selector,TestWakeAgentMatchesAndReceiptResolution,False,CSW-001
 MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,15,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
 MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,67,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
 MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,132,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
@@ -3377,36 +3380,37 @@ LEG-68644f6f5086,L2,Go core / CLI / server,internal/server/push_scope_test.go,75
 LEG-e41d99e7d12a,L2,Go core / CLI / server,internal/server/push_scope_test.go,100,Test,TestPush_RevokingADeviceDropsItsActivityToken,False,legacy-not-retrospectively-reviewed
 LEG-eee5d5bfab15,L2,Go core / CLI / server,internal/server/push_scope_test.go,151,Test,TestPush_EachRecipientIsCheckedRightBeforeItsSend,False,legacy-not-retrospectively-reviewed
 LEG-98f2e91fbb71,L2,Go core / CLI / server,internal/server/push_scope_test.go,153,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-5d17f44d0954,L2,Go core / CLI / server,internal/server/push_test.go,37,Test,TestPushEnvForwarded,False,legacy-not-retrospectively-reviewed
-LEG-67bb20314115,L2,Go core / CLI / server,internal/server/push_test.go,70,Test,TestPushManagerDispatch,False,legacy-not-retrospectively-reviewed
-LEG-b6477820ded6,L2,Go core / CLI / server,internal/server/push_test.go,109,Test,TestPushManagerDropsStaleDoneAlert,False,legacy-not-retrospectively-reviewed
-LEG-a24f523de3ef,L2,Go core / CLI / server,internal/server/push_test.go,140,Test,TestQueuedDoneRequiresSameCompletionAndInstance,False,legacy-not-retrospectively-reviewed
+LEG-5d17f44d0954,L2,Go core / CLI / server,internal/server/push_test.go,42,Test,TestPushEnvForwarded,False,legacy-not-retrospectively-reviewed
+LEG-67bb20314115,L2,Go core / CLI / server,internal/server/push_test.go,75,Test,TestPushManagerDispatch,False,legacy-not-retrospectively-reviewed
+LEG-b6477820ded6,L2,Go core / CLI / server,internal/server/push_test.go,114,Test,TestPushManagerDropsStaleDoneAlert,False,legacy-not-retrospectively-reviewed
+LEG-a24f523de3ef,L2,Go core / CLI / server,internal/server/push_test.go,145,Test,TestQueuedDoneRequiresSameCompletionAndInstance,False,legacy-not-retrospectively-reviewed
 LEG-9136f322f691,L2,Go core / CLI / server,internal/server/push_test.go,153,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-92efa81a2805,L2,Go core / CLI / server,internal/server/push_test.go,172,Test,TestDoneRecheckedBetweenSlowDeviceDeliveries,False,legacy-not-retrospectively-reviewed
-LEG-7471f7a95ce2,L2,Go core / CLI / server,internal/server/push_test.go,190,Test,TestPushManagerUnregister,False,legacy-not-retrospectively-reviewed
-LEG-3b1a97053955,L2,Go core / CLI / server,internal/server/push_test.go,227,Test,TestPushManagerUnregisterActivity,False,legacy-not-retrospectively-reviewed
-LEG-05b06582ba97,L2,Go core / CLI / server,internal/server/push_test.go,266,Test,TestPushLiveActivity,False,legacy-not-retrospectively-reviewed
-LEG-14adc3a60eca,L2,Go core / CLI / server,internal/server/push_test.go,314,Test,TestWaitingAlertCollapses,False,legacy-not-retrospectively-reviewed
-LEG-23d4818d04b1,L2,Go core / CLI / server,internal/server/push_test.go,326,Test,TestOnTallyBadgeSync,False,legacy-not-retrospectively-reviewed
-LEG-290e18a9d494,L2,Go core / CLI / server,internal/server/push_test.go,365,Test,TestPushManagerFormatter,False,legacy-not-retrospectively-reviewed
-LEG-128741411e4e,L2,Go core / CLI / server,internal/server/push_test.go,376,Test,TestHandleRegister,False,legacy-not-retrospectively-reviewed
-LEG-0ceecb641d3b,L2,Go core / CLI / server,internal/server/push_test.go,413,Test,TestHandleRegisterPushDisabled,False,legacy-not-retrospectively-reviewed
-LEG-b7cfb52fcd8f,L2,Go core / CLI / server,internal/server/push_test.go,424,Test,TestHTTPRelaySend,False,legacy-not-retrospectively-reviewed
-LEG-fb5fc726f47d,L2,Go core / CLI / server,internal/server/push_test.go,452,Test,TestHTTPRelaySendNon2xx,False,legacy-not-retrospectively-reviewed
-LEG-946ee69d5254,L2,Go core / CLI / server,internal/server/push_test.go,467,Test,TestUnregisterByDevice,False,legacy-not-retrospectively-reviewed
-LEG-547771ec069c,L2,Go core / CLI / server,internal/server/push_test.go,493,Test,TestPushForgetSelectors,False,legacy-not-retrospectively-reviewed
-LEG-8b0903801390,L2,Go core / CLI / server,internal/server/push_test.go,516,Test,TestRedactToken,False,legacy-not-retrospectively-reviewed
-LEG-f3dbf61ba5bd,L2,Go core / CLI / server,internal/server/push_test.go,546,Test,TestPushRegisterBindsAndRevokeDrops,False,legacy-not-retrospectively-reviewed
-LEG-adaf9f727271,L2,Go core / CLI / server,internal/server/push_test.go,566,Test,TestPushTokensForgetMasterOnly,False,legacy-not-retrospectively-reviewed
-LEG-7b7e451991ca,L2,Go core / CLI / server,internal/server/push_test.go,583,Test,TestPushTokensRedacted,False,legacy-not-retrospectively-reviewed
-LEG-d1ee91dcb15f,L2,Go core / CLI / server,internal/server/push_test.go,596,Test,TestActivityStatusReportsTheLink,False,legacy-not-retrospectively-reviewed
-LEG-32923ee8a0f4,L2,Go core / CLI / server,internal/server/push_test.go,624,Test,TestARegisteredActivityIsHandedTheCurrentState,False,legacy-not-retrospectively-reviewed
-LEG-1868c3387c30,L2,Go core / CLI / server,internal/server/push_test.go,645,Test,TestAReconnectedPhoneIsHandedTheCurrentState,False,legacy-not-retrospectively-reviewed
-LEG-a6e520a5bce0,L2,Go core / CLI / server,internal/server/push_test.go,662,Test,TestADeadActivityTokenIsDropped,False,legacy-not-retrospectively-reviewed
-LEG-6f63a8e0b030,L2,Go core / CLI / server,internal/server/push_test.go,673,Test,TestAnOrdinaryFailureKeepsTheToken,False,legacy-not-retrospectively-reviewed
-LEG-8d009deee7d0,L2,Go core / CLI / server,internal/server/push_test.go,708,Test,TestAndroidRevokedTokenRetiredButTransientFailureRetained,False,legacy-not-retrospectively-reviewed
+LEG-92efa81a2805,L2,Go core / CLI / server,internal/server/push_test.go,177,Test,TestDoneRecheckedBetweenSlowDeviceDeliveries,False,legacy-not-retrospectively-reviewed
+LEG-7471f7a95ce2,L2,Go core / CLI / server,internal/server/push_test.go,195,Test,TestPushManagerUnregister,False,legacy-not-retrospectively-reviewed
+LEG-3b1a97053955,L2,Go core / CLI / server,internal/server/push_test.go,232,Test,TestPushManagerUnregisterActivity,False,legacy-not-retrospectively-reviewed
+LEG-05b06582ba97,L2,Go core / CLI / server,internal/server/push_test.go,271,Test,TestPushLiveActivity,False,legacy-not-retrospectively-reviewed
+LEG-14adc3a60eca,L2,Go core / CLI / server,internal/server/push_test.go,319,Test,TestWaitingAlertCollapses,False,legacy-not-retrospectively-reviewed
+LEG-23d4818d04b1,L2,Go core / CLI / server,internal/server/push_test.go,331,Test,TestOnTallyBadgeSync,False,legacy-not-retrospectively-reviewed
+LEG-290e18a9d494,L2,Go core / CLI / server,internal/server/push_test.go,370,Test,TestPushManagerFormatter,False,legacy-not-retrospectively-reviewed
+LEG-128741411e4e,L2,Go core / CLI / server,internal/server/push_test.go,381,Test,TestHandleRegister,False,legacy-not-retrospectively-reviewed
+LEG-0ceecb641d3b,L2,Go core / CLI / server,internal/server/push_test.go,418,Test,TestHandleRegisterPushDisabled,False,legacy-not-retrospectively-reviewed
+LEG-b7cfb52fcd8f,L2,Go core / CLI / server,internal/server/push_test.go,429,Test,TestHTTPRelaySend,False,legacy-not-retrospectively-reviewed
+LEG-fb5fc726f47d,L2,Go core / CLI / server,internal/server/push_test.go,457,Test,TestHTTPRelaySendNon2xx,False,legacy-not-retrospectively-reviewed
+LEG-946ee69d5254,L2,Go core / CLI / server,internal/server/push_test.go,472,Test,TestUnregisterByDevice,False,legacy-not-retrospectively-reviewed
+LEG-547771ec069c,L2,Go core / CLI / server,internal/server/push_test.go,498,Test,TestPushForgetSelectors,False,legacy-not-retrospectively-reviewed
+LEG-8b0903801390,L2,Go core / CLI / server,internal/server/push_test.go,521,Test,TestRedactToken,False,legacy-not-retrospectively-reviewed
+LEG-f3dbf61ba5bd,L2,Go core / CLI / server,internal/server/push_test.go,551,Test,TestPushRegisterBindsAndRevokeDrops,False,legacy-not-retrospectively-reviewed
+LEG-adaf9f727271,L2,Go core / CLI / server,internal/server/push_test.go,571,Test,TestPushTokensForgetMasterOnly,False,legacy-not-retrospectively-reviewed
+LEG-7b7e451991ca,L2,Go core / CLI / server,internal/server/push_test.go,588,Test,TestPushTokensRedacted,False,legacy-not-retrospectively-reviewed
+LEG-d1ee91dcb15f,L2,Go core / CLI / server,internal/server/push_test.go,601,Test,TestActivityStatusReportsTheLink,False,legacy-not-retrospectively-reviewed
+LEG-32923ee8a0f4,L2,Go core / CLI / server,internal/server/push_test.go,629,Test,TestARegisteredActivityIsHandedTheCurrentState,False,legacy-not-retrospectively-reviewed
+LEG-1868c3387c30,L2,Go core / CLI / server,internal/server/push_test.go,650,Test,TestAReconnectedPhoneIsHandedTheCurrentState,False,legacy-not-retrospectively-reviewed
+LEG-a6e520a5bce0,L2,Go core / CLI / server,internal/server/push_test.go,667,Test,TestADeadActivityTokenIsDropped,False,legacy-not-retrospectively-reviewed
+LEG-6f63a8e0b030,L2,Go core / CLI / server,internal/server/push_test.go,678,Test,TestAnOrdinaryFailureKeepsTheToken,False,legacy-not-retrospectively-reviewed
+LEG-8d009deee7d0,L2,Go core / CLI / server,internal/server/push_test.go,713,Test,TestAndroidRevokedTokenRetiredButTransientFailureRetained,False,legacy-not-retrospectively-reviewed
 LEG-de409ba59130,L2,Go core / CLI / server,internal/server/push_test.go,696,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-7d75dda42b28,L2,Go core / CLI / server,internal/server/push_test.go,728,Test,TestAndroidBadgeCarriesOwnerAndNoAPNsEnvironment,False,legacy-not-retrospectively-reviewed
+LEG-7d75dda42b28,L2,Go core / CLI / server,internal/server/push_test.go,733,Test,TestAndroidBadgeCarriesOwnerAndNoAPNsEnvironment,False,legacy-not-retrospectively-reviewed
+MAP-dab307a7f653,L2,Go core / CLI / server,internal/server/push_test.go,744,reviewed-selector,TestPushManagerRespectsNativeDshConsent,False,"CHH-004,CSW-004"
 LEG-a9754c516a16,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,52,Test,TestPush_AnUnattributedTokenIsKeptButNotSentTo,False,legacy-not-retrospectively-reviewed
 LEG-acad90816d4a,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,63,Test,TestPush_TheOwnerRegisteringAgainResumesIt,False,legacy-not-retrospectively-reviewed
 LEG-515bf986662a,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,65,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -3466,6 +3470,7 @@ LEG-ed3dce1bdc2b,L2,Go core / CLI / server,internal/server/share_epoch_test.go,4
 LEG-3d5505233d72,L2,Go core / CLI / server,internal/server/share_epoch_test.go,55,Test,TestGrantsNotStaleWithoutATmuxIdentity,False,legacy-not-retrospectively-reviewed
 LEG-9f69c762706a,L2,Go core / CLI / server,internal/server/share_epoch_test.go,68,Test,TestGuestRadarIsEmptyWhenGrantsAreStale,False,legacy-not-retrospectively-reviewed
 LEG-a91c0b0e0e02,L2,Go core / CLI / server,internal/server/share_epoch_test.go,81,Test,TestShareCapabilityStaleAndRecovery,False,legacy-not-retrospectively-reviewed
+MAP-1d08ed03f6b4,L1,Go core / CLI / server,internal/server/share_epoch_test.go,135,reviewed-selector,TestPerLinkShareEpochIsolation,False,CSW-002
 MAP-65538b032e78,L2,go:internal,internal/server/share_pbt_test.go,174,reviewed-selector,TestPBT013_SharePermissionLatticeAndEpochStateMachine,False,PBT-013
 LEG-da325092cba0,L2,Go core / CLI / server,internal/server/share_scope_test.go,36,Test,TestPerLinkScopes_Isolation,False,legacy-not-retrospectively-reviewed
 LEG-fc12a7d1647a,L2,Go core / CLI / server,internal/server/share_scope_test.go,65,Test,TestShareCapability_PerLink,False,legacy-not-retrospectively-reviewed

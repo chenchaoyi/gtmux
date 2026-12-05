@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
+	"github.com/chenchaoyi/gtmux/internal/codexterminal"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
@@ -103,13 +104,94 @@ func liveWakeIdentity(pane string) string {
 	} else {
 		loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}")
 		r, ok := resume.LoadLive(loc)
-		if !ok || r.SessionID == "" || r.Agent == "" || r.Agent != tmux.Display(pane, "#{pane_current_command}") {
+		fg := strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
+		if !ok || r.SessionID == "" || r.Agent == "" || !wakeAgentMatches(pane, r.Agent, fg) {
 			return ""
 		}
 		identity = r.Agent + ":" + r.SessionID
 	}
 	hash := sha256.Sum256([]byte(target + ":" + identity))
 	return hex.EncodeToString(hash[:16])
+}
+
+func wakeAgentMatches(pane, recordAgent, fgCmd string) bool {
+	return wakeAgentMatchesWith(recordAgent, fgCmd,
+		func() bool { _, ok := codexterminal.ForegroundClaude(pane, 0); return ok },
+		func() bool { _, ok := codexterminal.ForegroundAgy(pane, 0); return ok },
+	)
+}
+
+// wakeAgentMatchesWith checks whether the live tmux foreground command is
+// consistent with a live resume record's agent key. Claude Code renames its
+// process to a semver string (e.g. "2.1.237"), and node/python/bun-wrapped
+// agents report their runtime binary rather than the agent name; bare shells
+// and unrelated binaries never match.
+func wakeAgentMatchesWith(recordAgent, fgCmd string, hasClaude, hasAgy func() bool) bool {
+	agent := strings.ToLower(strings.TrimSpace(recordAgent))
+	fg := strings.ToLower(strings.TrimSpace(fgCmd))
+	if agent == "" || fg == "" || isShellFg(fg) {
+		return false
+	}
+	if agent == fg {
+		return true
+	}
+	switch agent {
+	case "claude":
+		return looksLikeSemver(fg) || (hasClaude != nil && hasClaude())
+	case "agy":
+		return (hasAgy != nil && hasAgy()) || isWrappedRuntimeFg(fg)
+	case "codex", "opencode", "kimi", "gemini", "cursor":
+		return isWrappedRuntimeFg(fg)
+	default:
+		return false
+	}
+}
+
+func isWrappedRuntimeFg(fg string) bool {
+	switch fg {
+	case "node", "nodejs", "bun", "python", "python3", "deno":
+		return true
+	}
+	return false
+}
+
+// looksLikeSemver recognizes Claude Code's version-renamed process name (e.g. "2.1.237").
+func looksLikeSemver(s string) bool {
+	parts := strings.Split(s, ".")
+	if len(parts) < 2 || len(parts) > 4 {
+		return false
+	}
+	for _, p := range parts {
+		if p == "" {
+			return false
+		}
+		for i := 0; i < len(p); i++ {
+			if p[i] < '0' || p[i] > '9' {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func resolveReceiptAgent(fgCmd, liveRecordAgent string, hasCodexFrontend bool, nativeAgent string, hasClaude, hasAgy func() bool) string {
+	if hasCodexFrontend {
+		return "codex"
+	}
+	if a := strings.TrimSpace(nativeAgent); a != "" {
+		return a
+	}
+	fg := strings.TrimSpace(fgCmd)
+	if liveRecordAgent != "" && wakeAgentMatchesWith(liveRecordAgent, fg, hasClaude, hasAgy) {
+		return strings.ToLower(strings.TrimSpace(liveRecordAgent))
+	}
+	if looksLikeSemver(strings.ToLower(fg)) || (hasClaude != nil && hasClaude()) {
+		return "claude"
+	}
+	if hasAgy != nil && hasAgy() {
+		return "agy"
+	}
+	return fg
 }
 
 func nativeRefusalReason(result dispatch.Result) string {

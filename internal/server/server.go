@@ -596,11 +596,12 @@ func (s *Server) mayReachPane(w http.ResponseWriter, r *http.Request, id string)
 	if callerScope(r.Context()) != scopeGuest {
 		return true
 	}
-	if s.deps.Share != nil && s.deps.Share.GrantsStale() {
+	dev, ok := callerDevice(r.Context())
+	if s.deps.Share != nil && s.deps.Share.GuestStale(dev) {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: share is stale (tmux restarted) — the owner must re-grant"))
 		return false
 	}
-	if dev, ok := callerDevice(r.Context()); !ok || !dev.MayView(id) {
+	if !ok || !dev.MayView(id) {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: pane not shared"))
 		return false
 	}
@@ -631,7 +632,7 @@ func (s *Server) handleAgents(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			dev = EnrolledDevice{} // no resolvable link → sees nothing
 		}
-		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GrantsStale())
+		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GuestStale(dev))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(b)
@@ -656,7 +657,7 @@ func (s *Server) handlePanes(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			dev = EnrolledDevice{}
 		}
-		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GrantsStale())
+		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GuestStale(dev))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(b)

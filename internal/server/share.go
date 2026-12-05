@@ -86,6 +86,38 @@ func (m *ShareManager) SetEpochSource(f func() string) {
 	m.mu.Unlock()
 }
 
+// CurrentEpoch returns the running tmux server identity, or "" when unavailable.
+func (m *ShareManager) CurrentEpoch() string {
+	m.mu.Lock()
+	fn := m.curEpoch
+	m.mu.Unlock()
+	if fn == nil {
+		return ""
+	}
+	return fn()
+}
+
+// GuestStale reports whether ONE guest device's pane grants are stale against
+// the running tmux server. A per-link PaneEpoch is authoritative; legacy guest
+// devices minted before per-link epochs fall back to the global ShareManager epoch.
+func (m *ShareManager) GuestStale(dev EnrolledDevice) bool {
+	m.mu.Lock()
+	fn := m.curEpoch
+	globalEpoch := m.epoch
+	m.mu.Unlock()
+	if fn == nil {
+		return false
+	}
+	cur := fn()
+	if cur == "" {
+		return false
+	}
+	if dev.PaneEpoch != "" {
+		return dev.PaneEpoch != cur
+	}
+	return globalEpoch != cur
+}
+
 // GrantsStale reports whether the stored pane grants belong to a DIFFERENT tmux server
 // than the one running — i.e. every stored pane id may now address an unrelated pane.
 // Callers MUST refuse pane-scoped access when this is true (fail closed): after a
@@ -187,7 +219,7 @@ func (s *Server) mayInputPane(r *http.Request, id string) bool {
 	}
 	dev, ok := callerDevice(r.Context())
 	return ok && s.deps.Share != nil && s.deps.Share.InputEnabled() &&
-		!s.deps.Share.GrantsStale() && dev.MayInput(id)
+		!s.deps.Share.GuestStale(dev) && dev.MayInput(id)
 }
 
 func toSet(items []string) map[string]bool {
@@ -224,16 +256,16 @@ func (s *Server) handleShare(w http.ResponseWriter, r *http.Request) {
 	// gated by the host-level consent for input. Input=true only when the caller
 	// can actually type somewhere (consent on AND a non-empty input list).
 	cap := shareCapability{Panes: []string{}, ViewPanes: []string{}}
-	// Tell the caller when its grants belong to a previous tmux server, so the UI can say
-	// "the owner must re-grant" rather than silently showing nothing.
-	cap.Stale = s.deps.Share != nil && s.deps.Share.GrantsStale()
 	if dev, ok := callerDevice(r.Context()); ok {
+		cap.Stale = s.deps.Share != nil && s.deps.Share.GuestStale(dev)
 		if dev.ViewPanes != nil {
 			cap.ViewPanes = dev.ViewPanes
 		}
 		if s.deps.Share != nil && s.deps.Share.InputEnabled() && len(dev.InputPanes) > 0 {
 			cap.Input, cap.Panes = true, dev.InputPanes
 		}
+	} else {
+		cap.Stale = s.deps.Share != nil && s.deps.Share.GrantsStale()
 	}
 	writeJSON(w, http.StatusOK, cap)
 }
@@ -281,6 +313,9 @@ func (s *Server) handleShareConfig(w http.ResponseWriter, r *http.Request) {
 	// to it so a later restart (which reassigns pane ids) can be detected and refused.
 	if body.Panes != nil || body.ViewPanes != nil {
 		s.deps.Share.StampEpoch()
+		if s.deps.Enroll != nil {
+			s.deps.Enroll.StampAllGuestEpochs(s.deps.Share.CurrentEpoch())
+		}
 	}
 	writeJSON(w, http.StatusOK, st)
 }
@@ -304,9 +339,10 @@ func (s *Server) handleShareNew(w http.ResponseWriter, r *http.Request) {
 		ExpiresInSec int64     `json:"expiresInSec"`
 	}
 	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&body)
-	// Template default: no explicit scope → copy the current global lists.
+	// Template default: no explicit scope → copy the current global lists ONLY
+	// while the global template itself belongs to the running tmux server.
 	view, input := []string{}, []string{}
-	if s.deps.Share != nil {
+	if s.deps.Share != nil && !s.deps.Share.GrantsStale() {
 		st := s.deps.Share.State()
 		view, input = st.ViewPanes, st.Panes
 	}
@@ -321,9 +357,10 @@ func (s *Server) handleShareNew(w http.ResponseWriter, r *http.Request) {
 		expiresAt = time.Now().Unix() + body.ExpiresInSec
 	}
 	d := s.deps.Enroll.MintGuest(body.Label, view, input, expiresAt)
-	// Bind these per-link pane grants to the running tmux server (see StampEpoch).
+	// Bind ONLY this new link's pane grants to the running tmux server so older
+	// pre-restart links remain stale until individually re-granted.
 	if s.deps.Share != nil {
-		s.deps.Share.StampEpoch()
+		s.deps.Enroll.StampGuestEpoch(d.ID, s.deps.Share.CurrentEpoch())
 	}
 	lg.Act("act.share.create", actorOf(r.Context()), "guest:"+d.ID, diag.OK, "created a share link",
 		"label", d.Name, "view", len(view), "input", len(input), "expires_at", expiresAt)
@@ -367,9 +404,10 @@ func (s *Server) handleShareSet(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, errBody("unknown share link"))
 		return
 	}
-	// Bind these per-link pane grants to the running tmux server (see StampEpoch).
-	if s.deps.Share != nil {
-		s.deps.Share.StampEpoch()
+	// Re-bind THIS link's epoch ONLY when pane allowlists were actually edited;
+	// changing expiry alone must never un-stale pre-restart pane IDs.
+	if s.deps.Share != nil && (body.View != nil || body.Input != nil) {
+		s.deps.Enroll.StampGuestEpoch(d.ID, s.deps.Share.CurrentEpoch())
 	}
 	lg.Act("act.share.set", actorOf(r.Context()), "guest:"+d.ID, diag.OK, "changed what a share link can see and type into",
 		"view", len(d.ViewPanes), "input", len(d.InputPanes), "expires_at", d.ExpiresAt)

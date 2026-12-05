@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1685 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1687 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4157 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2920 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4161 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2921 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -286,6 +286,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CRA-002 | Both logs preserve live CtxTok/CtxFrac and Codex preserves cumulative OutTok/InTok instead of falling back to zeroed delta counters. |
 | CRA-003 | baseComm extracts the clean executable basename without slicing mid-path, and limits evaluates Codex rollouts once per Get call. |
 | CRA-004 | Managed HQ files are included; unmanaged root clutter and .tgz/.tar archives are excluded; partial snapshot file is cleaned up if receipt creation fails. |
+| CSW-001 | Claude semver and runtime-wrapped live agents resolve to their canonical driver key so Layer-2 receipts and wake delivery succeed; bare shells and unrelated commands never match. |
+| CSW-002 | Link B works on %2 while Link A stays stale across both operations; Link C with omitted lists does not inherit stale global %1 grants. |
+| CSW-003 | paneWatch returns exit code 2 without deleting sentinel; strict %N accepts '%42' and rejects '%0./../x'; missing session fails cleanly with non-zero exit. |
+| CSW-004 | Native dsh push is delivered instead of dropped by hardcoded codex Get(); optionsBody returns ('', 0) for non-replyable pickers. |
 | DCC-004 | swift test and swift build -c release succeed with zero references to removed helpers and full retention of knowledge axes, screenshot editor lifecycle, and restore-guard assertions. |
 | DCC-005 | npm run check (tsc --noEmit, eslint ., jest --ci) and ./scripts/check-design.sh pass cleanly with zero dangling imports or broken style/i18n/icon references. |
 | DCC-001 | Zero *.test.cjs files exist in webFS, GET /app.js returns 200, and GET /app.test.cjs returns 404. |

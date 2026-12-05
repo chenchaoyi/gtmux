@@ -58,6 +58,10 @@ type EnrolledDevice struct {
 	InputPanes []string `json:"inputPanes,omitempty"`
 	ExpiresAt  int64    `json:"expiresAt,omitempty"`
 	ScopeSet   bool     `json:"scopeSet,omitempty"`
+	// PaneEpoch binds THIS guest link's pane IDs to the tmux server lifetime they
+	// were granted against so minting or editing another link cannot un-stale
+	// older pre-restart guest links.
+	PaneEpoch string `json:"paneEpoch,omitempty"`
 	// Code is a guest link's SHORT form: eight characters a person can read out, which
 	// redeem for the token above. It is minted with the link and lasts exactly as long,
 	// so the link and its code are one artifact rather than two (share-link-is-the-code).
@@ -335,6 +339,53 @@ func (m *EnrollManager) SetGuestScope(id string, view, input *[]string, expiresA
 		m.persist(gen, snap)
 	}
 	return updated, found
+}
+
+// StampGuestEpoch records the tmux server epoch on ONE guest link so its pane
+// allowlists are validated independently of other links.
+func (m *EnrollManager) StampGuestEpoch(id, epoch string) {
+	if id == "" || epoch == "" {
+		return
+	}
+	m.mu.Lock()
+	changed := false
+	for tok, d := range m.devices {
+		if d.ID != id || d.Scope != "guest" {
+			continue
+		}
+		d.PaneEpoch = epoch
+		m.devices[tok] = d
+		changed = true
+		break
+	}
+	gen, snap := m.snapshotLocked()
+	m.mu.Unlock()
+	if changed {
+		m.persist(gen, snap)
+	}
+}
+
+// StampAllGuestEpochs stamps the tmux server epoch on every guest link (used
+// only when the owner performs an explicit global broadcast pane-list update).
+func (m *EnrollManager) StampAllGuestEpochs(epoch string) {
+	if epoch == "" {
+		return
+	}
+	m.mu.Lock()
+	changed := false
+	for tok, d := range m.devices {
+		if d.Scope != "guest" {
+			continue
+		}
+		d.PaneEpoch = epoch
+		m.devices[tok] = d
+		changed = true
+	}
+	gen, snap := m.snapshotLocked()
+	m.mu.Unlock()
+	if changed {
+		m.persist(gen, snap)
+	}
 }
 
 // BroadcastGuestScopes replaces EVERY guest link's allowlists with the given lists —

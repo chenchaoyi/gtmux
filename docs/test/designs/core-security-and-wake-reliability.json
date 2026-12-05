@@ -1,0 +1,58 @@
+{
+  "id": "core-security-and-wake-reliability",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity overnight audit owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve four localized Go core security and reliability bugfixes discovered in overnight audit: Claude semver/runtime-wrapped HQ wake identity & receipt resolution, per-link ShareManager pane epoch isolation, strict pane-id validation on panes unwatch + focus nonexistent-session check, and native dsh push consent + replyable optionsBody gate",
+    "notes": "Each fix is strictly scoped, backward-compatible, and paired with targeted L1 regression tests."
+  },
+  "cases": [
+    {
+      "id": "CSW-001",
+      "layer": "L1",
+      "description": "HQ wake identity and driver receipt resolution recognize Claude semver process names and runtime-wrapped agents while rejecting shells and unrelated commands",
+      "setup": "Unit tests invoking wakeAgentMatchesWith and resolveReceiptAgent across Claude semver ('2.1.237'), node-wrapped agents ('agy', 'opencode', 'kimi', 'codex'), bare shells ('zsh', 'bash'), and unrelated binaries ('vim').",
+      "action": "Evaluate agent matching and receipt agent resolution for each combination.",
+      "expected": "Claude semver and runtime-wrapped live agents resolve to their canonical driver key so Layer-2 receipts and wake delivery succeed; bare shells and unrelated commands never match.",
+      "planned_files": [
+        "internal/hqnudge/wake_identity_test.go"
+      ]
+    },
+    {
+      "id": "CSW-002",
+      "layer": "L1",
+      "description": "Per-link ShareManager pane epoch keeps pre-restart guest links stale when another link is minted or only expiry is edited, and blocks copying stale global defaults",
+      "setup": "HTTP server with synthetic tmux epoch switching from first-tmux to next-tmux after minting Link A on %1.",
+      "action": "After epoch change, mint Link B on %2, edit only expiresInSec on Link A, and mint Link C with omitted view/input lists.",
+      "expected": "Link B works on %2 while Link A stays stale across both operations; Link C with omitted lists does not inherit stale global %1 grants.",
+      "planned_files": [
+        "internal/server/share_epoch_test.go"
+      ]
+    },
+    {
+      "id": "CSW-003",
+      "layer": "L1",
+      "description": "gtmux panes unwatch rejects relative path-traversal targets under strict %N validation and gtmux focus rejects nonexistent sessions without spawning a tab",
+      "setup": "Isolated temp HOME with a sentinel file outside watched dir; invoke paneWatch('unwatch', '%0./../sentinel') and sessionExists check on nonexistent session.",
+      "action": "Run paneWatch validation and focus missing-session guard.",
+      "expected": "paneWatch returns exit code 2 without deleting sentinel; strict %N accepts '%42' and rejects '%0./../x'; missing session fails cleanly with non-zero exit.",
+      "planned_files": [
+        "internal/app/panes_focus_guard_test.go"
+      ]
+    },
+    {
+      "id": "CSW-004",
+      "layer": "L1",
+      "description": "PushManager honors native dsh sessionpolicy consent via GetFor and optionsBody skips non-replyable multi-select/preview pickers",
+      "setup": "PushManager with followed native dsh session policy saved under agent 'dsh', plus optionsBody invoked on a Claude multi-select checkbox picker.",
+      "action": "Dispatch waiting alert for native dsh session and call optionsBody on checkbox picker text.",
+      "expected": "Native dsh push is delivered instead of dropped by hardcoded codex Get(); optionsBody returns ('', 0) for non-replyable pickers.",
+      "planned_files": [
+        "internal/server/push_test.go",
+        "internal/app/push_overhaul_test.go"
+      ]
+    }
+  ],
+  "seal": "1278ce4edf99671726be82014cce80c0b56ce0efebc69a89ba23a6fbe8672c82"
+}

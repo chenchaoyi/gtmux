@@ -28080,13 +28080,13 @@
       ]
     },
     "internal/server/push_test.go": {
-      "sha256": "ed3dc67ca27a41b4b0bb89e2a0686a3f75b147f1c1951eb035a946081527d81b",
+      "sha256": "4dc359882bfd1c25b3e7ec60b8cc2816808e520aa75d83b1bfaa5a1ef8839d11",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-5d17f44d0954",
-          "line": 37,
+          "line": 42,
           "kind": "Test",
           "name": "TestPushEnvForwarded",
           "dynamic": false,
@@ -28094,7 +28094,7 @@
         },
         {
           "id": "LEG-67bb20314115",
-          "line": 70,
+          "line": 75,
           "kind": "Test",
           "name": "TestPushManagerDispatch",
           "dynamic": false,
@@ -28102,7 +28102,7 @@
         },
         {
           "id": "LEG-b6477820ded6",
-          "line": 109,
+          "line": 114,
           "kind": "Test",
           "name": "TestPushManagerDropsStaleDoneAlert",
           "dynamic": false,
@@ -28110,7 +28110,7 @@
         },
         {
           "id": "LEG-a24f523de3ef",
-          "line": 140,
+          "line": 145,
           "kind": "Test",
           "name": "TestQueuedDoneRequiresSameCompletionAndInstance",
           "dynamic": false,
@@ -28126,7 +28126,7 @@
         },
         {
           "id": "LEG-92efa81a2805",
-          "line": 172,
+          "line": 177,
           "kind": "Test",
           "name": "TestDoneRecheckedBetweenSlowDeviceDeliveries",
           "dynamic": false,
@@ -28134,7 +28134,7 @@
         },
         {
           "id": "LEG-7471f7a95ce2",
-          "line": 190,
+          "line": 195,
           "kind": "Test",
           "name": "TestPushManagerUnregister",
           "dynamic": false,
@@ -28142,7 +28142,7 @@
         },
         {
           "id": "LEG-3b1a97053955",
-          "line": 227,
+          "line": 232,
           "kind": "Test",
           "name": "TestPushManagerUnregisterActivity",
           "dynamic": false,
@@ -28150,7 +28150,7 @@
         },
         {
           "id": "LEG-05b06582ba97",
-          "line": 266,
+          "line": 271,
           "kind": "Test",
           "name": "TestPushLiveActivity",
           "dynamic": false,
@@ -28158,7 +28158,7 @@
         },
         {
           "id": "LEG-14adc3a60eca",
-          "line": 314,
+          "line": 319,
           "kind": "Test",
           "name": "TestWaitingAlertCollapses",
           "dynamic": false,
@@ -28166,7 +28166,7 @@
         },
         {
           "id": "LEG-23d4818d04b1",
-          "line": 326,
+          "line": 331,
           "kind": "Test",
           "name": "TestOnTallyBadgeSync",
           "dynamic": false,
@@ -28174,7 +28174,7 @@
         },
         {
           "id": "LEG-290e18a9d494",
-          "line": 365,
+          "line": 370,
           "kind": "Test",
           "name": "TestPushManagerFormatter",
           "dynamic": false,
@@ -28182,7 +28182,7 @@
         },
         {
           "id": "LEG-128741411e4e",
-          "line": 376,
+          "line": 381,
           "kind": "Test",
           "name": "TestHandleRegister",
           "dynamic": false,
@@ -28190,7 +28190,7 @@
         },
         {
           "id": "LEG-0ceecb641d3b",
-          "line": 413,
+          "line": 418,
           "kind": "Test",
           "name": "TestHandleRegisterPushDisabled",
           "dynamic": false,
@@ -28198,7 +28198,7 @@
         },
         {
           "id": "LEG-b7cfb52fcd8f",
-          "line": 424,
+          "line": 429,
           "kind": "Test",
           "name": "TestHTTPRelaySend",
           "dynamic": false,
@@ -28206,7 +28206,7 @@
         },
         {
           "id": "LEG-fb5fc726f47d",
-          "line": 452,
+          "line": 457,
           "kind": "Test",
           "name": "TestHTTPRelaySendNon2xx",
           "dynamic": false,
@@ -28214,7 +28214,7 @@
         },
         {
           "id": "LEG-946ee69d5254",
-          "line": 467,
+          "line": 472,
           "kind": "Test",
           "name": "TestUnregisterByDevice",
           "dynamic": false,
@@ -28222,7 +28222,7 @@
         },
         {
           "id": "LEG-547771ec069c",
-          "line": 493,
+          "line": 498,
           "kind": "Test",
           "name": "TestPushForgetSelectors",
           "dynamic": false,
@@ -28230,7 +28230,7 @@
         },
         {
           "id": "LEG-8b0903801390",
-          "line": 516,
+          "line": 521,
           "kind": "Test",
           "name": "TestRedactToken",
           "dynamic": false,
@@ -28238,7 +28238,7 @@
         },
         {
           "id": "LEG-f3dbf61ba5bd",
-          "line": 546,
+          "line": 551,
           "kind": "Test",
           "name": "TestPushRegisterBindsAndRevokeDrops",
           "dynamic": false,
@@ -28246,7 +28246,7 @@
         },
         {
           "id": "LEG-adaf9f727271",
-          "line": 566,
+          "line": 571,
           "kind": "Test",
           "name": "TestPushTokensForgetMasterOnly",
           "dynamic": false,
@@ -28254,7 +28254,7 @@
         },
         {
           "id": "LEG-7b7e451991ca",
-          "line": 583,
+          "line": 588,
           "kind": "Test",
           "name": "TestPushTokensRedacted",
           "dynamic": false,
@@ -28262,7 +28262,7 @@
         },
         {
           "id": "LEG-d1ee91dcb15f",
-          "line": 596,
+          "line": 601,
           "kind": "Test",
           "name": "TestActivityStatusReportsTheLink",
           "dynamic": false,
@@ -28270,7 +28270,7 @@
         },
         {
           "id": "LEG-32923ee8a0f4",
-          "line": 624,
+          "line": 629,
           "kind": "Test",
           "name": "TestARegisteredActivityIsHandedTheCurrentState",
           "dynamic": false,
@@ -28278,7 +28278,7 @@
         },
         {
           "id": "LEG-1868c3387c30",
-          "line": 645,
+          "line": 650,
           "kind": "Test",
           "name": "TestAReconnectedPhoneIsHandedTheCurrentState",
           "dynamic": false,
@@ -28286,7 +28286,7 @@
         },
         {
           "id": "LEG-a6e520a5bce0",
-          "line": 662,
+          "line": 667,
           "kind": "Test",
           "name": "TestADeadActivityTokenIsDropped",
           "dynamic": false,
@@ -28294,7 +28294,7 @@
         },
         {
           "id": "LEG-6f63a8e0b030",
-          "line": 673,
+          "line": 678,
           "kind": "Test",
           "name": "TestAnOrdinaryFailureKeepsTheToken",
           "dynamic": false,
@@ -28302,7 +28302,7 @@
         },
         {
           "id": "LEG-8d009deee7d0",
-          "line": 708,
+          "line": 713,
           "kind": "Test",
           "name": "TestAndroidRevokedTokenRetiredButTransientFailureRetained",
           "dynamic": false,
@@ -28318,11 +28318,20 @@
         },
         {
           "id": "LEG-7d75dda42b28",
-          "line": 728,
+          "line": 733,
           "kind": "Test",
           "name": "TestAndroidBadgeCarriesOwnerAndNoAPNsEnvironment",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-dab307a7f653",
+          "line": 744,
+          "kind": "reviewed-selector",
+          "name": "TestPushManagerRespectsNativeDshConsent",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CHH-004,CSW-004"
         }
       ]
     },
@@ -28846,7 +28855,7 @@
       ]
     },
     "internal/server/share_epoch_test.go": {
-      "sha256": "4df2a58984ab83df585dd7e9e65123cb6cee46886944eb1b3ad87d6c41e81a20",
+      "sha256": "a0849d8c0cd5afc27e33ed2025016e0a3720516ab2202bec2141d78834d35736",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -28889,6 +28898,15 @@
           "name": "TestShareCapabilityStaleAndRecovery",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-1d08ed03f6b4",
+          "line": 135,
+          "kind": "reviewed-selector",
+          "name": "TestPerLinkShareEpochIsolation",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CSW-002"
         }
       ]
     },
@@ -76348,10 +76366,19 @@
           "name": "TestOptionsBodyIncludesHeadlineAndPromptIDGuard",
           "dynamic": false,
           "layer": "L1",
-          "design": "LAN-004"
+          "design": "LAN-004,CSW-004"
+        },
+        {
+          "id": "MAP-f4aced342803",
+          "line": 106,
+          "kind": "reviewed-selector",
+          "name": "TestOptionsBodySkipsNonReplyableMultiSelectPicker",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "LAN-004,CSW-004"
         }
       ],
-      "sha256": "4bd60d2c8188db5fefb9062228d94611990ddd4e3c13d1a43c7a9cc91b790b8d"
+      "sha256": "c91206b0d9416c5df6d8646ad8364465ae13fcb687ebccb9b9d57952c24666a7"
     },
     "internal/server/push_overhaul_test.go": {
       "layer": "L1",
@@ -77194,6 +77221,38 @@
         }
       ],
       "sha256": "9a391ba2df08ce42eabaca4959650fe42c82a9bb60c1e975e6cbc64d61ad5566"
+    },
+    "internal/app/panes_focus_guard_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-073aa2b87a81",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestPanesUnwatchAndFocusSessionGuards",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CSW-003"
+        }
+      ],
+      "sha256": "a80079da79255ff3e35e6e540a9633c5da50d4663d1da4784c02ba99767ec8c8"
+    },
+    "internal/hqnudge/wake_identity_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-668432a74697",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestWakeAgentMatchesAndReceiptResolution",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CSW-001"
+        }
+      ],
+      "sha256": "1634d07ae52f9db401d8db521a35116bf518d62d08226dfe73de0ef713f67e67"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
