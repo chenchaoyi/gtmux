@@ -1,0 +1,58 @@
+{
+  "id": "core-runtime-and-archive-fixes",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity overnight audit owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve four localized Go runtime reliability fixes discovered in overnight audit: keep Codex folder-access trust dialog in WaitingOptions, widen usage tail reads over >1 MiB non-usage/base64 tails without zeroing Codex counters, bound macOS resource subprocesses + fix baseComm paths with spaces + eliminate duplicate Codex rollout scan in limits.Get, and harden HQ automatic snapshot allowlist & partial-write cleanup",
+    "notes": "Each fix is strictly scoped, backward-compatible, and paired with targeted L1 regression tests."
+  },
+  "cases": [
+    {
+      "id": "CRA-001",
+      "layer": "L1",
+      "description": "looksLikeStartupChooser excludes Codex folder-access trust dialog so WaitingOptions and ScreenWaitKind surface it as actionable waiting",
+      "setup": "Capture fixture showing Codex 'Folder access' / 'Trust this folder?' menu with 1. Yes / 2. No, plus a Claude default startup gate fixture.",
+      "action": "Evaluate WaitingOptions, ScreenWaitKind, and IsStartupGate against both fixtures.",
+      "expected": "Codex folder-access dialog returns actionable WaitingOptions (2 choices) while Claude's default startup gate remains excluded from WaitingOptions.",
+      "planned_files": [
+        "internal/prompt/codex_trust_waiting_test.go"
+      ]
+    },
+    {
+      "id": "CRA-002",
+      "layer": "L1",
+      "description": "usage tailMessages reads past >1 MiB single lines and >1 MiB non-usage tails without dropping context tokens or zeroing Codex cumulative totals",
+      "setup": "Synthetic Claude and Codex JSONL session logs containing a valid usage record followed by a >1.2 MiB base64/tool-output tail.",
+      "action": "Invoke usage.ForSession on both logs.",
+      "expected": "Both logs preserve live CtxTok/CtxFrac and Codex preserves cumulative OutTok/InTok instead of falling back to zeroed delta counters.",
+      "planned_files": [
+        "internal/usage/large_tail_test.go"
+      ]
+    },
+    {
+      "id": "CRA-003",
+      "layer": "L1",
+      "description": "resource baseComm preserves paths containing spaces and limits.Get avoids double-scanning Codex rollouts on cache misses",
+      "setup": "Unit tests for baseComm with macOS app paths containing spaces (e.g. '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --flag') and limits codex rollout probe counting.",
+      "action": "Invoke baseComm on space-bearing paths and verify single-pass Codex rollout evaluation.",
+      "expected": "baseComm extracts the clean executable basename without slicing mid-path, and limits evaluates Codex rollouts once per Get call.",
+      "planned_files": [
+        "internal/resource/basecomm_test.go",
+        "internal/limits/limits_single_scan_test.go"
+      ]
+    },
+    {
+      "id": "CRA-004",
+      "layer": "L1",
+      "description": "HQ automaticFile excludes unmanaged root clutter and .tgz/.tar archives, rejects >32 MiB relay exports cleanly, and snapshot write failures clean up uncommitted archives",
+      "setup": "Synthetic HQ root with managed files (AGENTS.md, notes/board.md, knowledge/x.md), unmanaged stray binary in root, .tgz archive under notes/, oversized relay JSON, and simulated receipt write failure.",
+      "action": "Evaluate automaticFile / selectArchive and snapshot cleanup behavior.",
+      "expected": "Managed HQ files are included; unmanaged root clutter and .tgz/.tar archives are excluded; partial snapshot file is cleaned up if receipt creation fails.",
+      "planned_files": [
+        "internal/hq/archive_hardening_test.go"
+      ]
+    }
+  ],
+  "seal": "247e2c90a20162fc3e9c933bd805a7bf4d2eba149ccb4fd41f28a628a7382086"
+}
