@@ -475,6 +475,7 @@ act.wake.pasted                serve, hook
 act.wake.receiver              serve, hook
 act.wake.refused               serve, hook
 act.wake.rejected              hq, relay, serve, hook
+act.wake.rescued               serve, hook
 act.wake.retry.scheduled       serve, hook
 act.wake.scheduled             hq, relay, serve, hook
 act.wake.started               serve

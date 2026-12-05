@@ -307,7 +307,8 @@ func drain(x io, pane string) {
 	if !agentUp(x, pane) {
 		return // held until the agent holds the pane (agentUp)
 	}
-	repairStranded(x, pane) // a stranded batch is finished BEFORE the draft-guard sees it
+	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
+	rescueStrandedLegacyAttempts(x, pane) // self-heal exact unsubmitted legacy drafts before boxEmpty blocks
 	if boxEmpty(x, pane) {
 		drainInto(x, pane)
 	}

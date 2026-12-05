@@ -8696,5 +8696,21 @@
     "selectors": [
       "RHT-002 wires adaptive radarTitleLayout sizing, wrapping, and middle ellipsis onto the machine title"
     ]
+  },
+  "internal/hqnudge/wake_legacy_hardening_test.go": {
+    "cases": [
+      "HWR-001",
+      "HWR-002",
+      "HWR-003",
+      "HWR-004",
+      "HWR-005"
+    ],
+    "selectors": [
+      "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
+      "TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt",
+      "TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue",
+      "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
+      "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry"
+    ]
   }
 }

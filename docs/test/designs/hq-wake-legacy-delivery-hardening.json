@@ -1,0 +1,68 @@
+{
+  "id": "hq-wake-legacy-delivery-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-05",
+    "decision": "Approve legacy terminal HQ wake delivery hardening: clean pre-paste release, bounded paste-render and post-Enter ack settle windows, busy-after-paste enter-repair parking, and bounded Enter-only rescue for stranded exact wake drafts",
+    "notes": "Fixes two observed production failure modes on terminal HQ panes (agy/claude/codex): (1) pre-paste guard races falsely parking never-pasted claims as .legacy-uncertain, and (2) zero-delay exactWakeDraft checks or transient busy/redraw flickers after paste skipping Enter and leaving an unedited wake draft stranded in the composer behind boxEmpty indefinitely. Preserves all safety invariants: never re-pastes, never submits user-edited text, never acts on a changed target or during RotationHandoff/busy/copy-mode, and persists bounded backoff state before every Enter."
+  },
+  "cases": [
+    {
+      "id": "HWR-001",
+      "layer": "L1",
+      "description": "Pre-paste guard failure returns claims to queue cleanly without parking .legacy-uncertain or incrementing failCount",
+      "setup": "Isolated wake queue on a legacy terminal HQ pane where the initial attemptLegacyWake guard passes, then busy or a live user draft appears before deliverPayload invokes paste.",
+      "action": "Run deliver while the pre-paste race trips, inspect queue/attempts/failCount, then clear the busy/draft condition and run drain.",
+      "expected": "Zero pastes and zero enters occur on the aborted attempt; the claim is returned to pending (.txt) with zero .legacy-uncertain entries, zero stray attempt records, and failCount == 0; the subsequent healthy drain delivers and confirms the wake once.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HWR-002",
+      "layer": "L1",
+      "description": "Bounded paste-render and post-Enter ack settle windows confirm delayed TUI renders on the first attempt",
+      "setup": "Isolated legacy terminal HQ fake where (a) bracketed paste takes 2-3 capture frames before appearing in the composer box, and (b) post-Enter submission clears the draft immediately while receipt/history confirmation becomes visible 1-2 frames later.",
+      "action": "Run deliver for each delayed TUI scenario and inspect pastes, enters, sent payloads, queue state, and failCount.",
+      "expected": "waitExactWakeDraft waits boundedly for the exact draft to render and verifies two agreeing frames before issuing Enter; waitAckConfirmed waits boundedly after Enter clears the draft; both scenarios confirm delivery cleanly in one attempt with pastes == 1, enters == 1, queued == 0, stuck == 0, legacyUncertain == 0, and failCount == 0.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HWR-003",
+      "layer": "L1",
+      "description": "Transient busy state right after paste parks the intact exact draft for Enter-only repair instead of abandoning to .legacy-uncertain",
+      "setup": "Isolated legacy terminal HQ fake where paste lands the exact wake payload in the composer and the pane immediately flips busy before Enter can be issued, with a second wake queued behind it.",
+      "action": "Run deliver while busy flips post-paste, confirm enter-repair waits while still busy, then clear busy and advance past enterRepairBackoff to run drain.",
+      "expected": "deliver parks the batch as .stuck with enter-repair (zero Enters while busy, zero .legacy-uncertain); draining while busy waits without abandoning; once idle, repairStranded sends Enter-only (pastes == 1), settles the batch, and the same drain flushes the queued second wake.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HWR-004",
+      "layer": "L1",
+      "description": "Stranded exact .legacy-uncertain wake draft (including exhausted fast repair or mid-paste crash orphan) self-heals via bounded Enter-only rescue and unblocks queued wakes",
+      "setup": "Isolated legacy terminal HQ fake holding (a) an unsubmitted exact wake batch parked as .legacy-uncertain after fast enter-repair exhaustion with additional wakes queued behind it, and (b) an aged orphan .sending claim plus attempt record left by a crash between paste and Enter with the exact draft in the composer.",
+      "action": "Advance fake time past the rescue backoff once the TUI accepts Enter and run drain.",
+      "expected": "rescueStrandedLegacyAttempts verifies the same verified target and two agreeing color frames of the exact draft, persists rescue state before Enter, sends Enter-only (no re-paste), settles the .legacy-uncertain batch, and immediately drains the queued wakes behind it.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HWR-005",
+      "layer": "L1",
+      "description": "Enter-only rescue strictly preserves safety guards and bounded retry limits",
+      "setup": "Isolated legacy terminal HQ fakes with stranded .legacy-uncertain attempts across five guard cases: user-edited draft (appended/prepended/replaced), changed target identity, empty composer after paste error, busy/copy-mode/RotationHandoff window, and a permanently swallowing TUI exceeding legacyRescueMaxAttempts.",
+      "action": "Advance time across rescue backoff windows and invoke drain repeatedly for each scenario, then supply a late receipt after exhaustion.",
+      "expected": "Zero Enters are ever sent on edited drafts, changed targets, empty boxes, or guarded windows; permanently swallowed rescues stop cleanly at legacyRescueMaxAttempts with persisted attempt state and zero re-pastes; a subsequent late receipt settles the original generation without pasting again.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    }
+  ],
+  "seal": "4e7469b68c6207ce59ee335cc2e05ef7b0c1f440384f116420b2c6ed7bf9fba3"
+}

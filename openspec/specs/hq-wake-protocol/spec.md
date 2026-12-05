@@ -247,9 +247,14 @@ The private archive uses two bounded segments. Recovering a retained receipt SHA
 reuse any exact delivery audit already in the journal. A confirmed
 wake SHALL NOT update workspace completion without the workspace's own evidence.
 The terminal route SHALL confirm the current HQ identity and safe composer before
-Paste, verify its exact draft over two frames, and issue Enter separately. A live user
-draft, busy turn, copy mode, unreadable composer, or unverified target SHALL hold
-automatic terminal input.
+Paste, wait boundedly for the exact pasted draft to render and verify it over two
+frames, issue Enter separately, and wait boundedly for confirmation once Enter clears
+the composer. A live user draft, busy turn, copy mode, unreadable composer, or
+unverified target SHALL hold automatic terminal input; when that pre-paste guard
+trips before Paste is invoked, the claimed entries SHALL return to the pending queue
+rather than parking as unknown submission. If Paste succeeds and the same verified
+target holds the exact unedited draft while a transient busy state prevents immediate
+Enter, the batch SHALL park for Enter-only repair rather than abandoning the draft.
 
 A restart, transport error, or absent confirmation SHALL preserve the original intake
 evidence without re-pasting or classifying the result as delivery or discard. A late
@@ -303,8 +308,13 @@ submission each remain visible to independent diagnostics.
   (no submit event; the identifier sits in the draft region)
 - **THEN** after backoff the drain can send Enter alone if the same target and exact
   draft still match in two frames. The intent is persisted before Enter. Up to two
-  repair Enters are allowed for a demonstrably intact draft. A changed draft, target,
-  or unknown submission is preserved for receipt and never pasted again.
+  fast repair Enters are allowed for a demonstrably intact draft; if a parked legacy
+  uncertain attempt (from exhausted fast repair, transient redraw, or a crash between
+  Paste and Enter) still leaves its exact unedited draft stranded in the same verified
+  target's composer, a later drain MAY perform up to four additional backed-off
+  Enter-only rescues (persisting the rescue count before Enter) so the channel does
+  not deadlock behind its own paste. A changed draft, target, or unknown submission
+  with no intact exact draft is preserved for receipt and never pasted again.
 
 #### Scenario: An unedited stranded batch is repaired at any width
 
