@@ -803,7 +803,7 @@ func optionsBody(pane string, paneText func(string) (string, bool)) (string, int
 		return "", 0
 	}
 	opts := prompt.ParseOptions(text)
-	if len(opts) == 0 {
+	if !prompt.OptionsReplyable(opts) {
 		return "", 0
 	}
 	parts := make([]string, 0, len(opts)+1)

@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1685 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1687 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4157 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2920 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4161 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2921 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -286,6 +286,10 @@
 | CRA-002 | Both logs preserve live CtxTok/CtxFrac and Codex preserves cumulative OutTok/InTok instead of falling back to zeroed delta counters. |
 | CRA-003 | baseComm extracts the clean executable basename without slicing mid-path, and limits evaluates Codex rollouts once per Get call. |
 | CRA-004 | Managed HQ files are included; unmanaged root clutter and .tgz/.tar archives are excluded; partial snapshot file is cleaned up if receipt creation fails. |
+| CSW-001 | Claude semver and runtime-wrapped live agents resolve to their canonical driver key so Layer-2 receipts and wake delivery succeed; bare shells and unrelated commands never match. |
+| CSW-002 | Link B works on %2 while Link A stays stale across both operations; Link C with omitted lists does not inherit stale global %1 grants. |
+| CSW-003 | paneWatch returns exit code 2 without deleting sentinel; strict %N accepts '%42' and rejects '%0./../x'; missing session fails cleanly with non-zero exit. |
+| CSW-004 | Native dsh push is delivered instead of dropped by hardcoded codex Get(); optionsBody returns ('', 0) for non-replyable pickers. |
 | DCC-004 | swift test and swift build -c release succeed with zero references to removed helpers and full retention of knowledge axes, screenshot editor lifecycle, and restore-guard assertions. |
 | DCC-005 | npm run check (tsc --noEmit, eslint ., jest --ci) and ./scripts/check-design.sh pass cleanly with zero dangling imports or broken style/i18n/icon references. |
 | DCC-001 | Zero *.test.cjs files exist in webFS, GET /app.js returns 200, and GET /app.test.cjs returns 404. |

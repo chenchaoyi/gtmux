@@ -902,19 +902,19 @@ func (p *PushManager) dispatch(a Alert) {
 	if !p.alertStillCurrent(a) {
 		return
 	}
+	agentKey := canonicalAgentKey(a.Agent)
 	// Recheck immediately before delivery: a queued alert must respect revocation.
 	if a.Client == "chatgpt_desktop" || a.Client == "unconfirmed" {
 		if !sessionpolicy.ValidHome(a.HomeID) {
 			return
 		}
-		v := sessionpolicy.Get(a.SessionID)
+		v := sessionpolicy.GetFor(agentKey, a.SessionID)
 		if !v.HQ || !v.Notify {
 			return
 		}
 	}
 	title, body, opts := p.copy(a)
 	serverID := p.effectiveServerID()
-	agentKey := canonicalAgentKey(a.Agent)
 	promptID := a.PromptID
 	if promptID == "" && a.Kind == "waiting" && a.Pane != "" {
 		cleanBody := ""

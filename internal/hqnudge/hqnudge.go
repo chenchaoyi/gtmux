@@ -43,6 +43,7 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
+	"github.com/chenchaoyi/gtmux/internal/codexterminal"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/driver"
@@ -163,12 +164,22 @@ var prod = io{
 	nowNano:     func() int64 { return time.Now().UnixNano() },
 	inMode:      tmux.InMode,
 	receipt: func(pane, needle string, since int64) driver.Verdict {
-		agent := strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
-		if _, ok := resume.CodexFrontendForPane(pane); ok {
-			agent = "codex"
-		} else if a, ok := agentclient.ForPane(pane); ok && a.Agent != "" {
-			agent = a.Agent
+		_, hasCodex := resume.CodexFrontendForPane(pane)
+		nativeAgent := ""
+		if a, ok := agentclient.ForPane(pane); ok {
+			nativeAgent = a.Agent
 		}
+		fg := strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
+		liveAgent := ""
+		if loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}"); loc != "" {
+			if r, ok := resume.LoadLive(loc); ok {
+				liveAgent = r.Agent
+			}
+		}
+		agent := resolveReceiptAgent(fg, liveAgent, hasCodex, nativeAgent,
+			func() bool { _, ok := codexterminal.ForegroundClaude(pane, 0); return ok },
+			func() bool { _, ok := codexterminal.ForegroundAgy(pane, 0); return ok },
+		)
 		d := driver.For(agent)
 		if d.Receipt == nil {
 			return driver.NoEvidence

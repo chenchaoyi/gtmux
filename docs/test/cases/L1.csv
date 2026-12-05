@@ -410,6 +410,7 @@ LEG-8601b7c69e7e,L1,Go core / CLI / server,internal/app/paneids_test.go,319,subt
 LEG-5eb80b001d7b,L1,Go core / CLI / server,internal/app/paneids_test.go,391,Test,TestShellRCIsTheFileALoginShellReads,False,legacy-not-retrospectively-reviewed
 LEG-1025e96d7d42,L1,Go core / CLI / server,internal/app/paneids_test.go,432,Test,TestOutdatedSnippetIsNotMistakenForCurrent,False,legacy-not-retrospectively-reviewed
 LEG-57a9af9abe9e,L1,Go core / CLI / server,internal/app/paneids_test.go,466,Test,TestTmuxAtLeastToleratesTmuxVersionStrings,False,legacy-not-retrospectively-reviewed
+MAP-073aa2b87a81,L1,go:internal,internal/app/panes_focus_guard_test.go,12,reviewed-selector,TestPanesUnwatchAndFocusSessionGuards,False,CSW-003
 LEG-e74a5cb0ba7f,L1,Go core / CLI / server,internal/app/panes_hq_test.go,9,Test,TestPaneTreeMarksOnlyVerifiedHQ,False,legacy-not-retrospectively-reviewed
 LEG-99051be6780b,L1,Go core / CLI / server,internal/app/participantprofile_test.go,10,Test,TestParticipantProfileBindsHistoricalExternalConversation,False,legacy-not-retrospectively-reviewed
 LEG-78edea1b6214,L1,Go core / CLI / server,internal/app/participantprofile_test.go,45,Test,TestProfileTurnIntervalRejectsAmbiguity,False,legacy-not-retrospectively-reviewed
@@ -421,7 +422,8 @@ LEG-f3542ee21c1a,L1,Go core / CLI / server,internal/app/plainsend_test.go,61,Tes
 LEG-0ac309ef0587,L1,Go core / CLI / server,internal/app/plainsend_test.go,73,Test,TestKeystrokeTextShapes,False,legacy-not-retrospectively-reviewed
 LEG-ad07d1ebb5d9,L1,Go core / CLI / server,internal/app/profile_hooks_test.go,13,Test,TestProfileVersionProbeUsesBoundedKnownCLIOutput,False,legacy-not-retrospectively-reviewed
 LEG-7ffbf8810e09,L1,Go core / CLI / server,internal/app/profile_hooks_test.go,36,Test,TestProfileHookVersionGatesAndDowngrade,False,legacy-not-retrospectively-reviewed
-MAP-912d30202429,L1,go:internal,internal/app/push_overhaul_test.go,14,reviewed-selector,TestOptionsBodyIncludesHeadlineAndPromptIDGuard,False,LAN-004
+MAP-912d30202429,L1,go:internal,internal/app/push_overhaul_test.go,14,reviewed-selector,TestOptionsBodyIncludesHeadlineAndPromptIDGuard,False,"LAN-004,CSW-004"
+MAP-f4aced342803,L1,go:internal,internal/app/push_overhaul_test.go,106,reviewed-selector,TestOptionsBodySkipsNonReplyableMultiSelectPicker,False,"LAN-004,CSW-004"
 LEG-547b8c8f8228,L1,Go core / CLI / server,internal/app/qr_test.go,14,Test,TestPrintBrandQR,False,legacy-not-retrospectively-reviewed
 LEG-86e6bee05f51,L1,Go core / CLI / server,internal/app/qr_test.go,52,Test,TestTerminalQRUsesSmallerEC,False,legacy-not-retrospectively-reviewed
 LEG-0d2356e0742e,L1,Go core / CLI / server,internal/app/qr_test.go,69,Test,TestBuildGridEvenRows,False,legacy-not-retrospectively-reviewed
@@ -1676,6 +1678,7 @@ LEG-0fe4e8035179,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1401
 LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-f3b3ea5388b6,L1,go:internal,internal/hqnudge/stale_collapse_test.go,16,reviewed-selector,TestCollapseStaleOnStartAuditsAndPreservesProtected,False,HCA-004
 MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test.go,12,reviewed-selector,TestGSS012StorageLayoutKeepsNativeWakeEvidence,False,GSS-012
+MAP-668432a74697,L1,go:internal,internal/hqnudge/wake_identity_test.go,5,reviewed-selector,TestWakeAgentMatchesAndReceiptResolution,False,CSW-001
 MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,15,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
 MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,67,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
 MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,132,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
@@ -2351,6 +2354,7 @@ MAP-3d678d3ceae3,L1,go:internal,internal/server/preview_test.go,540,reviewed-sel
 MAP-4837682697c5,L1,go:internal,internal/server/push_overhaul_test.go,26,reviewed-selector,TestLiveActivityWaiterSortingAndHeadlineAlignment,False,"LAN-002,LAN-003"
 MAP-86fd10e974d7,L1,go:internal,internal/server/push_overhaul_test.go,77,reviewed-selector,TestLiveActivityLifecycleSerializationAndEnd,False,"LAN-002,LAN-003"
 MAP-5f2ee8dc7afb,L1,go:internal,internal/server/push_overhaul_test.go,228,reviewed-selector,TestNotificationsIsolationBadgeDismissRenudgeAndError,False,"LAN-002,LAN-003"
+MAP-1d08ed03f6b4,L1,Go core / CLI / server,internal/server/share_epoch_test.go,135,reviewed-selector,TestPerLinkShareEpochIsolation,False,CSW-002
 MAP-58ebad908f81,L1,Browser,internal/server/web/app.test.cjs,1342,reviewed-selector,"live preview keeps up to 2,000 captured rows and removes terminal control sequences",False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002,PCS-005,WMU-001"
 MAP-64dc4ed231c5,L1,Browser,internal/server/web/app.test.cjs,1642,reviewed-selector,CBT-003 syncChatLive shows and retains amber background task strip for idle+bg and working+bg and removes when cleared,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002,PCS-005,WMU-001"
 MAP-0a95c0696f93,L1,Browser,internal/server/web/app.test.cjs,1695,reviewed-selector,SPP-001 Web desktop composer exposes quick tools and Diff preserves expanded paths and wrap across polls,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002,PCS-005,WMU-001"

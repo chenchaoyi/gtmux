@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,6 +13,10 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
+
+// strictPaneIDRe matches an exact tmux pane id (%<digits>) so watched-pane
+// filenames under state.WatchedPath cannot carry dot or path-traversal suffixes.
+var strictPaneIDRe = regexp.MustCompile(`^%[0-9]+$`)
 
 // cmdPanes implements `gtmux panes [--json]` — the pane-browser producer
 // (tiered-pane-control): EVERY tmux pane, not just coding agents, so a sessions/panes
@@ -145,7 +150,7 @@ func winLess(a, b string) bool {
 
 // paneWatch promotes (`watch`) or demotes (`unwatch`) a plain pane on the radar.
 func paneWatch(verb, target string) int {
-	if !paneIDRe.MatchString(target) {
+	if !strictPaneIDRe.MatchString(target) {
 		i18n.Sae("usage: gtmux panes "+verb+" <pane-id>", "用法：gtmux panes "+verb+" <pane-id>")
 		return 2
 	}

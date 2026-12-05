@@ -131,3 +131,55 @@ func TestShareCapabilityStaleAndRecovery(t *testing.T) {
 		}
 	}
 }
+
+// TestPerLinkShareEpochIsolation verifies CSW-002: minting a new share link or
+// editing only expiry on a stale link never un-stales older pre-restart links,
+// and minting with omitted lists never copies stale global pane IDs.
+func TestPerLinkShareEpochIsolation(t *testing.T) {
+	h, _, _, share := scopeServer(t)
+	epoch := "first-tmux"
+	share.SetEpochSource(func() string { return epoch })
+	share.StampEpoch()
+	// Seed global default template with %1 before restart.
+	if rr := post(t, h, "/api/share/config", testToken, `{"enabled":true,"view_panes":["%1"],"panes":["%1"]}`); rr.Code != http.StatusOK {
+		t.Fatalf("seed global config = %d %s", rr.Code, rr.Body.String())
+	}
+
+	mint := func(body string) (id, tok string) {
+		t.Helper()
+		rr := post(t, h, "/api/share/new", testToken, body)
+		var out struct{ ID, Token string }
+		if rr.Code != http.StatusOK || json.Unmarshal(rr.Body.Bytes(), &out) != nil || out.ID == "" {
+			t.Fatalf("mint(%s) = %d %s", body, rr.Code, rr.Body.String())
+		}
+		return out.ID, out.Token
+	}
+
+	idA, tokA := mint(`{"label":"link-a","view":["%1"],"input":["%1"]}`)
+
+	// tmux restarts -> Link A becomes stale.
+	epoch = "next-tmux"
+
+	// Minting Link B on %2 must work for Link B without un-staling Link A.
+	_, tokB := mint(`{"label":"link-b","view":["%2"],"input":["%2"]}`)
+	if rr := do(t, h, http.MethodGet, "/api/pane?id=%252", tokB); rr.Code != http.StatusOK {
+		t.Fatalf("fresh Link B on %%2 = %d, want 200", rr.Code)
+	}
+	if rr := do(t, h, http.MethodGet, "/api/pane?id=%251", tokA); rr.Code != http.StatusForbidden {
+		t.Fatalf("stale Link A on %%1 after minting Link B = %d, want 403", rr.Code)
+	}
+
+	// Editing ONLY expiry on Link A must NOT un-stale Link A.
+	if rr := post(t, h, "/api/share/set", testToken, `{"id":"`+idA+`","expiresInSec":3600}`); rr.Code != http.StatusOK {
+		t.Fatalf("expiry edit on Link A = %d %s", rr.Code, rr.Body.String())
+	}
+	if rr := do(t, h, http.MethodGet, "/api/pane?id=%251", tokA); rr.Code != http.StatusForbidden {
+		t.Fatalf("stale Link A on %%1 after expiry-only edit = %d, want 403", rr.Code)
+	}
+
+	// Minting Link C with omitted lists while global state is stale must NOT inherit %1.
+	_, tokC := mint(`{"label":"link-c"}`)
+	if rr := do(t, h, http.MethodGet, "/api/pane?id=%251", tokC); rr.Code != http.StatusForbidden {
+		t.Fatalf("Link C with omitted lists must not inherit stale global %%1, got %d", rr.Code)
+	}
+}

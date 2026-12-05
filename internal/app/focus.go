@@ -175,6 +175,10 @@ func focus(args []string) (int, []any) {
 		i18n.Sae("could not resolve a session", "无法解析 session")
 		return 1, []any{"stage", "session-resolve"}
 	}
+	if tmux.Bin == "" || !tmux.OK("has-session", "-t", "="+target) {
+		i18n.Sae("Session '"+target+"' no longer exists", "session '"+target+"' 已不存在")
+		return 1, []any{"stage", "session-missing", "session", target}
+	}
 
 	// Resolve the terminal hosting THIS session, so focus lands on the right app
 	// when sessions span multiple terminals (Ghostty + iTerm2). Active() would pick

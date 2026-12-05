@@ -102,3 +102,28 @@ func TestOptionsBodyIncludesHeadlineAndPromptIDGuard(t *testing.T) {
 		t.Fatalf("expected OK status when Push-to-Start is ready with 0 failures, got %+v", chkPTS)
 	}
 }
+
+func TestOptionsBodySkipsNonReplyableMultiSelectPicker(t *testing.T) {
+	multiSelect := strings.Join([]string{
+		"Select tools to enable:",
+		"  ❯ 1. [ ] Read files",
+		"    2. [x] Run tests",
+		"    3. [ ] Edit code",
+	}, "\n")
+	opts := prompt.ParseOptions(multiSelect)
+	if len(opts) == 0 {
+		t.Fatalf("expected fixture to parse options, got 0")
+	}
+	if prompt.OptionsReplyable(opts) {
+		t.Fatalf("expected multi-select fixture to be non-replyable")
+	}
+	body, n := optionsBody("%9", func(pane string) (string, bool) {
+		if pane == "%9" {
+			return multiSelect, true
+		}
+		return "", false
+	})
+	if body != "" || n != 0 {
+		t.Fatalf("optionsBody on non-replyable picker = (%q, %d), want (\"\", 0)", body, n)
+	}
+}
