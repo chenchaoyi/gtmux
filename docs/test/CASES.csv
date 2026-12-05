@@ -2237,6 +2237,7 @@ MAP-909375e317dd,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,
 MAP-10606a0f2e3f,L2,reviewed implementation,internal/hqnudge/native_recovery_test.go,113,reviewed-selector,TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer,False,"HWA-011,HRW-009,HRW-010"
 LEG-9bd5cd8afd4f,G,Go core / CLI / server,internal/hqnudge/native_test.go,10,Test,TestNativeWakeAcceptanceAndUncertaintyNeverPasteOrReplay,False,legacy-not-retrospectively-reviewed
 LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-d39036ab3d24,L2,go:internal,internal/hqnudge/pbt_test.go,152,reviewed-selector,TestPBT011_HQNudgeQueueAndRecoveryStateMachine,False,PBT-011
 MAP-ac1ffa61f5b2,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,13,reviewed-selector,TestHWA003IncomingStandingWakeCannotEvictDecisions,False,"HWA-003,HWA-004"
 MAP-392ca77cfaeb,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,38,reviewed-selector,TestHWA004ConflictNeedsCleanScanAndPositiveReceipt,False,"HWA-003,HWA-004"
 MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,15,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002,HWL-001"
@@ -2321,6 +2322,7 @@ LEG-23cbb583ea0b,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,383,Te
 LEG-0cb73707cdbd,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,394,Test,TestGradePaintIsOptIn,False,legacy-not-retrospectively-reviewed
 LEG-d62367354239,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,414,Test,TestGradeOfSeverity,False,legacy-not-retrospectively-reviewed
 LEG-5fd3296f527b,L1,Go core / CLI / server,internal/hqwake/pasted_test.go,8,Test,TestBatchIDSurvivesClaudesPastedContentWrapper,False,legacy-not-retrospectively-reviewed
+MAP-dba7a99c1770,L2,go:internal,internal/hqwake/pbt_test.go,79,reviewed-selector,TestPBT012_WatermarkMonotonicityAndSkipAheadRefusal,False,PBT-012
 LEG-dc57f44d25e7,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,7,Test,TestWatermark,False,legacy-not-retrospectively-reviewed
 LEG-16bf780da221,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,41,Test,TestConsumeReadRequiresContiguity,False,legacy-not-retrospectively-reviewed
 LEG-97b3ed8b57ae,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,64,Test,TestUnreadIsStandingPriority,False,legacy-not-retrospectively-reviewed
@@ -2761,8 +2763,8 @@ LEG-d19606c0da2b,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,
 LEG-dbd3eed82f2a,L1,Go core / CLI / server,internal/prompt/dsh_test.go,5,Test,TestDSHCompactComposerReadiness,False,legacy-not-retrospectively-reviewed
 MAP-44bf0280e6d4,L2,reviewed implementation,internal/prompt/hardening_test.go,5,reviewed-selector,TestCHH008_BootBannerDisplayLabelAndAllStartupChoosers,False,CHH-008
 MAP-376d3fd24b32,L1,go:internal,internal/prompt/pbt_test.go,11,reviewed-selector,TestPBT002_PromptParserAndHistoryIsolation,False,PBT-002
-MAP-33ea7fa78f2e,L1,go:internal,internal/prompt/pbt_test.go,84,reviewed-selector,FuzzParseOptions,False,PBT-002
-MAP-65bfaae2f67c,L1,go:internal,internal/prompt/pbt_test.go,106,reviewed-selector,FuzzIsStartupGate,False,PBT-002
+MAP-33ea7fa78f2e,L1,go:internal,internal/prompt/pbt_test.go,89,reviewed-selector,FuzzParseOptions,False,PBT-002
+MAP-65bfaae2f67c,L1,go:internal,internal/prompt/pbt_test.go,111,reviewed-selector,FuzzIsStartupGate,False,PBT-002
 MAP-c381a2b0e2db,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,10,reviewed-selector,TestWTR004CurrentFolderAccessBlocksReadiness,False,WTR-004
 MAP-ecbb737dd817,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,20,reviewed-selector,TestWTR004ReportsAndSettledComposersAreNotConsent,False,WTR-004
 LEG-2cbd2d6fc712,L1,Go core / CLI / server,internal/prompt/prompt_codex_test.go,101,Test,TestCodexStartupGates_RealFrames,False,legacy-not-retrospectively-reviewed
@@ -2956,7 +2958,7 @@ LEG-996496857617,L1,Go core / CLI / server,internal/radar/profiles_registry_test
 LEG-8a4e7c7f2786,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,12,Test,TestServeSnapshotSharesWorkAndDoesNotExposeMutableStorage,False,legacy-not-retrospectively-reviewed
 LEG-401ff527feec,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,54,Test,TestServeSnapshotDoesNotCrossProfileHomes,False,legacy-not-retrospectively-reviewed
 LEG-4497bf595ac4,L1,Go core / CLI / server,internal/radar/stuck_test.go,5,Test,TestClassifyStuck,False,legacy-not-retrospectively-reviewed
-LEG-5e81f8e4bf9a,L1,Go core / CLI / server,internal/radar/stuck_test.go,39,Test,TestClassifyStuck_QuotedGatePhraseInScrollback,False,legacy-not-retrospectively-reviewed
+LEG-5e81f8e4bf9a,L1,Go core / CLI / server,internal/radar/stuck_test.go,41,Test,TestClassifyStuck_QuotedGatePhraseInScrollback,False,legacy-not-retrospectively-reviewed
 LEG-fda65dc84586,L1,Go core / CLI / server,internal/radar/stuckpicker_test.go,24,Test,TestClassifyStuck_ResumeMenuIsNotADraft,False,legacy-not-retrospectively-reviewed
 LEG-42285f33950b,L1,Go core / CLI / server,internal/radar/stuckpicker_test.go,37,Test,TestClassifyStuck_ResumeMenuIsNotAStartupGateEither,False,legacy-not-retrospectively-reviewed
 LEG-abc3740db9b5,L1,Go core / CLI / server,internal/radar/stuckpicker_test.go,46,Test,TestClassifyStuck_ResumeWordingInScrollbackIsNotAMenu,False,legacy-not-retrospectively-reviewed
@@ -3436,6 +3438,7 @@ LEG-ed3dce1bdc2b,L2,Go core / CLI / server,internal/server/share_epoch_test.go,4
 LEG-3d5505233d72,L2,Go core / CLI / server,internal/server/share_epoch_test.go,55,Test,TestGrantsNotStaleWithoutATmuxIdentity,False,legacy-not-retrospectively-reviewed
 LEG-9f69c762706a,L2,Go core / CLI / server,internal/server/share_epoch_test.go,68,Test,TestGuestRadarIsEmptyWhenGrantsAreStale,False,legacy-not-retrospectively-reviewed
 LEG-a91c0b0e0e02,L2,Go core / CLI / server,internal/server/share_epoch_test.go,81,Test,TestShareCapabilityStaleAndRecovery,False,legacy-not-retrospectively-reviewed
+MAP-65538b032e78,L2,go:internal,internal/server/share_pbt_test.go,174,reviewed-selector,TestPBT013_SharePermissionLatticeAndEpochStateMachine,False,PBT-013
 LEG-da325092cba0,L2,Go core / CLI / server,internal/server/share_scope_test.go,36,Test,TestPerLinkScopes_Isolation,False,legacy-not-retrospectively-reviewed
 LEG-fc12a7d1647a,L2,Go core / CLI / server,internal/server/share_scope_test.go,65,Test,TestShareCapability_PerLink,False,legacy-not-retrospectively-reviewed
 LEG-4c5a30d76994,L2,Go core / CLI / server,internal/server/share_scope_test.go,83,Test,TestGuestExpiry,False,legacy-not-retrospectively-reviewed
@@ -4035,6 +4038,7 @@ LEG-2785cc83ebaf,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,52
 LEG-7f341641b101,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,61,Test,TestEvidenceOnlyEverRises,False,legacy-not-retrospectively-reviewed
 LEG-7f4b73c0dd3d,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,72,Test,TestNoModelNameIsNotEvidence,False,legacy-not-retrospectively-reviewed
 LEG-3a90c7df4ac0,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,88,Test,TestBackfillReadsTheHistoryOnce,False,legacy-not-retrospectively-reviewed
+MAP-d2a58cac08c3,L1,go:internal,internal/usage/pbt_test.go,14,reviewed-selector,TestPBT014_DailyLedgerIncrementalConservation,False,PBT-014
 LEG-9d4ea7559def,L1,Go core / CLI / server,internal/usage/privateio_test.go,12,Test,TestDailyWriterIsLocallyPrivate,False,legacy-not-retrospectively-reviewed
 LEG-764b4fed821a,L1,Go core / CLI / server,internal/usage/scoped_test.go,12,Test,TestScopedAccountingKeepsBaseRolloutIdentityAndReadsAppends,False,legacy-not-retrospectively-reviewed
 LEG-f6d715e08826,L1,Go core / CLI / server,internal/usage/usage_test.go,31,Test,TestPersistentCounterKeysIncludeAgent,False,legacy-not-retrospectively-reviewed

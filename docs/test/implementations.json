@@ -8581,5 +8581,46 @@
     "selectors": [
       "PBT-010 parseAnsi strips escape sequences while preserving printable text and summarizeActivityTally bounds Live Activity payload sizes"
     ]
+  },
+  "internal/hqnudge/pbt_test.go": {
+    "cases": [
+      "PBT-011"
+    ],
+    "selectors": [
+      "TestPBT011_HQNudgeQueueAndRecoveryStateMachine"
+    ]
+  },
+  "internal/hqwake/pbt_test.go": {
+    "cases": [
+      "PBT-012"
+    ],
+    "selectors": [
+      "TestPBT012_WatermarkMonotonicityAndSkipAheadRefusal"
+    ]
+  },
+  "internal/server/share_pbt_test.go": {
+    "cases": [
+      "PBT-013"
+    ],
+    "selectors": [
+      "TestPBT013_SharePermissionLatticeAndEpochStateMachine"
+    ]
+  },
+  "internal/usage/pbt_test.go": {
+    "cases": [
+      "PBT-014"
+    ],
+    "selectors": [
+      "TestPBT014_DailyLedgerIncrementalConservation"
+    ]
+  },
+  "internal/radar/stuck_test.go": {
+    "cases": [
+      "PBT-002"
+    ],
+    "selectors": [
+      "TestClassifyStuck",
+      "TestClassifyStuck_QuotedGatePhraseInScrollback"
+    ]
   }
 }

@@ -418,6 +418,7 @@ MAP-591f185108a2,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,
 MAP-130f71c491d4,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,170,reviewed-selector,TestHRW015AnchorBudgetHoldsBeforeJournalOrInput,False,HRW-015
 MAP-909375e317dd,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,217,reviewed-selector,TestHRW015UncertainRestartRequiresItsRetainedAnchor,False,HRW-015
 MAP-10606a0f2e3f,L2,reviewed implementation,internal/hqnudge/native_recovery_test.go,113,reviewed-selector,TestHRW010BusyReturnPreservesDelayedNewestKeyedProducer,False,"HWA-011,HRW-009,HRW-010"
+MAP-d39036ab3d24,L2,go:internal,internal/hqnudge/pbt_test.go,152,reviewed-selector,TestPBT011_HQNudgeQueueAndRecoveryStateMachine,False,PBT-011
 MAP-ac1ffa61f5b2,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,13,reviewed-selector,TestHWA003IncomingStandingWakeCannotEvictDecisions,False,"HWA-003,HWA-004"
 MAP-392ca77cfaeb,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,38,reviewed-selector,TestHWA004ConflictNeedsCleanScanAndPositiveReceipt,False,"HWA-003,HWA-004"
 MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,15,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002,HWL-001"
@@ -456,6 +457,7 @@ MAP-5a37fd2ce65b,L2,reviewed implementation,internal/hqnudge/wake_storage_review
 MAP-aac3046273e3,L2,reviewed implementation,internal/hqnudge/workspace_successor_witness_test.go,18,reviewed-selector,TestHSW001HSW002ObserveWorkspaceSuccessorReceipt,False,"HSW-001,HSW-002"
 MAP-24220c5c1e3e,L2,reviewed implementation,internal/hqwake/hardening_test.go,11,reviewed-selector,TestCHH002_ConsumedDistinguishesMissingFromCorruptAndSerializesConsume,False,CHH-002
 MAP-71be234af5df,L2,reviewed implementation,internal/hqwake/hardening_test.go,45,reviewed-selector,TestCHH002_ConcurrentAddOutcomeAndConsumeTickLoseZeroOutcomes,False,CHH-002
+MAP-dba7a99c1770,L2,go:internal,internal/hqwake/pbt_test.go,79,reviewed-selector,TestPBT012_WatermarkMonotonicityAndSkipAheadRefusal,False,PBT-012
 MAP-b11d9203eec1,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,15,reviewed-selector,TestWorkspaceSnapshotOver32MiBPreservesHistory,False,"WSC-001,WSC-002"
 MAP-a3d22594e4e9,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,56,reviewed-selector,TestWorkspaceSnapshotCapacityBoundary,False,"WSC-001,WSC-002"
 MAP-513a9f37d300,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,79,reviewed-selector,TestWorkspaceSnapshotCapacityFailuresPreserveSavedBytes,False,"WSC-001,WSC-002"
@@ -897,6 +899,7 @@ LEG-ed3dce1bdc2b,L2,Go core / CLI / server,internal/server/share_epoch_test.go,4
 LEG-3d5505233d72,L2,Go core / CLI / server,internal/server/share_epoch_test.go,55,Test,TestGrantsNotStaleWithoutATmuxIdentity,False,legacy-not-retrospectively-reviewed
 LEG-9f69c762706a,L2,Go core / CLI / server,internal/server/share_epoch_test.go,68,Test,TestGuestRadarIsEmptyWhenGrantsAreStale,False,legacy-not-retrospectively-reviewed
 LEG-a91c0b0e0e02,L2,Go core / CLI / server,internal/server/share_epoch_test.go,81,Test,TestShareCapabilityStaleAndRecovery,False,legacy-not-retrospectively-reviewed
+MAP-65538b032e78,L2,go:internal,internal/server/share_pbt_test.go,174,reviewed-selector,TestPBT013_SharePermissionLatticeAndEpochStateMachine,False,PBT-013
 LEG-da325092cba0,L2,Go core / CLI / server,internal/server/share_scope_test.go,36,Test,TestPerLinkScopes_Isolation,False,legacy-not-retrospectively-reviewed
 LEG-fc12a7d1647a,L2,Go core / CLI / server,internal/server/share_scope_test.go,65,Test,TestShareCapability_PerLink,False,legacy-not-retrospectively-reviewed
 LEG-4c5a30d76994,L2,Go core / CLI / server,internal/server/share_scope_test.go,83,Test,TestGuestExpiry,False,legacy-not-retrospectively-reviewed

@@ -27,13 +27,10 @@ func TestPBT001_DispatchDraftWrapAndFaintInvariants(t *testing.T) {
 				rapid.StringOfN(rapid.RuneFrom([]rune(alphabet)), 1, 16, 16),
 				1, 12,
 			).Draw(rt, "parts")
-			// Real wake/dispatch payloads end with non-chrome content (e.g. a batch #id
-			// or prompt text). A bare prompt marker (❯/›/>) sitting alone on the very
-			// last wrapped row is intentionally stripped and trimmed away as an empty
-			// trailing box row; keeping a non-chrome terminator lets chrome glyphs
-			// land freely on any interior row edge (including blank middle rows).
-			tail := rapid.StringOfN(rapid.RuneFrom([]rune("abcdefghijklmnopqrstuvwxyz0123456789")), 1, 8, 8).Draw(rt, "tail")
-			payload := strings.Join(parts, " ") + " " + tail
+			// With stripBoxChrome preserving continuation-row prompt glyphs, any
+			// payload — even one ending in a bare ❯/›/>/│/┃ that wraps onto its own
+			// last row — must round-trip cleanly across all widths W=20..240.
+			payload := strings.Join(parts, " ")
 			if withoutSpace(payload) == "" {
 				return
 			}

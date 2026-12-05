@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1662 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1666 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4111 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2914 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4112 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2917 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -842,16 +842,20 @@
 | PBI-004 | chatScope changes when agent changes; stale Claude turns and ETag are cleared immediately so Antigravity never renders Claude history. |
 | PBI-005 | Pending prompt cleanup effect depends on chatIdentity rather than only pane_id, and association 409 clears etagRef.current. |
 | PCP-001 | No historical fact request without a message timestamp and no false assertion that metadata was read and empty. Current process read is on demand and must match exact source SID and explicit source agent (historical profile agent when actually available, otherwise recorded turn.agent); unknown source identity cannot borrow radar agent or cause futile retry. Current model/tier never fills message facts. Correct same-source chain displays/copies; wrong or rotated source cannot display/copy and has actionable explanation. Retry visibly enters loading, requests once, times out in 15s including uncooperative body/transport, ignores late answers and can recover. UI uses a44pt accessible retry with visible busy status and the shared three-pane loading mark; reduced motion is static; no service, binding, auth or send writes. |
-| PBT-001 | Unmodified wrapped payloads satisfy DraftIsExactly==true across all widths 20..240; mutated drafts return DraftIsExactly==false; SGR-2 faint ghost text yields empty draft while normal user input is preserved. |
-| PBT-002 | Zero panics; ParseOptions returns contiguous 1..N indices with no residual ESC sequences; PromptHeadline <= 120 runes; numbered lists or trust strings buried in scrollback above a clean composer box never trigger false positives. |
+| PBT-001 | Unmodified wrapped payloads (including payloads ending in bare ❯/›/>/│/┃ wrapped onto the final row inside a box) satisfy DraftIsExactly==true across all widths 20..240; mutated drafts return DraftIsExactly==false; SGR-2 faint ghost text yields empty draft while normal user input is preserved. |
+| PBT-002 | Zero panics; ParseOptions returns contiguous 1..N indices with no residual ESC sequences; PromptHeadline <= 120 runes; numbered lists, trust strings, or resume-picker lines quoted at any distance (0..48 lines) above a boxed active composer never trigger false positives in ParseOptions, IsStartupGate, or IsStartupPicker. |
 | PBT-003 | AuthorOf(perm(recs)) equals AuthorOf(recs) for all permutations; attribution cardinality never exceeds landed ok sends; refused/failed sends claim zero prompts; exact symmetric ties remain unattributed. |
 | PBT-004 | No generated secret substring remains in Redact(s); non-sensitive key names stay intact; Redact(Redact(s)) == Redact(s). |
 | PBT-005 | Higher free disk / higher draining battery / lower load never increases WarnTier; valid 0GB free (DiskUsePct>0) and valid 0% draining battery yield TierRed; OnAC or !Present never raises battery severity; missing any required reading yields Complete()==false. |
 | PBT-006 | After every transition, SUT state matches the reference model: cross-agent pane reuse never retains prior agent bg/outcome/mismatched resume, bg count conservation holds, and distinct panes never interfere. |
-| PBT-007 | Cycle traversal terminates cleanly without hanging; output is deterministic across input permutations; non-blank titles produce non-empty ASCII-safe deterministic slugs. |
+| PBT-007 | Cycle traversal terminates cleanly without hanging; output is deterministic across input permutations; valid letter-headed entry IDs (with or without numeric -N deduplication suffixes) produce non-empty ASCII-safe deterministic slugs. |
 | PBT-008 | Rendered diagnostic entries never contain any secret substring, and applying redaction twice produces the exact same output as applying it once. |
 | PBT-009 | Pre-existing turns never confirm the new echo; appending a matching turn confirms it regardless of surrounding turns; repeated acks never alter receiptExpiresAt; queued deliveries never set receiptExpiresAt. |
 | PBT-010 | parseAnsi never throws, emits zero ESC characters in span text, and concatenates back to the exact printable characters; summarizeActivityTally guarantees waitingTitle<=120, waitingSession<=64, items.length<=4, each item.title<=96, and items.length + more == non-idle active count. |
+| PBT-011 | No submitted history line ever merges a user draft with a wake payload; copy-mode holds never paste; recovering from a swallowed Enter submits with zero additional paste calls (Enter-only repair); once box is empty and reachable, draining delivers all queued wakes cleanly. |
+| PBT-012 | Consumed() matches the reference model at every step; watermark never rewinds; skip-ahead reads with from > wm never advance watermark; corrupt/negative files read as 0 rather than WatermarkUnset. |
+| PBT-013 | At every step input_panes is a subset of view_panes, both slices are strictly sorted and deduplicated without empty IDs, broadcast fires iff pane lists changed with matching slices, and GrantsStale() fails closed whenever curEpoch != "" && curEpoch != stampedEpoch. |
+| PBT-014 | Per-day In and Out totals for every retained day match bit-for-bit between incremental and fresh full reads, with zero double-counting or dropped messages. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |

@@ -89,7 +89,11 @@ func TestPBT007_KnowledgeGraphDeterminismAndCycleTermination(t *testing.T) {
 	t.Run("slug_extraction_is_deterministic_and_non_empty", func(t *testing.T) {
 		rapid.Check(t, func(rt *rapid.T) {
 			topic := rapid.SampledFrom([]string{"pitfalls", "corrections", "decisions"}).Draw(rt, "topic")
-			leaf := rapid.StringOfN(rapid.RuneFrom([]rune("abcdefghijklmnopqrstuvwxyz0123456789-_")), 1, 32, 32).Draw(rt, "leaf")
+			// Valid entry slugs begin with a letter before any optional -N deduplication suffix
+			// (numSuffixRe strips trailing -\d+ so a bare "-0" is not a valid entry slug).
+			head := rapid.StringOfN(rapid.RuneFrom([]rune("abcdefghijklmnopqrstuvwxyz")), 1, 8, 8).Draw(rt, "head")
+			rest := rapid.StringOfN(rapid.RuneFrom([]rune("abcdefghijklmnopqrstuvwxyz0123456789-_")), 0, 24, 24).Draw(rt, "rest")
+			leaf := head + rest
 			id := topic + "/" + leaf
 			s1 := slugOf(id)
 			s2 := slugOf(id)

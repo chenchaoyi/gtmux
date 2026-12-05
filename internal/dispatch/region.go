@@ -301,10 +301,14 @@ func isPromptLine(line string) bool {
 }
 
 // stripBoxChrome removes leading/trailing box pipes and prompt markers from draft
-// lines so the residual is the user's actual draft text, then joins them. It keeps
-// the text content (for the head match) while dropping the box furniture.
+// lines so the residual is the user's actual draft text, then joins them. Prompt
+// markers (❯, ›, >) appear only on the composer's first non-empty row; stripping them
+// on continuation rows corrupts wrapped user/wake payloads that happen to wrap a
+// literal ❯/›/> onto a subsequent row (especially the final row, which TrimSpace then
+// drops). Outer box walls (│, ┃) and gutter bars (▌) still strip per row.
 func stripBoxChrome(lines []string) string {
 	var out []string
+	promptDone := false
 	for _, ln := range lines {
 		t := ln
 		t = strings.TrimSpace(t)
@@ -313,11 +317,21 @@ func stripBoxChrome(lines []string) string {
 		t = strings.TrimPrefix(t, "┃")
 		t = strings.TrimSuffix(t, "┃")
 		t = strings.TrimSpace(t)
-		for _, p := range []string{"❯ ", "› ", "> ", "▌ ", "❯", "›", ">", "▌"} {
-			if strings.HasPrefix(t, p) {
-				t = strings.TrimSpace(strings.TrimPrefix(t, p))
-				break
+		if t == "" {
+			out = append(out, "")
+			continue
+		}
+		if strings.HasPrefix(t, "▌ ") || strings.HasPrefix(t, "▌") {
+			t = strings.TrimSpace(strings.TrimPrefix(t, "▌"))
+		}
+		if !promptDone {
+			for _, p := range []string{"❯ ", "› ", "> ", "❯", "›", ">"} {
+				if strings.HasPrefix(t, p) {
+					t = strings.TrimSpace(strings.TrimPrefix(t, p))
+					break
+				}
 			}
+			promptDone = true
 		}
 		out = append(out, t)
 	}

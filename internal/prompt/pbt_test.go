@@ -55,13 +55,15 @@ func TestPBT002_PromptParserAndHistoryIsolation(t *testing.T) {
 
 	t.Run("scrollback_quoted_menu_above_clean_composer_is_ignored", func(t *testing.T) {
 		rapid.Check(t, func(rt *rapid.T) {
-			// Place quoted menu & trust text strictly above gateRegionLines (24 lines).
-			fillerCount := rapid.IntRange(gateRegionLines, gateRegionLines+24).Draw(rt, "fillerCount")
+			// Even 0 lines above a boxed active composer, quoted trust/picker/menu
+			// text in conversation history must never trigger a live gate or picker.
+			fillerCount := rapid.IntRange(0, gateRegionLines+24).Draw(rt, "fillerCount")
 			var b strings.Builder
 			b.WriteString("Earlier assistant message quoting a menu:\n")
 			b.WriteString("  1. First item in markdown list\n")
 			b.WriteString("  2. Second item in markdown list\n")
 			b.WriteString("  Do you trust the files in this folder?\n")
+			b.WriteString("  Resume from summary (recommended)\n")
 			for i := 0; i < fillerCount; i++ {
 				b.WriteString("Ordinary completed output line with no menu.\n")
 			}
@@ -75,7 +77,10 @@ func TestPBT002_PromptParserAndHistoryIsolation(t *testing.T) {
 				rt.Fatalf("quoted scrollback menu above clean composer triggered ParseOptions: %+v", opts)
 			}
 			if IsStartupGate(capture, "Claude Code") {
-				rt.Fatalf("quoted trust text buried in scrollback triggered IsStartupGate")
+				rt.Fatalf("quoted trust text above boxed composer (filler=%d) triggered IsStartupGate", fillerCount)
+			}
+			if IsStartupPicker(capture, "Claude Code") {
+				rt.Fatalf("quoted picker text above boxed composer (filler=%d) triggered IsStartupPicker", fillerCount)
 			}
 		})
 	})

@@ -468,10 +468,11 @@ func pickerSignatures(agent string) []string {
 // input (dark placeholder text, 2026-08-06; a gate phrase in scrollback, 2026-08-10).
 func IsStartupPicker(capture, agent string) bool {
 	sigs := pickerSignatures(agent)
-	for _, raw := range bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines) {
+	lines := bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines)
+	for i, raw := range lines {
 		line := strings.TrimLeft(raw, "│╭╰╮╯─ \t")
 		for _, sig := range sigs {
-			if strings.Contains(line, sig) {
+			if strings.Contains(line, sig) && !hasBoxedComposerBelow(lines[i+1:]) {
 				return true
 			}
 		}
@@ -537,15 +538,54 @@ func IsStartupGate(capture, agent string) bool {
 		return true
 	}
 	sigs := gateSignatures(agent)
-	for _, raw := range bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines) {
+	lines := bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines)
+	for i, raw := range lines {
 		line := strings.TrimLeft(raw, "│╭╰╮╯─ \t")
 		for _, sig := range sigs {
-			if strings.Contains(line, sig) {
+			if strings.Contains(line, sig) && !hasBoxedComposerBelow(lines[i+1:]) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// hasBoxedComposerBelow reports whether tail contains a horizontal composer box
+// border followed by a bare non-numbered composer prompt line. A live startup gate
+// or resume picker owns the bottom of the screen and never renders a separate boxed
+// idle composer underneath it; when one is present, any gate/picker phrase above it
+// is historical conversation output (e.g. quoted prose or diffs), not a live prompt.
+func hasBoxedComposerBelow(tail []string) bool {
+	seenBorder := false
+	for _, raw := range tail {
+		if isComposerBoxRule(raw) {
+			seenBorder = true
+			continue
+		}
+		if seenBorder && isBareComposerLine(raw) && !numbered.MatchString(clean(raw)) {
+			return true
+		}
+	}
+	return false
+}
+
+func isComposerBoxRule(line string) bool {
+	t := strings.TrimSpace(line)
+	run, maxRun := 0, 0
+	for _, r := range t {
+		switch r {
+		case '─', '━', '═', '╌', '╍', '┄', '┅', '┈', '┉':
+			run++
+			if run > maxRun {
+				maxRun = run
+			}
+		case '╭', '╮', '╰', '╯', '┌', '┐', '└', '┘', '├', '┤', '┬', '┴', '┼', ' ', '\t':
+			run = 0
+		default:
+			return false
+		}
+	}
+	return maxRun >= 3
 }
 
 // The current Codex folder screen has distinctive chrome. A bare phrase in a

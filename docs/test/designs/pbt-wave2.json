@@ -1,0 +1,57 @@
+{
+  "id": "pbt-wave2",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation (approved by user after Wave 1 PBT findings debrief)",
+    "date": "2026-12-05",
+    "decision": "Fix both edge defects surfaced by Wave 1 PBT (stripBoxChrome trailing prompt-glyph loss in internal/dispatch and IsStartupGate/IsStartupPicker history-above-boxed-composer isolation in internal/prompt) and implement Wave 2 Go property/state-machine suites PBT-011 through PBT-014 across internal/hqnudge, internal/hqwake, internal/server, and internal/usage.",
+    "notes": "Follows Bug -> Property -> Corpus loop documented in docs/test/PBT.md. PBT-001 and PBT-002 are tightened to pin the two Wave 1 edge fixes; PBT-011..PBT-014 cover W2-1, W2-2, W2-3, and W2-5 from the Wave 2 roadmap."
+  },
+  "cases": [
+    {
+      "id": "PBT-011",
+      "layer": "L2",
+      "description": "HQ wake queue state machine preserves user drafts, honors copy-mode holds, repairs swallowed-Enter without re-pasting, and drains all pending wakes once reachable",
+      "setup": "Go rapid.StateMachine in internal/hqnudge/pbt_test.go using isolated temp HOME and fake HQ pane IO supporting draft typing, copy-mode toggles, swallowed-Enter injection, and multi-tier enqueues.",
+      "action": "Interleave random waiting/done/tick enqueues, user draft edits/clears, copy-mode toggles, swallowed-Enter toggles, and drain() calls.",
+      "expected": "No submitted history line ever merges a user draft with a wake payload; copy-mode holds never paste; recovering from a swallowed Enter submits with zero additional paste calls (Enter-only repair); once box is empty and reachable, draining delivers all queued wakes cleanly.",
+      "planned_files": [
+        "internal/hqnudge/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-012",
+      "layer": "L2",
+      "description": "HQ consumption watermark state machine is strictly monotonic, rejects skip-ahead peeks, bootstraps cleanly from WatermarkUnset, and fails safe to 0 on corrupt files",
+      "setup": "Go rapid.StateMachine in internal/hqwake/pbt_test.go operating on isolated temp HOME via Consume, ConsumeRead, Consumed, and corrupt-file injection.",
+      "action": "Interleave random Consume(seq), contiguous and skip-ahead ConsumeRead(from, to), negative sequence calls, and corrupt watermark writes against a reference integer model.",
+      "expected": "Consumed() matches the reference model at every step; watermark never rewinds; skip-ahead reads with from > wm never advance watermark; corrupt/negative files read as 0 rather than WatermarkUnset.",
+      "planned_files": [
+        "internal/hqwake/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-013",
+      "layer": "L2",
+      "description": "ShareManager permission lattice state machine enforces input_panes subset-of view_panes, sorted deduplicated state, broadcast parity, and fail-closed pane_epoch staleness",
+      "setup": "Go rapid.StateMachine in internal/server/share_pbt_test.go driving NewShareManager, SetConfig (partial nil/non-nil updates), SetEpochSource, GrantsStale, and StampEpoch.",
+      "action": "Interleave random partial SetConfig updates, tmux epoch transitions, and StampEpoch calls while recording save and broadcast callbacks.",
+      "expected": "At every step input_panes is a subset of view_panes, both slices are strictly sorted and deduplicated without empty IDs, broadcast fires iff pane lists changed with matching slices, and GrantsStale() fails closed whenever curEpoch != \"\" && curEpoch != stampedEpoch.",
+      "planned_files": [
+        "internal/server/share_pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-014",
+      "layer": "L1",
+      "description": "Usage daily ledger incremental multi-chunk reads conserve exact per-day token totals identical to a single full read from byte 0 across sleep gaps and partial lines",
+      "setup": "Go rapid property suite in internal/usage/pbt_test.go generating multi-day Claude-style per-turn and Codex-style cumulative JSONL logs appended across random byte-chunk boundaries and simulated >8-day sleep intervals.",
+      "action": "Run updateDaily incrementally after each appended chunk (including partial trailing lines and clock advances past dailyScanDays before resuming) and compare against a fresh single-pass updateDaily from byte 0.",
+      "expected": "Per-day In and Out totals for every retained day match bit-for-bit between incremental and fresh full reads, with zero double-counting or dropped messages.",
+      "planned_files": [
+        "internal/usage/pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "476dee90ce97696e2407ba3af1c02b5e4c2b8f08ab4a918dc8603285be234dc5"
+}
