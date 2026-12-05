@@ -113,6 +113,15 @@ const unreadBlinkPairSec = 10
 // across up to 8 lines, so the breakdown gets a small budget and says "+N more" past it.
 const unreadMaxGroups = 3
 
+// Long-absence unread rebuild cutoffs: even without a log-rotation sequence gap,
+// replaying hundreds of events or events older than several hours into HQ's context
+// wastes turns on stale history. Past either bound, the knock directs HQ to rebuild
+// state from a live digest snapshot and ack the cursor instead of raw replay.
+const (
+	unreadRebuildCountCap = 200
+	unreadRebuildAgeSec   = 6 * 60 * 60
+)
+
 // unreadGroup is one source's contribution to the debt (`%21 ×2`).
 type unreadGroup struct {
 	Key string
@@ -122,10 +131,11 @@ type unreadGroup struct {
 // unreadTally is what a scan of the debt found: how much HQ owes, how far the scan reached,
 // and — the diagnosability half — WHAT the debt is made of.
 type unreadTally struct {
-	N      int
-	MaxSeq int64
-	Gap    bool          // a sequence hole between the watermark and the retained tail
-	Groups []unreadGroup // most numerous first, then by key; deterministic
+	N        int
+	MaxSeq   int64
+	OldestTs int64         // earliest positive timestamp among counted unread records
+	Gap      bool          // a sequence hole between the watermark and the retained tail
+	Groups   []unreadGroup // most numerous first, then by key; deterministic
 }
 
 // unreadSourceOf names the source a debt record is attributed to in the knock line. The
@@ -218,6 +228,9 @@ func unreadScan(watermark int64, hqPane string) unreadTally {
 			continue // gtmux's own trail — an act already performed, not a read HQ owes
 		}
 		t.N++
+		if r.Ts > 0 && (t.OldestTs == 0 || r.Ts < t.OldestTs) {
+			t.OldestTs = r.Ts
+		}
 		by[unreadSourceOf(r)]++
 	}
 	for k, n := range by {
@@ -275,9 +288,51 @@ func unreadSensor(now int64) {
 	unreadSensorFor(pane, now)
 }
 
+// unreadNeedsRebuild reports whether an unread backlog should be reconciled via a
+// live digest snapshot + ack instead of replaying raw historical events.
+func unreadNeedsRebuild(t unreadTally, now int64) bool {
+	if t.Gap {
+		return true
+	}
+	if t.N > unreadRebuildCountCap {
+		return true
+	}
+	if t.OldestTs > 0 && now >= t.OldestTs && now-t.OldestTs >= unreadRebuildAgeSec {
+		return true
+	}
+	return false
+}
+
+// unreadKnockLine renders the unread wake line for a scanned tally, switching to
+// snapshot rebuild+ack guidance when the backlog has a gap, exceeds the count cap,
+// or is older than the rebuild age threshold.
+func unreadKnockLine(wm, now int64, t unreadTally) string {
+	payload := strconv.Itoa(t.N) + i18n.Tr(" unconsumed", " 条未消费") + t.composition()
+	hint := "pull: gtmux events --since-seq " + strconv.FormatInt(wm, 10) + " --json"
+	if unreadNeedsRebuild(t, now) {
+		switch {
+		case t.Gap:
+			payload += i18n.Tr(" · sequence gap", " · 序号断档")
+		case t.N > unreadRebuildCountCap:
+			payload += i18n.Tr(" · backlog over cap", " · 积压超限")
+		default:
+			payload += i18n.Tr(" · stale backlog", " · 历史积压")
+		}
+		if t.MaxSeq > 0 {
+			hint = "rebuild: gtmux digest --json → gtmux events --ack " + strconv.FormatInt(t.MaxSeq, 10)
+		} else {
+			hint = "rebuild: gtmux digest --json → gtmux events --ack <seq>"
+		}
+	}
+	return hqwake.Line(hqwake.ClassUnread, payload, hint)
+}
+
 // unreadSensorFor is the sensor body for an already-resolved HQ pane (the seam that lets
 // the guarantee be tested end-to-end, queue and all, without a tmux server).
 func unreadSensorFor(pane string, now int64) {
+	if inStartupCooldown(now) {
+		return
+	}
 	latest := events.CurrentSeq()
 	wm := hqwake.Consumed()
 	if wm == hqwake.WatermarkUnset {
@@ -309,17 +364,10 @@ func unreadSensorFor(pane string, now int64) {
 		hqwake.Consume(t.MaxSeq)
 		return
 	}
-	// A gap means events died unread between the watermark and the retained tail
-	// (gap-holds-the-debt): the watermark must NOT be stepped over the hole — even
-	// when everything retained is echo — and the knock names the rebuild-then-ack
-	// exit instead of the ordinary pull.
-	payload := strconv.Itoa(t.N) + i18n.Tr(" unconsumed", " 条未消费") + t.composition()
-	hint := "pull: gtmux events --since-seq " + strconv.FormatInt(wm, 10) + " --json"
-	if t.Gap {
-		payload += i18n.Tr(" · sequence gap", " · 序号断档")
-		hint = "rebuild: gtmux digest --json → gtmux events --ack <seq>"
-	}
-	hqnudge.Deliver(pane, hqwake.Line(hqwake.ClassUnread, payload, hint))
+	// A gap, oversized backlog, or multi-hour stale backlog switches from raw replay to
+	// snapshot rebuild+ack guidance so HQ reconciles from live truth instead of chewing
+	// through hours of stale history.
+	hqnudge.Deliver(pane, unreadKnockLine(wm, now, t))
 }
 
 // ── consumption status (the read side `gtmux doctor` reports) ────────────────

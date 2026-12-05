@@ -87,6 +87,9 @@ func recentAttentionEvent(now int64) bool {
 // slow-tick; only with a live HQ (nothing to trigger otherwise), and the expensive
 // condition reads run only after the cheap rate-limit gate passes.
 func selfCheckSensor(now int64) {
+	if inStartupCooldown(now) {
+		return
+	}
 	pane := hqpane.Find()
 	if pane == "" {
 		return

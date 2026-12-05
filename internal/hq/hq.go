@@ -28,6 +28,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/dispatchbridge"
+	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hook"
 	"github.com/chenchaoyi/gtmux/internal/hostplatform"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
@@ -217,7 +218,7 @@ func seedHQHome(wantLang string) (seedResult, error) {
 		if err := state.WritePrivateFile(hqInstructionsPath(), []byte(playbookIn(lang))); err != nil {
 			return r, err
 		}
-		r.Seeded, r.ToVersion = true, hqPlaybookVersion
+		r.FreshHome, r.Seeded, r.ToVersion = true, true, hqPlaybookVersion
 	case entryErr != nil:
 		return r, entryErr
 	default:
@@ -293,6 +294,7 @@ func writeHQBackup(path, stem string, body []byte) (string, error) {
 // seedResult reports what seedHQHome did, so `gtmux hq` can print the right notice:
 // a fresh seed, a version UPGRADE (with the prior backed up), or a legacy MIGRATION.
 type seedResult struct {
+	FreshHome        bool   // AGENTS.md did not exist yet (first-ever HQ initialization)
 	Seeded           bool   // created at least one file in a fresh/incomplete home
 	Upgraded         bool   // regenerated a managed AGENTS.md at a newer version
 	Preserved        bool   // existing entry may carry user policy and requires review
@@ -997,6 +999,9 @@ func CmdHQ(args []string) int {
 		return 1
 	}
 	printSeedNotice(res)
+	if res.FreshHome {
+		bootstrapHQBaselines(time.Now().Unix(), events.CurrentSeq())
+	}
 	// Enrollment baseline (hq-perception-v2): mark every currently-live pane as
 	// enrolled —HQ's seeded first turn does the FULL fleet enrollment, so only
 	// panes appearing AFTER this point fire an incremental `new-session` wake.
@@ -1060,6 +1065,7 @@ func CmdHQ(args []string) int {
 			"HQ 之前退出了，正在它原来的窗口里重新拉起（"+where+"）。")
 		// Reviving the pane we are sitting in: gtmux cannot type into a terminal it is
 		// holding itself (briefhere.go), so it becomes the agent instead.
+		prepareHQStart(time.Now().Unix())
 		clearStaleTurnMarkers(pane)
 		if startsInOwnPane(pane) {
 			return startHQHere(pane, rawCmd, "")
@@ -1101,6 +1107,7 @@ func CmdHQ(args []string) int {
 		// one identity that survives a `cd` and needs no path comparison at all (a
 		// symlinked config dir used to make every wake resolve "no HQ" silently).
 		hqpane.Stamp(pane)
+		prepareHQStart(time.Now().Unix())
 		_ = tmux.SendText(pane, cmd, true)
 	}
 	diag.Did("act.hq.start", pane, diag.OK, "started HQ in a new tmux session", "agent", rawCmd, "session", name, "how", "new")

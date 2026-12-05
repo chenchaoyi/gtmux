@@ -100,6 +100,28 @@ func TickDue(now int64, cfg Config) bool {
 	return now-fi.ModTime().Unix() >= cfg.TickMinutes*60
 }
 
+// AnchorTick initializes unset tick baselines on a fresh HQ bootstrap so pre-HQ
+// outcomes accumulated while no HQ existed do not trigger an immediate catch-up
+// tick. If either tick-time or tick-seq already exists, AnchorTick is a no-op
+// and returns false so an existing HQ cursor is never overwritten.
+func AnchorTick(now, latestSeq int64) bool {
+	anchored := false
+	withTallyLock(func() {
+		_, errTime := os.Stat(tickTimePath())
+		_, errSeq := os.Stat(tickSeqPath())
+		if errTime == nil || errSeq == nil {
+			return
+		}
+		_ = os.Remove(tallyPath())
+		_ = state.WriteInt64Marker(tickSeqPath(), latestSeq)
+		_ = state.WriteMarker(tickTimePath(), "")
+		t := time.Unix(now, 0)
+		_ = os.Chtimes(tickTimePath(), t, t)
+		anchored = true
+	})
+	return anchored
+}
+
 // ConsumeTick consumes the pending tally and returns the tick wake line, updating
 // the delivery stamps. latestSeq is the current end of the event stream (the tick
 // covers (lastCoveredSeq, latestSeq]). Returns "" when the tally emptied between

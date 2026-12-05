@@ -1843,6 +1843,10 @@ LEG-c3054dce5bc1,L1,Go core / CLI / server,internal/hq/briefhere_test.go,14,Test
 LEG-fd0adab47e4a,L1,Go core / CLI / server,internal/hq/briefhere_test.go,34,Test,TestBriefWatcherArgs,False,legacy-not-retrospectively-reviewed
 LEG-fad4dc78ee11,L1,Go core / CLI / server,internal/hq/briefhere_test.go,44,Test,TestTheWatcherRespectsTheBriefingOptOut,False,legacy-not-retrospectively-reviewed
 LEG-a02191104aa6,L1,Go core / CLI / server,internal/hq/briefhere_test.go,57,Test,TestAQueuedBriefingCounts,False,legacy-not-retrospectively-reviewed
+MAP-5c037697acaa,L1,go:internal,internal/hq/coldstart_avalanche_test.go,15,reviewed-selector,TestFreshHQBootstrapAnchorsUnsetBaselines,False,"HCA-001,HCA-002,HCA-003,HCA-005"
+MAP-882e5c8fbe25,L1,go:internal,internal/hq/coldstart_avalanche_test.go,92,reviewed-selector,TestStartupCooldownDefersStandingSensors,False,"HCA-001,HCA-002,HCA-003,HCA-005"
+MAP-cd4e27482526,L1,go:internal,internal/hq/coldstart_avalanche_test.go,153,reviewed-selector,TestUnreadLongAbsenceSwitchesToSnapshotRebuild,False,"HCA-001,HCA-002,HCA-003,HCA-005"
+MAP-a7d22b8677ce,L1,go:internal,internal/hq/coldstart_avalanche_test.go,253,reviewed-selector,TestAutoMineColdStartBoundsAndCandidateCap,False,"HCA-001,HCA-002,HCA-003,HCA-005"
 LEG-9057602d2f60,L1,Go core / CLI / server,internal/hq/deadpanes_test.go,14,Test,TestDeadPaneSweepIsThrottled,False,legacy-not-retrospectively-reviewed
 LEG-b323b94a7257,L1,Go core / CLI / server,internal/hq/deadpanes_test.go,41,Test,TestDeadPaneSweepMarkerIsNotPaneKeyed,False,legacy-not-retrospectively-reviewed
 LEG-8d2f19127b22,L1,Go core / CLI / server,internal/hq/desktop_policy_test.go,14,Test,TestDesktopDebtAndHQPullUseTheSameConsentWindow,False,legacy-not-retrospectively-reviewed
@@ -2259,6 +2263,7 @@ MAP-2f393b4dfbb1,L2,reviewed implementation,internal/hqnudge/rotation_priority_t
 MAP-ad61e9898864,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,103,reviewed-selector,TestHRW004ExactOwnStrandedRepairPrecedesReservation,False,"HWA-012,HRW-004,HRW-005,HRW-008"
 MAP-62d7c36b98c4,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,121,reviewed-selector,TestHRW005AutomaticProducerSetsPolicyAndKeepsHQIdentity,False,"HWA-012,HRW-004,HRW-005,HRW-008"
 MAP-f6f7a40c985c,L2,reviewed implementation,internal/hqnudge/rotation_priority_test.go,152,reviewed-selector,TestHRW008BusyRetentionAndAcceptedReceiptDoNotConsumeImportantSource,False,"HWA-012,HRW-004,HRW-005,HRW-008"
+MAP-f3b3ea5388b6,L1,go:internal,internal/hqnudge/stale_collapse_test.go,16,reviewed-selector,TestCollapseStaleOnStartAuditsAndPreservesProtected,False,HCA-004
 MAP-047069ddfab6,L2,reviewed implementation,internal/hqnudge/startup_witness_test.go,17,reviewed-selector,TestHSP003StartupReceiptObservationDoesNotReplayInput,False,HSP-003
 MAP-0f1d97d1a516,L2,reviewed implementation,internal/hqnudge/storage_inspect_test.go,12,reviewed-selector,TestGSW004WakeStorageInventory,False,"GSW-004,DWI-001"
 MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test.go,12,reviewed-selector,TestGSS012StorageLayoutKeepsNativeWakeEvidence,False,GSS-012
@@ -2329,6 +2334,7 @@ LEG-66c27b3f8ca8,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,367,Te
 LEG-23cbb583ea0b,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,383,Test,TestBatchIDSurvivesTheGradeGlyph,False,legacy-not-retrospectively-reviewed
 LEG-0cb73707cdbd,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,394,Test,TestGradePaintIsOptIn,False,legacy-not-retrospectively-reviewed
 LEG-d62367354239,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,414,Test,TestGradeOfSeverity,False,legacy-not-retrospectively-reviewed
+MAP-6e438059ec30,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,431,reviewed-selector,TestAnchorTickInitializesUnsetWithoutOverwriting,False,HCA-006
 LEG-5fd3296f527b,L1,Go core / CLI / server,internal/hqwake/pasted_test.go,8,Test,TestBatchIDSurvivesClaudesPastedContentWrapper,False,legacy-not-retrospectively-reviewed
 MAP-dba7a99c1770,L2,go:internal,internal/hqwake/pbt_test.go,79,reviewed-selector,TestPBT012_WatermarkMonotonicityAndSkipAheadRefusal,False,PBT-012
 LEG-dc57f44d25e7,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,7,Test,TestWatermark,False,legacy-not-retrospectively-reviewed

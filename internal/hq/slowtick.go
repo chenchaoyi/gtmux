@@ -130,6 +130,9 @@ func SlowTickEval() {
 // AND (interval elapsed OR burst threshold). Gated on a live HQ; the tally keeps
 // accumulating when HQ is away and the first tick after it returns covers it all.
 func hqSummaryTick(now int64) {
+	if inStartupCooldown(now) {
+		return
+	}
 	if !hqwake.TickDue(now, hqwake.Load()) {
 		return
 	}
