@@ -238,7 +238,25 @@ func validComm(comm string) bool {
 
 func baseComm(comm string) string {
 	comm = strings.TrimSpace(comm)
-	if i := strings.LastIndexByte(strings.Fields(comm)[0], '/'); i >= 0 {
+	if comm == "" {
+		return ""
+	}
+	// macOS `ps -o comm=` often prints paths with spaces inside .app bundles
+	// (e.g. "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome").
+	// When the executable lives inside a .app bundle, slice up to the first
+	// option/path argument and take the basename after the last '/'.
+	if strings.Contains(comm, ".app/") {
+		cmd := comm
+		if idx := strings.Index(cmd, " -"); idx > 0 {
+			cmd = strings.TrimSpace(cmd[:idx])
+		}
+		if i := strings.LastIndexByte(cmd, '/'); i >= 0 {
+			return cmd[i+1:]
+		}
+		return cmd
+	}
+	first := strings.Fields(comm)[0]
+	if i := strings.LastIndexByte(first, '/'); i >= 0 {
 		return comm[i+1:]
 	}
 	return comm

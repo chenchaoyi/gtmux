@@ -34,22 +34,32 @@ func archiveEntryLimit(name string) int64 {
 }
 
 // Automatic recovery protects instructions, knowledge, workspace and notes. Raw
-// report payloads and attachments have an explicit process scope; unknown notes
-// outside that scope remain protected. Include overrides preserve unique files.
+// report payloads, archives, and media attachments have an explicit process scope;
+// unknown notes outside that scope remain protected. Include overrides preserve unique files.
 func automaticFile(name string, include []string) bool {
 	if explicitlyIncluded(name, include) {
 		return true
 	}
-	if !strings.HasPrefix(name, "notes/") {
-		return true
-	}
 	base := filepath.Base(name)
 	ext := strings.ToLower(filepath.Ext(name))
+	if base == ".DS_Store" {
+		return false
+	}
+	if !strings.HasPrefix(name, "notes/") {
+		// Outside notes/, protect managed HQ roots (root instructions, knowledge/,
+		// workspace/, runbooks/) while skipping stray binary/archive/media clutter
+		// dropped into the HQ directory.
+		switch ext {
+		case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".pdf", ".zip", ".gz", ".tgz", ".tar", ".bundle", ".ipa", ".log":
+			return false
+		}
+		return true
+	}
 	if ext == ".md" || ext == ".txt" {
 		return true
 	}
 	switch ext {
-	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".pdf", ".zip", ".gz", ".bundle", ".ipa", ".log":
+	case ".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".mov", ".pdf", ".zip", ".gz", ".tgz", ".tar", ".bundle", ".ipa", ".log":
 		return false
 	}
 	if ext == ".json" && (base == "relays.json" || strings.HasSuffix(base, "-relays.json") || strings.HasPrefix(base, "relays-") || generatedRelayObservation.MatchString(base)) {

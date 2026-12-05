@@ -77057,6 +77057,86 @@
         }
       ],
       "sha256": "e3466032e7c4da9ffc189647e052bfd4edb35ccd04092a027c4e61d674e3749e"
+    },
+    "internal/hq/archive_hardening_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-860eadbaa4c0",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CRA-004"
+        }
+      ],
+      "sha256": "062b13c407538a7d5c12c78e59fbc295111801abda1085747862a98a925bff35"
+    },
+    "internal/limits/limits_single_scan_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-3f3214f72464",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestWithCodexScansRolloutsOnce",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CRA-003"
+        }
+      ],
+      "sha256": "f506e3f83c4c3e486a0f507ee87418f1adc8e90080bd8a420a0fb4fdb3442a6a"
+    },
+    "internal/prompt/codex_trust_waiting_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-a1bde6da85d9",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestCodexFolderAccessRemainsActionableWaiting",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CRA-001"
+        }
+      ],
+      "sha256": "ea673f55b8834ee48986c8779aee942e5295cd8cefa39b51549961cd82433c1c"
+    },
+    "internal/resource/basecomm_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-a50ea8c3ff3c",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestBaseCommPreservesSpaceBearingAppPaths",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CRA-003"
+        }
+      ],
+      "sha256": "6ba8e3032d6ba3647e67c7976fbcde87b86b8521b9c1525f8bc1ea234ecc5da9"
+    },
+    "internal/usage/large_tail_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-d981d1b8bb88",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestUsageTailHandlesOversizedLinesAndWideNonUsageTail",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CRA-002"
+        }
+      ],
+      "sha256": "d7f61a2451bd020317c4c059e9cf3c2e0b3b1969b1c164252171c516b760e2e6"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

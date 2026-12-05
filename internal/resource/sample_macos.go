@@ -1,10 +1,22 @@
 package resource
 
 import (
+	"context"
+	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
+	"time"
 )
+
+const darwinSampleCmdTimeout = 3 * time.Second
+
+func runDarwinCmd(name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), darwinSampleCmdTimeout)
+	defer cancel()
+	return exec.CommandContext(ctx, name, args...).Output()
+}
 
 // sampleMachine gathers the whole-machine numbers (best-effort; a missing source
 // leaves its field zero/"" so the rest still works).
@@ -27,7 +39,7 @@ func sampleDarwinMachine() Machine {
 // sampleBattery reads `pmset -g batt` (macOS). nil on Linux / no pmset (a battery-less
 // host reads as "no power concern"). Pure parsing is split into parseBattery for tests.
 func sampleBattery() *Battery {
-	out, err := exec.Command("pmset", "-g", "batt").Output()
+	out, err := runDarwinCmd("pmset", "-g", "batt")
 	if err != nil {
 		return nil
 	}
@@ -42,20 +54,18 @@ func sampleBattery() *Battery {
 // data lives on the DATA volume (/System/Volumes/Data); the root `/` is the tiny
 // read-only system volume, so `df /`'s Capacity% reflects that near-empty volume
 // (24% here) and badly understates real usage while the Data volume sits at 92%.
-// (The Available GB is shared across the APFS container, so it's the same either
-// way — only Capacity% was lying.) Fall back to `/` where the data volume is absent
-// (Linux, older macOS).
+// Fall back to `/` where the data volume is absent (Linux, older macOS).
 func diskPath() string {
-	if _, err := exec.Command("df", "-g", "/System/Volumes/Data").Output(); err == nil {
+	if _, err := os.Stat("/System/Volumes/Data"); err == nil {
 		return "/System/Volumes/Data"
 	}
 	return "/"
 }
 
-// diskFree parses `df -g <path>`: the Available (GB) + Capacity (%). ok is false on
-// error, with 0, 0.
+// diskFree parses `df -g <path>` with a bounded timeout: the Available (GB) +
+// Capacity (%). ok is false on error, with 0, 0.
 func diskFree(path string) (freeGB, usePct int, ok bool) {
-	out, err := exec.Command("df", "-g", path).Output()
+	out, err := runDarwinCmd("df", "-g", path)
 	if err != nil {
 		return 0, 0, false
 	}
@@ -80,7 +90,7 @@ func diskFree(path string) (freeGB, usePct int, ok bool) {
 // kern.memorystatus_vm_pressure_level → 1 normal, 2 warn, 4 critical. "" when
 // unavailable.
 func memPressureTier() string {
-	out, err := exec.Command("sysctl", "-n", "kern.memorystatus_vm_pressure_level").Output()
+	out, err := runDarwinCmd("sysctl", "-n", "kern.memorystatus_vm_pressure_level")
 	if err != nil {
 		return ""
 	}
@@ -98,7 +108,7 @@ func memPressureTier() string {
 
 // memFreePct parses `memory_pressure -Q`'s "System-wide memory free percentage: N%".
 func memFreePct() int {
-	out, err := exec.Command("memory_pressure", "-Q").Output()
+	out, err := runDarwinCmd("memory_pressure", "-Q")
 	if err != nil {
 		return 0
 	}
@@ -111,20 +121,15 @@ func memFreePct() int {
 	return 0
 }
 
-// ncpu is the core count (sysctl hw.ncpu).
+// ncpu is the logical core count via the Go runtime (zero subprocess spawns).
 func ncpu() int {
-	out, err := exec.Command("sysctl", "-n", "hw.ncpu").Output()
-	if err != nil {
-		return 0
-	}
-	n, _ := strconv.Atoi(strings.TrimSpace(string(out)))
-	return n
+	return runtime.NumCPU()
 }
 
 // loadavg1 is the 1-minute load average (sysctl vm.loadavg → "{ 5.97 6.35 6.33 }"). ok
 // is false when it could not be read; a real 0.00 is a reading.
 func loadavg1() (float64, bool) {
-	out, err := exec.Command("sysctl", "-n", "vm.loadavg").Output()
+	out, err := runDarwinCmd("sysctl", "-n", "vm.loadavg")
 	if err != nil {
 		return 0, false
 	}

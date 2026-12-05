@@ -1800,6 +1800,7 @@ LEG-35d57d559cde,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,27
 LEG-abe665dd20ef,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,60,Test,TestOSReleaseIsParsedAsData,False,legacy-not-retrospectively-reviewed
 MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,21,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,"AHR-002,HQ-AD-002"
 MAP-47bacefb56f4,L2,go:internal,internal/hq/agy_dsh_rotation_test.go,202,reviewed-selector,TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness,False,"AHR-002,HQ-AD-002"
+MAP-860eadbaa4c0,L1,go:internal,internal/hq/archive_hardening_test.go,12,reviewed-selector,TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots,False,CRA-004
 LEG-881c76198edb,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,13,Test,TestAutomaticGeneratedRelayVariants,False,legacy-not-retrospectively-reviewed
 LEG-9e6368290a09,G,Go core / CLI / server,internal/hq/archive_small_records_test.go,45,Test,TestAutomaticManySmallNotesRoundTrip,False,legacy-not-retrospectively-reviewed
 LEG-54333359c31a,G,Go core / CLI / server,internal/hq/archive_small_records_test.go,79,Test,TestSmallRecordImportEntryBoundary,False,legacy-not-retrospectively-reviewed
@@ -2654,6 +2655,7 @@ LEG-6fdd6525f4d5,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,21
 LEG-c4220231790f,L1,Go core / CLI / server,internal/limits/dsh_test.go,12,Test,TestDSHBalancesArePrivateScopedFreshAndInvalidateOnAccountSwitch,False,legacy-not-retrospectively-reviewed
 LEG-327c0e486857,L1,Go core / CLI / server,internal/limits/dsh_test.go,67,Test,TestDSHAccountHookRejectsSecretsMalformedAndUnsafeFiles,False,legacy-not-retrospectively-reviewed
 LEG-09a967a9252a,L1,Go core / CLI / server,internal/limits/dsh_test.go,90,Test,TestStaleWindowsDoNotDriveAlertsOrSummaries,False,legacy-not-retrospectively-reviewed
+MAP-3f3214f72464,L1,go:internal,internal/limits/limits_single_scan_test.go,8,reviewed-selector,TestWithCodexScansRolloutsOnce,False,CRA-003
 LEG-67ec56a4aa83,L1,Go core / CLI / server,internal/limits/limits_test.go,20,Test,TestGetKeepsLastGoodCacheOnFailure,False,legacy-not-retrospectively-reviewed
 LEG-79e3dc2c3a99,L1,Go core / CLI / server,internal/limits/limits_test.go,53,Test,TestParse,False,legacy-not-retrospectively-reviewed
 LEG-7833b454e876,L1,Go core / CLI / server,internal/limits/limits_test.go,84,Test,TestParseGarbled,False,legacy-not-retrospectively-reviewed
@@ -2777,6 +2779,7 @@ LEG-7484a0a36586,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,
 LEG-2573a770c60b,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,214,Test,TestJumpPaneChecksEachTmuxStep,False,legacy-not-retrospectively-reviewed
 LEG-3ef35845ce99,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,226,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-d19606c0da2b,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,241,Test,TestHeadlessFocusRefusesBeforeChangingTmux,False,legacy-not-retrospectively-reviewed
+MAP-a1bde6da85d9,L1,go:internal,internal/prompt/codex_trust_waiting_test.go,8,reviewed-selector,TestCodexFolderAccessRemainsActionableWaiting,False,CRA-001
 LEG-dbd3eed82f2a,L1,Go core / CLI / server,internal/prompt/dsh_test.go,5,Test,TestDSHCompactComposerReadiness,False,legacy-not-retrospectively-reviewed
 MAP-44bf0280e6d4,L2,reviewed implementation,internal/prompt/hardening_test.go,5,reviewed-selector,TestCHH008_BootBannerDisplayLabelAndAllStartupChoosers,False,CHH-008
 MAP-376d3fd24b32,L1,go:internal,internal/prompt/pbt_test.go,11,reviewed-selector,TestPBT002_PromptParserAndHistoryIsolation,False,PBT-002
@@ -3023,6 +3026,7 @@ LEG-d71e8123fa8c,L1,Go core / CLI / server,internal/releasefeed/feed_test.go,76,
 LEG-1c54547b4c1e,L1,Go core / CLI / server,internal/releasefeed/feed_test.go,119,Test,TestFetchNeverFollowsRedirectOrForwardsCredentials,False,legacy-not-retrospectively-reviewed
 LEG-5f2f66949e9e,L1,Go core / CLI / server,internal/releasefeed/feed_test.go,150,Test,TestArtifactIntegrityAndOriginBounds,False,legacy-not-retrospectively-reviewed
 LEG-88ac428713a9,L1,Go core / CLI / server,internal/releasefeed/feed_test.go,171,Test,TestStockOpenSSLVerifiesTheSamePayload,False,legacy-not-retrospectively-reviewed
+MAP-a50ea8c3ff3c,L1,go:internal,internal/resource/basecomm_test.go,5,reviewed-selector,TestBaseCommPreservesSpaceBearingAppPaths,False,CRA-003
 LEG-c8c5ca9e3172,L1,Go core / CLI / server,internal/resource/hysteresis_test.go,24,Test,TestMachineTierSticky_BatteryHysteresis,False,legacy-not-retrospectively-reviewed
 LEG-9fdc693a5663,L1,Go core / CLI / server,internal/resource/hysteresis_test.go,41,Test,TestMachineTierSticky_DiskHysteresis,False,legacy-not-retrospectively-reviewed
 LEG-ad637e9a5f52,L1,Go core / CLI / server,internal/resource/hysteresis_test.go,61,Test,TestMachineTierSticky_AmberHysteresis,False,legacy-not-retrospectively-reviewed
@@ -4060,6 +4064,7 @@ LEG-056ee4c12691,L1,Go core / CLI / server,internal/usage/daily_test.go,229,Test
 LEG-af35886ef559,L1,Go core / CLI / server,internal/usage/daily_test.go,256,Test,TestDailyLedgerKeepsAMarkItsGlobsMissed,False,legacy-not-retrospectively-reviewed
 LEG-9c58d762b29f,L1,Go core / CLI / server,internal/usage/dsh_test.go,13,Test,TestDSHDailyAndSessionAccountingSurviveRestartsAndCorrections,False,legacy-not-retrospectively-reviewed
 MAP-1ebaaf7ab0b4,L1,reviewed implementation,internal/usage/kimi_test.go,12,reviewed-selector,TestUSGCMP001_KimiWireTokenAndWindowAndScopedDaily,False,USG-CMP-001
+MAP-d981d1b8bb88,L1,go:internal,internal/usage/large_tail_test.go,11,reviewed-selector,TestUsageTailHandlesOversizedLinesAndWideNonUsageTail,False,CRA-002
 LEG-a7e8d8c04fea,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,18,Test,TestWindowUsesEvidenceNotJustTheCurrentSize,False,legacy-not-retrospectively-reviewed
 LEG-ff4ee8e95eb4,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,40,Test,TestEvidenceIsPerModelSoASmallOneIsNotInflated,False,legacy-not-retrospectively-reviewed
 LEG-2785cc83ebaf,L1,Go core / CLI / server,internal/usage/modelwindow_test.go,52,Test,TestStatedWindowStillWins,False,legacy-not-retrospectively-reviewed

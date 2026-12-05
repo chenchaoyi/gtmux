@@ -73,10 +73,13 @@ type codexWindow struct {
 	ResetsAt    int64   `json:"resets_at"`
 }
 
+// codexReadFn is overridden in unit tests to verify single-pass rollout scanning.
+var codexReadFn = codexRead
+
 // codexWindows returns the newest rate-limit reading Codex has written, as
 // windows. ok=false when no recent session carries one.
 func codexWindows(now time.Time) ([]Window, bool) {
-	wins, _ := codexRead(now)
+	wins, _ := codexReadFn(now)
 	return wins, len(wins) > 0
 }
 

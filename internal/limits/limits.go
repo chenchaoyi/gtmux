@@ -388,12 +388,13 @@ func get(cfg Config, force bool, now time.Time) (Report, bool) {
 		wins[i].Agent = "claude"
 		wins[i].Label = qualify("claude", wins[i].Label)
 	}
-	cx, hasCodex := codexWindows(now)
+	cx, codexRecent := codexReadFn(now)
+	hasCodex := len(cx) > 0
 	if hasCodex {
 		wins = append(wins, cx...)
 	}
 	r := Report{Windows: wins, At: now.Unix(), Warn: warnOf(wins, cfg.WarnPct), TryAt: now.Unix(),
-		Unknown: unknownPlans(hasCodex, now)}
+		Unknown: unknownPlansFrom(hasCodex, codexRecent)}
 	save(r) // Fails resets to 0 by omission — one success clears the backoff
 	return r, true
 }
@@ -448,20 +449,29 @@ func saveAttempt(cached Report, now time.Time) {
 // withCodex returns the last good snapshot with Codex's windows grafted on, which is
 // the best answer available when Claude's command did not run.
 func withCodex(cached Report, hasCache bool, cfg Config, now time.Time) (Report, bool) {
-	cx, ok := codexWindows(now)
-	if !ok {
+	cx, codexRecent := codexReadFn(now)
+	if len(cx) == 0 {
 		// No live Codex window — but the cached snapshot may still be carrying stale
 		// Codex rows from an earlier read, and the reason Codex is missing is worth
 		// saying either way.
 		cached.Windows = othersThan("codex", cached.Windows)
-		cached.Unknown = unknownPlans(false, now)
+		cached.Unknown = unknownPlansFrom(false, codexRecent)
 		return cached, hasCache || len(cached.Unknown) > 0
 	}
 	merged := append(othersThan("codex", cached.Windows), cx...)
 	return Report{
 		Windows: merged, At: cached.At, Warn: warnOf(merged, cfg.WarnPct),
-		TryAt: cached.TryAt, Fails: cached.Fails, Unknown: unknownPlans(true, now),
+		TryAt: cached.TryAt, Fails: cached.Fails, Unknown: unknownPlansFrom(true, codexRecent),
 	}, true
+}
+
+// unknownPlansFrom turns a single codexRead result into the UnknownPlan slice
+// without re-scanning all historical Codex rollout files.
+func unknownPlansFrom(hasCodex, codexRecent bool) []UnknownPlan {
+	if hasCodex || !codexRecent {
+		return nil
+	}
+	return []UnknownPlan{{Agent: "codex", Reason: "rolled-over"}}
 }
 
 // unknownPlans lists the agents whose plan could not be read, when that absence is
