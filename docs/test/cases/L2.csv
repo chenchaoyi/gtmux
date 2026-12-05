@@ -1796,9 +1796,9 @@ LEG-720efdce51e7,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.te
 LEG-0ae50f0bbce3,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,15,test,missing timestamps require a new occurrence; response text is not confirmation,False,legacy-not-retrospectively-reviewed
 LEG-d24217de68c1,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,22,test.each(),attachment prompt identity $same: $sent -> $recorded,True,legacy-not-retrospectively-reviewed
 MAP-c67e93a9f960,L2,RN / mobile harness,mobileapp/src/screens/pendingChatEcho.test.ts,33,reviewed-selector,CAR-004,False,CAR-004
-LEG-e555dc3acce5,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,14,it,overlapped in the shape that was shipped,False,legacy-not-retrospectively-reviewed
-LEG-d1ea939dcf43,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,21,it,does not overlap as 40pt squares 4pt apart,False,legacy-not-retrospectively-reviewed
-LEG-82b52c2b4f44,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,27,it,keeps each target big enough to hit,False,legacy-not-retrospectively-reviewed
+LEG-e555dc3acce5,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,16,it,overlapped in the shape that was shipped,False,legacy-not-retrospectively-reviewed
+LEG-d1ea939dcf43,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,23,it,does not overlap as 40pt squares 4pt apart,False,legacy-not-retrospectively-reviewed
+LEG-82b52c2b4f44,L2,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,29,it,keeps each target big enough to hit,False,legacy-not-retrospectively-reviewed
 LEG-087235ee8480,L2,RN / mobile harness,mobileapp/src/screens/radarTitle.test.ts,12,it,"leads with the connection dot and ends in a brand chevron, in one run",False,legacy-not-retrospectively-reviewed
 LEG-1dcafd328070,L2,RN / mobile harness,mobileapp/src/screens/radarTitle.test.ts,23,it,has no ⇄ square any more,False,legacy-not-retrospectively-reviewed
 LEG-8a3f5da5b0f7,L2,RN / mobile harness,mobileapp/src/screens/radarTitle.test.ts,29,it,reaches over the dot: the title target extends left past the dot and its gap,False,legacy-not-retrospectively-reviewed

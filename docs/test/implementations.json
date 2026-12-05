@@ -8676,5 +8676,21 @@
       "MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",
       "MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js"
     ]
+  },
+  "mobileapp/src/screens/radarHeader.test.ts": {
+    "cases": [
+      "RHT-001"
+    ],
+    "selectors": [
+      "RHT-001 adaptive radar header machine title layout"
+    ]
+  },
+  "mobileapp/src/screens/radarTitle.test.ts": {
+    "cases": [
+      "RHT-002"
+    ],
+    "selectors": [
+      "RHT-002 wires adaptive radarTitleLayout sizing, wrapping, and middle ellipsis onto the machine title"
+    ]
   }
 }

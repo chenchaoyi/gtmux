@@ -3881,6 +3881,8 @@ MAP-96eb433c9fcd,L1,reviewed implementation,mobileapp/src/screens/knowledgeReadi
 MAP-42186d31aa22,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.test.ts,38,reviewed-selector,long guidance is preserved without generated or truncated advice,False,KRD-001
 MAP-3ca7e5d5d898,L1,reviewed implementation,mobileapp/src/screens/knowledgeReading.test.ts,46,reviewed-selector,language resolution happens before display-only sectioning,False,KRD-001
 MAP-5a1591ce91fc,L1,mobile:jest,mobileapp/src/screens/pendingChatEcho.pbt.test.ts,19,reviewed-selector,PBT-009 optimistic chat echo reconciliation never falsely confirms pre-existing prompts and preserves receipt timers,False,PBT-009
+MAP-a9687e083450,L1,RN / mobile harness,mobileapp/src/screens/radarHeader.test.ts,35,reviewed-selector,RHT-001 adaptive radar header machine title layout,False,RHT-001
+MAP-dbb7dae8f352,L1,RN / mobile harness,mobileapp/src/screens/radarTitle.test.ts,36,reviewed-selector,"RHT-002 wires adaptive radarTitleLayout sizing, wrapping, and middle ellipsis onto the machine title",False,RHT-002
 MAP-02c0e29eed4f,L1,RN / mobile harness,mobileapp/src/screens/usageModel.test.ts,491,reviewed-selector,MDX-004 mobile machine diagnostics helpers,False,MDX-004
 LEG-1d362d67d68f,L1,RN / mobile harness,mobileapp/src/state/AgentsContext.liveActivity.test.tsx,50,test,on: the card is kept in step and its token reaches the Mac,False,legacy-not-retrospectively-reviewed
 LEG-d8fc4d4ae3c0,L1,RN / mobile harness,mobileapp/src/state/AgentsContext.liveActivity.test.tsx,58,test,"turned off: the Mac forgets the token, the card ends, and nothing restarts it",False,legacy-not-retrospectively-reviewed

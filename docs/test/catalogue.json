@@ -52114,13 +52114,13 @@
       ]
     },
     "mobileapp/src/screens/radarHeader.test.ts": {
-      "sha256": "4a885d59a40782506427d3c941aa031e9412fe5e686a1b5f8ed530c32c7c7b7b",
+      "sha256": "70a245434b1db7310cb9b91dde637b59338a14c8e0424b66b52f661806687ac5",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-e555dc3acce5",
-          "line": 14,
+          "line": 16,
           "kind": "it",
           "name": "overlapped in the shape that was shipped",
           "dynamic": false,
@@ -52128,7 +52128,7 @@
         },
         {
           "id": "LEG-d1ea939dcf43",
-          "line": 21,
+          "line": 23,
           "kind": "it",
           "name": "does not overlap as 40pt squares 4pt apart",
           "dynamic": false,
@@ -52136,16 +52136,25 @@
         },
         {
           "id": "LEG-82b52c2b4f44",
-          "line": 27,
+          "line": 29,
           "kind": "it",
           "name": "keeps each target big enough to hit",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-a9687e083450",
+          "line": 35,
+          "kind": "reviewed-selector",
+          "name": "RHT-001 adaptive radar header machine title layout",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RHT-001"
         }
       ]
     },
     "mobileapp/src/screens/radarTitle.test.ts": {
-      "sha256": "c7d649f010017ac16d951badda905838277343d44687aa91a74b67189305f7f0",
+      "sha256": "6f7c0d468684e20a6bd1cd4c8666bb843c1c7984cc82c6986c5af25cc79845d5",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -52172,6 +52181,15 @@
           "name": "reaches over the dot: the title target extends left past the dot and its gap",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-dbb7dae8f352",
+          "line": 36,
+          "kind": "reviewed-selector",
+          "name": "RHT-002 wires adaptive radarTitleLayout sizing, wrapping, and middle ellipsis onto the machine title",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RHT-002"
         }
       ]
     },
