@@ -17,6 +17,9 @@ struct HQResourcesView: View {
                 }
                 Label(page.title(l10n), systemImage: page.symbol).font(HQTypography.title)
                 Spacer()
+                if page == .machine {
+                    machineHeaderTrailing
+                }
             }.padding(16)
             Divider()
             if store.failedPages.contains(page) {
@@ -45,6 +48,33 @@ struct HQResourcesView: View {
                 }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var machineHeaderTrailing: some View {
+        let p = Theme.Palette.of(scheme)
+        let refreshing = store.refreshingPages.contains(.machine)
+        HStack(spacing: 8) {
+            if let age = HQMachinePresentation.formatAge(since: store.machineUpdatedAt, zh: l10n.lang == "zh") {
+                Text(age)
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg3)
+            }
+            Button {
+                store.refresh()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 12, weight: .medium))
+                    Text(l10n.tr("Refresh", "刷新"))
+                        .font(HQTypography.caption)
+                }
+                .foregroundStyle(refreshing ? p.fg3 : p.fg2)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(refreshing)
+            .help(l10n.tr("Refresh machine resource snapshot", "立即刷新机器资源状态"))
+        }
     }
 }
 

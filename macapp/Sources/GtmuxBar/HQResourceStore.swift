@@ -11,6 +11,8 @@ final class HQResourceStore: ObservableObject {
     @Published private(set) var candidates: [KBCandidateGroup] = []
     @Published private(set) var resource: ResourceReport?
     @Published private(set) var paneNames: [String: String] = [:]
+    @Published private(set) var paneAgents: [String: Agent] = [:]
+    @Published private(set) var machineUpdatedAt: Date?
     @Published private(set) var usage: HQUsageReport?
     @Published private(set) var memory = HQMemoryState()
     @Published private(set) var refreshingPages: Set<HQResourcePage> = []
@@ -75,8 +77,12 @@ final class HQResourceStore: ObservableObject {
                 if let groups = result.candidates, Self.stamp(self.candidates) != Self.stamp(groups) {
                     self.candidates = groups
                 }
-                if let report = result.resource { self.resource = report }
+                if let report = result.resource {
+                    self.resource = report
+                    self.machineUpdatedAt = Date()
+                }
                 if let names = result.names, self.paneNames != names { self.paneNames = names }
+                if let agents = result.agents, self.paneAgents != agents { self.paneAgents = agents }
                 if let usage = result.usage { self.usage = usage }
                 if let memory = result.memory { self.memory = memory }
             }
@@ -210,6 +216,7 @@ private struct HQResourceRead {
     var candidates: [KBCandidateGroup]?
     var resource: ResourceReport?
     var names: [String: String]?
+    var agents: [String: Agent]?
     var usage: HQUsageReport?
     var memory: HQMemoryState?
     var failed = false
@@ -234,13 +241,18 @@ private struct HQResourceRead {
             failed = rows == nil || leads == nil || memory == nil
         case .machine:
             resource = decode(["resource", "--json"])
-            let agents: [Agent]? = decode(["agents", "--json"])
-            names = agents.map { rows in
+            let agentRows: [Agent]? = decode(["agents", "--json"])
+            agents = agentRows.map { rows in
+                Dictionary(
+                    rows.filter { !$0.paneID.isEmpty }.map { ($0.paneID, $0) },
+                    uniquingKeysWith: { _, last in last })
+            }
+            names = agentRows.map { rows in
                 Dictionary(
                     rows.filter { !$0.paneID.isEmpty }.map { ($0.paneID, $0.primary) },
                     uniquingKeysWith: { _, last in last })
             }
-            failed = resource == nil || agents == nil
+            failed = resource == nil || agentRows == nil
         case .usage:
             usage = decode(["usage", "--json"])
             failed = usage == nil
