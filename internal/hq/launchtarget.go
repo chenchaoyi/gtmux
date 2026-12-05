@@ -146,13 +146,15 @@ func launchHQAtWithGear(kind, target, agentCmd, preset, model, effort string) in
 	}
 	// `--here` (and `--pane` naming this very pane): gtmux is holding this terminal, so it
 	// hands it to the agent instead of typing into itself (briefhere.go).
+	clearStaleTurnMarkers(pane)
 	if startsInOwnPane(pane) {
 		return startHQHere(pane, rawCmd, hereDir(kind))
 	}
+	preFrame := dispatchbridge.FrameHash(tmux.CaptureFull(pane))
 	_ = tmux.SendText(pane, cmd, true)
 	_ = panefocus.FocusPaneByID(pane)
 	noteAtPane(pane, i18n.Tr("gtmux: HQ starts here", "gtmux：HQ 从这里启动"))
-	deliverHQBriefing(pane, rawCmd)
+	deliverHQBriefingAfter(pane, rawCmd, preFrame)
 	return 0
 }
 

@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1670 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1671 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4130 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4134 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2919 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -471,6 +471,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HRC-005 | A consumed pause cannot slip past the reviewed boundary; an explicit fresh review is needed. The coordination echo produces no instruction goal; real user prose still does. |
 | HRC-011 | Neither later availability nor an ordinary Stop revives the old authority. Failed counter persistence is observable and the old reference remains unsafe; an explicit newer confirmed step can use the same action once. No disabled event or private input is recorded. |
 | HRC-012 | Old direct and workspace authority cannot cross the enabled outage. A fresh explicit instruction can recover. A durable zero-submission receipt survives recovery and only a later authority can drive the original ID once. Unknown, prior, and submitted attempts remain reserved for reconciliation. |
+| HQB-001 | Both active/%33 and waiting/%33 are removed so the newly launched HQ starts idle and wakeable, while %7's active and waiting markers remain untouched. |
+| HQB-002 | readyGate stays false on all identical pre-launch frames and on the first changed frame, returning true only after two consecutive identical live composer frames. |
+| HQB-003 | Transient lock contention retries and delivers cleanly on attempt 3; persistent lock contention stops at the bounded retry budget; StateRefusedDraft returns immediately after 1 attempt without retrying. |
+| HQB-004 | The exited-session scrollback returns false so WaitAgentReady cannot fire prematurely during revive; the live agy composer returns true. |
 | HRB-001 | The exact still-current successor before the original deadline can receive one idle wake. Mismatches or unavailable evidence cannot mutate input. The existing user draft and active/idle gate remain authoritative. An unavailable native route before admission leaves the exact original briefing pending until a safe route is present or its deadline expires. A terminal refusal or possible submission cannot replay or fall back to keys. |
 | HRB-002 | The original unknown claim remains protected under its own batch identity. A definite refusal does not become unknown or authorize automatic retry. Independent ordinary notifications and protected Relay retain their own normal submission opportunity once the bounded handoff reservation ends. |
 | HRB-003 | No briefing is submitted again. Prepared becomes uncertain, uncertain keeps the original batch, and accepted closes only after persisting the exact independent-proof receipt. The ordinary tick and protected Relay stay queued through the new bounded input opportunity and resume separately from the briefing after expiry. No keys are sent. |

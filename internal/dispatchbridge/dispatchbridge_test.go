@@ -260,3 +260,26 @@ func TestReadyGate_GtmuxItselfIsNotTheAgent(t *testing.T) {
 		}
 	}
 }
+
+func TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame(t *testing.T) {
+	const preLaunch = "──────────\n> \n──────────\n"
+	const bootingBanner = "Antigravity CLI 1.5.25\nLoading..."
+	const liveComposer = "Antigravity CLI 1.5.25\n──────────\n> Auto mode: edits & safe commands auto-approved (shift+tab to cycle)\n──────────\n? for shortcuts\n"
+
+	g := readyGate{agent: "agy", staleHash: FrameHash(preLaunch)}
+
+	for i := 0; i < 3; i++ {
+		if g.step("agy", func() string { return preLaunch }) {
+			t.Fatalf("readyGate falsely fired on untouched pre-launch frame at step %d", i)
+		}
+	}
+	if g.step("agy", func() string { return bootingBanner }) {
+		t.Fatal("readyGate fired on booting banner without a composer")
+	}
+	if g.step("agy", func() string { return liveComposer }) {
+		t.Fatal("readyGate must wait for two agreeing live composer frames")
+	}
+	if !g.step("agy", func() string { return liveComposer }) {
+		t.Fatal("readyGate did not accept two consecutive settled live composer frames")
+	}
+}

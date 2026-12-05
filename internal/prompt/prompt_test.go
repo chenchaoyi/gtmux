@@ -654,3 +654,35 @@ func TestPromptHeadlineAndDigest(t *testing.T) {
 		t.Fatalf("expected digest to change when since or body changes: %q %q %q", d1, d3, d4)
 	}
 }
+
+func TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy(t *testing.T) {
+	exitedRevive := strings.Join([]string{
+		"────────────────────────────────────────────────────",
+		">",
+		"────────────────────────────────────────────────────",
+		"",
+		"Resume with -c (or command below):",
+		"agy --conversation=d67d338e-0eda-483d-8745-2cebbd4981d1",
+		"user@host ~/.config/gtmux/hq $ gtmux hq",
+		"HQ 之前退出了，正在它原来的窗口里重新拉起（Gtmux HQ:0.0 · %33）。",
+	}, "\n")
+	if IsComposerReady(exitedRevive, "agy") {
+		t.Fatal("IsComposerReady must reject exited agy prompt buried above Resume/revive lines")
+	}
+	if IsComposerReady(exitedRevive, "") {
+		t.Fatal("IsComposerReady must reject exited session tail for generic agent checks too")
+	}
+
+	liveAgy := strings.Join([]string{
+		"  Antigravity CLI 1.5.25",
+		"  ~/.config/gtmux/hq",
+		"",
+		"────────────────────────────────────────────────────",
+		"> Auto mode: edits & safe commands auto-approved (shift+tab to cycle)",
+		"────────────────────────────────────────────────────",
+		"? for shortcuts                    auto · Gemini 4 Neon · medium",
+	}, "\n")
+	if !IsComposerReady(liveAgy, "agy") {
+		t.Fatal("IsComposerReady must accept a live Antigravity CLI composer")
+	}
+}

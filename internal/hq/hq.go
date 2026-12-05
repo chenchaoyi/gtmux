@@ -1060,14 +1060,16 @@ func CmdHQ(args []string) int {
 			"HQ 之前退出了，正在它原来的窗口里重新拉起（"+where+"）。")
 		// Reviving the pane we are sitting in: gtmux cannot type into a terminal it is
 		// holding itself (briefhere.go), so it becomes the agent instead.
+		clearStaleTurnMarkers(pane)
 		if startsInOwnPane(pane) {
 			return startHQHere(pane, rawCmd, "")
 		}
+		preFrame := dispatchbridge.FrameHash(tmux.CaptureFull(pane))
 		_ = tmux.SendText(pane, agentenv.Launch(rawCmd), true)
 		_ = panefocus.FocusPaneByID(pane)
 		noteAtPane(pane, i18n.Tr("gtmux: your HQ had quit, and it is restarted here",
 			"gtmux：你的 HQ 之前退出了，已在这里重新拉起"))
-		deliverHQBriefing(pane, rawCmd)
+		deliverHQBriefingAfter(pane, rawCmd, preFrame)
 		return 0
 	}
 
@@ -1156,11 +1158,15 @@ func hqBriefingPrompt() string {
 // briefing is disabled, and a delivery that doesn't land never fails `gtmux hq` (the
 // session is already up and usable — the user can simply type to it).
 func deliverHQBriefing(pane, agentCmd string) {
+	deliverHQBriefingAfter(pane, agentCmd, "")
+}
+
+func deliverHQBriefingAfter(pane, agentCmd, preFrame string) {
 	if pane == "" || !hqBriefingEnabled() {
 		return
 	}
 	tune := dispatch.LoadTuning()
-	if !dispatchbridge.WaitAgentReady(pane, agentCmd, time.Duration(tune.ReadyTimeout)*time.Second) {
+	if !dispatchbridge.WaitAgentReadyAfter(pane, agentCmd, time.Duration(tune.ReadyTimeout)*time.Second, preFrame) {
 		blocker, _ := dispatchbridge.ReadyBlocker(pane, agentCmd)
 		diag.Did("act.hq.brief", pane, diag.Failed, "HQ's startup briefing never had a composer to land in",
 			"error", blocker, "agent", agentCmd)
@@ -1169,11 +1175,14 @@ func deliverHQBriefing(pane, agentCmd string) {
 	// Non-fatal, but not SILENT. A refusal here has a cause the operator can act on — most
 	// plainly a draft already sitting in the box — and swallowing it leaves an HQ that
 	// simply never briefs, with nothing on screen to explain why.
-	res := deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
-		dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
+	res := deliverHQBriefingWithLockRetry(briefLockRetryBudget, briefLockRetryInterval, time.Sleep, func() dispatch.Result {
+		return deliverHQBriefingInput(dispatchbridge.DispatchIO(pane, agentCmd),
+			dispatchbridge.DeliverOpts(pane, agentCmd, false, tune), hqBriefingPrompt())
+	})
 	diag.Did("act.hq.brief", pane, briefOutcome(res), "delivered HQ's startup briefing",
 		"state", string(res.State), "judgedBy", res.JudgedBy, "how", "inline",
-		"failureCode", string(res.FailureCode), "submission", string(res.Submission))
+		"failureCode", string(res.FailureCode), "submission", string(res.Submission),
+		"evidence", res.Evidence)
 	switch {
 	case res.State == dispatch.StateQueued:
 		i18n.Say("  the startup briefing is queued; HQ runs it after the turn it is in",

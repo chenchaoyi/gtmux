@@ -734,7 +734,9 @@ func hasPromptLine(capture, agent string) bool {
 	if WaitingOptions(capture) != nil {
 		return false
 	}
-	for _, raw := range bottomLines(capture, 14) {
+	lines := bottomLines(capture, 14)
+	lastMatch := -1
+	for i, raw := range lines {
 		s := ansi.Strip(raw)
 		s = strings.TrimLeft(s, "│╭╰╮╯─ \t")
 		// A revived HQ can show the previous agent's untouched screen after tmux
@@ -744,17 +746,51 @@ func hasPromptLine(capture, agent string) bool {
 		// composer begins with › in both the captured 0.146 and 0.157 UI.
 		if strings.EqualFold(agent, "dsh") || strings.EqualFold(agent, "DeepSeek Harness") {
 			if strings.HasPrefix(s, "⌸ ❯") && !strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(s, "⌸ ❯")), "NORMAL") {
-				return true
+				lastMatch = i
 			}
 			continue
 		}
 		if strings.EqualFold(agent, "codex") {
 			if strings.HasPrefix(s, "› ") || s == "›" {
-				return true
+				lastMatch = i
+			}
+			continue
+		}
+		if strings.EqualFold(agent, "agy") || strings.EqualFold(agent, "Antigravity") {
+			if strings.HasPrefix(s, "> ") || s == ">" {
+				lastMatch = i
 			}
 			continue
 		}
 		if strings.ContainsAny(s, promptGlyphs) {
+			lastMatch = i
+		}
+	}
+	if lastMatch < 0 {
+		return false
+	}
+	if hasSessionExitTail(lines[lastMatch+1:]) {
+		return false
+	}
+	return true
+}
+
+// hasSessionExitTail reports whether lines below a matched prompt row contain
+// session-exit or shell-revive output from an agent that already quit. When a
+// pane revives in place, the dead session's old prompt row can remain inside
+// the bottom window while the new process is still booting; treating that old
+// row as a live composer causes WaitAgentReady to fire prematurely.
+func hasSessionExitTail(tail []string) bool {
+	for _, raw := range tail {
+		s := strings.TrimSpace(ansi.Strip(raw))
+		if s == "" {
+			continue
+		}
+		if strings.HasPrefix(s, "Resume with -c") ||
+			strings.HasPrefix(s, "Resume this session with:") ||
+			strings.HasPrefix(s, "agy --conversation=") ||
+			strings.HasPrefix(s, "HQ had quit; restarting") ||
+			strings.HasPrefix(s, "HQ 之前退出了，正在它原来的窗口里重新拉起") {
 			return true
 		}
 	}
