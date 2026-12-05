@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1671 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1673 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4136 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4142 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2920 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -404,6 +404,12 @@
 | HCO-001 | The original root result and native notification reach the frontend unchanged and only ordinary root binding occurs. A fresh name read still returns the user's name, with no automatic title mutation. The obsolete test for conditional behavior built on the unconditional API is retired. |
 | HCO-002 | The old connection grants neither a title write nor a binding. The current connection binds its own root and leaves the Codex name unchanged. |
 | HCO-003 | A matching HQ stamp and verified binding use the current saved name in the shared payload. An absent or foreign stamp keeps the ordinary label even when the directory implies a supervisor role. Existing role inference retains its own behavior. |
+| HCA-001 | Unset baselines anchor to (now, latestSeq) and pre-HQ tally clears; on an already-initialized home with existing markers, bootstrapHQBaselines leaves all existing cursors intact. |
+| HCA-002 | Inside the 5-minute cooldown window, all five standing/maintenance sensors defer cleanly with zero wakes emitted and zero mining executed; after cooldown expires, normal evaluation resumes. |
+| HCA-003 | Small fresh delta emits ordinary pull: gtmux events --since-seq; both >200 count and >=6h age trigger rebuild: gtmux digest --json -> gtmux events --ack <MaxSeq>. |
+| HCA-004 | All expired ordinary transient wakes are removed and audited with reason expired-offline; exactly one compact summary wake is enqueued; all urgent, fresh, and protected/in-flight entries remain untouched. |
+| HCA-005 | Cold-start automatic pass selects 24h window (not 30d); capAutoMinedCandidates retains exactly the 15 newest candidates in deterministic order; explicit manual mine options remain unaffected. |
+| HCA-006 | First AnchorTick clears pre-HQ outcomes and sets tick-seq=500 so TickDue is false; second AnchorTick preserves existing tick cursor and pending post-bootstrap outcomes. |
 | HPC-003 | Older claims and same-second siblings never suppress an unclaimed observation. An exact live lease suppresses itself, expiry restores eligibility, and a successor fences the old generation. |
 | HPC-004 | The draft stays intact. Revalidation drops the settled urgent wake and still delivers the standing wake. Neither path spends the other's scheduling interval. |
 | HPC-005 | Claim-only issues no work and leaves debt. Current owner and generation control the assessment. The authorized live worker receives and performs the exact action once and an independently produced exact progress receipt covers the step. A wrong target and external wait yield zero input. Unknown submission keeps its intent reserved without duplicate work. |

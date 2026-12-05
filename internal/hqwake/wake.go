@@ -139,12 +139,10 @@ var classPriority = map[string]int{
 	ClassUnread: PriorityStanding,
 }
 
-// PriorityOf reads a wake line's class out of its own `» gtmux·<class>` prefix and
-// returns that class's delivery priority. Parsing the line (rather than threading a
-// priority through every call site) keeps the wake vocabulary in ONE place — this
-// table — and means a line built anywhere is queued correctly. A `waiting·permission`
-// class matches on its `waiting` stem.
-func PriorityOf(line string) int {
+// ClassOf extracts the wake class name (e.g. "done", "waiting·permission",
+// "resource·warn") from a rendered wake line (`» [<grade>] gtmux·<class> …`).
+// Returns "" for non-wake lines.
+func ClassOf(line string) string {
 	head := strings.TrimPrefix(strings.TrimSpace(line), Sigil)
 	head = strings.TrimSpace(head)
 	// Step over the grade glyph the line now leads with (hq-signal-ergonomics). Reading
@@ -157,11 +155,24 @@ func PriorityOf(line string) int {
 		}
 	}
 	if !strings.HasPrefix(head, "gtmux·") {
-		return PriorityDefault
+		return ""
 	}
 	class := strings.TrimPrefix(head, "gtmux·")
 	if i := strings.IndexAny(class, " \t"); i >= 0 {
 		class = class[:i]
+	}
+	return class
+}
+
+// PriorityOf reads a wake line's class out of its own `» gtmux·<class>` prefix and
+// returns that class's delivery priority. Parsing the line (rather than threading a
+// priority through every call site) keeps the wake vocabulary in ONE place — this
+// table — and means a line built anywhere is queued correctly. A `waiting·permission`
+// class matches on its `waiting` stem.
+func PriorityOf(line string) int {
+	class := ClassOf(line)
+	if class == "" {
+		return PriorityDefault
 	}
 	if p, ok := classPriority[class]; ok {
 		return p

@@ -8744,5 +8744,35 @@
     "selectors": [
       "TestAFS003_InteractionExcludesFeedbackSurveyOptions"
     ]
+  },
+  "internal/hq/coldstart_avalanche_test.go": {
+    "cases": [
+      "HCA-001",
+      "HCA-002",
+      "HCA-003",
+      "HCA-005"
+    ],
+    "selectors": [
+      "TestFreshHQBootstrapAnchorsUnsetBaselines",
+      "TestStartupCooldownDefersStandingSensors",
+      "TestUnreadLongAbsenceSwitchesToSnapshotRebuild",
+      "TestAutoMineColdStartBoundsAndCandidateCap"
+    ]
+  },
+  "internal/hqnudge/stale_collapse_test.go": {
+    "cases": [
+      "HCA-004"
+    ],
+    "selectors": [
+      "TestCollapseStaleOnStartAuditsAndPreservesProtected"
+    ]
+  },
+  "internal/hqwake/hqwake_test.go": {
+    "cases": [
+      "HCA-006"
+    ],
+    "selectors": [
+      "TestAnchorTickInitializesUnsetWithoutOverwriting"
+    ]
   }
 }

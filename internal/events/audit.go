@@ -74,6 +74,9 @@ const (
 	DropSuperseded        = "superseded"
 	DropWaitSourceRetired = "wait-source-retired"
 	DropWaitResolved      = "wait-resolved"
+	// DropExpiredOffline — an expired transient wake queued while HQ was offline was
+	// collapsed into one compact catch-up summary when HQ started.
+	DropExpiredOffline = "expired-offline"
 )
 
 // Audit summary budgets (bytes of rendered text, truncated rune-safe). A wake
