@@ -1,0 +1,68 @@
+{
+  "id": "macos-hq-machine-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation (approved by user as P0+P1 macOS HQ Machine UX upgrade)",
+    "date": "2026-12-05",
+    "decision": "Upgrade macOS HQMachineView and HQResourceStore with P0 defect fixes (warn_key-driven card tones across en+zh, clean Load/Battery card typography, idle 0 MB shell pane collapsing, localized orphan hints with extracted copyable commands) and P1 workflow enhancements (Agent metadata + status badge + click-to-focus, sortable RSS/CPU/Pane columns, fleet totals + relative proportion bars, multi-condition status summary, and manual Refresh + freshness age).",
+    "notes": "Read-only machine view remains non-destructive (no process-killing mutation); command copying only copies to pasteboard. All presentation logic lives in pure Swift value types (HQMachinePresentation.swift) covered by XCTest."
+  },
+  "cases": [
+    {
+      "id": "HMQ-001",
+      "layer": "L1",
+      "description": "Machine KPI cards derive amber and red severity tones from language-independent warn_key and resource tiers in both English and Chinese, and the status strip lists all simultaneous warnings",
+      "setup": "Swift XCTest in macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift building ResourceReport.Machine fixtures with Chinese and English warn strings, warn_key values (disk-low, disk-critical, load-high, load-critical, battery-low, battery-critical), and concurrent memTier warn/critical states.",
+      "action": "Evaluate HQMachinePresentation.cards(for:zh:) and HQMachinePresentation.summary(for:zh:) across single and combined warning conditions in both en and zh.",
+      "expected": "Disk and Load cards highlight amber/red accurately even when warn is localized Chinese; disk-critical and memTier critical render .red; concurrent Disk low + Memory warn surfaces both conditions in the status sentence rather than hiding Memory.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift"
+      ]
+    },
+    {
+      "id": "HMQ-002",
+      "layer": "L1",
+      "description": "Load and Battery KPI cards format core counts, average load, and battery charge/discharge state cleanly without orphaned unit lines",
+      "setup": "Swift XCTest in macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift with varied ncpu, loadRatio, and Battery (onAC, charging, discharging with/without timeLeft) fixtures.",
+      "action": "Build KPI cards in both en and zh and inspect title, subtitle, and fill ratio.",
+      "expected": "Load card shows load percentage and core count with average load in one clean subtitle (never an orphaned '\u6838'/'cores' line); Battery card distinguishes AC charging/charged vs discharging remaining time; fill ratios stay bounded within [0, 1].",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift"
+      ]
+    },
+    {
+      "id": "HMQ-003",
+      "layer": "L1",
+      "description": "Pane resource table separates active/agent panes from zero-usage idle shell panes, computes accurate fleet totals, and sorts deterministically by RSS, CPU, or pane ID",
+      "setup": "Swift XCTest in macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift with mixed agent panes, active non-agent panes, and 0 MB / 0.0% idle shell panes.",
+      "action": "Build HQMachineTableModel across RSS, CPU, and Pane sort modes (ascending and descending) and inspect visible rows, collapsed idle shell rows, and fleet summary totals.",
+      "expected": "Non-agent 0 MB / 0.0% panes are partitioned into idleShellRows with localized fallback titles ('\u7a7a\u95f2\u7ec8\u7aef'/'Idle shell'); activeRows carry matched Agent metadata and relative RSS/CPU ratios; totals equal exact sum of RSS and CPU; sorting orders rows deterministically.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift"
+      ]
+    },
+    {
+      "id": "HMQ-004",
+      "layer": "L1",
+      "description": "Orphan process hints strip raw markdown backticks, localize known orphan kinds in zh/en, and extract a clean copyable command with kill-pid fallback",
+      "setup": "Swift XCTest in macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift with simulator, dev-server, and unlabeled orphan fixtures containing backtick-wrapped commands.",
+      "action": "Build HQMachineOrphanPresentation in zh and en for each fixture.",
+      "expected": "Rendered description contains zero raw backticks and uses localized Chinese/English copy for known kinds; extracted command equals the exact shell snippet (e.g. 'xcrun simctl shutdown all') or falls back to 'kill <pid>'.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift"
+      ]
+    },
+    {
+      "id": "HMQ-005",
+      "layer": "L2",
+      "description": "HQResourceStore populates full paneAgents metadata and machineUpdatedAt timestamp without adding extra CLI calls on machine page refresh",
+      "setup": "Swift XCTest in macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift using synthetic ResourceReadFake returning agents with status/role/brand metadata and resource report with warn_key.",
+      "action": "Start HQResourceStore on .machine and wait for refresh to settle.",
+      "expected": "Exactly ['resource', '--json'] and ['agents', '--json'] are called; store.paneAgents maps each paneID to its full Agent; store.resource.machine.warnKey decodes accurately; store.machineUpdatedAt is stamped.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
+    }
+  ],
+  "seal": "dcb225e52e0247a4a9dc07de3f930326698f543aab5188e830de9a526de2c902"
+}
