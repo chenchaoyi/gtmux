@@ -197,4 +197,58 @@ final class ResourceReadFake: @unchecked Sendable {
         lock.unlock()
         XCTAssertEqual(count, 1)
     }
+
+    @MainActor
+    func testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp() async throws {
+        let lock = NSLock()
+        var calls: [[String]] = []
+        let store = HQResourceStore(
+            read: { args in
+                lock.lock()
+                calls.append(args)
+                lock.unlock()
+                switch args {
+                case ["resource", "--json"]:
+                    return Data(
+                        """
+                        {
+                          "machine": {
+                            "tier": "amber",
+                            "disk_free_gb": 18,
+                            "disk_use_pct": 96,
+                            "mem_free_pct": 39,
+                            "mem_tier": "warn",
+                            "load_ratio": 0.75,
+                            "ncpu": 14,
+                            "warn": "磁盘快满了，剩 18GB",
+                            "warn_key": "disk-low"
+                          },
+                          "agents": {"%7": {"rss_mb": 1276, "cpu": 2.7}}
+                        }
+                        """.utf8)
+                case ["agents", "--json"]:
+                    return Data(
+                        """
+                        [
+                          {"pane_id": "%7", "session": "repo", "agent": "Claude Code", "status": "working", "task": "Build"}
+                        ]
+                        """.utf8)
+                default:
+                    return nil
+                }
+            }
+        )
+        store.start(page: .machine)
+        try await settled(store)
+        store.stop()
+
+        lock.lock()
+        let recorded = calls
+        lock.unlock()
+        XCTAssertEqual(recorded, [["resource", "--json"], ["agents", "--json"]])
+        XCTAssertEqual(store.resource?.machine.warnKey, "disk-low")
+        XCTAssertEqual(store.paneAgents["%7"]?.agent, "Claude Code")
+        XCTAssertEqual(store.paneAgents["%7"]?.status, "working")
+        XCTAssertNotNil(store.machineUpdatedAt)
+    }
 }

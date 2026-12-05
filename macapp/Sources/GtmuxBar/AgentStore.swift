@@ -27,9 +27,12 @@ struct ResourceReport: Decodable {
         var ncpu: Int?
         /// The core's own first-warning sentence ("memory warn"), "" or absent when fine.
         var warn: String?
+        /// Language-independent warning code ("disk-low", "disk-critical", "load-high", ...).
+        var warnKey: String?
         var battery: Battery?
         enum CodingKeys: String, CodingKey {
             case tier, ncpu, warn, battery
+            case warnKey = "warn_key"
             case diskFreeGB = "disk_free_gb", diskUsePct = "disk_use_pct"
             case memFreePct = "mem_free_pct", memTier = "mem_tier", loadRatio = "load_ratio"
         }

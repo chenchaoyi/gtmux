@@ -7271,12 +7271,14 @@
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
     "cases": [
       "KBS-006",
-      "KBV-005"
+      "KBV-005",
+      "HMQ-005"
     ],
     "selectors": [
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
       "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
-      "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries"
+      "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
+      "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp"
     ]
   },
   "internal/radar/taskmatch_test.go": {
@@ -8621,6 +8623,20 @@
     "selectors": [
       "TestClassifyStuck",
       "TestClassifyStuck_QuotedGatePhraseInScrollback"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift": {
+    "cases": [
+      "HMQ-001",
+      "HMQ-002",
+      "HMQ-003",
+      "HMQ-004"
+    ],
+    "selectors": [
+      "testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary",
+      "testHMQ002LoadAndBatteryCardTypographyAndFillBounds",
+      "testHMQ003TablePartitioningTotalsAndSorting",
+      "testHMQ004OrphanLocalizationAndCommandExtraction"
     ]
   }
 }
