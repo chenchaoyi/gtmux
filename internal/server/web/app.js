@@ -1602,6 +1602,7 @@
         updateInputBar();
         updateGuestScopeStrip();
         updateIdentity();
+        syncSettings();
         if (previous !== JSON.stringify(SHARE)) {
           lastSig = ''; renderRadar(lastAgents); renderTree(WB.agents);
           if (!$('cmdk').hidden) renderCmdk($('cmdk-input').value);
@@ -4555,9 +4556,13 @@
     draw(); return root;
   }
   function renderCode(node, source, hint) {
-    var reading = window.GtmuxCodeReading, colors = reading.syntaxColors[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+    var reading = window.GtmuxCodeReading;
     node.replaceChildren();
-    reading.codeTokens(source, reading.codeLanguage(source, hint)).forEach(function (token) { var span = el('span', '', token.text); span.style.color = colors[token.kind]; node.appendChild(span); });
+    reading.codeTokens(source, reading.codeLanguage(source, hint)).forEach(function (token) {
+      var span = el('span', 'tok-' + token.kind, token.text);
+      span.style.color = 'var(--syn-' + token.kind + ')';
+      node.appendChild(span);
+    });
   }
   function renderDiff(host, diff, state) {
     state = state || {openPaths: new Set(), wrap: true};
@@ -6081,7 +6086,9 @@
     if (connActions) connActions.hidden = !token;
     var connSummary = $('settings-conn-summary');
     if (connSummary) {
-      var roleLabel = SHARE && SHARE.scope === 'guest' ? T('Guest access', '访客访问') : T('Owner access', '所有者访问');
+      var roleLabel = SHARE && SHARE.known
+        ? (SHARE.all ? T('Owner access', '所有者访问') : T('Guest access', '访客访问'))
+        : T('Owner access', '所有者访问');
       var hostLabel = (typeof location !== 'undefined' && location.host) ? location.host : '';
       connSummary.textContent = hostLabel ? roleLabel + ' · ' + hostLabel : roleLabel;
     }

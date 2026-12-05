@@ -36,6 +36,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {HoverPressable} from '../ui/HoverPressable';
 import {LoadingMark} from '../ui/LoadingMark';
 import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex} from '../api/client';
@@ -655,11 +656,15 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
 
   return (
     <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      {regular ? (
-        <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-          {sheetBody}
-        </KeyboardAvoidingView>
-      ) : sheetBody}
+      <SafeAreaProvider>
+        <SafeAreaView testID="knowledge-sheet-safe-area" edges={['top', 'bottom', 'left', 'right']} style={[styles.root, {backgroundColor: pal.bg}]}>
+          {regular ? (
+            <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+              {sheetBody}
+            </KeyboardAvoidingView>
+          ) : sheetBody}
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }

@@ -2509,7 +2509,8 @@
       "PBI-004",
       "SET-UX-001",
       "NSC-002",
-      "PCS-005"
+      "PCS-005",
+      "WMU-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2539,7 +2540,8 @@
       "PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity",
       "SET-UX-001 Web Settings switches language live, persists default mode, renders connection summary, closes on document Escape, and confirms reset",
       "NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn",
-      "PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view"
+      "PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view",
+      "WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8849,6 +8851,30 @@
     ],
     "selectors": [
       "TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots"
+    ]
+  },
+  "mobileapp/src/screens/HQScreen.ux-parity.test.tsx": {
+    "cases": [
+      "WMU-002"
+    ],
+    "selectors": [
+      "WMU-002 HQConsoleView wires returnSends, fontPref, guest gate, and Trace Jump to chat"
+    ]
+  },
+  "mobileapp/src/ui/LiveTerminalModal.ux.test.tsx": {
+    "cases": [
+      "WMU-003"
+    ],
+    "selectors": [
+      "WMU-003 LiveTerminalModal resets stale buffer across target switches and surfaces stale refresh retry; modal sheets wrap SafeAreaView"
+    ]
+  },
+  "mobileapp/src/screens/PaneBrowserScreen.search.test.tsx": {
+    "cases": [
+      "WMU-004"
+    ],
+    "selectors": [
+      "WMU-004 PaneBrowserView reveals matching panes inside collapsed sessions while searching and restores fold on clear"
     ]
   }
 }

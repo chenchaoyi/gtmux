@@ -31,10 +31,10 @@ import {AnsiLine} from '../ui/ansi';
 import {MOBILE_SCROLLBACK_LINES, hasPaneOutput} from '../ui/term';
 import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
 import {SessionReset} from '../ui/chatWindow';
-import {ChatView} from '../ui/ChatView';
+import {ChatView, type ChatJumpTarget} from '../ui/ChatView';
 import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionToolsMenu} from '../ui/SessionToolsMenu';
-import {TraceModal} from '../trace/TraceModal';
+import {TraceModal, type TraceJumpTarget} from '../trace/TraceModal';
 import {DiffModal} from '../ui/DiffModal';
 import {LiveTerminalModal} from '../ui/LiveTerminalModal';
 import {SessionInteractionCard} from '../ui/SessionInteractionCard';
@@ -110,7 +110,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const isRegular = layout === 'regular';
   const regular = isRegular && showInspector;
   const {client, agents, conn, demo, isGuest} = useAgents();
-  const {pal, lang} = useApp();
+  const {pal, lang, fontPref, returnSends} = useApp();
+  const [chatJumpTarget, setChatJumpTarget] = useState<ChatJumpTarget | null>(null);
+  const jumpSeq = useRef(0);
   const live = useMemo(() => agents.find(a => a.pane_id === hq.pane_id) ?? hq, [agents, hq]);
   const zh = lang === 'zh';
   const t = (en: string, cn: string) => (zh ? cn : en);
@@ -915,9 +917,11 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 status={live.status}
                 workingSince={live.since}
                 fontSize={fontSize}
+                fontPref={fontPref}
                 pal={pal}
                 lang={lang}
                 turns={turns}
+                jumpTarget={chatJumpTarget}
                 sessionReset={sessionReset}
                 earlierAvailable={earlierAvailable}
                 onLoadEarlier={loadEarlier}
@@ -945,7 +949,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 maxWidth={isRegular ? READING_WIDTH : undefined}
               />
     ),
-    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
+    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, fontPref, pal, lang, turns, chatJumpTarget, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
   );
   const consoleEl = (_topPad: number, _onEdge?: (gap: number) => void) => consoleNode;
   const composerEl = (
@@ -1009,13 +1013,14 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onPairAgain={navigation ? () => navigation.navigate('Servers') : undefined}
             onViewTerminal={hq.pane_id ? openTerminal : undefined}
             canEdit={!!failedSend.text}
-            canRetry={!historyReadOnly}
+            canRetry={hqInputEnabled}
             onDismiss={() => recovery.edit(failure)}
           />
         )}
         <Composer
-            enabled={!historyReadOnly}
+            enabled={hqInputEnabled}
             draftOnly={historyReadOnly}
+            returnSends={returnSends}
             pal={pal}
             lang={lang}
             demo={demo}
@@ -1119,7 +1124,34 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   );
   const sheetsEl = (
     <>
-      <TraceModal visible={traceOpen} agent={live} client={isGuest ? undefined : client} turns={turns} loading={!loaded} failed={chatRecord.identity === chatIdentity && chatRecord.failed} retrying={retrying} retryFailed={retryFailed} onRetry={() => traceRetry.current()} earlierAvailable={earlierAvailable} loadingEarlier={earlierLoading} onLoadEarlier={loadEarlier} pal={pal} lang={lang} fontSize={fontSize} onClose={() => setTraceOpen(false)} />
+      <TraceModal
+        visible={traceOpen}
+        agent={live}
+        client={isGuest ? undefined : client}
+        turns={turns}
+        loading={!loaded}
+        failed={chatRecord.identity === chatIdentity && chatRecord.failed}
+        retrying={retrying}
+        retryFailed={retryFailed}
+        onRetry={() => traceRetry.current()}
+        earlierAvailable={earlierAvailable}
+        loadingEarlier={earlierLoading}
+        onLoadEarlier={loadEarlier}
+        pal={pal}
+        lang={lang}
+        fontSize={fontSize}
+        onClose={() => setTraceOpen(false)}
+        onJumpToTurn={(target: TraceJumpTarget) => {
+          setTraceOpen(false);
+          setZone('console');
+          setChatJumpTarget({
+            recordId: target.recordId,
+            turnOrdinal: target.turnOrdinal,
+            sourceIndex: target.sourceIndex,
+            seq: ++jumpSeq.current,
+          });
+        }}
+      />
       <DiffModal fontSize={fontSize} visible={diffOpen} paneId={hq.pane_id} client={client} pal={pal} lang={lang} onClose={() => setDiffOpen(false)} />
       <LiveTerminalModal visible={terminalOpen} paneId={hq.pane_id} title="HQ" initialText={paneText} fontSize={fontSize} client={client} canInput={hqInputEnabled} keyControl={keyControl} onSendKey={onSendKey} onPaneText={setPaneText} pal={pal} lang={lang} onClose={() => setTerminalOpen(false)} />
       {/* The situation board, read-only — the supervisor's own working memory. */}
