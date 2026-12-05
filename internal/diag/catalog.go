@@ -93,6 +93,7 @@ var Catalog = []CatalogEntry{
 	{"act.wake.receiver", []string{"serve", "hook"}},
 	{"act.wake.refused", []string{"serve", "hook"}},
 	{"act.wake.rejected", []string{"hq", "relay", "serve", "hook"}},
+	{"act.wake.rescued", []string{"serve", "hook"}},
 	{"act.wake.retry.scheduled", []string{"serve", "hook"}},
 	{"act.wake.scheduled", []string{"hq", "relay", "serve", "hook"}},
 	{"act.wake.started", []string{"serve"}},
