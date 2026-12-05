@@ -5,9 +5,9 @@ import {InfoIcon} from './Icons';
 import {readingColors, useReadingPalette} from './ReadingPalette';
 
 /** Presentation only. The parent retains request identity and retry ownership. */
-export function ReadFeedback({label, zh, onRetry, busy = false, retryFailed = false, secondary, compact = false,
+export function ReadFeedback({label, zh, onRetry, busy = false, retryFailed = false, retryLabel, retryFailedLabel, secondary, compact = false,
   testID = 'read-feedback', retryTestID = 'chat-read-retry', retryAccessibilityLabel}: {
-  label: string; zh: boolean; onRetry?: () => void; busy?: boolean; retryFailed?: boolean; compact?: boolean;
+  label: string; zh: boolean; onRetry?: () => void; busy?: boolean; retryFailed?: boolean; retryLabel?: string; retryFailedLabel?: string; compact?: boolean;
   secondary?: {label: string; onPress: () => void; testID?: string}; testID?: string; retryTestID?: string; retryAccessibilityLabel?: string;
 }) {
   const pal = useReadingPalette();
@@ -15,11 +15,11 @@ export function ReadFeedback({label, zh, onRetry, busy = false, retryFailed = fa
     <View style={styles.message}>
       <View accessible={false}><InfoIcon color={pal.fg3} /></View>
       <Text accessibilityLiveRegion={retryFailed ? 'polite' : undefined} style={[styles.label, {color: pal.fg}]}>
-        {retryFailed && !busy ? (zh ? '仍无法加载，请稍后重试。' : 'Still unable to load. Try again shortly.') : label}
+        {retryFailed && !busy ? (retryFailedLabel ?? (zh ? '仍无法加载，请稍后重试。' : 'Still unable to load. Try again shortly.')) : label}
       </Text>
     </View>
     {(onRetry || secondary) && <View style={styles.actions}>
-      {onRetry && <ConversationReload onRetry={onRetry} busy={busy} zh={zh} testID={retryTestID} accessibilityLabel={retryAccessibilityLabel} />}
+      {onRetry && <ConversationReload onRetry={onRetry} busy={busy} zh={zh} testID={retryTestID} accessibilityLabel={retryAccessibilityLabel} actionLabel={retryLabel} />}
       {secondary && <TouchableOpacity testID={secondary.testID} accessibilityRole="button" onPress={secondary.onPress} style={styles.secondary}>
         <Text style={[styles.secondaryText, {color: readingColors(pal).link}]}>{secondary.label}</Text>
       </TouchableOpacity>}

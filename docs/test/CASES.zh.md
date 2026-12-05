@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4124 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4125 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2919 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -840,6 +840,8 @@
 | PFR-004 | Known successful route is attempted first without dead-primary churn; an unreported or malformed preference is ignored. Same pairing owner auth is retained; only foreground success records preference. Raw diagnostics/history are not deleted or mislabeled as APNs delivery results. |
 | RFD-001 | Missing operation may use existing conservative activityOperation fallback: one direct command, no single-command outline/tab clutter, cleaned terminal presentation. Explicit operation wins, original copy/raw and opaque numeric text remain exact; unknown tool data is not inferred as shell. |
 | RFD-002 | One concise explanation, one clear44pt retry, optional secondary action of lower prominence. Retry is busy/disabled while the parent owns request, original callbacks remain scope-owned and no automatic write/association occurs. Shared loader is decorative inside the labeled action; copy avoids internal association/session-log language. |
+| NSC-001 | Genuine read failure keeps 'Could not load conversation' / '暂时无法载入对话'; 0-turn unlinked fresh session shows calm 'No conversation record linked yet' / '尚未读取到对话记录' with Refresh + View Terminal (and never claims 'No messages yet' / '暂无对话' or 'Could not load'); pendingPrompt shows waiting-for-first-record status instead of an error card. |
+| NSC-002 | 0-turn unlinked session shows calm guidance ('No conversation record linked yet' / '尚未读取到对话记录') with Refresh and View Terminal instead of plumbing error jargon, never claims verified empty history, and clears once the first turn arrives. |
 | SID-009 | Default URLs and malformed empty result remain exactly compatible. Detail/HQ transcript call sites explicitly opt in; pane Trace opts in only when the supplied agent contains observed_conversation metadata. Preserve recent/context/cursor/conditional headers and the existing TraceReader three-argument call contract. Last-known state survives 304; verified removes restriction. External session routes retain exact identity and never receive observation fallback. Input paths unchanged; no network/session/device operations. |
 | OSV-001 | Returns status 'invalid'. |
 | OSV-002 | Each returns status 'tool' rather than 'ok' or 'invalid'. |
