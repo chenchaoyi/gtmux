@@ -17,7 +17,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent} from '../api/types';
 import {Debug} from '../debug';
-import {DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, TranscriptTurn, UsageReport} from '../api/client';
+import {type CommandPayload, DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, TranscriptTurn, UsageReport} from '../api/client';
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
@@ -578,6 +578,26 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     [client, hq.pane_id],
   );
   const onLoadKeys = useCallback((version?: number, boot?: string) => client.inputCapabilities(hq.pane_id, version, boot), [client, hq.pane_id]);
+  const onLoadCommands = useCallback(() => client.paneCommands(hq.pane_id), [client, hq.pane_id]);
+  const onRunCommand = useCallback(
+    async (payload: CommandPayload) => {
+      if (historyReadOnlyRef.current || !sendMounted.current || sendIdentity.current !== chatIdentity) return;
+      const r = await client.runCommandResult(hq.pane_id, payload);
+      if (!r.ok) {
+        recovery.record(
+          {text: payload.prompt || payload.slash || payload.action || '', enter: true, send_id: payload.send_id ?? newSendId()},
+          r.reason,
+          r.status,
+          r.code,
+        );
+        return r;
+      }
+      if (r.pane?.text) setPaneText(r.pane.text);
+      receiptRefresh.current();
+      return r;
+    },
+    [client, hq.pane_id, chatIdentity, recovery],
+  );
   const onSendKey = useCallback(async (payload: SendPayload) => {
     if (!sendMounted.current || sendIdentity.current !== chatIdentity) {
       return {ok: false as const, reason: zh ? '输入目标已切换' : 'Input target changed'};
@@ -1005,6 +1025,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             historyScope={historyScope(hq)}
             onSend={sendHQ}
             onUpload={onComposerUpload}
+            onLoadCommands={onLoadCommands}
+            onRunCommand={onRunCommand}
             keyTarget={`${client.base}|${hq.pane_id}`}
             keyController={keyControl}
             onLoadKeys={onLoadKeys}

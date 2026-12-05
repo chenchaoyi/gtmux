@@ -1693,6 +1693,11 @@
     if (!body.send_id) body.send_id = newSendId();
     return api('/api/send', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   }
+  function postCommand(id, body) {
+    body.id = id;
+    if (!body.send_id) body.send_id = newSendId();
+    return api('/api/command', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  }
   function newSendId() { return window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); }
   function sendPane(body) {
     var pin = $('pin');
@@ -1956,9 +1961,11 @@
     if (raw) return raw;
     return T('Send failed.', '发送失败。');
   }
-  function makeComposer(getId, echo, small, onAction) {
+  function makeComposer(getId, echo, small, onAction, getMode) {
     echo = echo || function () {};
+    getMode = typeof getMode === 'function' ? getMode : function () { return 'chat'; };
     var generation = 0, target = null, data = null, draft = null, localVersion = -1, appliedText = '', noteSignature = '', editor = null;
+    var selectedSkills = [], skillPrefix = '/', cachedCatalog = null, cachedCatalogPane = '';
     var inputMedia = window.matchMedia && window.matchMedia('(pointer: coarse)');
     var compact = !!(inputMedia && inputMedia.matches), expanded = !compact;
     var root = document.createElement('div'); root.className = 'composer' + (small ? ' composer-sm' : '');
@@ -1966,13 +1973,18 @@
     var terminalKeyboard = window.GtmuxTerminalKeys ? window.GtmuxTerminalKeys.create({zh: ZH, getId: getId, canInput: function () { return paneCanInput(getId()); }, request: api, send: postSend, echo: echo, onAction: onAction}) : null;
     if (terminalKeyboard) { keys.appendChild(terminalKeyboard.button); root.appendChild(terminalKeyboard.notice); }
     var attachments = document.createElement('div'); attachments.className = 'cx-attachments'; attachments.hidden = true;
+    var skillChips = document.createElement('div'); skillChips.className = 'cx-skill-chips'; skillChips.hidden = true;
+    var slashHintBar = document.createElement('div'); slashHintBar.className = 'cx-slash-hint'; slashHintBar.hidden = true;
     var row = document.createElement('div'); row.className = 'cx-row';
     var file = document.createElement('input'), pickerContext = null; file.type = 'file'; file.multiple = true; file.hidden = true;
     var attach = iconButton('plus', T('Add attachment', '添加附件'), 'cx-attach');
-    var ta = document.createElement('textarea'); ta.className = 'cx-input'; ta.rows = 1; ta.placeholder = T('Message or command…', '输入消息或命令…'); ta.setAttribute('aria-label', T('Message or command', '消息或命令')); ta.autocomplete = 'off'; ta.spellcheck = false;
+    var defaultPlaceholder = T('Message or command…', '输入消息或命令…');
+    var ta = document.createElement('textarea'); ta.className = 'cx-input'; ta.rows = 1; ta.placeholder = defaultPlaceholder; ta.setAttribute('aria-label', T('Message or command', '消息或命令')); ta.autocomplete = 'off'; ta.spellcheck = false;
     var expand = iconButton('expand', T('Expand editor', '展开编辑'), 'cx-expand');
     var send = iconButton('send', T('Send', '发送'), 'cx-send'); send.title = T('Send · ⌘/Ctrl+Enter', '发送 · ⌘/Ctrl+Enter');
     var keyboard = iconButton('keyboard', T('Show input', '展开输入框'), 'cx-keyboard'); keys.appendChild(keyboard);
+    var commandsBtn = document.createElement('button'); commandsBtn.type = 'button'; commandsBtn.className = 'cx-commands'; commandsBtn.textContent = '/ ' + T('Commands', '命令'); commandsBtn.title = T('Commands & Skills', '命令与技能'); commandsBtn.setAttribute('aria-label', T('Commands & Skills', '命令与技能')); commandsBtn.setAttribute('data-testid', 'cx-commands');
+    keys.appendChild(commandsBtn);
     var remoteKeys = [];
     [['Tab', 'Tab', 'Tab'], ['Up', null, T('Up arrow', '方向键上'), 'up'], ['Down', null, T('Down arrow', '方向键下'), 'down'], ['Enter', null, T('Return key', '回车键'), 'return'], ['BSpace', null, T('Backspace', '退格键'), 'backspace'], ['C-c', 'Ctrl C', 'Ctrl-C'], ['Escape', 'Esc', 'Esc']].forEach(function (k) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'cx-control' + (k[3] ? ' cx-symbol' : ''); b.dataset.key = k[0];
@@ -1991,6 +2003,7 @@
     var snippets = iconButton('snippets', T('Quick replies', '常用语'), 'cx-snippets'); var snippetsLabel = document.createElement('span'); snippetsLabel.textContent = T('Quick replies', '常用语'); snippets.appendChild(snippetsLabel); keys.appendChild(snippets);
     var history = iconButton('history', T('Input history', '输入历史'), 'cx-history'); keys.appendChild(history);
     var desktopTools = document.createElement('div'); desktopTools.className = 'cx-desktop-tools'; desktopTools.setAttribute('aria-label', T('Input tools', '输入工具'));
+    var desktopCommands = document.createElement('button'); desktopCommands.type = 'button'; desktopCommands.className = 'cx-desktop-commands'; desktopCommands.textContent = '/'; desktopCommands.title = T('Commands & Skills', '命令与技能'); desktopCommands.setAttribute('aria-label', T('Commands & Skills', '命令与技能')); desktopCommands.onclick = function (e) { e.stopPropagation(); openCommandsPalette('commands', ''); }; desktopTools.appendChild(desktopCommands);
     var desktopSnippets = iconButton('snippets', T('Quick replies', '常用语'), 'cx-desktop-snippets'); desktopSnippets.onclick = function (e) { e.stopPropagation(); snippets.click(); }; desktopTools.appendChild(desktopSnippets);
     var desktopHistory = iconButton('history', T('Input history', '输入历史'), 'cx-desktop-history'); desktopHistory.onclick = function (e) { e.stopPropagation(); history.click(); }; desktopTools.appendChild(desktopHistory);
     var desktopKeys = null;
@@ -2001,7 +2014,7 @@
     }
     var note = document.createElement('div'); note.className = 'cx-note'; note.hidden = true; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
     row.appendChild(attach); row.appendChild(file); row.appendChild(ta); row.appendChild(desktopTools); row.appendChild(expand); row.appendChild(send);
-    root.appendChild(keys); root.appendChild(attachments); root.appendChild(row); root.appendChild(note);
+    root.appendChild(keys); root.appendChild(attachments); root.appendChild(skillChips); root.appendChild(slashHintBar); root.appendChild(row); root.appendChild(note);
     function iconButton(icon, label, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = uiIcon(icon); b.title = label; b.setAttribute('aria-label', label); return b; }
     function valid(context, version) { return !context.revoked && context.credential === token && generation === version; }
     function changed(d, context) { d.version++; saveCompose(context || data); }
@@ -2010,15 +2023,53 @@
       if (terminalKeyboard) terminalKeyboard.sync(!!(visible !== false && root.isConnected && paneCanInput(getId())));
       var next = getId(), context = composeData();
       if (data && draft && !data.revoked && ta.value !== appliedText) remember();
-      if (next !== target || context !== data) { data = context; target = next; draft = composeDraft(data, next || 'default'); localVersion = -1; noteSignature = ''; }
+      if (next !== target || context !== data) {
+        data = context; target = next; draft = composeDraft(data, next || 'default'); localVersion = -1; noteSignature = '';
+        selectedSkills = []; skillPrefix = '/'; cachedCatalog = null; cachedCatalogPane = '';
+        renderSkillChips();
+      }
       if (draft.version !== localVersion) { ta.value = draft.text; appliedText = ta.value; localVersion = draft.version; renderAttachments(); }
+      updateSlashHint();
       update(); grow();
+    }
+    function renderSkillChips() {
+      skillChips.innerHTML = '';
+      skillChips.hidden = !selectedSkills.length;
+      if (!selectedSkills.length) {
+        ta.placeholder = defaultPlaceholder;
+        return;
+      }
+      var lastHint = '';
+      selectedSkills.forEach(function (sk) {
+        if (sk.hint) lastHint = sk.hint;
+        var chip = document.createElement('span'); chip.className = 'cx-skill-chip'; chip.setAttribute('data-slug', sk.slug);
+        var label = document.createElement('span'); label.className = 'cx-skill-chip-label'; label.textContent = (skillPrefix || '/') + sk.slug;
+        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'cx-skill-chip-remove'; rm.textContent = '×'; rm.setAttribute('aria-label', T('Remove skill: ', '移除技能：') + sk.slug);
+        rm.onclick = function (e) {
+          e.stopPropagation();
+          selectedSkills = selectedSkills.filter(function (x) { return x.slug !== sk.slug; });
+          renderSkillChips(); update();
+        };
+        chip.appendChild(label); chip.appendChild(rm); skillChips.appendChild(chip);
+      });
+      ta.placeholder = lastHint || T('Describe the task for the selected skill(s)…', '输入要交给技能执行的任务说明…');
+    }
+    function updateSlashHint() {
+      var v = (ta.value || '').trim();
+      var trigger = v === '/' ? 'commands' : (v === '$' ? 'skills' : '');
+      slashHintBar.innerHTML = '';
+      slashHintBar.hidden = !trigger;
+      if (!trigger) return;
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cx-slash-hint-btn';
+      btn.textContent = trigger === 'skills' ? T('Browse Skills ($)…', '浏览技能（$）…') : T('Browse Commands & Skills (/)…', '浏览命令与技能（/）…');
+      btn.onclick = function (e) { e.stopPropagation(); openCommandsPalette(trigger, ''); };
+      slashHintBar.appendChild(btn);
     }
     function grow() { if (editor) return; ta.style.height = 'auto'; ta.style.height = Math.min(132, Math.max(40, ta.scrollHeight)) + 'px'; }
     function update() {
-      var busy = !!(draft && draft.busy), canSend = !!(draft && (ta.value.trim() || draft.files.length));
+      var busy = !!(draft && draft.busy), canSend = !!(draft && (ta.value.trim() || draft.files.length || selectedSkills.length));
       row.hidden = !expanded && !editor; keyboard.setAttribute('aria-expanded', String(expanded)); keyboard.title = expanded ? T('Hide input', '收起输入框') : T('Show input', '展开输入框'); keyboard.setAttribute('aria-label', keyboard.title);
-      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; snippets.disabled = history.disabled = desktopSnippets.disabled = desktopHistory.disabled = busy; if (desktopKeys) desktopKeys.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
+      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; commandsBtn.disabled = desktopCommands.disabled = snippets.disabled = history.disabled = desktopSnippets.disabled = desktopHistory.disabled = busy; if (desktopKeys) desktopKeys.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
       if (send.dataset.busy !== String(busy)) {
         send.dataset.busy = String(busy); send.innerHTML = '';
         if (busy) { var loading = brandLoaderEl(null); loading.classList.add('brandload-compact'); send.appendChild(loading); }
@@ -2036,7 +2087,7 @@
     }
     function focusInput() { expanded = true; update(); ta.focus(); }
     keyboard.onclick = function () { expanded = !expanded; update(); if (expanded) ta.focus(); else ta.blur(); };
-    ta.addEventListener('input', function () { remember(); if (draft) { draft.error = ''; draft.info = ''; } grow(); update(); });
+    ta.addEventListener('input', function () { remember(); if (draft) { draft.error = ''; draft.info = ''; } updateSlashHint(); grow(); update(); });
     ta.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !e.repeat && ((e.metaKey || e.ctrlKey) || (!editor && lsGet('gtmux.returnSends', '0') === '1' && !e.shiftKey && !e.altKey))) { e.preventDefault(); submit(); }
       e.stopPropagation();
@@ -2058,8 +2109,9 @@
     }
     async function submit() {
       if (terminalKeyboard && terminalKeyboard.blocked()) return;
-      sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length)) return;
+      sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length && !selectedSkills.length)) return;
       var recipient = target, context = data, currentGeneration = generation, d = draft, body = ta.value, staged = draft.files.slice(), scope = composeScope(recipient);
+      var skillsSnapshot = selectedSkills.slice();
       clearTimeout(d.infoTimer); d.text = body; d.busy = true; d.error = ''; d.info = '';
       staged.forEach(function (a) { if (!a.path) { a.phase = 'queued'; a.progress = null; } }); renderAttachments(); update();
       try {
@@ -2070,15 +2122,30 @@
       } catch (error) { if (valid(context, currentGeneration)) failure(recipient, context, error.message || T('Upload failed. Send again to retry.', '上传失败，可再次发送重试。')); return; }
       if (!valid(context, currentGeneration)) return;
       var payload = [body.trim() ? body : '', staged.map(function (a) { return a.path; }).join('\n')].filter(Boolean).join('\n');
-      var attempt = d.lastAttempt && d.lastAttempt.payload === payload ? d.lastAttempt : {payload: payload, id: newSendId()}; d.lastAttempt = attempt;
+      var attemptKey = skillsSnapshot.map(function (s) { return s.slug; }).join(',') + '\x00' + payload;
+      var attempt = d.lastAttempt && d.lastAttempt.payload === attemptKey ? d.lastAttempt : {payload: attemptKey, id: newSendId()}; d.lastAttempt = attempt;
       var pending = beginPendingPrompt(recipient, payload, attempt.id);
-      d.text = ''; d.files = []; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; sync(); }
+      d.text = ''; d.files = []; selectedSkills = []; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
       try {
-        var r = await postSend(recipient, {text: payload, enter: true, send_id: attempt.id});
+        var r;
+        if (skillsSnapshot.length > 0) {
+          r = await postCommand(recipient, {
+            kind: 'skill',
+            skills: skillsSnapshot.map(function (s) { return s.slug; }),
+            prompt: payload,
+            send_id: attempt.id,
+          });
+        } else {
+          var sendBody = {text: payload, enter: true, send_id: attempt.id};
+          var activeMode = getMode();
+          if (activeMode && activeMode !== 'chat') sendBody.mode = activeMode;
+          r = await postSend(recipient, sendBody);
+        }
         if (!valid(context, currentGeneration)) return;
         if (r.status === 401) { token = null; gate('expired'); return; }
         if (!r.ok) {
           finishPendingPrompt(recipient, pending, false);
+          if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); }
           var refusal = null;
           try { refusal = await r.json(); } catch (e) {}
           var message = sendFailureMessage(r.status, refusal);
@@ -2093,8 +2160,158 @@
         d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); if (recipient === target && context === data) sync(); }, 6000);
         if (recipient === target && context === data) { if (editor) editor.close(); if (compact) { expanded = false; ta.blur(); } sync(); }
         try { var response = await r.json(); if (valid(context, currentGeneration) && recipient === getId() && response && typeof response.text === 'string') echo(response.text); } catch (e) {}
-      } catch (e) { if (valid(context, currentGeneration)) { finishPendingPrompt(recipient, pending, false); failure(recipient, context, T('Delivery unconfirmed. Check the conversation before sending again.', '服务器未确认送达。请先检查会话，再决定是否重发。'), {text: body, files: staged}); } }
+      } catch (e) { if (valid(context, currentGeneration)) { finishPendingPrompt(recipient, pending, false); if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); } failure(recipient, context, T('Delivery unconfirmed. Check the conversation before sending again.', '服务器未确认送达。请先检查会话，再决定是否重发。'), {text: body, files: staged}); } }
     }
+    async function executeStructuredCommand(cmd) {
+      sync();
+      if (!draft || draft.busy) return;
+      var recipient = target, context = data, currentGeneration = generation, d = draft;
+      var rawText = (ta.value || '').trim();
+      var args = rawText && rawText !== '/' && rawText !== '$' ? rawText : '';
+      d.busy = true; d.error = ''; d.info = ''; update();
+      try {
+        var r = await postCommand(recipient, {
+          kind: cmd.kind || 'command',
+          action: cmd.action || '',
+          slash: cmd.slash || '',
+          arguments: cmd.input_hint ? args : '',
+          send_id: newSendId(),
+        });
+        if (!valid(context, currentGeneration)) return;
+        if (r.status === 401) { token = null; gate('expired'); return; }
+        if (!r.ok) {
+          var refusal = null;
+          try { refusal = await r.json(); } catch (e) {}
+          failure(recipient, context, sendFailureMessage(r.status, refusal));
+          if (r.status === 403) fetchShare();
+          return;
+        }
+        d.busy = false;
+        if (rawText === '/' || rawText === '$' || (cmd.input_hint && args)) {
+          d.text = ''; ta.value = ''; appliedText = ''; localVersion = -1;
+        }
+        d.info = T('Command sent: ', '已执行命令：') + (cmd.slash || cmd.action || '');
+        changed(d, context);
+        d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); if (recipient === target && context === data) sync(); }, 5000);
+        updateSlashHint();
+        if (recipient === target && context === data) sync();
+        try { var response = await r.json(); if (valid(context, currentGeneration) && recipient === getId() && response && typeof response.text === 'string') echo(response.text); } catch (e) {}
+      } catch (e) {
+        if (valid(context, currentGeneration)) failure(recipient, context, T('Command could not be delivered.', '命令未能送达。'));
+      }
+    }
+    function confirmCommandDialog(cmd, onConfirm) {
+      var dlg = browserDialog(T('Confirm command', '确认执行命令'));
+      dlg.el.classList.add('cmd-confirm-dialog');
+      var p = el('p', 'cmd-confirm-desc', T('Run ', '确定要执行 ') + cmd.slash + ' — ' + (ZH ? (cmd.description_zh || cmd.description) : cmd.description) + T('?', ' 吗？'));
+      dlg.body.appendChild(p);
+      dlg.foot.hidden = false;
+      var cancel = el('button', 'dialog-secondary', T('Cancel', '取消')); cancel.type = 'button'; cancel.onclick = function () { dlg.close(); };
+      var run = el('button', 'dialog-primary cmd-palette-danger', T('Run ', '执行 ') + cmd.slash); run.type = 'button'; run.setAttribute('data-testid', 'cmd-confirm-run');
+      run.onclick = function () { dlg.close(); onConfirm(); };
+      dlg.foot.appendChild(cancel); dlg.foot.appendChild(run);
+    }
+    function openCommandsPalette(initialTab, initialQuery) {
+      sync();
+      if (!draft || draft.busy) return;
+      var recipient = target, context = data, currentGeneration = generation;
+      var activeTab = initialTab === 'skills' ? 'skills' : 'commands';
+      var query = initialQuery || '';
+      var sheet = browserDialog(T('Commands & Skills', '命令与技能'));
+      sheet.el.classList.add('cmd-palette-dialog');
+      var search = document.createElement('input'); search.type = 'search'; search.className = 'cmd-palette-search'; search.placeholder = T('Filter commands or skills…', '搜索命令或技能…'); search.value = query; search.setAttribute('data-testid', 'cmd-palette-search');
+      var tabs = document.createElement('div'); tabs.className = 'cmd-palette-tabs';
+      var tabCmd = el('button', 'cmd-palette-tab', T('Commands', '命令')); tabCmd.type = 'button'; tabCmd.setAttribute('data-testid', 'cmd-tab-commands');
+      var tabSkill = el('button', 'cmd-palette-tab', T('Skills', '技能')); tabSkill.type = 'button'; tabSkill.setAttribute('data-testid', 'cmd-tab-skills');
+      tabs.appendChild(tabCmd); tabs.appendChild(tabSkill);
+      var list = document.createElement('div'); list.className = 'cmd-palette-list';
+      sheet.body.appendChild(search); sheet.body.appendChild(tabs); sheet.body.appendChild(list);
+
+      var catalog = cachedCatalogPane === recipient ? cachedCatalog : null;
+      function draw() {
+        tabCmd.setAttribute('aria-pressed', String(activeTab === 'commands'));
+        tabSkill.setAttribute('aria-pressed', String(activeTab === 'skills'));
+        list.innerHTML = '';
+        if (!catalog) {
+          list.appendChild(el('p', 'dialog-empty', T('Loading…', '加载中…')));
+          return;
+        }
+        var q = (search.value || '').trim().toLowerCase();
+        if (activeTab === 'commands') {
+          var cmds = (catalog.commands || []).filter(function (c) {
+            if (!q) return true;
+            return (c.slash + ' ' + c.title + ' ' + (c.title_zh || '') + ' ' + c.description + ' ' + (c.description_zh || '')).toLowerCase().indexOf(q) !== -1;
+          });
+          if (!cmds.length) { list.appendChild(el('p', 'dialog-empty', T('No matching commands', '没有匹配的命令'))); return; }
+          cmds.forEach(function (cmd) {
+            var item = document.createElement('button'); item.type = 'button'; item.className = 'cmd-palette-item' + (cmd.requires_confirm ? ' is-danger' : '');
+            item.setAttribute('data-testid', 'cmd-item-' + (cmd.action || cmd.slash.replace(/^\//, '')));
+            var head = document.createElement('div'); head.className = 'cmd-palette-head';
+            head.appendChild(el('span', 'cmd-palette-slug', cmd.slash));
+            head.appendChild(el('span', 'cmd-palette-title', ZH ? (cmd.title_zh || cmd.title) : cmd.title));
+            if (cmd.interactive_tui) head.appendChild(el('span', 'cmd-palette-badge', 'TUI'));
+            else if (cmd.source === 'project') head.appendChild(el('span', 'cmd-palette-badge', T('Project', '项目')));
+            item.appendChild(head);
+            var descText = ZH ? (cmd.description_zh || cmd.description) : cmd.description;
+            if (descText) item.appendChild(el('div', 'cmd-palette-desc', descText));
+            item.onclick = function () {
+              sheet.close();
+              if (cmd.requires_confirm) confirmCommandDialog(cmd, function () { executeStructuredCommand(cmd); });
+              else executeStructuredCommand(cmd);
+            };
+            list.appendChild(item);
+          });
+        } else {
+          var pref = catalog.skill_prefix || '/';
+          var skills = (catalog.skills || []).filter(function (s) {
+            if (!q) return true;
+            return (s.slug + ' ' + s.name + ' ' + s.description).toLowerCase().indexOf(q) !== -1;
+          });
+          if (!skills.length) { list.appendChild(el('p', 'dialog-empty', T('No matching skills found', '未发现匹配的技能'))); return; }
+          skills.forEach(function (sk) {
+            var item = document.createElement('button'); item.type = 'button'; item.className = 'cmd-palette-item';
+            item.setAttribute('data-testid', 'skill-item-' + sk.slug);
+            var head = document.createElement('div'); head.className = 'cmd-palette-head';
+            head.appendChild(el('span', 'cmd-palette-slug', pref + sk.slug));
+            head.appendChild(el('span', 'cmd-palette-badge', sk.source === 'project' ? T('Project', '项目') : T('User', '用户')));
+            item.appendChild(head);
+            if (sk.description) item.appendChild(el('div', 'cmd-palette-desc', sk.description));
+            item.onclick = function () {
+              skillPrefix = pref;
+              if (!selectedSkills.some(function (x) { return x.slug === sk.slug; })) {
+                selectedSkills.push({slug: sk.slug, name: sk.name || sk.slug, hint: sk.argument_hint || ''});
+              }
+              if ((ta.value || '').trim() === '/' || (ta.value || '').trim() === '$') {
+                ta.value = ''; appliedText = ''; if (draft) { draft.text = ''; changed(draft); }
+              }
+              renderSkillChips(); updateSlashHint(); update();
+              sheet.restoreFocus = false; sheet.close(); focusInput();
+            };
+            list.appendChild(item);
+          });
+        }
+      }
+      tabCmd.onclick = function () { activeTab = 'commands'; draw(); };
+      tabSkill.onclick = function () { activeTab = 'skills'; draw(); };
+      search.oninput = draw;
+      draw();
+      search.focus();
+
+      api('/api/pane/commands?id=' + encodeURIComponent(recipient)).then(function (r) {
+        if (!valid(context, currentGeneration)) return;
+        if (!r || !r.ok) { catalog = {commands: [], skills: [], skill_prefix: '/'}; draw(); return; }
+        return r.json().then(function (j) {
+          if (!valid(context, currentGeneration)) return;
+          catalog = j || {commands: [], skills: [], skill_prefix: '/'};
+          cachedCatalog = catalog; cachedCatalogPane = recipient;
+          skillPrefix = catalog.skill_prefix || '/';
+          draw();
+        });
+      }, function () {
+        if (valid(context, currentGeneration)) { catalog = {commands: [], skills: [], skill_prefix: '/'}; draw(); }
+      });
+    }
+    commandsBtn.onclick = function (e) { e.stopPropagation(); openCommandsPalette('commands', ''); };
     function release(a, context) { if (a.url) { URL.revokeObjectURL(a.url); context.urls.delete(a.url); } }
     function renderAttachments() {
       attachments.textContent = ''; attachments.hidden = !draft || !draft.files.length;
@@ -5167,7 +5384,7 @@
         if (t.mode === 'chat') tilePollChat(t);
       }, true, function (action) {
         if (action && action.id === 'codex.view-question' && t.mode !== 'term') setTileMode(t, 'term');
-      });
+      }, function () { return t.mode === 'term' ? 'terminal' : 'chat'; });
       tc.el.hidden = true; t.inputEl = tc.el; t.composer = tc; t.inputSync = tc.sync; t.inputDispose = tc.dispose;
       el.appendChild(tc.el);
     }
@@ -5627,7 +5844,7 @@
     // the current pane and echoes the post-send screen.
     paneComposer = makeComposer(function () { return curPane; }, function (text) { if (paneMode === 'term') { renderPane(text); hidePaneLoader(); } else { pollChat(); } }, false, function (action) {
       if (action.id === 'codex.view-question' && paneMode !== 'term') {paneMode = 'term'; applyMode();}
-    });
+    }, function () { return paneMode === 'term' ? 'terminal' : 'chat'; });
     if ($('pane-input')) $('pane-input').appendChild(paneComposer.el);
     $('jump').onclick = function () { if (term) term.scrollToBottom(); updateJump(false); };
   }

@@ -32,7 +32,7 @@ import {Edge, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-cont
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Agent, canReadConversation, nativeReadOnlyNotice, paneLabel, sameAgent, PaneRow, paneRowToAgent, primary, secondary, TermTheme} from '../api/types';
 import {Debug} from '../debug';
-import {isAuthError, SendPayload, TranscriptTurn} from '../api/client';
+import {type CommandPayload, isAuthError, SendPayload, TranscriptTurn} from '../api/client';
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {noteChatEchoReceipt, beginChatEcho, chatEchoRecorded, type PendingChatEcho} from './pendingChatEcho';
@@ -648,6 +648,37 @@ function PaneDetailView({
         .finally(bumpPane);
     },
     [client, agent.pane_id, bumpPane, live.status, lang, recovery],
+  );
+
+  const onLoadCommands = useCallback(
+    () => client.paneCommands(agent.pane_id),
+    [client, agent.pane_id],
+  );
+
+  const onRunCommand = useCallback(
+    async (payload: CommandPayload) => {
+      if (historyReadOnlyRef.current) return;
+      const r = await client.runCommandResult(agent.pane_id, payload);
+      if (!r.ok) {
+        const fallbackPayload: SendPayload = {
+          text: payload.prompt || payload.slash || payload.action || '',
+          enter: true,
+          send_id: payload.send_id ?? newSendId(),
+        };
+        recovery.record(fallbackPayload, r.reason, r.status, r.code);
+        return r;
+      }
+      const snap = r.pane;
+      if (snap?.text) {
+        setText(prev => (prev === snap.text ? prev : snap.text));
+        if (snap.cols) setPaneCols(snap.cols);
+        if (snap.cursor) setCursor(snap.cursor);
+      }
+      receiptRefresh.current();
+      bumpPane();
+      return r;
+    },
+    [client, agent.pane_id, bumpPane, recovery],
   );
 
   const [chatLiveOpen, setChatLiveOpen] = useState(false);
@@ -1360,6 +1391,9 @@ function PaneDetailView({
           returnSends={returnSends}
           restore={recovery.restore}
           onSend={onComposerSend}
+          inputMode={mode === 'terminal' ? 'terminal' : 'chat'}
+          onLoadCommands={onLoadCommands}
+          onRunCommand={onRunCommand}
           keyTarget={`${client.base}|${agent.pane_id}`}
           onLoadKeys={onLoadKeys}
           onSendKey={onSendKey}

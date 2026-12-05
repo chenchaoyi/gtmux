@@ -2508,7 +2508,8 @@
       "BG-SUB-006",
       "PBI-004",
       "SET-UX-001",
-      "NSC-002"
+      "NSC-002",
+      "PCS-005"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2537,7 +2538,8 @@
       "BG-SUB-006 Web idle+bg renders amber hourglass badge and structured parallel subagent list in Chat",
       "PBI-004 Web Focus Chat clears cached Claude turns when pane switches to Antigravity",
       "SET-UX-001 Web Settings switches language live, persists default mode, renders connection summary, closes on document Escape, and confirms reset",
-      "NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn"
+      "NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn",
+      "PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8773,6 +8775,40 @@
     ],
     "selectors": [
       "TestAnchorTickInitializesUnsetWithoutOverwriting"
+    ]
+  },
+  "internal/panecommands/panecommands_test.go": {
+    "cases": [
+      "PCS-001",
+      "PCS-002"
+    ],
+    "selectors": [
+      "TestDiscoverBuiltinsCustomCommandsAndSkills",
+      "TestComposeSkillInvocationAndSlashClassification"
+    ]
+  },
+  "internal/server/commands_test.go": {
+    "cases": [
+      "PCS-003"
+    ],
+    "selectors": [
+      "TestPaneCommandsAndCommandRouteScoping"
+    ]
+  },
+  "internal/app/pane_command_test.go": {
+    "cases": [
+      "PCS-004"
+    ],
+    "selectors": [
+      "TestRunSlashCommandKeystrokesDraftGuardAndAutocompleteEnter"
+    ]
+  },
+  "mobileapp/src/ui/Composer.commands.test.tsx": {
+    "cases": [
+      "PCS-006"
+    ],
+    "selectors": [
+      "PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode"
     ]
   }
 }

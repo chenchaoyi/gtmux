@@ -2291,6 +2291,127 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 }
 .hq-machine-copy-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; flex: 0 0 auto; }
 
+.cx-commands { font-weight: 600; }
+.cx-desktop-commands {
+  flex: none;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg2);
+  background: transparent;
+  border: 1px solid var(--divider);
+  border-radius: 7px;
+  cursor: pointer;
+}
+.cx-desktop-commands:hover { color: var(--fg); border-color: var(--fg2); }
+.cx-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 0 2px 41px;
+}
+.cx-skill-chips[hidden], .cx-slash-hint[hidden] { display: none; }
+.cx-skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--sel);
+  border: 1px solid var(--divider);
+  color: var(--fg);
+  font-size: 12px;
+  font-family: var(--mono);
+}
+.cx-skill-chip-remove {
+  border: 0;
+  background: transparent;
+  color: var(--fg2);
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 14px;
+  line-height: 1;
+}
+.cx-skill-chip-remove:hover { color: var(--fg); }
+.cx-slash-hint { padding: 0 0 2px 41px; }
+.cx-slash-hint-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--fg2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.cx-slash-hint-btn:hover { color: var(--fg); border-color: var(--fg2); }
+.cmd-palette-dialog .cmd-palette-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.cmd-palette-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.cmd-palette-tab {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--fg2);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cmd-palette-tab[aria-pressed="true"] {
+  background: var(--sel);
+  color: var(--fg);
+  border-color: var(--fg2);
+  font-weight: 600;
+}
+.cmd-palette-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.cmd-palette-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cmd-palette-item:hover { border-color: var(--fg2); background: var(--sel); }
+.cmd-palette-item.is-danger .cmd-palette-slug { color: var(--red, #ef4444); }
+.cmd-palette-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cmd-palette-slug { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--fg); }
+.cmd-palette-title { font-size: 12.5px; color: var(--fg2); }
+.cmd-palette-badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  font-size: 10.5px;
+  color: var(--fg3, var(--fg2));
+}
+.cmd-palette-desc { font-size: 12px; color: var(--fg2); line-height: 1.4; }
+.cmd-palette-danger { background: var(--red, #dc2626); color: #fff; border-color: transparent; }
+.cmd-confirm-desc { margin: 0; font-size: 13px; color: var(--fg2); line-height: 1.5; }
+
 /* Keep mobile bottom-sheet dialogs full-width after variant width rules. */
 @media (max-width: 600px) {
   .browser-dialog.tile-actions-dialog,
@@ -2302,9 +2423,15 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
     max-width: none;
     margin: 0;
   }
+  .browser-dialog.cmd-palette-dialog,
+  .browser-dialog.cmd-confirm-dialog {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
 }
 @media (pointer: coarse) {
-  .pb-foldall, .hq-matters-btn, .hq-matter-row, .hq-hub-tab, .hq-kb-row, .chat-error-retry, .chat-error-term, .chat-jump {
+  .pb-foldall, .hq-matters-btn, .hq-matter-row, .hq-hub-tab, .hq-kb-row, .chat-error-retry, .chat-error-term, .chat-jump, .cmd-palette-tab, .cmd-palette-item {
     min-height: 44px;
   }
 }

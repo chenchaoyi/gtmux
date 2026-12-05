@@ -35,7 +35,19 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {ErrorCode, launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {pick} from '@react-native-documents/picker';
 import {SendPayload} from '../api/client';
-import type {UploadFailure, UploadResult, UploadState, UploadProgressCallback} from '../api/client';
+import type {
+  CommandPayload,
+  PaneCommand,
+  PaneCommandCatalog,
+  PaneSkill,
+  SendResult,
+  UploadFailure,
+  UploadProgressCallback,
+  UploadResult,
+  UploadState,
+} from '../api/client';
+import {newSendId} from '../api/sendId';
+import {CommandPaletteSheet} from './CommandPaletteSheet';
 import {AttachmentUploadStatus} from './AttachmentUploadStatus';
 import {Lang} from '../i18n';
 import {TestIds} from '../constants/testIds';
@@ -248,6 +260,9 @@ export const Composer = React.memo(function Composer({
   keyController,
   showActions = true,
   composeRequest,
+  inputMode = 'chat',
+  onLoadCommands,
+  onRunCommand,
 }: {
   pal: Palette;
   lang: Lang;
@@ -260,6 +275,9 @@ export const Composer = React.memo(function Composer({
   keyController?: TerminalKeyController;
   showActions?: boolean;
   composeRequest?: number;
+  inputMode?: 'chat' | 'terminal';
+  onLoadCommands?: () => Promise<PaneCommandCatalog | null>;
+  onRunCommand?: (payload: CommandPayload) => Promise<SendResult | void> | void;
   returnSends?: boolean; // D7: when off (default) Return = newline; send via ↑ only
   // In Demo mode the composer must NOT read or write the real input-history store: it
   // holds the actual messages you typed against your Mac, so showing them in Demo leaks
@@ -317,6 +335,59 @@ export const Composer = React.memo(function Composer({
   }, [composeRequest]);
   const keyBlocked = terminalKeys.busy || terminalKeys.uncertain;
   const [keysOpen, setKeysOpen] = useState(false);
+  const [commandsOpen, setCommandsOpen] = useState(false);
+  const [commandsTab, setCommandsTab] = useState<'commands' | 'skills'>('commands');
+  const [commandCatalog, setCommandCatalog] = useState<PaneCommandCatalog | null>(null);
+  const [commandsLoading, setCommandsLoading] = useState(false);
+  const [selectedSkills, setSelectedSkills] = useState<{slug: string; hint: string; prefix: string}[]>([]);
+  const openCommands = (tab: 'commands' | 'skills' = 'commands') => {
+    setCommandsTab(tab);
+    setCommandsOpen(true);
+    if (!onLoadCommands) return;
+    setCommandsLoading(true);
+    void onLoadCommands()
+      .then(cat => {
+        if (mounted.current && cat) setCommandCatalog(cat);
+      })
+      .finally(() => {
+        if (mounted.current) setCommandsLoading(false);
+      });
+  };
+  const handleSelectCommand = (cmd: PaneCommand) => {
+    if (!enabled || !onRunCommand) return;
+    const raw = textRef.current.trim();
+    const args = raw && raw !== '/' && raw !== '$' ? raw : '';
+    void onRunCommand({
+      kind: (cmd.kind as CommandPayload['kind']) || 'command',
+      action: cmd.action,
+      slash: cmd.slash,
+      arguments: cmd.input_hint ? args : undefined,
+      send_id: newSendId(),
+    });
+    if (raw === '/' || raw === '$' || (cmd.input_hint && args)) {
+      dirtyRef.current = false;
+      typed.current = false;
+      textRef.current = '';
+      setText('');
+    }
+  };
+  const handleSelectSkill = (skill: PaneSkill, prefix: string) => {
+    setSelectedSkills(cur =>
+      cur.some(s => s.slug === skill.slug)
+        ? cur
+        : [...cur, {slug: skill.slug, hint: skill.argument_hint ?? '', prefix}],
+    );
+    const trimmed = textRef.current.trim();
+    if (trimmed === '/' || trimmed === '$') {
+      textRef.current = '';
+      setText('');
+    }
+    setComposing(true);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+  const removeSelectedSkill = (slug: string) => {
+    setSelectedSkills(cur => cur.filter(s => s.slug !== slug));
+  };
   const focusAfterKeys = useRef(false);
   const finishKeysDismissal = () => {
     if (!focusAfterKeys.current) return;
@@ -417,6 +488,8 @@ export const Composer = React.memo(function Composer({
       textRef.current = '';
       setText('');
       setAttachments([]);
+      setSelectedSkills([]);
+      setCommandCatalog(null);
       setProgress({});
       setFailedUpload(null);
       setSendError(null);
@@ -556,11 +629,12 @@ export const Composer = React.memo(function Composer({
     if (terminalKeys.isBlocked()) return false;
     if (sending || sendInFlight.current || photoReadInFlight.current) return false;
     const body = text.trim();
-    if (!body && attachments.length === 0) return false;
+    if (!body && attachments.length === 0 && selectedSkills.length === 0) return false;
     const now = Date.now();
     if (dropDoubleSubmit(fromSubmit, now, lastSubmit.current)) return false;
     if (fromSubmit) lastSubmit.current = now;
     const sentAttachmentIDs = new Set(attachments.map(a => a.id));
+    const skillsToSend = selectedSkills.slice();
 
     let paths: string[] = [];
     if (attachments.length > 0) {
@@ -593,7 +667,20 @@ export const Composer = React.memo(function Composer({
     const parts: string[] = [];
     if (body) parts.push(body);
     if (paths.length) parts.push(paths.join('\n'));
-    send({text: parts.join('\n'), enter: true});
+    if (skillsToSend.length > 0 && onRunCommand) {
+      void onRunCommand({
+        kind: 'skill',
+        skills: skillsToSend.map(s => s.slug),
+        prompt: parts.join('\n'),
+        send_id: newSendId(),
+      });
+    } else {
+      send({
+        text: parts.join('\n'),
+        enter: true,
+        ...(inputMode === 'terminal' ? {mode: 'terminal'} : {}),
+      });
+    }
     if (body) {
       setStore(h => {
         const next = pushHistory(h, historyScope ?? 'default', body, Date.now());
@@ -605,6 +692,7 @@ export const Composer = React.memo(function Composer({
     typed.current = false;
     textRef.current = '';
     setText('');
+    setSelectedSkills([]);
     if (draftKey && !demo) {
       const key = draftKey;
       void mutateDrafts(m => putDraft(m, key, '', Date.now()));
@@ -742,6 +830,16 @@ export const Composer = React.memo(function Composer({
       <ComposerKey pal={pal} onPress={openKeys} testID="composer-terminal-keys" spoken={lang === 'zh' ? '打开终端按键' : 'Open terminal keys'}>
         {lang === 'zh' ? '按键' : 'Keys'}
       </ComposerKey>
+      {(onLoadCommands || onRunCommand) && (
+        <ComposerKey
+          pal={pal}
+          onPress={() => openCommands('commands')}
+          disabled={!enabled || keyBlocked}
+          testID="composer-commands"
+          spoken={lang === 'zh' ? '命令与技能' : 'Commands and Skills'}>
+          {lang === 'zh' ? '/ 命令' : '/ Cmd'}
+        </ComposerKey>
+      )}
       {CONTROL_KEYS.map(k => (
         <ComposerKey pal={pal} key={k.label} glyph={k.glyph} onPress={() => pressControlKey(k.key)}
           spoken={k.spoken?.[lang === 'zh' ? 1 : 0]}
@@ -766,9 +864,54 @@ export const Composer = React.memo(function Composer({
   // key row rides up docked to the keyboard (inputAccessoryViewID). Staged
   // attachments show as a thumbnail strip ABOVE the input (the field wraps below),
   // with upload feedback on each thumbnail and a × to remove before sending.
-  const canSend = !keyBlocked && !readingPhotos && (text.trim().length > 0 || attachments.length > 0);
+  const canSend = !keyBlocked && !readingPhotos && (text.trim().length > 0 || attachments.length > 0 || selectedSkills.length > 0);
+  const slashTrigger = (onLoadCommands || onRunCommand) && enabled
+    ? (text.trim() === '/' ? 'commands' : text.trim() === '$' ? 'skills' : null)
+    : null;
+  const activeSkillHint = selectedSkills.reduce((acc, s) => s.hint || acc, '');
+  const inputPlaceholder = selectedSkills.length > 0
+    ? (activeSkillHint || (lang === 'zh' ? '输入要交给技能执行的任务说明…' : 'Describe the task for the selected skill(s)…'))
+    : (lang === 'zh' ? '输入…' : 'Type a message…');
   const renderInputRow = () => (
     <View>
+      {selectedSkills.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="always"
+          testID="composer-skill-chips"
+          contentContainerStyle={styles.skillChipStrip}>
+          {selectedSkills.map(sk => (
+            <View
+              key={sk.slug}
+              testID={`skill-chip-${sk.slug}`}
+              style={[styles.skillChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <Text style={[styles.skillChipText, {color: pal.fg}]}>{`${sk.prefix}${sk.slug}`}</Text>
+              <TouchableOpacity
+                testID={`skill-chip-remove-${sk.slug}`}
+                accessibilityRole="button"
+                accessibilityLabel={lang === 'zh' ? `移除技能 ${sk.slug}` : `Remove skill ${sk.slug}`}
+                onPress={() => removeSelectedSkill(sk.slug)}
+                style={styles.skillChipRemove}>
+                <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+      {slashTrigger && (
+        <TouchableOpacity
+          testID="composer-slash-hint"
+          accessibilityRole="button"
+          onPress={() => openCommands(slashTrigger)}
+          style={[styles.slashHintBtn, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+          <Text style={[styles.slashHintText, {color: pal.fg2}]}>
+            {slashTrigger === 'skills'
+              ? (lang === 'zh' ? '浏览技能（$）…' : 'Browse Skills ($)…')
+              : (lang === 'zh' ? '浏览命令与技能（/）…' : 'Browse Commands & Skills (/)…')}
+          </Text>
+        </TouchableOpacity>
+      )}
       {attachments.length > 0 && (
         <ScrollView
           horizontal
@@ -845,7 +988,7 @@ export const Composer = React.memo(function Composer({
         }}
         editable={enabled || draftOnly}
         autoFocus
-        placeholder={lang === 'zh' ? '输入…' : 'Type a message…'}
+        placeholder={inputPlaceholder}
         placeholderTextColor={pal.fg3}
         autoCapitalize="none"
         autoCorrect={false}
@@ -1027,6 +1170,18 @@ export const Composer = React.memo(function Composer({
         onClose={() => setManageSnippets(false)}
       />
 
+      <CommandPaletteSheet
+        visible={commandsOpen}
+        initialTab={commandsTab}
+        catalog={commandCatalog}
+        loading={commandsLoading}
+        pal={pal}
+        lang={lang}
+        onClose={() => setCommandsOpen(false)}
+        onSelectCommand={handleSelectCommand}
+        onSelectSkill={handleSelectSkill}
+      />
+
       {/* B3 ②: full-screen compose — a big monospace editor for long replies.
           Return = newline here too; ⌘⏎ (hardware kbd) or the Send button sends. */}
       <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={fullCompose} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFullCompose(false)}>
@@ -1175,5 +1330,12 @@ const styles = StyleSheet.create({
   thumbRemove: {position: 'absolute', top: 14, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center'},
   thumbRemoveMark: {width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center'},
   thumbRemoveX: {color: '#fff', fontSize: 15, fontWeight: '700', lineHeight: 17},
+  skillChipStrip: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 2},
+  skillChip: {flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingLeft: 10, paddingRight: 4, paddingVertical: 4, gap: 4},
+  skillChipText: {fontFamily: MONO_FONT, fontSize: 12, fontWeight: '600'},
+  skillChipRemove: {width: 22, height: 22, alignItems: 'center', justifyContent: 'center'},
+  skillChipRemoveText: {fontSize: 15, fontWeight: '700', lineHeight: 17},
+  slashHintBtn: {alignSelf: 'flex-start', borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingVertical: 6, marginTop: 6},
+  slashHintText: {fontSize: 12, fontWeight: '600'},
   sendError: {fontSize: 12, fontWeight: '600', marginTop: 8, marginLeft: 2},
 });

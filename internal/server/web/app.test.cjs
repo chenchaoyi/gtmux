@@ -2301,3 +2301,93 @@ test('NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn un
     assert.doesNotMatch(text(), /尚未读取到对话记录|No conversation record linked yet/);
   }
 });
+
+test('PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view', async () => {
+  const h = harness({}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') { node.showModal = () => {}; node.close = () => { if (node.onclose) node.onclose(); }; }
+    return node;
+  };
+
+  const calls = [];
+  h.context.fetch = async (url, options = {}) => {
+    calls.push({url: String(url), body: options.body ? JSON.parse(options.body) : null});
+    if (String(url).includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'codex',
+          skill_prefix: '$',
+          commands: [
+            {id: 'control.exit', kind: 'control', action: 'exit', slash: '/exit', title: 'Exit agent', description: 'Close agent CLI', requires_confirm: true, source: 'builtin'},
+          ],
+          skills: [
+            {slug: 'openspec-propose', name: 'openspec-propose', description: 'Propose change', argument_hint: '<change-id>', source: 'project'},
+            {slug: 'code-review', name: 'code-review', description: 'Review diff', source: 'user'},
+          ],
+        }),
+      };
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok', text: 'screen'})};
+  };
+
+  let mode = 'chat';
+  const composer = h.api.makeComposer(() => '%9', () => {}, false, null, () => mode);
+  const cmdBtn = descendants(composer.el).find(n => n.className === 'cx-commands');
+  const ta = descendants(composer.el).find(n => n.tagName === 'textarea' || n.tagName === 'TEXTAREA');
+  const sendBtn = descendants(composer.el).find(n => n.className === 'cx-send');
+  assert.ok(cmdBtn && ta && sendBtn);
+
+  // 1. Open palette -> pick /exit -> must ask confirmation before POST /api/command.
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+  assert.ok(calls.some(c => c.url.includes('/api/pane/commands?id=%259')));
+  const exitItem = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-item-exit');
+  assert.ok(exitItem, 'expected /exit item in palette');
+  const beforeConfirmCalls = calls.filter(c => c.url.includes('/api/command')).length;
+  exitItem.onclick();
+  assert.equal(calls.filter(c => c.url.includes('/api/command')).length, beforeConfirmCalls, '/exit must not execute before confirmation');
+  const confirmRun = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-confirm-run');
+  assert.ok(confirmRun, 'expected confirmation run button');
+  confirmRun.onclick();
+  await flush();
+  const exitCall = calls.find(c => c.url.includes('/api/command') && c.body && c.body.action === 'exit');
+  assert.ok(exitCall, 'confirmed /exit must POST /api/command');
+
+  // 2. Attach two skills as chips, write prompt, submit -> POST /api/command with kind=skill.
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+  const skillsTab = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-tab-skills');
+  skillsTab.onclick();
+  const sk1 = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-openspec-propose');
+  sk1.onclick();
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+  const skillsTab2 = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-tab-skills');
+  skillsTab2.onclick();
+  const sk2 = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-code-review');
+  sk2.onclick();
+  const chips = descendants(composer.el).filter(n => n.className === 'cx-skill-chip');
+  assert.equal(chips.length, 2, 'expected two skill chips above composer');
+  ta.value = 'implement feature';
+  sendBtn.onclick({stopPropagation() {}});
+  await flush();
+  const skillCall = calls.find(c => c.url.includes('/api/command') && c.body && c.body.kind === 'skill');
+  assert.ok(skillCall, 'skill chips submit must POST /api/command with kind=skill');
+  assert.deepEqual(skillCall.body.skills, ['openspec-propose', 'code-review']);
+  assert.equal(skillCall.body.prompt, 'implement feature');
+
+  // 3. In Terminal mode, submitting /status sends mode="terminal" on /api/send.
+  mode = 'terminal';
+  ta.value = '/status';
+  sendBtn.onclick({stopPropagation() {}});
+  await flush();
+  const termCall = calls.find(c => c.url.includes('/api/send') && c.body && c.body.text === '/status');
+  assert.ok(termCall && termCall.body.mode === 'terminal', 'terminal view submit must pass mode="terminal"');
+});

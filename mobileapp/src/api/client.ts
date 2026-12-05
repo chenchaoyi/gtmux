@@ -74,6 +74,52 @@ export interface SendPayload {
   // Optional waiting-prompt digest carried from a notification quick-reply; when
   // set, the server refuses with 409 Conflict if the prompt has changed.
   prompt_id?: string;
+  // Optional composer surface mode ("chat", "terminal", "command") so terminal-view
+  // slash commands execute via keystrokes rather than chat prompts.
+  mode?: 'chat' | 'terminal' | 'command';
+}
+
+export interface PaneCommand {
+  id: string;
+  kind: 'control' | 'tui' | 'custom' | string;
+  action?: string;
+  slash: string;
+  title: string;
+  title_zh?: string;
+  description: string;
+  description_zh?: string;
+  input_hint?: string;
+  input_hint_zh?: string;
+  requires_confirm?: boolean;
+  interactive_tui?: boolean;
+  source: 'builtin' | 'project' | 'user' | string;
+}
+
+export interface PaneSkill {
+  slug: string;
+  name: string;
+  description: string;
+  argument_hint?: string;
+  source: 'project' | 'user' | string;
+  disable_model_invocation?: boolean;
+}
+
+export interface PaneCommandCatalog {
+  agent: string;
+  cwd?: string;
+  skill_prefix: string;
+  commands: PaneCommand[];
+  skills: PaneSkill[];
+}
+
+export interface CommandPayload {
+  kind: 'control' | 'tui' | 'custom' | 'command' | 'skill';
+  action?: string;
+  slash?: string;
+  arguments?: string;
+  skills?: string[];
+  prompt?: string;
+  send_id?: string;
 }
 
 // ShareCapability mirrors GET /api/share — the CALLER's own scope. `all:true` ⇒ a
@@ -1350,6 +1396,50 @@ export class GtmuxClient {
   async send(id: string, payload: SendPayload): Promise<PaneResponse | null> {
     const r = await this.sendResult(id, payload);
     return r.ok ? r.pane : null;
+  }
+
+  async paneCommands(id: string): Promise<PaneCommandCatalog | null> {
+    try {
+      const r = await tfetch(`${this.base}/api/pane/commands?id=${encodeURIComponent(id)}`, {
+        headers: this.h(),
+      });
+      if (!r.ok) return null;
+      return (await r.json()) as PaneCommandCatalog;
+    } catch {
+      return null;
+    }
+  }
+
+  async runCommandResult(id: string, payload: CommandPayload): Promise<SendResult> {
+    return withSendDeadline(async signal => {
+      const r = await tfetch(`${this.base}/api/command`, {
+        method: 'POST',
+        signal,
+        headers: {...this.h(), 'Content-Type': 'application/json'},
+        body: JSON.stringify({id, ...payload}),
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        const reason =
+          j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
+            ? (j as {error: string}).error
+            : `command failed (${r.status})`;
+        const code = sendFailureCode(j && typeof j === 'object' ? (j as {code?: unknown}).code : undefined);
+        return {ok: false, status: r.status, reason, ...(code ? {code} : {})};
+      }
+      try {
+        const pane = (await r.json()) as PaneResponse & {delivery?: {state?: unknown; send_id?: unknown}};
+        const state = pane?.delivery?.state;
+        const delivery =
+          pane?.delivery?.send_id === payload.send_id &&
+          (state === 'queued' || state === 'accepted' || state === 'submitted')
+            ? state
+            : undefined;
+        return {ok: true, pane, delivery};
+      } catch {
+        return {ok: true, pane: {id, text: ''}};
+      }
+    });
   }
 
   // upload sends a file to the Mac and returns the saved path (to reference to an
