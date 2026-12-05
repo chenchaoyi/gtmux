@@ -2293,19 +2293,13 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 
 .cx-commands { font-weight: 600; }
 .cx-desktop-commands {
-  flex: none;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 7px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--fg2);
-  background: transparent;
-  border: 1px solid var(--divider);
-  border-radius: 7px;
-  cursor: pointer;
 }
-.cx-desktop-commands:hover { color: var(--fg); border-color: var(--fg2); }
+@media (max-width: 440px) {
+  .cx-row { flex-wrap: wrap; row-gap: 6px; }
+  .cx-desktop-tools { order: -1; flex: 1 0 100%; justify-content: flex-start; }
+}
 .cx-skill-chips {
   display: flex;
   flex-wrap: wrap;
