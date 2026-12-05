@@ -79,3 +79,39 @@ func TestInteractionTextBoundedAndPlain(t *testing.T) {
 		t.Fatal("rune bound lost")
 	}
 }
+
+func TestAFS003_InteractionExcludesFeedbackSurveyOptions(t *testing.T) {
+	text := strings.Join([]string{
+		"  Done.",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		"   [1] Good   [2] Fine   [3] Bad   [0] Skip",
+		"",
+		"? for shortcuts                    auto · Gemini 4 Neon · high",
+	}, "\n")
+	s := New(Config{Addr: "x", Token: "tok"}, Deps{
+		PaneScreen:    func(id string) (string, bool) { return text, id == "%42" },
+		HasPendingAsk: func(string) bool { return true },
+	})
+	read := func() Interaction {
+		r := httptest.NewRequest(http.MethodGet, "/api/interaction?id=%2542", nil)
+		r.Header.Set("Authorization", "Bearer tok")
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("status %d: %s", w.Code, w.Body.String())
+		}
+		var view Interaction
+		if err := json.Unmarshal(w.Body.Bytes(), &view); err != nil {
+			t.Fatal(err)
+		}
+		return view
+	}
+	if view := read(); len(view.Options) != 0 {
+		t.Fatalf("feedback survey must not surface replyable waiting options: %+v", view.Options)
+	}
+	text = "Allow this command?\n  ❯ 1. Allow once\n    2. Deny\n"
+	if view := read(); len(view.Options) != 2 {
+		t.Fatalf("real approval prompt must still surface replyable options: %+v", view.Options)
+	}
+}

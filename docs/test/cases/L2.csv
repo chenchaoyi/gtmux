@@ -552,6 +552,7 @@ MAP-1176b6e7ceff,L2,reviewed implementation,internal/native/closed_frontend_test
 MAP-44bf0280e6d4,L2,reviewed implementation,internal/prompt/hardening_test.go,5,reviewed-selector,TestCHH008_BootBannerDisplayLabelAndAllStartupChoosers,False,CHH-008
 MAP-c381a2b0e2db,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,10,reviewed-selector,TestWTR004CurrentFolderAccessBlocksReadiness,False,WTR-004
 MAP-ecbb737dd817,L2,reviewed implementation,internal/prompt/prompt_codex_folder_access_test.go,20,reviewed-selector,TestWTR004ReportsAndSettledComposersAreNotConsent,False,WTR-004
+MAP-60128f88f826,L2,Go core / CLI / server,internal/radar/agents_test.go,349,reviewed-selector,TestAFS002_AntigravityFeedbackSurveyNotPromotedToScreenWait,False,"DCC-003,AFS-002"
 MAP-e248f9628d3a,L2,reviewed implementation,internal/radar/agy_wait_test.go,13,reviewed-selector,TestAGYSEL002_AntigravityScreenWaitLifecycleAndDigest,False,AGY-SEL-002
 MAP-e88c0ded5ae1,L2,reviewed implementation,internal/radar/closed_frontend_test.go,18,reviewed-selector,TestClosedBoundResumedWorkerHistoryAndPreservation,False,HXF-002
 MAP-8c62d9a14381,L2,reviewed implementation,internal/radar/codex_foreign_marker_test.go,15,reviewed-selector,TestForeignActiveRequiresCurrentIdentityEndedTurnAndReadyFrame,False,CORE-CODEX-FOREIGN-ACTIVE

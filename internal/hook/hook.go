@@ -1507,9 +1507,9 @@ func doneNotificationSuppression(agentKey, pane string, isHQ bool) string {
 // Poll briefly because Codex paints the menu after firing PermissionRequest.
 func confirmCodexHumanWait(pane string, capture func(string) string, sleep func(time.Duration)) bool {
 	for i := 0; i < 8; i++ {
-		if prompt.WaitingOptions(capture(pane)) != nil {
+		if prompt.ActionableWaitingOptions(capture(pane)) != nil {
 			sleep(750 * time.Millisecond)
-			if prompt.WaitingOptions(capture(pane)) != nil {
+			if prompt.ActionableWaitingOptions(capture(pane)) != nil {
 				return true
 			}
 		}

@@ -2803,10 +2803,11 @@ LEG-fb8bccc2fc27,L1,Go core / CLI / server,internal/prompt/prompt_test.go,453,Te
 LEG-fe58fc68d2e2,L1,Go core / CLI / server,internal/prompt/prompt_test.go,481,Test,TestParseOptions_ProseWithArrowIsNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-ac5c66648a95,L1,Go core / CLI / server,internal/prompt/prompt_test.go,492,Test,TestParseOptions_RealMenusStillParse,False,legacy-not-retrospectively-reviewed
 LEG-323818bd7f9a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,507,Test,TestSelectorLeads,False,legacy-not-retrospectively-reviewed
-MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
-MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
-MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
-MAP-bf3fbc441c8a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,658,reviewed-selector,TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-bf3fbc441c8a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,658,reviewed-selector,TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-3dcd45ff035b,L1,Go core / CLI / server,internal/prompt/prompt_test.go,690,reviewed-selector,TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
 LEG-800e5b255bfa,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,13,Test,TestIsStartupPicker,False,legacy-not-retrospectively-reviewed
 LEG-5a91cf2f426e,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,33,Test,TestIsStartupPicker_QuotedInScrollbackIsNotAPicker,False,legacy-not-retrospectively-reviewed
 LEG-904cb4d206e9,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,48,Test,TestIsStartupPicker_FaintTextIsNotChrome,False,legacy-not-retrospectively-reviewed
@@ -2834,6 +2835,7 @@ LEG-0bef1403145f,L1,Go core / CLI / server,internal/radar/agents_test.go,303,Tes
 LEG-afdda8c6ed08,L1,Go core / CLI / server,internal/radar/agents_test.go,313,Test,TestCodexReadyComposerContradictsMisroutedWait,False,legacy-not-retrospectively-reviewed
 LEG-c040c8f50d05,L1,Go core / CLI / server,internal/radar/agents_test.go,326,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2b72c37f7d8b,L1,Go core / CLI / server,internal/radar/agents_test.go,335,Test,TestCodexScreenWaitRequiresLiveApprovalMenu,False,legacy-not-retrospectively-reviewed
+MAP-60128f88f826,L2,Go core / CLI / server,internal/radar/agents_test.go,349,reviewed-selector,TestAFS002_AntigravityFeedbackSurveyNotPromotedToScreenWait,False,"DCC-003,AFS-002"
 MAP-4188246fcc4a,L1,reviewed implementation,internal/radar/agy_bg_test.go,15,reviewed-selector,TestAGYBG001_AntigravityLiveBackgroundReconcileAndClear,False,"AGY-BG-001,CBT-001,BG-SUB-003,PBI-003"
 MAP-620b36d2077b,L1,reviewed implementation,internal/radar/agy_bg_test.go,98,reviewed-selector,TestCBT001_AntigravityWorkingPaneSurfacesLiveBackgroundTask,False,"AGY-BG-001,CBT-001,BG-SUB-003,PBI-003"
 MAP-61cb6f2a3704,L1,reviewed implementation,internal/radar/agy_bg_test.go,191,reviewed-selector,TestBGSUB003_AgyIdleSubagentsPreservedAndParsed,False,"AGY-BG-001,CBT-001,BG-SUB-003,PBI-003"
@@ -3334,6 +3336,7 @@ LEG-2bd02dda27e0,L2,Go core / CLI / server,internal/server/hqmemory_test.go,58,T
 LEG-72a7828cf6f0,L2,Go core / CLI / server,internal/server/hqworkspace_test.go,13,Test,TestHQWorkspaceReadBoundary,False,legacy-not-retrospectively-reviewed
 LEG-f2259a53f644,L2,Go core / CLI / server,internal/server/interaction_test.go,11,Test,TestInteractionScreenAndAskGates,False,legacy-not-retrospectively-reviewed
 LEG-6246b9db83ea,L2,Go core / CLI / server,internal/server/interaction_test.go,68,Test,TestInteractionTextBoundedAndPlain,False,legacy-not-retrospectively-reviewed
+MAP-caadedd2faba,L1,Go core / CLI / server,internal/server/interaction_test.go,83,reviewed-selector,TestAFS003_InteractionExcludesFeedbackSurveyOptions,False,AFS-003
 LEG-127eca75ef50,L2,Go core / CLI / server,internal/server/keyinput_test.go,19,Test,TestTerminalKeyInputContract,False,legacy-not-retrospectively-reviewed
 LEG-2ebb6bdab54a,L2,Go core / CLI / server,internal/server/keyinput_test.go,91,Test,TestTerminalKeyInputGuestAndAction,False,legacy-not-retrospectively-reviewed
 LEG-cb03da69313b,L2,Go core / CLI / server,internal/server/keyinput_test.go,146,Test,TestTerminalKeyInputStrictAndUnconfirmed,False,legacy-not-retrospectively-reviewed

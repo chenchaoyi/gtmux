@@ -114,7 +114,7 @@ func ScreenWaitKind(paneID, agent string) string {
 }
 
 func screenWaitKind(agent, frame string) string {
-	if usesScreenApprovalWait(agent) && prompt.WaitingOptions(frame) != nil {
+	if usesScreenApprovalWait(agent) && prompt.ActionableWaitingOptions(frame) != nil {
 		return "permission"
 	}
 	return ""
@@ -1284,7 +1284,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			askOnScreen := func() bool {
 				frame := paneCapture(id)
 				if usesScreenApprovalWait(agent) {
-					return prompt.WaitingOptions(frame) != nil
+					return prompt.ActionableWaitingOptions(frame) != nil
 				}
 				return len(prompt.ParseOptions(frame)) > 0
 			}
@@ -1300,7 +1300,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// clear back to idle if no turn is active.
 			if agents.KeyForLabel(agent) == "agy" && status == "waiting" &&
 				state.ReadMarker(state.WaitingPath(id)) == "permission" &&
-				prompt.WaitingOptions(capture(id)) == nil {
+				prompt.ActionableWaitingOptions(capture(id)) == nil {
 				if turnInProgress(id, activityAt, now) {
 					status = "working"
 				} else {

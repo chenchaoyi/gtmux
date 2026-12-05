@@ -345,3 +345,31 @@ func TestCodexScreenWaitRequiresLiveApprovalMenu(t *testing.T) {
 		t.Fatalf("non-Codex pane = %q, want no wait", got)
 	}
 }
+
+func TestAFS002_AntigravityFeedbackSurveyNotPromotedToScreenWait(t *testing.T) {
+	survey := strings.Join([]string{
+		"  Done.",
+		"",
+		" How's the CLI experience so far? Help us impr",
+		"ove:",
+		"   [1] Good   [2] Fine   [3] Bad   [0] Skip",
+		"",
+		"? for shortcuts",
+		"                    auto · Gemini 4 Neon ·",
+		"high",
+	}, "\n")
+	if got := screenWaitKind("Antigravity", survey); got != "" {
+		t.Fatalf("screenWaitKind(Antigravity, survey) = %q, want empty (idle)", got)
+	}
+
+	approval := strings.Join([]string{
+		"Allow shell command?",
+		"  ❯ 1. Allow once",
+		"    2. Allow for session",
+		"    3. Deny",
+		"Enter to select · Esc to cancel",
+	}, "\n")
+	if got := screenWaitKind("Antigravity", approval); got != "permission" {
+		t.Fatalf("screenWaitKind(Antigravity, approval) = %q, want permission", got)
+	}
+}

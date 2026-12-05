@@ -686,3 +686,71 @@ func TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy(t *test
 		t.Fatal("IsComposerReady must accept a live Antigravity CLI composer")
 	}
 }
+
+func TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions(t *testing.T) {
+	wideSurvey := strings.Join([]string{
+		"────────────────────────────────────────────────────",
+		"> finish phase 1",
+		"",
+		"  Done.",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		"   [1] Good   [2] Fine   [3] Bad   [0] Skip",
+		"",
+		"? for shortcuts                    auto · Gemini 4 Neon · high",
+	}, "\n")
+	narrowSurvey := strings.Join([]string{
+		"  Done.",
+		"",
+		" How's the CLI experience so far? Help us impr",
+		"ove:",
+		"   [1] Good   [2] Fine   [3] Bad   [0] Skip",
+		"",
+		"? for shortcuts",
+		"",
+		"                    auto · Gemini 4 Neon ·",
+		"high",
+	}, "\n")
+	for name, frame := range map[string]string{
+		"wide":   wideSurvey,
+		"narrow": narrowSurvey,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if len(WaitingOptions(frame)) != 4 {
+				t.Fatalf("WaitingOptions(%s) must still protect dispatch, got %#v", name, WaitingOptions(frame))
+			}
+			if !IsFeedbackSurvey(frame) {
+				t.Fatalf("IsFeedbackSurvey(%s) = false, want true", name)
+			}
+			if got := ActionableWaitingOptions(frame); got != nil {
+				t.Fatalf("ActionableWaitingOptions(%s) = %#v, want nil", name, got)
+			}
+		})
+	}
+
+	approval := strings.Join([]string{
+		"Run command: rm -rf /tmp/demo",
+		"  ❯ 1. Allow once",
+		"    2. Allow for session",
+		"    3. Deny",
+		"Enter to select · Esc to cancel",
+	}, "\n")
+	if IsFeedbackSurvey(approval) {
+		t.Fatal("real approval menu must not be classified as feedback survey")
+	}
+	if got := ActionableWaitingOptions(approval); len(got) != 3 {
+		t.Fatalf("ActionableWaitingOptions(approval) = %#v, want 3 options", got)
+	}
+
+	trustGate := strings.Join([]string{
+		"Do you trust this folder?",
+		"  ❯ 1. Yes, trust this folder",
+		"    2. No, exit",
+	}, "\n")
+	if IsFeedbackSurvey(trustGate) {
+		t.Fatal("trust gate must not be classified as feedback survey")
+	}
+	if got := ActionableWaitingOptions(trustGate); len(got) != 2 {
+		t.Fatalf("ActionableWaitingOptions(trustGate) = %#v, want 2 options", got)
+	}
+}

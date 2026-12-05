@@ -63,7 +63,7 @@ func (s *Server) handleInteraction(w http.ResponseWriter, r *http.Request) {
 	view.Text, view.Truncated = interactionText(text)
 	view.AwaitingReply = s.deps.HasPendingAsk != nil && s.deps.HasPendingAsk(id)
 	if view.AwaitingReply && !view.Truncated {
-		opts := prompt.WaitingOptions(view.Text)
+		opts := prompt.ActionableWaitingOptions(view.Text)
 		if prompt.OptionsReplyable(opts) && len(opts) <= 9 {
 			view.Options = opts
 		}

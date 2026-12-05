@@ -2057,10 +2057,11 @@ LEG-fb8bccc2fc27,L1,Go core / CLI / server,internal/prompt/prompt_test.go,453,Te
 LEG-fe58fc68d2e2,L1,Go core / CLI / server,internal/prompt/prompt_test.go,481,Test,TestParseOptions_ProseWithArrowIsNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-ac5c66648a95,L1,Go core / CLI / server,internal/prompt/prompt_test.go,492,Test,TestParseOptions_RealMenusStillParse,False,legacy-not-retrospectively-reviewed
 LEG-323818bd7f9a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,507,Test,TestSelectorLeads,False,legacy-not-retrospectively-reviewed
-MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
-MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
-MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
-MAP-bf3fbc441c8a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,658,reviewed-selector,TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-bf3fbc441c8a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,658,reviewed-selector,TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-3dcd45ff035b,L1,Go core / CLI / server,internal/prompt/prompt_test.go,690,reviewed-selector,TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
 LEG-800e5b255bfa,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,13,Test,TestIsStartupPicker,False,legacy-not-retrospectively-reviewed
 LEG-5a91cf2f426e,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,33,Test,TestIsStartupPicker_QuotedInScrollbackIsNotAPicker,False,legacy-not-retrospectively-reviewed
 LEG-904cb4d206e9,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,48,Test,TestIsStartupPicker_FaintTextIsNotChrome,False,legacy-not-retrospectively-reviewed
@@ -2328,6 +2329,7 @@ MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,24,reviewed-sel
 MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,80,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,MER-001
 MAP-6eba1c7c4673,L1,reviewed implementation,internal/server/error_alert_test.go,13,reviewed-selector,TestTER003_HubEmitsErrorAlertAndPushManagerRoutesToWaitingTokens,False,TER-003
 MAP-e9a28907cb3b,L1,Go core / CLI / server,internal/server/events_test.go,646,reviewed-selector,TestBGSUB004_BackgroundRunningWithholdsDoneAlertUntilSettled,False,BG-SUB-004
+MAP-caadedd2faba,L1,Go core / CLI / server,internal/server/interaction_test.go,83,reviewed-selector,TestAFS003_InteractionExcludesFeedbackSurveyOptions,False,AFS-003
 MAP-15110b3634bc,L1,go:internal,internal/server/preview_test.go,40,reviewed-selector,TestPreviewSessionCreationSecurityAndValidation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
 MAP-9e4d34d81dfc,L1,go:internal,internal/server/preview_test.go,145,reviewed-selector,TestPreviewProxyAssetsRedirectsWebSocketAndIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"
 MAP-65af79eb8b6c,L1,go:internal,internal/server/preview_test.go,361,reviewed-selector,TestPreviewHardeningBoundaryRedirectsAndProxyIsolation,False,"LWP-001,LWP-002,AUD-001,LPP-001"

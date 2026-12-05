@@ -356,7 +356,7 @@ func resolvedTransitionSweep(gather func() []radar.Pane) {
 		screenWaits := false
 		if p.Status != "waiting" && last != "" {
 			cap := tmux.CaptureFull(pane)
-			screenWaits = prompt.WaitingOptions(cap) != nil || prompt.IsStartupGate(cap, p.Agent)
+			screenWaits = prompt.ActionableWaitingOptions(cap) != nil || prompt.IsStartupGate(cap, p.Agent)
 		}
 		switch v, kind := resolvedDecide(p.Status, last, markerKind, screenWaits); v {
 		case resolvedTrack:
