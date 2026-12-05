@@ -2472,16 +2472,43 @@
     });
   }
   function lastKnownBanner() { return el('p', 'chat-history', T('Last-known conversation · Read only', '上次关联的对话 · 只读')); }
-  function chatReadBanner(reason, retry, state) {
+  function chatReadBanner(reason, retry, state, opts) {
+    opts = opts || {};
     var busy = state && state.busy;
+    var unlinkedFresh = reason === 'association' && !opts.hasTurns;
     var box = el('div', 'chat-history chat-read-error'); box.setAttribute('role', 'status');
-    box.appendChild(el('span', '', reason === 'association'
-      ? T('Conversation association unavailable.', '会话关联暂不可用。')
-      : state && state.attempted && !busy ? T('Still unable to load. Check the connection and try again.', '仍无法加载，请检查连接后重试。')
-      : T('Could not load the conversation. Existing messages are kept.', '对话暂时无法载入，当前内容已保留。')));
-    var button = el('button', 'conversation-reload', busy ? T('Reloading…', '正在重新加载…') : T('Reload conversation', '重新加载对话'));
+    if (unlinkedFresh && opts.hasPending) {
+      box.appendChild(el('span', '', T('Waiting for the first conversation record…', '正在等待生成首条对话记录…')));
+      return box;
+    }
+    var msg;
+    if (unlinkedFresh) {
+      if (state && state.attempted && !busy) {
+        msg = T('Still no conversation record yet — it appears once the first message is sent.', '暂未检测到对话记录，发送首条消息后会自动显示。');
+      } else if (opts.readOnly) {
+        msg = T('No conversation record linked yet. If this session just started, refresh once its first message appears.', '尚未读取到对话记录。如果会话刚启动，待产生首条消息后刷新即可查看。');
+      } else {
+        msg = T('No conversation record linked yet. If this session just started, send a message to begin, or view the terminal.', '尚未读取到对话记录。如果会话刚启动，发送消息即可开始，或先查看终端。');
+      }
+    } else if (reason === 'association') {
+      msg = T('Conversation association unavailable.', '会话关联暂不可用。');
+    } else if (state && state.attempted && !busy) {
+      msg = T('Still unable to load. Check the connection and try again.', '仍无法加载，请检查连接后重试。');
+    } else {
+      msg = T('Could not load the conversation. Existing messages are kept.', '对话暂时无法载入，当前内容已保留。');
+    }
+    box.appendChild(el('span', '', msg));
+    var buttonLabel = busy ? T('Reloading…', '正在重新加载…') : (unlinkedFresh ? T('Refresh', '刷新') : T('Reload conversation', '重新加载对话'));
+    var button = el('button', 'conversation-reload', buttonLabel);
     button.type = 'button'; button.disabled = !!busy; button.setAttribute('aria-busy', String(!!busy));
-    button.onclick = function () { if (!busy) retry(); }; box.appendChild(button); return box;
+    button.onclick = function () { if (!busy) retry(); }; box.appendChild(button);
+    if (unlinkedFresh && typeof opts.onTerminal === 'function') {
+      var termBtn = el('button', 'conversation-reload', T('View Terminal', '查看终端'));
+      termBtn.type = 'button';
+      termBtn.onclick = opts.onTerminal;
+      box.appendChild(termBtn);
+    }
+    return box;
   }
   function reloadConversation() {
     chatReload = {scope: chatScope(curAgent), credential: token, busy: true, attempted: true};
@@ -2664,7 +2691,12 @@
     }
 
     if (observedReadOnly(a)) col.appendChild(lastKnownBanner());
-    if (chatReadFailure) col.appendChild(chatReadBanner(chatReadFailure, reloadConversation, chatReload && chatReload.scope === chatScope(curAgent) && chatReload.credential === token ? chatReload : null));
+    if (chatReadFailure) col.appendChild(chatReadBanner(chatReadFailure, reloadConversation, chatReload && chatReload.scope === chatScope(curAgent) && chatReload.credential === token ? chatReload : null, {
+      hasTurns: turns.length > 0,
+      hasPending: !!(pendingPrompts[curPane] || []).length || !!((a && a.queued_prompts) || []).length,
+      readOnly: readableConversation(a) || !paneCanInput(curPane),
+      onTerminal: hasPane(a) ? function () { setMode('term'); } : null,
+    }));
     if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length && !((a && a.queued_prompts) || []).length) {
       var e = document.createElement('div'); e.className = 'chat-empty';
       e.textContent = readableConversation(a) ? T('No messages yet.','暂无消息。') : T('No messages yet. Start a conversation.', '暂无对话，开始聊聊吧。');
@@ -4866,7 +4898,15 @@
         renderTree(agents); fetchShare();
         WB.tiles.forEach(function (t) {
           var a = byId(agents, t.id);
-          if (a) t.agent = a;
+          if (a) {
+            var scopeChanged = chatScope(a) !== chatScope(t.agent);
+            if (!scopeChanged) {
+              a.history_read_only = t.agent.history_read_only;
+            } else {
+              t.lastTurns = []; t.history = null; t.chatEtag = ''; t.chatEtagScope = ''; t.chatSig = ''; t.chatReadFailure = '';
+            }
+            t.agent = a;
+          }
           else if (readableConversation(t.agent)) { removeTile(t); return; }
           else if (t.agent.agent && (t.agent.status || t.agent.error)) t.agent = withoutRosterState(t.agent);
           else return;
@@ -5364,7 +5404,12 @@
     var top = old ? old.scrollTop : 0, anchor=readingAnchor(old), prepended=hasPrependedTurns(old,turns,t.agent);
     var wrap = document.createElement('div'); wrap.className = 'tile-chat';
     if (observedReadOnly(t.agent)) wrap.appendChild(lastKnownBanner());
-    if (t.chatReadFailure) wrap.appendChild(chatReadBanner(t.chatReadFailure, function () { reloadTileConversation(t); }, t.chatReload));
+    if (t.chatReadFailure) wrap.appendChild(chatReadBanner(t.chatReadFailure, function () { reloadTileConversation(t); }, t.chatReload, {
+      hasTurns: turns.length > 0,
+      hasPending: !!(pendingPrompts[t.id] || []).length || !!((t.agent && t.agent.queued_prompts) || []).length,
+      readOnly: readableConversation(t.agent) || !paneCanInput(t.id),
+      onTerminal: hasPane(t.agent) ? function () { setTileMode(t, 'term'); } : null,
+    }));
     if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length && !((t.agent && t.agent.queued_prompts) || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
     var history = chatHistoryControl(t.history, t.agent, function () { t.chatSig = JSON.stringify(t.history.turns); renderTileChat(t, t.history.turns); }, function () { return WB.on && !t.removed && t.mode === 'chat' && t.history && t.history.scope === chatScope(t.agent); });
     if(history) wrap.appendChild(history);

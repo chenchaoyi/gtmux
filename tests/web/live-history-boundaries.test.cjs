@@ -55,7 +55,7 @@ for (const width of [390, 1440]) {
         phase = 'changed';
         delete agent.observed_conversation;
         fixture.state.screens['%901'] = 'NEWLY AUTHORIZED CURRENT PANE';
-        if (unassociated) await page.getByText('Conversation association unavailable.', {exact: true}).first().waitFor();
+        if (unassociated) await page.getByText(/No conversation record linked yet\./).first().waitFor();
         await page.waitForFunction(sel => {
           const panel = document.querySelector(sel);
           return panel && !panel.hidden && !panel.open && !panel.output.textContent.includes('OLD FRAME');

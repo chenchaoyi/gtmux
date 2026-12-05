@@ -949,12 +949,31 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       )}
 
       {readOnlyHistory && <Text testID="history-read-only" accessibilityRole="text" style={styles.earlierText}>{lang === 'zh' ? '上次关联的对话 · 只读' : 'Last-known conversation · Read only'}</Text>}
-      {(failed || associationFailed || history.denied) && (
+      {associationFailed && !history.denied && turns.length === 0 && (!!pendingPrompt || queuedPrompts.length > 0) ? (
+        <Text testID="chat-awaiting-record" accessibilityRole="text" style={[styles.empty, {color: pal.fg2}]}>
+          {lang === 'zh' ? '正在等待生成首条对话记录…' : 'Waiting for the first conversation record…'}
+        </Text>
+      ) : associationFailed && !history.denied && turns.length === 0 ? (
+        <ReadFeedback testID="chat-read-error" zh={lang === 'zh'}
+          label={lang === 'zh'
+            ? (conversationReadOnly
+              ? '尚未读取到对话记录。如果会话刚启动，待产生首条消息后刷新即可查看。'
+              : '尚未读取到对话记录。如果会话刚启动，发送消息即可开始，或先查看终端。')
+            : (conversationReadOnly
+              ? 'No conversation record linked yet. If this session just started, refresh once its first message appears.'
+              : 'No conversation record linked yet. If this session just started, send a message to begin, or view the terminal.')}
+          retryLabel={lang === 'zh' ? '刷新' : 'Refresh'}
+          retryFailedLabel={lang === 'zh'
+            ? '暂未检测到对话记录，发送首条消息后会自动显示。'
+            : 'Still no conversation record yet — it appears once the first message is sent.'}
+          onRetry={onRetry} busy={retrying} retryFailed={retryFailed}
+          secondary={onOpenTerminal && !readOnly ? {label: lang === 'zh' ? '查看终端' : 'View Terminal', onPress: onOpenTerminal, testID: 'chat-open-terminal'} : undefined} />
+      ) : (failed || associationFailed || history.denied) ? (
         <ReadFeedback testID="chat-read-error" zh={lang === 'zh'}
           label={lang === 'zh' ? (turns.length ? '暂时无法更新对话。' : '暂时无法载入对话。') : (turns.length ? 'Could not update conversation.' : 'Could not load conversation.')}
           onRetry={onRetry} busy={retrying} retryFailed={retryFailed}
           secondary={onOpenTerminal && !readOnly ? {label: lang === 'zh' ? '查看终端' : 'View Terminal', onPress: onOpenTerminal, testID: 'chat-open-terminal'} : undefined} />
-      )}
+      ) : null}
 
       {agent.role === 'supervisor'  && turns.length > 0 && turns.every(t => !t.prompt) && (
         <View style={styles.seamRow}>

@@ -2267,3 +2267,37 @@ test('SET-UX-001 Web Settings switches language live, persists default mode, ren
   assert.equal(prevented, true);
   assert.equal(stopped, true);
 });
+
+test('NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn', async () => {
+  for (const language of ['en-US', 'zh-CN']) for (const tileMode of [false, true]) {
+    const h = harness({}, language);
+    h.api.enableChatPolling();
+    const agent = {pane_id: '%44', agent: 'Antigravity', status: 'idle'};
+    h.api.setPin('%44', agent, 'chat', []);
+    h.node('chat').hidden = false;
+    h.api.workbench().on = true;
+    const tile = {id: '%44', agent, mode: 'chat', readEpoch: 1, body: h.node('tile-body')};
+    let unlinked = true;
+    h.context.fetch = async url => url.includes('/transcript')
+      ? {ok: !unlinked, status: unlinked ? 409 : 200, headers: {get: () => null}, json: async () => unlinked ? {code: 'conversation-unassociated'} : [{prompt: 'hello', response: 'hi there'}]}
+      : {ok: true, status: 200, headers: {get: () => null}, json: async () => []};
+    const poll = () => tileMode ? h.api.tilePollChat(tile) : h.api.pollChat();
+    const root = tileMode ? tile.body : h.node('chat');
+    const text = () => descendants(root).map(n => n.textContent).join(' ');
+
+    poll(); await flush();
+    assert.match(text(), language === 'zh-CN' ? /尚未读取到对话记录/ : /No conversation record linked yet/);
+    assert.doesNotMatch(text(), /Conversation association unavailable|会话关联暂不可用|Could not load|暂时无法载入/);
+    assert.doesNotMatch(text(), /No messages yet|暂无对话|还没有对话/);
+    const refreshBtn = descendants(root).find(n => n.tagName === 'button' && n.textContent === (language === 'zh-CN' ? '刷新' : 'Refresh'));
+    const termBtn = descendants(root).find(n => n.tagName === 'button' && n.textContent === (language === 'zh-CN' ? '查看终端' : 'View Terminal'));
+    assert.ok(refreshBtn, 'expected Refresh button');
+    assert.ok(termBtn, 'expected View Terminal button');
+
+    unlinked = false;
+    refreshBtn.onclick();
+    await flush();
+    assert.match(text(), /hi there/);
+    assert.doesNotMatch(text(), /尚未读取到对话记录|No conversation record linked yet/);
+  }
+});
