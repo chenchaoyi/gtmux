@@ -11,6 +11,7 @@ import Foundation
 enum PostExitZeroAction: Equatable {
     case wait      // within grace — the relaunch is imminent; keep waiting to be killed
     case relaunch  // grace elapsed, on-disk bundle differs (⇒ newer) — swap ok, relaunch missed
+    case complete  // CLI-only update finished cleanly; app bundle swap was not expected
     case fail      // grace elapsed, on-disk == running (or unreadable) — the swap never happened
 }
 
@@ -18,12 +19,16 @@ enum PostExitZeroAction: Equatable {
 /// installs the LATEST release, so the only way the on-disk bundle differs from the
 /// running one after `exit:0` is that the swap landed the new version but we weren't
 /// relaunched. Equal (or unreadable) ⇒ the app was never swapped → offer a retry.
+/// When `expectsAppUpdate` is false (CLI-only update), `exit:0` means the install succeeded
+/// without needing an app swap or relaunch.
 func postExitZeroAction(
     secondsSinceExitZero: TimeInterval,
     grace: TimeInterval,
     runningVersion: String,
-    installedVersion: String?
+    installedVersion: String?,
+    expectsAppUpdate: Bool = true
 ) -> PostExitZeroAction {
+    if !expectsAppUpdate { return .complete }
     if secondsSinceExitZero < grace { return .wait }
     guard let installed = installedVersion, !installed.isEmpty, installed != runningVersion
     else { return .fail }
@@ -88,6 +93,9 @@ final class Updater: ObservableObject {
     // within ~1–2s of this; still `.updating` past `graceAfterExit` ⇒ the relaunch was
     // missed, and we self-heal rather than spin forever (see pollUpdate).
     private var exitZeroAt: Date?
+    // Tracks whether the latest check indicated an app bundle update (vs CLI-only).
+    private var expectsAppUpdate = true
+    private var targetVersion: String?
     private static let statusPath = NSTemporaryDirectory() + "gtmux-update.status"
     private static let logPath = NSTemporaryDirectory() + "gtmux-update.log"
     // Grace after a recorded exit:0 before we conclude the relaunch didn't take. A
@@ -128,8 +136,12 @@ final class Updater: ObservableObject {
             DispatchQueue.main.async {
                 self.lastCheck = Date()
                 if let r = r, r.update, !r.latest.isEmpty {
+                    self.expectsAppUpdate = r.appUpdate || (!r.cliUpdate && r.update)
+                    self.targetVersion = r.latest
                     self.state = .available(r.latest)
                 } else if let r = r, r.error.isEmpty {
+                    self.expectsAppUpdate = false
+                    self.targetVersion = nil
                     self.state = silent ? .idle : .upToDate(r.current)
                 } else {
                     self.lastError = r?.error == "official release signature verification failed"
@@ -198,11 +210,17 @@ final class Updater: ObservableObject {
                 secondsSinceExitZero: Date().timeIntervalSince(exitZeroAt!),
                 grace: Self.graceAfterExit,
                 runningVersion: Self.runningVersion(),
-                installedVersion: Self.installedAppVersion()) {
+                installedVersion: Self.installedAppVersion(),
+                expectsAppUpdate: expectsAppUpdate) {
             case .wait:
                 return // relaunch imminent — keep waiting to be killed
             case .relaunch:
                 relaunchInstalledApp() // swap landed the new version; we just weren't relaunched
+            case .complete:
+                stopWatchdog()
+                lastError = nil
+                partialUpdate = false
+                setState(.upToDate(targetVersion ?? Self.runningVersion()))
             case .fail:
                 failInstall(Self.failureReason() ?? Self.appNotInstalledReason())
             }
@@ -289,22 +307,62 @@ final class Updater: ObservableObject {
 
     // MARK: - CLI plumbing
 
-    private struct CheckResult {
+    struct CheckResult: Equatable {
         let current: String
         let latest: String
         let update: Bool
+        let cliUpdate: Bool
+        let appUpdate: Bool
         let error: String
     }
 
-    private static func runCheck() -> CheckResult? {
-        guard let data = GtmuxCLI.capture(["update", "--check", "--json"]),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    static func parseCheckResult(_ data: Data) -> CheckResult? {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
         else { return nil }
+        let update = obj["update"] as? Bool ?? false
+        let cliUpdate = obj["cli_update"] as? Bool ?? false
+        let appUpdate = obj["app_update"] as? Bool ?? (update && !cliUpdate)
         return CheckResult(
             current: obj["current"] as? String ?? "",
             latest: obj["latest"] as? String ?? "",
-            update: obj["update"] as? Bool ?? false,
+            update: update,
+            cliUpdate: cliUpdate,
+            appUpdate: appUpdate,
             error: obj["error"] as? String ?? "")
+    }
+
+    static func detachedEnvironment(base: [String: String] = ProcessInfo.processInfo.environment, home: String = NSHomeDirectory()) -> [String: String] {
+        var env = base
+        let extras = ["/opt/homebrew/bin", "/usr/local/bin", "\(home)/.local/bin"]
+        let current = env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        let have = Set(current.split(separator: ":").map(String.init))
+        let prefix = extras.filter { !have.contains($0) }
+        env["PATH"] = prefix.isEmpty ? current : prefix.joined(separator: ":") + ":" + current
+        return env
+    }
+
+    private static func runCheck() -> CheckResult? {
+        let (cli, _) = updateTarget()
+        let data: Data?
+        if cli != GtmuxCLI.path && cli != "/usr/bin/env" {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: cli)
+            p.arguments = ["update", "--check", "--json"]
+            p.environment = detachedEnvironment()
+            let out = Pipe()
+            p.standardOutput = out
+            p.standardError = FileHandle.nullDevice
+            if (try? p.run()) != nil {
+                data = out.fileHandleForReading.readDataToEndOfFile()
+                p.waitUntilExit()
+            } else {
+                data = GtmuxCLI.capture(["update", "--check", "--json"])
+            }
+        } else {
+            data = GtmuxCLI.capture(["update", "--check", "--json"])
+        }
+        guard let payload = data else { return nil }
+        return parseCheckResult(payload)
     }
 
     /// Resolve the user's installed CLI (NOT the in-bundle copy) so `gtmux update`
@@ -353,6 +411,7 @@ final class Updater: ObservableObject {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", script]
+        p.environment = detachedEnvironment()
         try? p.run()
         p.waitUntilExit() // returns at once: sh backgrounds the job, then exits
     }

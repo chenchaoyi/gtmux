@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1687 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1688 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4161 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4163 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2921 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -778,6 +778,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HMQ-004 | Rendered description contains zero raw backticks and uses localized Chinese/English copy for known kinds; extracted command equals the exact shell snippet (e.g. 'xcrun simctl shutdown all') or falls back to 'kill <pid>'. |
 | HMQ-005 | Exactly ['resource', '--json'] and ['agents', '--json'] are called; store.paneAgents maps each paneID to its full Agent; store.resource.machine.warnKey decodes accurately; store.machineUpdatedAt is stamped. |
 | AOP-006 | Return button, avatar, tile-identity and window controls occupy separate columns with no overlap; the identity wrapper uses flexible remaining width (at least 180px in maximized fixtures), and the title and complete pane ID share one line. At the 180px resize limit the title can truncate, keeping the entire real pane ID, and the read-only chip and action controls all stay visible and clear of each other. Narrow actual board keeps the named return control. Restore removes maximized state and returns original dimensions. Production strings/source/raw records unchanged. No device/VO or real-session acceptance claimed. Both direct avatar forms occupy column2 without covering the return control. |
+| MUN-001 | CLI-only exit:0 returns .complete immediately without waiting for app swap or failing; parseCheckResult preserves cliUpdate/appUpdate flags; detached environment preserves /opt/homebrew/bin and /usr/local/bin. |
+| MUN-002 | Every callback and waitingBanners mutation executes on Thread.isMainThread without data races. |
 | AHP-001 | Each summary exposes operation, target, source, time and outcome. Only one record can be expanded. Full details are available in the expanded row. A filter reset clears the open identity while preserving the existing request path. |
 | AHP-002 | Short category labels remain visible and the complete active value is readable outside the control. The full accessible control names, existing exact device selection, companion filters and clear action remain available. Controls can wrap as font scale grows. |
 | AHP-003 | Full identity and IP appear unchanged, fields have localized labels, HTTP 200 is selectable separately, and the failure is still identified as failed. |
