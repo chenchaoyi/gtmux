@@ -2,6 +2,7 @@ package usage
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"io"
 	"os"
@@ -270,10 +271,24 @@ func scanFrom(path string, from, to int64) (int64, []msg) {
 	return consumed, out
 }
 
-// tailMessages parses the last tailBytes of the log for the context footprint +
-// the rate window. The first (possibly partial) line is skipped.
+// tailMessages parses the tail of the log for the context footprint + the rate
+// window. It uses bufio.Reader (no 1 MiB token limit, so base64 images or huge
+// tool outputs cannot abort scanning) and widens the window from tailBytes up
+// to maxTailBytes when recent non-usage records push the last usage event back.
 func tailMessages(path string, size int64) []msg {
-	from := size - tailBytes
+	if size <= 0 {
+		return nil
+	}
+	for _, win := range []int64{tailBytes, 4 * tailBytes, 16 * tailBytes} {
+		if msgs := tailMessagesWindow(path, size, win); len(msgs) > 0 || win >= size {
+			return msgs
+		}
+	}
+	return nil
+}
+
+func tailMessagesWindow(path string, size, window int64) []msg {
+	from := size - window
 	if from < 0 {
 		from = 0
 	}
@@ -285,30 +300,33 @@ func tailMessages(path string, size int64) []msg {
 	if _, err := f.Seek(from, io.SeekStart); err != nil {
 		return nil
 	}
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 1<<20), 1<<20)
+	r := bufio.NewReaderSize(f, 256<<10)
 	first := from != 0
 	var out []msg
 	var reqModel string
 	var reqWindow int64
-	for sc.Scan() {
-		if first { // mid-line entry point — drop the fragment
-			first = false
-			continue
-		}
-		raw := sc.Bytes()
-		if model, win, ok := parseKimiReqWindow(raw); ok {
-			reqModel, reqWindow = model, win
-			continue
-		}
-		if m, ok := parseLine(raw); ok {
-			if m.model == "" && reqModel != "" {
-				m.model = reqModel
+	for {
+		raw, err := r.ReadBytes('\n')
+		if len(raw) > 0 {
+			if first {
+				first = false
+			} else {
+				line := bytes.TrimRight(raw, "\r\n")
+				if model, win, ok := parseKimiReqWindow(line); ok {
+					reqModel, reqWindow = model, win
+				} else if m, ok := parseLine(line); ok {
+					if m.model == "" && reqModel != "" {
+						m.model = reqModel
+					}
+					if m.window == 0 && reqWindow > 0 {
+						m.window = reqWindow
+					}
+					out = append(out, m)
+				}
 			}
-			if m.window == 0 && reqWindow > 0 {
-				m.window = reqWindow
-			}
-			out = append(out, m)
+		}
+		if err != nil {
+			break
 		}
 	}
 	return out

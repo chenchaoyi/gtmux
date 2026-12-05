@@ -126,6 +126,10 @@ func snapshotHash(path string) (string, error) {
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
+
+// writeSnapshotJSONFn is overridable in tests to simulate receipt write failures.
+var writeSnapshotJSONFn = writeSnapshotJSON
+
 func writeSnapshotJSON(path string, v any) error {
 	b, e := json.Marshal(v)
 	if e != nil {
@@ -344,14 +348,21 @@ func publishAutomaticSnapshot(now time.Time, c SnapshotPolicy) (string, bool, er
 	if e := os.Rename(tmp, dst); e != nil {
 		return "", false, e
 	}
-	if e := writeSnapshotJSON(dst+".json", r); e != nil {
-		return dst, false, e
-	} // uncommitted package protected, never evicts an old point
+	cleanupPartial := func() {
+		_ = os.Remove(dst + ".json")
+		_ = os.Remove(dst)
+	}
+	if e := writeSnapshotJSONFn(dst+".json", r); e != nil {
+		cleanupPartial()
+		return "", false, e
+	}
 	if e := syncSnapshotDirectory(automaticDir()); e != nil {
-		return dst, false, e
+		cleanupPartial()
+		return "", false, e
 	}
 	if _, e := checkedPoint(dst); e != nil {
-		return dst, false, e
+		cleanupPartial()
+		return "", false, e
 	}
 	for _, old := range retire {
 		current, e := checkedPoint(old.path)

@@ -8810,5 +8810,45 @@
     "selectors": [
       "PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode"
     ]
+  },
+  "internal/prompt/codex_trust_waiting_test.go": {
+    "cases": [
+      "CRA-001"
+    ],
+    "selectors": [
+      "TestCodexFolderAccessRemainsActionableWaiting"
+    ]
+  },
+  "internal/usage/large_tail_test.go": {
+    "cases": [
+      "CRA-002"
+    ],
+    "selectors": [
+      "TestUsageTailHandlesOversizedLinesAndWideNonUsageTail"
+    ]
+  },
+  "internal/resource/basecomm_test.go": {
+    "cases": [
+      "CRA-003"
+    ],
+    "selectors": [
+      "TestBaseCommPreservesSpaceBearingAppPaths"
+    ]
+  },
+  "internal/limits/limits_single_scan_test.go": {
+    "cases": [
+      "CRA-003"
+    ],
+    "selectors": [
+      "TestWithCodexScansRolloutsOnce"
+    ]
+  },
+  "internal/hq/archive_hardening_test.go": {
+    "cases": [
+      "CRA-004"
+    ],
+    "selectors": [
+      "TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots"
+    ]
   }
 }
