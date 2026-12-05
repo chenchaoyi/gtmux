@@ -1,0 +1,79 @@
+{
+  "id": "hq-coldstart-avalanche-guard",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-05",
+    "decision": "Approve HQ cold-start and long-absence avalanche protection: fresh baseline anchoring, 5-minute startup cooldown for standing/maintenance sensors, long-absence unread snapshot-rebuild cutoff, audited stale transient queue collapse, and bounded automatic first-pass transcript mining",
+    "notes": "Prevents both first-time HQ launches (after weeks of using gtmux without HQ) and long-absence HQ revives from flooding HQ with historical distill/self-check/mine/tick wakes, multi-thousand-event raw pulls, or 25-turn stale queue replays while preserving all urgent wakes, protected queue files, and explicit manual CLI commands."
+  },
+  "cases": [
+    {
+      "id": "HCA-001",
+      "layer": "L1",
+      "description": "Fresh HQ bootstrap anchors unset consumption, distill, self-check, and tick baselines without overwriting existing cursors",
+      "setup": "Isolated HOME with pre-existing historical events and pre-HQ tally outcomes; run bootstrapHQBaselines on a fresh home, then run it again after advancing cursors on an existing home.",
+      "action": "Inspect hqwake.Consumed(), readDistillMark(), readSelfCheckAt(), and hqwake.TallyCount() before and after bootstrapHQBaselines.",
+      "expected": "Unset baselines anchor to (now, latestSeq) and pre-HQ tally clears; on an already-initialized home with existing markers, bootstrapHQBaselines leaves all existing cursors intact.",
+      "planned_files": [
+        "internal/hq/coldstart_avalanche_test.go"
+      ]
+    },
+    {
+      "id": "HCA-002",
+      "layer": "L1",
+      "description": "5-minute startup cooldown defers standing maintenance and summary sensors while allowing normal operation after expiry",
+      "setup": "Isolated HOME with HQ started timestamp recorded at T0, plus conditions that would normally trigger unread, distill, self-check, tick, and mine sensors.",
+      "action": "Evaluate inStartupCooldown and invoke standing sensor gates at T0+60s (inside cooldown) and T0+6m (after cooldown).",
+      "expected": "Inside the 5-minute cooldown window, all five standing/maintenance sensors defer cleanly with zero wakes emitted and zero mining executed; after cooldown expires, normal evaluation resumes.",
+      "planned_files": [
+        "internal/hq/coldstart_avalanche_test.go"
+      ]
+    },
+    {
+      "id": "HCA-003",
+      "layer": "L1",
+      "description": "Long-absence unread backlog (>200 events or oldest >=6h) switches unread knock to snapshot rebuild+ack guidance even without a sequence gap",
+      "setup": "Isolated HOME with a live consumed-seq watermark and event log containing (a) a small fresh delta (3 events, <6h), (b) >200 unconsumed events with no gap, and (c) 2 unconsumed events whose oldest timestamp is 7 hours old with no gap.",
+      "action": "Run unreadScan and unreadNeedsRebuild / unreadKnockLine for each scenario.",
+      "expected": "Small fresh delta emits ordinary pull: gtmux events --since-seq; both >200 count and >=6h age trigger rebuild: gtmux digest --json -> gtmux events --ack <MaxSeq>.",
+      "planned_files": [
+        "internal/hq/coldstart_avalanche_test.go"
+      ]
+    },
+    {
+      "id": "HCA-004",
+      "layer": "L1",
+      "description": "CollapseStaleOnStart audits and collapses expired ordinary transient wakes into one summary while preserving urgent, fresh, and protected queue entries",
+      "setup": "Isolated hqnudge queue holding >2h expired transient wakes (done, goal-changed, new-session, tick, resource\u00b7warn), >2h urgent wakes (waiting, crash, asks), fresh (<2h) transient wakes, and >2h protected .hqrelay/.hqwaiting/.sending entries.",
+      "action": "Run hqnudge.CollapseStaleOnStart(nowNano, 2*time.Hour) and inspect remaining queue files, queued summary content, and AuditEventWakeDropped journal records.",
+      "expected": "All expired ordinary transient wakes are removed and audited with reason expired-offline; exactly one compact summary wake is enqueued; all urgent, fresh, and protected/in-flight entries remain untouched.",
+      "planned_files": [
+        "internal/hqnudge/stale_collapse_test.go"
+      ]
+    },
+    {
+      "id": "HCA-005",
+      "layer": "L1",
+      "description": "Automatic first-pass transcript mining bounds cold-start lookback to 24h and caps appended candidates to the newest 15 while manual CLI passes stay uncapped",
+      "setup": "Synthetic candidate slice of 25 items with varied timestamps plus cold-start vs warm-pass mineSensor window selection.",
+      "action": "Run automatic window selection (lastPassAt == 0 vs > 0) and capAutoMinedCandidates(candidates, mineAutoCandidateCap).",
+      "expected": "Cold-start automatic pass selects 24h window (not 30d); capAutoMinedCandidates retains exactly the 15 newest candidates in deterministic order; explicit manual mine options remain unaffected.",
+      "planned_files": [
+        "internal/hq/coldstart_avalanche_test.go"
+      ]
+    },
+    {
+      "id": "HCA-006",
+      "layer": "L1",
+      "description": "hqwake.AnchorTick clears pre-HQ tally and initializes unset tick-seq and tick-time without overwriting an already-set tick cursor",
+      "setup": "Isolated temp state with accumulated pre-HQ outcomes via AddOutcome; run AnchorTick(now, 500), then add a new outcome and run AnchorTick(now+100, 900).",
+      "action": "Inspect TallyCount(), TickDue(), and subsequent ConsumeTick() range.",
+      "expected": "First AnchorTick clears pre-HQ outcomes and sets tick-seq=500 so TickDue is false; second AnchorTick preserves existing tick cursor and pending post-bootstrap outcomes.",
+      "planned_files": [
+        "internal/hqwake/hqwake_test.go"
+      ]
+    }
+  ],
+  "seal": "79aaac997f07158540124ca12b23aed606460dfd9809a508cd3801ed12d2776b"
+}
