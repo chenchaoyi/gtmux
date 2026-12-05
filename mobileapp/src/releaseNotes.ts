@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.237',
+    en: [
+      '- Cross-surface Machine diagnostics & trend sparklines: adds per-pane subprocess drilldown and 24-point in-memory host trend history on macOS and Linux, inline KPI sparklines and sortable session processes in macOS HQ, upgraded Phone/iPad UsageSheet Machine diagnostics (multi-condition summary, sortable tap-to-open session processes, and copyable localized orphans), and a new owner-only read-only Machine tab in Web HQ.',
+      '- Adaptive Radar header machine name display: smoothly scales medium-long host names onto one crisp line and wraps ultra-long or scaled names into two compact lines within the existing 40pt button height with middle-ellipsis fallback so distinguishing suffixes stay readable.',
+      '- Calm Chat onboarding for newly started agent sessions: replaces alarming load-error banners on freshly launched 0-turn sessions (e.g., new Antigravity, Codex, or Claude panes before the first prompt) with clear non-error guidance, Refresh/View Terminal actions, and a waiting-for-first-record status across Mobile and Web, alongside PBT-verified prompt and dispatch hardening.',
+    ],
+    zh: [
+      '- 跨端只读机器诊断与趋势折线：在 macOS 与 Linux 侧新增按窗格归因的子进程钻取与 24 点内存趋势历史；macOS HQ 机器页支持指标卡片内联趋势折线、进程排序与点击跳转；手机/iPad 用量页升级多条件汇总横幅、可排序/可点击跳转的会话进程表及一键复制孤儿清理命令；Web HQ 中心新增仅所有者可见的只读「机器」标签页。',
+      '- 移动端 Radar 顶栏机器名自适应展示：中长机器名在单行内平滑缩放完整显示，超长、中文或大字号名称自动切入 40pt 按钮等高内的紧凑两行并采用中间省略兜底，不再截断尾部型号与环境标识。',
+      '- 新启动 Agent 会话 Chat 引导态优化：针对刚启动尚未发送首条消息的 0 轮会话（如新建的 Antigravity / Codex / Claude 窗格），在移动端与 Web 端以平和清晰的引导提示（附「刷新」与「查看终端」）取代令人困惑的「暂时无法载入对话」报错，并同步完成多轮基于属性的提示词与派发边界加固。',
+    ],
+  },
+  {
     version: '1.0.236',
     en: [
       '- Fixed session-page crashes on mobile: moved live AlertBanner inside SafeAreaProvider with safe-insets fallback so incoming session alerts no longer crash the app, hardened RN 0.86 native text-view lifecycle teardown, bounded Live Activity payload sizes and main-thread events, paused idle pane polling, chunked large Markdown replies, and added a recoverable screen error boundary.',
