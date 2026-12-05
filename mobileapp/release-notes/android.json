@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.240",
+    "en": [
+      "Commands & Skills palette: tap / (or type / or $) in Chat or Terminal to run built-in agent controls (/clear, /compact, confirmed /exit), custom commands, and attach multiple SKILL.md skills as chips.",
+      "Mobile & tablet UX parity: HQ Console wires Return-to-send, font preferences, guest read-only guards, and Trace Jump-to-chat; HQMatterSheet and KnowledgeSheet respect safe areas; LiveTerminalModal resets cleanly with a stale-refresh Retry banner; PaneBrowser auto-expands matches while searching.",
+      "Core & reliability hardening: improved HQ wake receipts, per-link guest share epochs, actionable Codex trust dialogs, and large-tail usage accounting."
+    ],
+    "zh": [
+      "命令与 Skill 面板：在对话或终端输入框点击 /（或输入 /、$）即可执行内置控制命令（/clear、/compact、带二次确认的 /exit）、自定义命令，并以标签多选挂载 SKILL.md 技能。",
+      "移动端与平板体验对齐：HQ 控制台补齐回车发送、字体偏好、访客只读保护与 Trace 跳转对话；事项与知识库弹窗补齐安全区适配；实时终端切换目标自动重置并在刷新失败时提供重试条；窗格浏览器搜索自动展开折叠会话。",
+      "核心与稳定性加固：升级 HQ 唤醒回执识别、按链接隔离访客分享纪元、保持 Codex 信任弹窗可审批，并修复超大日志尾部用量统计。"
+    ]
+  },
+  {
     "version": "1.0.237",
     "en": [
       "Cross-surface Machine diagnostics & trend sparklines: adds per-pane subprocess drilldown and 24-point in-memory host trend history, upgraded Phone/Tablet UsageSheet Machine diagnostics (multi-condition summary, sortable tap-to-open session processes, and copyable localized orphans), and a new owner-only read-only Machine tab in Web HQ.",

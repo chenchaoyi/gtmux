@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.240',
+    en: [
+      '- Commands & Skills palette across Mobile, iPad, and Web: tap `/` (or type `/` / `$`) in Chat or Terminal to browse per-pane built-in controls (`/clear`, `/compact`, confirmed `/exit`), custom commands, and project/user `SKILL.md` skills; attach multiple skills as removable chips above the composer; slash commands now route as interactive keystrokes instead of plain chat prompts.',
+      '- Mobile, iPad & Web UX parity: HQ Console now respects Return-to-send, font preferences, guest read-only guards, and Trace Jump-to-chat; `HQMatterSheet` and `KnowledgeSheet` clear safe areas on iOS and Android; `LiveTerminalModal` resets cleanly across target switches with a stale-refresh Retry banner; `PaneBrowserScreen` auto-expands collapsed sessions while searching; Web syntax highlighting switches Light/Dark live and Settings shows accurate Guest vs Owner access.',
+      '- Core & macOS reliability hardening: HQ wake receipts recognize Claude semver and runtime-wrapped agents; per-link guest share epochs isolate pre-restart links; Codex folder-access trust dialogs stay actionable; >1 MiB usage tails preserve context and cumulative totals; macOS menu-bar CLI-only updates complete without false failures and notification actions run safely on the main thread.',
+    ],
+    zh: [
+      '- 全端命令与 Skill 面板（移动端 / iPad / Web）：在对话或终端输入框点击「/」（或输入 `/` / `$`）即可浏览当前窗格的内置控制命令（`/clear`、`/compact`、带二次确认的 `/exit`）、自定义命令与项目/用户级 `SKILL.md` 技能；支持多选技能以可移除标签挂载到输入框上方；斜杠命令不再被误当作普通对话消息，而是直接按交互按键语义精准执行。',
+      '- 移动端、iPad 与 Web 体验对齐：HQ 控制台补齐回车发送、字体偏好、访客只读拦截与 Trace 跳转对话；事项详情与知识库弹窗补齐 iOS/Android 安全区适配；实时终端弹窗在切换目标/服务器时彻底重置缓冲并在刷新失败时展示重试条；窗格浏览器搜索时自动展开折叠会话；Web 代码高亮支持浅/深色实时无刷新切换，设置页准确展示访客/所有者权限。',
+      '- 核心与 macOS 菜单栏稳定性加固：HQ 唤醒回执兼容 Claude 版本号进程名与 Node/Python 包装代理；访客分享链接按链接独立隔离 tmux 重启纪元；Codex 文件夹信任弹窗保持可点击审批；超过 1 MiB 的大日志尾部不再丢失上下文占比与累计用量；macOS 菜单栏纯 CLI 更新不再误报失败且通知回调统一主线程执行。',
+    ],
+  },
+  {
     version: '1.0.237',
     en: [
       '- Cross-surface Machine diagnostics & trend sparklines: adds per-pane subprocess drilldown and 24-point in-memory host trend history on macOS and Linux, inline KPI sparklines and sortable session processes in macOS HQ, upgraded Phone/iPad UsageSheet Machine diagnostics (multi-condition summary, sortable tap-to-open session processes, and copyable localized orphans), and a new owner-only read-only Machine tab in Web HQ.',
