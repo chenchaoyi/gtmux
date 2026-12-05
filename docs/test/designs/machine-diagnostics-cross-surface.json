@@ -49,7 +49,8 @@
       "action": "Evaluate machineConditions, machineProcesses (RSS/CPU sort), and machineOrphans in both en and zh.",
       "expected": "Concurrent Disk + Memory warnings both appear; active rows sort deterministically and expose localized procSummary; 0 MB non-agent panes separate into idleShells; orphans strip raw backticks and extract exact copyable command or 'kill <pid>'.",
       "planned_files": [
-        "mobileapp/src/screens/usageModel.test.ts"
+        "mobileapp/src/screens/usageModel.test.ts",
+        "mobileapp/src/screens/UsageSheet.test.tsx"
       ]
     },
     {
@@ -75,5 +76,5 @@
       ]
     }
   ],
-  "seal": "0a94541c16b5fc0de8e3fc8239d456ba0a3b5612a5bef3d408194fa3a7c16188"
+  "seal": "5a46dd80a06b2a47fd89d7b138248e9c5b667302dc40883c7f345353ec56d693"
 }
