@@ -1,0 +1,46 @@
+{
+  "id": "agy-feedback-survey-not-waiting",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-05",
+    "decision": "Approve excluding optional CLI experience feedback surveys from actionable waiting status across radar, slowtick, hook, and interaction endpoints while preserving dispatch composer-replacement protection",
+    "notes": "Antigravity CLI periodically renders an optional post-turn satisfaction bar (`How's the CLI experience so far? Help us improve: [1] Good [2] Fine [3] Bad [0] Skip`). Previously radar's screenWaitKind used WaitingOptions directly and promoted this optional survey to waiting/permission, triggering red pause badges, 'Needs your reply' bars, notifications, and HQ wakes. Separating ActionableWaitingOptions / IsFeedbackSurvey keeps radar/notifications/HQ/interaction idle while retaining WaitingOptions inside dispatch so automated sends still refuse pasting prompts into the survey bar."
+  },
+  "cases": [
+    {
+      "id": "AFS-001",
+      "layer": "L1",
+      "description": "IsFeedbackSurvey and ActionableWaitingOptions exclude optional CLI rating surveys (including soft-wrapped headings) while retaining WaitingOptions and real approval menus",
+      "setup": "Synthetic Antigravity frames with (a) standard and narrow-wrapped CLI feedback surveys (`How's the CLI experience so far? Help us impr\\nove: [1] Good [2] Fine [3] Bad [0] Skip`), (b) a real Antigravity approval menu, and (c) an Antigravity trust gate.",
+      "action": "Evaluate prompt.IsFeedbackSurvey, prompt.ActionableWaitingOptions, and prompt.WaitingOptions on each frame.",
+      "expected": "Feedback survey frames return IsFeedbackSurvey == true, ActionableWaitingOptions == nil, and WaitingOptions with 4 options (preserving dispatch guard); real approval menus and trust gates return IsFeedbackSurvey == false and non-nil ActionableWaitingOptions.",
+      "planned_files": [
+        "internal/prompt/prompt_test.go"
+      ]
+    },
+    {
+      "id": "AFS-002",
+      "layer": "L1",
+      "description": "Radar screenWaitKind does not promote Antigravity optional feedback surveys to waiting/permission while keeping real Antigravity approvals as permission",
+      "setup": "Synthetic Antigravity terminal captures holding an active CLI feedback survey versus a live numbered approval prompt.",
+      "action": "Call screenWaitKind(\"Antigravity\", frame) on both frames.",
+      "expected": "The feedback survey returns \"\" (idle, no waiting promotion or HQ wake); the live approval prompt returns \"permission\".",
+      "planned_files": [
+        "internal/radar/agents_test.go"
+      ]
+    },
+    {
+      "id": "AFS-003",
+      "layer": "L1",
+      "description": "Server /api/interaction does not surface optional feedback survey choices as replyable waiting options",
+      "setup": "HTTP test against handleInteraction with HasPendingAsk returning true and PaneScreen returning an Antigravity CLI feedback survey frame versus a real approval menu frame.",
+      "action": "GET /api/interaction?id=%42 for each frame and decode JSON options.",
+      "expected": "Feedback survey returns empty options (never surfaced as a replyable permission prompt); real approval menu returns the expected replyable options.",
+      "planned_files": [
+        "internal/server/interaction_test.go"
+      ]
+    }
+  ],
+  "seal": "09bce5909ea0979bf604ed1e15a1e53c497a4895a4240903fef9f286b6ab491c"
+}
