@@ -6,7 +6,7 @@ The catalogue covers 1669 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4122 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4124 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2919 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -885,6 +885,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PWR-001 | One production collection per producer tick, no extra REST collections within freshness; explicit next producer bypasses TTL; clone ownership preserved; failure/oversize never turns stale bytes into success; scopes never cross |
 | PWR-002 | Frame probes within one pass share exact text; each pane is captured at most once, no frame survives into next gather; new approval becomes waiting without invented done; unrelated non-Codex states retained |
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |
+| RHT-001 | Short names get 20pt 1-line (18pt sidebar); 'ccy Office MBP2025' on 390pt iPhone fits on 1 line at <= 18pt with adjustsFontSizeToFit enabled; ultra-long / CJK / reconnecting names switch to numberOfLines=2 with 15pt font and 18pt lineHeight (36pt <= 40pt); ellipsizeMode is always 'middle'. |
+| RHT-002 | All ordering, hitSlop, and adaptive title wiring assertions pass without regressing existing radarTitle contracts. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |
 | RSR-011 | No POST, new ID or overwrite until local state is known. Explicit retry re-reads and preserves exact old ID/revision, checks its status before preview and only explicitly retries that ID. Repeated/corrupt local read failure leaves a reachable read-only retry and no start/clear. A confirmed empty record may resume preview. A late old-target read cannot grant readiness or alter the current target. All earlier assertions remain unchanged. |

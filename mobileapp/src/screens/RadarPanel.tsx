@@ -13,7 +13,7 @@ import {canReadConversation} from '../api/types';
 // alert banner. Status language mirrors the menu-bar app.
 
 import React, {useEffect, useRef, useState} from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, Text, TouchableOpacity, useWindowDimensions, View} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {HoverPressable} from '../ui/HoverPressable';
 import {NavigationContext} from '@react-navigation/native';
@@ -45,6 +45,7 @@ import {SIcon} from '../ui/SettingsIcons';
 import {NewSessionAction} from '../ui/NewSessionAction';
 import {TestIds} from '../constants/testIds';
 import {RADAR_COLLAPSED_KEY} from '../state/uiState';
+import {radarTitleLayout} from './radarHeader';
 
 const COLLAPSED_KEY = RADAR_COLLAPSED_KEY;
 
@@ -219,6 +220,14 @@ export function RadarPanel({
   // So on that shell the name takes a line of its own and the controls sit under it,
   // right-aligned — the shape an iPadOS sidebar uses anyway.
   const stacked = !!sidebar;
+  const {width: windowWidth, fontScale} = useWindowDimensions();
+  const titleText = demoChrome && !Debug.shotMode ? (lang === 'zh' ? '演示' : 'Demo') : mac?.name || 'gtmux';
+  const titleLayout = radarTitleLayout(titleText, {
+    sidebar,
+    reconnecting: String(conn) === 'reconnecting',
+    windowWidth,
+    fontScale,
+  });
   const Header = (
     <View style={styles.header}>
       <View style={[styles.headerTop, stacked && styles.headerStacked]}>
@@ -236,10 +245,20 @@ export function RadarPanel({
             disabled={!!demoChrome}
             onPress={() => navigation?.navigate('Servers')}
             hitSlop={titleHit}>
-            {/* A sidebar title is a size down from a screen title, and the smaller size
-                also carries a few more characters of a long machine name. */}
-            <ChromeText style={[styles.brand, sidebar && styles.brandNarrow, {color: pal.fg}]} numberOfLines={1}>
-              {demoChrome && !Debug.shotMode ? (lang === 'zh' ? '演示' : 'Demo') : mac?.name || 'gtmux'}
+            {/* Adaptive title sizing: fits medium-long machine names on one line, then
+                wraps cleanly into two compact lines inside the 40pt button height with
+                middle ellipsis so distinguishing suffixes stay readable. */}
+            <ChromeText
+              style={[
+                styles.brand,
+                sidebar && styles.brandNarrow,
+                {fontSize: titleLayout.fontSize, lineHeight: titleLayout.lineHeight, color: pal.fg},
+              ]}
+              numberOfLines={titleLayout.numberOfLines}
+              ellipsizeMode={titleLayout.ellipsizeMode}
+              adjustsFontSizeToFit={titleLayout.adjustsFontSizeToFit}
+              minimumFontScale={titleLayout.minimumFontScale}>
+              {titleText}
             </ChromeText>
             {!demoChrome && (
               <View style={styles.chevron} testID="radar-switch-chevron">
@@ -494,10 +513,10 @@ const styles = StyleSheet.create({
   safe: {flex: 1},
   header: {paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4},
   headerTop: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  titleRun: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, marginRight: 8},
-  serverChip: {flexDirection: 'row', alignItems: 'center', flexShrink: 1},
-  chevron: {marginLeft: 4, marginTop: 2},
-  brand: {fontSize: 22, fontWeight: '800', flexShrink: 1},
+  titleRun: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0, marginRight: 4},
+  serverChip: {flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0},
+  chevron: {marginLeft: 3, marginTop: 1, flexShrink: 0},
+  brand: {fontSize: 20, fontWeight: '800', flexShrink: 1},
   brandNarrow: {fontSize: 18},
   headerRight: {flexDirection: 'row', alignItems: 'center'},
   // the sidebar's two-line header: name on one line, controls under it
