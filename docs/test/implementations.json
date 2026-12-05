@@ -8904,5 +8904,15 @@
     "selectors": [
       "TestPanesUnwatchAndFocusSessionGuards"
     ]
+  },
+  "macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift": {
+    "cases": [
+      "MUN-001",
+      "MUN-002"
+    ],
+    "selectors": [
+      "testCLIOnlyUpdateCompletesWithoutFalseFailureAndPreservesHomebrewPATH",
+      "testNotificationActionDispatchesOnMainThread"
+    ]
   }
 }

@@ -571,24 +571,43 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         if response.notification.request.content.userInfo["test"] as? Bool == true { handler(); return }
         let pane = response.notification.request.content.userInfo["pane"] as? String ?? ""
         let action = response.actionIdentifier
+        let userText = (response as? UNTextInputNotificationResponse)?.userText
+        dispatchNotificationAction(action: action, pane: pane, userText: userText, completion: handler)
+    }
 
-        switch action {
-        case UNNotificationDismissActionIdentifier:
-            break
-        case replyTextAction:
-            if let r = response as? UNTextInputNotificationResponse, !r.userText.isEmpty {
-                onSendText?(pane, r.userText)
-                waitingBanners.remove(pane)
+    /// Hop onto the main queue before mutating `waitingBanners` or invoking AppDelegate
+    /// callbacks, since `UNUserNotificationCenterDelegate` may deliver responses off-main.
+    func dispatchNotificationAction(
+        action: String,
+        pane: String,
+        userText: String? = nil,
+        completion: @escaping () -> Void
+    ) {
+        let work = { [weak self] in
+            defer { completion() }
+            guard let self else { return }
+            switch action {
+            case UNNotificationDismissActionIdentifier:
+                break
+            case self.replyTextAction:
+                if let text = userText, !text.isEmpty {
+                    self.onSendText?(pane, text)
+                    self.waitingBanners.remove(pane)
+                }
+            case let a where a.hasPrefix(self.replyPrefix):
+                if let n = Int(a.dropFirst(self.replyPrefix.count)) {
+                    self.onSend?(pane, n)
+                    self.waitingBanners.remove(pane)
+                }
+            default:
+                // JUMP action or the default click → land on the pane.
+                self.onJump?(pane)
             }
-        case let a where a.hasPrefix(replyPrefix):
-            if let n = Int(a.dropFirst(replyPrefix.count)) {
-                onSend?(pane, n)
-                waitingBanners.remove(pane)
-            }
-        default:
-            // JUMP action or the default click → land on the pane.
-            onJump?(pane)
         }
-        handler()
+        if Thread.isMainThread {
+            work()
+        } else {
+            DispatchQueue.main.async(execute: work)
+        }
     }
 }

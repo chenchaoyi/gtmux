@@ -77253,6 +77253,31 @@
         }
       ],
       "sha256": "1634d07ae52f9db401d8db521a35116bf518d62d08226dfe73de0ef713f67e67"
+    },
+    "macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-8a002b47f232",
+          "line": 7,
+          "kind": "reviewed-selector",
+          "name": "testCLIOnlyUpdateCompletesWithoutFalseFailureAndPreservesHomebrewPATH",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MUN-001,MUN-002"
+        },
+        {
+          "id": "MAP-b4592d872e99",
+          "line": 53,
+          "kind": "reviewed-selector",
+          "name": "testNotificationActionDispatchesOnMainThread",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MUN-001,MUN-002"
+        }
+      ],
+      "sha256": "1ae0521161ae18f9ae3a4d74c0a4564ebeafa21142eb9342c7acd0f279e11de8"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
