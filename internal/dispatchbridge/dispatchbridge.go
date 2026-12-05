@@ -1,6 +1,8 @@
 package dispatchbridge
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"path/filepath"
 	"strconv"
@@ -226,9 +228,32 @@ func agentTookOver(cmd string) bool {
 // input-ready capture suffices — a slow-settling boot (MCP noise churning the
 // screen) no longer runs out the clock waiting for two identical frames. The
 // event's ABSENCE changes nothing (I2): the full two-frame gate applies unchanged.
+// FrameHash fingerprints a captured terminal frame so callers reviving an agent
+// in an existing pane can require the new process to paint past the pre-launch
+// scrollback before declaring the composer ready.
+func FrameHash(capture string) string {
+	trimmed := strings.TrimSpace(capture)
+	if trimmed == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(trimmed))
+	return hex.EncodeToString(sum[:16])
+}
+
 func WaitAgentReady(pane, agentCmd string, timeout time.Duration) bool {
+	return WaitAgentReadyAfter(pane, agentCmd, timeout, "")
+}
+
+// WaitAgentReadyAfter behaves like WaitAgentReady while rejecting captures whose
+// FrameHash still equals staleFrameHash (untouched pre-launch scrollback left by
+// an exited session in the same pane).
+func WaitAgentReadyAfter(pane, agentCmd string, timeout time.Duration, staleFrameHash string) bool {
 	deadline := time.Now().Add(timeout)
-	g := readyGate{agent: agentKey(agentCmd), sessionUp: driverReady(pane, agentKey(agentCmd))}
+	g := readyGate{
+		agent:     agentKey(agentCmd),
+		staleHash: staleFrameHash,
+		sessionUp: driverReady(pane, agentKey(agentCmd)),
+	}
 	for {
 		cmd := readyCommand(pane, tmux.Display(pane, "#{pane_current_command}"), g.agent)
 		if g.step(cmd,
@@ -331,6 +356,7 @@ func driverReady(pane, agent string) func() bool {
 // redundant; the gate/banner/prompt checks still apply to that one capture).
 type readyGate struct {
 	agent     string
+	staleHash string
 	launched  bool
 	prev      string
 	sessionUp func() bool // driver session-start signal; nil → no short-circuit
@@ -349,6 +375,9 @@ func (g *readyGate) step(cmd string, capture func() string) bool {
 		return false
 	}
 	c := capture()
+	if g.staleHash != "" && FrameHash(c) == g.staleHash {
+		return false
+	}
 	if prompt.IsComposerReady(c, g.agent) &&
 		(c == g.prev || (g.sessionUp != nil && g.sessionUp())) {
 		return true

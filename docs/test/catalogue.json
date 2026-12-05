@@ -11871,7 +11871,7 @@
       "sha256": "31b2e63509764464bb3cc9c9870f461a1e5273889070d7207fe014a6ceac484c"
     },
     "internal/dispatchbridge/dispatchbridge_test.go": {
-      "sha256": "d324f55f3ae8507098dbe5f34e7356ae994f3ea98466e0834e5eb1d279f3811c",
+      "sha256": "a7e590f37b2b13d460cc089c396acccb7f71d61cb23db189b261b950b2196748",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -11954,6 +11954,15 @@
           "name": "TestReadyGate_GtmuxItselfIsNotTheAgent",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-184e914249a3",
+          "line": 264,
+          "kind": "reviewed-selector",
+          "name": "TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQB-002"
         }
       ]
     },
@@ -22920,7 +22929,7 @@
       ]
     },
     "internal/prompt/prompt_test.go": {
-      "sha256": "dff327f003ce5274cd8c8d23f42c4eab7b26cc4d4d029ad43e78cd0fa3db1f5b",
+      "sha256": "9b75e15211ed67465f6d58d8e1561d81dcce8486ca25c01b0e86e635fa24557d",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -23131,7 +23140,7 @@
           "name": "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
         },
         {
           "id": "MAP-97912ccf3c11",
@@ -23140,7 +23149,7 @@
           "name": "TestInlineBracketOptionsAndWaiting",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
         },
         {
           "id": "MAP-63e1774204f4",
@@ -23149,7 +23158,16 @@
           "name": "TestPromptHeadlineAndDigest",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+        },
+        {
+          "id": "MAP-bf3fbc441c8a",
+          "line": 658,
+          "kind": "reviewed-selector",
+          "name": "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004"
         }
       ]
     },
@@ -76837,6 +76855,31 @@
         }
       ],
       "sha256": "844f6ddedfff256519776f1f5eccb911024d30e6c243b4d0569c5cee5ae125c2"
+    },
+    "internal/hq/revive_brief_hardening_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-10b5d80357dd",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestHQB001_ClearStaleTurnMarkersOnlyTargetsRevivedPane",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQB-001,HQB-003"
+        },
+        {
+          "id": "MAP-4db0f6a98a99",
+          "line": 32,
+          "kind": "reviewed-selector",
+          "name": "TestHQB003_DeliverHQBriefingWithLockRetry",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQB-001,HQB-003"
+        }
+      ],
+      "sha256": "79a3ecab195116fc0fa1c059dce6fdc875f5ff38634c85c7de51a6ab9a0aed5c"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

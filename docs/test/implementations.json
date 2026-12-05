@@ -3449,7 +3449,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -3711,7 +3711,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -5634,7 +5634,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
@@ -6541,12 +6541,14 @@
     "cases": [
       "AGY-SEL-001",
       "HTR-001",
-      "LAN-004"
+      "LAN-004",
+      "HQB-004"
     ],
     "selectors": [
       "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
       "TestInlineBracketOptionsAndWaiting",
-      "TestPromptHeadlineAndDigest"
+      "TestPromptHeadlineAndDigest",
+      "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy"
     ]
   },
   "internal/radar/agy_wait_test.go": {
@@ -8469,7 +8471,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/native/liveActivity.test.ts": {
@@ -8711,6 +8713,24 @@
       "TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue",
       "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
       "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry"
+    ]
+  },
+  "internal/dispatchbridge/dispatchbridge_test.go": {
+    "cases": [
+      "HQB-002"
+    ],
+    "selectors": [
+      "TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame"
+    ]
+  },
+  "internal/hq/revive_brief_hardening_test.go": {
+    "cases": [
+      "HQB-001",
+      "HQB-003"
+    ],
+    "selectors": [
+      "TestHQB001_ClearStaleTurnMarkersOnlyTargetsRevivedPane",
+      "TestHQB003_DeliverHQBriefingWithLockRetry"
     ]
   }
 }

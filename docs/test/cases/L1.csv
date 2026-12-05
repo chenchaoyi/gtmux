@@ -1056,6 +1056,7 @@ LEG-246fbf77b84a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridg
 LEG-76341507a66a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,189,Test,TestReadyGate_NoPollWhileNotComposerReady,False,legacy-not-retrospectively-reviewed
 LEG-8ba16b7cfb3f,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,205,Test,TestReadyBlockerOf,False,legacy-not-retrospectively-reviewed
 LEG-6d4054d7d099,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,236,Test,TestReadyGate_GtmuxItselfIsNotTheAgent,False,legacy-not-retrospectively-reviewed
+MAP-184e914249a3,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,264,reviewed-selector,TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame,False,HQB-002
 MAP-379b55853827,L1,go:internal,internal/dispatchbridge/dsh_agentkey_test.go,10,reviewed-selector,TestHQAD001AgentKeyUnwrapsEnvAndTerminalClients,False,HQ-AD-001
 MAP-347092126c04,L1,reviewed implementation,internal/dispatchbridge/retired_codex_reused_pane_test.go,17,reviewed-selector,TestRCR001_DispatchIOSkipsRetiredCodexNativeSubmitForOtherKnownAgent,False,RCR-001
 LEG-aa275da099d8,L1,Go core / CLI / server,internal/dispatchbridge/terminal_ready_test.go,12,Test,TestTerminalReadinessWaitsForItsNativeReceiverAndGrant,False,legacy-not-retrospectively-reviewed
@@ -1513,6 +1514,8 @@ LEG-6d6f85c47d81,L1,Go core / CLI / server,internal/hq/revalidate_test.go,156,Te
 LEG-f7adec12a02d,L1,Go core / CLI / server,internal/hq/revalidate_test.go,169,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2cb6506ed14e,L1,Go core / CLI / server,internal/hq/revalidate_test.go,186,Test,TestResourceWarnProbe_KeepsAWorsenedWarningAndOnlyAConfirmedHint,False,legacy-not-retrospectively-reviewed
 LEG-8a52a851928f,L1,Go core / CLI / server,internal/hq/revalidate_test.go,198,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-10b5d80357dd,L1,go:internal,internal/hq/revive_brief_hardening_test.go,11,reviewed-selector,TestHQB001_ClearStaleTurnMarkersOnlyTargetsRevivedPane,False,"HQB-001,HQB-003"
+MAP-4db0f6a98a99,L1,go:internal,internal/hq/revive_brief_hardening_test.go,32,reviewed-selector,TestHQB003_DeliverHQBriefingWithLockRetry,False,"HQB-001,HQB-003"
 LEG-8bde7143a266,L1,Go core / CLI / server,internal/hq/rotateguard_test.go,65,Test,TestRotationWillNotTypeOverADraft,False,legacy-not-retrospectively-reviewed
 LEG-1b926805a62a,L1,Go core / CLI / server,internal/hq/rotateguard_test.go,84,Test,TestRotationHoldsWhenTheBoxCannotBeRead,False,legacy-not-retrospectively-reviewed
 LEG-6550dcaabc2a,L1,Go core / CLI / server,internal/hq/rotateguard_test.go,101,Test,TestRotationProceedsOnAnEmptyBox,False,legacy-not-retrospectively-reviewed
@@ -2054,9 +2057,10 @@ LEG-fb8bccc2fc27,L1,Go core / CLI / server,internal/prompt/prompt_test.go,453,Te
 LEG-fe58fc68d2e2,L1,Go core / CLI / server,internal/prompt/prompt_test.go,481,Test,TestParseOptions_ProseWithArrowIsNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-ac5c66648a95,L1,Go core / CLI / server,internal/prompt/prompt_test.go,492,Test,TestParseOptions_RealMenusStillParse,False,legacy-not-retrospectively-reviewed
 LEG-323818bd7f9a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,507,Test,TestSelectorLeads,False,legacy-not-retrospectively-reviewed
-MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004"
-MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004"
-MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004"
+MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
+MAP-bf3fbc441c8a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,658,reviewed-selector,TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004"
 LEG-800e5b255bfa,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,13,Test,TestIsStartupPicker,False,legacy-not-retrospectively-reviewed
 LEG-5a91cf2f426e,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,33,Test,TestIsStartupPicker_QuotedInScrollbackIsNotAPicker,False,legacy-not-retrospectively-reviewed
 LEG-904cb4d206e9,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,48,Test,TestIsStartupPicker_FaintTextIsNotChrome,False,legacy-not-retrospectively-reviewed
