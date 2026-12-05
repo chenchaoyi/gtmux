@@ -1,0 +1,79 @@
+{
+  "id": "machine-diagnostics-cross-surface",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation (approved by user as Step 1 read-only P2 + cross-surface Machine diagnostics)",
+    "date": "2026-12-05",
+    "decision": "Add cross-platform (macOS + Linux) subprocess drilldown (procs, top_cmd, top_rss_mb) and bounded in-memory 24-point trend history to Go core resource reports, then map read-only Machine diagnostics consistently across macOS HQ, Mobile Phone/iPad UsageSheet, and owner-only Web HQ Machine tab.",
+    "notes": "Strictly read-only (no process termination actions). Guest access remains blocked at existing /api/usage fullOnly boundary. All pure model builders are unit-tested across Go, Swift, Jest, and Node."
+  },
+  "cases": [
+    {
+      "id": "MDX-001",
+      "layer": "L1",
+      "description": "Process-tree attribution records accurate subtree process count (procs), heaviest process basename (top_cmd), and top_rss_mb across multi-process panes on both macOS and Linux layouts",
+      "setup": "Go unit test in internal/resource/resource_test.go constructing synthetic multi-child process trees under live panes (including nested children and tie-breaking).",
+      "action": "Call attribute(procs, panePIDs, cfg) and inspect AgentUse fields for each pane.",
+      "expected": "Procs equals total unique PIDs in the pane subtree; TopCmd equals baseComm of the heaviest RSS process; TopRSSMB equals its RSS in MB; summed RSSMB and CPU remain unchanged.",
+      "planned_files": [
+        "internal/resource/resource_test.go"
+      ]
+    },
+    {
+      "id": "MDX-002",
+      "layer": "L1",
+      "description": "In-memory resource history ring buffer caps at 24 ordered samples, throttles rapid identical polls, and returns defensive copies without disk writes",
+      "setup": "Go unit test in internal/radar/resource_history_test.go exercising recordResourceSample with advancing timestamps and >24 readings.",
+      "action": "Push 35 samples across timestamps into a fresh resourceHistoryRing, plus rapid duplicate samples within 10s.",
+      "expected": "Ring retains at most 24 chronological samples (keeping the newest 24), skips rapid identical samples within 10s, and mutating the returned slice does not corrupt internal ring state.",
+      "planned_files": [
+        "internal/radar/resource_history_test.go"
+      ]
+    },
+    {
+      "id": "MDX-003",
+      "layer": "L1",
+      "description": "macOS HQMachinePresentation decodes subprocess drilldown and trend history, formats localized proc summaries, and computes bounded sparkline series per KPI card",
+      "setup": "Swift XCTest in macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift with ResourceReport JSON containing procs/top_cmd/top_rss_mb and history samples.",
+      "action": "Decode ResourceReport and evaluate HQMachinePresentation.cards(for:history:zh:) and HQMachinePresentation.table(...).",
+      "expected": "Memory/Disk/Load cards receive normalized trend series from history; multi-process rows emit localized procSummary ('4 \u4e2a\u8fdb\u7a0b \u00b7 node 812 MB' / '4 procs \u00b7 node 812 MB'); single-process rows omit redundant noise when top_cmd is empty.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift"
+      ]
+    },
+    {
+      "id": "MDX-004",
+      "layer": "L1",
+      "description": "Mobile usageModel builds multi-condition summaries, sortable session processes with subprocess drilldown and idle-shell collapse, and localized backtick-free copyable orphans for Phone and iPad",
+      "setup": "Jest test in mobileapp/src/screens/usageModel.test.ts with UsageReport.resource containing machine warn_key + mem_tier, agents with procs/top_cmd/top_rss_mb, idle 0 MB panes, history, and simulator/dev-server orphans.",
+      "action": "Evaluate machineConditions, machineProcesses (RSS/CPU sort), and machineOrphans in both en and zh.",
+      "expected": "Concurrent Disk + Memory warnings both appear; active rows sort deterministically and expose localized procSummary; 0 MB non-agent panes separate into idleShells; orphans strip raw backticks and extract exact copyable command or 'kill <pid>'.",
+      "planned_files": [
+        "mobileapp/src/screens/usageModel.test.ts"
+      ]
+    },
+    {
+      "id": "MDX-005",
+      "layer": "L1",
+      "description": "Web hq-machine module builds KPI cards with SVG sparklines, multi-condition banner, sortable session processes, idle shell collapse, and localized copyable orphans",
+      "setup": "Node test in internal/server/web/hq-machine.test.cjs loading hq-machine.js with synthetic /api/usage resource payloads and live agent arrays.",
+      "action": "Build machine model and render DOM into a lightweight document stub in both en and zh, toggling sort order and verifying click-to-focus and copy callbacks.",
+      "expected": "Disk/Load card tones follow warn_key regardless of Chinese warn copy; SVG sparkline polyline renders when history >= 2; RSS/CPU sorting reorders rows; clicking a pane row invokes onFocusPane(pane); orphan hint strips raw backticks and exposes clean copyable command.",
+      "planned_files": [
+        "internal/server/web/hq-machine.test.cjs"
+      ]
+    },
+    {
+      "id": "MDX-006",
+      "layer": "L2",
+      "description": "Web HQ Machine tab integration loads owner-only /api/usage resource data and hides Machine tab for guest share tokens",
+      "setup": "Node test in internal/server/web/hq-machine.test.cjs verifying tab visibility rules and safe empty/error degradation when resource payload is absent.",
+      "action": "Evaluate machine view rendering on missing/empty resource reports and verify guest-mode tab gating rules.",
+      "expected": "Missing resource renders a clean empty state without throwing; guest callers never mount the host Machine tab.",
+      "planned_files": [
+        "internal/server/web/hq-machine.test.cjs"
+      ]
+    }
+  ],
+  "seal": "0a94541c16b5fc0de8e3fc8239d456ba0a3b5612a5bef3d408194fa3a7c16188"
+}
