@@ -20,13 +20,7 @@ type CodexIdentity struct {
 }
 
 func canonicalHome(path string) string {
-	if absolute, err := filepath.Abs(path); err == nil {
-		path = absolute
-	}
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		path = resolved
-	}
-	return filepath.Clean(path)
+	return state.CanonicalPath(path)
 }
 
 // CodexHomeID is opaque on the wire. Server identity remains the caller's scope.

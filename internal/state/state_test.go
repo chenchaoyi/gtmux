@@ -241,3 +241,29 @@ func TestReapOrphanTurnMarkers(t *testing.T) {
 		t.Fatalf("second sweep removes nothing, got %d", got)
 	}
 }
+
+func TestPHH002CanonicalPathStableAcrossMissingDirectoryCreation(t *testing.T) {
+	realRoot := t.TempDir()
+	linkParent := t.TempDir()
+	linkRoot := filepath.Join(linkParent, "linked-home")
+	if err := os.Symlink(realRoot, linkRoot); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(linkRoot, ".codex", "nested")
+	before := CanonicalPath(target)
+	if err := os.MkdirAll(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	after := CanonicalPath(target)
+	if before != after {
+		t.Fatalf("CanonicalPath drifted across creation: before=%q after=%q", before, after)
+	}
+	resolvedReal, err := filepath.EvalSymlinks(realRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(resolvedReal, ".codex", "nested")
+	if after != want {
+		t.Fatalf("CanonicalPath = %q, want %q", after, want)
+	}
+}

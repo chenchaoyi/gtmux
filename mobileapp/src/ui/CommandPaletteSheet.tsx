@@ -48,6 +48,8 @@ export function CommandPaletteSheet({
   initialTab = 'commands',
   catalog,
   loading,
+  error,
+  onRetry,
   pal,
   lang,
   onClose,
@@ -58,6 +60,8 @@ export function CommandPaletteSheet({
   initialTab?: 'commands' | 'skills';
   catalog: PaneCommandCatalog | null;
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   pal: Palette;
   lang: Lang;
   onClose: () => void;
@@ -204,13 +208,31 @@ export function CommandPaletteSheet({
           </View>
 
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+            {!!error && !loading && (
+              <View
+                testID="command-palette-error"
+                style={[styles.errorCard, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
+                <Text style={[styles.errorText, {color: pal.fg2}]}>{error}</Text>
+                {onRetry && (
+                  <TouchableOpacity
+                    testID="command-palette-retry"
+                    accessibilityRole="button"
+                    onPress={onRetry}
+                    style={[styles.retryBtn, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
+                    <Text style={[styles.retryText, {color: pal.fg}]}>{zh ? '重试' : 'Retry'}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
             {loading && !catalog ? (
               <Text style={[styles.empty, {color: pal.fg3}]}>{zh ? '加载中…' : 'Loading…'}</Text>
             ) : tab === 'commands' ? (
               commands.length === 0 && !customSlash ? (
-                <Text style={[styles.empty, {color: pal.fg3}]}>
-                  {zh ? '没有匹配的命令（可输入 /命令 直接发送）' : 'No matching commands (type /command to run directly)'}
-                </Text>
+                error ? null : (
+                  <Text style={[styles.empty, {color: pal.fg3}]}>
+                    {zh ? '没有匹配的命令（可输入 /命令 直接发送）' : 'No matching commands (type /command to run directly)'}
+                  </Text>
+                )
               ) : (
                 <>
                   {customSlash && (
@@ -301,9 +323,11 @@ export function CommandPaletteSheet({
                 </>
               )
             ) : skills.length === 0 ? (
-              <Text style={[styles.empty, {color: pal.fg3}]}>
-                {zh ? '未发现匹配的技能' : 'No matching skills'}
-              </Text>
+              error ? null : (
+                <Text style={[styles.empty, {color: pal.fg3}]}>
+                  {zh ? '未发现匹配的技能' : 'No matching skills'}
+                </Text>
+              )
             ) : (
               skills.map(sk => {
                 const expandable = needsDescriptionToggle(sk.description);
@@ -403,6 +427,27 @@ const styles = StyleSheet.create({
   },
   tabText: {fontSize: 13, fontWeight: '600'},
   list: {flexShrink: 1},
+  errorCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 10,
+  },
+  errorText: {flex: 1, fontSize: 12, lineHeight: 17},
+  retryBtn: {
+    minHeight: 32,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retryText: {fontSize: 12, fontWeight: '600'},
   empty: {textAlign: 'center', paddingVertical: 24, fontSize: 13},
   item: {
     borderRadius: 10,

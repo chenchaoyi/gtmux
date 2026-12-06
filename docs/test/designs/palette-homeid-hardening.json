@@ -1,0 +1,50 @@
+{
+  "id": "palette-homeid-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Round 2 palette isolation, HomeID symlink stability, and recovery clock hardening review",
+    "date": "2026-12-07",
+    "decision": "Approve fixes for Mobile and Web command palette session-switch isolation and fetch-error recovery, symlink-stable CanonicalPath for CodexHomeID and dsh.HomeID, and deterministic fixture clock reuse in TestHRB003RotationBriefJournalReadableAfterRestart",
+    "notes": "Ensures switching panes or servers never leaks a prior session's command catalog or skill chips, slow async command catalog fetches never overwrite a newly selected session, network/HTTP command catalog failures show an explicit retryable error without blocking custom /command execution, HomeID hashes stay identical before and after directory creation under symlinked parents such as macOS /var -> /private/var, and TestHRB003 never flakes when -race execution exceeds 3s of wall-clock time."
+  },
+  "cases": [
+    {
+      "id": "PHH-001",
+      "layer": "L1",
+      "description": "Mobile and Web command palettes reset open state, catalog, and skill chips on pane switch, discard stale in-flight catalog responses from prior panes, and render an explicit retryable error when catalog loading fails without blocking custom /command execution",
+      "setup": "Mobile Jest tests in Composer.commands.test.tsx and CommandPaletteSheet.test.tsx, plus Web composer harness in internal/server/web/app.test.cjs.",
+      "action": "Open the command palette on pane A, trigger a slow or failing catalog load, select a skill chip, switch keyTarget/pane to pane B, resolve the stale pane A promise, and test retry after a failed fetch.",
+      "expected": "Switching to pane B closes the open palette and clears pane A's catalog and selected skill chips; pane A's late-resolving response is ignored and never overwrites pane B; failed catalog fetches surface an explicit error and Retry control while keeping direct custom /command [args] execution available.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.commands.test.tsx",
+        "mobileapp/src/ui/CommandPaletteSheet.test.tsx",
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "PHH-002",
+      "layer": "L1",
+      "description": "state.CanonicalPath resolves symlinks through the longest existing ancestor so CodexHomeID and dsh.HomeID stay identical before and after creating .codex or .dsh beneath a symlinked parent directory",
+      "setup": "Unit tests in internal/state/state_test.go, internal/transcript/codexidentity_test.go, and internal/dsh/log_test.go using a symlinked parent directory pointing to a real temp directory.",
+      "action": "Compute state.CanonicalPath, transcript.CodexHomeID, and dsh.HomeID for a non-existent child directory under a symlinked parent, then create the directory on disk and recompute.",
+      "expected": "All three return the exact same canonical path and SHA-256 HomeID before and after directory creation, preventing macOS /var -> /private/var foreign-home mismatches.",
+      "planned_files": [
+        "internal/state/state_test.go",
+        "internal/transcript/codexidentity_test.go",
+        "internal/dsh/log_test.go"
+      ]
+    },
+    {
+      "id": "PHH-003",
+      "layer": "L1",
+      "description": "TestHRB003RotationBriefJournalReadableAfterRestart reuses its seeded fixture base timestamp instead of sampling a second wall-clock time.Now() so handoff deadline assertions stay deterministic under heavy -race load",
+      "setup": "internal/hqnudge/rotation_brief_recovery_test.go recovery suite for prepared, uncertain, and accepted native rotation brief intents.",
+      "action": "Run seedRotationBriefRecovery and verifyRotationBriefRecovery using the seeded fixture base clock across all three journal outcomes.",
+      "expected": "Recovery deterministically respects the handoff window before deadline and resumes ordinary wakes after deadline advancement regardless of wall-clock test duration.",
+      "planned_files": [
+        "internal/hqnudge/rotation_brief_recovery_test.go"
+      ]
+    }
+  ],
+  "seal": "127a7d4f92868cc31302bfd59ac49382032621e2ad8abb9c2abf3fc1b270cc2e"
+}

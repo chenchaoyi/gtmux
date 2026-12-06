@@ -24,13 +24,7 @@ func Home() string {
 	if root == "" {
 		root = filepath.Join(state.Home(), ".dsh")
 	}
-	if p, err := filepath.Abs(root); err == nil {
-		root = p
-	}
-	if p, err := filepath.EvalSymlinks(root); err == nil {
-		root = p
-	}
-	return filepath.Clean(root)
+	return state.CanonicalPath(root)
 }
 func HomeID() string {
 	sum := sha256.Sum256([]byte("dsh\x00" + Home()))

@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1694 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1695 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4203 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4210 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -888,6 +888,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | P1C-002 | Only `bwh` is listed for import; tapping Import mints a fresh enrollCode via `/api/remote/bwh/api/enroll/mint`, redeems it directly against `bwh`'s URL, and saves the new owner PairedMac via AppContext.pair. |
 | PKL-001 | All layout invariants hold in style.css without regressing existing Web unit or Playwright tests. |
 | PKL-002 | Panel keeps steady height across Navigation, F1-F12, and Characters tab switches; modifiers and category tabs stay pinned outside ScrollView; switching tabs and tapping keys works identically. |
+| PHH-001 | Switching to pane B closes the open palette and clears pane A's catalog and selected skill chips; pane A's late-resolving response is ignored and never overwrites pane B; failed catalog fetches surface an explicit error and Retry control while keeping direct custom /command [args] execution available. |
+| PHH-002 | All three return the exact same canonical path and SHA-256 HomeID before and after directory creation, preventing macOS /var -> /private/var foreign-home mismatches. |
+| PHH-003 | Recovery deterministically respects the handoff window before deadline and resumes ordinary wakes after deadline advancement regardless of wall-clock test duration. |
 | PBI-001 | transcriptPaneReadFull and transcriptObservedForPane return ErrConversationUnassociated without leaking Claude turns; participantProfile returns sessionpolicy.ErrUnverified. |
 | PBI-002 | ownsPane returns true for cross-agent takeover; launcherFor returns empty instead of claude's wrapper; SessionStart clears stale cross-agent resume and usagewarn; StopFailure clears bg; subagent hook is still filtered and does not clobber parent markers. |
 | PBI-003 | agy with `✳ Old task` is classified as Antigravity running (not idle with Claude's task); node hosting codex under `⠋ Claude Code` identifies Codex; version-named Claude `2.1.220` resolves to `claude`; dead-pane reapers remove bg, usagewarn, usagewarn-gate, and turn-error. |
