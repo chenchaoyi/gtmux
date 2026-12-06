@@ -16,6 +16,21 @@ import {useModalEscape} from '../keys/useModalEscape';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {MONO_FONT, Palette} from './theme';
 
+const COLLAPSED_DESC_LINES = 3;
+
+// Estimate display width (CJK/wide glyphs count as 2) so multi-line skill or
+// custom-command descriptions consistently expose an inline expand toggle.
+function needsDescriptionToggle(text: string): boolean {
+  if (!text) return false;
+  if (text.includes('\n')) return true;
+  let weight = 0;
+  for (let i = 0; i < text.length; i++) {
+    weight += text.charCodeAt(i) > 0x2e7f ? 2 : 1;
+    if (weight > 110) return true;
+  }
+  return false;
+}
+
 export function CommandPaletteSheet({
   visible,
   initialTab = 'commands',
@@ -40,13 +55,19 @@ export function CommandPaletteSheet({
   const zh = lang === 'zh';
   const [tab, setTab] = useState<'commands' | 'skills'>(initialTab);
   const [query, setQuery] = useState('');
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (visible) {
       setTab(initialTab);
       setQuery('');
+      setExpandedIds({});
     }
   }, [visible, initialTab]);
+
+  const toggleExpanded = (key: string) => {
+    setExpandedIds(prev => ({...prev, [key]: !prev[key]}));
+  };
 
   useModalEscape(visible, onClose);
 
@@ -171,66 +192,114 @@ export function CommandPaletteSheet({
                   {zh ? '没有匹配的命令' : 'No matching commands'}
                 </Text>
               ) : (
-                commands.map(cmd => (
-                  <TouchableOpacity
-                    key={cmd.id}
-                    testID={`command-item-${cmd.action || cmd.slash.replace(/^\//, '')}`}
-                    onPress={() => handlePressCommand(cmd)}
-                    style={[styles.item, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
-                    <View style={styles.itemHead}>
-                      <Text
-                        style={[
-                          styles.slug,
-                          {color: cmd.requires_confirm ? '#EF4444' : pal.fg},
-                        ]}>
-                        {cmd.slash}
-                      </Text>
-                      <Text style={[styles.itemTitle, {color: pal.fg2}]} numberOfLines={1}>
-                        {zh ? (cmd.title_zh || cmd.title) : cmd.title}
-                      </Text>
-                      {cmd.interactive_tui ? (
-                        <Text style={[styles.badge, {color: pal.fg3, borderColor: pal.divider}]}>TUI</Text>
-                      ) : cmd.source === 'project' ? (
-                        <Text style={[styles.badge, {color: pal.fg3, borderColor: pal.divider}]}>
-                          {zh ? '项目' : 'Project'}
-                        </Text>
-                      ) : null}
+                commands.map(cmd => {
+                  const cmdKey = cmd.action || cmd.slash.replace(/^\//, '');
+                  const desc = zh ? (cmd.description_zh || cmd.description) : cmd.description;
+                  const expandable = needsDescriptionToggle(desc);
+                  const isExpanded = !!expandedIds[`cmd:${cmd.id}`];
+                  return (
+                    <View
+                      key={cmd.id}
+                      style={[styles.item, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
+                      <TouchableOpacity
+                        testID={`command-item-${cmdKey}`}
+                        onPress={() => handlePressCommand(cmd)}
+                        style={styles.itemBody}>
+                        <View style={styles.itemHead}>
+                          <Text
+                            style={[
+                              styles.slug,
+                              {color: cmd.requires_confirm ? '#EF4444' : pal.fg},
+                            ]}>
+                            {cmd.slash}
+                          </Text>
+                          <Text style={[styles.itemTitle, {color: pal.fg2}]} numberOfLines={1}>
+                            {zh ? (cmd.title_zh || cmd.title) : cmd.title}
+                          </Text>
+                          {cmd.interactive_tui ? (
+                            <Text style={[styles.badge, {color: pal.fg3, borderColor: pal.divider}]}>TUI</Text>
+                          ) : cmd.source === 'project' ? (
+                            <Text style={[styles.badge, {color: pal.fg3, borderColor: pal.divider}]}>
+                              {zh ? '项目' : 'Project'}
+                            </Text>
+                          ) : null}
+                        </View>
+                        {!!desc && (
+                          <Text
+                            testID={`command-desc-${cmdKey}`}
+                            style={[styles.desc, {color: pal.fg3}]}
+                            numberOfLines={isExpanded ? undefined : COLLAPSED_DESC_LINES}>
+                            {desc}
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+                      {expandable && (
+                        <TouchableOpacity
+                          testID={`command-expand-${cmdKey}`}
+                          onPress={() => toggleExpanded(`cmd:${cmd.id}`)}
+                          hitSlop={{top: 6, bottom: 6, left: 10, right: 10}}
+                          accessibilityRole="button"
+                          accessibilityState={{expanded: isExpanded}}
+                          style={[styles.expandBtn, {borderTopColor: pal.divider}]}>
+                          <Text style={[styles.expandText, {color: pal.fg2}]}>
+                            {isExpanded ? (zh ? '收起 ▴' : 'Show less ▴') : (zh ? '展开全部 ▾' : 'Show more ▾')}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
                     </View>
-                    {!!(zh ? (cmd.description_zh || cmd.description) : cmd.description) && (
-                      <Text style={[styles.desc, {color: pal.fg3}]} numberOfLines={2}>
-                        {zh ? (cmd.description_zh || cmd.description) : cmd.description}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                ))
+                  );
+                })
               )
             ) : skills.length === 0 ? (
               <Text style={[styles.empty, {color: pal.fg3}]}>
                 {zh ? '未发现匹配的技能' : 'No matching skills'}
               </Text>
             ) : (
-              skills.map(sk => (
-                <TouchableOpacity
-                  key={sk.slug}
-                  testID={`skill-item-${sk.slug}`}
-                  onPress={() => {
-                    onClose();
-                    onSelectSkill(sk, prefix);
-                  }}
-                  style={[styles.item, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
-                  <View style={styles.itemHead}>
-                    <Text style={[styles.slug, {color: pal.fg}]}>{`${prefix}${sk.slug}`}</Text>
-                    <Text style={[styles.badge, {color: pal.fg3, borderColor: pal.divider}]}>
-                      {sk.source === 'project' ? (zh ? '项目' : 'Project') : (zh ? '用户' : 'User')}
-                    </Text>
+              skills.map(sk => {
+                const expandable = needsDescriptionToggle(sk.description);
+                const isExpanded = !!expandedIds[`skill:${sk.slug}`];
+                return (
+                  <View
+                    key={sk.slug}
+                    style={[styles.item, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
+                    <TouchableOpacity
+                      testID={`skill-item-${sk.slug}`}
+                      onPress={() => {
+                        onClose();
+                        onSelectSkill(sk, prefix);
+                      }}
+                      style={styles.itemBody}>
+                      <View style={styles.itemHead}>
+                        <Text style={[styles.slug, {color: pal.fg}]}>{`${prefix}${sk.slug}`}</Text>
+                        <Text style={[styles.badge, {color: pal.fg3, borderColor: pal.divider}]}>
+                          {sk.source === 'project' ? (zh ? '项目' : 'Project') : (zh ? '用户' : 'User')}
+                        </Text>
+                      </View>
+                      {!!sk.description && (
+                        <Text
+                          testID={`skill-desc-${sk.slug}`}
+                          style={[styles.desc, {color: pal.fg3}]}
+                          numberOfLines={isExpanded ? undefined : COLLAPSED_DESC_LINES}>
+                          {sk.description}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                    {expandable && (
+                      <TouchableOpacity
+                        testID={`skill-expand-${sk.slug}`}
+                        onPress={() => toggleExpanded(`skill:${sk.slug}`)}
+                        hitSlop={{top: 6, bottom: 6, left: 10, right: 10}}
+                        accessibilityRole="button"
+                        accessibilityState={{expanded: isExpanded}}
+                        style={[styles.expandBtn, {borderTopColor: pal.divider}]}>
+                        <Text style={[styles.expandText, {color: pal.fg2}]}>
+                          {isExpanded ? (zh ? '收起 ▴' : 'Show less ▴') : (zh ? '展开全部 ▾' : 'Show more ▾')}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
-                  {!!sk.description && (
-                    <Text style={[styles.desc, {color: pal.fg3}]} numberOfLines={2}>
-                      {sk.description}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              ))
+                );
+              })
             )}
           </ScrollView>
         </View>
@@ -253,7 +322,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: Platform.OS === 'ios' ? 28 : 18,
-    maxHeight: '78%',
+    maxHeight: '86%',
   },
   header: {
     flexDirection: 'row',
@@ -283,14 +352,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   tabText: {fontSize: 13, fontWeight: '600'},
-  list: {maxHeight: 380},
+  list: {flexShrink: 1},
   empty: {textAlign: 'center', paddingVertical: 24, fontSize: 13},
   item: {
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: 8,
+    overflow: 'hidden',
+  },
+  itemBody: {
     paddingHorizontal: 12,
     paddingVertical: 10,
-    marginBottom: 8,
     gap: 4,
   },
   itemHead: {flexDirection: 'row', alignItems: 'center', gap: 8},
@@ -305,4 +377,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   desc: {fontSize: 12, lineHeight: 17},
+  expandBtn: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    alignItems: 'flex-end',
+  },
+  expandText: {fontSize: 12, fontWeight: '500'},
 });

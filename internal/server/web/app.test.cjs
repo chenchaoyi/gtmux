@@ -2392,6 +2392,81 @@ test('PCS-005 Web composer opens Commands & Skills palette, confirms /exit, subm
   assert.ok(termCall && termCall.body.mode === 'terminal', 'terminal view submit must pass mode="terminal"');
 });
 
+test('SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing', async () => {
+  const h = harness({}, 'zh-CN');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  let closedCount = 0;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => {};
+      node.close = () => { closedCount++; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+
+  const longDesc =
+    '审查 Markdown 测试用例的标题、前置条件、测试步骤和预期结果质量，按固定 Markdown 报告结构输出结果。' +
+    '支持通过 git diff 自动定位变更的用例文件并批量评审，并逐条核查边界条件与可重复执行性。' +
+    '当用户提到用例评审、检查用例质量或提供本地用例 .md 文件要求审查时使用。';
+  h.context.fetch = async url => {
+    if (String(url).includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [],
+          skills: [
+            {slug: 'testcase-review', name: 'testcase-review', description: longDesc, source: 'user'},
+            {slug: 'short-skill', name: 'short-skill', description: 'Short summary', source: 'user'},
+          ],
+        }),
+      };
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+  };
+
+  const composer = h.api.makeComposer(() => '%9', () => {}, false, null, () => 'chat');
+  const cmdBtn = descendants(composer.el).find(n => n.className === 'cx-commands');
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+
+  const skillsTab = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-tab-skills');
+  skillsTab.onclick();
+
+  // Long skill starts clamped with an expand button; short skill has no expand button.
+  const expandBtn = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-expand-testcase-review');
+  assert.ok(expandBtn, 'expected expand toggle for long skill description');
+  assert.equal(expandBtn.getAttribute('aria-expanded'), 'false');
+  assert.equal(descendants(bodyNode).some(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-expand-short-skill'), false);
+  const itemBefore = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-testcase-review');
+  const descBefore = descendants(itemBefore).find(n => String(n.className || '').includes('cmd-palette-desc'));
+  assert.ok(descBefore && descBefore.className.includes('is-clamped'), 'long description should start clamped');
+  assert.equal(descBefore.textContent, longDesc);
+
+  // Clicking expand removes clamping without closing the dialog or attaching a chip.
+  expandBtn.onclick({stopPropagation() {}});
+  assert.equal(closedCount, 0, 'expanding description must not close palette');
+  assert.equal(descendants(composer.el).filter(n => n.className === 'cx-skill-chip').length, 0);
+  const expandBtnAfter = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-expand-testcase-review');
+  assert.equal(expandBtnAfter.getAttribute('aria-expanded'), 'true');
+  const itemAfter = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-testcase-review');
+  const descAfter = descendants(itemAfter).find(n => String(n.className || '').includes('cmd-palette-desc'));
+  assert.ok(descAfter && !descAfter.className.includes('is-clamped'), 'expanded description must remove is-clamped');
+
+  // Clicking collapse restores clamping; clicking the skill item attaches it and closes.
+  expandBtnAfter.onclick({stopPropagation() {}});
+  const itemCollapsed = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-testcase-review');
+  assert.ok(descendants(itemCollapsed).find(n => String(n.className || '').includes('is-clamped')));
+  itemCollapsed.onclick();
+  assert.equal(descendants(composer.el).filter(n => n.className === 'cx-skill-chip').length, 1);
+});
+
 test('WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all', async () => {
   const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
   for (const v of ['--syn-plain', '--syn-keyword', '--syn-string', '--syn-number', '--syn-comment', '--syn-property']) {

@@ -2229,6 +2229,37 @@
       sheet.body.appendChild(search); sheet.body.appendChild(tabs); sheet.body.appendChild(list);
 
       var catalog = cachedCatalogPane === recipient ? cachedCatalog : null;
+      var expanded = {};
+      function needsDescToggle(text) {
+        if (!text) return false;
+        if (text.indexOf('\n') !== -1) return true;
+        var weight = 0;
+        for (var i = 0; i < text.length; i++) {
+          weight += text.charCodeAt(i) > 0x2e7f ? 2 : 1;
+          if (weight > 140) return true;
+        }
+        return false;
+      }
+      function appendDescAndToggle(card, item, descText, key, expandTestId) {
+        if (!descText) return;
+        var expandable = needsDescToggle(descText);
+        var isExpanded = !!expanded[key];
+        var descEl = el('div', 'cmd-palette-desc' + (expandable && !isExpanded ? ' is-clamped' : ''), descText);
+        descEl.title = descText;
+        item.appendChild(descEl);
+        if (expandable) {
+          var more = el('button', 'cmd-palette-more', isExpanded ? T('Show less ▴', '收起 ▴') : T('Show more ▾', '展开全部 ▾'));
+          more.type = 'button';
+          more.setAttribute('data-testid', expandTestId);
+          more.setAttribute('aria-expanded', String(isExpanded));
+          more.onclick = function (e) {
+            if (e && e.stopPropagation) e.stopPropagation();
+            expanded[key] = !expanded[key];
+            draw();
+          };
+          card.appendChild(more);
+        }
+      }
       function draw() {
         tabCmd.setAttribute('aria-pressed', String(activeTab === 'commands'));
         tabSkill.setAttribute('aria-pressed', String(activeTab === 'skills'));
@@ -2245,22 +2276,25 @@
           });
           if (!cmds.length) { list.appendChild(el('p', 'dialog-empty', T('No matching commands', '没有匹配的命令'))); return; }
           cmds.forEach(function (cmd) {
+            var cmdKey = cmd.action || cmd.slash.replace(/^\//, '');
+            var card = document.createElement('div'); card.className = 'cmd-palette-card';
             var item = document.createElement('button'); item.type = 'button'; item.className = 'cmd-palette-item' + (cmd.requires_confirm ? ' is-danger' : '');
-            item.setAttribute('data-testid', 'cmd-item-' + (cmd.action || cmd.slash.replace(/^\//, '')));
+            item.setAttribute('data-testid', 'cmd-item-' + cmdKey);
             var head = document.createElement('div'); head.className = 'cmd-palette-head';
             head.appendChild(el('span', 'cmd-palette-slug', cmd.slash));
             head.appendChild(el('span', 'cmd-palette-title', ZH ? (cmd.title_zh || cmd.title) : cmd.title));
             if (cmd.interactive_tui) head.appendChild(el('span', 'cmd-palette-badge', 'TUI'));
             else if (cmd.source === 'project') head.appendChild(el('span', 'cmd-palette-badge', T('Project', '项目')));
             item.appendChild(head);
-            var descText = ZH ? (cmd.description_zh || cmd.description) : cmd.description;
-            if (descText) item.appendChild(el('div', 'cmd-palette-desc', descText));
             item.onclick = function () {
               sheet.close();
               if (cmd.requires_confirm) confirmCommandDialog(cmd, function () { executeStructuredCommand(cmd); });
               else executeStructuredCommand(cmd);
             };
-            list.appendChild(item);
+            card.appendChild(item);
+            var descText = ZH ? (cmd.description_zh || cmd.description) : cmd.description;
+            appendDescAndToggle(card, item, descText, 'cmd:' + cmd.id, 'cmd-expand-' + cmdKey);
+            list.appendChild(card);
           });
         } else {
           var pref = catalog.skill_prefix || '/';
@@ -2270,13 +2304,13 @@
           });
           if (!skills.length) { list.appendChild(el('p', 'dialog-empty', T('No matching skills found', '未发现匹配的技能'))); return; }
           skills.forEach(function (sk) {
+            var card = document.createElement('div'); card.className = 'cmd-palette-card';
             var item = document.createElement('button'); item.type = 'button'; item.className = 'cmd-palette-item';
             item.setAttribute('data-testid', 'skill-item-' + sk.slug);
             var head = document.createElement('div'); head.className = 'cmd-palette-head';
             head.appendChild(el('span', 'cmd-palette-slug', pref + sk.slug));
             head.appendChild(el('span', 'cmd-palette-badge', sk.source === 'project' ? T('Project', '项目') : T('User', '用户')));
             item.appendChild(head);
-            if (sk.description) item.appendChild(el('div', 'cmd-palette-desc', sk.description));
             item.onclick = function () {
               skillPrefix = pref;
               if (!selectedSkills.some(function (x) { return x.slug === sk.slug; })) {
@@ -2288,7 +2322,9 @@
               renderSkillChips(); updateSlashHint(); update();
               sheet.restoreFocus = false; sheet.close(); focusInput();
             };
-            list.appendChild(item);
+            card.appendChild(item);
+            appendDescAndToggle(card, item, sk.description, 'skill:' + sk.slug, 'skill-expand-' + sk.slug);
+            list.appendChild(card);
           });
         }
       }

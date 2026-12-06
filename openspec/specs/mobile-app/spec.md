@@ -3332,3 +3332,7 @@ The mobile, iPad, and Web session composers SHALL provide a Commands and Skills 
 #### Scenario: Terminal mode sends slash inputs in terminal mode
 - **WHEN** a user submits input while viewing the Live/Terminal tab
 - **THEN** the client includes `mode: "terminal"` so single-line slash commands execute as terminal commands
+
+#### Scenario: Long skill and command descriptions expand in place before selection
+- **WHEN** a skill or custom command in the Mobile, iPad, or Web palette has a multi-line description exceeding the collapsed preview
+- **THEN** the item provides an inline expand/collapse toggle that reveals the full description without selecting the item or closing the palette

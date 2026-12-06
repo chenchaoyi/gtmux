@@ -1663,7 +1663,7 @@ The tunnel control plane SHALL normalize IPv6 client addresses to their `/64` ne
 - **THEN** the `200` response includes `"serverName": "bwh"` alongside `{token, deviceId, scope}`, invalid codes still return `401` without `serverName`, and `GET /api/health` returns only `{status, service, boot}`
 
 ### Requirement: Per-pane command and skill discovery endpoint
-The server SHALL expose `GET /api/pane/commands?id=%N` gated by pane read access, returning the pane's normalized agent key, working directory, built-in/TUI/custom commands, and `SKILL.md` skills with language-agnostic slugs, descriptions, argument hints, and confirmation metadata.
+The server SHALL expose `GET /api/pane/commands?id=%N` gated by pane read access, returning the pane's normalized agent key, working directory, built-in/TUI/custom commands, and `SKILL.md` skills with language-agnostic slugs, full rune-bounded descriptions (up to 2,000 Unicode runes, preserving CJK and plain multi-line frontmatter descriptions without byte-length truncation), argument hints, and confirmation metadata.
 
 #### Scenario: Discovering project and user skills with project precedence
 - **WHEN** a pane's working directory and user home both define a `SKILL.md` with the same slug
