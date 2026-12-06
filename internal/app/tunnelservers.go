@@ -134,13 +134,15 @@ func localDirectServer() []directServer {
 // Any HTTP status counts as an answer, 404 included: a server installed before this path
 // existed still answers, and calling that "no answer" would tell a reader their healthy
 // server is down.
+const directPingTimeout = 8 * time.Second
+
 func pingDirect(url string) (time.Duration, bool) {
 	req, err := http.NewRequest("GET", strings.TrimRight(url, "/")+directPingPath, nil)
 	if err != nil {
 		return 0, false
 	}
 	start := time.Now()
-	res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	res, err := (&http.Client{Timeout: directPingTimeout}).Do(req)
 	if err != nil {
 		return 0, false
 	}

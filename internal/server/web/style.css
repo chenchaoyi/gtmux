@@ -2473,6 +2473,20 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 }
 .server-switcher[hidden] { display: none; }
 .server-switcher.is-remote { border-color: var(--cyan, #06b6d4); }
+.server-switcher-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--waiting, #ef4444);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
 @media (max-width: 540px) {
   #bar:not(:has(#back:not([hidden]))):has(#server-switcher:not([hidden])) .bar-inner { gap: 6px; padding: 10px 12px; }
   #bar:not(:has(#back:not([hidden]))):has(#server-switcher:not([hidden])) #identity { display: none; }

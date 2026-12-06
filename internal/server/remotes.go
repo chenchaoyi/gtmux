@@ -18,7 +18,30 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/diag"
 )
 
-const remoteRouteCacheTTL = 60 * time.Second
+const (
+	remoteRouteCacheTTL      = 60 * time.Second
+	remoteProbeTimeoutSingle = 8 * time.Second
+	remoteProbeTimeoutMulti  = 5 * time.Second
+)
+
+func (s *Server) sharedRemoteTransport() *http.Transport {
+	s.remoteRoutes.transportOnce.Do(func() {
+		if base, ok := http.DefaultTransport.(*http.Transport); ok {
+			tr := base.Clone()
+			tr.MaxIdleConnsPerHost = 8
+			tr.IdleConnTimeout = 120 * time.Second
+			tr.TLSHandshakeTimeout = 7 * time.Second
+			s.remoteRoutes.transport = tr
+			return
+		}
+		s.remoteRoutes.transport = &http.Transport{
+			MaxIdleConnsPerHost: 8,
+			IdleConnTimeout:     120 * time.Second,
+			TLSHandshakeTimeout: 7 * time.Second,
+		}
+	})
+	return s.remoteRoutes.transport
+}
 
 type remoteRouteEntry struct {
 	url string
@@ -26,8 +49,10 @@ type remoteRouteEntry struct {
 }
 
 type remoteRouteCache struct {
-	mu      sync.Mutex
-	entries map[string]remoteRouteEntry
+	mu            sync.Mutex
+	entries       map[string]remoteRouteEntry
+	transportOnce sync.Once
+	transport     *http.Transport
 }
 
 func (c *remoteRouteCache) get(id string) string {
@@ -258,6 +283,7 @@ func (s *Server) handleRemotes(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) probeRemotes(ctx context.Context, list []remoteSummary) {
 	var wg sync.WaitGroup
+	tr := s.sharedRemoteTransport()
 	for i := range list {
 		wg.Add(1)
 		go func(idx int) {
@@ -269,11 +295,11 @@ func (s *Server) probeRemotes(ctx context.Context, list []remoteSummary) {
 				return
 			}
 			candidates := s.remoteCandidates(entry)
-			perTry := 4 * time.Second
+			perTry := remoteProbeTimeoutSingle
 			if len(candidates) > 1 {
-				perTry = 2500 * time.Millisecond
+				perTry = remoteProbeTimeoutMulti
 			}
-			probeClient := &http.Client{Timeout: perTry}
+			probeClient := &http.Client{Transport: tr, Timeout: perTry}
 			lastErr := "unreachable"
 			for _, cand := range candidates {
 				pctx, cancel := context.WithTimeout(ctx, perTry)
@@ -429,7 +455,7 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 	proxy := &httputil.ReverseProxy{
 		FlushInterval: -1,
 		Transport: &remoteFailoverTransport{
-			base:       http.DefaultTransport,
+			base:       s.sharedRemoteTransport(),
 			candidates: candidates,
 			rest:       rest,
 			remoteID:   entry.ID,
