@@ -1576,9 +1576,9 @@ LEG-42e2052e7a96,L1,Go core / CLI / server,internal/events/events_test.go,217,Te
 LEG-86a8bc46861b,L1,Go core / CLI / server,internal/events/events_test.go,231,Test,TestFormatControlRecord,False,legacy-not-retrospectively-reviewed
 LEG-bd7dfd5589da,L1,Go core / CLI / server,internal/events/events_test.go,247,Test,TestParseHelpers,False,legacy-not-retrospectively-reviewed
 LEG-825a49b8735f,L1,Go core / CLI / server,internal/events/events_test.go,270,Test,TestOverCeiling,False,legacy-not-retrospectively-reviewed
-LEG-86c05bbf21c6,L1,Go core / CLI / server,internal/events/follow_test.go,56,Test,TestFollowDeliversAnAppendMadeDuringTheReplay,False,legacy-not-retrospectively-reviewed
-LEG-c8a2b1c426b6,L1,Go core / CLI / server,internal/events/follow_test.go,79,Test,TestFollowEmitsARecordBothReadOnce,False,legacy-not-retrospectively-reviewed
-LEG-6f666127f187,L1,Go core / CLI / server,internal/events/follow_test.go,96,Test,TestFollowStreamsALogThatAppearsLater,False,legacy-not-retrospectively-reviewed
+LEG-86c05bbf21c6,L1,Go core / CLI / server,internal/events/follow_test.go,76,Test,TestFollowDeliversAnAppendMadeDuringTheReplay,False,legacy-not-retrospectively-reviewed
+LEG-c8a2b1c426b6,L1,Go core / CLI / server,internal/events/follow_test.go,98,Test,TestFollowEmitsARecordBothReadOnce,False,legacy-not-retrospectively-reviewed
+LEG-6f666127f187,L1,Go core / CLI / server,internal/events/follow_test.go,114,Test,TestFollowStreamsALogThatAppearsLater,False,legacy-not-retrospectively-reviewed
 MAP-84dfd88c6ab3,L2,reviewed implementation,internal/events/hardening_test.go,12,reviewed-selector,TestCHH002_ConcurrentAppendAcrossRotationPreservesContiguousSequence,False,"CHH-002,CHH-003"
 MAP-6808fa5ad99a,L2,reviewed implementation,internal/events/hardening_test.go,62,reviewed-selector,TestCHH003_TailReadSinceAndReadSkipRotatedGenerationWhenCovered,False,"CHH-002,CHH-003"
 LEG-05127b7c483a,L1,Go core / CLI / server,internal/events/hqsessionindex_test.go,10,Test,TestHQSessionIndexReadsOnlyTheTail,False,legacy-not-retrospectively-reviewed

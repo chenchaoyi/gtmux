@@ -2063,6 +2063,16 @@
       "TestPHH002DSHHomeIDStableAcrossSymlinkedCreation"
     ]
   },
+  "internal/events/follow_test.go": {
+    "cases": [
+      "EFT-001"
+    ],
+    "selectors": [
+      "TestFollowDeliversAnAppendMadeDuringTheReplay",
+      "TestFollowEmitsARecordBothReadOnce",
+      "TestFollowStreamsALogThatAppearsLater"
+    ]
+  },
   "internal/events/hardening_test.go": {
     "cases": [
       "CHH-002",

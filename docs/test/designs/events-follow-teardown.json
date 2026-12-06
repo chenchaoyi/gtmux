@@ -1,0 +1,24 @@
+{
+  "id": "events-follow-teardown",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, events follow test teardown review",
+    "date": "2026-12-07",
+    "decision": "Approve synchronous goroutine teardown in internal/events/follow_test.go so Follow goroutines always exit before t.Setenv(HOME) restores real HOME",
+    "notes": "Fixes a race flake observed on CI where close(stop) returned while Follow was executing rotated() -> Path() -> state.home() after t.Cleanup restored the real HOME environment."
+  },
+  "cases": [
+    {
+      "id": "EFT-001",
+      "layer": "L1",
+      "description": "All events.Follow tests synchronously wait for the follower goroutine to exit before test teardown restores HOME",
+      "setup": "Isolated temp HOME via tinyCap in internal/events/follow_test.go.",
+      "action": "Run TestFollowDeliversAnAppendMadeDuringTheReplay, TestFollowEmitsARecordBothReadOnce, and TestFollowStreamsALogThatAppearsLater with a startFollow helper that closes stop and waits for the goroutine done channel before returning.",
+      "expected": "Every follower goroutine terminates cleanly before t.Setenv restores HOME, eliminating post-teardown state.home() panics under repeated -race runs.",
+      "planned_files": [
+        "internal/events/follow_test.go"
+      ]
+    }
+  ],
+  "seal": "60e33e04496ea775700964f941d917fd676b4575cab07028ca6140c2f0d6802d"
+}
