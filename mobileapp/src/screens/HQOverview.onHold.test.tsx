@@ -85,3 +85,71 @@ test('HCS-004 Mobile HQOverview and workspaceCounts separate active Following fr
 
   act(() => tree.unmount());
 });
+
+test('CHO-002 HQOverview and workspaceCounts classify external-held matter with working execution participant as ongoing', () => {
+  const data = demoHQWorkspace(false);
+  const activeWorkerMatter: HQMatter = {
+    id: 'ext-working-1',
+    title: 'gtmux P0-P2 release',
+    state: 'open',
+    updated_at: data.overview.generated_at - 30,
+    revision: 3,
+    participants: [
+      {
+        id: 'assoc-1',
+        conversation: {agent: 'agy', home_id: 'h1', session_id: 'sess-14', name: 'gtmux'},
+        role: 'execution',
+        from: data.overview.generated_at - 600,
+      },
+    ],
+    responsibility: {
+      hold: {kind: 'external', condition: 'Worker running; recheck at 21:30', next_check: data.overview.generated_at + 600},
+    },
+  };
+  const pausedMatter: HQMatter = {
+    id: 'paused-1',
+    title: 'User paused item',
+    state: 'open',
+    updated_at: data.overview.generated_at - 3600,
+    revision: 1,
+    participants: [
+      {
+        id: 'assoc-2',
+        conversation: {agent: 'agy', home_id: 'h1', session_id: 'sess-14', name: 'gtmux'},
+        role: 'execution',
+        from: data.overview.generated_at - 600,
+      },
+    ],
+    responsibility: {hold: {kind: 'paused', condition: 'Paused by user'}},
+  };
+  data.matters = [activeWorkerMatter, pausedMatter];
+  data.conversations = [
+    {agent: 'Antigravity', home_id: 'h1', session_id: 'sess-14', name: 'gtmux', status: 'working'},
+  ];
+  data.overview.needs_input = [];
+  data.overview.human_input = [];
+  data.overview.awaiting_hq = [];
+  data.overview.following = [{matter_id: 'ext-working-1'}];
+  data.overview.on_hold = [{matter_id: 'paused-1'}];
+  data.overview.recent = [];
+
+  const counts = workspaceCounts(data);
+  expect(counts.following).toBe(1);
+  expect(counts.onHold).toBe(1);
+  expect(matterStatus(activeWorkerMatter, false, data.conversations)).toBe('Following');
+  expect(matterStatus(activeWorkerMatter, true, data.conversations)).toBe('正在跟进');
+  expect(matterStatus(pausedMatter, false, data.conversations)).toBe('Paused');
+
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <HQOverview data={data} pal={paletteFor('dark')} zh={false} onMatter={jest.fn()} />,
+    );
+  });
+  const txt = textOf(tree);
+  expect(txt).toContain('gtmux P0-P2 release');
+  expect(txt).not.toContain('Waiting externally');
+  expect(txt).toContain('1 paused or externally waiting');
+  expect(txt).not.toContain('User paused item');
+  act(() => tree.unmount());
+});

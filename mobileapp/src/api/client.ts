@@ -105,6 +105,7 @@ export interface PaneCommand {
   requires_confirm?: boolean;
   interactive_tui?: boolean;
   source: 'builtin' | 'project' | 'user' | string;
+  arguments?: string;
 }
 
 export interface PaneSkill {

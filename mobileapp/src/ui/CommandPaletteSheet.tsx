@@ -31,6 +31,18 @@ function needsDescriptionToggle(text: string): boolean {
   return false;
 }
 
+const CUSTOM_SLASH_RE = /^(\/[A-Za-z0-9][A-Za-z0-9._:-]*)(?:\s+(.+))?$/;
+
+function parseCustomSlash(raw: string): {slash: string; args: string; full: string} | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || /[\r\n]/.test(trimmed)) return null;
+  const m = CUSTOM_SLASH_RE.exec(trimmed);
+  if (!m) return null;
+  const slash = m[1];
+  const args = (m[2] ?? '').trim();
+  return {slash, args, full: args ? `${slash} ${args}` : slash};
+}
+
 export function CommandPaletteSheet({
   visible,
   initialTab = 'commands',
@@ -72,14 +84,22 @@ export function CommandPaletteSheet({
   useModalEscape(visible, onClose);
 
   const q = query.trim().toLowerCase();
+  const customSlash = useMemo(() => {
+    const parsed = parseCustomSlash(query);
+    if (!parsed) return null;
+    const exactMatch = (catalog?.commands ?? []).some(
+      c => c.slash.toLowerCase() === parsed.full.toLowerCase(),
+    );
+    return exactMatch ? null : parsed;
+  }, [catalog, query]);
   const commands = useMemo(() => {
     const all = catalog?.commands ?? [];
     if (!q) return all;
-    return all.filter(c =>
-      `${c.slash} ${c.title} ${c.title_zh ?? ''} ${c.description} ${c.description_zh ?? ''}`
-        .toLowerCase()
-        .includes(q),
-    );
+    const token = q.split(/\s+/)[0];
+    return all.filter(c => {
+      const hay = `${c.slash} ${c.title} ${c.title_zh ?? ''} ${c.description} ${c.description_zh ?? ''}`.toLowerCase();
+      return hay.includes(q) || (token.startsWith('/') && c.slash.toLowerCase().includes(token));
+    });
   }, [catalog, q]);
 
   const skills = useMemo(() => {
@@ -187,12 +207,41 @@ export function CommandPaletteSheet({
             {loading && !catalog ? (
               <Text style={[styles.empty, {color: pal.fg3}]}>{zh ? '加载中…' : 'Loading…'}</Text>
             ) : tab === 'commands' ? (
-              commands.length === 0 ? (
+              commands.length === 0 && !customSlash ? (
                 <Text style={[styles.empty, {color: pal.fg3}]}>
-                  {zh ? '没有匹配的命令' : 'No matching commands'}
+                  {zh ? '没有匹配的命令（可输入 /命令 直接发送）' : 'No matching commands (type /command to run directly)'}
                 </Text>
               ) : (
-                commands.map(cmd => {
+                <>
+                  {customSlash && (
+                    <View style={[styles.item, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
+                      <TouchableOpacity
+                        testID="command-item-custom-run"
+                        onPress={() =>
+                          handlePressCommand({
+                            id: `custom.${customSlash.slash}`,
+                            kind: 'command',
+                            slash: customSlash.slash,
+                            arguments: customSlash.args || undefined,
+                            title: customSlash.full,
+                            description: zh ? '直接作为终端命令执行' : 'Run directly as a slash command',
+                            source: 'user',
+                          })
+                        }
+                        style={styles.itemBody}>
+                        <View style={styles.itemHead}>
+                          <Text style={[styles.slug, {color: pal.fg}]}>{customSlash.full}</Text>
+                          <Text style={[styles.badge, {color: pal.fg3, borderColor: pal.divider}]}>
+                            {zh ? '直接执行' : 'Run'}
+                          </Text>
+                        </View>
+                        <Text style={[styles.desc, {color: pal.fg3}]} numberOfLines={2}>
+                          {zh ? `直接发送「${customSlash.full}」到当前会话` : `Run "${customSlash.full}" in this session`}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                  {commands.map(cmd => {
                   const cmdKey = cmd.action || cmd.slash.replace(/^\//, '');
                   const desc = zh ? (cmd.description_zh || cmd.description) : cmd.description;
                   const expandable = needsDescriptionToggle(desc);
@@ -248,7 +297,8 @@ export function CommandPaletteSheet({
                       )}
                     </View>
                   );
-                })
+                  })}
+                </>
               )
             ) : skills.length === 0 ? (
               <Text style={[styles.empty, {color: pal.fg3}]}>

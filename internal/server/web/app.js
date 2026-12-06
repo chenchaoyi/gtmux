@@ -2616,14 +2616,16 @@
       if (!draft || draft.busy) return;
       var recipient = target, context = data, currentGeneration = generation, d = draft;
       var rawText = (ta.value || '').trim();
-      var args = rawText && rawText !== '/' && rawText !== '$' ? rawText : '';
+      var explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim() ? cmd.arguments.trim() : '';
+      var composerArgs = rawText && rawText !== '/' && rawText !== '$' ? rawText : '';
+      var args = explicitArgs || (cmd.input_hint ? composerArgs : '');
       d.busy = true; d.error = ''; d.info = ''; update();
       try {
         var r = await postCommand(recipient, {
           kind: cmd.kind || 'command',
           action: cmd.action || '',
           slash: cmd.slash || '',
-          arguments: cmd.input_hint ? args : '',
+          arguments: args,
           send_id: newSendId(),
         });
         if (!valid(context, currentGeneration)) return;
@@ -2636,7 +2638,7 @@
           return;
         }
         d.busy = false;
-        if (rawText === '/' || rawText === '$' || (cmd.input_hint && args)) {
+        if (rawText === '/' || rawText === '$' || (!explicitArgs && cmd.input_hint && composerArgs)) {
           d.text = ''; ta.value = ''; appliedText = ''; localVersion = -1;
         }
         d.info = T('Command sent: ', '已执行命令：') + (cmd.slash || cmd.action || '');
@@ -2716,13 +2718,39 @@
           list.appendChild(el('p', 'dialog-empty', T('Loading…', '加载中…')));
           return;
         }
-        var q = (search.value || '').trim().toLowerCase();
+        var rawQuery = (search.value || '').trim();
+        var q = rawQuery.toLowerCase();
         if (activeTab === 'commands') {
+          var token = q.split(/\s+/)[0];
           var cmds = (catalog.commands || []).filter(function (c) {
             if (!q) return true;
-            return (c.slash + ' ' + c.title + ' ' + (c.title_zh || '') + ' ' + c.description + ' ' + (c.description_zh || '')).toLowerCase().indexOf(q) !== -1;
+            var hay = (c.slash + ' ' + c.title + ' ' + (c.title_zh || '') + ' ' + c.description + ' ' + (c.description_zh || '')).toLowerCase();
+            return hay.indexOf(q) !== -1 || (token.charAt(0) === '/' && c.slash.toLowerCase().indexOf(token) !== -1);
           });
-          if (!cmds.length) { list.appendChild(el('p', 'dialog-empty', T('No matching commands', '没有匹配的命令'))); return; }
+          var customMatch = /^(\/[A-Za-z0-9][A-Za-z0-9._:-]*)(?:\s+(.+))?$/.exec(rawQuery);
+          var customSlash = null;
+          if (customMatch && !/[\r\n]/.test(rawQuery)) {
+            var cSlash = customMatch[1], cArgs = (customMatch[2] || '').trim(), cFull = cArgs ? (cSlash + ' ' + cArgs) : cSlash;
+            var exact = (catalog.commands || []).some(function (c) { return c.slash.toLowerCase() === cFull.toLowerCase(); });
+            if (!exact) customSlash = {slash: cSlash, arguments: cArgs, full: cFull};
+          }
+          if (!cmds.length && !customSlash) { list.appendChild(el('p', 'dialog-empty', T('No matching commands (type /command to run directly)', '没有匹配的命令（可输入 /命令 直接发送）'))); return; }
+          if (customSlash) {
+            var customCard = document.createElement('div'); customCard.className = 'cmd-palette-card';
+            var customItem = document.createElement('button'); customItem.type = 'button'; customItem.className = 'cmd-palette-item';
+            customItem.setAttribute('data-testid', 'cmd-item-custom-run');
+            var customHead = document.createElement('div'); customHead.className = 'cmd-palette-head';
+            customHead.appendChild(el('span', 'cmd-palette-slug', customSlash.full));
+            customHead.appendChild(el('span', 'cmd-palette-badge', T('Run', '直接执行')));
+            customItem.appendChild(customHead);
+            customItem.appendChild(el('div', 'cmd-palette-desc', T('Run "' + customSlash.full + '" in this session', '直接发送「' + customSlash.full + '」到当前会话')));
+            customItem.onclick = function () {
+              sheet.close();
+              executeStructuredCommand({kind: 'command', slash: customSlash.slash, arguments: customSlash.arguments});
+            };
+            customCard.appendChild(customItem);
+            list.appendChild(customCard);
+          }
           cmds.forEach(function (cmd) {
             var cmdKey = cmd.action || cmd.slash.replace(/^\//, '');
             var card = document.createElement('div'); card.className = 'cmd-palette-card';

@@ -210,7 +210,11 @@ func BuiltinCommands(agent string) []Command {
 		},
 	}
 
-	addTUI := func(slash, title, titleZh, desc, descZh string) {
+	addTUI := func(slash, title, titleZh, desc, descZh string, hints ...string) {
+		var hintEn, hintZh string
+		if len(hints) >= 2 {
+			hintEn, hintZh = hints[0], hints[1]
+		}
 		cmds = append(cmds, Command{
 			ID:             "tui." + strings.TrimPrefix(slash, "/"),
 			Kind:           "tui",
@@ -219,6 +223,8 @@ func BuiltinCommands(agent string) []Command {
 			TitleZh:        titleZh,
 			Description:    desc,
 			DescriptionZh:  descZh,
+			InputHint:      hintEn,
+			InputHintZh:    hintZh,
 			InteractiveTUI: true,
 			Source:         "builtin",
 		})
@@ -227,23 +233,44 @@ func BuiltinCommands(agent string) []Command {
 	switch a {
 	case "claude":
 		addTUI("/model", "Switch model", "切换模型", "Open Claude's model selector in the terminal", "在终端中打开 Claude 模型选择器")
+		addTUI("/rename", "Rename session", "重命名会话", "Rename the current Claude Code session", "重命名当前 Claude Code 会话", "New session name…", "输入新会话名称…")
+		addTUI("/resume", "Resume session", "恢复会话", "Pick a previous Claude Code session to resume", "选择并恢复历史 Claude Code 会话")
+		addTUI("/rewind", "Rewind turn", "回退对话", "Rewind conversation and/or code to an earlier checkpoint", "回退对话或代码到之前的检查点")
+		addTUI("/diff", "View diff", "查看变更", "Inspect pending workspace git changes", "查看当前工作区 git 变更")
 		addTUI("/permissions", "Permissions", "权限设置", "Inspect or adjust tool approval rules", "查看或调整工具授权规则")
 		addTUI("/status", "Session status", "会话状态", "Show current session and account status", "查看当前会话与账号状态")
 		addTUI("/plan", "Plan mode", "规划模式", "Toggle read-only planning mode before editing", "切换到只读规划模式")
+		addTUI("/cost", "Session cost", "会话消耗", "Show token usage and cost for this session", "查看当前会话的 token 与费用统计")
+		addTUI("/context", "Context usage", "上下文占用", "Inspect current context window breakdown", "查看当前上下文窗口占用明细")
 	case "codex":
 		addTUI("/model", "Switch model", "切换模型", "Open Codex's model and reasoning picker", "在终端中打开 Codex 模型与推理强度选择器")
+		addTUI("/rename", "Rename thread", "重命名会话", "Rename the current Codex thread", "重命名当前 Codex 会话", "New thread name…", "输入新会话名称…")
+		addTUI("/resume", "Resume thread", "恢复会话", "Pick a previous Codex thread to resume", "选择并恢复历史 Codex 会话")
+		addTUI("/diff", "View diff", "查看变更", "Inspect current workspace git diff", "查看当前工作区 git 变更")
+		addTUI("/review", "Review changes", "代码评审", "Run Codex's built-in code review", "执行 Codex 内置代码评审")
 		addTUI("/status", "Session status", "会话状态", "Show current Codex thread and limits status", "查看当前 Codex 线程与额度状态")
 		addTUI("/plan", "Plan mode", "规划模式", "Enter planning mode for structured steps", "进入规划模式拆解步骤")
 		addTUI("/approvals", "Approvals", "审批策略", "Adjust Codex command approval policy", "调整 Codex 命令审批策略")
 	case "agy":
+		addTUI("/model", "Switch model", "切换模型", "Switch the active Antigravity model", "切换当前 Antigravity 模型")
+		addTUI("/rename", "Rename conversation", "重命名对话", "Rename the current Antigravity conversation", "重命名当前 Antigravity 对话", "New conversation name…", "输入新对话名称…")
 		addTUI("/plan", "Plan mode", "规划模式", "Plan changes step-by-step before coding", "编码前分步规划方案")
 		addTUI("/goal", "Goal mode", "长任务模式", "Run a thorough goal-driven session", "开启目标驱动的长任务模式")
+		addTUI("/boost", "Boost mode", "深度模式", "Deep thinking, strategic planning, and rigorous verification", "开启深度思考、规划与严格校验模式")
+		addTUI("/grill-me", "Grill me", "交互式对齐", "Align on a plan through an interactive design interview", "通过交互式追问对齐方案与设计决策")
+		addTUI("/schedule", "Schedule task", "定时任务", "Set a recurring schedule or one-time timer", "配置定时循环任务或一次性提醒")
+		addTUI("/teamwork", "Teamwork", "多 Agent 协作", "Coordinate multiple autonomous agents on a large task", "启动多 Agent 协作处理复杂任务")
+		addTUI("/learn", "Learn rule", "沉淀规则", "Persist a correction or setup workflow for future tasks", "将纠错或复杂配置沉淀为长期行为")
+		addTUI("/browser", "Browser mode", "浏览器操作", "Browse, search, or interact with web applications", "使用浏览器访问、搜索或操作网页")
 		addTUI("/status", "Session status", "会话状态", "Show current Antigravity session status", "查看当前会话状态")
 	case "opencode":
 		addTUI("/models", "Switch model", "切换模型", "Open OpenCode model selector", "打开 OpenCode 模型选择器")
+		addTUI("/rename", "Rename session", "重命名会话", "Rename the current OpenCode session", "重命名当前 OpenCode 会话", "New session name…", "输入新会话名称…")
+		addTUI("/sessions", "Switch session", "切换会话", "List or switch OpenCode sessions", "查看或切换 OpenCode 会话")
 		addTUI("/status", "Session status", "会话状态", "Show current OpenCode session status", "查看当前 OpenCode 会话状态")
 	default:
 		addTUI("/model", "Switch model", "切换模型", "Open the agent's model selector", "打开模型选择器")
+		addTUI("/rename", "Rename session", "重命名会话", "Rename the current agent session", "重命名当前会话", "New session name…", "输入新会话名称…")
 		addTUI("/status", "Session status", "会话状态", "Show current agent session status", "查看当前会话状态")
 	}
 

@@ -214,3 +214,32 @@ func TestDiscoverPreservesFullCJKAndMultilineDescriptions(t *testing.T) {
 		t.Errorf("custom command long CJK description lost: %+v", gotCmd)
 	}
 }
+
+func TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins(t *testing.T) {
+	cases := []struct {
+		agent string
+		want  []string
+	}{
+		{"claude", []string{"/clear", "/compact", "/exit", "/model", "/rename", "/resume", "/rewind", "/diff", "/permissions", "/status", "/plan", "/cost", "/context"}},
+		{"codex", []string{"/new", "/compact", "/exit", "/model", "/rename", "/resume", "/diff", "/review", "/status", "/plan", "/approvals"}},
+		{"agy", []string{"/clear", "/compact", "/exit", "/model", "/rename", "/plan", "/goal", "/boost", "/grill-me", "/schedule", "/teamwork", "/learn", "/browser", "/status"}},
+		{"opencode", []string{"/new", "/compact", "/exit", "/models", "/rename", "/sessions", "/status"}},
+	}
+	for _, tc := range cases {
+		cmds := BuiltinCommands(tc.agent)
+		bySlash := map[string]Command{}
+		for _, c := range cmds {
+			bySlash[c.Slash] = c
+		}
+		for _, slash := range tc.want {
+			c, ok := bySlash[slash]
+			if !ok {
+				t.Errorf("agent %q missing built-in command %q", tc.agent, slash)
+				continue
+			}
+			if slash == "/rename" && (c.InputHint == "" || c.InputHintZh == "") {
+				t.Errorf("agent %q /rename missing localized input hint: %+v", tc.agent, c)
+			}
+		}
+	}
+}

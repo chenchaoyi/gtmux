@@ -16,11 +16,45 @@
     return zh ? cn : en;
   }
 
-  function isHeldMatter(matter) {
-    return !!(matter && matter.state === 'open' && matter.responsibility && matter.responsibility.hold);
+  function normAgentKey(value) {
+    var s = String(value || '').trim().toLowerCase();
+    if (s === 'agy' || s === 'antigravity') return 'agy';
+    if (s === 'claude' || s === 'claude code') return 'claude';
+    if (s === 'dsh' || s === 'deepseek harness') return 'dsh';
+    return s;
   }
 
-  function matterStatusLabel(matter, zh) {
+  function hasActiveExecution(matter, conversations) {
+    if (!matter || !Array.isArray(matter.participants) || !Array.isArray(conversations) || !conversations.length) {
+      return false;
+    }
+    return matter.participants.some(function (p) {
+      if (!p || p.until || p.removed_at || p.role === 'reference') return false;
+      var c = p.conversation;
+      if (!c || !c.session_id) return false;
+      return conversations.some(function (live) {
+        return (
+          live &&
+          (live.status === 'working' || live.status === 'waiting') &&
+          live.session_id === c.session_id &&
+          normAgentKey(live.agent) === normAgentKey(c.agent) &&
+          (!c.home_id || !live.home_id || live.home_id === c.home_id)
+        );
+      });
+    });
+  }
+
+  function isHeldMatter(matter, conversations) {
+    if (!matter || matter.state !== 'open' || !matter.responsibility || !matter.responsibility.hold) {
+      return false;
+    }
+    if (matter.responsibility.hold.kind === 'external' && hasActiveExecution(matter, conversations)) {
+      return false;
+    }
+    return true;
+  }
+
+  function matterStatusLabel(matter, zh, conversations) {
     if (!matter) return '';
     if (matter.state === 'needs-input') {
       if (!matter.user_input) return t(zh, 'HQ needs to clarify', '待 HQ 明确问题');
@@ -35,6 +69,7 @@
       if (hold) {
         if (hold.kind === 'paused') return t(zh, 'Paused', '已暂缓');
         if (hold.kind === 'refused') return t(zh, 'On hold', '已暂停');
+        if (hasActiveExecution(matter, conversations)) return t(zh, 'Following', '跟进中');
         return t(zh, 'Waiting externally', '等待外部');
       }
       return t(zh, 'Following', '跟进中');
@@ -229,9 +264,10 @@
       { key: 'on-hold', label: t(zh, 'On hold', '等待与暂缓'), collapsible: true, items: [] },
       { key: 'ended', label: t(zh, 'Recently ended', '最近结束'), collapsible: false, items: [] },
     ];
+    var conversations = workspace && Array.isArray(workspace.conversations) ? workspace.conversations : [];
     matters.forEach(function (m) {
       if (m.state === 'needs-input' && m.user_input && !m.user_input.answer_id) groups[0].items.push(m);
-      else if (isHeldMatter(m)) groups[2].items.push(m);
+      else if (isHeldMatter(m, conversations)) groups[2].items.push(m);
       else if (m.state === 'open' || m.state === 'needs-input') groups[1].items.push(m);
       else groups[3].items.push(m);
     });
@@ -251,7 +287,7 @@
         btn.type = 'button';
         btn.setAttribute('data-matter-id', m.id);
         btn.appendChild(makeEl(doc, 'span', 'hq-matter-row-title', m.title));
-        btn.appendChild(makeEl(doc, 'span', 'hq-matter-row-meta', matterStatusLabel(m, zh)));
+        btn.appendChild(makeEl(doc, 'span', 'hq-matter-row-meta', matterStatusLabel(m, zh, conversations)));
         btn.onclick = function () {
           if (opts && typeof opts.onSelect === 'function') opts.onSelect(m.id);
         };

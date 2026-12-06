@@ -2518,7 +2518,8 @@
       "SSD-004",
       "SSP-002",
       "SSP2-002",
-      "USU-003"
+      "USU-003",
+      "CHO-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2555,7 +2556,8 @@
       "SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>",
       "SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote",
       "SSP2-002 Web server switcher displays cross-server waiting badge and Settings supports inline remote rename",
-      "USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-reconciles unconfirmed sends"
+      "USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-reconciles unconfirmed sends",
+      "CHO-001 Web command palette runs typed custom /command [args] directly"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -7522,13 +7524,15 @@
   "internal/server/web/hq-matter.test.cjs": {
     "cases": [
       "HITL-007",
-      "HCS-005"
+      "HCS-005",
+      "CHO-002"
     ],
     "selectors": [
       "HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH",
       "HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",
       "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable",
-      "HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels"
+      "HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels",
+      "CHO-002 Web hq-matter classifies external-held open matter with active execution participant as Following"
     ]
   },
   "mobileapp/src/ui/DiffModal.polish.test.tsx": {
@@ -7597,18 +7601,22 @@
   },
   "internal/hqworkspace/hold_closure_audit_test.go": {
     "cases": [
-      "HCS-001"
+      "HCS-001",
+      "CHO-002"
     ],
     "selectors": [
-      "TestHCS001_ExternalHoldTrackingClosureAuditAndOverviewOnHoldSplit"
+      "TestHCS001_ExternalHoldTrackingClosureAuditAndOverviewOnHoldSplit",
+      "TestCHO002ExternalHoldWithActiveExecutionClassifiesAsFollowing"
     ]
   },
   "internal/hq/playbook_closure_discipline_test.go": {
     "cases": [
-      "HCS-002"
+      "HCS-002",
+      "CHO-002"
     ],
     "selectors": [
-      "TestHCS002_HQPlaybookTeachesClosureDisciplineAndExternalHoldCap"
+      "TestHCS002_HQPlaybookTeachesClosureDisciplineAndExternalHoldCap",
+      "TestCHO002PlaybookTeachesActiveWorkerUnheldOpenInsteadOfExternalHold"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQOnHoldGroupingTests.swift": {
@@ -7621,10 +7629,12 @@
   },
   "mobileapp/src/screens/HQOverview.onHold.test.tsx": {
     "cases": [
-      "HCS-004"
+      "HCS-004",
+      "CHO-002"
     ],
     "selectors": [
-      "HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold"
+      "HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold",
+      "CHO-002 HQOverview and workspaceCounts classify external-held matter with working execution participant as ongoing"
     ]
   },
   "internal/transcript/agy_full_test.go": {
@@ -8812,12 +8822,14 @@
     "cases": [
       "PCS-001",
       "PCS-002",
-      "SDF-001"
+      "SDF-001",
+      "CHO-001"
     ],
     "selectors": [
       "TestDiscoverBuiltinsCustomCommandsAndSkills",
       "TestComposeSkillInvocationAndSlashClassification",
-      "TestDiscoverPreservesFullCJKAndMultilineDescriptions"
+      "TestDiscoverPreservesFullCJKAndMultilineDescriptions",
+      "TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins"
     ]
   },
   "internal/server/commands_test.go": {
@@ -9011,6 +9023,14 @@
       "USU-002 %s silently confirms when sendStatus reports confirmed after in_flight",
       "USU-002 %s auto-dismisses unconfirmed bar once transcript records the prompt and Dismiss does not refill composer",
       "USU-002 DetailView auto-dismisses unconfirmed bar when live terminal capture shows submitted output"
+    ]
+  },
+  "mobileapp/src/ui/CommandPaletteSheet.test.tsx": {
+    "cases": [
+      "CHO-001"
+    ],
+    "selectors": [
+      "CHO-001 CommandPaletteSheet offers direct Run for custom /command [args]"
     ]
   }
 }
