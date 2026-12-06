@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.241',
+    en: [
+      '- Full skill & custom command descriptions: fixed 180-byte UTF-8 truncation that chopped Chinese/English `SKILL.md` descriptions mid-sentence and hid trailing trigger keywords from search; plain indented multi-line YAML descriptions are now preserved cleanly.',
+      '- Inline expand/collapse in Mobile, iPad & Web palettes: long skill and command descriptions default to a crisp 3-line preview with a dedicated **Show more ▾ / Show less ▴** toggle that expands the complete description in place without selecting the item or closing the sheet, plus taller scrollable sheet height on Mobile/iPad.',
+    ],
+    zh: [
+      '- 完整保留技能与自定义命令说明：修复原先按 180 字节 UTF-8 截断导致中文 `SKILL.md` 描述约 60 字就被腰斩、尾部触发词无法被搜索的问题，改按 Unicode 字符数完整保留（并支持普通缩进多行 YAML 续行）。',
+      '- 移动端、iPad 与 Web 面板支持原地展开：长说明默认展示 3 行预览并在卡片底部提供独立的 **「展开全部 ▾ / 收起 ▴」** 按钮，可原地查看完整描述而不误选或关闭面板，同时增大了移动端面板可用滚动高度。',
+    ],
+  },
+  {
     version: '1.0.240',
     en: [
       '- Commands & Skills palette across Mobile, iPad, and Web: tap `/` (or type `/` / `$`) in Chat or Terminal to browse per-pane built-in controls (`/clear`, `/compact`, confirmed `/exit`), custom commands, and project/user `SKILL.md` skills; attach multiple skills as removable chips above the composer; slash commands now route as interactive keystrokes instead of plain chat prompts.',
