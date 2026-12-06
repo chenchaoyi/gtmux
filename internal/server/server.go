@@ -341,6 +341,7 @@ type Server struct {
 	keyInputs        keyInputs
 	preview          *previewStore
 	previewTransport *http.Transport
+	remoteRoutes     remoteRouteCache
 	listenPort       atomic.Int32
 }
 

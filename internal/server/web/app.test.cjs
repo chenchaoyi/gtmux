@@ -136,6 +136,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       setupPin, agePin: () => { pinFetchedAt = 0; }, renderReply, approvalCard, pollOptions,
       setOpts: o => { lastOpts = o; },
       fetchRemotes, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
+      wbKey, composeNamespace, serverLabel, updateIdentity, renderSettingsRemotes, setShareOwner: () => { SHARE.known = true; SHARE.all = true; },
       setPaneShown: () => { document.getElementById('pane').hidden = false; document.getElementById('chat').hidden = true; }};
     globalThis.__written = [];
     writePane = function (t) { globalThis.__written.push(t); };
@@ -2486,6 +2487,7 @@ test('PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabiliz
 
 test('SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>', async () => {
   const h = harness({}, 'en-US');
+  h.context.location.hostname = '127.0.0.1';
   h.api.setToken('owner-tok');
   let remotesReply = {local: {name: 'MyMac', host: 'MyMac'}, remotes: []};
   const seenUrls = [];
@@ -2565,4 +2567,51 @@ test('WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects 
   h.api.fetchShare();
   await flush();
   assert.ok(h.node('settings-conn-summary').textContent.includes('Owner access'), 'expected Owner access in Settings summary, got: ' + h.node('settings-conn-summary').textContent);
+});
+
+test('SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote', async () => {
+  let remotesList = [{id: 'bwh', name: 'bwh-us-west', url: 'https://bwh.example'}];
+  const h = harness({}, 'en-US');
+  h.context.location.hostname = '127.0.0.1';
+  h.api.setToken('owner-tok');
+  h.api.setShareOwner();
+  h.context.fetch = async (url, opts) => {
+    const u = String(url);
+    if (opts && opts.method === 'DELETE' && u.includes('/api/remotes?id=bwh')) {
+      remotesList = [];
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({ok: true}), text: async () => ''};
+    }
+    if (u.includes('/api/remotes')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({local: {name: 'MyMac'}, remotes: remotesList}), text: async () => ''};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ([]), text: async () => ''};
+  };
+
+  await h.api.fetchRemotes(false);
+  const localWbKey = h.api.wbKey();
+  const localComposeNs = h.api.composeNamespace();
+  h.api.updateIdentity();
+  assert.equal(localWbKey, 'gtmux.board');
+  assert.equal(h.api.serverLabel(), '127.0.0.1');
+
+  // Switch to remote bwh: storage keys isolate, identity/conn badges update.
+  h.api.switchServer('bwh');
+  assert.equal(h.api.wbKey(), 'gtmux.board:bwh');
+  assert.ok(h.api.composeNamespace().endsWith(':srv:bwh'), 'compose namespace must be scoped to active remote');
+  assert.notEqual(h.api.composeNamespace(), localComposeNs);
+  assert.equal(h.api.serverLabel(), 'bwh-us-west');
+  assert.equal(h.node('identity').textContent, 'remote workspace');
+  assert.equal(h.node('wb-identity').textContent, 'remote workspace');
+
+  // Removing the active remote from Settings cleanly switches back to Local.
+  const rows = h.node('settings-remotes-list').children;
+  assert.equal(rows.length, 1);
+  const rmBtn = rows[0].children.find(c => c.getAttribute && c.getAttribute('data-testid') === 'settings-remote-remove-bwh');
+  assert.ok(rmBtn, 'expected remove button for bwh');
+  rmBtn.onclick();
+  await flush();
+  await flush();
+  assert.equal(h.api.activeRemoteID(), '');
+  assert.equal(h.api.wbKey(), 'gtmux.board');
+  assert.equal(h.node('identity').textContent, 'local workspace');
 });

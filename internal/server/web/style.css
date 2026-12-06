@@ -1372,6 +1372,8 @@ button.trace-turn { margin: 5px 0; padding: 10px 12px; border: 1px solid var(--d
   #bar:has(#back:not([hidden])) #conn::before { content: "●"; font-size: 12px; }
   #bar:has(#back:not([hidden])) #gear { grid-column: 4; grid-row: 1 / 3; min-width: 40px; min-height: 44px; margin: 0; }
   #bar:has(#back:not([hidden])) #identity { display: none; }
+  #bar:has(#back:not([hidden])) #server-switcher:not(.is-remote) { display: none; }
+  #bar:has(#back:not([hidden])) #server-switcher.is-remote { grid-column: 1 / -1; grid-row: 6; justify-self: start; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #bar:has(#back:not([hidden])) #mode { grid-column: 1 / -1; grid-row: 3; justify-self: stretch; margin-top: 6px; display: flex; }
   #bar:has(#back:not([hidden])) #mode button { flex: 1; min-height: 44px; }
   #bar:has(#back:not([hidden])) #cap { grid-column: 1 / -1; grid-row: 4; justify-self: start; margin-top: 4px; }
@@ -2464,9 +2466,18 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
 }
 .server-switcher[hidden] { display: none; }
 .server-switcher.is-remote { border-color: var(--cyan, #06b6d4); }
+@media (max-width: 540px) {
+  #bar:not(:has(#back:not([hidden]))):has(#server-switcher:not([hidden])) .bar-inner { gap: 6px; padding: 10px 12px; }
+  #bar:not(:has(#back:not([hidden]))):has(#server-switcher:not([hidden])) #identity { display: none; }
+  #bar:not(:has(#back:not([hidden]))):has(#server-switcher:not([hidden])) .conn { max-width: 84px; }
+}
 .server-switch-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .server-switch-item {
   width: 100%;
