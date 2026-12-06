@@ -1,0 +1,46 @@
+{
+  "id": "skill-description-full-display",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve rune-based full skill/command description parsing in Go core and in-place expand/collapse controls on Mobile and Web palettes",
+    "notes": "Fixes CJK skill descriptions being prematurely truncated at 180 UTF-8 bytes (~60 Chinese characters) and adds non-selecting expand/collapse controls so users can inspect full skill descriptions before attaching."
+  },
+  "cases": [
+    {
+      "id": "SDF-001",
+      "layer": "L1",
+      "description": "Discover preserves full long CJK and multi-line SKILL.md and custom command descriptions using rune bounds instead of 180-byte truncation",
+      "setup": "Isolated temp HOME and cwd containing a SKILL.md with a >300-rune (~900-byte) Chinese+English description including trailing trigger keywords, a plain indented multi-line YAML description, and a custom command with a >200-rune CJK description.",
+      "action": "Call panecommands.Discover on the temp cwd.",
+      "expected": "Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary.",
+      "planned_files": [
+        "internal/panecommands/panecommands_test.go"
+      ]
+    },
+    {
+      "id": "SDF-002",
+      "layer": "L1",
+      "description": "Mobile CommandPaletteSheet expands and collapses long skill descriptions in place without selecting the skill or closing the palette",
+      "setup": "React Native test render of Composer opening CommandPaletteSheet with a skill whose description exceeds the collapsed preview threshold.",
+      "action": "Press the expand toggle button (skill-expand-<slug>) on the skill card, inspect numberOfLines and full description text, then press collapse and verify tapping skill-item-<slug> still selects the skill.",
+      "expected": "Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.commands.test.tsx"
+      ]
+    },
+    {
+      "id": "SDF-003",
+      "layer": "L1",
+      "description": "Web Commands & Skills palette toggles full expansion of long skill descriptions in place without selecting or closing the dialog",
+      "setup": "Web app test harness with mocked /api/pane/commands returning a skill with a long description (>120 chars).",
+      "action": "Open Skills tab, click the expand button (skill-expand-<slug>), verify clamped class is removed and palette stays open without attaching chip, then click again to collapse and click skill-item-<slug> to attach.",
+      "expected": "Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "9bf06fbb8eb118d03174a9c23e63a5bb2bf46067ec66bc748d9badf37730bcf3"
+}
