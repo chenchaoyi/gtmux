@@ -49,6 +49,7 @@ struct MenuView: View {
     @State private var searchText = ""
     @State private var selected = 0
     @State private var expanded: String? // paneID of the waiting row showing 1/2/3
+    @State private var copiedRemotePane: String? = nil
     @State private var contentHeight: CGFloat = 0 // measured height of the agent list (see listHeight)
     @State private var chromeHeight: CGFloat = 0 // measured height of everything that is NOT the list
     @FocusState private var rootFocused: Bool
@@ -142,6 +143,11 @@ struct MenuView: View {
                 remoteServers.refreshList(probe: true)
             }
         }
+        .onChange(of: remoteServers.selectedID) { _, _ in
+            selected = 0
+            expanded = nil
+            copiedRemotePane = nil
+        }
         .onAppear {
             remoteServers.refreshList(probe: false)
         }
@@ -175,6 +181,7 @@ struct MenuView: View {
                 if !searchActive { toggleSearch() } else { searchFocused = true }
                 return .handled
             }
+            guard !remoteServers.isViewingRemote else { return .ignored }
             guard let n = Int(press.characters), (1...9).contains(n),
                   let pane = expanded, let a = flat.first(where: { $0.paneID == pane })
             else { return .ignored }
@@ -330,14 +337,19 @@ struct MenuView: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder private func remoteContent(_ p: Theme.Palette) -> some View {
-        let filtered = remoteServers.remoteAgents.filter { a in
+    private var filteredRemoteAgents: [Agent] {
+        remoteServers.remoteAgents.filter { a in
             if query.isEmpty { return true }
             let q = query.lowercased()
             return a.primary.lowercased().contains(q)
                 || a.agent.lowercased().contains(q)
+                || a.session.lowercased().contains(q)
                 || a.paneID.lowercased().contains(q)
         }
+    }
+
+    @ViewBuilder private func remoteContent(_ p: Theme.Palette) -> some View {
+        let filtered = filteredRemoteAgents
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
@@ -383,7 +395,9 @@ struct MenuView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 16)
                 } else {
-                    ForEach(filtered, id: \.paneID) { agent in
+                    ForEach(Array(filtered.enumerated()), id: \.element.id) { idx, agent in
+                        let isSelected = idx == selected
+                        let isCopied = copiedRemotePane == agent.paneID && !agent.paneID.isEmpty
                         HStack(spacing: 8) {
                             Circle().fill(agent.state.color).frame(width: 7, height: 7)
                             VStack(alignment: .leading, spacing: 2) {
@@ -391,28 +405,43 @@ struct MenuView: View {
                                     .font(.system(size: 12.5, weight: .medium))
                                     .foregroundStyle(p.fg)
                                     .lineLimit(1)
-                                Text("\(agent.agent) · \(agent.paneID)")
+                                let meta = [agent.agent, agent.session, agent.paneID].filter { !$0.isEmpty }.joined(separator: " · ")
+                                Text(meta)
                                     .font(.system(size: 10.5))
                                     .foregroundStyle(p.fg3)
                                     .lineLimit(1)
                             }
                             Spacer()
-                            Button {
-                                remoteServers.copyAttachCommand(paneID: agent.paneID)
-                            } label: {
-                                Image(systemName: "terminal")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(p.fg2)
-                                    .frame(width: 24, height: 22)
+                            if !agent.paneID.isEmpty {
+                                Button {
+                                    remoteServers.copyAttachCommand(paneID: agent.paneID)
+                                    copiedRemotePane = agent.paneID
+                                    let pid = agent.paneID
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                        if copiedRemotePane == pid { copiedRemotePane = nil }
+                                    }
+                                } label: {
+                                    Image(systemName: isCopied ? "checkmark" : "terminal")
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(isCopied ? Theme.Status.idle : p.fg2)
+                                        .frame(width: 24, height: 22)
+                                }
+                                .buttonStyle(.plain)
+                                .help(isCopied
+                                      ? l10n.tr("Copied gtmux attach command", "已复制 gtmux attach 命令")
+                                      : l10n.tr("Copy gtmux attach command", "复制 gtmux attach 终端命令"))
                             }
-                            .buttonStyle(.plain)
-                            .help(l10n.tr("Copy gtmux attach command", "复制 gtmux attach 终端命令"))
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(isSelected ? p.rowSelected : Color.clear))
+                        .modifier(MenuHoverChrome(hoverFill: p.rowSelected))
+                        .padding(.horizontal, 4)
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            remoteServers.openInWeb(paneID: agent.paneID)
+                            selected = idx
+                            remoteServers.openInWeb(paneID: agent.paneID.isEmpty ? nil : agent.paneID)
                             onClose()
                         }
                     }
@@ -431,6 +460,28 @@ struct MenuView: View {
     }
 
     var summaryText: String {
+        if remoteServers.isViewingRemote {
+            if remoteServers.remoteLoading && remoteServers.remoteAgents.isEmpty {
+                return l10n.tr("Remote · loading…", "远端 · 加载中…")
+            }
+            if remoteServers.remoteError != nil && remoteServers.remoteAgents.isEmpty {
+                return l10n.tr("Remote · unreachable", "远端 · 无法连接")
+            }
+            let rAgents = remoteServers.remoteAgents
+            if rAgents.isEmpty {
+                return l10n.tr("Remote · no agents", "远端 · 没有 agent")
+            }
+            let waiting = rAgents.filter { $0.state == .waiting }.count
+            let errored = rAgents.filter { $0.state == .idle && $0.errored }.count
+            let working = rAgents.filter { $0.state == .working }.count
+            let idle = rAgents.filter { $0.state.section == .idle && !$0.errored }.count
+            var rParts: [String] = []
+            if waiting > 0 { rParts.append(l10n.tr("\(waiting) awaiting input", "\(waiting) 待输入")) }
+            if errored > 0 { rParts.append(l10n.tr("\(errored) errored", "\(errored) 出错")) }
+            if working > 0 { rParts.append(l10n.tr("\(working) working", "\(working) 运行中")) }
+            if idle > 0 || rParts.isEmpty { rParts.append(l10n.tr("\(idle) idle", "\(idle) 空闲")) }
+            return rParts.joined(separator: " · ")
+        }
         let n = store.total
         if n == 0 {
             return store.agents.isEmpty ? l10n.tr("no agents", "没有 agent")
@@ -1156,6 +1207,12 @@ struct MenuView: View {
     // MARK: keyboard
 
     private func move(_ delta: Int) {
+        if remoteServers.isViewingRemote {
+            let count = filteredRemoteAgents.count
+            guard count > 0 else { return }
+            selected = max(0, min(count - 1, selected + delta))
+            return
+        }
         guard !flat.isEmpty else { return }
         expanded = nil // arrowing away closes any open reply
         selected = max(0, min(flat.count - 1, selected + delta))
@@ -1164,6 +1221,7 @@ struct MenuView: View {
     /// Expand the selected row's in-place 1/2/3 reply — only for waiting (A1 /
     /// cardinal rule: working never offers a reply). Returns false otherwise.
     private func expandSelectedWaiting() -> Bool {
+        if remoteServers.isViewingRemote { return false }
         guard selected >= 0, selected < flat.count, flat[selected].state == .waiting else { return false }
         expanded = flat[selected].paneID
         return true
@@ -1173,6 +1231,14 @@ struct MenuView: View {
         expanded = (expanded == agent.paneID) ? nil : agent.paneID
     }
     private func jumpSelected() {
+        if remoteServers.isViewingRemote {
+            let rows = filteredRemoteAgents
+            guard selected >= 0, selected < rows.count else { return }
+            let pane = rows[selected].paneID
+            remoteServers.openInWeb(paneID: pane.isEmpty ? nil : pane)
+            onClose()
+            return
+        }
         guard selected >= 0, selected < flat.count else { return }
         onJump(flat[selected])
     }

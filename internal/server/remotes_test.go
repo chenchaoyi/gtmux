@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/chenchaoyi/gtmux/internal/connect"
 )
 
 // TestRemotesCRUDAndOwnerProxy verifies SSD-002: owner-only /api/remotes CRUD
@@ -163,5 +165,86 @@ func TestRemotesCRUDAndOwnerProxy(t *testing.T) {
 	}
 	if rr := doReq(http.MethodDelete, "/api/remotes?id=bwh", "local-owner-tok", nil); rr.Code != http.StatusOK {
 		t.Fatalf("DELETE /api/remotes = %d (%s)", rr.Code, rr.Body.String())
+	}
+}
+
+func TestRemoteProxyFailoverAndUpstream401Isolation(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+
+	// Dead primary URL (closed test server).
+	deadSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	deadURL := deadSrv.URL
+	deadSrv.Close()
+
+	// Healthy alternate URL.
+	altTok := "alt-remote-secret-token"
+	altSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+altTok {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		writeJSON(w, http.StatusOK, []map[string]any{
+			{"pane_id": "%9", "agent": "Claude", "status": "working"},
+		})
+	}))
+	defer altSrv.Close()
+
+	// Revoked remote returning 401.
+	revokedSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "revoked"})
+	}))
+	defer revokedSrv.Close()
+
+	entryFailover, err := connect.SaveRemote(deadURL, altTok, "alt-host", []string{altSrv.URL})
+	if err != nil {
+		t.Fatalf("SaveRemote failover: %v", err)
+	}
+	entryRevoked, err := connect.SaveRemote(revokedSrv.URL, "stale-tok", "revoked-host", nil)
+	if err != nil {
+		t.Fatalf("SaveRemote revoked: %v", err)
+	}
+
+	local := New(Config{Token: "local-owner-tok", ServerName: "MyMac"}, Deps{})
+	h := local.Handler()
+	doReq := func(method, path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, nil)
+		req.Header.Set("Authorization", "Bearer local-owner-tok")
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		return rr
+	}
+
+	// 1. Proxy fails over from dead primary URL to healthy alt URL.
+	proxyRR := doReq(http.MethodGet, "/api/remote/"+entryFailover.ID+"/api/agents")
+	if proxyRR.Code != http.StatusOK || !strings.Contains(proxyRR.Body.String(), "%9") {
+		t.Fatalf("failover proxy = %d (%s), want 200 with %%9", proxyRR.Code, proxyRR.Body.String())
+	}
+
+	// 2. Probe also fails over to alt URL and reports online=true.
+	probeRR := doReq(http.MethodGet, "/api/remotes?probe=1")
+	if probeRR.Code != http.StatusOK {
+		t.Fatalf("probe = %d (%s)", probeRR.Code, probeRR.Body.String())
+	}
+	var listResp remotesListResponse
+	if err := json.Unmarshal(probeRR.Body.Bytes(), &listResp); err != nil {
+		t.Fatalf("decode probe: %v", err)
+	}
+	var sawAltOnline bool
+	for _, r := range listResp.Remotes {
+		if r.ID == entryFailover.ID && r.Online && r.Working == 1 {
+			sawAltOnline = true
+		}
+	}
+	if !sawAltOnline {
+		t.Fatalf("expected failover remote online via alt URL, got %+v", listResp.Remotes)
+	}
+
+	// 3. Upstream 401 is translated to 502 so local browser never clears its owner token.
+	revokedRR := doReq(http.MethodGet, "/api/remote/"+entryRevoked.ID+"/api/agents")
+	if revokedRR.Code != http.StatusBadGateway {
+		t.Fatalf("upstream 401 proxy status = %d (%s), want 502", revokedRR.Code, revokedRR.Body.String())
+	}
+	if !strings.Contains(revokedRR.Body.String(), `"remote_auth_error":true`) {
+		t.Fatalf("upstream 401 body = %s, want remote_auth_error marker", revokedRR.Body.String())
 	}
 }

@@ -157,17 +157,20 @@
   function switchServer(remoteId) {
     var next = remoteId ? String(remoteId) : '';
     if (next && !REMOTES.some(function (r) { return r.id === next; })) next = '';
+    if (typeof cancelReads === 'function') cancelReads();
+    viewEpoch++;
+    if (typeof WB !== 'undefined' && WB && Array.isArray(WB.tiles)) {
+      WB.tiles.slice().forEach(function (t) { if (typeof removeTile === 'function') removeTile(t, true); });
+      WB.agents = [];
+    }
     ACTIVE_REMOTE_ID = next;
     syncServerQueryParam();
-    curPane = ''; curAgent = null; lastAgents = null; lastSig = ''; chatSig = ''; panesSig = '';
-    if (typeof WB !== 'undefined' && WB) {
-      if (Array.isArray(WB.tiles)) {
-        WB.tiles.slice().forEach(function (t) { if (typeof removeTile === 'function') removeTile(t); });
-      }
-      WB.agents = null;
-    }
+    curPane = ''; curAgent = null; lastAgents = []; lastSig = ''; chatSig = ''; panesSig = '';
+    composeCache = null;
+    if (typeof wbLoad === 'function') wbLoad();
     renderServerSwitcher();
     renderSettingsRemotes();
+    if (typeof updateIdentity === 'function') updateIdentity();
     if (typeof syncSettings === 'function') syncSettings();
     fetchTheme();
     fetchShare();
@@ -294,10 +297,12 @@
       var rm = el('button', 'dialog-secondary', T('Remove', '移除'));
       rm.type = 'button'; rm.setAttribute('data-testid', 'settings-remote-remove-' + r.id);
       rm.onclick = function () {
+        var wasActive = ACTIVE_REMOTE_ID === r.id;
         api('/api/remotes?id=' + encodeURIComponent(r.id), {method: 'DELETE'}).then(function (resp) {
           if (!resp || !resp.ok) return;
-          if (ACTIVE_REMOTE_ID === r.id) ACTIVE_REMOTE_ID = '';
-          fetchRemotes(false);
+          fetchRemotes(false).then(function () {
+            if (wasActive) switchServer('');
+          });
         });
       };
       row.appendChild(sw); row.appendChild(rm);
@@ -599,6 +604,15 @@
   // connected green / reconnecting amber (first failure) / offline red (persistent). Both the radar/pane bar
   // (#conn) and the workbench bar (#wb-conn) render the same shared state.
   function serverLabel() {
+    var r = activeRemoteEntry();
+    if (r) {
+      if (r.name) return r.name;
+      try {
+        var rh = new URL(r.url).hostname;
+        if (rh) return rh;
+      } catch (e) {}
+      return r.id;
+    }
     var h = location.hostname || 'server';
     if (h === 'localhost' || /^[0-9.]+$/.test(h) || h.indexOf(':') !== -1) return h; // IP / localhost as-is
     return h.split('.')[0]; // gtmux-qclyu2s2.ccy.dev → gtmux-qclyu2s2
@@ -1026,7 +1040,15 @@
         if (!current()) return null;
         if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('agents'); rememberServerClock(r); return r.json();
-      }).then(function (agents) { if (!agents || !current(true)) return; setConn(true); lastAgents = agents; renderRadar(agents); fetchShare(); })
+      }).then(function (agents) {
+        if (!agents || !current(true)) return;
+        setConn(true); lastAgents = agents; renderRadar(agents); fetchShare();
+        if (PENDING_REMOTE_PANE) {
+          var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
+          var matched = agents.find(function (a) { return a.pane_id === targetPane; });
+          openAgent(matched || {pane_id: targetPane, name: targetPane});
+        }
+      })
         .catch(function () { if (current()) setConn(false); });
     }, 15000, function () { setConn(false); });
   }
@@ -1819,7 +1841,7 @@
       el.hidden = !SHARE.known;
       if (!SHARE.known) return;
       el.classList.toggle('id-owner', !!SHARE.all);
-      el.textContent = SHARE.all ? ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? T('local workspace', '本机工作台') : T('full access · ', '全权 · ') + (location.hostname || 'local')) : T('shared view · guest', '协作视图 · 访客');
+      el.textContent = SHARE.all ? (ACTIVE_REMOTE_ID ? T('remote workspace', '远端工作台') : ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? T('local workspace', '本机工作台') : T('full access · ', '全权 · ') + (location.hostname || 'local'))) : T('shared view · guest', '协作视图 · 访客');
     });
   }
 
@@ -2014,7 +2036,7 @@
   function composeNamespace() {
     var one = 2166136261, two = 5381, value = token || 'anonymous';
     for (var i = 0; i < value.length; i++) { one = Math.imul(one ^ value.charCodeAt(i), 16777619); two = Math.imul(two, 33) ^ value.charCodeAt(i); }
-    return 'gtmux.compose:' + BASE + ':' + (one >>> 0).toString(36) + (two >>> 0).toString(36);
+    return 'gtmux.compose:' + BASE + ':' + (one >>> 0).toString(36) + (two >>> 0).toString(36) + (ACTIVE_REMOTE_ID ? ':srv:' + ACTIVE_REMOTE_ID : '');
   }
   function mapOptions(agent,state) {
     var credential = token, generation = composeGeneration();
@@ -5302,10 +5324,11 @@
   // ======================================================================
   var WB = {on: false, agents: [], tiles: [], railW: 232, railCollapsed: false, snap: false, presetCur: ''};
   var WB_KEY = 'gtmux.board';
+  function wbKey() { return ACTIVE_REMOTE_ID ? (WB_KEY + ':' + ACTIVE_REMOTE_ID) : WB_KEY; }
   function isWide() { return window.innerWidth >= 900; }
   function wbLoad() {
     try {
-      var s = JSON.parse(localStorage.getItem(WB_KEY) || '{}');
+      var s = JSON.parse(localStorage.getItem(wbKey()) || '{}');
       WB.railW = Math.max(170, Math.min(360, s.railW || 232));
       WB.railCollapsed = !!s.railCollapsed; WB.snap = !!s.snap;
       WB.saved = Array.isArray(s.tiles) ? s.tiles : [];
@@ -5313,7 +5336,7 @@
   }
   function wbSave() {
     try {
-      localStorage.setItem(WB_KEY, JSON.stringify({
+      localStorage.setItem(wbKey(), JSON.stringify({
         railW: WB.railW, railCollapsed: WB.railCollapsed, snap: WB.snap,
         tiles: WB.tiles.map(function (t) { return {id: t.id, x: t.x, y: t.y, w: t.w, h: t.h, mode: t.mode}; }),
       }));
@@ -5353,6 +5376,12 @@
       }).then(function (agents) {
         if (!agents || !current(true)) return; setWbConn(true); WB.agents = agents; lastAgents = agents;
         if (WB.saved) { restoreTiles(agents); WB.saved = null; }
+        if (PENDING_REMOTE_PANE) {
+          var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
+          var matched = byId(agents, targetPane) || {pane_id: targetPane, name: targetPane};
+          var openedTile = addTile(matched);
+          if (openedTile) flashTile(openedTile);
+        }
         renderTree(agents); fetchShare();
         WB.tiles.forEach(function (t) {
           var a = byId(agents, t.id);
@@ -5549,7 +5578,7 @@
     return t;
   }
   var zTop = 10;
-  function removeTile(t) {
+  function removeTile(t, skipSave) {
     if (maxedTile === t) restoreBoard();
     cancelRead('tile:' + t.id);
     cancelRead('live:' + t.id);
@@ -5559,7 +5588,7 @@
     if(t.conversationMapDispose) t.conversationMapDispose();
     clearInterval(t.timer); if (t.inputDispose) t.inputDispose(); if (t.termBoundsDispose) { t.termBoundsDispose(); t.termBoundsDispose = null; } if (t.term) { try { disposeTerminal(t.term); } catch (e) {} }
     t.el.remove(); WB.tiles = WB.tiles.filter(function (x) { return x !== t; });
-    updateEmpty(); wbSave();
+    updateEmpty(); if (!skipSave) wbSave();
   }
   function updateEmpty() {
     var board = $('board'), ex = board.querySelector('.board-empty');
@@ -6559,22 +6588,28 @@
       var initialParams = new URLSearchParams(location.search || '');
       var wantedSrv = (initialParams.get('server') || '').trim();
       if (wantedSrv && wantedSrv !== 'local') ACTIVE_REMOTE_ID = wantedSrv;
-      var paneHash = /^#pane=(%[0-9]+)$/i.exec(decodeURIComponent(location.hash || ''));
-      if (paneHash && paneHash[1]) PENDING_REMOTE_PANE = paneHash[1];
+      var paneMatch = /(?:^|[#&])pane=([^&]+)/i.exec(authHash || '');
+      if (paneMatch && paneMatch[1]) {
+        var decodedPane = decodeURIComponent(paneMatch[1]);
+        if (/^%[0-9]+$/.test(decodedPane)) PENDING_REMOTE_PANE = decodedPane;
+      }
     } catch (e) {}
     var ready = code ? pair(code).catch(function () { return null; }) : Promise.resolve();
     ready.then(function () {
       if (!token) return gate('unpaired');
-      fetchRemotes(false).then(function () {
-        if (PENDING_REMOTE_PANE) {
-          var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
-          openAgent({pane_id: targetPane, name: targetPane});
-        }
-      });
-      fetchTheme(); // match the user's real terminal (async; the pane picks it up)
-      fetchShare(); // learn which panes (if any) this caller may type into
-      home();
-      openPendingDocument();
+      function bootHome() {
+        wbLoad();
+        fetchTheme(); // match the user's real terminal (async; the pane picks it up)
+        fetchShare(); // learn which panes (if any) this caller may type into
+        home();
+        openPendingDocument();
+      }
+      if (ACTIVE_REMOTE_ID) {
+        fetchRemotes(false).then(bootHome);
+      } else {
+        fetchRemotes(false);
+        bootHome();
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

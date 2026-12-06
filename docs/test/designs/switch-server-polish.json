@@ -1,0 +1,46 @@
+{
+  "id": "switch-server-polish",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, live self-test bugfix review",
+    "date": "2026-12-06",
+    "decision": "Approve Switch Server resilience and UX polish fixes across Go proxy failover/auth isolation, Web state isolation/header/deep-link/active-removal, and macOS Menubar remote summary/auth deep-link/keyboard isolation",
+    "notes": "Addresses 10 concrete bugs surfaced by live Playwright + real serve + macOS Menubar self-testing after PR #2079."
+  },
+  "cases": [
+    {
+      "id": "SSP-001",
+      "layer": "L1",
+      "description": "Remote proxy and probe fail over to alternate URLs when primary is unreachable and translate upstream 401 into 502 so local browser sessions are never wiped",
+      "setup": "Local httptest serve with a saved remote whose primary URL points to a closed port and whose alts list contains a live remote httptest server; plus a second remote returning HTTP 401.",
+      "action": "Invoke GET /api/remotes?probe=1 and GET /api/remote/<id>/api/agents against both remotes.",
+      "expected": "Probe and proxy transparently fail over to the reachable alt URL and return 200; the remote returning upstream 401 is translated to 502 Bad Gateway with a credential-rejected error body rather than propagating 401.",
+      "planned_files": [
+        "internal/server/remotes_test.go"
+      ]
+    },
+    {
+      "id": "SSP-002",
+      "layer": "L1",
+      "description": "Web Switch Server isolates per-server Workbench layouts and compose drafts, updates identity/connection badges, cleanly returns to Local when removing the active remote, and resolves #t + #pane deep links with real agent metadata",
+      "setup": "Web app test harness with owner token, Local + remote `bwh` servers, saved Workbench tiles, and deep-link URLs carrying ?server=bwh#t=<tok>&pane=%252.",
+      "action": "Switch Local -> bwh -> Local, verify Local Workbench layout is preserved; verify identity/conn labels reflect remote; remove active remote from Settings and verify Local state/URL restoration; boot with ?server=bwh#t=<tok>&pane=%252 and verify real agent resolution.",
+      "expected": "Workbench tiles and compose namespaces stay isolated per server; identity reads remote workspace and conn reads remote server name; deleting the active remote triggers switchServer('') clearing ?server=; deep link authenticates and resolves full agent metadata.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "SSP-003",
+      "layer": "L1",
+      "description": "macOS Menubar Open-in-Web deep links include the loopback owner token fragment alongside pane selection and sort remote agents with waiting first",
+      "setup": "Swift unit tests for RemoteServersStore.webPaneURL with owner token and pane ID, and remote agent sorting.",
+      "action": "Build Web deep-link URLs with and without owner token and pane ID; sort mixed waiting/working/idle remote agents.",
+      "expected": "Loopback Web deep link encodes `#t=<token>&pane=%254` (or `#t=<token>` when no pane) so fresh browsers authenticate immediately; waiting remote agents sort ahead of working and idle.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift"
+      ]
+    }
+  ],
+  "seal": "5a9eac84c63cae374c4c1b296095e0795c48bcb4136615412bd9b664e98f209f"
+}

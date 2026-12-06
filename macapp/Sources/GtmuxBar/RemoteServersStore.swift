@@ -54,15 +54,37 @@ final class RemoteServersStore: ObservableObject {
             + "/api/remote/\(encoded)/api/agents")
     }
 
-    static func webPaneURL(baseURL: URL, remoteID: String, paneID: String?) -> URL? {
+    static func webPaneURL(baseURL: URL, remoteID: String, paneID: String?, ownerToken: String? = nil) -> URL? {
         var comps = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
         comps?.path = "/"
         comps?.queryItems = [URLQueryItem(name: "server", value: remoteID)]
+        var fragParts: [String] = []
+        if let tok = ownerToken, !tok.isEmpty {
+            let encodedTok = tok.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? tok
+            fragParts.append("t=\(encodedTok)")
+        }
         if let pane = paneID, !pane.isEmpty {
             let encoded = pane.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? pane
-            comps?.percentEncodedFragment = "pane=\(encoded)"
+            fragParts.append("pane=\(encoded)")
+        }
+        if !fragParts.isEmpty {
+            comps?.percentEncodedFragment = fragParts.joined(separator: "&")
         }
         return comps?.url
+    }
+
+    static func sortAgents(_ agents: [Agent]) -> [Agent] {
+        func rank(_ a: Agent) -> Int {
+            if a.state == .waiting { return 0 }
+            if a.errored { return 1 }
+            if a.state == .working { return 2 }
+            return 3
+        }
+        return agents.enumerated().sorted { lhs, rhs in
+            let rl = rank(lhs.element), rr = rank(rhs.element)
+            if rl != rr { return rl < rr }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
     }
 
     static func attachCommand(remoteURL: String, paneID: String) -> String {
@@ -138,7 +160,7 @@ final class RemoteServersStore: ObservableObject {
                 guard self.selectedID == id else { return }
                 self.remoteLoading = false
                 if let agents = decoded {
-                    self.remoteAgents = agents
+                    self.remoteAgents = Self.sortAgents(agents)
                     self.remoteError = nil
                 } else {
                     self.remoteError = "unreachable"
@@ -150,7 +172,7 @@ final class RemoteServersStore: ObservableObject {
     func openInWeb(paneID: String?) {
         guard let id = selectedID,
               let ep = RadarSnapshotReader.currentServeEndpoint(),
-              let url = Self.webPaneURL(baseURL: ep.baseURL, remoteID: id, paneID: paneID) else { return }
+              let url = Self.webPaneURL(baseURL: ep.baseURL, remoteID: id, paneID: paneID, ownerToken: ep.token) else { return }
         NSWorkspace.shared.open(url)
     }
 

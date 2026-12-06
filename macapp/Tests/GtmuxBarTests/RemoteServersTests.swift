@@ -42,4 +42,25 @@ final class RemoteServersTests: XCTestCase {
         XCTAssertNil(store.selectedID)
         XCTAssertFalse(store.isViewingRemote)
     }
+
+    // Verifies SSP-003: loopback Open-in-Web deep links include the owner token fragment
+    // alongside pane selection, and remote agents sort waiting-first.
+    func testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents() throws {
+        let base = try XCTUnwrap(URL(string: "http://127.0.0.1:8765"))
+        let paneLink = try XCTUnwrap(RemoteServersStore.webPaneURL(
+            baseURL: base, remoteID: "bwh", paneID: "%4", ownerToken: "abcdef0123456789"
+        ))
+        XCTAssertEqual(paneLink.absoluteString, "http://127.0.0.1:8765/?server=bwh#t=abcdef0123456789&pane=%254")
+
+        let serverOnlyLink = try XCTUnwrap(RemoteServersStore.webPaneURL(
+            baseURL: base, remoteID: "bwh", paneID: nil, ownerToken: "abcdef0123456789"
+        ))
+        XCTAssertEqual(serverOnlyLink.absoluteString, "http://127.0.0.1:8765/?server=bwh#t=abcdef0123456789")
+
+        var idle = Agent(); idle.paneID = "%1"; idle.status = "idle"
+        var working = Agent(); working.paneID = "%2"; working.status = "working"
+        var waiting = Agent(); waiting.paneID = "%3"; waiting.status = "waiting"
+        let sorted = RemoteServersStore.sortAgents([idle, working, waiting])
+        XCTAssertEqual(sorted.map(\.paneID), ["%3", "%2", "%1"])
+    }
 }

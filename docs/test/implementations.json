@@ -2513,7 +2513,8 @@
       "WMU-001",
       "SDF-003",
       "PKL-001",
-      "SSD-004"
+      "SSD-004",
+      "SSP-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2547,7 +2548,8 @@
       "WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all",
       "SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing",
       "PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout",
-      "SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>"
+      "SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>",
+      "SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8944,10 +8946,12 @@
   },
   "internal/server/remotes_test.go": {
     "cases": [
-      "SSD-002"
+      "SSD-002",
+      "SSP-001"
     ],
     "selectors": [
-      "TestRemotesCRUDAndOwnerProxy"
+      "TestRemotesCRUDAndOwnerProxy",
+      "TestRemoteProxyFailoverAndUpstream401Isolation"
     ]
   },
   "internal/app/remotescmd_test.go": {
@@ -8960,10 +8964,12 @@
   },
   "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift": {
     "cases": [
-      "SSD-005"
+      "SSD-005",
+      "SSP-003"
     ],
     "selectors": [
-      "testRemoteServersDecodeSelectionAndHonestWebDeepLink"
+      "testRemoteServersDecodeSelectionAndHonestWebDeepLink",
+      "testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents"
     ]
   }
 }

@@ -1,12 +1,15 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -14,6 +17,74 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/connect"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 )
+
+const remoteRouteCacheTTL = 60 * time.Second
+
+type remoteRouteEntry struct {
+	url string
+	at  time.Time
+}
+
+type remoteRouteCache struct {
+	mu      sync.Mutex
+	entries map[string]remoteRouteEntry
+}
+
+func (c *remoteRouteCache) get(id string) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries == nil {
+		return ""
+	}
+	e, ok := c.entries[id]
+	if !ok || time.Since(e.at) > remoteRouteCacheTTL {
+		return ""
+	}
+	return e.url
+}
+
+func (c *remoteRouteCache) set(id, rawURL string) {
+	rawURL = strings.TrimRight(strings.TrimSpace(rawURL), "/")
+	if id == "" || rawURL == "" {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.entries == nil {
+		c.entries = make(map[string]remoteRouteEntry)
+	}
+	c.entries[id] = remoteRouteEntry{url: rawURL, at: time.Now()}
+}
+
+func (c *remoteRouteCache) delete(id string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.entries, id)
+}
+
+func (s *Server) remoteCandidates(entry connect.RemoteEntry) []string {
+	seen := make(map[string]struct{}, 1+len(entry.Alts)+1)
+	var out []string
+	add := func(raw string) {
+		u := strings.TrimRight(strings.TrimSpace(raw), "/")
+		if u == "" {
+			return
+		}
+		if _, dup := seen[u]; dup {
+			return
+		}
+		seen[u] = struct{}{}
+		out = append(out, u)
+	}
+	if cached := s.remoteRoutes.get(entry.ID); cached != "" {
+		add(cached)
+	}
+	add(entry.URL)
+	for _, alt := range entry.Alts {
+		add(alt)
+	}
+	return out
+}
 
 type remoteSummary struct {
 	ID      string   `json:"id"`
@@ -158,6 +229,7 @@ func (s *Server) handleRemotes(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
 			return
 		}
+		lg.Act("act.remotes", actorOf(r.Context()), entry.ID, diag.OK, "renamed remote server", "action", "rename")
 		writeJSON(w, http.StatusOK, map[string]any{"remote": entry})
 
 	case http.MethodDelete:
@@ -175,6 +247,8 @@ func (s *Server) handleRemotes(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusNotFound, errBody("remote not found"))
 			return
 		}
+		s.remoteRoutes.delete(id)
+		lg.Act("act.remotes", actorOf(r.Context()), id, diag.OK, "removed remote server", "action", "remove")
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 
 	default:
@@ -184,7 +258,6 @@ func (s *Server) handleRemotes(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) probeRemotes(ctx context.Context, list []remoteSummary) {
 	var wg sync.WaitGroup
-	probeClient := &http.Client{Timeout: 4 * time.Second}
 	for i := range list {
 		wg.Add(1)
 		go func(idx int) {
@@ -195,51 +268,123 @@ func (s *Server) probeRemotes(ctx context.Context, list []remoteSummary) {
 				list[idx].Error = "not paired"
 				return
 			}
-			pctx, cancel := context.WithTimeout(ctx, 4*time.Second)
-			defer cancel()
-			req, err := http.NewRequestWithContext(pctx, http.MethodGet, strings.TrimRight(entry.URL, "/")+"/api/agents", nil)
-			if err != nil {
-				list[idx].Error = err.Error()
-				return
+			candidates := s.remoteCandidates(entry)
+			perTry := 4 * time.Second
+			if len(candidates) > 1 {
+				perTry = 2500 * time.Millisecond
 			}
-			req.Header.Set("Authorization", "Bearer "+tok)
-			resp, err := probeClient.Do(req)
-			if err != nil {
-				list[idx].Error = "unreachable"
-				return
-			}
-			defer resp.Body.Close()
-			if resp.StatusCode != http.StatusOK {
-				list[idx].Error = http.StatusText(resp.StatusCode)
-				return
-			}
-			var agents []struct {
-				Status string `json:"status"`
-			}
-			if err := json.NewDecoder(resp.Body).Decode(&agents); err != nil {
-				list[idx].Error = "invalid response"
-				return
-			}
-			list[idx].Online = true
-			list[idx].Total = len(agents)
-			for _, a := range agents {
-				switch strings.ToLower(a.Status) {
-				case "waiting":
-					list[idx].Waiting++
-				case "working":
-					list[idx].Working++
-				default:
-					list[idx].Idle++
+			probeClient := &http.Client{Timeout: perTry}
+			lastErr := "unreachable"
+			for _, cand := range candidates {
+				pctx, cancel := context.WithTimeout(ctx, perTry)
+				req, err := http.NewRequestWithContext(pctx, http.MethodGet, cand+"/api/agents", nil)
+				if err != nil {
+					cancel()
+					lastErr = err.Error()
+					continue
 				}
+				req.Header.Set("Authorization", "Bearer "+tok)
+				resp, err := probeClient.Do(req)
+				if err != nil {
+					cancel()
+					lastErr = "unreachable"
+					continue
+				}
+				if resp.StatusCode != http.StatusOK {
+					statusErr := http.StatusText(resp.StatusCode)
+					resp.Body.Close()
+					cancel()
+					lastErr = statusErr
+					if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+						break
+					}
+					continue
+				}
+				var agents []struct {
+					Status string `json:"status"`
+				}
+				decErr := json.NewDecoder(resp.Body).Decode(&agents)
+				resp.Body.Close()
+				cancel()
+				if decErr != nil {
+					lastErr = "invalid response"
+					continue
+				}
+				s.remoteRoutes.set(entry.ID, cand)
+				list[idx].Online = true
+				list[idx].Error = ""
+				list[idx].Total = len(agents)
+				for _, a := range agents {
+					switch strings.ToLower(a.Status) {
+					case "waiting":
+						list[idx].Waiting++
+					case "working":
+						list[idx].Working++
+					default:
+						list[idx].Idle++
+					}
+				}
+				return
 			}
+			list[idx].Error = lastErr
 		}(i)
 	}
 	wg.Wait()
 }
 
+type remoteFailoverTransport struct {
+	base       http.RoundTripper
+	candidates []*url.URL
+	rest       string
+	remoteID   string
+	cache      *remoteRouteCache
+}
+
+func (t *remoteFailoverTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	rt := t.base
+	if rt == nil {
+		rt = http.DefaultTransport
+	}
+	var lastErr error
+	for i, cand := range t.candidates {
+		attempt := req
+		if i > 0 {
+			if req.Body != nil && req.Body != http.NoBody && req.GetBody == nil {
+				break
+			}
+			attempt = req.Clone(req.Context())
+			if req.GetBody != nil {
+				body, err := req.GetBody()
+				if err != nil {
+					break
+				}
+				attempt.Body = body
+			}
+		}
+		basePath := strings.TrimRight(cand.Path, "/")
+		attempt.URL.Scheme = cand.Scheme
+		attempt.URL.Host = cand.Host
+		attempt.URL.Path = basePath + t.rest
+		attempt.URL.RawPath = ""
+		attempt.Host = cand.Host
+		resp, err := rt.RoundTrip(attempt)
+		if err == nil {
+			t.cache.set(t.remoteID, cand.String())
+			return resp, nil
+		}
+		lastErr = err
+		if req.Context().Err() != nil {
+			break
+		}
+	}
+	return nil, lastErr
+}
+
 // handleRemoteProxy forwards owner-authenticated /api/remote/<id>/api/* requests to
-// a saved remote server from remotes.json, injecting that remote's owner token and
-// flushing SSE responses immediately.
+// a saved remote server from remotes.json, injecting that remote's owner token,
+// failing over across saved alternate URLs on dial errors, translating upstream 401
+// responses to 502 so local browser credentials are never cleared, and flushing SSE
+// responses immediately.
 func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("not allowed for a guest connection"))
@@ -267,15 +412,29 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, errBody("remote server not found"))
 		return
 	}
-	targetURL, err := url.Parse(strings.TrimRight(entry.URL, "/"))
-	if err != nil || targetURL.Scheme == "" || targetURL.Host == "" {
+	var candidates []*url.URL
+	for _, raw := range s.remoteCandidates(entry) {
+		u, err := url.Parse(raw)
+		if err == nil && u.Scheme != "" && u.Host != "" {
+			candidates = append(candidates, u)
+		}
+	}
+	if len(candidates) == 0 {
 		writeJSON(w, http.StatusBadGateway, errBody("invalid remote server url"))
 		return
 	}
 
+	targetURL := candidates[0]
 	basePath := strings.TrimRight(targetURL.Path, "/")
 	proxy := &httputil.ReverseProxy{
 		FlushInterval: -1,
+		Transport: &remoteFailoverTransport{
+			base:       http.DefaultTransport,
+			candidates: candidates,
+			rest:       rest,
+			remoteID:   entry.ID,
+			cache:      &s.remoteRoutes,
+		},
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(targetURL)
 			pr.Out.URL.Path = basePath + rest
@@ -284,6 +443,22 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 			pr.Out.Host = targetURL.Host
 			pr.Out.Header.Del("Cookie")
 			pr.Out.Header.Set("Authorization", "Bearer "+tok)
+		},
+		ModifyResponse: func(resp *http.Response) error {
+			if resp.StatusCode == http.StatusUnauthorized {
+				// Never pass an upstream 401 back to the browser as 401 — the browser
+				// treats 401 as its local owner token being revoked and logs out.
+				_, _ = io.Copy(io.Discard, resp.Body)
+				_ = resp.Body.Close()
+				body := []byte(`{"error":"remote server credentials rejected; re-pair this remote","remote_auth_error":true}`)
+				resp.StatusCode = http.StatusBadGateway
+				resp.Status = "502 Bad Gateway"
+				resp.Body = io.NopCloser(bytes.NewReader(body))
+				resp.ContentLength = int64(len(body))
+				resp.Header.Set("Content-Type", "application/json")
+				resp.Header.Set("Content-Length", strconv.Itoa(len(body)))
+			}
+			return nil
 		},
 		ErrorHandler: func(rw http.ResponseWriter, req *http.Request, proxyErr error) {
 			if req.Context().Err() != nil {
