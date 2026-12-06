@@ -101,12 +101,208 @@
     ? window.GTMUX_WEB_BASE
     : (location.pathname || '/').replace(/\/index\.html$/, '').replace(/\/+$/, '');
   var COMPOSE_GENERATION_KEY = 'gtmux.compose-generation:' + BASE;
+  var LOCAL_SERVER_NAME = '';
+  var REMOTES = [];
+  var ACTIVE_REMOTE_ID = '';
+  var PENDING_REMOTE_PANE = '';
+  function remoteApiPrefix(path) {
+    if (!ACTIVE_REMOTE_ID) return '';
+    if (!path || path.indexOf('/api/') !== 0) return '';
+    if (path === '/api/remotes' || path.indexOf('/api/remotes?') === 0 || path.indexOf('/api/remote/') === 0) return '';
+    return '/api/remote/' + encodeURIComponent(ACTIVE_REMOTE_ID);
+  }
+  function activeRemoteEntry() {
+    if (!ACTIVE_REMOTE_ID) return null;
+    for (var i = 0; i < REMOTES.length; i++) {
+      if (REMOTES[i].id === ACTIVE_REMOTE_ID) return REMOTES[i];
+    }
+    return null;
+  }
+  function activeServerLabel() {
+    var r = activeRemoteEntry();
+    if (r) return r.name || r.id;
+    return LOCAL_SERVER_NAME || T('This machine', '本机');
+  }
+  function isOwnerScope() { return !!token && (!SHARE || !SHARE.known || !!SHARE.all); }
   function authHeaders() { return token ? {Authorization: 'Bearer ' + token} : {}; }
   function api(path, opts) {
     if (/^\/api\/(?:session\/)?transcript\?/.test(path)) path += '&context=1';
     opts = opts || {};
     opts.headers = Object.assign({}, opts.headers || {}, authHeaders());
-    return fetch(BASE + path, opts);
+    return fetch(BASE + remoteApiPrefix(path) + path, opts);
+  }
+  function renderServerSwitcher() {
+    var show = isOwnerScope() && REMOTES.length > 0;
+    var label = activeServerLabel();
+    ['server-switcher', 'wb-server-switcher'].forEach(function (id) {
+      var btn = $(id);
+      if (!btn) return;
+      btn.hidden = !show;
+      if (!show) return;
+      btn.textContent = label + ' ▾';
+      btn.setAttribute('data-remote-id', ACTIVE_REMOTE_ID || 'local');
+      btn.setAttribute('aria-label', T('Switch server: ', '切换服务器：') + label);
+      btn.classList.toggle('is-remote', !!ACTIVE_REMOTE_ID);
+      btn.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); openServerSwitcherDialog(); };
+    });
+  }
+  function syncServerQueryParam() {
+    try {
+      var u = new URL(location.href);
+      if (ACTIVE_REMOTE_ID) u.searchParams.set('server', ACTIVE_REMOTE_ID);
+      else u.searchParams.delete('server');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function switchServer(remoteId) {
+    var next = remoteId ? String(remoteId) : '';
+    if (next && !REMOTES.some(function (r) { return r.id === next; })) next = '';
+    ACTIVE_REMOTE_ID = next;
+    syncServerQueryParam();
+    curPane = ''; curAgent = null; lastAgents = null; lastSig = ''; chatSig = ''; panesSig = '';
+    if (typeof WB !== 'undefined' && WB) {
+      if (Array.isArray(WB.tiles)) {
+        WB.tiles.slice().forEach(function (t) { if (typeof removeTile === 'function') removeTile(t); });
+      }
+      WB.agents = null;
+    }
+    renderServerSwitcher();
+    renderSettingsRemotes();
+    if (typeof syncSettings === 'function') syncSettings();
+    fetchTheme();
+    fetchShare();
+    home();
+  }
+  function fetchRemotes(probe) {
+    if (!isOwnerScope()) {
+      REMOTES = []; ACTIVE_REMOTE_ID = '';
+      renderServerSwitcher(); renderSettingsRemotes();
+      return Promise.resolve();
+    }
+    return api('/api/remotes' + (probe ? '?probe=1' : '')).then(function (r) {
+      return r && r.ok ? r.json() : null;
+    }).then(function (j) {
+      if (!j) return;
+      LOCAL_SERVER_NAME = (j.local && j.local.name) ? String(j.local.name) : LOCAL_SERVER_NAME;
+      REMOTES = Array.isArray(j.remotes) ? j.remotes : [];
+      if (ACTIVE_REMOTE_ID && !REMOTES.some(function (r) { return r.id === ACTIVE_REMOTE_ID; })) {
+        ACTIVE_REMOTE_ID = '';
+        syncServerQueryParam();
+      }
+      renderServerSwitcher();
+      renderSettingsRemotes();
+    }).catch(function () {});
+  }
+  function openConnectRemoteDialog() {
+    var sheet = browserDialog(T('Connect another server', '连接其他服务器'));
+    var hint = el('p', 'dialog-hint', T('Paste a pairing link from another gtmux host (for example from gtmux pair).', '粘贴另一台 gtmux 机器的配对链接（来自 gtmux pair 或菜单栏配对窗口）。'));
+    var targetInput = document.createElement('input'); targetInput.type = 'text'; targetInput.className = 'cmd-palette-search'; targetInput.placeholder = 'https://tunnel…/pXXXXX/#c=…'; targetInput.setAttribute('data-testid', 'remote-connect-target');
+    var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.className = 'cmd-palette-search'; nameInput.placeholder = T('Optional display name (defaults to server name)', '可选显示名称（默认使用服务器名称）'); nameInput.setAttribute('data-testid', 'remote-connect-name');
+    var errEl = el('p', 'dialog-error', ''); errEl.hidden = true;
+    var row = document.createElement('div'); row.className = 'dialog-actions';
+    var cancelBtn = el('button', 'dialog-secondary', T('Cancel', '取消')); cancelBtn.type = 'button'; cancelBtn.onclick = function () { sheet.close(); };
+    var addBtn = el('button', 'dialog-primary', T('Connect', '连接')); addBtn.type = 'button'; addBtn.setAttribute('data-testid', 'remote-connect-submit');
+    addBtn.onclick = function () {
+      var targetVal = (targetInput.value || '').trim();
+      if (!targetVal) { errEl.textContent = T('Enter a pairing link or URL.', '请输入配对链接或服务器地址。'); errEl.hidden = false; return; }
+      errEl.hidden = true; addBtn.disabled = true; addBtn.textContent = T('Connecting…', '连接中…');
+      api('/api/remotes', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({target: targetVal, name: (nameInput.value || '').trim()}),
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || T('Connection failed', '连接失败'));
+          return j;
+        });
+      }).then(function (j) {
+        sheet.close();
+        fetchRemotes(true).then(function () {
+          if (j && j.remote && j.remote.id) switchServer(j.remote.id);
+        });
+      }).catch(function (err) {
+        addBtn.disabled = false; addBtn.textContent = T('Connect', '连接');
+        errEl.textContent = (err && err.message) || T('Connection failed', '连接失败');
+        errEl.hidden = false;
+      });
+    };
+    row.appendChild(cancelBtn); row.appendChild(addBtn);
+    sheet.body.appendChild(hint); sheet.body.appendChild(targetInput); sheet.body.appendChild(nameInput); sheet.body.appendChild(errEl); sheet.body.appendChild(row);
+    targetInput.focus();
+  }
+  function openServerSwitcherDialog() {
+    var sheet = browserDialog(T('Switch server', '切换服务器'));
+    sheet.el.classList.add('server-switch-dialog');
+    var list = document.createElement('div'); list.className = 'server-switch-list';
+    function drawList() {
+      list.innerHTML = '';
+      var localBtn = document.createElement('button'); localBtn.type = 'button'; localBtn.className = 'server-switch-item' + (!ACTIVE_REMOTE_ID ? ' is-active' : '');
+      localBtn.setAttribute('data-testid', 'server-option-local');
+      localBtn.appendChild(el('span', 'server-switch-dot is-online', ''));
+      localBtn.appendChild(el('span', 'server-switch-name', (LOCAL_SERVER_NAME || T('This machine', '本机')) + ' · ' + T('Local', '本机')));
+      if (!ACTIVE_REMOTE_ID) localBtn.appendChild(el('span', 'server-switch-check', '✓'));
+      localBtn.onclick = function () { sheet.close(); switchServer(''); };
+      list.appendChild(localBtn);
+
+      REMOTES.forEach(function (r) {
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'server-switch-item' + (ACTIVE_REMOTE_ID === r.id ? ' is-active' : '');
+        btn.setAttribute('data-testid', 'server-option-' + r.id);
+        var dotCls = 'server-switch-dot ' + (r.probed ? (r.online ? (r.waiting > 0 ? 'is-waiting' : 'is-online') : 'is-offline') : 'is-online');
+        btn.appendChild(el('span', dotCls, ''));
+        btn.appendChild(el('span', 'server-switch-name', r.name || r.id));
+        if (r.probed) {
+          var metaText = r.online
+            ? (r.waiting > 0 ? (r.waiting + T(' waiting', ' 等候')) : (r.total + T(' panes', ' 窗格')))
+            : T('Offline', '离线');
+          btn.appendChild(el('span', 'server-switch-meta', metaText));
+        }
+        if (ACTIVE_REMOTE_ID === r.id) btn.appendChild(el('span', 'server-switch-check', '✓'));
+        btn.onclick = function () { sheet.close(); switchServer(r.id); };
+        list.appendChild(btn);
+      });
+    }
+    drawList();
+    var footer = document.createElement('div'); footer.className = 'dialog-actions';
+    var addBtn = el('button', 'dialog-secondary', T('+ Connect server', '+ 连接其他服务器')); addBtn.type = 'button'; addBtn.setAttribute('data-testid', 'server-switch-add');
+    addBtn.onclick = function () { sheet.close(); openConnectRemoteDialog(); };
+    footer.appendChild(addBtn);
+    sheet.body.appendChild(list); sheet.body.appendChild(footer);
+    fetchRemotes(true).then(drawList);
+  }
+  function renderSettingsRemotes() {
+    var sec = $('settings-remotes-section'), list = $('settings-remotes-list'), title = $('settings-remotes-title'), addBtn = $('settings-remotes-add');
+    if (!sec || !list) return;
+    var show = isOwnerScope();
+    sec.hidden = !show;
+    if (!show) return;
+    if (title) title.textContent = T('Connected servers', '已连接的服务器');
+    if (addBtn) {
+      addBtn.textContent = T('+ Connect server', '+ 连接服务器');
+      addBtn.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); setSettingsOpen(false); openConnectRemoteDialog(); };
+    }
+    list.innerHTML = '';
+    if (!REMOTES.length) {
+      list.appendChild(el('p', 'settings-hint', T('No remote servers connected yet.', '尚未连接其他服务器。')));
+      return;
+    }
+    REMOTES.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'settings-remote-row';
+      row.appendChild(el('span', 'settings-remote-name', r.name || r.id));
+      var sw = el('button', 'dialog-secondary', ACTIVE_REMOTE_ID === r.id ? T('Active', '当前') : T('Switch', '切换'));
+      sw.type = 'button'; sw.disabled = ACTIVE_REMOTE_ID === r.id;
+      sw.onclick = function () { setSettingsOpen(false); switchServer(r.id); };
+      var rm = el('button', 'dialog-secondary', T('Remove', '移除'));
+      rm.type = 'button'; rm.setAttribute('data-testid', 'settings-remote-remove-' + r.id);
+      rm.onclick = function () {
+        api('/api/remotes?id=' + encodeURIComponent(r.id), {method: 'DELETE'}).then(function (resp) {
+          if (!resp || !resp.ok) return;
+          if (ACTIVE_REMOTE_ID === r.id) ACTIVE_REMOTE_ID = '';
+          fetchRemotes(false);
+        });
+      };
+      row.appendChild(sw); row.appendChild(rm);
+      list.appendChild(row);
+    });
   }
   function pair(code) {
     return fetch(BASE + '/api/enroll', {
@@ -233,6 +429,8 @@
     ['settings-disconnect-note', {text: T('Clears this browser’s saved credential and unsent drafts, and returns to the access screen. Other devices are unaffected.', '将清除当前浏览器保存的凭证与未发送草稿，并返回配对页面。不影响其他已配对设备。')}],
     ['settings-disconnect-yes', {text: T('Confirm disconnect', '确认断开')}],
     ['settings-disconnect-no', {text: T('Cancel', '取消')}],
+    ['settings-remotes-title', {text: T('Connected servers', '已连接的服务器')}],
+    ['settings-remotes-add', {text: T('+ Connect server', '+ 连接服务器')}],
     ['chat-size-lbl', {text: T('Text size', '正文字号')}],
     ['session-trace', {title: T('Trace', '轨迹'), html: uiIcon('trace') + T('Trace', '轨迹')}],
     ['session-diff', {title: 'Diff', html: uiIcon('diff') + 'Diff'}],
@@ -1603,6 +1801,8 @@
         updateGuestScopeStrip();
         updateIdentity();
         syncSettings();
+        renderServerSwitcher();
+        renderSettingsRemotes();
         if (previous !== JSON.stringify(SHARE)) {
           lastSig = ''; renderRadar(lastAgents); renderTree(WB.agents);
           if (!$('cmdk').hidden) renderCmdk($('cmdk-input').value);
@@ -1894,7 +2094,7 @@
       try {
         state('preparing');
         request = new XMLHttpRequest(); var form = new FormData(); form.append('file', a.file, a.name);
-        request.open('POST', BASE + '/api/upload?id=' + encodeURIComponent(recipient)); request.timeout = 60000;
+        request.open('POST', BASE + remoteApiPrefix('/api/upload') + '/api/upload?id=' + encodeURIComponent(recipient)); request.timeout = 60000;
         if (context.credential) request.setRequestHeader('Authorization', 'Bearer ' + context.credential);
         request.responseType = 'json'; context.requests.add(request);
         request.upload.onprogress = function (e) {
@@ -6128,6 +6328,7 @@
       var hostLabel = (typeof location !== 'undefined' && location.host) ? location.host : '';
       connSummary.textContent = hostLabel ? roleLabel + ' · ' + hostLabel : roleLabel;
     }
+    renderSettingsRemotes();
   }
   function setSettingsOpen(open, trigger) {
     $('settings').hidden = !open;
@@ -6354,9 +6555,22 @@
     // A share code redeems the same way a pairing code does; whichever is in the URL.
     var code = (mc && mc[1]) || (m && m[1]);
     if (code) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    try {
+      var initialParams = new URLSearchParams(location.search || '');
+      var wantedSrv = (initialParams.get('server') || '').trim();
+      if (wantedSrv && wantedSrv !== 'local') ACTIVE_REMOTE_ID = wantedSrv;
+      var paneHash = /^#pane=(%[0-9]+)$/i.exec(decodeURIComponent(location.hash || ''));
+      if (paneHash && paneHash[1]) PENDING_REMOTE_PANE = paneHash[1];
+    } catch (e) {}
     var ready = code ? pair(code).catch(function () { return null; }) : Promise.resolve();
     ready.then(function () {
       if (!token) return gate('unpaired');
+      fetchRemotes(false).then(function () {
+        if (PENDING_REMOTE_PANE) {
+          var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
+          openAgent({pane_id: targetPane, name: targetPane});
+        }
+      });
       fetchTheme(); // match the user's real terminal (async; the pane picks it up)
       fetchShare(); // learn which panes (if any) this caller may type into
       home();

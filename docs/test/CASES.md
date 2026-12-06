@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1688 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1691 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4168 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4173 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2921 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -1010,6 +1010,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STORE-ART-002 | Full-phone art spans outside the safe band. Treating the whole stage or wrongly tall focal region as critical throws. |
 | STORE-ART-003 | Throws an outside-Apple-safe-area error. |
 | STORE-ART-004 | Empty measurements fail explicitly; each overflowing or invalid rectangle throws. |
+| SSD-001 | Legacy bare-token entries receive deterministic URL-safe IDs and keep their tokens; ListRemotes returns sorted RemoteEntry items without token fields; FindRemote matches by ID or normalized URL; RenameRemote and RemoveRemote persist 0600 cleanly. |
+| SSD-002 | Share guest receives 403 Forbidden on every /api/remotes and /api/remote/* route; owner lists/adds/renames/deletes without tokens ever appearing in JSON; proxy injects remote bearer token and streams SSE; unknown ID returns 404 and recursive path returns 400. |
+| SSD-003 | Add redeems the code and saves the remote with serverName; list --json outputs the remote without any token substring; rename updates the display name; remove deletes the entry. |
+| SSD-004 | Zero remotes hides the header switcher pill; >=1 remote renders the switcher pill; switching server routes /api/agents and pane actions through /api/remote/bwh/api/* while keeping /api/remotes local; switching back restores local /api/* calls. |
+| SSD-005 | Empty remotes hides switcher; selecting `bwh` targets `/api/remote/bwh/api/agents`; clicking remote pane `%4` builds `http://127.0.0.1:<port>/?server=bwh#pane=%254` rather than invoking local terminal focus. |
 | TPJ-001 | Matching live worker pane preserves its live status; pane reused by supervisor, different agent, different session, or unrelated worktree resolves as gone. |
 | TD-001 | Reject a changed/new test without a reviewed design; accept a mapped implementation |
 | TD-002 | Reject a tampered review seal, missing assertion description, invalid layer or unsafe path |

@@ -300,6 +300,8 @@ func Run(argv []string) int {
 		return cmdAdopt(args)
 	case "attach":
 		return connect.Run(args)
+	case "remotes":
+		return cmdRemotes(args)
 	case "pair":
 		return cmdPair(args)
 	case "serve":

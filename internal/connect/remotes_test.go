@@ -116,6 +116,85 @@ func TestAHostThisTerminalNeverPairedWithRemembersNothing(t *testing.T) {
 	}
 }
 
+// TestRemotesRegistryMetadataCRUDAndLegacyCompatibility verifies SSD-001:
+// legacy string-token entries gain deterministic IDs, SaveRemote/ListRemotes/
+// FindRemote/RenameRemote/RemoveRemote work cleanly without leaking tokens.
+func TestRemotesRegistryMetadataCRUDAndLegacyCompatibility(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if err := os.MkdirAll(dirOf(remotesPath()), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Seed a legacy bare-token entry alongside new named entries.
+	legacy, _ := json.Marshal(map[string]string{
+		"https://legacy.example.test/p20001": "tok-legacy",
+	})
+	if err := os.WriteFile(remotesPath(), legacy, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	bwh, err := SaveRemote("https://tunnel.example.test/p35047/", "tok-bwh", "bwh", []string{"https://alt.example.test/p35047"})
+	if err != nil {
+		t.Fatalf("SaveRemote bwh: %v", err)
+	}
+	if bwh.ID != "bwh" || bwh.Name != "bwh" || bwh.URL != "https://tunnel.example.test/p35047" {
+		t.Fatalf("unexpected saved entry: %+v", bwh)
+	}
+	// Colliding display name gets a deterministic disambiguated ID.
+	bwh2, err := SaveRemote("https://tunnel.example.test/p35048", "tok-bwh2", "bwh", nil)
+	if err != nil {
+		t.Fatalf("SaveRemote bwh2: %v", err)
+	}
+	if bwh2.ID != "bwh-2" {
+		t.Fatalf("expected colliding ID bwh-2, got %q", bwh2.ID)
+	}
+
+	list := ListRemotes()
+	if len(list) != 3 {
+		t.Fatalf("ListRemotes len = %d, want 3 (%+v)", len(list), list)
+	}
+	rawJSON, _ := json.Marshal(list)
+	for _, secret := range []string{"tok-legacy", "tok-bwh", "tok-bwh2"} {
+		if containsSubstr(string(rawJSON), secret) {
+			t.Fatalf("ListRemotes JSON leaked secret %q: %s", secret, rawJSON)
+		}
+	}
+
+	// Lookup by ID and by URL both resolve token and metadata.
+	got, tok, ok := FindRemote("bwh")
+	if !ok || tok != "tok-bwh" || got.URL != "https://tunnel.example.test/p35047" {
+		t.Fatalf("FindRemote(bwh) = (%+v, %q, %v)", got, tok, ok)
+	}
+	gotLegacy, tokLegacy, ok := FindRemote("https://legacy.example.test/p20001/")
+	if !ok || tokLegacy != "tok-legacy" || gotLegacy.ID == "" {
+		t.Fatalf("FindRemote(legacy) = (%+v, %q, %v)", gotLegacy, tokLegacy, ok)
+	}
+
+	renamed, err := RenameRemote("bwh", "US West VPS")
+	if err != nil || renamed.Name != "US West VPS" || renamed.ID != "bwh" {
+		t.Fatalf("RenameRemote = (%+v, %v)", renamed, err)
+	}
+	removed, err := RemoveRemote("bwh-2")
+	if err != nil || !removed {
+		t.Fatalf("RemoveRemote = (%v, %v)", removed, err)
+	}
+	if _, _, stillThere := FindRemote("bwh-2"); stillThere {
+		t.Fatal("removed remote still found")
+	}
+}
+
+func containsSubstr(s, sub string) bool {
+	return len(sub) > 0 && len(s) >= len(sub) && indexOf(s, sub) >= 0
+}
+
+func indexOf(s, sub string) int {
+	for i := 0; i <= len(s)-len(sub); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}
+
 func dirOf(p string) string {
 	for i := len(p) - 1; i >= 0; i-- {
 		if p[i] == '/' {
