@@ -2467,6 +2467,22 @@ test('SDF-003 Web Commands & Skills palette expands and collapses long skill des
   assert.equal(descendants(composer.el).filter(n => n.className === 'cx-skill-chip').length, 1);
 });
 
+test('PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  const cardMatch = css.match(/\.cmd-palette-card\s*\{[^}]+\}/);
+  assert.ok(cardMatch && /flex-shrink\s*:\s*0/.test(cardMatch[0]), '.cmd-palette-card must set flex-shrink: 0 so many skills do not collapse to 2px stripes');
+
+  const tkPanelMatch = css.match(/\.tk-panel\s*\{[^}]+\}/);
+  assert.ok(tkPanelMatch && /height\s*:/.test(tkPanelMatch[0]) && /flex-direction\s*:\s*column/.test(tkPanelMatch[0]) && /overflow\s*:\s*hidden/.test(tkPanelMatch[0]),
+    '.tk-panel must use a fixed flex-column height so switching tabs never jumps the dialog');
+
+  const tkGridMatch = css.match(/\.tk-grid\s*\{[^}]+\}/);
+  assert.ok(tkGridMatch && /overflow-y\s*:\s*auto/.test(tkGridMatch[0]), '.tk-grid must scroll independently inside .tk-panel');
+
+  assert.match(css, /\.tk-grid\[data-group="characters"\]\s*\{[^}]*repeat\(6,/, 'characters grid must use denser 6-column layout');
+  assert.match(css, /\.tk-aliases\s*\{[^}]*grid-column\s*:\s*1\s*\/\s*-1/, '.tk-aliases must span full grid width without clipping');
+});
+
 test('WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all', async () => {
   const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
   for (const v of ['--syn-plain', '--syn-keyword', '--syn-string', '--syn-number', '--syn-comment', '--syn-property']) {

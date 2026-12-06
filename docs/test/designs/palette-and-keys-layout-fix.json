@@ -1,0 +1,35 @@
+{
+  "id": "palette-and-keys-layout-fix",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve flexbox shrink fix on Web Commands & Skills cards, fixed-height non-jumping Terminal keys panels across Web and Mobile/iPad, full-width aliases banner, and denser 6/7-column character key grids",
+    "notes": "Prevents 137+ skill cards from collapsing to 2px stripes in Web flex scroll containers and eliminates vertical dialog/sheet jumping when switching Terminal keys categories."
+  },
+  "cases": [
+    {
+      "id": "PKL-001",
+      "layer": "L1",
+      "description": "Web style.css prevents cmd-palette-card flex collapse and keeps Terminal keys panel height fixed with pinned controls, full-width aliases, and denser characters grid",
+      "setup": "Read internal/server/web/style.css in Web unit test suite.",
+      "action": "Assert .cmd-palette-card sets flex-shrink: 0, .tk-panel uses a fixed flex-column height with overflow: hidden and scrollable .tk-grid, .tk-aliases spans grid-column: 1 / -1, and .tk-grid[data-group=\"characters\"] uses 6+ columns.",
+      "expected": "All layout invariants hold in style.css without regressing existing Web unit or Playwright tests.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "PKL-002",
+      "layer": "L1",
+      "description": "Mobile/iPad TerminalKeyPanel uses steady height and pins modifiers and category tabs above ScrollView under normal Dynamic Type",
+      "setup": "React Native test render of TerminalKeyPanel at standard fontScale with mocked terminal key capabilities.",
+      "action": "Inspect panel container height style and verify modifier buttons and category tabs render as siblings above ScrollView while keeping keys inside ScrollView.",
+      "expected": "Panel keeps steady height across Navigation, F1-F12, and Characters tab switches; modifiers and category tabs stay pinned outside ScrollView; switching tabs and tapping keys works identically.",
+      "planned_files": [
+        "mobileapp/src/ui/TerminalKeyPanel.test.tsx"
+      ]
+    }
+  ],
+  "seal": "63317776080a4fa04a573f2b4faaef41791ddf29d0031e6469d238a5bf627bb3"
+}
