@@ -6,7 +6,7 @@ The catalogue covers 1694 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4198 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4203 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -538,6 +538,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HQR-004 | Contention exits1 without changing AGENTS/backup/other files; after release exactly one upgrade succeeds, no session effects or deadlock. No sleep/probabilistic race proof. |
 | HQR-005 | Exit1 without following links/special files or blocking FIFO, without chmod repair of the source or seeding/migration. No downgrade of future versions. Only the pre-existing shared lock outside the HQ home may be created; no credentials/real homes read. |
 | HQR-006 | Collisions get a fresh bounded numbered backup and never overwrite/delete existing material; full namespace or backup I/O failure exits1 with the original AGENTS unchanged. Successful publication is atomic via the existing private state writer; a post-rename sync failure may leave complete new content plus backup and is an error, not promised rollback. |
+| HRR-001 | Transiently contended rotation registration succeeds for all four agents without spurious busy errors; permanently contended registration still refuses without writing rotate-pending.json; busy-turn hqnudge drain with no unsettled claims/attempts skips boxEmpty capture and sleep so it does not hog input.lock. |
+| HRR-002 | Atomic-rename replacement succeeds and produces a verified restorable snapshot; transient source-change recovers within bounded retry; genuine in-place mutation or symlink swap still fails with HQ source changed during export. |
+| HRR-003 | Transitioning a matter to completed/closed sets until=at on active open-ended execution participants; events after legacy completed matters' UpdatedAt route unambiguously to the sole open matter (or triage-unassigned when no open matter exists), while two overlapping open matters and pre-completion events still resolve accurately. |
 | HSP-001 | Before append, tail proves the exact start and delivery. After append, the ordinary tail has no witness, and only the startup reader proves the same two timestamps from the continuous prefix. Proof reports only timing and source. |
 | HSP-002 | No invalid variant produces a witness. A visible start without valid proof cannot trigger fallback. Proof cannot cross a new turn, a corrupt row or a read gap. At most one 256 KiB continuous read after complete metadata can contribute additional proof. |
 | HSP-003 | Only the current same-Home standalone startup gets one delivery audit with its original identity and proven time. Ordinary, mixed and foreign receipts follow the existing lifecycle, expired history is preserved, and unknown input is neither promoted nor submitted again. No Paste or Enter is issued. |

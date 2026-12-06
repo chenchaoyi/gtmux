@@ -318,11 +318,42 @@ func drain(x io, pane string) {
 	if !agentUp(x, pane) {
 		return // held until the agent holds the pane (agentUp)
 	}
+	if wakeBusy(x, pane) && !hasActiveRecoveryState() {
+		return // avoid holding hqinput across two-frame boxEmpty while HQ is mid-turn with nothing to settle
+	}
 	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
 	rescueStrandedLegacyAttempts(x, pane) // self-heal exact unsubmitted legacy drafts before boxEmpty blocks
 	if boxEmpty(x, pane) {
 		drainInto(x, pane)
 	}
+}
+
+// hasActiveRecoveryState reports whether any in-flight claim, parked draft,
+// unconfirmed attempt, native intent, or repair state requires settlement even
+// while HQ is busy executing a turn.
+func hasActiveRecoveryState() bool {
+	for _, e := range readQueue() {
+		n := e.Name()
+		if strings.HasSuffix(n, sendingSuffix) || strings.HasSuffix(n, stuckSuffix) || strings.HasSuffix(n, legacyUncertainSuffix) {
+			return true
+		}
+	}
+	for _, dir := range []string{attemptsDir(), nativeIntentDir()} {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				return true
+			}
+			continue
+		}
+		if len(entries) > 0 {
+			return true
+		}
+	}
+	if _, err := os.Lstat(repairPath()); !errors.Is(err, os.ErrNotExist) {
+		return true
+	}
+	return false
 }
 
 // Pending reports whether any nudge is queued behind a draft. Cheap (a dir scan, no

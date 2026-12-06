@@ -59,6 +59,7 @@ func (s *Store) Update(id, title, state, assessment string, revision uint64, at 
 				return err
 			}
 			m.State = state
+			closeTerminalExecutionParticipants(&m, at)
 		}
 		if assessment != "" {
 			m.Assessment = assessment

@@ -247,7 +247,7 @@ func Snapshot(now time.Time) (path string, wrote bool, err error) {
 			return e
 		}
 		var e error
-		path, wrote, e = publishAutomaticSnapshot(now, c)
+		path, wrote, e = publishAutomaticSnapshotWithRetry(now, c)
 		status.LastAttempt = now.Unix()
 		status.LastError = ""
 		if wrote {
@@ -267,6 +267,34 @@ func Snapshot(now time.Time) (path string, wrote bool, err error) {
 	})
 	return
 }
+
+var (
+	automaticSnapshotAttempts   = 3
+	automaticSnapshotRetryDelay = 150 * time.Millisecond
+	automaticSnapshotRetrySleep = time.Sleep
+	publishAutomaticSnapshotFn  = publishAutomaticSnapshot
+)
+
+func publishAutomaticSnapshotWithRetry(now time.Time, c SnapshotPolicy) (string, bool, error) {
+	attempts := automaticSnapshotAttempts
+	if attempts < 1 {
+		attempts = 1
+	}
+	var path string
+	var wrote bool
+	var err error
+	for attempt := 1; attempt <= attempts; attempt++ {
+		path, wrote, err = publishAutomaticSnapshotFn(now, c)
+		if err == nil || (!errors.Is(err, errArchiveSourceChanged) && !errors.Is(err, os.ErrNotExist)) || attempt == attempts {
+			return path, wrote, err
+		}
+		if automaticSnapshotRetrySleep != nil && automaticSnapshotRetryDelay > 0 {
+			automaticSnapshotRetrySleep(time.Duration(attempt) * automaticSnapshotRetryDelay)
+		}
+	}
+	return path, wrote, err
+}
+
 func publishAutomaticSnapshot(now time.Time, c SnapshotPolicy) (string, bool, error) {
 	points := managedSnapshotPoints()
 	digest, e := selectedContentDigest(MemoryRoot(), c.Include)

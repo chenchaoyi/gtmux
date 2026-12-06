@@ -331,7 +331,7 @@ Reports SHALL persist observations without changing matter lifecycle or clearing
 - **THEN** the report is retained for reconciliation without reopening the matter or removing the question
 
 ### Requirement: Durable assessment receipts
-The workspace SHALL persist a reconciliation queue independently of event consumption, fence expired lease holders, and atomically commit version-checked assessments with their receipts. Recovery and dry-run SHALL NOT send instructions or execute tasks. Source gaps and ambiguous ownership SHALL remain explicit.
+The workspace SHALL persist a reconciliation queue independently of event consumption, fence expired lease holders, and atomically commit version-checked assessments with their receipts. Recovery and dry-run SHALL NOT send instructions or execute tasks. Source gaps and ambiguous ownership SHALL remain explicit. Transitioning a matter to `completed` or `closed` SHALL close its open-ended execution participant intervals at the transition timestamp, and observation attribution SHALL bound legacy unclosed terminal matters by their canonical `UpdatedAt` so historical completed matters do not trigger false ambiguous triage against active or subsequent work.
 
 #### Scenario: Supervisor replacement
 - **WHEN** a lease expires and a new supervisor claims the observation

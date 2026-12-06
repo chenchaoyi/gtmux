@@ -985,7 +985,9 @@ consumption watermark: gtmux stops asking only when the act it asked for has hap
 ### Requirement: HQ rotates itself through gtmux, not through raw tmux
 
 `gtmux hq --rotate` SHALL resolve a live HQ pane and its current agent session ID, then
-durably queue one request bound to that pane and session. The command SHALL say that the
+durably queue one request bound to that pane and session (retrying boundedly if the shared
+HQ input lease is momentarily held by a background drain tick, while failing closed if the
+lease remains held). The command SHALL say that the
 rotation is pending, not completed. The resident serve SHALL submit the agent's reset
 input only after the requesting turn ends, the same session's completion evidence is
 visible, and the input box is confirmed empty. For Codex, a latest `task_complete` older

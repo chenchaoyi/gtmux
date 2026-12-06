@@ -344,6 +344,7 @@ LEG-a59c31c5a07b,L1,Go core / CLI / server,internal/app/hqworkspace_test.go,186,
 LEG-b12010762948,L1,Go core / CLI / server,internal/app/hqworkspace_test.go,194,Test,TestStructuredProgressDoesNotHideLaterPublicCommentary,False,legacy-not-retrospectively-reviewed
 LEG-ecada2e2e335,L1,Go core / CLI / server,internal/app/hqworkspace_test.go,206,Test,TestWorkspaceDispatchCannotAdoptLaterOccupantOfItsOldPane,False,legacy-not-retrospectively-reviewed
 LEG-618dafffee1a,L1,Go core / CLI / server,internal/app/hqworkspace_test.go,226,Test,TestWorkspaceDeliveryDoesNotBlockFeedTickOrStartConcurrentWorkers,False,legacy-not-retrospectively-reviewed
+MAP-842ff3d22c86,L1,reviewed implementation,internal/app/hqworkspace_triage_test.go,87,reviewed-selector,TestHRR003IngestionRoutesActiveAndIdleSessionsPastCompletedMatters,False,"HPT-002,HRR-003"
 LEG-eb2db2f832b5,L1,Go core / CLI / server,internal/app/install_selection_test.go,13,Test,TestAutoHookSelectionPreservesExplicitScopeAndDisabledPolicy,False,legacy-not-retrospectively-reviewed
 LEG-48a2a40df323,L1,Go core / CLI / server,internal/app/install_selection_test.go,32,Test,TestDSHBinaryDetectionDoesNotEnableTUI,False,legacy-not-retrospectively-reviewed
 LEG-ea2ca368e422,L1,Go core / CLI / server,internal/app/install_selection_test.go,53,Test,TestExplicitDSHInstallUsesBundledWriter,False,legacy-not-retrospectively-reviewed
@@ -1368,7 +1369,8 @@ LEG-f3aa2cccb3e3,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,8,
 LEG-35d57d559cde,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,27,Test,TestGatherUsesTheCommandsOutput,False,legacy-not-retrospectively-reviewed
 LEG-abe665dd20ef,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,60,Test,TestOSReleaseIsParsedAsData,False,legacy-not-retrospectively-reviewed
 MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,21,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,"AHR-002,HQ-AD-002"
-MAP-860eadbaa4c0,L1,go:internal,internal/hq/archive_hardening_test.go,12,reviewed-selector,TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots,False,CRA-004
+MAP-860eadbaa4c0,L1,go:internal,internal/hq/archive_hardening_test.go,14,reviewed-selector,TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots,False,"CRA-004,HRR-002"
+MAP-a13950ea6779,L1,go:internal,internal/hq/archive_hardening_test.go,83,reviewed-selector,TestHRR002AutomaticSnapshotToleratesAtomicWorkspaceWritesAndRetriesTransientChanges,False,"CRA-004,HRR-002"
 LEG-881c76198edb,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,13,Test,TestAutomaticGeneratedRelayVariants,False,legacy-not-retrospectively-reviewed
 LEG-618e86c9a264,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,126,Benchmark,BenchmarkSmallRecordArchive4800,False,legacy-not-retrospectively-reviewed
 LEG-01098dda3d23,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,127,Benchmark,BenchmarkSmallRecordArchive7000,False,legacy-not-retrospectively-reviewed
@@ -1539,6 +1541,7 @@ LEG-1d0b91a2341c,L1,Go core / CLI / server,internal/hq/rotateguard_test.go,233,T
 LEG-f20c1831eba3,L1,Go core / CLI / server,internal/hq/rotateguard_test.go,247,Test,TestRotationDraftExpiresWithoutSubmittingOrLosingFailureReceipt,False,legacy-not-retrospectively-reviewed
 LEG-db998607f792,L1,Go core / CLI / server,internal/hq/rotateguard_test.go,267,Test,TestRotationChangedSessionBeforeDeliveryDoesNotResetSuccessor,False,legacy-not-retrospectively-reviewed
 LEG-d4b834e4cf65,L1,Go core / CLI / server,internal/hq/rotateguard_test.go,321,Test,TestRotationNotSentIsNotConfirmedByEvents,False,legacy-not-retrospectively-reviewed
+MAP-13ef14d6c6c0,L1,reviewed implementation,internal/hq/rotation_admission_test.go,50,reviewed-selector,TestHRR001RotationRetriesTransientInputLockAcrossAgents,False,"HRW-007,HRR-001"
 LEG-9d15885fe97d,L1,Go core / CLI / server,internal/hq/rotation_durability_test.go,26,Test,TestRotationDoesNotConfirmAnUnsavedNewThread,False,legacy-not-retrospectively-reviewed
 LEG-a65be3d25bf9,L1,Go core / CLI / server,internal/hq/rotation_durability_test.go,58,Test,TestRotationQueuesOneGuardedHandoffAfterReleasingInput,False,legacy-not-retrospectively-reviewed
 LEG-974db74f29ef,L1,Go core / CLI / server,internal/hq/rotation_durability_test.go,103,Test,TestRotationDoesNotTrustReissuedPaneNumbers,False,legacy-not-retrospectively-reviewed
@@ -1683,11 +1686,12 @@ LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,su
 MAP-f3b3ea5388b6,L1,go:internal,internal/hqnudge/stale_collapse_test.go,16,reviewed-selector,TestCollapseStaleOnStartAuditsAndPreservesProtected,False,HCA-004
 MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test.go,12,reviewed-selector,TestGSS012StorageLayoutKeepsNativeWakeEvidence,False,GSS-012
 MAP-668432a74697,L1,go:internal,internal/hqnudge/wake_identity_test.go,5,reviewed-selector,TestWakeAgentMatchesAndReceiptResolution,False,CSW-001
-MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,15,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
-MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,67,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
-MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,132,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
-MAP-9d0d35d23659,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,187,reviewed-selector,TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
-MAP-715943631f97,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,283,reviewed-selector,TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005"
+MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,16,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001"
+MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,68,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001"
+MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,133,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001"
+MAP-9d0d35d23659,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,188,reviewed-selector,TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001"
+MAP-715943631f97,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,284,reviewed-selector,TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001"
+MAP-d2aadfa0afb0,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,419,reviewed-selector,TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001"
 MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"DCC-003,HQW-001,HQW-002,HWL-002"
 MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"DCC-003,HQW-001,HQW-002,HWL-002"
 MAP-691cb14aa136,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,176,reviewed-selector,TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup,False,"DCC-003,HQW-001,HQW-002,HWL-002"
@@ -1756,6 +1760,7 @@ LEG-498451dfc525,L1,Go core / CLI / server,internal/hqworkspace/register_test.go
 LEG-aec323f89f08,L1,Go core / CLI / server,internal/hqworkspace/register_test.go,110,Test,TestConcurrentRegistrationConverges,False,legacy-not-retrospectively-reviewed
 LEG-3bfa85a6bb8c,L1,Go core / CLI / server,internal/hqworkspace/restore_validation_test.go,8,Test,TestRestoreValidationIsPureAndUsesCurrentSchema,False,legacy-not-retrospectively-reviewed
 LEG-80b00c7a4c36,L1,Go core / CLI / server,internal/hqworkspace/retry_transport_test.go,5,Test,TestAcknowledgedRetryGetsNewTransportIdentity,False,legacy-not-retrospectively-reviewed
+MAP-c8a46705fe91,L1,reviewed implementation,internal/hqworkspace/triage_test.go,137,reviewed-selector,TestHRR003TerminalTransitionsCloseParticipantsAndBoundLegacyMatches,False,"HPT-001,HRR-003"
 LEG-488627f45c93,L1,Go core / CLI / server,internal/hqworkspace/workspace_test.go,25,Test,TestReadDoesNotCreateOrHideCorruption,False,legacy-not-retrospectively-reviewed
 LEG-ad017b274c52,L1,Go core / CLI / server,internal/hqworkspace/workspace_test.go,49,Test,TestExplicitMembershipMoveAndHistoricalInterval,False,legacy-not-retrospectively-reviewed
 LEG-928e2a297647,L1,Go core / CLI / server,internal/hqworkspace/workspace_test.go,91,Test,TestStaleChangesAndMergeSplitKeepMessages,False,legacy-not-retrospectively-reviewed

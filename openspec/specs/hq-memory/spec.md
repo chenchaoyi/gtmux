@@ -70,7 +70,7 @@ inspection SHALL be bounded and SHALL NOT replace backend archive validation.
 - **THEN** the sheet provides a bounded list/detail workspace with review gates and apply actions visible
 
 ### Requirement: Bounded validated automatic recovery
-Automatic backup SHALL default to three changed-content core points, a configurable total byte budget and a minimum interval. It SHALL support disabling without deletion and content deduplication across dates. Instructions, knowledge, workspace and ordinary notes SHALL be protected; process report payloads/attachments SHALL have a documented scope with explicit inclusion overrides. Unknown unique notes SHALL fail the backup rather than be silently truncated.
+Automatic backup SHALL default to three changed-content core points, a configurable total byte budget and a minimum interval. It SHALL support disabling without deletion and content deduplication across dates. Instructions, knowledge, workspace and ordinary notes SHALL be protected; process report payloads/attachments SHALL have a documented scope with explicit inclusion overrides. Unknown unique notes SHALL fail the backup rather than be silently truncated. Automatic snapshots SHALL pin each selected regular file's open inode at read time so atomic-rename workspace updates do not fail export, and SHALL retry boundedly on transient source changes while still failing closed on symlink swaps or in-place mutations.
 
 #### Scenario: New automatic point succeeds
 - **WHEN** a complete core package passes the same size, structure, workspace and integrity checks as import

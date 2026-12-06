@@ -132,5 +132,105 @@ func TestWorkspaceTriageAssessment(t *testing.T) {
 	if !reflect.DeepEqual(d.Matters[first.ID].Responsibility, pause) || GoalResponsibility(d, d.Matters[first.ID], 507).State != "held" || len(d.IntentAttempts) != 0 {
 		t.Fatal("handoff changed the pause or attempted delivery")
 	}
+}
 
+func TestHRR003TerminalTransitionsCloseParticipantsAndBoundLegacyMatches(t *testing.T) {
+	s := New(t.TempDir())
+	c := Conversation{Agent: "agy", SessionID: "worker-session"}
+
+	// 1. Store.Update transitioning to completed closes open-ended execution participants.
+	m1, err := s.Create("done-via-update", "First task", 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Associate(m1.ID, Association{ID: "exec-1", Conversation: c, Role: "execution", From: 100}, 0, 101); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Update(m1.ID, "", "completed", "Done", d.Matters[m1.ID].Revision, 200); err != nil {
+		t.Fatal(err)
+	}
+	d, err = s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.Matters[m1.ID].Participants[0].Until; got != 200 {
+		t.Fatalf("Update(completed) should close open-ended execution participant at 200, got %d", got)
+	}
+
+	// 2. Store.Assess transitioning to closed also closes open-ended execution participants.
+	m2, err := s.Create("closed-via-assess", "Second task", 210)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Associate(m2.ID, Association{ID: "exec-2", Conversation: c, Role: "execution", From: 210}, 0, 211); err != nil {
+		t.Fatal(err)
+	}
+	d, err = s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rev := d.Matters[m2.ID].Revision
+	obs := Observation{ID: "obs-close", Kind: "result", MatterID: m2.ID, MatterRevision: rev, OccurredAt: 220}
+	if err := s.Ingest("events", 0, 1, []Observation{obs}, 220); err != nil {
+		t.Fatal(err)
+	}
+	q, err := s.ClaimObservation(obs.ID, "hq-owner", 221)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Assess(Assessment{
+		ID: "assess-close", ObservationID: obs.ID, Owner: q.Owner, Generation: q.Generation,
+		MatterID: m2.ID, Revision: rev, Decision: "transition", State: "closed", Reason: "Closed",
+	}, 250, false); err != nil {
+		t.Fatal(err)
+	}
+	d, err = s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := d.Matters[m2.ID].Participants[0].Until; got != 250 {
+		t.Fatalf("Assess(closed) should close open-ended execution participant at 250, got %d", got)
+	}
+
+	// 3. ObservationMatters bounds legacy unclosed completed/closed matters by UpdatedAt.
+	legacyDB := Database{
+		Matters: map[string]Matter{
+			"legacy-completed": {
+				ID: "legacy-completed", State: "completed", CreatedAt: 100, UpdatedAt: 200,
+				Participants: []Association{{ID: "old-1", Conversation: c, Role: "execution", From: 100, Until: 0}},
+			},
+			"legacy-closed": {
+				ID: "legacy-closed", State: "closed", CreatedAt: 120, UpdatedAt: 220,
+				Participants: []Association{{ID: "old-2", Conversation: c, Role: "execution", From: 120, Until: 0}},
+			},
+			"active-goal": {
+				ID: "active-goal", State: "open", CreatedAt: 250, UpdatedAt: 250,
+				Participants: []Association{{ID: "cur-1", Conversation: c, Role: "execution", From: 250, Until: 0}},
+			},
+		},
+	}
+	if got := ObservationMatters(legacyDB, c, 300); !reflect.DeepEqual(got, []string{"active-goal"}) {
+		t.Fatalf("post-completion event should match only active-goal, got %v", got)
+	}
+	if got := ObservationMatters(legacyDB, c, 150); !reflect.DeepEqual(got, []string{"legacy-closed", "legacy-completed"}) {
+		t.Fatalf("pre-completion historical event should preserve historical overlap, got %v", got)
+	}
+	// Two genuinely overlapping open matters remain ambiguous.
+	legacyDB.Matters["second-active"] = Matter{
+		ID: "second-active", State: "open", CreatedAt: 260, UpdatedAt: 260,
+		Participants: []Association{{ID: "cur-2", Conversation: c, Role: "execution", From: 260, Until: 0}},
+	}
+	if got := ObservationMatters(legacyDB, c, 300); !reflect.DeepEqual(got, []string{"active-goal", "second-active"}) {
+		t.Fatalf("overlapping active matters must stay ambiguous, got %v", got)
+	}
+	// Idle session with only legacy unclosed completed matters yields zero matches (triage-unassigned, not ambiguous).
+	delete(legacyDB.Matters, "active-goal")
+	delete(legacyDB.Matters, "second-active")
+	if got := ObservationMatters(legacyDB, c, 300); len(got) != 0 {
+		t.Fatalf("idle session past legacy completed matters should return empty matches, got %v", got)
+	}
 }
