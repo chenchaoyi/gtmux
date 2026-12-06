@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.245",
+    "en": [
+      "Commands & Skills palette hardening: switching panes or servers closes any open palette, clears prior skill chips and cached catalogs, ignores late responses from previous panes, and adds an inline Retry banner on load errors while keeping direct /command [args] execution available.",
+      "HQ runtime reliability: bounded lock retry for gtmux hq --rotate across transient fast-tick drains, race-free atomic-inode HQ automatic snapshots with bounded retry, and automatic closure/bounding of completed matters to eliminate false triage-ambiguous noise.",
+      "Stable macOS symlink HomeID identity for Codex and DeepSeek Harness before and after first-run directory creation."
+    ],
+    "zh": [
+      "命令与技能面板稳定性升级：切会话/切服务器时自动关闭面板、清空旧技能芯片与缓存并丢弃旧会话迟到回包；弱网或加载失败展示明确错误与重试按钮，仍支持直接执行 /命令 [参数]。",
+      "HQ 运行时稳定性加固：gtmux hq --rotate 短时锁争用自动有界重试、自动快照即时锁定 regular inode 并支持瞬态重试、终态事项自动闭合执行区间彻底消除历史 completed 事项引起的 triage-ambiguous 误报。",
+      "修复 macOS 符号链接路径下 Codex 与 DeepSeek Harness 首次建目录前后的 HomeID 哈希漂移问题。"
+    ]
+  },
+  {
     "version": "1.0.244",
     "en": [
       "Expanded Commands & Skills palette: adds /rename and high-frequency per-agent built-in slash commands across Claude, Codex, Antigravity, and OpenCode, plus direct one-tap execution for any typed /command [args].",

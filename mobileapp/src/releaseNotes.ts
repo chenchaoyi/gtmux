@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.245',
+    en: [
+      '- Mobile & Web Commands & Skills palette hardening: switching panes or servers now immediately closes any open palette, clears prior skill chips and cached catalogs, and ignores late-resolving fetches from previous panes; network or HTTP catalog failures now display an inline Retry banner while keeping custom `/command [args]` execution available, and disabled `/` controls show clear visual feedback.',
+      '- Reliable HQ self-rotation, automatic backups, and workspace routing: `gtmux hq --rotate` now retries boundedly across transient `serve` fast-tick input lock contention while busy-turn wake drains skip unnecessary empty-box captures; automatic HQ snapshots pin each open regular inode and retry boundedly so concurrent atomic `workspace/records.json` writes succeed cleanly; completing or closing a matter now closes its open-ended execution interval and bounds historical completed matters so long-lived sessions stop producing false `triage-ambiguous` noise.',
+      '- Stable macOS symlink `HomeID` identity: `CodexHomeID` and `dsh.HomeID` now resolve symlinks through the longest existing ancestor directory, keeping home identity identical before and after first-run `.codex`/`.dsh` creation under `/var -> /private/var` or symlinked `$HOME`.',
+    ],
+    zh: [
+      '- 移动端与 Web 命令/技能面板切会话隔离与弱网重试：切换会话或服务器时自动关闭已打开的命令面板、清空上一会话的技能芯片与目录缓存，并丢弃迟到的旧会话目录回包；弱网或接口失败时展示带「重试」按钮的明确提示，同时保留直接输入 `/命令 [参数]` 执行能力，并为禁用态 `/` 按钮补齐视觉反馈。',
+      '- HQ 自轮换、自动快照与工作台归属稳定性加固：`gtmux hq --rotate` 遇到后台 3s 唤醒排空短时持锁时自动有界重试，且 HQ 回合内无待恢复项时跳过多余双帧截屏；HQ 自动快照改为即时锁定打开的 regular inode 并支持瞬态变更重试，消除与 `workspace/records.json` 原子写入的导出竞态；事项标记 `completed`/`closed` 时自动闭合 execution 参与者区间并封顶历史未闭合记录，彻底消除长期会话上的 `triage-ambiguous` 误报。',
+      '- macOS 符号链接路径 `HomeID` 稳定性修复：`CodexHomeID` 与 `dsh.HomeID` 统一沿最长已存在祖先目录解析符号链接，根治 `/var → /private/var` 或符号链接 `$HOME` 下 `.codex`/`.dsh` 首次创建前后哈希漂移导致的 `foreign-home` 误判。',
+    ],
+  },
+  {
     version: '1.0.244',
     en: [
       '- Expanded Commands & Skills palette across Serve, Mobile, and Web: adds `/rename` (with argument prompt) and high-frequency built-in slash commands per agent (including `/model`, `/resume`, `/diff`, `/rewind`, `/cost`, `/context`, `/review`, `/sessions`, and Antigravity\'s `/boost`, `/grill-me`, `/schedule`, `/teamwork`, `/learn`, `/browser`), plus direct one-tap execution for any typed `/command [args]` in the palette filter box.',
