@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.243',
+    en: [
+      '- Switch Server Phase 2 across Web, macOS Menubar, and Mobile: pooled keep-alive remote probes with 8s timeout budgets (plus 8s Direct region probes) eliminate cold-handshake false offline alerts; cross-server `waiting` badges appear on Web header pills and elevate the macOS menu bar icon/tooltip; Web Settings adds inline remote rename; macOS Menubar adds one-click host-terminal `gtmux attach` (Ghostty/iTerm2/Terminal) and inline `1/2/3` remote waiting approval; Mobile `Servers` adds one-tap import of servers paired on your active host via freshly minted single-use enroll codes (zero shared bearer tokens).',
+      '- Terminal keys quick-combo strip across Web and Mobile: pinned `^C`, `^D`, `^L`, `^R` one-tap control shortcuts sit inside the fixed-height Terminal keys chrome with zero vertical jumping.',
+      '- Smarter unconfirmed-send reconciliation across Serve, Mobile, and Web: read-only `/api/send/status` verifies `send_id` before surfacing an unconfirmed warning, live transcript and terminal output auto-dismiss notices once delivery is visible (without false positives on unsubmitted drafts), `Retry` is visually demoted on unconfirmed bars, and a standalone `Dismiss` action clears notices without refilling the composer.',
+    ],
+    zh: [
+      '- 跨端 Switch Server Phase 2 升级：远端探活复用长连接池并将单目标与 Direct 区域探活超时放宽至 8s，消除冷握手假离线；Web 顶栏切换胶囊与 macOS 菜单栏图标新增跨机 `waiting` 主动提醒；Web 设置支持行内重命名远端；macOS 菜单栏支持一键在宿主终端（Ghostty/iTerm2/Terminal）打开 `gtmux attach` 及远端 `1/2/3` 就地审批；手机端「服务器」页支持基于一次性短码一键导入主机已配对服务器（不共享本机凭证）。',
+      '- Web 与移动端终端按键高频组合条：固定高度面板内新增 `^C`、`^D`、`^L`、`^R` 一键组合快捷键，零跳动直达。',
+      '- 未确认发送体验优化（服务端、移动端、Web）：新增只读 `/api/send/status` 在报错前先核对 `send_id` 送达状态；后续对话或终端输出确认送达后自动收起提示（不会误判未提交草稿）；弱化未确认条上的「重试」视觉权重并新增独立「关闭」按钮，关闭后不再把已发送内容塞回输入框。',
+    ],
+  },
+  {
     version: '1.0.242',
     en: [
       '- Unified Switch Server across CLI, Web, and macOS Menubar: manage paired hosts once with `gtmux remotes` or Web Settings → Connected servers; switch between Local and remote servers seamlessly over the local owner-only reverse proxy (with alternate-URL failover, upstream 401 isolation, per-server Workbench/draft isolation, remote badges, and loopback Open-in-Web deep links from Menubar).',

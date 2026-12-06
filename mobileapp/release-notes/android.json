@@ -1,5 +1,20 @@
 [
   {
+    "version": "1.0.243",
+    "en": [
+      "One-tap paired-server import on Mobile: discover servers paired on your active Mac directly in Servers and import them with one tap using a freshly minted single-use pairing code (each device keeps its own revocable token).",
+      "Pinned quick-combo bar in Terminal keys: one-tap ^C, ^D, ^L, and ^R control shortcuts inside the fixed-height Terminal keys panel on both Mobile and Web.",
+      "Desktop Switch Server Phase 2: keep-alive 8s remote & Direct probes, cross-server waiting indicators, Web inline remote rename, and macOS Menubar one-click terminal attach plus inline 1/2/3 remote approval.",
+      "Smarter unconfirmed-send reconciliation: read-only /api/send/status checks delivery before warning, live transcript/terminal output auto-dismisses confirmed messages, Retry is demoted, and standalone Dismiss clears notices without refilling the input box."
+    ],
+    "zh": [
+      "移动端一键导入主机已配对服务器：在「服务器」页直接发现当前主机已配对的其他机器，一键签发一次性短码完成独立配对，无需重复扫码且不共享令牌。",
+      "终端按键高频组合快捷条：移动端与 Web 固定高度面板内新增 ^C、^D、^L、^R 一键发送。",
+      "桌面端 Switch Server Phase 2：长连接 8s 探活与 Direct 慢握手容忍、跨机 waiting 主动提醒、Web 在线重命名及 macOS 菜单栏一键终端 attach 与远端 1/2/3 就地审批。",
+      "未确认发送体验优化：通过只读 /api/send/status 核对送达并在对话/终端输出确认后自动收起提示，弱化重试按钮并新增独立「关闭」操作避免把已发内容塞回输入框。"
+    ]
+  },
+  {
     "version": "1.0.242",
     "en": [
       "Stable Terminal keys layout across Mobile and Web: fixed panel height with pinned modifiers and category tabs eliminates vertical jumping when switching categories, paired with a denser Characters grid and full-width alias hints.",
