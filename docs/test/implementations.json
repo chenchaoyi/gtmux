@@ -3537,12 +3537,14 @@
   "mobileapp/src/screens/ServersScreen.test.tsx": {
     "cases": [
       "RSR-009",
-      "PFR-002"
+      "PFR-002",
+      "P1C-002"
     ],
     "selectors": [
       "More is a menu: Disconnect only on the open Mac, Remove last",
       "PFR-002 genuine notification syncing stays in the existing two-line row",
-      "PFR-002 a pending owner retries its own notification settings from More, with no guest action"
+      "PFR-002 a pending owner retries its own notification settings from More, with no guest action",
+      "P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code"
     ]
   },
   "mobileapp/src/screens/UsageSheet.test.tsx": {
@@ -6951,12 +6953,14 @@
   "internal/server/web/terminal-keys.test.cjs": {
     "cases": [
       "UCP-002",
-      "HTR-003"
+      "HTR-003",
+      "P1C-001"
     ],
     "selectors": [
       "UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",
       "UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors",
-      "HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes"
+      "HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes",
+      "P1C-001 Web Terminal keys panel renders pinned quick-combo bar (Ctrl+C/D/L/R) and fires one-tap control events"
     ]
   },
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
@@ -8934,10 +8938,12 @@
   },
   "mobileapp/src/ui/TerminalKeyPanel.test.tsx": {
     "cases": [
-      "PKL-002"
+      "PKL-002",
+      "P1C-001"
     ],
     "selectors": [
-      "PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView"
+      "PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView",
+      "P1C-001 Mobile TerminalKeyPanel renders pinned quick-combo bar (Ctrl+C/D/L/R) and dispatches one-tap control events"
     ]
   },
   "internal/connect/remotes_test.go": {

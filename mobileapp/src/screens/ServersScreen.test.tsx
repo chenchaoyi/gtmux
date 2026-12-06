@@ -9,6 +9,7 @@ import {useAgentsOptional} from '../state/AgentsContext';
 import {paletteFor} from '../ui/theme';
 import {makeT} from '../i18n';
 import {forgetHosts} from '../state/hostInfo';
+import * as qrMod from '../pairing/qr';
 import {Debug} from '../debug';
 jest.mock('../state/AppContext', () => ({useApp: jest.fn()}));
 jest.mock('../state/AgentsContext', () => ({useAgentsOptional: jest.fn()}));
@@ -48,6 +49,7 @@ const realFetch = globalThis.fetch;
 async function render() { await act(async () => { tree = renderer.create(<ServersScreen />); }); }
 beforeEach(() => {
   app = {t: makeT('en'), pal: paletteFor('dark'), servers: macs, activeUrl: macs[0].url,
+    pair: jest.fn().mockResolvedValue(undefined),
     selectServer: jest.fn(), removeServer: jest.fn().mockResolvedValue(undefined), renameServer: jest.fn().mockResolvedValue(undefined), moveServer: jest.fn().mockResolvedValue(undefined), disconnect: jest.fn(), pushEnabled: true,
     pushKinds: {waiting: true, done: true}, pushSync: {}, setServerPushEnabled: jest.fn().mockResolvedValue(undefined), retryPushSync: jest.fn()};
   agents = {conn: 'live', client: {serverMode: jest.fn().mockResolvedValue({state: 'off'})}};
@@ -468,4 +470,46 @@ test('a server-mode change on the server is read at once, not on the next poll',
   await act(async () => { tree.update(<ServersScreen />); });
   expect(agents.client.serverMode).toHaveBeenCalledTimes(2);
   expect(row('Office Mac').props.accessibilityLabel).toBe('Office Mac, current, Connected, server mode');
+});
+
+test('P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code', async () => {
+  const mintMock = jest.fn().mockResolvedValue({enrollCode: 'BWH-9876', expiresInSec: 120});
+  agents = {
+    conn: 'live',
+    client: {
+      serverMode: jest.fn().mockResolvedValue({state: 'off'}),
+      remotes: jest.fn().mockResolvedValue({
+        local: {name: 'Office Mac'},
+        remotes: [
+          {id: 'home', name: 'Home Mac', url: 'https://home.example'},
+          {id: 'bwh', name: 'bwh', url: 'https://tunnel.example/p59948'},
+        ],
+      }),
+      mintRemoteEnrollCode: mintMock,
+    },
+  };
+  const enrollSpy = jest.spyOn(qrMod, 'enrollAndSave').mockImplementation(async (res, _dev, save) => {
+    await save({url: res.url, token: 'fresh-phone-token', name: res.name, scope: 'owner'});
+  });
+
+  await render();
+  const importSection = tree.root.findByProps({testID: 'servers-import-section'});
+  expect(importSection).toBeTruthy();
+  // Home Mac is already paired on the phone and must not be offered again.
+  expect(tree.root.findAllByProps({testID: 'import-remote-home'})).toHaveLength(0);
+  const bwhBtn = tree.root.find(n => n.props.testID === 'import-remote-bwh' && typeof n.props.onPress === 'function');
+  await act(async () => { await bwhBtn.props.onPress(); });
+
+  expect(mintMock).toHaveBeenCalledWith('bwh');
+  expect(enrollSpy).toHaveBeenCalledWith(
+    {kind: 'enroll', url: 'https://tunnel.example/p59948', enrollCode: 'BWH-9876', name: 'bwh'},
+    expect.any(String),
+    expect.any(Function),
+  );
+  expect(app.pair).toHaveBeenCalledWith({
+    url: 'https://tunnel.example/p59948',
+    token: 'fresh-phone-token',
+    name: 'bwh',
+    scope: 'owner',
+  });
 });

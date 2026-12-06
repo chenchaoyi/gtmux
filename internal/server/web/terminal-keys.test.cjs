@@ -240,3 +240,47 @@ test('HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability
     delete global.document;
   }
 });
+
+test('P1C-001 Web Terminal keys panel renders pinned quick-combo bar (Ctrl+C/D/L/R) and fires one-tap control events', async () => {
+  dom();
+  const sent = [];
+  const current = cap();
+  current.keys = [
+    ...current.keys,
+    {key: 'c', group: 'characters', label: 'c', label_zh: 'c', modifier_sets: [[], ['control']]},
+    {key: 'd', group: 'characters', label: 'd', label_zh: 'd', modifier_sets: [[], ['control']]},
+    {key: 'l', group: 'characters', label: 'l', label_zh: 'l', modifier_sets: [[], ['control']]},
+    {key: 'r', group: 'characters', label: 'r', label_zh: 'r', modifier_sets: [[]]},
+  ];
+  const keyboard = create({
+    zh: false,
+    getId: () => '%35',
+    canInput: () => true,
+    request: async () => ({ok: true, json: async () => current}),
+    send: async (id, body) => { sent.push({id, body}); return {ok: true, json: async () => ({})}; },
+    echo: () => {},
+  });
+  document.body.appendChild(keyboard.button);
+  try {
+    await keyboard.refresh();
+    keyboard.open();
+    const buttons = walk(document.body).filter(x => x.dataset && x.dataset.quickCombo);
+    assert.deepEqual(buttons.map(x => x.dataset.quickCombo), ['ctrl-c', 'ctrl-d', 'ctrl-l', 'ctrl-r']);
+    const ctrlC = buttons.find(x => x.dataset.quickCombo === 'ctrl-c');
+    const ctrlL = buttons.find(x => x.dataset.quickCombo === 'ctrl-l');
+    const ctrlR = buttons.find(x => x.dataset.quickCombo === 'ctrl-r');
+    assert.equal(ctrlC.disabled, false);
+    assert.equal(ctrlR.disabled, true, 'unsupported control+r must stay disabled');
+
+    ctrlC.click();
+    await flush();
+    ctrlL.click();
+    await flush();
+    assert.equal(sent.length, 2);
+    assert.deepEqual(sent[0].body.key_event, {key: 'c', modifiers: ['control']});
+    assert.deepEqual(sent[1].body.key_event, {key: 'l', modifiers: ['control']});
+  } finally {
+    keyboard.dispose();
+    delete global.document;
+  }
+});

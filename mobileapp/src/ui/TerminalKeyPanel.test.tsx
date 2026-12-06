@@ -135,3 +135,50 @@ test('PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifier
     dimSpy.mockRestore();
   }
 });
+
+test('P1C-001 Mobile TerminalKeyPanel renders pinned quick-combo bar (Ctrl+C/D/L/R) and dispatches one-tap control events', async () => {
+  const send = jest.fn(async (_payload: SendPayload) => ({ok: true as const}));
+  const load = async (): Promise<InputCapabilities> => ({
+    version: 1,
+    can_input: true,
+    context: {
+      boot: 'b',
+      pane_binding: 'p',
+      proof: 's',
+      expires_at: Date.now() / 1000 + 120,
+    },
+    retry_seconds: 120,
+    actions: [],
+    keys: catalog.keys as InputCapabilities['keys'],
+  });
+  function Harness() {
+    const control = useTerminalKeys('fixture|%55', true, load, send);
+    return (
+      <TerminalKeyPanel
+        visible
+        enabled
+        pane="%55"
+        pal={paletteFor('light')}
+        lang="en"
+        onClose={() => {}}
+        control={control}
+      />
+    );
+  }
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<Harness />);
+  });
+  const btn = (id: string) =>
+    tree.root.find(n => n.props.testID === id && typeof n.props.onPress === 'function');
+  try {
+    const chrome = tree.root.findByProps({testID: 'terminal-keys-chrome'});
+    expect(chrome.findByProps({testID: 'terminal-quick-combos'})).toBeTruthy();
+    await act(async () => btn('terminal-quick-ctrl-c').props.onPress());
+    await act(async () => btn('terminal-quick-ctrl-l').props.onPress());
+    expect(send.mock.calls[0][0]).toMatchObject({key_event: {key: 'c', modifiers: ['control']}});
+    expect(send.mock.calls[1][0]).toMatchObject({key_event: {key: 'l', modifiers: ['control']}});
+  } finally {
+    act(() => tree.unmount());
+  }
+});
