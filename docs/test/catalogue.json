@@ -13052,13 +13052,13 @@
       ]
     },
     "internal/events/follow_test.go": {
-      "sha256": "76eca36e0f89f16a60a2127272c453b12533586bc4c03a3424cd66dcc4d3e8b8",
+      "sha256": "df49da5d665d7575401ca1ed8ae1e84115d0f25de2be5ad7758b6ec3493f59bc",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-86c05bbf21c6",
-          "line": 56,
+          "line": 76,
           "kind": "Test",
           "name": "TestFollowDeliversAnAppendMadeDuringTheReplay",
           "dynamic": false,
@@ -13066,7 +13066,7 @@
         },
         {
           "id": "LEG-c8a2b1c426b6",
-          "line": 79,
+          "line": 98,
           "kind": "Test",
           "name": "TestFollowEmitsARecordBothReadOnce",
           "dynamic": false,
@@ -13074,7 +13074,7 @@
         },
         {
           "id": "LEG-6f666127f187",
-          "line": 96,
+          "line": 114,
           "kind": "Test",
           "name": "TestFollowStreamsALogThatAppearsLater",
           "dynamic": false,

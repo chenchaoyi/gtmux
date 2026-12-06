@@ -51,6 +51,26 @@ func wantEach(t *testing.T, got []int64, want ...int64) {
 	}
 }
 
+// startFollow launches Follow in a goroutine and returns a stop function that
+// closes the stop channel and waits for Follow to exit before t.Setenv(HOME)
+// restores the real environment on test teardown.
+func startFollow(t *testing.T, sinceSecs, now int64, emit func(Record)) func() {
+	t.Helper()
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	var once sync.Once
+	go func() {
+		defer close(done)
+		Follow(sinceSecs, now, emit, stop)
+	}()
+	stopAndWait := func() {
+		once.Do(func() { close(stop) })
+		<-done
+	}
+	t.Cleanup(stopAndWait)
+	return stopAndWait
+}
+
 // %12's reproduction (2026-10-06): a record appended while the replay is being emitted
 // fell between the replay and the stream and was never delivered; a later append was.
 func TestFollowDeliversAnAppendMadeDuringTheReplay(t *testing.T) {
@@ -58,19 +78,18 @@ func TestFollowDeliversAnAppendMadeDuringTheReplay(t *testing.T) {
 	now := time.Now().Unix()
 	Append(Record{Ts: now, Event: "initial", State: "idle", Loc: "a"}) // seq 1
 	c := &collector{}
-	stop := make(chan struct{})
 	bridged := false
-	go Follow(60, now, func(r Record) {
+	stop := startFollow(t, 60, now, func(r Record) {
 		c.add(r)
 		if !bridged {
 			bridged = true
 			Append(Record{Ts: now, Event: "bridge", State: "idle", Loc: "b"}) // seq 2, during the replay
 		}
-	}, stop)
+	})
 	time.Sleep(300 * time.Millisecond)
 	Append(Record{Ts: now, Event: "control", State: "idle", Loc: "c"}) // seq 3, after it
 	got := c.waitFor(t, 3)
-	close(stop)
+	stop()
 	wantEach(t, got, 1, 2, 3)
 }
 
@@ -84,10 +103,9 @@ func TestFollowEmitsARecordBothReadOnce(t *testing.T) {
 	afterFollowOpen = func() { Append(Record{Ts: now, Event: "between", State: "idle", Loc: "b"}) } // seq 2
 	t.Cleanup(func() { afterFollowOpen = saved })
 	c := &collector{}
-	stop := make(chan struct{})
-	go Follow(60, now, c.add, stop)
+	stop := startFollow(t, 60, now, c.add)
 	got := c.waitFor(t, 2)
-	close(stop)
+	stop()
 	wantEach(t, got, 1, 2)
 }
 
@@ -99,11 +117,10 @@ func TestFollowStreamsALogThatAppearsLater(t *testing.T) {
 		t.Fatalf("the log exists already (%v)", err)
 	}
 	c := &collector{}
-	stop := make(chan struct{})
-	go Follow(0, time.Now().Unix(), c.add, stop)
+	stop := startFollow(t, 0, time.Now().Unix(), c.add)
 	time.Sleep(50 * time.Millisecond)
 	Append(Record{Ts: time.Now().Unix(), Event: "first", State: "idle", Loc: "a"})
 	got := c.waitFor(t, 1)
-	close(stop)
+	stop()
 	wantEach(t, got, CurrentSeq())
 }
