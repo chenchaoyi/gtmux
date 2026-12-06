@@ -61,7 +61,7 @@ import {SnippetsModal} from './SnippetsModal';
 import {SnippetsPicker} from './SnippetsPicker';
 import {AttachSheet} from './AttachSheet';
 import {HistoryModal} from './HistoryModal';
-import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon} from './Icons';
+import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon, SlashCommandIcon} from './Icons';
 import {loadSnippets, saveSnippets} from '../state/snippets';
 import {HistoryStore, clearScopeHistory, emptyStore, historyFor, loadHistory, pushHistory, removeHistory, saveHistory} from '../state/history';
 import {demoInputHistory} from './demoData';
@@ -831,16 +831,6 @@ export const Composer = React.memo(function Composer({
       <ComposerKey pal={pal} onPress={openKeys} testID="composer-terminal-keys" spoken={lang === 'zh' ? '打开终端按键' : 'Open terminal keys'}>
         {lang === 'zh' ? '按键' : 'Keys'}
       </ComposerKey>
-      {(onLoadCommands || onRunCommand) && (
-        <ComposerKey
-          pal={pal}
-          onPress={() => openCommands('commands')}
-          disabled={!enabled || keyBlocked}
-          testID="composer-commands"
-          spoken={lang === 'zh' ? '命令与技能' : 'Commands and Skills'}>
-          {lang === 'zh' ? '/ 命令' : '/ Cmd'}
-        </ComposerKey>
-      )}
       {CONTROL_KEYS.map(k => (
         <ComposerKey pal={pal} key={k.label} glyph={k.glyph} onPress={() => pressControlKey(k.key)}
           spoken={k.spoken?.[lang === 'zh' ? 1 : 0]}
@@ -872,7 +862,7 @@ export const Composer = React.memo(function Composer({
   const activeSkillHint = selectedSkills.reduce((acc, s) => s.hint || acc, '');
   const inputPlaceholder = selectedSkills.length > 0
     ? (activeSkillHint || (lang === 'zh' ? '输入要交给技能执行的任务说明…' : 'Describe the task for the selected skill(s)…'))
-    : (lang === 'zh' ? '输入…' : 'Type a message…');
+    : (lang === 'zh' ? '输入消息或 /…' : 'Message or /…');
   const renderInputRow = () => (
     <View>
       {selectedSkills.length > 0 && (
@@ -977,6 +967,17 @@ export const Composer = React.memo(function Composer({
           style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
           <Text allowFontScaling={false} style={[styles.attachText, {color: pal.fg2}]}>+</Text>
         </TouchableOpacity>
+        {(onLoadCommands || onRunCommand) && (
+          <TouchableOpacity
+            testID="composer-commands"
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '命令与技能' : 'Commands and Skills'}
+            onPress={() => openCommands('commands')}
+            disabled={!enabled || keyBlocked}
+            style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+            <SlashCommandIcon size={18} color={pal.fg2} />
+          </TouchableOpacity>
+        )}
         <TextInput
         ref={inputRef}
         testID={TestIds.composer.input}

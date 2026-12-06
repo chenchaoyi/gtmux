@@ -2837,3 +2837,17 @@ test('CHO-001 Web command palette runs typed custom /command [args] directly', a
   assert.equal(posted.arguments, 'Sprint Review');
   c.dispose();
 });
+
+test('CSI-001 Web composer places / icon button in cx-row beside attach instead of cx-keys', () => {
+  const h = harness({ok: true}, 'en-US');
+  const c = h.api.makeComposer(() => '%14', () => {}, false);
+  const keysEl = composerNode(c, 'cx-keys');
+  const rowEl = composerNode(c, 'cx-row');
+  assert.ok(keysEl && rowEl);
+  assert.equal((keysEl.children || []).some(ch => ch.className === 'cx-commands'), false, 'cx-keys should contain only keyboard controls');
+  const attachIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-attach');
+  const cmdIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-commands');
+  assert.ok(attachIdx >= 0 && cmdIdx === attachIdx + 1, 'cx-commands should sit right after cx-attach in cx-row');
+  assert.equal(c.input.placeholder, 'Message or /…');
+  c.dispose();
+});
