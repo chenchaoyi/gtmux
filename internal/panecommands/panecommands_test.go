@@ -3,7 +3,9 @@ package panecommands
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // TestDiscoverBuiltinsCustomCommandsAndSkills verifies PCS-001: agent-aware
@@ -147,5 +149,68 @@ func TestComposeSkillInvocationAndSlashClassification(t *testing.T) {
 		if ok != tc.want {
 			t.Errorf("%s: ShouldRouteAsCommand(%q, %q) = %v, want %v", tc.name, tc.text, tc.mode, ok, tc.want)
 		}
+	}
+}
+
+// TestDiscoverPreservesFullCJKAndMultilineDescriptions verifies SDF-001:
+// long Chinese/English SKILL.md and custom command descriptions are preserved
+// without 180-byte UTF-8 truncation, plain multi-line YAML continuations are
+// joined, and pathological >2000-rune descriptions cap cleanly on a rune boundary.
+func TestDiscoverPreservesFullCJKAndMultilineDescriptions(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cwd := filepath.Join(t.TempDir(), "repo")
+
+	writeFile := func(path, content string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Over 300 runes (~800+ UTF-8 bytes) with trailing trigger keywords that used
+	// to be chopped off at byte 180.
+	longCJK := "审查 Markdown 测试用例的标题、前置条件、测试步骤和预期结果质量，按固定 Markdown 报告结构输出结果。" +
+		"支持通过 git diff 自动定位变更的用例文件并批量评审，并逐条核查边界条件、数据准备、断言完整性与可重复执行性。" +
+		"当用户提到用例评审、检查用例质量、评审本次变更的用例、评审PR中的用例、评审远程仓库/远程分支的用例，或提供本地用例 .md 文件要求审查时使用。"
+	if len(longCJK) <= 300 {
+		t.Fatalf("test fixture too short: %d bytes", len(longCJK))
+	}
+
+	writeFile(filepath.Join(cwd, ".agents", "skills", "testcase-review", "SKILL.md"), "---\nname: testcase-review\ndescription: "+longCJK+"\n---\n")
+	writeFile(filepath.Join(cwd, ".agents", "skills", "multiline-plain", "SKILL.md"), "---\nname: multiline-plain\ndescription: First line of plain YAML description\n  continued on second indented line with trigger-tail.\n---\n")
+	huge := strings.Repeat("测", maxDescriptionRunes+250)
+	writeFile(filepath.Join(cwd, ".agents", "skills", "huge-desc", "SKILL.md"), "---\nname: huge-desc\ndescription: "+huge+"\n---\n")
+	writeFile(filepath.Join(cwd, ".claude", "commands", "long-cmd.md"), "---\ndescription: "+longCJK+"\n---\n")
+
+	cat := Discover("Claude Code", cwd)
+	bySlug := map[string]Skill{}
+	for _, s := range cat.Skills {
+		bySlug[s.Slug] = s
+	}
+
+	if got := bySlug["testcase-review"].Description; got != longCJK {
+		t.Errorf("long CJK skill description was truncated:\ngot:  %q\nwant: %q", got, longCJK)
+	}
+	if got := bySlug["multiline-plain"].Description; !strings.Contains(got, "trigger-tail.") {
+		t.Errorf("plain multi-line YAML continuation lost: %q", got)
+	}
+	if got := bySlug["huge-desc"].Description; !strings.HasSuffix(got, "…") || utf8.RuneCountInString(got) != maxDescriptionRunes+1 {
+		t.Errorf("huge description rune cap = %d (suffix=%v), want %d with ellipsis",
+			utf8.RuneCountInString(got), strings.HasSuffix(got, "…"), maxDescriptionRunes+1)
+	}
+
+	var gotCmd *Command
+	for i := range cat.Commands {
+		if cat.Commands[i].Slash == "/long-cmd" {
+			gotCmd = &cat.Commands[i]
+			break
+		}
+	}
+	if gotCmd == nil || gotCmd.Description != longCJK {
+		t.Errorf("custom command long CJK description lost: %+v", gotCmd)
 	}
 }

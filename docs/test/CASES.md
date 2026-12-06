@@ -6,7 +6,7 @@ The catalogue covers 1688 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4163 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4166 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2921 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -983,6 +983,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SPP-005 | terminalLayout persists via AsyncStorage; DesktopConversationView renders display menu and fullscreen button; light Chat fullscreen bar uses pal.surface; Diff is enabled for detached-HEAD tmux panes; HistoryModal clear offers scoped vs all-projects choice. |
 | SPP-006 | Mobile Trace renders overview bar, splits Kind and Session into separate sections, uses readingColors(pal).link, and calls onJumpToTurn; Web Trace calls onJumpToTurn, omits duplicate context=1, and uses ETag polling. |
 | WHS-008 | Normal height retains the direct controls and hides the compact entry. Visible controls keep their bounds and target sizes. Switching to radar retires the old modal, and no input is sent. |
+| SDF-001 | Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary. |
+| SDF-002 | Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill. |
+| SDF-003 | Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly. |
 | STM-001 | Simulated APFS st_dev renumbering passes CheckStorageLayout, ReadStorageLayout, ChangePurposeLayout, agentclient.InputDir, Paths.storageLayoutForRoot, and DSH inputStore without fencing or /dev/null fallback, while altered Inode, Mode, or mismatched child device continues to fail closed. |
 | STM-002 | GuardStatus marks Healthy=false when sleepguard.sh watches an outdated state/revoke path; Revoke writes stand-down markers to both active RevokePath and owned legacy watched paths inside state.Dir(); and purpose migration stands down legacy sleepguard before moving server-mode and offers re-enabling on the new path. |
 | STM-003 | Guidance instructs closing tmux rather than rebooting the OS; owned DSH bridge is refreshed automatically; doctorStorageEntry enters doctorPurposeFix instead of failing on missing live tmux options; Gtmux.app is quit after confirmation before moving stores and relaunched afterward. |

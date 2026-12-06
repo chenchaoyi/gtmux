@@ -2510,7 +2510,8 @@
       "SET-UX-001",
       "NSC-002",
       "PCS-005",
-      "WMU-001"
+      "WMU-001",
+      "SDF-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2541,7 +2542,8 @@
       "SET-UX-001 Web Settings switches language live, persists default mode, renders connection summary, closes on document Escape, and confirms reset",
       "NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn",
       "PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view",
-      "WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all"
+      "WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all",
+      "SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -3453,7 +3455,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -3715,7 +3717,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -5638,7 +5640,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
@@ -8483,7 +8485,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/native/liveActivity.test.ts": {
@@ -8786,11 +8788,13 @@
   "internal/panecommands/panecommands_test.go": {
     "cases": [
       "PCS-001",
-      "PCS-002"
+      "PCS-002",
+      "SDF-001"
     ],
     "selectors": [
       "TestDiscoverBuiltinsCustomCommandsAndSkills",
-      "TestComposeSkillInvocationAndSlashClassification"
+      "TestComposeSkillInvocationAndSlashClassification",
+      "TestDiscoverPreservesFullCJKAndMultilineDescriptions"
     ]
   },
   "internal/server/commands_test.go": {
@@ -8811,10 +8815,12 @@
   },
   "mobileapp/src/ui/Composer.commands.test.tsx": {
     "cases": [
-      "PCS-006"
+      "PCS-006",
+      "SDF-002"
     ],
     "selectors": [
-      "PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode"
+      "PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode",
+      "SDF-002 CommandPaletteSheet expands and collapses long skill descriptions in place without selecting or closing"
     ]
   },
   "internal/prompt/codex_trust_waiting_test.go": {

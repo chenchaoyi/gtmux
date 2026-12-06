@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
@@ -19,6 +20,7 @@ const (
 	maxCustomCommands   = 100
 	maxSkillFileBytes   = 16 * 1024
 	maxCommandFileBytes = 8 * 1024
+	maxDescriptionRunes = 2000
 )
 
 // Catalog is the per-pane discovery payload returned by GET /api/pane/commands.
@@ -455,7 +457,7 @@ func discoverSkills(cwd, home string) []Skill {
 				continue
 			}
 			seen[key] = true
-			desc := firstSentence(fm["description"], 180)
+			desc := normalizeDescription(fm["description"], maxDescriptionRunes)
 			argHint := strings.TrimSpace(fm["argument-hint"])
 			if argHint == "" {
 				argHint = strings.TrimSpace(fm["argument_hint"])
@@ -540,9 +542,9 @@ func discoverCustomCommands(agent, cwd, home string) []Command {
 				continue
 			}
 			fm := parseFrontmatter(body)
-			desc := firstSentence(fm["description"], 160)
+			desc := normalizeDescription(fm["description"], maxDescriptionRunes)
 			if desc == "" {
-				desc = firstBodyLine(body, 160)
+				desc = firstBodyLine(body, maxDescriptionRunes)
 			}
 			argHint := strings.TrimSpace(fm["argument-hint"])
 			if argHint == "" {
@@ -602,6 +604,7 @@ func parseFrontmatter(raw []byte) map[string]string {
 	lines := strings.Split(rest[:end], "\n")
 	var blockKey string
 	var blockLines []string
+	var plainKey string
 	flushBlock := func() {
 		if blockKey != "" {
 			out[blockKey] = strings.TrimSpace(strings.Join(blockLines, " "))
@@ -619,6 +622,14 @@ func parseFrontmatter(raw []byte) map[string]string {
 			}
 			flushBlock()
 		}
+		if plainKey != "" && (strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")) {
+			trimmed := strings.TrimSpace(line)
+			if trimmed != "" && !strings.HasPrefix(trimmed, "#") && !strings.HasPrefix(trimmed, "- ") {
+				out[plainKey] = strings.TrimSpace(out[plainKey] + " " + trimmed)
+			}
+			continue
+		}
+		plainKey = ""
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue
@@ -635,6 +646,9 @@ func parseFrontmatter(raw []byte) map[string]string {
 			continue
 		}
 		out[key] = unquoteYAML(val)
+		if val != "" && !strings.HasPrefix(val, "\"") && !strings.HasPrefix(val, "'") {
+			plainKey = key
+		}
 	}
 	flushBlock()
 	return out
@@ -649,7 +663,7 @@ func unquoteYAML(s string) string {
 	return s
 }
 
-func firstBodyLine(raw []byte, maxBytes int) string {
+func firstBodyLine(raw []byte, maxRunes int) string {
 	text := strings.ReplaceAll(string(raw), "\r\n", "\n")
 	if strings.HasPrefix(text, "---\n") {
 		if end := strings.Index(text[4:], "\n---"); end >= 0 {
@@ -659,23 +673,19 @@ func firstBodyLine(raw []byte, maxBytes int) string {
 	for _, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(line), "#"))
 		if line != "" {
-			return firstSentence(line, maxBytes)
+			return normalizeDescription(line, maxRunes)
 		}
 	}
 	return ""
 }
 
-func firstSentence(s string, maxBytes int) string {
+// normalizeDescription collapses whitespace while preserving the full readable
+// description up to maxRunes Unicode runes instead of truncating by UTF-8 bytes.
+func normalizeDescription(s string, maxRunes int) string {
 	s = strings.Join(strings.Fields(s), " ")
-	if len(s) <= maxBytes {
+	if maxRunes <= 0 || utf8.RuneCountInString(s) <= maxRunes {
 		return s
 	}
-	cut := 0
-	for i := range s {
-		if i > maxBytes {
-			break
-		}
-		cut = i
-	}
-	return strings.TrimSpace(s[:cut]) + "…"
+	runes := []rune(s)
+	return strings.TrimSpace(string(runes[:maxRunes])) + "…"
 }

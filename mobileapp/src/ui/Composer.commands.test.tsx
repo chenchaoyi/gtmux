@@ -201,3 +201,85 @@ test('PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable mu
 
   alertSpy.mockRestore();
 });
+
+test('SDF-002 CommandPaletteSheet expands and collapses long skill descriptions in place without selecting or closing', async () => {
+  const longDesc =
+    '审查 Markdown 测试用例的标题、前置条件、测试步骤和预期结果质量，按固定 Markdown 报告结构输出结果。' +
+    '支持通过 git diff 自动定位变更的用例文件并批量评审，并逐条核查边界条件与可重复执行性。' +
+    '当用户提到用例评审或提供本地用例 .md 文件要求审查时使用。';
+  const catalogWithLongSkill: PaneCommandCatalog = {
+    ...sampleCatalog,
+    skills: [
+      {
+        slug: 'testcase-review',
+        name: 'testcase-review',
+        description: longDesc,
+        source: 'user',
+      },
+      ...sampleCatalog.skills,
+    ],
+  };
+
+  const commands: CommandPayload[] = [];
+  const loadCommands = jest.fn(async () => catalogWithLongSkill);
+
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <Composer
+        pal={paletteFor('light')}
+        lang="zh"
+        demo
+        onSend={() => {}}
+        onLoadCommands={loadCommands}
+        onRunCommand={c => {
+          commands.push(c);
+        }}
+      />,
+    );
+    await flush();
+  });
+
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-palette-tab-skills'}).props.onPress();
+    await flush();
+  });
+
+  // Collapsed by default: description clamped to 3 lines and expand toggle is visible.
+  const descBefore = tree.root.findByProps({testID: 'skill-desc-testcase-review'});
+  expect(descBefore.props.numberOfLines).toBe(3);
+  expect(descBefore.props.children).toBe(longDesc);
+  const toggleBtn = tree.root.findByProps({testID: 'skill-expand-testcase-review'});
+  expect(toggleBtn.props.accessibilityState).toEqual({expanded: false});
+
+  // Short skill does not render a redundant expand toggle.
+  expect(tree.root.findAllByProps({testID: 'skill-expand-code-review'})).toHaveLength(0);
+
+  // Expanding removes numberOfLines while keeping the sheet open and attaching no chip.
+  await act(async () => {
+    toggleBtn.props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'skill-desc-testcase-review'}).props.numberOfLines).toBeUndefined();
+  expect(tree.root.findByProps({testID: 'skill-expand-testcase-review'}).props.accessibilityState).toEqual({expanded: true});
+  expect(tree.root.findAllByProps({testID: 'skill-chip-testcase-review'})).toHaveLength(0);
+
+  // Collapsing restores 3-line clamping.
+  await act(async () => {
+    tree.root.findByProps({testID: 'skill-expand-testcase-review'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'skill-desc-testcase-review'}).props.numberOfLines).toBe(3);
+
+  // Selecting the card still attaches the skill chip cleanly.
+  await act(async () => {
+    tree.root.findByProps({testID: 'skill-item-testcase-review'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'skill-chip-testcase-review'})).toBeTruthy();
+  expect(commands).toHaveLength(0);
+});
