@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.244',
+    en: [
+      '- Expanded Commands & Skills palette across Serve, Mobile, and Web: adds `/rename` (with argument prompt) and high-frequency built-in slash commands per agent (including `/model`, `/resume`, `/diff`, `/rewind`, `/cost`, `/context`, `/review`, `/sessions`, and Antigravity\'s `/boost`, `/grill-me`, `/schedule`, `/teamwork`, `/learn`, `/browser`), plus direct one-tap execution for any typed `/command [args]` in the palette filter box.',
+      '- Cleaner Mobile & touch Web composer and Chat layout: moves the `/` Commands & Skills button out of the keyboard bar into a circular `/` icon beside `+` in the input row (leaving the top bar purely for keyboard/terminal keys), updates the placeholder to `Message or /…`, and widens the Mobile `Background task running` banner to full symmetric width.',
+      '- Accurate HQ `ongoing` vs `on hold` status: open matters with an actively working or waiting execution session now stay under `ongoing` / `Following` even when HQ added an `external` check timer (while `paused`/`refused` and genuinely idle external waits stay `on hold`), fixes `agy` ↔ `Antigravity` participant matching, and upgrades HQ Playbook to v76.',
+    ],
+    zh: [
+      '- 命令与技能面板全面补齐（服务端、移动端、Web）：为各 Agent 补充 `/rename`（带参数提示）及高频内置命令（含 `/model`、`/resume`、`/diff`、`/rewind`、`/cost`、`/context`、`/review`、`/sessions` 以及 Antigravity 专属的 `/boost`、`/grill-me`、`/schedule`、`/teamwork`、`/learn`、`/browser`），并在搜索框支持直接输入任意 `/命令 [参数]` 一键执行。',
+      '- 移动端与触屏 Web 输入栏及后台任务条排版优化：将原键盘栏里的 `/ Cmd` 改为输入行 `+` 旁的圆形 `/` 图标按钮，让顶栏回归纯粹的终端按键条，并更新占位提示为「输入消息或 /…」；同时取消移动端后台任务状态条左侧 48pt 空白缩进，居中通栏展示更多命令详情。',
+      '- HQ `ongoing` 与 `on hold` 分类修正 + Playbook v76：只要 `open` 事项关联的执行会话正在运行或等待，即使 HQ 挂了 `external` 定时复核也正确归入「跟进中 / ongoing」（真正暂缓或无活跃执行者的外部等待留在 `on hold`），同步补齐 `agy` ↔ `Antigravity` 参与者映射并约束 HQ 记账规范。',
+    ],
+  },
+  {
     version: '1.0.243',
     en: [
       '- Switch Server Phase 2 across Web, macOS Menubar, and Mobile: pooled keep-alive remote probes with 8s timeout budgets (plus 8s Direct region probes) eliminate cold-handshake false offline alerts; cross-server `waiting` badges appear on Web header pills and elevate the macOS menu bar icon/tooltip; Web Settings adds inline remote rename; macOS Menubar adds one-click host-terminal `gtmux attach` (Ghostty/iTerm2/Terminal) and inline `1/2/3` remote waiting approval; Mobile `Servers` adds one-tap import of servers paired on your active host via freshly minted single-use enroll codes (zero shared bearer tokens).',
