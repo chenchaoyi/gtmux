@@ -36,6 +36,7 @@ import {type CommandPayload, isAuthError, SendPayload, TranscriptTurn} from '../
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {noteChatEchoReceipt, beginChatEcho, chatEchoRecorded, type PendingChatEcho} from './pendingChatEcho';
+import {paneEchoConfirmed, verifySendStatus} from './sendReconcile';
 import {useApp} from '../state/AppContext';
 import {StatusBadge} from '../ui/StatusBadge';
 import {AgentAvatar} from '../ui/AgentAvatar';
@@ -50,7 +51,7 @@ import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionReset} from '../ui/chatWindow';
 import {SendFailedBar} from '../ui/SendFailedBar';
 import {useSendRecovery} from '../ui/useSendRecovery';
-import {busyNote} from '../ui/sendFailure';
+import {busyNote, classifySendFailure} from '../ui/sendFailure';
 import {BrandLoader} from '../ui/BrandLoader';
 import {SessionInteractionCard} from '../ui/SessionInteractionCard';
 import {usePaneInteraction} from '../state/usePaneInteraction';
@@ -385,6 +386,9 @@ function PaneDetailView({
   const [pendingDelivery, setPendingDelivery] = useState<SendDelivery | undefined>();
   const pendingEcho = useRef<PendingChatEcho | null>(null);
   const echoAttempts = useRef(new Map<string, PendingChatEcho>());
+  const paneBeforeSend = useRef(new Map<string, string>());
+  const latestPaneText = useRef('');
+  latestPaneText.current = text;
   const [diffOpen, setDiffOpen] = useState(!!openDiff);
   const [traceOpen, setTraceOpen] = useState(false);
   const [chatJumpTarget, setChatJumpTarget] = useState<ChatJumpTarget | null>(null);
@@ -418,7 +422,7 @@ function PaneDetailView({
       pendingEcho.current = null; setPendingPrompt(''); setBusyHint(null);
     }
   }, [turns, pendingPrompt]);
-  useEffect(() => {pendingEcho.current = null; echoAttempts.current.clear(); setPendingPrompt(''); setPendingDelivered(false); setBusyHint(null);}, [client, chatIdentity]);
+  useEffect(() => {pendingEcho.current = null; echoAttempts.current.clear(); paneBeforeSend.current.clear(); setPendingPrompt(''); setPendingDelivered(false); setBusyHint(null);}, [client, chatIdentity]);
   const historyReadOnly = (chatRecord.identity === chatIdentity && !!chatRecord.readOnlyHistory) || !!live.observed_conversation;
   const chatLoaded = chatRecord.identity === chatIdentity && chatRecord.loaded;
   const chatFailed = chatRecord.identity === chatIdentity && !!chatRecord.failed;
@@ -432,6 +436,24 @@ function PaneDetailView({
   const recovery = useSendRecovery(chatIdentity);
   const failure = recovery.failure;
   const failedSend = failure?.payload;
+  // Auto-reconcile an unconfirmed send notice once subsequent transcript turns or
+  // live terminal output confirm the message actually landed.
+  useEffect(() => {
+    if (!failure || !failedSend || failure.retrying || !failedSend.text) return;
+    if (classifySendFailure(failure.reason, failure.status, failure.code) !== 'unconfirmed') return;
+    const sendId = failedSend.send_id;
+    const echo = sendId ? echoAttempts.current.get(sendId) : undefined;
+    if (echo && chatEchoRecorded(echo, turns)) {
+      recovery.clear(failure);
+      return;
+    }
+    if (captureIdentity === paneReadIdentity && text) {
+      const before = (sendId && paneBeforeSend.current.get(sendId)) ?? '';
+      if (paneEchoConfirmed(failedSend.text, before, text, live.status === 'working')) {
+        recovery.clear(failure);
+      }
+    }
+  }, [failure, failedSend, turns, text, captureIdentity, paneReadIdentity, live.status, recovery]);
   // Outside the navigator (the demo) there is nowhere to pair again, and it is not offered.
   const navigation = React.useContext(NavigationContext) as {navigate: (r: string) => void} | undefined;
   // A short receipt, not a queue/liveness indicator. A continuous working turn
@@ -587,6 +609,10 @@ function PaneDetailView({
         const echo = echoAttempts.current.get(p.send_id!) ?? beginChatEcho(p.send_id!, p.text, latestTurns.current);
         echoAttempts.current.set(echo.id, echo);
         if (echoAttempts.current.size > 16) echoAttempts.current.delete(echoAttempts.current.keys().next().value!);
+        if (!paneBeforeSend.current.has(p.send_id!)) {
+          paneBeforeSend.current.set(p.send_id!, latestPaneText.current);
+          if (paneBeforeSend.current.size > 16) paneBeforeSend.current.delete(paneBeforeSend.current.keys().next().value!);
+        }
         pendingEcho.current = chatEchoRecorded(echo, latestTurns.current) ? null : echo;
         setPendingPrompt(pendingEcho.current?.text ?? ''); setPendingDelivered(false); setPendingDelivery(undefined);
       }
@@ -600,50 +626,73 @@ function PaneDetailView({
       // WHICH refusal it was. The old `send` returned null for all of them.
       const lane = paneRead.current;
       const generation = captureGeneration.current;
+      const isActiveAttempt = () =>
+        recovery.isCurrent() && !!lane?.isActive() && paneRead.current === lane &&
+        (attempt === sendAttempt.current || pendingEcho.current?.id === p.send_id);
+      const settleAccepted = (delivery?: SendDelivery, snap?: {text?: string; cols?: number; cursor?: {x: number; up: number; visible: boolean}} | null) => {
+        recovery.accept(p);
+        if (pendingEcho.current?.id === p.send_id) {
+          noteChatEchoReceipt(pendingEcho.current!, delivery);
+          setPendingDelivered(true); setPendingDelivery(delivery); receiptRefresh.current();
+          const note = busyNote(live.status, lang === 'zh');
+          // A late receipt cannot resurrect a notice after transcript confirmation
+          // or replace feedback for a newer submission/control key.
+          if (attempt === sendAttempt.current && note) setBusyHint({id: p.send_id!, text: note});
+        }
+        // A late receipt can settle its message after a newer control key, but
+        // its older capture must not invalidate or replace the current screen.
+        if (attempt !== sendAttempt.current || generation !== captureGeneration.current) return;
+        // Retire a capture started before this accepted send.
+        lane?.invalidate();
+        if (snap?.text) {
+          setText(prev => (prev === snap.text ? prev : snap.text!));
+          if (snap.cols) setPaneCols(snap.cols);
+          if (snap.cursor) setCursor(snap.cursor);
+        }
+      };
+      const recordOrVerifyUnconfirmed = (reason: string, status?: number, code?: Parameters<typeof recovery.record>[3]) => {
+        if (classifySendFailure(reason, status, code) === 'unconfirmed' && p.send_id && typeof client.sendStatus === 'function') {
+          if (attempt === sendAttempt.current) {
+            setBusyHint({id: p.send_id, text: lang === 'zh' ? '正在核对是否送达…' : 'Checking delivery…'});
+          }
+          verifySendStatus(client, agent.pane_id, p.send_id, isActiveAttempt).then(res => {
+            if (!isActiveAttempt()) return;
+            setBusyHint(prev => (prev?.id === p.send_id ? null : prev));
+            if (res.confirmed) {
+              settleAccepted(res.delivery);
+              bumpPane();
+              return;
+            }
+            if (!recovery.record(p, reason, status, code)) return;
+            clearEcho();
+          });
+          return;
+        }
+        if (!recovery.record(p, reason, status, code)) return;
+        clearEcho();
+      };
       client
         .sendResult(agent.pane_id, p)
         .then(r => {
-          if (!recovery.isCurrent() || !lane?.isActive() || paneRead.current !== lane || (attempt !== sendAttempt.current && pendingEcho.current?.id !== p.send_id)) return;
+          if (!isActiveAttempt()) return;
           if (!r.ok) {
             // KEEP the text: a silently dropped message is the one failure the user
             // can't recover from without retyping.
-            if (!recovery.record(p, r.reason, r.status, r.code)) return;
-            clearEcho();
+            recordOrVerifyUnconfirmed(r.reason, r.status, r.code);
             // Authority failures restore through the same scoped append-only lane.
             return;
           }
-          recovery.accept(p);
-          if (pendingEcho.current?.id === p.send_id) {
-            noteChatEchoReceipt(pendingEcho.current!, r.delivery);
-            setPendingDelivered(true); setPendingDelivery(r.delivery); receiptRefresh.current();
-            const note = busyNote(live.status, lang === 'zh');
-            // A late receipt cannot resurrect a notice after transcript confirmation
-            // or replace feedback for a newer submission/control key.
-            if (attempt === sendAttempt.current && note) setBusyHint({id: p.send_id!, text: note});
-          }
-          // A late receipt can settle its message after a newer control key, but
-          // its older capture must not invalidate or replace the current screen.
-          if (attempt !== sendAttempt.current || generation !== captureGeneration.current) return;
-          // Retire a capture started before this accepted send.
-          lane.invalidate();
-          const snap = r.pane;
-          if (snap?.text) {
-            setText(prev => (prev === snap.text ? prev : snap.text));
-            if (snap.cols) setPaneCols(snap.cols);
-            if (snap.cursor) setCursor(snap.cursor);
-          }
+          settleAccepted(r.delivery, r.pane);
         })
         .catch(() => {
-          if (!recovery.isCurrent() || !lane?.isActive() || paneRead.current !== lane || (attempt !== sendAttempt.current && pendingEcho.current?.id !== p.send_id)) return;
-          recovery.record(
-            p,
+          if (!isActiveAttempt()) return;
+          recordOrVerifyUnconfirmed(
             lang === 'zh'
               ? '发送结果未确认，请先查看对话。'
               : 'Send status unknown. Check the conversation before retrying.',
             undefined,
             'outcome-unconfirmed',
           );
-          clearEcho();
         })
         .finally(bumpPane);
     },
@@ -1358,6 +1407,7 @@ function PaneDetailView({
           retrying={failure.retrying}
           canEdit={!!failedSend.text}
           canRetry={!historyReadOnly}
+          agentWorking={live.status === 'working'}
           pal={pal}
           lang={lang}
           onRetry={() => recovery.retry(failure, sendPane)}
@@ -1365,6 +1415,7 @@ function PaneDetailView({
           onPairAgain={navigation ? () => navigation.navigate('Servers') : undefined}
           onViewTerminal={!isNative && mode !== 'terminal' ? () => pickMode('terminal') : undefined}
           onDismiss={() => recovery.edit(failure)}
+          onClear={() => recovery.clear(failure)}
         />
       )}
       {/* Full-screen = a READING mode (阅读空间最大化): only the content shows —

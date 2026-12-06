@@ -54,6 +54,8 @@ import {UsageSheet} from './UsageSheet';
 import {knowledgeValue, knowledgeOverdue} from './knowledgeModel';
 import {SendFailedBar} from '../ui/SendFailedBar';
 import {useSendRecovery} from '../ui/useSendRecovery';
+import {classifySendFailure} from '../ui/sendFailure';
+import {paneEchoConfirmed, verifySendStatus} from './sendReconcile';
 import type {SendFailureCode} from '../api/sendFailureCode';
 import {RunningRow} from '../ui/RunningRow';
 import {TasksSheet} from '../ui/TasksSheet';
@@ -510,6 +512,26 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       pendingEcho.current = null; setPending(undefined);
     }
   }, [turns, pending]);
+  const paneBeforeSend = useRef(new Map<string, string>());
+  const latestPaneText = useRef('');
+  latestPaneText.current = paneText;
+  useEffect(() => { paneBeforeSend.current.clear(); }, [client, chatIdentity]);
+  useEffect(() => {
+    if (!failure || !failedSend || failure.retrying || !failedSend.text) return;
+    if (classifySendFailure(failure.reason, failure.status, failure.code) !== 'unconfirmed') return;
+    const sendId = failedSend.send_id;
+    const echo = sendId ? echoAttempts.current.get(sendId) : undefined;
+    if (echo && chatEchoRecorded(echo, turns)) {
+      recovery.clear(failure);
+      return;
+    }
+    if (captureIdentity === paneReadIdentity && paneText) {
+      const before = (sendId && paneBeforeSend.current.get(sendId)) ?? '';
+      if (paneEchoConfirmed(failedSend.text, before, paneText, live.status === 'working')) {
+        recovery.clear(failure);
+      }
+    }
+  }, [failure, failedSend, turns, paneText, captureIdentity, paneReadIdentity, live.status, recovery]);
 
   const calls = useMemo(() => decisions(digest), [digest]);
   const working = useMemo(() => running(digest), [digest]);
@@ -549,6 +571,10 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         const echo = echoAttempts.current.get(payload.send_id!) ?? beginChatEcho(payload.send_id!, body, latestTurns.current);
         echoAttempts.current.set(echo.id, echo);
         if (echoAttempts.current.size > 16) echoAttempts.current.delete(echoAttempts.current.keys().next().value!);
+        if (!paneBeforeSend.current.has(payload.send_id!)) {
+          paneBeforeSend.current.set(payload.send_id!, latestPaneText.current);
+          if (paneBeforeSend.current.size > 16) paneBeforeSend.current.delete(paneBeforeSend.current.keys().next().value!);
+        }
         pendingEcho.current = chatEchoRecorded(echo, latestTurns.current) ? null : echo;
         pendingAttempt.current = attempt;
         setPending(pendingEcho.current?.text); setPendingDelivered(false); setPendingDelivery(undefined);
@@ -557,18 +583,33 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       const current = () => recovery.isCurrent() && sendMounted.current && sendIdentity.current === chatIdentity;
       const currentEcho = () => pendingEcho.current?.id === payload.send_id && pendingAttempt.current === attempt;
       const currentResult = () => current() && (attempt === sendAttempt.current || currentEcho());
+      const acceptDelivered = (delivery?: SendDelivery, paneSnap?: {text?: string} | null) => {
+        recovery.accept(payload);
+        if (currentEcho()) {noteChatEchoReceipt(pendingEcho.current!, delivery); setPendingDelivered(true); setPendingDelivery(delivery); receiptRefresh.current();}
+        // Receipt settlement and the terminal capture are separate generations.
+        if (generation === captureGeneration.current && attempt === sendAttempt.current && paneSnap) setPaneText(paneSnap.text ?? '');
+      };
       const fail = (reason: string, status?: number, code?: SendFailureCode) => {
         if (!currentResult()) return;
+        if (classifySendFailure(reason, status, code) === 'unconfirmed' && payload.send_id && typeof client.sendStatus === 'function') {
+          verifySendStatus(client, hq.pane_id, payload.send_id, currentResult).then(statusRes => {
+            if (!currentResult()) return;
+            if (statusRes.confirmed) {
+              acceptDelivered(statusRes.delivery);
+              return;
+            }
+            if (!recovery.record(payload, reason, status, code)) return;
+            if (currentEcho()) {pendingEcho.current = null; setPending(undefined);}
+          });
+          return;
+        }
         if (!recovery.record(payload, reason, status, code)) return;
         if (currentEcho()) {pendingEcho.current = null; setPending(undefined);}
       };
       client.sendResult(hq.pane_id, payload).then(result => {
         if (!currentResult()) return;
         if (!result.ok) {fail(result.reason, result.status, result.code); return;}
-        recovery.accept(payload);
-        if (currentEcho()) {noteChatEchoReceipt(pendingEcho.current!, result.delivery); setPendingDelivered(true); setPendingDelivery(result.delivery); receiptRefresh.current();}
-        // Receipt settlement and the terminal capture are separate generations.
-        if (generation === captureGeneration.current && attempt === sendAttempt.current && result.pane) setPaneText(result.pane.text ?? '');
+        acceptDelivered(result.delivery, result.pane);
       }).catch(() => fail(zh
         ? '发送结果未确认，请先查看对话。'
         : 'Send status unknown. Check the conversation before retrying.', undefined, 'outcome-unconfirmed'));
@@ -1014,7 +1055,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onViewTerminal={hq.pane_id ? openTerminal : undefined}
             canEdit={!!failedSend.text}
             canRetry={hqInputEnabled}
+            agentWorking={live.status === 'working'}
             onDismiss={() => recovery.edit(failure)}
+            onClear={() => recovery.clear(failure)}
           />
         )}
         <Composer

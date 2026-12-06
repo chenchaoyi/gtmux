@@ -1225,6 +1225,8 @@ body { height: var(--viewport-height, 100dvh); }
 .pending-prompt-note { color: var(--fg2); font-size: 12px; }
 .cx-note { padding: 0; font-size: 12px; line-height: 1.6; }
 .cx-recover { display: inline-flex; align-items: center; min-height: var(--control-size); margin-left: 10px; border: none; background: transparent; color: var(--accent-ink); font: inherit; cursor: pointer; }
+.cx-dismiss { display: inline-flex; align-items: center; min-height: 24px; margin-left: 10px; padding: 0 6px; border: 1px solid var(--divider); border-radius: 5px; background: transparent; color: var(--fg2); font: inherit; cursor: pointer; }
+.cx-dismiss:hover { color: var(--fg); border-color: var(--fg3); }
 .composer.dragging-file { outline: 2px dashed var(--accent-ink); outline-offset: -4px; background: var(--surface); }
 .cx-attachments { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0; }
 .cx-attachment { position: relative; display: flex; flex-wrap: wrap; align-items: center; width: 116px; flex: none; }

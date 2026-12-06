@@ -77,3 +77,41 @@ test.each(['en', 'zh'])('HTR-003 %s SendFailedBar offers View Terminal on screen
   expect(tree.root.findAllByProps({testID: 'send-failed-terminal'})).toHaveLength(0);
   act(() => tree.unmount());
 });
+
+test.each(['en', 'zh'])('USU-002 %s SendFailedBar demotes Retry and offers standalone Dismiss on unconfirmed sends', lang => {
+  const retry = jest.fn();
+  const edit = jest.fn();
+  const clear = jest.fn();
+  const pal = paletteFor('dark');
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <SendFailedBar
+        canEdit
+        agentWorking
+        text="能否优化一下工作流"
+        reason="send status unknown"
+        code="outcome-unconfirmed"
+        pal={pal}
+        lang={lang}
+        onRetry={retry}
+        onDismiss={edit}
+        onClear={clear}
+      />,
+    );
+  });
+  const words = tree.root.findAllByType(Text).map(n => n.props.children).join(' ');
+  expect(words).toMatch(lang === 'zh' ? /会话正在运行/ : /agent is running/i);
+
+  const retryBtn = tree.root.findAllByProps({testID: 'send-failed-retry'}).find(n => n.props.accessibilityRole === 'button')!;
+  const retryTextStyle = StyleSheet.flatten(retryBtn.findByType(Text).props.style);
+  expect(retryTextStyle.color).toBe(pal.fg2);
+
+  const dismissBtn = tree.root.findAllByProps({testID: 'send-failed-dismiss'}).find(n => n.props.accessibilityRole === 'button')!;
+  expect(StyleSheet.flatten(dismissBtn.props.style).minHeight).toBeGreaterThanOrEqual(44);
+  act(() => { dismissBtn.props.onPress(); });
+  expect(clear).toHaveBeenCalledTimes(1);
+  expect(edit).not.toHaveBeenCalled();
+  expect(retry).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});

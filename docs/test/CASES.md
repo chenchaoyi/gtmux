@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1691 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1693 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4182 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2922 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4189 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2923 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1062,6 +1062,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | UCP-002 | Legacy uncertainty renders Continue without retry without throwing TypeError when cap arrives and keeps the original key label on retry; structured send and key refusals render localized EN/ZH guidance instead of raw English server errors; #pane uses flex column layout without a 49px top dead band or 82px composer overlap; and light-mode reload/parameter styles use defined theme variables. |
 | UCP-003 | CommandPalette emits distinct section IDs and amber ERRORED/出错 labels for errored idle rows; ShareStore exposes localized lastError rendered in NewShareSheet and PreferencesView; agent-to-agent turns pass agent family names for icon lookup; session quota windows render as 5h limit / 5 小时额度; and check-design.sh enforces >=12pt on single-line SF Symbols and .md/.zh.md pairs across appstore/android/mobileapp docs. |
 | UCP-004 | TextPromptModal works without Alert.prompt on Android and iOS; sheet inner containers do not swallow child accessibility focus; TasksSheet displays running.length; RestoreSessionsSheet renders a single Refresh preview button on stale plans and pluralizes counts; HQCard reflects waiting followed external sessions; HQOverview formats Updated X ago / X前更新; and localized EN/ZH strings contain no raw backend tokens, ChatGPT-only assumptions, or stray spaces. |
+| USU-001 | Returns 200 with {status:'confirmed', delivery} for cached receipts (including slash commands), {status:'in_flight'} while active, {status:'unknown'} when absent, 400 on missing params, and 403 when guest lacks pane input permission. |
+| USU-002 | Server-confirmed sends settle silently without flashing SendFailedBar; live transcript or post-prompt terminal output auto-dismisses the unconfirmed bar; an unsubmitted draft does not auto-dismiss; Dismiss clears without refilling the composer; Retry on unconfirmed uses neutral styling instead of primary BRAND highlight. |
+| USU-003 | (a) Silently marks sent without showing an error note or refilling the box; (b) shows unconfirmed note with Dismiss button that clears both note and restored unmodified text; (c) auto-clears the unconfirmed note and unmodified restored text once transcript or post-prompt terminal output confirms delivery. |
 | SET-UX-001 | gtmux.lang and documentElement.lang update immediately and relabel chrome; gtmux.paneMode persists; #settings-conn-summary renders role/host; Escape closes #settings; #settings-reset restores defaults and updates status text. |
 | SET-UX-002 | Exit code 0; stdout contains grouped effective values for lang, agent-proxy, tab-alert, debug, snapshots, and the config.json path. |
 | SET-UX-003 | All 4 tabs return clean bilingual labels; window title uses Settings / 设置; ShareStore clears lastMintedLink on reset/revoke. |

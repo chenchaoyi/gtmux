@@ -1823,6 +1823,7 @@
   // rest to the terminal; anything else reaches the terminal as captured.
   function renderPane(text, cols) {
     lastRaw = text || ''; if (cols) paneCols = cols;
+    if (curPane) reconcileUnconfirmedDraft(curPane, null, lastRaw);
     var agent = curAgent && curAgent.agent;
     var pin = paneMode === 'chat' ? null : splitCodexPinned(lastRaw, agent, pinPrompts, paneCols);
     showPin(pin && pin.prompt);
@@ -2271,6 +2272,95 @@
     if (raw) return raw;
     return T('Send failed.', '发送失败。');
   }
+  function isUnconfirmedRefusal(refusal) {
+    var code = refusal && refusal.code;
+    return code === 'outcome-unconfirmed' || code === 'input-unconfirmed';
+  }
+  async function checkSendStatus(paneId, sendId) {
+    if (!paneId || !sendId) return {confirmed: false};
+    function fetchWithTimeout(path) {
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 2500) : null;
+      return api(path, ctrl ? {signal: ctrl.signal} : undefined).finally(function () { if (timer) clearTimeout(timer); });
+    }
+    try {
+      var path = '/api/send/status?id=' + encodeURIComponent(paneId) + '&send_id=' + encodeURIComponent(sendId);
+      var r = await fetchWithTimeout(path);
+      if (!r || !r.ok) return {confirmed: false};
+      var j = await r.json();
+      if (j && j.status === 'confirmed') return {confirmed: true, delivery: j.delivery};
+      if (j && j.status === 'in_flight') {
+        await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+        var r2 = await fetchWithTimeout(path);
+        if (r2 && r2.ok) {
+          var j2 = await r2.json();
+          if (j2 && j2.status === 'confirmed') return {confirmed: true, delivery: j2.delivery};
+        }
+      }
+    } catch (e) {}
+    return {confirmed: false};
+  }
+  var WEB_ANSI_CSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
+  var WEB_ANSI_OSC = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+  var WEB_CHROME_LINE = /^[\s─━═┄┅┈┉╭╮╰╯│┃┌┐└┘├┤┬┴┼❯›>$#%•·\-_=~`]+$/;
+  var WEB_FOOTER_HINT = /(\?\s*for\s+shortcuts|shift\+tab|ctrl\+[a-z]|esc\s+to\s+|%\s*(context\s*)?left|tab\s+to\s+queue|bypass\s+permissions|auto-accept)/i;
+  var WEB_WIDE_CHAR = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3040-\u30ff\uac00-\ud7af]/;
+  function webPaneEchoConfirmed(sentText, beforeScreen, currentScreen, agentWorking) {
+    if (!sentText || !currentScreen) return false;
+    var norm = function (s) { return String(s || '').replace(/\s+/g, ' ').trim(); };
+    var rawLines = String(sentText).replace(/\r\n?/g, '\n').split('\n').map(norm).filter(Boolean);
+    var first = rawLines[0] || '';
+    if (first.length < 4) return false;
+    var needle = first.slice(0, Math.min(first.length, WEB_WIDE_CHAR.test(first) ? 12 : 16));
+    var sentLines = rawLines.map(function (l) { return l.slice(0, Math.min(l.length, 24)); });
+    var strip = function (s) { return String(s || '').replace(WEB_ANSI_OSC, '').replace(WEB_ANSI_CSI, '').replace(/\r\n?/g, '\n').split('\n').map(norm); };
+    var beforeLines = strip(beforeScreen || ''), currentLines = strip(currentScreen);
+    var beforeCount = 0;
+    beforeLines.forEach(function (l) { if (l.indexOf(needle) >= 0) beforeCount++; });
+    var matches = [];
+    currentLines.forEach(function (l, idx) { if (l.indexOf(needle) >= 0) matches.push(idx); });
+    if (matches.length <= beforeCount) return false;
+    var lastIdx = matches[matches.length - 1], outputAfter = 0;
+    for (var i = lastIdx + 1; i < currentLines.length; i++) {
+      var line = currentLines[i];
+      if (!line || line.length < 2 || WEB_CHROME_LINE.test(line) || WEB_FOOTER_HINT.test(line)) continue;
+      var stripped = line.replace(/^[❯›>$]\s*/, '');
+      var isPromptLine = sentLines.some(function (s) { return s && (stripped.indexOf(s) === 0 || s.indexOf(stripped) === 0); });
+      if (isPromptLine) continue;
+      outputAfter++;
+      if ((agentWorking && outputAfter >= 1) || outputAfter >= 2) return true;
+    }
+    return false;
+  }
+  var composerSyncHooks = [];
+  function notifyComposerSync() {
+    composerSyncHooks = composerSyncHooks.filter(function (fn) { return fn(); });
+  }
+  function reconcileUnconfirmedDraft(id, turns, screenText) {
+    if (!id) return false;
+    var ctx = composeData();
+    if (!ctx || ctx.revoked || !ctx.drafts || !ctx.drafts[id]) return false;
+    var d = ctx.drafts[id];
+    if (!d.unconfirmed) return false;
+    var u = d.unconfirmed;
+    var confirmed = false;
+    if (turns && Array.isArray(turns)) {
+      confirmed = pendingPromptRecorded({text: u.payload, observed: u.observed, priorPending: u.priorPending}, turns);
+    }
+    if (!confirmed && screenText) {
+      var live = byId(lastAgents, id);
+      confirmed = webPaneEchoConfirmed(u.payload, u.beforeScreen, screenText, !!(live && live.status === 'working'));
+    }
+    if (!confirmed) return false;
+    if (d.text === u.body) d.text = '';
+    d.error = ''; d.recovery = null; d.lastAttempt = null; d.unconfirmed = null;
+    d.info = T('Delivered', '已送达');
+    d.version++; saveCompose(ctx);
+    clearTimeout(d.infoTimer);
+    d.infoTimer = setTimeout(function () { if (ctx.revoked) return; d.info = ''; d.version++; saveCompose(ctx); notifyComposerSync(); }, 4000);
+    notifyComposerSync();
+    return true;
+  }
   function makeComposer(getId, echo, small, onAction, getMode) {
     echo = echo || function () {};
     getMode = typeof getMode === 'function' ? getMode : function () { return 'chat'; };
@@ -2388,16 +2478,30 @@
       send.setAttribute('aria-busy', String(busy)); send.setAttribute('aria-label', busy ? T('Sending', '发送中') : T('Send', '发送'));
       send.classList.toggle('sending', busy); send.classList.toggle('ready', canSend && !busy);
       ta.setAttribute('enterkeyhint', lsGet('gtmux.returnSends', '0') === '1' ? 'send' : 'enter');
-      var message = draft && (draft.error || draft.info) || '', signature = message + (draft && draft.recovery ? ':recover' : '');
+      var message = draft && (draft.error || draft.info) || '', signature = message + (draft && draft.recovery ? ':recover' : '') + (draft && draft.unconfirmed ? ':unconfirmed' : '');
       if (signature !== noteSignature) {
         noteSignature = signature; note.textContent = message; note.hidden = !message; note.className = 'cx-note' + (draft && !draft.error ? ' info' : '');
         if (draft && draft.recovery) { var restore = document.createElement('button'); restore.type = 'button'; restore.className = 'cx-recover'; restore.textContent = T('Recover previous input', '恢复上次输入'); restore.onclick = function () { var recovery = draft.recovery; draft.text = [ta.value, recovery.text].filter(Boolean).join('\n'); draft.files = draft.files.concat(recovery.files); draft.recovery = null; changed(draft); sync(); }; note.appendChild(restore); }
+        if (draft && draft.unconfirmed) {
+          var dismiss = document.createElement('button'); dismiss.type = 'button'; dismiss.className = 'cx-dismiss';
+          dismiss.textContent = T('Dismiss', '关闭');
+          dismiss.setAttribute('aria-label', T('Mark sent and dismiss', '已送达，关闭提示'));
+          dismiss.onclick = function (e) {
+            e.stopPropagation();
+            if (!draft) return;
+            var u = draft.unconfirmed;
+            if (u && draft.text === u.body && ta.value === u.body) { draft.text = ''; ta.value = ''; appliedText = ''; }
+            draft.error = ''; draft.recovery = null; draft.lastAttempt = null; draft.unconfirmed = null;
+            changed(draft); sync();
+          };
+          note.appendChild(dismiss);
+        }
       }
       if (editor && editor.sendButton) editor.sendButton.disabled = send.disabled;
     }
     function focusInput() { expanded = true; update(); ta.focus(); }
     keyboard.onclick = function () { expanded = !expanded; update(); if (expanded) ta.focus(); else ta.blur(); };
-    ta.addEventListener('input', function () { remember(); if (draft) { draft.error = ''; draft.info = ''; } updateSlashHint(); grow(); update(); });
+    ta.addEventListener('input', function () { remember(); if (draft) { draft.error = ''; draft.info = ''; draft.unconfirmed = null; } updateSlashHint(); grow(); update(); });
     ta.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !e.repeat && ((e.metaKey || e.ctrlKey) || (!editor && lsGet('gtmux.returnSends', '0') === '1' && !e.shiftKey && !e.altKey))) { e.preventDefault(); submit(); }
       e.stopPropagation();
@@ -2422,7 +2526,8 @@
       sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length && !selectedSkills.length)) return;
       var recipient = target, context = data, currentGeneration = generation, d = draft, body = ta.value, staged = draft.files.slice(), scope = composeScope(recipient);
       var skillsSnapshot = selectedSkills.slice();
-      clearTimeout(d.infoTimer); d.text = body; d.busy = true; d.error = ''; d.info = '';
+      var beforeScreen = recipient === curPane ? lastRaw : '';
+      clearTimeout(d.infoTimer); d.text = body; d.busy = true; d.error = ''; d.info = ''; d.unconfirmed = null;
       staged.forEach(function (a) { if (!a.path) { a.phase = 'queued'; a.progress = null; } }); renderAttachments(); update();
       try {
         for (var i = 0; i < staged.length; i++) {
@@ -2436,6 +2541,41 @@
       var attempt = d.lastAttempt && d.lastAttempt.payload === attemptKey ? d.lastAttempt : {payload: attemptKey, id: newSendId()}; d.lastAttempt = attempt;
       var pending = beginPendingPrompt(recipient, payload, attempt.id);
       d.text = ''; d.files = []; selectedSkills = []; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
+      function settleAccepted(responseText) {
+        d.busy = false; d.lastAttempt = null; d.unconfirmed = null; finishPendingPrompt(recipient, pending, true);
+        if (body.trim()) { context.history[scope] = [body].concat((context.history[scope] || []).filter(function (s) { return s !== body; })).slice(0, 50); context.recent = [body].concat(context.recent.filter(function (s) { return s !== body; })).slice(0, 30); }
+        staged.forEach(function (a) { release(a, context); });
+        var live = byId(lastAgents, recipient);
+        d.info = live && live.status === 'working' ? T('Sent to terminal. The agent is working.', '已发送到终端，当前会话正在工作。') : T('Sent', '已发送'); changed(d, context);
+        d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); if (recipient === target && context === data) sync(); }, 6000);
+        if (recipient === target && context === data) { if (editor) editor.close(); if (compact) { expanded = false; ta.blur(); } sync(); }
+        if (typeof responseText === 'string' && recipient === getId()) echo(responseText);
+      }
+      async function handleUnconfirmedOutcome(message, awaitProbe) {
+        if (awaitProbe) {
+          var check = await checkSendStatus(recipient, attempt.id);
+          if (!valid(context, currentGeneration)) return;
+          if (check && check.confirmed) { settleAccepted(); return; }
+        }
+        finishPendingPrompt(recipient, pending, false);
+        if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); }
+        var marker = {id: attempt.id, body: body, payload: payload, observed: pending.observed, priorPending: pending.priorPending, beforeScreen: beforeScreen};
+        d.unconfirmed = marker;
+        failure(recipient, context, message, {text: body, files: staged});
+        if (!awaitProbe) {
+          checkSendStatus(recipient, attempt.id).then(function (check) {
+            if (!valid(context, currentGeneration) || !check || !check.confirmed) return;
+            if (d.unconfirmed !== marker) return;
+            if (d.text === marker.body) d.text = '';
+            d.error = ''; d.recovery = null; d.lastAttempt = null; d.unconfirmed = null;
+            d.info = T('Delivered', '已送达');
+            changed(d, context);
+            clearTimeout(d.infoTimer);
+            d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); notifyComposerSync(); }, 4000);
+            notifyComposerSync();
+          });
+        }
+      }
       try {
         var r;
         if (skillsSnapshot.length > 0) {
@@ -2454,23 +2594,22 @@
         if (!valid(context, currentGeneration)) return;
         if (r.status === 401) { token = null; gate('expired'); return; }
         if (!r.ok) {
-          finishPendingPrompt(recipient, pending, false);
-          if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); }
           var refusal = null;
           try { refusal = await r.json(); } catch (e) {}
           var message = sendFailureMessage(r.status, refusal);
+          if (isUnconfirmedRefusal(refusal)) {
+            await handleUnconfirmedOutcome(message, true);
+            return;
+          }
+          finishPendingPrompt(recipient, pending, false);
+          if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); }
           failure(recipient, context, message, {text: body, files: staged}); if (r.status === 403) fetchShare(); return;
         }
-        d.busy = false;
-        d.lastAttempt = null; finishPendingPrompt(recipient, pending, true);
-        if (body.trim()) { context.history[scope] = [body].concat((context.history[scope] || []).filter(function (s) { return s !== body; })).slice(0, 50); context.recent = [body].concat(context.recent.filter(function (s) { return s !== body; })).slice(0, 30); }
-        staged.forEach(function (a) { release(a, context); });
-        var live = byId(lastAgents, recipient);
-        d.info = live && live.status === 'working' ? T('Sent to terminal. The agent is working.', '已发送到终端，当前会话正在工作。') : T('Sent', '已发送'); changed(d, context);
-        d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); if (recipient === target && context === data) sync(); }, 6000);
-        if (recipient === target && context === data) { if (editor) editor.close(); if (compact) { expanded = false; ta.blur(); } sync(); }
-        try { var response = await r.json(); if (valid(context, currentGeneration) && recipient === getId() && response && typeof response.text === 'string') echo(response.text); } catch (e) {}
-      } catch (e) { if (valid(context, currentGeneration)) { finishPendingPrompt(recipient, pending, false); if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); } failure(recipient, context, T('Delivery unconfirmed. Check the conversation before sending again.', '服务器未确认送达。请先检查会话，再决定是否重发。'), {text: body, files: staged}); } }
+        var responseText;
+        try { var response = await r.json(); if (response && typeof response.text === 'string') responseText = response.text; } catch (e) {}
+        if (!valid(context, currentGeneration)) return;
+        settleAccepted(responseText);
+      } catch (e) { if (valid(context, currentGeneration)) { handleUnconfirmedOutcome(T('Delivery unconfirmed. Check the conversation before sending again.', '服务器未确认送达。请先检查会话，再决定是否重发。'), false); } }
     }
     async function executeStructuredCommand(cmd) {
       sync();
@@ -2741,9 +2880,11 @@
     }
 
     sync();
+    var disposed = false;
+    composerSyncHooks.push(function () { if (disposed) return false; sync(); return true; });
     function inputDeviceChanged() { compact = !!inputMedia.matches; if (!compact) expanded = true; update(); grow(); }
     if (inputMedia) { if (inputMedia.addEventListener) inputMedia.addEventListener('change', inputDeviceChanged); else inputMedia.addListener(inputDeviceChanged); }
-    return {keys: terminalKeyboard, dispose: function () { if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
+    return {keys: terminalKeyboard, dispose: function () { disposed = true; if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
   }
 
   // openAgent enters the pane view for an agent; the selected tab (terminal mirror
@@ -3461,7 +3602,10 @@
   function pendingPromptRecorded(echo, turns) {
     var additions = 0; promptObservations(echo.text, turns).forEach(function (count, time) { additions += Math.max(0, count - (echo.observed.get(time) || 0)); }); return additions > echo.priorPending;
   }
-  function reconcilePendingPrompts(id, turns) { if (id && pendingPrompts[id]) pendingPrompts[id] = pendingPrompts[id].filter(function (echo) { return !pendingPromptRecorded(echo, turns); }); }
+  function reconcilePendingPrompts(id, turns) {
+    if (id && pendingPrompts[id]) pendingPrompts[id] = pendingPrompts[id].filter(function (echo) { return !pendingPromptRecorded(echo, turns); });
+    reconcileUnconfirmedDraft(id, turns, null);
+  }
   function refreshPendingConversation(id, follow) {
     if (curPane === id && !$('chat').hidden && paneMode === 'chat') { drawChat(lastTurns); var scroll = $('chat').querySelector('.conv-scroll'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; }
     else if (WB.on) WB.tiles.forEach(function (tile) { if (tile.id === id && tile.mode === 'chat') { renderTileChat(tile, tile.lastTurns || []); var scroll = tile.body.querySelector('.tile-chat'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; } });

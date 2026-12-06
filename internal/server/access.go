@@ -54,7 +54,7 @@ var accessRoutes = map[string]string{
 	"/api/tool-input":          "conversation",
 	"/api/participant-profile": "conversation",
 	"/api/agents":              "sessions", "/api/panes": "sessions", "/api/digest": "hq",
-	"/api/pane": "terminal", "/api/pane/commands": "terminal", "/api/input-capabilities": "terminal", "/api/transcript": "conversation", "/api/session/transcript": "conversation",
+	"/api/pane": "terminal", "/api/pane/commands": "terminal", "/api/send/status": "terminal", "/api/input-capabilities": "terminal", "/api/transcript": "conversation", "/api/session/transcript": "conversation",
 	"/api/diff": "terminal", "/api/usage": "usage", "/api/hq/board": "hq", "/api/hq/workspace": "hq", "/api/hq/events": "hq",
 	"/api/hq/knowledge": "knowledge", "/api/hq/knowledge/entry": "knowledge", "/api/hq/memory": "archive_export",
 	"/api/push/tokens": "notification_read",

@@ -137,6 +137,10 @@ type Deps struct {
 	// SendWithMode is preferred over SendWithReceipt when present so explicit
 	// terminal/command mode submissions route slash commands cleanly.
 	SendWithMode func(id, text, key string, enter bool, sendID, mode string) (InputReceipt, error)
+	// SendStatus returns the read-only delivery state of a prior send attempt by
+	// (pane, sendID): ("confirmed", receipt), ("in_flight", zero), or ("unknown", zero).
+	// Optional: nil -> GET /api/send/status returns 503.
+	SendStatus func(id, sendID string) (status string, receipt InputReceipt)
 	// PaneCommands discovers built-in controls, custom commands, and SKILL.md
 	// skills scoped to a pane's agent and working directory. Optional: nil → 503.
 	PaneCommands func(id string) (panecommands.Catalog, error)
@@ -446,6 +450,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/sessions", s.auth(http.HandlerFunc(s.handleCreateSession)))
 	mux.Handle("/api/focus", s.auth(http.HandlerFunc(s.handleFocus)))
 	mux.Handle("/api/send", s.auth(http.HandlerFunc(s.handleSend)))
+	mux.Handle("/api/send/status", s.auth(http.HandlerFunc(s.handleSendStatus)))
 	mux.Handle("/api/command", s.auth(http.HandlerFunc(s.handleCommand)))
 	mux.Handle("/api/input-capabilities", s.auth(http.HandlerFunc(s.handleInputCapabilities)))
 	mux.Handle("/api/upload", s.auth(http.HandlerFunc(s.handleUpload)))
@@ -1046,6 +1051,46 @@ func receiptState(receipt *InputReceipt) string {
 type InputReceipt struct {
 	State  string `json:"state"`
 	SendID string `json:"send_id,omitempty"`
+}
+
+type sendStatusResponse struct {
+	Status   string        `json:"status"`
+	SendID   string        `json:"send_id"`
+	Delivery *InputReceipt `json:"delivery,omitempty"`
+}
+
+func (s *Server) handleSendStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+		return
+	}
+	if s.deps.SendStatus == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("send status not available"))
+		return
+	}
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	sendID := strings.TrimSpace(r.URL.Query().Get("send_id"))
+	if id == "" || sendID == "" {
+		writeJSON(w, http.StatusBadRequest, errBody("missing id or send_id"))
+		return
+	}
+	setAccessPane(r, id)
+	if !s.mayInputPane(r, id) {
+		writeJSON(w, http.StatusForbidden, errBody("input not shared for this pane"))
+		return
+	}
+	status, receipt := s.deps.SendStatus(id, sendID)
+	switch status {
+	case "confirmed", "in_flight":
+	default:
+		status = "unknown"
+	}
+	resp := sendStatusResponse{Status: status, SendID: sendID}
+	if status == "confirmed" && receipt.State != "" {
+		receipt.SendID = sendID
+		resp.Delivery = &receipt
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (s *Server) writeSendResponse(w http.ResponseWriter, id string, receipts ...*InputReceipt) {

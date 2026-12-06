@@ -965,11 +965,13 @@
   },
   "internal/app/phone_delivery_receipt_test.go": {
     "cases": [
-      "MSD-002"
+      "MSD-002",
+      "USU-001"
     ],
     "selectors": [
       "TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection",
-      "TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry"
+      "TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry",
+      "TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight"
     ]
   },
   "internal/app/recent_transcript_test.go": {
@@ -2515,7 +2517,8 @@
       "PKL-001",
       "SSD-004",
       "SSP-002",
-      "SSP2-002"
+      "SSP2-002",
+      "USU-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2551,7 +2554,8 @@
       "PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout",
       "SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>",
       "SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote",
-      "SSP2-002 Web server switcher displays cross-server waiting badge and Settings supports inline remote rename"
+      "SSP2-002 Web server switcher displays cross-server waiting badge and Settings supports inline remote rename",
+      "USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-reconciles unconfirmed sends"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -4186,13 +4190,15 @@
   "mobileapp/src/screens/DetailSendRefused.test.tsx": {
     "cases": [
       "CAR-003",
-      "SFR-008"
+      "SFR-008",
+      "USU-002"
     ],
     "selectors": [
       "retires the sent echo after a poll containing its prompt and later turns; it stays gone",
       "any other refusal keeps its retry and does not refill the box",
       "a pane not shared for typing (403): no pairing, no retry, the text back in the box",
-      "refused: pair again, no retry, and the text is back in the box"
+      "refused: pair again, no retry, and the text is back in the box",
+      "a retry preserves send identity and does not recreate an echo already confirmed by the transcript"
     ]
   },
   "mobileapp/src/screens/ChatReceiptOwnerLifetime.test.tsx": {
@@ -4355,11 +4361,13 @@
   "mobileapp/src/ui/SendFailedBar.recovery.test.tsx": {
     "cases": [
       "SFR-004",
-      "HTR-003"
+      "HTR-003",
+      "USU-002"
     ],
     "selectors": [
       "SFR-004 %s recovery is neutral, readable and exposes busy actions",
-      "HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals"
+      "HTR-003 %s SendFailedBar offers View Terminal on screen-state refusals",
+      "USU-002 %s SendFailedBar demotes Retry and offers standalone Dismiss on unconfirmed sends"
     ]
   },
   "mobileapp/src/ui/useSendRecovery.test.tsx": {
@@ -8984,6 +8992,25 @@
       "testRemoteServersDecodeSelectionAndHonestWebDeepLink",
       "testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents",
       "testCrossServerWaitingCountsRemoteOptionsDecodeAndTerminalAttachArgs"
+    ]
+  },
+  "internal/server/send_status_test.go": {
+    "cases": [
+      "USU-001"
+    ],
+    "selectors": [
+      "TestUSU001SendStatusHandlerEnforcesScopeAndReturnsDeliveryState"
+    ]
+  },
+  "mobileapp/src/screens/SendReconcile.test.tsx": {
+    "cases": [
+      "USU-002"
+    ],
+    "selectors": [
+      "USU-002 paneEchoConfirmed distinguishes submitted prompts from unsubmitted drafts",
+      "USU-002 %s silently confirms when sendStatus reports confirmed after in_flight",
+      "USU-002 %s auto-dismisses unconfirmed bar once transcript records the prompt and Dismiss does not refill composer",
+      "USU-002 DetailView auto-dismisses unconfirmed bar when live terminal capture shows submitted output"
     ]
   }
 }
