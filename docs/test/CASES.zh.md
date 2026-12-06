@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4166 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4168 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2921 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -877,6 +877,8 @@
 | OSV-004 | Returns exit code 2 and prints tool/setup failure message without claiming drifted specs. |
 | OSV-005 | Valid JSON returns 'ok'; plain text returns 'tool'. |
 | OSV-006 | Case (a) returns 'ok', case (b) returns 'tool', and case (c) returns 'invalid' preserving only blocking issues for error reporting. |
+| PKL-001 | All layout invariants hold in style.css without regressing existing Web unit or Playwright tests. |
+| PKL-002 | Panel keeps steady height across Navigation, F1-F12, and Characters tab switches; modifiers and category tabs stay pinned outside ScrollView; switching tabs and tapping keys works identically. |
 | PBI-001 | transcriptPaneReadFull and transcriptObservedForPane return ErrConversationUnassociated without leaking Claude turns; participantProfile returns sessionpolicy.ErrUnverified. |
 | PBI-002 | ownsPane returns true for cross-agent takeover; launcherFor returns empty instead of claude's wrapper; SessionStart clears stale cross-agent resume and usagewarn; StopFailure clears bg; subagent hook is still filtered and does not clobber parent markers. |
 | PBI-003 | agy with `✳ Old task` is classified as Antigravity running (not idle with Claude's task); node hosting codex under `⠋ Claude Code` identifies Codex; version-named Claude `2.1.220` resolves to `claude`; dead-pane reapers remove bg, usagewarn, usagewarn-gate, and turn-error. |

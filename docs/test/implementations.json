@@ -2511,7 +2511,8 @@
       "NSC-002",
       "PCS-005",
       "WMU-001",
-      "SDF-003"
+      "SDF-003",
+      "PKL-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2543,7 +2544,8 @@
       "NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn unassociated sessions and recovers on first turn",
       "PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view",
       "WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all",
-      "SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing"
+      "SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing",
+      "PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8919,6 +8921,14 @@
     "selectors": [
       "testCLIOnlyUpdateCompletesWithoutFalseFailureAndPreservesHomebrewPATH",
       "testNotificationActionDispatchesOnMainThread"
+    ]
+  },
+  "mobileapp/src/ui/TerminalKeyPanel.test.tsx": {
+    "cases": [
+      "PKL-002"
+    ],
+    "selectors": [
+      "PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView"
     ]
   }
 }
