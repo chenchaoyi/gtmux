@@ -135,6 +135,41 @@ func under(path, root string) bool {
 	return e == root || strings.HasPrefix(e, root+string(filepath.Separator))
 }
 
+// CanonicalPath resolves symlinks through the longest existing ancestor prefix
+// so paths that do not exist yet (e.g. a first-run .codex or .dsh directory
+// under macOS /var -> /private/var) produce the same canonical path before and
+// after creation.
+func CanonicalPath(path string) string {
+	if path == "" {
+		return ""
+	}
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	path = filepath.Clean(path)
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return filepath.Clean(resolved)
+	}
+	var tail []string
+	cur := path
+	for {
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return path
+		}
+		tail = append(tail, filepath.Base(cur))
+		cur = parent
+		if resolved, err := filepath.EvalSymlinks(cur); err == nil {
+			parts := make([]string, 0, 1+len(tail))
+			parts = append(parts, filepath.Clean(resolved))
+			for i := len(tail) - 1; i >= 0; i-- {
+				parts = append(parts, tail[i])
+			}
+			return filepath.Clean(filepath.Join(parts...))
+		}
+	}
+}
+
 // HQHome is the supervisor (中控) agent's persistent working directory — where
 // `gtmux hq` runs the agent and seeds its instructions file, and the cwd the
 // radar/hook use to RECOGNIZE a supervisor pane (`role:"supervisor"`, the waiting

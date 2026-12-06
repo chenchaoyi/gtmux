@@ -316,3 +316,165 @@ test('CSI-001 Composer keeps keyboard bar free of / Cmd and mounts circular / ic
   expect(tree.root.findByProps({testID: 'composer-commands'})).toBeTruthy();
   expect(tree.root.findByProps({testID: TestIds.composer.input}).props.placeholder).toBe('Message or /…');
 });
+
+test('PHH-001 Composer resets command palette, catalog, and skill chips on keyTarget switch and drops stale in-flight catalog loads', async () => {
+  const paneBCatalog: PaneCommandCatalog = {
+    agent: 'claude',
+    cwd: '/tmp/other',
+    skill_prefix: '/',
+    commands: [
+      {
+        id: 'builtin.rename',
+        kind: 'command',
+        slash: '/rename',
+        title: 'Rename conversation',
+        description: 'Rename the active Claude conversation',
+        source: 'builtin',
+      },
+    ],
+    skills: [],
+  };
+  let resolvePaneA!: (cat: PaneCommandCatalog) => void;
+  const loadA = jest.fn(
+    () =>
+      new Promise<PaneCommandCatalog>(resolve => {
+        resolvePaneA = resolve;
+      }),
+  );
+  const loadB = jest.fn(async () => paneBCatalog);
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        keyTarget="srv-a:%1"
+        onSend={() => {}}
+        onLoadCommands={loadA}
+        onRunCommand={() => {}}
+      />,
+    );
+    await flush();
+  });
+
+  // Expand input row, open palette on pane A, attach a skill chip once pane A loads, then trigger a second slow load.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.keyboard}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    resolvePaneA(sampleCatalog);
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-palette-tab-skills'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'skill-item-code-review'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'skill-chip-code-review'})).toBeTruthy();
+
+  // Trigger another slow load on pane A while palette is open, then switch keyTarget to pane B before it settles.
+  let resolveSlowA!: (cat: PaneCommandCatalog) => void;
+  const slowLoadA = jest.fn(
+    () =>
+      new Promise<PaneCommandCatalog>(resolve => {
+        resolveSlowA = resolve;
+      }),
+  );
+  await act(async () => {
+    tree.update(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        keyTarget="srv-a:%1"
+        onSend={() => {}}
+        onLoadCommands={slowLoadA}
+        onRunCommand={() => {}}
+      />,
+    );
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+
+  // Switching to pane B closes palette, clears pane A's skill chip, and ignores pane A's late response.
+  await act(async () => {
+    tree.update(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        keyTarget="srv-b:%2"
+        onSend={() => {}}
+        onLoadCommands={loadB}
+        onRunCommand={() => {}}
+      />,
+    );
+    await flush();
+  });
+  expect(tree.root.findAllByProps({testID: 'skill-chip-code-review'})).toHaveLength(0);
+  await act(async () => {
+    resolveSlowA(sampleCatalog);
+    await flush();
+  });
+
+  // Opening palette on pane B shows pane B's catalog (/rename), never pane A's stale /new (clear).
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'command-item-rename'})).toBeTruthy();
+  expect(tree.root.findAllByProps({testID: 'command-item-clear'})).toHaveLength(0);
+});
+
+test('PHH-001 Composer handles failed command catalog loads with retry without unhandled rejection', async () => {
+  let attempt = 0;
+  const loadCommands = jest.fn(async () => {
+    attempt += 1;
+    if (attempt === 1) throw new Error('network offline');
+    return sampleCatalog;
+  });
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        keyTarget="srv-a:%1"
+        onSend={() => {}}
+        onLoadCommands={loadCommands}
+        onRunCommand={() => {}}
+      />,
+    );
+    await flush();
+  });
+
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.keyboard}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'command-palette-error'})).toBeTruthy();
+
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-palette-retry'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findAllByProps({testID: 'command-palette-error'})).toHaveLength(0);
+  expect(tree.root.findByProps({testID: 'command-item-clear'})).toBeTruthy();
+});

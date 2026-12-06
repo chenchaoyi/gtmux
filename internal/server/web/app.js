@@ -2365,7 +2365,7 @@
     echo = echo || function () {};
     getMode = typeof getMode === 'function' ? getMode : function () { return 'chat'; };
     var generation = 0, target = null, data = null, draft = null, localVersion = -1, appliedText = '', noteSignature = '', editor = null;
-    var selectedSkills = [], skillPrefix = '/', cachedCatalog = null, cachedCatalogPane = '';
+    var selectedSkills = [], skillPrefix = '/', cachedCatalog = null, cachedCatalogPane = '', activeCommandsSheet = null;
     var inputMedia = window.matchMedia && window.matchMedia('(pointer: coarse)');
     var compact = !!(inputMedia && inputMedia.matches), expanded = !compact;
     var root = document.createElement('div'); root.className = 'composer' + (small ? ' composer-sm' : '');
@@ -2425,6 +2425,7 @@
       if (next !== target || context !== data) {
         data = context; target = next; draft = composeDraft(data, next || 'default'); localVersion = -1; noteSignature = '';
         selectedSkills = []; skillPrefix = '/'; cachedCatalog = null; cachedCatalogPane = '';
+        if (activeCommandsSheet) { var prevSheet = activeCommandsSheet; activeCommandsSheet = null; prevSheet.restoreFocus = false; prevSheet.close(); }
         renderSkillChips();
       }
       if (draft.version !== localVersion) { ta.value = draft.text; appliedText = ta.value; localVersion = draft.version; renderAttachments(); }
@@ -2667,7 +2668,11 @@
       var recipient = target, context = data, currentGeneration = generation;
       var activeTab = initialTab === 'skills' ? 'skills' : 'commands';
       var query = initialQuery || '';
+      if (activeCommandsSheet) { var existingSheet = activeCommandsSheet; activeCommandsSheet = null; existingSheet.restoreFocus = false; existingSheet.close(); }
       var sheet = browserDialog(T('Commands & Skills', '命令与技能'));
+      activeCommandsSheet = sheet;
+      var sheetClosed = false;
+      sheet.onClose = function () { sheetClosed = true; if (activeCommandsSheet === sheet) activeCommandsSheet = null; };
       sheet.el.classList.add('cmd-palette-dialog');
       var search = document.createElement('input'); search.type = 'search'; search.className = 'cmd-palette-search'; search.placeholder = T('Filter commands or skills…', '搜索命令或技能…'); search.value = query; search.setAttribute('data-testid', 'cmd-palette-search');
       var tabs = document.createElement('div'); tabs.className = 'cmd-palette-tabs';
@@ -2678,6 +2683,9 @@
       sheet.body.appendChild(search); sheet.body.appendChild(tabs); sheet.body.appendChild(list);
 
       var catalog = cachedCatalogPane === recipient ? cachedCatalog : null;
+      var loading = !catalog;
+      var loadError = '';
+      var loadSeq = 0;
       var expanded = {};
       function needsDescToggle(text) {
         if (!text) return false;
@@ -2713,15 +2721,25 @@
         tabCmd.setAttribute('aria-pressed', String(activeTab === 'commands'));
         tabSkill.setAttribute('aria-pressed', String(activeTab === 'skills'));
         list.innerHTML = '';
-        if (!catalog) {
+        if (loadError && !loading) {
+          var errBox = document.createElement('div'); errBox.className = 'cmd-palette-error'; errBox.setAttribute('data-testid', 'cmd-palette-error');
+          errBox.appendChild(el('span', 'cmd-palette-error-text', loadError));
+          var retryBtn = el('button', 'cmd-palette-retry', T('Retry', '重试'));
+          retryBtn.type = 'button'; retryBtn.setAttribute('data-testid', 'cmd-palette-retry');
+          retryBtn.onclick = function () { fetchCommandsCatalog(); };
+          errBox.appendChild(retryBtn);
+          list.appendChild(errBox);
+        }
+        if (loading && !catalog) {
           list.appendChild(el('p', 'dialog-empty', T('Loading…', '加载中…')));
           return;
         }
+        var effectiveCatalog = catalog || {commands: [], skills: [], skill_prefix: '/'};
         var rawQuery = (search.value || '').trim();
         var q = rawQuery.toLowerCase();
         if (activeTab === 'commands') {
           var token = q.split(/\s+/)[0];
-          var cmds = (catalog.commands || []).filter(function (c) {
+          var cmds = (effectiveCatalog.commands || []).filter(function (c) {
             if (!q) return true;
             var hay = (c.slash + ' ' + c.title + ' ' + (c.title_zh || '') + ' ' + c.description + ' ' + (c.description_zh || '')).toLowerCase();
             return hay.indexOf(q) !== -1 || (token.charAt(0) === '/' && c.slash.toLowerCase().indexOf(token) !== -1);
@@ -2730,10 +2748,13 @@
           var customSlash = null;
           if (customMatch && !/[\r\n]/.test(rawQuery)) {
             var cSlash = customMatch[1], cArgs = (customMatch[2] || '').trim(), cFull = cArgs ? (cSlash + ' ' + cArgs) : cSlash;
-            var exact = (catalog.commands || []).some(function (c) { return c.slash.toLowerCase() === cFull.toLowerCase(); });
+            var exact = (effectiveCatalog.commands || []).some(function (c) { return c.slash.toLowerCase() === cFull.toLowerCase(); });
             if (!exact) customSlash = {slash: cSlash, arguments: cArgs, full: cFull};
           }
-          if (!cmds.length && !customSlash) { list.appendChild(el('p', 'dialog-empty', T('No matching commands (type /command to run directly)', '没有匹配的命令（可输入 /命令 直接发送）'))); return; }
+          if (!cmds.length && !customSlash) {
+            if (!loadError) list.appendChild(el('p', 'dialog-empty', T('No matching commands (type /command to run directly)', '没有匹配的命令（可输入 /命令 直接发送）')));
+            return;
+          }
           if (customSlash) {
             var customCard = document.createElement('div'); customCard.className = 'cmd-palette-card';
             var customItem = document.createElement('button'); customItem.type = 'button'; customItem.className = 'cmd-palette-item';
@@ -2772,12 +2793,15 @@
             list.appendChild(card);
           });
         } else {
-          var pref = catalog.skill_prefix || '/';
-          var skills = (catalog.skills || []).filter(function (s) {
+          var pref = effectiveCatalog.skill_prefix || '/';
+          var skills = (effectiveCatalog.skills || []).filter(function (s) {
             if (!q) return true;
             return (s.slug + ' ' + s.name + ' ' + s.description).toLowerCase().indexOf(q) !== -1;
           });
-          if (!skills.length) { list.appendChild(el('p', 'dialog-empty', T('No matching skills found', '未发现匹配的技能'))); return; }
+          if (!skills.length) {
+            if (!loadError) list.appendChild(el('p', 'dialog-empty', T('No matching skills found', '未发现匹配的技能')));
+            return;
+          }
           skills.forEach(function (sk) {
             var card = document.createElement('div'); card.className = 'cmd-palette-card';
             var item = document.createElement('button'); item.type = 'button'; item.className = 'cmd-palette-item';
@@ -2803,25 +2827,47 @@
           });
         }
       }
+      function fetchCommandsCatalog() {
+        var seq = ++loadSeq;
+        loading = true;
+        loadError = '';
+        draw();
+        api('/api/pane/commands?id=' + encodeURIComponent(recipient)).then(function (r) {
+          if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+          if (r && r.status === 401) { token = null; sheet.close(); gate('expired'); return; }
+          if (!r || !r.ok) {
+            loading = false;
+            loadError = T('Could not load commands. Try again.', '命令目录加载失败，请重试。');
+            draw();
+            return;
+          }
+          return r.json().then(function (j) {
+            if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+            loading = false;
+            loadError = '';
+            catalog = j || {commands: [], skills: [], skill_prefix: '/'};
+            cachedCatalog = catalog; cachedCatalogPane = recipient;
+            skillPrefix = catalog.skill_prefix || '/';
+            draw();
+          }, function () {
+            if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+            loading = false;
+            loadError = T('Could not load commands. Try again.', '命令目录加载失败，请重试。');
+            draw();
+          });
+        }, function () {
+          if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+          loading = false;
+          loadError = T('Could not load commands. Try again.', '命令目录加载失败，请重试。');
+          draw();
+        });
+      }
       tabCmd.onclick = function () { activeTab = 'commands'; draw(); };
       tabSkill.onclick = function () { activeTab = 'skills'; draw(); };
       search.oninput = draw;
       draw();
       search.focus();
-
-      api('/api/pane/commands?id=' + encodeURIComponent(recipient)).then(function (r) {
-        if (!valid(context, currentGeneration)) return;
-        if (!r || !r.ok) { catalog = {commands: [], skills: [], skill_prefix: '/'}; draw(); return; }
-        return r.json().then(function (j) {
-          if (!valid(context, currentGeneration)) return;
-          catalog = j || {commands: [], skills: [], skill_prefix: '/'};
-          cachedCatalog = catalog; cachedCatalogPane = recipient;
-          skillPrefix = catalog.skill_prefix || '/';
-          draw();
-        });
-      }, function () {
-        if (valid(context, currentGeneration)) { catalog = {commands: [], skills: [], skill_prefix: '/'}; draw(); }
-      });
+      fetchCommandsCatalog();
     }
     commandsBtn.onclick = function (e) { e.stopPropagation(); openCommandsPalette('commands', ''); };
     function release(a, context) { if (a.url) { URL.revokeObjectURL(a.url); context.urls.delete(a.url); } }

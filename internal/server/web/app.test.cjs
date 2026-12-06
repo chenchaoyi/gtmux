@@ -2851,3 +2851,104 @@ test('CSI-001 Web composer places / icon button in cx-row beside attach instead 
   assert.equal(c.input.placeholder, 'Message or /…');
   c.dispose();
 });
+
+test('PHH-001 Web command palette closes on pane switch, ignores stale catalog responses, and retries failed loads', async () => {
+  let currentPane = '%1';
+  let paneAResolve = null;
+  let paneBAttempts = 0;
+  const h = harness({ok: true}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      const listeners = {};
+      const origAdd = node.addEventListener;
+      node.addEventListener = (ev, fn) => {
+        (listeners[ev] = listeners[ev] || []).push(fn);
+        if (origAdd) origAdd.call(node, ev, fn);
+      };
+      node.showModal = () => {};
+      node.close = () => {
+        (listeners.close || []).slice().forEach(fn => fn());
+      };
+    }
+    return node;
+  };
+  h.context.fetch = url => {
+    if (String(url).includes('/api/pane/commands?id=%251')) {
+      return new Promise(resolve => {
+        paneAResolve = resolve;
+      });
+    }
+    if (String(url).includes('/api/pane/commands?id=%252')) {
+      paneBAttempts += 1;
+      if (paneBAttempts === 1) {
+        return Promise.reject(new Error('offline'));
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          pane_id: '%2',
+          agent: 'codex',
+          skill_prefix: '$',
+          commands: [{id: 'builtin.new', kind: 'command', slash: '/new', title: 'New', description: 'Fresh session', source: 'builtin'}],
+          skills: [],
+        }),
+      });
+    }
+    return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({})});
+  };
+  const c = h.api.makeComposer(() => currentPane, () => {}, false);
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => h.context.document.body.children.filter(n => !n.removed && String(n.tagName || n.tag || '').toLowerCase() === 'dialog');
+
+  // Open palette on %1 while its catalog request is still pending.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush();
+  assert.equal(openDialogs().length, 1);
+
+  // Switch pane to %2 before %1 resolves: existing dialog must close cleanly and ignore stale %1 response.
+  currentPane = '%2';
+  c.sync();
+  assert.equal(openDialogs().length, 0);
+  paneAResolve({
+    ok: true,
+    status: 200,
+    headers: {get: () => null},
+    json: async () => ({
+      pane_id: '%1',
+      agent: 'claude',
+      skill_prefix: '/',
+      commands: [{id: 'builtin.cost', kind: 'command', slash: '/cost', title: 'Cost', description: 'Show cost', source: 'builtin'}],
+      skills: [],
+    }),
+  });
+  await flush(); await flush();
+
+  // Open palette on %2: first request fails -> shows retryable error, never %1's /cost.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const dlg = openDialogs()[0];
+  assert.ok(dlg, 'expected dialog on pane %2');
+  assert.ok(findByTestId(dlg, 'cmd-palette-error'), 'expected error banner on failed fetch');
+  assert.equal(findByTestId(dlg, 'cmd-item-cost'), null, 'stale pane %1 command must never appear');
+
+  // Clicking Retry loads %2's catalog and clears the error banner.
+  findByTestId(dlg, 'cmd-palette-retry').onclick();
+  await flush(); await flush();
+  assert.equal(findByTestId(dlg, 'cmd-palette-error'), null, 'error banner should clear after retry succeeds');
+  assert.ok(findByTestId(dlg, 'cmd-item-new'), 'expected pane %2 /new command after retry');
+  c.dispose();
+});

@@ -2316,6 +2316,32 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 .hq-machine-copy-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; flex: 0 0 auto; }
 
 .cx-commands { font-weight: 600; }
+.cx-commands:disabled { opacity: .45; cursor: default; }
+.cmd-palette-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg2);
+  font-size: 12px;
+}
+.cmd-palette-error-text { flex: 1 1 auto; }
+.cmd-palette-retry {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cmd-palette-retry:hover { background: var(--control); }
 .cx-desktop-commands {
   font-size: 13px;
   font-weight: 700;

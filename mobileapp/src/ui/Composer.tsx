@@ -339,18 +339,38 @@ export const Composer = React.memo(function Composer({
   const [commandsTab, setCommandsTab] = useState<'commands' | 'skills'>('commands');
   const [commandCatalog, setCommandCatalog] = useState<PaneCommandCatalog | null>(null);
   const [commandsLoading, setCommandsLoading] = useState(false);
+  const [commandsError, setCommandsError] = useState<string | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<{slug: string; hint: string; prefix: string}[]>([]);
+  const commandsReqSeq = useRef(0);
+  const keyTargetRef = useRef(keyTarget);
+  keyTargetRef.current = keyTarget;
   const openCommands = (tab: 'commands' | 'skills' = 'commands') => {
     setCommandsTab(tab);
     setCommandsOpen(true);
+    setCommandsError(null);
     if (!onLoadCommands) return;
+    const reqSeq = ++commandsReqSeq.current;
+    const reqTarget = keyTargetRef.current;
     setCommandsLoading(true);
-    void onLoadCommands()
+    void Promise.resolve()
+      .then(() => onLoadCommands())
       .then(cat => {
-        if (mounted.current && cat) setCommandCatalog(cat);
+        if (!mounted.current || commandsReqSeq.current !== reqSeq || keyTargetRef.current !== reqTarget) return;
+        if (cat) {
+          setCommandCatalog(cat);
+          setCommandsError(null);
+        } else {
+          setCommandsError(lang === 'zh' ? '命令目录加载失败，请重试。' : 'Could not load commands. Try again.');
+        }
+      })
+      .catch(() => {
+        if (!mounted.current || commandsReqSeq.current !== reqSeq || keyTargetRef.current !== reqTarget) return;
+        setCommandsError(lang === 'zh' ? '命令目录加载失败，请重试。' : 'Could not load commands. Try again.');
       })
       .finally(() => {
-        if (mounted.current) setCommandsLoading(false);
+        if (mounted.current && commandsReqSeq.current === reqSeq && keyTargetRef.current === reqTarget) {
+          setCommandsLoading(false);
+        }
       });
   };
   const handleSelectCommand = (cmd: PaneCommand) => {
@@ -397,7 +417,16 @@ export const Composer = React.memo(function Composer({
   };
   const openKeys = () => { focusAfterKeys.current = inputRef.current?.isFocused() ?? false; Keyboard.dismiss(); terminalKeys.refresh(); setKeysOpen(true); };
   const closeKeys = () => setKeysOpen(false);
-  useEffect(() => { setKeysOpen(false); focusAfterKeys.current = false; }, [keyTarget]);
+  useEffect(() => {
+    setKeysOpen(false);
+    focusAfterKeys.current = false;
+    commandsReqSeq.current += 1;
+    setCommandsOpen(false);
+    setCommandCatalog(null);
+    setCommandsLoading(false);
+    setCommandsError(null);
+    setSelectedSkills([]);
+  }, [keyTarget]);
   useEffect(() => {
     if (!prefill || !prefill.text) return;
     typed.current = true; // a hand-off outranks a stored draft
@@ -974,7 +1003,7 @@ export const Composer = React.memo(function Composer({
             accessibilityLabel={lang === 'zh' ? '命令与技能' : 'Commands and Skills'}
             onPress={() => openCommands('commands')}
             disabled={!enabled || keyBlocked}
-            style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+            style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider, opacity: !enabled || keyBlocked ? 0.45 : 1}]}>
             <SlashCommandIcon size={18} color={pal.fg2} />
           </TouchableOpacity>
         )}
@@ -1177,6 +1206,8 @@ export const Composer = React.memo(function Composer({
         initialTab={commandsTab}
         catalog={commandCatalog}
         loading={commandsLoading}
+        error={commandsError}
+        onRetry={() => openCommands(commandsTab)}
         pal={pal}
         lang={lang}
         onClose={() => setCommandsOpen(false)}

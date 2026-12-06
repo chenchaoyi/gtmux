@@ -86,3 +86,46 @@ test('CHO-001 CommandPaletteSheet offers direct Run for custom /command [args]',
 
   act(() => tree.unmount());
 });
+
+test('PHH-001 CommandPaletteSheet shows retryable error while keeping custom /command Run available', () => {
+  const onClose = jest.fn();
+  const onSelectCommand = jest.fn();
+  const onRetry = jest.fn();
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <CommandPaletteSheet
+        visible
+        initialTab="commands"
+        catalog={null}
+        loading={false}
+        error="Could not load commands. Try again."
+        onRetry={onRetry}
+        pal={paletteFor('dark')}
+        lang="en"
+        onClose={onClose}
+        onSelectCommand={onSelectCommand}
+        onSelectSkill={() => {}}
+      />,
+    );
+  });
+
+  expect(tree.root.findByProps({testID: 'command-palette-error'})).toBeTruthy();
+  act(() => {
+    tree.root.findByProps({testID: 'command-palette-retry'}).props.onPress();
+  });
+  expect(onRetry).toHaveBeenCalledTimes(1);
+
+  // Even when catalog loading failed, users can still run an explicit custom /command.
+  act(() => {
+    tree.root.findByType(TextInput).props.onChangeText('/rename Offline Fix');
+  });
+  act(() => {
+    tree.root.findByProps({testID: 'command-item-custom-run'}).props.onPress();
+  });
+  expect(onSelectCommand).toHaveBeenCalledWith(
+    expect.objectContaining({kind: 'command', slash: '/rename', arguments: 'Offline Fix'}),
+  );
+
+  act(() => tree.unmount());
+});
