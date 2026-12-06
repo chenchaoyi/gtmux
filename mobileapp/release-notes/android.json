@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.242",
+    "en": [
+      "Stable Terminal keys layout across Mobile and Web: fixed panel height with pinned modifiers and category tabs eliminates vertical jumping when switching categories, paired with a denser Characters grid and full-width alias hints.",
+      "Unified Switch Server on desktop companion (CLI, Web, and macOS Menubar): pair remote hosts once via gtmux remotes or Web Settings and switch servers seamlessly with automatic alternate-URL failover and isolated per-server workspace state."
+    ],
+    "zh": [
+      "移动端与 Web 终端按键面板排版稳定：固定面板高度并将修饰键与分类标签吸顶，切换分类彻底消除页面上下跳动，同时优化字符高密度网格与快捷键提示排版。",
+      "桌面端统一服务器切换（CLI、Web 与 macOS 菜单栏）：一次配对即可跨端切换查看与操作多台服务器上的会话，支持备用地址自动容灾与按服务器隔离的工作区状态。"
+    ]
+  },
+  {
     "version": "1.0.241",
     "en": [
       "Full skill & custom command descriptions: fixed 180-byte UTF-8 truncation that cut off Chinese/English SKILL.md descriptions and hid trailing trigger keywords from search; plain indented multi-line YAML descriptions are now preserved cleanly.",
