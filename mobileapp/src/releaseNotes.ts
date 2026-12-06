@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.242',
+    en: [
+      '- Unified Switch Server across CLI, Web, and macOS Menubar: manage paired hosts once with `gtmux remotes` or Web Settings → Connected servers; switch between Local and remote servers seamlessly over the local owner-only reverse proxy (with alternate-URL failover, upstream 401 isolation, per-server Workbench/draft isolation, remote badges, and loopback Open-in-Web deep links from Menubar).',
+      '- Stable Terminal keys & Web Skills layout: fixed Terminal keys panel height and pinned modifiers/category tabs across Web and Mobile so switching tabs causes zero vertical page jumping, with denser Characters grids; prevented Web Skills cards from collapsing when scrolling or expanding long descriptions.',
+    ],
+    zh: [
+      '- 全桌面端统一服务器切换（Switch Server）：通过 `gtmux remotes` 或 Web「设置 → 已连接的服务器」一次配对多台机器，CLI、浏览器与 macOS 菜单栏共享列表；借助本机 owner 专属反向代理零 CORS 切换查看与操作远端会话（支持备用地址自动故障转移、远端 401 凭证隔离、按服务器隔离 Workbench 布局与草稿、菜单栏一键浏览器直达深链及键盘安全隔离）。',
+      '- 终端按键面板与 Web Skills 排版优化：Web 与移动端固定终端按键面板高度并将修饰键/分类栏吸顶，切换分类彻底消除页面上下跳动，优化字符分组高密度网格；修复 Web Skills 列表项卡片被压扁坍塌的问题。',
+    ],
+  },
+  {
     version: '1.0.241',
     en: [
       '- Full skill & custom command descriptions: fixed 180-byte UTF-8 truncation that chopped Chinese/English `SKILL.md` descriptions mid-sentence and hid trailing trigger keywords from search; plain indented multi-line YAML descriptions are now preserved cleanly.',

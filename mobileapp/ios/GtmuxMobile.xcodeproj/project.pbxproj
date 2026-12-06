@@ -852,7 +852,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.241;
+				MARKETING_VERSION = 1.0.242;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -884,7 +884,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.241;
+				MARKETING_VERSION = 1.0.242;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -916,7 +916,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.241;
+				MARKETING_VERSION = 1.0.242;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.widget;
 				PRODUCT_NAME = GtmuxWidget;
 				SDKROOT = iphoneos;
@@ -1100,7 +1100,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.241;
+				MARKETING_VERSION = 1.0.242;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.widget;
 				PRODUCT_NAME = GtmuxWidget;
 				SDKROOT = iphoneos;
@@ -1124,7 +1124,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.241;
+				MARKETING_VERSION = 1.0.242;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.notificationservice;
 				PRODUCT_NAME = GtmuxNotificationService;
 				SDKROOT = iphoneos;
@@ -1148,7 +1148,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.241;
+				MARKETING_VERSION = 1.0.242;
 				PRODUCT_BUNDLE_IDENTIFIER = com.gtmux.app.notificationservice;
 				PRODUCT_NAME = GtmuxNotificationService;
 				SDKROOT = iphoneos;
