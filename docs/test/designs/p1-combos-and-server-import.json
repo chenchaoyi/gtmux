@@ -1,0 +1,36 @@
+{
+  "id": "p1-combos-and-server-import",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, P1 cross-surface polish review",
+    "date": "2026-12-06",
+    "decision": "Approve pinned high-frequency Terminal keys quick-combo strip (Ctrl+C/D/L/R) across Web and Mobile plus Mobile one-tap paired-server import via owner-only /api/remotes + /api/remote/<id>/api/enroll/mint",
+    "notes": "Quick-combo bar sits inside the fixed-height Terminal keys chrome preserving zero vertical jump; Mobile server import mints a fresh single-use enroll code on the remote server so bearer tokens are never shared across devices."
+  },
+  "cases": [
+    {
+      "id": "P1C-001",
+      "layer": "L1",
+      "description": "Web and Mobile Terminal keys panels render a pinned quick-combo strip (Ctrl+C, Ctrl+D, Ctrl+L, Ctrl+R) that dispatches one-tap control key events inside the fixed-height chrome",
+      "setup": "Web terminal-keys controller test harness and Mobile TerminalKeyPanel Jest render with valid input capabilities supporting control+c/d/l/r.",
+      "action": "Open the Terminal keys panel on Web and Mobile, click Ctrl+C and Ctrl+L quick combo buttons, and verify dispatched key_event payloads and disabled state when unsupported.",
+      "expected": "Ctrl+C and Ctrl+L render in the pinned quick-combo row and send `{key: 'c', modifiers: ['control']}` / `{key: 'l', modifiers: ['control']}` in one tap without requiring modifier toggles or category switches.",
+      "planned_files": [
+        "internal/server/web/terminal-keys.test.cjs",
+        "mobileapp/src/ui/TerminalKeyPanel.test.tsx"
+      ]
+    },
+    {
+      "id": "P1C-002",
+      "layer": "L1",
+      "description": "Mobile ServersScreen discovers unpaired servers from the active owner host's /api/remotes and imports them with one tap by minting a fresh single-use enroll code through /api/remote/<id>/api/enroll/mint",
+      "setup": "ServersScreen Jest harness with an active owner Mac whose client.remotes() returns two remotes (one already paired on phone, one new `bwh`), plus mocked mintRemoteEnrollCode and enrollRedeem.",
+      "action": "Render ServersScreen, verify already-paired server is omitted and `bwh` appears under the host-import card, then tap Import on `bwh`.",
+      "expected": "Only `bwh` is listed for import; tapping Import mints a fresh enrollCode via `/api/remote/bwh/api/enroll/mint`, redeems it directly against `bwh`'s URL, and saves the new owner PairedMac via AppContext.pair.",
+      "planned_files": [
+        "mobileapp/src/screens/ServersScreen.test.tsx"
+      ]
+    }
+  ],
+  "seal": "69bfd8fb47d97f4c6a71b38ad4257f13afc4cba970ec6f203be044d8ef752dd4"
+}
