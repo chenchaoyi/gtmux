@@ -22,7 +22,9 @@ import {
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {useApp} from '../state/AppContext';
 import {splitServers} from '../pairing/store';
-import {PairedMac} from '../pairing/qr';
+import {PairedMac, enrollAndSave, labelFromUrl} from '../pairing/qr';
+import {deviceLabel} from '../pairing/deviceName';
+import type {RemoteServerInfo} from '../api/client';
 import type {ServerMode} from '../api/types';
 import {useAgentsOptional} from '../state/AgentsContext';
 import {BrandMark} from '../ui/BrandMark';
@@ -46,7 +48,7 @@ import {Debug} from '../debug';
 import {APP_VERSION} from '../version';
 
 export function ServersScreen({navigation}: {navigation?: any}) {
-  const {t, pal, lang, servers, activeUrl, selectServer, removeServer, renameServer, moveServer, disconnect,
+  const {t, pal, lang, servers, activeUrl, pair, selectServer, removeServer, renameServer, moveServer, disconnect,
     pushEnabled, pushKinds, pushSync, setServerPushEnabled, retryPushSync} = useApp();
 
   // The scroll view, as the reorderable list needs it: held still while a row is lifted,
@@ -99,6 +101,82 @@ export function ServersScreen({navigation}: {navigation?: any}) {
     };
   }, [client, activeUrl, serverModeRev]);
   const srvOn = srv?.url === activeUrl && !!srv && (srv.mode.system_disablesleep || srv.mode.state === 'lapsed');
+  // Discover other servers already paired on the currently active owner host so the user can
+  // import them in one tap via a freshly minted single-use enroll code (no shared bearer tokens).
+  const activeMac = useMemo(() => servers.find(s => s.url === activeUrl), [servers, activeUrl]);
+  const [hostRemotes, setHostRemotes] = useState<{hostName: string; remotes: RemoteServerInfo[]} | null>(null);
+  const [importingId, setImportingId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!client || !activeUrl || activeMac?.scope === 'guest' || typeof client.remotes !== 'function') {
+      setHostRemotes(null);
+      return;
+    }
+    let alive = true;
+    client.remotes().then(resp => {
+      if (!alive || !resp || !Array.isArray(resp.remotes)) return;
+      setHostRemotes({
+        hostName: resp.local?.name || activeMac?.name || labelFromUrl(activeUrl),
+        remotes: resp.remotes,
+      });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [client, activeUrl, activeMac?.scope, activeMac?.name]);
+
+  const importableRemotes = useMemo(() => {
+    if (!hostRemotes || !hostRemotes.remotes.length) return [];
+    const norm = (u: string) => u.trim().replace(/\/+$/, '').toLowerCase();
+    const known = new Set<string>();
+    for (const s of servers) {
+      known.add(norm(s.url));
+      for (const a of s.alts ?? []) known.add(norm(a));
+    }
+    return hostRemotes.remotes.filter(r => {
+      const urls = [r.url, ...(r.alts ?? [])].map(norm).filter(Boolean);
+      return urls.length > 0 && !urls.some(u => known.has(u));
+    });
+  }, [hostRemotes, servers]);
+
+  const importRemote = async (remote: RemoteServerInfo) => {
+    if (!client || typeof client.mintRemoteEnrollCode !== 'function' || importingId) return;
+    setImportingId(remote.id);
+    try {
+      const minted = await client.mintRemoteEnrollCode(remote.id);
+      if (!minted?.enrollCode) {
+        Alert.alert(
+          lang === 'zh' ? '无法导入服务器' : 'Could not import server',
+          lang === 'zh'
+            ? '远端服务器暂时不可达或拒绝签发配对码，请稍后重试。'
+            : 'The remote server is unreachable or declined to issue a pairing code.',
+        );
+        return;
+      }
+      const candidates = [remote.url, ...(remote.alts ?? []).filter(a => a && a !== remote.url)];
+      let saved = false;
+      let lastErr: unknown;
+      for (const candidateUrl of candidates) {
+        try {
+          await enrollAndSave(
+            {kind: 'enroll', url: candidateUrl, enrollCode: minted.enrollCode, name: remote.name || labelFromUrl(candidateUrl)},
+            deviceLabel(Platform.OS, (Platform.constants as {interfaceIdiom?: string}).interfaceIdiom),
+            mac => pair(mac),
+          );
+          saved = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      if (!saved) {
+        const msg = lastErr instanceof Error ? lastErr.message : '';
+        Alert.alert(
+          lang === 'zh' ? '导入失败' : 'Import failed',
+          msg || (lang === 'zh' ? '无法连接到该远端服务器完成配对。' : 'Could not reach the remote server to finish pairing.'),
+        );
+      }
+    } finally {
+      setImportingId(null);
+    }
+  };
   // First run (no servers) opens the add sheet straight away — same as before.
   const [adding, setAdding] = useState(servers.length === 0);
   // The read-only demo tour (from the pairing screen's "See a demo"). Only ever
@@ -414,6 +492,45 @@ const [restoreMac, setRestoreMac] = useState<PairedMac | null>(null);
           </>
         )}
 
+        {importableRemotes.length > 0 && (
+          <View testID="servers-import-section">
+            <Text style={[styles.groupTitle, {color: pal.fg2}]}>
+              {lang === 'zh'
+                ? `来自 ${hostRemotes?.hostName ?? ''} 的已配对服务器`
+                : `Paired on ${hostRemotes?.hostName ?? ''}`}
+            </Text>
+            <View style={[styles.card, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              {importableRemotes.map((r, idx) => {
+                const busy = importingId === r.id;
+                const hostLabel = r.url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+                return (
+                  <View key={r.id}>
+                    {idx > 0 && <View style={[styles.sep, {backgroundColor: pal.divider}]} />}
+                    <View style={styles.importRow}>
+                      <View style={styles.rowText}>
+                        <Text numberOfLines={1} style={[styles.name, {color: pal.fg}]}>{r.name || r.id}</Text>
+                        <Text numberOfLines={1} style={[styles.sub, {color: pal.fg2}]}>{hostLabel}</Text>
+                      </View>
+                      <TouchableOpacity
+                        testID={`import-remote-${r.id}`}
+                        disabled={!!importingId}
+                        onPress={() => { importRemote(r); }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${lang === 'zh' ? '导入' : 'Import'} ${r.name || r.id}`}
+                        style={[styles.importBtn, {borderColor: pal.divider, backgroundColor: pal.raised, opacity: importingId && !busy ? 0.5 : 1}]}
+                      >
+                        <Text style={[styles.importBtnText, {color: BRAND}]}>
+                          {busy ? (lang === 'zh' ? '导入中…' : 'Importing…') : (lang === 'zh' ? '导入' : 'Import')}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         <TouchableOpacity
           testID={TestIds.servers.add}
           accessibilityLabel={t('addMac')}
@@ -534,6 +651,16 @@ const styles = StyleSheet.create({
   statusLine: {flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, height: 18},
   sub: {fontSize: 12.5, lineHeight: 17, flexShrink: 1},
   iconBtn: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center'},
+  importRow: {flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10},
+  importBtn: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    minHeight: 34,
+    justifyContent: 'center',
+  },
+  importBtnText: {fontSize: 13.5, fontWeight: '600'},
   moreText: {fontSize: 12, letterSpacing: 1},
   footnote: {fontSize: 12.5, lineHeight: 18, marginTop: 6, marginHorizontal: 16},
   add: {

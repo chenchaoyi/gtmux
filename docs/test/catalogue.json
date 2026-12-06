@@ -30573,7 +30573,7 @@
       "sha256": "139fb3a9f2daeee0a4d9d57cb0d7cbab6c77ab68a2450fcf55eb71899c3eae6a"
     },
     "internal/server/web/terminal-keys.test.cjs": {
-      "sha256": "ad207cd3d0f746be7a13e8fde423256b97bd80c2d97c24c8335f6f5a19451197",
+      "sha256": "6578e7813f34df9311c81ed5c696e3eb770bbe2c99df1d581e6969b240bf453f",
       "layer": "L2",
       "stack": "Browser",
       "cases": [
@@ -30632,7 +30632,7 @@
           "name": "UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-002,HTR-003"
+          "design": "UCP-002,HTR-003,P1C-001"
         },
         {
           "id": "MAP-29a70fcdd8dd",
@@ -30641,7 +30641,7 @@
           "name": "UCP-002 key input refusals map HTTP 403/409/422/429 to localized messages instead of raw English errors",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-002,HTR-003"
+          "design": "UCP-002,HTR-003,P1C-001"
         },
         {
           "id": "MAP-7076c3249318",
@@ -30650,7 +30650,16 @@
           "name": "HTR-003 digit(0) sends key 0 for zero-indexed inline prompts in capability and legacy modes",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-002,HTR-003"
+          "design": "UCP-002,HTR-003,P1C-001"
+        },
+        {
+          "id": "MAP-14e3bbcef4d5",
+          "line": 244,
+          "kind": "reviewed-selector",
+          "name": "P1C-001 Web Terminal keys panel renders pinned quick-combo bar (Ctrl+C/D/L/R) and fires one-tap control events",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "UCP-002,HTR-003,P1C-001"
         }
       ]
     },
@@ -50056,13 +50065,13 @@
       "sha256": "0d0db6ccaec91d3d9c3052ad9be51c9ae2d006d1a9d139238574279d245c32c4"
     },
     "mobileapp/src/screens/ServersScreen.test.tsx": {
-      "sha256": "cebb6bedd94536de77905bae13e473004655727924756030700080441a8886e6",
+      "sha256": "dcb9cc6230dc983d1e6cd6ccf7d769332f24b3bc54b2c30032fcd016780786a9",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-6d9df3872034",
-          "line": 60,
+          "line": 62,
           "kind": "test",
           "name": "connect and notification controls are independent; guests have no switch",
           "dynamic": false,
@@ -50070,7 +50079,7 @@
         },
         {
           "id": "LEG-e52712c4fb4d",
-          "line": 73,
+          "line": 75,
           "kind": "test",
           "name": "two layers: a check on the open Mac, and on every row whether it answers",
           "dynamic": false,
@@ -50078,7 +50087,7 @@
         },
         {
           "id": "LEG-5a967033a46f",
-          "line": 88,
+          "line": 90,
           "kind": "test",
           "name": "before the probe answers, a Mac reads as checking",
           "dynamic": false,
@@ -50094,7 +50103,7 @@
         },
         {
           "id": "LEG-eb83628bcdb4",
-          "line": 100,
+          "line": 102,
           "kind": "test",
           "name": "a Mac with a pending setting gets it again the moment it answers",
           "dynamic": false,
@@ -50110,7 +50119,7 @@
         },
         {
           "id": "LEG-f71e96b2b8a8",
-          "line": 136,
+          "line": 138,
           "kind": "test",
           "name": "global pause preserves the per-Mac preference and is said once",
           "dynamic": false,
@@ -50118,7 +50127,7 @@
         },
         {
           "id": "LEG-b50053425ec3",
-          "line": 142,
+          "line": 144,
           "kind": "test",
           "name": "offline selected Mac is not connected; the server-mode marker does not follow a switch",
           "dynamic": false,
@@ -50126,7 +50135,7 @@
         },
         {
           "id": "LEG-5c5b6c7c9fe7",
-          "line": 155,
+          "line": 157,
           "kind": "test",
           "name": "a Mac that refused this phone says so: the radar sends the reader here to pair again",
           "dynamic": false,
@@ -50134,7 +50143,7 @@
         },
         {
           "id": "LEG-789b23be5777",
-          "line": 162,
+          "line": 164,
           "kind": "test",
           "name": "rename is in More, prefilled, and says the server keeps its own name",
           "dynamic": false,
@@ -50142,7 +50151,7 @@
         },
         {
           "id": "LEG-ea5568a0fd6c",
-          "line": 176,
+          "line": 178,
           "kind": "test",
           "name": "removal is in More and requires confirmation",
           "dynamic": false,
@@ -50150,7 +50159,7 @@
         },
         {
           "id": "LEG-b5261126d060",
-          "line": 188,
+          "line": 190,
           "kind": "test",
           "name": "a removal that fails says the server is still in the list",
           "dynamic": false,
@@ -50158,7 +50167,7 @@
         },
         {
           "id": "LEG-e756c057ddc5",
-          "line": 203,
+          "line": 205,
           "kind": "test",
           "name": "a store capture shows every seeded Mac answering, and asks none of them",
           "dynamic": false,
@@ -50166,7 +50175,7 @@
         },
         {
           "id": "LEG-95d0545d1cbb",
-          "line": 221,
+          "line": 223,
           "kind": "test",
           "name": "More is a menu: Disconnect only on the open Mac, Remove last",
           "dynamic": false,
@@ -50174,7 +50183,7 @@
         },
         {
           "id": "LEG-0c7d0ba64cd6",
-          "line": 263,
+          "line": 265,
           "kind": "test",
           "name": "VoiceOver can move a row without dragging, and hears where it went",
           "dynamic": false,
@@ -50182,7 +50191,7 @@
         },
         {
           "id": "LEG-d6631ede062f",
-          "line": 278,
+          "line": 280,
           "kind": "test",
           "name": "hold, drag, let go: the row moves to where it was dropped, and the page scrolls again",
           "dynamic": false,
@@ -50190,7 +50199,7 @@
         },
         {
           "id": "LEG-afa03e607da1",
-          "line": 298,
+          "line": 300,
           "kind": "test",
           "name": "a drag the system takes away, or a hold let go in place, moves nothing",
           "dynamic": false,
@@ -50198,7 +50207,7 @@
         },
         {
           "id": "LEG-e42e3696242a",
-          "line": 325,
+          "line": 327,
           "kind": "test",
           "name": "a move that does not save goes back, and says so",
           "dynamic": false,
@@ -50206,7 +50215,7 @@
         },
         {
           "id": "LEG-2b0444ad50e7",
-          "line": 343,
+          "line": 345,
           "kind": "test",
           "name": "a section of one has nothing to drag; the hint shows only when there is",
           "dynamic": false,
@@ -50214,7 +50223,7 @@
         },
         {
           "id": "LEG-4174cda91023",
-          "line": 358,
+          "line": 360,
           "kind": "test",
           "name": "an owned Mac shows what it is, and Details opens what it reported",
           "dynamic": false,
@@ -50230,7 +50239,7 @@
         },
         {
           "id": "LEG-982cd11bec20",
-          "line": 426,
+          "line": 428,
           "kind": "test",
           "name": "an answer is asked again once it is five minutes old",
           "dynamic": false,
@@ -50238,7 +50247,7 @@
         },
         {
           "id": "LEG-6a69d2b9722f",
-          "line": 438,
+          "line": 440,
           "kind": "test",
           "name": "a credential the server rejects says so, not that it is a share link",
           "dynamic": false,
@@ -50246,7 +50255,7 @@
         },
         {
           "id": "LEG-dab2495366f0",
-          "line": 450,
+          "line": 452,
           "kind": "test",
           "name": "a Mac that refuses this phone reads Access rejected on the list",
           "dynamic": false,
@@ -50254,7 +50263,7 @@
         },
         {
           "id": "LEG-cd35d5d9def5",
-          "line": 462,
+          "line": 464,
           "kind": "test",
           "name": "a server-mode change on the server is read at once, not on the next poll",
           "dynamic": false,
@@ -50262,21 +50271,30 @@
         },
         {
           "id": "MAP-f0b391956193",
-          "line": 111,
+          "line": 113,
           "kind": "reviewed-selector",
           "name": "PFR-002 genuine notification syncing stays in the existing two-line row",
           "dynamic": false,
           "layer": "L2",
-          "design": "RSR-009,PFR-002"
+          "design": "RSR-009,PFR-002,P1C-002"
         },
         {
           "id": "MAP-0be071c6814e",
-          "line": 123,
+          "line": 125,
           "kind": "reviewed-selector",
           "name": "PFR-002 a pending owner retries its own notification settings from More, with no guest action",
           "dynamic": false,
           "layer": "L2",
-          "design": "RSR-009,PFR-002"
+          "design": "RSR-009,PFR-002,P1C-002"
+        },
+        {
+          "id": "MAP-4cebe1d381f5",
+          "line": 475,
+          "kind": "reviewed-selector",
+          "name": "P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RSR-009,PFR-002,P1C-002"
         }
       ]
     },
@@ -58281,7 +58299,7 @@
       ]
     },
     "mobileapp/src/ui/TerminalKeyPanel.test.tsx": {
-      "sha256": "c110a2ce9a036a4cb42e035461c40d691b8621b809ed30f14cf43ea012fdd3ba",
+      "sha256": "76d228cde174e89bf0b3010b0592a5cf00a0a27c710299f0c115384c2605eea6",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -58300,7 +58318,16 @@
           "name": "PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView",
           "dynamic": false,
           "layer": "L1",
-          "design": "PKL-002"
+          "design": "PKL-002,P1C-001"
+        },
+        {
+          "id": "MAP-c73b922a3116",
+          "line": 139,
+          "kind": "reviewed-selector",
+          "name": "P1C-001 Mobile TerminalKeyPanel renders pinned quick-combo bar (Ctrl+C/D/L/R) and dispatches one-tap control events",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PKL-002,P1C-001"
         }
       ]
     },

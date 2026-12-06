@@ -665,8 +665,9 @@ body:has(#gate:not([hidden])) #gear { margin-left: auto; }
 .tk-panel button { min-height: 44px; min-width: 44px; font-size: 14px; white-space: normal; color:var(--fg); background:var(--sel); border:1px solid var(--divider); border-radius:8px; padding:8px; cursor:pointer; }
 .tk-panel button[aria-pressed="true"] { border-color: var(--fg2); font-weight: 700; }
 .tk-panel button:disabled { opacity: .45; cursor: default; }
-.tk-modifiers, .tk-categories { flex: none; display: flex; gap: 6px; margin-top: 10px; }
-.tk-modifiers button, .tk-categories button { flex: 1; }
+.tk-modifiers, .tk-quick-combos, .tk-categories { flex: none; display: flex; gap: 6px; margin-top: 8px; }
+.tk-modifiers button, .tk-quick-combos button, .tk-categories button { flex: 1; }
+.tk-quick-combos button { min-height: 36px; padding: 4px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600; }
 .tk-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); align-content: start; gap: 6px; margin-top: 12px; padding-right: 2px; }
 .tk-grid[data-group="characters"] { grid-template-columns: repeat(6, minmax(44px, 1fr)); }
 @media (min-width: 520px) { .tk-grid[data-group="characters"] { grid-template-columns: repeat(7, minmax(44px, 1fr)); } }

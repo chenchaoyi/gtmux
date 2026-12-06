@@ -117,6 +117,8 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
   // compile error here until someone decides what the tour should show.
   const fake: Omit<GtmuxClient, NotInDemo> & {dispose: () => void} = {
     async traceHistory() { throw new Error('Earlier records are unavailable in demo'); },
+    async remotes() { return null; },
+    async mintRemoteEnrollCode() { return null; },
     async toolInput() { throw new Error('Full tool input is unavailable in demo'); },
     documentRequest() { throw new DocumentError('unsupported'); },
     webPreviewRequest() { throw new WebPreviewError('unsupported'); },

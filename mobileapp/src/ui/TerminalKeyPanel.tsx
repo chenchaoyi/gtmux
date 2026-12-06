@@ -91,6 +91,20 @@ export function TerminalKeyFeedback({
   );
 }
 
+const QUICK_COMBOS: ReadonlyArray<{
+  id: string;
+  label: string;
+  key: string;
+  modifiers: KeyModifier[];
+  titleEn: string;
+  titleZh: string;
+}> = [
+  {id: 'ctrl-c', label: '^C', key: 'c', modifiers: ['control'], titleEn: 'Ctrl + c (interrupt)', titleZh: 'Ctrl + c（中断）'},
+  {id: 'ctrl-d', label: '^D', key: 'd', modifiers: ['control'], titleEn: 'Ctrl + d (EOF / exit)', titleZh: 'Ctrl + d（结束输入）'},
+  {id: 'ctrl-l', label: '^L', key: 'l', modifiers: ['control'], titleEn: 'Ctrl + l (clear screen)', titleZh: 'Ctrl + l（清屏）'},
+  {id: 'ctrl-r', label: '^R', key: 'r', modifiers: ['control'], titleEn: 'Ctrl + r (search history)', titleZh: 'Ctrl + r（搜索历史）'},
+];
+
 export function TerminalKeyPanel({
   visible,
   onClose,
@@ -202,6 +216,43 @@ export function TerminalKeyPanel({
             </Text>
           </TouchableOpacity>
         ))}
+      </View>
+      <View
+        testID="terminal-quick-combos"
+        style={[styles.quickCombos, stackedControls && styles.stacked]}
+      >
+        {QUICK_COMBOS.map(qc => {
+          const capKey = control.cap?.keys?.find(k => k.key === qc.key);
+          const supported = !!capKey && supportsKey(capKey, qc.modifiers);
+          const enabledBtn = maySend && supported;
+          return (
+            <TouchableOpacity
+              key={qc.id}
+              testID={`terminal-quick-${qc.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={zh ? qc.titleZh : qc.titleEn}
+              accessibilityState={{disabled: !enabledBtn}}
+              disabled={!enabledBtn}
+              onPress={() => {
+                setMods([]);
+                control.fire({key: qc.key, modifiers: [...qc.modifiers]});
+              }}
+              style={[
+                styles.quickCombo,
+                stackedControls && styles.stackedItem,
+                {
+                  backgroundColor: pal.raised,
+                  borderColor: pal.divider,
+                  opacity: enabledBtn ? 1 : 0.4,
+                },
+              ]}
+            >
+              <Text style={[styles.quickComboLabel, {color: pal.fg}]}>
+                {qc.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
       <View
         style={[
@@ -465,7 +516,19 @@ const styles = StyleSheet.create({
   },
   controlsChrome: {marginTop: 10},
   hint: {fontSize: 12, marginBottom: 10},
-  controls: {flexDirection: 'row', gap: 8, marginBottom: 12},
+  controls: {flexDirection: 'row', gap: 8, marginBottom: 8},
+  quickCombos: {flexDirection: 'row', gap: 6, marginBottom: 8},
+  quickCombo: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickComboLabel: {fontSize: 13, fontWeight: '600', textAlign: 'center'},
   stacked: {flexDirection: 'column'},
   stackedItem: {flex: 0},
   modifier: {

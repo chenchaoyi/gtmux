@@ -41,6 +41,18 @@ export interface MacRoute {
   zh: string;
 }
 
+export interface RemoteServerInfo {
+  id: string;
+  name: string;
+  url: string;
+  alts?: string[];
+}
+
+export interface RemotesListResponse {
+  local: {name: string; host?: string};
+  remotes: RemoteServerInfo[];
+}
+
 // MacRouteOption is one Direct route as the owner's phone meets it: a place, the address
 // this Mac has on it (so the phone can time it itself), and whether it is the one in use.
 export interface MacRouteOption {
@@ -1151,6 +1163,27 @@ export class GtmuxClient {
     const r = await tfetch(`${this.base}/api/awake`, {headers: this.h(), signal});
     if (!r.ok) return null;
     return (await r.json().catch(() => null)) as ServerMode | null;
+  }
+
+  async remotes(signal?: AbortSignal): Promise<RemotesListResponse | null> {
+    const r = await tfetch(`${this.base}/api/remotes`, {headers: this.h(), signal});
+    if (!r.ok) return null;
+    return (await r.json().catch(() => null)) as RemotesListResponse | null;
+  }
+
+  async mintRemoteEnrollCode(
+    remoteId: string,
+    signal?: AbortSignal,
+  ): Promise<{enrollCode: string; expiresInSec?: number} | null> {
+    const r = await tfetch(`${this.base}/api/remote/${encodeURIComponent(remoteId)}/api/enroll/mint`, {
+      method: 'POST',
+      headers: this.h(),
+      signal,
+    });
+    if (!r.ok) return null;
+    const j = (await r.json().catch(() => null)) as {enrollCode?: string; expiresInSec?: number} | null;
+    if (!j || typeof j.enrollCode !== 'string' || !j.enrollCode) return null;
+    return {enrollCode: j.enrollCode, expiresInSec: j.expiresInSec};
   }
 
   // serverModeOff: kept as a capability, deliberately NOT wired to any UI (2026-07-31).
