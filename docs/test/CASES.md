@@ -6,7 +6,7 @@ The catalogue covers 1694 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4195 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4198 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -255,6 +255,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CKD-001 | TextInput is editable/autoFocus and a local-draft-only reason is visible; draft persists across blocked sends, send/upload/control callbacks remain unused, send controls remain disabled. Verified enabled mode can send exactly once. Ordinary disabled without draftOnly remains noneditable. |
 | CKD-002 | Both screens set draftOnly=true and enabled=false for unconfirmed history and remove draftOnly after verified refresh. Existing no-send assertions and identity fences remain intact; Terminal mode retains current pane controls. |
 | CKD-003 | Pending and same verified conversation keep one draftKey; a different observed conversation has a different key. Observed ID does not populate send authority; existing no-send assertions remain. |
+| CSI-001 | Top keyboard bar contains no / Cmd button; expanding the input row on Mobile renders composer-commands beside composer-attach with Message or /… placeholder and opens the Commands & Skills palette; Web places .cx-commands inside .cx-row beside .cx-attach (not inside .cx-keys). |
+| CSI-002 | bgCard has no left avatar gutter marginLeft (undefined or 0), giving background command/subagent labels symmetric full width. |
 | CT-HTTP | Real Go handler responses agree with independent RN/Web fake servers for transcript history/context, HQ overview/detail/cursor, document metadata/download, null/empty and permission errors. |
 | CT-DRAFT | Actual Detail and HQ composers isolate text across servers and reused panes/session identities, ignore delayed old draft loads, and persist/send to the current target only. |
 | CT-HQ | A current human question opens its original matter, prepares but does not auto-send a reply; an authoritative answer removes it from pending without completing the matter. Old client responses cannot replace current data. |

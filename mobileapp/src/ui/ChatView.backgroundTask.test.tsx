@@ -167,3 +167,22 @@ test('BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent headin
   const enTree = renderChat({agent: subagentsAgent, lang: 'en'});
   expect(textOf(enTree)).toContain('⧗ 3 subagents running');
 });
+
+test('CSI-002 ChatView background task card spans symmetric full width without left avatar gutter', () => {
+  const bgAgent: Agent = {
+    pane_id: '%12',
+    session_id: 's-bg-width',
+    agent: 'Antigravity',
+    status: 'idle',
+    bg: true,
+    bg_count: 1,
+    bg_text: 'gh pr merge 275 --squash --delete-branch',
+  } as Agent;
+  const tree = renderChat({agent: bgAgent, lang: 'en'});
+  const card = tree.root
+    .findAllByProps({testID: TestIds.detail.chatBackground})
+    .find(n => n.props.style);
+  expect(card).toBeDefined();
+  const flat = StyleSheet.flatten(card!.props.style);
+  expect(flat.marginLeft ?? 0).toBe(0);
+});

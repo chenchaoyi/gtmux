@@ -114,7 +114,12 @@ test('PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable mu
     await flush();
   });
 
-  // 1. Open palette via `/` button and press `/exit` -> triggers Alert confirmation then onRunCommand.
+  // 1. Expand input row, open palette via circular `/` button beside `+`, and press `/exit` -> confirms then runs.
+  const kbdBtn = tree.root.findByProps({testID: TestIds.composer.keyboard});
+  await act(async () => {
+    kbdBtn.props.onPress();
+    await flush();
+  });
   const cmdBtn = tree.root.findByProps({testID: 'composer-commands'});
   await act(async () => {
     cmdBtn.props.onPress();
@@ -132,12 +137,7 @@ test('PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable mu
   expect(commands[0].action).toBe('exit');
   expect(commands[0].slash).toBe('/exit');
 
-  // 2. Open keyboard, type `$` -> slash hint opens Skills tab; attach two skills, remove one, send with prompt.
-  const kbdBtn = tree.root.findByProps({testID: TestIds.composer.keyboard});
-  await act(async () => {
-    kbdBtn.props.onPress();
-    await flush();
-  });
+  // 2. Type `$` in the already-open input -> slash hint opens Skills tab; attach two skills, remove one, send with prompt.
   const input = tree.root.findByProps({testID: TestIds.composer.input});
   await act(async () => {
     input.props.onChangeText('$');
@@ -154,7 +154,7 @@ test('PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable mu
     await flush();
   });
   await act(async () => {
-    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    tree.root.findByProps({testID: 'composer-commands', accessibilityRole: 'button'}).props.onPress();
     await flush();
   });
   await act(async () => {
@@ -241,6 +241,10 @@ test('SDF-002 CommandPaletteSheet expands and collapses long skill descriptions 
   });
 
   await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.keyboard}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
     tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
     await flush();
   });
@@ -282,4 +286,33 @@ test('SDF-002 CommandPaletteSheet expands and collapses long skill descriptions 
   });
   expect(tree.root.findByProps({testID: 'skill-chip-testcase-review'})).toBeTruthy();
   expect(commands).toHaveLength(0);
+});
+
+test('CSI-001 Composer keeps keyboard bar free of / Cmd and mounts circular / icon beside + in input row', async () => {
+  const loadCommands = jest.fn(async () => sampleCatalog);
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        onSend={() => {}}
+        onLoadCommands={loadCommands}
+        onRunCommand={() => {}}
+      />,
+    );
+    await flush();
+  });
+
+  // Resting keyboard bar must not render / Cmd or composer-commands.
+  expect(tree.root.findAllByProps({testID: 'composer-commands'})).toHaveLength(0);
+
+  // Expanding the input row mounts composer-commands right beside + with updated placeholder.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.keyboard}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'composer-commands'})).toBeTruthy();
+  expect(tree.root.findByProps({testID: TestIds.composer.input}).props.placeholder).toBe('Message or /…');
 });

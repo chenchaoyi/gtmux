@@ -2519,7 +2519,8 @@
       "SSP-002",
       "SSP2-002",
       "USU-003",
-      "CHO-001"
+      "CHO-001",
+      "CSI-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2557,7 +2558,8 @@
       "SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote",
       "SSP2-002 Web server switcher displays cross-server waiting badge and Settings supports inline remote rename",
       "USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-reconciles unconfirmed sends",
-      "CHO-001 Web command palette runs typed custom /command [args] directly"
+      "CHO-001 Web command palette runs typed custom /command [args] directly",
+      "CSI-001 Web composer places / icon button in cx-row beside attach instead of cx-keys"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -7474,13 +7476,15 @@
   "mobileapp/src/ui/ChatView.backgroundTask.test.tsx": {
     "cases": [
       "CBT-002",
-      "BG-SUB-005"
+      "BG-SUB-005",
+      "CSI-002"
     ],
     "selectors": [
       "CBT-002 idle+bg shows amber background task bar and opens Live View on press",
       "CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",
       "CBT-002 read-only background task bar renders as non-pressable View",
-      "BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item"
+      "BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item",
+      "CSI-002 ChatView background task card spans symmetric full width without left avatar gutter"
     ]
   },
   "internal/hqworkspace/briefing_test.go": {
@@ -8851,11 +8855,13 @@
   "mobileapp/src/ui/Composer.commands.test.tsx": {
     "cases": [
       "PCS-006",
-      "SDF-002"
+      "SDF-002",
+      "CSI-001"
     ],
     "selectors": [
       "PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode",
-      "SDF-002 CommandPaletteSheet expands and collapses long skill descriptions in place without selecting or closing"
+      "SDF-002 CommandPaletteSheet expands and collapses long skill descriptions in place without selecting or closing",
+      "CSI-001 Composer keeps keyboard bar free of / Cmd and mounts circular / icon beside + in input row"
     ]
   },
   "internal/prompt/codex_trust_waiting_test.go": {

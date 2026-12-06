@@ -2378,13 +2378,12 @@
     var row = document.createElement('div'); row.className = 'cx-row';
     var file = document.createElement('input'), pickerContext = null; file.type = 'file'; file.multiple = true; file.hidden = true;
     var attach = iconButton('plus', T('Add attachment', '添加附件'), 'cx-attach');
-    var defaultPlaceholder = T('Message or command…', '输入消息或命令…');
+    var defaultPlaceholder = T('Message or /…', '输入消息或 /…');
     var ta = document.createElement('textarea'); ta.className = 'cx-input'; ta.rows = 1; ta.placeholder = defaultPlaceholder; ta.setAttribute('aria-label', T('Message or command', '消息或命令')); ta.autocomplete = 'off'; ta.spellcheck = false;
     var expand = iconButton('expand', T('Expand editor', '展开编辑'), 'cx-expand');
     var send = iconButton('send', T('Send', '发送'), 'cx-send'); send.title = T('Send · ⌘/Ctrl+Enter', '发送 · ⌘/Ctrl+Enter');
     var keyboard = iconButton('keyboard', T('Show input', '展开输入框'), 'cx-keyboard'); keys.appendChild(keyboard);
-    var commandsBtn = document.createElement('button'); commandsBtn.type = 'button'; commandsBtn.className = 'cx-commands'; commandsBtn.textContent = '/ ' + T('Commands', '命令'); commandsBtn.title = T('Commands & Skills', '命令与技能'); commandsBtn.setAttribute('aria-label', T('Commands & Skills', '命令与技能')); commandsBtn.setAttribute('data-testid', 'cx-commands');
-    keys.appendChild(commandsBtn);
+    var commandsBtn = iconButton('slash', T('Commands & Skills', '命令与技能'), 'cx-commands'); commandsBtn.setAttribute('data-testid', 'cx-commands');
     var remoteKeys = [];
     [['Tab', 'Tab', 'Tab'], ['Up', null, T('Up arrow', '方向键上'), 'up'], ['Down', null, T('Down arrow', '方向键下'), 'down'], ['Enter', null, T('Return key', '回车键'), 'return'], ['BSpace', null, T('Backspace', '退格键'), 'backspace'], ['C-c', 'Ctrl C', 'Ctrl-C'], ['Escape', 'Esc', 'Esc']].forEach(function (k) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'cx-control' + (k[3] ? ' cx-symbol' : ''); b.dataset.key = k[0];
@@ -2413,7 +2412,7 @@
       desktopTools.appendChild(desktopKeys);
     }
     var note = document.createElement('div'); note.className = 'cx-note'; note.hidden = true; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
-    row.appendChild(attach); row.appendChild(file); row.appendChild(ta); row.appendChild(desktopTools); row.appendChild(expand); row.appendChild(send);
+    row.appendChild(attach); row.appendChild(commandsBtn); row.appendChild(file); row.appendChild(ta); row.appendChild(desktopTools); row.appendChild(expand); row.appendChild(send);
     root.appendChild(keys); root.appendChild(attachments); root.appendChild(skillChips); root.appendChild(slashHintBar); root.appendChild(row); root.appendChild(note);
     function iconButton(icon, label, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = uiIcon(icon); b.title = label; b.setAttribute('aria-label', label); return b; }
     function valid(context, version) { return !context.revoked && context.credential === token && generation === version; }
@@ -4849,6 +4848,7 @@
       "layout": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M9 21V9\" />",
       "chevron": "<path d=\"m6 9 6 6 6-6\" />",
       "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />",
+      "slash": "<path d=\"M15 6 9 18\" />",
       "send": "<path d=\"m5 12 7-7 7 7\" /> <path d=\"M12 19V5\" />",
       "left": "<path d=\"m15 18-6-6 6-6\" />",
       "right": "<path d=\"m9 18 6-6-6-6\" />",

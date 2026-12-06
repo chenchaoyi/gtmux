@@ -116,6 +116,16 @@ export function ExpandIcon({size = 20, color = '#fff'}: {size?: number; color?: 
   );
 }
 
+// Forward slash (/) — opens the Commands & Skills palette from the input row.
+export function SlashCommandIcon({size = 18, color = '#fff'}: {size?: number; color?: string}) {
+  const s = size;
+  return (
+    <Svg width={s} height={s} viewBox="0 0 24 24" fill="none">
+      <Path d="M14.8 6.2 L9.2 17.8" stroke={color} strokeWidth={1.9} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 // A disclosure chevron for a collapsible section: points RIGHT when collapsed,
 // rotates to point DOWN when open. Crisp at small sizes (the unicode ▸/▾ rendered
 // tiny and faint). Same thin-stroke language as the rest of the set.

@@ -1214,7 +1214,7 @@ body { height: var(--viewport-height, 100dvh); }
 .cx-keys .cx-snippets { white-space: nowrap; }
 .cx-keys button[aria-expanded="true"] { background: var(--sel); color: var(--fg); }
 .cx-row, .composer-sm .cx-row { gap: 8px; }
-.composer :is(.cx-attach, .cx-send, .cx-expand) { display: inline-flex; align-items: center; justify-content: center; width: var(--compose-target); height: var(--compose-target); min-width: var(--compose-target); padding: 7px; flex: none; border: 1px solid var(--divider); border-radius: 50%; background: var(--surface); color: var(--fg2); cursor: pointer; }
+.composer :is(.cx-attach, .cx-commands, .cx-send, .cx-expand) { display: inline-flex; align-items: center; justify-content: center; width: var(--compose-target); height: var(--compose-target); min-width: var(--compose-target); padding: 7px; flex: none; border: 1px solid var(--divider); border-radius: 50%; background: var(--surface); color: var(--fg2); cursor: pointer; }
 .composer .cx-send .ui-icon { width: 24px; height: 24px; }
 .composer .cx-send.ready, .composer .cx-send.sending { background: var(--accent-ink); color: var(--bg); border-color: var(--accent-ink); }
 .cx-send:disabled { cursor: default; }
@@ -1674,9 +1674,11 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .cx-desktop-tools button:hover { color: var(--fg); background: var(--control); }
 .cx-desktop-tools button:disabled { opacity: .45; cursor: default; }
 .cx-desktop-tools .ui-icon { width: 16px; height: 16px; }
+.composer .cx-commands { display: none; }
 @media (pointer: coarse) {
   .cx-keys, .composer-sm .cx-keys { display: flex; }
   .cx-desktop-tools { display: none; }
+  .composer .cx-commands { display: inline-flex; }
 }
 .chat-jump { position: absolute; right: 18px; bottom: 16px; z-index: 3; min-height: 36px; padding: 6px 12px; border: 1px solid var(--accent-ink); border-radius: 999px; background: var(--surface); color: var(--accent-ink); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
 .conversation-main:has(> .chat-live) > .chat-jump { bottom: calc(var(--live-strip-height) + 12px); }

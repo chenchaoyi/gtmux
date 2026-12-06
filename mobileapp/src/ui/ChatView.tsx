@@ -1091,12 +1091,11 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   liveRow: {marginTop: 6},
   queuedList: {gap: 8, marginTop: 4},
   bgCard: {
-    marginLeft: 48,
     marginTop: 2,
     minHeight: 44,
     justifyContent: 'center',
     gap: 4,
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 11,
     borderWidth: 1,
