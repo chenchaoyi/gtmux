@@ -37,21 +37,66 @@ final class RemoteServersStore: ObservableObject {
     @Published var remoteLoading: Bool = false
     @Published var remoteError: String? = nil
 
+    private var backgroundTimer: Timer?
+
     var hasRemotes: Bool { !remotes.isEmpty }
     var isViewingRemote: Bool { selectedID != nil }
     var selectedRemote: RemoteServerSummary? {
         guard let id = selectedID else { return nil }
         return remotes.first(where: { $0.id == id })
     }
+    var totalRemoteWaiting: Int {
+        remotes.reduce(0) { acc, r in
+            acc + ((r.online == true) ? (r.waiting ?? 0) : 0)
+        }
+    }
+    var otherServersWaiting: Int {
+        remotes.reduce(0) { acc, r in
+            guard r.id != selectedID, r.online == true else { return acc }
+            return acc + (r.waiting ?? 0)
+        }
+    }
 
     static func decodeRemotes(_ data: Data) -> RemotesListPayload? {
         try? JSONDecoder().decode(RemotesListPayload.self, from: data)
+    }
+
+    private struct OptionsEnvelope: Decodable {
+        let options: [ReplyOption]?
+    }
+
+    static func decodeOptions(_ data: Data) -> [ReplyOption] {
+        if let env = try? JSONDecoder().decode(OptionsEnvelope.self, from: data), let opts = env.options {
+            return opts
+        }
+        if let raw = try? JSONDecoder().decode([ReplyOption].self, from: data) {
+            return raw
+        }
+        return []
     }
 
     static func agentsURL(baseURL: URL, remoteID: String) -> URL? {
         let encoded = remoteID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remoteID
         return URL(string: baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             + "/api/remote/\(encoded)/api/agents")
+    }
+
+    static func optionsURL(baseURL: URL, remoteID: String, paneID: String) -> URL? {
+        let encoded = remoteID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remoteID
+        var comps = URLComponents(string: baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            + "/api/remote/\(encoded)/api/options")
+        comps?.queryItems = [URLQueryItem(name: "id", value: paneID)]
+        return comps?.url
+    }
+
+    static func sendURL(baseURL: URL, remoteID: String) -> URL? {
+        let encoded = remoteID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remoteID
+        return URL(string: baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            + "/api/remote/\(encoded)/api/send")
+    }
+
+    static func ghosttyAttachArgs(gtmuxPath: String, remoteURL: String, paneID: String) -> [String] {
+        ["-na", "Ghostty", "--args", "-e", gtmuxPath, "attach", remoteURL, paneID]
     }
 
     static func webPaneURL(baseURL: URL, remoteID: String, paneID: String?, ownerToken: String? = nil) -> URL? {
@@ -116,15 +161,29 @@ final class RemoteServersStore: ObservableObject {
         }
     }
 
+    func startBackgroundPolling() {
+        refreshList(probe: true)
+        guard backgroundTimer == nil else { return }
+        backgroundTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.refreshList(probe: self.hasRemotes)
+        }
+    }
+
+    func stopBackgroundPolling() {
+        backgroundTimer?.invalidate()
+        backgroundTimer = nil
+    }
+
     func refreshList(probe: Bool = true) {
         DispatchQueue.global(qos: .utility).async {
             guard let ep = RadarSnapshotReader.currentServeEndpoint() else { return }
             let suffix = probe ? "/api/remotes?probe=1" : "/api/remotes"
             guard let url = URL(string: ep.baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + suffix) else { return }
-            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5.5)
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
             req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
             req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
-            let data = Self.fetchSync(req, timeout: 6.0)
+            let data = Self.fetchSync(req, timeout: 9.5)
             guard let data, let payload = Self.decodeRemotes(data) else { return }
             DispatchQueue.main.async {
                 self.applyPayload(payload)
@@ -151,10 +210,10 @@ final class RemoteServersStore: ObservableObject {
                 }
                 return
             }
-            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6.0)
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
             req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
             req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
-            let data = Self.fetchSync(req, timeout: 6.5)
+            let data = Self.fetchSync(req, timeout: 9.5)
             let decoded = data.flatMap { try? JSONDecoder().decode([Agent].self, from: $0) }
             DispatchQueue.main.async {
                 guard self.selectedID == id else { return }
@@ -169,11 +228,75 @@ final class RemoteServersStore: ObservableObject {
         }
     }
 
+    func fetchRemoteOptions(remoteID: String, paneID: String) async -> [ReplyOption] {
+        await Task.detached(priority: .userInitiated) {
+            guard let ep = RadarSnapshotReader.currentServeEndpoint(),
+                  let url = Self.optionsURL(baseURL: ep.baseURL, remoteID: remoteID, paneID: paneID) else { return [] }
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
+            req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
+            req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
+            guard let data = Self.fetchSync(req, timeout: 9.5) else { return [] }
+            return Self.decodeOptions(data)
+        }.value
+    }
+
+    func sendRemoteOption(paneID: String, option: Int) {
+        guard let id = selectedID else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            guard let ep = RadarSnapshotReader.currentServeEndpoint(),
+                  let url = Self.sendURL(baseURL: ep.baseURL, remoteID: id) else { return }
+            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
+            req.httpMethod = "POST"
+            req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
+            let payload: [String: Any] = ["id": paneID, "text": "\(option)", "enter": false]
+            req.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+            _ = Self.fetchSync(req, timeout: 9.5)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                self.refreshSelectedRemoteAgents()
+                self.refreshList(probe: true)
+            }
+        }
+    }
+
     func openInWeb(paneID: String?) {
         guard let id = selectedID,
               let ep = RadarSnapshotReader.currentServeEndpoint(),
               let url = Self.webPaneURL(baseURL: ep.baseURL, remoteID: id, paneID: paneID, ownerToken: ep.token) else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    func openInTerminal(paneID: String) {
+        guard let remote = selectedRemote else { return }
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser.path
+        let candidates = [
+            "\(home)/.local/bin/gtmux",
+            "/opt/homebrew/bin/gtmux",
+            "/usr/local/bin/gtmux",
+            Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("gtmux").path ?? "",
+        ]
+        let gtmuxBin = candidates.first(where: { !$0.isEmpty && fm.isExecutableFile(atPath: $0) }) ?? "gtmux"
+        if fm.fileExists(atPath: "/Applications/Ghostty.app") || fm.fileExists(atPath: "\(home)/Applications/Ghostty.app") {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+            p.arguments = Self.ghosttyAttachArgs(gtmuxPath: gtmuxBin, remoteURL: remote.url, paneID: paneID)
+            try? p.run()
+            return
+        }
+        let cmd = Self.attachCommand(remoteURL: remote.url, paneID: paneID)
+        let escaped = cmd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let script: String
+        if fm.fileExists(atPath: "/Applications/iTerm.app") {
+            script = "tell application \"iTerm\"\nactivate\ncreate window with default profile command \"\(escaped)\"\nend tell"
+        } else {
+            script = "tell application \"Terminal\"\nactivate\ndo script \"\(escaped)\"\nend tell"
+        }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        p.arguments = ["-e", script]
+        try? p.run()
     }
 
     func copyAttachCommand(paneID: String) {

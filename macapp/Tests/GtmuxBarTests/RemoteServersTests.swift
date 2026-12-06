@@ -63,4 +63,48 @@ final class RemoteServersTests: XCTestCase {
         let sorted = RemoteServersStore.sortAgents([idle, working, waiting])
         XCTAssertEqual(sorted.map(\.paneID), ["%3", "%2", "%1"])
     }
+
+    // Verifies SSP2-003: cross-server waiting aggregation, remote options decoding,
+    // options/send URL routing, and direct Ghostty attach launch args.
+    func testCrossServerWaitingCountsRemoteOptionsDecodeAndTerminalAttachArgs() throws {
+        let json = """
+        {
+          "local": {"name": "MyMac", "host": "MyMac"},
+          "remotes": [
+            {"id": "bwh", "name": "bwh", "url": "https://tunnel.example/p1", "probed": true, "online": true, "waiting": 2, "total": 4},
+            {"id": "lab", "name": "lab", "url": "https://tunnel.example/p2", "probed": true, "online": true, "waiting": 1, "total": 2},
+            {"id": "off", "name": "off", "url": "https://tunnel.example/p3", "probed": true, "online": false, "waiting": 5, "total": 5}
+          ]
+        }
+        """
+        let payload = try XCTUnwrap(RemoteServersStore.decodeRemotes(Data(json.utf8)))
+        let store = RemoteServersStore()
+        store.applyPayload(payload)
+        XCTAssertEqual(store.totalRemoteWaiting, 3)
+        XCTAssertEqual(store.otherServersWaiting, 3)
+        store.selectedID = "bwh"
+        XCTAssertEqual(store.otherServersWaiting, 1)
+
+        let base = try XCTUnwrap(URL(string: "http://127.0.0.1:8765"))
+        XCTAssertEqual(
+            RemoteServersStore.optionsURL(baseURL: base, remoteID: "bwh", paneID: "%2")?.absoluteString,
+            "http://127.0.0.1:8765/api/remote/bwh/api/options?id=%252"
+        )
+        XCTAssertEqual(
+            RemoteServersStore.sendURL(baseURL: base, remoteID: "bwh")?.absoluteString,
+            "http://127.0.0.1:8765/api/remote/bwh/api/send"
+        )
+
+        let wrapped = #"{"options":[{"n":1,"label":"Approve"},{"n":2,"label":"Cancel"}]}"#
+        let decoded = RemoteServersStore.decodeOptions(Data(wrapped.utf8))
+        XCTAssertEqual(decoded.map(\.n), [1, 2])
+        XCTAssertEqual(decoded.map(\.label), ["Approve", "Cancel"])
+
+        let args = RemoteServersStore.ghosttyAttachArgs(
+            gtmuxPath: "/Users/ccy/.local/bin/gtmux",
+            remoteURL: "https://tunnel.example/p1",
+            paneID: "%2"
+        )
+        XCTAssertEqual(args, ["-na", "Ghostty", "--args", "-e", "/Users/ccy/.local/bin/gtmux", "attach", "https://tunnel.example/p1", "%2"])
+    }
 }

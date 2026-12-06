@@ -2488,6 +2488,16 @@ test('PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabiliz
 test('SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>', async () => {
   const h = harness({}, 'en-US');
   h.context.location.hostname = '127.0.0.1';
+  h.context.document.body = h.node('body');
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; };
+    }
+    return node;
+  };
   h.api.setToken('owner-tok');
   let remotesReply = {local: {name: 'MyMac', host: 'MyMac'}, remotes: []};
   const seenUrls = [];
@@ -2573,6 +2583,16 @@ test('SSP-002 Web Switch Server isolates per-server Workbench/compose keys, upda
   let remotesList = [{id: 'bwh', name: 'bwh-us-west', url: 'https://bwh.example'}];
   const h = harness({}, 'en-US');
   h.context.location.hostname = '127.0.0.1';
+  h.context.document.body = h.node('body');
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; };
+    }
+    return node;
+  };
   h.api.setToken('owner-tok');
   h.api.setShareOwner();
   h.context.fetch = async (url, opts) => {
@@ -2614,4 +2634,71 @@ test('SSP-002 Web Switch Server isolates per-server Workbench/compose keys, upda
   assert.equal(h.api.activeRemoteID(), '');
   assert.equal(h.api.wbKey(), 'gtmux.board');
   assert.equal(h.node('identity').textContent, 'local workspace');
+});
+
+test('SSP2-002 Web server switcher displays cross-server waiting badge and Settings supports inline remote rename', async () => {
+  let remotesList = [{id: 'bwh', name: 'bwh', url: 'https://bwh.example', probed: true, online: true, waiting: 2, total: 3}];
+  let patchPayload = null;
+  const h = harness({}, 'en-US');
+  h.context.location.hostname = '127.0.0.1';
+  h.context.document.body = h.node('body');
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; };
+    }
+    return node;
+  };
+  h.api.setToken('owner-tok');
+  h.api.setShareOwner();
+  h.context.fetch = async (url, opts) => {
+    const u = String(url);
+    if (opts && opts.method === 'PATCH' && u.includes('/api/remotes')) {
+      patchPayload = JSON.parse(opts.body);
+      remotesList = remotesList.map(r => (r.id === patchPayload.id ? Object.assign({}, r, {name: patchPayload.name}) : r));
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({remote: remotesList[0]}), text: async () => ''};
+    }
+    if (u.includes('/api/remotes')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({local: {name: 'MyMac'}, remotes: remotesList}), text: async () => ''};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ([]), text: async () => ''};
+  };
+
+  await h.api.fetchRemotes(true);
+  const sw = h.node('server-switcher');
+  assert.equal(sw.getAttribute('data-other-waiting'), '2');
+  assert.match(sw.getAttribute('aria-label'), /2 waiting on other servers/);
+
+  // Switching to bwh clears other-waiting badge since bwh is now the active server.
+  h.api.switchServer('bwh');
+  assert.equal(h.node('server-switcher').getAttribute('data-other-waiting'), '0');
+
+  // Settings row renders Rename button and submits PATCH /api/remotes.
+  const rows = h.node('settings-remotes-list').children;
+  const rnBtn = rows[0].children.find(c => c.getAttribute && c.getAttribute('data-testid') === 'settings-remote-rename-bwh');
+  assert.ok(rnBtn, 'expected inline Rename button in Settings');
+  rnBtn.onclick();
+  const dialogs = h.context.document.body.children.filter(c => String(c.tagName || c.tag || '').toLowerCase() === 'dialog');
+  assert.ok(dialogs.length >= 1, 'expected rename dialog');
+  const dlg = dialogs[dialogs.length - 1];
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const input = findByTestId(dlg, 'remote-rename-input');
+  const submit = findByTestId(dlg, 'remote-rename-submit');
+  assert.ok(input && submit, 'expected rename input and save button');
+  input.value = 'US West BWH';
+  submit.onclick();
+  await flush();
+  await flush();
+  assert.deepEqual(patchPayload, {id: 'bwh', name: 'US West BWH'});
+  assert.match(h.node('server-switcher').textContent, /US West BWH/);
 });

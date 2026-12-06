@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4176 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2921 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4179 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2922 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1015,6 +1015,9 @@
 | SSD-003 | Add redeems the code and saves the remote with serverName; list --json outputs the remote without any token substring; rename updates the display name; remove deletes the entry. |
 | SSD-004 | Zero remotes hides the header switcher pill; >=1 remote renders the switcher pill; switching server routes /api/agents and pane actions through /api/remote/bwh/api/* while keeping /api/remotes local; switching back restores local /api/* calls. |
 | SSD-005 | Empty remotes hides switcher; selecting `bwh` targets `/api/remote/bwh/api/agents`; clicking remote pane `%4` builds `http://127.0.0.1:<port>/?server=bwh#pane=%254` rather than invoking local terminal focus. |
+| SSP2-001 | Consecutive probes reuse the pooled keep-alive transport without creating an unbounded client per call, single-target probe timeout is 8s, and directPingTimeout is 8s. |
+| SSP2-002 | Header switcher renders cross-server waiting count badge (`2`) with accessible label while on Local; inline Rename submits PATCH /api/remotes with `{id, name}` and refreshes the remote label. |
+| SSP2-003 | totalRemoteWaiting sums online remote waiting counts; otherServersWaiting excludes the currently viewed remote; options decoder handles `{options:[...]}`; options/send URLs target `/api/remote/<id>/api/{options,send}`. |
 | SSP-001 | Probe and proxy transparently fail over to the reachable alt URL and return 200; the remote returning upstream 401 is translated to 502 Bad Gateway with a credential-rejected error body rather than propagating 401. |
 | SSP-002 | Workbench tiles and compose namespaces stay isolated per server; identity reads remote workspace and conn reads remote server name; deleting the active remote triggers switchServer('') clearing ?server=; deep link authenticates and resolves full agent metadata. |
 | SSP-003 | Loopback Web deep link encodes `#t=<token>&pane=%254` (or `#t=<token>` when no pane) so fresh browsers authenticate immediately; waiting remote agents sort ahead of working and idle. |

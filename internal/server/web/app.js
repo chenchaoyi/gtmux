@@ -131,18 +131,62 @@
     opts.headers = Object.assign({}, opts.headers || {}, authHeaders());
     return fetch(BASE + remoteApiPrefix(path) + path, opts);
   }
+  var remotesProbeTimer = null;
+  var remotesInitialProbed = false;
+  function otherServersWaitingCount() {
+    var total = 0;
+    for (var i = 0; i < REMOTES.length; i++) {
+      var r = REMOTES[i];
+      if (!r || r.id === ACTIVE_REMOTE_ID) continue;
+      if (r.online && r.waiting > 0) total += r.waiting;
+    }
+    return total;
+  }
+  function syncRemotesProbeTimer() {
+    var want = isOwnerScope() && REMOTES.length > 0;
+    if (!want) {
+      if (remotesProbeTimer) { clearInterval(remotesProbeTimer); remotesProbeTimer = null; }
+      remotesInitialProbed = false;
+      return;
+    }
+    if (!remotesInitialProbed && !REMOTES.some(function (r) { return r && r.probed; })) {
+      remotesInitialProbed = true;
+      setTimeout(function () {
+        if (typeof isDocHidden === 'function' && isDocHidden()) return;
+        if (isOwnerScope() && REMOTES.length) fetchRemotes(true);
+      }, 1200);
+    }
+    if (!remotesProbeTimer) {
+      remotesProbeTimer = setInterval(function () {
+        if (typeof isDocHidden === 'function' && isDocHidden()) return;
+        if (!isOwnerScope() || !REMOTES.length) { syncRemotesProbeTimer(); return; }
+        fetchRemotes(true);
+      }, 30000);
+    }
+  }
   function renderServerSwitcher() {
     var show = isOwnerScope() && REMOTES.length > 0;
     var label = activeServerLabel();
+    var otherWaiting = show ? otherServersWaitingCount() : 0;
     ['server-switcher', 'wb-server-switcher'].forEach(function (id) {
       var btn = $(id);
       if (!btn) return;
       btn.hidden = !show;
       if (!show) return;
+      btn.innerHTML = '';
       btn.textContent = label + ' ▾';
+      if (otherWaiting > 0) {
+        var badge = el('span', 'server-switcher-badge', String(otherWaiting));
+        badge.setAttribute('data-testid', 'server-switcher-waiting');
+        btn.appendChild(badge);
+      }
       btn.setAttribute('data-remote-id', ACTIVE_REMOTE_ID || 'local');
-      btn.setAttribute('aria-label', T('Switch server: ', '切换服务器：') + label);
+      btn.setAttribute('data-other-waiting', String(otherWaiting));
+      var aria = T('Switch server: ', '切换服务器：') + label + (otherWaiting > 0 ? T(' (' + otherWaiting + ' waiting on other servers)', '（其他服务器有 ' + otherWaiting + ' 个待处理）') : '');
+      btn.setAttribute('aria-label', aria);
+      btn.title = aria;
       btn.classList.toggle('is-remote', !!ACTIVE_REMOTE_ID);
+      btn.classList.toggle('has-other-waiting', otherWaiting > 0);
       btn.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); openServerSwitcherDialog(); };
     });
   }
@@ -194,7 +238,47 @@
       }
       renderServerSwitcher();
       renderSettingsRemotes();
+      syncRemotesProbeTimer();
     }).catch(function () {});
+  }
+  function openRenameRemoteDialog(remote) {
+    if (!remote || !remote.id) return;
+    var sheet = browserDialog(T('Rename server', '重命名服务器'));
+    var nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'cmd-palette-search';
+    nameInput.value = remote.name || remote.id;
+    nameInput.placeholder = T('Display name', '显示名称');
+    nameInput.setAttribute('data-testid', 'remote-rename-input');
+    var errEl = el('p', 'dialog-error', ''); errEl.hidden = true;
+    var row = document.createElement('div'); row.className = 'dialog-actions';
+    var cancelBtn = el('button', 'dialog-secondary', T('Cancel', '取消')); cancelBtn.type = 'button'; cancelBtn.onclick = function () { sheet.close(); };
+    var saveBtn = el('button', 'dialog-primary', T('Save', '保存')); saveBtn.type = 'button'; saveBtn.setAttribute('data-testid', 'remote-rename-submit');
+    saveBtn.onclick = function () {
+      var nextName = (nameInput.value || '').trim();
+      if (!nextName) { errEl.textContent = T('Enter a display name.', '请输入显示名称。'); errEl.hidden = false; return; }
+      errEl.hidden = true; saveBtn.disabled = true;
+      api('/api/remotes', {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: remote.id, name: nextName}),
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || T('Rename failed', '重命名失败'));
+          return j;
+        });
+      }).then(function () {
+        sheet.close();
+        fetchRemotes(false);
+      }).catch(function (err) {
+        saveBtn.disabled = false;
+        errEl.textContent = (err && err.message) || T('Rename failed', '重命名失败');
+        errEl.hidden = false;
+      });
+    };
+    row.appendChild(cancelBtn); row.appendChild(saveBtn);
+    sheet.body.appendChild(nameInput); sheet.body.appendChild(errEl); sheet.body.appendChild(row);
+    nameInput.focus();
   }
   function openConnectRemoteDialog() {
     var sheet = browserDialog(T('Connect another server', '连接其他服务器'));
@@ -294,6 +378,9 @@
       var sw = el('button', 'dialog-secondary', ACTIVE_REMOTE_ID === r.id ? T('Active', '当前') : T('Switch', '切换'));
       sw.type = 'button'; sw.disabled = ACTIVE_REMOTE_ID === r.id;
       sw.onclick = function () { setSettingsOpen(false); switchServer(r.id); };
+      var rn = el('button', 'dialog-secondary', T('Rename', '重命名'));
+      rn.type = 'button'; rn.setAttribute('data-testid', 'settings-remote-rename-' + r.id);
+      rn.onclick = function () { setSettingsOpen(false); openRenameRemoteDialog(r); };
       var rm = el('button', 'dialog-secondary', T('Remove', '移除'));
       rm.type = 'button'; rm.setAttribute('data-testid', 'settings-remote-remove-' + r.id);
       rm.onclick = function () {
@@ -305,7 +392,7 @@
           });
         });
       };
-      row.appendChild(sw); row.appendChild(rm);
+      row.appendChild(sw); row.appendChild(rn); row.appendChild(rm);
       list.appendChild(row);
     });
   }

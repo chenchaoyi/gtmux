@@ -2514,7 +2514,8 @@
       "SDF-003",
       "PKL-001",
       "SSD-004",
-      "SSP-002"
+      "SSP-002",
+      "SSP2-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2549,7 +2550,8 @@
       "SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing",
       "PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout",
       "SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>",
-      "SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote"
+      "SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote",
+      "SSP2-002 Web server switcher displays cross-server waiting badge and Settings supports inline remote rename"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8243,10 +8245,12 @@
   },
   "internal/app/tunnelservers_test.go": {
     "cases": [
-      "DSS-001"
+      "DSS-001",
+      "SSP2-001"
     ],
     "selectors": [
-      "TestDSS001_FetchDirectServersSendsDeviceSecretForReservedRoutes"
+      "TestDSS001_FetchDirectServersSendsDeviceSecretForReservedRoutes",
+      "TestDirectPingTimeoutAccommodatesSlowHandshakes"
     ]
   },
   "internal/artifact/store_test.go": {
@@ -8947,11 +8951,13 @@
   "internal/server/remotes_test.go": {
     "cases": [
       "SSD-002",
-      "SSP-001"
+      "SSP-001",
+      "SSP2-001"
     ],
     "selectors": [
       "TestRemotesCRUDAndOwnerProxy",
-      "TestRemoteProxyFailoverAndUpstream401Isolation"
+      "TestRemoteProxyFailoverAndUpstream401Isolation",
+      "TestRemoteProbeReusesKeepAliveTransportAndBudget"
     ]
   },
   "internal/app/remotescmd_test.go": {
@@ -8965,11 +8971,13 @@
   "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift": {
     "cases": [
       "SSD-005",
-      "SSP-003"
+      "SSP-003",
+      "SSP2-003"
     ],
     "selectors": [
       "testRemoteServersDecodeSelectionAndHonestWebDeepLink",
-      "testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents"
+      "testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents",
+      "testCrossServerWaitingCountsRemoteOptionsDecodeAndTerminalAttachArgs"
     ]
   }
 }

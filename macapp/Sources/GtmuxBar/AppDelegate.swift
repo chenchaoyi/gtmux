@@ -87,8 +87,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Server mode: poll slowly and mirror it into a dedicated indicator.
         serverMode.start()
         usageWidgetPublisher.start()
+        RemoteServersStore.shared.startBackgroundPolling()
         // A server-mode change only needs the mark redrawn — the ring is part of it.
         serverMode.$status
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.renderIcon(self?.store.agents ?? []) }
+            .store(in: &cancellables)
+        RemoteServersStore.shared.$remotes
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in self?.renderIcon(self?.store.agents ?? []) }
             .store(in: &cancellables)
@@ -326,6 +331,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.awakeTimer = nil
                 self.tabOrderTimer?.invalidate()
                 self.tabOrderTimer = nil
+                RemoteServersStore.shared.stopBackgroundPolling()
             }
         }
         for name in wakeNames {
@@ -335,6 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.startTabOrderTimer()
                 self.syncAwakeTimer(self.serverMode.status?.isOn == true)
                 self.store.refresh()
+                RemoteServersStore.shared.startBackgroundPolling()
             }
         }
     }
@@ -370,13 +377,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationManager.shared.reconcile(
             waitingPanes: Set(agents.filter { $0.state == .waiting }.map { $0.paneID }))
         guard let button = statusItem.button else { return }
-        let empty = store.total == 0
-        let urgent = store.mostUrgent
+        let remoteWaiting = RemoteServersStore.shared.totalRemoteWaiting
+        let empty = store.total == 0 && remoteWaiting == 0
+        let urgent: Status = remoteWaiting > 0 ? .waiting : store.mostUrgent
 
         // hide-when-idle: only show when something is waiting on you.
         if displayMode == .hideWhenIdle {
-            statusItem.isVisible = store.waiting > 0
-            if store.waiting == 0 { return }
+            statusItem.isVisible = (store.waiting + remoteWaiting) > 0
+            if (store.waiting + remoteWaiting) == 0 { return }
         } else {
             statusItem.isVisible = true
         }
@@ -386,15 +394,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         syncAwakeTimer(awake)
         button.image = StatusItemGlyph.image(mostUrgent: urgent, empty: empty, dark: dark,
                                             awake: awake, phase: awakePhase)
-        let badge = displayMode == .dot ? "" : store.badge
+        let badge: String
+        if displayMode == .dot {
+            badge = ""
+        } else if remoteWaiting > 0 {
+            badge = "\(store.waiting + remoteWaiting)"
+        } else {
+            badge = store.badge
+        }
         button.title = badge.isEmpty ? "" : " \(badge)"
         button.imagePosition = badge.isEmpty ? .imageOnly : .imageLeft
-        button.toolTip = statusItemTooltip(
+        var tip = statusItemTooltip(
             waiting: store.waiting,
             working: store.working,
             total: store.total,
             awake: awake,
             zh: L10n.shared.lang == "zh")
+        if remoteWaiting > 0 {
+            tip += L10n.shared.lang == "zh"
+                ? " · 远端：\(remoteWaiting) 待输入"
+                : " · Remote: \(remoteWaiting) waiting"
+        }
+        button.toolTip = tip
     }
 
     /// Install a minimal main menu with a standard Edit submenu so ⌘X/⌘C/⌘V/⌘A route

@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/connect"
 )
@@ -246,5 +249,48 @@ func TestRemoteProxyFailoverAndUpstream401Isolation(t *testing.T) {
 	}
 	if !strings.Contains(revokedRR.Body.String(), `"remote_auth_error":true`) {
 		t.Fatalf("upstream 401 body = %s, want remote_auth_error marker", revokedRR.Body.String())
+	}
+}
+
+func TestRemoteProbeReusesKeepAliveTransportAndBudget(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if remoteProbeTimeoutSingle < 8*time.Second {
+		t.Fatalf("remoteProbeTimeoutSingle = %v, want >= 8s for slow cold TLS handshakes", remoteProbeTimeoutSingle)
+	}
+
+	var mu sync.Mutex
+	seenConns := make(map[string]struct{})
+	remoteSrv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, []map[string]any{{"pane_id": "%1", "status": "idle"}})
+	}))
+	remoteSrv.Config.ConnState = func(c net.Conn, st http.ConnState) {
+		if st == http.StateNew {
+			mu.Lock()
+			seenConns[c.RemoteAddr().String()] = struct{}{}
+			mu.Unlock()
+		}
+	}
+	remoteSrv.Start()
+	defer remoteSrv.Close()
+
+	if _, err := connect.SaveRemote(remoteSrv.URL, "keepalive-tok", "bwh", nil); err != nil {
+		t.Fatalf("SaveRemote: %v", err)
+	}
+	local := New(Config{Token: "local-owner-tok", ServerName: "MyMac"}, Deps{})
+	h := local.Handler()
+	for i := 0; i < 2; i++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/remotes?probe=1", nil)
+		req.Header.Set("Authorization", "Bearer local-owner-tok")
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, req)
+		if rr.Code != http.StatusOK {
+			t.Fatalf("probe %d = %d (%s)", i, rr.Code, rr.Body.String())
+		}
+	}
+	mu.Lock()
+	connCount := len(seenConns)
+	mu.Unlock()
+	if connCount != 1 {
+		t.Fatalf("consecutive probes opened %d TCP connections, want 1 reused keep-alive connection", connCount)
 	}
 }
