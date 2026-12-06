@@ -213,14 +213,14 @@ func buildMatterBriefing(d Database, m Matter, now int64, nextResp GoalStatus, l
 		b.Health = "needs-input"
 		b.Stale = idleSec >= StaleNoSessionSeconds
 		b.HumanActionNeeded = true
+	case m.State == "open" && (workingCount > 0 || waitingCount > 0) && b.HoldKind != "paused" && b.HoldKind != "refused":
+		b.Health = "active"
+		b.Stale = false
+		b.HumanActionNeeded = waitingCount > 0
 	case nextResp.State == "held":
 		b.Health = "held"
 		b.Stale = b.ClosureAudit
 		b.HumanActionNeeded = false
-	case m.State == "open" && (workingCount > 0 || waitingCount > 0):
-		b.Health = "active"
-		b.Stale = false
-		b.HumanActionNeeded = waitingCount > 0
 	case m.State == "open" && workingCount == 0 && waitingCount == 0 &&
 		((known && activeCount == 0 && idleSec >= StaleNoSessionSeconds) || idleSec >= StaleDefaultSeconds):
 		b.Health = "stale"

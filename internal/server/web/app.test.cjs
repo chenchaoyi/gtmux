@@ -2767,3 +2767,73 @@ test('USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-r
   assert.match(composerNode(c2, 'cx-note').textContent, /Delivered/);
   c2.dispose();
 });
+
+test('CHO-001 Web command palette runs typed custom /command [args] directly', async () => {
+  const h = harness({ok: true}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') { node.showModal = () => {}; node.close = () => { if (node.onclose) node.onclose(); }; }
+    return node;
+  };
+  let posted = null;
+  h.context.fetch = async (url, options) => {
+    h.requests.push({url, options});
+    if (String(url).includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.rename', kind: 'tui', slash: '/rename', title: 'Rename conversation', description: 'Rename', input_hint: 'New name…', source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (String(url).endsWith('/api/command')) {
+      posted = JSON.parse(options.body);
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+  const c = h.api.makeComposer(() => '%14', () => {}, false);
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const findByClass = (node, cls) => {
+    if (!node) return null;
+    if (node.className && String(node.className).split(/\s+/).includes(cls)) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByClass(ch, cls);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const dialogs = h.context.document.body.children.filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog');
+  const dlg = dialogs[dialogs.length - 1];
+  const search = findByClass(dlg, 'cmd-palette-search');
+  assert.ok(search, 'expected command palette search input');
+  search.value = '/rename Sprint Review';
+  search.oninput();
+  const customBtn = findByTestId(dlg, 'cmd-item-custom-run');
+  assert.ok(customBtn, 'expected direct Run card for /rename Sprint Review');
+  customBtn.onclick();
+  await flush();
+  assert.equal(posted.slash, '/rename');
+  assert.equal(posted.arguments, 'Sprint Review');
+  c.dispose();
+});

@@ -65,6 +65,7 @@ export interface HQWorkspace {
   schema: 1;
   revision: number;
   matters: HQMatter[];
+  conversations?: (HQConversation & {status?: string; since?: number})[];
   overview: {
     generated_at: number;
     since: number;

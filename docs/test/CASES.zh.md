@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1693 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1694 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4189 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2923 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4195 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -250,6 +250,8 @@
 | WTR-003 | The actual forwarded config result contains the minimal alias only in the eligible case; other bytes and request IDs survive and no input is sent. Optional real TUI demonstrates removal of the reproduced gate without adding trust entries or weakening sandbox settings. Synthetic admission assumptions, actual TUI/CLI source and any unrun native acceptance are separately disclosed; all fixture roots/processes are isolated and bounded. |
 | WTR-004 | The current folder consent screen is waiting and cannot receive the goal; diagnostics name startup trust before an unavailable post-start native binding masks it. Old trust/hook screens retain protection, settled or historical prose does not become waiting, and no key is automatically pressed. All clients reuse the shared core classification. |
 | WTR-005 | Any canonical alias explicitly denying a relevant directory prevents transient trust inheritance. Existing checkout decisions and unknown/unowned/unresolvable or changed metadata also preserve the original response. Only stable registered paths with an explicit main trust may inherit. Canonical reads share the bounded single proof worker, return on deadline/cancel, and cannot authorize late or grow a replacement goroutine queue. Original nontrust fields and same-home/initialize/correlation guards remain unchanged. Real Unix forwarding checks use isolated sockets; no real TUI trust configuration or user input is changed. |
+| CHO-001 | Each agent catalog includes /rename (with input hint) and agent-specific built-ins (including agy /model, /rename, /boost, /grill-me, /schedule, /teamwork, /learn, /browser); Mobile and Web palettes render a direct Run action card that dispatches the parsed slash and arguments cleanly. |
+| CHO-002 | Active-execution external-held matters appear under ongoing/Following with active health and Following status; idle external-held and paused matters remain under on hold; HQ playbook v76 instructs HQ to record a live driver instead of hold=external for active worker execution. |
 | CKD-001 | TextInput is editable/autoFocus and a local-draft-only reason is visible; draft persists across blocked sends, send/upload/control callbacks remain unused, send controls remain disabled. Verified enabled mode can send exactly once. Ordinary disabled without draftOnly remains noneditable. |
 | CKD-002 | Both screens set draftOnly=true and enabled=false for unconfirmed history and remove draftOnly after verified refresh. Existing no-send assertions and identity fences remain intact; Terminal mode retains current pane controls. |
 | CKD-003 | Pending and same verified conversation keep one draftKey; a different observed conversation has a different key. Observed ID does not populate send authority; existing no-send assertions remain. |

@@ -17,20 +17,59 @@ export type HQMatterCounts = {
   following: number;
   onHold?: number;
 };
-export function isHeldMatter(matter: Pick<HQMatter, 'state' | 'responsibility'>): boolean {
-  return matter.state === 'open' && !!matter.responsibility?.hold;
+type LiveConversationRef = {
+  agent?: string;
+  home_id?: string;
+  session_id?: string;
+  status?: string;
+};
+function hasActiveExecutionConversation(
+  matter: Pick<HQMatter, 'participants'>,
+  conversations?: LiveConversationRef[],
+): boolean {
+  if (!conversations || conversations.length === 0 || !matter.participants?.length) {
+    return false;
+  }
+  for (const p of matter.participants) {
+    if (p.until || p.removed_at || p.role === 'reference') continue;
+    const c = p.conversation;
+    if (!c?.session_id) continue;
+    const hit = conversations.some(
+      live =>
+        (live.status === 'working' || live.status === 'waiting') &&
+        live.session_id === c.session_id &&
+        agentName(live.agent ?? '').toLowerCase() === agentName(c.agent ?? '').toLowerCase() &&
+        (!c.home_id || !live.home_id || live.home_id === c.home_id),
+    );
+    if (hit) return true;
+  }
+  return false;
+}
+export function isHeldMatter(
+  matter: Pick<HQMatter, 'state' | 'responsibility'> & {participants?: HQMatter['participants']},
+  conversations?: LiveConversationRef[],
+): boolean {
+  if (matter.state !== 'open' || !matter.responsibility?.hold) return false;
+  if (
+    matter.responsibility.hold.kind === 'external' &&
+    hasActiveExecutionConversation({participants: matter.participants ?? []}, conversations)
+  ) {
+    return false;
+  }
+  return true;
 }
 export function workspaceCounts(
-  data: Pick<HQWorkspace, 'matters'>,
+  data: Pick<HQWorkspace, 'matters'> & {conversations?: LiveConversationRef[]},
 ): HQMatterCounts {
   const matters = data.matters.filter(m => !m.merged_into);
-  const onHold = matters.filter(m => isHeldMatter(m)).length;
+  const convs = data.conversations;
+  const onHold = matters.filter(m => isHeldMatter(m, convs)).length;
   return {
     needsInput: matters.filter(
       m =>
         m.state === 'needs-input' && !!m.user_input && !m.user_input.answer_id,
     ).length,
-    following: matters.filter(m => m.state === 'open' && !isHeldMatter(m)).length,
+    following: matters.filter(m => m.state === 'open' && !isHeldMatter(m, convs)).length,
     ...(onHold > 0 ? { onHold } : {}),
   };
 }
@@ -73,11 +112,18 @@ export function consoleHeaderModel(
   };
 }
 
-export function matterStatus(matter: HQMatter, zh: boolean): string {
+export function matterStatus(
+  matter: HQMatter,
+  zh: boolean,
+  conversations?: LiveConversationRef[],
+): string {
   if (matter.state === 'open' && matter.responsibility?.hold) {
     const kind = matter.responsibility.hold.kind;
     if (kind === 'paused') return zh ? '已暂缓' : 'Paused';
     if (kind === 'refused') return zh ? '已暂停' : 'On hold';
+    if (hasActiveExecutionConversation(matter, conversations)) {
+      return zh ? '正在跟进' : 'Following';
+    }
     return zh ? '等待外部' : 'Waiting externally';
   }
   if (matter.state !== 'needs-input') return matterState(matter.state, zh);

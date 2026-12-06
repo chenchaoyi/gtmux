@@ -240,3 +240,55 @@ test('HCS-005 Web renderMatterList splits active Following from default-collapse
   assert.match(allText(enHeld), /Waiting externally/);
   assert.match(allText(enHeld), /Paused/);
 });
+
+test('CHO-002 Web hq-matter classifies external-held open matter with active execution participant as Following', () => {
+  const doc = fakeDoc();
+  const workspace = {
+    conversations: [
+      { agent: 'agy', home_id: 'home-1', session_id: 'sess-14', status: 'working' },
+    ],
+    matters: [
+      {
+        id: 'ext-active',
+        title: 'gtmux v1.0.243 rollout',
+        state: 'open',
+        updated_at: 200,
+        revision: 3,
+        participants: [
+          { conversation: { agent: 'agy', home_id: 'home-1', session_id: 'sess-14' }, role: 'execution' },
+        ],
+        responsibility: { hold: { kind: 'external', condition: 'Recheck at 21:30' } },
+      },
+      {
+        id: 'ext-idle',
+        title: 'Vendor reply wait',
+        state: 'open',
+        updated_at: 150,
+        revision: 2,
+        participants: [],
+        responsibility: { hold: { kind: 'external', condition: 'Waiting on vendor' } },
+      },
+      {
+        id: 'paused-1',
+        title: 'Deferred migration',
+        state: 'open',
+        updated_at: 120,
+        revision: 1,
+        participants: [
+          { conversation: { agent: 'agy', home_id: 'home-1', session_id: 'sess-14' }, role: 'execution' },
+        ],
+        responsibility: { hold: { kind: 'paused', condition: 'Paused by user' } },
+      },
+    ],
+  };
+
+  const tree = hqMatter.renderMatterList(doc, workspace, { zh: false });
+  const nodes = collect(tree);
+  const followingSec = nodes.find(n => n.attrs['data-group'] === 'open');
+  const heldSec = nodes.find(n => n.attrs['data-group'] === 'on-hold');
+  assert.match(allText(followingSec), /Following \(1\)/);
+  assert.match(allText(followingSec), /gtmux v1\.0\.243 rollout/);
+  assert.match(allText(heldSec), /On hold \(2\)/);
+  assert.match(allText(heldSec), /Vendor reply wait/);
+  assert.match(allText(heldSec), /Deferred migration/);
+});

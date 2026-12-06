@@ -356,15 +356,16 @@ export const Composer = React.memo(function Composer({
   const handleSelectCommand = (cmd: PaneCommand) => {
     if (!enabled || !onRunCommand) return;
     const raw = textRef.current.trim();
-    const args = raw && raw !== '/' && raw !== '$' ? raw : '';
+    const composerArgs = raw && raw !== '/' && raw !== '$' ? raw : '';
+    const explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim() ? cmd.arguments.trim() : undefined;
     void onRunCommand({
       kind: (cmd.kind as CommandPayload['kind']) || 'command',
       action: cmd.action,
       slash: cmd.slash,
-      arguments: cmd.input_hint ? args : undefined,
+      arguments: explicitArgs ?? (cmd.input_hint ? composerArgs : undefined),
       send_id: newSendId(),
     });
-    if (raw === '/' || raw === '$' || (cmd.input_hint && args)) {
+    if (raw === '/' || raw === '$' || (!explicitArgs && cmd.input_hint && composerArgs)) {
       dirtyRef.current = false;
       typed.current = false;
       textRef.current = '';

@@ -1,5 +1,5 @@
-// Generated from shared App trace analysis and presentation; SHA256 520f47e5ef880962a6f135a0c3eee3ad39b52aebba0acc259ae0cb531ed62acb
-// Body SHA256 3cd1e588d71e63da8b5608bb891e9766716bf771a016c866ac6617336e4e0595
+// Generated from shared App trace analysis and presentation; SHA256 93fd6e9f71b635df9a6929374ef374dfb958461bfcdd1ea0d98dd55228fefbff
+// Body SHA256 6fea6f88e8f952b7c0c60739a0bb1635c6c6eaae3f9a41c8d7ce2156daba47af
 (function(root){var modules={"model":function(exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -65,6 +65,8 @@ function agentName(value) {
         'claude code': 'Claude Code',
         dsh: 'DeepSeek Harness',
         'deepseek harness': 'DeepSeek Harness',
+        agy: 'Antigravity',
+        antigravity: 'Antigravity',
         kimi: 'Kimi',
         opencode: 'OpenCode',
     };
