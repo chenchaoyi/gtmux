@@ -1,0 +1,48 @@
+{
+  "id": "hq-runtime-reliability",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, HQ runtime reliability review",
+    "date": "2026-12-07",
+    "decision": "Approve fixes for three live v1.0.244 HQ runtime defects: bounded hqinput lock retry and busy-turn drain short-circuit for gtmux hq --rotate, atomic-inode open plus bounded retry for automatic snapshot export during active workspace writes, and terminal participant interval closure plus historical completed-matter bounding in ObservationMatters",
+    "notes": "Each fix preserves all existing safety invariants: rotation registration still acquires hqinput and fails closed past its bounded retry budget; archive export still rejects symlinks, size-limit violations, and in-place file mutations while tolerating atomic-rename writers like hqworkspace; ObservationMatters still returns ambiguous matches for overlapping active matters and pre-completion overlaps while preventing completed/closed historical matters from causing false triage-ambiguous debt."
+  },
+  "cases": [
+    {
+      "id": "HRR-001",
+      "layer": "L1",
+      "description": "gtmux hq --rotate retries boundedly when hqinput.Acquire is momentarily held by serve fast-tick draining across agy/codex/claude/dsh, fails closed if the lease stays held past budget, and hqnudge drain skips boxEmpty capture/sleep when HQ is busy with no unsettled recovery state",
+      "setup": "Isolated HOME tempdirs in internal/hq/rotation_admission_test.go and internal/hqnudge/wake_legacy_hardening_test.go.",
+      "action": "Hold hqinput.Acquire() and release it after two retry intervals while invoking requestHQRotationForSession/queueHQRotationWithLockRetry for agy, codex, claude, and dsh; also invoke with a permanently held lease; and run hqnudge drain with wakeBusy=true and only ordinary queued .txt wakes.",
+      "expected": "Transiently contended rotation registration succeeds for all four agents without spurious busy errors; permanently contended registration still refuses without writing rotate-pending.json; busy-turn hqnudge drain with no unsettled claims/attempts skips boxEmpty capture and sleep so it does not hog input.lock.",
+      "planned_files": [
+        "internal/hq/rotation_admission_test.go",
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HRR-002",
+      "layer": "L1",
+      "description": "Automatic HQ snapshot export tolerates atomic-rename workspace/records.json updates without false source-changed errors, retries boundedly on transient export source changes, and still fails closed on in-place file mutation or symlink replacement",
+      "setup": "Isolated HQ memory root in internal/hq/archive_hardening_test.go with workspace/records.json and concurrent/injected atomic rename and transient source-change hooks.",
+      "action": "Replace workspace/records.json atomically between archive selection and entry streaming, simulate a transient source-changed error during publishAutomaticSnapshot, and verify both an atomic-rename writer and a genuine in-place mutation during streaming.",
+      "expected": "Atomic-rename replacement succeeds and produces a verified restorable snapshot; transient source-change recovers within bounded retry; genuine in-place mutation or symlink swap still fails with HQ source changed during export.",
+      "planned_files": [
+        "internal/hq/archive_hardening_test.go"
+      ]
+    },
+    {
+      "id": "HRR-003",
+      "layer": "L1",
+      "description": "Terminal matter transitions close open-ended execution participant intervals and ObservationMatters bounds legacy unclosed completed/closed matters by UpdatedAt so active open matters and idle sessions do not trigger false triage-ambiguous observations",
+      "setup": "hqworkspace unit tests in internal/hqworkspace/triage_test.go and event ingestion tests in internal/app/hqworkspace_triage_test.go with historical completed/closed matters (both newly transitioned and legacy until=0) alongside open matters.",
+      "action": "Transition matters to completed/closed via Update and Assess, evaluate ObservationMatters for timestamps before and after completion, and run ingestWorkspaceObservations on sessions with legacy unclosed completed matters plus one open matter or zero open matters.",
+      "expected": "Transitioning a matter to completed/closed sets until=at on active open-ended execution participants; events after legacy completed matters' UpdatedAt route unambiguously to the sole open matter (or triage-unassigned when no open matter exists), while two overlapping open matters and pre-completion events still resolve accurately.",
+      "planned_files": [
+        "internal/hqworkspace/triage_test.go",
+        "internal/app/hqworkspace_triage_test.go"
+      ]
+    }
+  ],
+  "seal": "7d8826ab40d23f5247b57608810d8eb827572325b665f440cbe3c16400c7e002"
+}
