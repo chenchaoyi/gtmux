@@ -115,7 +115,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
     globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), syncSettings, renderCode, applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
-      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
+      promptObservations, pendingPromptRecorded, reconcilePendingPrompts, reconcileUnconfirmedDraft, webPaneEchoConfirmed, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       expandAllSteps, collapseAllSteps, maximizeTile, removeTile, jumpToChatTurn, relTime, maxedTile: () => maxedTile, chatExpanded: () => chatExpanded, setLastTurns: t => {lastTurns = t;},
@@ -2701,4 +2701,69 @@ test('SSP2-002 Web server switcher displays cross-server waiting badge and Setti
   await flush();
   assert.deepEqual(patchPayload, {id: 'bwh', name: 'US West BWH'});
   assert.match(h.node('server-switcher').textContent, /US West BWH/);
+});
+
+test('USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-reconciles unconfirmed sends', async () => {
+  // (a) /api/send returns outcome-unconfirmed, but /api/send/status confirms delivery -> silently marks sent
+  const h1 = harness({ok: true});
+  h1.context.fetch = async (url, options) => {
+    h1.requests.push({url, options});
+    if (String(url).includes('/api/send/status')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'confirmed', delivery: {state: 'submitted'}})};
+    }
+    if (String(url).endsWith('/api/send')) {
+      return {ok: false, status: 400, headers: {get: () => null}, json: async () => ({code: 'outcome-unconfirmed', error: 'unconfirmed'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+  const c1 = h1.api.makeComposer(() => '%21', () => {}, false);
+  c1.input.value = '能否优化一下工作流，针对一些常见改动快速迭代';
+  composerNode(c1, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.equal(c1.input.value, '', 'confirmed send keeps composer cleared');
+  assert.equal(composerNode(c1, 'cx-note').className, 'cx-note info', 'shows calm info rather than error');
+  assert.match(composerNode(c1, 'cx-note').textContent, /Sent/);
+  c1.dispose();
+
+  // (b) /api/send/status returns unknown -> shows Dismiss button that clears note and unmodified restored text
+  const h2 = harness({ok: true});
+  h2.context.fetch = async (url, options) => {
+    h2.requests.push({url, options});
+    if (String(url).includes('/api/send/status')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'unknown'})};
+    }
+    if (String(url).endsWith('/api/send')) {
+      return {ok: false, status: 400, headers: {get: () => null}, json: async () => ({code: 'outcome-unconfirmed', error: 'unconfirmed'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+  const c2 = h2.api.makeComposer(() => '%21', () => {}, false);
+  const promptText = '能否优化一下工作流，针对一些常见改动快速迭代';
+  c2.input.value = promptText;
+  composerNode(c2, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const note2 = composerNode(c2, 'cx-note');
+  assert.equal(note2.hidden, false);
+  assert.match(note2.textContent, /Send not confirmed/);
+  const dismissBtn = (note2.children || []).find(ch => ch.className === 'cx-dismiss');
+  assert.ok(dismissBtn, 'expected standalone Dismiss button on unconfirmed note');
+  dismissBtn.onclick({stopPropagation() {}});
+  assert.equal(composerNode(c2, 'cx-note').hidden, true);
+  assert.equal(c2.input.value, '', 'Dismiss clears unmodified restored text');
+
+  // (c) Another unconfirmed send auto-clears once transcript records the prompt (and paneEcho rejects drafts)
+  assert.equal(
+    h2.api.webPaneEchoConfirmed(promptText, 'ready\n', `ready\n› ${promptText}\n────────\ngpt-5.4 · 87% left`, true),
+    false,
+    'unsubmitted draft must not auto-confirm',
+  );
+  c2.input.value = promptText;
+  composerNode(c2, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.equal(composerNode(c2, 'cx-note').hidden, false);
+  h2.api.reconcilePendingPrompts('%21', [{prompt: promptText, response: 'Working', time: '2026-12-06T12:00:00Z'}]);
+  assert.equal(c2.input.value, '', 'auto-reconcile clears unmodified restored text');
+  assert.equal(composerNode(c2, 'cx-note').className, 'cx-note info');
+  assert.match(composerNode(c2, 'cx-note').textContent, /Delivered/);
+  c2.dispose();
 });

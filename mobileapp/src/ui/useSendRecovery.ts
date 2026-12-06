@@ -64,8 +64,15 @@ export function useSendRecovery(scope: object) {
     if (expected.payload.text) setRestoration({scope, text: expected.restored ? '' : expected.payload.text, at: ++restoreSequence.current});
     put(null);
   }, [isCurrent, scope, put]);
+  // Clears a held failure without pushing its text back into the composer (used
+  // when delivery is confirmed externally or the user explicitly dismisses an
+  // unconfirmed warning).
+  const clear = useCallback((expected: HeldSendFailure) => {
+    if (!isCurrent() || held.current !== expected || expected.scope !== scope || expected.retrying) return;
+    put(null);
+  }, [isCurrent, scope, put]);
   const failure = snapshot?.scope === scope ? snapshot : null;
   const restore = restoration?.scope === scope ? restoration : null;
-  return useMemo(() => ({failure, restore, begin, record, accept, edit, retry, isCurrent}),
-    [failure, restore, begin, record, accept, edit, retry, isCurrent]);
+  return useMemo(() => ({failure, restore, begin, record, accept, edit, clear, retry, isCurrent}),
+    [failure, restore, begin, record, accept, edit, clear, retry, isCurrent]);
 }

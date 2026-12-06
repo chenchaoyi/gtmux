@@ -709,6 +709,11 @@ export type SendResult =
   | {ok: true; pane: PaneResponse | null; delivery?: SendDelivery}
   | {ok: false; status: number; reason: string; code?: SendFailureCode};
 
+export type SendStatusResult = {
+  status: 'confirmed' | 'in_flight' | 'unknown';
+  delivery?: SendDelivery;
+};
+
 // How long an upload may go quiet before it is given up on. While the body is going out
 // the phone gets a progress event every few KB, so twenty seconds of silence means the
 // connection is gone. Once the body is out there are no more events — the Mac is reading
@@ -1473,6 +1478,40 @@ export class GtmuxClient {
         return {ok: true, pane: {id, text: ''}};
       }
     });
+  }
+
+  // Read-only lookup of a prior send_id's delivery state. Safe to call after
+  // ambiguous network/deadline failures without risking a duplicate submission.
+  async sendStatus(id: string, sendId: string, signal?: AbortSignal): Promise<SendStatusResult> {
+    if (!id || !sendId) return {status: 'unknown'};
+    const controller = new AbortController();
+    const timer = setTimeout(() => abortAtDeadline(controller, 3000), 3000);
+    const onAbort = () => controller.abort();
+    signal?.addEventListener('abort', onAbort, {once: true});
+    try {
+      const r = await tfetch(
+        `${this.base}/api/send/status?id=${encodeURIComponent(id)}&send_id=${encodeURIComponent(sendId)}`,
+        {headers: this.h(), signal: controller.signal},
+      );
+      if (!r.ok) return {status: 'unknown'};
+      const j = (await r.json().catch(() => null)) as {
+        status?: unknown;
+        delivery?: {state?: unknown; send_id?: unknown};
+      } | null;
+      if (j?.status === 'confirmed') {
+        const st = j.delivery?.state;
+        const delivery: SendDelivery | undefined =
+          st === 'queued' || st === 'accepted' || st === 'submitted' ? st : undefined;
+        return {status: 'confirmed', delivery};
+      }
+      if (j?.status === 'in_flight') return {status: 'in_flight'};
+      return {status: 'unknown'};
+    } catch {
+      return {status: 'unknown'};
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    }
   }
 
   // upload sends a file to the Mac and returns the saved path (to reference to an

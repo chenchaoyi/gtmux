@@ -7,30 +7,38 @@ import type {SendFailureCode} from '../api/sendFailureCode';
 const TERMINAL_RECOVERY_KINDS = new Set(['draft', 'asking', 'unavailable', 'unconfirmed']);
 
 /** Recovery for one attempted send, beside the composer that retains its content. */
-export function SendFailedBar({text, reason, status, code, retrying = false, canEdit = false, canRetry = true, pal, lang,
-  onRetry, onSendAnyway, onBackToRadar, onPairAgain, onViewTerminal, onDismiss}: {
-  text: string; reason?: string; status?: number; code?: SendFailureCode; retrying?: boolean; canEdit?: boolean; canRetry?: boolean;
+export function SendFailedBar({text, reason, status, code, retrying = false, canEdit = false, canRetry = true, agentWorking = false, pal, lang,
+  onRetry, onSendAnyway, onBackToRadar, onPairAgain, onViewTerminal, onDismiss, onClear}: {
+  text: string; reason?: string; status?: number; code?: SendFailureCode; retrying?: boolean; canEdit?: boolean; canRetry?: boolean; agentWorking?: boolean;
   pal: Palette; lang: string; onRetry: () => void; onSendAnyway?: () => void;
-  onBackToRadar?: () => void; onPairAgain?: () => void; onViewTerminal?: () => void; onDismiss: () => void;
+  onBackToRadar?: () => void; onPairAgain?: () => void; onViewTerminal?: () => void; onDismiss: () => void; onClear?: () => void;
 }) {
   const zh = lang === 'zh';
   const kind = classifySendFailure(reason ?? '', status, code);
   const copy = failureCopy(kind, zh);
   if (!copy.show) return null;
+  const isUnconfirmed = kind === 'unconfirmed';
+  const titleText = retrying
+    ? (zh ? '正在重试…' : 'Retrying…')
+    : isUnconfirmed && agentWorking
+      ? (zh ? '发送结果未确认，会话正在运行，请先核对。' : 'Send not confirmed. The agent is running — check before retrying.')
+      : copy.title;
   const act = copy.action === 'send-anyway' ? onSendAnyway
     : copy.action === 'back-to-radar' ? onBackToRadar
     : copy.action === 'pair-again' ? onPairAgain
     : copy.action === 'retry' && canRetry ? onRetry : undefined;
   const showTerminal = !!onViewTerminal && TERMINAL_RECOVERY_KINDS.has(kind);
+  const showStandaloneDismiss = isUnconfirmed && !!onClear;
+  const stacked = showTerminal || showStandaloneDismiss;
   return (
-    <View testID="send-failed-bar" style={[styles.bar, showTerminal && styles.barStacked, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-      <View style={showTerminal ? styles.bodyFull : styles.body}>
+    <View testID="send-failed-bar" style={[styles.bar, stacked && styles.barStacked, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+      <View style={stacked ? styles.bodyFull : styles.body}>
         <Text accessibilityLiveRegion="polite" style={[styles.title, {color: pal.fg}]} numberOfLines={2}>
-          {retrying ? (zh ? '正在重试…' : 'Retrying…') : copy.title}
+          {titleText}
         </Text>
         <Text style={[styles.preview, {color: pal.fg2}]} numberOfLines={1}>{text}</Text>
       </View>
-      <View style={[styles.actions, showTerminal && styles.actionsStacked]}>
+      <View style={[styles.actions, stacked && styles.actionsStacked]}>
         {showTerminal && <TouchableOpacity testID="send-failed-terminal" accessibilityRole="button"
           accessibilityLabel={zh ? '查看实时终端画面' : 'View live terminal'}
           accessibilityState={{disabled: retrying}} disabled={retrying}
@@ -42,7 +50,7 @@ export function SendFailedBar({text, reason, status, code, retrying = false, can
         {act && <TouchableOpacity testID={`send-failed-${copy.action}`} accessibilityRole="button"
           accessibilityState={{busy: retrying, disabled: retrying}} disabled={retrying}
           onPress={() => {if (!retrying) act();}} style={styles.action}>
-          <Text style={[styles.actionText, {color: retrying ? pal.fg3 : BRAND}]}>
+          <Text style={[isUnconfirmed ? styles.secondaryActionText : styles.actionText, {color: retrying ? pal.fg3 : isUnconfirmed ? pal.fg2 : BRAND}]}>
             {retrying ? (zh ? '重试中' : 'Retrying') : copy.actionLabel}
           </Text>
         </TouchableOpacity>}
@@ -52,6 +60,14 @@ export function SendFailedBar({text, reason, status, code, retrying = false, can
           onPress={() => {if (!retrying) onDismiss();}} style={styles.action}>
           <Text style={[styles.edit, {color: pal.fg2}]}>{canEdit ? (zh ? '编辑' : 'Edit') : (zh ? '关闭' : 'Close')}</Text>
         </TouchableOpacity>
+        {showStandaloneDismiss && <TouchableOpacity testID="send-failed-dismiss" accessibilityRole="button"
+          accessibilityLabel={zh ? '已送达，关闭提示' : 'Mark sent and dismiss'}
+          accessibilityState={{disabled: retrying}} disabled={retrying}
+          onPress={() => {if (!retrying) onClear?.();}} style={styles.action}>
+          <Text style={[styles.actionText, {color: retrying ? pal.fg3 : BRAND}]}>
+            {zh ? '关闭' : 'Dismiss'}
+          </Text>
+        </TouchableOpacity>}
       </View>
     </View>
   );
@@ -68,5 +84,6 @@ const styles = StyleSheet.create({
   actionsStacked: {justifyContent: 'flex-end'},
   action: {minWidth: 44, minHeight: 44, paddingHorizontal: 8, justifyContent: 'center', alignItems: 'center'},
   actionText: {fontSize: 13, fontWeight: '600'},
+  secondaryActionText: {fontSize: 13, fontWeight: '500'},
   edit: {fontSize: 13},
 });

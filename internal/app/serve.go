@@ -408,6 +408,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		Send:            sendToPane,
 		SendWithReceipt: sendToPaneWithReceipt,
 		SendWithMode:    sendToPaneWithMode,
+		SendStatus:      lookupPhoneSendStatus,
 		PaneCommands:    paneCommandsForPane,
 		RunCommand:      runPaneCommand,
 		InputTarget:     terminalInputTarget,
@@ -1342,6 +1343,38 @@ func readPhoneReceipt(key string) (server.InputReceipt, bool) {
 	defer sendCacheMu.Unlock()
 	r, ok := phoneReceipts[key]
 	return r.receipt, ok && time.Now().Unix()-r.at < sendCacheTTLSec
+}
+
+func lookupPhoneSendStatus(id, sendID string) (string, server.InputReceipt) {
+	if id == "" || sendID == "" {
+		return "unknown", server.InputReceipt{SendID: sendID}
+	}
+	candidates := []string{id}
+	if pane := tmux.Display(id, "#{pane_id}"); pane != "" && pane != id {
+		candidates = append(candidates, pane)
+	}
+	sendCacheMu.Lock()
+	defer sendCacheMu.Unlock()
+	now := time.Now().Unix()
+	inFlight := false
+	for _, c := range candidates {
+		for _, key := range []string{c + "\x00" + sendID, c + "\x00cmd\x00" + sendID} {
+			if r, ok := phoneReceipts[key]; ok && now-r.at < sendCacheTTLSec {
+				rec := r.receipt
+				if rec.SendID == "" {
+					rec.SendID = sendID
+				}
+				return "confirmed", rec
+			}
+			if phoneSending[key] {
+				inFlight = true
+			}
+		}
+	}
+	if inFlight {
+		return "in_flight", server.InputReceipt{SendID: sendID}
+	}
+	return "unknown", server.InputReceipt{SendID: sendID}
 }
 func rememberPhoneReceipt(key string, receipt server.InputReceipt) {
 	sendCacheMu.Lock()

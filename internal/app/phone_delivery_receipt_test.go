@@ -46,3 +46,40 @@ func TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry(t *testing.T) {
 		t.Fatal("expired receipt retained")
 	}
 }
+
+func TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight(t *testing.T) {
+	sendCacheMu.Lock()
+	oldReceipts := phoneReceipts
+	oldSending := phoneSending
+	phoneReceipts = map[string]phoneReceipt{}
+	phoneSending = map[string]bool{}
+	sendCacheMu.Unlock()
+	t.Cleanup(func() {
+		sendCacheMu.Lock()
+		phoneReceipts = oldReceipts
+		phoneSending = oldSending
+		sendCacheMu.Unlock()
+	})
+
+	rememberPhoneReceipt("%7\x00msg-1", server.InputReceipt{State: "submitted", SendID: "msg-1"})
+	rememberPhoneReceipt("%7\x00cmd\x00cmd-1", server.InputReceipt{State: "submitted", SendID: "cmd-1"})
+	sendCacheMu.Lock()
+	phoneSending["%7\x00msg-flight"] = true
+	sendCacheMu.Unlock()
+
+	if status, rec := lookupPhoneSendStatus("%7", "msg-1"); status != "confirmed" || rec.State != "submitted" {
+		t.Fatalf("plain receipt: got %q %+v", status, rec)
+	}
+	if status, rec := lookupPhoneSendStatus("%7", "cmd-1"); status != "confirmed" || rec.State != "submitted" {
+		t.Fatalf("cmd receipt: got %q %+v", status, rec)
+	}
+	if status, _ := lookupPhoneSendStatus("%7", "msg-flight"); status != "in_flight" {
+		t.Fatalf("in-flight send: got %q", status)
+	}
+	if status, _ := lookupPhoneSendStatus("%8", "msg-1"); status != "unknown" {
+		t.Fatalf("other pane must be unknown: got %q", status)
+	}
+	if status, _ := lookupPhoneSendStatus("%7", "missing"); status != "unknown" {
+		t.Fatalf("missing send: got %q", status)
+	}
+}

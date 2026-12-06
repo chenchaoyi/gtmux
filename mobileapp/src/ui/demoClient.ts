@@ -150,6 +150,11 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     async runCommandResult(id) {
       return {ok: true, pane: snap(id), delivery: 'submitted'};
     },
+    async sendStatus(id, sendId) {
+      const hit = receipts.get(`${id}\0${sendId}`);
+      if (hit && hit.ok) return {status: 'confirmed', delivery: hit.delivery};
+      return {status: 'unknown'};
+    },
     dispose() { clearTimeout(timer); },
     // No Mac behind this one. Anything building a URL from it would be reaching for a
     // server that does not exist, so it is empty rather than plausible.
