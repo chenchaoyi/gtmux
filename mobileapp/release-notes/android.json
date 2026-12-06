@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.244",
+    "en": [
+      "Expanded Commands & Skills palette: adds /rename and high-frequency per-agent built-in slash commands across Claude, Codex, Antigravity, and OpenCode, plus direct one-tap execution for any typed /command [args].",
+      "Cleaner composer & Chat layout: moves the slash button into a circular / icon beside + in the input row (keeping the top bar strictly for keyboard keys) and widens the Background task running banner to full symmetric width.",
+      "Accurate HQ ongoing vs on hold counts: open matters with an actively running execution session stay under ongoing even when HQ set an external check timer, with agy/Antigravity matching fixed and HQ Playbook v76."
+    ],
+    "zh": [
+      "命令与技能面板补全：新增 /rename 及 Claude、Codex、Antigravity、OpenCode 各端常用内置斜杠命令，搜索框支持直接输入任意 /命令 [参数] 一键执行。",
+      "输入栏与后台任务条排版优化：将 / Cmd 改为输入行 + 旁的圆形 / 图标，顶栏保持纯键盘按键，并将后台任务状态条改为居中通栏展示。",
+      "HQ ongoing 与 on hold 分类修正：有活跃执行会话的 open 事项正确归入跟进中（ongoing），修复 agy 与 Antigravity 映射并升级 HQ Playbook 至 v76。"
+    ]
+  },
+  {
     "version": "1.0.243",
     "en": [
       "One-tap paired-server import on Mobile: discover servers paired on your active Mac directly in Servers and import them with one tap using a freshly minted single-use pairing code (each device keeps its own revocable token).",
