@@ -83,3 +83,60 @@ func TestWorkspaceTriageIngestion(t *testing.T) {
 		t.Fatal("unique participant lost continuation", o)
 	}
 }
+
+func TestHRR003IngestionRoutesActiveAndIdleSessionsPastCompletedMatters(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	oldBin := tmux.Bin
+	tmux.Bin = ""
+	t.Cleanup(func() { tmux.Bin = oldBin })
+	source := &phase1CursorSource{}
+	s, _, _ := phase1CursorStore(t, source, true)
+
+	now := time.Now().Unix()
+	activeConv := hqworkspace.Conversation{Agent: "agy", SessionID: "pane-14-session"}
+	idleConv := hqworkspace.Conversation{Agent: "claude", SessionID: "pane-idle-session"}
+
+	// Seed completed matters on both sessions, then open one new matter on activeConv.
+	for _, tc := range []struct {
+		id   string
+		conv hqworkspace.Conversation
+	}{
+		{"old-active-1", activeConv},
+		{"old-active-2", activeConv},
+		{"old-idle-1", idleConv},
+		{"old-idle-2", idleConv},
+	} {
+		if _, err := s.Create(tc.id, tc.id, now-200); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Associate(tc.id, hqworkspace.Association{ID: tc.id + "-a", Conversation: tc.conv, Role: "execution", From: now - 200}, 0, now-190); err != nil {
+			t.Fatal(err)
+		}
+		d := phase1CursorDatabase(t, s)
+		if err := s.Update(tc.id, "", "completed", "Done", d.Matters[tc.id].Revision, now-100); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.Create("current-active", "Active work", now-50); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Associate("current-active", hqworkspace.Association{ID: "cur-a", Conversation: activeConv, Role: "execution", From: now - 50}, 0, now-40); err != nil {
+		t.Fatal(err)
+	}
+
+	source.rows = []events.Record{
+		{Seq: 1, Ts: now, Agent: "Antigravity", AgentSession: activeConv.SessionID, Pane: "%14", Session: "dev", Event: "Stop", Summary: "round done"},
+		{Seq: 2, Ts: now, Agent: "Claude Code", AgentSession: idleConv.SessionID, Pane: "%9", Session: "dev", Event: "Stop", Summary: "new idle turn"},
+	}
+	source.latest = 2
+	if err := ingestWorkspaceObservations(s, now); err != nil {
+		t.Fatal(err)
+	}
+	d := phase1CursorDatabase(t, s)
+	if o := d.Reconciliations["event-1"].Observation; o.Kind != "Stop" || o.MatterID != "current-active" || !o.Continuation {
+		t.Fatalf("active session with completed history should route directly to current-active, got %+v", o)
+	}
+	if o := d.Reconciliations["event-2"].Observation; o.Kind != "triage-unassigned:Stop" || o.MatterID != "" {
+		t.Fatalf("idle session with only completed history should route to triage-unassigned, got %+v", o)
+	}
+}

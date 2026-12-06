@@ -74,12 +74,21 @@ func (r rotationRequest) effectiveTargetAgent() string {
 }
 
 const (
-	rotationReadyDelay   = 3 * time.Second
-	rotationSettleWait   = hqinput.RotationSettleWait
-	rotationRelaunchWait = 90 * time.Second
-	rotationQueueLimit   = 30 * time.Minute
-	rotationReadyWait    = hqinput.RotationReadyWait
-	rotationIdentityWait = time.Minute
+	rotationReadyDelay        = 3 * time.Second
+	rotationSettleWait        = hqinput.RotationSettleWait
+	rotationRelaunchWait      = 90 * time.Second
+	rotationQueueLimit        = 30 * time.Minute
+	rotationReadyWait         = hqinput.RotationReadyWait
+	rotationIdentityWait      = time.Minute
+	rotationLockRetryBudget   = 5 * time.Second
+	rotationLockRetryInterval = 50 * time.Millisecond
+	rotationInputBusyMsg      = "HQ input is busy; rotation was not registered"
+)
+
+var (
+	rotationLockBudget   = rotationLockRetryBudget
+	rotationLockInterval = rotationLockRetryInterval
+	rotationLockSleep    = time.Sleep
 )
 
 // Use the existing guarded HQ startup channel, after releasing the shared input
@@ -240,7 +249,7 @@ func requestHQRotationForSession(pane, agent, sid, stamp string, opts RotationOp
 		if err != nil {
 			return rotationRequest{}, false, err.Error()
 		}
-		return queueHQRotation(rotationRequest{
+		return queueHQRotationWithLockRetry(rotationRequest{
 			Pane:                  pane,
 			Agent:                 agent,
 			Retiring:              sid,
@@ -256,13 +265,40 @@ func requestHQRotationForSession(pane, agent, sid, stamp string, opts RotationOp
 			Reason:                strings.TrimSpace(opts.Reason),
 			CreatedAt:             now,
 			TargetStamp:           stamp,
-		})
+		}, rotationLockBudget, rotationLockInterval, rotationLockSleep)
 	}
 	input := rotateInput(agent)
 	if input == "" {
 		return rotationRequest{}, false, "this HQ agent has no known reset command"
 	}
-	return queueHQRotation(rotationRequest{Pane: pane, Agent: agent, Retiring: sid, Input: input, CreatedAt: now, TargetStamp: stamp})
+	return queueHQRotationWithLockRetry(rotationRequest{Pane: pane, Agent: agent, Retiring: sid, Input: input, CreatedAt: now, TargetStamp: stamp}, rotationLockBudget, rotationLockInterval, rotationLockSleep)
+}
+
+// queueHQRotationWithLockRetry retries boundedly when a competing HQ input
+// owner (such as serve's 3s fast tick) momentarily holds hqinput.Acquire(). Any
+// other refusal or permanent contention returns without bypassing the lease.
+func queueHQRotationWithLockRetry(r rotationRequest, budget, interval time.Duration, sleep func(time.Duration)) (rotationRequest, bool, string) {
+	req, ok, why := queueHQRotation(r)
+	if ok || why != rotationInputBusyMsg || budget <= 0 {
+		return req, ok, why
+	}
+	if interval <= 0 {
+		interval = time.Millisecond
+	}
+	maxRetries := int(budget / interval)
+	if maxRetries < 1 {
+		maxRetries = 1
+	}
+	for i := 0; i < maxRetries; i++ {
+		if sleep != nil {
+			sleep(interval)
+		}
+		req, ok, why = queueHQRotation(r)
+		if ok || why != rotationInputBusyMsg {
+			return req, ok, why
+		}
+	}
+	return req, ok, why
 }
 
 func queueHQRotation(r rotationRequest) (rotationRequest, bool, string) {
@@ -271,7 +307,7 @@ func queueHQRotation(r rotationRequest) (rotationRequest, bool, string) {
 		return rotationRequest{}, false, err.Error()
 	}
 	if !acquired {
-		return rotationRequest{}, false, "HQ input is busy; rotation was not registered"
+		return rotationRequest{}, false, rotationInputBusyMsg
 	}
 	defer release()
 	return queueHQRotationLocked(r)

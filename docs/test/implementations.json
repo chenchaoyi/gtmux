@@ -1499,10 +1499,12 @@
   },
   "internal/hq/rotation_admission_test.go": {
     "cases": [
-      "HRW-007"
+      "HRW-007",
+      "HRR-001"
     ],
     "selectors": [
-      "TestHRW007RegistrationSharesTheInputClaimLease"
+      "TestHRW007RegistrationSharesTheInputClaimLease",
+      "TestHRR001RotationRetriesTransientInputLockAcrossAgents"
     ]
   },
   "internal/hq/rotation_attention_test.go": {
@@ -5520,18 +5522,22 @@
   },
   "internal/hqworkspace/triage_test.go": {
     "cases": [
-      "HPT-001"
+      "HPT-001",
+      "HRR-003"
     ],
     "selectors": [
-      "TestWorkspaceTriageAssessment"
+      "TestWorkspaceTriageAssessment",
+      "TestHRR003TerminalTransitionsCloseParticipantsAndBoundLegacyMatches"
     ]
   },
   "internal/app/hqworkspace_triage_test.go": {
     "cases": [
-      "HPT-002"
+      "HPT-002",
+      "HRR-003"
     ],
     "selectors": [
-      "TestWorkspaceTriageIngestion"
+      "TestWorkspaceTriageIngestion",
+      "TestHRR003IngestionRoutesActiveAndIdleSessionsPastCompletedMatters"
     ]
   },
   "internal/app/hqworkspace_triage_cli_test.go": {
@@ -8756,14 +8762,16 @@
       "HWR-002",
       "HWR-003",
       "HWR-004",
-      "HWR-005"
+      "HWR-005",
+      "HRR-001"
     ],
     "selectors": [
       "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
       "TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt",
       "TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue",
       "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
-      "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry"
+      "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry",
+      "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState"
     ]
   },
   "internal/dispatchbridge/dispatchbridge_test.go": {
@@ -8898,10 +8906,12 @@
   },
   "internal/hq/archive_hardening_test.go": {
     "cases": [
-      "CRA-004"
+      "CRA-004",
+      "HRR-002"
     ],
     "selectors": [
-      "TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots"
+      "TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots",
+      "TestHRR002AutomaticSnapshotToleratesAtomicWorkspaceWritesAndRetriesTransientChanges"
     ]
   },
   "mobileapp/src/screens/HQScreen.ux-parity.test.tsx": {

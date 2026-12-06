@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -413,4 +414,40 @@ func TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry(t *testing.T) {
 				f.pastes, legacyUncertainCount(), queuedCount(t))
 		}
 	})
+}
+
+func TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	f := &fake{}
+	x := f.io()
+	captures := 0
+	sleeps := 0
+	x.busy = func(string) bool { return true }
+	x.capture = func(pane string) string {
+		captures++
+		return f.capture(pane)
+	}
+	x.captureColor = func(pane string) string {
+		captures++
+		return f.capture(pane)
+	}
+	x.sleep = func() { sleeps++ }
+
+	enqueue(x, "» · gtmux·tick │ queued while HQ is mid-turn")
+	drain(x, "%hq")
+	if captures != 0 || sleeps != 0 || f.pastes != 0 || f.enters != 0 {
+		t.Fatalf("busy drain without recovery state should skip boxEmpty: captures=%d sleeps=%d pastes=%d enters=%d",
+			captures, sleeps, f.pastes, f.enters)
+	}
+	if queuedCount(t) != 1 {
+		t.Fatalf("queued wake must stay intact while HQ is busy, got %d", queuedCount(t))
+	}
+
+	// Once an attempt record exists, active recovery state must NOT be skipped.
+	if err := state.WritePrivateFile(filepath.Join(attemptsDir(), "abc123.json"), []byte(`{"id":"abc123"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if !hasActiveRecoveryState() {
+		t.Fatal("expected attempt record to report active recovery state")
+	}
 }

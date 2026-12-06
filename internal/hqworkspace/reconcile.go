@@ -322,6 +322,7 @@ func assess(d *Database, a Assessment, at int64) (AssessmentReceipt, error) {
 			return receipt, err
 		}
 		m.State = a.State
+		closeTerminalExecutionParticipants(&m, at)
 		m.Assessment = a.Reason
 		q.State = "assessed"
 	default:
@@ -393,6 +394,38 @@ func MatchObservation(d Database, c Conversation, at int64) (string, uint64) {
 	return "", 0
 }
 
+// closeTerminalExecutionParticipants bounds active open-ended execution
+// associations at the transition timestamp when a matter becomes completed or
+// closed, preventing later events on a reused session from colliding with it.
+func closeTerminalExecutionParticipants(m *Matter, at int64) {
+	if m.State != "completed" && m.State != "closed" {
+		return
+	}
+	for i := range m.Participants {
+		a := &m.Participants[i]
+		if a.Role == "execution" && a.RemovedAt == 0 && a.Until == 0 && at >= a.From {
+			a.Until = at
+		}
+	}
+}
+
+// effectiveParticipantUntil returns an association's explicit Until boundary,
+// or for legacy unclosed execution associations on already-terminal canonical
+// matters, bounds the interval by the canonical matter's UpdatedAt timestamp.
+func effectiveParticipantUntil(d Database, m Matter, a Association) int64 {
+	if a.Until != 0 {
+		return a.Until
+	}
+	canon := m
+	if cm, ok := d.Matters[CanonicalMatter(d, m.ID)]; ok {
+		canon = cm
+	}
+	if (canon.State == "completed" || canon.State == "closed") && canon.UpdatedAt > 0 && canon.UpdatedAt >= a.From {
+		return canon.UpdatedAt
+	}
+	return 0
+}
+
 // ObservationMatters returns the canonical execution matches at the source
 // event time. Overlapping associations cannot elect a matter by iteration order.
 func ObservationMatters(d Database, c Conversation, at int64) []string {
@@ -402,7 +435,8 @@ func ObservationMatters(d Database, c Conversation, at int64) []string {
 	ids := map[string]bool{}
 	for _, m := range d.Matters {
 		for _, a := range m.Participants {
-			if a.Role != "execution" || !a.Conversation.Same(c) || at < a.From || a.Until != 0 && at > a.Until || a.RemovedAt != 0 && at >= a.RemovedAt {
+			until := effectiveParticipantUntil(d, m, a)
+			if a.Role != "execution" || !a.Conversation.Same(c) || at < a.From || until != 0 && at > until || a.RemovedAt != 0 && at >= a.RemovedAt {
 				continue
 			}
 			ids[CanonicalMatter(d, m.ID)] = true
