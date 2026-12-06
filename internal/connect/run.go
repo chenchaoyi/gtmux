@@ -99,14 +99,14 @@ func Run(args []string) int {
 	// (`gtmux pair revoke`) kills the persisted token instantly.
 	if tgt.EnrollCode != "" && tgt.Scope != ScopeGuest {
 		host, _ := os.Hostname()
-		tok, err := RedeemEnrollCode(ctx, tgt.URL, tgt.EnrollCode, host)
+		res, err := RedeemEnrollCodeFull(ctx, tgt.URL, tgt.EnrollCode, host)
 		if err != nil {
 			i18n.Sae("gtmux attach: pairing failed ("+err.Error()+")",
 				"gtmux attach: 配对失败（"+err.Error()+"）")
 			return 1
 		}
-		tgt.Token = tok
-		if err := SaveRemoteToken(tgt.URL, tok); err == nil {
+		tgt.Token = res.Token
+		if _, err := SaveRemote(tgt.URL, res.Token, res.ServerName, nil); err == nil {
 			i18n.Sae("paired this terminal with "+tgt.URL+". Next time just: gtmux attach "+tgt.URL,
 				"本终端已与 "+tgt.URL+" 配对，下次直接：gtmux attach "+tgt.URL)
 		}

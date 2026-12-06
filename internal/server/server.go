@@ -414,6 +414,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/addresses", s.auth(http.HandlerFunc(s.handleAddresses))) // any: where else this Mac answers
 	mux.Handle("/api/session-follow", s.auth(http.HandlerFunc(s.handleSessionFollow)))
 	mux.Handle("/api/routes", s.auth(http.HandlerFunc(s.handleRoutes)))            // OWNER: the Direct routes, and moving between them
+	mux.Handle("/api/remotes", s.auth(http.HandlerFunc(s.handleRemotes)))          // OWNER: paired remote servers in remotes.json
+	mux.Handle("/api/remote/", s.auth(http.HandlerFunc(s.handleRemoteProxy)))      // OWNER: transparent proxy to a paired remote server
 	mux.Handle("/api/tasks", s.auth(http.HandlerFunc(s.handleTasks)))              // OWNER: what was dispatched, and whether it is still running
 	mux.Handle("/api/share", s.auth(http.HandlerFunc(s.handleShare)))              // any: the caller's capability
 	mux.Handle("/api/share/config", s.auth(http.HandlerFunc(s.handleShareConfig))) // full: consent + allowlist

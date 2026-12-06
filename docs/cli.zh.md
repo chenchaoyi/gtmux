@@ -432,6 +432,7 @@ act.notify.test                app
 act.notify.suppressed          hook
 act.device.rename              serve
 act.pair                       serve
+act.remotes                    remotes, serve
 act.push.forget                devices, serve
 act.push.register              serve
 act.reap                       reap

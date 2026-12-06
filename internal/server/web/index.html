@@ -42,6 +42,7 @@
     <div class="bar-inner">
       <button id="back" hidden>‹</button>
       <span id="title">gtmux</span>
+      <button id="server-switcher" class="server-switcher" type="button" hidden></button>
       <!-- identity chip (WEB §11): owner = 全权, guest = 协作视图 — set from GET /api/share -->
       <span id="identity" class="id-chip" hidden></span>
       <span id="session-meta"><span id="session-state" class="session-state" hidden></span><span id="sub"></span></span>
@@ -112,6 +113,13 @@
           <button id="settings-reset" class="settings-reset" type="button">恢复默认</button>
           <span id="settings-reset-status" class="settings-reset-status" role="status" aria-live="polite"></span>
         </div>
+        <div id="settings-remotes-section" class="settings-remotes" hidden>
+          <div class="settings-remotes-head">
+            <strong id="settings-remotes-title">已连接的服务器</strong>
+            <button id="settings-remotes-add" class="dialog-secondary" type="button">+ 连接服务器</button>
+          </div>
+          <div id="settings-remotes-list" class="settings-remotes-list"></div>
+        </div>
         <div id="settings-connection-actions" class="settings-connection-actions" hidden>
           <p id="settings-conn-summary" class="settings-hint settings-conn-summary"></p>
           <button id="settings-disconnect" class="settings-disconnect" type="button">断开此浏览器</button>
@@ -155,6 +163,7 @@
   <section id="workbench" hidden>
     <header id="wb-bar">
       <span class="wb-brand"><span class="wb-mark"><i></i><i class="lit"></i><i class="wide"></i></span><span>gtmux</span></span>
+      <button id="wb-server-switcher" class="wb-toggle server-switcher" type="button" hidden></button>
       <span id="wb-identity" class="id-chip" hidden></span>
       <span id="wb-preset-wrap">
         <button id="wb-preset" class="wb-toggle" title="布局预设" aria-controls="wb-preset-menu" aria-expanded="false">布局<span id="wb-preset-cur"></span></button>

@@ -2512,7 +2512,8 @@
       "PCS-005",
       "WMU-001",
       "SDF-003",
-      "PKL-001"
+      "PKL-001",
+      "SSD-004"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -2545,7 +2546,8 @@
       "PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view",
       "WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all",
       "SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing",
-      "PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout"
+      "PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout",
+      "SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -3980,7 +3982,8 @@
     "cases": [
       "CT-HTTP",
       "HITL-008",
-      "WFP-003"
+      "WFP-003",
+      "SSD-004"
     ],
     "selectors": [
       "async function start"
@@ -8929,6 +8932,38 @@
     ],
     "selectors": [
       "PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView"
+    ]
+  },
+  "internal/connect/remotes_test.go": {
+    "cases": [
+      "SSD-001"
+    ],
+    "selectors": [
+      "TestRemotesRegistryMetadataCRUDAndLegacyCompatibility"
+    ]
+  },
+  "internal/server/remotes_test.go": {
+    "cases": [
+      "SSD-002"
+    ],
+    "selectors": [
+      "TestRemotesCRUDAndOwnerProxy"
+    ]
+  },
+  "internal/app/remotescmd_test.go": {
+    "cases": [
+      "SSD-003"
+    ],
+    "selectors": [
+      "TestRemotesCLIAddListRenameRemove"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift": {
+    "cases": [
+      "SSD-005"
+    ],
+    "selectors": [
+      "testRemoteServersDecodeSelectionAndHonestWebDeepLink"
     ]
   }
 }

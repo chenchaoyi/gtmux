@@ -34,7 +34,7 @@ final class RadarSnapshotReader: @unchecked Sendable {
         return readCLI(args)
     }
 
-    static func request(status: Data?, token: String?, now: Date = Date()) -> URLRequest? {
+    static func serveEndpoint(status: Data?, token: String?, now: Date = Date()) -> (baseURL: URL, token: String)? {
         guard let status,
               let root = try? JSONSerialization.jsonObject(with: status) as? [String: Any],
               let state = root["state"] as? String, state == "running",
@@ -53,9 +53,25 @@ final class RadarSnapshotReader: @unchecked Sendable {
         case "::1", "::": host = "[::1]"
         default: return nil
         }
-        guard let url = URL(string: "http://\(host):\(port)/api/agents") else { return nil }
+        guard let baseURL = URL(string: "http://\(host):\(port)") else { return nil }
+        return (baseURL, token)
+    }
+
+    static func currentServeEndpoint() -> (baseURL: URL, token: String)? {
+        let environment = ProcessInfo.processInfo.environment
+        if usesStandaloneProfile(environment) { return nil }
+        let status = FileManager.default.contents(atPath: Paths.data("status/serve.json"))
+        let token = try? String(contentsOfFile: Paths.config("serve-token"), encoding: .utf8)
+        guard let ep = serveEndpoint(status: status, token: token) else { return nil }
+        DiagLog.registerSecret(ep.token)
+        return ep
+    }
+
+    static func request(status: Data?, token: String?, now: Date = Date()) -> URLRequest? {
+        guard let ep = serveEndpoint(status: status, token: token, now: now) else { return nil }
+        let url = ep.baseURL.appendingPathComponent("api/agents")
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 1.2)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
         request.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
         return request
     }

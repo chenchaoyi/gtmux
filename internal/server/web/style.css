@@ -2451,6 +2451,54 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 .cmd-palette-danger { background: var(--red, #dc2626); color: #fff; border-color: transparent; }
 .cmd-confirm-desc { margin: 0; font-size: 13px; color: var(--fg2); line-height: 1.5; }
 
+.server-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.server-switcher[hidden] { display: none; }
+.server-switcher.is-remote { border-color: var(--cyan, #06b6d4); }
+.server-switch-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.server-switch-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+.server-switch-item.is-active { border-color: var(--fg2); background: var(--sel); font-weight: 600; }
+.server-switch-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--green, #22c55e); }
+.server-switch-dot.is-waiting { background: var(--red, #ef4444); }
+.server-switch-dot.is-offline { background: var(--fg3, #8e8e93); }
+.server-switch-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-switch-meta { font-size: 11.5px; color: var(--fg2); }
+.server-switch-check { color: var(--fg); font-weight: 700; }
+.settings-remotes { border-top: 1px solid var(--divider); padding-top: 12px; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.settings-remotes[hidden] { display: none; }
+.settings-remotes-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.settings-remotes-list { display: flex; flex-direction: column; gap: 6px; }
+.settings-remote-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.settings-remote-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialog-error { color: var(--red, #ef4444); font-size: 12.5px; margin: 4px 0 8px; }
+.dialog-hint { color: var(--fg2); font-size: 12.5px; margin: 0 0 8px; line-height: 1.45; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
 /* Keep mobile bottom-sheet dialogs full-width after variant width rules. */
 @media (max-width: 600px) {
   .browser-dialog.tile-actions-dialog,

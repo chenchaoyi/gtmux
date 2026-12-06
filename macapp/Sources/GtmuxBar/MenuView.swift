@@ -27,6 +27,7 @@ struct MenuView: View {
     @ObservedObject private var health = EnvironmentHealth.shared
     @ObservedObject var collapse = SectionCollapse.shared
     @ObservedObject private var visibility = MenuVisibility.shared
+    @ObservedObject var remoteServers = RemoteServersStore.shared
     /// The HQ card's report (menubar-hq-report): open or closed, remembered across
     /// openings. It also opens itself the moment the card turns red — see
     /// `hqCardShouldAutoOpen`.
@@ -84,15 +85,35 @@ struct MenuView: View {
             // panel is a visible flicker away from being a bug. Measure the thing.
             VStack(spacing: 0) {
                 header(p)
+                if remoteServers.hasRemotes {
+                    Divider()
+                    serverSwitcherBar(p)
+                }
                 Divider()
-                hqCard(p)
+                if !remoteServers.isViewingRemote {
+                    hqCard(p)
+                }
             }
             .background(GeometryReader { g in
                 Color.clear.preference(key: ChromeHeight.self, value: g.size.height)
             })
-            content(p)
+            if remoteServers.isViewingRemote {
+                remoteContent(p)
+            } else {
+                content(p)
+            }
             VStack(spacing: 0) {
                 Divider()
+                if remoteServers.isViewingRemote {
+                    HStack(spacing: 4) {
+                        Text(l10n.tr("This Mac", "本机操作"))
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(p.fg3)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
+                }
                 footer(p)
             }
             .background(GeometryReader { g in
@@ -115,6 +136,14 @@ struct MenuView: View {
             if abs(r - panel.height) >= 1 { panel.height = r }
             dbg(String(format: "menu: root=%.0f chrome=%.0f listContent=%.0f listCap=%.0f screen=%.0f",
                        h, chromeHeight, contentHeight, listMaxHeight, PanelMetrics.visibleHeight))
+        }
+        .onChange(of: visibility.visible) { _, isVisible in
+            if isVisible {
+                remoteServers.refreshList(probe: true)
+            }
+        }
+        .onAppear {
+            remoteServers.refreshList(probe: false)
         }
         .background {
             // Vibrancy blur + the DESIGN §9 tint, so it's a proper frosted panel
@@ -240,6 +269,165 @@ struct MenuView: View {
             }
         }
         .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 7)
+    }
+
+    @ViewBuilder private func serverSwitcherBar(_ p: Theme.Palette) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                serverChip(
+                    id: nil,
+                    label: remoteServers.localName.isEmpty ? l10n.tr("This Mac", "本机") : remoteServers.localName,
+                    dotColor: store.mostUrgent.color,
+                    waitingCount: store.waiting,
+                    p: p
+                )
+                ForEach(remoteServers.remotes) { remote in
+                    let dot: Color = {
+                        if remote.probed == true && remote.online != true { return p.fg3 }
+                        if (remote.waiting ?? 0) > 0 { return Theme.Status.waiting }
+                        if (remote.working ?? 0) > 0 { return Theme.Status.working }
+                        return Theme.Status.idle
+                    }()
+                    serverChip(
+                        id: remote.id,
+                        label: remote.name,
+                        dotColor: dot,
+                        waitingCount: remote.waiting ?? 0,
+                        p: p
+                    )
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+        }
+    }
+
+    @ViewBuilder private func serverChip(id: String?, label: String, dotColor: Color, waitingCount: Int, p: Theme.Palette) -> some View {
+        let active = remoteServers.selectedID == id
+        Button {
+            remoteServers.select(id)
+        } label: {
+            HStack(spacing: 5) {
+                Circle().fill(dotColor).frame(width: 6, height: 6)
+                Text(label)
+                    .font(.system(size: 11.5, weight: active ? .semibold : .regular))
+                    .foregroundStyle(active ? p.fg : p.fg2)
+                    .lineLimit(1)
+                if waitingCount > 0 {
+                    Text("\(waitingCount)")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Theme.Status.waiting)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                Capsule()
+                    .fill(active ? p.rowSelected : Color.clear)
+                    .overlay(Capsule().stroke(active ? p.fg2.opacity(0.45) : p.divider, lineWidth: 1))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func remoteContent(_ p: Theme.Palette) -> some View {
+        let filtered = remoteServers.remoteAgents.filter { a in
+            if query.isEmpty { return true }
+            let q = query.lowercased()
+            return a.primary.lowercased().contains(q)
+                || a.agent.lowercased().contains(q)
+                || a.paneID.lowercased().contains(q)
+        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(remoteServers.selectedRemote?.name ?? "")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(p.fg2)
+                    Spacer()
+                    Button {
+                        remoteServers.openInWeb(paneID: nil)
+                        onClose()
+                    } label: {
+                        Text(l10n.tr("Open in Web", "在浏览器打开"))
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(Theme.Status.working)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+
+                if remoteServers.remoteLoading && remoteServers.remoteAgents.isEmpty {
+                    Text(l10n.tr("Loading remote sessions…", "正在加载远端会话…"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(p.fg3)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 16)
+                } else if let err = remoteServers.remoteError, remoteServers.remoteAgents.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(l10n.tr("Server unreachable (\(err))", "无法连接到该服务器（\(err)）"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(p.fg2)
+                        Button(l10n.tr("Retry", "重试")) {
+                            remoteServers.refreshSelectedRemoteAgents()
+                        }
+                        .font(.system(size: 11.5, weight: .medium))
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 14)
+                } else if filtered.isEmpty {
+                    Text(l10n.tr("No active agent sessions on this server.", "该服务器当前没有活跃的 agent 会话。"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(p.fg3)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 16)
+                } else {
+                    ForEach(filtered, id: \.paneID) { agent in
+                        HStack(spacing: 8) {
+                            Circle().fill(agent.state.color).frame(width: 7, height: 7)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(agent.primary)
+                                    .font(.system(size: 12.5, weight: .medium))
+                                    .foregroundStyle(p.fg)
+                                    .lineLimit(1)
+                                Text("\(agent.agent) · \(agent.paneID)")
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(p.fg3)
+                                    .lineLimit(1)
+                            }
+                            Spacer()
+                            Button {
+                                remoteServers.copyAttachCommand(paneID: agent.paneID)
+                            } label: {
+                                Image(systemName: "terminal")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(p.fg2)
+                                    .frame(width: 24, height: 22)
+                            }
+                            .buttonStyle(.plain)
+                            .help(l10n.tr("Copy gtmux attach command", "复制 gtmux attach 终端命令"))
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            remoteServers.openInWeb(paneID: agent.paneID)
+                            onClose()
+                        }
+                    }
+                }
+            }
+            .padding(.bottom, 8)
+            .background(GeometryReader { g in
+                Color.clear.preference(key: ListContentHeight.self, value: g.size.height)
+            })
+        }
+        .frame(height: min(max(contentHeight, 96), listMaxHeight))
+        .onPreferenceChange(ListContentHeight.self) { h in
+            let r = h.rounded()
+            if abs(r - contentHeight) >= 1 { contentHeight = r }
+        }
     }
 
     var summaryText: String {

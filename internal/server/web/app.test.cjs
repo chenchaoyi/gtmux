@@ -135,6 +135,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       written: () => globalThis.__written,
       setupPin, agePin: () => { pinFetchedAt = 0; }, renderReply, approvalCard, pollOptions,
       setOpts: o => { lastOpts = o; },
+      fetchRemotes, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
       setPaneShown: () => { document.getElementById('pane').hidden = false; document.getElementById('chat').hidden = true; }};
     globalThis.__written = [];
     writePane = function (t) { globalThis.__written.push(t); };
@@ -2481,6 +2482,52 @@ test('PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabiliz
 
   assert.match(css, /\.tk-grid\[data-group="characters"\]\s*\{[^}]*repeat\(6,/, 'characters grid must use denser 6-column layout');
   assert.match(css, /\.tk-aliases\s*\{[^}]*grid-column\s*:\s*1\s*\/\s*-1/, '.tk-aliases must span full grid width without clipping');
+});
+
+test('SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>', async () => {
+  const h = harness({}, 'en-US');
+  h.api.setToken('owner-tok');
+  let remotesReply = {local: {name: 'MyMac', host: 'MyMac'}, remotes: []};
+  const seenUrls = [];
+  h.context.fetch = async url => {
+    seenUrls.push(String(url));
+    if (String(url).includes('/api/remotes')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => remotesReply};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => []};
+  };
+
+  // 1. Zero remotes -> switcher pills remain hidden on both Focus and Workbench bars.
+  await h.api.fetchRemotes(false);
+  assert.equal(h.node('server-switcher').hidden, true);
+  assert.equal(h.node('wb-server-switcher').hidden, true);
+
+  // 2. With 1 remote `bwh`, switcher pills appear and switching routes /api/agents via /api/remote/bwh/api/agents.
+  remotesReply = {
+    local: {name: 'MyMac', host: 'MyMac'},
+    remotes: [{id: 'bwh', name: 'bwh', url: 'https://tunnel.example/p1'}],
+  };
+  await h.api.fetchRemotes(false);
+  assert.equal(h.node('server-switcher').hidden, false);
+  assert.equal(h.node('wb-server-switcher').hidden, false);
+  assert.match(h.node('server-switcher').textContent, /MyMac/);
+
+  h.api.switchServer('bwh');
+  assert.equal(h.api.activeRemoteID(), 'bwh');
+  assert.match(h.node('server-switcher').textContent, /bwh/);
+
+  seenUrls.length = 0;
+  await h.api.api('/api/agents');
+  await h.api.api('/api/remotes');
+  assert.ok(seenUrls[0].endsWith('/api/remote/bwh/api/agents'), 'expected proxied agents URL, got ' + seenUrls[0]);
+  assert.ok(seenUrls[1].endsWith('/api/remotes') && !seenUrls[1].includes('/api/remote/bwh'), 'local /api/remotes must never proxy through remote');
+
+  // 3. Switching back to local restores direct /api/agents calls.
+  h.api.switchServer('');
+  assert.equal(h.api.activeRemoteID(), '');
+  seenUrls.length = 0;
+  await h.api.api('/api/agents');
+  assert.ok(seenUrls[0].endsWith('/api/agents') && !seenUrls[0].includes('/api/remote/'), 'expected local agents URL, got ' + seenUrls[0]);
 });
 
 test('WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all', async () => {

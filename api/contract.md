@@ -406,6 +406,16 @@ though it never did.
 Owner only. A share link invites someone to watch a pane; the ledger says everything this
 machine was told to do, which is a different thing to hand out.
 
+### `GET / POST / PATCH / DELETE /api/remotes` & `/api/remote/<id>/api/*` — paired remote servers & proxy (OWNER)
+
+Manages owner-paired remote servers persisted in `~/.config/gtmux/remotes.json` (`0600`) and transparently proxies `/api/*` requests (including SSE `/api/events`) to a saved remote identified strictly by `<id>`. Share guests always receive `403 Forbidden`; bearer tokens are never returned in any response.
+
+- `GET /api/remotes[?probe=1]` → `200 {"local":{"name":"MyMac","host":"MyMac"},"remotes":[{"id":"bwh","name":"bwh","url":"https://…","probed":true,"online":true,"waiting":1,"working":0,"idle":1,"total":2}]}`
+- `POST /api/remotes` `{target, code?, token?, name?}` → redeems a pair link/code, verifies owner scope (`all:true`), saves to `remotes.json`, and returns `200 {"remote":{id,name,url,alts}}`
+- `PATCH /api/remotes` `{id, name}` → renames a saved remote
+- `DELETE /api/remotes?id=<id>` → removes a saved remote
+- `/api/remote/<id>/api/*` → strips `/api/remote/<id>`, injects `Authorization: Bearer <remote.Token>`, blocks unknown `<id>` (`404`), non-API paths (`404`), and recursive `/api/remote/` or `/api/remotes` paths (`400`).
+
 ### `POST /api/upload` — attach a file (WRITE)
 
 `multipart/form-data` with a `file` part (≤ 30 MB). Saves it on the Mac under
