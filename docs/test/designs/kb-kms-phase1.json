@@ -77,7 +77,18 @@
         "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx",
         "mobileapp/src/screens/iPadShellPolish.test.tsx"
       ]
+    },
+    {
+      "id": "KBP1-007",
+      "layer": "L1",
+      "description": "HQResourceStore keeps sensitive entries masked on default loadEntryDetail and passes --reveal only when reveal=true is explicitly requested",
+      "setup": "Create HQResourceStore with a fake reader recording CLI args for sensitive entry accounts/ssh.",
+      "action": "Call store.loadEntryDetail(summary) and then store.loadEntryDetail(summary, reveal: true).",
+      "expected": "Default loadEntryDetail omits --reveal and keeps plaintext nil; explicit reveal=true passes --reveal once and populates plaintext body.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
     }
   ],
-  "seal": "0c53bcd64f0b618f538f28c9aee659fd7d06ec809487bfe062273cefb7bc8dc0"
+  "seal": "a9bddf8afd18f646a1401ae6654d4dbf2918ddbe2be8bbcce21a835bdc616862"
 }
