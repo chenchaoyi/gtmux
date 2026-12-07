@@ -1,0 +1,25 @@
+{
+  "id": "knowledge-guide-plain-copy",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Knowledge Base plain copy review",
+    "date": "2026-12-07",
+    "decision": "Approve rewriting abstract Knowledge Base scope/guide copy across macOS and Mobile to name concrete destination files (LOCAL.md, global agent rules, repo AGENTS.md, GitHub Issue draft) in plain bilingual phrasing",
+    "notes": "Replaces vague prose ('\u4ece\u7ecf\u9a8c\u5230\u6307\u4ee4', '\u52a0\u5165\u76f8\u5e94\u7684\u56fa\u5b9a\u6307\u4ee4', '\u901a\u8fc7\u672c\u673a Agent \u7684\u6307\u4ee4\u6587\u4ef6\u63d0\u4f9b', '\u5171\u540c\u7684\u73af\u5883\u4e8b\u5b9e\u4e0e\u64cd\u4f5c\u6ce8\u610f\u4e8b\u9879') with concrete, scannable explanations naming where each rule is written and when agents read it."
+  },
+  "cases": [
+    {
+      "id": "KGC-001",
+      "layer": "L1",
+      "description": "macOS and Mobile Knowledge Base scope explanations name concrete rule destinations (LOCAL.md, global agent files, repo AGENTS.md, GitHub Issue draft) without vague bureaucracy",
+      "setup": "Inspect KnowledgeAudience.explanation in macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift and knowledgeUsage in mobileapp/src/screens/knowledgePresentation.test.ts.",
+      "action": "Evaluate usage explanations for hq, machine, repo, everyone, and default HQ lookup in EN and ZH.",
+      "expected": "Explanations concretely name LOCAL.md, global agent instruction files (~/.claude/CLAUDE.md / ~/.codex/AGENTS.md), repo AGENTS.md, and GitHub Issue draft while preserving truthfulness boundaries (no auto-commit, running sessions may need reload, product feedback does not confirm a release).",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift",
+        "mobileapp/src/screens/knowledgePresentation.test.ts"
+      ]
+    }
+  ],
+  "seal": "0b37115e57ac854dff529129e28671c98572fe26e8bfa371c18cc659cc0b144a"
+}
