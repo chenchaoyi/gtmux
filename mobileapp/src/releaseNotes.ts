@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.247',
+    en: [
+      '- Knowledge Base KMS across Web, macOS & Mobile: calm monochrome standalone Web workspace, full-text body search, wikilink backlinks, masked vault reveal, quick capture, candidate dismiss, 1-step promote & local-agent sync, plus safe in-place CAS Markdown editing (with bilingual primary/alternate editing, 409 conflict draft preservation, vault-locked custody protection, and revision history).',
+      '- Chat slash-command execution receipts: lightweight inline command receipts on Mobile and Web with clean footer-stripped output extraction, persisted command turns, accurate Claude prompt-expanding command/skill turns with stdout+stderr support, and interactive TUI receipts offering both idempotent Live view and Terminal access.',
+      '- HQ wake, rotation & event consumption reliability: exhausted `.legacy-uncertain` wakes no longer suppress `unread` or spin busy turns, cross-agent HQ rotation (`--rotate --agent`) matches the target agent for startup briefings, and symlinked HQ home subdirectories refresh pull freshness cleanly.',
+    ],
+    zh: [
+      '- 全端知识库 KMS 升级（Web / macOS / 移动端）：新增克制清晰的 Web 独立知识库工作台，全端支持正文全文搜索、双链反链、隐私保险库按需解密、随手记录、忽略候选、一步设为生效规则与同步本机 Agent，以及基于乐观锁（CAS）的原地 Markdown 编辑（含双语主副文切换编辑、409 冲突草稿保留、密钥缺失锁定保护与修订历史）。',
+      '- 对话页斜杠命令执行回执：移动端与 Web 在对话流展示轻量命令回执与裁剪状态栏后的精简输出，支持持久化命令记录、Claude 扩展型命令/技能正文与工具步骤完整渲染及 stdout+stderr 合并，交互式 TUI 命令同时提供幂等「实时画面」与「查看终端」入口。',
+      '- HQ 唤醒、跨 Agent 轮转与事件消费加固：已耗尽的 `.legacy-uncertain` 不再屏蔽 `unread` 兜底网或导致忙碌轮次空转，跨 Agent 轮转（`--rotate --agent`）正确校验目标 Agent 启动简报，软链 HQ 目录树内的事件拉取正确刷新活跃时间戳。',
+    ],
+  },
+  {
     version: '1.0.246',
     en: [
       '- Reliable slash-command staging and unified `/` button: tapping prompt-bearing slash commands (such as `/rename`, `/compact`, `/plan`, `/review`, custom commands, and Antigravity commands) now stages a removable command chip above the composer so your typed arguments or attachments submit together on Send; Web desktop and touch also place `/` consistently beside `+` in the input row.',
