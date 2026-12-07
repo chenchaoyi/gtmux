@@ -36725,7 +36725,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
-      "sha256": "5667025531369f11b2c1325b5324a795f440e8133d28961f41f185b4145c4a8d",
+      "sha256": "8232a8562782152296a26452c5e529e8246d296a33c46623beae2cfbb0331148",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -36760,7 +36760,7 @@
           "name": "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007"
         },
         {
           "id": "MAP-c8e16782f03b",
@@ -36769,16 +36769,16 @@
           "name": "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007"
         },
         {
           "id": "MAP-0b674bdf7094",
-          "line": 202,
+          "line": 218,
           "kind": "reviewed-selector",
           "name": "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBS-006,KBV-005,HMQ-005"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007"
         }
       ]
     },

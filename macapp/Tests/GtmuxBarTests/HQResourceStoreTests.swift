@@ -174,6 +174,9 @@ final class ResourceReadFake: @unchecked Sendable {
                 lock.lock()
                 recorded.append(args)
                 lock.unlock()
+                if args == ["knowledge", "show", "accounts/ssh", "--json"] {
+                    return Data(#"{"id":"accounts/ssh","topic":"accounts","title":"SSH","at":2,"sensitive":true,"revision":"rev-sec"}"#.utf8)
+                }
                 if args == ["knowledge", "show", "accounts/ssh", "--json", "--reveal"] {
                     return Data(#"{"id":"accounts/ssh","topic":"accounts","title":"SSH","body":"ssh deploy@host","at":2,"sensitive":true,"revision":"rev-sec"}"#.utf8)
                 }
@@ -187,6 +190,19 @@ final class ResourceReadFake: @unchecked Sendable {
         store.loadEntryDetail(summary)
         for _ in 0..<200 {
             if !store.loadingEntryIDs.contains(summary.id) && store.entryDetails[summary.id] != nil {
+                break
+            }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertNil(store.resolvedEntry(summary).body)
+        lock.lock()
+        let beforeReveal = recorded.filter { $0 == ["knowledge", "show", "accounts/ssh", "--json", "--reveal"] }.count
+        lock.unlock()
+        XCTAssertEqual(beforeReveal, 0)
+
+        store.loadEntryDetail(summary, reveal: true)
+        for _ in 0..<200 {
+            if !store.loadingEntryIDs.contains(summary.id) && store.resolvedEntry(summary).body == "ssh deploy@host" {
                 break
             }
             try await Task.sleep(nanoseconds: 5_000_000)

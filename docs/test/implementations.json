@@ -5548,7 +5548,8 @@
     "cases": [
       "KBS-006",
       "KBV-005",
-      "HMQ-005"
+      "HMQ-005",
+      "KBP1-007"
     ],
     "selectors": [
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
