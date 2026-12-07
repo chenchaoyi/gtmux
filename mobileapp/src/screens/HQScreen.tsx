@@ -1215,9 +1215,13 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         pal={pal}
         zh={zh}
         onClose={() => {setKnowledgeOpen(false); if (openResource?.page === 'knowledge') onResourceExit?.('overview');}}
+        onRefreshIndex={demo ? undefined : () => {
+          setDoorsFailed(p => ({...p, knowledge: false}));
+          client.hqKnowledge().then(setKnowledge).catch(() => setDoorsFailed(p => ({...p, knowledge: true})));
+        }}
         openAt={knowledgeOpenAt}
         readScope={client}
-        loadEntry={(id, signal) => client.hqKnowledgeEntry(id, signal)}
+        loadEntry={(id, signal, opts) => client.hqKnowledgeEntry(id, signal, opts)}
         searchEntries={demo ? undefined : (q, signal) => client.hqKnowledgeSearch(q, signal)}
         onAskHQ={demo ? undefined : text => {
           setKnowledgeOpen(false);

@@ -2485,6 +2485,7 @@ MAP-2d51451e35cf,L2,reviewed implementation,internal/knowledge/dreamrun_test.go,
 MAP-740e472a4247,L2,reviewed implementation,internal/knowledge/dreamrun_test.go,285,reviewed-selector,TestDreamExplicitDeferRetainsFailedAttempts,False,"KBDREAM-JOURNAL,KBDREAM-GUARDS,KBDREAM-BUDGET"
 MAP-9eeedf9690cc,L2,reviewed implementation,internal/knowledge/dreamrun_test.go,316,reviewed-selector,TestDreamRejectsInventedEvidenceAndJournalIdentity,False,"KBDREAM-JOURNAL,KBDREAM-GUARDS,KBDREAM-BUDGET"
 LEG-9bbf8a519df6,G,Go core / CLI / server,internal/knowledge/golden_test.go,105,Test,TestKnowledgeGolden,False,legacy-not-retrospectively-reviewed
+MAP-2d8d717c9b60,L1,go:internal,internal/knowledge/kms_phase1_test.go,11,reviewed-selector,TestKBP1001UniqueBareSlugBacklinksAndNonSensitiveSnippets,False,KBP1-001
 LEG-7ce264f75bde,G,Go core / CLI / server,internal/knowledge/knowledge_test.go,15,Test,TestKnowledgeMutationJoinsAllThreeStores,False,legacy-not-retrospectively-reviewed
 LEG-7cf3c18c3e40,L1,Go core / CLI / server,internal/knowledge/knowledge_test.go,42,Test,TestKnowledgeMutationAuditedWhenRenderFails,False,legacy-not-retrospectively-reviewed
 LEG-26b2d8f35e8e,L1,Go core / CLI / server,internal/knowledge/knowledge_test.go,72,Test,TestKnowledgeLedgerRoundTrip,False,legacy-not-retrospectively-reviewed
@@ -2624,10 +2625,12 @@ MAP-653639d05776,L2,reviewed implementation,internal/knowledge/source_lineage_te
 MAP-01de870ed64f,L2,reviewed implementation,internal/knowledge/source_lineage_test.go,348,reviewed-selector,TestSourceLineageNewCapture,False,"KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
 MAP-e5314cedb7a1,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,78,reviewed-selector,TestPublicSyncSerializesSnapshotAndPublication,False,"AGY-007,KBSYNC-SERIALIZATION"
 MAP-59a004277dc8,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,218,reviewed-selector,TestPublicSyncReleasesLockOnErrorAndRefusal,False,"AGY-007,KBSYNC-SERIALIZATION"
-MAP-e7a25aaee18c,L2,reviewed implementation,internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
-MAP-a5ff1afcf8f7,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""task"":""t-9""",False,"KBL-GOLDEN,KBS-003,KBU-001"
-MAP-9b246423c4b0,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""desc"":""where the eval sets live""",False,"KBL-GOLDEN,KBS-003,KBU-001"
-MAP-b541bb3d213d,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""candidate_items""",False,"KBL-GOLDEN,KBS-003,KBU-001"
+MAP-e7a25aaee18c,L2,reviewed implementation,internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden,1,reviewed-selector,"""task"":""t-9""",False,"KBL-GOLDEN,KBP1-001"
+MAP-2c1fea8943af,L1,reviewed implementation,internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden,1,reviewed-selector,"""snippet""",False,"KBL-GOLDEN,KBP1-001"
+MAP-a5ff1afcf8f7,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""task"":""t-9""",False,"KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
+MAP-9b246423c4b0,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""desc"":""where the eval sets live""",False,"KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
+MAP-b541bb3d213d,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""candidate_items""",False,"KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
+MAP-269495a93180,L1,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""snippet""",False,"KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
 MAP-15ee1ca5c9f4,L2,reviewed implementation,internal/knowledge/testdata/golden/cli/list.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
 MAP-9d783e31fb73,L2,reviewed implementation,internal/knowledge/testdata/golden/cli/show.txt.golden,8,reviewed-selector,task t-9,False,KBL-GOLDEN
 MAP-dca3e881bb09,L2,reviewed implementation,internal/knowledge/testdata/golden/render/workflows.md.golden,9,reviewed-selector,task t-9,False,KBL-GOLDEN
@@ -3350,6 +3353,8 @@ MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37
 MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-bfbaf0b53d5f,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,10,reviewed-selector,TestKBP1002KnowledgeEntryRevealParamAndScopeRanking,False,"KBP1-002,KBP1-003"
+MAP-d01cbc08d9c0,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,113,reviewed-selector,TestKBP1003KnowledgeHealthIsOwnerOnlyAndReportsSummary,False,"KBP1-002,KBP1-003"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -3686,9 +3691,10 @@ MAP-92676feada09,L2,reviewed implementation,internal/server/web/design-recovery.
 LEG-a24ee8487c6a,G,Browser,internal/server/web/documents.test.cjs,7,test,browser document references and validation are generated from the App contract,False,legacy-not-retrospectively-reviewed
 MAP-404c6c242668,L1,Browser,internal/server/web/documents.test.cjs,21,reviewed-selector,browser document model formats localized storage_full server guidance,False,"CPH-002,ACD-005"
 MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.test.cjs,8,reviewed-selector,"CRX-005 adjacent equal process presentations retain count, order and distinct arguments",False,CRX-005
-MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,WFP-001
-MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,WFP-001
-MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,WFP-001
+MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,"WFP-001,KBP1-004"
+MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,"WFP-001,KBP1-004"
+MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,"WFP-001,KBP1-004"
+MAP-b0b45ac0dc2b,L1,go:testdata,internal/server/web/hq-hub.test.cjs,232,reviewed-selector,"KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",False,"WFP-001,KBP1-004"
 MAP-cba5c7f3a642,L1,go:testdata,internal/server/web/hq-machine.test.cjs,43,reviewed-selector,"MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",False,"MDX-005,MDX-006"
 MAP-cc689c673152,L1,go:testdata,internal/server/web/hq-machine.test.cjs,144,reviewed-selector,MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js,False,"MDX-005,MDX-006"
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,"HITL-007,HCS-005,CHO-002"
@@ -4376,6 +4382,10 @@ LEG-06a08e20f7a1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledge
 LEG-5f8ace08940d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,185,XCTest,testFallsBackToTheSourceWithATag,False,legacy-not-retrospectively-reviewed
 MAP-e8bd09658f70,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,50,reviewed-selector,testLandingCarriesTheViewedRevision,False,"KBCARRIER-REVISION,DCC-004,KGC-001"
 MAP-c1262b023ecc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,159,reviewed-selector,testKGC001ScopeExplanationsNameConcreteDestinations,False,"KBCARRIER-REVISION,DCC-004,KGC-001"
+MAP-ec48efff073e,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift,9,reviewed-selector,testKBP1005MarkdownInlineParsesLinksItalicsAndWikilinks,False,KBP1-005
+MAP-56f4be5df649,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift,18,reviewed-selector,testKBP1005FilterViewsSortAndWikilinkResolution,False,KBP1-005
+MAP-5968138cee9b,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift,33,reviewed-selector,testKBP1005SensitiveEntryStaysMaskedUntilExplicitReveal,False,KBP1-005
+MAP-ef9a39859475,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift,57,reviewed-selector,testKBP1005ConversationGroupsConsecutiveSignalTurns,False,KBP1-005
 MAP-0788cca89728,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,10,reviewed-selector,testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-cb7bdc6acf31,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,67,reviewed-selector,testHMQ002LoadAndBatteryCardTypographyAndFillBounds,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-792eb96bb888,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,123,reviewed-selector,testHMQ003TablePartitioningTotalsAndSorting,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
@@ -5876,6 +5886,8 @@ MAP-f38035a7c2fe,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWor
 MAP-f119dbaabb64,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,162,reviewed-selector,late HQ overview and matter responses,False,"CT-DRAFT,CT-HQ,MSD-010"
 MAP-acb5ed213eb0,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,209,reviewed-selector,a prepared HQ question stays scoped,False,"CT-DRAFT,CT-HQ,MSD-010"
 MAP-f74e6b218e01,L2,reviewed implementation,mobileapp/src/screens/HistoryEchoHandoff.test.tsx,41,reviewed-selector,CRR-001,False,"CAR-003,CRR-001"
+MAP-9aa90ce489ab,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx,31,reviewed-selector,"KBP1-006 Mobile KnowledgeSheet supports Active Rules, Inbox, Vault reveal=0 to reveal=1, backlinks, tags, Entry info, and 680pt iPad split",False,KBP1-006
+MAP-3796a734418c,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx,189,reviewed-selector,KBP1-006 GtmuxClient forwards reveal=0 and reveal=1 query parameters on hqKnowledgeEntry,False,KBP1-006
 MAP-fe09993bb816,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,52,reviewed-selector,reading hierarchy keeps original guidance first in ${layout} ${theme},False,"KRD-002,KRD-003,KRD-005"
 MAP-d496770965aa,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,66,reviewed-selector,another entry resets disclosures and resolves its actual language before reading,False,"KRD-002,KRD-003,KRD-005"
 MAP-703b51bdb072,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,76,reviewed-selector,feedback opens only its existing draft while secondary landing retains the viewed revision,False,"KRD-002,KRD-003,KRD-005"
@@ -6262,9 +6274,9 @@ LEG-9f6564d03db3,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,15
 LEG-d9f5afff191f,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,174,it,"is the sessions mid-turn, and only those",False,legacy-not-retrospectively-reviewed
 LEG-36d30dc198fa,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,179,it,puts the one that started most recently first,False,legacy-not-retrospectively-reviewed
 LEG-ab265e78dca2,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,184,it,"says nothing when nothing is running, rather than inventing a row",False,legacy-not-retrospectively-reviewed
-MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,37,reviewed-selector,IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection,False,"IPD-001,IPD-002,IPD-003"
-MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003"
-MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,151,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003"
+MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,37,reviewed-selector,IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection,False,"IPD-001,IPD-002,IPD-003,KBP1-006"
+MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003,KBP1-006"
+MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,152,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003,KBP1-006"
 LEG-3a8b9b641364,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,15,test,retire uses the same plain action name in the button and confirmation,False,legacy-not-retrospectively-reviewed
 LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,40,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
 LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,44,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed

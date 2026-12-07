@@ -35,6 +35,51 @@ struct HQConversationRow: Identifiable {
     }
 }
 
+enum HQConversationRowGroup: Identifiable {
+    case single(HQConversationRow, Date?)
+    case signalGroup(id: String, turns: [HQChatTurn], date: Date?)
+
+    var id: String {
+        switch self {
+        case .single(let row, _): return row.id
+        case .signalGroup(let id, _, _): return id
+        }
+    }
+
+    /// Collapses consecutive background wake turns (`turn.signal == true`) into one calm
+    /// grouped disclosure instead of repeating identical single-turn disclosures down the stream.
+    static func group(_ rows: [HQConversationRow], separators: [Date?]) -> [HQConversationRowGroup] {
+        var out: [HQConversationRowGroup] = []
+        var signalTurns: [HQChatTurn] = []
+        var groupID: String?
+        var groupDate: Date?
+
+        func flushSignals() {
+            guard !signalTurns.isEmpty, let id = groupID else { return }
+            out.append(.signalGroup(id: "signal-group-" + id, turns: signalTurns, date: groupDate))
+            signalTurns = []
+            groupID = nil
+            groupDate = nil
+        }
+
+        for (index, row) in rows.enumerated() {
+            let sep = index < separators.count ? separators[index] : nil
+            if row.message == nil, let turn = row.turn, turn.signal == true {
+                if groupID == nil {
+                    groupID = row.id
+                    groupDate = sep
+                }
+                signalTurns.append(turn)
+            } else {
+                flushSignals()
+                out.append(.single(row, sep))
+            }
+        }
+        flushSignals()
+        return out
+    }
+}
+
 private struct HQTailPreference: PreferenceKey {
     static var defaultValue: CGFloat = .greatestFiniteMagnitude
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
@@ -56,6 +101,7 @@ struct HQWorkspaceConversationView: View {
     var body: some View {
         let rows = HQConversationRow.rows(store.detail)
         let separators = HQChatTimeline.separators(rows.map { $0.at })
+        let groups = HQConversationRowGroup.group(rows, separators: separators)
         GeometryReader { bounds in
             ScrollViewReader { proxy in
                 ZStack(alignment: .bottom) {
@@ -76,15 +122,21 @@ struct HQWorkspaceConversationView: View {
                                         .frame(maxWidth: .infinity)
                                 }
                             }
-                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            ForEach(groups) { group in
                                 VStack(alignment: .leading, spacing: 20) {
-                                    if let date = separators[index] { HQChatTimeSeparator(date: date, l10n: l10n) }
-                                    if let message = row.message {
-                                        messageRow(message)
-                                    } else if let turn = row.turn {
-                                        HQTranscriptExchange(l10n: l10n, turn: turn)
+                                    switch group {
+                                    case .single(let row, let date):
+                                        if let date { HQChatTimeSeparator(date: date, l10n: l10n) }
+                                        if let message = row.message {
+                                            messageRow(message)
+                                        } else if let turn = row.turn {
+                                            HQTranscriptExchange(l10n: l10n, turn: turn)
+                                        }
+                                    case .signalGroup(_, let turns, let date):
+                                        if let date { HQChatTimeSeparator(date: date, l10n: l10n) }
+                                        HQBackgroundCheckGroup(l10n: l10n, turns: turns)
                                     }
-                                }.id(row.id)
+                                }.id(group.id)
                             }
                             ForEach(Array(Set(store.detail?.warnings ?? [])).sorted(), id: \.self) { code in
                                 Text(hqWorkspaceWarning(code, l10n)).font(HQTypography.caption).foregroundStyle(
@@ -251,6 +303,30 @@ struct HQWorkspaceConversationView: View {
     }
 }
 
+struct HQBackgroundCheckGroup: View {
+    let l10n: L10n
+    let turns: [HQChatTurn]
+    var body: some View {
+        let title = turns.count == 1
+            ? l10n.tr("Background check", "后台自动巡检")
+            : l10n.tr("Background checks · \(turns.count)", "后台自动巡检 · \(turns.count) 次")
+        DisclosureGroup(title) {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(Array(turns.enumerated()), id: \.offset) { idx, turn in
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let t = turn.time, !t.isEmpty {
+                            Text(t).font(HQTypography.caption).foregroundStyle(.tertiary)
+                        }
+                        Text(turn.prompt).font(HQTypography.code).textSelection(.enabled)
+                        HQChatResponse(l10n: l10n, turn: turn, speakerLabel: "HQ")
+                    }
+                    if idx + 1 < turns.count { Divider() }
+                }
+            }.padding(.top, 8)
+        }.font(HQTypography.caption).foregroundStyle(.secondary)
+    }
+}
+
 struct HQTranscriptExchange: View {
     let l10n: L10n
     let turn: HQChatTurn
@@ -262,12 +338,12 @@ struct HQTranscriptExchange: View {
                 .font(HQTypography.caption).foregroundStyle(.secondary).help(sessionBreak.kind)
         }
         if turn.signal == true {
-            DisclosureGroup(l10n.tr("Supervision signal and processing", "观察信号与处理过程")) {
+            DisclosureGroup(l10n.tr("Background check", "后台自动巡检")) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(turn.prompt).font(HQTypography.code).textSelection(.enabled)
                     HQChatResponse(l10n: l10n, turn: turn, speakerLabel: speakerLabel, icon: icon)
                 }.padding(.top, 8)
-            }.font(HQTypography.body).foregroundStyle(.secondary)
+            }.font(HQTypography.caption).foregroundStyle(.secondary)
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 if !turn.prompt.isEmpty {

@@ -138,7 +138,8 @@ export interface KnowledgeSheetProps {
   pal: Palette;
   zh: boolean;
   onClose: () => void;
-  loadEntry: (id: string, signal?: AbortSignal) => Promise<KnowledgeEntry | null>;
+  onRefreshIndex?: () => void;
+  loadEntry: (id: string, signal?: AbortSignal, opts?: {reveal?: boolean}) => Promise<KnowledgeEntry | null>;
   /** Optional server-side full-text body search backing GET /api/hq/knowledge?q=... */
   searchEntries?: (q: string, signal?: AbortSignal) => Promise<KnowledgeEntry[]>;
   /** Route a revision or candidate write-up prompt back into the HQ composer. */
@@ -152,14 +153,14 @@ export interface KnowledgeSheetProps {
   layout?: SizeClass;
 }
 
-/** Two-column KnowledgeSheet needs at least 780pt of sheet width so the reading column stays comfortable. */
+/** Two-column KnowledgeSheet fits at >= 680pt so iPad portrait pageSheets stay split comfortably. */
 export function knowledgeSplitFits(layout: SizeClass, sheetWidth: number): boolean {
-  return layout === 'regular' && (sheetWidth === 0 || sheetWidth >= 780);
+  return layout === 'regular' && (sheetWidth === 0 || sheetWidth >= 680);
 }
 
-export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadEntry, searchEntries, onAskHQ, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
-  // The regular shell (D11): when the presented sheet itself is wide enough (>=780pt),
-  // keep the list on the left and the open entry on the right; a narrower pageSheet
+export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRefreshIndex, loadEntry, searchEntries, onAskHQ, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
+  // The regular shell (D11): when the presented sheet itself is wide enough (>=680pt),
+  // keep the list on the left and the open entry on the right; a narrower sheet
   // falls back to single-column navigation so the reading pane is never cramped.
   const regular = layout === 'regular';
   const [sheetWidth, setSheetWidth] = React.useState(0);
@@ -193,6 +194,12 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
   const [done, setDone] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const submitting = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(null), 3500);
+    return () => clearTimeout(timer);
+  }, [done]);
 
   // The act bar is the one thing here you type into, and it sits at the bottom. A
   // KeyboardAvoidingView is the usual answer and it is WRONG inside a pageSheet: it
@@ -319,12 +326,18 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
     setDone(null);
   }, [visible, readScope, clearEntry]);
 
+  const entriesById = React.useMemo(() => new Map(view.entries.map(e => [e.id, e])), [view.entries]);
   const openEntry = React.useCallback(
     async (id: string) => {
       setPane(prev => ({kind: 'entry', id, from: prev.kind === 'entry' ? prev.from : prev.kind === 'topic' ? {kind: 'topic', name: prev.name} : {kind: 'index'}}));
-      readEntry(id);
+      const meta = entriesById.get(id);
+      if (meta && (meta.sensitive || meta.encrypted)) {
+        readEntry(id, false, false);
+      } else {
+        readEntry(id);
+      }
     },
-    [readEntry],
+    [readEntry, entriesById],
   );
 
   React.useEffect(() => {
@@ -391,18 +404,22 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
   });
   const reader = <KnowledgeEntryReader entry={entry} loading={loading} error={entryError} pal={pal} zh={zh} scope={readScope}
     actionPending={!!activePending} ageOf={ageOf} onRetry={() => {if (pane.kind === 'entry') readEntry(pane.id, true);}}
+    onReveal={id => readEntry(id, true, true)}
+    onOpenEntry={id => {void openEntry(id);}}
     onAskHQ={onAskHQ}
     onAct={(kind, id, revision) => {setPending({kind, id, revision, scope: readScope}); setDraft(''); setError(null);}} />;
 
   const headerPane = split ? listPane : pane;
   const showBack = split ? listPane.kind === 'topic' : pane.kind !== 'index';
   const listColWidth = sheetWidth > 0 ? Math.min(300, Math.round(sheetWidth * 0.36)) : 300;
-  const hasSensitive = React.useMemo(() => view.entries.some(e => !!e.sensitive), [view.entries]);
+  const hasSensitive = React.useMemo(() => view.entries.some(e => !!e.sensitive || !!e.encrypted), [view.entries]);
+  const hasInbox = view.promotions.length > 0;
   const filterChips: Array<{key: KnowledgeFilter; label: string}> = [
     {key: 'all', label: t('All', '全部')},
-    {key: 'rules', label: t('Standing rules', '固定规则')},
-    {key: 'hits', label: t('High hits', '高频命中')},
-    ...(hasSensitive || facet === 'sensitive' ? [{key: 'sensitive' as const, label: t('Sensitive', '敏感')}] : []),
+    ...(hasInbox || facet === 'inbox' ? [{key: 'inbox' as const, label: zh ? `待处理 (${view.promotions.length})` : `Inbox (${view.promotions.length})`}] : []),
+    {key: 'rules', label: t('Active rules', '生效规则')},
+    {key: 'hits', label: t('Most used', '高频命中')},
+    ...(hasSensitive || facet === 'sensitive' ? [{key: 'sensitive' as const, label: t('Vault', '隐私保险库')}] : []),
   ];
   const findBar = !indexLoading && !indexError && (
     <View testID="knowledge-find-bar" style={[styles.findWrap, {backgroundColor: pal.bg, borderBottomColor: pal.divider}]}>
@@ -448,12 +465,12 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: active ? BRAND : pal.surface,
-                    borderColor: active ? BRAND : pal.divider,
+                    backgroundColor: active ? pal.fg : pal.surface,
+                    borderColor: active ? pal.fg : pal.divider,
                   },
                 ]}
               >
-                <Text style={[styles.chipText, {color: active ? '#0D0D0F' : pal.fg2}]}>{chip.label}</Text>
+                <Text style={[styles.chipText, {color: active ? pal.bg : pal.fg2}]}>{chip.label}</Text>
               </TouchableOpacity>
             );
           })}
@@ -501,12 +518,20 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, loadE
         {done ? (
           <View style={[styles.toast, {backgroundColor: pal.surface, borderBottomColor: pal.divider}]}>
             <Text style={[styles.toastText, {color: StatusColor.idle}]}>✓ {done}</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('Dismiss notice', '关闭提示')} onPress={() => setDone(null)} hitSlop={hit}>
+              <Text style={{color: pal.fg3, fontSize: 13}}>✕</Text>
+            </TouchableOpacity>
           </View>
         ) : null}
 
         {indexLoading || indexError ? <View testID="knowledge-load-state" style={styles.loadState}>
           {indexLoading && <LoadingMark color={pal.fg2} />}
           <Text accessibilityRole={indexError ? 'alert' : undefined} style={{color: pal.fg2}}>{indexLoading ? t('Loading knowledge base…', '正在加载知识库…') : t('Could not load knowledge base. Retrying…', '无法加载知识库，正在重试…')}</Text>
+          {indexError && onRefreshIndex && (
+            <TouchableOpacity testID="knowledge-index-retry" accessibilityRole="button" onPress={onRefreshIndex} style={[styles.retryBtn, {borderColor: pal.divider}]}>
+              <Text style={{color: pal.fg, fontSize: 14, fontWeight: '600'}}>{t('Retry', '重试')}</Text>
+            </TouchableOpacity>
+          )}
         </View> : split ? (
           <View testID="knowledge-split" style={styles.columns}>
             <View testID="knowledge-list-col" style={[styles.listCol, {width: listColWidth, borderRightColor: pal.divLoud}]}>
@@ -934,6 +959,10 @@ function EntryRow({
   const resolved = resolveEntry(e, zh);
   const standingUse = isStandingKnowledgeUse(e);
   const hitsLabel = (e.hits ?? 0) >= 2 ? `×${e.hits}` : '';
+  const isPrivate = !!(e.sensitive || e.encrypted);
+  const preview = isPrivate
+    ? ''
+    : (zh && e.alt_lang === 'zh' && e.alt_snippet ? e.alt_snippet : !zh && e.alt_lang === 'en' && e.alt_snippet ? e.alt_snippet : (e.snippet ?? '')).trim();
   return (
     <HoverPressable accessibilityRole="button"
       testID={`knowledge-entry-${e.id}`}
@@ -943,7 +972,7 @@ function EntryRow({
       activeOpacity={0.6}
       onPress={() => onOpen(e.id)}
       style={[styles.row, {borderBottomColor: pal.divider}, selected && {backgroundColor: pal.rowSelected}]}>
-      {selected && <View style={styles.rowAccent} />}
+      {selected && <View style={[styles.rowAccent, {backgroundColor: pal.fg}]} />}
       <View style={styles.rowText}>
         <EntryTitle
           title={resolved.title}
@@ -953,9 +982,14 @@ function EntryRow({
           keyStyle={styles.titleKey}
           lines={2}
         />
+        {!!preview && (
+          <Text style={[styles.rowSnippet, {color: pal.fg2}]} numberOfLines={1}>
+            {preview}
+          </Text>
+        )}
         <View style={styles.rowMetaWrap}>
           <Text style={[styles.rowMeta, {color: pal.fg3}]} numberOfLines={1}>
-            {e.sensitive ? (zh ? '敏感 · ' : 'sensitive · ') : ''}
+            {isPrivate ? (zh ? '🔒 隐私 · ' : '🔒 Vault · ') : ''}
             {formatTopicDisplay(e.topic, zh)}
             {e.at ? ` · ${ageOf(e.at)}` : ''}
             {hitsLabel ? ` · ${hitsLabel}` : ''}
@@ -966,8 +1000,8 @@ function EntryRow({
             </View>
           )}
           {standingUse && (
-            <View testID={`knowledge-use-${e.id}`} style={[styles.metaPill, {backgroundColor: pal.surface, borderColor: BRAND}]}>
-              <Text style={[styles.metaPillText, {color: BRAND}]} numberOfLines={1}>
+            <View testID={`knowledge-use-${e.id}`} style={[styles.metaPill, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <Text style={[styles.metaPillText, {color: pal.fg2}]} numberOfLines={1}>
                 {knowledgeUsage(e, zh).line}
               </Text>
             </View>
@@ -1156,8 +1190,9 @@ const styles = StyleSheet.create({
   closeTarget: {minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center'},
   close: {fontSize: 17, fontWeight: '600'},
 
-  toast: {paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth},
-  toastText: {fontSize: 13, fontWeight: '600'},
+  toast: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth},
+  toastText: {fontSize: 13, fontWeight: '600', flex: 1},
+  retryBtn: {paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth},
 
   body: {paddingBottom: 40},
   secRow: {flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 14, paddingTop: 18, paddingBottom: 7},
@@ -1178,6 +1213,7 @@ const styles = StyleSheet.create({
   rowAccent: {position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 1.5, backgroundColor: BRAND},
   rowText: {flex: 1},
   rowTitle: {fontSize: 14, lineHeight: 19},
+  rowSnippet: {fontSize: 12.5, lineHeight: 17, marginTop: 2},
   rowMeta: {fontSize: 11.5, marginTop: 2},
   chev: {fontSize: 16},
 

@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1696 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1700 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4226 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4238 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -695,6 +695,12 @@
 | KBDREAM-GUARDS | Only one runner obtains the stable lock; no call on corruption/stale/private input; status reads create nothing; no retry erases earlier charges or history. |
 | KBDREAM-BUDGET | Reserve before generation; completed usage reconciles once; interrupted or unknown charges never reset; stop at limits or errors without applying KB proposals. Pilot/bootstrap stop thresholds are shared across runs over their lifetime, not reset weekly; unresolved attempts block other runs. Unknown usage is not zero. |
 | KBDREAM-EXECUTOR | Forward exact HQ model/reason; bounded timeout/output; strict final JSON, usage provenance and cancellation; secrets/raw private session URLs never logged. |
+| KBP1-001 | Lint does not mark [[alias-guard]] broken, flags [[retry]] ambiguous-link, KnowledgeIndex sets backlink_count=1 on pitfalls/alias-guard, non-empty plaintext snippet on non-sensitive entries, empty snippet on accounts/secret-token, and KnowledgeEntry includes workflows/cleanup in backlinks. |
+| KBP1-002 | reveal=0 returns 200 with sensitive=true, encrypted=true, and empty body/alt_body; reveal=1 returns 200 with decrypted plaintext body. |
+| KBP1-003 | Guest receives 403; owner receives 200 JSON containing carriers, budgets.limit_bytes=24576, lint.escalation_due including the recurring entry, and vault custody status with zero secret leakage. |
+| KBP1-004 | Localized labels render with no raw wire slugs, search input node remains intact across list updates, wikilink callback navigates to target entry, sensitive body stays masked until Reveal, inspector displays record metadata, and action callbacks fire with exact op/id/revision/why. |
+| KBP1-005 | Inline parser resolves standard links, italics, and clickable wikilink spans; Active Rules and Vault filters isolate matching entries; consecutive signal turns collapse into one group of count 4 while normal turns stay standalone. |
+| KBP1-006 | Active Rules and Vault filter correctly, sensitive entry starts masked until Reveal is pressed, backlinks render and navigate, Entry Info opens metadata on demand, and iPad split fits at width >= 680. |
 | KBCARRIER-LOCAL-PUBLICATION | Old reader retains original complete bytes; new carrier retains manual prefix/suffix and is 0600. Unsafe or conflicted destinations preserve bytes and mode and never append a landing receipt. This is a file relocation only; no new production behavior and no power-loss claim. |
 | KBMEM-REVIEW | Reject stale or partial batch; no duplicate append; preserve ID/hits/sources/protection; reopened landing and tentative stale card |
 | KBMEM-VAULT | Safe export, edited text yields inert diff, conflicting revisions preserved, rename stable, deletion never retires, private entries excluded and symlinks refused; each note/baseline publication is atomic, open pre-publication snapshots remain complete, read-only destinations remain untouched, and no temporary file is left after completion/failure |

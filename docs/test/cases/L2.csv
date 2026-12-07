@@ -529,10 +529,10 @@ MAP-653639d05776,L2,reviewed implementation,internal/knowledge/source_lineage_te
 MAP-01de870ed64f,L2,reviewed implementation,internal/knowledge/source_lineage_test.go,348,reviewed-selector,TestSourceLineageNewCapture,False,"KBL-001,KBL-002,KBL-003,KBL-004,KBA-004"
 MAP-e5314cedb7a1,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,78,reviewed-selector,TestPublicSyncSerializesSnapshotAndPublication,False,"AGY-007,KBSYNC-SERIALIZATION"
 MAP-59a004277dc8,L2,reviewed implementation,internal/knowledge/sync_serialization_test.go,218,reviewed-selector,TestPublicSyncReleasesLockOnErrorAndRefusal,False,"AGY-007,KBSYNC-SERIALIZATION"
-MAP-e7a25aaee18c,L2,reviewed implementation,internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
-MAP-a5ff1afcf8f7,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""task"":""t-9""",False,"KBL-GOLDEN,KBS-003,KBU-001"
-MAP-9b246423c4b0,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""desc"":""where the eval sets live""",False,"KBL-GOLDEN,KBS-003,KBU-001"
-MAP-b541bb3d213d,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""candidate_items""",False,"KBL-GOLDEN,KBS-003,KBU-001"
+MAP-e7a25aaee18c,L2,reviewed implementation,internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden,1,reviewed-selector,"""task"":""t-9""",False,"KBL-GOLDEN,KBP1-001"
+MAP-a5ff1afcf8f7,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""task"":""t-9""",False,"KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
+MAP-9b246423c4b0,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""desc"":""where the eval sets live""",False,"KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
+MAP-b541bb3d213d,L2,reviewed implementation,internal/knowledge/testdata/golden/api/index.json.golden,1,reviewed-selector,"""candidate_items""",False,"KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
 MAP-15ee1ca5c9f4,L2,reviewed implementation,internal/knowledge/testdata/golden/cli/list.json.golden,1,reviewed-selector,"""task"":""t-9""",False,KBL-GOLDEN
 MAP-9d783e31fb73,L2,reviewed implementation,internal/knowledge/testdata/golden/cli/show.txt.golden,8,reviewed-selector,task t-9,False,KBL-GOLDEN
 MAP-dca3e881bb09,L2,reviewed implementation,internal/knowledge/testdata/golden/render/workflows.md.golden,9,reviewed-selector,task t-9,False,KBL-GOLDEN
@@ -1757,9 +1757,9 @@ LEG-9f6564d03db3,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,15
 LEG-d9f5afff191f,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,174,it,"is the sessions mid-turn, and only those",False,legacy-not-retrospectively-reviewed
 LEG-36d30dc198fa,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,179,it,puts the one that started most recently first,False,legacy-not-retrospectively-reviewed
 LEG-ab265e78dca2,L2,RN / mobile harness,mobileapp/src/screens/hqZones.test.ts,184,it,"says nothing when nothing is running, rather than inventing a row",False,legacy-not-retrospectively-reviewed
-MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,37,reviewed-selector,IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection,False,"IPD-001,IPD-002,IPD-003"
-MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003"
-MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,151,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003"
+MAP-94875d5cbcd4,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,37,reviewed-selector,IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection,False,"IPD-001,IPD-002,IPD-003,KBP1-006"
+MAP-e24d51ff4430,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,71,reviewed-selector,"IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",False,"IPD-001,IPD-002,IPD-003,KBP1-006"
+MAP-ab5e5519cf25,L2,reviewed implementation,mobileapp/src/screens/iPadShellPolish.test.tsx,152,reviewed-selector,"IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",False,"IPD-001,IPD-002,IPD-003,KBP1-006"
 LEG-3a8b9b641364,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,15,test,retire uses the same plain action name in the button and confirmation,False,legacy-not-retrospectively-reviewed
 LEG-f682d9a118c4,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,40,test,only entries still waiting to be carried are in it,False,legacy-not-retrospectively-reviewed
 LEG-00ffbe8c30fe,L2,RN / mobile harness,mobileapp/src/screens/knowledgeModel.test.ts,44,test,"a landed promotion is done, not pending",False,legacy-not-retrospectively-reviewed

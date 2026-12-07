@@ -17,6 +17,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -67,14 +69,66 @@ type KnowledgeEntryRow struct {
 	// Surfaces show a lock; nothing else changes for a reader on their own device.
 	Sensitive bool `json:"sensitive,omitempty"`
 	Encrypted bool `json:"encrypted,omitempty"`
+	// Plaintext one-line preview and live graph count for scannable KMS lists.
+	// Sensitive/encrypted entries always keep Snippet and AltSnippet empty.
+	Snippet       string `json:"snippet,omitempty"`
+	AltSnippet    string `json:"alt_snippet,omitempty"`
+	BacklinkCount int    `json:"backlink_count,omitempty"`
+	HasTool       bool   `json:"has_tool,omitempty"`
+}
+
+// KnowledgeBacklink describes one live knowledge link target or incoming referrer.
+type KnowledgeBacklink struct {
+	Ref      string `json:"ref,omitempty"`
+	ID       string `json:"id"`
+	Topic    string `json:"topic"`
+	Title    string `json:"title"`
+	AltLang  string `json:"alt_lang,omitempty"`
+	AltTitle string `json:"alt_title,omitempty"`
 }
 
 // KnowledgeEntryFull is one entry WITH its body, for the detail read.
 type KnowledgeEntryFull struct {
 	KnowledgeEntryRow
-	Body    string      `json:"body"`
-	AltBody string      `json:"alt_body,omitempty"`
-	Sources []Candidate `json:"sources,omitempty"`
+	Body      string              `json:"body"`
+	AltBody   string              `json:"alt_body,omitempty"`
+	Sources   []Candidate         `json:"sources,omitempty"`
+	Memory    *MemoryRule         `json:"memory,omitempty"`
+	Backlinks []KnowledgeBacklink `json:"backlinks,omitempty"`
+	Links     []KnowledgeBacklink `json:"links,omitempty"`
+}
+
+// KnowledgeBudgets reports always-loaded rule carrier footprints against CarrierBudgetBytes.
+type KnowledgeBudgets struct {
+	LocalMDBytes   int64              `json:"local_md_bytes"`
+	MachineMDBytes int64              `json:"machine_md_bytes"`
+	LimitBytes     int64              `json:"limit_bytes"`
+	Rows           []CarrierBudgetRow `json:"rows"`
+}
+
+// KnowledgeEscalationRow summarizes one recurring lesson ready to consider promoting.
+type KnowledgeEscalationRow struct {
+	ID       string `json:"id"`
+	Topic    string `json:"topic"`
+	Title    string `json:"title"`
+	AltLang  string `json:"alt_lang,omitempty"`
+	AltTitle string `json:"alt_title,omitempty"`
+	Hits     int    `json:"hits"`
+	Audience string `json:"audience,omitempty"`
+}
+
+// KnowledgeLintHealth summarizes actionable lint counts and top escalation suggestions.
+type KnowledgeLintHealth struct {
+	Counts        map[string]int           `json:"counts"`
+	EscalationDue []KnowledgeEscalationRow `json:"escalation_due,omitempty"`
+}
+
+// KnowledgeHealthPayload is the owner-only KMS health summary served by GET /api/hq/knowledge/health.
+type KnowledgeHealthPayload struct {
+	Carriers []CarrierStatus     `json:"carriers"`
+	Budgets  KnowledgeBudgets    `json:"budgets"`
+	Lint     KnowledgeLintHealth `json:"lint"`
+	Vault    VaultStatusReport   `json:"vault"`
 }
 
 // KnowledgeTopicRow is one topic in the vocabulary, with what it holds.
@@ -113,6 +167,117 @@ type KnowledgeIndexPayload struct {
 	CandidateItems []KnowledgeCandidateRow `json:"candidate_items,omitempty"`
 }
 
+var (
+	snippetLinkRe = regexp.MustCompile(`\[([^\]]+)\]\([^)]+\)`)
+	snippetWikiRe = regexp.MustCompile(`\[\[([^\]\n]+)\]\]`)
+)
+
+// extractSnippet returns a clean single-line prose preview (<=140 runes) for scannable
+// lists. Callers MUST skip sensitive or encrypted entries so secret text never leaks.
+func extractSnippet(body string) string {
+	for _, raw := range strings.Split(body, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") || strings.HasPrefix(line, "---") || strings.HasPrefix(line, "|") {
+			continue
+		}
+		line = strings.TrimLeft(line, "-*•> \t")
+		line = snippetLinkRe.ReplaceAllString(line, "$1")
+		line = snippetWikiRe.ReplaceAllString(line, "$1")
+		line = strings.ReplaceAll(line, "**", "")
+		line = strings.ReplaceAll(line, "`", "")
+		line = strings.Join(strings.Fields(line), " ")
+		if line == "" {
+			continue
+		}
+		return clip(line, 140)
+	}
+	return ""
+}
+
+type knowledgeGraph struct {
+	backlinks map[string][]KnowledgeBacklink
+	outgoing  map[string][]KnowledgeBacklink
+}
+
+// computeKnowledgeGraph resolves [[wikilinks]] across non-sensitive live entries using the
+// same exact-id, superseded-chain, and unique-bare-slug rules as Lint.
+func computeKnowledgeGraph(ops []knowledgeOp, live []knowledgeOp, custom []knowledgeOp) knowledgeGraph {
+	g := knowledgeGraph{
+		backlinks: make(map[string][]KnowledgeBacklink),
+		outgoing:  make(map[string][]KnowledgeBacklink),
+	}
+	if len(live) == 0 {
+		return g
+	}
+	topics := map[string]bool{}
+	for _, t := range BuiltinTopics {
+		topics[t] = true
+	}
+	for _, c := range custom {
+		topics[c.ID] = true
+	}
+	liveByID := make(map[string]knowledgeOp, len(live))
+	for _, op := range live {
+		liveByID[op.ID] = op
+	}
+	idx := newLinkIndex(live, topics, successorChain(ops))
+	backSeen := map[string]map[string]bool{}
+	for _, src := range live {
+		if src.Sensitive || HasEncryptedContent(src) {
+			continue
+		}
+		text := src.Body
+		if src.Alt != nil && src.Alt.Body != "" {
+			text += "\n" + src.Alt.Body
+		}
+		refs := links(text)
+		if len(refs) == 0 {
+			continue
+		}
+		outSeen := map[string]bool{}
+		for _, ref := range refs {
+			targetID, _, _, ok := idx.resolve(ref)
+			if !ok || targetID == "" || targetID == src.ID {
+				continue
+			}
+			dst, exists := liveByID[targetID]
+			if !exists {
+				continue
+			}
+			if !outSeen[ref+"->"+targetID] {
+				outSeen[ref+"->"+targetID] = true
+				bl := KnowledgeBacklink{Ref: ref, ID: dst.ID, Topic: dst.Topic, Title: dst.Title}
+				if dst.Alt != nil {
+					bl.AltLang, bl.AltTitle = dst.Alt.Lang, dst.Alt.Title
+				}
+				g.outgoing[src.ID] = append(g.outgoing[src.ID], bl)
+			}
+			if backSeen[targetID] == nil {
+				backSeen[targetID] = map[string]bool{}
+			}
+			if !backSeen[targetID][src.ID] {
+				backSeen[targetID][src.ID] = true
+				bl := KnowledgeBacklink{ID: src.ID, Topic: src.Topic, Title: src.Title}
+				if src.Alt != nil {
+					bl.AltLang, bl.AltTitle = src.Alt.Lang, src.Alt.Title
+				}
+				g.backlinks[targetID] = append(g.backlinks[targetID], bl)
+			}
+		}
+	}
+	for id, list := range g.backlinks {
+		sort.Slice(list, func(i, j int) bool {
+			ai, aj := liveByID[list[i].ID].At, liveByID[list[j].ID].At
+			if ai != aj {
+				return ai > aj
+			}
+			return list[i].ID < list[j].ID
+		})
+		g.backlinks[id] = list
+	}
+	return g
+}
+
 // rowOf projects a folded live op onto the index row.
 func rowOf(op knowledgeOp) KnowledgeEntryRow {
 	row := KnowledgeEntryRow{
@@ -125,8 +290,15 @@ func rowOf(op knowledgeOp) KnowledgeEntryRow {
 		IssueURL: op.IssueURL, Lang: op.Lang, LangAssumed: op.LangAssumed,
 		Sensitive: op.Sensitive, Encrypted: HasEncryptedContent(op),
 	}
+	if !op.Sensitive && !row.Encrypted {
+		row.Snippet = extractSnippet(op.Body)
+		row.HasTool = len(entryToolPaths(op)) > 0
+	}
 	if op.Alt != nil {
 		row.AltLang, row.AltTitle = op.Alt.Lang, op.Alt.Title
+		if !op.Sensitive && !row.Encrypted {
+			row.AltSnippet = extractSnippet(op.Alt.Body)
+		}
 	}
 	return row
 }
@@ -202,14 +374,18 @@ func loadIndexCache() (*indexCacheEntry, bool) {
 	}
 	indexCacheMu.Unlock()
 
-	live, custom, err := readKnowledgeState()
+	ops, err := readKnowledgeOps()
 	if err != nil {
 		return nil, false
 	}
+	live, custom := foldKnowledge(ops), customTopics(ops)
+	graph := computeKnowledgeGraph(ops, live, custom)
 	counts := map[string]int{}
 	entries := make([]KnowledgeEntryRow, 0, len(live))
 	for _, op := range live {
-		entries = append(entries, rowOf(op))
+		row := rowOf(op)
+		row.BacklinkCount = len(graph.backlinks[op.ID])
+		entries = append(entries, row)
 		counts[op.Topic]++
 	}
 	// Newest first: the review question on a phone is "what did it just learn", and the
@@ -335,24 +511,36 @@ func KnowledgeBodyMatchIDs(q string) (map[string]bool, error) {
 // KnowledgeIndexJSON is KnowledgeIndex marshaled, for the serve dep.
 func KnowledgeIndexJSON(now int64) ([]byte, error) { return json.Marshal(KnowledgeIndex(now)) }
 
-// KnowledgeEntry returns one live entry with its body. ok=false means no such live entry
-// (retired entries are gone from the live set by design — the ledger keeps the history).
+// KnowledgeEntry returns one live entry with its body, decrypting sensitive entries on demand.
 func KnowledgeEntry(id string) (KnowledgeEntryFull, bool) {
-	live, err := liveKnowledge()
+	return KnowledgeEntryWithReveal(id, true)
+}
+
+// KnowledgeEntryWithReveal returns one live entry with its body, backlinks, outgoing links,
+// and structured memory metadata. When reveal is false and the entry is sensitive or encrypted,
+// Body and AltBody are returned empty without touching the vault private key.
+func KnowledgeEntryWithReveal(id string, reveal bool) (KnowledgeEntryFull, bool) {
+	ops, err := readKnowledgeOps()
 	if err != nil {
 		return KnowledgeEntryFull{}, false
 	}
+	live, custom := foldKnowledge(ops), customTopics(ops)
 	op, ok := findLive(live, id)
 	if !ok {
 		return KnowledgeEntryFull{}, false
 	}
+	graph := computeKnowledgeGraph(ops, live, custom)
 	row := rowOf(op)
+	row.BacklinkCount = len(graph.backlinks[op.ID])
 	body := op.Body
 	altBody := ""
 	if op.Alt != nil {
 		altBody = op.Alt.Body
 	}
-	if HasEncryptedContent(op) {
+	if !reveal && (op.Sensitive || HasEncryptedContent(op)) {
+		body = ""
+		altBody = ""
+	} else if HasEncryptedContent(op) {
 		if revealed, decErr := revealEntry(op); decErr == nil {
 			body = revealed.Body
 			if revealed.Alt != nil {
@@ -365,17 +553,100 @@ func KnowledgeEntry(id string) (KnowledgeEntryFull, bool) {
 			}
 		}
 	}
-	return KnowledgeEntryFull{KnowledgeEntryRow: row, Body: body, AltBody: altBody, Sources: op.Sources}, true
+	return KnowledgeEntryFull{
+		KnowledgeEntryRow: row,
+		Body:              body,
+		AltBody:           altBody,
+		Sources:           op.Sources,
+		Memory:            op.Memory,
+		Backlinks:         graph.backlinks[op.ID],
+		Links:             graph.outgoing[op.ID],
+	}, true
 }
 
 // KnowledgeEntryJSON is KnowledgeEntry marshaled, for the serve dep.
 func KnowledgeEntryJSON(id string) ([]byte, bool, error) {
-	e, ok := KnowledgeEntry(id)
+	return KnowledgeEntryWithRevealJSON(id, true)
+}
+
+// KnowledgeEntryWithRevealJSON marshals KnowledgeEntryWithReveal for the serve dep.
+func KnowledgeEntryWithRevealJSON(id string, reveal bool) ([]byte, bool, error) {
+	e, ok := KnowledgeEntryWithReveal(id, reveal)
 	if !ok {
 		return nil, false, nil
 	}
 	b, err := json.Marshal(e)
 	return b, true, err
+}
+
+// KnowledgeHealth aggregates read-only KMS governance health (carriers, rule budgets,
+// lint counts + escalation suggestions, and vault custody status).
+func KnowledgeHealth(now int64) KnowledgeHealthPayload {
+	out := KnowledgeHealthPayload{
+		Carriers: []CarrierStatus{},
+		Budgets:  KnowledgeBudgets{LimitBytes: CarrierBudgetBytes},
+		Lint:     KnowledgeLintHealth{Counts: map[string]int{}},
+		Vault:    VaultStatus(),
+	}
+	if carriers, err := CarrierStatuses(); err == nil && carriers != nil {
+		out.Carriers = carriers
+	}
+	rows := CarrierBudgetStatus()
+	out.Budgets.Rows = rows
+	for _, r := range rows {
+		switch r.Name {
+		case "LOCAL.md":
+			out.Budgets.LocalMDBytes = r.Bytes
+		case "machine.md":
+			out.Budgets.MachineMDBytes = r.Bytes
+		}
+	}
+	if rep, err := Lint(now); err == nil {
+		if rep.Counts != nil {
+			out.Lint.Counts = rep.Counts
+		}
+		if live, lerr := liveKnowledge(); lerr == nil {
+			liveByID := make(map[string]knowledgeOp, len(live))
+			for _, op := range live {
+				liveByID[op.ID] = op
+			}
+			var esc []KnowledgeEscalationRow
+			seen := map[string]bool{}
+			for _, f := range rep.Findings {
+				if f.Check != "escalation-due" || seen[f.ID] {
+					continue
+				}
+				seen[f.ID] = true
+				op, ok := liveByID[f.ID]
+				if !ok {
+					continue
+				}
+				row := KnowledgeEscalationRow{
+					ID: op.ID, Topic: op.Topic, Title: op.Title, Hits: op.Hits, Audience: op.Audience,
+				}
+				if op.Alt != nil {
+					row.AltLang, row.AltTitle = op.Alt.Lang, op.Alt.Title
+				}
+				esc = append(esc, row)
+			}
+			sort.Slice(esc, func(i, j int) bool {
+				if esc[i].Hits != esc[j].Hits {
+					return esc[i].Hits > esc[j].Hits
+				}
+				return esc[i].ID < esc[j].ID
+			})
+			if len(esc) > 20 {
+				esc = esc[:20]
+			}
+			out.Lint.EscalationDue = esc
+		}
+	}
+	return out
+}
+
+// KnowledgeHealthJSON marshals KnowledgeHealth for the serve dep.
+func KnowledgeHealthJSON(now int64) ([]byte, error) {
+	return json.Marshal(KnowledgeHealth(now))
 }
 
 // KnowledgeLand closes a pending promotion: the lesson reached somewhere durable, and

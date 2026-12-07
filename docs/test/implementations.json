@@ -3445,6 +3445,14 @@
       "TestDreamRejectsInventedEvidenceAndJournalIdentity"
     ]
   },
+  "internal/knowledge/kms_phase1_test.go": {
+    "cases": [
+      "KBP1-001"
+    ],
+    "selectors": [
+      "TestKBP1001UniqueBareSlugBacklinksAndNonSensitiveSnippets"
+    ]
+  },
   "internal/knowledge/knowledgeapi_test.go": {
     "cases": [
       "KBCARRIER-REVISION",
@@ -3625,22 +3633,26 @@
   },
   "internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden": {
     "cases": [
-      "KBL-GOLDEN"
+      "KBL-GOLDEN",
+      "KBP1-001"
     ],
     "selectors": [
-      "\"task\":\"t-9\""
+      "\"task\":\"t-9\"",
+      "\"snippet\""
     ]
   },
   "internal/knowledge/testdata/golden/api/index.json.golden": {
     "cases": [
       "KBL-GOLDEN",
       "KBS-003",
-      "KBU-001"
+      "KBU-001",
+      "KBP1-001"
     ],
     "selectors": [
       "\"task\":\"t-9\"",
       "\"desc\":\"where the eval sets live\"",
-      "\"candidate_items\""
+      "\"candidate_items\"",
+      "\"snippet\""
     ]
   },
   "internal/knowledge/testdata/golden/cli/list.json.golden": {
@@ -4475,6 +4487,16 @@
       "TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup"
     ]
   },
+  "internal/server/hq_knowledge_phase1_test.go": {
+    "cases": [
+      "KBP1-002",
+      "KBP1-003"
+    ],
+    "selectors": [
+      "TestKBP1002KnowledgeEntryRevealParamAndScopeRanking",
+      "TestKBP1003KnowledgeHealthIsOwnerOnlyAndReportsSummary"
+    ]
+  },
   "internal/server/hq_test.go": {
     "cases": [
       "KBCARRIER-REVISION",
@@ -4803,12 +4825,14 @@
   },
   "internal/server/web/hq-hub.test.cjs": {
     "cases": [
-      "WFP-001"
+      "WFP-001",
+      "KBP1-004"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
       "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
-      "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely"
+      "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
+      "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -5455,6 +5479,17 @@
       "testKGC001ScopeExplanationsNameConcreteDestinations"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift": {
+    "cases": [
+      "KBP1-005"
+    ],
+    "selectors": [
+      "testKBP1005MarkdownInlineParsesLinksItalicsAndWikilinks",
+      "testKBP1005FilterViewsSortAndWikilinkResolution",
+      "testKBP1005SensitiveEntryStaysMaskedUntilExplicitReveal",
+      "testKBP1005ConversationGroupsConsecutiveSignalTurns"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift": {
     "cases": [
       "HMQ-001",
@@ -5944,7 +5979,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -6876,6 +6911,15 @@
       "CRR-001"
     ]
   },
+  "mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx": {
+    "cases": [
+      "KBP1-006"
+    ],
+    "selectors": [
+      "KBP1-006 Mobile KnowledgeSheet supports Active Rules, Inbox, Vault reveal=0 to reveal=1, backlinks, tags, Entry info, and 680pt iPad split",
+      "KBP1-006 GtmuxClient forwards reveal=0 and reveal=1 query parameters on hqKnowledgeEntry"
+    ]
+  },
   "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx": {
     "cases": [
       "KRD-002",
@@ -6918,7 +6962,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -7307,14 +7351,15 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
     "cases": [
       "IPD-001",
       "IPD-002",
-      "IPD-003"
+      "IPD-003",
+      "KBP1-006"
     ],
     "selectors": [
       "IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection",
@@ -8043,7 +8088,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },

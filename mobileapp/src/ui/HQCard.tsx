@@ -42,6 +42,7 @@ export function HQCard({
   resourceCritical = false,
   selected = false,
   onPress,
+  onKnowledge,
 }: {
   /** Undefined when HQ has not been started yet — renders a quiet card explaining `gtmux hq`. */
   hq?: Agent;
@@ -53,6 +54,8 @@ export function HQCard({
   /** Active in the iPad main pane. */
   selected?: boolean;
   onPress?: () => void;
+  /** Optional quick shortcut to open the Knowledge Base directly from the iPad sidebar. */
+  onKnowledge?: () => void;
 }) {
   const zh = lang === 'zh';
   const workers = agents.filter(
@@ -92,6 +95,18 @@ export function HQCard({
         <Text style={[styles.rolePurpose, {color: pal.fg3}]}>
           {zh ? '统观全局' : 'watches all sessions'}
         </Text>
+        {onKnowledge && (
+          <HoverPressable
+            testID="radar-hq-knowledge"
+            accessibilityRole="button"
+            accessibilityLabel={zh ? '打开知识库' : 'Open knowledge base'}
+            hoverColor={pal.rowSelected}
+            onPress={onKnowledge}
+            style={[styles.kbChip, {borderColor: pal.divider, backgroundColor: pal.surface}]}
+          >
+            <Text style={[styles.kbChipText, {color: pal.fg2}]}>{zh ? '知识库' : 'KB'}</Text>
+          </HoverPressable>
+        )}
       </View>
       <HoverPressable
         accessibilityRole="button"
@@ -135,6 +150,8 @@ const styles = StyleSheet.create({
   roleTitle: {fontSize: 9, fontWeight: '600', letterSpacing: 0.9},
   roleSpacer: {flex: 1},
   rolePurpose: {fontSize: 8.5},
+  kbChip: {marginLeft: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth},
+  kbChipText: {fontSize: 9.5, fontWeight: '600'},
   card: {flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 11, overflow: 'hidden'},
   accent: {position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 1.5, backgroundColor: BRAND},
   body: {flex: 1, marginLeft: 10},

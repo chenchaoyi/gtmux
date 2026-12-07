@@ -7,7 +7,7 @@ import {BrandLoader} from '../ui/BrandLoader';
 import {Chevron} from '../ui/Icons';
 import {MarkdownView, type MdColors} from '../ui/MarkdownView';
 import {SIcon} from '../ui/SettingsIcons';
-import {BRAND, type Palette} from '../ui/theme';
+import {type Palette} from '../ui/theme';
 import {READING_WIDTH} from '../ui/layout';
 import {actsFor, axesLine, provenanceOf, resolveEntry, splitTitleKey, type EntryAct} from './knowledgeModel';
 import {knowledgeUsage} from './knowledgePresentation';
@@ -26,6 +26,8 @@ export interface KnowledgeEntryReaderProps {
   onRetry: () => void;
   onAct: (kind: RecordAction, id: string, revision?: string) => void;
   onAskHQ?: (prompt: string) => void;
+  onReveal?: (id: string) => void;
+  onOpenEntry?: (id: string) => void;
 }
 
 function Disclosure({id, title, open, toggle, pal, children}: {
@@ -41,7 +43,7 @@ function Disclosure({id, title, open, toggle, pal, children}: {
   </View>;
 }
 
-export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onAskHQ}: KnowledgeEntryReaderProps) {
+export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
   const insets = useSafeAreaInsets();
   const [bodyOpen, setBodyOpen] = React.useState(true);
   const [historyOpen, setHistoryOpen] = React.useState(false);
@@ -113,13 +115,21 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
         ? (entry.alt_lang === 'en' ? t('View English', '查看英文') : t('View translation', '查看译文'))
         : (entry.lang === 'zh' ? t('View Chinese', '查看中文原文') : t('View original', '查看原文')))
     : '';
+  const isMaskedVault = !!(entry.sensitive || entry.encrypted) && !resolved.body?.trim();
+  const primaryIcon: 'share' | 'check' | 'pencil' =
+    primary?.kind === 'feedback' ? 'share' : primary?.kind === 'land' ? 'check' : 'pencil';
   return <View style={styles.reader}>
     <ScrollView testID="knowledge-entry-reading" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
       <Text accessibilityRole="header" style={[styles.title, {color: pal.fg}]}>{splitTitleKey(resolved.title, entry.id).rest}</Text>
       <View style={styles.metadata}>
         <View testID="knowledge-use-summary" style={styles.status}>
           <Text style={[styles.meta, {color: pal.fg2}]}>
-            {[ageOf(entry.at), (entry.hits ?? 0) >= 2 ? `×${entry.hits}` : '', use.state || use.title].filter(Boolean).join(' · ')}
+            {[
+              (entry.sensitive || entry.encrypted) ? t('Vault', '隐私保险库') : '',
+              ageOf(entry.at),
+              (entry.hits ?? 0) >= 2 ? `×${entry.hits}` : '',
+              use.state || use.title,
+            ].filter(Boolean).join(' · ')}
           </Text>
         </View>
         {hasAlternate && (
@@ -139,17 +149,80 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
           <Text style={{fontSize: 13, color: pal.fg2}}>{t('More', '更多')}</Text><SIcon name="chevronDown" size={14} color={pal.fg2} />
         </TouchableOpacity>
       </View>
+      {Array.isArray(entry.tags) && entry.tags.length > 0 && (
+        <View testID="knowledge-entry-tags" style={styles.tagsRow}>
+          {entry.tags.map(tag => (
+            <View key={tag} style={[styles.tagChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <Text style={[styles.tagText, {color: pal.fg2}]}>#{tag}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       {(loading || error) && <View style={[styles.refresh, {borderColor: pal.divider}]}>
         <Text style={[styles.meta, {color: pal.fg2}]}>{loading ? t('Refreshing…', '正在刷新…') : t('Content could not be refreshed', '内容暂未刷新')}</Text>{retry}
       </View>}
-      {!resolved.body?.trim() && <Text style={[styles.emptyBody, {color: pal.fg2}]}>{t('No content to display', '暂无可显示的正文')}</Text>}
+      {isMaskedVault ? (
+        <View testID="knowledge-vault-mask" style={[styles.vaultCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+          <Text style={[styles.vaultTitle, {color: pal.fg}]}>{t('Private vault content hidden', '隐私保险库内容已隐藏')}</Text>
+          <Text style={[styles.meta, {color: pal.fg2}]}>
+            {t('Sensitive entries stay hidden until you explicitly reveal them.', '敏感条目默认隐藏，仅在你主动查看时在服务端解密读取。')}
+          </Text>
+          {onReveal && (
+            <TouchableOpacity
+              testID="knowledge-vault-reveal"
+              accessibilityRole="button"
+              disabled={loading}
+              onPress={() => onReveal(entry.id)}
+              style={[styles.vaultBtn, {borderColor: pal.divider, backgroundColor: pal.bg}]}
+            >
+              <Text style={{color: pal.fg, fontSize: 14, fontWeight: '600'}}>
+                {loading ? t('Revealing…', '正在显示…') : t('Reveal content', '显示内容')}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : !resolved.body?.trim() ? (
+        <Text style={[styles.emptyBody, {color: pal.fg2}]}>{t('No content to display', '暂无可显示的正文')}</Text>
+      ) : null}
       {!!parts.lead && <View testID="knowledge-core-guidance" style={styles.guidance}>
-        <View style={styles.guidanceHead}><View style={[styles.accent, {backgroundColor: BRAND}]} /><Text accessibilityRole="header" style={[styles.sectionTitle, {color: pal.fg}]}>{t('Key guidance', '核心建议')}</Text></View>
+        <View style={styles.guidanceHead}><View style={[styles.accent, {backgroundColor: pal.fg3}]} /><Text accessibilityRole="header" style={[styles.sectionTitle, {color: pal.fg}]}>{t('Key guidance', '核心建议')}</Text></View>
         {markdown(parts.lead)}
       </View>}
       {!!parts.body && <Disclosure id="knowledge-body-details" title={t('Details', '正文说明')} open={bodyOpen} toggle={() => setBodyOpen(o => !o)} pal={pal}>{markdown(parts.body)}</Disclosure>}
       {!!parts.history && <Disclosure id="knowledge-history-details" title={t('History', '历史记录')} open={historyOpen} toggle={() => setHistoryOpen(o => !o)} pal={pal}>{markdown(parts.history)}</Disclosure>}
-      <Disclosure id="knowledge-record-details" title={t('Record details', '资料详情')} open={recordOpen} toggle={() => setRecordOpen(o => !o)} pal={pal}>
+      {Array.isArray(entry.backlinks) && entry.backlinks.length > 0 && (
+        <View testID="knowledge-backlinks" style={[styles.section, {borderTopColor: pal.divider}]}>
+          <View style={styles.backlinksHead}>
+            <Text style={[styles.sectionTitle, {color: pal.fg}]}>{t('Referenced by', '被以下条目引用')}</Text>
+            <Text style={[styles.meta, {color: pal.fg3}]}>{entry.backlinks.length}</Text>
+          </View>
+          <View style={styles.backlinksList}>
+            {entry.backlinks.map(bl => {
+              const blTitle = zh && bl.alt_lang === 'zh' && bl.alt_title
+                ? bl.alt_title
+                : !zh && bl.alt_lang === 'en' && bl.alt_title
+                ? bl.alt_title
+                : bl.title;
+              return (
+                <TouchableOpacity
+                  key={bl.id}
+                  testID={`knowledge-backlink-${bl.id}`}
+                  accessibilityRole="button"
+                  disabled={!onOpenEntry}
+                  onPress={() => onOpenEntry?.(bl.id)}
+                  style={[styles.backlinkRow, {backgroundColor: pal.surface, borderColor: pal.divider}]}
+                >
+                  <Text style={[styles.backlinkTitle, {color: pal.fg}]} numberOfLines={1}>
+                    {splitTitleKey(blTitle, bl.id).rest}
+                  </Text>
+                  <Text style={[styles.backlinkId, {color: pal.fg3}]} numberOfLines={1}>{bl.id}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      )}
+      <Disclosure id="knowledge-record-details" title={t('Entry info', '条目信息')} open={recordOpen} toggle={() => setRecordOpen(o => !o)} pal={pal}>
         <View style={styles.records}>
           <Text selectable style={[styles.meta, {color: pal.fg2}]}>{entry.id}</Text>
           {!!resolved.tag && <Text style={[styles.meta, {color: pal.fg2}]}>{t('Original language: ', '原文语言：')}{resolved.tag === 'zh' ? t('Chinese', '中文') : resolved.tag === 'en' ? t('English', '英文') : resolved.tag}</Text>}
@@ -165,8 +238,8 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
       </Disclosure>
     </ScrollView>
     {!!primary && !actionPending && <View style={[styles.footer, {backgroundColor: pal.bg, borderTopColor: pal.divider, paddingBottom: Math.max(16, insets.bottom)}]}>
-      <TouchableOpacity testID={`knowledge-act-${primary.kind}`} accessibilityRole="button" onPress={() => run(primary)} style={[styles.primary, {borderColor: BRAND}]}>
-        <SIcon name="pencil" color={pal.fg} size={19} /><Text style={[styles.primaryText, {color: pal.fg}]}>{label(primary)}</Text>
+      <TouchableOpacity testID={`knowledge-act-${primary.kind}`} accessibilityRole="button" onPress={() => run(primary)} style={[styles.primary, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
+        <SIcon name={primaryIcon} color={pal.fg} size={19} /><Text style={[styles.primaryText, {color: pal.fg}]}>{label(primary)}</Text>
       </TouchableOpacity>
     </View>}
     <AnchoredMenu testID="knowledge-act" visible={menuOpen} anchor={anchor} title={t('Entry actions', '条目操作')}
@@ -197,6 +270,17 @@ const styles = StyleSheet.create({
   primary: {minHeight: 48, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
   primaryText: {fontSize: 16, lineHeight: 22, fontWeight: '600', flexShrink: 1},
   retry: {minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: 9, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start', justifyContent: 'center'},
+  tagsRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8},
+  tagChip: {paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, borderWidth: StyleSheet.hairlineWidth},
+  tagText: {fontSize: 12, fontWeight: '500'},
+  vaultCard: {marginTop: 22, padding: 16, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, gap: 10},
+  vaultTitle: {fontSize: 16, fontWeight: '600'},
+  vaultBtn: {minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, alignSelf: 'flex-start', justifyContent: 'center'},
+  backlinksHead: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 16, paddingBottom: 10},
+  backlinksList: {gap: 8},
+  backlinkRow: {paddingHorizontal: 12, paddingVertical: 10, borderRadius: 9, borderWidth: StyleSheet.hairlineWidth, gap: 2},
+  backlinkTitle: {fontSize: 14, fontWeight: '600'},
+  backlinkId: {fontSize: 12},
   state: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 18},
   stateText: {fontSize: 16, lineHeight: 24, textAlign: 'center'},
 });

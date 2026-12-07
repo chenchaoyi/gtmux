@@ -260,9 +260,16 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     async hqKnowledge(): Promise<KnowledgeIndex> {
       return demoKnowledge(lang === 'zh');
     },
-    async hqKnowledgeEntry(id: string): Promise<KnowledgeEntry | null> {
+    async hqKnowledgeEntry(id: string, _signal?: AbortSignal, opts?: {reveal?: boolean}): Promise<KnowledgeEntry | null> {
       const e = demoKnowledge(lang === 'zh').entries.find(x => x.id === id);
-      return e ? {...e, body: demoKnowledgeBody(lang === 'zh', e), ...(e.alt_lang ? {alt_body: demoKnowledgeBody(lang !== 'zh', e)} : {})} : null;
+      if (!e) return null;
+      if ((e.sensitive || e.encrypted) && opts?.reveal === false) {
+        return {...e, body: ''};
+      }
+      return {...e, body: demoKnowledgeBody(lang === 'zh', e), ...(e.alt_lang ? {alt_body: demoKnowledgeBody(lang !== 'zh', e)} : {})};
+    },
+    async hqKnowledgeHealth() {
+      return null;
     },
     async hqKnowledgeAct(): Promise<{ok: true} | {ok: false; error: string}> {
       // The tour must not pretend to write to a Mac that is not there. Refusing in
