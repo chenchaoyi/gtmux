@@ -131,14 +131,14 @@ def recovery(tag, definition, api=gh, *, before_build=True):
     rows = [r for r in rows if r.get('event') == 'push' and r.get('head_branch') == tag]
     original = max(rows, key=lambda r: (r.get('run_number', 0), r.get('run_attempt', 0)), default={})
     require(original.get('head_sha') == source and original.get('path') == WORKFLOW and original.get('repository', {}).get('full_name') == REPO
-            and original.get('status') == 'completed' and original.get('conclusion') == 'failure',
+            and original.get('status') == 'completed' and original.get('conclusion') in ('failure', 'cancelled', 'startup_failure'),
             'The latest exact-tag official release must have failed')
     jobs = api(f"actions/runs/{original['id']}/jobs?per_page=100")['jobs']
     cli = [j for j in jobs if j.get('name') == 'goreleaser']
     app = [j for j in jobs if j.get('name') == 'menu-bar app (macOS)']
     require(len(cli) == len(app) == 1 and cli[0].get('run_id') == original['id'] and cli[0].get('head_sha') == source
             and cli[0].get('status') == 'completed' and cli[0].get('conclusion') == 'success'
-            and app[0].get('conclusion') == 'failure', 'Successful exact-source CLI and failed Mac build required')
+            and app[0].get('conclusion') in ('failure', 'cancelled'), 'Successful exact-source CLI and failed Mac build required')
     return {'source': source, 'ref': 'refs/tags/' + tag, 'tag': tag, 'definition': definition,
             'recovery': 'true', 'release': 'true', 'cli_run': str(original['id'])}
 

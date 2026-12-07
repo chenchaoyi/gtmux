@@ -7742,9 +7742,10 @@ LEG-5b4f0466d8be,G,CI / tooling,scripts/macos_release_artifact_test.py,76,unitte
 LEG-00e8674df08f,G,CI / tooling,scripts/macos_release_artifact_test.py,87,unittest,test_staging_does_not_replace_an_existing_build,False,legacy-not-retrospectively-reviewed
 LEG-2c4103097c81,G,CI / tooling,scripts/macos_release_artifact_test.py,106,unittest,test_builds_overlap_but_publication_and_mirror_wait_for_all_successes,False,legacy-not-retrospectively-reviewed
 MAP-bdae33b97993,G,CI / tooling,scripts/macos_release_artifact_test.py,91,reviewed-selector,test_staging_refuses_managed_state_alias,False,STOR-005
-MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,73,reviewed-selector,def validate_tag_notes(,False,"RWN-001,ARP-002"
-MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,195,reviewed-selector,def resolve(,False,"RWN-001,ARP-002"
-MAP-9a905305d060,L1,reviewed implementation,scripts/macos_release_source.py,146,reviewed-selector,def resolve_go_gate(,False,"RWN-001,ARP-002"
+MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,73,reviewed-selector,def validate_tag_notes(,False,"RWN-001,ARP-002,MRC-001"
+MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,195,reviewed-selector,def resolve(,False,"RWN-001,ARP-002,MRC-001"
+MAP-9a905305d060,L1,reviewed implementation,scripts/macos_release_source.py,146,reviewed-selector,def resolve_go_gate(,False,"RWN-001,ARP-002,MRC-001"
+MAP-2a94a1f857a8,L1,reviewed implementation,scripts/macos_release_source.py,104,reviewed-selector,def recovery(,False,"RWN-001,ARP-002,MRC-001"
 LEG-f25be4639f14,G,CI / tooling,scripts/macos_release_source_test.py,48,unittest,test_exact_product_is_separate_from_workflow_definition,False,legacy-not-retrospectively-reviewed
 LEG-df83a87677f8,G,CI / tooling,scripts/macos_release_source_test.py,53,unittest,test_normal_tag_and_snapshot_do_not_fetch_recovery_authority,False,legacy-not-retrospectively-reviewed
 LEG-024e8902532b,G,CI / tooling,scripts/macos_release_source_test.py,171,unittest,test_dispatch_identity_branch_and_tag_cannot_inject_source,True,legacy-not-retrospectively-reviewed
@@ -7754,12 +7755,13 @@ LEG-7d91fb17352f,G,CI / tooling,scripts/macos_release_source_test.py,194,unittes
 LEG-0f5c2d90cdb7,G,CI / tooling,scripts/macos_release_source_test.py,202,unittest,test_existing_mac_is_not_rebuilt,False,legacy-not-retrospectively-reviewed
 LEG-6e59738888f6,G,CI / tooling,scripts/macos_release_source_test.py,207,unittest,test_newer_failed_cli_cannot_reuse_old_success,False,legacy-not-retrospectively-reviewed
 LEG-7398b7442e11,G,CI / tooling,scripts/macos_release_source_test.py,211,unittest,test_wrong_cli_source_run_failure_or_successful_mac_refused,True,legacy-not-retrospectively-reviewed
-LEG-4581141dbca6,G,CI / tooling,scripts/macos_release_source_test.py,218,unittest,test_recovery_publication_requires_independent_staple_and_all_jobs,True,legacy-not-retrospectively-reviewed
-LEG-5b769fb296e9,G,CI / tooling,scripts/macos_release_source_test.py,232,unittest,test_publication_is_bound_to_its_reviewed_definition_if_main_advances,False,legacy-not-retrospectively-reviewed
-LEG-5aad5158d068,G,CI / tooling,scripts/macos_release_source_test.py,237,unittest,test_definition_and_product_cannot_be_swapped_at_publication,False,legacy-not-retrospectively-reviewed
-LEG-49bb706f9b27,G,CI / tooling,scripts/macos_release_source_test.py,242,unittest,test_attach_is_idempotent_only_for_identical_published_bytes,False,legacy-not-retrospectively-reviewed
-MAP-ce8ff863ddc5,G,CI / tooling,scripts/macos_release_source_test.py,132,reviewed-selector,test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks,False,"RWN-001,ARP-002"
-MAP-cd2504b93931,L1,CI / tooling,scripts/macos_release_source_test.py,69,reviewed-selector,test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs,False,"RWN-001,ARP-002"
+LEG-4581141dbca6,G,CI / tooling,scripts/macos_release_source_test.py,237,unittest,test_recovery_publication_requires_independent_staple_and_all_jobs,True,legacy-not-retrospectively-reviewed
+LEG-5b769fb296e9,G,CI / tooling,scripts/macos_release_source_test.py,251,unittest,test_publication_is_bound_to_its_reviewed_definition_if_main_advances,False,legacy-not-retrospectively-reviewed
+LEG-5aad5158d068,G,CI / tooling,scripts/macos_release_source_test.py,256,unittest,test_definition_and_product_cannot_be_swapped_at_publication,False,legacy-not-retrospectively-reviewed
+LEG-49bb706f9b27,G,CI / tooling,scripts/macos_release_source_test.py,261,unittest,test_attach_is_idempotent_only_for_identical_published_bytes,False,legacy-not-retrospectively-reviewed
+MAP-ce8ff863ddc5,G,CI / tooling,scripts/macos_release_source_test.py,132,reviewed-selector,test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks,False,"RWN-001,ARP-002,MRC-001"
+MAP-cd2504b93931,L1,CI / tooling,scripts/macos_release_source_test.py,69,reviewed-selector,test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs,False,"RWN-001,ARP-002,MRC-001"
+MAP-91ee4d829409,L1,CI / tooling,scripts/macos_release_source_test.py,218,reviewed-selector,test_MRC_001_recovery_accepts_cancelled_mac_queue_timeout_and_startup_failure,False,"RWN-001,ARP-002,MRC-001"
 MAP-176254a5b730,G,reviewed implementation,scripts/openspec_check.py,8,reviewed-selector,COMMAND,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
 MAP-878d29975287,G,reviewed implementation,scripts/openspec_check.py,9,reviewed-selector,LEGACY_PROSE_LEN_WARNING,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
 MAP-ab19978fc91f,G,reviewed implementation,scripts/openspec_check.py,15,reviewed-selector,blocking_issues,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"

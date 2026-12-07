@@ -477,8 +477,8 @@ LEG-5b4f0466d8be,G,CI / tooling,scripts/macos_release_artifact_test.py,76,unitte
 LEG-00e8674df08f,G,CI / tooling,scripts/macos_release_artifact_test.py,87,unittest,test_staging_does_not_replace_an_existing_build,False,legacy-not-retrospectively-reviewed
 LEG-2c4103097c81,G,CI / tooling,scripts/macos_release_artifact_test.py,106,unittest,test_builds_overlap_but_publication_and_mirror_wait_for_all_successes,False,legacy-not-retrospectively-reviewed
 MAP-bdae33b97993,G,CI / tooling,scripts/macos_release_artifact_test.py,91,reviewed-selector,test_staging_refuses_managed_state_alias,False,STOR-005
-MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,73,reviewed-selector,def validate_tag_notes(,False,"RWN-001,ARP-002"
-MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,195,reviewed-selector,def resolve(,False,"RWN-001,ARP-002"
+MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,73,reviewed-selector,def validate_tag_notes(,False,"RWN-001,ARP-002,MRC-001"
+MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,195,reviewed-selector,def resolve(,False,"RWN-001,ARP-002,MRC-001"
 LEG-f25be4639f14,G,CI / tooling,scripts/macos_release_source_test.py,48,unittest,test_exact_product_is_separate_from_workflow_definition,False,legacy-not-retrospectively-reviewed
 LEG-df83a87677f8,G,CI / tooling,scripts/macos_release_source_test.py,53,unittest,test_normal_tag_and_snapshot_do_not_fetch_recovery_authority,False,legacy-not-retrospectively-reviewed
 LEG-024e8902532b,G,CI / tooling,scripts/macos_release_source_test.py,171,unittest,test_dispatch_identity_branch_and_tag_cannot_inject_source,True,legacy-not-retrospectively-reviewed
