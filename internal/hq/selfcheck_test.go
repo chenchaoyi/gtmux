@@ -1,6 +1,9 @@
 package hq
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestShouldSelfCheck(t *testing.T) {
 	const h = 60 * 60
@@ -49,5 +52,36 @@ func TestSelfCheckMarkerRoundTrip(t *testing.T) {
 	writeSelfCheckAt(123456)
 	if readSelfCheckAt() != 123456 {
 		t.Fatalf("self-check marker = %d, want 123456", readSelfCheckAt())
+	}
+}
+
+func TestDUX003BoardCellBudgetSelfCheckAndPlaybooks(t *testing.T) {
+	if hqPlaybookVersion < 77 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 77", hqPlaybookVersion)
+	}
+	for _, lang := range []string{"en", "zh"} {
+		startup := playbookText(lang, "startup.md")
+		if !strings.Contains(startup, "400") || !strings.Contains(startup, "32 KiB") || !strings.Contains(startup, "250") {
+			t.Errorf("playbook %s/startup.md missing explicit board budgets (400 / 32 KiB / 250): %q", lang, startup)
+		}
+		maint := playbookText(lang, "maintenance.md")
+		if !strings.Contains(maint, "400") || !strings.Contains(maint, "32 KiB") || !strings.Contains(maint, "250") {
+			t.Errorf("playbook %s/maintenance.md missing explicit board budgets (400 / 32 KiB / 250): %q", lang, maint)
+		}
+	}
+
+	// Oversize single cells alone produce an actionable HQ self-check hint.
+	hint := boardSelfCheckHint(2048, 40, false, 3, 1302)
+	if !strings.Contains(hint, "3 entries over 400 chars") || !strings.Contains(hint, "1302") {
+		t.Fatalf("boardSelfCheckHint for oversize cells = %q, want count/limit/longest", hint)
+	}
+	// Combined oversize board + oversize cells reports both cleanly.
+	both := boardSelfCheckHint(BoardByteBudget+100, BoardLineBudget+5, true, 2, 600)
+	if !strings.Contains(both, "board oversize") || !strings.Contains(both, "2 entries over 400 chars") {
+		t.Fatalf("boardSelfCheckHint for both = %q, want both hints", both)
+	}
+	// Healthy board yields empty hint.
+	if empty := boardSelfCheckHint(1024, 20, false, 0, 0); empty != "" {
+		t.Fatalf("healthy boardSelfCheckHint = %q, want empty", empty)
 	}
 }

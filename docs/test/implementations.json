@@ -670,6 +670,20 @@
       "TestVaultRowReportsVaultHealthStates"
     ]
   },
+  "internal/app/doctor_ux_boundaries_test.go": {
+    "cases": [
+      "DUX-001",
+      "DUX-002",
+      "DUX-003",
+      "DUX-004"
+    ],
+    "selectors": [
+      "TestDUX001DoctorFixSummaryAndPushCopyConcise",
+      "TestDUX002LiveActivityRecoverySilencesDoctorWarning",
+      "TestDUX003DoctorBoardIgnoresSingleOversizeCellsWarnsOnCorruptOrOverall",
+      "TestDUX004DoctorSessionHealthAlignsWithAutoRotate"
+    ]
+  },
   "internal/app/doctorfix_test.go": {
     "cases": [
       "DFP-001",
@@ -2711,6 +2725,22 @@
       "TestHQR005RefreshRefusesUnsafeManagedFiles"
     ]
   },
+  "internal/hq/selfcheck_test.go": {
+    "cases": [
+      "DUX-003"
+    ],
+    "selectors": [
+      "TestDUX003BoardCellBudgetSelfCheckAndPlaybooks"
+    ]
+  },
+  "internal/hq/selfrotate_test.go": {
+    "cases": [
+      "DUX-004"
+    ],
+    "selectors": [
+      "TestDUX004SessionHealthAutoRotateAndStuck"
+    ]
+  },
   "internal/hq/slowtick_test.go": {
     "cases": [
       "DCC-003"
@@ -4500,11 +4530,13 @@
   "internal/server/push_test.go": {
     "cases": [
       "CHH-004",
-      "CSW-004"
+      "CSW-004",
+      "DUX-002"
     ],
     "selectors": [
       "TestOnTallyBadgeSync",
-      "TestPushManagerRespectsNativeDshConsent"
+      "TestPushManagerRespectsNativeDshConsent",
+      "TestDUX002PushRecoveryResetsConsecutiveFailures"
     ]
   },
   "internal/server/recent_transcript_test.go": {

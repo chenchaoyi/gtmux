@@ -502,10 +502,54 @@ type SessionHealthRow struct {
 	AgeSec  int64
 	// Turns is -1 when the sensor has not yet opened a health window for this session, so
 	// the count is genuinely unknown rather than zero.
-	Turns     int
-	Over      string           // the crossed thresholds, "" when healthy
-	State     MaintenanceState // Never (no HQ / no session yet) | OK | Slipped
-	CanRotate bool             // whether `gtmux hq --rotate` supports this HQ agent
+	Turns      int
+	Over       string           // the crossed thresholds, "" when healthy
+	State      MaintenanceState // Never (no HQ / no session yet) | OK | Slipped
+	CanRotate  bool             // whether `gtmux hq --rotate` supports this HQ agent
+	AutoRotate bool             // whether automatic self-rotation is active for this HQ
+	Stuck      bool             // true when auto-rotation is enabled but appears stalled or critically overdue
+}
+
+// criticalSelfRotateCtx returns the context fraction at which auto-rotation is
+// treated as critically overdue and warrants manual intervention in doctor.
+func criticalSelfRotateCtx(cfg hqwake.Config) float64 {
+	if cfg.SelfRotateCtx <= 0 {
+		return 0
+	}
+	crit := cfg.SelfRotateCtx + 0.15
+	if crit < 0.90 {
+		crit = 0.90
+	}
+	if crit > 0.95 {
+		crit = 0.95
+	}
+	return crit
+}
+
+// rotationStallWindow returns how long a breached session may remain unrotated
+// after a self-rotate knock before doctor flags auto-rotation as stalled.
+func rotationStallWindow(cfg hqwake.Config) int64 {
+	w := cfg.SelfRotateRepeatSec * 2
+	if w < 3600 {
+		w = 3600
+	}
+	return w
+}
+
+// pendingRotationStalled reports whether a queued HQ rotation file is unreadable,
+// already warned, or still unfinished past the ordinary handoff window.
+func pendingRotationStalled(now int64) bool {
+	r, exists, err := readRotationRequest()
+	if err != nil {
+		return true
+	}
+	if !exists {
+		return false
+	}
+	if r.IdentityWarnedAt > 0 {
+		return true
+	}
+	return r.CreatedAt > 0 && now-r.CreatedAt >= 10*60
 }
 
 // SessionHealthStatus reports whether the supervisor's own session is still fit to judge —
@@ -526,9 +570,10 @@ func SessionHealthStatus(now int64) SessionHealthRow {
 		return SessionHealthRow{State: MaintenanceNever}
 	}
 	st := readRotateState()
-	turns, startedAt := -1, transcript.FirstMessageTime(agent, sess)
+	turns, startedAt, knockedAt := -1, transcript.FirstMessageTime(agent, sess), int64(0)
 	if st.Session == sess {
 		turns = st.Turns
+		knockedAt = st.KnockedAt
 		if st.StartedAt > 0 {
 			startedAt = st.StartedAt
 		}
@@ -537,9 +582,8 @@ func SessionHealthStatus(now int64) SessionHealthRow {
 	if startedAt > 0 {
 		age = now - startedAt
 	}
-	row := sessionHealthRow(ctxFracFor(agent, sess), age, turns, hqwake.Load())
-	row.CanRotate = agent == "" || rotateInput(agent) != ""
-	return row
+	canRotate := agent == "" || rotateInput(agent) != ""
+	return sessionHealthRowWithState(ctxFracFor(agent, sess), age, turns, hqwake.Load(), canRotate, knockedAt, now, pendingRotationStalled(now))
 }
 
 // sessionHealthRow is the PURE verdict over sensed figures (no clock, no disk — the testable
@@ -549,6 +593,23 @@ func sessionHealthRow(ctxFrac float64, ageSec int64, turns int, cfg hqwake.Confi
 	row := SessionHealthRow{CtxFrac: ctxFrac, AgeSec: ageSec, Turns: turns, State: MaintenanceOK, CanRotate: true}
 	if bs := rotateBreaches(ctxFrac, ageSec, turns, cfg); len(bs) > 0 {
 		row.Over, row.State = rotateBreachText(bs), MaintenanceSlipped
+	}
+	return row
+}
+
+// sessionHealthRowWithState enriches the pure breach verdict with whether
+// automatic self-rotation is active and whether an active auto-rotation looks stuck.
+func sessionHealthRowWithState(ctxFrac float64, ageSec int64, turns int, cfg hqwake.Config, canRotate bool, knockedAt, now int64, pendingStalled bool) SessionHealthRow {
+	row := sessionHealthRow(ctxFrac, ageSec, turns, cfg)
+	row.CanRotate = canRotate
+	row.AutoRotate = canRotate && (cfg.SelfRotateCtx > 0 || cfg.SelfRotateHours > 0 || cfg.SelfRotateTurns > 0)
+	if row.State == MaintenanceSlipped && row.AutoRotate {
+		critCtx := criticalSelfRotateCtx(cfg)
+		ctxStuck := critCtx > 0 && ctxFrac >= critCtx
+		ageStuck := cfg.SelfRotateHours > 0 && ageSec >= cfg.SelfRotateHours*3600*2
+		turnsStuck := cfg.SelfRotateTurns > 0 && turns >= cfg.SelfRotateTurns*3/2
+		knockStuck := knockedAt > 0 && now-knockedAt >= rotationStallWindow(cfg)
+		row.Stuck = ctxStuck || ageStuck || turnsStuck || knockStuck || pendingStalled
 	}
 	return row
 }

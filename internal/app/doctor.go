@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agents"
@@ -194,11 +195,11 @@ func cmdDoctorWithAdmission(args []string, needsAdmissionForFix bool) int {
 				}
 				return doctorFix(false, progress)
 			}
-			i18n.Say("  → run `gtmux doctor --fix` to review available repairs; follow the guidance above for separate actions",
-				"  → 运行 `gtmux doctor --fix` 查看可修复项；需另行处理的事项请按上方说明操作")
+			i18n.Say("  → run `gtmux doctor --fix` to apply available repairs",
+				"  → 运行 `gtmux doctor --fix` 处理可修复项")
 		} else {
-			i18n.Say("  → run `gtmux doctor --fix` to review available repairs; follow the guidance above for separate actions",
-				"  → 运行 `gtmux doctor --fix` 查看可修复项；需另行处理的事项请按上方说明操作")
+			i18n.Say("  → run `gtmux doctor --fix` to apply available repairs",
+				"  → 运行 `gtmux doctor --fix` 处理可修复项")
 		}
 	}
 	if miss > 0 {
@@ -428,13 +429,23 @@ func hqSessionHealthCheckFor(h hq.SessionHealthRow) dcheck {
 				i18n.Tr("Rotation threshold reached ("+h.Over+"). This HQ agent does not support automatic rotation; update the board and knowledge base, then start a new conversation manually.",
 					"已达轮换阈值（"+h.Over+"）。当前 HQ agent 不支持自动轮换，请先更新态势板和知识库，再手动开启新会话。")}
 		}
+		if h.AutoRotate && !h.Stuck {
+			return dcheck{stOK, label, h.Figures(),
+				i18n.Tr("Auto-rotation is enabled ("+h.Over+"); HQ will rotate automatically when idle.",
+					"已启用自动轮换（"+h.Over+"），HQ 将在合适时机自动切换新会话。")}
+		}
+		if h.AutoRotate && h.Stuck {
+			return dcheck{stRec, label, h.Figures(),
+				i18n.Tr("Auto-rotation appears stuck ("+h.Over+"). Update the board and knowledge base, then run `gtmux hq --rotate`.",
+					"自动轮换疑似卡住（"+h.Over+"）。请先更新态势板和知识库，再运行 `gtmux hq --rotate` 手动切换。")}
+		}
 		return dcheck{stRec, label, h.Figures(),
-			i18n.Tr("Rotation threshold reached ("+h.Over+"). Update the board and knowledge base, then run `gtmux hq --rotate` to start a new conversation.",
+			i18n.Tr("Rotation threshold reached ("+h.Over+"). Update the board and knowledge base, then run `gtmux hq --rotate`.",
 				"已达轮换阈值（"+h.Over+"）。请先更新态势板和知识库，再运行 `gtmux hq --rotate` 开启新会话。")}
 	default:
 		return dcheck{stOK, label, h.Figures(),
-			i18n.Tr("context, age and turn count are all under their rotation thresholds",
-				"上下文占用、会话时长与轮数都在轮换阈值以内")}
+			i18n.Tr("Within rotation thresholds",
+				"在轮换阈值以内")}
 	}
 }
 
@@ -1543,60 +1554,143 @@ func rowLiveActivity() dcheck {
 		LastPush            int64 `json:"activityLastPush"`
 		ActivityFails       int   `json:"activityFails"`
 		ActivityLastFail    int64 `json:"activityLastFail"`
+		ActivityConsecFails *int  `json:"activityConsecFails"`
+		ActivityLastSuccess int64 `json:"activityLastSuccess"`
 		PushFails           int   `json:"pushFails"`
 		PushLastFail        int64 `json:"pushLastFail"`
+		PushConsecFails     *int  `json:"pushConsecFails"`
+		PushLastSuccess     int64 `json:"pushLastSuccess"`
 		ActivityStartTokens int   `json:"activityStartTokens"`
 	}
 	if json.Unmarshal(body, &payload) != nil {
 		return dcheck{stInfo, label, i18n.Tr("unreadable", "读不出"), note}
 	}
-	return evalLiveActivityCheck(
-		len(payload.Activities),
-		payload.LastPush,
-		payload.ActivityFails,
-		payload.ActivityLastFail,
-		payload.PushFails,
-		payload.PushLastFail,
-		payload.ActivityStartTokens,
-		time.Now().Unix(),
-	)
+	h := liveActivityHealth{
+		registered:         len(payload.Activities),
+		lastPush:           payload.LastPush,
+		actFails:           payload.ActivityFails,
+		actLastFail:        payload.ActivityLastFail,
+		actLastSuccess:     payload.ActivityLastSuccess,
+		pushFails:          payload.PushFails,
+		pushLastFail:       payload.PushLastFail,
+		pushLastSuccess:    payload.PushLastSuccess,
+		startTokens:        payload.ActivityStartTokens,
+		now:                time.Now().Unix(),
+		hasActConsecFails:  payload.ActivityConsecFails != nil,
+		hasPushConsecFails: payload.PushConsecFails != nil,
+	}
+	if payload.ActivityConsecFails != nil {
+		h.actConsecFails = *payload.ActivityConsecFails
+	}
+	if payload.PushConsecFails != nil {
+		h.pushConsecFails = *payload.PushConsecFails
+	}
+	return evalLiveActivityHealth(h)
+}
+
+type liveActivityHealth struct {
+	registered         int
+	lastPush           int64
+	actFails           int
+	actLastFail        int64
+	actConsecFails     int
+	hasActConsecFails  bool
+	actLastSuccess     int64
+	pushFails          int
+	pushLastFail       int64
+	pushConsecFails    int
+	hasPushConsecFails bool
+	pushLastSuccess    int64
+	startTokens        int
+	now                int64
 }
 
 func evalLiveActivityCheck(registered int, lastPush int64, actFails int, actLastFail int64, pushFails int, pushLastFail int64, startTokens int, now int64) dcheck {
+	return evalLiveActivityHealth(liveActivityHealth{
+		registered:   registered,
+		lastPush:     lastPush,
+		actFails:     actFails,
+		actLastFail:  actLastFail,
+		pushFails:    pushFails,
+		pushLastFail: pushLastFail,
+		startTokens:  startTokens,
+		now:          now,
+	})
+}
+
+func (h liveActivityHealth) activeFailureCounts() (actActive, pushActive int) {
+	if h.hasActConsecFails {
+		actActive = h.actConsecFails
+	} else if h.actFails > 0 {
+		// Older serve builds omit consecutive failure counters; if a newer push succeeded
+		// after the last failure, treat the earlier blip as recovered.
+		if !(h.lastPush > 0 && h.actLastFail > 0 && h.lastPush > h.actLastFail) {
+			actActive = h.actFails
+		}
+	}
+	if h.hasPushConsecFails {
+		pushActive = h.pushConsecFails
+	} else if h.pushFails > 0 {
+		if !(h.pushLastSuccess > 0 && h.pushLastFail > 0 && h.pushLastSuccess > h.pushLastFail) {
+			pushActive = h.pushFails
+		}
+	}
+	return actActive, pushActive
+}
+
+func evalLiveActivityHealth(h liveActivityHealth) dcheck {
 	label := i18n.Tr("lock-screen card", "锁屏卡片")
 	note := i18n.Tr("This server pushes Live Activity updates to the phone.",
 		"手机实时活动由此服务器推送更新。")
-	if registered == 0 {
-		if startTokens > 0 {
-			val := fmt.Sprintf(i18n.Tr("idle · Push-to-Start ready (%d)", "空闲 · 已支持远程拉起 (%d)"), startTokens)
-			if actFails > 0 || pushFails > 0 {
-				val += fmt.Sprintf(i18n.Tr(" · %d push failures", " · %d 次推送失败"), actFails+pushFails)
-				return dcheck{stRec, label, val, i18n.Tr("Some recent push deliveries failed; check relay reachability and logs.", "近期有推送失败，请检查 relay 连通性与日志。")}
+	actActive, pushActive := h.activeFailureCounts()
+	activeTotal := actActive + pushActive
+	histTotal := h.actFails + h.pushFails
+	if h.registered == 0 {
+		if h.startTokens > 0 {
+			val := fmt.Sprintf(i18n.Tr("idle · Push-to-Start ready (%d)", "空闲 · 已支持远程拉起 (%d)"), h.startTokens)
+			if activeTotal > 0 {
+				val += fmt.Sprintf(i18n.Tr(" · %d push failures", " · %d 次推送失败"), activeTotal)
+				return dcheck{stRec, label, val, i18n.Tr("Push updates are failing. Check relay connectivity and `gtmux logs`.", "推送失败，请检查 relay 连通性与 `gtmux logs`。")}
 			}
-			return dcheck{stOK, label, val, i18n.Tr("No card is currently open, but a Push-to-Start token is registered so active work can start one remotely.", "当前未开启卡片，但已注册远程拉起 token，有任务活跃时可自动开启。")}
+			okNote := i18n.Tr("No card is currently open, but a Push-to-Start token is registered so active work can start one remotely.", "当前未开启卡片，但已注册远程拉起 token，有任务活跃时可自动开启。")
+			if histTotal > 0 {
+				okNote = fmt.Sprintf(i18n.Tr("Push delivery recovered after %d earlier failures.", "推送已恢复（此前有 %d 次失败）。"), histTotal)
+			}
+			return dcheck{stOK, label, val, okNote}
 		}
-		if pushFails > 0 {
-			return dcheck{stRec, label, fmt.Sprintf(i18n.Tr("no card · %d alert failures", "无卡片 · %d 次通知失败"), pushFails),
-				i18n.Tr("Recent alert pushes failed; check relay reachability and `gtmux logs`.", "近期通知推送失败，请检查 relay 连通性与 `gtmux logs`。")}
+		if pushActive > 0 {
+			return dcheck{stRec, label, fmt.Sprintf(i18n.Tr("no card · %d alert failures", "无卡片 · %d 次通知失败"), pushActive),
+				i18n.Tr("Alert pushes are failing. Check relay connectivity and `gtmux logs`.", "通知推送失败，请检查 relay 连通性与 `gtmux logs`。")}
 		}
 		return dcheck{stInfo, label, i18n.Tr("no card registered", "没有已注册的卡片"),
 			i18n.Tr("No Live Activity is registered with this server. Open the phone app to start one or register it again.",
 				"此服务器没有已注册的实时活动。请打开手机 App 启动或重新注册。")}
 	}
-	val := fmt.Sprintf(i18n.Tr("%d registered", "已注册 %d 个"), registered)
-	if lastPush > 0 {
-		val += " · " + i18n.Tr("last push ", "上次推送 ") + humanize.AgeShort(now-lastPush)
+	val := fmt.Sprintf(i18n.Tr("%d registered", "已注册 %d 个"), h.registered)
+	lastOK := h.actLastSuccess
+	if lastOK == 0 {
+		lastOK = h.lastPush
 	}
-	if actFails > 0 || pushFails > 0 {
-		failAt := actLastFail
-		if pushLastFail > failAt {
-			failAt = pushLastFail
+	if lastOK > 0 {
+		val += " · " + i18n.Tr("last push ", "上次推送 ") + humanize.AgeShort(h.now-lastOK)
+	}
+	if activeTotal > 0 {
+		failAt := int64(0)
+		if actActive > 0 && h.actLastFail > failAt {
+			failAt = h.actLastFail
 		}
-		val += fmt.Sprintf(i18n.Tr(" · %d failures", " · %d 次失败"), actFails+pushFails)
+		if pushActive > 0 && h.pushLastFail > failAt {
+			failAt = h.pushLastFail
+		}
+		val += fmt.Sprintf(i18n.Tr(" · %d failures", " · %d 次失败"), activeTotal)
 		if failAt > 0 {
-			val += " (" + humanize.AgeShort(now-failAt) + ")"
+			val += " (" + humanize.AgeShort(h.now-failAt) + ")"
 		}
-		return dcheck{stRec, label, val, i18n.Tr("Some push updates failed (non-dead errors). Check relay connectivity and `gtmux logs`.", "部分推送更新失败（非失效 token 错误）。请检查 relay 连通性与 `gtmux logs`。")}
+		return dcheck{stRec, label, val, i18n.Tr("Live Activity push updates are failing. Check relay connectivity and `gtmux logs`.", "实时活动推送失败，请检查 relay 连通性与 `gtmux logs`。")}
+	}
+	if histTotal > 0 {
+		note = fmt.Sprintf(i18n.Tr("This server pushes Live Activity updates to the phone (recovered after %d earlier failures).",
+			"手机实时活动由此服务器推送更新（此前有 %d 次失败，现已恢复）。"), histTotal)
 	}
 	return dcheck{stOK, label, val, note}
 }
@@ -1750,31 +1844,40 @@ func hqChecks(now int64) []dcheck {
 	return append(rows, hqMaintenanceChecks(now)...)
 }
 
-// rowHQBoard reports the situation board's freshness —HQ's persistent memory that
-// survives context resets.
+// rowHQBoard reports the situation board's readability, freshness, and overall
+// budget. Routine per-entry trimming is handled internally by HQ's self-check
+// rather than escalated to the user in doctor.
 func rowHQBoard(now int64) dcheck {
 	label := i18n.Tr("board", "看板")
-	info, err := os.Stat(hq.BoardPath())
+	boardPath := hq.BoardPath()
+	info, err := os.Stat(boardPath)
 	if err != nil {
-		return dcheck{stInfo, label, i18n.Tr("none yet", "尚无"),
-			i18n.Tr("notes/board.md not written yet; HQ writes it as it works", "HQ 尚未创建 notes/board.md 态势记录。")}
+		if os.IsNotExist(err) {
+			return dcheck{stInfo, label, i18n.Tr("none yet", "尚无"),
+				i18n.Tr("notes/board.md not written yet; HQ writes it as it works", "HQ 尚未创建 notes/board.md 态势记录。")}
+		}
+		return dcheck{stRec, label, i18n.Tr("unreadable", "无法读取"),
+			i18n.Tr("Cannot inspect notes/board.md: ", "无法读取 notes/board.md：") + err.Error()}
+	}
+	if info.IsDir() {
+		return dcheck{stRec, label, i18n.Tr("invalid path", "路径异常"),
+			i18n.Tr("notes/board.md is a directory instead of a Markdown file.", "notes/board.md 是目录而非 Markdown 文件。")}
+	}
+	raw, err := os.ReadFile(boardPath)
+	if err != nil {
+		return dcheck{stRec, label, i18n.Tr("unreadable", "无法读取"),
+			i18n.Tr("Cannot read notes/board.md: ", "无法读取 notes/board.md：") + err.Error()}
+	}
+	if !utf8.Valid(raw) {
+		return dcheck{stRec, label, i18n.Tr("corrupted", "文件损坏"),
+			i18n.Tr("notes/board.md is not valid UTF-8 text. Check or restore it from HQ snapshots.", "notes/board.md 内容不是有效 UTF-8 文本，请检查或从 HQ 快照恢复。")}
 	}
 	val := humanize.AgeShort(now-info.ModTime().Unix()) + i18n.Tr(" ago · ", "前 · ") + humanBytes(info.Size())
-	// Freshness is not the only way a board fails. A cell can grow into an essay: on this
-	// machine one measured ~1,180 characters — a single semicolon-joined investigation log
-	// — and the operator's reaction to it on the phone was that the board had become
-	// unreadable (2026-09-08). The charter now gives a cell a budget; this row is how
-	// anyone SEES it being broken, because a rule nothing measures is a rule nobody keeps.
 	if bytes, lines, over := hq.OversizeBoard(); over {
 		return dcheck{stRec, label, val, fmt.Sprintf(i18n.Tr(
-			"board exceeds budget (%s, %d lines; limit %s / %d lines). Ask HQ to prune ## ② Handoff log to at most 10 recent entries and move older history to notes or knowledge.",
-			"态势板超出预算（%s，%d 行；上限 %s / %d 行）。请让 HQ 将 ## ② 交接记录裁剪至最新 10 条以内，将历史迁入笔记或知识库。"),
+			"Board exceeds overall budget (%s, %d lines; limit %s / %d lines). Trim ## ② Handoff log to at most 10 entries and move older history to notes or knowledge.",
+			"态势板整体超出上限（%s，%d 行；上限 %s / %d 行）。请精简 ## ② 交接记录至 10 条以内，并将历史迁入笔记或知识库。"),
 			humanBytes(int64(bytes)), lines, humanBytes(hq.BoardByteBudget), hq.BoardLineBudget)}
-	}
-	if n, longest := hq.OversizeBoardCells(); n > 0 {
-		return dcheck{stRec, label, val, fmt.Sprintf(i18n.Tr(
-			"%d board entries exceed the length limit (longest: %d characters). Ask HQ to keep conclusions on the board and move supporting details to its notes or knowledge base.",
-			"%d 项态势记录内容过长（最长 %d 字）。请让 HQ 在态势记录中保留结论，将过程和依据整理到笔记或知识库。"), n, longest)}
 	}
 	return dcheck{stOK, label, val, i18n.Tr("HQ's persistent situation board (survives resets)", "HQ 的常驻情况看板（跨重置保存）")}
 }
