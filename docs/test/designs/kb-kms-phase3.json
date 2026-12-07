@@ -1,0 +1,68 @@
+{
+  "id": "kb-kms-phase3",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Knowledge Management System Phase 3 review",
+    "date": "2026-12-07",
+    "decision": "Approve Phase 3 safe in-place CAS editing and read-only revision history across Go core/CLI/API, Web, macOS, and Mobile",
+    "notes": "Enforces optimistic CAS via ApplyReview, preserves sensitive encryption at rest during revise, and requires reveal before editing sensitive entries."
+  },
+  "cases": [
+    {
+      "id": "KBP3-001",
+      "layer": "L1",
+      "description": "KnowledgeRevise applies CAS edits via ApplyReview, returns ErrRevisionConflict on stale revision, preserves encrypted storage for sensitive entries, and KnowledgeHistory returns newest-first lineage with masked encrypted bodies by default",
+      "setup": "Create a temp HQ home with a live normal entry, a promoted rule entry, and an encrypted sensitive entry.",
+      "action": "Call KnowledgeRevise with valid base_revision, retry with stale base_revision, revise the sensitive entry, and query KnowledgeHistory with reveal=false and reveal=true.",
+      "expected": "Valid revise succeeds and updates body/title; promoted rule reports pending_carriers; stale revision returns ErrRevisionConflict; sensitive ledger record stores ciphertext body_enc with empty plaintext body; history returns newest-first revisions masking sensitive body unless reveal=true.",
+      "planned_files": [
+        "internal/knowledge/kms_phase3_test.go"
+      ]
+    },
+    {
+      "id": "KBP3-002",
+      "layer": "L1",
+      "description": "POST /api/hq/knowledge/revise and GET /api/hq/knowledge/history enforce owner-only access, map stale base_revision to HTTP 409 Conflict, and return revision lineage JSON",
+      "setup": "Start an httptest gtmux server wired to a temp HQ home with guest and owner tokens.",
+      "action": "Send guest and owner requests to POST /api/hq/knowledge/revise (valid and stale base_revision) and GET /api/hq/knowledge/history.",
+      "expected": "Guests receive 403 on both routes; valid owner revise returns 200 with ReviewResult; stale base_revision returns 409 Conflict; history returns 200 with newest-first revisions.",
+      "planned_files": [
+        "internal/server/hq_knowledge_phase3_test.go"
+      ]
+    },
+    {
+      "id": "KBP3-003",
+      "layer": "L1",
+      "description": "Web standalone workspace provides in-place Write/Preview Markdown editing with base_revision CAS submission, masks Edit on unrevealed sensitive entries, and renders read-only Revision History in Inspector",
+      "setup": "Mount createKnowledgeWorkspace in a synthetic DOM with normal and masked sensitive entries plus revision history rows.",
+      "action": "Open Edit mode, toggle Preview, submit revised title/body/why, verify masked sensitive entry hides Edit, and expand Revision History in Inspector.",
+      "expected": "onRevise fires with exact id, base_revision, title, body, and why; conflict error preserves draft; masked sensitive entry does not expose Edit; Inspector renders revision history entries.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "KBP3-004",
+      "layer": "L1",
+      "description": "macOS Knowledge actions build canonical CLI invocations for revise (with --base-revision and --body-file) and history, decode revision history JSON, and gate Edit on unmasked sensitive entries",
+      "setup": "Construct KBEntry and KBRevisionRow fixtures in GtmuxBarTests.",
+      "action": "Build revise and history CLI argument lists, decode history JSON, and evaluate canEditEntry for normal, masked sensitive, and revealed sensitive entries.",
+      "expected": "CLI argv matches gtmux knowledge revise/history flags exactly, history JSON decodes cleanly, and canEditEntry returns false for masked sensitive entries and true once revealed.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift"
+      ]
+    },
+    {
+      "id": "KBP3-005",
+      "layer": "L1",
+      "description": "Mobile KnowledgeSheet, KnowledgeEntryReader, and GtmuxClient support in-place CAS Markdown editing with 409 conflict handling, sensitive reveal gating, and read-only Revision History disclosure",
+      "setup": "Render KnowledgeSheet in mobileapp Jest with normal and masked sensitive entries plus mock onRevise and loadHistory handlers.",
+      "action": "Open More -> Edit, toggle Preview, submit CAS revision, test 409 conflict preserving draft, verify masked sensitive entry omits Edit, expand Revision History, and verify GtmuxClient.hqKnowledgeRevise/hqKnowledgeHistory fetch requests.",
+      "expected": "onRevise receives exact CAS payload; 409 keeps draft editable with conflict message; masked sensitive entry hides Edit; Revision History lists predecessor revisions; client maps 409 to conflict=true.",
+      "planned_files": [
+        "mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx"
+      ]
+    }
+  ],
+  "seal": "e4d9d57be305464cdc2fa94ad725d38553003614e4fbb65a8e688af0b7b74720"
+}
