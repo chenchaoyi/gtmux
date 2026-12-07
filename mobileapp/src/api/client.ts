@@ -641,6 +641,7 @@ export interface TranscriptTurn {
   history_before?: string;
   record_id?: string; // opaque source-position identity, not a send target
   session_id?: string; // source conversation, including stitched history
+  kind?: 'command' | string; // "command" for local slash commands parsed from logs
   prompt: string;
   agent?: string; // agent that owned this turn's session, even across HQ handoffs
   from?: TranscriptSender;
@@ -769,7 +770,7 @@ export function isAuthError(e: unknown): boolean {
 
 /** What a send did, including the server's own words when it refused. */
 export type SendResult =
-  | {ok: true; pane: PaneResponse | null; delivery?: SendDelivery}
+  | {ok: true; pane: PaneResponse | null; delivery?: SendDelivery; command?: string; output?: string}
   | {ok: false; status: number; reason: string; code?: SendFailureCode};
 
 export type SendStatusResult = {
@@ -1539,14 +1540,18 @@ export class GtmuxClient {
         return {ok: false, status: r.status, reason, ...(code ? {code} : {})};
       }
       try {
-        const pane = (await r.json()) as PaneResponse & {delivery?: {state?: unknown; send_id?: unknown}};
+        const pane = (await r.json()) as PaneResponse & {
+          delivery?: {state?: unknown; send_id?: unknown; command?: unknown; output?: unknown};
+        };
         const state = pane?.delivery?.state;
         const delivery =
           pane?.delivery?.send_id === payload.send_id &&
           (state === 'queued' || state === 'accepted' || state === 'submitted')
             ? state
             : undefined;
-        return {ok: true, pane, delivery};
+        const command = typeof pane?.delivery?.command === 'string' && pane.delivery.command.trim() ? pane.delivery.command : undefined;
+        const output = typeof pane?.delivery?.output === 'string' && pane.delivery.output.trim() ? pane.delivery.output : undefined;
+        return {ok: true, pane, delivery, ...(command ? {command} : {}), ...(output ? {output} : {})};
       } catch {
         return {ok: true, pane: {id, text: ''}};
       }

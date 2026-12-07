@@ -3238,3 +3238,126 @@ test('CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a s
   assert.equal(postedCommands[1].slash, '/status');
   c.dispose();
 });
+
+test('CCR-004 Web Chat renders persisted kind=command turns, live command receipts with extracted output, and opens live disclosure for interactive TUI commands', async () => {
+  const h = harness({ok: true}, 'en-US');
+  const ag = {pane_id: '%14', agent: 'Antigravity', session: 'gtmux', status: 'idle', source: 'tmux'};
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = function (tag) {
+    const node = origCreate.call(this, tag);
+    if (String(tag).toLowerCase() === 'dialog') {
+      node.open = false;
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+  h.context.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.rename', kind: 'command', slash: '/rename', title: 'Rename', description: 'Rename chat', input_hint: 'New title…', source: 'builtin'},
+            {id: 'tui.model', kind: 'tui', slash: '/model', title: 'Model', description: 'Pick model', interactive_tui: true, source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (u.endsWith('/api/command')) {
+      const body = JSON.parse(options.body);
+      if (body.slash === '/rename') {
+        return {
+          ok: true,
+          status: 200,
+          headers: {get: () => null},
+          json: async () => ({
+            status: 'ok',
+            delivery: {
+              state: 'submitted',
+              send_id: body.send_id,
+              command: '/rename gtmux general dev',
+              output: 'Conversation renamed to: gtmux general dev',
+            },
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          status: 'ok',
+          delivery: {state: 'submitted', send_id: body.send_id, command: '/model'},
+        }),
+      };
+    }
+    if (u.includes('/api/pane?')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({text: 'Select a model:\n1. Claude\n2. Gemini', cols: 80})};
+    }
+    if (u.includes('/api/transcript')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({turns: []})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+
+  h.api.openAgent(ag, 'chat');
+  await flush();
+
+  const findAll = (node, pred, acc = []) => {
+    if (!node) return acc;
+    if (pred(node)) acc.push(node);
+    for (const ch of (node.children || [])) findAll(ch, pred, acc);
+    return acc;
+  };
+  const nodeText = (node) => {
+    if (!node) return '';
+    let s = String(node.textContent || '');
+    for (const ch of (node.children || [])) s += ' ' + nodeText(ch);
+    return s;
+  };
+  const openDialogs = () => (bodyNode.children || []).filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+
+  // 1. Persisted kind:"command" turn renders in .chat-cmd-row instead of a chat bubble.
+  h.api.drawChat([
+    {kind: 'command', prompt: '/status', response: 'Session healthy', time: '2026-12-07T11:00:00Z'},
+    {prompt: 'Hello', response: 'Hi!', time: '2026-12-07T11:01:00Z'},
+  ]);
+  const chatEl = h.node('chat');
+  const persistedCmds = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-row');
+  assert.equal(persistedCmds.length, 1, 'persisted command turn should render as chat-command-row');
+  assert.ok(nodeText(persistedCmds[0]).includes('/status'));
+  assert.ok(nodeText(persistedCmds[0]).includes('Session healthy'));
+  assert.equal(findAll(chatEl, n => String(n.className || '').includes('ububble')).length, 1, 'only ordinary turn renders ububble');
+
+  // 2. Stage /rename with args and submit -> renders live command receipt with extracted output.
+  const c = h.api.makeComposer(() => '%14', () => {}, false);
+  const findByTestId = (node, id) => findAll(node, n => n.getAttribute && n.getAttribute('data-testid') === id)[0] || null;
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-rename').onclick();
+  c.input.value = 'gtmux general dev';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 1, 'live /rename receipt should appear in chat');
+  assert.ok(nodeText(receipts[0]).includes('/rename gtmux general dev'));
+  assert.ok(nodeText(receipts[0]).includes('Conversation renamed to: gtmux general dev'));
+
+  // 3. Execute interactive /model -> records receipt and opens inline live disclosure.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-model').onclick();
+  await flush(); await flush();
+  const livePanels = findAll(chatEl, n => String(n.className || '').includes('chat-live'));
+  assert.ok(livePanels.length >= 1 && livePanels[0].open === true, 'interactive TUI command must open inline live disclosure');
+  c.dispose();
+});

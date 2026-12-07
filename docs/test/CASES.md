@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1700 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1703 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4238 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4243 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -135,6 +135,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CBT-001 | Working pane with live TUI task footer keeps status='working' while setting bg=true, bg_count=1, and extracted bg_text without trailing 'running'; working pane without tasks footer keeps bg=false. |
 | CBT-002 | Amber bar displays count and bg_text for both idle+bg and working+bg, is omitted when bg is false, and pressing it opens chat-live-overlay with the background status label while idle. |
 | CBT-003 | idle+bg mounts .chat-live with data-bg='1' and bg_text and survives closing the disclosure; working+bg preserves working status while showing inline background text; idle with bg=false removes .chat-live when closed. |
+| CCR-001 | Load returns a command turn with kind=command, prompt=/rename demo, and clean response text, skips caveat-only wrappers, and CleanUserPrompt still returns false. |
+| CCR-002 | extractCommandOutput strips ANSI, TUI dividers, and tree connectors while bounding length; POST /api/command JSON returns delivery.command and delivery.output cleanly. |
+| CCR-003 | Persisted and live command rows render with calm command chrome distinct from chat bubbles, duplicates are suppressed once persisted, failed receipts show the error, and fallback pane diff extracts clean output. |
+| CCR-004 | Persisted and live command rows render in .chat-cmd-row with command and output text, and executing /model sets live panel open. |
 | CHP-001 | Returns only the real queued prompt contiguous with the composer top rule (ignoring historical ▸ citations and ▸ Thought for headers) and returns nil when no queued message sits directly above the composer top rule. |
 | CHP-002 | detailHeaderSubtitle shows secondary context without repeating agent name or ordinary working/idle/waiting words, prepends ⧗ background-running notes on idle non-error sessions, strips leading duplicated agent prefix from native secondary text, and falls back to agent name only when no other text is present. |
 | CHP-003 | When floating, chat-collapse-pill applies opaque pal.surface background, hairline pal.divider border, and rounded pill padding while chat-collapse-bar stays transparent with pointerEvents box-none and a minimum 44pt touch target; when inline, no floating pill chrome is added. |

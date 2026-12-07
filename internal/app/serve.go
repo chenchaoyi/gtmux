@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -1269,7 +1270,7 @@ func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (
 			}
 			agentCmd, plain := resolvePaneAgent(pane)
 			if !plain {
-				return runSlashCommandForPane(pane, agentCmd, slashLine, sendID)
+				return runSlashCommandForPane(pane, agentCmd, slashLine, sendID, true)
 			}
 		}
 	}
@@ -1514,7 +1515,7 @@ func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error
 			return server.InputReceipt{}, fmt.Errorf("nothing to send")
 		}
 		if useKeystroke && !plain {
-			return runSlashCommandForPane(pane, agentCmd, text, req.SendID)
+			return runSlashCommandForPane(pane, agentCmd, text, req.SendID, false)
 		}
 		return sendToPaneWithReceiptCore(pane, text, "", true, req.SendID)
 	}
@@ -1523,12 +1524,20 @@ func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error
 		return server.InputReceipt{}, fmt.Errorf("invalid command")
 	}
 	if plain {
+		before := tmux.CaptureFullColor(pane)
 		if err := typePlain(pane, slashLine); err != nil {
 			return server.InputReceipt{}, phoneSendFailure(dispatch.InputFailureResult(err, 0))
 		}
-		return server.InputReceipt{State: "submitted", SendID: req.SendID}, nil
+		time.Sleep(150 * time.Millisecond)
+		after := tmux.CaptureFullColor(pane)
+		return server.InputReceipt{
+			State:   "submitted",
+			SendID:  req.SendID,
+			Command: slashLine,
+			Output:  extractCommandOutput(before, after, slashLine),
+		}, nil
 	}
-	return runSlashCommandForPane(pane, agentCmd, slashLine, req.SendID)
+	return runSlashCommandForPane(pane, agentCmd, slashLine, req.SendID, true)
 }
 
 type slashCommandIO struct {
@@ -1581,7 +1590,7 @@ func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
 	return dispatch.Result{State: dispatch.StateSubmitted, Attempts: attempts}
 }
 
-func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string) (server.InputReceipt, error) {
+func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string, captureReceipt bool) (server.InputReceipt, error) {
 	cacheKey := ""
 	if sendID != "" {
 		cacheKey = pane + "\x00cmd\x00" + sendID
@@ -1602,6 +1611,10 @@ func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string) (server.In
 		}
 		return raw
 	}
+	var before string
+	if captureReceipt {
+		before = captureColor()
+	}
 	res := runSlashCommand(slashCommandIO{
 		boxEmpty: func() bool {
 			return dispatch.BoxEmpty(dispatch.IO{
@@ -1620,10 +1633,173 @@ func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string) (server.In
 		return server.InputReceipt{}, phoneSendFailure(res)
 	}
 	receipt := server.InputReceipt{State: "submitted", SendID: sendID}
+	if captureReceipt {
+		receipt.Command = slashLine
+		time.Sleep(180 * time.Millisecond)
+		receipt.Output = extractCommandOutput(before, captureColor(), slashLine)
+	}
 	if cacheKey != "" {
 		rememberPhoneReceipt(cacheKey, receipt)
 	}
 	return receipt, nil
+}
+
+var (
+	cmdAnsiCSIRe = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
+	cmdAnsiOSCRe = regexp.MustCompile(`\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)`)
+)
+
+func stripCmdANSI(s string) string {
+	if !strings.ContainsRune(s, '\x1b') {
+		return s
+	}
+	s = cmdAnsiOSCRe.ReplaceAllString(s, "")
+	return cmdAnsiCSIRe.ReplaceAllString(s, "")
+}
+
+func isCommandChromeLine(line string) bool {
+	t := strings.TrimSpace(line)
+	if t == "" {
+		return true
+	}
+	// Bare prompt glyphs with no command text.
+	if t == ">" || t == "❯" || t == "›" || t == "$" || t == "%" {
+		return true
+	}
+	// Pure horizontal rules / box borders.
+	allRule := true
+	for _, r := range t {
+		switch r {
+		case '─', '━', '═', '┄', '┈', '╌', '—', '-', '=', '_', ' ', '╭', '╮', '╰', '╯', '│', '┌', '┐', '└', '┘', '┼', '┬', '┴', '├', '┤':
+		default:
+			allRule = false
+		}
+		if !allRule {
+			break
+		}
+	}
+	if allRule {
+		return true
+	}
+	lower := strings.ToLower(t)
+	if strings.Contains(lower, "? for shortcuts") || strings.Contains(lower, "shift+tab to cycle") {
+		return true
+	}
+	return false
+}
+
+func normalizeCommandEchoLine(line string) string {
+	t := strings.TrimSpace(line)
+	for _, p := range []string{"> ", "❯ ", "› ", "$ ", "% "} {
+		if strings.HasPrefix(t, p) {
+			t = strings.TrimSpace(strings.TrimPrefix(t, p))
+			break
+		}
+	}
+	return strings.Join(strings.Fields(t), " ")
+}
+
+func stripCommandTreePrefix(line string) string {
+	t := strings.TrimSpace(line)
+	for _, p := range []string{"└ ", "╰ ", "⎿ ", "├ ", "│ ", "└", "╰", "⎿"} {
+		if strings.HasPrefix(t, p) {
+			return strings.TrimSpace(strings.TrimPrefix(t, p))
+		}
+	}
+	return t
+}
+
+func cleanPaneCommandLines(raw string) []string {
+	plain := stripCmdANSI(strings.ReplaceAll(raw, "\r\n", "\n"))
+	plain = strings.ReplaceAll(plain, "\r", "\n")
+	rawLines := strings.Split(plain, "\n")
+	out := make([]string, 0, len(rawLines))
+	for _, ln := range rawLines {
+		t := strings.TrimSpace(ln)
+		if isCommandChromeLine(t) {
+			continue
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// extractCommandOutput extracts bounded, human-readable output produced by a
+// slash command by diffing pre-command and post-command pane captures.
+func extractCommandOutput(before, after, slashLine string) string {
+	beforeLines := cleanPaneCommandLines(before)
+	afterLines := cleanPaneCommandLines(after)
+	if len(afterLines) == 0 {
+		return ""
+	}
+	normSlash := strings.Join(strings.Fields(strings.TrimSpace(slashLine)), " ")
+	cmdHead := normSlash
+	if sp := strings.IndexByte(cmdHead, ' '); sp > 0 {
+		cmdHead = cmdHead[:sp]
+	}
+
+	// Narrow to the delta after the longest matching prefix, or after the
+	// trailing anchor of beforeLines when scrollback shifted lines upward.
+	start := 0
+	for start < len(beforeLines) && start < len(afterLines) && beforeLines[start] == afterLines[start] {
+		start++
+	}
+	if start == 0 && len(beforeLines) > 0 {
+		anchor := beforeLines[len(beforeLines)-1]
+		for i := len(afterLines) - 1; i >= 0; i-- {
+			if afterLines[i] == anchor {
+				start = i + 1
+				break
+			}
+		}
+	}
+	delta := afterLines[start:]
+	if len(delta) == 0 {
+		return ""
+	}
+
+	// If the echoed slash command appears inside delta, collect lines after it.
+	cmdIdx := -1
+	for i := len(delta) - 1; i >= 0; i-- {
+		norm := normalizeCommandEchoLine(delta[i])
+		if norm == normSlash || (cmdHead != "" && (norm == cmdHead || strings.HasPrefix(norm, cmdHead+" "))) {
+			cmdIdx = i
+			break
+		}
+	}
+	if cmdIdx >= 0 {
+		delta = delta[cmdIdx+1:]
+	}
+	if len(delta) == 0 {
+		return ""
+	}
+
+	const (
+		maxLines = 6
+		maxRunes = 600
+	)
+	collected := make([]string, 0, maxLines)
+	totalRunes := 0
+	for _, ln := range delta {
+		cleaned := stripCommandTreePrefix(ln)
+		if cleaned == "" {
+			continue
+		}
+		if len(collected) >= maxLines {
+			break
+		}
+		r := []rune(cleaned)
+		if totalRunes+len(r) > maxRunes {
+			rem := maxRunes - totalRunes
+			if rem > 1 {
+				collected = append(collected, string(r[:rem-1])+"…")
+			}
+			break
+		}
+		collected = append(collected, cleaned)
+		totalRunes += len(r)
+	}
+	return strings.Join(collected, "\n")
 }
 
 // saveUpload writes an uploaded file under ~/.local/share/gtmux/uploads with a

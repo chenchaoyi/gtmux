@@ -54,6 +54,7 @@ import {edgeDistance} from './liveEdge';
 import {useChatHistory} from './useChatHistory';
 import {ReadFeedback} from './ReadFeedback';
 import {beginChatEcho, chatEchoRecord, type PendingChatEcho} from '../screens/pendingChatEcho';
+import {type ChatCommandReceipt, visibleCommandReceipts} from './commandReceipt';
 
 export interface ChatJumpTarget {
   recordId?: string;
@@ -134,6 +135,10 @@ interface Props {
   maxWidth?: number;
   /** Optional turn jump requested from Trace inspector. */
   jumpTarget?: ChatJumpTarget | null;
+  /** In-session slash-command execution receipts rendered inline until persisted in transcript. */
+  commandReceipts?: ChatCommandReceipt[];
+  /** Incrementing token requesting ChatView to open its inline live terminal disclosure (e.g. for interactive TUI commands). */
+  openLiveSeq?: number;
 }
 
 // Android range-selection tint; iOS Copy feedback is owned by CopyableText.
@@ -209,7 +214,7 @@ export function visibleQueuedPrompts(queued: string[] | undefined, pendingPrompt
   });
 }
 
-export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onRetryTurn, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget}: Props) {
+export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onRetryTurn, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget, commandReceipts, openLiveSeq}: Props) {
   const styles = useMemo(() => makeStyles(pal), [pal]);
   const {markdown: MD_COLORS, userMarkdown: USER_MD_COLORS} = useMemo(() => readingColors(pal), [pal]);
   const CHAT_FG = pal.fg, CHAT_FG_DIM = pal.fg2;
@@ -222,6 +227,13 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const [liveDisclosure, setLiveDisclosure] = useState({scope: liveScope, open: false});
   const liveOpen = liveDisclosure.scope === liveScope && liveDisclosure.open;
   React.useEffect(() => {setLiveDisclosure(prev => prev.scope === liveScope ? prev : {scope: liveScope, open: false});}, [liveScope]);
+  const lastOpenLiveSeq = React.useRef(0);
+  React.useEffect(() => {
+    if (openLiveSeq && openLiveSeq !== lastOpenLiveSeq.current) {
+      lastOpenLiveSeq.current = openLiveSeq;
+      setLiveDisclosure({scope: liveScope, open: true});
+    }
+  }, [openLiveSeq, liveScope]);
   React.useEffect(() => {onLiveOpenChange?.(liveOpen);}, [liveOpen, onLiveOpenChange]);
   const liveSize = React.useRef<{scope: string; height?: number}>({scope: liveScope});
   if (liveSize.current.scope !== liveScope) liveSize.current = {scope: liveScope};
@@ -613,6 +625,19 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
               </View>
             )}
             {!isPending && !!timeLabels[i] && <TimeSeparator label={timeLabels[i]} testID={TestIds.detail.timeSeparator} />}
+            {!isPending && t.kind === 'command' ? (
+              <CommandEventRow
+                testID="chat-command-row"
+                command={t.prompt}
+                output={segs.map(seg => seg.text || '').filter(Boolean).join('\n') || t.response}
+                status="done"
+                fontFamily={fontFamily}
+                pal={pal}
+                lang={lang}
+                styles={styles}
+              />
+            ) : (
+            <>
             {!!t.prompt && (() => {
               const nLines = displayedPrompt.split('\n').length;
               // HQ's messages are instructions the reader is here to read, never a pasted
@@ -701,6 +726,8 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
             })}
 
             {!open && replyActions}
+            </>
+            )}
 
           </View>
         );
@@ -710,7 +737,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   ), [
     displayTurns, shown.length, offset, turns, echoState, pendingKey, pendingDelivered, pendingDelivery, receiptExpiresAt,
     turnOpen, collapsedAll, lang, toggleTurn, agent, styles, actRows, placed, timeLabels, promptOpen,
-    fontFamily, fontSize, lineHeight, openFile, openPreview, USER_MD_COLORS, avatar, togglePrompt, pal.surface, pal.fg2,
+    fontFamily, fontSize, lineHeight, openFile, openPreview, USER_MD_COLORS, avatar, togglePrompt, pal,
     MD_COLORS, expanded, client, stepToggleFor, highlightedTurn, topPad, controlsTop,
   ]);
 
@@ -818,6 +845,32 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         {bgBannerContent}
       </View>
     )
+  ) : null;
+
+  const visibleReceipts = useMemo(
+    () => visibleCommandReceipts(commandReceipts, turns),
+    [commandReceipts, turns],
+  );
+  const commandReceiptsList = visibleReceipts.length > 0 ? (
+    <View testID="chat-command-receipts" style={styles.cmdList}>
+      {visibleReceipts.map(receipt => (
+        <CommandEventRow
+          key={receipt.id}
+          testID="chat-command-receipt"
+          command={receipt.command}
+          output={receipt.output}
+          status={receipt.status}
+          error={receipt.error}
+          interactive={receipt.interactive}
+          fontFamily={fontFamily}
+          pal={pal}
+          lang={lang}
+          styles={styles}
+          onOpenLive={inspectAvailable ? toggleLiveOverlay : undefined}
+          onOpenTerminal={onOpenTerminal && !readOnly ? onOpenTerminal : undefined}
+        />
+      ))}
+    </View>
   ) : null;
 
   const queuedPrompts = useMemo(
@@ -983,7 +1036,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         </View>
       )}
 
-      {!loading && !failed && !associationFailed && !history.failed && turns.length === 0 && queuedPrompts.length === 0 && (
+      {!loading && !failed && !associationFailed && !history.failed && turns.length === 0 && queuedPrompts.length === 0 && visibleReceipts.length === 0 && (
         <Text style={[styles.empty, {color: pal.fg2}]}>
           {lang === 'zh'
             ? (conversationReadOnly ? '暂无消息。' : '暂无对话，开始聊聊吧。')
@@ -1035,6 +1088,9 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
 
       {/* the conversation: prompt → interleaved (text bubble / step group) segments */}
       {turnsTree}
+
+      {/* Lightweight inline slash-command receipts for commands executed in this session. */}
+      {commandReceiptsList}
 
       {/* Trailing error card when the previous turn died on an API/agent error. */}
       {errorBanner}
@@ -1247,9 +1303,128 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: pal.bg, opacity: 0.85,
   },
+  cmdList: {gap: 8, marginTop: 4},
+  cmdRow: {
+    backgroundColor: pal.surface,
+    borderColor: pal.divider,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    gap: 5,
+  },
+  cmdHead: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  cmdPrefix: {fontSize: 12.5, fontWeight: '700', color: pal.fg3},
+  cmdText: {flex: 1, fontSize: 13, fontWeight: '600', color: pal.fg},
+  cmdStatus: {fontSize: 11.5, fontWeight: '600', color: pal.fg3},
+  cmdStatusErr: {color: ERRORED_COLOR},
+  cmdOutRow: {flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 4},
+  cmdBranch: {fontSize: 12, color: pal.fg3, lineHeight: 18},
+  cmdOutText: {flex: 1, fontSize: 12.5, lineHeight: 18, color: pal.fg2},
+  cmdFooter: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16},
+  cmdLink: {fontSize: 11.5, fontWeight: '600', color: pal.fg2},
 
 
 });
+
+function CommandEventRow({
+  testID,
+  command,
+  output,
+  status,
+  error,
+  interactive,
+  fontFamily,
+  pal,
+  lang,
+  styles,
+  onOpenLive,
+  onOpenTerminal,
+}: {
+  testID: string;
+  command: string;
+  output?: string;
+  status: 'running' | 'done' | 'failed';
+  error?: string;
+  interactive?: boolean;
+  fontFamily: string;
+  pal: Palette;
+  lang: Lang;
+  styles: ReturnType<typeof makeStyles>;
+  onOpenLive?: () => void;
+  onOpenTerminal?: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const body = (status === 'failed' ? error || '' : output || '').trim();
+  const lines = body ? body.split('\n') : [];
+  const canCollapse = lines.length > 3 || body.length > 220;
+  const shownText = !expanded && canCollapse ? `${lines.slice(0, 3).join('\n')}` : body;
+  const statusText =
+    status === 'running'
+      ? lang === 'zh' ? '执行中…' : 'Running…'
+      : status === 'failed'
+      ? lang === 'zh' ? '未执行' : 'Failed'
+      : '✓';
+  return (
+    <View testID={testID} style={styles.cmdRow}>
+      <View style={styles.cmdHead}>
+        <Text style={[styles.cmdPrefix, {fontFamily}]}>&gt;</Text>
+        <Text selectable style={[styles.cmdText, {fontFamily}]} numberOfLines={2}>
+          {command}
+        </Text>
+        <Text style={[styles.cmdStatus, status === 'failed' && styles.cmdStatusErr]}>{statusText}</Text>
+      </View>
+      {!!shownText && (
+        <View style={styles.cmdOutRow}>
+          <Text style={[styles.cmdBranch, {fontFamily}]}>└</Text>
+          <Text
+            selectable
+            style={[styles.cmdOutText, {fontFamily}, status === 'failed' && styles.cmdStatusErr]}
+            numberOfLines={!expanded && canCollapse ? 3 : undefined}>
+            {shownText}
+          </Text>
+        </View>
+      )}
+      {!shownText && status === 'done' && (
+        <View style={styles.cmdOutRow}>
+          <Text style={[styles.cmdBranch, {fontFamily}]}>└</Text>
+          <Text style={styles.cmdOutText}>
+            {interactive
+              ? lang === 'zh' ? '已打开交互视图' : 'Opened interactive view'
+              : lang === 'zh' ? '命令已执行' : 'Command executed'}
+          </Text>
+        </View>
+      )}
+      {(canCollapse || (interactive && onOpenLive) || (!shownText && onOpenTerminal)) && (
+        <View style={styles.cmdFooter}>
+          {canCollapse && (
+            <TouchableOpacity testID="chat-command-expand" accessibilityRole="button" onPress={() => setExpanded(v => !v)} hitSlop={hitSlop}>
+              <Text style={styles.cmdLink}>
+                {expanded
+                  ? lang === 'zh' ? '收起' : 'Collapse'
+                  : lang === 'zh' ? `展开全部（${lines.length} 行）` : `Show all (${lines.length} lines)`}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {interactive && onOpenLive && (
+            <TouchableOpacity testID="chat-command-live" accessibilityRole="button" onPress={onOpenLive} hitSlop={hitSlop}>
+              <Text style={[styles.cmdLink, {color: readingColors(pal).link}]}>
+                {lang === 'zh' ? '实时画面 ›' : 'Live view ›'}
+              </Text>
+            </TouchableOpacity>
+          )}
+          {!interactive && onOpenTerminal && (
+            <TouchableOpacity testID="chat-command-terminal" accessibilityRole="button" onPress={onOpenTerminal} hitSlop={hitSlop}>
+              <Text style={styles.cmdLink}>
+                {lang === 'zh' ? '查看终端 ›' : 'Terminal ›'}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
 
 /** hhmmOf is a unix second as HH:MM in the reader's clock. */
 function hhmmOf(secs: number): string {

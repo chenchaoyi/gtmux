@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1700 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1703 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4238 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4243 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -135,6 +135,10 @@
 | CBT-001 | Working pane with live TUI task footer keeps status='working' while setting bg=true, bg_count=1, and extracted bg_text without trailing 'running'; working pane without tasks footer keeps bg=false. |
 | CBT-002 | Amber bar displays count and bg_text for both idle+bg and working+bg, is omitted when bg is false, and pressing it opens chat-live-overlay with the background status label while idle. |
 | CBT-003 | idle+bg mounts .chat-live with data-bg='1' and bg_text and survives closing the disclosure; working+bg preserves working status while showing inline background text; idle with bg=false removes .chat-live when closed. |
+| CCR-001 | Load returns a command turn with kind=command, prompt=/rename demo, and clean response text, skips caveat-only wrappers, and CleanUserPrompt still returns false. |
+| CCR-002 | extractCommandOutput strips ANSI, TUI dividers, and tree connectors while bounding length; POST /api/command JSON returns delivery.command and delivery.output cleanly. |
+| CCR-003 | Persisted and live command rows render with calm command chrome distinct from chat bubbles, duplicates are suppressed once persisted, failed receipts show the error, and fallback pane diff extracts clean output. |
+| CCR-004 | Persisted and live command rows render in .chat-cmd-row with command and output text, and executing /model sets live panel open. |
 | CHP-001 | Returns only the real queued prompt contiguous with the composer top rule (ignoring historical ▸ citations and ▸ Thought for headers) and returns nil when no queued message sits directly above the composer top rule. |
 | CHP-002 | detailHeaderSubtitle shows secondary context without repeating agent name or ordinary working/idle/waiting words, prepends ⧗ background-running notes on idle non-error sessions, strips leading duplicated agent prefix from native secondary text, and falls back to agent name only when no other text is present. |
 | CHP-003 | When floating, chat-collapse-pill applies opaque pal.surface background, hairline pal.divider border, and rounded pill padding while chat-collapse-bar stays transparent with pointerEvents box-none and a minimum 44pt touch target; when inline, no floating pill chrome is added. |

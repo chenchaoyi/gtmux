@@ -465,7 +465,10 @@ type Turn struct {
 	PromptMessageSeq *int64 `json:"-"`
 
 	SessionID string `json:"session_id,omitempty"`
-	Prompt    string `json:"prompt"`
+	// Kind is "" for ordinary user/assistant turns, or "command" for local
+	// slash-command executions (e.g. /rename, /compact, /status) parsed from logs.
+	Kind   string `json:"kind,omitempty"`
+	Prompt string `json:"prompt"`
 	// Agent is the owner of THIS turn's session. HQ can stitch Claude and Codex
 	// conversations into one history, so the current pane's agent cannot label
 	// every older reply. Filled at serve time, not by the log parsers.
@@ -752,6 +755,14 @@ func (st *parseState) addSteps(steps []Step) {
 func (st *parseState) open(prompt, ts string) {
 	st.flush()
 	st.cur = &Turn{Prompt: prompt, Time: ts}
+	st.curStart = st.off
+	st.attachContexts()
+}
+
+// openCommand starts a lightweight local slash-command turn (kind:"command").
+func (st *parseState) openCommand(cmd, ts string) {
+	st.flush()
+	st.cur = &Turn{Kind: "command", Prompt: cmd, Time: ts}
 	st.curStart = st.off
 	st.attachContexts()
 }
