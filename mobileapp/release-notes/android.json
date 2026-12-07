@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.246",
+    "en": [
+      "Slash-command staging & unified / button: tapping prompt-bearing slash commands (such as /rename, /compact, /plan, /review, custom commands, and Antigravity commands) stages a removable command chip above the composer so typed arguments and attachments submit together on Send; Web desktop and touch align / beside +.",
+      "Resizable Web HQ Hub & Chat-first windows: desktop Web HQ Hub is now a draggable, 8-direction resizable floating window, and newly opened Web Focus panes and Workbench tiles default to Chat instead of Terminal.",
+      "Streamlined gtmux doctor & clearer Knowledge Base copy: concise doctor summaries, silent recovered transient push errors, board length guidance in HQ Playbook v77 and internal self-check, auto-rotate-aligned HQ capacity checks, and plain macOS/Mobile Knowledge Base rule-scope copy naming concrete destination files."
+    ],
+    "zh": [
+      "/ 命令芯片暂存与按钮位置统一：选中带参或提示词命令（如 /rename、/compact、/plan、/review 及自定义命令）后改为挂接可移除命令芯片，按发送将输入内容与附件作为参数一并提交；Web 桌面与触屏端统一将 / 放在输入行 + 右侧。",
+      "Web HQ Hub 可拖拽缩放与默认对话视图：桌面 Web 的 HQ Hub 升级为支持 8 方向缩放与拖拽记忆的浮窗，新打开的 Focus 会话与 Workbench 卡片默认进入对话视图。",
+      "gtmux doctor 降噪与知识库直白文案：精简 doctor 文案、消除已恢复推送失败噪声、将态势板字数上限纳入 HQ Playbook v77 与内部自检、对齐自动轮换容量检查，并重写 macOS/移动端知识库规则生效位置说明。"
+    ]
+  },
+  {
     "version": "1.0.245",
     "en": [
       "Commands & Skills palette hardening: switching panes or servers closes any open palette, clears prior skill chips and cached catalogs, ignores late responses from previous panes, and adds an inline Retry banner on load errors while keeping direct /command [args] execution available.",
