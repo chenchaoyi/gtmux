@@ -116,3 +116,44 @@ func TestPaneCommandsAndCommandRouteScoping(t *testing.T) {
 		t.Fatalf("SendWithMode got (%q, %q), want (/status, terminal)", gotSendText, gotMode)
 	}
 }
+
+func TestCCR002CommandEndpointReturnsCommandAndOutput(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	oldSettle := sendSettle
+	sendSettle = 0
+	t.Cleanup(func() { sendSettle = oldSettle })
+
+	s := New(Config{Token: "owner-token"}, Deps{
+		PaneText: func(id string) (string, bool) {
+			return "> /rename gtmux general dev\n  └ Conversation renamed to: gtmux general dev\n", true
+		},
+		RunCommand: func(req panecommands.CommandRequest) (InputReceipt, error) {
+			return InputReceipt{
+				State:   "submitted",
+				SendID:  req.SendID,
+				Command: "/rename gtmux general dev",
+				Output:  "Conversation renamed to: gtmux general dev",
+			}, nil
+		},
+	})
+	req := httptest.NewRequest(http.MethodPost, "/api/command", strings.NewReader(`{"id":"%14","kind":"command","slash":"/rename","arguments":"gtmux general dev","send_id":"cmd-r1"}`))
+	req.Header.Set("Authorization", "Bearer owner-token")
+	rr := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rr, req)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("POST /api/command = %d, want 200 (%s)", rr.Code, rr.Body.String())
+	}
+	var resp struct {
+		Status   string       `json:"status"`
+		Delivery InputReceipt `json:"delivery"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+	if resp.Delivery.Command != "/rename gtmux general dev" {
+		t.Fatalf("delivery.command = %q, want /rename gtmux general dev", resp.Delivery.Command)
+	}
+	if resp.Delivery.Output != "Conversation renamed to: gtmux general dev" {
+		t.Fatalf("delivery.output = %q, want extracted rename output", resp.Delivery.Output)
+	}
+}

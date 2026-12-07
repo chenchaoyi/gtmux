@@ -383,6 +383,14 @@
       "TestCNR102ConfiguredProxyTargetsNativeCommand"
     ]
   },
+  "internal/app/command_output_test.go": {
+    "cases": [
+      "CCR-002"
+    ],
+    "selectors": [
+      "TestCCR002ExtractCommandOutputDiffsAndCleansPaneOutput"
+    ]
+  },
   "internal/app/config_snapshots_test.go": {
     "cases": [
       "SET-UX-002"
@@ -4426,10 +4434,12 @@
   },
   "internal/server/commands_test.go": {
     "cases": [
-      "PCS-003"
+      "PCS-003",
+      "CCR-002"
     ],
     "selectors": [
-      "TestPaneCommandsAndCommandRouteScoping"
+      "TestPaneCommandsAndCommandRouteScoping",
+      "TestCCR002CommandEndpointReturnsCommandAndOutput"
     ]
   },
   "internal/server/conversation_read_test.go": {
@@ -4716,7 +4726,8 @@
       "PHH-001",
       "HHW-001",
       "WDC-001",
-      "CSP-003"
+      "CSP-003",
+      "CCR-004"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -4759,7 +4770,8 @@
       "PHH-001 Web command palette closes on pane switch, ignores stale catalog responses, and retries failed loads",
       "HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens",
       "WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides",
-      "CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports"
+      "CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports",
+      "CCR-004 Web Chat renders persisted kind=command turns, live command receipts with extracted output, and opens live disclosure for interactive TUI commands"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -5224,6 +5236,14 @@
     ],
     "selectors": [
       "TestPHH002CodexHomeIDStableAcrossSymlinkedCreation"
+    ]
+  },
+  "internal/transcript/command_turn_test.go": {
+    "cases": [
+      "CCR-001"
+    ],
+    "selectors": [
+      "TestCCR001ClaudeLocalSlashCommandsParseAsCommandTurns"
     ]
   },
   "internal/transcript/hardening_test.go": {
@@ -7656,6 +7676,14 @@
       "CBT-002 read-only background task bar renders as non-pressable View",
       "BG-SUB-005 idle+bg with parallel subagent bg_items renders subagent heading and every running item",
       "CSI-002 ChatView background task card spans symmetric full width without left avatar gutter"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.commandReceipts.test.tsx": {
+    "cases": [
+      "CCR-003"
+    ],
+    "selectors": [
+      "CCR-003 Mobile ChatView renders persisted command turns and live command receipts, deduplicates persisted commands, and extracts fallback pane output"
     ]
   },
   "mobileapp/src/ui/ChatView.error.test.tsx": {

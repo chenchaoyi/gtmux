@@ -47,6 +47,12 @@ import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
 import {Composer} from '../ui/Composer';
 import {ExitFullScreenIcon} from '../ui/Icons';
 import {ChatView, type ChatJumpTarget} from '../ui/ChatView';
+import {
+  type ChatCommandReceipt,
+  extractPaneCommandOutput,
+  formatCommandDisplay,
+  isInteractiveCommand,
+} from '../ui/commandReceipt';
 import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionReset} from '../ui/chatWindow';
 import {SendFailedBar} from '../ui/SendFailedBar';
@@ -704,15 +710,45 @@ function PaneDetailView({
     [client, agent.pane_id],
   );
 
+  const [commandReceipts, setCommandReceipts] = useState<ChatCommandReceipt[]>([]);
+  const [openLiveSeq, setOpenLiveSeq] = useState(0);
+  const textRef = useRef(text);
+  textRef.current = text;
+  const cmdScopeKey = `${client.base}|${agent.pane_id}`;
+  useEffect(() => {
+    setCommandReceipts([]);
+  }, [cmdScopeKey]);
+
   const onRunCommand = useCallback(
     async (payload: CommandPayload) => {
       if (historyReadOnlyRef.current) return;
-      const r = await client.runCommandResult(agent.pane_id, payload);
+      const isSkill = payload.kind === 'skill';
+      const sendId = payload.send_id ?? newSendId();
+      const requestPayload = payload.send_id ? payload : {...payload, send_id: sendId};
+      const cmdLabel = !isSkill ? formatCommandDisplay(requestPayload) : '';
+      const interactive = !isSkill && isInteractiveCommand(requestPayload);
+      const beforeText = textRef.current;
+      if (!isSkill && cmdLabel) {
+        const entry: ChatCommandReceipt = {
+          id: sendId,
+          command: cmdLabel,
+          status: 'running',
+          at: Date.now(),
+          interactive,
+        };
+        setCommandReceipts(prev => [...prev.slice(-19), entry]);
+      }
+      const r = await client.runCommandResult(agent.pane_id, requestPayload);
       if (!r.ok) {
+        if (!isSkill && cmdLabel) {
+          setCommandReceipts(prev =>
+            prev.map(item => (item.id === sendId ? {...item, status: 'failed', error: r.reason} : item)),
+          );
+        }
         const fallbackPayload: SendPayload = {
-          text: payload.prompt || payload.slash || payload.action || '',
+          text: requestPayload.prompt || requestPayload.slash || requestPayload.action || '',
           enter: true,
-          send_id: payload.send_id ?? newSendId(),
+          send_id: sendId,
         };
         recovery.record(fallbackPayload, r.reason, r.status, r.code);
         return r;
@@ -722,6 +758,17 @@ function PaneDetailView({
         setText(prev => (prev === snap.text ? prev : snap.text));
         if (snap.cols) setPaneCols(snap.cols);
         if (snap.cursor) setCursor(snap.cursor);
+      }
+      if (!isSkill && cmdLabel) {
+        const resolvedCmd = r.command || cmdLabel;
+        const output = r.output || extractPaneCommandOutput(beforeText, snap?.text || '', resolvedCmd);
+        setCommandReceipts(prev =>
+          prev.map(item => (item.id === sendId ? {...item, command: resolvedCmd, output, status: 'done'} : item)),
+        );
+        if (interactive) {
+          setChatLiveOpen(true);
+          setOpenLiveSeq(s => s + 1);
+        }
       }
       receiptRefresh.current();
       bumpPane();
@@ -958,9 +1005,9 @@ function PaneDetailView({
   );
   const chatEl = useMemo(
     () => (
-      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : chatControlsShift} maxWidth={isWide && !duoDualActive ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} />
+      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : chatControlsShift} maxWidth={isWide && !duoDualActive ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} commandReceipts={commandReceipts} openLiveSeq={openLiveSeq} />
     ),
-    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, inputEnabled, sendPane, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, duoDualActive, fullscreen, insets.top, isWide, chatControlsShift, chatJumpTarget],
+    [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, inputEnabled, sendPane, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, duoDualActive, fullscreen, insets.top, isWide, chatControlsShift, chatJumpTarget, commandReceipts, openLiveSeq],
   );
   // Codex pins the prompt of the turn on screen to the top row, cut to the pane's width
   // (ui/codexPinned). When that row is recognised, the full prompt from the conversation

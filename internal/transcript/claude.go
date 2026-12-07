@@ -119,13 +119,30 @@ func claudeStep(line string, st *parseState) {
 			if e.IsCompactSummary {
 				st.addContext("Conversation summary", raw, "claude/user.compact-summary", e.Timestamp)
 			} else {
+				if out, ok := extractClaudeLocalCommandOutput(raw); ok {
+					if out != "" && st.cur != nil && st.cur.Kind == "command" {
+						st.addText(out)
+					}
+					return
+				}
 				st.promptContexts(raw, "claude/user.meta", e.Timestamp)
 			}
 			return
 		}
 		prompt, isPrompt := claudePrompt(e.Message.Content)
 		if !isPrompt {
-			st.promptContexts(claudeContextText(e.Message.Content), "claude/user.content", e.Timestamp)
+			raw := claudeContextText(e.Message.Content)
+			if cmd, ok := extractClaudeLocalCommand(raw); ok {
+				st.openCommand(cmd, e.Timestamp)
+				return
+			}
+			if out, ok := extractClaudeLocalCommandOutput(raw); ok {
+				if out != "" && st.cur != nil && st.cur.Kind == "command" {
+					st.addText(out)
+				}
+				return
+			}
+			st.promptContexts(raw, "claude/user.content", e.Timestamp)
 			return // a tool_result-only user event — not a new turn
 		}
 		st.open(prompt, e.Timestamp)
@@ -417,6 +434,66 @@ func slashCommandName(s string) string {
 		return ""
 	}
 	return strings.TrimSpace(name)
+}
+
+var (
+	claudeAnsiCSIRe = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
+	claudeAnsiOSCRe = regexp.MustCompile(`\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)`)
+)
+
+func stripClaudeANSI(s string) string {
+	if !strings.ContainsRune(s, '\x1b') {
+		return s
+	}
+	s = claudeAnsiOSCRe.ReplaceAllString(s, "")
+	return claudeAnsiCSIRe.ReplaceAllString(s, "")
+}
+
+func extractClaudeTag(s, tag string) (string, bool) {
+	open := "<" + tag + ">"
+	closeTag := "</" + tag + ">"
+	_, rest, ok := strings.Cut(s, open)
+	if !ok {
+		return "", false
+	}
+	body, _, ok := strings.Cut(rest, closeTag)
+	if !ok {
+		return "", false
+	}
+	return strings.TrimSpace(body), true
+}
+
+// extractClaudeLocalCommand extracts a local slash command invocation
+// (`<command-name>` + optional `<command-args>`) from a Claude user log entry.
+func extractClaudeLocalCommand(raw string) (string, bool) {
+	s := strings.TrimSpace(raw)
+	if !strings.Contains(s, "<command-name>") {
+		return "", false
+	}
+	name := slashCommandName(s)
+	if name == "" {
+		return "", false
+	}
+	if !strings.HasPrefix(name, "/") {
+		name = "/" + name
+	}
+	if args, ok := extractClaudeTag(s, "command-args"); ok && args != "" {
+		return name + " " + args, true
+	}
+	return name, true
+}
+
+// extractClaudeLocalCommandOutput extracts ANSI-stripped output from a Claude
+// `<local-command-stdout>` or `<local-command-stderr>` log entry.
+func extractClaudeLocalCommandOutput(raw string) (string, bool) {
+	s := strings.TrimSpace(raw)
+	if out, ok := extractClaudeTag(s, "local-command-stdout"); ok {
+		return strings.TrimSpace(stripClaudeANSI(out)), true
+	}
+	if out, ok := extractClaudeTag(s, "local-command-stderr"); ok {
+		return strings.TrimSpace(stripClaudeANSI(out)), true
+	}
+	return "", false
 }
 
 // claudeAssistant returns the concatenated text of an assistant message and its

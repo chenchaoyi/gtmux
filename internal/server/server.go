@@ -1058,8 +1058,10 @@ func receiptState(receipt *InputReceipt) string {
 }
 
 type InputReceipt struct {
-	State  string `json:"state"`
-	SendID string `json:"send_id,omitempty"`
+	State   string `json:"state"`
+	SendID  string `json:"send_id,omitempty"`
+	Command string `json:"command,omitempty"`
+	Output  string `json:"output,omitempty"`
 }
 
 type sendStatusResponse struct {
