@@ -468,19 +468,36 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		HQKnowledgeEntry:           knowledge.KnowledgeEntryJSON,
 		HQKnowledgeEntryWithReveal: knowledge.KnowledgeEntryWithRevealJSON,
 		HQKnowledgeHealth:          func() ([]byte, error) { return knowledge.KnowledgeHealthJSON(time.Now().Unix()) },
-		HQKnowledgeAct: func(op, id, ref, why, revision string) error {
-			switch op {
-			case "land":
-				return knowledge.KnowledgeLand(id, ref, revision)
-			case "retire":
-				return knowledge.KnowledgeRetire(id, why)
-			case "carry": // gtmux writes it where the audience reads, then lands it
-				_, err := knowledge.KnowledgeCarry(id)
-				return err
-			case "withdraw":
-				return knowledge.KnowledgeWithdraw(id, why)
+		HQKnowledgeCapture: func(topic, lesson string) ([]byte, error) {
+			c, err := knowledge.KnowledgeCapture(topic, lesson)
+			if err != nil {
+				return nil, err
 			}
-			return fmt.Errorf("unknown knowledge op %q", op)
+			return json.Marshal(c)
+		},
+		HQKnowledgeActExt: func(req server.KnowledgeActRequest) (server.KnowledgeActResult, error) {
+			switch req.Op {
+			case "land":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeLand(req.ID, req.Ref, req.Revision)
+			case "retire":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeRetire(req.ID, req.Why)
+			case "carry":
+				ref, err := knowledge.KnowledgeCarry(req.ID)
+				return server.KnowledgeActResult{Ref: ref}, err
+			case "withdraw":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeWithdraw(req.ID, req.Why)
+			case "promote":
+				ref, err := knowledge.KnowledgePromote(req.ID, req.Audience, req.Repo, req.Why, req.CarryNow)
+				return server.KnowledgeActResult{Ref: ref}, err
+			case "dismiss":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeDismiss(req.ID, req.Why)
+			case "confirm":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeConfirm(req.ID)
+			case "sync":
+				rep, err := knowledge.KnowledgeSync()
+				return server.KnowledgeActResult{Sync: rep}, err
+			}
+			return server.KnowledgeActResult{}, fmt.Errorf("unknown knowledge op %q", req.Op)
 		},
 		HQEvents:      hq.EventsJSON,
 		Theme:         terminal.Appearance,

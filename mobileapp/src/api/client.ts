@@ -365,13 +365,21 @@ export interface KnowledgeIndex {
   candidate_items?: KnowledgeCandidateItem[];
 }
 
-/** The two mutations a phone can honestly perform, each one short line of text. */
+/** Knowledge mutations routed through POST /api/hq/knowledge/act. */
 export type KnowledgeAct =
   | {op: 'land'; id: string; ref: string; revision: string}
   | {op: 'retire'; id: string; why: string}
   /** gtmux writes a pending promotion where its audience reads, then lands it. */
   | {op: 'carry'; id: string}
-  | {op: 'withdraw'; id: string; why: string};
+  | {op: 'withdraw'; id: string; why: string}
+  /** Promote an entry into a standing rule (optionally carrying immediately). */
+  | {op: 'promote'; id: string; audience: 'hq' | 'machine' | 'repo' | 'everyone'; repo?: string; why: string; carry_now?: boolean}
+  /** Dismiss a pending captured candidate by capture key. */
+  | {op: 'dismiss'; id: string; why: string}
+  /** Confirm a hypothesis entry. */
+  | {op: 'confirm'; id: string}
+  /** Refresh managed local agent rule files. */
+  | {op: 'sync'};
 
 // HQBoard mirrors GET /api/hq/board (hq-command-page) — the supervisor's situation
 // board, the synthesis it maintains by hand so its picture of the fleet survives a
@@ -1393,9 +1401,8 @@ export class GtmuxClient {
     return j && typeof j === 'object' ? (j as KnowledgeHealth) : null;
   }
 
-  // hqKnowledgeAct: land or retire. Returns the server's own refusal text on failure —
-  // "has no pending promotion to land" is the message that tells the reader what to do,
-  // and replacing it with a generic failure would throw that away.
+  // hqKnowledgeAct: closed governance verbs on /api/hq/knowledge/act. Returns the server's
+  // own refusal text on failure so callers see why a ledger rule refused the mutation.
   async hqKnowledgeAct(act: KnowledgeAct): Promise<{ok: true} | {ok: false; error: string}> {
     const r = await tfetch(`${this.base}/api/hq/knowledge/act`, {
       method: 'POST',
@@ -1404,6 +1411,24 @@ export class GtmuxClient {
     });
     if (r.ok) return {ok: true};
     const j = await r.json().catch(() => null);
+    const msg = j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
+      ? (j as {error: string}).error
+      : `request failed (${r.status})`;
+    return {ok: false, error: msg};
+  }
+
+  // hqKnowledgeCapture: queues a concise lesson note via POST /api/hq/knowledge/capture.
+  async hqKnowledgeCapture(topic: string, lesson: string): Promise<{ok: true; key?: string; topic?: string} | {ok: false; error: string}> {
+    const r = await tfetch(`${this.base}/api/hq/knowledge/capture`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify({topic, lesson}),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok) {
+      const obj = j && typeof j === 'object' ? (j as {key?: string; topic?: string}) : {};
+      return {ok: true, key: obj.key, topic: obj.topic};
+    }
     const msg = j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
       ? (j as {error: string}).error
       : `request failed (${r.status})`;

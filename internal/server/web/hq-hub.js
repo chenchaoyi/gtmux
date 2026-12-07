@@ -597,12 +597,21 @@
     refreshBtn.type = 'button';
     refreshBtn.setAttribute('data-testid', 'kb-ws-refresh');
     refreshBtn.onclick = function () { if (typeof opts.onRefresh === 'function') opts.onRefresh(); };
+    var captureBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary');
+    captureBtn.type = 'button';
+    captureBtn.setAttribute('data-testid', 'kb-ws-capture-toggle');
+    topActions.appendChild(captureBtn);
     topActions.appendChild(healthBtn);
     topActions.appendChild(refreshBtn);
     topbar.appendChild(backBtn);
     topbar.appendChild(titleWrap);
     topbar.appendChild(topActions);
     root.appendChild(topbar);
+
+    var captureBanner = makeEl(doc, 'section', 'kb-ws-capture-panel');
+    captureBanner.setAttribute('data-testid', 'kb-ws-capture-panel');
+    captureBanner.hidden = true;
+    root.appendChild(captureBanner);
 
     var healthBanner = makeEl(doc, 'section', 'kb-ws-health-panel');
     healthBanner.setAttribute('data-testid', 'kb-ws-health-panel');
@@ -665,6 +674,9 @@
     healthBtn.onclick = function () {
       if (typeof opts.onToggleHealth === 'function') opts.onToggleHealth();
     };
+    captureBtn.onclick = function () {
+      if (typeof opts.onToggleCapture === 'function') opts.onToggleCapture();
+    };
 
     function filterEntriesByView(entries, view, topic, kind) {
       var list = Array.isArray(entries) ? entries.slice() : [];
@@ -706,6 +718,7 @@
       var entry = state.entry || null;
       var inspectorOpen = !!state.inspectorOpen && !!entry;
       var healthOpen = !!state.healthOpen;
+      var captureOpen = !!state.captureOpen;
 
       backBtn.textContent = t(zh, '‹ Workspace', '‹ 返回工作台');
       titleEl.textContent = t(zh, 'Knowledge Base', '知识库');
@@ -713,9 +726,54 @@
       countEl.textContent = zh
         ? allEntries.length + ' 条 · ' + nonEmptyTopics.length + ' 主题'
         : allEntries.length + (allEntries.length === 1 ? ' entry' : ' entries') + ' · ' + nonEmptyTopics.length + ' topics';
+      captureBtn.textContent = t(zh, '+ Capture', '+ 随手记录');
+      captureBtn.setAttribute('aria-pressed', String(captureOpen));
       healthBtn.textContent = t(zh, 'Health & Sync', '规则健康');
       healthBtn.setAttribute('aria-pressed', String(healthOpen));
       refreshBtn.textContent = t(zh, 'Refresh', '刷新');
+
+      // Quick Capture inline panel
+      captureBanner.hidden = !captureOpen;
+      captureBanner.innerHTML = '';
+      if (captureOpen) {
+        var capForm = makeEl(doc, 'form', 'kb-ws-cap-form');
+        capForm.setAttribute('data-testid', 'kb-ws-capture-form');
+        var topicSel = makeEl(doc, 'select', 'kb-ws-select');
+        topicSel.setAttribute('data-testid', 'kb-ws-capture-topic');
+        var allTopicNames = topics.length
+          ? topics.map(function (tp) { return tp.name; })
+          : ['pitfalls', 'workflows', 'judgment', 'corrections', 'decisions', 'accounts', 'datasets'];
+        allTopicNames.forEach(function (name) {
+          var opt = makeEl(doc, 'option', '', knowledgeTopicLabel(name, zh));
+          opt.value = name;
+          if (name === (state.captureTopic || activeTopic || 'pitfalls')) opt.selected = true;
+          topicSel.appendChild(opt);
+        });
+        var lessonIn = makeEl(doc, 'input', 'kb-ws-act-input kb-ws-cap-input');
+        lessonIn.type = 'text';
+        lessonIn.placeholder = t(zh, 'Write a concise lesson or pitfall for HQ to organize…', '写一句简明经验或踩坑记录，交由 HQ 整理入库…');
+        lessonIn.value = state.captureLesson || '';
+        lessonIn.setAttribute('data-testid', 'kb-ws-capture-lesson');
+        var capSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', state.captureSubmitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save note', '保存记录'));
+        capSub.type = 'submit';
+        capSub.disabled = !!state.captureSubmitting;
+        capSub.setAttribute('data-testid', 'kb-ws-capture-submit');
+        var capCancel = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+        capCancel.type = 'button';
+        capCancel.onclick = function () { if (typeof opts.onToggleCapture === 'function') opts.onToggleCapture(); };
+        capForm.appendChild(topicSel);
+        capForm.appendChild(lessonIn);
+        capForm.appendChild(capSub);
+        capForm.appendChild(capCancel);
+        capForm.onsubmit = function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          if (typeof opts.onCapture === 'function') {
+            opts.onCapture({topic: topicSel.value || 'pitfalls', lesson: (lessonIn.value || '').trim()});
+          }
+        };
+        captureBanner.appendChild(capForm);
+        if (state.captureError) captureBanner.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', state.captureError));
+      }
 
       searchInput.placeholder = t(zh, 'Search title, tags, or body…', '搜索标题、标签或正文…');
       searchInput.setAttribute('aria-label', t(zh, 'Search knowledge base', '搜索知识库'));
@@ -740,6 +798,13 @@
         var cCard = makeEl(doc, 'div', 'kb-ws-health-card');
         cCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-k', t(zh, 'Local agent sync', '本机 Agent 同步')));
         cCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-v', carriers.length ? (zh ? inSync + '/' + carriers.length + ' 已同步' : inSync + '/' + carriers.length + ' in sync') : t(zh, 'No carriers detected', '未检测到载体')));
+        if (typeof opts.onRunAction === 'function') {
+          var syncBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Sync local agents', '同步本机 Agent'));
+          syncBtn.type = 'button';
+          syncBtn.setAttribute('data-testid', 'kb-ws-act-sync');
+          syncBtn.onclick = function () { opts.onRunAction({op: 'sync'}); };
+          cCard.appendChild(syncBtn);
+        }
         hGrid.appendChild(cCard);
 
         var vault = health && health.vault ? health.vault : null;
@@ -866,8 +931,45 @@
             cands.slice(0, 8).forEach(function (cd) {
               var row = makeEl(doc, 'div', 'kb-ws-cand-card');
               row.appendChild(makeEl(doc, 'div', 'kb-ws-cand-text', cd.lesson || cd.key || ''));
+              var cFoot = makeEl(doc, 'div', 'kb-ws-cand-foot');
               var cMeta = [cd.topic ? knowledgeTopicLabel(cd.topic, zh) : '', cd.pane || '', formatAge(cd.at, zh, nowSec)].filter(Boolean).join(' · ');
-              if (cMeta) row.appendChild(makeEl(doc, 'div', 'kb-ws-card-meta', cMeta));
+              if (cMeta) cFoot.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta', cMeta));
+              if (cd.key && typeof opts.onStartAction === 'function') {
+                var disBtn = makeEl(doc, 'button', 'kb-ws-link-btn', t(zh, 'Dismiss', '忽略'));
+                disBtn.type = 'button';
+                disBtn.setAttribute('data-kb-dismiss-cand', cd.key);
+                disBtn.onclick = function () { opts.onStartAction('dismiss', {id: cd.key}); };
+                cFoot.appendChild(disBtn);
+              }
+              row.appendChild(cFoot);
+              if (state.pendingAction && state.pendingAction.op === 'dismiss' && state.pendingAction.id === cd.key) {
+                var dForm = makeEl(doc, 'form', 'kb-ws-act-form');
+                dForm.setAttribute('data-testid', 'kb-ws-dismiss-form');
+                var dIn = makeEl(doc, 'input', 'kb-ws-act-input');
+                dIn.type = 'text';
+                dIn.placeholder = t(zh, 'Why dismiss this note?', '忽略原因…');
+                dIn.value = state.pendingAction.value || '';
+                dIn.setAttribute('data-testid', 'kb-ws-dismiss-input');
+                dForm.appendChild(dIn);
+                if (state.pendingAction.error) dForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', state.pendingAction.error));
+                var dBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+                var dSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Dismiss', '确认忽略'));
+                dSub.type = 'submit';
+                dSub.setAttribute('data-testid', 'kb-ws-dismiss-submit');
+                var dCan = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+                dCan.type = 'button';
+                dCan.onclick = function () { if (typeof opts.onCancelAction === 'function') opts.onCancelAction(); };
+                dBtns.appendChild(dSub);
+                dBtns.appendChild(dCan);
+                dForm.appendChild(dBtns);
+                dForm.onsubmit = function (ev) {
+                  if (ev && ev.preventDefault) ev.preventDefault();
+                  if (typeof opts.onRunAction === 'function') {
+                    opts.onRunAction({op: 'dismiss', id: cd.key, why: (dIn.value || '').trim()});
+                  }
+                };
+                row.appendChild(dForm);
+              }
               cSec.appendChild(row);
             });
             listResults.appendChild(cSec);
@@ -979,6 +1081,20 @@
           revBtn.onclick = function () { opts.onAskHQRevise(entry); };
           rActs.appendChild(revBtn);
         }
+        if (entry.status === 'hypothesis' && typeof opts.onRunAction === 'function') {
+          var confBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Confirm', '确认'));
+          confBtn.type = 'button';
+          confBtn.setAttribute('data-testid', 'kb-ws-act-confirm');
+          confBtn.onclick = function () { opts.onRunAction({op: 'confirm', id: entry.id}); };
+          rActs.appendChild(confBtn);
+        }
+        if (!(entry.promoted_at && !entry.landed_at) && typeof opts.onStartAction === 'function') {
+          var promBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Promote to rule', '设为生效规则'));
+          promBtn.type = 'button';
+          promBtn.setAttribute('data-testid', 'kb-ws-act-promote');
+          promBtn.onclick = function () { opts.onStartAction('promote', entry); };
+          rActs.appendChild(promBtn);
+        }
         var infoBtn = makeEl(doc, 'button', 'kb-ws-mini-btn' + (inspectorOpen ? ' is-active' : ''), t(zh, 'Info ⓘ', '信息 ⓘ'));
         infoBtn.type = 'button';
         infoBtn.setAttribute('data-testid', 'kb-ws-info-toggle');
@@ -1058,8 +1174,84 @@
           scroll.appendChild(banner);
         }
 
-        // Inline action composer (land / withdraw / retire)
-        if (state.pendingAction && state.pendingAction.id === entry.id) {
+        // Inline action composer (land / withdraw / retire / promote)
+        if (state.pendingAction && state.pendingAction.id === entry.id && state.pendingAction.op === 'promote') {
+          var pp = state.pendingAction;
+          var pForm = makeEl(doc, 'form', 'kb-ws-act-form');
+          pForm.setAttribute('data-testid', 'kb-ws-promote-form');
+          pForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-label', t(zh, 'Promote to standing rule — choose scope', '设为生效规则 — 选择作用范围')));
+          var audSel = makeEl(doc, 'select', 'kb-ws-select');
+          audSel.setAttribute('data-testid', 'kb-ws-promote-audience');
+          var isSens = !!(entry.sensitive || entry.encrypted);
+          var scopes = isSens
+            ? [['hq', t(zh, 'HQ standing rules (LOCAL.md)', 'HQ 固定规则（LOCAL.md）')]]
+            : [
+                ['hq', t(zh, 'HQ standing rules (LOCAL.md)', 'HQ 固定规则（LOCAL.md）')],
+                ['machine', t(zh, 'All local agents (machine.md)', '本机全部 Agent（machine.md）')],
+                ['repo', t(zh, 'Project repository (AGENTS.md)', '指定项目仓库（AGENTS.md）')],
+                ['everyone', t(zh, 'Product feedback (GitHub issue)', '产品建议（GitHub Issue）')],
+              ];
+          var curAud = pp.audience || 'hq';
+          scopes.forEach(function (sc) {
+            var opt = makeEl(doc, 'option', '', sc[1]);
+            opt.value = sc[0];
+            if (sc[0] === curAud) opt.selected = true;
+            audSel.appendChild(opt);
+          });
+          pForm.appendChild(audSel);
+          var repoIn = makeEl(doc, 'input', 'kb-ws-act-input');
+          repoIn.type = 'text';
+          repoIn.placeholder = t(zh, 'Repository absolute path (e.g. /Users/me/project)', '仓库绝对路径（例如 /Users/me/project）');
+          repoIn.value = pp.repo || '';
+          repoIn.hidden = curAud !== 'repo';
+          repoIn.setAttribute('data-testid', 'kb-ws-promote-repo');
+          pForm.appendChild(repoIn);
+          var whyIn = makeEl(doc, 'input', 'kb-ws-act-input');
+          whyIn.type = 'text';
+          whyIn.placeholder = t(zh, 'Why should this become a standing rule?', '为什么需要固化为长期规则？');
+          whyIn.value = pp.value || '';
+          whyIn.setAttribute('data-testid', 'kb-ws-promote-why');
+          pForm.appendChild(whyIn);
+          var carryRow = makeEl(doc, 'label', 'kb-ws-check-row');
+          var carryChk = makeEl(doc, 'input', '');
+          carryChk.type = 'checkbox';
+          carryChk.checked = pp.carryNow !== false;
+          carryChk.setAttribute('data-testid', 'kb-ws-promote-carry');
+          carryRow.appendChild(carryChk);
+          carryRow.appendChild(makeEl(doc, 'span', '', t(zh, 'Write into target rule file immediately (running sessions may need restart)', '立即写入目标规则文件（运行中的会话需重开才会读到）')));
+          carryRow.hidden = curAud === 'everyone';
+          pForm.appendChild(carryRow);
+          audSel.onchange = function () {
+            repoIn.hidden = audSel.value !== 'repo';
+            carryRow.hidden = audSel.value === 'everyone';
+          };
+          if (pp.error) pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', pp.error));
+          var pBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+          var pSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', pp.submitting ? t(zh, 'Saving…', '提交中…') : t(zh, 'Save rule', '保存规则'));
+          pSub.type = 'submit';
+          pSub.disabled = !!pp.submitting;
+          pSub.setAttribute('data-testid', 'kb-ws-promote-submit');
+          var pCan = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+          pCan.type = 'button';
+          pCan.onclick = function () { if (typeof opts.onCancelAction === 'function') opts.onCancelAction(); };
+          pBtns.appendChild(pSub);
+          pBtns.appendChild(pCan);
+          pForm.appendChild(pBtns);
+          pForm.onsubmit = function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (typeof opts.onRunAction === 'function') {
+              opts.onRunAction({
+                op: 'promote',
+                id: entry.id,
+                audience: audSel.value || 'hq',
+                repo: audSel.value === 'repo' ? (repoIn.value || '').trim() : '',
+                why: (whyIn.value || '').trim(),
+                carry_now: audSel.value !== 'everyone' && !!carryChk.checked,
+              });
+            }
+          };
+          scroll.appendChild(pForm);
+        } else if (state.pendingAction && state.pendingAction.id === entry.id) {
           var pa = state.pendingAction;
           var form = makeEl(doc, 'form', 'kb-ws-act-form');
           form.setAttribute('data-testid', 'kb-ws-act-form');

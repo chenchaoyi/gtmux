@@ -5384,9 +5384,16 @@
   }
   function runKBWorkspaceAction(act) {
     if (!act || !act.op || !act.id) return;
-    if ((act.op === 'withdraw' || act.op === 'retire') && !String(act.why || '').trim()) {
+    if ((act.op === 'withdraw' || act.op === 'retire' || act.op === 'promote' || act.op === 'dismiss') && !String(act.why || '').trim()) {
       if (kbWSState.pendingAction) {
         kbWSState.pendingAction.error = T('Please enter a short reason.', '请填写简短原因。');
+        renderKBWorkspaceUI();
+      }
+      return;
+    }
+    if (act.op === 'promote' && act.audience === 'repo' && !String(act.repo || '').trim()) {
+      if (kbWSState.pendingAction) {
+        kbWSState.pendingAction.error = T('Please enter the repository path.', '请填写目标仓库路径。');
         renderKBWorkspaceUI();
       }
       return;
@@ -5421,6 +5428,21 @@
         kbWSState.selectedID = '';
         kbWSState.actionNotice = T('Archived entry.', '已归档该条目。');
         fetchKBWorkspaceList(false);
+      } else if (act.op === 'dismiss') {
+        kbWSState.actionNotice = T('Dismissed captured note.', '已忽略该条线索。');
+        fetchKBWorkspaceList(true);
+      } else if (act.op === 'sync') {
+        kbWSState.actionNotice = T('Synced local agent rules.', '已同步本机 Agent 规则。');
+      } else if (act.op === 'confirm') {
+        kbWSState.actionNotice = T('Confirmed entry.', '已确认条目。');
+        fetchKBWorkspaceList(true);
+        fetchKBWorkspaceEntry(act.id, false);
+      } else if (act.op === 'promote') {
+        kbWSState.actionNotice = act.carry_now && res.body && res.body.ref
+          ? T('Applied rule to ' + res.body.ref, '已写入规则文件：' + res.body.ref)
+          : T('Rule promotion saved.', '已保存规则设置。');
+        fetchKBWorkspaceList(true);
+        fetchKBWorkspaceEntry(act.id, false);
       } else {
         kbWSState.actionNotice = act.op === 'carry' ? T('Written to rule files.', '已写入规则文件。') : T('Saved.', '已保存。');
         fetchKBWorkspaceList(true);
@@ -5432,6 +5454,45 @@
         kbWSState.pendingAction.submitting = false;
         kbWSState.pendingAction.error = T('Network error. Please retry.', '网络异常，请重试。');
       }
+      renderKBWorkspaceUI();
+    });
+  }
+  function runKBWorkspaceCapture(payload) {
+    var topic = String((payload && payload.topic) || '').trim();
+    var lesson = String((payload && payload.lesson) || '').trim();
+    if (!topic || !lesson) {
+      kbWSState.captureError = T('Please enter a lesson.', '请填写要记录的经验。');
+      renderKBWorkspaceUI();
+      return;
+    }
+    kbWSState.captureSubmitting = true;
+    kbWSState.captureError = '';
+    renderKBWorkspaceUI();
+    api('/api/hq/knowledge/capture', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({topic: topic, lesson: lesson}),
+    }).then(function (r) {
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, body: j}; });
+    }).then(function (res) {
+      if (!res) return;
+      kbWSState.captureSubmitting = false;
+      if (!res.ok) {
+        kbWSState.captureError = (res.body && res.body.error) || T('Could not save note.', '保存失败，请重试。');
+        renderKBWorkspaceUI();
+        return;
+      }
+      kbWSState.captureOpen = false;
+      kbWSState.captureLesson = '';
+      kbWSState.captureError = '';
+      kbWSState.actionNotice = T('Saved note to Inbox for HQ to organize.', '已保存到待处理线索，HQ 将整理入库。');
+      fetchKBWorkspaceList(true);
+      fetchKBWorkspaceHealth();
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      kbWSState.captureSubmitting = false;
+      kbWSState.captureError = T('Network error. Please retry.', '网络异常，请重试。');
       renderKBWorkspaceUI();
     });
   }
@@ -5449,6 +5510,8 @@
         onClose: closeKnowledgeWorkspace,
         onRefresh: function () { fetchKBWorkspaceList(true); fetchKBWorkspaceHealth(); if (kbWSState.selectedID) fetchKBWorkspaceEntry(kbWSState.selectedID, false); },
         onToggleHealth: function () { kbWSState.healthOpen = !kbWSState.healthOpen; renderKBWorkspaceUI(); if (kbWSState.healthOpen) fetchKBWorkspaceHealth(); },
+        onToggleCapture: function () { kbWSState.captureOpen = !kbWSState.captureOpen; kbWSState.captureError = ''; renderKBWorkspaceUI(); },
+        onCapture: runKBWorkspaceCapture,
         onViewChange: function (v) { kbWSState.view = v; kbWSState.topic = ''; renderKBWorkspaceUI(); },
         onTopicChange: function (tp) { kbWSState.topic = tp; if (tp) kbWSState.view = 'all'; renderKBWorkspaceUI(); },
         onSortChange: function (s) { kbWSState.sort = s; renderKBWorkspaceUI(); },

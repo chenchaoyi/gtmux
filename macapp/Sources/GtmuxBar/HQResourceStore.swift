@@ -193,6 +193,15 @@ final class HQResourceStore: ObservableObject {
             done(l10n.tr("a reason is required", "理由必填"))
             return
         }
+        performSequence([act.argv(reason: reason)], l10n: l10n, done: done)
+    }
+
+    func performSequence(_ argvs: [[String]], l10n: L10n, done: @escaping (String?) -> Void) {
+        let commands = argvs.filter { !$0.isEmpty }
+        guard !commands.isEmpty else {
+            done(nil)
+            return
+        }
         DispatchQueue.global(qos: .userInitiated).async {
             let home = GtmuxCLI.captureFull(["hq", "--home"])
             let path = home.stdout.split(separator: "\n").last.map(String.init) ?? ""
@@ -206,22 +215,27 @@ final class HQResourceStore: ObservableObject {
                 DispatchQueue.main.async { done(msg) }
                 return
             }
-            let r = GtmuxCLI.captureFull(act.argv(reason: reason), cwd: path)
-            if r.status == 0 {
-                DispatchQueue.main.async {
-                    done(nil)
-                    // The window must show the new state, not the state that prompted the
-                    // act: a retired entry is gone from the live set, a landed one is out
-                    // of the debt.
-                    self.refresh()
+            for argv in commands {
+                let r = GtmuxCLI.captureFull(argv, cwd: path)
+                if r.status != 0 {
+                    let msg =
+                        r.stderr.isEmpty
+                        ? l10n.tr("gtmux could not be run from \(path)", "无法在 \(path) 下执行 gtmux")
+                        : r.stderr
+                    DispatchQueue.main.async {
+                        done(msg)
+                        self.refresh()
+                    }
+                    return
                 }
-                return
             }
-            let msg =
-                r.stderr.isEmpty
-                ? l10n.tr("gtmux could not be run from \(path)", "无法在 \(path) 下执行 gtmux")
-                : r.stderr
-            DispatchQueue.main.async { done(msg) }
+            DispatchQueue.main.async {
+                done(nil)
+                // The window must show the new state, not the state that prompted the
+                // act: a retired entry is gone from the live set, a landed one is out
+                // of the debt.
+                self.refresh()
+            }
         }
     }
 }

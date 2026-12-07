@@ -358,3 +358,130 @@ test('KBP1-004 createKnowledgeWorkspace preserves search focus, renders localize
   assert.equal(calls.revealed, 'accounts/prod-secret');
   assert.equal(ws.searchInput, inputRef);
 });
+
+test('KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync', () => {
+  const doc = fakeDoc();
+  const calls = { captured: null, actions: [], started: [] };
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onCapture: payload => { calls.captured = payload; },
+    onRunAction: payload => { calls.actions.push(payload); },
+    onStartAction: (op, target) => { calls.started.push({ op, target }); },
+  });
+
+  const data = {
+    entries: [
+      {
+        id: 'pitfalls/slow-build',
+        topic: 'pitfalls',
+        title: 'Slow build pitfall',
+        body: 'Always clear cache before building.',
+        status: 'hypothesis',
+        at: 1000,
+      },
+      {
+        id: 'accounts/secret-token',
+        topic: 'accounts',
+        title: 'Secret token',
+        body: '',
+        sensitive: true,
+        encrypted: true,
+        at: 990,
+      },
+    ],
+    topics: [{ name: 'pitfalls', count: 1 }, { name: 'accounts', count: 1 }],
+    promotions: { pending: 0 },
+    candidates: { pending: 1 },
+    candidate_items: [
+      { key: 'cand-1', topic: 'pitfalls', lesson: 'Do not run make clean in worktree', pane: '%9', at: 1000 },
+    ],
+  };
+  const health = {
+    budgets: { local_md_bytes: 512, machine_md_bytes: 256, limit_bytes: 24576 },
+    carriers: [{ agent: 'claude', state: 'out-of-sync' }],
+  };
+
+  // 1. Capture form + Health Sync + Inbox Dismiss
+  ws.update({
+    zh: false,
+    data,
+    health,
+    view: 'inbox',
+    captureOpen: true,
+    healthOpen: true,
+    pendingAction: { op: 'dismiss', id: 'cand-1', value: 'duplicate' },
+    selectedID: 'pitfalls/slow-build',
+    entry: data.entries[0],
+  });
+  let nodes = collect(ws.el);
+  const capForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-form');
+  assert.ok(capForm);
+  const capTopic = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-topic');
+  const capLesson = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-lesson');
+  capTopic.value = 'pitfalls';
+  capLesson.value = 'Check proxy env before curl';
+  capForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.captured, { topic: 'pitfalls', lesson: 'Check proxy env before curl' });
+
+  const syncBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-sync');
+  assert.ok(syncBtn);
+  syncBtn.onclick();
+  assert.deepEqual(calls.actions[0], { op: 'sync' });
+
+  const disForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-dismiss-form');
+  assert.ok(disForm);
+  const disInput = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-dismiss-input');
+  disInput.value = 'covered already';
+  disForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.actions[1], { op: 'dismiss', id: 'cand-1', why: 'covered already' });
+
+  // 2. Confirm button on hypothesis entry
+  const confBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-confirm');
+  assert.ok(confBtn);
+  confBtn.onclick();
+  assert.deepEqual(calls.actions[2], { op: 'confirm', id: 'pitfalls/slow-build' });
+
+  // 3. 1-step Promote + carry_now on non-sensitive entry
+  ws.update({
+    zh: false,
+    data,
+    health,
+    view: 'all',
+    selectedID: 'pitfalls/slow-build',
+    entry: data.entries[0],
+    pendingAction: { op: 'promote', id: 'pitfalls/slow-build', audience: 'machine', carryNow: true, value: '' },
+  });
+  nodes = collect(ws.el);
+  const promForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-form');
+  assert.ok(promForm);
+  const audSel = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-audience');
+  const whyIn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-why');
+  const carryChk = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-carry');
+  assert.equal(audSel.children.length, 4);
+  audSel.value = 'machine';
+  whyIn.value = 'avoid repeated failures';
+  carryChk.checked = true;
+  promForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.actions[3], {
+    op: 'promote',
+    id: 'pitfalls/slow-build',
+    audience: 'machine',
+    repo: '',
+    why: 'avoid repeated failures',
+    carry_now: true,
+  });
+
+  // 4. Sensitive entry restricts promote scope options to hq only
+  ws.update({
+    zh: false,
+    data,
+    health,
+    view: 'vault',
+    selectedID: 'accounts/secret-token',
+    entry: data.entries[1],
+    pendingAction: { op: 'promote', id: 'accounts/secret-token', audience: 'hq', carryNow: true, value: '' },
+  });
+  nodes = collect(ws.el);
+  const sensAudSel = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-audience');
+  assert.equal(sensAudSel.children.length, 1);
+  assert.equal(sensAudSel.children[0].value, 'hq');
+});

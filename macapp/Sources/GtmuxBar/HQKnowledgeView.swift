@@ -138,7 +138,15 @@ struct HQKnowledgeView: View {
     @State private var busy = false
     @State private var audience: KnowledgeAudience = .hq
     @State private var repoPath = ""
+    @State private var carryImmediately = true
     @State private var copiedID: String?
+    @State private var showCapture = false
+    @State private var captureTopic = "pitfalls"
+    @State private var captureLesson = ""
+    @State private var captureError: String?
+    @State private var captureBusy = false
+    @State private var syncBusy = false
+    @State private var syncNotice: String?
 
     var body: some View {
         let p = Theme.Palette.of(scheme)
@@ -161,20 +169,55 @@ struct HQKnowledgeView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 136)
+                Button(l10n.tr("+ Capture", "+ 随手记录")) {
+                    captureError = nil
+                    if let sel = navigation.selectedTopic, !sel.isEmpty {
+                        captureTopic = sel
+                    }
+                    showCapture.toggle()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .popover(isPresented: $showCapture, arrowEdge: .bottom) {
+                    capturePopover(p)
+                }
                 Button(l10n.tr("Manage", "管理")) {
+                    syncNotice = nil
                     navigation.showManage.toggle()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .popover(isPresented: $navigation.showManage, arrowEdge: .bottom) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(l10n.tr("Backup & migration", "备份与迁移"))
-                            .font(HQTypography.rowTitle)
-                            .padding(.horizontal, 12)
-                            .padding(.top, 10)
+                        HStack {
+                            Text(l10n.tr("Rules & backup", "规则同步与备份"))
+                                .font(HQTypography.rowTitle)
+                            Spacer()
+                            Button(syncBusy ? l10n.tr("Syncing…", "同步中…") : l10n.tr("Sync local agents", "同步本机 Agent")) {
+                                guard !syncBusy else { return }
+                                syncBusy = true
+                                syncNotice = nil
+                                store.perform(.sync, reason: "", l10n: l10n) { err in
+                                    syncBusy = false
+                                    syncNotice = err ?? l10n.tr("Local agent rules synced.", "本机 Agent 规则已同步。")
+                                }
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .disabled(syncBusy)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.top, 10)
+                        if let syncNotice {
+                            Text(syncNotice)
+                                .font(HQTypography.caption)
+                                .foregroundStyle(p.fg2)
+                                .padding(.horizontal, 12)
+                        }
+                        Divider()
                         HQMemoryBar(l10n: l10n, store: store)
                     }
-                    .frame(width: 420)
+                    .frame(width: 440)
                     .padding(.bottom, 10)
                 }
             }.padding(.horizontal, 12).padding(.vertical, 10)
@@ -662,8 +705,11 @@ struct HQKnowledgeView: View {
             actError = nil
             if case .promote(let id, _) = act {
                 let entry = store.entries.first { $0.id == id }
-                audience = KnowledgeAudience(rawValue: entry?.audience ?? "") ?? .hq
+                let allowed = allowedKnowledgeAudiences(for: entry)
+                let initial = KnowledgeAudience(rawValue: entry?.audience ?? "") ?? .hq
+                audience = allowed.contains(initial) ? initial : .hq
                 repoPath = entry?.audienceRepo ?? ""
+                carryImmediately = true
             }
             pendingAct = PendingAct(act: act, subject: subject)
         } label: {
@@ -703,7 +749,7 @@ struct HQKnowledgeView: View {
                 // Who must know it — the one question promote asks. Four answers, each
                 // with an exit a person can actually take (D4).
                 Picker(l10n.tr("Use this knowledge for", "将这条知识用于"), selection: $audience) {
-                    ForEach((entry?.sensitive ?? false) ? [.hq] : KnowledgeAudience.allCases, id: \.self) { a in
+                    ForEach(allowedKnowledgeAudiences(for: entry), id: \.self) { a in
                         Text(a.word(l10n)).tag(a)
                     }
                 }
@@ -715,10 +761,36 @@ struct HQKnowledgeView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("knowledge-use-explanation")
                 if audience == .repo {
-                    TextField(
-                        l10n.tr("repository path, e.g. ~/work/api", "仓库路径，例如 ~/work/api"), text: $repoPath
+                    HStack(spacing: 6) {
+                        TextField(
+                            l10n.tr("repository path, e.g. ~/work/api", "仓库路径，例如 ~/work/api"), text: $repoPath
+                        )
+                        .textFieldStyle(.roundedBorder)
+                        .font(HQTypography.caption)
+                        .disabled(busy)
+                        Button(l10n.tr("Choose…", "选择目录…")) {
+                            let panel = NSOpenPanel()
+                            panel.canChooseDirectories = true
+                            panel.canChooseFiles = false
+                            panel.allowsMultipleSelection = false
+                            if panel.runModal() == .OK, let url = panel.url {
+                                repoPath = url.path
+                            }
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(busy)
+                    }
+                }
+                if audience != .everyone {
+                    Toggle(
+                        l10n.tr(
+                            "Write into rule file immediately (running sessions may need restart)",
+                            "立即写入目标规则文件（运行中的会话需重开才会读到）"
+                        ),
+                        isOn: $carryImmediately
                     )
-                    .textFieldStyle(.roundedBorder)
+                    .toggleStyle(.checkbox)
                     .font(HQTypography.caption)
                     .disabled(busy)
                 }
@@ -793,7 +865,8 @@ struct HQKnowledgeView: View {
         guard !busy else { return }
         busy = true
         actError = nil
-        store.perform(resolved(pending.act), reason: draft, l10n: l10n) { err in
+        let target = resolved(pending.act)
+        let done: (String?) -> Void = { err in
             busy = false
             if let err {
                 actError = err
@@ -806,6 +879,77 @@ struct HQKnowledgeView: View {
             if case .retire = pending.act { navigation.pane = .index }
             if case .dismiss = pending.act { navigation.pane = .index }
         }
+        if case let .promote(id, audienceStr) = target {
+            let reason = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !reason.isEmpty else {
+                done(l10n.tr("a reason is required", "理由必填"))
+                return
+            }
+            let seq = knowledgePromoteArgvs(
+                id: id,
+                audience: audienceStr,
+                reason: reason,
+                carryNow: carryImmediately && audience != .everyone
+            )
+            store.performSequence(seq, l10n: l10n, done: done)
+            return
+        }
+        store.perform(target, reason: draft, l10n: l10n, done: done)
+    }
+
+    @ViewBuilder private func capturePopover(_ p: Theme.Palette) -> some View {
+        let builtin = ["pitfalls", "workflows", "judgment", "corrections", "decisions", "accounts", "datasets"]
+        let topicNames = Array(NSOrderedSet(array: store.topics.map(\.name) + builtin).compactMap { $0 as? String })
+        VStack(alignment: .leading, spacing: 10) {
+            Text(l10n.tr("Capture a note for HQ", "随手记录一条经验"))
+                .font(HQTypography.rowTitle)
+                .foregroundStyle(p.fg)
+            Picker(l10n.tr("Topic", "主题"), selection: $captureTopic) {
+                ForEach(topicNames, id: \.self) { t in
+                    Text(knowledgeTopic(t, l10n)).tag(t)
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(captureBusy)
+            TextField(
+                l10n.tr("Concise lesson or pitfall…", "写一句简明经验或踩坑记录…"),
+                text: $captureLesson,
+                axis: .vertical
+            )
+            .textFieldStyle(.roundedBorder)
+            .lineLimit(2...4)
+            .disabled(captureBusy)
+            if let captureError {
+                Text(captureError)
+                    .font(HQTypography.code)
+                    .foregroundStyle(Theme.Status.waiting)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button(l10n.tr("Cancel", "取消")) { showCapture = false }
+                    .disabled(captureBusy)
+                Button(captureBusy ? l10n.tr("Saving…", "保存中…") : l10n.tr("Save note", "保存记录")) {
+                    let clean = captureLesson.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !clean.isEmpty, !captureBusy else { return }
+                    captureBusy = true
+                    captureError = nil
+                    store.perform(.capture(topic: captureTopic, lesson: clean), reason: "", l10n: l10n) { err in
+                        captureBusy = false
+                        if let err {
+                            captureError = err
+                        } else {
+                            captureLesson = ""
+                            showCapture = false
+                        }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(captureBusy || captureLesson.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(14)
+        .frame(width: 380)
     }
 
     private func closeSheet() {

@@ -117,13 +117,27 @@ func hqEventsLimit(raw string) int {
 // perform in one short line. `add` and `supersede` need prose, and prose typed on a phone
 // is how a knowledge base fills with entries nobody wants to read.
 
-// knowledgeAct is the request shape of POST /api/hq/knowledge/act.
-type knowledgeAct struct {
-	Op       string `json:"op"`       // "land" | "retire" | "carry" | "withdraw"
-	ID       string `json:"id"`       // the entry
-	Ref      string `json:"ref"`      // land: where it landed
-	Why      string `json:"why"`      // retire: the reason, which survives
-	Revision string `json:"revision"` // land: the revision the reader actually confirmed
+// KnowledgeActRequest is the request shape of POST /api/hq/knowledge/act.
+type KnowledgeActRequest struct {
+	Op       string `json:"op"`                  // land | retire | carry | withdraw | promote | dismiss | sync | confirm
+	ID       string `json:"id,omitempty"`        // entry id or candidate key (for dismiss)
+	Ref      string `json:"ref,omitempty"`       // land: where it landed
+	Why      string `json:"why,omitempty"`       // retire / withdraw / promote / dismiss reason
+	Revision string `json:"revision,omitempty"`  // land: the revision the reader confirmed
+	Audience string `json:"audience,omitempty"`  // promote: hq | machine | repo | everyone
+	Repo     string `json:"repo,omitempty"`      // promote: repo path when audience=="repo"
+	CarryNow bool   `json:"carry_now,omitempty"` // promote: immediately carry into target carrier
+}
+
+// KnowledgeActResult carries optional additive receipts returned by POST /api/hq/knowledge/act.
+type KnowledgeActResult struct {
+	Ref  string `json:"ref,omitempty"`
+	Sync any    `json:"sync,omitempty"`
+}
+
+type knowledgeCaptureRequest struct {
+	Topic  string `json:"topic"`
+	Lesson string `json:"lesson"`
 }
 
 // filterKnowledgeIndex applies optional ?topic=, ?kind=, ?scope=, and ?q= filters to a
@@ -368,8 +382,42 @@ func (s *Server) handleHQKnowledgeHealth(w http.ResponseWriter, r *http.Request)
 	writeRaw(w, b)
 }
 
-// handleHQKnowledgeAct performs one of the four remote mutations: land, retire, carry and
-// withdraw (the closed list below).
+// handleHQKnowledgeCapture queues a captured lesson into the pending-distill spool.
+func (s *Server) handleHQKnowledgeCapture(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("POST required"))
+		return
+	}
+	var req knowledgeCaptureRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 64*1024)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody("bad request body"))
+		return
+	}
+	if s.deps.HQKnowledgeCapture == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge capture unavailable"))
+		return
+	}
+	var raw []byte
+	err := diag.As(actorOf(r.Context()), func() error {
+		var cerr error
+		raw, cerr = s.deps.HQKnowledgeCapture(req.Topic, req.Lesson)
+		return cerr
+	})
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
+		return
+	}
+	var cand any
+	_ = json.Unmarshal(raw, &cand)
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "candidate": cand})
+}
+
+// handleHQKnowledgeAct performs one of the closed remote governance mutations:
+// land, retire, carry, withdraw, promote, dismiss, sync, and confirm.
 func (s *Server) handleHQKnowledgeAct(w http.ResponseWriter, r *http.Request) {
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
@@ -379,37 +427,46 @@ func (s *Server) handleHQKnowledgeAct(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, errBody("POST required"))
 		return
 	}
-	var act knowledgeAct
+	var act KnowledgeActRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64*1024)).Decode(&act); err != nil {
 		writeJSON(w, http.StatusBadRequest, errBody("bad request body"))
 		return
 	}
-	if s.deps.HQKnowledgeAct == nil {
+	if s.deps.HQKnowledgeActExt == nil && s.deps.HQKnowledgeAct == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge unavailable"))
 		return
 	}
-	// The verb list is closed HERE as well as in the dep: a client cannot reach a verb
-	// this surface has not decided a phone should have.
 	switch act.Op {
-	case "land", "retire", "carry", "withdraw":
+	case "land", "retire", "carry", "withdraw", "promote", "dismiss", "sync", "confirm":
 	default:
-		writeJSON(w, http.StatusBadRequest, errBody("unknown op (land|retire|carry|withdraw)"))
+		writeJSON(w, http.StatusBadRequest, errBody("unknown op (land|retire|carry|withdraw|promote|dismiss|sync|confirm)"))
 		return
 	}
 	if act.Op == "land" && strings.TrimSpace(act.Revision) == "" {
 		writeJSON(w, http.StatusBadRequest, errBody("land needs the revision read with the entry; refresh and confirm again"))
 		return
 	}
-	// The verb's own record is written deep inside it; As makes that record name the
-	// device instead of serve.
+	var res KnowledgeActResult
 	err := diag.As(actorOf(r.Context()), func() error {
+		if s.deps.HQKnowledgeActExt != nil {
+			var aerr error
+			res, aerr = s.deps.HQKnowledgeActExt(act)
+			return aerr
+		}
 		return s.deps.HQKnowledgeAct(act.Op, act.ID, act.Ref, act.Why, act.Revision)
 	})
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	out := map[string]any{"ok": true}
+	if res.Ref != "" {
+		out["ref"] = res.Ref
+	}
+	if res.Sync != nil {
+		out["sync"] = res.Sync
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // handleHQMemory serves the supervisor's whole memory as one archive.
