@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1695 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1696 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4214 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4221 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -363,6 +363,10 @@
 | DPC-004 | Neither language promises a running automatic retry. Confirmed exit explains waiting cannot restore; missing proof explains recovery is unconfirmed. Source evidence is unchanged and the original DCA tests remain byte-identical to base. |
 | DPC-005 | Valid pane/thread observations match. Missing pane and missing/overlong Codex thread source, absent mandatory serialized keys (including false/empty-valued fields), unknown extensions, duplicate keys, nulls and partial nested structures do not match and remain in core. Explicit includes/full preserve valid observations. No new limits, deletion, state write or binding authority is granted by recognition. |
 | DPC-006 | Both source failures are observed; messages accurately mention size-or-file-count safety limits (128MiB/10000 files), rather than asserting a size-only cause. Snapshot64MiB retention budget and directory size are not substituted. Existing destination and source files remain unchanged; no production export/import occurs. |
+| DUX-001 | Summaries state remaining item counts concisely without 'steps may have been skipped' / '可能跳过了修复步骤' or '(non-dead errors)' / '（非失效 token 错误）', while preserving all remaining findings and exit codes. |
+| DUX-002 | PushManager resets activityConsecFails and pushConsecFails to 0 on delivery success; doctor returns stOK when recovered (mentioning recovery calmly in note) and stRec only when consecutive failures are active or unrecovered. |
+| DUX-003 | rowHQBoard returns stOK for single oversize cells alone, warns for invalid/unreadable or overall-oversize boards; selfCheckSensor fires with an actionable cell-trim hint for HQ; EN/ZH playbooks specify the 400-character per-entry budget and conclusion-only rule. |
+| DUX-004 | Normal trigger (e.g. ctx 79% >= 75%) with active auto-rotation returns stOK with auto-rotation note; disabled/unsupported auto-rotation or stuck states (ctx >= 90%, prolonged unrotated knock, stalled pending rotation, extreme overrun) return stRec with clear manual intervention guidance. |
 | DWI-001 | Count each entry in its stage, including known refusals and legacy unconfirmed attempts. Count the occupied slot with distinct files once, leaving the hard-link pair out of the conflict count. Unrecognized or nonregular entries remain protected. Neither body contents nor changes to files are needed for inspection. |
 | DWI-002 | The row reports separate stage counts and simultaneously advises preserved unknown outcomes, same-slot records and actual unrecognized entries. Refusals alone have informational status and no unclassified warning. |
 | DAH-001 | Mounted DetailView state survives compact<->regular transitions; compact list visibility and Android back button behave accurately; inline selection routes cross-server taps cleanly without remount leaks. |

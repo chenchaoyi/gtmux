@@ -781,3 +781,42 @@ func TestPushManagerRespectsNativeDshConsent(t *testing.T) {
 		t.Fatalf("native dsh waiting push dropped or malformed: %+v", got)
 	}
 }
+
+func TestDUX002PushRecoveryResetsConsecutiveFailures(t *testing.T) {
+	f := &fakeRelay{err: errors.New("relay status 502")}
+	pm := NewPushManager(f, nil, nil, "Mac", nil)
+	pm.Register(DeviceToken{Origin: originMaster, Token: "dev-tok", Platform: "ios"})
+	pm.RegisterActivity("act-tok", "sandbox")
+
+	// Transient failures accumulate both total and consecutive counters.
+	pm.PushLiveActivity(Tally{Waiting: 1})
+	waitFor(t, func() bool {
+		actConsec, _, _, _ := pm.DeliveryStats()
+		return actConsec > 0
+	})
+	pm.sendNotification(PushIntent{Token: "dev-tok", Platform: "ios", Title: "test"})
+	actFails, _, pushFails, _ := pm.FailureStats()
+	actConsec, _, pushConsec, _ := pm.DeliveryStats()
+	if actFails == 0 || actConsec == 0 || pushFails == 0 || pushConsec == 0 {
+		t.Fatalf("expected non-zero failure counts before recovery: totals=(%d,%d) consec=(%d,%d)", actFails, pushFails, actConsec, pushConsec)
+	}
+
+	// Recovery: relay starts succeeding -> consecutive failure streaks reset to 0 while totals remain observable.
+	f.mu.Lock()
+	f.err = nil
+	f.mu.Unlock()
+	pm.PushLiveActivity(Tally{Working: 1})
+	waitFor(t, func() bool {
+		c, lastOK, _, _ := pm.DeliveryStats()
+		return c == 0 && lastOK > 0
+	})
+	pm.sendNotification(PushIntent{Token: "dev-tok", Platform: "ios", Title: "recovered"})
+	actConsec, actLastOK, pushConsec, pushLastOK := pm.DeliveryStats()
+	if actConsec != 0 || actLastOK == 0 || pushConsec != 0 || pushLastOK == 0 {
+		t.Fatalf("expected consecutive failures to reset on delivery success, got consec=(%d,%d) lastOK=(%d,%d)", actConsec, pushConsec, actLastOK, pushLastOK)
+	}
+	actFailsAfter, _, pushFailsAfter, _ := pm.FailureStats()
+	if actFailsAfter != actFails || pushFailsAfter != pushFails {
+		t.Fatalf("lifetime totals should stay preserved after recovery: before=(%d,%d) after=(%d,%d)", actFails, pushFails, actFailsAfter, pushFailsAfter)
+	}
+}

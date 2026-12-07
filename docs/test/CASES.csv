@@ -372,6 +372,10 @@ LEG-e8347197939f,L1,Go core / CLI / server,internal/app/doctor_test.go,452,subte
 LEG-091d69ea5645,L1,Go core / CLI / server,internal/app/doctor_test.go,471,Test,TestStoreWriteProbeStopsAtWhatBlocksTheWriter,False,legacy-not-retrospectively-reviewed
 MAP-8f17c2d0d86e,L1,Go core / CLI / server,internal/app/doctor_test.go,513,reviewed-selector,TestLocalCharterRowFlagsOversizedLocal,False,"LCG-002,KBV-002"
 MAP-531e0a29db79,L1,Go core / CLI / server,internal/app/doctor_test.go,545,reviewed-selector,TestVaultRowReportsVaultHealthStates,False,"LCG-002,KBV-002"
+MAP-6d51c98104de,L1,go:internal,internal/app/doctor_ux_boundaries_test.go,15,reviewed-selector,TestDUX001DoctorFixSummaryAndPushCopyConcise,False,"DUX-001,DUX-002,DUX-003,DUX-004"
+MAP-72b2ee987c73,L1,go:internal,internal/app/doctor_ux_boundaries_test.go,65,reviewed-selector,TestDUX002LiveActivityRecoverySilencesDoctorWarning,False,"DUX-001,DUX-002,DUX-003,DUX-004"
+MAP-1a1016493c11,L1,go:internal,internal/app/doctor_ux_boundaries_test.go,138,reviewed-selector,TestDUX003DoctorBoardIgnoresSingleOversizeCellsWarnsOnCorruptOrOverall,False,"DUX-001,DUX-002,DUX-003,DUX-004"
+MAP-30a87c72722d,L1,go:internal,internal/app/doctor_ux_boundaries_test.go,182,reviewed-selector,TestDUX004DoctorSessionHealthAlignsWithAutoRotate,False,"DUX-001,DUX-002,DUX-003,DUX-004"
 LEG-0ae16bece46b,L1,Go core / CLI / server,internal/app/doctorautosave_test.go,27,Test,TestAutoSaveRecentSuccessfulUnchangedLayout,False,legacy-not-retrospectively-reviewed
 LEG-bbf11ddab536,L1,Go core / CLI / server,internal/app/doctorautosave_test.go,45,Test,TestAutoSaveRejectsUnverifiedEvidence,False,legacy-not-retrospectively-reviewed
 LEG-0af64689b2fb,L1,Go core / CLI / server,internal/app/doctorautosave_test.go,50,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -2082,11 +2086,12 @@ MAP-26c222f9b436,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,190
 MAP-27e9b5f03486,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,208,reviewed-selector,TestHQR004RefreshUsesExistingApplyLock,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
 MAP-564acb685125,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,229,reviewed-selector,TestHQR005RefreshRefusesUnsafeManagedFiles,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
 MAP-1b8457abb5dd,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,288,reviewed-selector,TestHQR006RefreshPreservesBackupNamesAndFailsSafely,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
-LEG-2a593377c08f,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,5,Test,TestShouldSelfCheck,False,legacy-not-retrospectively-reviewed
-LEG-aed11f21a248,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,44,Test,TestSelfCheckMarkerRoundTrip,False,legacy-not-retrospectively-reviewed
+LEG-2a593377c08f,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,8,Test,TestShouldSelfCheck,False,legacy-not-retrospectively-reviewed
+LEG-aed11f21a248,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,47,Test,TestSelfCheckMarkerRoundTrip,False,legacy-not-retrospectively-reviewed
+MAP-58bfc3f277a7,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,58,reviewed-selector,TestDUX003BoardCellBudgetSelfCheckAndPlaybooks,False,DUX-003
 LEG-372c52d5f12f,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,19,Test,TestSessionRefForLiveAgentRejectsPreviousHQAgent,False,legacy-not-retrospectively-reviewed
-LEG-331f2d589782,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,74,Test,TestRotateBreaches,False,legacy-not-retrospectively-reviewed
-LEG-e1ea1812087a,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,114,Test,TestSelfRotateDecide,False,legacy-not-retrospectively-reviewed
+LEG-331f2d589782,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,69,Test,TestRotateBreaches,False,legacy-not-retrospectively-reviewed
+LEG-e1ea1812087a,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,111,Test,TestSelfRotateDecide,False,legacy-not-retrospectively-reviewed
 LEG-1bf84ec44cec,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,169,Test,TestSelfRotateDecide_TheSeventeenKnockNight,False,legacy-not-retrospectively-reviewed
 LEG-f1be5fcca644,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,198,Test,TestSelfRotateDecide_CtxRecoveredButAgeStands,False,legacy-not-retrospectively-reviewed
 LEG-f8bb82b84a93,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,225,Test,TestSelfRotateKnocksAtThreshold,False,legacy-not-retrospectively-reviewed
@@ -2101,6 +2106,7 @@ LEG-d15fdad1a19b,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,431,Te
 LEG-cb84e6b45d07,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,450,Test,TestRotateFiguresOmitsAbsentCtx,False,legacy-not-retrospectively-reviewed
 LEG-e6004e9a4645,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,474,Test,TestSelfRotateMovementIgnoresControlAndAudit,False,legacy-not-retrospectively-reviewed
 LEG-c2edb58b53b2,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,502,Test,TestSelfRotateJournalsTheSessionChain,False,legacy-not-retrospectively-reviewed
+MAP-c2b2014b4fa6,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,540,reviewed-selector,TestDUX004SessionHealthAutoRotateAndStuck,False,DUX-004
 LEG-f375894567f4,L1,Go core / CLI / server,internal/hq/slowtick_test.go,14,Test,TestMarkerChanged_ByTier,False,legacy-not-retrospectively-reviewed
 LEG-a0a3c8f09421,L1,Go core / CLI / server,internal/hq/slowtick_test.go,35,Test,TestLimitsTierKey,False,legacy-not-retrospectively-reviewed
 LEG-14f74ea7290d,L1,Go core / CLI / server,internal/hq/slowtick_test.go,49,Test,TestResourceTierKey,False,legacy-not-retrospectively-reviewed
@@ -3424,7 +3430,8 @@ LEG-6f63a8e0b030,L2,Go core / CLI / server,internal/server/push_test.go,678,Test
 LEG-8d009deee7d0,L2,Go core / CLI / server,internal/server/push_test.go,713,Test,TestAndroidRevokedTokenRetiredButTransientFailureRetained,False,legacy-not-retrospectively-reviewed
 LEG-de409ba59130,L2,Go core / CLI / server,internal/server/push_test.go,696,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-7d75dda42b28,L2,Go core / CLI / server,internal/server/push_test.go,733,Test,TestAndroidBadgeCarriesOwnerAndNoAPNsEnvironment,False,legacy-not-retrospectively-reviewed
-MAP-dab307a7f653,L2,Go core / CLI / server,internal/server/push_test.go,744,reviewed-selector,TestPushManagerRespectsNativeDshConsent,False,"CHH-004,CSW-004"
+MAP-dab307a7f653,L2,Go core / CLI / server,internal/server/push_test.go,744,reviewed-selector,TestPushManagerRespectsNativeDshConsent,False,"CHH-004,CSW-004,DUX-002"
+MAP-d4b38fc73099,L1,Go core / CLI / server,internal/server/push_test.go,785,reviewed-selector,TestDUX002PushRecoveryResetsConsecutiveFailures,False,"CHH-004,CSW-004,DUX-002"
 LEG-a9754c516a16,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,52,Test,TestPush_AnUnattributedTokenIsKeptButNotSentTo,False,legacy-not-retrospectively-reviewed
 LEG-acad90816d4a,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,63,Test,TestPush_TheOwnerRegisteringAgainResumesIt,False,legacy-not-retrospectively-reviewed
 LEG-515bf986662a,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,65,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed

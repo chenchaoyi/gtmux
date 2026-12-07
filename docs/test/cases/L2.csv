@@ -844,7 +844,7 @@ LEG-6f63a8e0b030,L2,Go core / CLI / server,internal/server/push_test.go,678,Test
 LEG-8d009deee7d0,L2,Go core / CLI / server,internal/server/push_test.go,713,Test,TestAndroidRevokedTokenRetiredButTransientFailureRetained,False,legacy-not-retrospectively-reviewed
 LEG-de409ba59130,L2,Go core / CLI / server,internal/server/push_test.go,696,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-7d75dda42b28,L2,Go core / CLI / server,internal/server/push_test.go,733,Test,TestAndroidBadgeCarriesOwnerAndNoAPNsEnvironment,False,legacy-not-retrospectively-reviewed
-MAP-dab307a7f653,L2,Go core / CLI / server,internal/server/push_test.go,744,reviewed-selector,TestPushManagerRespectsNativeDshConsent,False,"CHH-004,CSW-004"
+MAP-dab307a7f653,L2,Go core / CLI / server,internal/server/push_test.go,744,reviewed-selector,TestPushManagerRespectsNativeDshConsent,False,"CHH-004,CSW-004,DUX-002"
 LEG-a9754c516a16,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,52,Test,TestPush_AnUnattributedTokenIsKeptButNotSentTo,False,legacy-not-retrospectively-reviewed
 LEG-acad90816d4a,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,63,Test,TestPush_TheOwnerRegisteringAgainResumesIt,False,legacy-not-retrospectively-reviewed
 LEG-515bf986662a,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,65,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
