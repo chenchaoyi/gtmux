@@ -282,6 +282,7 @@
       } else {
         sec.appendChild(makeEl(doc, 'h4', 'hq-matters-group-title', g.label + ' (' + g.items.length + ')'));
       }
+      var grid = makeEl(doc, 'div', 'hq-matters-grid');
       g.items.forEach(function (m) {
         var btn = makeEl(doc, 'button', 'hq-matter-row');
         btn.type = 'button';
@@ -291,8 +292,9 @@
         btn.onclick = function () {
           if (opts && typeof opts.onSelect === 'function') opts.onSelect(m.id);
         };
-        sec.appendChild(btn);
+        grid.appendChild(btn);
       });
+      sec.appendChild(grid);
       root.appendChild(sec);
     });
     return root;

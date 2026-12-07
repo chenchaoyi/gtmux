@@ -202,6 +202,9 @@
     var next = remoteId ? String(remoteId) : '';
     if (next && !REMOTES.some(function (r) { return r.id === next; })) next = '';
     if (typeof cancelReads === 'function') cancelReads();
+    if (activeHQHub && activeHQHub.sheet && activeHQHub.sheet.el && activeHQHub.sheet.el.retire) {
+      activeHQHub.sheet.el.retire();
+    }
     viewEpoch++;
     if (typeof WB !== 'undefined' && WB && Array.isArray(WB.tiles)) {
       WB.tiles.slice().forEach(function (t) { if (typeof removeTile === 'function') removeTile(t, true); });
@@ -4389,13 +4392,237 @@
     }
     return true;
   }
+  var HQ_HUB_GEOM_KEY = 'gtmux.hqHub.geometry';
+  var HQ_HUB_MIN_W = 420;
+  var HQ_HUB_MIN_H = 340;
+  var HQ_HUB_MARGIN = 12;
+  var HQ_HUB_WIDE_W = 880;
+  var activeHQHub = null;
+
+  function defaultHQHubGeometry(vw, vh) {
+    var maxW = Math.max(320, vw - 2 * HQ_HUB_MARGIN);
+    var maxH = Math.max(260, vh - 2 * HQ_HUB_MARGIN);
+    var w = Math.min(maxW, Math.max(Math.min(760, maxW), Math.min(1080, Math.round(vw * 0.64))));
+    var h = Math.min(maxH, Math.max(Math.min(540, maxH), Math.min(860, Math.round(vh * 0.8))));
+    return {
+      left: Math.max(HQ_HUB_MARGIN, Math.round((vw - w) / 2)),
+      top: Math.max(HQ_HUB_MARGIN, Math.round((vh - h) / 2)),
+      width: w,
+      height: h,
+      maximized: false,
+    };
+  }
+  function clampHQHubGeometry(geom, vw, vh) {
+    var def = defaultHQHubGeometry(vw, vh);
+    if (!geom || typeof geom !== 'object') return def;
+    var maxW = Math.max(320, vw - 2 * HQ_HUB_MARGIN);
+    var maxH = Math.max(260, vh - 2 * HQ_HUB_MARGIN);
+    var minW = Math.min(HQ_HUB_MIN_W, maxW);
+    var minH = Math.min(HQ_HUB_MIN_H, maxH);
+    var rawW = Number(geom.width), rawH = Number(geom.height);
+    var width = isFinite(rawW) && rawW > 0 ? Math.round(Math.max(minW, Math.min(maxW, rawW))) : def.width;
+    var height = isFinite(rawH) && rawH > 0 ? Math.round(Math.max(minH, Math.min(maxH, rawH))) : def.height;
+    var maxLeft = Math.max(HQ_HUB_MARGIN, vw - width - HQ_HUB_MARGIN);
+    var maxTop = Math.max(HQ_HUB_MARGIN, vh - height - HQ_HUB_MARGIN);
+    var rawL = Number(geom.left), rawT = Number(geom.top);
+    var left = isFinite(rawL) ? Math.round(Math.max(HQ_HUB_MARGIN, Math.min(maxLeft, rawL))) : Math.max(HQ_HUB_MARGIN, Math.round((vw - width) / 2));
+    var top = isFinite(rawT) ? Math.round(Math.max(HQ_HUB_MARGIN, Math.min(maxTop, rawT))) : Math.max(HQ_HUB_MARGIN, Math.round((vh - height) / 2));
+    return {left: left, top: top, width: width, height: height, maximized: !!geom.maximized};
+  }
+  function loadHQHubGeometry(vw, vh) {
+    try {
+      var raw = localStorage.getItem(HQ_HUB_GEOM_KEY);
+      if (raw) return clampHQHubGeometry(JSON.parse(raw), vw, vh);
+    } catch (e) {}
+    return defaultHQHubGeometry(vw, vh);
+  }
+  function saveHQHubGeometry(geom) {
+    try {
+      localStorage.setItem(HQ_HUB_GEOM_KEY, JSON.stringify({
+        left: Math.round(geom.left),
+        top: Math.round(geom.top),
+        width: Math.round(geom.width),
+        height: Math.round(geom.height),
+        maximized: !!geom.maximized,
+      }));
+    } catch (e) {}
+  }
+
   function openHQMatters(initialMatterID, initialTab) {
     if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub && !window.GtmuxHQMachine)) return;
-    var sheet = browserDialog(T('HQ Hub', 'HQ 中心'));
+    if (activeHQHub && activeHQHub.sheet && activeHQHub.sheet.el && activeHQHub.sheet.el.open) {
+      if (initialMatterID || initialTab) activeHQHub.navigate(initialMatterID, initialTab);
+      if (activeHQHub.sheet.el.focus) activeHQHub.sheet.el.focus();
+      return activeHQHub;
+    }
+    var vw = window.innerWidth || 1280;
+    var vh = window.innerHeight || 800;
+    var desktopFloating = vw > 600;
+    var sheet = browserDialog(T('HQ Hub', 'HQ 中心'), {floating: desktopFloating});
     sheet.el.classList.add('hq-matters-dialog');
     var credential = token, closed = false, requestSeq = 0;
-    sheet.onClose = function () { closed = true; requestSeq++; };
+    var cleanupFloating = null;
+    sheet.onClose = function () {
+      closed = true;
+      requestSeq++;
+      if (cleanupFloating) { cleanupFloating(); cleanupFloating = null; }
+      if (activeHQHub && activeHQHub.sheet === sheet) activeHQHub = null;
+    };
     function alive(seq) { return !closed && sheet.el.open && credential === token && seq === requestSeq; }
+
+    if (desktopFloating) {
+      sheet.el.classList.add('hq-hub-floating');
+      sheet.el.setAttribute('data-testid', 'hq-hub-window');
+      var geom = loadHQHubGeometry(vw, vh);
+      var maxBtn = document.createElement('button');
+      maxBtn.type = 'button';
+      maxBtn.className = 'dialog-action hq-hub-max';
+      maxBtn.setAttribute('data-testid', 'hq-hub-maximize');
+      sheet.head.insertBefore(maxBtn, sheet.closeBtn);
+
+      function syncMaxButton() {
+        var label = geom.maximized ? T('Restore size', '还原窗口大小') : T('Maximize', '最大化');
+        maxBtn.innerHTML = uiIcon(geom.maximized ? 'shrink' : 'expand');
+        maxBtn.title = label;
+        maxBtn.setAttribute('aria-label', label);
+        maxBtn.setAttribute('aria-pressed', String(!!geom.maximized));
+      }
+      function applyGeometry() {
+        var curW = window.innerWidth || 1280;
+        var curH = window.innerHeight || 800;
+        geom = clampHQHubGeometry(geom, curW, curH);
+        sheet.el.classList.toggle('is-maximized', !!geom.maximized);
+        var effectiveW = geom.maximized ? Math.max(320, curW - 2 * HQ_HUB_MARGIN) : geom.width;
+        sheet.el.classList.toggle('is-wide', effectiveW >= HQ_HUB_WIDE_W);
+        if (!geom.maximized) {
+          sheet.el.style.left = geom.left + 'px';
+          sheet.el.style.top = geom.top + 'px';
+          sheet.el.style.width = geom.width + 'px';
+          sheet.el.style.height = geom.height + 'px';
+        } else {
+          sheet.el.style.left = '';
+          sheet.el.style.top = '';
+          sheet.el.style.width = '';
+          sheet.el.style.height = '';
+        }
+        syncMaxButton();
+      }
+      function toggleMaximize() {
+        geom.maximized = !geom.maximized;
+        applyGeometry();
+        saveHQHubGeometry(geom);
+      }
+      maxBtn.onclick = function (e) { e.stopPropagation(); toggleMaximize(); };
+
+      var interactionCleanup = null;
+      function beginInteraction(mode, dir, startEv) {
+        if (startEv.button !== undefined && startEv.button !== 0) return;
+        startEv.preventDefault();
+        var curW = window.innerWidth || 1280;
+        var curH = window.innerHeight || 800;
+        if (geom.maximized) {
+          if (mode === 'drag') {
+            geom.maximized = false;
+            geom = clampHQHubGeometry({
+              left: Math.round(startEv.clientX - geom.width / 2),
+              top: Math.max(HQ_HUB_MARGIN, Math.round(startEv.clientY - 22)),
+              width: geom.width,
+              height: geom.height,
+              maximized: false,
+            }, curW, curH);
+          } else {
+            var r = sheet.el.getBoundingClientRect ? sheet.el.getBoundingClientRect() : null;
+            geom.maximized = false;
+            geom = clampHQHubGeometry({
+              left: r && r.width > 0 ? r.left : HQ_HUB_MARGIN,
+              top: r && r.height > 0 ? r.top : HQ_HUB_MARGIN,
+              width: r && r.width > 0 ? r.width : (curW - 2 * HQ_HUB_MARGIN),
+              height: r && r.height > 0 ? r.height : (curH - 2 * HQ_HUB_MARGIN),
+              maximized: false,
+            }, curW, curH);
+          }
+          applyGeometry();
+        }
+        var startX = startEv.clientX;
+        var startY = startEv.clientY;
+        var startGeom = {left: geom.left, top: geom.top, width: geom.width, height: geom.height};
+        var maxW = Math.max(320, curW - 2 * HQ_HUB_MARGIN);
+        var maxH = Math.max(260, curH - 2 * HQ_HUB_MARGIN);
+        var minW = Math.min(HQ_HUB_MIN_W, maxW);
+        var minH = Math.min(HQ_HUB_MIN_H, maxH);
+        sheet.el.classList.add('is-interacting');
+        function onMove(ev) {
+          var dx = ev.clientX - startX;
+          var dy = ev.clientY - startY;
+          if (mode === 'drag') {
+            geom.left = startGeom.left + dx;
+            geom.top = startGeom.top + dy;
+          } else {
+            var left = startGeom.left, top = startGeom.top, width = startGeom.width, height = startGeom.height;
+            if (dir.indexOf('e') !== -1) {
+              width = Math.max(minW, Math.min(curW - HQ_HUB_MARGIN - left, startGeom.width + dx));
+            }
+            if (dir.indexOf('s') !== -1) {
+              height = Math.max(minH, Math.min(curH - HQ_HUB_MARGIN - top, startGeom.height + dy));
+            }
+            if (dir.indexOf('w') !== -1) {
+              var right = startGeom.left + startGeom.width;
+              left = Math.max(HQ_HUB_MARGIN, Math.min(right - minW, startGeom.left + dx));
+              width = right - left;
+            }
+            if (dir.indexOf('n') !== -1) {
+              var bottom = startGeom.top + startGeom.height;
+              top = Math.max(HQ_HUB_MARGIN, Math.min(bottom - minH, startGeom.top + dy));
+              height = bottom - top;
+            }
+            geom.left = left; geom.top = top; geom.width = width; geom.height = height;
+          }
+          applyGeometry();
+        }
+        function endInteraction() {
+          sheet.el.classList.remove('is-interacting');
+          if (interactionCleanup) { interactionCleanup(); interactionCleanup = null; }
+          saveHQHubGeometry(geom);
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', endInteraction);
+        window.addEventListener('pointercancel', endInteraction);
+        interactionCleanup = function () {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', endInteraction);
+          window.removeEventListener('pointercancel', endInteraction);
+        };
+      }
+
+      sheet.head.addEventListener('pointerdown', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+        beginInteraction('drag', '', ev);
+      });
+      sheet.head.addEventListener('dblclick', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+        toggleMaximize();
+      });
+      ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(function (dir) {
+        var handle = document.createElement('div');
+        handle.className = 'hq-hub-resize hq-hub-resize-' + dir;
+        handle.setAttribute('data-resize', dir);
+        handle.setAttribute('data-testid', 'hq-hub-resize-' + dir);
+        handle.setAttribute('aria-hidden', 'true');
+        handle.addEventListener('pointerdown', function (ev) {
+          ev.stopPropagation();
+          beginInteraction('resize', dir, ev);
+        });
+        sheet.el.appendChild(handle);
+      });
+
+      function onWinResize() { applyGeometry(); }
+      window.addEventListener('resize', onWinResize);
+      cleanupFloating = function () {
+        if (interactionCleanup) { interactionCleanup(); interactionCleanup = null; }
+        window.removeEventListener('resize', onWinResize);
+      };
+      applyGeometry();
+    }
 
     var tabs = [
       {id: 'matters', label: T('Matters', '事项')},
@@ -4697,11 +4924,25 @@
       });
     }
 
+    activeHQHub = {
+      sheet: sheet,
+      navigate: function (nextMatterID, nextTab) {
+        if (nextMatterID) {
+          activeTab = 'matters';
+          syncTabState();
+          loadMatter(nextMatterID);
+        } else if (nextTab && tabs.some(function (tb) { return tb.id === nextTab; })) {
+          selectTab(nextTab);
+        }
+      },
+    };
     if (initialMatterID) loadMatter(initialMatterID);
     else selectTab(activeTab);
+    return activeHQHub;
   }
 
-  function browserDialog(title) {
+  function browserDialog(title, opts) {
+    var floating = !!(opts && opts.floating);
     var previousFocus = document.activeElement, dialog = document.createElement('dialog'); dialog.className = 'browser-dialog';
     var head = document.createElement('header'); head.className = 'dialog-head';
     var heading = document.createElement('h2'); heading.id = 'dialog-title-' + (++dialogSequence); heading.textContent = title; head.appendChild(heading); dialog.setAttribute('aria-labelledby', heading.id);
@@ -4710,15 +4951,26 @@
     var foot = document.createElement('footer'); foot.className = 'dialog-foot'; foot.hidden = true;
     dialog.appendChild(head); dialog.appendChild(body); dialog.appendChild(foot); document.body.appendChild(dialog);
     close.onclick = function () { dialog.close(); };
-    dialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
-    var result = {el: dialog, body: body, foot: foot, restoreFocus: true, close: function () { dialog.close(); }, onClose: null};
+    dialog.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (floating && e.key === 'Escape') { e.preventDefault(); dialog.close(); }
+    });
+    var result = {el: dialog, head: head, closeBtn: close, body: body, foot: foot, restoreFocus: true, close: function () { dialog.close(); }, onClose: null};
     var cleaned = false;
     function cleanup() { if (cleaned) return; cleaned = true; if (result.onClose) result.onClose(); dialog.remove(); if (result.restoreFocus && previousFocus && previousFocus.isConnected && previousFocus.focus) previousFocus.focus(); }
     // Revocation must discard content and cancel reads before the gate is visible.
     dialog.retire = function () { result.restoreFocus = false; dialog.close(); cleanup(); };
     dialog.addEventListener('close', cleanup);
-    dialog.addEventListener('click', function (e) { var rect = dialog.getBoundingClientRect(); if (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) dialog.close(); });
-    dialog.showModal(); return result;
+    if (!floating) {
+      dialog.addEventListener('click', function (e) { var rect = dialog.getBoundingClientRect(); if (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) dialog.close(); });
+      dialog.showModal();
+    } else if (typeof dialog.show === 'function') {
+      dialog.show();
+    } else {
+      dialog.open = true;
+      dialog.setAttribute('open', '');
+    }
+    return result;
   }
   function speakerAvatar(kind, source, avatar) {
     var button = document.createElement('button'); button.type = 'button'; button.className = 'speaker-avatar';
@@ -4909,6 +5161,7 @@
       "return": "<polyline points=\"9 10 4 15 9 20\" /> <path d=\"M20 4v7a4 4 0 0 1-4 4H4\" />",
       "backspace": "<path d=\"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z\" /> <path d=\"m12 9 6 6\" /> <path d=\"m18 9-6 6\" />",
       "expand": "<path d=\"m21 21-6-6m6 6v-4.8m0 4.8h-4.8\" /> <path d=\"M3 16.2V21m0 0h4.8M3 21l6-6\" /> <path d=\"M21 7.8V3m0 0h-4.8M21 3l-6 6\" /> <path d=\"M3 7.8V3m0 0h4.8M3 3l6 6\" />",
+      "shrink": "<path d=\"M4 14h6v6\" /> <path d=\"M20 10h-6V4\" /> <path d=\"m14 10 7-7\" /> <path d=\"m3 21 7-7\" />",
       "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />",
       "snippets": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\" /> <path d=\"M13 8H7\" /> <path d=\"M17 12H7\" />",
       "camera": "<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" />",

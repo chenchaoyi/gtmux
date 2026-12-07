@@ -1187,7 +1187,8 @@ button.appr-opt { width: 100%; background: transparent; color: inherit; text-ali
 .browser-dialog::backdrop { background: rgba(20,23,30,.4); }
 .dialog-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--divider); }
 .dialog-head h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; }
-.dialog-close { display: flex; align-items: center; justify-content: center; flex: none; width: var(--control-size); height: var(--control-size); padding: 7px; border: 0; border-radius: 8px; color: var(--fg2); background: var(--surface); cursor: pointer; }
+.dialog-close, .dialog-action { display: flex; align-items: center; justify-content: center; flex: none; width: var(--control-size); height: var(--control-size); padding: 7px; border: 0; border-radius: 8px; color: var(--fg2); background: var(--surface); cursor: pointer; }
+.dialog-close:hover, .dialog-action:hover { color: var(--fg); background: var(--control); }
 .dialog-body { padding: 20px; overflow: auto; }
 .dialog-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--divider); }
 .dialog-primary, .dialog-secondary { min-height: var(--control-size); padding: 8px 16px; border-radius: 8px; font: inherit; cursor: pointer; }
@@ -1615,6 +1616,67 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .hq-matters-btn { display: inline-flex; align-items: center; margin: 4px 6px 2px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--fg2); background: var(--surface); border: 1px solid var(--divider); border-radius: 7px; cursor: pointer; }
 .hq-matters-btn:hover { color: var(--fg); border-color: var(--fg3); }
 .hq-matters-dialog { width: min(680px, 92vw); }
+.browser-dialog.hq-hub-floating {
+  position: fixed;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  z-index: 40;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 72px var(--shadow), 0 0 0 1px var(--divider);
+}
+.browser-dialog.hq-hub-floating.is-maximized {
+  left: 12px !important;
+  top: 12px !important;
+  width: calc(100vw - 24px) !important;
+  height: calc(100dvh - 24px) !important;
+  border-radius: 12px;
+}
+.browser-dialog.hq-hub-floating .dialog-head {
+  cursor: grab;
+  user-select: none;
+  padding: 12px 16px;
+  gap: 8px;
+}
+.browser-dialog.hq-hub-floating.is-interacting { user-select: none; }
+.browser-dialog.hq-hub-floating.is-interacting .dialog-head { cursor: grabbing; }
+.hq-hub-resize { position: absolute; z-index: 2; touch-action: none; }
+.browser-dialog.hq-hub-floating.is-maximized .hq-hub-resize { display: none; }
+.hq-hub-resize-n { top: 0; left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
+.hq-hub-resize-s { bottom: 0; left: 10px; right: 10px; height: 7px; cursor: ns-resize; }
+.hq-hub-resize-e { top: 10px; bottom: 10px; right: 0; width: 7px; cursor: ew-resize; }
+.hq-hub-resize-w { top: 10px; bottom: 10px; left: 0; width: 7px; cursor: ew-resize; }
+.hq-hub-resize-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.hq-hub-resize-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.hq-hub-resize-sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.hq-hub-resize-se { bottom: 0; right: 0; width: 18px; height: 18px; cursor: nwse-resize; }
+.hq-hub-resize-se::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--fg3);
+  border-bottom: 2px solid var(--fg3);
+  border-bottom-right-radius: 2px;
+  opacity: .55;
+  pointer-events: none;
+}
+.hq-hub-resize-se:hover::after { opacity: .95; }
+.hq-matters-grid { display: flex; flex-direction: column; gap: 6px; }
+.hq-matters-grid .hq-matter-row { margin-bottom: 0; }
+.browser-dialog.hq-hub-floating.is-wide .hq-matters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 8px;
+}
+.browser-dialog.hq-hub-floating.is-wide .hq-kb-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 8px;
+}
 .hq-matters-empty { font-size: 13px; color: var(--fg2); margin: 12px 0; }
 .hq-matters-group { margin: 12px 0; }
 .hq-matters-group-title { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--fg2); }
@@ -2566,6 +2628,7 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
     max-width: none;
     margin: 0;
   }
+  .hq-hub-resize, .hq-hub-max { display: none; }
   .browser-dialog.cmd-palette-dialog,
   .browser-dialog.cmd-confirm-dialog {
     width: 100%;

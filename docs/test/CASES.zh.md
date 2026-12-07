@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4210 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4211 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -1098,6 +1098,7 @@
 | WFP-001 | Untrusted markup is escaped via textContent/mdRender; bilingual title/body follows locale preference; pending candidates render inside collapsible details; empty and error states remain explicit. |
 | WFP-002 | Workbench All-Panes selection adds a terminal tile for plain panes and Back returns to workbench; disconnectBrowser clears TOKEN_KEY and gtmux.compose:* drafts and transitions to gate('unpaired'); app.js contains no window.prompt() calls and save-preset modal validates empty input. |
 | WFP-003 | All HQ Hub tabs render expected content with zero console/page errors; plain shell pane %904 opens on Workbench board; layout preset saves without native browser prompt; Disconnect clears localStorage token/drafts and lands on #gate with #gate-code-input visible. |
+| HHW-001 | Desktop HQ Hub opens non-modally without backdrop blocking Workbench, moves and resizes within min/viewport bounds, persists and restores {left, top, width, height, maximized}, toggles .is-wide when width >= 880px, reuses the open window on repeated openHQMatters calls, closes cleanly on Escape and token retirement, and opens via showModal() on <=600px screens. |
 | WLI-001 | The terminal palette, bright, 256 and RGB colors, and intended attributes survive. Resets work, earlier rows carry forward color into a bounded tail, and escape sequences and literal HTML do not create elements or active links. Browser chrome appearance remains independent. |
 | WLI-002 | The old styled capture and reading position stay stable while frozen. Return shows the new color and follows the bottom. No write occurs. |
 | WLI-003 | The far edge stays put, inactive axes stay put, the tile remains within bounds, existing minimums and saved geometry work, and the draft remains unchanged. Handle cursor and shell controls stay reachable. |

@@ -1,0 +1,24 @@
+{
+  "id": "web-hq-hub-floating-window",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Web HQ Hub resizable floating window review",
+    "date": "2026-12-07",
+    "decision": "Approve desktop non-modal draggable and 8-direction resizable HQ Hub floating window with maximize/restore, geometry persistence, viewport clamping, wide-mode responsive layout, singleton reuse, and narrow-screen bottom-sheet fallback",
+    "notes": "Replaces the fixed 680px modal dialog on desktop (>600px) with a non-modal <dialog>.show() floating window so users can freely drag, resize from all 8 edges/corners, toggle maximize/restore, persist geometry in localStorage, and keep interacting with Workbench behind HQ Hub; keeps full-width modal bottom sheet on narrow mobile screens (<=600px) and preserves token-revocation dialog retirement."
+  },
+  "cases": [
+    {
+      "id": "HHW-001",
+      "layer": "L1",
+      "description": "Web HQ Hub opens as a non-modal draggable, 8-direction resizable floating window on desktop (>600px) with maximize/restore, persisted clamped geometry, wide-layout class toggling, singleton reuse, Escape close, and narrow-screen modal bottom-sheet fallback",
+      "setup": "Web composer/dialog harness in internal/server/web/app.test.cjs with desktop (1440x900) and narrow mobile (390x844) viewport dimensions.",
+      "action": "Open HQ Hub on desktop, verify non-modal show() with 8 resize handles and maximize button, drag header to move, drag southeast resize handle to enlarge past wide threshold, toggle maximize and restore, reopen to verify persisted geometry and viewport clamping, trigger singleton re-open on a different tab, close via Escape, and verify narrow viewport falls back to modal bottom sheet.",
+      "expected": "Desktop HQ Hub opens non-modally without backdrop blocking Workbench, moves and resizes within min/viewport bounds, persists and restores {left, top, width, height, maximized}, toggles .is-wide when width >= 880px, reuses the open window on repeated openHQMatters calls, closes cleanly on Escape and token retirement, and opens via showModal() on <=600px screens.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "116fbb628acc67165f9fd6e505058af34dc97034a7dea4710ace25e17a7cee0f"
+}
