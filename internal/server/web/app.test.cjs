@@ -3361,3 +3361,121 @@ test('CCR-004 Web Chat renders persisted kind=command turns, live command receip
   assert.ok(livePanels.length >= 1 && livePanels[0].open === true, 'interactive TUI command must open inline live disclosure');
   c.dispose();
 });
+
+test('CHQ-006 Web command receipts expose Terminal on interactive TUI commands, settle late send-status confirmation, guard empty fallback, and deduplicate by persisted count', async () => {
+  const h = harness({ok: true}, 'en-US');
+  const ag = {pane_id: '%15', agent: 'Claude', session: 'gtmux', status: 'idle', source: 'tmux'};
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = function (tag) {
+    const node = origCreate.call(this, tag);
+    if (String(tag).toLowerCase() === 'dialog') {
+      node.open = false;
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+  let failOnceWith502 = true;
+  h.context.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'claude',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.model', kind: 'tui', slash: '/model', title: 'Model', description: 'Pick model', interactive_tui: true, source: 'builtin'},
+            {id: 'tui.rename', kind: 'command', slash: '/rename', title: 'Rename', description: 'Rename chat', input_hint: 'New title…', source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (u.endsWith('/api/command')) {
+      const body = JSON.parse(options.body);
+      if (body.slash === '/rename' && failOnceWith502) {
+        failOnceWith502 = false;
+        throw new Error('network reset');
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          status: 'ok',
+          text: 'ancient scrollback line 1\nancient scrollback line 2',
+          delivery: {state: 'submitted', send_id: body.send_id, command: body.slash},
+        }),
+      };
+    }
+    if (u.includes('/api/send/status')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({status: 'confirmed', delivery: {state: 'submitted'}}),
+      };
+    }
+    if (u.includes('/api/pane?')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({text: 'Select a model:\n1. Opus', cols: 80})};
+    }
+    if (u.includes('/api/transcript')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({turns: []})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+
+  h.api.openAgent(ag, 'chat');
+  await flush();
+  const findAll = (node, pred, acc = []) => {
+    if (!node) return acc;
+    if (pred(node)) acc.push(node);
+    for (const ch of (node.children || [])) findAll(ch, pred, acc);
+    return acc;
+  };
+  const nodeText = (node) => {
+    if (!node) return '';
+    let s = String(node.textContent || '');
+    for (const ch of (node.children || [])) s += ' ' + nodeText(ch);
+    return s;
+  };
+  const findByTestId = (node, id) => findAll(node, n => n.getAttribute && n.getAttribute('data-testid') === id)[0] || null;
+  const openDialogs = () => (bodyNode.children || []).filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+
+  const c = h.api.makeComposer(() => '%15', () => {}, false);
+  const chatEl = h.node('chat');
+
+  // 1. Run interactive /model: must NOT scrape ancient scrollback and MUST expose both Live view and Terminal buttons.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-model').onclick();
+  await flush(); await flush();
+  let receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 1);
+  assert.ok(!nodeText(receipts[0]).includes('ancient scrollback'), 'server delivery.command must not fall back to ancient scrollback');
+  assert.ok(findByTestId(receipts[0], 'chat-command-live'), 'interactive receipt must keep Live view button');
+  assert.ok(findByTestId(receipts[0], 'chat-command-terminal'), 'interactive receipt must also expose View Terminal button');
+
+  // 2. Clock-skewed persisted /model turn deduplicates live receipt cleanly via priorPersisted count.
+  h.api.drawChat([{kind: 'command', prompt: '/model', response: 'Model changed', time: '2020-01-01T00:00:00Z'}]);
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 0, 'persisted /model turn must deduplicate live receipt even under clock skew');
+
+  // 3. Stage /rename -> 502 error -> late /api/send/status confirms delivery -> receipt clears error and becomes done.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-rename').onclick();
+  c.input.value = 'new-title';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush(); await flush();
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  const renameReceipt = receipts.find(r => nodeText(r).includes('/rename new-title'));
+  assert.ok(renameReceipt, 'expected live /rename receipt');
+  assert.ok(!String(renameReceipt.className || '').includes('is-error'), 'late send-status confirmation must clear failed receipt error state');
+  c.dispose();
+});

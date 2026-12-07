@@ -563,6 +563,10 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     // disclosure open + live pane line parsing into one commit instead of two.
     onLiveOpenChange?.(nextOpen);
   }, [liveOpen, liveScope, onLiveOpenChange]);
+  const openLiveOverlay = React.useCallback(() => {
+    setLiveDisclosure({scope: liveScope, open: true});
+    onLiveOpenChange?.(true);
+  }, [liveScope, onLiveOpenChange]);
   const receiptExpiresAt = pendingEcho?.receiptExpiresAt;
   // Decouple Markdown/ToolSteps turn reconciliation from live pane updates and Live View
   // open/close state so toggling or polling live output never re-renders the chat history.
@@ -866,7 +870,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           pal={pal}
           lang={lang}
           styles={styles}
-          onOpenLive={inspectAvailable ? toggleLiveOverlay : undefined}
+          onOpenLive={inspectAvailable ? openLiveOverlay : undefined}
           onOpenTerminal={onOpenTerminal && !readOnly ? onOpenTerminal : undefined}
         />
       ))}
@@ -1395,7 +1399,7 @@ function CommandEventRow({
           </Text>
         </View>
       )}
-      {(canCollapse || (interactive && onOpenLive) || (!shownText && onOpenTerminal)) && (
+      {(canCollapse || (interactive && onOpenLive) || ((interactive || !shownText) && onOpenTerminal)) && (
         <View style={styles.cmdFooter}>
           {canCollapse && (
             <TouchableOpacity testID="chat-command-expand" accessibilityRole="button" onPress={() => setExpanded(v => !v)} hitSlop={hitSlop}>
@@ -1413,7 +1417,7 @@ function CommandEventRow({
               </Text>
             </TouchableOpacity>
           )}
-          {!interactive && onOpenTerminal && (
+          {(interactive || !shownText) && onOpenTerminal && (
             <TouchableOpacity testID="chat-command-terminal" accessibilityRole="button" onPress={onOpenTerminal} hitSlop={hitSlop}>
               <Text style={styles.cmdLink}>
                 {lang === 'zh' ? '查看终端 ›' : 'Terminal ›'}

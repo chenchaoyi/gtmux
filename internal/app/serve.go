@@ -1788,22 +1788,30 @@ func extractCommandOutput(before, after, slashLine string) string {
 		cmdHead = cmdHead[:sp]
 	}
 
-	// Narrow to the delta after the longest matching prefix, or after the
+	// Narrow to the delta after the longest matching prefix and before any
+	// unchanged trailing footer (e.g. persistent status bar), or after the
 	// trailing anchor of beforeLines when scrollback shifted lines upward.
 	start := 0
 	for start < len(beforeLines) && start < len(afterLines) && beforeLines[start] == afterLines[start] {
 		start++
 	}
-	if start == 0 && len(beforeLines) > 0 {
-		anchor := beforeLines[len(beforeLines)-1]
-		for i := len(afterLines) - 1; i >= 0; i-- {
+	bEnd, aEnd := len(beforeLines), len(afterLines)
+	for bEnd > start && aEnd > start && beforeLines[bEnd-1] == afterLines[aEnd-1] {
+		bEnd--
+		aEnd--
+	}
+	anchored := start > 0
+	if start == 0 && bEnd > 0 {
+		anchor := beforeLines[bEnd-1]
+		for i := aEnd - 1; i >= 0; i-- {
 			if afterLines[i] == anchor {
 				start = i + 1
+				anchored = true
 				break
 			}
 		}
 	}
-	delta := afterLines[start:]
+	delta := afterLines[start:aEnd]
 	if len(delta) == 0 {
 		return ""
 	}
@@ -1819,6 +1827,10 @@ func extractCommandOutput(before, after, slashLine string) string {
 	}
 	if cmdIdx >= 0 {
 		delta = delta[cmdIdx+1:]
+	} else if len(beforeLines) == 0 || !anchored {
+		// Without a pre-command baseline or a matched anchor, avoid returning
+		// unrelated ancient scrollback when the command echo is absent.
+		return ""
 	}
 	if len(delta) == 0 {
 		return ""

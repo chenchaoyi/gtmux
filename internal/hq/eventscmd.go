@@ -10,6 +10,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/agentcaller"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -367,7 +368,7 @@ func eventsUsage() int {
 // home (cwd-keyed — the same role rule the radar uses). Any other caller is not
 // the supervisor and must not refresh its consumer stamp.
 func stampHQPull() {
-	if fromHQHome() {
+	if isHQRead() {
 		hqwake.StampPull()
 	}
 }
@@ -425,7 +426,17 @@ func insideHQHome() bool {
 		return false
 	}
 	home := state.HQHome()
-	return home != "" && cwd != home && strings.HasPrefix(cwd, home+string(os.PathSeparator))
+	if home == "" {
+		return false
+	}
+	norm := func(p string) string {
+		if resolved, err := filepath.EvalSymlinks(p); err == nil {
+			return filepath.Clean(resolved)
+		}
+		return filepath.Clean(p)
+	}
+	c, h := norm(cwd), norm(home)
+	return c != h && strings.HasPrefix(c, h+string(os.PathSeparator))
 }
 
 // pullView applies the SUPERVISOR'S PULL VIEW: the delta HQ reads to clear its debt shows

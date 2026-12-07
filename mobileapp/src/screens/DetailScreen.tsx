@@ -49,6 +49,7 @@ import {ExitFullScreenIcon} from '../ui/Icons';
 import {ChatView, type ChatJumpTarget} from '../ui/ChatView';
 import {
   type ChatCommandReceipt,
+  countPersistedCommandTurns,
   extractPaneCommandOutput,
   formatCommandDisplay,
   isInteractiveCommand,
@@ -415,6 +416,8 @@ function PaneDetailView({
   const chatIdentity = useMemo(() => ({client, pane: agent.pane_id, session: live.session_id, home: live.home_id, agent: live.agent, observation: JSON.stringify([live.observed_conversation?.session_id, live.observed_conversation?.home_id, live.observed_conversation?.state])}), [client, agent.pane_id, live.session_id, live.home_id, live.agent, live.observed_conversation?.session_id, live.observed_conversation?.home_id, live.observed_conversation?.state]);
   const [chatRecord, setChatRecord] = useState<{identity: typeof chatIdentity; turns: TranscriptTurn[]; dropped: number; reset?: SessionReset; loaded: boolean; failed?: boolean; retryBinding?: boolean; associationFailed?: boolean; readOnlyHistory?: boolean}>({identity: chatIdentity, turns: [], dropped: 0, loaded: false});
   const turns = chatRecord.identity === chatIdentity ? chatRecord.turns : EMPTY_TURNS;
+  const turnsRef = useRef(turns);
+  turnsRef.current = turns;
   const {source: paneReadIdentity, pending: liveBindingPending} = useLivePaneSource(
     client, live, chatRecord.identity === chatIdentity ? chatRecord : undefined);
   const [captureIdentity, setCaptureIdentity] = useState<typeof paneReadIdentity>();
@@ -735,6 +738,7 @@ function PaneDetailView({
           status: 'running',
           at: Date.now(),
           interactive,
+          priorPersisted: countPersistedCommandTurns(turnsRef.current, cmdLabel),
         };
         setCommandReceipts(prev => [...prev.slice(-19), entry]);
       }
@@ -761,7 +765,8 @@ function PaneDetailView({
       }
       if (!isSkill && cmdLabel) {
         const resolvedCmd = r.command || cmdLabel;
-        const output = r.output || extractPaneCommandOutput(beforeText, snap?.text || '', resolvedCmd);
+        const output = r.output
+          || (!r.command && beforeText ? extractPaneCommandOutput(beforeText, snap?.text || '', resolvedCmd) : '');
         setCommandReceipts(prev =>
           prev.map(item => (item.id === sendId ? {...item, command: resolvedCmd, output, status: 'done'} : item)),
         );

@@ -391,6 +391,14 @@
       "TestCCR002ExtractCommandOutputDiffsAndCleansPaneOutput"
     ]
   },
+  "internal/app/command_receipt_test.go": {
+    "cases": [
+      "CHQ-002"
+    ],
+    "selectors": [
+      "TestCHQ002ExtractCommandOutputStripsFooterAndGuardsEmptyBefore"
+    ]
+  },
   "internal/app/config_snapshots_test.go": {
     "cases": [
       "SET-UX-002"
@@ -2385,11 +2393,13 @@
   },
   "internal/hq/eventscmd_test.go": {
     "cases": [
-      "CLX-001"
+      "CLX-001",
+      "CHQ-004"
     ],
     "selectors": [
       "TestEventsSeverityFilter",
-      "TestEventsSinceSeq"
+      "TestEventsSinceSeq",
+      "TestCHQ004SymlinkedHQSubdirCountsAndStampsPull"
     ]
   },
   "internal/hq/eventscmd_validation_test.go": {
@@ -2846,11 +2856,13 @@
   "internal/hqinput/rotation_test.go": {
     "cases": [
       "HRW-003",
-      "HRB-005"
+      "HRB-005",
+      "CHQ-004"
     ],
     "selectors": [
       "TestHRW003ReservationReadsAreBoundedPrivateAndDoNotAuthorize",
-      "TestHRB005SentRotationWindowIsBoundedAndOptIn"
+      "TestHRB005SentRotationWindowIsBoundedAndOptIn",
+      "TestCHQ004CrossAgentRotationWindowAndBriefMatchTargetAgent"
     ]
   },
   "internal/hqnudge/autorecovery_review_test.go": {
@@ -3114,7 +3126,8 @@
       "HWR-003",
       "HWR-004",
       "HWR-005",
-      "HRR-001"
+      "HRR-001",
+      "CHQ-003"
     ],
     "selectors": [
       "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
@@ -3122,7 +3135,8 @@
       "TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue",
       "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
       "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry",
-      "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState"
+      "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState",
+      "TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive"
     ]
   },
   "internal/hqnudge/wake_reconcile_hardening_test.go": {
@@ -4771,7 +4785,8 @@
       "HHW-001",
       "WDC-001",
       "CSP-003",
-      "CCR-004"
+      "CCR-004",
+      "CHQ-006"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -4815,7 +4830,8 @@
       "HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens",
       "WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides",
       "CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports",
-      "CCR-004 Web Chat renders persisted kind=command turns, live command receipts with extracted output, and opens live disclosure for interactive TUI commands"
+      "CCR-004 Web Chat renders persisted kind=command turns, live command receipts with extracted output, and opens live disclosure for interactive TUI commands",
+      "CHQ-006 Web command receipts expose Terminal on interactive TUI commands, settle late send-status confirmation, guard empty fallback, and deduplicate by persisted count"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -5260,6 +5276,14 @@
       "TestAgyTranscriptErrorAndPathTraversalGuard",
       "TestAgySessionTitlePbtxtEscapesAndSafety",
       "TestAgySystemMessageFilteringAndToolActions"
+    ]
+  },
+  "internal/transcript/claude_command_test.go": {
+    "cases": [
+      "CHQ-001"
+    ],
+    "selectors": [
+      "TestCHQ001ClaudeCommandPromotionAndLocalOutputExtraction"
     ]
   },
   "internal/transcript/codex_large_cache_test.go": {
@@ -7771,10 +7795,12 @@
   },
   "mobileapp/src/ui/ChatView.commandReceipts.test.tsx": {
     "cases": [
-      "CCR-003"
+      "CCR-003",
+      "CHQ-005"
     ],
     "selectors": [
-      "CCR-003 Mobile ChatView renders persisted command turns and live command receipts, deduplicates persisted commands, and extracts fallback pane output"
+      "CCR-003 Mobile ChatView renders persisted command turns and live command receipts, deduplicates persisted commands, and extracts fallback pane output",
+      "CHQ-005 Mobile command receipts strip unchanged footers, guard empty-before fallback, expose Terminal & idempotent Live view on interactive TUI commands, and deduplicate by persisted count"
     ]
   },
   "mobileapp/src/ui/ChatView.error.test.tsx": {

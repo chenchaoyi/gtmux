@@ -1,0 +1,80 @@
+{
+  "id": "chat-receipts-and-hq-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Chat Command Receipts and HQ Pipeline post-merge audit",
+    "date": "2026-12-08",
+    "decision": "Approve targeted fixes for Claude command turn classification, output extraction, TUI affordances, receipt deduplication, legacy-uncertain unread/spin, cross-agent rotation, and symlinked HQ event pulls",
+    "notes": "Covers all 8 line-verified P0/P1/P2 findings."
+  },
+  "cases": [
+    {
+      "id": "CHQ-001",
+      "layer": "L1",
+      "description": "Claude parser promotes prompt-expanding slash commands to regular turns on assistant text/tool steps, preserves same-message stdout, and joins stdout+stderr without empty stdout shadowing stderr",
+      "setup": "Feed synthetic Claude JSONL fixtures with (a) <command-name>/review followed by assistant tool_use+text, (b) <command-name>/cost plus <local-command-stdout> in one message, and (c) empty <local-command-stdout> paired with non-empty <local-command-stderr>.",
+      "action": "Parse each fixture through parseClaude.",
+      "expected": "Prompt-expanding /review clears Kind to \"\" and keeps steps+text; same-message stdout is captured; stderr is preserved when stdout is empty.",
+      "planned_files": [
+        "internal/transcript/claude_command_test.go"
+      ]
+    },
+    {
+      "id": "CHQ-002",
+      "layer": "L1",
+      "description": "Go extractCommandOutput strips unchanged trailing status-bar lines and returns empty instead of ancient scrollback when before is empty or unanchored without a command echo",
+      "setup": "Construct before/after pane captures with persistent status footers and empty-before scrollback lacking a command echo.",
+      "action": "Call extractCommandOutput on each case.",
+      "expected": "Status footer lines are stripped from output; empty-before unanchored capture without command echo returns empty string.",
+      "planned_files": [
+        "internal/app/command_receipt_test.go"
+      ]
+    },
+    {
+      "id": "CHQ-003",
+      "layer": "L1",
+      "description": "Exhausted or wrong-target .legacy-uncertain wake files do not keep Pending() true, do not suppress unread sensor, and do not keep hasActiveRecoveryState() spinning during busy turns",
+      "setup": "Create a temp HQ home with a parked .legacy-uncertain file linked to an exhausted attemptRecord (RescueAttempts >= legacyRescueMaxAttempts).",
+      "action": "Evaluate hqnudge.Pending(), hasActiveRecoveryState(), and unreadSensorFor.",
+      "expected": "Pending() and hasActiveRecoveryState() return false for exhausted parked files, allowing unreadSensorFor to deliver unread knocks.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CHQ-004",
+      "layer": "L1",
+      "description": "Cross-agent HQ rotation (claude -> codex) reserves handoff and matches RotationBrief on effectiveTargetAgent(), and symlinked HQ subdirectories satisfy insideHQHome() and stampHQPull()",
+      "setup": "Write a relaunch rotate-pending.json from Agent=claude to TargetAgent=codex and create a symlinked HQ home with a notes/ subdirectory.",
+      "action": "Evaluate hqinput.RotationWindow, hqinput.MatchesRotationBrief, advanceHQRotationWithClock ReserveBrief, insideHQHome(), and stampHQPull().",
+      "expected": "RotationWindow returns RotationHandoff, MatchesRotationBrief returns true for Agent=codex, ReserveBrief is true, insideHQHome() returns true inside symlinked notes/, and stampHQPull() writes the pull stamp.",
+      "planned_files": [
+        "internal/hqinput/rotation_test.go",
+        "internal/hq/eventscmd_test.go"
+      ]
+    },
+    {
+      "id": "CHQ-005",
+      "layer": "L1",
+      "description": "Mobile command receipts strip unchanged footers, guard empty-before fallback, expose Terminal button and idempotent Live view on interactive TUI commands, and deduplicate by persisted count rather than clock skew",
+      "setup": "Run unit and component tests on commandReceipt.ts and ChatView.tsx with footer-bearing diffs, interactive TUI receipts, and clock-skewed repeated commands.",
+      "action": "Invoke extractPaneCommandOutput, visibleCommandReceipts, and press Live view and Terminal buttons on interactive ChatView receipts.",
+      "expected": "Footers and unanchored dumps are omitted; interactive receipts show both Live view (idempotent open) and Terminal buttons; count-based deduplication suppresses only persisted occurrences.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.commandReceipts.test.tsx"
+      ]
+    },
+    {
+      "id": "CHQ-006",
+      "layer": "L1",
+      "description": "Web command receipts strip footers, guard fallback, expose Terminal on interactive TUI receipts including Workbench tiles, recover failed receipts on late send-status confirmation, and deduplicate by persisted count",
+      "setup": "Run Web app.test.cjs with interactive command receipts in Focus and Workbench tile views plus a network-failed command confirmed late via /api/send/status.",
+      "action": "Render interactive command receipts, click Terminal on a Workbench tile, and resolve a late send-status confirmation.",
+      "expected": "Interactive receipts expose both Live view and Terminal; Workbench tile switches to term mode; late confirmation clears error and marks receipt done; repeated commands deduplicate cleanly.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "5f3c7b0cd5c03c1e039594837c4aeedba29ea288c5653ceb1a7d5d4324df542f"
+}

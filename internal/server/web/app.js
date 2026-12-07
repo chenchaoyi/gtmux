@@ -2581,18 +2581,19 @@
       var cmdInteractive = isStructuredCmd && isInteractiveSlashCommand(commandSnapshot);
       var pending = isStructuredCmd ? null : beginPendingPrompt(recipient, payload, attempt.id);
       if (isStructuredCmd && cmdDisplay) {
-        recordCommandReceipt(recipient, {id: attempt.id, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive});
+        recordCommandReceipt(recipient, {id: attempt.id, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
       }
       d.text = ''; d.files = []; selectedSkills = []; selectedCommand = null; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
       function settleAccepted(responseText, responseDelivery) {
         d.busy = false; d.lastAttempt = null; d.unconfirmed = null;
         if (pending) finishPendingPrompt(recipient, pending, true);
         if (isStructuredCmd && cmdDisplay) {
-          var resolvedCmd = (responseDelivery && typeof responseDelivery.command === 'string' && responseDelivery.command.trim()) ? responseDelivery.command.trim() : cmdDisplay;
+          var serverCmd = responseDelivery && typeof responseDelivery.command === 'string' && responseDelivery.command.trim() ? responseDelivery.command.trim() : '';
+          var resolvedCmd = serverCmd || cmdDisplay;
           var cmdOut = (responseDelivery && typeof responseDelivery.output === 'string' && responseDelivery.output.trim())
             ? responseDelivery.output.trim()
-            : extractWebCommandOutput(beforeScreen, typeof responseText === 'string' ? responseText : '', resolvedCmd);
-          updateCommandReceipt(recipient, attempt.id, {command: resolvedCmd, output: cmdOut, status: 'done'});
+            : (!serverCmd && beforeScreen ? extractWebCommandOutput(beforeScreen, typeof responseText === 'string' ? responseText : '', resolvedCmd) : '');
+          updateCommandReceipt(recipient, attempt.id, {command: resolvedCmd, output: cmdOut, status: 'done', error: ''});
           if (cmdInteractive) openChatLiveForPane(recipient);
         }
         if (body.trim()) { context.history[scope] = [body].concat((context.history[scope] || []).filter(function (s) { return s !== body; })).slice(0, 50); context.recent = [body].concat(context.recent.filter(function (s) { return s !== body; })).slice(0, 30); }
@@ -2624,6 +2625,7 @@
             if (d.unconfirmed !== marker) return;
             if (d.text === marker.body) d.text = '';
             d.error = ''; d.recovery = null; d.lastAttempt = null; d.unconfirmed = null;
+            if (isStructuredCmd && cmdDisplay) updateCommandReceipt(recipient, attempt.id, {status: 'done', error: ''});
             d.info = T('Delivered', '已送达');
             changed(d, context);
             clearTimeout(d.infoTimer);
@@ -2697,7 +2699,7 @@
       var beforeScreen = recipient === curPane ? lastRaw : '';
       d.busy = true; d.error = ''; d.info = ''; update();
       if (cmdDisplay) {
-        recordCommandReceipt(recipient, {id: cmdSendId, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive});
+        recordCommandReceipt(recipient, {id: cmdSendId, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
       }
       try {
         var r = await postCommand(recipient, {
@@ -2733,11 +2735,12 @@
           var respText = cmdResponse && typeof cmdResponse.text === 'string' ? cmdResponse.text : '';
           var respDel = cmdResponse && cmdResponse.delivery && typeof cmdResponse.delivery === 'object' ? cmdResponse.delivery : null;
           if (cmdDisplay) {
-            var resolvedCmd = respDel && typeof respDel.command === 'string' && respDel.command.trim() ? respDel.command.trim() : cmdDisplay;
+            var serverCmd = respDel && typeof respDel.command === 'string' && respDel.command.trim() ? respDel.command.trim() : '';
+            var resolvedCmd = serverCmd || cmdDisplay;
             var cmdOut = respDel && typeof respDel.output === 'string' && respDel.output.trim()
               ? respDel.output.trim()
-              : extractWebCommandOutput(beforeScreen, respText, resolvedCmd);
-            updateCommandReceipt(recipient, cmdSendId, {command: resolvedCmd, output: cmdOut, status: 'done'});
+              : (!serverCmd && beforeScreen ? extractWebCommandOutput(beforeScreen, respText, resolvedCmd) : '');
+            updateCommandReceipt(recipient, cmdSendId, {command: resolvedCmd, output: cmdOut, status: 'done', error: ''});
             if (cmdInteractive) openChatLiveForPane(recipient);
           }
           if (recipient === getId() && respText) echo(respText);
@@ -3595,7 +3598,7 @@
     if(history) col.appendChild(history);
     var seps = sepLabels(turns);
     turns.forEach(function (t, idx) { col.appendChild(conversationTurn(t, a, idx, chatExpanded, seps[idx], true)); });
-    appendPendingPrompts(col, curPane, a);
+    appendPendingPrompts(col, curPane, a, turns);
     var focusErrCard = buildChatErrorCard(a, {
       onRetry: function () {
         var resumePrompt = T('continue', '继续');
@@ -3839,11 +3842,14 @@
     var cmdHead = normSlash.split(' ')[0] || '';
     var start = 0;
     while (start < b.length && start < a.length && b[start] === a[start]) start++;
-    if (start === 0 && b.length) {
-      var anchor = b[b.length - 1];
-      for (var i = a.length - 1; i >= 0; i--) { if (a[i] === anchor) { start = i + 1; break; } }
+    var bEnd = b.length, aEnd = a.length;
+    while (bEnd > start && aEnd > start && b[bEnd - 1] === a[aEnd - 1]) { bEnd--; aEnd--; }
+    var anchored = start > 0;
+    if (start === 0 && bEnd) {
+      var anchor = b[bEnd - 1];
+      for (var i = aEnd - 1; i >= 0; i--) { if (a[i] === anchor) { start = i + 1; anchored = true; break; } }
     }
-    var delta = a.slice(start);
+    var delta = a.slice(start, aEnd);
     if (!delta.length) return '';
     var cmdIdx = -1;
     for (var j = delta.length - 1; j >= 0; j--) {
@@ -3851,6 +3857,7 @@
       if (norm === normSlash || (cmdHead && (norm === cmdHead || norm.indexOf(cmdHead + ' ') === 0))) { cmdIdx = j; break; }
     }
     if (cmdIdx >= 0) delta = delta.slice(cmdIdx + 1);
+    else if (!b.length || !anchored) return '';
     var out = [], total = 0;
     for (var k = 0; k < delta.length && out.length < 6; k++) {
       var stripped = delta[k].replace(/^(?:└|╰|⎿|├|│)\s*/, '').trim();
@@ -3879,14 +3886,37 @@
     }
     refreshPendingConversation(id, true);
   }
+  function countWebPersistedCommandTurns(id, command) {
+    var tile = WB.tiles.find(function (t) { return t.id === id; });
+    var turnsForPane = curPane === id ? lastTurns : (tile && tile.lastTurns) || [];
+    var norm = String(command || '').trim().replace(/\s+/g, ' ');
+    if (!norm) return 0;
+    var count = 0;
+    for (var i = 0; i < turnsForPane.length; i++) {
+      var t = turnsForPane[i];
+      if (t && t.kind === 'command' && String(t.prompt || '').trim().replace(/\s+/g, ' ') === norm) count++;
+    }
+    return count;
+  }
   function visibleWebCommandReceipts(id, turns) {
     var list = commandReceipts[id] || [];
     if (!list.length) return [];
     var persisted = (turns || []).filter(function (t) { return t && t.kind === 'command'; });
     if (!persisted.length) return list;
+    var persistedCounts = {};
+    persisted.forEach(function (t) {
+      var k = String(t.prompt || '').trim().replace(/\s+/g, ' ');
+      persistedCounts[k] = (persistedCounts[k] || 0) + 1;
+    });
+    var seenByNorm = {};
     return list.filter(function (r) {
       if (r.status === 'failed') return true;
       var norm = String(r.command || '').trim().replace(/\s+/g, ' ');
+      if (typeof r.priorPersisted === 'number') {
+        var ordinal = seenByNorm[norm] || 0;
+        seenByNorm[norm] = ordinal + 1;
+        return (persistedCounts[norm] || 0) <= r.priorPersisted + ordinal;
+      }
       return !persisted.some(function (t) {
         if (String(t.prompt || '').trim().replace(/\s+/g, ' ') !== norm) return false;
         if (!t.time) return true;
@@ -3909,12 +3939,16 @@
     var canCollapse = lines.length > 3 || body.length > 220;
     var outWrap = el('div', 'chat-cmd-out');
     outWrap.appendChild(el('span', 'chat-cmd-branch', '└'));
+    var foot = null;
+    function ensureFoot() {
+      if (!foot) { foot = el('div', 'chat-cmd-foot'); row.appendChild(foot); }
+      return foot;
+    }
     if (body) {
       var pre = el('pre', 'chat-cmd-body', canCollapse ? lines.slice(0, 3).join('\n') : body);
       outWrap.appendChild(pre);
       row.appendChild(outWrap);
       if (canCollapse) {
-        var foot = el('div', 'chat-cmd-foot');
         var expanded = false;
         var toggle = el('button', 'chat-cmd-link', T('Show all (' + lines.length + ' lines)', '展开全部（' + lines.length + ' 行）'));
         toggle.type = 'button';
@@ -3923,27 +3957,25 @@
           pre.textContent = expanded ? body : lines.slice(0, 3).join('\n');
           toggle.textContent = expanded ? T('Collapse', '收起') : T('Show all (' + lines.length + ' lines)', '展开全部（' + lines.length + ' 行）');
         };
-        foot.appendChild(toggle);
-        row.appendChild(foot);
+        ensureFoot().appendChild(toggle);
       }
     } else if (opts.status === 'done') {
       outWrap.appendChild(el('span', 'chat-cmd-body', opts.interactive ? T('Opened live view', '已打开实时画面') : T('Command executed', '命令已执行')));
       row.appendChild(outWrap);
     }
     if (opts.interactive && opts.onLive) {
-      var footLive = row.querySelector('.chat-cmd-foot') || el('div', 'chat-cmd-foot');
       var liveBtn = el('button', 'chat-cmd-link', T('Live view ›', '实时画面 ›'));
       liveBtn.type = 'button';
+      liveBtn.setAttribute('data-testid', 'chat-command-live');
       liveBtn.onclick = opts.onLive;
-      footLive.appendChild(liveBtn);
-      if (!footLive.parentNode) row.appendChild(footLive);
-    } else if (!body && opts.onTerminal) {
-      var footTerm = row.querySelector('.chat-cmd-foot') || el('div', 'chat-cmd-foot');
+      ensureFoot().appendChild(liveBtn);
+    }
+    if ((opts.interactive || !body) && opts.onTerminal) {
       var termBtn = el('button', 'chat-cmd-link', T('View Terminal ›', '查看终端 ›'));
       termBtn.type = 'button';
+      termBtn.setAttribute('data-testid', 'chat-command-terminal');
       termBtn.onclick = opts.onTerminal;
-      footTerm.appendChild(termBtn);
-      if (!footTerm.parentNode) row.appendChild(footTerm);
+      ensureFoot().appendChild(termBtn);
     }
     return row;
   }
@@ -3957,18 +3989,18 @@
     if (!state || state.scope !== scope) state = freshLiveReader(id, scope, observed);
     state.open = true;
     if (curPane === id && !$('chat').hidden && paneMode === 'chat') {
-      var main = $('chat').querySelector('.conv-main');
+      var main = $('chat').querySelector(':scope > .conversation-main');
       if (main) syncChatLive(main, a, function () { return !$('chat').hidden && paneMode === 'chat' && curPane === a.pane_id && curAgent && !!curAgent.status; });
     } else if (WB.on) {
       WB.tiles.forEach(function (tile) {
         if (tile.id === id && tile.mode === 'chat') {
-          var host = tile.body && tile.body.querySelector('.conv-main');
+          var host = tile.body && tile.body.querySelector(':scope > .conversation-main');
           if (host) syncChatLive(host, tile.agent || a, function () { return tile.mode === 'chat'; });
         }
       });
     }
   }
-  function appendPendingPrompts(host, id, agent) {
+  function appendPendingPrompts(host, id, agent, turns) {
     var local = pendingPrompts[id] || [];
     local.forEach(function (echo) {
       var turn = conversationTurn({prompt: echo.text}, agent, -1, {}, '', false); turn.classList.add('pending-prompt');
@@ -3976,7 +4008,7 @@
       var footer = turn.querySelector('.message-meta'); footer.insertBefore(status, footer.firstChild); host.appendChild(turn);
     });
     var tile = WB.tiles.find(function (t) { return t.id === id; });
-    var turnsForPane = curPane === id ? lastTurns : (tile && tile.lastTurns) || [];
+    var turnsForPane = Array.isArray(turns) ? turns : (curPane === id ? lastTurns : (tile && tile.lastTurns) || []);
     visibleWebCommandReceipts(id, turnsForPane).forEach(function (rec) {
       host.appendChild(commandEventRowEl({
         testId: 'chat-command-receipt',
@@ -3986,7 +4018,9 @@
         error: rec.error,
         interactive: rec.interactive,
         onLive: hasPane(agent) ? function () { openChatLiveForPane(id); } : null,
-        onTerminal: curPane === id && hasPane(agent) ? function () { setMode('term'); } : null,
+        onTerminal: hasPane(agent)
+          ? (curPane === id ? function () { setMode('term'); } : (tile ? function () { setTileMode(tile, 'term'); } : null))
+          : null,
       }));
     });
     var normPrompt = function (s) { return String(s || '').replace(/\s+/g, ' ').replace(/(?:\.\.\.|…)+$/, '').trim(); };
@@ -7189,7 +7223,7 @@
     if(readableConversation(t.agent) && t.dropped > 0 && !(turns[0] && turns[0].history_before)) wrap.appendChild(el('p', 'chat-source-note', T('Earlier messages omitted by the source: ', '源记录省略了更早消息：') + t.dropped));
     var seps = sepLabels(turns);
     turns.forEach(function (tn, idx) { wrap.appendChild(conversationTurn(tn, t.agent || {}, idx, t.expanded || (t.expanded = {}), seps[idx], false, function () { renderTileChat(t, t.lastTurns || []); })); });
-    appendPendingPrompts(wrap, t.id, t.agent || {});
+    appendPendingPrompts(wrap, t.id, t.agent || {}, turns);
     var tileErrCard = buildChatErrorCard(t.agent || {}, {
       onRetry: function () {
         var resumePrompt = T('continue', '继续');

@@ -134,6 +134,9 @@ func claudeStep(line string, st *parseState) {
 			raw := claudeContextText(e.Message.Content)
 			if cmd, ok := extractClaudeLocalCommand(raw); ok {
 				st.openCommand(cmd, e.Timestamp)
+				if out, ok := extractClaudeLocalCommandOutput(raw); ok && out != "" {
+					st.addText(out)
+				}
 				return
 			}
 			if out, ok := extractClaudeLocalCommandOutput(raw); ok {
@@ -150,6 +153,11 @@ func claudeStep(line string, st *parseState) {
 	case "assistant":
 		st.ensure() // tail may have started mid-turn (no preceding prompt)
 		text, steps := claudeAssistant(e.Message.Content)
+		if st.cur != nil && st.cur.Kind == "command" && (text != "" || len(steps) > 0) {
+			// Prompt-expanding slash commands and skills run as full assistant turns
+			// once the model emits prose or tool steps.
+			st.cur.Kind = ""
+		}
 		if text != "" {
 			st.addText(text) // each assistant text starts a new bubble
 		}
@@ -484,16 +492,27 @@ func extractClaudeLocalCommand(raw string) (string, bool) {
 }
 
 // extractClaudeLocalCommandOutput extracts ANSI-stripped output from a Claude
-// `<local-command-stdout>` or `<local-command-stderr>` log entry.
+// `<local-command-stdout>` and/or `<local-command-stderr>` log entry.
 func extractClaudeLocalCommandOutput(raw string) (string, bool) {
 	s := strings.TrimSpace(raw)
+	found := false
+	var parts []string
 	if out, ok := extractClaudeTag(s, "local-command-stdout"); ok {
-		return strings.TrimSpace(stripClaudeANSI(out)), true
+		found = true
+		if cleaned := strings.TrimSpace(stripClaudeANSI(out)); cleaned != "" {
+			parts = append(parts, cleaned)
+		}
 	}
 	if out, ok := extractClaudeTag(s, "local-command-stderr"); ok {
-		return strings.TrimSpace(stripClaudeANSI(out)), true
+		found = true
+		if cleaned := strings.TrimSpace(stripClaudeANSI(out)); cleaned != "" {
+			parts = append(parts, cleaned)
+		}
 	}
-	return "", false
+	if !found {
+		return "", false
+	}
+	return strings.Join(parts, "\n"), true
 }
 
 // claudeAssistant returns the concatenated text of an assistant message and its
