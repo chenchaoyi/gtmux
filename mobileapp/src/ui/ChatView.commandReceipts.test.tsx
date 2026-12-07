@@ -128,3 +128,81 @@ test('CCR-003 Mobile ChatView renders persisted command turns and live command r
     act(() => tree.unmount());
   }
 });
+
+test('CHQ-005 Mobile command receipts strip unchanged footers, guard empty-before fallback, expose Terminal & idempotent Live view on interactive TUI commands, and deduplicate by persisted count', () => {
+  // Footer strip + empty-before guard
+  expect(
+    extractPaneCommandOutput(
+      'prev\nclaude-opus-4-6 · 40% ctx\n',
+      'prev\n❯ /cost\nSession: $0.12\nclaude-opus-4-6 · 40% ctx\n',
+      '/cost',
+    ),
+  ).toBe('Session: $0.12');
+  expect(extractPaneCommandOutput('', 'ancient log 1\nancient log 2\n', '/compact')).toBe('');
+
+  // Count-based deduplication stays accurate under clock skew and repeated commands.
+  const turns: TranscriptTurn[] = [
+    {kind: 'command', prompt: '/status', response: 'ok', time: '2020-01-01T00:00:00Z'},
+  ];
+  const skewedDuplicate: ChatCommandReceipt = {
+    id: 'r1',
+    command: '/status',
+    status: 'done',
+    at: Date.parse('2026-12-08T01:00:00Z'),
+    priorPersisted: 0,
+  };
+  const repeatNotYetPersisted: ChatCommandReceipt = {
+    id: 'r2',
+    command: '/status',
+    status: 'done',
+    at: Date.parse('2026-12-08T01:00:01Z'),
+    priorPersisted: 1,
+  };
+  expect(visibleCommandReceipts([skewedDuplicate, repeatNotYetPersisted], turns).map(r => r.id)).toEqual(['r2']);
+
+  // Interactive TUI receipt exposes BOTH idempotent Live view and Terminal buttons.
+  const onOpenTerminal = jest.fn();
+  const tuiReceipts: ChatCommandReceipt[] = [
+    {
+      id: 'tui-1',
+      command: '/model',
+      status: 'done',
+      interactive: true,
+      at: Date.now(),
+    },
+  ];
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <ChatView
+        agent={agent}
+        lines={[]}
+        status="idle"
+        fontSize={14}
+        pal={paletteFor('dark')}
+        lang="en"
+        turns={[]}
+        loading={false}
+        commandReceipts={tuiReceipts}
+        onOpenTerminal={onOpenTerminal}
+        openLiveSeq={1}
+      />,
+    );
+  });
+  try {
+    // Live overlay is already open via openLiveSeq={1}; pressing Live view stays open (idempotent).
+    expect(tree.root.findAllByProps({testID: 'chat-live-overlay'}).length).toBeGreaterThan(0);
+    act(() => {
+      tree.root.findByProps({testID: 'chat-command-live'}).props.onPress();
+    });
+    expect(tree.root.findAllByProps({testID: 'chat-live-overlay'}).length).toBeGreaterThan(0);
+
+    // Terminal button is present on interactive TUI receipt and invokes onOpenTerminal.
+    act(() => {
+      tree.root.findByProps({testID: 'chat-command-terminal'}).props.onPress();
+    });
+    expect(onOpenTerminal).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => tree.unmount());
+  }
+});

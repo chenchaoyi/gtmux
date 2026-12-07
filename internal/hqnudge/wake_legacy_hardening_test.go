@@ -281,22 +281,23 @@ func TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal(t *testing
 	})
 }
 
-func TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry(t *testing.T) {
-	seedStrandedLegacyUncertain := func(t *testing.T) (*fake, string) {
-		t.Helper()
-		t.Setenv("HOME", t.TempDir())
-		f := &fake{swallow: true}
-		deliver(f.io(), "%hq", "» ◆ gtmux·waiting  %14 needs a decision")
-		for i := 0; i < enterRepairMaxAttempts; i++ {
-			f.nano += int64(enterRepairBackoff)
-			drain(f.io(), "%hq")
-		}
-		if legacyUncertainCount() != 1 || f.draft == "" {
-			t.Fatalf("setup failed: uncertain=%d draft=%q", legacyUncertainCount(), f.draft)
-		}
-		id := strings.TrimSpace(idOf(t, f.draft))
-		return f, id
+func seedStrandedLegacyUncertain(t *testing.T) (*fake, string) {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	f := &fake{swallow: true}
+	deliver(f.io(), "%hq", "» ◆ gtmux·waiting  %14 needs a decision")
+	for i := 0; i < enterRepairMaxAttempts; i++ {
+		f.nano += int64(enterRepairBackoff)
+		drain(f.io(), "%hq")
 	}
+	if legacyUncertainCount() != 1 || f.draft == "" {
+		t.Fatalf("setup failed: uncertain=%d draft=%q", legacyUncertainCount(), f.draft)
+	}
+	id := strings.TrimSpace(idOf(t, f.draft))
+	return f, id
+}
+
+func TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry(t *testing.T) {
 
 	t.Run("edited_draft_never_rescued", func(t *testing.T) {
 		for name, edit := range map[string]func(string) string{
@@ -449,5 +450,33 @@ func TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState(t *testing.T) {
 	}
 	if !hasActiveRecoveryState() {
 		t.Fatal("expected attempt record to report active recovery state")
+	}
+}
+
+func TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive(t *testing.T) {
+	f, id := seedStrandedLegacyUncertain(t)
+	if !Pending() || !hasActiveRecoveryState() {
+		t.Fatal("rescuable .legacy-uncertain must report Pending and active recovery")
+	}
+	for i := 0; i < legacyRescueMaxAttempts; i++ {
+		f.nano += int64(5 * time.Minute)
+		drain(f.io(), "%hq")
+	}
+	if legacyUncertainCount() != 1 {
+		t.Fatalf("expected exhausted parked file to stay archived, got %d", legacyUncertainCount())
+	}
+	if Pending() {
+		t.Fatal("exhausted .legacy-uncertain must NOT keep Pending() true and suppress unread")
+	}
+	if hasActiveRecoveryState() {
+		t.Fatal("exhausted .legacy-uncertain must NOT keep hasActiveRecoveryState() true and spin busy turns")
+	}
+	// A late receipt still settles the exhausted parked file cleanly.
+	f.swallow = false
+	f.draft = ""
+	f.receipt = confirmOnly(id)
+	drain(f.io(), "%hq")
+	if legacyUncertainCount() != 0 {
+		t.Fatalf("late receipt must still settle exhausted parked file, got %d", legacyUncertainCount())
 	}
 }

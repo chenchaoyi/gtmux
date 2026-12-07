@@ -367,7 +367,11 @@ func ProcessPendingHQRotation() {
 		failQueuedRotation(r, "HQ session changed before reset was sent", time.Now().Unix())
 		return
 	}
-	advanceHQRotationWithClock(r, pane, agent, sid, dispatchbridge.RotationIO(pane, r.Agent), transcript.CodexLastTurnBoundary, time.Now, reason)
+	ioAgent := r.Agent
+	if r.Mode == rotationModeRelaunch && r.RelaunchedAt != 0 {
+		ioAgent = r.effectiveTargetAgent()
+	}
+	advanceHQRotationWithClock(r, pane, agent, sid, dispatchbridge.RotationIO(pane, ioAgent), transcript.CodexLastTurnBoundary, time.Now, reason)
 }
 
 func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io dispatch.IO,
@@ -620,7 +624,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 	// reset after Codex discards or submits the first draft. An uncertain attempt
 	// may time out as failed, but it is never retried automatically.
 	r.SentAt = clock().Unix()
-	r.ReserveBrief = (r.Agent == "codex" || r.Agent == "dsh" || r.Agent == "agy") && hqBriefingEnabled()
+	r.ReserveBrief = (targetAgent == "codex" || targetAgent == "dsh" || targetAgent == "agy") && hqBriefingEnabled()
 	if err := writeRotationFile(r, false); err != nil {
 		failRotation(r, "could not record reset attempt; no keys were sent", now.Unix())
 		return

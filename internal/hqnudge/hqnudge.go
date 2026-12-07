@@ -292,7 +292,7 @@ func deliverKeyedAt(x io, pane, key, msg string, dueNano int64) {
 // queued nudge lands even with no further Deliver call. No-op on a drafted box or an
 // empty queue.
 func Drain(pane string) {
-	if pane != "" && hasPending() {
+	if pane != "" && (hasPending() || hasConfirmedLegacyAttempt(prod, pane)) {
 		withHQInput(func() { drain(prod, pane) })
 	}
 }
@@ -312,7 +312,7 @@ func withHQInput(work func()) {
 }
 
 func drain(x io, pane string) {
-	if pane == "" || !hasPending() {
+	if pane == "" || (!hasPending() && !hasConfirmedLegacyAttempt(x, pane)) {
 		return // cheap gate: skip the capture/sleep when nothing is queued
 	}
 	if !agentUp(x, pane) {
@@ -329,26 +329,26 @@ func drain(x io, pane string) {
 }
 
 // hasActiveRecoveryState reports whether any in-flight claim, parked draft,
-// unconfirmed attempt, native intent, or repair state requires settlement even
+// rescuable attempt, native intent, or repair state requires settlement even
 // while HQ is busy executing a turn.
 func hasActiveRecoveryState() bool {
-	for _, e := range readQueue() {
+	queue := readQueue()
+	for _, e := range queue {
 		n := e.Name()
-		if strings.HasSuffix(n, sendingSuffix) || strings.HasSuffix(n, stuckSuffix) || strings.HasSuffix(n, legacyUncertainSuffix) {
+		if strings.HasSuffix(n, sendingSuffix) || strings.HasSuffix(n, stuckSuffix) {
 			return true
 		}
 	}
-	for _, dir := range []string{attemptsDir(), nativeIntentDir()} {
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			if !errors.Is(err, os.ErrNotExist) {
-				return true
-			}
-			continue
-		}
-		if len(entries) > 0 {
+	if hasActionableLegacyAttempt(queue) {
+		return true
+	}
+	entries, err := os.ReadDir(nativeIntentDir())
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
 			return true
 		}
+	} else if len(entries) > 0 {
+		return true
 	}
 	if _, err := os.Lstat(repairPath()); !errors.Is(err, os.ErrNotExist) {
 		return true
@@ -359,18 +359,23 @@ func hasActiveRecoveryState() bool {
 // Pending reports whether any nudge is queued behind a draft. Cheap (a dir scan, no
 // tmux) so callers can gate the more expensive Drain (which captures the pane) on it.
 // A stranded claim counts as pending — otherwise the gate would hide the very entries
-// the orphan reclaim exists to rescue.
+// the orphan reclaim exists to rescue. Terminal/exhausted .legacy-uncertain files do
+// not count as pending so they cannot suppress the unread sensor or spin drain.
 func Pending() bool { return hasPending() }
 
 func hasPending() bool {
-	for _, e := range readQueue() {
+	queue := readQueue()
+	hasLegacyUncertain := false
+	for _, e := range queue {
 		if isPendingWake(e.Name()) || strings.HasSuffix(e.Name(), stuckSuffix) ||
-			strings.HasSuffix(e.Name(), legacyUncertainSuffix) ||
 			isOrphanClaim(e) {
 			return true
 		}
+		if strings.HasSuffix(e.Name(), legacyUncertainSuffix) {
+			hasLegacyUncertain = true
+		}
 	}
-	return false
+	return hasLegacyUncertain && hasActionableLegacyAttempt(queue)
 }
 
 // readQueue is used by the active producers and drainer. Health inspection

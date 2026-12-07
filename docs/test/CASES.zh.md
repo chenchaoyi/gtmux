@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1712 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1714 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4263 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4268 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2926 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -152,6 +152,12 @@
 | CPG-006 | Old poll signal is aborted and lane retired, each explicit attempt is unconditional, failures leave denial intact, only valid successful response restores. Late304 cannot replace newer current content or reset retry validator. |
 | CPG-007 | Old request is aborted/retired and cannot apply turns/ETag or clear current failure; B remains shown, A sentinel absent, no input/send side effects. |
 | CAR-004 | Remount before deadline gets only remaining lifetime; after deadline never revives success without a new send; same-ID acknowledgement cannot renew it. New ID gets independent deadline and old timer cannot hide it. Queued/sending persist; confirmed transcript clears mark immediately. Pending message/attachment remains and original send ID, body, occurrence matching, refusal/late-result guards and send call counts stay intact. HQ/Detail both stamp in guarded successful ack branches. Documentation uses actual Light/Dark labels. |
+| CHQ-001 | Prompt-expanding /review clears Kind to "" and keeps steps+text; same-message stdout is captured; stderr is preserved when stdout is empty. |
+| CHQ-002 | Status footer lines are stripped from output; empty-before unanchored capture without command echo returns empty string. |
+| CHQ-003 | Pending() and hasActiveRecoveryState() return false for exhausted parked files, allowing unreadSensorFor to deliver unread knocks. |
+| CHQ-004 | RotationWindow returns RotationHandoff, MatchesRotationBrief returns true for Agent=codex, ReserveBrief is true, insideHQHome() returns true inside symlinked notes/, and stampHQPull() writes the pull stamp. |
+| CHQ-005 | Footers and unanchored dumps are omitted; interactive receipts show both Live view (idempotent open) and Terminal buttons; count-based deduplication suppresses only persisted occurrences. |
+| CHQ-006 | Interactive receipts expose both Live view and Terminal; Workbench tile switches to term mode; late confirmation clears error and marks receipt done; repeated commands deduplicate cleanly. |
 | RBL-001 | Only eligible active exact turn can receive one turn/steer. Idle/unloaded/unsupported/mismatched/blocked states cause zero mutating writes; even definitive unknown-method after steer has no queue fallback. Missing acceptance remains attempted/unknown. No thread catalog/resume, no turn/start or thread/queue/add. Required scope check runs before mutation; rejected check has no side effects. A negative control restoring old queued semantics fails wire assertions, not setup. |
 | RBL-002 | ReplyAt is set once, legacy entries unchanged/readable, never reset age on identical resolve. Only one notification claim per home/thread/active turn; unknown blocks another notice in that turn. Different turn or identity independent. Expired/legacy/already fetched replies do not auto notify; body stays durable. Source fetch is exact-identity checked and idempotent and does not set Delivered or claim model execution. Unfetched listing bounded and deterministic; no existing request deletion/replay. A source Wait cancelled after observing a real contended ledger lock returns without waiting for lock release and leaves fetched_at zero. |
 | RBL-003 | Codex delivery never enters legacy tmux/queue fallback; notice text excludes complete reply/private body, accepted status describes notice only. Burst guard and freshness rechecked at mutation. CLI source pull fetches only own home/thread/pane lifetime; timeout/cancel bounded with reply left intact, no busy indefinite wait. Late reply returned through tool output on pull, not new human turn. Legacy delivered rows not replayed; original caller authorization retained. The canonical short inbox hint is attributed to HQ only with accepted exact-home/thread receipt and first source witness; a later human copy remains human. |
