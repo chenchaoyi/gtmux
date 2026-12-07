@@ -2368,7 +2368,7 @@
     echo = echo || function () {};
     getMode = typeof getMode === 'function' ? getMode : function () { return 'chat'; };
     var generation = 0, target = null, data = null, draft = null, localVersion = -1, appliedText = '', noteSignature = '', editor = null;
-    var selectedSkills = [], skillPrefix = '/', cachedCatalog = null, cachedCatalogPane = '', activeCommandsSheet = null;
+    var selectedSkills = [], selectedCommand = null, skillPrefix = '/', cachedCatalog = null, cachedCatalogPane = '', activeCommandsSheet = null;
     var inputMedia = window.matchMedia && window.matchMedia('(pointer: coarse)');
     var compact = !!(inputMedia && inputMedia.matches), expanded = !compact;
     var root = document.createElement('div'); root.className = 'composer' + (small ? ' composer-sm' : '');
@@ -2405,7 +2405,6 @@
     var snippets = iconButton('snippets', T('Quick replies', '常用语'), 'cx-snippets'); var snippetsLabel = document.createElement('span'); snippetsLabel.textContent = T('Quick replies', '常用语'); snippets.appendChild(snippetsLabel); keys.appendChild(snippets);
     var history = iconButton('history', T('Input history', '输入历史'), 'cx-history'); keys.appendChild(history);
     var desktopTools = document.createElement('div'); desktopTools.className = 'cx-desktop-tools'; desktopTools.setAttribute('aria-label', T('Input tools', '输入工具'));
-    var desktopCommands = document.createElement('button'); desktopCommands.type = 'button'; desktopCommands.className = 'cx-desktop-commands'; desktopCommands.textContent = '/'; desktopCommands.title = T('Commands & Skills', '命令与技能'); desktopCommands.setAttribute('aria-label', T('Commands & Skills', '命令与技能')); desktopCommands.onclick = function (e) { e.stopPropagation(); openCommandsPalette('commands', ''); }; desktopTools.appendChild(desktopCommands);
     var desktopSnippets = iconButton('snippets', T('Quick replies', '常用语'), 'cx-desktop-snippets'); desktopSnippets.onclick = function (e) { e.stopPropagation(); snippets.click(); }; desktopTools.appendChild(desktopSnippets);
     var desktopHistory = iconButton('history', T('Input history', '输入历史'), 'cx-desktop-history'); desktopHistory.onclick = function (e) { e.stopPropagation(); history.click(); }; desktopTools.appendChild(desktopHistory);
     var desktopKeys = null;
@@ -2427,7 +2426,7 @@
       if (data && draft && !data.revoked && ta.value !== appliedText) remember();
       if (next !== target || context !== data) {
         data = context; target = next; draft = composeDraft(data, next || 'default'); localVersion = -1; noteSignature = '';
-        selectedSkills = []; skillPrefix = '/'; cachedCatalog = null; cachedCatalogPane = '';
+        selectedSkills = []; selectedCommand = null; skillPrefix = '/'; cachedCatalog = null; cachedCatalogPane = '';
         if (activeCommandsSheet) { var prevSheet = activeCommandsSheet; activeCommandsSheet = null; prevSheet.restoreFocus = false; prevSheet.close(); }
         renderSkillChips();
       }
@@ -2435,11 +2434,30 @@
       updateSlashHint();
       update(); grow();
     }
+    function shouldStageCommand(cmd) {
+      var explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim();
+      if (cmd.requires_confirm || explicitArgs) return false;
+      return !!(cmd.input_hint || cmd.input_hint_zh || cmd.kind === 'custom');
+    }
     function renderSkillChips() {
       skillChips.innerHTML = '';
-      skillChips.hidden = !selectedSkills.length;
-      if (!selectedSkills.length) {
+      skillChips.hidden = !selectedCommand && !selectedSkills.length;
+      if (!selectedCommand && !selectedSkills.length) {
         ta.placeholder = defaultPlaceholder;
+        return;
+      }
+      if (selectedCommand) {
+        var cmdKey = selectedCommand.action || selectedCommand.slash.replace(/^\//, '');
+        var cmdChip = document.createElement('span'); cmdChip.className = 'cx-skill-chip cx-command-chip'; cmdChip.setAttribute('data-testid', 'command-chip-' + cmdKey);
+        var cmdLabel = document.createElement('span'); cmdLabel.className = 'cx-skill-chip-label'; cmdLabel.textContent = selectedCommand.slash;
+        var cmdRm = document.createElement('button'); cmdRm.type = 'button'; cmdRm.className = 'cx-skill-chip-remove'; cmdRm.textContent = '×'; cmdRm.setAttribute('data-testid', 'command-chip-remove-' + cmdKey); cmdRm.setAttribute('aria-label', T('Remove command: ', '移除命令：') + selectedCommand.slash);
+        cmdRm.onclick = function (e) {
+          e.stopPropagation();
+          selectedCommand = null;
+          renderSkillChips(); update();
+        };
+        cmdChip.appendChild(cmdLabel); cmdChip.appendChild(cmdRm); skillChips.appendChild(cmdChip);
+        ta.placeholder = (ZH ? (selectedCommand.input_hint_zh || selectedCommand.input_hint) : selectedCommand.input_hint) || T('Optional arguments or prompt…', '可选：输入参数或说明…');
         return;
       }
       var lastHint = '';
@@ -2470,9 +2488,9 @@
     }
     function grow() { if (editor) return; ta.style.height = 'auto'; ta.style.height = Math.min(132, Math.max(40, ta.scrollHeight)) + 'px'; }
     function update() {
-      var busy = !!(draft && draft.busy), canSend = !!(draft && (ta.value.trim() || draft.files.length || selectedSkills.length));
+      var busy = !!(draft && draft.busy), canSend = !!(draft && (ta.value.trim() || draft.files.length || selectedSkills.length || selectedCommand));
       row.hidden = !expanded && !editor; keyboard.setAttribute('aria-expanded', String(expanded)); keyboard.title = expanded ? T('Hide input', '收起输入框') : T('Show input', '展开输入框'); keyboard.setAttribute('aria-label', keyboard.title);
-      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; commandsBtn.disabled = desktopCommands.disabled = snippets.disabled = history.disabled = desktopSnippets.disabled = desktopHistory.disabled = busy; if (desktopKeys) desktopKeys.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
+      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; commandsBtn.disabled = snippets.disabled = history.disabled = desktopSnippets.disabled = desktopHistory.disabled = busy; if (desktopKeys) desktopKeys.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
       if (send.dataset.busy !== String(busy)) {
         send.dataset.busy = String(busy); send.innerHTML = '';
         if (busy) { var loading = brandLoaderEl(null); loading.classList.add('brandload-compact'); send.appendChild(loading); }
@@ -2526,9 +2544,10 @@
     }
     async function submit() {
       if (terminalKeyboard && terminalKeyboard.blocked()) return;
-      sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length && !selectedSkills.length)) return;
+      sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length && !selectedSkills.length && !selectedCommand)) return;
       var recipient = target, context = data, currentGeneration = generation, d = draft, body = ta.value, staged = draft.files.slice(), scope = composeScope(recipient);
       var skillsSnapshot = selectedSkills.slice();
+      var commandSnapshot = selectedCommand;
       var beforeScreen = recipient === curPane ? lastRaw : '';
       clearTimeout(d.infoTimer); d.text = body; d.busy = true; d.error = ''; d.info = ''; d.unconfirmed = null;
       staged.forEach(function (a) { if (!a.path) { a.phase = 'queued'; a.progress = null; } }); renderAttachments(); update();
@@ -2540,10 +2559,10 @@
       } catch (error) { if (valid(context, currentGeneration)) failure(recipient, context, error.message || T('Upload failed. Send again to retry.', '上传失败，可再次发送重试。')); return; }
       if (!valid(context, currentGeneration)) return;
       var payload = [body.trim() ? body : '', staged.map(function (a) { return a.path; }).join('\n')].filter(Boolean).join('\n');
-      var attemptKey = skillsSnapshot.map(function (s) { return s.slug; }).join(',') + '\x00' + payload;
+      var attemptKey = (commandSnapshot ? (commandSnapshot.slash || commandSnapshot.action || '') : skillsSnapshot.map(function (s) { return s.slug; }).join(',')) + '\x00' + payload;
       var attempt = d.lastAttempt && d.lastAttempt.payload === attemptKey ? d.lastAttempt : {payload: attemptKey, id: newSendId()}; d.lastAttempt = attempt;
       var pending = beginPendingPrompt(recipient, payload, attempt.id);
-      d.text = ''; d.files = []; selectedSkills = []; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
+      d.text = ''; d.files = []; selectedSkills = []; selectedCommand = null; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
       function settleAccepted(responseText) {
         d.busy = false; d.lastAttempt = null; d.unconfirmed = null; finishPendingPrompt(recipient, pending, true);
         if (body.trim()) { context.history[scope] = [body].concat((context.history[scope] || []).filter(function (s) { return s !== body; })).slice(0, 50); context.recent = [body].concat(context.recent.filter(function (s) { return s !== body; })).slice(0, 30); }
@@ -2561,7 +2580,10 @@
           if (check && check.confirmed) { settleAccepted(); return; }
         }
         finishPendingPrompt(recipient, pending, false);
-        if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); }
+        if (recipient === target && context === data) {
+          if (commandSnapshot) { selectedCommand = commandSnapshot; renderSkillChips(); }
+          else if (skillsSnapshot.length) { selectedSkills = skillsSnapshot; renderSkillChips(); }
+        }
         var marker = {id: attempt.id, body: body, payload: payload, observed: pending.observed, priorPending: pending.priorPending, beforeScreen: beforeScreen};
         d.unconfirmed = marker;
         failure(recipient, context, message, {text: body, files: staged});
@@ -2581,7 +2603,15 @@
       }
       try {
         var r;
-        if (skillsSnapshot.length > 0) {
+        if (commandSnapshot) {
+          r = await postCommand(recipient, {
+            kind: commandSnapshot.kind || 'command',
+            action: commandSnapshot.action || '',
+            slash: commandSnapshot.slash || '',
+            arguments: payload,
+            send_id: attempt.id,
+          });
+        } else if (skillsSnapshot.length > 0) {
           r = await postCommand(recipient, {
             kind: 'skill',
             skills: skillsSnapshot.map(function (s) { return s.slug; }),
@@ -2605,7 +2635,10 @@
             return;
           }
           finishPendingPrompt(recipient, pending, false);
-          if (skillsSnapshot.length && recipient === target && context === data) { selectedSkills = skillsSnapshot; renderSkillChips(); }
+          if (recipient === target && context === data) {
+            if (commandSnapshot) { selectedCommand = commandSnapshot; renderSkillChips(); }
+            else if (skillsSnapshot.length) { selectedSkills = skillsSnapshot; renderSkillChips(); }
+          }
           failure(recipient, context, message, {text: body, files: staged}); if (r.status === 403) fetchShare(); return;
         }
         var responseText;
@@ -2786,6 +2819,16 @@
             else if (cmd.source === 'project') head.appendChild(el('span', 'cmd-palette-badge', T('Project', '项目')));
             item.appendChild(head);
             item.onclick = function () {
+              if (shouldStageCommand(cmd)) {
+                selectedSkills = [];
+                selectedCommand = cmd;
+                if ((ta.value || '').trim() === '/' || (ta.value || '').trim() === '$') {
+                  ta.value = ''; appliedText = ''; if (draft) { draft.text = ''; changed(draft); }
+                }
+                renderSkillChips(); updateSlashHint(); update();
+                sheet.restoreFocus = false; sheet.close(); focusInput();
+                return;
+              }
               sheet.close();
               if (cmd.requires_confirm) confirmCommandDialog(cmd, function () { executeStructuredCommand(cmd); });
               else executeStructuredCommand(cmd);
@@ -2815,6 +2858,7 @@
             item.appendChild(head);
             item.onclick = function () {
               skillPrefix = pref;
+              selectedCommand = null;
               if (!selectedSkills.some(function (x) { return x.slug === sk.slug; })) {
                 selectedSkills.push({slug: sk.slug, name: sk.name || sk.slug, hint: sk.argument_hint || ''});
               }

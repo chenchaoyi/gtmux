@@ -1569,7 +1569,7 @@ func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
 			io.sleep(120 * time.Millisecond)
 		}
 		if draft, structured := dispatch.DraftOfColored(io.captureColor()); structured &&
-			strings.TrimSpace(draft) == strings.TrimSpace(slashLine) {
+			strings.Join(strings.Fields(draft), " ") == strings.Join(strings.Fields(slashLine), " ") {
 			if err := io.enter(); err != nil {
 				return dispatch.InputFailureResult(err, 2)
 			}

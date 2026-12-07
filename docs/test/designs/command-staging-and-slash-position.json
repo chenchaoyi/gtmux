@@ -1,0 +1,47 @@
+{
+  "id": "command-staging-and-slash-position",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, cross-platform command staging and slash button alignment review",
+    "date": "2026-12-07",
+    "decision": "Approve staging argument/prompt-taking slash commands as removable chips before submission across Mobile and Web, adding bilingual input hints to prompt-bearing built-in commands, and unifying Web's `/` button position beside `+` on both desktop and touch viewports",
+    "notes": "Fixes the cross-platform bug where selecting a command from `/` immediately fired an empty command and left subsequent typed text to be sent as plain prose without the command; also removes the duplicate desktop `.cx-desktop-commands` button on the right side of the Web composer so `/` sits in the exact same position beside `+` across Mobile App, iPad, Mobile Web, and Desktop Web."
+  },
+  "cases": [
+    {
+      "id": "CSP-001",
+      "layer": "L1",
+      "description": "Prompt-bearing built-in commands across claude, codex, and agy expose bilingual input hints while zero-arg immediate controls and TUI pickers remain hint-free",
+      "setup": "Discover built-in command catalogs for claude, codex, and agy via panecommands.BuiltinCommands.",
+      "action": "Inspect InputHint and InputHintZh for /plan, /review, /goal, /boost, /grill-me, /schedule, /teamwork, /learn, /browser, /compact, /rename versus /clear, /exit, /model, /status.",
+      "expected": "Prompt-bearing commands expose both EN and ZH input hints so clients stage them as chips before submission; zero-arg commands keep empty input hints so they execute immediately.",
+      "planned_files": [
+        "internal/panecommands/panecommands_test.go"
+      ]
+    },
+    {
+      "id": "CSP-002",
+      "layer": "L1",
+      "description": "Mobile Composer stages argument/prompt-taking commands as removable chips, submits typed text as command arguments, clears on pane switch, and keeps zero-arg commands immediate",
+      "setup": "Render Mobile Composer with catalog containing /boost (with input_hint), custom /deploy (without input_hint), and /status (zero-arg).",
+      "action": "Select /boost, verify no immediate onRunCommand call and removable chip renders, type prompt text and press Send; test bare Send with staged /deploy, chip removal, keyTarget switch clearing, and immediate execution of /status.",
+      "expected": "Staged commands do not fire prematurely; typing text and tapping Send invokes onRunCommand with slash and arguments set to the typed text; pane switch clears staged command; zero-arg /status executes immediately.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.commands.test.tsx"
+      ]
+    },
+    {
+      "id": "CSP-003",
+      "layer": "L1",
+      "description": "Web Composer stages argument/prompt-taking commands identically to Mobile and places the single `/` button beside `+` on both desktop and touch without a duplicate desktop right-side button",
+      "setup": "Web composer harness in internal/server/web/app.test.cjs with /api/pane/commands and /api/command mocked plus style.css inspection.",
+      "action": "Select /boost (input_hint) and custom /deploy from palette, verify chip staging and POST /api/command with typed arguments on submit, verify failure restores chip and pane switch clears chip, and verify DOM/CSS keep a single visible .cx-commands right after .cx-attach with no .cx-desktop-commands.",
+      "expected": "Web stages prompt-bearing commands identically to Mobile and always displays the single `/` button beside `+` on both desktop and touch viewports.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs",
+        "tests/web/alignment.test.cjs"
+      ]
+    }
+  ],
+  "seal": "7a5cab9f9f6e3c2ace5f012b0f5cf0ab17275e9142b2a82eba2028d85baf7a5f"
+}
