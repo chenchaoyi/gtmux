@@ -147,6 +147,14 @@ struct HQKnowledgeView: View {
     @State private var captureBusy = false
     @State private var syncBusy = false
     @State private var syncNotice: String?
+    @State private var editingEntry: KBEntry?
+    @State private var editTitle = ""
+    @State private var editBody = ""
+    @State private var editWhy = ""
+    @State private var editPreview = false
+    @State private var editBusy = false
+    @State private var editError: String?
+    @State private var showHistory = false
 
     var body: some View {
         let p = Theme.Palette.of(scheme)
@@ -231,6 +239,9 @@ struct HQKnowledgeView: View {
                 set: { if $0 == nil { closeSheet() } })
         ) { item in
             actSheet(item.pending, p)
+        }
+        .sheet(item: $editingEntry) { target in
+            editSheet(target, p)
         }
     }
 
@@ -525,6 +536,18 @@ struct HQKnowledgeView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
+                if canEditKnowledgeEntry(e, revealedIDs: store.revealedEntryIDs) {
+                    Button(l10n.tr("Edit", "编辑")) {
+                        editTitle = e.title
+                        editBody = e.body ?? ""
+                        editWhy = ""
+                        editPreview = false
+                        editError = nil
+                        editingEntry = e
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
                 Button(l10n.tr("Info", "信息"), systemImage: "info.circle") {
                     navigation.showInspector.toggle()
                 }
@@ -636,6 +659,57 @@ struct HQKnowledgeView: View {
                             if let target = e.promoteTarget, !target.isEmpty {
                                 inspectorField(l10n.tr("Earlier destination", "原计划位置"), value: target, mono: false, p: p)
                             }
+                            Divider()
+                            DisclosureGroup(
+                                l10n.tr("Revision history", "修订历史"),
+                                isExpanded: Binding(
+                                    get: { showHistory },
+                                    set: { next in
+                                        showHistory = next
+                                        if next { store.loadEntryHistory(e.id) }
+                                    }
+                                )
+                            ) {
+                                if store.loadingHistoryIDs.contains(e.id) {
+                                    ProgressView().controlSize(.small).padding(.vertical, 4)
+                                } else {
+                                    let rows = store.entryHistory[e.id] ?? []
+                                    if rows.isEmpty {
+                                        Text(l10n.tr("No revisions recorded.", "暂无修订记录。"))
+                                            .font(HQTypography.caption)
+                                            .foregroundStyle(p.fg3)
+                                    } else {
+                                        VStack(alignment: .leading, spacing: 8) {
+                                            ForEach(rows) { rev in
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    HStack(spacing: 4) {
+                                                        Text(String(rev.revision.prefix(8)))
+                                                            .font(HQTypography.code)
+                                                            .foregroundStyle(p.fg2)
+                                                        if rev.current == true {
+                                                            Text(l10n.tr("Current", "当前"))
+                                                                .font(HQTypography.caption)
+                                                                .foregroundStyle(p.fg3)
+                                                        }
+                                                    }
+                                                    Text(rev.title)
+                                                        .font(HQTypography.caption)
+                                                        .foregroundStyle(p.fg)
+                                                        .lineLimit(2)
+                                                    if let why = rev.why, !why.isEmpty {
+                                                        Text(why)
+                                                            .font(HQTypography.caption)
+                                                            .foregroundStyle(p.fg3)
+                                                            .lineLimit(2)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        .padding(.top, 4)
+                                    }
+                                }
+                            }
+                            .font(HQTypography.caption)
                             Divider()
                             ForEach(knowledgeActs(for: e).filter { $0.removes }, id: \.self) { act in
                                 actButton(act, subject: e.titleParts(activeLang).rest, p)
@@ -957,6 +1031,93 @@ struct HQKnowledgeView: View {
         pendingAct = nil
         draft = ""
         actError = nil
+    }
+
+    @ViewBuilder private func editSheet(_ target: KBEntry, _ p: Theme.Palette) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(l10n.tr("Edit entry", "编辑知识条目"))
+                    .font(HQTypography.rowTitle)
+                    .foregroundStyle(p.fg)
+                Spacer()
+                Picker("", selection: $editPreview) {
+                    Text(l10n.tr("Write", "编辑")).tag(false)
+                    Text(l10n.tr("Preview", "预览")).tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 150)
+            }
+            TextField(l10n.tr("Title", "标题"), text: $editTitle)
+                .textFieldStyle(.roundedBorder)
+                .disabled(editBusy)
+            if editPreview {
+                ScrollView {
+                    MarkdownBody(markdown: editBody, p: p)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                }
+                .frame(minHeight: 240, maxHeight: 320)
+                .background(p.rowSelected.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.divider, lineWidth: 1))
+            } else {
+                TextEditor(text: $editBody)
+                    .font(.system(.body, design: .monospaced))
+                    .frame(minHeight: 240, maxHeight: 320)
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.divider, lineWidth: 1))
+                    .disabled(editBusy)
+            }
+            TextField(
+                l10n.tr("Revision note (optional)", "修订说明（可选）"),
+                text: $editWhy
+            )
+            .textFieldStyle(.roundedBorder)
+            .font(HQTypography.caption)
+            .disabled(editBusy)
+            if let editError {
+                Text(editError)
+                    .font(HQTypography.code)
+                    .foregroundStyle(Theme.Status.waiting)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button(l10n.tr("Cancel", "取消")) {
+                    guard !editBusy else { return }
+                    editingEntry = nil
+                }
+                .disabled(editBusy)
+                Button(editBusy ? l10n.tr("Saving…", "保存中…") : l10n.tr("Save revision", "保存修订")) {
+                    guard !editBusy else { return }
+                    editBusy = true
+                    editError = nil
+                    let revealAfter = target.sensitive == true
+                    store.reviseEntry(
+                        id: target.id,
+                        baseRevision: target.revision ?? "",
+                        title: editTitle,
+                        body: editBody,
+                        why: editWhy,
+                        l10n: l10n
+                    ) { err in
+                        editBusy = false
+                        if let err {
+                            editError = err
+                        } else {
+                            editingEntry = nil
+                            store.loadEntryDetail(target, reveal: revealAfter)
+                            if showHistory { store.loadEntryHistory(target.id) }
+                        }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(editBusy || editTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(16)
+        .frame(width: 560)
+        .background(p.bg)
+        .interactiveDismissDisabled(editBusy)
     }
 
 }

@@ -3469,6 +3469,14 @@
       "TestKBP2001CapturePromoteDismissConfirmAndSync"
     ]
   },
+  "internal/knowledge/kms_phase3_test.go": {
+    "cases": [
+      "KBP3-001"
+    ],
+    "selectors": [
+      "TestKBP3001CASReviseSensitiveEncryptionAndHistory"
+    ]
+  },
   "internal/knowledge/knowledgeapi_test.go": {
     "cases": [
       "KBCARRIER-REVISION",
@@ -4523,6 +4531,14 @@
       "TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting"
     ]
   },
+  "internal/server/hq_knowledge_phase3_test.go": {
+    "cases": [
+      "KBP3-002"
+    ],
+    "selectors": [
+      "TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus"
+    ]
+  },
   "internal/server/hq_test.go": {
     "cases": [
       "KBCARRIER-REVISION",
@@ -4855,14 +4871,16 @@
     "cases": [
       "WFP-001",
       "KBP1-004",
-      "KBP2-003"
+      "KBP2-003",
+      "KBP3-003"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
       "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
       "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
       "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
-      "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync"
+      "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
+      "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -5535,6 +5553,15 @@
     "selectors": [
       "testKBP2004CLIVerbsForCaptureConfirmSyncAndPromoteSequence",
       "testKBP2004HypothesisOffersConfirmAndSensitiveRestrictsAudienceToHQ"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift": {
+    "cases": [
+      "KBP3-004"
+    ],
+    "selectors": [
+      "testKBP3004ReviseAndHistoryCLIBuildersAndHistoryJSONDecode",
+      "testKBP3004SensitiveEntryRequiresRevealBeforeEdit"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift": {
@@ -6975,6 +7002,15 @@
     "selectors": [
       "KBP2-005 Mobile KnowledgeSheet supports + Capture, candidate dismiss, hypothesis confirm, 1-step promote+carry, and sync local agents",
       "KBP2-005 GtmuxClient.hqKnowledgeCapture posts JSON payload and handles errors"
+    ]
+  },
+  "mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx": {
+    "cases": [
+      "KBP3-005"
+    ],
+    "selectors": [
+      "KBP3-005 Mobile KnowledgeSheet supports CAS editing, preview, 409 conflict draft preservation, vault edit gating, and revision history",
+      "KBP3-005 GtmuxClient.hqKnowledgeRevise maps 409 conflict and hqKnowledgeHistory fetches revisions"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx": {

@@ -2488,6 +2488,7 @@ MAP-9eeedf9690cc,L2,reviewed implementation,internal/knowledge/dreamrun_test.go,
 LEG-9bbf8a519df6,G,Go core / CLI / server,internal/knowledge/golden_test.go,105,Test,TestKnowledgeGolden,False,legacy-not-retrospectively-reviewed
 MAP-2d8d717c9b60,L1,go:internal,internal/knowledge/kms_phase1_test.go,11,reviewed-selector,TestKBP1001UniqueBareSlugBacklinksAndNonSensitiveSnippets,False,KBP1-001
 MAP-225040495d53,L1,go:internal,internal/knowledge/kms_phase2_test.go,10,reviewed-selector,TestKBP2001CapturePromoteDismissConfirmAndSync,False,KBP2-001
+MAP-a36ed8cedc7a,L1,go:internal,internal/knowledge/kms_phase3_test.go,10,reviewed-selector,TestKBP3001CASReviseSensitiveEncryptionAndHistory,False,KBP3-001
 LEG-7ce264f75bde,G,Go core / CLI / server,internal/knowledge/knowledge_test.go,15,Test,TestKnowledgeMutationJoinsAllThreeStores,False,legacy-not-retrospectively-reviewed
 LEG-7cf3c18c3e40,L1,Go core / CLI / server,internal/knowledge/knowledge_test.go,42,Test,TestKnowledgeMutationAuditedWhenRenderFails,False,legacy-not-retrospectively-reviewed
 LEG-26b2d8f35e8e,L1,Go core / CLI / server,internal/knowledge/knowledge_test.go,72,Test,TestKnowledgeLedgerRoundTrip,False,legacy-not-retrospectively-reviewed
@@ -3359,6 +3360,7 @@ MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,25
 MAP-bfbaf0b53d5f,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,10,reviewed-selector,TestKBP1002KnowledgeEntryRevealParamAndScopeRanking,False,"KBP1-002,KBP1-003"
 MAP-d01cbc08d9c0,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,113,reviewed-selector,TestKBP1003KnowledgeHealthIsOwnerOnlyAndReportsSummary,False,"KBP1-002,KBP1-003"
 MAP-7528d9c10277,L1,go:internal,internal/server/hq_knowledge_phase2_test.go,15,reviewed-selector,TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting,False,KBP2-002
+MAP-9e4f8b119cf2,L1,go:internal,internal/server/hq_knowledge_phase3_test.go,12,reviewed-selector,TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus,False,KBP3-002
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -3696,11 +3698,12 @@ MAP-92676feada09,L2,reviewed implementation,internal/server/web/design-recovery.
 LEG-a24ee8487c6a,G,Browser,internal/server/web/documents.test.cjs,7,test,browser document references and validation are generated from the App contract,False,legacy-not-retrospectively-reviewed
 MAP-404c6c242668,L1,Browser,internal/server/web/documents.test.cjs,21,reviewed-selector,browser document model formats localized storage_full server guidance,False,"CPH-002,ACD-005"
 MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.test.cjs,8,reviewed-selector,"CRX-005 adjacent equal process presentations retain count, order and distinct arguments",False,CRX-005
-MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,"WFP-001,KBP1-004,KBP2-003"
-MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,"WFP-001,KBP1-004,KBP2-003"
-MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,"WFP-001,KBP1-004,KBP2-003"
-MAP-b0b45ac0dc2b,L1,go:testdata,internal/server/web/hq-hub.test.cjs,232,reviewed-selector,"KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",False,"WFP-001,KBP1-004,KBP2-003"
-MAP-6dbf819152c3,L1,go:testdata,internal/server/web/hq-hub.test.cjs,362,reviewed-selector,"KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",False,"WFP-001,KBP1-004,KBP2-003"
+MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003"
+MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003"
+MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,"WFP-001,KBP1-004,KBP2-003,KBP3-003"
+MAP-b0b45ac0dc2b,L1,go:testdata,internal/server/web/hq-hub.test.cjs,232,reviewed-selector,"KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003"
+MAP-6dbf819152c3,L1,go:testdata,internal/server/web/hq-hub.test.cjs,362,reviewed-selector,"KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003"
+MAP-6006bddb9c1e,L1,go:testdata,internal/server/web/hq-hub.test.cjs,489,reviewed-selector,"KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003"
 MAP-cba5c7f3a642,L1,go:testdata,internal/server/web/hq-machine.test.cjs,43,reviewed-selector,"MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",False,"MDX-005,MDX-006"
 MAP-cc689c673152,L1,go:testdata,internal/server/web/hq-machine.test.cjs,144,reviewed-selector,MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js,False,"MDX-005,MDX-006"
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,"HITL-007,HCS-005,CHO-002"
@@ -4395,6 +4398,8 @@ MAP-5968138cee9b,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1
 MAP-ef9a39859475,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift,57,reviewed-selector,testKBP1005ConversationGroupsConsecutiveSignalTurns,False,KBP1-005
 MAP-37b49ffae4ba,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase2Tests.swift,30,reviewed-selector,testKBP2004CLIVerbsForCaptureConfirmSyncAndPromoteSequence,False,KBP2-004
 MAP-40193f16ff89,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase2Tests.swift,83,reviewed-selector,testKBP2004HypothesisOffersConfirmAndSensitiveRestrictsAudienceToHQ,False,KBP2-004
+MAP-fa71ce1b2232,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift,22,reviewed-selector,testKBP3004ReviseAndHistoryCLIBuildersAndHistoryJSONDecode,False,KBP3-004
+MAP-3c06dcf5099b,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift,85,reviewed-selector,testKBP3004SensitiveEntryRequiresRevealBeforeEdit,False,KBP3-004
 MAP-0788cca89728,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,10,reviewed-selector,testHMQ001LocaleIndependentWarnKeyAndMultiConditionSummary,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-cb7bdc6acf31,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,67,reviewed-selector,testHMQ002LoadAndBatteryCardTypographyAndFillBounds,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-792eb96bb888,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,123,reviewed-selector,testHMQ003TablePartitioningTotalsAndSorting,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
@@ -5899,6 +5904,8 @@ MAP-9aa90ce489ab,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase1.t
 MAP-3796a734418c,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx,189,reviewed-selector,KBP1-006 GtmuxClient forwards reveal=0 and reveal=1 query parameters on hqKnowledgeEntry,False,KBP1-006
 MAP-32c45f3f6d4e,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase2.test.tsx,27,reviewed-selector,"KBP2-005 Mobile KnowledgeSheet supports + Capture, candidate dismiss, hypothesis confirm, 1-step promote+carry, and sync local agents",False,KBP2-005
 MAP-d2f9ed9d57c1,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase2.test.tsx,207,reviewed-selector,KBP2-005 GtmuxClient.hqKnowledgeCapture posts JSON payload and handles errors,False,KBP2-005
+MAP-0765c20986ca,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx,34,reviewed-selector,"KBP3-005 Mobile KnowledgeSheet supports CAS editing, preview, 409 conflict draft preservation, vault edit gating, and revision history",False,KBP3-005
+MAP-0052033f78db,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx,190,reviewed-selector,KBP3-005 GtmuxClient.hqKnowledgeRevise maps 409 conflict and hqKnowledgeHistory fetches revisions,False,KBP3-005
 MAP-fe09993bb816,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,52,reviewed-selector,reading hierarchy keeps original guidance first in ${layout} ${theme},False,"KRD-002,KRD-003,KRD-005"
 MAP-d496770965aa,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,66,reviewed-selector,another entry resets disclosures and resolves its actual language before reading,False,"KRD-002,KRD-003,KRD-005"
 MAP-703b51bdb072,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,76,reviewed-selector,feedback opens only its existing draft while secondary landing retains the viewed revision,False,"KRD-002,KRD-003,KRD-005"

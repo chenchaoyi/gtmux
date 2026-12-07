@@ -855,6 +855,162 @@ func KnowledgeSync() (SyncReport, error) {
 	return SyncMachine(false)
 }
 
+// KnowledgeReviseRequest carries an in-place optimistic CAS edit submitted by an owner surface.
+type KnowledgeReviseRequest struct {
+	ID           string   `json:"id"`
+	BaseRevision string   `json:"base_revision"`
+	Title        string   `json:"title"`
+	Body         string   `json:"body"`
+	AltLang      string   `json:"alt_lang,omitempty"`
+	AltTitle     string   `json:"alt_title,omitempty"`
+	AltBody      string   `json:"alt_body,omitempty"`
+	Why          string   `json:"why,omitempty"`
+	Evidence     []string `json:"evidence,omitempty"`
+}
+
+// KnowledgeRevise applies an optimistic CAS revision to one live entry through ApplyReview.
+func KnowledgeRevise(req KnowledgeReviseRequest) (ReviewResult, error) {
+	id := strings.TrimSpace(req.ID)
+	baseRev := strings.TrimSpace(req.BaseRevision)
+	title := strings.TrimSpace(req.Title)
+	if id == "" || baseRev == "" {
+		return ReviewResult{}, fmt.Errorf("revise needs id and base_revision")
+	}
+	if title == "" {
+		return ReviewResult{}, fmt.Errorf("revise needs a non-empty title")
+	}
+	why := strings.TrimSpace(req.Why)
+	if why == "" {
+		why = "user edit"
+	}
+	evidence := req.Evidence
+	if len(evidence) == 0 {
+		evidence = []string{"user-edit"}
+	}
+	var alt *altHalf
+	if strings.TrimSpace(req.AltLang) != "" || strings.TrimSpace(req.AltTitle) != "" || strings.TrimSpace(req.AltBody) != "" {
+		alt = &altHalf{
+			Lang:  strings.TrimSpace(req.AltLang),
+			Title: strings.TrimSpace(req.AltTitle),
+			Body:  req.AltBody,
+		}
+	}
+	p := ReviewProposal{
+		Version: 1,
+		Origin:  "external-editor",
+		Changes: []ReviewChange{{
+			ID:           id,
+			BaseRevision: baseRev,
+			Operation:    "revise",
+			Title:        title,
+			Body:         req.Body,
+			Alt:          alt,
+			Why:          why,
+			Evidence:     evidence,
+		}},
+	}
+	p.ID = proposalDigest(p)
+	return ApplyReview(p, false)
+}
+
+// KnowledgeRevisionRow describes one historical add/supersede record along an entry's lineage.
+type KnowledgeRevisionRow struct {
+	Revision  string `json:"revision"`
+	ID        string `json:"id"`
+	At        int64  `json:"at"`
+	Op        string `json:"op"`
+	Title     string `json:"title"`
+	Body      string `json:"body,omitempty"`
+	Why       string `json:"why,omitempty"`
+	Origin    string `json:"origin,omitempty"`
+	Sensitive bool   `json:"sensitive,omitempty"`
+	Encrypted bool   `json:"encrypted,omitempty"`
+	Current   bool   `json:"current,omitempty"`
+}
+
+// KnowledgeHistoryPayload is the read-only revision lineage returned by GET /api/hq/knowledge/history.
+type KnowledgeHistoryPayload struct {
+	ID        string                 `json:"id"`
+	Revisions []KnowledgeRevisionRow `json:"revisions"`
+}
+
+// KnowledgeHistory returns newest-first read-only revision rows for an entry's add/supersede chain.
+// Encrypted or sensitive historical bodies stay empty unless reveal is true.
+func KnowledgeHistory(id string, reveal bool) (KnowledgeHistoryPayload, error) {
+	id = strings.TrimSpace(id)
+	out := KnowledgeHistoryPayload{ID: id, Revisions: []KnowledgeRevisionRow{}}
+	if id == "" {
+		return out, fmt.Errorf("history needs id")
+	}
+	ops, err := readKnowledgeOps()
+	if err != nil {
+		return out, err
+	}
+	// Collect all IDs in this entry's predecessor lineage so renames stay connected.
+	lineageIDs := map[string]bool{id: true}
+	changed := true
+	for changed {
+		changed = false
+		for _, op := range ops {
+			if op.Op == knowledgeOpSupersede && lineageIDs[op.ID] && op.Supersedes != "" && !lineageIDs[op.Supersedes] {
+				lineageIDs[op.Supersedes] = true
+				changed = true
+			}
+		}
+	}
+	var raw []knowledgeOp
+	for _, op := range ops {
+		if (op.Op == knowledgeOpAdd || op.Op == knowledgeOpSupersede) && lineageIDs[op.ID] {
+			raw = append(raw, op)
+		}
+	}
+	if len(raw) == 0 {
+		return out, nil
+	}
+	// Determine live entry sensitivity so historical rows stay protected if entry was later marked sensitive.
+	live := foldKnowledge(ops)
+	liveSensitive := false
+	if cur, ok := findLive(live, id); ok {
+		liveSensitive = cur.Sensitive || HasEncryptedContent(cur)
+	}
+	const maxRevisions = 30
+	rows := make([]KnowledgeRevisionRow, 0, min(len(raw), maxRevisions))
+	for i := len(raw) - 1; i >= 0 && len(rows) < maxRevisions; i-- {
+		op := raw[i]
+		enc := HasEncryptedContent(op)
+		sens := op.Sensitive || enc || liveSensitive
+		body := op.Body
+		if sens {
+			if reveal {
+				if enc {
+					if dec, derr := revealEntry(op); derr == nil {
+						body = dec.Body
+					} else {
+						body = ""
+					}
+				}
+			} else {
+				body = ""
+			}
+		}
+		rows = append(rows, KnowledgeRevisionRow{
+			Revision:  entryRevision(op),
+			ID:        op.ID,
+			At:        op.At,
+			Op:        op.Op,
+			Title:     op.Title,
+			Body:      body,
+			Why:       op.Why,
+			Origin:    op.ReviewOrigin,
+			Sensitive: sens,
+			Encrypted: enc,
+			Current:   i == len(raw)-1,
+		})
+	}
+	out.Revisions = rows
+	return out, nil
+}
+
 // entryRead preserves the CLI's existing fields and adds the CAS token. Keeping
 // this projection separate avoids making a revision hash include itself.
 type entryRead struct {

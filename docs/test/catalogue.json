@@ -76027,7 +76027,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -76036,7 +76036,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -76045,7 +76045,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -76054,7 +76054,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -76063,10 +76063,19 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
+        },
+        {
+          "id": "MAP-6006bddb9c1e",
+          "line": 489,
+          "kind": "reviewed-selector",
+          "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
         }
       ],
-      "sha256": "1875315a75fd07b6959ee1ee5469715c500a158e43191f0edd5869ada665b194"
+      "sha256": "212e092b04559341357c5db25affb7e7bbdc46f8f77242ca3bd14e3d32a19e37"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -78221,6 +78230,88 @@
         }
       ],
       "sha256": "3348f9ffd5e3f84c173e7382749ad54a74da5997b8ff8bb04661147727a79829"
+    },
+    "internal/knowledge/kms_phase3_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-a36ed8cedc7a",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestKBP3001CASReviseSensitiveEncryptionAndHistory",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-001"
+        }
+      ],
+      "sha256": "bf76ddb75aff10826cfaabe10df859f87a42bb1e7027a32fc70bbd796ac5b5e5"
+    },
+    "internal/server/hq_knowledge_phase3_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-9e4f8b119cf2",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-002"
+        }
+      ],
+      "sha256": "0959872107af67371b4892a5a08eef2f85681a7e9e045c41b77019d9f54750eb"
+    },
+    "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-fa71ce1b2232",
+          "line": 22,
+          "kind": "reviewed-selector",
+          "name": "testKBP3004ReviseAndHistoryCLIBuildersAndHistoryJSONDecode",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-004"
+        },
+        {
+          "id": "MAP-3c06dcf5099b",
+          "line": 85,
+          "kind": "reviewed-selector",
+          "name": "testKBP3004SensitiveEntryRequiresRevealBeforeEdit",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-004"
+        }
+      ],
+      "sha256": "92b2b35f1939e52090f110f6f25f2a50d0e1aee756113741844305fa7df8fbfa"
+    },
+    "mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-0765c20986ca",
+          "line": 34,
+          "kind": "reviewed-selector",
+          "name": "KBP3-005 Mobile KnowledgeSheet supports CAS editing, preview, 409 conflict draft preservation, vault edit gating, and revision history",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-005"
+        },
+        {
+          "id": "MAP-0052033f78db",
+          "line": 190,
+          "kind": "reviewed-selector",
+          "name": "KBP3-005 GtmuxClient.hqKnowledgeRevise maps 409 conflict and hqKnowledgeHistory fetches revisions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-005"
+        }
+      ],
+      "sha256": "1dababc6c5fb01109634402330db30cf19684ba6c2b978cd10a066c9caad44f2"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

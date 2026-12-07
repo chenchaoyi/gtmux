@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1707 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1711 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4250 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4257 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -711,6 +711,11 @@
 | KBP2-003 | All five callbacks fire with exact structured payloads (topic/lesson, op/id/audience/why/carry_now, dismiss key/why, confirm id, sync). |
 | KBP2-004 | CLI argument lists match canonical gtmux subcommands, hypothesis entries expose confirm, and sensitive entries restrict promotion scopes to HQ only. |
 | KBP2-005 | Each governance action invokes the exact payload and refreshes cleanly without breaking existing reading flows. |
+| KBP3-001 | Valid revise succeeds and updates body/title; promoted rule reports pending_carriers; stale revision returns ErrRevisionConflict; sensitive ledger record stores ciphertext body_enc with empty plaintext body; history returns newest-first revisions masking sensitive body unless reveal=true. |
+| KBP3-002 | Guests receive 403 on both routes; valid owner revise returns 200 with ReviewResult; stale base_revision returns 409 Conflict; history returns 200 with newest-first revisions. |
+| KBP3-003 | onRevise fires with exact id, base_revision, title, body, and why; conflict error preserves draft; masked sensitive entry does not expose Edit; Inspector renders revision history entries. |
+| KBP3-004 | CLI argv matches gtmux knowledge revise/history flags exactly, history JSON decodes cleanly, and canEditEntry returns false for masked sensitive entries and true once revealed. |
+| KBP3-005 | onRevise receives exact CAS payload; 409 keeps draft editable with conflict message; masked sensitive entry hides Edit; Revision History lists predecessor revisions; client maps 409 to conflict=true. |
 | KBCARRIER-LOCAL-PUBLICATION | Old reader retains original complete bytes; new carrier retains manual prefix/suffix and is 0600. Unsafe or conflicted destinations preserve bytes and mode and never append a landing receipt. This is a file relocation only; no new production behavior and no power-loss claim. |
 | KBMEM-REVIEW | Reject stale or partial batch; no duplicate append; preserve ID/hits/sources/protection; reopened landing and tentative stale card |
 | KBMEM-VAULT | Safe export, edited text yields inert diff, conflicting revisions preserved, rename stable, deletion never retires, private entries excluded and symlinks refused; each note/baseline publication is atomic, open pre-publication snapshots remain complete, read-only destinations remain untouched, and no temporary file is left after completion/failure |

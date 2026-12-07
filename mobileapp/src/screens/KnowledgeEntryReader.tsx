@@ -1,13 +1,13 @@
 import React from 'react';
-import {Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import type {KnowledgeEntry} from '../api/client';
+import type {KnowledgeEntry, KnowledgeReviseRequest, KnowledgeReviseResult, KnowledgeRevisionRow} from '../api/client';
 import {AnchoredMenu, type MenuAnchor, type MenuItem} from '../ui/AnchoredMenu';
 import {BrandLoader} from '../ui/BrandLoader';
 import {Chevron} from '../ui/Icons';
 import {MarkdownView, type MdColors} from '../ui/MarkdownView';
 import {SIcon} from '../ui/SettingsIcons';
-import {type Palette} from '../ui/theme';
+import {ERRORED_COLOR, MONO_FONT, type Palette} from '../ui/theme';
 import {READING_WIDTH} from '../ui/layout';
 import {actsFor, axesLine, provenanceOf, resolveEntry, splitTitleKey, type EntryAct} from './knowledgeModel';
 import {knowledgeUsage} from './knowledgePresentation';
@@ -27,6 +27,8 @@ export interface KnowledgeEntryReaderProps {
   onAct: (kind: RecordAction, id: string, revision?: string) => void;
   onPromote?: (entry: KnowledgeEntry) => void;
   onConfirm?: (id: string) => void;
+  onRevise?: (req: KnowledgeReviseRequest) => Promise<KnowledgeReviseResult>;
+  loadHistory?: (id: string, signal?: AbortSignal) => Promise<KnowledgeRevisionRow[]>;
   onAskHQ?: (prompt: string) => void;
   onReveal?: (id: string) => void;
   onOpenEntry?: (id: string) => void;
@@ -45,11 +47,22 @@ function Disclosure({id, title, open, toggle, pal, children}: {
   </View>;
 }
 
-export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onPromote, onConfirm, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
+export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onPromote, onConfirm, onRevise, loadHistory, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
   const insets = useSafeAreaInsets();
   const [bodyOpen, setBodyOpen] = React.useState(true);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [recordOpen, setRecordOpen] = React.useState(false);
+  const [revisionsOpen, setRevisionsOpen] = React.useState(false);
+  const [revisionsLoading, setRevisionsLoading] = React.useState(false);
+  const [revisions, setRevisions] = React.useState<KnowledgeRevisionRow[]>([]);
+  const [editing, setEditing] = React.useState(false);
+  const [editTitle, setEditTitle] = React.useState('');
+  const [editBody, setEditBody] = React.useState('');
+  const [editWhy, setEditWhy] = React.useState('');
+  const [editPreview, setEditPreview] = React.useState(false);
+  const [editBusy, setEditBusy] = React.useState(false);
+  const [editError, setEditError] = React.useState<string | null>(null);
+  const [editConflict, setEditConflict] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [preferOriginal, setPreferOriginal] = React.useState(false);
   const [anchor, setAnchor] = React.useState<MenuAnchor | null>(null);
@@ -59,9 +72,27 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
   const current = React.useRef({entry: '', scope});
   current.current = {entry: JSON.stringify([entry?.id, entry?.revision]), scope};
   React.useEffect(() => {
-    setBodyOpen(true); setHistoryOpen(false); setRecordOpen(false); setMenuOpen(false); setPreferOriginal(false);
+    setBodyOpen(true); setHistoryOpen(false); setRecordOpen(false); setRevisionsOpen(false); setRevisions([]);
+    setEditing(false); setEditError(null); setEditConflict(false); setEditPreview(false);
+    setMenuOpen(false); setPreferOriginal(false);
   }, [entry?.id, scope]);
   React.useEffect(() => setMenuOpen(false), [entry?.revision]);
+  React.useEffect(() => {
+    if (!revisionsOpen || !entry?.id || !loadHistory) return;
+    const controller = new AbortController();
+    setRevisionsLoading(true);
+    loadHistory(entry.id, controller.signal)
+      .then(rows => {
+        if (!controller.signal.aborted && mounted.current) {
+          setRevisions(rows);
+          setRevisionsLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted && mounted.current) setRevisionsLoading(false);
+      });
+    return () => controller.abort();
+  }, [revisionsOpen, entry?.id, entry?.revision, loadHistory]);
   const t = (en: string, cn: string) => zh ? cn : en;
   const retry = <TouchableOpacity testID="knowledge-entry-retry" accessibilityRole="button" disabled={loading}
     onPress={onRetry} style={[styles.retry, {borderColor: pal.divider}]}>
@@ -98,8 +129,24 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     : action.kind === 'carry' ? t('Write instructions', '写入指令')
     : action.kind === 'land' ? t('Record result', '记录结果')
     : action.kind === 'withdraw' ? t('Cancel plan', '取消安排') : t('No longer applicable', '不再适用');
+  const isMaskedVault = !!(entry.sensitive || entry.encrypted) && !resolved.body?.trim();
   const isPendingPromotion = !!(entry.promoted_at && !entry.landed_at);
   const items: MenuItem[] = [
+    ...(!isMaskedVault && onRevise ? [{
+      key: 'edit',
+      label: t('Edit', '编辑条目'),
+      icon: 'pencil' as const,
+      danger: false,
+      onPress: () => {
+        setEditTitle(entry.title ?? '');
+        setEditBody(entry.body ?? '');
+        setEditWhy('');
+        setEditPreview(false);
+        setEditError(null);
+        setEditConflict(false);
+        setEditing(true);
+      },
+    }] : []),
     ...(!isPendingPromotion && onPromote ? [{
       key: 'promote',
       label: t('Promote to rule', '设为生效规则'),
@@ -125,7 +172,41 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
         ? (entry.alt_lang === 'en' ? t('View English', '查看英文') : t('View translation', '查看译文'))
         : (entry.lang === 'zh' ? t('View Chinese', '查看中文原文') : t('View original', '查看原文')))
     : '';
-  const isMaskedVault = !!(entry.sensitive || entry.encrypted) && !resolved.body?.trim();
+  const submitEdit = async () => {
+    const cleanTitle = editTitle.trim();
+    if (!onRevise || !cleanTitle || editBusy) return;
+    setEditBusy(true);
+    setEditError(null);
+    setEditConflict(false);
+    try {
+      const r = await onRevise({
+        id: entryID,
+        base_revision: revision ?? '',
+        title: cleanTitle,
+        body: editBody,
+        why: editWhy.trim() || undefined,
+      });
+      if (!mounted.current || current.current.scope !== scope) return;
+      if (!r.ok) {
+        setEditConflict(!!r.conflict);
+        setEditError(
+          r.conflict
+            ? t('This entry changed elsewhere. Reload the latest version to compare before saving.', '该条目已在别处更新，请重新加载最新版本核对后再保存。')
+            : r.error,
+        );
+        return;
+      }
+      setEditing(false);
+      setEditError(null);
+      setEditConflict(false);
+    } catch {
+      if (mounted.current && current.current.scope === scope) {
+        setEditError(t('Could not save revision. Your draft is preserved.', '保存失败，草稿已保留，请重试。'));
+      }
+    } finally {
+      if (mounted.current) setEditBusy(false);
+    }
+  };
   const primaryIcon: 'share' | 'check' | 'pencil' =
     primary?.kind === 'feedback' ? 'share' : primary?.kind === 'land' ? 'check' : 'pencil';
   return <View style={styles.reader}>
@@ -181,7 +262,100 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
       {(loading || error) && <View style={[styles.refresh, {borderColor: pal.divider}]}>
         <Text style={[styles.meta, {color: pal.fg2}]}>{loading ? t('Refreshing…', '正在刷新…') : t('Content could not be refreshed', '内容暂未刷新')}</Text>{retry}
       </View>}
-      {isMaskedVault ? (
+      {editing && !isMaskedVault ? (
+        <View testID="knowledge-editor" style={[styles.editorWrap, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
+          <View style={styles.editorHead}>
+            <TouchableOpacity
+              testID="knowledge-edit-write"
+              accessibilityRole="button"
+              accessibilityState={{selected: !editPreview}}
+              onPress={() => setEditPreview(false)}
+              style={[styles.langToggle, {borderColor: !editPreview ? pal.fg : pal.divider, backgroundColor: !editPreview ? pal.fg : pal.bg}]}
+            >
+              <Text style={[styles.editorTabText, {color: !editPreview ? pal.bg : pal.fg2}]}>{t('Write', '编辑')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="knowledge-edit-preview"
+              accessibilityRole="button"
+              accessibilityState={{selected: editPreview}}
+              onPress={() => setEditPreview(true)}
+              style={[styles.langToggle, {borderColor: editPreview ? pal.fg : pal.divider, backgroundColor: editPreview ? pal.fg : pal.bg}]}
+            >
+              <Text style={[styles.editorTabText, {color: editPreview ? pal.bg : pal.fg2}]}>{t('Preview', '预览')}</Text>
+            </TouchableOpacity>
+          </View>
+          <TextInput
+            testID="knowledge-edit-title"
+            value={editTitle}
+            editable={!editBusy}
+            onChangeText={setEditTitle}
+            placeholder={t('Title', '标题')}
+            placeholderTextColor={pal.fg3}
+            style={[styles.editorInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.bg}]}
+          />
+          {editPreview ? (
+            <View testID="knowledge-edit-preview-box" style={[styles.editorPreview, {borderColor: pal.divider, backgroundColor: pal.bg}]}>
+              {editBody.trim() ? markdown(editBody) : <Text style={[styles.meta, {color: pal.fg3}]}>{t('Nothing to preview.', '暂无可预览内容。')}</Text>}
+            </View>
+          ) : (
+            <TextInput
+              testID="knowledge-edit-body"
+              value={editBody}
+              editable={!editBusy}
+              onChangeText={setEditBody}
+              multiline
+              textAlignVertical="top"
+              placeholder={t('Markdown content…', '支持 Markdown 正文…')}
+              placeholderTextColor={pal.fg3}
+              style={[styles.editorBodyInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.bg}]}
+            />
+          )}
+          <TextInput
+            testID="knowledge-edit-why"
+            value={editWhy}
+            editable={!editBusy}
+            onChangeText={setEditWhy}
+            placeholder={t('Revision note (optional)', '修订说明（可选）')}
+            placeholderTextColor={pal.fg3}
+            style={[styles.editorInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.bg}]}
+          />
+          {!!editError && (
+            <View testID="knowledge-edit-error" style={styles.editorErrorBox}>
+              <Text style={[styles.meta, {color: ERRORED_COLOR}]}>{editError}</Text>
+              {editConflict && (
+                <TouchableOpacity
+                  testID="knowledge-edit-reload"
+                  accessibilityRole="button"
+                  onPress={() => { setEditing(false); setEditError(null); setEditConflict(false); onRetry(); }}
+                  style={[styles.vaultBtn, {borderColor: pal.divider, backgroundColor: pal.bg}]}
+                >
+                  <Text style={[styles.editorTabText, {color: pal.fg}]}>{t('Reload latest', '重新加载最新版本')}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+          <View style={styles.editorActions}>
+            <TouchableOpacity
+              testID="knowledge-edit-cancel"
+              accessibilityRole="button"
+              disabled={editBusy}
+              onPress={() => { setEditing(false); setEditError(null); setEditConflict(false); }}
+              style={[styles.vaultBtn, {borderColor: pal.divider, backgroundColor: pal.bg}]}
+            >
+              <Text style={[styles.editorTabText, {color: pal.fg2}]}>{t('Cancel', '取消')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="knowledge-edit-save"
+              accessibilityRole="button"
+              disabled={editBusy || editTitle.trim() === ''}
+              onPress={() => { void submitEdit(); }}
+              style={[styles.vaultBtn, {borderColor: pal.fg, backgroundColor: pal.fg}]}
+            >
+              <Text style={[styles.editorTabText, {color: pal.bg}]}>{editBusy ? t('Saving…', '保存中…') : t('Save revision', '保存修订')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : isMaskedVault ? (
         <View testID="knowledge-vault-mask" style={[styles.vaultCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
           <Text style={[styles.vaultTitle, {color: pal.fg}]}>{t('Private vault content hidden', '隐私保险库内容已隐藏')}</Text>
           <Text style={[styles.meta, {color: pal.fg2}]}>
@@ -204,12 +378,12 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
       ) : !resolved.body?.trim() ? (
         <Text style={[styles.emptyBody, {color: pal.fg2}]}>{t('No content to display', '暂无可显示的正文')}</Text>
       ) : null}
-      {!!parts.lead && <View testID="knowledge-core-guidance" style={styles.guidance}>
+      {!editing && !!parts.lead && <View testID="knowledge-core-guidance" style={styles.guidance}>
         <View style={styles.guidanceHead}><View style={[styles.accent, {backgroundColor: pal.fg3}]} /><Text accessibilityRole="header" style={[styles.sectionTitle, {color: pal.fg}]}>{t('Key guidance', '核心建议')}</Text></View>
         {markdown(parts.lead)}
       </View>}
-      {!!parts.body && <Disclosure id="knowledge-body-details" title={t('Details', '正文说明')} open={bodyOpen} toggle={() => setBodyOpen(o => !o)} pal={pal}>{markdown(parts.body)}</Disclosure>}
-      {!!parts.history && <Disclosure id="knowledge-history-details" title={t('History', '历史记录')} open={historyOpen} toggle={() => setHistoryOpen(o => !o)} pal={pal}>{markdown(parts.history)}</Disclosure>}
+      {!editing && !!parts.body && <Disclosure id="knowledge-body-details" title={t('Details', '正文说明')} open={bodyOpen} toggle={() => setBodyOpen(o => !o)} pal={pal}>{markdown(parts.body)}</Disclosure>}
+      {!editing && !!parts.history && <Disclosure id="knowledge-history-details" title={t('History', '历史记录')} open={historyOpen} toggle={() => setHistoryOpen(o => !o)} pal={pal}>{markdown(parts.history)}</Disclosure>}
       {Array.isArray(entry.backlinks) && entry.backlinks.length > 0 && (
         <View testID="knowledge-backlinks" style={[styles.section, {borderTopColor: pal.divider}]}>
           <View style={styles.backlinksHead}>
@@ -254,6 +428,39 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
           {!!entry.promote_why && <Text style={[styles.meta, {color: pal.fg2}]}>{entry.promote_why}</Text>}
           {!!entry.landed_ref && <Text selectable style={[styles.meta, {color: pal.fg2}]}>{t('Recorded result: ', '应用记录：')}{entry.landed_ref}</Text>}
           {!!entry.promote_target && <Text style={[styles.meta, {color: pal.fg2}]}>{t('Planned destination: ', '计划位置：')}{entry.promote_target}</Text>}
+          {loadHistory && (
+            <View style={[styles.revSec, {borderTopColor: pal.divider}]}>
+              <TouchableOpacity
+                testID="knowledge-history-revisions"
+                accessibilityRole="button"
+                accessibilityState={{expanded: revisionsOpen}}
+                onPress={() => setRevisionsOpen(o => !o)}
+                style={styles.revHead}
+              >
+                <Text style={[styles.meta, {color: pal.fg, fontWeight: '600'}]}>{t('Revision history', '修订历史')}</Text>
+                <Chevron size={14} color={pal.fg2} open={revisionsOpen} />
+              </TouchableOpacity>
+              {revisionsOpen && (
+                <View testID="knowledge-history-revisions-list" style={styles.revList}>
+                  {revisionsLoading ? (
+                    <Text style={[styles.meta, {color: pal.fg3}]}>{t('Loading revisions…', '正在加载历史…')}</Text>
+                  ) : revisions.length === 0 ? (
+                    <Text style={[styles.meta, {color: pal.fg3}]}>{t('No revisions recorded.', '暂无修订记录。')}</Text>
+                  ) : (
+                    revisions.map(rv => (
+                      <View key={`${rv.revision}-${rv.at}`} style={[styles.revRow, {borderLeftColor: pal.divider}]}>
+                        <Text style={[styles.revMono, {color: pal.fg2}]}>
+                          {[rv.revision.slice(0, 8), ageOf(rv.at), rv.current ? t('Current', '当前') : rv.op].filter(Boolean).join(' · ')}
+                        </Text>
+                        <Text style={[styles.meta, {color: pal.fg}]}>{rv.title}</Text>
+                        {!!rv.why && <Text style={[styles.meta, {color: pal.fg3}]}>{rv.why}</Text>}
+                      </View>
+                    ))
+                  )}
+                </View>
+              )}
+            </View>
+          )}
         </View>
       </Disclosure>
     </ScrollView>
@@ -301,6 +508,19 @@ const styles = StyleSheet.create({
   backlinkRow: {paddingHorizontal: 12, paddingVertical: 10, borderRadius: 9, borderWidth: StyleSheet.hairlineWidth, gap: 2},
   backlinkTitle: {fontSize: 14, fontWeight: '600'},
   backlinkId: {fontSize: 12},
+  editorWrap: {marginTop: 16, padding: 14, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, gap: 10},
+  editorHead: {flexDirection: 'row', gap: 8},
+  editorTabText: {fontSize: 13, fontWeight: '600'},
+  editorInput: {borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 14},
+  editorBodyInput: {minHeight: 180, borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 10, fontFamily: MONO_FONT, fontSize: 13.5, lineHeight: 20},
+  editorPreview: {minHeight: 160, borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, padding: 12},
+  editorErrorBox: {gap: 8},
+  editorActions: {flexDirection: 'row', justifyContent: 'flex-end', gap: 8},
+  revSec: {marginTop: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, gap: 8},
+  revHead: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4},
+  revList: {gap: 8},
+  revRow: {borderLeftWidth: 2, paddingLeft: 10, gap: 2},
+  revMono: {fontFamily: MONO_FONT, fontSize: 11.5},
   state: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 18},
   stateText: {fontSize: 16, lineHeight: 24, textAlign: 'center'},
 });

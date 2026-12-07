@@ -475,6 +475,39 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 			}
 			return json.Marshal(c)
 		},
+		HQKnowledgeRevise: func(req server.KnowledgeReviseRequest) (server.KnowledgeReviseResult, error) {
+			res, err := knowledge.KnowledgeRevise(knowledge.KnowledgeReviseRequest{
+				ID:           req.ID,
+				BaseRevision: req.BaseRevision,
+				Title:        req.Title,
+				Body:         req.Body,
+				AltLang:      req.AltLang,
+				AltTitle:     req.AltTitle,
+				AltBody:      req.AltBody,
+				Why:          req.Why,
+				Evidence:     req.Evidence,
+			})
+			if err != nil {
+				if errors.Is(err, knowledge.ErrRevisionConflict) {
+					return server.KnowledgeReviseResult{}, fmt.Errorf("%w: %s", server.ErrKnowledgeConflict, err.Error())
+				}
+				return server.KnowledgeReviseResult{}, err
+			}
+			return server.KnowledgeReviseResult{
+				ProposalID:      res.ProposalID,
+				Committed:       res.Committed,
+				AlreadyApplied:  res.AlreadyApplied,
+				Entries:         res.Entries,
+				PendingCarriers: res.PendingCarriers,
+			}, nil
+		},
+		HQKnowledgeHistory: func(id string, reveal bool) ([]byte, error) {
+			h, err := knowledge.KnowledgeHistory(id, reveal)
+			if err != nil {
+				return nil, err
+			}
+			return json.Marshal(h)
+		},
 		HQKnowledgeActExt: func(req server.KnowledgeActRequest) (server.KnowledgeActResult, error) {
 			switch req.Op {
 			case "land":

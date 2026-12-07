@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -414,6 +415,106 @@ func (s *Server) handleHQKnowledgeCapture(w http.ResponseWriter, r *http.Request
 	var cand any
 	_ = json.Unmarshal(raw, &cand)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "candidate": cand})
+}
+
+// ErrKnowledgeConflict marks an optimistic CAS base_revision mismatch on knowledge revise.
+var ErrKnowledgeConflict = errors.New("revision conflict")
+
+// KnowledgeReviseRequest is the JSON payload for POST /api/hq/knowledge/revise.
+type KnowledgeReviseRequest struct {
+	ID           string   `json:"id"`
+	BaseRevision string   `json:"base_revision"`
+	Title        string   `json:"title"`
+	Body         string   `json:"body"`
+	AltLang      string   `json:"alt_lang,omitempty"`
+	AltTitle     string   `json:"alt_title,omitempty"`
+	AltBody      string   `json:"alt_body,omitempty"`
+	Why          string   `json:"why,omitempty"`
+	Evidence     []string `json:"evidence,omitempty"`
+}
+
+// KnowledgeReviseResult is returned on a committed CAS revision.
+type KnowledgeReviseResult struct {
+	ProposalID      string   `json:"proposal_id"`
+	Committed       bool     `json:"committed"`
+	AlreadyApplied  bool     `json:"already_applied,omitempty"`
+	Entries         []string `json:"entries"`
+	PendingCarriers []string `json:"pending_carriers,omitempty"`
+}
+
+// handleHQKnowledgeRevise performs an optimistic CAS edit on a live knowledge entry.
+func (s *Server) handleHQKnowledgeRevise(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("POST required"))
+		return
+	}
+	var req KnowledgeReviseRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 512*1024)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody("bad request body"))
+		return
+	}
+	if strings.TrimSpace(req.ID) == "" || strings.TrimSpace(req.BaseRevision) == "" || strings.TrimSpace(req.Title) == "" {
+		writeJSON(w, http.StatusBadRequest, errBody("revise needs id, base_revision, and title"))
+		return
+	}
+	if s.deps.HQKnowledgeRevise == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge revise unavailable"))
+		return
+	}
+	var res KnowledgeReviseResult
+	err := diag.As(actorOf(r.Context()), func() error {
+		var rerr error
+		res, rerr = s.deps.HQKnowledgeRevise(req)
+		return rerr
+	})
+	if err != nil {
+		if errors.Is(err, ErrKnowledgeConflict) {
+			writeJSON(w, http.StatusConflict, errBody(err.Error()))
+			return
+		}
+		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":               true,
+		"proposal_id":      res.ProposalID,
+		"committed":        res.Committed,
+		"already_applied":  res.AlreadyApplied,
+		"entries":          res.Entries,
+		"pending_carriers": res.PendingCarriers,
+	})
+}
+
+// handleHQKnowledgeHistory returns read-only revision history for one entry ID.
+func (s *Server) handleHQKnowledgeHistory(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("GET required"))
+		return
+	}
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if id == "" {
+		writeJSON(w, http.StatusBadRequest, errBody("id required"))
+		return
+	}
+	if s.deps.HQKnowledgeHistory == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge history unavailable"))
+		return
+	}
+	reveal := r.URL.Query().Get("reveal") == "1" || r.URL.Query().Get("reveal") == "true"
+	b, err := s.deps.HQKnowledgeHistory(id, reveal)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
+		return
+	}
+	writeRaw(w, b)
 }
 
 // handleHQKnowledgeAct performs one of the closed remote governance mutations:

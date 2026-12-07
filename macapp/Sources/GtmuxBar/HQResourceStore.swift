@@ -8,6 +8,8 @@ final class HQResourceStore: ObservableObject {
     @Published private(set) var topics: [KBTopic] = []
     @Published private(set) var entryDetails: [String: KBEntry] = [:]
     @Published private(set) var loadingEntryIDs: Set<String> = []
+    @Published private(set) var entryHistory: [String: [KBRevisionRow]] = [:]
+    @Published private(set) var loadingHistoryIDs: Set<String> = []
     /// Tracks sensitive entries the user has explicitly revealed in the current session.
     @Published private(set) var revealedEntryIDs: Set<String> = []
     @Published private(set) var candidates: [KBCandidateGroup] = []
@@ -162,6 +164,82 @@ final class HQResourceStore: ObservableObject {
     func hideSensitiveEntry(_ id: String) {
         revealedEntryIDs.remove(id)
         entryDetails.removeValue(forKey: id)
+    }
+
+    func loadEntryHistory(_ id: String) {
+        guard !id.isEmpty, !loadingHistoryIDs.contains(id) else { return }
+        loadingHistoryIDs.insert(id)
+        let reader = self.read
+        DispatchQueue.global(qos: .userInitiated).async {
+            let data = reader(knowledgeHistoryArgv(id: id, reveal: false))
+            let rows = data.flatMap { try? JSONDecoder().decode(KBHistoryPayload.self, from: $0) }?.revisions ?? []
+            DispatchQueue.main.async {
+                self.loadingHistoryIDs.remove(id)
+                self.entryHistory[id] = rows
+            }
+        }
+    }
+
+    func reviseEntry(
+        id: String,
+        baseRevision: String,
+        title: String,
+        body: String,
+        why: String,
+        l10n: L10n,
+        done: @escaping (String?) -> Void
+    ) {
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty else {
+            done(l10n.tr("Title cannot be empty.", "标题不能为空。"))
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let home = GtmuxCLI.captureFull(["hq", "--home"])
+            let path = home.stdout.split(separator: "\n").last.map(String.init) ?? ""
+            if home.status != 0 || path.isEmpty {
+                let msg =
+                    home.stderr.isEmpty
+                    ? l10n.tr(
+                        "Couldn't find HQ's folder. Run gtmux hq once to create it.",
+                        "找不到 HQ 的目录，先跑一次 gtmux hq 把它建好。")
+                    : home.stderr
+                DispatchQueue.main.async { done(msg) }
+                return
+            }
+            let tmpURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("gtmux-kb-revise-\(UUID().uuidString).md")
+            do {
+                try Data(body.utf8).write(to: tmpURL, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: tmpURL.path)
+            } catch {
+                DispatchQueue.main.async { done(error.localizedDescription) }
+                return
+            }
+            defer { try? FileManager.default.removeItem(at: tmpURL) }
+            let argv = knowledgeReviseArgv(
+                id: id,
+                baseRevision: baseRevision,
+                title: cleanTitle,
+                bodyFile: tmpURL.path,
+                why: why
+            )
+            let r = GtmuxCLI.captureFull(argv, cwd: path)
+            if r.status == 0 {
+                DispatchQueue.main.async {
+                    self.entryDetails.removeValue(forKey: id)
+                    self.entryHistory.removeValue(forKey: id)
+                    done(nil)
+                    self.refresh()
+                }
+                return
+            }
+            let msg =
+                r.stderr.isEmpty
+                ? l10n.tr("gtmux could not be run from \(path)", "无法在 \(path) 下执行 gtmux")
+                : r.stderr
+            DispatchQueue.main.async { done(msg) }
+        }
     }
 
     /// What the commander owes, oldest first — the debt, not the newest news.

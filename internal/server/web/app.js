@@ -5284,6 +5284,7 @@
     loadingList: false, loadingEntry: false, listError: false, entryError: false,
     inspectorOpen: false, healthOpen: false, langOverride: '', copied: false,
     pendingAction: null, actionNotice: '',
+    editing: null, historyOpen: false, historyLoading: false, historyRows: [],
   };
   function closeKnowledgeWorkspace() {
     clearTimeout(kbWSQueryTimer);
@@ -5496,6 +5497,73 @@
       renderKBWorkspaceUI();
     });
   }
+  function fetchKBWorkspaceHistory(id) {
+    if (!id) return;
+    kbWSState.historyLoading = true;
+    kbWSState.historyRows = [];
+    renderKBWorkspaceUI();
+    api('/api/hq/knowledge/history?id=' + encodeURIComponent(id) + '&reveal=0').then(function (r) {
+      if (!r.ok) return {revisions: []};
+      return r.json().catch(function () { return {revisions: []}; });
+    }).then(function (j) {
+      if (kbWSState.selectedID !== id) return;
+      kbWSState.historyLoading = false;
+      kbWSState.historyRows = (j && Array.isArray(j.revisions)) ? j.revisions : [];
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (kbWSState.selectedID !== id) return;
+      kbWSState.historyLoading = false;
+      renderKBWorkspaceUI();
+    });
+  }
+  function runKBWorkspaceRevise(payload) {
+    if (!kbWSState.editing || !payload || !payload.id) return;
+    var title = String(payload.title || '').trim();
+    if (!title) {
+      kbWSState.editing.error = T('Title cannot be empty.', '标题不能为空。');
+      kbWSState.editing.conflict = false;
+      renderKBWorkspaceUI();
+      return;
+    }
+    kbWSState.editing.submitting = true;
+    kbWSState.editing.error = '';
+    kbWSState.editing.conflict = false;
+    renderKBWorkspaceUI();
+    api('/api/hq/knowledge/revise', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    }).then(function (r) {
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, status: r.status, body: j}; });
+    }).then(function (res) {
+      if (!res || !kbWSState.editing) return;
+      kbWSState.editing.submitting = false;
+      if (!res.ok) {
+        kbWSState.editing.conflict = res.status === 409;
+        kbWSState.editing.error = res.status === 409
+          ? T('This entry changed elsewhere while you were editing. Reload the latest version to compare before saving.', '编辑期间该条目已被更新，请先加载最新版本核对后再保存。')
+          : ((res.body && res.body.error) || T('Could not save revision.', '保存修订失败，请重试。'));
+        renderKBWorkspaceUI();
+        return;
+      }
+      var wasSensitive = !!(kbWSState.entry && (kbWSState.entry.sensitive || kbWSState.entry.encrypted));
+      var pendingCarriers = res.body && Array.isArray(res.body.pending_carriers) ? res.body.pending_carriers : [];
+      kbWSState.editing = null;
+      kbWSState.actionNotice = pendingCarriers.length
+        ? T('Revision saved. This standing rule was updated — click Write instructions or Sync local agents to refresh rule files.', '修订已保存。该生效规则内容已变更，请点击「写入规则文件」或「同步本机 Agent」刷新本地规则。')
+        : T('Revision saved.', '修订已保存。');
+      fetchKBWorkspaceList(true);
+      fetchKBWorkspaceEntry(payload.id, wasSensitive);
+      if (kbWSState.historyOpen) fetchKBWorkspaceHistory(payload.id);
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (!kbWSState.editing) return;
+      kbWSState.editing.submitting = false;
+      kbWSState.editing.error = T('Network error. Your draft was preserved.', '网络异常，草稿已保留，请重试。');
+      renderKBWorkspaceUI();
+    });
+  }
   function openKnowledgeWorkspace(initialEntryID) {
     if (!SHARE.all || !window.GtmuxHQHub || typeof window.GtmuxHQHub.createKnowledgeWorkspace !== 'function') return;
     kbWSFromWB = !!WB.on;
@@ -5520,10 +5588,42 @@
           clearTimeout(kbWSQueryTimer);
           kbWSQueryTimer = setTimeout(function () { fetchKBWorkspaceList(true); }, 180);
         },
-        onSelect: function (id) { fetchKBWorkspaceEntry(id, false); },
+        onSelect: function (id) { kbWSState.editing = null; kbWSState.historyOpen = false; kbWSState.historyRows = []; fetchKBWorkspaceEntry(id, false); },
         onReveal: function (id) { fetchKBWorkspaceEntry(id, true); },
         onToggleLang: function (next) { kbWSState.langOverride = next || ''; renderKBWorkspaceUI(); },
         onToggleInspector: function () { kbWSState.inspectorOpen = !kbWSState.inspectorOpen; renderKBWorkspaceUI(); },
+        onToggleHistory: function (id) {
+          kbWSState.historyOpen = !kbWSState.historyOpen;
+          renderKBWorkspaceUI();
+          if (kbWSState.historyOpen) fetchKBWorkspaceHistory(id);
+        },
+        onStartEdit: function (entry) {
+          kbWSState.pendingAction = null;
+          kbWSState.editing = {
+            id: entry.id,
+            baseRevision: entry.revision || '',
+            title: entry.title || '',
+            body: entry.body || '',
+            why: '',
+            preview: false,
+            submitting: false,
+            error: '',
+            conflict: false,
+          };
+          renderKBWorkspaceUI();
+        },
+        onEditChange: function (patch) {
+          if (!kbWSState.editing) return;
+          Object.assign(kbWSState.editing, patch);
+          if (patch && Object.prototype.hasOwnProperty.call(patch, 'preview')) renderKBWorkspaceUI();
+        },
+        onCancelEdit: function () { kbWSState.editing = null; renderKBWorkspaceUI(); },
+        onRevise: runKBWorkspaceRevise,
+        onReloadAfterConflict: function (id) {
+          var wasSensitive = !!(kbWSState.entry && (kbWSState.entry.sensitive || kbWSState.entry.encrypted));
+          kbWSState.editing = null;
+          fetchKBWorkspaceEntry(id, wasSensitive);
+        },
         onCopy: function (txt) {
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(txt || '')).catch(function () {});
           kbWSState.copied = true; renderKBWorkspaceUI();

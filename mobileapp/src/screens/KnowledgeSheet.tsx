@@ -39,7 +39,7 @@ import {
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {HoverPressable} from '../ui/HoverPressable';
 import {LoadingMark} from '../ui/LoadingMark';
-import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex} from '../api/client';
+import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex, KnowledgeReviseRequest, KnowledgeReviseResult, KnowledgeRevisionRow} from '../api/client';
 import {KnowledgeEntryReader} from './KnowledgeEntryReader';
 import {useKnowledgeEntryRead} from './useKnowledgeEntryRead';
 import {BRAND, ERRORED_COLOR, MONO_FONT, Palette, StatusColor} from '../ui/theme';
@@ -155,6 +155,10 @@ export interface KnowledgeSheetProps {
   onAskHQ?: (prompt: string) => void;
   /** Queue a concise lesson note via POST /api/hq/knowledge/capture. */
   onCapture?: (topic: string, lesson: string) => Promise<{ok: true} | {ok: false; error: string}>;
+  /** Optimistic CAS in-place edit via POST /api/hq/knowledge/revise. */
+  onRevise?: (req: KnowledgeReviseRequest) => Promise<KnowledgeReviseResult>;
+  /** Read-only revision lineage via GET /api/hq/knowledge/history. */
+  loadHistory?: (id: string, signal?: AbortSignal) => Promise<KnowledgeRevisionRow[]>;
   /** The actual API client identity; changing servers retires the reader and pending form. */
   readScope?: object;
   /** Open straight onto this entry (hq-acts-readable: an act's row leads here). `at` changes per request. */
@@ -169,7 +173,7 @@ export function knowledgeSplitFits(layout: SizeClass, sheetWidth: number): boole
   return layout === 'regular' && (sheetWidth === 0 || sheetWidth >= 680);
 }
 
-export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRefreshIndex, loadEntry, searchEntries, onAskHQ, onCapture, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
+export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRefreshIndex, loadEntry, searchEntries, onAskHQ, onCapture, onRevise, loadHistory, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
   // The regular shell (D11): when the presented sheet itself is wide enough (>=680pt),
   // keep the list on the left and the open entry on the right; a narrower sheet
   // falls back to single-column navigation so the reading pane is never cramped.
@@ -518,11 +522,31 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       onClose();
     }
   });
+  const handleReviseEntry = React.useCallback(async (req: KnowledgeReviseRequest): Promise<KnowledgeReviseResult> => {
+    if (!onRevise) return {ok: false, error: zh ? '当前不可编辑。' : 'Editing unavailable.'};
+    const r = await onRevise(req);
+    if (!currentScope.current.visible || currentScope.current.scope !== readScope) return r;
+    if (r.ok) {
+      const pendingCarriers = Array.isArray(r.pending_carriers) ? r.pending_carriers : [];
+      setDone(
+        pendingCarriers.length > 0
+          ? (zh ? '修订已保存，请刷新本机生效规则文件' : 'Revision saved. Refresh local agent rules when ready.')
+          : (zh ? '修订已保存' : 'Revision saved'),
+      );
+      const meta = entriesById.get(req.id);
+      const isSens = !!(meta?.sensitive || meta?.encrypted);
+      readEntry(req.id, true, isSens ? true : undefined);
+    }
+    return r;
+  }, [entriesById, onRevise, readEntry, readScope, zh]);
+
   const reader = <KnowledgeEntryReader entry={entry} loading={loading} error={entryError} pal={pal} zh={zh} scope={readScope}
     actionPending={!!activePending} ageOf={ageOf} onRetry={() => {if (pane.kind === 'entry') readEntry(pane.id, true);}}
     onReveal={id => readEntry(id, true, true)}
     onOpenEntry={id => {void openEntry(id);}}
     onAskHQ={onAskHQ}
+    onRevise={onRevise ? handleReviseEntry : undefined}
+    loadHistory={loadHistory}
     onConfirm={id => {void handleConfirmEntry(id);}}
     onPromote={e => {
       const sens = !!(e.sensitive || e.encrypted);

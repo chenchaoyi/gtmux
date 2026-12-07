@@ -253,6 +253,8 @@ type Deps struct {
 	HQKnowledgeAct     func(op, id, ref, why, revision string) error
 	HQKnowledgeActExt  func(req KnowledgeActRequest) (KnowledgeActResult, error)
 	HQKnowledgeCapture func(topic, lesson string) ([]byte, error)
+	HQKnowledgeRevise  func(req KnowledgeReviseRequest) (KnowledgeReviseResult, error)
+	HQKnowledgeHistory func(id string, reveal bool) ([]byte, error)
 
 	// AgentStatuses returns a lean snapshot of current agents for the SSE loop
 	// to diff (status transitions → `alert` events + push). Optional: if nil,
@@ -446,6 +448,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/hq/knowledge/entry", s.auth(http.HandlerFunc(s.handleHQKnowledgeEntry)))     // owner: one entry, with its body
 	mux.Handle("/api/hq/knowledge/health", s.auth(http.HandlerFunc(s.handleHQKnowledgeHealth)))   // owner: carrier sync, budgets, lint, vault
 	mux.Handle("/api/hq/knowledge/capture", s.auth(http.HandlerFunc(s.handleHQKnowledgeCapture))) // owner: queue captured note
+	mux.Handle("/api/hq/knowledge/revise", s.auth(http.HandlerFunc(s.handleHQKnowledgeRevise)))   // owner: CAS in-place edit
+	mux.Handle("/api/hq/knowledge/history", s.auth(http.HandlerFunc(s.handleHQKnowledgeHistory))) // owner: read-only revision history
 	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))         // owner: governance actions
 	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                      // owner: the whole memory, as one archive
 	mux.Handle("/api/pane", s.auth(http.HandlerFunc(s.handlePane)))
