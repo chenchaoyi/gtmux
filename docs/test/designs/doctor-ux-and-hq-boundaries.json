@@ -1,0 +1,60 @@
+{
+  "id": "doctor-ux-and-hq-boundaries",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, doctor UX and HQ boundary alignment review",
+    "date": "2026-12-07",
+    "decision": "Approve concise bilingual doctor copy, recovered-push silence, source-level board cell budgets routed to HQ self-check, and doctor HQ conversation capacity alignment with automatic self-rotation",
+    "notes": "Reduces false-positive user noise in `gtmux doctor` and `gtmux doctor --fix`: removes roundabout fix-summary phrasing and implementation jargon, clears Live Activity push warnings once delivery recovers (tracking consecutive failures in PushManager), moves per-entry board length enforcement into HQ playbooks (v77) and internal self-check while keeping doctor warnings for unreadable/corrupt or overall-oversize boards, and suppresses manual rotation warnings at normal 75% auto-rotate thresholds unless auto-rotation is disabled or stuck."
+  },
+  "cases": [
+    {
+      "id": "DUX-001",
+      "layer": "L1",
+      "description": "Doctor and doctor --fix render concise bilingual summaries and guidance without roundabout phrasing or implementation jargon",
+      "setup": "Run fixState.finish and evalLiveActivityHealth in both en and zh locales.",
+      "action": "Invoke fixState.finish with applied=0 and applied=1 plus remaining recommendations, and evaluate active push failures.",
+      "expected": "Summaries state remaining item counts concisely without 'steps may have been skipped' / '\u53ef\u80fd\u8df3\u8fc7\u4e86\u4fee\u590d\u6b65\u9aa4' or '(non-dead errors)' / '\uff08\u975e\u5931\u6548 token \u9519\u8bef\uff09', while preserving all remaining findings and exit codes.",
+      "planned_files": [
+        "internal/app/doctor_ux_boundaries_test.go"
+      ]
+    },
+    {
+      "id": "DUX-002",
+      "layer": "L1",
+      "description": "Recovered transient push failures do not trigger doctor warnings while ongoing consecutive failures still warn",
+      "setup": "PushManager with fake relay that fails then succeeds, plus evalLiveActivityHealth covering active consecutive failures, recovered consecutive=0 with historical failures, and legacy server payload fallback.",
+      "action": "Fail Live Activity and alert sends, then succeed subsequent sends and inspect DeliveryStats, /api/push/tokens, and evalLiveActivityHealth.",
+      "expected": "PushManager resets activityConsecFails and pushConsecFails to 0 on delivery success; doctor returns stOK when recovered (mentioning recovery calmly in note) and stRec only when consecutive failures are active or unrecovered.",
+      "planned_files": [
+        "internal/server/push_test.go",
+        "internal/app/doctor_ux_boundaries_test.go"
+      ]
+    },
+    {
+      "id": "DUX-003",
+      "layer": "L1",
+      "description": "Per-entry board length limits are documented in EN/ZH HQ playbooks, self-healed by HQ self-check, and no longer nag users in doctor unless the board is unreadable or exceeds overall limits",
+      "setup": "Isolated HQ home with notes/board.md containing single entries over BoardCellBudget (400 runes) within overall 32 KiB / 250 lines budget, plus an unreadable/corrupt board and an overall-oversize board.",
+      "action": "Evaluate rowHQBoard, run selfCheckSensor logic with oversize cells, and inspect EN/ZH startup.md and maintenance.md playbooks (v77).",
+      "expected": "rowHQBoard returns stOK for single oversize cells alone, warns for invalid/unreadable or overall-oversize boards; selfCheckSensor fires with an actionable cell-trim hint for HQ; EN/ZH playbooks specify the 400-character per-entry budget and conclusion-only rule.",
+      "planned_files": [
+        "internal/app/doctor_ux_boundaries_test.go",
+        "internal/hq/selfcheck_test.go"
+      ]
+    },
+    {
+      "id": "DUX-004",
+      "layer": "L1",
+      "description": "Doctor HQ conversation capacity check stays OK at normal 75% auto-rotate thresholds when auto-rotation is active, and warns only when auto-rotation is disabled, unsupported, or stuck",
+      "setup": "Evaluate sessionHealthRowWithState and hqSessionHealthCheckFor across healthy (<75%), normal auto-rotate trigger (79% with AutoRotate enabled), critical context (>=90%), stalled post-knock rotation, pending rotation warning/timeout, and disabled/unsupported auto-rotation.",
+      "action": "Compute SessionHealthRow and render doctor check in both en and zh.",
+      "expected": "Normal trigger (e.g. ctx 79% >= 75%) with active auto-rotation returns stOK with auto-rotation note; disabled/unsupported auto-rotation or stuck states (ctx >= 90%, prolonged unrotated knock, stalled pending rotation, extreme overrun) return stRec with clear manual intervention guidance.",
+      "planned_files": [
+        "internal/app/doctor_ux_boundaries_test.go",
+        "internal/hq/selfrotate_test.go"
+      ]
+    }
+  ],
+  "seal": "0ca0e42ab380527b69fdba245e4aef917f58738fa05a9fd146d4a3189f98599e"
+}
