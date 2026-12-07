@@ -492,6 +492,9 @@
     ['copy-screen', {html: uiIcon('copy'), title: T('Copy visible screen', '复制屏幕内容'), label: T('Copy visible screen', '复制屏幕内容')}],
     ['gear', {html: uiIcon('settings'), title: T('Settings', '设置'), label: T('Settings', '设置')}],
     ['wb-gear', {html: uiIcon('settings'), title: T('Settings', '设置'), label: T('Settings', '设置')}],
+    ['wb-panes', {text: T('All panes', '所有窗格'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
+    ['wb-knowledge', {text: T('Knowledge', '知识库'), title: T('Knowledge Base', '知识库'), label: T('Knowledge Base', '知识库')}],
+    ['kb-btn', {text: T('Knowledge', '知识库'), title: T('Knowledge Base', '知识库'), label: T('Knowledge Base', '知识库')}],
     ['wb-conn', {title: T('Connection', '连接')}],
     ['font-lbl', {text: T('Font', '字体')}],
     ['font-auto', {text: T('Match terminal', '跟随终端')}],
@@ -578,10 +581,11 @@
     if (which !== 'workbench') {
       document.querySelectorAll('.tile-actions-dialog').forEach(function (dialog) { dialog.retire(); });
     }
-    if (activeSessionTool) activeSessionTool.sheet.el.retire(); $('session-toolbar').hidden = which !== 'chat' && which !== 'pane'; $('session-trace').hidden = !(curAgent && (curAgent.agent || readableConversation(curAgent))); $('session-diff').hidden = !hasPane(curAgent); if (which !== 'chat') $('chat-interaction').hidden = true; retireDocumentReaders(); cancelReads(); viewEpoch++; ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench'].forEach(function (id) { $(id).hidden = id !== which; }); if ($('chat-input')) $('chat-input').hidden = true; if (which !== 'workbench') WB.on = false; updatePageTitle(which); syncFocusSessionHeader(which === 'chat' || which === 'pane'); }
+    if (activeSessionTool) activeSessionTool.sheet.el.retire(); $('session-toolbar').hidden = which !== 'chat' && which !== 'pane'; $('session-trace').hidden = !(curAgent && (curAgent.agent || readableConversation(curAgent))); $('session-diff').hidden = !hasPane(curAgent); if (which !== 'chat') $('chat-interaction').hidden = true; retireDocumentReaders(); cancelReads(); viewEpoch++; ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench', 'kb-workspace'].forEach(function (id) { var n = $(id); if (n) n.hidden = id !== which; }); if ($('chat-input')) $('chat-input').hidden = true; if (which !== 'workbench') WB.on = false; updatePageTitle(which); syncFocusSessionHeader(which === 'chat' || which === 'pane'); }
   function updatePageTitle(view) {
-    view = view || ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench'].find(function (id) { return !$(id).hidden; });
+    view = view || ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench', 'kb-workspace'].find(function (id) { var n = $(id); return n && !n.hidden; });
     var title = T('Agent workspace', 'Agent 工作台');
+    if (view === 'kb-workspace') title = T('Knowledge Base', '知识库');
     if (activeSessionTool && !activeSessionTool.closed) title = primary(activeSessionTool.agent) + ' · ' + (activeSessionTool.kind === 'trace' ? T('Trace', '轨迹') : 'Diff');
     else if (view === 'gate') title = T('Connect', '连接');
     else if (view === 'panes') title = T('All panes', '所有窗格');
@@ -663,7 +667,7 @@
     show('gate');
     $('bar').hidden = false; $('title').textContent = 'gtmux'; $('sub').textContent = '';
     $('conn').hidden = true;
-    $('mode').hidden = true; $('back').hidden = true; $('gear').hidden = false; $('panes-btn').hidden = true;
+    $('mode').hidden = true; $('back').hidden = true; $('gear').hidden = false; $('panes-btn').hidden = true; if ($('kb-btn')) $('kb-btn').hidden = true; if ($('wb-knowledge')) $('wb-knowledge').hidden = true;
     $('settings').hidden = true; hidePresetMenu(); closeCmdk(); $('cmdk-list').textContent = ''; hideFocusChrome();
     ['identity', 'wb-identity', 'guest-scope'].forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
     SHARE = {known: false, input: false, all: false, panes: {}};
@@ -1106,6 +1110,13 @@
         else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); moveSel(-1); }
         else if (e.key === 'Enter') { var rows = radarRows(); if (rows[selIdx]) { e.preventDefault(); rows[selIdx].click(); } }
         else if (e.key === 'p') { e.preventDefault(); openPanes(); }
+      } else if ($('kb-workspace') && !$('kb-workspace').hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); closeKnowledgeWorkspace(); }
+        else if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f')) {
+          e.preventDefault();
+          var kbInp = $('kb-workspace').querySelector('[data-testid="kb-ws-search"]');
+          if (kbInp && kbInp.focus) kbInp.focus();
+        }
       } else if (!$('panes').hidden) {
         if (e.key === 'Escape') { e.preventDefault(); startRadar(); }
         else if (e.key === '/') { e.preventDefault(); $('panes-search').focus(); }
@@ -1147,6 +1158,7 @@
     show('radar'); $('bar').hidden = false; $('back').hidden = true; $('mode').hidden = true; hideFocusChrome(); $('title').textContent = 'gtmux'; $('sub').textContent = '';
     $('gear').hidden = false;
     $('panes-btn').hidden = false; // the Browse-all-panes entry lives on the radar only
+    if ($('kb-btn')) $('kb-btn').hidden = !SHARE.all;
     curPane = null; curAgent = null; lastSig = '';
     clearInterval(paneTimer); paneTimer = null; clearInterval(chatTimer); chatTimer = null;
     clearInterval(panesTimer); panesTimer = null;
@@ -1934,6 +1946,8 @@
       el.classList.toggle('id-owner', !!SHARE.all);
       el.textContent = SHARE.all ? (ACTIVE_REMOTE_ID ? T('remote workspace', '远端工作台') : ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? T('local workspace', '本机工作台') : T('full access · ', '全权 · ') + (location.hostname || 'local'))) : T('shared view · guest', '协作视图 · 访客');
     });
+    if ($('wb-knowledge')) $('wb-knowledge').hidden = !SHARE.all;
+    if ($('kb-btn')) $('kb-btn').hidden = !SHARE.all || $('radar').hidden;
   }
 
   // "Your access" strip (pair-share-model S4): a GUEST sees what this link grants —
@@ -3038,6 +3052,7 @@
     $('mode').hidden = false;
     syncModeButtons();
     $('panes-btn').hidden = true;
+    if ($('kb-btn')) $('kb-btn').hidden = true;
     $('title').textContent = primary(a) || a.agent;
     $('sub').textContent = nativeSourceLabel(a);
     chatHistory = null;
@@ -3245,7 +3260,7 @@
     if (!hasPane(a)) return;
     // Previous/next changes the pane, not the top-level view it was opened from.
     if ($('pane').hidden && $('chat').hidden) focusFromWB = !$('workbench').hidden;
-    curPane = a.pane_id; curAgent = a; paneMode = a.agent ? (initialMode || preferredPaneMode) : 'term'; $('bar').hidden = false; $('back').hidden = false; $('mode').hidden = !a.agent; $('gear').hidden = false; $('panes-btn').hidden = true;
+    curPane = a.pane_id; curAgent = a; paneMode = a.agent ? (initialMode || preferredPaneMode) : 'term'; $('bar').hidden = false; $('back').hidden = false; $('mode').hidden = !a.agent; $('gear').hidden = false; $('panes-btn').hidden = true; if ($('kb-btn')) $('kb-btn').hidden = true;
     $('title').textContent = primary(a); $('sub').textContent = (a.agent ? a.agent + ' · ' : '') + secondary(a);
     clearInterval(radarTimer); radarTimer = null;
     applyMode();
@@ -4834,6 +4849,7 @@
         onTopicChange: function (tp) { kbState.topic = tp; loadKnowledge(); },
         onSortChange: function (sort) { kbState.sort = sort; if (kbState.data) renderKnowledgeList(kbState.data); else loadKnowledge(); },
         onRefresh: loadKnowledge,
+        onOpenWorkspace: function () { sheet.el.close(); openKnowledgeWorkspace(); },
         onSelect: loadKnowledgeEntry,
       }));
     }
@@ -5023,6 +5039,227 @@
     button.onclick = function (e) { e.stopPropagation(); showSpeakerProfile(kind, source); };
     return button;
   }
+  // ---- standalone main-workspace Knowledge Base view (kb-kms-phase1) ----
+  var kbWS = null, kbWSFromWB = false, kbWSQueryTimer = null, kbWSListSeq = 0, kbWSEntrySeq = 0;
+  var kbWSState = {
+    view: 'all', topic: '', kind: '', sort: 'recent', query: '',
+    selectedID: '', data: null, health: null, entry: null,
+    loadingList: false, loadingEntry: false, listError: false, entryError: false,
+    inspectorOpen: false, healthOpen: false, langOverride: '', copied: false,
+    pendingAction: null, actionNotice: '',
+  };
+  function closeKnowledgeWorkspace() {
+    clearTimeout(kbWSQueryTimer);
+    if (kbWSFromWB && isWide()) { kbWSFromWB = false; startWorkbench(); }
+    else startRadar();
+  }
+  function resolveWikilinkTarget(ref, links, entries) {
+    ref = String(ref || '').trim();
+    if (!ref) return '';
+    if (Array.isArray(links)) {
+      for (var i = 0; i < links.length; i++) {
+        if (links[i] && (links[i].ref === ref || links[i].id === ref)) return links[i].id;
+      }
+    }
+    if (Array.isArray(entries)) {
+      var exact = entries.find(function (e) { return e && e.id === ref; });
+      if (exact) return exact.id;
+      if (ref.indexOf('/') === -1) {
+        var matches = entries.filter(function (e) {
+          if (!e || !e.id) return false;
+          var slug = e.id.indexOf('/') >= 0 ? e.id.slice(e.id.indexOf('/') + 1) : e.id;
+          return slug === ref;
+        });
+        if (matches.length === 1) return matches[0].id;
+      }
+    }
+    return '';
+  }
+  function renderKBWorkspaceUI() {
+    if (!kbWS) return;
+    kbWSState.zh = ZH;
+    kbWS.update(kbWSState);
+  }
+  function fetchKBWorkspaceHealth() {
+    api('/api/hq/knowledge/health').then(function (r) {
+      if (!r.ok) return null;
+      return r.json();
+    }).then(function (h) {
+      if (!h) return;
+      kbWSState.health = h;
+      renderKBWorkspaceUI();
+    }).catch(function () {});
+  }
+  function fetchKBWorkspaceList(preserveEntry) {
+    var seq = ++kbWSListSeq;
+    if (!kbWSState.data) { kbWSState.loadingList = true; renderKBWorkspaceUI(); }
+    kbWSState.listError = false;
+    var params = [];
+    if (kbWSState.query.trim()) params.push('q=' + encodeURIComponent(kbWSState.query.trim()));
+    var url = '/api/hq/knowledge' + (params.length ? '?' + params.join('&') : '');
+    api(url).then(function (r) {
+      if (seq !== kbWSListSeq) return null;
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      if (!r.ok) throw new Error('status-' + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (!data || seq !== kbWSListSeq) return;
+      kbWSState.data = data;
+      kbWSState.loadingList = false;
+      if (!preserveEntry && !kbWSState.selectedID && Array.isArray(data.entries) && data.entries.length) {
+        fetchKBWorkspaceEntry(data.entries[0].id, false);
+      }
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (seq !== kbWSListSeq) return;
+      kbWSState.loadingList = false;
+      kbWSState.listError = true;
+      renderKBWorkspaceUI();
+    });
+  }
+  function fetchKBWorkspaceEntry(id, reveal) {
+    if (!id) return;
+    var seq = ++kbWSEntrySeq;
+    kbWSState.selectedID = id;
+    kbWSState.loadingEntry = true;
+    kbWSState.entryError = false;
+    kbWSState.langOverride = '';
+    kbWSState.pendingAction = null;
+    kbWSState.actionNotice = '';
+    renderKBWorkspaceUI();
+    var url = '/api/hq/knowledge/entry?id=' + encodeURIComponent(id) + '&reveal=' + (reveal ? '1' : '0');
+    api(url).then(function (r) {
+      if (seq !== kbWSEntrySeq) return null;
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      if (!r.ok) throw new Error('status-' + r.status);
+      return r.json();
+    }).then(function (entry) {
+      if (!entry || seq !== kbWSEntrySeq) return;
+      kbWSState.entry = entry;
+      kbWSState.loadingEntry = false;
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (seq !== kbWSEntrySeq) return;
+      kbWSState.loadingEntry = false;
+      kbWSState.entryError = true;
+      renderKBWorkspaceUI();
+    });
+  }
+  function runKBWorkspaceAction(act) {
+    if (!act || !act.op || !act.id) return;
+    if ((act.op === 'withdraw' || act.op === 'retire') && !String(act.why || '').trim()) {
+      if (kbWSState.pendingAction) {
+        kbWSState.pendingAction.error = T('Please enter a short reason.', '请填写简短原因。');
+        renderKBWorkspaceUI();
+      }
+      return;
+    }
+    if (act.op === 'land' && !String(act.ref || '').trim()) {
+      if (kbWSState.pendingAction) {
+        kbWSState.pendingAction.error = T('Please enter where this was recorded.', '请填写应用位置或链接。');
+        renderKBWorkspaceUI();
+      }
+      return;
+    }
+    if (kbWSState.pendingAction) { kbWSState.pendingAction.submitting = true; kbWSState.pendingAction.error = ''; renderKBWorkspaceUI(); }
+    api('/api/hq/knowledge/act', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(act),
+    }).then(function (r) {
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, body: j}; });
+    }).then(function (res) {
+      if (!res) return;
+      if (!res.ok) {
+        var msg = (res.body && res.body.error) || T('Action could not be completed.', '操作未能完成。');
+        if (kbWSState.pendingAction) { kbWSState.pendingAction.submitting = false; kbWSState.pendingAction.error = msg; }
+        else kbWSState.actionNotice = msg;
+        renderKBWorkspaceUI();
+        return;
+      }
+      kbWSState.pendingAction = null;
+      if (act.op === 'retire') {
+        kbWSState.entry = null;
+        kbWSState.selectedID = '';
+        kbWSState.actionNotice = T('Archived entry.', '已归档该条目。');
+        fetchKBWorkspaceList(false);
+      } else {
+        kbWSState.actionNotice = act.op === 'carry' ? T('Written to rule files.', '已写入规则文件。') : T('Saved.', '已保存。');
+        fetchKBWorkspaceList(true);
+        fetchKBWorkspaceEntry(act.id, false);
+      }
+      fetchKBWorkspaceHealth();
+    }).catch(function () {
+      if (kbWSState.pendingAction) {
+        kbWSState.pendingAction.submitting = false;
+        kbWSState.pendingAction.error = T('Network error. Please retry.', '网络异常，请重试。');
+      }
+      renderKBWorkspaceUI();
+    });
+  }
+  function openKnowledgeWorkspace(initialEntryID) {
+    if (!SHARE.all || !window.GtmuxHQHub || typeof window.GtmuxHQHub.createKnowledgeWorkspace !== 'function') return;
+    kbWSFromWB = !!WB.on;
+    show('kb-workspace');
+    $('bar').hidden = true;
+    clearInterval(radarTimer); radarTimer = null;
+    clearInterval(paneTimer); paneTimer = null;
+    clearInterval(chatTimer); chatTimer = null;
+    var host = $('kb-workspace');
+    if (!kbWS) {
+      kbWS = window.GtmuxHQHub.createKnowledgeWorkspace(document, {
+        onClose: closeKnowledgeWorkspace,
+        onRefresh: function () { fetchKBWorkspaceList(true); fetchKBWorkspaceHealth(); if (kbWSState.selectedID) fetchKBWorkspaceEntry(kbWSState.selectedID, false); },
+        onToggleHealth: function () { kbWSState.healthOpen = !kbWSState.healthOpen; renderKBWorkspaceUI(); if (kbWSState.healthOpen) fetchKBWorkspaceHealth(); },
+        onViewChange: function (v) { kbWSState.view = v; kbWSState.topic = ''; renderKBWorkspaceUI(); },
+        onTopicChange: function (tp) { kbWSState.topic = tp; if (tp) kbWSState.view = 'all'; renderKBWorkspaceUI(); },
+        onSortChange: function (s) { kbWSState.sort = s; renderKBWorkspaceUI(); },
+        onQueryInput: function (q) {
+          kbWSState.query = q;
+          clearTimeout(kbWSQueryTimer);
+          kbWSQueryTimer = setTimeout(function () { fetchKBWorkspaceList(true); }, 180);
+        },
+        onSelect: function (id) { fetchKBWorkspaceEntry(id, false); },
+        onReveal: function (id) { fetchKBWorkspaceEntry(id, true); },
+        onToggleLang: function (next) { kbWSState.langOverride = next || ''; renderKBWorkspaceUI(); },
+        onToggleInspector: function () { kbWSState.inspectorOpen = !kbWSState.inspectorOpen; renderKBWorkspaceUI(); },
+        onCopy: function (txt) {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(txt || '')).catch(function () {});
+          kbWSState.copied = true; renderKBWorkspaceUI();
+          setTimeout(function () { kbWSState.copied = false; renderKBWorkspaceUI(); }, 1500);
+        },
+        onAskHQRevise: function (entry) {
+          closeKnowledgeWorkspace();
+          prefillHQComposer(ZH ? '请帮我修订知识条目 ' + entry.id + '：' : 'Please revise knowledge entry ' + entry.id + ': ');
+        },
+        onAskHQWriteUp: function (cands) {
+          closeKnowledgeWorkspace();
+          prefillHQComposer(ZH ? '请整理待提炼线索（共 ' + cands.length + ' 条）并写入知识库。' : 'Please review and write up the ' + cands.length + ' pending captured notes into the knowledge base.');
+        },
+        onStartAction: function (op, entry) {
+          kbWSState.pendingAction = {op: op, id: entry.id, value: '', error: '', submitting: false};
+          renderKBWorkspaceUI();
+        },
+        onCancelAction: function () { kbWSState.pendingAction = null; renderKBWorkspaceUI(); },
+        onRunAction: runKBWorkspaceAction,
+        renderMarkdown: function (src, ctx) {
+          return mdRender(src, {
+            onWikilink: function (ref) {
+              var target = resolveWikilinkTarget(ref, ctx && ctx.links, kbWSState.data && kbWSState.data.entries);
+              if (target) fetchKBWorkspaceEntry(target, false);
+            },
+          });
+        },
+      });
+      host.innerHTML = '';
+      host.appendChild(kbWS.el);
+    }
+    if (initialEntryID) fetchKBWorkspaceEntry(initialEntryID, false);
+    fetchKBWorkspaceList(!!initialEntryID);
+    fetchKBWorkspaceHealth();
+  }
+
   function showSpeakerProfile(kind, source) {
     var hq = kind === 'hq' || source.kind === 'hq' || isHQPane(source), pane = source.pane || source.pane_id;
     var live = pane ? byId(lastAgents, pane) : source.session_id && lastAgents.find(function (a) { return a.session_id === source.session_id && (a.home_id || '') === (source.home_id || ''); });
@@ -5809,6 +6046,7 @@
         if (m && (!best || m.index < best.idx)) best = {idx: m.index, len: m[0].length, kind: kind, m: m};
       };
       probe(/`([^`]+)`/, 'code');
+      if (!inLink && context && typeof context.onWikilink === 'function') probe(/\[\[([^\]\n]{1,120})\]\]/, 'wikilink');
       probe(/!?\[([^\]]+)\]\((<[^>]+>|[^)\s]+)\)/, 'link');
       if (!inLink) {
         var angle = mdFindAngleAutolink(rest);
@@ -5823,6 +6061,10 @@
       if (best.idx > 0) frag.appendChild(document.createTextNode(rest.slice(0, best.idx)));
       var m = best.m, el;
       if (best.kind === 'code') { el = document.createElement('code'); el.className = 'md-ic'; el.textContent = m[1]; }
+      else if (best.kind === 'wikilink') {
+        el = document.createElement('button'); el.type = 'button'; el.className = 'kb-wikilink'; el.textContent = m[1];
+        (function (ref, cb) { el.onclick = function () { cb(ref); }; })(m[1], context.onWikilink);
+      }
       else if (best.kind === 'autolink') { el = document.createElement('a'); el.href = best.href; el.target = '_blank'; el.rel = 'noopener noreferrer'; el.appendChild(document.createTextNode(best.href)); }
       else if (best.kind === 'link') {
         var reference = m[2].replace(/^<|>$/g, '');
@@ -6890,10 +7132,24 @@
     cmdkRows = (WB.agents || []).filter(function (a) { return hasPane(a) || readableConversation(a); }).filter(function (a) {
       return !q || (primary(a) + ' ' + (a.agent || '') + ' ' + (a.session || '') + ' ' + (a.pane_id || '')).toLowerCase().indexOf(q) !== -1;
     }).slice(0, 50);
+    var kbSearchHay = (T('knowledge kb rules vault', 'knowledge kb 知识库 规则 保险库')).toLowerCase();
+    if (SHARE.all && (!q || kbSearchHay.indexOf(q) !== -1)) {
+      cmdkRows.unshift({__kbWorkspace: true});
+    }
     if (cmdkSel >= cmdkRows.length) cmdkSel = Math.max(0, cmdkRows.length - 1);
     cmdkRows.forEach(function (a, i) {
       var row = document.createElement('div'); row.className = 'ck-row' + (i === cmdkSel ? ' on' : '');
       row.id = 'cmdk-result-' + i; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(i === cmdkSel));
+      if (a.__kbWorkspace) {
+        var tx0 = document.createElement('div'); tx0.className = 'ck-tx';
+        var nm0 = document.createElement('div'); nm0.className = 'ck-nm'; nm0.textContent = T('Open Knowledge Base', '打开知识库'); tx0.appendChild(nm0);
+        var sb0 = document.createElement('div'); sb0.className = 'ck-sb'; sb0.textContent = T('Standalone Knowledge Management workspace', '独立知识库与规则管理工作区'); tx0.appendChild(sb0);
+        row.appendChild(tx0);
+        row.onmousemove = function () { if (cmdkSel !== i) { cmdkSel = i; markCmdk(); } };
+        row.onclick = function () { closeCmdk(); openKnowledgeWorkspace(); };
+        list.appendChild(row);
+        return;
+      }
       row.appendChild(avatarEl(a, 22, true));
       var tx = document.createElement('div'); tx.className = 'ck-tx';
       var nm = document.createElement('div'); nm.className = 'ck-nm'; nm.textContent = primary(a); tx.appendChild(nm);
@@ -6909,7 +7165,7 @@
     if (!cmdkRows.length) { var e = document.createElement('div'); e.className = 'ck-empty'; e.textContent = q ? T('no pane matches that', '没有匹配的窗格') : emptyAgentsText(); list.appendChild(e); }
   }
   function markCmdk() { Array.prototype.forEach.call($('cmdk-list').children, function (c, i) { c.classList.toggle('on', i === cmdkSel); c.setAttribute('aria-selected', String(i === cmdkSel)); }); $('cmdk-input').setAttribute('aria-activedescendant', cmdkRows.length ? 'cmdk-result-' + cmdkSel : ''); }
-  function pickCmdk(a) { closeCmdk(); var t = addTile(a); flashTile(t); maximizeTile(t); }
+  function pickCmdk(a) { closeCmdk(); if (a && a.__kbWorkspace) { openKnowledgeWorkspace(); return; } var t = addTile(a); flashTile(t); maximizeTile(t); }
 
   // ---- boot -------------------------------------------------------------
   // setupSettings wires the appearance panel (font + size), persisted locally.
@@ -7134,6 +7390,8 @@
     $('back').onclick = function () { if (focusFromWB && isWide()) startWorkbench(); else startRadar(); };
     $('panes-btn').onclick = function () { openPanes(); };
     if ($('wb-panes')) $('wb-panes').onclick = function () { openPanes(); };
+    if ($('wb-knowledge')) $('wb-knowledge').onclick = function () { openKnowledgeWorkspace(); };
+    if ($('kb-btn')) $('kb-btn').onclick = function () { openKnowledgeWorkspace(); };
     $('panes-back').onclick = function () { if (panesFromWB && isWide()) { panesFromWB = false; startWorkbench(); } else startRadar(); };
     $('panes-search').oninput = function () { panesSig = ''; renderPanes(); };
     setupKeyboard();

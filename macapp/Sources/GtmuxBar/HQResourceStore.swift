@@ -8,6 +8,8 @@ final class HQResourceStore: ObservableObject {
     @Published private(set) var topics: [KBTopic] = []
     @Published private(set) var entryDetails: [String: KBEntry] = [:]
     @Published private(set) var loadingEntryIDs: Set<String> = []
+    /// Tracks sensitive entries the user has explicitly revealed in the current session.
+    @Published private(set) var revealedEntryIDs: Set<String> = []
     @Published private(set) var candidates: [KBCandidateGroup] = []
     @Published private(set) var resource: ResourceReport?
     @Published private(set) var paneNames: [String: String] = [:]
@@ -117,22 +119,29 @@ final class HQResourceStore: ObservableObject {
     }
 
     /// Fetches full entry body on demand via `gtmux knowledge show <id> --json` and caches it.
-    func loadEntryDetail(_ entry: KBEntry) {
-        if let body = entry.body, !body.isEmpty { return }
-        if let altBody = entry.alt?.body, !altBody.isEmpty { return }
-        if let cached = entryDetails[entry.id],
-            entry.revision == nil || entry.revision?.isEmpty == true || cached.revision == entry.revision
-        {
+    /// Sensitive entries stay masked until the user explicitly requests reveal (`reveal: true`).
+    func loadEntryDetail(_ entry: KBEntry, reveal: Bool = false) {
+        let isSensitive = entry.sensitive == true
+        if isSensitive && !reveal && !revealedEntryIDs.contains(entry.id) {
             return
+        }
+        if !reveal {
+            if let body = entry.body, !body.isEmpty { return }
+            if let altBody = entry.alt?.body, !altBody.isEmpty { return }
+            if let cached = entryDetails[entry.id],
+                entry.revision == nil || entry.revision?.isEmpty == true || cached.revision == entry.revision
+            {
+                return
+            }
         }
         guard !loadingEntryIDs.contains(entry.id) else { return }
         loadingEntryIDs.insert(entry.id)
         let id = entry.id
-        let needsReveal = entry.sensitive == true
+        let passReveal = isSensitive && (reveal || revealedEntryIDs.contains(id))
         let read = read
         DispatchQueue.global(qos: .userInitiated).async {
             var args = ["knowledge", "show", id, "--json"]
-            if needsReveal {
+            if passReveal {
                 args.append("--reveal")
             }
             let detail: KBEntry? = read(args).flatMap {
@@ -142,9 +151,17 @@ final class HQResourceStore: ObservableObject {
                 self.loadingEntryIDs.remove(id)
                 if let detail {
                     self.entryDetails[id] = detail
+                    if passReveal {
+                        self.revealedEntryIDs.insert(id)
+                    }
                 }
             }
         }
+    }
+
+    func hideSensitiveEntry(_ id: String) {
+        revealedEntryIDs.remove(id)
+        entryDetails.removeValue(forKey: id)
     }
 
     /// What the commander owes, oldest first — the debt, not the newest news.

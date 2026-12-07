@@ -52,6 +52,7 @@
       <!-- Browse ALL panes (tiered-pane-control): the opt-in secondary surface — reach
            a pane in a session with no agent. Shown on the radar only; the workbench
            has its own session tree. -->
+      <button id="kb-btn" hidden title="知识库" aria-label="知识库">知识库</button>
       <button id="panes-btn" hidden title="所有窗格" aria-label="所有窗格">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false">
           <rect x="3" y="4.5" width="18" height="15" rx="2.4" />
@@ -171,6 +172,7 @@
       </span>
       <button id="wb-snap" class="wb-toggle" title="对齐网格"><span class="wb-sw"></span>对齐网格</button>
       <button id="wb-panes" class="wb-toggle" type="button" title="所有窗格" aria-label="所有窗格">所有窗格</button>
+      <button id="wb-knowledge" class="wb-toggle" type="button" hidden title="知识库" aria-label="知识库">知识库</button>
       <span class="wb-spacer"></span>
       <span id="wb-conn" class="conn" title="连接"></span>
       <button id="wb-gear" title="设置" aria-controls="settings" aria-expanded="false">设置</button>
@@ -191,6 +193,9 @@
       <div id="board"></div>
     </div>
   </section>
+
+  <!-- standalone main-workspace Knowledge Base view (owner-only) -->
+  <section id="kb-workspace" hidden></section>
 
   <!-- agent radar -->
   <section id="radar" hidden></section>

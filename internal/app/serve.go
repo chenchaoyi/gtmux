@@ -461,10 +461,12 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		// The knowledge base, owner-only (hq-knowledge-on-phone). The act dep closes the
 		// verb list a second time: serve decides what a phone may do, the domain decides
 		// what each verb means.
-		HQKnowledge:          func() ([]byte, error) { return knowledge.KnowledgeIndexJSON(time.Now().Unix()) },
-		HQKnowledgeBodyMatch: knowledge.KnowledgeBodyMatchIDs,
-		HQMemory:             hq.WriteMemoryArchive,
-		HQKnowledgeEntry:     knowledge.KnowledgeEntryJSON,
+		HQKnowledge:                func() ([]byte, error) { return knowledge.KnowledgeIndexJSON(time.Now().Unix()) },
+		HQKnowledgeBodyMatch:       knowledge.KnowledgeBodyMatchIDs,
+		HQMemory:                   hq.WriteMemoryArchive,
+		HQKnowledgeEntry:           knowledge.KnowledgeEntryJSON,
+		HQKnowledgeEntryWithReveal: knowledge.KnowledgeEntryWithRevealJSON,
+		HQKnowledgeHealth:          func() ([]byte, error) { return knowledge.KnowledgeHealthJSON(time.Now().Unix()) },
 		HQKnowledgeAct: func(op, id, ref, why, revision string) error {
 			switch op {
 			case "land":

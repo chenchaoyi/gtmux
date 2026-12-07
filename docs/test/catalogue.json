@@ -21353,10 +21353,19 @@
           "name": "\"task\":\"t-9\"",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-GOLDEN"
+          "design": "KBL-GOLDEN,KBP1-001"
+        },
+        {
+          "id": "MAP-2c1fea8943af",
+          "line": 1,
+          "kind": "reviewed-selector",
+          "name": "\"snippet\"",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBL-GOLDEN,KBP1-001"
         }
       ],
-      "sha256": "0a5ae7f494695887244c0b667811c7fa66c7ff443660953d447831cd3ff31cd6"
+      "sha256": "868f9872380c4e45a64b6a5f978090e530e3745d1c6361d43071462af167389d"
     },
     "internal/knowledge/testdata/golden/api/index.json.golden": {
       "layer": "L2",
@@ -21369,7 +21378,7 @@
           "name": "\"task\":\"t-9\"",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-GOLDEN,KBS-003,KBU-001"
+          "design": "KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
         },
         {
           "id": "MAP-9b246423c4b0",
@@ -21378,7 +21387,7 @@
           "name": "\"desc\":\"where the eval sets live\"",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-GOLDEN,KBS-003,KBU-001"
+          "design": "KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
         },
         {
           "id": "MAP-b541bb3d213d",
@@ -21387,10 +21396,19 @@
           "name": "\"candidate_items\"",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBL-GOLDEN,KBS-003,KBU-001"
+          "design": "KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
+        },
+        {
+          "id": "MAP-269495a93180",
+          "line": 1,
+          "kind": "reviewed-selector",
+          "name": "\"snippet\"",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBL-GOLDEN,KBS-003,KBU-001,KBP1-001"
         }
       ],
-      "sha256": "b30656ef8120c320e69134c54310db4349756b962f08d3ed313462e1bc5d752e"
+      "sha256": "dfe014acf618cec3df6e4e554cea4b14472bf7bc9542f65492c092fc384d087c"
     },
     "internal/knowledge/testdata/golden/cli/list.json.golden": {
       "layer": "L2",
@@ -36707,7 +36725,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
-      "sha256": "5667025531369f11b2c1325b5324a795f440e8133d28961f41f185b4145c4a8d",
+      "sha256": "8232a8562782152296a26452c5e529e8246d296a33c46623beae2cfbb0331148",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -36742,7 +36760,7 @@
           "name": "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007"
         },
         {
           "id": "MAP-c8e16782f03b",
@@ -36751,16 +36769,16 @@
           "name": "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007"
         },
         {
           "id": "MAP-0b674bdf7094",
-          "line": 202,
+          "line": 218,
           "kind": "reviewed-selector",
           "name": "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBS-006,KBV-005,HMQ-005"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007"
         }
       ]
     },
@@ -75140,7 +75158,7 @@
           "name": "IPD-001 native sessions match by sameAgent and compact/regular transitions preserve open selection",
           "dynamic": false,
           "layer": "L2",
-          "design": "IPD-001,IPD-002,IPD-003"
+          "design": "IPD-001,IPD-002,IPD-003,KBP1-006"
         },
         {
           "id": "MAP-e24d51ff4430",
@@ -75149,19 +75167,19 @@
           "name": "IPD-002 KnowledgeSheet keeps topic back button, measured split, and row highlight; PaneBrowser adapts 1/2/3 columns",
           "dynamic": false,
           "layer": "L2",
-          "design": "IPD-001,IPD-002,IPD-003"
+          "design": "IPD-001,IPD-002,IPD-003,KBP1-006"
         },
         {
           "id": "MAP-ab5e5519cf25",
-          "line": 151,
+          "line": 152,
           "kind": "reviewed-selector",
           "name": "IPD-003 iPad modals bound width, expose accessible=false backdrops, support Escape, and register new shortcuts",
           "dynamic": false,
           "layer": "L2",
-          "design": "IPD-001,IPD-002,IPD-003"
+          "design": "IPD-001,IPD-002,IPD-003,KBP1-006"
         }
       ],
-      "sha256": "047eebad87d384ee3bcb5b73cd0468704dc99c4e9ca0484ffa829092a395e717"
+      "sha256": "2f81e996436b438434a90d4227fd982f7a217d93cacbec56dd94c61c47d20500"
     },
     "mobileapp/src/ui/LiveViewPerf.test.tsx": {
       "layer": "L2",
@@ -76000,7 +76018,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001"
+          "design": "WFP-001,KBP1-004"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -76009,7 +76027,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001"
+          "design": "WFP-001,KBP1-004"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -76018,10 +76036,19 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001"
+          "design": "WFP-001,KBP1-004"
+        },
+        {
+          "id": "MAP-b0b45ac0dc2b",
+          "line": 232,
+          "kind": "reviewed-selector",
+          "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFP-001,KBP1-004"
         }
       ],
-      "sha256": "ab0b86f91700881ffc3d16bb164ef87a03f34843a825625fbf14eeb31222a12c"
+      "sha256": "594308b7f9101cbba983650cd85d65be8a033c7b88fe76b1a09c8ba1d5287b6d"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -77928,6 +77955,115 @@
         }
       ],
       "sha256": "7e927f82720ca65540a3c2be4e6f383fed897ce0eada9856dd71f5741296bc0e"
+    },
+    "internal/knowledge/kms_phase1_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-2d8d717c9b60",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestKBP1001UniqueBareSlugBacklinksAndNonSensitiveSnippets",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-001"
+        }
+      ],
+      "sha256": "502be03bce3d88b36d97fa2ab994f955fe89d5f66ee7f56b1e93d36187fcc18b"
+    },
+    "internal/server/hq_knowledge_phase1_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-bfbaf0b53d5f",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestKBP1002KnowledgeEntryRevealParamAndScopeRanking",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-002,KBP1-003"
+        },
+        {
+          "id": "MAP-d01cbc08d9c0",
+          "line": 113,
+          "kind": "reviewed-selector",
+          "name": "TestKBP1003KnowledgeHealthIsOwnerOnlyAndReportsSummary",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-002,KBP1-003"
+        }
+      ],
+      "sha256": "bf90cfefd1f2ab1e60bacae51c71bde635c89d8acb18adcc8f25569deff6f713"
+    },
+    "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-ec48efff073e",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "testKBP1005MarkdownInlineParsesLinksItalicsAndWikilinks",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-005"
+        },
+        {
+          "id": "MAP-56f4be5df649",
+          "line": 18,
+          "kind": "reviewed-selector",
+          "name": "testKBP1005FilterViewsSortAndWikilinkResolution",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-005"
+        },
+        {
+          "id": "MAP-5968138cee9b",
+          "line": 33,
+          "kind": "reviewed-selector",
+          "name": "testKBP1005SensitiveEntryStaysMaskedUntilExplicitReveal",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-005"
+        },
+        {
+          "id": "MAP-ef9a39859475",
+          "line": 57,
+          "kind": "reviewed-selector",
+          "name": "testKBP1005ConversationGroupsConsecutiveSignalTurns",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-005"
+        }
+      ],
+      "sha256": "a73e5f27a8a146e26a4377f90cc095abbffb648a30fc66fb428123487f23b970"
+    },
+    "mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-9aa90ce489ab",
+          "line": 31,
+          "kind": "reviewed-selector",
+          "name": "KBP1-006 Mobile KnowledgeSheet supports Active Rules, Inbox, Vault reveal=0 to reveal=1, backlinks, tags, Entry info, and 680pt iPad split",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-006"
+        },
+        {
+          "id": "MAP-3796a734418c",
+          "line": 189,
+          "kind": "reviewed-selector",
+          "name": "KBP1-006 GtmuxClient forwards reveal=0 and reveal=1 query parameters on hqKnowledgeEntry",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP1-006"
+        }
+      ],
+      "sha256": "2e0dfcedf2c7f09d86e8f79f17499075b878886914fd80a43e7b34830a04dfb1"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

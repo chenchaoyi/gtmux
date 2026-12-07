@@ -126,10 +126,11 @@ type knowledgeAct struct {
 	Revision string `json:"revision"` // land: the revision the reader actually confirmed
 }
 
-// filterKnowledgeIndex applies optional ?topic=, ?kind=, and ?q= filters to a marshaled
-// KnowledgeIndexPayload JSON while preserving all top-level metadata fields.
-func filterKnowledgeIndex(raw []byte, topic, kind, q string, bodyMatches map[string]bool) ([]byte, error) {
-	if topic == "" && kind == "" && q == "" {
+// filterKnowledgeIndex applies optional ?topic=, ?kind=, ?scope=, and ?q= filters to a
+// marshaled KnowledgeIndexPayload JSON while preserving all top-level metadata fields.
+// When ?q= is set, metadata matches rank ahead of body-only matches.
+func filterKnowledgeIndex(raw []byte, topic, kind, scope, q string, bodyMatches map[string]bool) ([]byte, error) {
+	if topic == "" && kind == "" && scope == "" && q == "" {
 		return raw, nil
 	}
 	var payload map[string]any
@@ -141,7 +142,8 @@ func filterKnowledgeIndex(raw []byte, topic, kind, q string, bodyMatches map[str
 		return raw, nil
 	}
 	terms := strings.Fields(strings.ToLower(strings.TrimSpace(q)))
-	filtered := make([]any, 0, len(entries))
+	metaMatched := make([]any, 0, len(entries))
+	bodyOnly := make([]any, 0)
 	for _, item := range entries {
 		row, ok := item.(map[string]any)
 		if !ok {
@@ -157,41 +159,65 @@ func filterKnowledgeIndex(raw []byte, topic, kind, q string, bodyMatches map[str
 				continue
 			}
 		}
+		if scope != "" {
+			switch scope {
+			case "rules":
+				aud, _ := row["audience"].(string)
+				prom, _ := row["promoted_at"].(float64)
+				land, _ := row["landed_at"].(float64)
+				if aud == "" && prom == 0 && land == 0 {
+					continue
+				}
+			case "vault":
+				sens, _ := row["sensitive"].(bool)
+				enc, _ := row["encrypted"].(bool)
+				if !sens && !enc {
+					continue
+				}
+			case "tools":
+				hasTool, _ := row["has_tool"].(bool)
+				if !hasTool {
+					continue
+				}
+			}
+		}
 		if len(terms) > 0 {
 			id, _ := row["id"].(string)
-			matched := bodyMatches != nil && bodyMatches[id]
-			if !matched {
-				var sb strings.Builder
-				for _, field := range []string{"id", "title", "alt_title", "topic", "kind"} {
-					if s, _ := row[field].(string); s != "" {
+			var sb strings.Builder
+			for _, field := range []string{"id", "title", "alt_title", "topic", "kind", "snippet", "alt_snippet"} {
+				if s, _ := row[field].(string); s != "" {
+					sb.WriteString(strings.ToLower(s))
+					sb.WriteByte(' ')
+				}
+			}
+			if tags, ok := row["tags"].([]any); ok {
+				for _, tv := range tags {
+					if s, _ := tv.(string); s != "" {
 						sb.WriteString(strings.ToLower(s))
 						sb.WriteByte(' ')
 					}
 				}
-				if tags, ok := row["tags"].([]any); ok {
-					for _, tv := range tags {
-						if s, _ := tv.(string); s != "" {
-							sb.WriteString(strings.ToLower(s))
-							sb.WriteByte(' ')
-						}
-					}
-				}
-				hay := sb.String()
-				matched = true
-				for _, term := range terms {
-					if !strings.Contains(hay, term) {
-						matched = false
-						break
-					}
+			}
+			hay := sb.String()
+			inMeta := true
+			for _, term := range terms {
+				if !strings.Contains(hay, term) {
+					inMeta = false
+					break
 				}
 			}
-			if !matched {
+			if inMeta {
+				metaMatched = append(metaMatched, row)
 				continue
 			}
+			if bodyMatches != nil && bodyMatches[id] {
+				bodyOnly = append(bodyOnly, row)
+			}
+			continue
 		}
-		filtered = append(filtered, row)
+		metaMatched = append(metaMatched, row)
 	}
-	payload["entries"] = filtered
+	payload["entries"] = append(metaMatched, bodyOnly...)
 	return json.Marshal(payload)
 }
 
@@ -257,7 +283,7 @@ func (s *Server) handleHQKnowledge(w http.ResponseWriter, r *http.Request) {
 			bodyMatches = m
 		}
 	}
-	filtered, err := filterKnowledgeIndex(b, q.Get("topic"), q.Get("kind"), queryText, bodyMatches)
+	filtered, err := filterKnowledgeIndex(b, q.Get("topic"), q.Get("kind"), q.Get("scope"), queryText, bodyMatches)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("knowledge unavailable"))
 		return
@@ -283,6 +309,8 @@ func (s *Server) handleHQKnowledge(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleHQKnowledgeEntry serves one entry, with its body.
+// Passing reveal=0 skips decrypting sensitive/encrypted entries so GUI readers can mask them
+// by default until the owner explicitly asks to reveal.
 func (s *Server) handleHQKnowledgeEntry(w http.ResponseWriter, r *http.Request) {
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
@@ -293,17 +321,48 @@ func (s *Server) handleHQKnowledgeEntry(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusBadRequest, errBody("id required"))
 		return
 	}
-	if s.deps.HQKnowledgeEntry == nil {
+	revealParam := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("reveal")))
+	reveal := revealParam != "0" && revealParam != "false"
+	var (
+		b   []byte
+		ok  bool
+		err error
+	)
+	switch {
+	case s.deps.HQKnowledgeEntryWithReveal != nil:
+		b, ok, err = s.deps.HQKnowledgeEntryWithReveal(id, reveal)
+	case s.deps.HQKnowledgeEntry != nil:
+		b, ok, err = s.deps.HQKnowledgeEntry(id)
+	default:
 		writeJSON(w, http.StatusNotFound, errBody("no such entry"))
 		return
 	}
-	b, ok, err := s.deps.HQKnowledgeEntry(id)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("knowledge unavailable"))
 		return
 	}
 	if !ok {
 		writeJSON(w, http.StatusNotFound, errBody("no such entry"))
+		return
+	}
+	writeRaw(w, b)
+}
+
+// handleHQKnowledgeHealth serves owner-only KMS health: carrier sync, 24 KiB rule budgets,
+// lint counts + top escalation suggestions, and sensitive vault custody status.
+func (s *Server) handleHQKnowledgeHealth(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if s.deps.HQKnowledgeHealth == nil {
+		writeRaw(w, []byte(`{"carriers":[],"budgets":{"limit_bytes":24576},"lint":{"counts":{}},"vault":{}}`))
+		return
+	}
+	b, err := s.deps.HQKnowledgeHealth()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errBody("knowledge health unavailable"))
 		return
 	}
 	writeRaw(w, b)

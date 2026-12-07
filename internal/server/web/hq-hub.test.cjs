@@ -228,3 +228,133 @@ test('WFP-001 renderEventsView filters by severity and HQ actions and renders un
   const emptyTree = hqHub.renderEventsView(doc, [], { zh: true });
   assert.match(allText(emptyTree), /暂无匹配事件/);
 });
+
+test('KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions', () => {
+  const doc = fakeDoc();
+  const now = 2_000_000;
+  const calls = { view: null, query: null, selected: null, revealed: null, action: null, started: null, inspector: 0 };
+
+  const data = {
+    entries: [
+      {
+        id: 'pitfalls/alias-guard',
+        revision: 'rev-alias-1',
+        topic: 'pitfalls',
+        kind: 'pitfalls',
+        title: 'alias-guard: Use /bin/rm in scripts',
+        lang: 'en',
+        alt_lang: 'zh',
+        alt_title: '交互式别名防护',
+        snippet: 'Always invoke /bin/rm directly.',
+        at: now - 3600,
+        hits: 6,
+        backlink_count: 1,
+        audience: 'machine',
+        promoted_at: now - 300,
+      },
+      {
+        id: 'accounts/prod-secret',
+        revision: 'rev-sec-1',
+        topic: 'accounts',
+        kind: 'facts',
+        title: 'Production token',
+        lang: 'en',
+        at: now - 7200,
+        sensitive: true,
+        encrypted: true,
+      },
+    ],
+    topics: [
+      { name: 'pitfalls', count: 1, builtin: true },
+      { name: 'accounts', count: 1, builtin: true },
+    ],
+    promotions: { pending: 1 },
+    candidates: { pending: 1 },
+    candidate_items: [
+      { key: 'pitfalls/c1', topic: 'pitfalls', lesson: 'Check disk before build', pane: '%14', at: now - 120 },
+    ],
+  };
+  const health = {
+    carriers: [{ agent: 'claude', path: '~/.claude/CLAUDE.md', state: 'in-sync' }],
+    budgets: { local_md_bytes: 2048, machine_md_bytes: 512, limit_bytes: 24576 },
+    lint: { counts: { 'escalation-due': 1 }, escalation_due: [{ id: 'pitfalls/alias-guard', topic: 'pitfalls', title: 'Use /bin/rm', hits: 6 }] },
+    vault: { initialized: true, key_reachable: true, backend: 'macos-keychain', sensitive_encrypted: 1 },
+  };
+
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onViewChange: v => { calls.view = v; },
+    onQueryInput: q => { calls.query = q; },
+    onSelect: id => { calls.selected = id; },
+    onReveal: id => { calls.revealed = id; },
+    onRunAction: act => { calls.action = act; },
+    onStartAction: (op, e) => { calls.started = { op, id: e.id }; },
+    onToggleInspector: () => { calls.inspector++; },
+    renderMarkdown: (txt, ctx) => {
+      const box = doc.createElement('div');
+      box.textContent = txt;
+      const wl = doc.createElement('button');
+      wl.setAttribute('data-testid', 'fake-wikilink');
+      wl.onclick = () => ctx.onWikilink('workflows/cleanup');
+      box.appendChild(wl);
+      return box;
+    },
+  });
+
+  const inputRef = ws.searchInput;
+  ws.update({
+    zh: true,
+    nowSec: now,
+    view: 'rules',
+    data,
+    health,
+    selectedID: 'pitfalls/alias-guard',
+    inspectorOpen: true,
+    entry: {
+      ...data.entries[0],
+      body: 'Use /bin/rm.',
+      alt_body: '脚本中请使用 /bin/rm。',
+      backlinks: [{ id: 'workflows/cleanup', topic: 'workflows', title: 'Cleanup flow' }],
+      links: [{ ref: 'cleanup', id: 'workflows/cleanup', topic: 'workflows', title: 'Cleanup flow' }],
+    },
+  });
+
+  // Persistent search input node survives updates without tearing down DOM or losing focus.
+  assert.equal(ws.searchInput, inputRef);
+  inputRef.value = 'rm';
+  inputRef.oninput();
+  assert.equal(calls.query, 'rm');
+
+  const nodes1 = collect(ws.el);
+  const text1 = allText(ws.el);
+  assert.match(text1, /避坑提醒/);
+  assert.match(text1, /本机全部 Agent/);
+  assert.match(text1, /交互式别名防护/);
+  assert.match(text1, /Cleanup flow/);
+  assert.match(text1, /rev-alias-1/);
+
+  // Click carry action, wikilink, backlink, and retire action inside inspector.
+  nodes1.find(n => n.attrs['data-testid'] === 'kb-ws-act-carry').onclick();
+  assert.deepEqual(calls.action, { op: 'carry', id: 'pitfalls/alias-guard', revision: 'rev-alias-1' });
+  nodes1.find(n => n.attrs['data-testid'] === 'fake-wikilink').onclick();
+  assert.equal(calls.selected, 'workflows/cleanup');
+  nodes1.find(n => n.attrs['data-kb-backlink'] === 'workflows/cleanup').onclick();
+  assert.equal(calls.selected, 'workflows/cleanup');
+  nodes1.find(n => n.attrs['data-testid'] === 'kb-ws-act-retire').onclick();
+  assert.deepEqual(calls.started, { op: 'retire', id: 'pitfalls/alias-guard' });
+
+  // Sensitive entry renders masked until explicit Reveal is clicked.
+  ws.update({
+    zh: false,
+    nowSec: now,
+    view: 'vault',
+    data,
+    health,
+    selectedID: 'accounts/prod-secret',
+    entry: { ...data.entries[1], body: '' },
+  });
+  const nodes2 = collect(ws.el);
+  assert.ok(nodes2.find(n => n.attrs['data-testid'] === 'kb-ws-vault-mask'));
+  nodes2.find(n => n.attrs['data-testid'] === 'kb-ws-reveal').onclick();
+  assert.equal(calls.revealed, 'accounts/prod-secret');
+  assert.equal(ws.searchInput, inputRef);
+});

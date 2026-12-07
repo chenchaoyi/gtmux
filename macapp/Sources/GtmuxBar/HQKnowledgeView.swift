@@ -37,10 +37,93 @@ struct PendingAct: Equatable {
     let subject: String
 }
 
+enum KnowledgeViewFilter: String, CaseIterable, Equatable {
+    case all
+    case inbox
+    case rules
+    case vault
+}
+
+enum KnowledgeSortMode: String, CaseIterable, Equatable {
+    case recent
+    case hits
+}
+
+enum HQKnowledgeFilter {
+    static func isStandingRule(_ e: KBEntry) -> Bool {
+        let hasAudience = !(e.audience ?? "").isEmpty
+        return hasAudience || e.pending || (e.landedAt ?? 0) > 0
+    }
+
+    static func filterAndSort(
+        _ entries: [KBEntry],
+        view: KnowledgeViewFilter,
+        topic: String?,
+        query: String,
+        sort: KnowledgeSortMode
+    ) -> [KBEntry] {
+        var list = entries
+        if let topic, !topic.isEmpty {
+            list = list.filter { $0.topic == topic }
+        } else {
+            switch view {
+            case .all:
+                break
+            case .inbox:
+                list = list.filter { $0.pending }
+            case .rules:
+                list = list.filter { isStandingRule($0) }
+            case .vault:
+                list = list.filter { $0.sensitive == true }
+            }
+        }
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !q.isEmpty {
+            list = matchKB(list, q)
+        }
+        switch sort {
+        case .recent:
+            return list.sorted { ($0.at ?? 0) > ($1.at ?? 0) }
+        case .hits:
+            return list.sorted {
+                let ha = $0.hits ?? 1
+                let hb = $1.hits ?? 1
+                if ha != hb { return ha > hb }
+                return ($0.at ?? 0) > ($1.at ?? 0)
+            }
+        }
+    }
+
+    /// Resolves an exact ID or a unique bare slug inside `[[ref]]` to a live entry ID.
+    static func resolveWikilink(_ ref: String, in entries: [KBEntry]) -> String? {
+        let trimmed = ref.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if entries.contains(where: { $0.id == trimmed }) {
+            return trimmed
+        }
+        if !trimmed.contains("/") {
+            let matches = entries.filter { entry in
+                let slug = entry.id.split(separator: "/", maxSplits: 1).last.map(String.init) ?? entry.id
+                return slug == trimmed
+            }
+            if matches.count == 1 {
+                return matches[0].id
+            }
+        }
+        return nil
+    }
+}
+
 final class HQKnowledgeNavigation: ObservableObject {
     @Published var pane: KnowledgePane = .index
     @Published var query = ""
     @Published var openTopics: Set<String> = []
+    @Published var viewFilter: KnowledgeViewFilter = .all
+    @Published var selectedTopic: String? = nil
+    @Published var sortMode: KnowledgeSortMode = .recent
+    @Published var showInspector = false
+    @Published var showManage = false
+    @Published var langOverride: String? = nil
 }
 
 struct HQKnowledgeView: View {
@@ -55,11 +138,12 @@ struct HQKnowledgeView: View {
     @State private var busy = false
     @State private var audience: KnowledgeAudience = .hq
     @State private var repoPath = ""
+    @State private var copiedID: String?
 
     var body: some View {
         let p = Theme.Palette.of(scheme)
         VStack(spacing: 0) {
-            HStack {
+            HStack(spacing: 10) {
                 TextField(l10n.tr("Search knowledge", "搜索知识库"), text: $navigation.query)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("hq-knowledge-search")
@@ -68,8 +152,32 @@ struct HQKnowledgeView: View {
                         navigation.query = ""
                     }.labelStyle(.iconOnly).buttonStyle(.borderless)
                 }
-            }.padding(12)
-            HQMemoryBar(l10n: l10n, store: store)
+                Text(l10n.tr("\(store.entries.count) entries", "\(store.entries.count) 条"))
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg3)
+                Picker("", selection: $navigation.sortMode) {
+                    Text(l10n.tr("Recent", "最新")).tag(KnowledgeSortMode.recent)
+                    Text(l10n.tr("Most used", "高频")).tag(KnowledgeSortMode.hits)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 136)
+                Button(l10n.tr("Manage", "管理")) {
+                    navigation.showManage.toggle()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .popover(isPresented: $navigation.showManage, arrowEdge: .bottom) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(l10n.tr("Backup & migration", "备份与迁移"))
+                            .font(HQTypography.rowTitle)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 10)
+                        HQMemoryBar(l10n: l10n, store: store)
+                    }
+                    .frame(width: 420)
+                    .padding(.bottom, 10)
+                }
+            }.padding(.horizontal, 12).padding(.vertical, 10)
             Divider()
             knowledgeBody(p)
         }
@@ -84,21 +192,80 @@ struct HQKnowledgeView: View {
     }
 
     @ViewBuilder private func knowledgeBody(_ p: Theme.Palette) -> some View {
-        // LIST BESIDE DETAIL. This is a window with 640pt of width and the content was one
-        // 12pt-padded column, so reading an entry meant leaving the list and coming back —
-        // a screen change to answer "what does this one say?" (2026-09-09).
-        //
-        // The phone keeps its drill-in: it has no width to spare, and its answer to the
-        // same problem is returning you to the list at the place you left.
-        GeometryReader { geometry in
-            HStack(spacing: 0) {
-                knowledgeList(p)
-                    .frame(width: min(280, max(220, geometry.size.width * 0.36)))
-                Divider()
-                knowledgeDetail(p)
-                    .frame(maxWidth: .infinity)
-            }
+        HSplitView {
+            knowledgeNavRail(p)
+                .frame(minWidth: 164, idealWidth: 184, maxWidth: 230)
+            knowledgeList(p)
+                .frame(minWidth: 230, idealWidth: 276, maxWidth: 380)
+            knowledgeDetail(p)
+                .frame(minWidth: 360, maxWidth: .infinity)
         }
+    }
+
+    @ViewBuilder private func knowledgeNavRail(_ p: Theme.Palette) -> some View {
+        let rulesCount = store.entries.filter { HQKnowledgeFilter.isStandingRule($0) }.count
+        let vaultCount = store.entries.filter { $0.sensitive == true }.count
+        let inboxCount = store.pending.count + store.candidates.count
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.tr("Views", "视图"))
+                        .font(HQTypography.sidebarGroup)
+                        .foregroundStyle(p.fg3)
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 4)
+                    navRow(l10n.tr("All knowledge", "全部知识"), count: store.entries.count, active: navigation.selectedTopic == nil && navigation.viewFilter == .all, attention: false, p: p) {
+                        navigation.selectedTopic = nil; navigation.viewFilter = .all
+                    }
+                    navRow(l10n.tr("Inbox", "待处理"), count: inboxCount, active: navigation.selectedTopic == nil && navigation.viewFilter == .inbox, attention: inboxCount > 0, p: p) {
+                        navigation.selectedTopic = nil; navigation.viewFilter = .inbox
+                    }
+                    navRow(l10n.tr("Active rules", "生效中规则"), count: rulesCount, active: navigation.selectedTopic == nil && navigation.viewFilter == .rules, attention: false, p: p) {
+                        navigation.selectedTopic = nil; navigation.viewFilter = .rules
+                    }
+                    navRow(l10n.tr("Vault", "隐私保险库"), count: vaultCount, active: navigation.selectedTopic == nil && navigation.viewFilter == .vault, attention: false, p: p) {
+                        navigation.selectedTopic = nil; navigation.viewFilter = .vault
+                    }
+                }
+                if !store.topics.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(l10n.tr("Topics", "主题"))
+                            .font(HQTypography.sidebarGroup)
+                            .foregroundStyle(p.fg3)
+                            .padding(.horizontal, 8)
+                            .padding(.bottom, 4)
+                        ForEach(store.topics) { t in
+                            navRow(knowledgeTopic(t.name, l10n), count: t.entries.count, active: navigation.selectedTopic == t.name, attention: false, p: p) {
+                                navigation.selectedTopic = (navigation.selectedTopic == t.name) ? nil : t.name
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(10)
+        }
+        .background(p.rowSelected.opacity(0.35))
+    }
+
+    @ViewBuilder private func navRow(_ label: String, count: Int, active: Bool, attention: Bool, p: Theme.Palette, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(label)
+                    .font(HQTypography.sidebarItem)
+                    .foregroundStyle(active ? p.fg : p.fg2)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(count)")
+                    .font(HQTypography.caption)
+                    .foregroundStyle(attention ? Theme.Status.waiting : p.fg3)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(active ? p.rowSelected : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Entries and unfiled leads use the same list/detail navigation.
@@ -136,124 +303,39 @@ struct HQKnowledgeView: View {
     }
 
     @ViewBuilder private func knowledgeList(_ p: Theme.Palette) -> some View {
-        let q = navigation.query.trimmingCharacters(in: .whitespaces)
-        if !q.isEmpty {
-            // Results REPLACE the index. The index is the browse answer; showing both is
-            // two answers to one question.
-            let hits = matchKB(store.entries, q)
-            if hits.isEmpty {
-                HQResourceEmpty(l10n.tr("Nothing matches “\(q)”", "没有匹配「\(q)」的条目"), p)
-            } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        sectionHead(l10n.tr("results", "结果"), hits.count, p, accent: false)
-                        ForEach(hits) { e in row(e, p, showWhy: false) }
-                    }
-                    .padding(.bottom, 10)
-                }
-            }
-        } else if store.entries.isEmpty && store.candidates.isEmpty {
-            HQResourceEmpty(l10n.tr("Nothing recorded yet", "还没有记录"), p)
+        let filtered = HQKnowledgeFilter.filterAndSort(
+            store.entries,
+            view: navigation.viewFilter,
+            topic: navigation.selectedTopic,
+            query: navigation.query,
+            sort: navigation.sortMode
+        )
+        let pendingOverdue = store.pending.contains {
+            Int64(Date().timeIntervalSince1970) - ($0.promotedAt ?? 0) >= 14 * 24 * 3600
+        }
+        let showInboxCandidates = navigation.selectedTopic == nil && navigation.viewFilter == .inbox && navigation.query.trimmingCharacters(in: .whitespaces).isEmpty && !store.candidates.isEmpty
+        if filtered.isEmpty && !showInboxCandidates {
+            let q = navigation.query.trimmingCharacters(in: .whitespaces)
+            HQResourceEmpty(
+                q.isEmpty ? l10n.tr("Nothing here yet", "这里还没有内容") : l10n.tr("Nothing matches “\(q)”", "没有匹配「\(q)」的条目"),
+                p)
         } else {
             ScrollView {
-                // Lazy for the same reason the board is: rows are built as they are
-                // needed, not all of them on every switch back to this tab.
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    if !store.pending.isEmpty {
-                        // What the commander owes leads, exactly as it does on the phone:
-                        // carrying a promoted lesson somewhere durable is the only step of
-                        // this lifecycle that waits on a person.
-                        sectionHead(l10n.tr("Pending actions", "待处理"), store.pending.count, p, accent: store.pending.contains {
-                            Int64(Date().timeIntervalSince1970) - ($0.promotedAt ?? 0) >= 14 * 24 * 3600
-                        })
-                        // What a promotion IS, said where it matters. This base is one of
-                        // THREE places a rule can live — gtmux's shipped charter, the
-                        // operator's own LOCAL.md, and this machine's ledger — and a
-                        // reader who takes it for all three files a lesson everyone needed
-                        // on one machine. Same sentence as the phone's; the long form is
-                        // docs/design/knowledge-layers.md.
-                        Button {
-                            whyOpen.toggle()
-                        } label: {
-                            Label(l10n.tr("Usage guide", "使用说明"), systemImage: whyOpen ? "chevron.down" : "chevron.right")
-                                .font(HQTypography.navigation)
-                                .foregroundStyle(p.fg2)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityValue(l10n.tr(whyOpen ? "Expanded" : "Collapsed", whyOpen ? "已展开" : "已折叠"))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        if whyOpen {
-                            Text(
-                                l10n.tr(
-                                    "These entries have a saved use plan. Open one to write the instructions or submit and record product feedback.",
-                                    "这些条目已有使用方案。打开条目后，完成指令写入，或提交产品反馈并记录结果。")
-                            )
-                            .font(HQTypography.caption)
-                            .foregroundStyle(p.fg3)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 6)
-                        }
-                        ForEach(store.pending) { e in row(e, p, showWhy: true) }
-                    }
-                    if !store.candidates.isEmpty {
-                        // These are raw leads for HQ's distillation pass, not entries
-                        // waiting for the user to approve. Dismissal is an optional
-                        // correction when a lead is wrong or already covered.
-                        sectionHead(
-                            l10n.tr("for HQ to review", "待 HQ 整理的线索"), store.candidates.count, p, accent: false)
-                        Text(
-                            l10n.tr(
-                                "HQ reviews these leads. Select one to read the original.",
-                                "由 HQ 核实和整理，点击查看原文。")
-                        )
-                        .font(HQTypography.caption)
-                        .foregroundStyle(p.fg3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 6)
+                    if showInboxCandidates {
+                        sectionHead(l10n.tr("Captured notes", "待整理线索"), store.candidates.count, p, accent: false)
                         ForEach(store.candidates) { c in candidateRow(c, p) }
                     }
-                    if !store.entries.isEmpty {
-                        // What just landed, at a glance. A lesson recorded wrong is not
-                        // inert — it is echoed into every dispatch — so spot-checking the
-                        // recent writes is the cheapest way to catch one, and it is the
-                        // question this list is opened with.
-                        // The count is what this section SHOWS, not the size of the base.
-                        // "NEWEST 396" over a list of twelve names the wrong thing; the
-                        // total is already in the window's own header.
-                        sectionHead(
-                            l10n.tr("newest", "最近"), min(KBRecentCount, store.entries.count), p, accent: false)
-                        // What "newest" is, relative to the topics below it. These entries
-                        // are ALSO in their topic — the topic counts add up to the whole
-                        // base — and a reader looking at both lists asked, fairly, whether
-                        // the recent ones were in a topic at all (2026-09-07). Same
-                        // sentence as the phone's.
-                        Text(
-                            l10n.tr(
-                                "Across all topics",
-                                "全部主题")
-                        )
-                        .font(HQTypography.caption)
-                        .foregroundStyle(p.fg3)
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 6)
-                        ForEach(store.entries.prefix(KBRecentCount)) { e in row(e, p, showWhy: false) }
-
-                        // And the whole base, BY TOPIC, folded. This list used to be all
-                        // 386 entries in one run — deliberately uncapped, because "a cap
-                        // is an entry the commander cannot retire". That reasoning still
-                        // holds and is why the cap above is safe: every entry is here,
-                        // inside its topic, so none has become unreachable. Seven rows
-                        // instead of 386.
-                        sectionHead(l10n.tr("topics", "主题"), store.topics.count, p, accent: false)
-                        ForEach(store.topics) { t in
-                            topicGroup(t, p)
+                    if !filtered.isEmpty {
+                        if navigation.selectedTopic == nil && navigation.viewFilter == .inbox {
+                            sectionHead(l10n.tr("Pending rule actions", "待处理规则"), filtered.count, p, accent: pendingOverdue)
+                        }
+                        ForEach(filtered) { e in
+                            row(e, p, showWhy: navigation.viewFilter == .inbox)
                         }
                     }
                 }
-                .padding(.bottom, 10)
+                .padding(.bottom, 12)
             }
         }
     }
@@ -306,45 +388,50 @@ struct HQKnowledgeView: View {
     /// surface, and a judgment is made looking at the thing being judged.
     @ViewBuilder private func row(_ e: KBEntry, _ p: Theme.Palette, showWhy: Bool) -> some View {
         let parts = e.titleParts(l10n.lang)
-        // WHICH ONE AM I READING. The list and the detail sit side by side, and the row
-        // carried no mark of being the selected one — so the answer to "where is the entry
-        // filling the right half" was to read both and match the titles (2026-09-21).
         let picked = navigation.pane == .entry(id: e.id)
+        let isRule = HQKnowledgeFilter.isStandingRule(e)
         Button {
+            navigation.langOverride = nil
             navigation.pane = .entry(id: e.id)
         } label: {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(parts.rest)
-                    .font(HQTypography.sidebarItem)
+                    .font(HQTypography.sidebarItem.weight(picked ? .semibold : .regular))
                     .foregroundStyle(p.fg)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(e.usage(l10n).line)
-                    .font(HQTypography.caption)
-                    .foregroundStyle(p.fg2)
-                    .lineLimit(2)
                 HStack(spacing: 6) {
                     if e.sensitive ?? false {
-                        // The lock says "yours, kept here" — the same mark on every surface.
                         Image(systemName: "lock.fill").font(HQTypography.caption).foregroundStyle(p.fg3)
                             .help(l10n.tr("Sensitive: stays on this Mac", "敏感：只留本机"))
                     }
-                    Text(knowledgeTopic(e.topic, l10n)).font(HQTypography.caption).foregroundStyle(p.fg3)
+                    if navigation.selectedTopic == nil {
+                        Text(knowledgeTopic(e.topic, l10n)).font(HQTypography.caption).foregroundStyle(p.fg3)
+                    }
+                    if isRule {
+                        Text(e.usage(l10n).line)
+                            .font(HQTypography.caption)
+                            .foregroundStyle(e.pending ? p.fg : p.fg2)
+                            .lineLimit(1)
+                    }
+                    if let hits = e.hits, hits >= 2 {
+                        Text("×\(hits)").font(HQTypography.caption).foregroundStyle(p.fg3)
+                    }
                     if showWhy, let why = e.promoteWhy, !why.isEmpty {
                         Text(why).font(HQTypography.caption).foregroundStyle(p.fg2).lineLimit(1)
                     }
-                    if showWhy, let target = e.promoteTarget, !target.isEmpty {
-                        Text("→ \(target)").font(HQTypography.caption).foregroundStyle(p.fg3).lineLimit(1)
-                    }
                     Spacer(minLength: 4)
-                    Text("›").font(HQTypography.caption).foregroundStyle(p.fg3)
+                    if let at = e.at, at > 0 {
+                        Text(RelativeDateTimeFormatter().localizedString(for: Date(timeIntervalSince1970: TimeInterval(at)), relativeTo: Date()))
+                            .font(HQTypography.caption)
+                            .foregroundStyle(p.fg3)
+                            .lineLimit(1)
+                    }
                 }
             }
-            .padding(.horizontal, 12).padding(.vertical, 7)
+            .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            // A fill AND a bar down the leading edge: the fill alone is a few percent of
-            // grey on a list of grey rows, which is the reading that failed.
             .background(alignment: .leading) { KBSelectionMark(selected: picked, p: p) }
             .contentShape(Rectangle())
         }
@@ -362,73 +449,172 @@ struct HQKnowledgeView: View {
 
     /// One entry, opened: its prose, its lifecycle, and the judgments available on it.
     @ViewBuilder private func entryDetail(_ e: KBEntry, loadingBody: Bool = false, _ p: Theme.Palette) -> some View {
+        let activeLang = navigation.langOverride ?? l10n.lang
+        let resolved = e.resolved(activeLang)
+        let isMaskedSensitive = (e.sensitive == true) && !store.revealedEntryIDs.contains(e.id)
+        let isRule = HQKnowledgeFilter.isStandingRule(e)
         VStack(spacing: 0) {
-            // No back control: the list is beside this, not behind it. The topic line
-            // stays because it says WHERE this entry lives, which the list only implies.
-            topicLine(knowledgeTopic(e.topic, l10n), p)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    // The heading is the SENTENCE. Its key is not dropped: the id line
-                    // directly below carries it, with the topic and the ledger's suffix,
-                    // and setting the same words twice in two faces reads as two facts.
-                    Text(e.titleParts(l10n.lang).rest)
-                        .font(HQTypography.rowTitle)
-                        .foregroundStyle(p.fg)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    KnowledgeUsageSummary(entry: e, l10n: l10n, p: p)
-                    let axes = e.axesLine(l10n)
-                    if !axes.isEmpty {
-                        Text(axes).font(HQTypography.caption).foregroundStyle(p.fg2)
-                    }
-                    HQActionLayout {
-                        ForEach(knowledgeActs(for: e).filter { !$0.removes }, id: \.self) { act in
-                            actButton(act, subject: e.titleParts(l10n.lang).rest, p).fixedSize()
+            HStack(spacing: 8) {
+                Text([knowledgeTopic(e.topic, l10n), e.kind.map { knowledgeKind($0, l10n) }].compactMap { $0 }.joined(separator: " · "))
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg3)
+                Spacer()
+                if e.alt != nil {
+                    Button(navigation.langOverride == nil ? (l10n.lang == "zh" ? "EN" : "中文") : l10n.tr("Default", "默认语言")) {
+                        if navigation.langOverride != nil {
+                            navigation.langOverride = nil
+                        } else {
+                            navigation.langOverride = e.alt?.lang ?? (l10n.lang == "zh" ? "en" : "zh")
                         }
                     }
-                    Divider().padding(.vertical, 4)
-                    if let body = e.resolved(l10n.lang).body, !body.isEmpty {
-                        // Entries are written in markdown, the same as the board: tables of
-                        // evidence, `code` for identifiers, and [[links]] to sibling
-                        // entries. Printed raw it was the reader's job to parse them —
-                        // and the links, which are the base's structure, read as noise.
-                        MarkdownBody(markdown: body, p: p)
-                    } else if loadingBody {
-                        ProgressView()
-                            .controlSize(.small)
-                            .padding(.vertical, 4)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+                if let body = resolved.body, !body.isEmpty, !isMaskedSensitive {
+                    Button(copiedID == e.id ? l10n.tr("Copied", "已复制") : l10n.tr("Copy", "复制")) {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(body, forType: .string)
+                        copiedID = e.id
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            if copiedID == e.id { copiedID = nil }
+                        }
                     }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+                Button(l10n.tr("Info", "信息"), systemImage: "info.circle") {
+                    navigation.showInspector.toggle()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 18).padding(.vertical, 8)
+            Divider()
+            HStack(spacing: 0) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(e.titleParts(activeLang).rest)
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(p.fg)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        let axes = e.axesLine(l10n)
+                        if !axes.isEmpty {
+                            Text(axes).font(HQTypography.caption).foregroundStyle(p.fg3)
+                        }
+                        if isRule {
+                            VStack(alignment: .leading, spacing: 8) {
+                                KnowledgeUsageSummary(entry: e, l10n: l10n, p: p)
+                                HQActionLayout {
+                                    ForEach(knowledgeActs(for: e).filter { !$0.removes }, id: \.self) { act in
+                                        actButton(act, subject: e.titleParts(activeLang).rest, p).fixedSize()
+                                    }
+                                }
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(p.rowSelected.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.divider, lineWidth: 1))
+                        } else {
+                            HQActionLayout {
+                                ForEach(knowledgeActs(for: e).filter { !$0.removes }, id: \.self) { act in
+                                    actButton(act, subject: e.titleParts(activeLang).rest, p).fixedSize()
+                                }
+                            }
+                        }
 
-                    DisclosureGroup(l10n.tr("Record details", "记录详情")) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(e.id).textSelection(.enabled)
+                        if isMaskedSensitive {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Label(l10n.tr("Sensitive entry hidden by default", "隐私内容默认已隐藏"), systemImage: "lock.fill")
+                                    .font(HQTypography.rowTitle)
+                                    .foregroundStyle(p.fg)
+                                Text(l10n.tr("Encrypted on this Mac and excluded from shared agent files and repositories.",
+                                             "内容已在本机静态加密，不会同步到本机全局或仓库规则文件。"))
+                                    .font(HQTypography.caption)
+                                    .foregroundStyle(p.fg2)
+                                Button(l10n.tr("Reveal content", "显示明文内容")) {
+                                    store.loadEntryDetail(e, reveal: true)
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.small)
+                            }
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(p.rowSelected.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.divider, style: StrokeStyle(lineWidth: 1, dash: [4])))
+                        } else if let body = resolved.body, !body.isEmpty {
+                            if e.sensitive == true {
+                                HStack {
+                                    Label(l10n.tr("Showing decrypted sensitive content", "正在显示隐私明文"), systemImage: "lock.open")
+                                        .font(HQTypography.caption)
+                                        .foregroundStyle(p.fg2)
+                                    Spacer()
+                                    Button(l10n.tr("Hide", "重新隐藏")) {
+                                        store.hideSensitiveEntry(e.id)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .font(HQTypography.caption)
+                                }
+                            }
+                            MarkdownBody(markdown: body, p: p) { ref in
+                                if let targetID = HQKnowledgeFilter.resolveWikilink(ref, in: store.entries) {
+                                    navigation.langOverride = nil
+                                    navigation.pane = .entry(id: targetID)
+                                }
+                            }
+                        } else if loadingBody {
+                            ProgressView()
+                                .controlSize(.small)
+                                .padding(.vertical, 4)
+                        }
+                    }
+                    .padding(24)
+                    .frame(maxWidth: 720, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                }
+
+                if navigation.showInspector {
+                    Divider()
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(l10n.tr("Entry info", "条目信息"))
+                                .font(HQTypography.rowTitle)
+                                .foregroundStyle(p.fg)
+                            inspectorField(l10n.tr("Entry ID", "条目 ID"), value: e.id, mono: true, p: p)
+                            if let rev = e.revision, !rev.isEmpty {
+                                inspectorField(l10n.tr("Revision", "版本校验"), value: String(rev.prefix(12)), mono: true, p: p)
+                            }
                             if let why = e.promoteWhy, !why.isEmpty {
-                                Text(l10n.tr("Reason: ", "使用原因：") + why)
+                                inspectorField(l10n.tr("Reason", "使用原因"), value: why, mono: false, p: p)
                             }
                             if let ref = e.landedRef, !ref.isEmpty {
-                                Text(l10n.tr("Recorded destination: ", "应用记录：") + ref)
-                                    .textSelection(.enabled)
+                                inspectorField(l10n.tr("Recorded destination", "写入位置"), value: ref, mono: true, p: p)
                             }
                             if let target = e.promoteTarget, !target.isEmpty {
-                                Text(l10n.tr("Earlier destination: ", "原计划位置：") + target)
+                                inspectorField(l10n.tr("Earlier destination", "原计划位置"), value: target, mono: false, p: p)
                             }
-                            Text(l10n.tr("Add or revise entries with gtmux knowledge in the terminal.",
-                                         "通过终端的 gtmux knowledge 添加或修订条目。"))
+                            Divider()
+                            ForEach(knowledgeActs(for: e).filter { $0.removes }, id: \.self) { act in
+                                actButton(act, subject: e.titleParts(activeLang).rest, p)
+                            }
                         }
-                        .font(HQTypography.caption).foregroundStyle(p.fg3)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 5)
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .font(HQTypography.caption).foregroundStyle(p.fg2)
-                    .id(e.id)
-                    HQActionLayout {
-                        ForEach(knowledgeActs(for: e).filter { $0.removes }, id: \.self) { act in
-                            actButton(act, subject: e.titleParts(l10n.lang).rest, p).fixedSize()
-                        }
-                    }
+                    .frame(width: 240)
+                    .background(p.rowSelected.opacity(0.25))
                 }
-                .padding(18).frame(maxWidth: 780, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+        }
+    }
+
+    @ViewBuilder private func inspectorField(_ label: String, value: String, mono: Bool, p: Theme.Palette) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(HQTypography.caption).foregroundStyle(p.fg3)
+            Text(value)
+                .font(mono ? HQTypography.code : HQTypography.caption)
+                .foregroundStyle(p.fg)
+                .textSelection(.enabled)
         }
     }
 

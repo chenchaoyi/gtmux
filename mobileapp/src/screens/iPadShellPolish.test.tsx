@@ -76,7 +76,8 @@ test('IPD-002 KnowledgeSheet keeps topic back button, measured split, and row hi
   expect(paneGridColumns(1100)).toBe(3);
 
   expect(knowledgeSplitFits('compact', 900)).toBe(false);
-  expect(knowledgeSplitFits('regular', 704)).toBe(false);
+  expect(knowledgeSplitFits('regular', 679)).toBe(false);
+  expect(knowledgeSplitFits('regular', 680)).toBe(true);
   expect(knowledgeSplitFits('regular', 780)).toBe(true);
 
   const entries: KnowledgeEntry[] = Array.from({length: 7}, (_, i) => ({
@@ -137,10 +138,10 @@ test('IPD-002 KnowledgeSheet keeps topic back button, measured split, and row hi
     const listCol = tree.root.findByProps({testID: 'knowledge-list-col'});
     expect(listCol.findAllByProps({testID: 'knowledge-find'}).length).toBeGreaterThan(0);
 
-    // Narrow sheet width (<780pt pageSheet) collapses cleanly to single column.
+    // Narrow sheet width (<680pt) collapses cleanly to single column.
     const rootWithLayout = tree.root.findByProps({testID: 'knowledge-root'});
     act(() => {
-      rootWithLayout.props.onLayout({nativeEvent: {layout: {width: 704, height: 800}}});
+      rootWithLayout.props.onLayout({nativeEvent: {layout: {width: 640, height: 800}}});
     });
     expect(tree.root.findAllByProps({testID: 'knowledge-split'})).toHaveLength(0);
   } finally {

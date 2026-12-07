@@ -23,9 +23,12 @@ enum MDInline: Equatable {
     case text(String)
     case code(String)
     case bold(String)
+    case italic(String)
     /// `[[another-entry]]` — the knowledge base's own cross-reference. It is a graph, and
     /// printing its edges as literal brackets both adds noise and hides the structure.
     case link(String)
+    /// `[label](https://...)` or `[label](mailto:...)` — standard Markdown hyperlink.
+    case hyperlink(label: String, url: String)
 }
 
 enum MDBlock: Equatable {
@@ -69,6 +72,22 @@ enum Markdown {
                 i = close.upperBound
                 continue
             }
+            if c == "[",
+               let closeBracket = line[line.index(after: i)...].firstIndex(of: "]") {
+                let nextIdx = line.index(after: closeBracket)
+                if nextIdx < line.endIndex, line[nextIdx] == "(",
+                   let closeParen = line[line.index(after: nextIdx)...].firstIndex(of: ")") {
+                    let label = String(line[line.index(after: i)..<closeBracket])
+                    let rawURL = String(line[line.index(after: nextIdx)..<closeParen]).trimmingCharacters(in: .whitespaces)
+                    let lower = rawURL.lowercased()
+                    if !label.isEmpty, (lower.hasPrefix("https://") || lower.hasPrefix("http://") || lower.hasPrefix("mailto:")) {
+                        flush()
+                        out.append(.hyperlink(label: label, url: rawURL))
+                        i = line.index(after: closeParen)
+                        continue
+                    }
+                }
+            }
             if c == "`", let close = line[line.index(after: i)...].firstIndex(of: "`") {
                 flush()
                 out.append(.code(String(line[line.index(after: i)..<close])))
@@ -81,6 +100,17 @@ enum Markdown {
                 out.append(.bold(String(line[line.index(i, offsetBy: 2)..<close.lowerBound])))
                 i = close.upperBound
                 continue
+            }
+            if c == "*", !line[i...].hasPrefix("**") {
+                let after = line.index(after: i)
+                if after < line.endIndex, line[after] != " ",
+                   let close = line[after...].firstIndex(of: "*"),
+                   close > after {
+                    flush()
+                    out.append(.italic(String(line[after..<close])))
+                    i = line.index(after: close)
+                    continue
+                }
             }
             buf.append(c)
             i = line.index(after: i)

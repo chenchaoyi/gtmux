@@ -271,6 +271,68 @@ export interface KnowledgeEntry {
   alt_body?: string;
   /** The commander's own detail (kb-sensitive-entries): stays on the Mac, shown with a lock. */
   sensitive?: boolean;
+  /** True when the entry body is encrypted on disk. */
+  encrypted?: boolean;
+  /** Optional topic/category tags. */
+  tags?: string[];
+  /** Plaintext preview snippet on index rows (empty for sensitive entries). */
+  snippet?: string;
+  alt_snippet?: string;
+  /** Incoming link count on index rows. */
+  backlink_count?: number;
+  /** True when the entry declares a runnable tool recipe (never set on sensitive rows). */
+  has_tool?: boolean;
+  /** Detail-only incoming and outgoing wikilinks. */
+  backlinks?: KnowledgeBacklink[];
+  links?: KnowledgeBacklink[];
+  /** Structured memory metadata when present. */
+  memory?: KnowledgeMemory;
+}
+
+export interface KnowledgeBacklink {
+  id: string;
+  topic: string;
+  title: string;
+  alt_title?: string;
+  lang?: string;
+  alt_lang?: string;
+}
+
+export interface KnowledgeMemory {
+  scope?: string;
+  project?: string;
+  actions?: string[];
+  exceptions?: string[];
+  confidence?: string;
+}
+
+export interface KnowledgeHealth {
+  carriers?: Array<{
+    name: string;
+    path?: string;
+    state?: string;
+    entries?: number;
+    bytes?: number;
+  }>;
+  budgets?: {
+    limit_bytes: number;
+    hq_bytes?: number;
+    machine_bytes?: number;
+    over_limit?: boolean;
+  };
+  lint?: {
+    total?: number;
+    broken_links?: number;
+    ambiguous_links?: number;
+    orphans?: number;
+    stale_hypotheses?: number;
+    escalation_due?: Array<{id: string; topic: string; title: string; hits?: number}>;
+  };
+  vault?: {
+    configured?: boolean;
+    key_source?: string;
+    encrypted_count?: number;
+  };
 }
 
 export interface KnowledgeTopic {
@@ -1312,12 +1374,22 @@ export class GtmuxClient {
   }
 
   // hqKnowledgeEntry: one entry with its body. null when it is gone (retired entries
-  // leave the live set by design) or unreachable.
-  async hqKnowledgeEntry(id: string, signal?: AbortSignal): Promise<KnowledgeEntry | null> {
-    const r = await tfetch(`${this.base}/api/hq/knowledge/entry?id=${encodeURIComponent(id)}`, {headers: this.h(), ...(signal ? {signal} : {})});
+  // leave the live set by design) or unreachable. Pass {reveal: false} to fetch a masked
+  // sensitive record without decrypting on the server, then {reveal: true} on explicit reveal.
+  async hqKnowledgeEntry(id: string, signal?: AbortSignal, opts?: {reveal?: boolean}): Promise<KnowledgeEntry | null> {
+    const revealQuery = opts?.reveal === false ? '&reveal=0' : opts?.reveal === true ? '&reveal=1' : '';
+    const r = await tfetch(`${this.base}/api/hq/knowledge/entry?id=${encodeURIComponent(id)}${revealQuery}`, {headers: this.h(), ...(signal ? {signal} : {})});
     if (!r.ok) return null;
     const j = await r.json().catch(() => null);
     return j && typeof j === 'object' ? (j as KnowledgeEntry) : null;
+  }
+
+  // hqKnowledgeHealth: owner-only carrier sync, rule budgets, lint summary, and vault status.
+  async hqKnowledgeHealth(signal?: AbortSignal): Promise<KnowledgeHealth | null> {
+    const r = await tfetch(`${this.base}/api/hq/knowledge/health`, {headers: this.h(), ...(signal ? {signal} : {})});
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    return j && typeof j === 'object' ? (j as KnowledgeHealth) : null;
   }
 
   // hqKnowledgeAct: land or retire. Returns the server's own refusal text on failure —

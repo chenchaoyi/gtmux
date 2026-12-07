@@ -239,6 +239,14 @@ type Deps struct {
 	// entry" (a retired one is gone from the live set by design). Optional: nil → 404.
 	HQKnowledgeEntry func(id string) (b []byte, ok bool, err error)
 
+	// HQKnowledgeEntryWithReveal is preferred over HQKnowledgeEntry when set so GUI readers
+	// can request masked-by-default sensitive reads (?reveal=0) without touching the vault key.
+	HQKnowledgeEntryWithReveal func(id string, reveal bool) (b []byte, ok bool, err error)
+
+	// HQKnowledgeHealth returns owner-only read-only governance health (carrier sync states,
+	// 24 KiB rule budgets, lint counts with escalation suggestions, and vault custody status).
+	HQKnowledgeHealth func() ([]byte, error)
+
 	// HQKnowledgeAct performs one of the four REMOTE knowledge mutations — "land" (close a
 	// pending promotion, ref names where it landed), "retire" (remove a live entry, why
 	// survives), "carry" (gtmux writes a pending hq/machine/repo promotion where its
@@ -434,12 +442,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/awake", s.auth(http.HandlerFunc(s.handleServerMode)))
 	mux.Handle("/api/usage", s.auth(http.HandlerFunc(s.handleUsage)))
 	mux.Handle("/api/hq/workspace", s.auth(http.HandlerFunc(s.handleHQWorkspace)))
-	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                    // owner: the supervisor's situation board
-	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                  // owner: severity-floored event ledger
-	mux.Handle("/api/hq/knowledge", s.auth(http.HandlerFunc(s.handleHQKnowledge)))            // owner: the knowledge index
-	mux.Handle("/api/hq/knowledge/entry", s.auth(http.HandlerFunc(s.handleHQKnowledgeEntry))) // owner: one entry, with its body
-	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))     // owner: land / retire / carry / withdraw
-	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                  // owner: the whole memory, as one archive
+	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                      // owner: the supervisor's situation board
+	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                    // owner: severity-floored event ledger
+	mux.Handle("/api/hq/knowledge", s.auth(http.HandlerFunc(s.handleHQKnowledge)))              // owner: the knowledge index
+	mux.Handle("/api/hq/knowledge/entry", s.auth(http.HandlerFunc(s.handleHQKnowledgeEntry)))   // owner: one entry, with its body
+	mux.Handle("/api/hq/knowledge/health", s.auth(http.HandlerFunc(s.handleHQKnowledgeHealth))) // owner: carrier sync, budgets, lint, vault
+	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))       // owner: land / retire / carry / withdraw
+	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                    // owner: the whole memory, as one archive
 	mux.Handle("/api/pane", s.auth(http.HandlerFunc(s.handlePane)))
 	mux.Handle("/api/pane/commands", s.auth(http.HandlerFunc(s.handlePaneCommands)))
 	mux.Handle("/api/attach", s.auth(http.HandlerFunc(s.handleAttach))) // WS: raw PTY attach, scope-gated
