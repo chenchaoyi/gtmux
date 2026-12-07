@@ -3783,13 +3783,15 @@
       "PCS-001",
       "PCS-002",
       "SDF-001",
-      "CHO-001"
+      "CHO-001",
+      "CSP-001"
     ],
     "selectors": [
       "TestDiscoverBuiltinsCustomCommandsAndSkills",
       "TestComposeSkillInvocationAndSlashClassification",
       "TestDiscoverPreservesFullCJKAndMultilineDescriptions",
-      "TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins"
+      "TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins",
+      "TestCSP001PromptBearingBuiltinsExposeInputHints"
     ]
   },
   "internal/prompt/codex_trust_waiting_test.go": {
@@ -4691,7 +4693,8 @@
       "CSI-001",
       "PHH-001",
       "HHW-001",
-      "WDC-001"
+      "WDC-001",
+      "CSP-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -4733,7 +4736,8 @@
       "CSI-001 Web composer places / icon button in cx-row beside attach instead of cx-keys",
       "PHH-001 Web command palette closes on pane switch, ignores stale catalog responses, and retries failed loads",
       "HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens",
-      "WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides"
+      "WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides",
+      "CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -7719,14 +7723,16 @@
       "PCS-006",
       "SDF-002",
       "CSI-001",
-      "PHH-001"
+      "PHH-001",
+      "CSP-002"
     ],
     "selectors": [
       "PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode",
       "SDF-002 CommandPaletteSheet expands and collapses long skill descriptions in place without selecting or closing",
       "CSI-001 Composer keeps keyboard bar free of / Cmd and mounts circular / icon beside + in input row",
       "PHH-001 Composer resets command palette, catalog, and skill chips on keyTarget switch and drops stale in-flight catalog loads",
-      "PHH-001 Composer handles failed command catalog loads with retry without unhandled rejection"
+      "PHH-001 Composer handles failed command catalog loads with retry without unhandled rejection",
+      "CSP-002 Composer stages argument/prompt commands as removable chips and sends typed text as arguments"
     ]
   },
   "mobileapp/src/ui/Composer.draft.test.tsx": {
@@ -8666,7 +8672,8 @@
   },
   "tests/web/alignment.test.cjs": {
     "cases": [
-      "WDC-001"
+      "WDC-001",
+      "CSP-003"
     ],
     "selectors": [
       "Settings change actual Chat and Terminal typography, immediately and after reload at ${width}"

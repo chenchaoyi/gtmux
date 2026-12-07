@@ -47,7 +47,7 @@ for(const width of [320,390,1440]) scenario(`Settings change actual Chat and Ter
   else await page.locator('#radar').getByText('Investigate retries',{exact:true}).click();
   await page.locator('#mode [data-mode="term"]').click();
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('#term .xterm-char-measure-element')).fontSize==='22px');
-  await page.locator('#mode [data-mode="chat"]').click();assert.equal(await page.locator('#chat .md').first().evaluate(e=>getComputedStyle(e).fontSize),'22px');
+  await page.locator('#mode [data-mode="chat"]').click();await page.waitForFunction(()=>{const el=document.querySelector('#chat .md');return !!el&&el.isConnected&&getComputedStyle(el).fontSize==='22px';});
   await page.locator('#gear').click();
   const box=await page.locator('#settings').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width&&box.y+box.height<=900);
   await page.locator('#settings-reset').click();assert.equal(await page.locator('#chat .md').first().evaluate(e=>getComputedStyle(e).fontSize),'14px');

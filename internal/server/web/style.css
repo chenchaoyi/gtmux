@@ -1736,11 +1736,9 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .cx-desktop-tools button:hover { color: var(--fg); background: var(--control); }
 .cx-desktop-tools button:disabled { opacity: .45; cursor: default; }
 .cx-desktop-tools .ui-icon { width: 16px; height: 16px; }
-.composer .cx-commands { display: none; }
 @media (pointer: coarse) {
   .cx-keys, .composer-sm .cx-keys { display: flex; }
   .cx-desktop-tools { display: none; }
-  .composer .cx-commands { display: inline-flex; }
 }
 .chat-jump { position: absolute; right: 18px; bottom: 16px; z-index: 3; min-height: 36px; padding: 6px 12px; border: 1px solid var(--accent-ink); border-radius: 999px; background: var(--surface); color: var(--accent-ink); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.16); }
 .conversation-main:has(> .chat-live) > .chat-jump { bottom: calc(var(--live-strip-height) + 12px); }
@@ -2378,6 +2376,7 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 .hq-machine-copy-btn { min-height: 30px; padding: 4px 10px; font-size: 12px; flex: 0 0 auto; }
 
 .cx-commands { font-weight: 600; }
+.cx-commands:hover:not(:disabled) { color: var(--fg); border-color: var(--fg3, var(--fg2)); }
 .cx-commands:disabled { opacity: .45; cursor: default; }
 .cmd-palette-error {
   display: flex;
@@ -2404,10 +2403,6 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
   cursor: pointer;
 }
 .cmd-palette-retry:hover { background: var(--control); }
-.cx-desktop-commands {
-  font-size: 13px;
-  font-weight: 700;
-}
 @media (max-width: 440px) {
   .cx-row { flex-wrap: wrap; row-gap: 6px; }
   .cx-desktop-tools { order: -1; flex: 1 0 100%; justify-content: flex-start; }

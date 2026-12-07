@@ -478,3 +478,154 @@ test('PHH-001 Composer handles failed command catalog loads with retry without u
   expect(tree.root.findAllByProps({testID: 'command-palette-error'})).toHaveLength(0);
   expect(tree.root.findByProps({testID: 'command-item-clear'})).toBeTruthy();
 });
+
+test('CSP-002 Composer stages argument/prompt commands as removable chips and sends typed text as arguments', async () => {
+  const catalog: PaneCommandCatalog = {
+    agent: 'agy',
+    cwd: '/tmp/work',
+    skill_prefix: '/',
+    commands: [
+      {
+        id: 'tui.boost',
+        kind: 'tui',
+        slash: '/boost',
+        title: 'Boost mode',
+        title_zh: '深度模式',
+        description: 'Deep thinking and verification',
+        input_hint: 'Task for deep thinking…',
+        input_hint_zh: '输入深度规划任务…',
+        interactive_tui: true,
+        source: 'builtin',
+      },
+      {
+        id: 'custom.project.deploy',
+        kind: 'custom',
+        slash: '/deploy',
+        title: '/deploy',
+        description: 'Deploy build',
+        source: 'project',
+      },
+      {
+        id: 'tui.status',
+        kind: 'tui',
+        slash: '/status',
+        title: 'Session status',
+        description: 'Show status',
+        interactive_tui: true,
+        source: 'builtin',
+      },
+    ],
+    skills: [],
+  };
+
+  const sent: SendPayload[] = [];
+  const commands: CommandPayload[] = [];
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        keyTarget="srv-a:%1"
+        onSend={p => sent.push(p)}
+        onLoadCommands={async () => catalog}
+        onRunCommand={c => {
+          commands.push(c);
+        }}
+      />,
+    );
+    await flush();
+  });
+
+  // Expand composer and select /boost: must stage chip instead of firing immediately.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.keyboard}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-item-boost'}).props.onPress();
+    await flush();
+  });
+  expect(commands).toHaveLength(0);
+  expect(tree.root.findByProps({testID: 'command-chip-boost'})).toBeTruthy();
+  expect(tree.root.findByProps({testID: TestIds.composer.input}).props.placeholder).toBe('Task for deep thinking…');
+
+  // Type prompt text and press Send: invokes onRunCommand with slash=/boost and arguments=typed text, never plain onSend.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.input}).props.onChangeText('optimize startup time');
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.send}).props.onPress();
+    await flush();
+  });
+  expect(sent).toHaveLength(0);
+  expect(commands).toHaveLength(1);
+  expect(commands[0].slash).toBe('/boost');
+  expect(commands[0].arguments).toBe('optimize startup time');
+  expect(tree.root.findAllByProps({testID: 'command-chip-boost'})).toHaveLength(0);
+
+  // Select custom /deploy (no input_hint) -> stages chip, bare Send submits /deploy with undefined arguments.
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-item-deploy'}).props.onPress();
+    await flush();
+  });
+  expect(commands).toHaveLength(1);
+  expect(tree.root.findByProps({testID: 'command-chip-deploy'})).toBeTruthy();
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.send}).props.onPress();
+    await flush();
+  });
+  expect(commands).toHaveLength(2);
+  expect(commands[1].slash).toBe('/deploy');
+  expect(commands[1].arguments).toBeUndefined();
+
+  // Stage /boost then switch pane (keyTarget) -> chip clears cleanly.
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-item-boost'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'command-chip-boost'})).toBeTruthy();
+  await act(async () => {
+    tree.update(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="en"
+        demo
+        keyTarget="srv-a:%2"
+        onSend={p => sent.push(p)}
+        onLoadCommands={async () => catalog}
+        onRunCommand={c => {
+          commands.push(c);
+        }}
+      />,
+    );
+    await flush();
+  });
+  expect(tree.root.findAllByProps({testID: 'command-chip-boost'})).toHaveLength(0);
+
+  // Zero-arg command (/status) still executes immediately.
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-commands'}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'command-item-status'}).props.onPress();
+    await flush();
+  });
+  expect(commands).toHaveLength(3);
+  expect(commands[2].slash).toBe('/status');
+});

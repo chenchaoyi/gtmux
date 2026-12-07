@@ -243,3 +243,40 @@ func TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins(t *testing.T
 		}
 	}
 }
+
+func TestCSP001PromptBearingBuiltinsExposeInputHints(t *testing.T) {
+	staged := map[string][]string{
+		"claude": {"/compact", "/rename", "/plan"},
+		"codex":  {"/compact", "/rename", "/plan", "/review"},
+		"agy":    {"/compact", "/rename", "/plan", "/goal", "/boost", "/grill-me", "/schedule", "/teamwork", "/learn", "/browser"},
+	}
+	immediate := map[string][]string{
+		"claude": {"/clear", "/exit", "/model", "/status"},
+		"codex":  {"/new", "/exit", "/model", "/status"},
+		"agy":    {"/clear", "/exit", "/model", "/status"},
+	}
+	for agent, slashes := range staged {
+		bySlash := map[string]Command{}
+		for _, c := range BuiltinCommands(agent) {
+			bySlash[c.Slash] = c
+		}
+		for _, slash := range slashes {
+			c, ok := bySlash[slash]
+			if !ok {
+				t.Fatalf("agent %q missing %q", agent, slash)
+			}
+			if c.InputHint == "" || c.InputHintZh == "" {
+				t.Errorf("agent %q prompt-bearing command %q missing bilingual input hints: %+v", agent, slash, c)
+			}
+		}
+		for _, slash := range immediate[agent] {
+			c, ok := bySlash[slash]
+			if !ok {
+				t.Fatalf("agent %q missing %q", agent, slash)
+			}
+			if c.InputHint != "" || c.InputHintZh != "" {
+				t.Errorf("agent %q immediate command %q should not have input hints: %+v", agent, slash, c)
+			}
+		}
+	}
+}

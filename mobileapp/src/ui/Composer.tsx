@@ -341,6 +341,7 @@ export const Composer = React.memo(function Composer({
   const [commandsLoading, setCommandsLoading] = useState(false);
   const [commandsError, setCommandsError] = useState<string | null>(null);
   const [selectedSkills, setSelectedSkills] = useState<{slug: string; hint: string; prefix: string}[]>([]);
+  const [selectedCommand, setSelectedCommand] = useState<PaneCommand | null>(null);
   const commandsReqSeq = useRef(0);
   const keyTargetRef = useRef(keyTarget);
   keyTargetRef.current = keyTarget;
@@ -373,8 +374,27 @@ export const Composer = React.memo(function Composer({
         }
       });
   };
+  const shouldStageCommand = (cmd: PaneCommand): boolean => {
+    const explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim().length > 0;
+    if (cmd.requires_confirm || explicitArgs) return false;
+    return Boolean(cmd.input_hint || cmd.input_hint_zh || cmd.kind === 'custom');
+  };
   const handleSelectCommand = (cmd: PaneCommand) => {
     if (!enabled || !onRunCommand) return;
+    if (shouldStageCommand(cmd)) {
+      setSelectedSkills([]);
+      setSelectedCommand(cmd);
+      const trimmed = textRef.current.trim();
+      if (trimmed === '/' || trimmed === '$') {
+        dirtyRef.current = false;
+        typed.current = false;
+        textRef.current = '';
+        setText('');
+      }
+      setComposing(true);
+      setTimeout(() => inputRef.current?.focus(), 50);
+      return;
+    }
     const raw = textRef.current.trim();
     const composerArgs = raw && raw !== '/' && raw !== '$' ? raw : '';
     const explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim() ? cmd.arguments.trim() : undefined;
@@ -393,6 +413,7 @@ export const Composer = React.memo(function Composer({
     }
   };
   const handleSelectSkill = (skill: PaneSkill, prefix: string) => {
+    setSelectedCommand(null);
     setSelectedSkills(cur =>
       cur.some(s => s.slug === skill.slug)
         ? cur
@@ -426,6 +447,7 @@ export const Composer = React.memo(function Composer({
     setCommandsLoading(false);
     setCommandsError(null);
     setSelectedSkills([]);
+    setSelectedCommand(null);
   }, [keyTarget]);
   useEffect(() => {
     if (!prefill || !prefill.text) return;
@@ -659,12 +681,13 @@ export const Composer = React.memo(function Composer({
     if (terminalKeys.isBlocked()) return false;
     if (sending || sendInFlight.current || photoReadInFlight.current) return false;
     const body = text.trim();
-    if (!body && attachments.length === 0 && selectedSkills.length === 0) return false;
+    if (!body && attachments.length === 0 && selectedSkills.length === 0 && !selectedCommand) return false;
     const now = Date.now();
     if (dropDoubleSubmit(fromSubmit, now, lastSubmit.current)) return false;
     if (fromSubmit) lastSubmit.current = now;
     const sentAttachmentIDs = new Set(attachments.map(a => a.id));
     const skillsToSend = selectedSkills.slice();
+    const commandToSend = selectedCommand;
 
     let paths: string[] = [];
     if (attachments.length > 0) {
@@ -697,7 +720,16 @@ export const Composer = React.memo(function Composer({
     const parts: string[] = [];
     if (body) parts.push(body);
     if (paths.length) parts.push(paths.join('\n'));
-    if (skillsToSend.length > 0 && onRunCommand) {
+    if (commandToSend && onRunCommand) {
+      const argText = parts.join('\n').trim();
+      void onRunCommand({
+        kind: (commandToSend.kind as CommandPayload['kind']) || 'command',
+        action: commandToSend.action,
+        slash: commandToSend.slash,
+        arguments: argText || undefined,
+        send_id: newSendId(),
+      });
+    } else if (skillsToSend.length > 0 && onRunCommand) {
       void onRunCommand({
         kind: 'skill',
         skills: skillsToSend.map(s => s.slug),
@@ -723,6 +755,7 @@ export const Composer = React.memo(function Composer({
     textRef.current = '';
     setText('');
     setSelectedSkills([]);
+    setSelectedCommand(null);
     if (draftKey && !demo) {
       const key = draftKey;
       void mutateDrafts(m => putDraft(m, key, '', Date.now()));
@@ -884,23 +917,51 @@ export const Composer = React.memo(function Composer({
   // key row rides up docked to the keyboard (inputAccessoryViewID). Staged
   // attachments show as a thumbnail strip ABOVE the input (the field wraps below),
   // with upload feedback on each thumbnail and a × to remove before sending.
-  const canSend = !keyBlocked && !readingPhotos && (text.trim().length > 0 || attachments.length > 0 || selectedSkills.length > 0);
+  const canSend =
+    !keyBlocked &&
+    !readingPhotos &&
+    (text.trim().length > 0 || attachments.length > 0 || selectedSkills.length > 0 || selectedCommand !== null);
   const slashTrigger = (onLoadCommands || onRunCommand) && enabled
     ? (text.trim() === '/' ? 'commands' : text.trim() === '$' ? 'skills' : null)
     : null;
   const activeSkillHint = selectedSkills.reduce((acc, s) => s.hint || acc, '');
-  const inputPlaceholder = selectedSkills.length > 0
-    ? (activeSkillHint || (lang === 'zh' ? '输入要交给技能执行的任务说明…' : 'Describe the task for the selected skill(s)…'))
-    : (lang === 'zh' ? '输入消息或 /…' : 'Message or /…');
+  const activeCommandHint = selectedCommand
+    ? (lang === 'zh' ? selectedCommand.input_hint_zh || selectedCommand.input_hint : selectedCommand.input_hint) ||
+      (lang === 'zh' ? '可选：输入参数或说明…' : 'Optional arguments or prompt…')
+    : '';
+  const inputPlaceholder = selectedCommand
+    ? activeCommandHint
+    : selectedSkills.length > 0
+      ? (activeSkillHint || (lang === 'zh' ? '输入要交给技能执行的任务说明…' : 'Describe the task for the selected skill(s)…'))
+      : (lang === 'zh' ? '输入消息或 /…' : 'Message or /…');
+  const selectedCommandKey = selectedCommand
+    ? selectedCommand.action || selectedCommand.slash.replace(/^\//, '')
+    : '';
   const renderInputRow = () => (
     <View>
-      {selectedSkills.length > 0 && (
+      {(selectedCommand !== null || selectedSkills.length > 0) && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="always"
           testID="composer-skill-chips"
           contentContainerStyle={styles.skillChipStrip}>
+          {selectedCommand && (
+            <View
+              key={`cmd:${selectedCommand.id}`}
+              testID={`command-chip-${selectedCommandKey}`}
+              style={[styles.skillChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <Text style={[styles.skillChipText, {color: pal.fg}]}>{selectedCommand.slash}</Text>
+              <TouchableOpacity
+                testID={`command-chip-remove-${selectedCommandKey}`}
+                accessibilityRole="button"
+                accessibilityLabel={lang === 'zh' ? `移除命令 ${selectedCommand.slash}` : `Remove command ${selectedCommand.slash}`}
+                onPress={() => setSelectedCommand(null)}
+                style={styles.skillChipRemove}>
+                <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
+              </TouchableOpacity>
+            </View>
+          )}
           {selectedSkills.map(sk => (
             <View
               key={sk.slug}

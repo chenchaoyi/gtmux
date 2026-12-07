@@ -6,7 +6,7 @@ The catalogue covers 1696 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4221 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4224 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -250,6 +250,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | WTR-003 | The actual forwarded config result contains the minimal alias only in the eligible case; other bytes and request IDs survive and no input is sent. Optional real TUI demonstrates removal of the reproduced gate without adding trust entries or weakening sandbox settings. Synthetic admission assumptions, actual TUI/CLI source and any unrun native acceptance are separately disclosed; all fixture roots/processes are isolated and bounded. |
 | WTR-004 | The current folder consent screen is waiting and cannot receive the goal; diagnostics name startup trust before an unavailable post-start native binding masks it. Old trust/hook screens retain protection, settled or historical prose does not become waiting, and no key is automatically pressed. All clients reuse the shared core classification. |
 | WTR-005 | Any canonical alias explicitly denying a relevant directory prevents transient trust inheritance. Existing checkout decisions and unknown/unowned/unresolvable or changed metadata also preserve the original response. Only stable registered paths with an explicit main trust may inherit. Canonical reads share the bounded single proof worker, return on deadline/cancel, and cannot authorize late or grow a replacement goroutine queue. Original nontrust fields and same-home/initialize/correlation guards remain unchanged. Real Unix forwarding checks use isolated sockets; no real TUI trust configuration or user input is changed. |
+| CSP-001 | Prompt-bearing commands expose both EN and ZH input hints so clients stage them as chips before submission; zero-arg commands keep empty input hints so they execute immediately. |
+| CSP-002 | Staged commands do not fire prematurely; typing text and tapping Send invokes onRunCommand with slash and arguments set to the typed text; pane switch clears staged command; zero-arg /status executes immediately. |
+| CSP-003 | Web stages prompt-bearing commands identically to Mobile and always displays the single `/` button beside `+` on both desktop and touch viewports. |
 | CHO-001 | Each agent catalog includes /rename (with input hint) and agent-specific built-ins (including agy /model, /rename, /boost, /grill-me, /schedule, /teamwork, /learn, /browser); Mobile and Web palettes render a direct Run action card that dispatches the parsed slash and arguments cleanly. |
 | CHO-002 | Active-execution external-held matters appear under ongoing/Following with active health and Following status; idle external-held and paused matters remain under on hold; HQ playbook v76 instructs HQ to record a live driver instead of hold=external for active worker execution. |
 | CKD-001 | TextInput is editable/autoFocus and a local-draft-only reason is visible; draft persists across blocked sends, send/upload/control callbacks remain unused, send controls remain disabled. Verified enabled mode can send exactly once. Ordinary disabled without draftOnly remains noneditable. |

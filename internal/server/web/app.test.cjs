@@ -3120,3 +3120,121 @@ test('WDC-001 Web windows and Workbench agent tiles default to Chat while preser
   preferTerm.api.openAgent({pane_id: '%14', agent: 'Codex', status: 'idle'});
   assert.equal(preferTerm.api.modes().selected, 'term');
 });
+
+test('CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports', async () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.doesNotMatch(css, /\.composer\s+\.cx-commands\s*\{\s*display:\s*none/, '.cx-commands must remain visible beside + on desktop');
+  assert.doesNotMatch(css, /\.cx-desktop-commands\b/, 'duplicate desktop right-side / button must be removed');
+
+  let currentPane = '%1';
+  let failNextCommand = false;
+  const postedCommands = [];
+  const postedSends = [];
+  const h = harness({ok: true}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+  h.context.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.boost', kind: 'tui', slash: '/boost', title: 'Boost', description: 'Deep mode', input_hint: 'Task for deep thinking…', source: 'builtin'},
+            {id: 'custom.project.deploy', kind: 'custom', slash: '/deploy', title: '/deploy', description: 'Deploy app', source: 'project'},
+            {id: 'tui.status', kind: 'tui', slash: '/status', title: 'Status', description: 'Show status', source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (u.endsWith('/api/command')) {
+      const body = JSON.parse(options.body);
+      if (failNextCommand) {
+        failNextCommand = false;
+        return {ok: false, status: 409, headers: {get: () => null}, json: async () => ({error: 'busy'})};
+      }
+      postedCommands.push(body);
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+    }
+    if (u.endsWith('/api/send')) {
+      postedSends.push(JSON.parse(options.body));
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => (bodyNode.children || []).filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+
+  const c = h.api.makeComposer(() => currentPane, () => {}, false);
+  const rowEl = composerNode(c, 'cx-row');
+  const desktopTools = composerNode(c, 'cx-desktop-tools');
+  assert.equal((desktopTools.children || []).some(ch => String(ch.className || '').includes('cx-desktop-commands')), false, 'desktop tools must not duplicate /');
+  const attachIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-attach');
+  const cmdIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-commands');
+  assert.ok(attachIdx >= 0 && cmdIdx === attachIdx + 1, 'single .cx-commands must sit right after .cx-attach');
+
+  // 1. Select /boost -> stages removable chip, updates placeholder, does not fire prematurely.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-boost').onclick();
+  assert.equal(postedCommands.length, 0);
+  assert.ok(findByTestId(c.el, 'command-chip-boost'));
+  assert.equal(c.input.placeholder, 'Task for deep thinking…');
+
+  // 2. Type text and submit -> POST /api/command with slash=/boost and arguments=typed text.
+  c.input.value = 'optimize startup';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.equal(postedSends.length, 0);
+  assert.equal(postedCommands.length, 1);
+  assert.equal(postedCommands[0].slash, '/boost');
+  assert.equal(postedCommands[0].arguments, 'optimize startup');
+  assert.equal(findByTestId(c.el, 'command-chip-boost'), null);
+
+  // 3. Failed submit restores staged command chip; pane switch clears it.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-deploy').onclick();
+  assert.ok(findByTestId(c.el, 'command-chip-deploy'));
+  failNextCommand = true;
+  c.input.value = 'staging';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.ok(findByTestId(c.el, 'command-chip-deploy'), 'failed submit must restore staged command chip');
+
+  currentPane = '%2';
+  c.sync();
+  assert.equal(findByTestId(c.el, 'command-chip-deploy'), null, 'pane switch must clear staged command chip');
+
+  // 4. Zero-arg command (/status) executes immediately.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-status').onclick();
+  await flush(); await flush();
+  assert.equal(postedCommands.length, 2);
+  assert.equal(postedCommands[1].slash, '/status');
+  c.dispose();
+});
