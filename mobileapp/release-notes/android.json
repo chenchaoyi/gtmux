@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.247",
+    "en": [
+      "Knowledge Base KMS across Web, macOS & Mobile: calm standalone Web workspace, body search, backlinks, masked vault reveal, quick capture, 1-step promote & local-agent sync, plus safe in-place CAS Markdown editing (bilingual editing, 409 conflict draft preservation, vault-locked protection, and revision history).",
+      "Chat slash-command execution receipts: inline command receipts on Mobile and Web with clean footer-stripped output, persisted command turns, Claude prompt-expanding command/skill turns with stdout+stderr support, and interactive TUI receipts offering both idempotent Live view and Terminal access.",
+      "HQ wake, rotation & event consumption reliability: exhausted .legacy-uncertain wakes no longer suppress unread or spin busy turns, cross-agent HQ rotation matches the target agent for startup briefings, and symlinked HQ subdirectories refresh pull freshness cleanly."
+    ],
+    "zh": [
+      "全端知识库 KMS 升级（Web / macOS / 移动端）：新增 Web 独立知识库工作台，全端支持正文搜索、双链反链、隐私保险库按需解密、随手记录、一步设为生效规则与同步本机 Agent，以及乐观锁原地 Markdown 编辑（含双语编辑、409 冲突草稿保留、锁定保护与修订历史）。",
+      "对话页斜杠命令执行回执：移动端与 Web 展示轻量命令回执与裁剪状态栏后的精简输出，支持持久化命令记录、Claude 扩展型命令/技能完整渲染及 stdout+stderr 合并，交互式 TUI 命令同时提供幂等实时画面与查看终端入口。",
+      "HQ 唤醒、跨 Agent 轮转与事件消费加固：已耗尽的 .legacy-uncertain 不再屏蔽 unread 兜底网或导致空转，跨 Agent 轮转正确校验目标 Agent 启动简报，软链 HQ 子目录拉取正确刷新活跃时间戳。"
+    ]
+  },
+  {
     "version": "1.0.246",
     "en": [
       "Slash-command staging & unified / button: tapping prompt-bearing slash commands (such as /rename, /compact, /plan, /review, custom commands, and Antigravity commands) stages a removable command chip above the composer so typed arguments and attachments submit together on Send; Web desktop and touch align / beside +.",
