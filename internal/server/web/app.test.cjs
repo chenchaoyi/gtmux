@@ -78,7 +78,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     classList: (() => {
       const set = new Set();
       return {add: c => set.add(c), remove: c => set.delete(c), contains: c => set.has(c),
-        toggle: c => (set.has(c) ? set.delete(c) : set.add(c))};
+        toggle: (c, force) => (force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c)))};
     })(),
   });
   const node = id => {
@@ -137,6 +137,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       setOpts: o => { lastOpts = o; },
       fetchRemotes, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
       wbKey, composeNamespace, serverLabel, updateIdentity, renderSettingsRemotes, setShareOwner: () => { SHARE.known = true; SHARE.all = true; },
+      openHQMatters, clampHQHubGeometry,
       setPaneShown: () => { document.getElementById('pane').hidden = false; document.getElementById('chat').hidden = true; }};
     globalThis.__written = [];
     writePane = function (t) { globalThis.__written.push(t); };
@@ -2951,4 +2952,140 @@ test('PHH-001 Web command palette closes on pane switch, ignores stale catalog r
   assert.equal(findByTestId(dlg, 'cmd-palette-error'), null, 'error banner should clear after retry succeeds');
   assert.ok(findByTestId(dlg, 'cmd-item-new'), 'expected pane %2 /new command after retry');
   c.dispose();
+});
+
+test('HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens', async () => {
+  const h = harness({ok: true}, 'en-US');
+  h.api.setShareOwner();
+  h.context.window.innerWidth = 1440;
+  h.context.window.innerHeight = 900;
+  const winListeners = new Map();
+  h.context.window.addEventListener = (ev, fn) => {
+    if (!winListeners.has(ev)) winListeners.set(ev, []);
+    winListeners.get(ev).push(fn);
+  };
+  h.context.window.removeEventListener = (ev, fn) => {
+    if (!winListeners.has(ev)) return;
+    winListeners.set(ev, winListeners.get(ev).filter(x => x !== fn));
+  };
+  const emitWin = (ev, payload) => {
+    (winListeners.get(ev) || []).slice().forEach(fn => fn(payload));
+  };
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  let showCalls = 0, showModalCalls = 0;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    const listeners = {};
+    node.addEventListener = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
+    node.dispatch = (ev, payload) => { (listeners[ev] || []).slice().forEach(fn => fn(payload)); };
+    node.insertBefore = (child, ref) => {
+      const idx = node.children.indexOf(ref);
+      if (idx >= 0) node.children.splice(idx, 0, child);
+      else node.children.push(child);
+      return child;
+    };
+    if (tag === 'dialog') {
+      node.show = () => { showCalls++; node.open = true; };
+      node.showModal = () => { showModalCalls++; node.open = true; };
+      node.close = () => { node.open = false; node.dispatch('close', {}); };
+    }
+    return node;
+  };
+  h.context.window.GtmuxHQMatter = {
+    renderMatterList: () => h.context.document.createElement('div'),
+    renderMatterDetail: () => h.context.document.createElement('div'),
+  };
+  h.context.window.GtmuxHQHub = {
+    renderBoardView: () => h.context.document.createElement('div'),
+    renderKnowledgeIndex: () => h.context.document.createElement('div'),
+    renderKnowledgeDetail: () => h.context.document.createElement('div'),
+    renderEventsView: () => h.context.document.createElement('div'),
+  };
+  h.context.fetch = async url => ({
+    ok: true,
+    status: 200,
+    headers: {get: () => null},
+    json: async () => (String(url).includes('/api/hq/board') ? {markdown: '# Board'} : {matters: []}),
+  });
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => bodyNode.children.filter(n => !n.removed && n.open);
+
+  // 1. Desktop opens non-modal floating window with 8 resize handles and maximize button.
+  h.api.openHQMatters();
+  await flush();
+  assert.equal(showCalls, 1);
+  assert.equal(showModalCalls, 0);
+  const dlg = openDialogs()[0];
+  assert.ok(dlg && dlg.classList.contains('hq-hub-floating'));
+  for (const dir of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) {
+    assert.ok(findByTestId(dlg, 'hq-hub-resize-' + dir), 'missing resize handle ' + dir);
+  }
+  const maxBtn = findByTestId(dlg, 'hq-hub-maximize');
+  assert.ok(maxBtn, 'missing maximize button');
+
+  // 2. Dragging header moves window and persists geometry.
+  const head = dlg.children[0];
+  const initLeft = parseInt(dlg.style.left, 10);
+  const initTop = parseInt(dlg.style.top, 10);
+  head.dispatch('pointerdown', {button: 0, clientX: 300, clientY: 120, target: head, preventDefault() {}});
+  emitWin('pointermove', {clientX: 360, clientY: 155});
+  emitWin('pointerup', {});
+  assert.equal(parseInt(dlg.style.left, 10), initLeft + 60);
+  assert.equal(parseInt(dlg.style.top, 10), initTop + 35);
+
+  // 3. Dragging SE resize handle resizes window and toggles .is-wide past 880px.
+  const se = findByTestId(dlg, 'hq-hub-resize-se');
+  const prevW = parseInt(dlg.style.width, 10);
+  const prevH = parseInt(dlg.style.height, 10);
+  se.dispatch('pointerdown', {button: 0, clientX: 900, clientY: 700, preventDefault() {}, stopPropagation() {}});
+  emitWin('pointermove', {clientX: 1020, clientY: 760});
+  emitWin('pointerup', {});
+  assert.equal(parseInt(dlg.style.width, 10), prevW + 120);
+  assert.equal(parseInt(dlg.style.height, 10), Math.min(prevH + 60, 900 - 12 - parseInt(dlg.style.top, 10)));
+  assert.equal(dlg.classList.contains('is-wide'), true);
+
+  // 4. Maximize & Restore toggle.
+  maxBtn.onclick({stopPropagation() {}});
+  assert.equal(dlg.classList.contains('is-maximized'), true);
+  assert.equal(maxBtn.getAttribute('aria-pressed'), 'true');
+  maxBtn.onclick({stopPropagation() {}});
+  assert.equal(dlg.classList.contains('is-maximized'), false);
+  assert.equal(parseInt(dlg.style.width, 10), prevW + 120);
+
+  // 5. Singleton reuse on repeated openHQMatters call (no second window spawned).
+  h.api.openHQMatters(null, 'board');
+  await flush();
+  assert.equal(openDialogs().length, 1);
+
+  // 6. Escape closes non-modal floating window.
+  dlg.dispatch('keydown', {key: 'Escape', stopPropagation() {}, preventDefault() {}});
+  assert.equal(openDialogs().length, 0);
+
+  // 7. Reopening restores persisted geometry clamped to smaller viewport (900x600).
+  h.context.window.innerWidth = 900;
+  h.context.window.innerHeight = 600;
+  h.api.openHQMatters();
+  const reopened = openDialogs()[0];
+  assert.ok(parseInt(reopened.style.width, 10) <= 900 - 24);
+  assert.ok(parseInt(reopened.style.height, 10) <= 600 - 24);
+  reopened.close();
+
+  // 8. Narrow mobile viewport (<=600px) falls back to modal bottom sheet via showModal().
+  h.context.window.innerWidth = 390;
+  h.context.window.innerHeight = 844;
+  h.api.openHQMatters();
+  assert.equal(showModalCalls, 1);
+  const mobileDlg = openDialogs()[0];
+  assert.equal(mobileDlg.classList.contains('hq-hub-floating'), false);
+  mobileDlg.close();
 });

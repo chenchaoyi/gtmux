@@ -4657,7 +4657,8 @@
       "USU-003",
       "CHO-001",
       "CSI-001",
-      "PHH-001"
+      "PHH-001",
+      "HHW-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -4697,7 +4698,8 @@
       "USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-reconciles unconfirmed sends",
       "CHO-001 Web command palette runs typed custom /command [args] directly",
       "CSI-001 Web composer places / icon button in cx-row beside attach instead of cx-keys",
-      "PHH-001 Web command palette closes on pane switch, ignores stale catalog responses, and retries failed loads"
+      "PHH-001 Web command palette closes on pane switch, ignores stale catalog responses, and retries failed loads",
+      "HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
