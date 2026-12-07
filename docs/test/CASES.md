@@ -6,7 +6,7 @@ The catalogue covers 1695 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4211 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4214 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -1095,6 +1095,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | WMU-002 | Composer receives returnSends, fontPref, and enabled={hqInputEnabled} (disabled for guests); TraceSheet receives onJumpToTurn wiring to jumpTarget. |
 | WMU-003 | Both sheets wrap modal content with SafeAreaProvider/SafeAreaView; LiveTerminalModal clears stale text across pane/server switches and shows an actionable Retry banner when refresh fails over existing output. |
 | WMU-004 | Matching pane becomes visible during search and collapses again when search is cleared. |
+| WDC-001 | Fresh agent Focus windows and Workbench tiles open in 'chat', plain shell panes open in 'term', explicit saved pos.mode='term' is honored, explicit gtmux.paneMode='term' opens new agent tiles in 'term', and #settings-reset restores preferredPaneMode and #default-mode-sel to 'chat'. |
 | WFP-001 | Untrusted markup is escaped via textContent/mdRender; bilingual title/body follows locale preference; pending candidates render inside collapsible details; empty and error states remain explicit. |
 | WFP-002 | Workbench All-Panes selection adds a terminal tile for plain panes and Back returns to workbench; disconnectBrowser clears TOKEN_KEY and gtmux.compose:* drafts and transitions to gate('unpaired'); app.js contains no window.prompt() calls and save-preset modal validates empty input. |
 | WFP-003 | All HQ Hub tabs render expected content with zero console/page errors; plain shell pane %904 opens on Workbench board; layout preset saves without native browser prompt; Disconnect clears localStorage token/drafts and lands on #gate with #gate-code-input visible. |

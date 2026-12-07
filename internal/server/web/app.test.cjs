@@ -2241,18 +2241,19 @@ test('SET-UX-001 Web Settings switches language live, persists default mode, ren
   assert.equal(h.context.document.documentElement.lang, 'zh-CN');
   assert.equal(h.node('settings-title').textContent, '设置');
 
-  // Persist default view mode.
-  h.node('default-mode-sel').value = 'chat';
+  // Persist default view mode (switch away from Chat default to Terminal).
+  h.node('default-mode-sel').value = 'term';
   h.node('default-mode-sel').onchange();
-  assert.equal(h.context.localStorage.getItem('gtmux.paneMode'), 'chat');
-  assert.equal(h.api.modes().preferred, 'chat');
+  assert.equal(h.context.localStorage.getItem('gtmux.paneMode'), 'term');
+  assert.equal(h.api.modes().preferred, 'term');
 
-  // Reset restores defaults and prints inline confirmation status.
+  // Reset restores defaults (including Chat default mode) and prints inline confirmation status.
   h.node('settings-reset').onclick();
   assert.equal(h.context.localStorage.getItem('gtmux.lang') ?? null, null);
   assert.equal(h.context.localStorage.getItem('gtmux.paneMode') ?? null, null);
   assert.equal(h.node('lang-sel').value, 'system');
-  assert.equal(h.node('default-mode-sel').value, 'term');
+  assert.equal(h.node('default-mode-sel').value, 'chat');
+  assert.equal(h.api.modes().preferred, 'chat');
   assert.match(h.node('settings-reset-status').textContent, /Defaults restored|已恢复默认/);
 
   // Document-level Escape closes #settings even when focus is outside #settings.
@@ -3088,4 +3089,34 @@ test('HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, pers
   const mobileDlg = openDialogs()[0];
   assert.equal(mobileDlg.classList.contains('hq-hub-floating'), false);
   mobileDlg.close();
+});
+
+test('WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides', () => {
+  const fresh = harness({}, 'en-US');
+  assert.equal(fresh.api.modes().preferred, 'chat');
+
+  const agentTile = fresh.api.addTile({pane_id: '%7', agent: 'Codex', status: 'idle', session: 'demo'});
+  assert.equal(agentTile.mode, 'chat');
+
+  const droppedTile = fresh.api.addTile({pane_id: '%8', agent: 'Claude', status: 'idle', session: 'demo'}, {x: 40, y: 50});
+  assert.equal(droppedTile.mode, 'chat');
+
+  const shellTile = fresh.api.addTile({pane_id: '%9', agent: '', status: 'idle', session: 'demo'});
+  assert.equal(shellTile.mode, 'term');
+
+  const savedTermTile = fresh.api.addTile({pane_id: '%10', agent: 'Codex', status: 'idle', session: 'demo'}, {x: 10, y: 10, mode: 'term'});
+  assert.equal(savedTermTile.mode, 'term');
+
+  fresh.api.openAgent({pane_id: '%11', agent: 'Codex', status: 'idle'});
+  assert.equal(fresh.api.modes().selected, 'chat');
+
+  fresh.api.openAgent({pane_id: '%12', agent: '', status: 'idle'});
+  assert.equal(fresh.api.modes().selected, 'term');
+
+  const preferTerm = harness({}, 'en-US', {'gtmux.paneMode': 'term'});
+  assert.equal(preferTerm.api.modes().preferred, 'term');
+  const termDefaultTile = preferTerm.api.addTile({pane_id: '%13', agent: 'Codex', status: 'idle', session: 'demo'});
+  assert.equal(termDefaultTile.mode, 'term');
+  preferTerm.api.openAgent({pane_id: '%14', agent: 'Codex', status: 'idle'});
+  assert.equal(preferTerm.api.modes().selected, 'term');
 });

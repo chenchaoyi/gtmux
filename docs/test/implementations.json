@@ -4658,7 +4658,8 @@
       "CHO-001",
       "CSI-001",
       "PHH-001",
-      "HHW-001"
+      "HHW-001",
+      "WDC-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -4699,7 +4700,8 @@
       "CHO-001 Web command palette runs typed custom /command [args] directly",
       "CSI-001 Web composer places / icon button in cx-row beside attach instead of cx-keys",
       "PHH-001 Web command palette closes on pane switch, ignores stale catalog responses, and retries failed loads",
-      "HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens"
+      "HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens",
+      "WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8630,6 +8632,14 @@
       "def main():"
     ]
   },
+  "tests/web/alignment.test.cjs": {
+    "cases": [
+      "WDC-001"
+    ],
+    "selectors": [
+      "Settings change actual Chat and Terminal typography, immediately and after reload at ${width}"
+    ]
+  },
   "tests/web/artifact-lifetime.test.cjs": {
     "cases": [
       "LAP-008",
@@ -8978,7 +8988,8 @@
     "cases": [
       "WHS-002",
       "WHS-003",
-      "WHS-004"
+      "WHS-004",
+      "WDC-001"
     ],
     "selectors": [
       "WHS-002 mixed panels",
@@ -9001,14 +9012,18 @@
       "AOP-005",
       "DTV-003",
       "WHS-008",
-      "LRP-001"
+      "LRP-001",
+      "WDC-001"
     ],
     "selectors": [
       "Structured activity at ${width}px",
       "DTV003 Diff tree and worktree context at ${width}px",
       "Compact tile controls stay readable in ${locale}",
       "WHS-008 compact tile actions retire on layout switch",
-      "Live chat shows current work, retains disclosure state and stays open after completion and clears on revocation"
+      "Live chat shows current work, retains disclosure state and stays open after completion and clears on revocation",
+      "View question reveals the picker without submitting a draft at ${width}px",
+      "Workspace controls support keyboard access and truthful copy feedback",
+      "Appearance follows the system and persists an explicit choice without recoloring terminals"
     ]
   },
   "tests/web/tool-call-detail.test.cjs": {
