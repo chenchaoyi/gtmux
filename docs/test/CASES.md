@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1703 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1707 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4243 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4250 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -706,6 +706,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | KBP1-005 | Inline parser resolves standard links, italics, and clickable wikilink spans; Active Rules and Vault filters isolate matching entries; consecutive signal turns collapse into one group of count 4 while normal turns stay standalone. |
 | KBP1-006 | Active Rules and Vault filter correctly, sensitive entry starts masked until Reveal is pressed, backlinks render and navigate, Entry Info opens metadata on demand, and iPad split fits at width >= 680. |
 | KBP1-007 | Default loadEntryDetail omits --reveal and keeps plaintext nil; explicit reveal=true passes --reveal once and populates plaintext body. |
+| KBP2-001 | Capture queues and dismiss settles the candidate; confirm clears hypothesis status; 1-step promote+carry lands into LOCAL.md; sensitive entry refuses non-hq audience; sync succeeds cleanly. |
+| KBP2-002 | Guests receive 403 on both routes; owner requests succeed with 200 and expected JSON receipts while invalid verbs or missing fields return 400. |
+| KBP2-003 | All five callbacks fire with exact structured payloads (topic/lesson, op/id/audience/why/carry_now, dismiss key/why, confirm id, sync). |
+| KBP2-004 | CLI argument lists match canonical gtmux subcommands, hypothesis entries expose confirm, and sensitive entries restrict promotion scopes to HQ only. |
+| KBP2-005 | Each governance action invokes the exact payload and refreshes cleanly without breaking existing reading flows. |
 | KBCARRIER-LOCAL-PUBLICATION | Old reader retains original complete bytes; new carrier retains manual prefix/suffix and is 0600. Unsafe or conflicted destinations preserve bytes and mode and never append a landing receipt. This is a file relocation only; no new production behavior and no power-loss claim. |
 | KBMEM-REVIEW | Reject stale or partial batch; no duplicate append; preserve ID/hits/sources/protection; reopened landing and tentative stale card |
 | KBMEM-VAULT | Safe export, edited text yields inert diff, conflicting revisions preserved, rename stable, deletion never retires, private entries excluded and symlinks refused; each note/baseline publication is atomic, open pre-publication snapshots remain complete, read-only destinations remain untouched, and no temporary file is left after completion/failure |

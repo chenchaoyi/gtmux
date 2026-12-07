@@ -25,6 +25,8 @@ export interface KnowledgeEntryReaderProps {
   ageOf: (at?: number) => string;
   onRetry: () => void;
   onAct: (kind: RecordAction, id: string, revision?: string) => void;
+  onPromote?: (entry: KnowledgeEntry) => void;
+  onConfirm?: (id: string) => void;
   onAskHQ?: (prompt: string) => void;
   onReveal?: (id: string) => void;
   onOpenEntry?: (id: string) => void;
@@ -43,7 +45,7 @@ function Disclosure({id, title, open, toggle, pal, children}: {
   </View>;
 }
 
-export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
+export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onPromote, onConfirm, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
   const insets = useSafeAreaInsets();
   const [bodyOpen, setBodyOpen] = React.useState(true);
   const [historyOpen, setHistoryOpen] = React.useState(false);
@@ -96,7 +98,15 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     : action.kind === 'carry' ? t('Write instructions', '写入指令')
     : action.kind === 'land' ? t('Record result', '记录结果')
     : action.kind === 'withdraw' ? t('Cancel plan', '取消安排') : t('No longer applicable', '不再适用');
+  const isPendingPromotion = !!(entry.promoted_at && !entry.landed_at);
   const items: MenuItem[] = [
+    ...(!isPendingPromotion && onPromote ? [{
+      key: 'promote',
+      label: t('Promote to rule', '设为生效规则'),
+      icon: 'check' as const,
+      danger: false,
+      onPress: () => onPromote(entry),
+    }] : []),
     ...(onAskHQ ? [{
       key: 'revise',
       label: t('Ask HQ to revise', '请 HQ 修订'),
@@ -132,6 +142,16 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
             ].filter(Boolean).join(' · ')}
           </Text>
         </View>
+        {entry.status === 'hypothesis' && onConfirm && (
+          <TouchableOpacity
+            testID="knowledge-entry-confirm"
+            accessibilityRole="button"
+            onPress={() => onConfirm(entry.id)}
+            style={[styles.langToggle, {borderColor: pal.divider, backgroundColor: pal.surface}]}
+          >
+            <Text style={{fontSize: 12, fontWeight: '600', color: pal.fg}}>{t('Confirm', '确认')}</Text>
+          </TouchableOpacity>
+        )}
         {hasAlternate && (
           <TouchableOpacity
             testID="knowledge-entry-lang-toggle"

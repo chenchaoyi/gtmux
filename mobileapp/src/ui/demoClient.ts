@@ -276,6 +276,9 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
       // words beats a button that appears to work.
       return {ok: false as const, error: lang === 'zh' ? '演示模式不修改知识库。' : 'Knowledge changes are unavailable in demo mode.'};
     },
+    async hqKnowledgeCapture(): Promise<{ok: true; key?: string; topic?: string} | {ok: false; error: string}> {
+      return {ok: false as const, error: lang === 'zh' ? '演示模式不修改知识库。' : 'Knowledge changes are unavailable in demo mode.'};
+    },
     async hqEvents(severity = 'notable', limit = 40, acts = false): Promise<HQEvent[]> {
       const rank: Record<string, number> = {routine: 0, notable: 1, important: 2};
       const floor = rank[severity] ?? 0;

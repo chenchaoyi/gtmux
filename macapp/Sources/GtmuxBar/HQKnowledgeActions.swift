@@ -31,6 +31,9 @@ enum KnowledgeAct: Hashable {
     case withdraw(id: String)
     case retire(id: String)
     case dismiss(key: String)
+    case confirm(id: String)
+    case sync
+    case capture(topic: String, lesson: String)
     /// The everyone audience's exit: open the prefilled issue. No CLI process.
     case feedback(url: String)
 
@@ -48,6 +51,12 @@ enum KnowledgeAct: Hashable {
         case let .withdraw(id): return ["knowledge", "withdraw", id, "--why", reason]
         case let .retire(id): return ["knowledge", "retire", id, "--why", reason]
         case let .dismiss(key): return ["knowledge", "dismiss", "--capture", key, "--why", reason]
+        case let .confirm(id): return ["knowledge", "confirm", id]
+        case .sync: return ["knowledge", "sync"]
+        case let .capture(topic, lesson):
+            let cleanTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanLesson = lesson.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ["capture", "--", cleanLesson, "@\(cleanTopic)"]
         case .feedback: return []
         }
     }
@@ -64,7 +73,7 @@ enum KnowledgeAct: Hashable {
     /// Whether the sheet needs a line of text before it can confirm.
     var needsReason: Bool {
         switch self {
-        case .carry, .feedback: return false
+        case .carry, .confirm, .sync, .capture, .feedback: return false
         default: return true
         }
     }
@@ -165,6 +174,33 @@ extension KnowledgeAct {
                 placeholder: l10n.tr("e.g. already covered by pitfalls/…",
                                      "例如 已被 pitfalls/… 覆盖"),
                 field: "--why")
+        case .confirm:
+            return KnowledgeActCopy(
+                button: l10n.tr("Confirm", "确认"),
+                title: l10n.tr("Confirm hypothesis", "确认待验证经验"),
+                hint: l10n.tr(
+                    "Marks this unverified note as confirmed in the knowledge ledger.",
+                    "在知识库台账中将这条待验证经验标记为已确认。"),
+                placeholder: "",
+                field: "")
+        case .sync:
+            return KnowledgeActCopy(
+                button: l10n.tr("Sync local agents", "同步本机 Agent"),
+                title: l10n.tr("Sync local agent rules", "同步本机 Agent 规则"),
+                hint: l10n.tr(
+                    "Refreshes the managed gtmux rule block in local agent instruction files.",
+                    "把本机共享规则同步写入各本地 Agent 的托管规则区块。"),
+                placeholder: "",
+                field: "")
+        case .capture:
+            return KnowledgeActCopy(
+                button: l10n.tr("+ Capture", "+ 随手记录"),
+                title: l10n.tr("Capture a note for HQ", "随手记录一条经验"),
+                hint: l10n.tr(
+                    "Adds a short lesson to the inbox queue so HQ can organize and file it.",
+                    "把一句简明经验写入待整理队列，交由 HQ 归纳归档。"),
+                placeholder: "",
+                field: "")
         case .feedback:
             return KnowledgeActCopy(
                 button: l10n.tr("Feedback to gtmux ↗", "反馈给 gtmux ↗"),
@@ -178,6 +214,24 @@ extension KnowledgeAct {
     }
 }
 
+/// Allowed promotion audiences for an entry: sensitive entries stay confined to HQ's LOCAL.md.
+func allowedKnowledgeAudiences(for entry: KBEntry?) -> [KnowledgeAudience] {
+    if entry?.sensitive == true {
+        return [.hq]
+    }
+    return KnowledgeAudience.allCases
+}
+
+/// CLI sequence for promoting an entry, optionally carrying it into the target rule file
+/// immediately when the audience supports automated writing.
+func knowledgePromoteArgvs(id: String, audience: String, reason: String, carryNow: Bool) -> [[String]] {
+    var seq: [[String]] = [KnowledgeAct.promote(id: id, audience: audience).argv(reason: reason)]
+    if carryNow, !audience.isEmpty, audience != "everyone" {
+        seq.append(KnowledgeAct.carry(id: id).argv(reason: ""))
+    }
+    return seq
+}
+
 /// Which acts an entry offers, in the order they are shown.
 ///
 /// The promotion lifecycle decides the first ones, and the CLI is the authority on that:
@@ -187,15 +241,19 @@ extension KnowledgeAct {
 /// landed by hand or withdrawn.
 func knowledgeActs(for entry: KBEntry) -> [KnowledgeAct] {
     let id = entry.id
-    guard entry.pending else { return [.promote(id: id, audience: ""), .retire(id: id)] }
+    var prefix: [KnowledgeAct] = []
+    if entry.status == "hypothesis" {
+        prefix.append(.confirm(id: id))
+    }
+    guard entry.pending else { return prefix + [.promote(id: id, audience: ""), .retire(id: id)] }
     switch entry.audience ?? "" {
     case "hq", "machine", "repo":
-        return [.carry(id: id), .withdraw(id: id), .retire(id: id)]
+        return prefix + [.carry(id: id), .withdraw(id: id), .retire(id: id)]
     case "everyone":
         var acts: [KnowledgeAct] = []
         if let url = entry.issueUrl, !url.isEmpty { acts.append(.feedback(url: url)) }
-        return acts + [.land(id: id, revision: entry.revision ?? ""), .withdraw(id: id), .retire(id: id)]
+        return prefix + acts + [.land(id: id, revision: entry.revision ?? ""), .withdraw(id: id), .retire(id: id)]
     default:
-        return [.land(id: id, revision: entry.revision ?? ""), .withdraw(id: id), .retire(id: id)]
+        return prefix + [.land(id: id, revision: entry.revision ?? ""), .withdraw(id: id), .retire(id: id)]
     }
 }

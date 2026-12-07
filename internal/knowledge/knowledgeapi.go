@@ -23,6 +23,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/events"
 )
 
@@ -725,6 +726,133 @@ func KnowledgeWithdraw(id, why string) error {
 	}
 	op := knowledgeOp{Op: knowledgeOpWithdraw, ID: id, At: time.Now().Unix(), Seq: events.LatestSeq(), Why: why}
 	return commitKnowledgeOp(op, "withdraw "+id+": "+why)
+}
+
+// KnowledgeCapture validates a topic and one-line lesson and appends it to the
+// pending-distill spool for HQ review.
+func KnowledgeCapture(topic, lesson string) (Candidate, error) {
+	topic = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(topic), "@"))
+	lesson = strings.TrimSpace(lesson)
+	if topic == "" || lesson == "" {
+		return Candidate{}, fmt.Errorf("capture needs a topic and a lesson")
+	}
+	if len(lesson) > 4096 {
+		return Candidate{}, fmt.Errorf("lesson is too long (max 4096 bytes)")
+	}
+	_, custom, err := readKnowledgeState()
+	if err != nil {
+		return Candidate{}, err
+	}
+	if !validKnowledgeTopic(topic, custom) {
+		return Candidate{}, fmt.Errorf("unknown topic %q", topic)
+	}
+	c := Candidate{
+		At:     time.Now().Unix(),
+		Topic:  topic,
+		Key:    topic + "/" + Slug(lesson),
+		Lesson: lesson,
+		Source: "user",
+		Seq:    events.LatestSeq(),
+	}
+	if err := AppendCandidate(c); err != nil {
+		return Candidate{}, err
+	}
+	diag.Did("act.capture", c.Topic, diag.OK, "queued a lesson from remote knowledge surface", "bytes", len(lesson))
+	return c, nil
+}
+
+// KnowledgePromote promotes a live entry for the requested audience (hq, machine,
+// repo, everyone) and optionally carries it immediately into the target carrier file
+// when carryNow is true (non-everyone audiences). Sensitive entries stay confined to hq.
+func KnowledgePromote(id, audience, repo, why string, carryNow bool) (ref string, err error) {
+	id = strings.TrimSpace(id)
+	audience = strings.TrimSpace(audience)
+	repo = strings.TrimSpace(repo)
+	why = strings.TrimSpace(why)
+	if id == "" || why == "" {
+		return "", fmt.Errorf("promote needs id and why")
+	}
+	rawAudience := audience
+	if audience == AudienceRepo && repo != "" {
+		rawAudience = AudienceRepo + ":" + repo
+	}
+	aud, audRepo, err := parseAudience(rawAudience)
+	if err != nil {
+		return "", err
+	}
+	if err := validateKnowledgeContent("", "", why); err != nil {
+		return "", err
+	}
+	live, err := liveKnowledge()
+	if err != nil {
+		return "", err
+	}
+	entry, ok := findLive(live, id)
+	if !ok {
+		return "", fmt.Errorf("no live entry %q", id)
+	}
+	if promotionPending(entry) {
+		return "", fmt.Errorf("%s is already promoted and pending", id)
+	}
+	if entry.Sensitive && aud != AudienceHQ {
+		return "", fmt.Errorf("%s is sensitive and may only be promoted to hq", id)
+	}
+	op := knowledgeOp{
+		Op: knowledgeOpPromote, ID: id, Topic: entry.Topic,
+		At: time.Now().Unix(), Seq: events.LatestSeq(),
+		Why: why, Audience: aud, AudienceRepo: audRepo,
+	}
+	note := "promote " + id + " --for " + aud
+	if audRepo != "" {
+		note += ":" + audRepo
+	}
+	if err := commitKnowledgeOp(op, note); err != nil {
+		return "", err
+	}
+	if carryNow && aud != AudienceEveryone {
+		return carryKnowledge(id, false)
+	}
+	return "", nil
+}
+
+// KnowledgeDismiss settles a pending captured candidate with an audit reason.
+func KnowledgeDismiss(key, why string) error {
+	key = strings.TrimSpace(key)
+	why = strings.TrimSpace(why)
+	if key == "" || why == "" {
+		return fmt.Errorf("dismiss needs candidate key and why")
+	}
+	if err := validateKnowledgeContent("", "", why); err != nil {
+		return err
+	}
+	op := knowledgeOp{Op: knowledgeOpDismiss, At: time.Now().Unix(), Seq: events.LatestSeq(), Why: why}
+	return commitKnowledgeWithSources(op, []string{key}, "dismiss "+key)
+}
+
+// KnowledgeConfirm promotes a hypothesis entry into a confirmed live entry.
+func KnowledgeConfirm(id string) error {
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return fmt.Errorf("confirm needs id")
+	}
+	live, err := liveKnowledge()
+	if err != nil {
+		return err
+	}
+	e, ok := findLive(live, id)
+	if !ok {
+		return fmt.Errorf("no live entry %q", id)
+	}
+	if e.Status != StatusHypothesis {
+		return fmt.Errorf("%s is not a hypothesis", id)
+	}
+	op := knowledgeOp{Op: knowledgeOpConfirm, ID: id, At: time.Now().Unix(), Seq: events.LatestSeq()}
+	return commitKnowledgeOp(op, "confirm "+id)
+}
+
+// KnowledgeSync synchronizes all local machine agent instruction carriers.
+func KnowledgeSync() (SyncReport, error) {
+	return SyncMachine(false)
 }
 
 // entryRead preserves the CLI's existing fields and adds the CAS token. Keeping

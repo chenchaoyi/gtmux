@@ -123,8 +123,17 @@ type Pane =
   | {kind: 'index'}
   | {kind: 'topic'; name: string}
   | {kind: 'entry'; id: string; from: {kind: 'index'} | {kind: 'topic'; name: string}};
-type PendingKind = 'land' | 'retire' | 'withdraw' | 'carry';
-type Pending = {kind: PendingKind; id: string; revision?: string; scope?: object} | null;
+type PendingKind = 'land' | 'retire' | 'withdraw' | 'carry' | 'promote' | 'dismiss';
+type PromoteAudience = 'hq' | 'machine' | 'repo' | 'everyone';
+type Pending = {
+  kind: PendingKind;
+  id: string;
+  revision?: string;
+  sensitive?: boolean;
+  scope?: object;
+} | null;
+
+const DEFAULT_CAPTURE_TOPICS = ['pitfalls', 'workflows', 'judgment', 'corrections', 'decisions', 'accounts', 'datasets'];
 
 /** How many entries an expanded topic shows before "All N". A glance, not the list. */
 const TOPIC_PEEK = 5;
@@ -144,6 +153,8 @@ export interface KnowledgeSheetProps {
   searchEntries?: (q: string, signal?: AbortSignal) => Promise<KnowledgeEntry[]>;
   /** Route a revision or candidate write-up prompt back into the HQ composer. */
   onAskHQ?: (prompt: string) => void;
+  /** Queue a concise lesson note via POST /api/hq/knowledge/capture. */
+  onCapture?: (topic: string, lesson: string) => Promise<{ok: true} | {ok: false; error: string}>;
   /** The actual API client identity; changing servers retires the reader and pending form. */
   readScope?: object;
   /** Open straight onto this entry (hq-acts-readable: an act's row leads here). `at` changes per request. */
@@ -158,7 +169,7 @@ export function knowledgeSplitFits(layout: SizeClass, sheetWidth: number): boole
   return layout === 'regular' && (sheetWidth === 0 || sheetWidth >= 680);
 }
 
-export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRefreshIndex, loadEntry, searchEntries, onAskHQ, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
+export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRefreshIndex, loadEntry, searchEntries, onAskHQ, onCapture, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
   // The regular shell (D11): when the presented sheet itself is wide enough (>=680pt),
   // keep the list on the left and the open entry on the right; a narrower sheet
   // falls back to single-column navigation so the reading pane is never cramped.
@@ -190,6 +201,15 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   // read once; standing there forever it is just height. Closed by default, one tap away.
   const [whyOpen, setWhyOpen] = React.useState(false);
   const [draft, setDraft] = React.useState('');
+  const [promoteAudience, setPromoteAudience] = React.useState<PromoteAudience>('hq');
+  const [promoteRepo, setPromoteRepo] = React.useState('');
+  const [promoteCarryNow, setPromoteCarryNow] = React.useState(true);
+  const [captureOpen, setCaptureOpen] = React.useState(false);
+  const [captureTopic, setCaptureTopic] = React.useState('pitfalls');
+  const [captureLesson, setCaptureLesson] = React.useState('');
+  const [captureBusy, setCaptureBusy] = React.useState(false);
+  const [captureError, setCaptureError] = React.useState<string | null>(null);
+  const [syncBusy, setSyncBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -322,6 +342,9 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     setServerMatches({query: '', entries: []});
     setWhyOpen(false);
     setPending(null);
+    setCaptureOpen(false);
+    setCaptureLesson('');
+    setCaptureError(null);
     setError(null);
     setDone(null);
   }, [visible, readScope, clearEntry]);
@@ -346,9 +369,11 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
 
   const submit = React.useCallback(async () => {
     if (!pending || pending.scope !== readScope || submitting.current
-      || !currentScope.current.visible || currentScope.current.scope !== readScope || currentScope.current.entry !== pending.id) return;
+      || !currentScope.current.visible || currentScope.current.scope !== readScope) return;
+    if (pending.kind !== 'dismiss' && currentScope.current.entry !== pending.id) return;
     // carry needs no text: the promotion already decided; the bar only asks "now?".
     if (pending.kind !== 'carry' && draft.trim() === '') return;
+    if (pending.kind === 'promote' && promoteAudience === 'repo' && promoteRepo.trim() === '') return;
     const a: KnowledgeAct =
       pending.kind === 'land'
         ? {op: 'land', id: pending.id, ref: draft.trim(), revision: pending.revision ?? ''}
@@ -356,13 +381,25 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           ? {op: 'retire', id: pending.id, why: draft.trim()}
           : pending.kind === 'withdraw'
             ? {op: 'withdraw', id: pending.id, why: draft.trim()}
-            : {op: 'carry', id: pending.id};
+            : pending.kind === 'dismiss'
+              ? {op: 'dismiss', id: pending.id, why: draft.trim()}
+              : pending.kind === 'promote'
+                ? {
+                    op: 'promote',
+                    id: pending.id,
+                    audience: pending.sensitive ? 'hq' : promoteAudience,
+                    ...(promoteAudience === 'repo' && !pending.sensitive ? {repo: promoteRepo.trim()} : {}),
+                    why: draft.trim(),
+                    carry_now: (pending.sensitive ? 'hq' : promoteAudience) !== 'everyone' && promoteCarryNow,
+                  }
+                : {op: 'carry', id: pending.id};
     submitting.current = true;
     setBusy(true);
     let applied = false;
     try {
     const r = await act(a);
-    if (!currentScope.current.visible || currentScope.current.scope !== readScope || currentScope.current.entry !== pending.id) return;
+    if (!currentScope.current.visible || currentScope.current.scope !== readScope) return;
+    if (pending.kind !== 'dismiss' && currentScope.current.entry !== pending.id) return;
     if (!r.ok) {
       setError(localizeKnowledgeError(r.error, zh));
       return;
@@ -374,30 +411,109 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     setDone(
       pending.kind === 'land' || pending.kind === 'carry'
         ? zh ? '已记录应用结果' : 'Application recorded'
-        : pending.kind === 'withdraw'
-          ? zh ? '已取消本次安排' : 'Plan cancelled'
-          : zh ? '已标记为不再适用' : 'Marked as no longer applicable',
+        : pending.kind === 'promote'
+          ? (a.op === 'promote' && a.carry_now
+              ? (zh ? '已设为生效规则并写入' : 'Rule promoted and applied')
+              : (zh ? '已保存规则使用方案' : 'Promotion plan saved'))
+          : pending.kind === 'dismiss'
+            ? zh ? '已忽略该待整理笔记' : 'Captured note dismissed'
+            : pending.kind === 'withdraw'
+              ? zh ? '已取消本次安排' : 'Plan cancelled'
+              : zh ? '已标记为不再适用' : 'Marked as no longer applicable',
     );
     // A retired entry is gone from the live set, so there is nothing left to look at.
     if (pending.kind === 'retire') {clearEntry(); setPane({kind: 'index'});}
-    else readEntry(pending.id, true);
+    else if (pending.kind !== 'dismiss') readEntry(pending.id, true);
     } catch {
-      if (!currentScope.current.visible || currentScope.current.scope !== readScope || currentScope.current.entry !== pending.id) return;
+      if (!currentScope.current.visible || currentScope.current.scope !== readScope) return;
       if (applied) setDone(zh ? '应用记录已保存，内容暂未刷新，请重新打开条目。' : 'Application saved. Reopen the entry to refresh its content.');
       else setError(zh ? '请求未完成，请先刷新核对记录，再决定是否重试。' : 'The request did not complete. Refresh and check the record before retrying.');
     } finally {
       submitting.current = false;
       setBusy(false);
     }
-  }, [act, draft, pending, zh, readScope, clearEntry, readEntry]);
+  }, [act, draft, pending, promoteAudience, promoteRepo, promoteCarryNow, zh, readScope, clearEntry, readEntry]);
+
+  const handleConfirmEntry = React.useCallback(async (id: string) => {
+    if (busy || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const r = await act({op: 'confirm', id});
+      if (!currentScope.current.visible || currentScope.current.scope !== readScope) return;
+      if (!r.ok) {
+        setError(localizeKnowledgeError(r.error, zh));
+        return;
+      }
+      setDone(zh ? '已确认为正式知识条目' : 'Hypothesis confirmed');
+      readEntry(id, true);
+    } catch {
+      if (currentScope.current.visible && currentScope.current.scope === readScope) {
+        setError(zh ? '确认失败，请稍后重试。' : 'Could not confirm this entry. Please try again.');
+      }
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }, [act, busy, readEntry, readScope, zh]);
+
+  const handleSyncAgents = React.useCallback(async () => {
+    if (syncBusy) return;
+    setSyncBusy(true);
+    try {
+      const r = await act({op: 'sync'});
+      if (!currentScope.current.visible || currentScope.current.scope !== readScope) return;
+      if (!r.ok) {
+        setDone(localizeKnowledgeError(r.error, zh));
+        return;
+      }
+      setDone(zh ? '本机 Agent 规则已同步' : 'Local agent rules synced');
+    } catch {
+      if (currentScope.current.visible && currentScope.current.scope === readScope) {
+        setDone(zh ? '同步未能完成，请重试' : 'Sync did not complete. Please retry.');
+      }
+    } finally {
+      setSyncBusy(false);
+    }
+  }, [act, readScope, syncBusy, zh]);
+
+  const submitCapture = React.useCallback(async () => {
+    const clean = captureLesson.trim();
+    if (!onCapture || !clean || captureBusy) return;
+    setCaptureBusy(true);
+    setCaptureError(null);
+    try {
+      const r = await onCapture(captureTopic, clean);
+      if (!currentScope.current.visible || currentScope.current.scope !== readScope) return;
+      if (!r.ok) {
+        setCaptureError(localizeKnowledgeError(r.error, zh));
+        return;
+      }
+      setCaptureLesson('');
+      setCaptureOpen(false);
+      setDone(zh ? '已记录，等待 HQ 整理入库' : 'Captured note for HQ');
+    } catch {
+      if (currentScope.current.visible && currentScope.current.scope === readScope) {
+        setCaptureError(zh ? '保存失败，请稍后重试。' : 'Could not save note. Please try again.');
+      }
+    } finally {
+      setCaptureBusy(false);
+    }
+  }, [captureBusy, captureLesson, captureTopic, onCapture, readScope, zh]);
 
   const ageOf = (secs?: number) => (secs ? relTime(secs, nowSecs) + (zh ? '前' : ' ago') : '');
-  const activePending = pending && pending.scope === readScope && pane.kind === 'entry' && pending.id === pane.id ? pending : null;
+  const activePending = pending && pending.scope === readScope
+    && (pending.kind === 'dismiss' || (pane.kind === 'entry' && pending.id === pane.id))
+    ? pending
+    : null;
   const selectedEntryId = split && pane.kind === 'entry' ? pane.id : undefined;
   useModalEscape(visible, () => {
     if (activePending) {
       setPending(null);
       setError(null);
+    } else if (captureOpen) {
+      setCaptureOpen(false);
+      setCaptureError(null);
     } else {
       onClose();
     }
@@ -407,6 +523,16 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     onReveal={id => readEntry(id, true, true)}
     onOpenEntry={id => {void openEntry(id);}}
     onAskHQ={onAskHQ}
+    onConfirm={id => {void handleConfirmEntry(id);}}
+    onPromote={e => {
+      const sens = !!(e.sensitive || e.encrypted);
+      setPromoteAudience(sens ? 'hq' : (e.audience === 'machine' || e.audience === 'repo' || e.audience === 'everyone' ? e.audience : 'hq'));
+      setPromoteRepo(e.audience_repo ?? '');
+      setPromoteCarryNow(true);
+      setDraft('');
+      setError(null);
+      setPending({kind: 'promote', id: e.id, revision: e.revision, sensitive: sens, scope: readScope});
+    }}
     onAct={(kind, id, revision) => {setPending({kind, id, revision, scope: readScope}); setDraft(''); setError(null);}} />;
 
   const headerPane = split ? listPane : pane;
@@ -476,6 +602,89 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           })}
         </ScrollView>
       )}
+      {listPane.kind === 'index' && facet === 'rules' && (
+        <View style={[styles.syncStrip, {borderTopColor: pal.divider}]}>
+          <Text style={[styles.syncText, {color: pal.fg3}]}>
+            {t('Managed local rules across this machine', '本机已生效的常驻规则文件')}
+          </Text>
+          <TouchableOpacity
+            testID="knowledge-sync-btn"
+            accessibilityRole="button"
+            disabled={syncBusy}
+            onPress={() => {void handleSyncAgents();}}
+            style={[styles.syncBtn, {borderColor: pal.divider, backgroundColor: pal.surface}]}
+          >
+            <Text style={[styles.syncBtnText, {color: pal.fg}]}>
+              {syncBusy ? t('Syncing…', '同步中…') : t('Sync local agents', '同步本机 Agent')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+
+  const captureTopics = React.useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const tp of view.topics) {
+      if (tp.name && !seen.has(tp.name)) { seen.add(tp.name); list.push(tp.name); }
+    }
+    for (const name of DEFAULT_CAPTURE_TOPICS) {
+      if (!seen.has(name)) { seen.add(name); list.push(name); }
+    }
+    return list;
+  }, [view.topics]);
+
+  const captureBar = onCapture && captureOpen && (
+    <View testID="knowledge-capture-bar" style={[styles.captureBar, {backgroundColor: pal.surface, borderBottomColor: pal.divider}]}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.captureTopicRow}>
+        {captureTopics.map(tp => {
+          const active = captureTopic === tp;
+          return (
+            <TouchableOpacity
+              key={tp}
+              testID={`knowledge-capture-topic-${tp}`}
+              accessibilityRole="button"
+              accessibilityState={{selected: active}}
+              onPress={() => setCaptureTopic(tp)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: active ? pal.fg : pal.bg,
+                  borderColor: active ? pal.fg : pal.divider,
+                },
+              ]}
+            >
+              <Text style={[styles.chipText, {color: active ? pal.bg : pal.fg2}]}>{formatTopicDisplay(tp, zh)}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+      <View style={styles.captureRow}>
+        <TextInput
+          testID="knowledge-capture-input"
+          value={captureLesson}
+          editable={!captureBusy}
+          onChangeText={setCaptureLesson}
+          placeholder={t('Concise lesson or pitfall for HQ…', '写一句简明经验，交由 HQ 整理入库…')}
+          placeholderTextColor={pal.fg3}
+          returnKeyType="done"
+          onSubmitEditing={() => {void submitCapture();}}
+          style={[styles.captureInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.bg}]}
+        />
+        <TouchableOpacity
+          testID="knowledge-capture-submit"
+          accessibilityRole="button"
+          disabled={captureBusy || captureLesson.trim() === ''}
+          onPress={() => {void submitCapture();}}
+          style={[styles.captureSaveBtn, {backgroundColor: pal.fg}, (captureBusy || captureLesson.trim() === '') && styles.actBtnOff]}
+        >
+          <Text style={[styles.captureSaveText, {color: pal.bg}]}>
+            {captureBusy ? t('Saving…', '保存中…') : t('Save', '保存')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+      {!!captureError && <Text style={[styles.actError, {color: ERRORED_COLOR}]}>{captureError}</Text>}
     </View>
   );
 
@@ -507,10 +716,28 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                   : (entry ? formatTopicDisplay(entry.topic, zh) : '')}
             </Text>
           </View>
+          {onCapture && (
+            <TouchableOpacity
+              testID="knowledge-capture-toggle"
+              accessibilityRole="button"
+              accessibilityLabel={t('Capture note', '随手记录')}
+              accessibilityState={{expanded: captureOpen}}
+              style={[styles.captureToggleBtn, {borderColor: pal.divider, backgroundColor: captureOpen ? pal.fg : pal.surface}]}
+              onPress={() => {
+                setCaptureError(null);
+                setCaptureOpen(o => !o);
+              }}
+              hitSlop={hit}
+            >
+              <Text style={[styles.captureToggleText, {color: captureOpen ? pal.bg : pal.fg}]}>+</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity testID="knowledge-close" accessibilityRole="button" accessibilityLabel={t('Close knowledge base', '关闭知识库')} style={styles.closeTarget} onPress={onClose} hitSlop={hit}>
             <Text style={[styles.close, {color: pal.fg2}]}>✕</Text>
           </TouchableOpacity>
         </View>
+
+        {captureBar}
 
         {/* Single-column mode renders the search bar under the header; split mode places it inside listCol. */}
         {!split && (pane.kind === 'index' || pane.kind === 'topic') && findBar}
@@ -581,6 +808,11 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                       onSortMode={setSortMode}
                       candidatesOpen={candidatesOpen}
                       onToggleCandidates={() => setCandidatesOpen(o => !o)}
+                      onDismissCandidate={key => {
+                        setDraft('');
+                        setError(null);
+                        setPending({kind: 'dismiss', id: key, scope: readScope});
+                      }}
                       onAskHQ={onAskHQ}
                       onOpen={openEntry}
                       onTopic={n => { setQuery(''); setPane({kind: 'topic', name: n}); }}
@@ -645,6 +877,11 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                   onSortMode={setSortMode}
                   candidatesOpen={candidatesOpen}
                   onToggleCandidates={() => setCandidatesOpen(o => !o)}
+                  onDismissCandidate={key => {
+                    setDraft('');
+                    setError(null);
+                    setPending({kind: 'dismiss', id: key, scope: readScope});
+                  }}
                   onAskHQ={onAskHQ}
                   onOpen={openEntry}
                   onTopic={n => { setQuery(''); setPane({kind: 'topic', name: n}); }}
@@ -662,12 +899,19 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           <ActBar
             bottom={regular ? 0 : kbHeight}
             kind={activePending.kind}
+            sensitive={!!activePending.sensitive}
+            audience={promoteAudience}
+            repo={promoteRepo}
+            carryNow={promoteCarryNow}
             busy={busy}
             pal={pal}
             zh={zh}
             t={t}
             draft={draft}
             error={error}
+            onAudience={setPromoteAudience}
+            onRepo={setPromoteRepo}
+            onCarryNow={setPromoteCarryNow}
             onDraft={setDraft}
             onCancel={() => {
               setPending(null);
@@ -696,7 +940,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
 
 /** The index: what is owed, what is new, where everything is. */
 function IndexPane({
-  view, selectedId, pal, zh, t, ageOf, sortMode, onSortMode, candidatesOpen, onToggleCandidates, onAskHQ, onOpen, onTopic, openTopics, onToggleTopic, whyOpen, onToggleWhy,
+  view, selectedId, pal, zh, t, ageOf, sortMode, onSortMode, candidatesOpen, onToggleCandidates, onDismissCandidate, onAskHQ, onOpen, onTopic, openTopics, onToggleTopic, whyOpen, onToggleWhy,
 }: {
   view: KnowledgeView;
   selectedId?: string;
@@ -708,6 +952,7 @@ function IndexPane({
   onSortMode: (mode: KnowledgeSort) => void;
   candidatesOpen: boolean;
   onToggleCandidates: () => void;
+  onDismissCandidate?: (key: string) => void;
   onAskHQ?: (prompt: string) => void;
   onOpen: (id: string) => void;
   onTopic: (name: string) => void;
@@ -907,11 +1152,23 @@ function IndexPane({
                     <Text style={[styles.candLesson, {color: pal.fg}]} numberOfLines={2}>
                       {item.lesson}
                     </Text>
-                    <Text style={[styles.candMeta, {color: pal.fg3}]} numberOfLines={1}>
-                      {formatTopicDisplay(item.topic, zh)}
-                      {item.at ? ` · ${ageOf(item.at)}` : ''}
-                      {item.pane ? ` · ${item.pane}` : ''}
-                    </Text>
+                    <View style={styles.candMetaRow}>
+                      <Text style={[styles.candMeta, {color: pal.fg3, flex: 1}]} numberOfLines={1}>
+                        {formatTopicDisplay(item.topic, zh)}
+                        {item.at ? ` · ${ageOf(item.at)}` : ''}
+                        {item.pane ? ` · ${item.pane}` : ''}
+                      </Text>
+                      {onDismissCandidate && item.key ? (
+                        <TouchableOpacity
+                          testID={`knowledge-candidate-dismiss-${item.key}`}
+                          accessibilityRole="button"
+                          onPress={() => onDismissCandidate(item.key)}
+                          hitSlop={hit}
+                        >
+                          <Text style={[styles.candDismissText, {color: pal.fg2}]}>{t('Dismiss', '忽略')}</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
                   </View>
                 ))
               ) : (
@@ -1076,9 +1333,13 @@ function VirtualizedEntryList({
 
 /** The one line of text an action needs, asked for where the action was tapped. */
 function ActBar({
-  kind, pal, zh, t, draft, error, bottom, busy, onDraft, onCancel, onSubmit,
+  kind, sensitive, audience, repo, carryNow, pal, zh, t, draft, error, bottom, busy, onAudience, onRepo, onCarryNow, onDraft, onCancel, onSubmit,
 }: {
   kind: PendingKind;
+  sensitive?: boolean;
+  audience: PromoteAudience;
+  repo: string;
+  carryNow: boolean;
   busy: boolean;
   /** Keyboard height, so the bar clears it. */
   bottom: number;
@@ -1087,14 +1348,44 @@ function ActBar({
   t: (en: string, cn: string) => string;
   draft: string;
   error: string | null;
+  onAudience: (a: PromoteAudience) => void;
+  onRepo: (s: string) => void;
+  onCarryNow: (v: boolean) => void;
   onDraft: (s: string) => void;
   onCancel: () => void;
   onSubmit: () => void;
 }) {
   const p =
-    kind === 'land' ? landPrompt(zh) : kind === 'retire' ? retirePrompt(zh) : kind === 'withdraw' ? withdrawPrompt(zh) : carryPrompt(zh);
+    kind === 'land'
+      ? landPrompt(zh)
+      : kind === 'retire'
+        ? retirePrompt(zh)
+        : kind === 'withdraw'
+          ? withdrawPrompt(zh)
+          : kind === 'dismiss'
+            ? {
+                title: t('Dismiss captured note', '忽略待整理笔记'),
+                hint: t('Explain why this note should leave the inbox queue. The ledger keeps your reason.', '说明忽略原因。笔记会从待整理队列移除，原因保留在台账中。'),
+                placeholder: t('e.g. already covered by pitfalls/…', '例如 已被现有条目覆盖'),
+              }
+            : kind === 'promote'
+              ? {
+                  title: t('Promote to standing rule', '设为生效规则'),
+                  hint: t('Choose where this rule applies and why it should always be loaded.', '选择这条规则的作用范围，并记录长期生效的原因。'),
+                  placeholder: t('e.g. prevents repeating the same failure', '例如 避免反复踩同一个坑'),
+                }
+              : carryPrompt(zh);
+  const scopes: Array<{key: PromoteAudience; label: string}> = sensitive
+    ? [{key: 'hq', label: t('HQ (LOCAL.md)', 'HQ（LOCAL.md）')}]
+    : [
+        {key: 'hq', label: t('HQ (LOCAL.md)', 'HQ（LOCAL.md）')},
+        {key: 'machine', label: t('All local agents', '本机全部 Agent')},
+        {key: 'repo', label: t('Repository', '指定仓库')},
+        {key: 'everyone', label: t('Feedback', '产品建议')},
+      ];
+  const needsRepo = kind === 'promote' && !sensitive && audience === 'repo';
   // carry asks nothing but "now?"; every other act needs its line of text.
-  const ready = !busy && (kind === 'carry' || draft.trim() !== '');
+  const ready = !busy && (kind === 'carry' || draft.trim() !== '') && (!needsRepo || repo.trim() !== '');
   return (
     <View
       testID="knowledge-act-bar"
@@ -1116,10 +1407,74 @@ function ActBar({
           disabled={!ready}
           hitSlop={hit}
           style={[styles.actBtn, !ready && styles.actBtnOff]}>
-          <Text style={[styles.actBtnText, {color: StatusColor.working}]}>{busy ? t('Working…', '处理中…') : kind === 'carry' ? t('Write instructions', '写入指令') : t('Save record', '保存记录')}</Text>
+          <Text style={[styles.actBtnText, {color: StatusColor.working}]}>
+            {busy
+              ? t('Working…', '处理中…')
+              : kind === 'carry'
+                ? t('Write instructions', '写入指令')
+                : kind === 'promote'
+                  ? t('Save rule', '保存规则')
+                  : kind === 'dismiss'
+                    ? t('Dismiss', '确认忽略')
+                    : t('Save record', '保存记录')}
+          </Text>
         </TouchableOpacity>
       </View>
       <Text style={[styles.actHint, {color: pal.fg3}]}>{p.hint}</Text>
+      {kind === 'promote' && (
+        <View style={styles.promoteOpts}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.promoteScopes}>
+            {scopes.map(sc => {
+              const active = (sensitive ? 'hq' : audience) === sc.key;
+              return (
+                <TouchableOpacity
+                  key={sc.key}
+                  testID={`knowledge-promote-scope-${sc.key}`}
+                  accessibilityRole="button"
+                  accessibilityState={{selected: active}}
+                  disabled={busy}
+                  onPress={() => onAudience(sc.key)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: active ? pal.fg : pal.surface,
+                      borderColor: active ? pal.fg : pal.divider,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.chipText, {color: active ? pal.bg : pal.fg2}]}>{sc.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          {needsRepo && (
+            <TextInput
+              testID="knowledge-promote-repo"
+              value={repo}
+              editable={!busy}
+              onChangeText={onRepo}
+              placeholder={t('Repository path (e.g. /Users/me/project)', '仓库路径（例如 /Users/me/project）')}
+              placeholderTextColor={pal.fg3}
+              style={[styles.actInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.surface}]}
+            />
+          )}
+          {(sensitive ? 'hq' : audience) !== 'everyone' && (
+            <TouchableOpacity
+              testID="knowledge-promote-carry"
+              accessibilityRole="checkbox"
+              accessibilityState={{checked: carryNow}}
+              disabled={busy}
+              onPress={() => onCarryNow(!carryNow)}
+              style={styles.carryToggle}
+            >
+              <Text style={[styles.carryToggleBox, {color: pal.fg, borderColor: pal.divider}]}>{carryNow ? '✓' : ''}</Text>
+              <Text style={[styles.actHint, {color: pal.fg2, flex: 1}]}>
+                {t('Write into rule file immediately', '立即写入目标规则文件')}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
       {!!error && <Text style={[styles.actError, {color: ERRORED_COLOR}]}>{error}</Text>}
       {kind !== 'carry' && (
       <TextInput
@@ -1230,4 +1585,22 @@ const styles = StyleSheet.create({
   actBtn: {paddingHorizontal: 14, paddingVertical: 8},
   actBtnOff: {opacity: 0.4},
   actBtnText: {fontSize: 14.5, fontWeight: '600'},
+  captureToggleBtn: {width: 32, height: 32, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center'},
+  captureToggleText: {fontSize: 19, lineHeight: 21, fontWeight: '500'},
+  captureBar: {paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, gap: 8},
+  captureTopicRow: {gap: 6, alignItems: 'center'},
+  captureRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  captureInput: {flex: 1, borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13.5},
+  captureSaveBtn: {paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8},
+  captureSaveText: {fontSize: 13, fontWeight: '600'},
+  syncStrip: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 8},
+  syncText: {fontSize: 12, flex: 1},
+  syncBtn: {paddingHorizontal: 10, paddingVertical: 5, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth},
+  syncBtnText: {fontSize: 12, fontWeight: '600'},
+  candMetaRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  candDismissText: {fontSize: 12, fontWeight: '600'},
+  promoteOpts: {gap: 8},
+  promoteScopes: {gap: 6, alignItems: 'center'},
+  carryToggle: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2},
+  carryToggleBox: {width: 18, height: 18, borderRadius: 4, borderWidth: 1, textAlign: 'center', lineHeight: 16, fontSize: 12, fontWeight: '700'},
 });
