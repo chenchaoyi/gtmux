@@ -383,7 +383,7 @@ for (const width of [390, 1280]) {
   await page.locator('#pane:visible .xterm-rows').waitFor();
   await page.waitForFunction(()=>document.querySelector('#pane .xterm-rows')?.textContent.includes('choose a target'));
   assert.equal(await input.inputValue(),'Unsent synthetic draft');
-  assert.equal(await page.evaluate(()=>localStorage.getItem('gtmux.paneMode')),'chat');
+  assert.notEqual(await page.evaluate(()=>localStorage.getItem('gtmux.paneMode')),'term');
   assert.equal(fixture.state.sends.length,1);
   assert.deepEqual(fixture.state.sends[0].action,{id:'codex.view-question',revision:'question-1'});
   assert.equal(fixture.state.sends[0].text,undefined);assert.equal(fixture.state.sends[0].enter,undefined);
@@ -513,7 +513,7 @@ scenario('Workspace controls support keyboard access and truthful copy feedback'
   await page.goto(fixture.url + '/#code=TEST-1234');
   const session = page.locator('.tree-row').filter({hasText: 'Investigate retries'});
   await session.press('Enter');
-  await page.locator('.tile .xterm-rows').waitFor();
+  await page.locator('.tile .tile-chat').waitFor();
   for (const selector of ['#rail-collapse', '.tile-btn[data-action="focus"]']) {
     const target = await page.locator(selector).boundingBox();
     assert.ok(target.width >= 36 && target.height >= 36);
@@ -656,6 +656,8 @@ scenario('Appearance follows the system and persists an explicit choice without 
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   await page.goto(fixture.url + '/#code=TEST-1234');
   await page.locator('#tree').getByText('Investigate retries', {exact: true}).dblclick();
+  await page.locator('.tile .tile-chat').waitFor();
+  await page.locator('.tile-modes [data-m="term"]').click();
   await page.locator('.tile .xterm-rows').waitFor();
   assert.equal(await page.locator('.tile .xt').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(23, 23, 26)');
   await page.locator('.tile-modes [data-m="chat"]').click();

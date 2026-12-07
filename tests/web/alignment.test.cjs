@@ -52,7 +52,7 @@ for(const width of [320,390,1440]) scenario(`Settings change actual Chat and Ter
   const box=await page.locator('#settings').boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width&&box.y+box.height<=900);
   await page.locator('#settings-reset').click();assert.equal(await page.locator('#chat .md').first().evaluate(e=>getComputedStyle(e).fontSize),'14px');
   assert.equal(await page.locator('#return-sends').isChecked(),false);await page.locator('#settings').press('Escape');
-  if(width>=900){await page.locator('#back').click();await page.locator('.tile .xterm-screen').waitFor();assert.equal(await page.locator('.tile .xterm-char-measure-element').first().evaluate(e=>getComputedStyle(e).fontSize),'14px');}
+  if(width>=900){await page.locator('#back').click();await page.locator('.tile-modes [data-m="term"]').click();await page.locator('.tile .xterm-screen').waitFor();assert.equal(await page.locator('.tile .xterm-char-measure-element').first().evaluate(e=>getComputedStyle(e).fontSize),'14px');}
   assert.ok(before.height>0);assert.equal(fixture.state.sends.length,0);
 });
 

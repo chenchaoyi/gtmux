@@ -86,7 +86,7 @@
   var sizePref = parseInt(lsGet('gtmux.fontSize', '0'), 10) || 0; // 0 follows the host terminal/default.
   if (sizePref) sizePref = Math.max(10, Math.min(22, sizePref));
   var chatSizePref = Math.max(12, Math.min(24, parseInt(lsGet('gtmux.chatFontSize', '14'), 10) || 14));
-  var preferredPaneMode = lsGet('gtmux.paneMode', 'term');
+  var preferredPaneMode = lsGet('gtmux.paneMode', 'chat');
   if (preferredPaneMode !== 'chat' && preferredPaneMode !== 'term') preferredPaneMode = 'chat';
   var activeSessionTool = null;
   var paneMode = preferredPaneMode;          // pane view tab: 'term' | 'chat'
@@ -6124,8 +6124,13 @@
     if (existing) { existing.el.style.zIndex = ++zTop; return existing; }
     var board = $('board');
     pos = pos || nextTilePosition(board);
+    var initialMode = readableConversation(a)
+      ? 'chat'
+      : a.agent
+        ? (pos.mode === 'chat' || pos.mode === 'trace' ? 'chat' : pos.mode === 'term' ? 'term' : preferredPaneMode)
+        : 'term';
     var t = {
-      id: tileKey(a), agent: a, mode: readableConversation(a) || pos.mode === 'chat' || pos.mode === 'trace' ? 'chat' : 'term',
+      id: tileKey(a), agent: a, mode: initialMode,
       x: pos.x != null ? Math.max(0, pos.x) : 14 + (WB.tiles.length % 4) * 28,
       y: pos.y != null ? Math.max(0, pos.y) : 14 + (WB.tiles.length % 4) * 28,
       w: pos.w || 560, h: pos.h || 480,
@@ -6977,7 +6982,7 @@
     $('settings-close').onclick = function () { setSettingsOpen(false); if (settingsTrigger) settingsTrigger.focus(); };
     $('chat-size-rng').oninput = function () { chatSizePref = Number(this.value); try { localStorage.setItem('gtmux.chatFontSize', String(chatSizePref)); } catch (e) {} applyAppearance(); syncSettings(); };
     $('settings-reset').onclick = function () {
-      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system'; preferredPaneMode = 'term';
+      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system'; preferredPaneMode = 'chat';
       ['gtmux.fontPref', 'gtmux.fontSize', 'gtmux.chatFontSize', 'gtmux.appearance', 'gtmux.returnSends', 'gtmux.lang', 'gtmux.paneMode'].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
       sel.value = fontPref; returnSend.checked = false; returnSend.onchange(); applyWebAppearance(); applyAppearance(); applyLanguagePref('system');
       var status = $('settings-reset-status');
