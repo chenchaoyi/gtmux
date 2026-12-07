@@ -90,7 +90,7 @@ export function buildKnowledgeView(idx: KnowledgeIndex, nowSecs: number, recentC
     entries,
     candidates: {pending: idx.candidates?.pending ?? 0, oldestSec: idx.candidates?.oldest_sec ?? 0},
     candidateItems: idx.candidate_items ?? [],
-    empty: entries.length === 0 && (idx.promotions?.pending ?? 0) === 0,
+    empty: entries.length === 0 && (idx.promotions?.pending ?? 0) === 0 && (idx.candidates?.pending ?? 0) === 0,
   };
 }
 

@@ -82,7 +82,7 @@ func TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus(t *testing.T) {
 		t.Fatalf("stale revise: want 409, got %d (%s)", rec.Code, rec.Body.String())
 	}
 
-	// Owner history returns 200 with newest-first revisions and respects reveal param.
+	// Owner history returns 200 with newest-first revisions, Cache-Control: no-store, and respects reveal param.
 	req = httptest.NewRequest(http.MethodGet, "/api/hq/knowledge/history?id=pitfalls/a&reveal=1", nil)
 	req.Header.Set("Authorization", "Bearer owner-tok")
 	rec = httptest.NewRecorder()
@@ -90,7 +90,51 @@ func TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("owner history: want 200, got %d (%s)", rec.Code, rec.Body.String())
 	}
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("history Cache-Control: want no-store, got %q", got)
+	}
 	if !bytes.Contains(rec.Body.Bytes(), []byte(`"secret"`)) {
 		t.Fatalf("expected revealed history body, got %s", rec.Body.String())
+	}
+}
+
+func TestKBMH002EntryAndHistorySetNoStoreAndPropagateVaultLocked(t *testing.T) {
+	s := New(Config{Token: "owner-tok"}, Deps{
+		HQKnowledgeEntryWithReveal: func(id string, reveal bool) ([]byte, bool, error) {
+			b, err := json.Marshal(map[string]any{
+				"id":           id,
+				"title":        "Vault secret",
+				"body":         "",
+				"sensitive":    true,
+				"encrypted":    true,
+				"vault_locked": reveal,
+			})
+			return b, true, err
+		},
+		HQKnowledgeHistory: func(id string, reveal bool) ([]byte, error) {
+			return json.Marshal(map[string]any{"id": id, "revisions": []any{}})
+		},
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/api/hq/knowledge/entry?id=accounts/a&reveal=1", nil)
+	req.Header.Set("Authorization", "Bearer owner-tok")
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("entry want 200, got %d", rec.Code)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("entry Cache-Control: want no-store, got %q", got)
+	}
+	if !bytes.Contains(rec.Body.Bytes(), []byte(`"vault_locked":true`)) {
+		t.Fatalf("expected vault_locked:true in response, got %s", rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/api/hq/knowledge/history?id=accounts/a", nil)
+	req.Header.Set("Authorization", "Bearer owner-tok")
+	rec = httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("history Cache-Control: code=%d header=%q", rec.Code, rec.Header().Get("Cache-Control"))
 	}
 }

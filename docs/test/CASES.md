@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1711 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1712 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4257 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4263 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -699,6 +699,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | KBDREAM-GUARDS | Only one runner obtains the stable lock; no call on corruption/stale/private input; status reads create nothing; no retry erases earlier charges or history. |
 | KBDREAM-BUDGET | Reserve before generation; completed usage reconciles once; interrupted or unknown charges never reset; stop at limits or errors without applying KB proposals. Pilot/bootstrap stop thresholds are shared across runs over their lifetime, not reset weekly; unresolved attempts block other runs. Unknown usage is not zero. |
 | KBDREAM-EXECUTOR | Forward exact HQ model/reason; bounded timeout/output; strict final JSON, usage provenance and cancellation; secrets/raw private session URLs never logged. |
+| KBMH-001 | Locked vault sets VaultLocked=true with empty Body and refuses revise; omitted --body-file keeps existing body; encrypted carry and hypothesis promote return errors; cleanRepo expands ~/ and rejects missing dirs; history Revision equals entry.revision and masks retired sensitive body; body search skips sensitive entries; knowledgeVerbs includes revise and history. |
+| KBMH-002 | Both responses set Cache-Control: no-store and include vault_locked JSON when signaled. |
+| KBMH-003 | Language toggle switches to primary lang; editing alt preserves primary title/body and emits alt_lang/alt_title/alt_body; vault_locked hides Edit; empty inbox renders empty message; capture topics exclude invalid kinds/fixtures. |
+| KBMH-004 | Summary-only entries cannot be edited until detail loads; bilingual toggle switches away from the currently displayed language; revise argv emits --alt-lang, --alt-title, and --alt-body-file. |
+| KBMH-005 | Alt edit submits preserved primary plus alt_* fields; base_revision stays pinned to snapshot; vault_locked hides Edit; retry preserves reveal=false; candidates appear on empty base and Inbox; capture unwraps candidate.key/topic and uses valid BuiltinTopics. |
 | KBP1-001 | Lint does not mark [[alias-guard]] broken, flags [[retry]] ambiguous-link, KnowledgeIndex sets backlink_count=1 on pitfalls/alias-guard, non-empty plaintext snippet on non-sensitive entries, empty snippet on accounts/secret-token, and KnowledgeEntry includes workflows/cleanup in backlinks. |
 | KBP1-002 | reveal=0 returns 200 with sensitive=true, encrypted=true, and empty body/alt_body; reveal=1 returns 200 with decrypted plaintext body. |
 | KBP1-003 | Guest receives 403; owner receives 200 JSON containing carriers, budgets.limit_bytes=24576, lint.escalation_due including the recurring entry, and vault custody status with zero secret leakage. |

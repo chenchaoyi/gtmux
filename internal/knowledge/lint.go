@@ -238,16 +238,18 @@ func Lint(now int64) (LintReport, error) {
 	}
 	rep := lintWith(ops, now, toolsOnDisk())
 	appendCarrierBudgetFindings(&rep, CarrierBudgetStatus())
-	lintCacheMu.Lock()
-	lintCache = &lintCacheEntry{
-		ledger:  stampOf(knowledgeLedgerPath()),
-		tools:   stampOf(ToolsDir()),
-		local:   stampOf(LocalPath()),
-		machine: stampOf(MachinePath()),
-		day:     day,
-		report:  cloneLintReport(rep),
+	if stampOf(knowledgeLedgerPath()) == ls && stampOf(ToolsDir()) == ts && stampOf(LocalPath()) == locs && stampOf(MachinePath()) == ms {
+		lintCacheMu.Lock()
+		lintCache = &lintCacheEntry{
+			ledger:  ls,
+			tools:   ts,
+			local:   locs,
+			machine: ms,
+			day:     day,
+			report:  cloneLintReport(rep),
+		}
+		lintCacheMu.Unlock()
 	}
-	lintCacheMu.Unlock()
 	return rep, nil
 }
 

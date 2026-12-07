@@ -148,8 +148,11 @@ struct HQKnowledgeView: View {
     @State private var syncBusy = false
     @State private var syncNotice: String?
     @State private var editingEntry: KBEntry?
+    @State private var editHalfIsAlt = false
     @State private var editTitle = ""
     @State private var editBody = ""
+    @State private var editAltTitle = ""
+    @State private var editAltBody = ""
     @State private var editWhy = ""
     @State private var editPreview = false
     @State private var editBusy = false
@@ -333,6 +336,9 @@ struct HQKnowledgeView: View {
                 entryDetail(resolved, loadingBody: store.loadingEntryIDs.contains(e.id), p)
                     .task(id: "\(e.id)|\(e.revision ?? "")") {
                         store.loadEntryDetail(e)
+                        if showHistory {
+                            store.loadEntryHistory(e.id)
+                        }
                     }
             } else {
                 // The entry went away under the reader (a retire, or HQ superseded it).
@@ -513,13 +519,9 @@ struct HQKnowledgeView: View {
                     .font(HQTypography.caption)
                     .foregroundStyle(p.fg3)
                 Spacer()
-                if e.alt != nil {
-                    Button(navigation.langOverride == nil ? (l10n.lang == "zh" ? "EN" : "中文") : l10n.tr("Default", "默认语言")) {
-                        if navigation.langOverride != nil {
-                            navigation.langOverride = nil
-                        } else {
-                            navigation.langOverride = e.alt?.lang ?? (l10n.lang == "zh" ? "en" : "zh")
-                        }
+                if let toggleTarget = knowledgeAlternateToggleTarget(for: e, activeLang: activeLang) {
+                    Button(toggleTarget == "en" ? "EN" : toggleTarget == "zh" ? "中文" : toggleTarget.uppercased()) {
+                        navigation.langOverride = toggleTarget
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -536,10 +538,14 @@ struct HQKnowledgeView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                 }
-                if canEditKnowledgeEntry(e, revealedIDs: store.revealedEntryIDs) {
+                let detailLoaded = !loadingBody && (store.entryDetails[e.id] != nil || !(e.body ?? "").isEmpty || !(e.alt?.body ?? "").isEmpty)
+                if canEditKnowledgeEntry(e, revealedIDs: store.revealedEntryIDs, detailLoaded: detailLoaded) {
                     Button(l10n.tr("Edit", "编辑")) {
                         editTitle = e.title
                         editBody = e.body ?? ""
+                        editAltTitle = e.alt?.title ?? ""
+                        editAltBody = e.alt?.body ?? ""
+                        editHalfIsAlt = (e.alt != nil && activeLang == e.alt?.lang && e.lang != e.alt?.lang)
                         editWhy = ""
                         editPreview = false
                         editError = nil
@@ -972,7 +978,7 @@ struct HQKnowledgeView: View {
     }
 
     @ViewBuilder private func capturePopover(_ p: Theme.Palette) -> some View {
-        let builtin = ["pitfalls", "workflows", "judgment", "corrections", "decisions", "accounts", "datasets"]
+        let builtin = ["pitfalls", "workflows", "best-practices", "corrections", "accounts", "environment"]
         let topicNames = Array(NSOrderedSet(array: store.topics.map(\.name) + builtin).compactMap { $0 as? String })
         VStack(alignment: .leading, spacing: 10) {
             Text(l10n.tr("Capture a note for HQ", "随手记录一条经验"))
@@ -1034,25 +1040,44 @@ struct HQKnowledgeView: View {
     }
 
     @ViewBuilder private func editSheet(_ target: KBEntry, _ p: Theme.Palette) -> some View {
+        let hasAlt = target.alt != nil
+        let primaryLang = (target.lang?.isEmpty == false) ? target.lang! : (target.alt?.lang == "zh" ? "en" : "zh")
+        let altLang = target.alt?.lang ?? (primaryLang == "zh" ? "en" : "zh")
+        let titleBinding = Binding<String>(
+            get: { editHalfIsAlt && hasAlt ? editAltTitle : editTitle },
+            set: { if editHalfIsAlt && hasAlt { editAltTitle = $0 } else { editTitle = $0 } }
+        )
+        let bodyBinding = Binding<String>(
+            get: { editHalfIsAlt && hasAlt ? editAltBody : editBody },
+            set: { if editHalfIsAlt && hasAlt { editAltBody = $0 } else { editBody = $0 } }
+        )
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(l10n.tr("Edit entry", "编辑知识条目"))
                     .font(HQTypography.rowTitle)
                     .foregroundStyle(p.fg)
                 Spacer()
+                if hasAlt {
+                    Picker("", selection: $editHalfIsAlt) {
+                        Text(l10n.tr("Primary (\(primaryLang.uppercased()))", "主语言（\(primaryLang.uppercased())）")).tag(false)
+                        Text(l10n.tr("Alternate (\(altLang.uppercased()))", "译文（\(altLang.uppercased())）")).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 210)
+                }
                 Picker("", selection: $editPreview) {
                     Text(l10n.tr("Write", "编辑")).tag(false)
                     Text(l10n.tr("Preview", "预览")).tag(true)
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 150)
+                .frame(width: 140)
             }
-            TextField(l10n.tr("Title", "标题"), text: $editTitle)
+            TextField(l10n.tr("Title", "标题"), text: titleBinding)
                 .textFieldStyle(.roundedBorder)
                 .disabled(editBusy)
             if editPreview {
                 ScrollView {
-                    MarkdownBody(markdown: editBody, p: p)
+                    MarkdownBody(markdown: bodyBinding.wrappedValue, p: p)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
                 }
@@ -1060,7 +1085,7 @@ struct HQKnowledgeView: View {
                 .background(p.rowSelected.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.divider, lineWidth: 1))
             } else {
-                TextEditor(text: $editBody)
+                TextEditor(text: bodyBinding)
                     .font(.system(.body, design: .monospaced))
                     .frame(minHeight: 240, maxHeight: 320)
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.divider, lineWidth: 1))
@@ -1098,6 +1123,9 @@ struct HQKnowledgeView: View {
                         title: editTitle,
                         body: editBody,
                         why: editWhy,
+                        altLang: hasAlt ? altLang : nil,
+                        altTitle: hasAlt ? editAltTitle : nil,
+                        altBody: hasAlt ? editAltBody : nil,
                         l10n: l10n
                     ) { err in
                         editBusy = false
@@ -1105,7 +1133,7 @@ struct HQKnowledgeView: View {
                             editError = err
                         } else {
                             editingEntry = nil
-                            store.loadEntryDetail(target, reveal: revealAfter)
+                            store.loadEntryDetail(target, reveal: revealAfter, force: true)
                             if showHistory { store.loadEntryHistory(target.id) }
                         }
                     }
@@ -1115,7 +1143,7 @@ struct HQKnowledgeView: View {
             }
         }
         .padding(16)
-        .frame(width: 560)
+        .frame(width: 580)
         .background(p.bg)
         .interactiveDismissDisabled(editBusy)
     }

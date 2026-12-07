@@ -227,6 +227,9 @@ func AppendCandidate(c Candidate) error {
 			return err
 		}
 		_, err = atomicAppend(pendingDistillPath(), append(b, '\n'))
+		if err == nil {
+			invalidateIndexCache()
+		}
 		return err
 	})
 }
@@ -392,6 +395,7 @@ func CompactCandidates() (kept, removed int, err error) {
 			_ = dir.Close()
 		}
 		events.AuditKnowledgeOutcome(fmt.Sprintf("compact spool: kept %d pending, pruned %d settled", kept, removed), time.Now().Unix(), "", "committed", "spool")
+		invalidateIndexCache()
 		return nil
 	})
 	return kept, removed, err

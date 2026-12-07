@@ -501,9 +501,9 @@ MAP-2d51451e35cf,L2,reviewed implementation,internal/knowledge/dreamrun_test.go,
 MAP-740e472a4247,L2,reviewed implementation,internal/knowledge/dreamrun_test.go,285,reviewed-selector,TestDreamExplicitDeferRetainsFailedAttempts,False,"KBDREAM-JOURNAL,KBDREAM-GUARDS,KBDREAM-BUDGET"
 MAP-9eeedf9690cc,L2,reviewed implementation,internal/knowledge/dreamrun_test.go,316,reviewed-selector,TestDreamRejectsInventedEvidenceAndJournalIdentity,False,"KBDREAM-JOURNAL,KBDREAM-GUARDS,KBDREAM-BUDGET"
 MAP-64571606f697,L2,Go core / CLI / server,internal/knowledge/knowledgeapi_test.go,132,reviewed-selector,TestKnowledgeIndexPopulatesCustomTopicDesc,False,"KBCARRIER-REVISION,KBS-003"
-MAP-f976a32990af,L2,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,623,reviewed-selector,TestKnowledgeAddAndSupersedeScopedMemoryRule,False,"KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
-MAP-860e10be7ff2,L2,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,663,reviewed-selector,TestKnowledgeMutationsAcceptHQSubtree,False,"KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
-MAP-4d9e654ac6d6,L2,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,680,reviewed-selector,TestKnowledgeListSummaryOmitsBodiesPreservesRevision,False,"KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
+MAP-f976a32990af,L2,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,623,reviewed-selector,TestKnowledgeAddAndSupersedeScopedMemoryRule,False,"KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004,KBMH-001"
+MAP-860e10be7ff2,L2,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,663,reviewed-selector,TestKnowledgeMutationsAcceptHQSubtree,False,"KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004,KBMH-001"
+MAP-4d9e654ac6d6,L2,Go core / CLI / server,internal/knowledge/knowledgecmd_test.go,680,reviewed-selector,TestKnowledgeListSummaryOmitsBodiesPreservesRevision,False,"KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004,KBMH-001"
 MAP-121ec3bd5aed,L2,reviewed implementation,internal/knowledge/landing_revision_test.go,28,reviewed-selector,TestLandingRejectsStaleReceiptAtCommit,False,KBCARRIER-REVISION
 MAP-f9245b11d56a,L2,reviewed implementation,internal/knowledge/landing_revision_test.go,68,reviewed-selector,TestLandingSerializesCarrierAndReceiptWithReview,False,KBCARRIER-REVISION
 MAP-ccbea4028144,L2,reviewed implementation,internal/knowledge/landing_revision_test.go,153,reviewed-selector,TestLandingCarrierFailureKeepsPendingAndRetryIsSafe,False,KBCARRIER-REVISION

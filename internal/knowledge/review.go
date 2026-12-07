@@ -265,13 +265,19 @@ func ApplyReview(p ReviewProposal, dryRun bool) (ReviewResult, error) {
 		if !result.AlreadyApplied {
 			liveBefore := foldKnowledge(ops)
 			_, vaultErr := os.Stat(vaultPubPath())
-			vaultReady := vaultErr == nil
+			vaultReady := vaultErr == nil || strings.TrimSpace(os.Getenv("GTMUX_KB_KEY")) != ""
 			lines := make([][]byte, 0, len(prepared))
 			seq := events.LatestSeq()
 			for _, op := range prepared {
-				if op.Sensitive {
+				if op.Sensitive && op.Op != knowledgeOpRetire {
 					prev, _ := findLive(liveBefore, op.ID)
-					if HasEncryptedContent(prev) || vaultReady {
+					prevEnc := HasEncryptedContent(prev)
+					if prevEnc {
+						if _, _, kerr := loadVaultIdentity(); kerr != nil {
+							return fmt.Errorf("cannot revise encrypted entry %s while vault key is unavailable: %w", op.ID, kerr)
+						}
+					}
+					if prevEnc || vaultReady {
 						if e := encryptSensitiveOp(&op); e != nil {
 							return e
 						}
@@ -289,6 +295,7 @@ func ApplyReview(p ReviewProposal, dryRun bool) (ReviewResult, error) {
 			if e != nil {
 				return &CommitError{OpID: p.ID, Committed: committed, Phase: "ledger", Err: e}
 			}
+			invalidateIndexCache()
 			events.AuditKnowledgeOutcome("review "+p.ID, now, p.ID, "committed", "ledger")
 		}
 		live, custom, err := readKnowledgeState()

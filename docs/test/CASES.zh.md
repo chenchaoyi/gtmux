@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1711 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1712 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4257 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4263 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -699,6 +699,11 @@
 | KBDREAM-GUARDS | Only one runner obtains the stable lock; no call on corruption/stale/private input; status reads create nothing; no retry erases earlier charges or history. |
 | KBDREAM-BUDGET | Reserve before generation; completed usage reconciles once; interrupted or unknown charges never reset; stop at limits or errors without applying KB proposals. Pilot/bootstrap stop thresholds are shared across runs over their lifetime, not reset weekly; unresolved attempts block other runs. Unknown usage is not zero. |
 | KBDREAM-EXECUTOR | Forward exact HQ model/reason; bounded timeout/output; strict final JSON, usage provenance and cancellation; secrets/raw private session URLs never logged. |
+| KBMH-001 | Locked vault sets VaultLocked=true with empty Body and refuses revise; omitted --body-file keeps existing body; encrypted carry and hypothesis promote return errors; cleanRepo expands ~/ and rejects missing dirs; history Revision equals entry.revision and masks retired sensitive body; body search skips sensitive entries; knowledgeVerbs includes revise and history. |
+| KBMH-002 | Both responses set Cache-Control: no-store and include vault_locked JSON when signaled. |
+| KBMH-003 | Language toggle switches to primary lang; editing alt preserves primary title/body and emits alt_lang/alt_title/alt_body; vault_locked hides Edit; empty inbox renders empty message; capture topics exclude invalid kinds/fixtures. |
+| KBMH-004 | Summary-only entries cannot be edited until detail loads; bilingual toggle switches away from the currently displayed language; revise argv emits --alt-lang, --alt-title, and --alt-body-file. |
+| KBMH-005 | Alt edit submits preserved primary plus alt_* fields; base_revision stays pinned to snapshot; vault_locked hides Edit; retry preserves reveal=false; candidates appear on empty base and Inbox; capture unwraps candidate.key/topic and uses valid BuiltinTopics. |
 | KBP1-001 | Lint does not mark [[alias-guard]] broken, flags [[retry]] ambiguous-link, KnowledgeIndex sets backlink_count=1 on pitfalls/alias-guard, non-empty plaintext snippet on non-sensitive entries, empty snippet on accounts/secret-token, and KnowledgeEntry includes workflows/cleanup in backlinks. |
 | KBP1-002 | reveal=0 returns 200 with sensitive=true, encrypted=true, and empty body/alt_body; reveal=1 returns 200 with decrypted plaintext body. |
 | KBP1-003 | Guest receives 403; owner receives 200 JSON containing carriers, budgets.limit_bytes=24576, lint.escalation_due including the recurring entry, and vault custody status with zero secret leakage. |

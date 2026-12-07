@@ -496,9 +496,9 @@ func TestTheErrorNamesEveryVerb(t *testing.T) {
 		t.Fatalf("read knowledgecmd.go: %v", err)
 	}
 	s := string(src)
-	i := strings.Index(s, "\tverb, rest := args[0], args[1:]")
+	i := strings.Index(s, "\tswitch verb {")
 	if i < 0 {
-		t.Fatal("CmdKnowledge no longer has the dispatch this test reads")
+		t.Fatal("CmdKnowledge no longer has the verb switch this test reads")
 	}
 	body := s[i:]
 	if j := strings.Index(body, "\n\t}\n"); j > 0 {

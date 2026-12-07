@@ -3453,6 +3453,14 @@
       "TestDreamRejectsInventedEvidenceAndJournalIdentity"
     ]
   },
+  "internal/knowledge/kms_hardening_test.go": {
+    "cases": [
+      "KBMH-001"
+    ],
+    "selectors": [
+      "TestKBMH001VaultLockedEncryptedCarryHypothesisCleanRepoHistoryAndCache"
+    ]
+  },
   "internal/knowledge/kms_phase1_test.go": {
     "cases": [
       "KBP1-001"
@@ -3492,7 +3500,8 @@
       "KBCARRIER-REVISION",
       "KBS-002",
       "KBS-003",
-      "KBV-004"
+      "KBV-004",
+      "KBMH-001"
     ],
     "selectors": [
       "TestKnowledgePromotionVerbChain",
@@ -3500,7 +3509,8 @@
       "TestKnowledgeAddAndSupersedeScopedMemoryRule",
       "TestKnowledgeMutationsAcceptHQSubtree",
       "TestKnowledgeListSummaryOmitsBodiesPreservesRevision",
-      "TestKnowledgeCompactPrunesSettledCandidates"
+      "TestKnowledgeCompactPrunesSettledCandidates",
+      "TestTheErrorNamesEveryVerb"
     ]
   },
   "internal/knowledge/knowledgematch_test.go": {
@@ -4533,10 +4543,12 @@
   },
   "internal/server/hq_knowledge_phase3_test.go": {
     "cases": [
-      "KBP3-002"
+      "KBP3-002",
+      "KBMH-002"
     ],
     "selectors": [
-      "TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus"
+      "TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus",
+      "TestKBMH002EntryAndHistorySetNoStoreAndPropagateVaultLocked"
     ]
   },
   "internal/server/hq_test.go": {
@@ -4872,7 +4884,8 @@
       "WFP-001",
       "KBP1-004",
       "KBP2-003",
-      "KBP3-003"
+      "KBP3-003",
+      "KBMH-003"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -4880,7 +4893,8 @@
       "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
       "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
       "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
-      "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history"
+      "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
+      "KBMH-003"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -5557,11 +5571,13 @@
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift": {
     "cases": [
-      "KBP3-004"
+      "KBP3-004",
+      "KBMH-004"
     ],
     "selectors": [
       "testKBP3004ReviseAndHistoryCLIBuildersAndHistoryJSONDecode",
-      "testKBP3004SensitiveEntryRequiresRevealBeforeEdit"
+      "testKBP3004SensitiveEntryRequiresRevealBeforeEdit",
+      "testKBMH004DetailLoadedGuardBilingualToggleAndAltReviseArgv"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift": {
@@ -6054,7 +6070,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -7006,11 +7022,14 @@
   },
   "mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx": {
     "cases": [
-      "KBP3-005"
+      "KBP3-005",
+      "KBMH-005"
     ],
     "selectors": [
       "KBP3-005 Mobile KnowledgeSheet supports CAS editing, preview, 409 conflict draft preservation, vault edit gating, and revision history",
-      "KBP3-005 GtmuxClient.hqKnowledgeRevise maps 409 conflict and hqKnowledgeHistory fetches revisions"
+      "KBP3-005 GtmuxClient.hqKnowledgeRevise maps 409 conflict and hqKnowledgeHistory fetches revisions",
+      "KBMH-005 Mobile hardening: bilingual editing, base_revision snapshot, vault_locked gate, masked retry reveal=false, candidates inbox & canonical capture topics",
+      "KBMH-005 GtmuxClient.hqKnowledgeCapture unwraps nested candidate object"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx": {
@@ -7055,7 +7074,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -7444,7 +7463,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -8189,7 +8208,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
