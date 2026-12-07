@@ -92,6 +92,10 @@ func CmdKnowledge(args []string) int {
 		return knowledgeConsult(rest)
 	case "review":
 		return knowledgeReview(rest)
+	case "revise":
+		return knowledgeMutation(func() error { return knowledgeReviseCmd(rest) })
+	case "history":
+		return knowledgeHistoryCmd(rest)
 	case "usage":
 		return knowledgeMemoryUsage(rest)
 	case "dream":
@@ -1054,6 +1058,8 @@ func knowledgeUsage() int {
   search    "<text>" [--topic t] [--kind k] [--json]   # ask the base a question in words
   consult   --query "task" [--action action] [--repo path] [--budget 1200] # scoped, bounded cards + tools; read-only
   review    export|diff <vault> | check|apply <proposal.json> # Markdown review with revision checks
+  revise    <id> --revision <rev> --title "<t>" [--body-file <path|->] [--why "<why>"] [--json] # CAS in-place revision
+  history   <id> [--reveal] [--json]                          # read-only revision lineage for one entry
   usage     record <receipt.json> | summary # explicit self-reported stages; never increments hit
   dream     plan <request.json>             # bounded review packet for HQ; no model call or token spending
   vault     status|init|export-key|import-key|encrypt          # cross-OS age encryption for --sensitive entries
@@ -1100,6 +1106,8 @@ func knowledgeUsage() int {
   search    "<要找什么>" [--topic 主题] [--kind 种类] [--json]  # 检索知识条目
   consult   --query "任务" [--action 动作] [--repo 路径] [--budget 1200] # 按范围与预算取卡片和自建工具；只读
   review    export|diff <vault> | check|apply <proposal.json> # Markdown 审阅与版本校验
+  revise    <id> --revision <版本> --title "<标题>" [--body-file <路径|->] [--why "<原因>"] [--json] # 基于版本校验的就地修订
+  history   <id> [--reveal] [--json]                          # 查看单条知识的只读修订历史
   usage     record <receipt.json> | summary # 明确自报的使用阶段；不增加 hit
   dream     plan <request.json>             # 给 HQ 的有界审阅包；不调用模型、不花费 token
   vault     status|init|export-key|import-key|encrypt          # 敏感条目的跨系统 age 加密密钥管理
@@ -1442,6 +1450,82 @@ func knowledgeConfirm(args []string) error {
 	}
 	op := knowledgeOp{Op: knowledgeOpConfirm, ID: id, At: time.Now().Unix(), Seq: events.LatestSeq()}
 	return commitKnowledgeOp(op, "confirm "+id)
+}
+
+func knowledgeReviseCmd(args []string) error {
+	f, err := parseKnowledgeFlags(args)
+	if err != nil {
+		return err
+	}
+	if len(f.positional) != 1 {
+		return fmt.Errorf("revise needs <id> --revision <base_rev> --title <title> [--body-file <path|->]")
+	}
+	id := f.positional[0]
+	body, err := readBody(f.bodyFile)
+	if err != nil {
+		return err
+	}
+	var altBody string
+	if f.altBodyFile != "" {
+		altBody, err = readBody(f.altBodyFile)
+		if err != nil {
+			return err
+		}
+	}
+	res, err := KnowledgeRevise(KnowledgeReviseRequest{
+		ID:           id,
+		BaseRevision: f.revision,
+		Title:        f.title,
+		Body:         body,
+		AltLang:      f.altLang,
+		AltTitle:     f.altTitle,
+		AltBody:      altBody,
+		Why:          f.why,
+	})
+	if err != nil {
+		return err
+	}
+	if f.jsonOut {
+		b, _ := json.Marshal(res)
+		fmt.Println(string(b))
+		return nil
+	}
+	i18n.Say("✓ revised "+id, "✓ 已修订 "+id)
+	return nil
+}
+
+func knowledgeHistoryCmd(args []string) int {
+	f, err := parseKnowledgeFlags(args)
+	if err != nil {
+		i18n.Sae("gtmux knowledge history: "+err.Error(), "gtmux knowledge history: "+err.Error())
+		return 2
+	}
+	if len(f.positional) != 1 {
+		i18n.Sae("gtmux knowledge history: needs <id>", "gtmux knowledge history: 需要 <id>")
+		return 2
+	}
+	payload, err := KnowledgeHistory(f.positional[0], f.reveal)
+	if err != nil {
+		i18n.Sae("gtmux knowledge history: "+err.Error(), "gtmux knowledge history: "+err.Error())
+		return 1
+	}
+	if f.jsonOut {
+		b, _ := json.Marshal(payload)
+		fmt.Println(string(b))
+		return 0
+	}
+	for _, r := range payload.Revisions {
+		revShort := r.Revision
+		if len(revShort) > 8 {
+			revShort = revShort[:8]
+		}
+		line := fmt.Sprintf("%s  %s  %s  %s", revShort, time.Unix(r.At, 0).UTC().Format("2006-01-02 15:04"), r.Op, r.Title)
+		if r.Why != "" {
+			line += " — " + r.Why
+		}
+		fmt.Println(line)
+	}
+	return 0
 }
 
 // historyOf returns the last text an id carried and what became of it, for an id that is

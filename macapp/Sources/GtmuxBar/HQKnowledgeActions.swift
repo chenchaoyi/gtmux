@@ -232,6 +232,47 @@ func knowledgePromoteArgvs(id: String, audience: String, reason: String, carryNo
     return seq
 }
 
+/// CLI argv for CAS in-place revision (`gtmux knowledge revise`). Body travels via a
+/// temporary file so multiline Markdown prose never rides shell/argv arguments.
+func knowledgeReviseArgv(
+    id: String,
+    baseRevision: String,
+    title: String,
+    bodyFile: String,
+    why: String
+) -> [String] {
+    var args = [
+        "knowledge", "revise", id,
+        "--revision", baseRevision,
+        "--title", title,
+        "--body-file", bodyFile,
+    ]
+    let cleanWhy = why.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !cleanWhy.isEmpty {
+        args += ["--why", cleanWhy]
+    }
+    args.append("--json")
+    return args
+}
+
+/// CLI argv for read-only revision history (`gtmux knowledge history`).
+func knowledgeHistoryArgv(id: String, reveal: Bool = false) -> [String] {
+    var args = ["knowledge", "history", id, "--json"]
+    if reveal {
+        args.append("--reveal")
+    }
+    return args
+}
+
+/// Sensitive entries must be explicitly revealed before opening the in-place editor so an
+/// owner never accidentally overwrites encrypted content with an empty buffer.
+func canEditKnowledgeEntry(_ entry: KBEntry, revealedIDs: Set<String>) -> Bool {
+    if entry.sensitive == true {
+        return revealedIDs.contains(entry.id)
+    }
+    return true
+}
+
 /// Which acts an entry offers, in the order they are shown.
 ///
 /// The promotion lifecycle decides the first ones, and the CLI is the authority on that:

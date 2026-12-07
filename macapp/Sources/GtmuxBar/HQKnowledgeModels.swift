@@ -14,6 +14,33 @@ struct KBAlt: Decodable, Equatable {
     let body: String?
 }
 
+/// One read-only revision record returned by `gtmux knowledge history <id> --json`.
+struct KBRevisionRow: Decodable, Identifiable, Equatable {
+    let revision: String
+    let entryID: String
+    let at: Int64
+    let op: String
+    let title: String
+    let body: String?
+    let why: String?
+    let origin: String?
+    let sensitive: Bool?
+    let encrypted: Bool?
+    let current: Bool?
+
+    var id: String { "\(revision)-\(at)-\(op)" }
+
+    enum CodingKeys: String, CodingKey {
+        case revision, at, op, title, body, why, origin, sensitive, encrypted, current
+        case entryID = "id"
+    }
+}
+
+struct KBHistoryPayload: Decodable, Equatable {
+    let id: String
+    let revisions: [KBRevisionRow]
+}
+
 /// One knowledge entry, as `gtmux knowledge list --json` prints it.
 struct KBEntry: Decodable, Identifiable {
     let id: String

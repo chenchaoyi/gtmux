@@ -1233,6 +1233,12 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
           if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
           return r;
         }}
+        onRevise={demo ? undefined : async req => {
+          const r = await client.hqKnowledgeRevise(req);
+          if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
+          return r;
+        }}
+        loadHistory={demo ? undefined : (id, signal) => client.hqKnowledgeHistory(id, signal)}
         act={async a => {
           const r = await client.hqKnowledgeAct(a);
           // A mutation changes the base, so the index a reader is looking at is stale the

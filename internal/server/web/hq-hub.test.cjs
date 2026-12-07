@@ -485,3 +485,136 @@ test('KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step 
   assert.equal(sensAudSel.children.length, 1);
   assert.equal(sensAudSel.children[0].value, 'hq');
 });
+
+test('KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history', () => {
+  const doc = fakeDoc();
+  const calls = { started: null, revised: null, reloaded: null, history: null, patches: [] };
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onStartEdit: e => { calls.started = e.id; },
+    onEditChange: patch => { calls.patches.push(patch); },
+    onRevise: payload => { calls.revised = payload; },
+    onReloadAfterConflict: id => { calls.reloaded = id; },
+    onToggleHistory: id => { calls.history = id; },
+    renderMarkdown: txt => {
+      const box = doc.createElement('div');
+      box.textContent = 'PREVIEW:' + txt;
+      return box;
+    },
+  });
+
+  const entry = {
+    id: 'pitfalls/cas-web',
+    revision: 'rev-111',
+    topic: 'pitfalls',
+    title: 'Original Web Title',
+    body: 'Original body prose.',
+    at: 1000,
+  };
+  const sensEntry = {
+    id: 'accounts/vault-masked',
+    revision: 'rev-sec',
+    topic: 'accounts',
+    title: 'Masked secret',
+    body: '',
+    sensitive: true,
+    encrypted: true,
+    at: 1000,
+  };
+  const data = {
+    entries: [entry, sensEntry],
+    topics: [{ name: 'pitfalls', count: 1 }, { name: 'accounts', count: 1 }],
+    promotions: { pending: 0 },
+    candidates: { pending: 0 },
+  };
+
+  // 1. Normal entry shows Edit button and History toggle inside Inspector.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: entry.id,
+    entry,
+    inspectorOpen: true,
+    historyOpen: true,
+    historyRows: [
+      { revision: 'rev-111', at: 1000, op: 'supersede', title: 'Original Web Title', why: 'clarify', current: true },
+      { revision: 'rev-000', at: 500, op: 'add', title: 'Initial Draft' },
+    ],
+  });
+  let nodes = collect(ws.el);
+  const editBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-toggle');
+  assert.ok(editBtn);
+  editBtn.onclick();
+  assert.equal(calls.started, 'pitfalls/cas-web');
+
+  const histToggle = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-history-toggle');
+  assert.ok(histToggle);
+  histToggle.onclick();
+  assert.equal(calls.history, 'pitfalls/cas-web');
+  const histList = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-history-list');
+  assert.ok(histList);
+  assert.match(allText(histList), /Initial Draft/);
+  assert.match(allText(histList), /clarify/);
+
+  // 2. Edit mode submits base_revision + title + body + why, and preserves draft on conflict.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: entry.id,
+    entry,
+    editing: {
+      id: entry.id,
+      baseRevision: 'rev-111',
+      title: 'Edited Web Title',
+      body: 'Updated **Markdown** body.',
+      why: 'fix wording',
+      preview: false,
+      error: 'Conflict detected',
+      conflict: true,
+    },
+  });
+  nodes = collect(ws.el);
+  const edForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-editor-form');
+  assert.ok(edForm);
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-preview-tab').onclick();
+  assert.deepEqual(calls.patches[calls.patches.length - 1], { preview: true });
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-reload').onclick();
+  assert.equal(calls.reloaded, 'pitfalls/cas-web');
+  edForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.revised, {
+    id: 'pitfalls/cas-web',
+    base_revision: 'rev-111',
+    title: 'Edited Web Title',
+    body: 'Updated **Markdown** body.',
+    why: 'fix wording',
+  });
+
+  // 3. Preview tab renders Markdown preview without discarding draft.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: entry.id,
+    entry,
+    editing: {
+      id: entry.id,
+      baseRevision: 'rev-111',
+      title: 'Edited Web Title',
+      body: 'Updated **Markdown** body.',
+      why: 'fix wording',
+      preview: true,
+    },
+  });
+  nodes = collect(ws.el);
+  const previewBox = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-preview');
+  assert.ok(previewBox);
+  assert.match(allText(previewBox), /PREVIEW:Updated \*\*Markdown\*\* body\./);
+
+  // 4. Masked sensitive entry hides Edit button until revealed.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: sensEntry.id,
+    entry: sensEntry,
+  });
+  nodes = collect(ws.el);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-toggle'), undefined);
+});

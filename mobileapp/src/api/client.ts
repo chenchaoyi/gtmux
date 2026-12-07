@@ -365,6 +365,40 @@ export interface KnowledgeIndex {
   candidate_items?: KnowledgeCandidateItem[];
 }
 
+export interface KnowledgeReviseRequest {
+  id: string;
+  base_revision: string;
+  title: string;
+  body: string;
+  alt_lang?: string;
+  alt_title?: string;
+  alt_body?: string;
+  why?: string;
+}
+
+export interface KnowledgeRevisionRow {
+  revision: string;
+  id: string;
+  at: number;
+  op: string;
+  title: string;
+  body?: string;
+  why?: string;
+  origin?: string;
+  sensitive?: boolean;
+  encrypted?: boolean;
+  current?: boolean;
+}
+
+export interface KnowledgeHistoryPayload {
+  id: string;
+  revisions: KnowledgeRevisionRow[];
+}
+
+export type KnowledgeReviseResult =
+  | {ok: true; proposal_id?: string; pending_carriers?: string[]}
+  | {ok: false; error: string; conflict?: boolean};
+
 /** Knowledge mutations routed through POST /api/hq/knowledge/act. */
 export type KnowledgeAct =
   | {op: 'land'; id: string; ref: string; revision: string}
@@ -1433,6 +1467,39 @@ export class GtmuxClient {
       ? (j as {error: string}).error
       : `request failed (${r.status})`;
     return {ok: false, error: msg};
+  }
+
+  // hqKnowledgeRevise: optimistic CAS in-place edit via POST /api/hq/knowledge/revise.
+  async hqKnowledgeRevise(req: KnowledgeReviseRequest): Promise<KnowledgeReviseResult> {
+    const r = await tfetch(`${this.base}/api/hq/knowledge/revise`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify(req),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok) {
+      const obj = j && typeof j === 'object' ? (j as {proposal_id?: string; pending_carriers?: string[]}) : {};
+      return {ok: true, proposal_id: obj.proposal_id, pending_carriers: obj.pending_carriers};
+    }
+    const msg = j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
+      ? (j as {error: string}).error
+      : `request failed (${r.status})`;
+    return {ok: false, error: msg, conflict: r.status === 409};
+  }
+
+  // hqKnowledgeHistory: read-only revision lineage via GET /api/hq/knowledge/history.
+  async hqKnowledgeHistory(id: string, signal?: AbortSignal, opts?: {reveal?: boolean}): Promise<KnowledgeRevisionRow[]> {
+    const revealQuery = opts?.reveal ? '&reveal=1' : '&reveal=0';
+    const r = await tfetch(`${this.base}/api/hq/knowledge/history?id=${encodeURIComponent(id)}${revealQuery}`, {
+      headers: this.h(),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) return [];
+    const j = await r.json().catch(() => null);
+    if (j && typeof j === 'object' && Array.isArray((j as KnowledgeHistoryPayload).revisions)) {
+      return (j as KnowledgeHistoryPayload).revisions;
+    }
+    return [];
   }
 
   // host: what this Mac is (GET /api/host, owner-only) for the server details. It says
