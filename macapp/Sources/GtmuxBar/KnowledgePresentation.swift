@@ -52,16 +52,16 @@ extension KBEntry {
                         "这条旧记录没有注明可识别的用途。请先核对应用记录，再选择新的使用方案。"))
             }
             return KnowledgeUsage(title: l10n.tr("HQ reference", "HQ 按需查阅"), state: "",
-                explanation: l10n.tr("Available for HQ lookup and delegation. No standing-instruction use is recorded for this entry.",
-                    "供 HQ 查找、派活时参考；当前记录未注明固定指令用途。"))
+                explanation: l10n.tr("Stored in the knowledge base for HQ to look up on demand; not written to any standing rule file.",
+                    "仅存在知识库里，HQ 查资料或派活时按需读取，未写入固定规则文件。"))
         }
         let state = pending
             ? (scope == .everyone ? l10n.tr("Feedback to complete", "待完成反馈") : l10n.tr("Write pending", "待完成写入"))
             : ((landedAt ?? 0) > 0 ? l10n.tr("Application recorded", "已记录应用") : l10n.tr("Use selected", "已指定用途"))
         return KnowledgeUsage(title: scope.word(l10n), state: state,
             explanation: pending ? scope.explanation(l10n) : l10n.tr(
-                "The ledger records the result below. It does not confirm that running agents loaded it or that product feedback has shipped.",
-                "应用结果见记录详情；这不代表运行中的 Agent 已加载，也不代表产品建议已发布。"))
+                "Destination recorded below. Running sessions may need to restart to load updated files, and product feedback does not confirm a release.",
+                "已记录写入位置（见下方详情）。正在运行的会话需重开才会读到新规则；产品建议以 GitHub 实际合入为准。"))
     }
 }
 
@@ -69,17 +69,17 @@ extension KnowledgeAudience {
     func explanation(_ l10n: L10n) -> String {
         switch self {
         case .hq: return l10n.tr(
-            "Add to HQ's standing instructions. Use for delegation, review and when HQ should ask you to decide.",
-            "加入 HQ 每次加载的固定指令。适合派活、审阅、何时请你确认等协作约定。")
+            "Writes to HQ's LOCAL.md so HQ reads it on every start. Best for how HQ delegates, reports, and when it must ask you first.",
+            "写入 HQ 的 LOCAL.md，HQ 每次启动都会读。适合规定 HQ 怎么派活、怎么汇报、什么事必须先问你。")
         case .machine: return l10n.tr(
-            "Make available through local agents' instruction files. Use for facts and precautions shared on this computer. Running sessions may need to reload.",
-            "通过本机 Agent 的指令文件提供。适合共同的环境事实与操作注意事项；已有会话可能需要重新加载。")
+            "Syncs into this computer's global agent instruction files (such as ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md) for new sessions. Best for machine-wide quirks like proxies, shell aliases, or local tools.",
+            "同步到这台电脑各 Agent 的全局规则文件（如 ~/.claude/CLAUDE.md、~/.codex/AGENTS.md），新开会话即生效。适合代理、别名、环境坑这类整机通用提醒。")
         case .repo: return l10n.tr(
-            "Write into the selected project's instructions. Use for that project's build, test and coding conventions. Files are not committed automatically.",
-            "写入指定项目的指令文件。适合该项目的构建、测试和代码约定；不会自动提交文件。")
+            "Writes into the chosen repository's AGENTS.md (without committing). Best for that repo's build, test, and coding conventions.",
+            "写入指定代码仓库的 AGENTS.md（不会自动 git commit）。适合这个仓库专属的构建命令、测试步骤和代码规范。")
         case .everyone: return l10n.tr(
-            "Prepare feedback for the gtmux project for you to review and submit. It does not publish your knowledge base or change every user's rules.",
-            "准备给 gtmux 项目的改进反馈，由你审阅后提交。不会公开整个知识库，也不会立即改变其他用户的规则。")
+            "Prepares a prefilled GitHub Issue draft for gtmux (only this entry); does not publish until you submit it.",
+            "生成一条发给 gtmux GitHub 的 Issue 草稿，等你确认后再提交；只带这一条内容，不会上传其他知识。")
         }
     }
 }

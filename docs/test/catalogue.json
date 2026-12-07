@@ -36347,7 +36347,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
-      "sha256": "994d8cb227ce7be96d4cbc7c1d3212bbaccacdbdad927d2c65891a2105203818",
+      "sha256": "10749743a05e61b7ef7fa1a31e1a683acefac0a88d0b2939023abc65a9b7d0a5",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -36409,7 +36409,7 @@
         },
         {
           "id": "LEG-06a08e20f7a1",
-          "line": 168,
+          "line": 176,
           "kind": "XCTest",
           "name": "testResolvesByTheReadersLanguage",
           "dynamic": false,
@@ -36417,7 +36417,7 @@
         },
         {
           "id": "LEG-5f8ace08940d",
-          "line": 177,
+          "line": 185,
           "kind": "XCTest",
           "name": "testFallsBackToTheSourceWithATag",
           "dynamic": false,
@@ -36430,7 +36430,16 @@
           "name": "testLandingCarriesTheViewedRevision",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,DCC-004"
+          "design": "KBCARRIER-REVISION,DCC-004,KGC-001"
+        },
+        {
+          "id": "MAP-c1262b023ecc",
+          "line": 159,
+          "kind": "reviewed-selector",
+          "name": "testKGC001ScopeExplanationsNameConcreteDestinations",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBCARRIER-REVISION,DCC-004,KGC-001"
         }
       ]
     },
@@ -52333,7 +52342,7 @@
       ]
     },
     "mobileapp/src/screens/knowledgePresentation.test.ts": {
-      "sha256": "53e95206fb393d1a865a1917ff93b6039fc7849e9423582040d23a30c7e6bcb4",
+      "sha256": "cfb860491e6fe753488cdb69eb65a59affe36ba8e5aaeef70bb082ccaeaa61f3",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -52368,6 +52377,15 @@
           "name": "Chinese metadata and search use visible vocabulary while preserving custom topic values",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-3888bbc0f3df",
+          "line": 39,
+          "kind": "reviewed-selector",
+          "name": "KGC-001 knowledge scope explanations name concrete rule files in both languages",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KGC-001"
         }
       ]
     },
