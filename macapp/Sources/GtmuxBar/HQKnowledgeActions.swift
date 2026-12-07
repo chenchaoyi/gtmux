@@ -122,8 +122,8 @@ extension KnowledgeAct {
                 button: l10n.tr("Write instructions…", "写入指令…"),
                 title: l10n.tr("Write knowledge into instructions", "将知识写入指令"),
                 hint: l10n.tr(
-                    "gtmux writes HQ, local-agent or project instructions and records the result. Project files are not committed automatically; running sessions may need to reload.",
-                    "gtmux 会写入 HQ 固定规则、本机 Agent 指令或项目指令，并记录结果。项目文件不会自动提交；运行中的会话可能需要重新加载。"),
+                    "Writes this entry into LOCAL.md, local agent global rules, or the repo's AGENTS.md and records the destination. Repo files are not committed automatically; running sessions may need to restart.",
+                    "把这条经验写入 LOCAL.md、本机 Agent 全局规则或仓库 AGENTS.md，并记下写入位置。仓库文件不会自动提交；正在运行的会话需重开才会读到。"),
                 placeholder: "",
                 field: "")
         case .withdraw:

@@ -7,7 +7,7 @@ test('default HQ lookup is visible and is different from a standing HQ instructi
   const base = knowledgeUsage(e, true);
   expect(base.title).toBe('HQ 按需查阅');
   expect(base.state).toBe('');
-  expect(base.explanation).toContain('当前记录');
+  expect(base.explanation).toContain('未写入固定规则文件');
   const plan = knowledgeUsage({...e, promoted_at: 2, audience: 'hq'}, true);
   expect(plan.title).toBe('HQ 固定规则');
   expect(plan.state).toBe('待完成写入');
@@ -34,4 +34,13 @@ test('Chinese metadata and search use visible vocabulary while preserving custom
   expect(axesLine(e, true)).toBe('判断依据 · 来源：用户纠正');
   expect(knowledgeTopic('my-project', true)).toBe('my-project');
   expect(matchEntries([e], '判断依据 用户纠正')).toEqual([e]);
+});
+
+test('KGC-001 knowledge scope explanations name concrete rule files in both languages', () => {
+  for (const zh of [true, false]) {
+    expect(knowledgeUsage({...e, audience: 'hq', promoted_at: 2}, zh).explanation).toContain('LOCAL.md');
+    expect(knowledgeUsage({...e, audience: 'machine', promoted_at: 2}, zh).explanation).toContain('~/.claude/CLAUDE.md');
+    expect(knowledgeUsage({...e, audience: 'repo', promoted_at: 2}, zh).explanation).toContain('AGENTS.md');
+    expect(knowledgeUsage({...e, audience: 'everyone', promoted_at: 2}, zh).explanation).toContain('GitHub');
+  }
 });

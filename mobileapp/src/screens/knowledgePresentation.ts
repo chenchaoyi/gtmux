@@ -42,20 +42,20 @@ export function knowledgeUsage(e: KnowledgeEntry, zh: boolean): {title: string; 
     title = unknown ? (zh ? '用途待确认' : 'Use not recorded') : (zh ? 'HQ 按需查阅' : 'HQ reference');
     explanation = unknown
       ? (zh ? '这条旧记录没有注明可识别的用途。请先核对应用记录，再选择新的使用方案。' : 'This older record has no recognized use. Review its destination before choosing a new plan.')
-      : (zh ? '供 HQ 查找、派活时参考；当前记录未注明固定指令用途。' : 'Available for HQ lookup and delegation. No standing-instruction use is recorded for this entry.');
+      : (zh ? '仅存在知识库里，HQ 查资料或派活时按需读取，未写入固定规则文件。' : 'Stored in the knowledge base for HQ to look up on demand; not written to any standing rule file.');
   } else {
     title = knowledgeUse(e.audience, zh);
     state = pending ? (e.audience === 'everyone' ? (zh ? '待完成反馈' : 'Feedback to complete') : (zh ? '待完成写入' : 'Write pending'))
       : e.landed_at ? (zh ? '已记录应用' : 'Application recorded') : (zh ? '已指定用途' : 'Use selected');
     explanation = pending
       ? e.audience === 'everyone'
-        ? (zh ? '准备给 gtmux 项目的改进反馈，由你审阅后提交。不会公开整个知识库，也不会立即改变其他用户的规则。' : 'Prepare feedback for the gtmux project for you to review and submit. This does not publish your knowledge base or change every user’s rules.')
+        ? (zh ? '生成一条发给 gtmux GitHub 的 Issue 草稿，等你确认后再提交；只带这一条内容，不会上传其他知识。' : 'Prepares a prefilled GitHub Issue draft for gtmux (only this entry); does not publish until you submit it.')
         : e.audience === 'hq'
-          ? (zh ? '加入 HQ 每次加载的固定指令。适合派活、审阅、何时请你确认等协作约定。' : 'Add to HQ’s standing instructions. Use for delegation, review and when HQ should ask you to decide.')
+          ? (zh ? '写入 HQ 的 LOCAL.md，HQ 每次启动都会读。适合规定 HQ 怎么派活、怎么汇报、什么事必须先问你。' : 'Writes to HQ’s LOCAL.md so HQ reads it on every start. Best for how HQ delegates, reports, and when it must ask you first.')
           : e.audience === 'repo'
-            ? (zh ? '写入指定项目的指令文件。适合该项目的构建、测试和代码约定；不会自动提交文件。' : 'Write into the selected project’s instructions. Files are not committed automatically.')
-            : (zh ? '通过本机 Agent 的指令文件提供。适合共同的环境事实与操作注意事项；已有会话可能需要重新加载。' : 'Make available through local agents’ instruction files. Running sessions may need to reload.')
-      : (zh ? '应用结果见记录详情；这不代表运行中的 Agent 已加载，也不代表产品建议已发布。' : 'The ledger records the result below. It does not confirm that running agents loaded it or that product feedback has shipped.');
+            ? (zh ? '写入指定代码仓库的 AGENTS.md（不会自动 git commit）。适合这个仓库专属的构建命令、测试步骤和代码规范。' : 'Writes into the chosen repository’s AGENTS.md (without committing). Best for that repo’s build, test, and coding conventions.')
+            : (zh ? '同步到这台电脑各 Agent 的全局规则文件（如 ~/.claude/CLAUDE.md、~/.codex/AGENTS.md），新开会话即生效。适合代理、别名、环境坑这类整机通用提醒。' : 'Syncs into this computer’s global agent instruction files (such as ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md) for new sessions. Best for machine-wide quirks like proxies, shell aliases, or local tools.')
+      : (zh ? '已记录写入位置（见下方详情）。正在运行的会话需重开才会读到新规则；产品建议以 GitHub 实际合入为准。' : 'Destination recorded below. Running sessions may need to restart to load updated files, and product feedback does not confirm a release.');
   }
   return {title, state, explanation, line: state ? `${title} · ${state}` : title};
 }

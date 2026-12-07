@@ -5446,11 +5446,13 @@
   "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
     "cases": [
       "KBCARRIER-REVISION",
-      "DCC-004"
+      "DCC-004",
+      "KGC-001"
     ],
     "selectors": [
       "testLandingCarriesTheViewedRevision",
-      "testTheAxesReadAsOneLine"
+      "testTheAxesReadAsOneLine",
+      "testKGC001ScopeExplanationsNameConcreteDestinations"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift": {
@@ -7326,6 +7328,14 @@
     ],
     "selectors": [
       "retire confirmation uses plain wording and keeps ledger reason note"
+    ]
+  },
+  "mobileapp/src/screens/knowledgePresentation.test.ts": {
+    "cases": [
+      "KGC-001"
+    ],
+    "selectors": [
+      "KGC-001 knowledge scope explanations name concrete rule files in both languages"
     ]
   },
   "mobileapp/src/screens/knowledgeReading.semantics.test.ts": {

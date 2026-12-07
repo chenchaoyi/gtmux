@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4224 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4226 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2924 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -730,6 +730,7 @@
 | KVB-001 | Bundle is 0600 armored age ciphertext with zero plaintext secret key; host A status records last_backup_at and method=file; short passphrase on backup and wrong passphrase on restore both fail cleanly; right passphrase restores the key and unlocks the encrypted entry on host B. |
 | KVB-002 | Stdout and stderr contain no AGE-SECRET-KEY-1 prefix; clipboard holds the key; scheduled clear receives only the SHA-256 hash and 45s delay; hash-checked clear wipes matching clipboard content and preserves replaced clipboard content. |
 | KVB-003 | Neither 1password nor pass argv contains AGE-SECRET-KEY-1 while stdin receives the recovery key; `.vault-meta.json` records each method; host B imports the key from clipboard, unlocks the encrypted entry, and clears the clipboard immediately. |
+| KGC-001 | Explanations concretely name LOCAL.md, global agent instruction files (~/.claude/CLAUDE.md / ~/.codex/AGENTS.md), repo AGENTS.md, and GitHub Issue draft while preserving truthfulness boundaries (no auto-commit, running sessions may need reload, product feedback does not confirm a release). |
 | LAN-M01 | Headline matches items[0] (newest waiter); statusOnlyDesktop rows are excluded; errored/bg/running counts and paneId/agent are populated; stop() calls native end() even when started==false; listeners subscribe and forward native events. |
 | LAN-M02 | serverId resolves duplicate-named Macs uniquely; gtmux-test tap is ignored; native session taps dispatch with sessionId/homeId; inline REPLY sends userText with enter=true and promptId; Android initial() still runs when token() fails and aborted signal prevents callbacks. |
 | LAN-M03 | Valid gtmux://pane URLs resolve target host and pane; invalid URLs return null; error alerts render error styling and carry error_text. |

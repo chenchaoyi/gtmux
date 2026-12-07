@@ -156,6 +156,14 @@ final class HQKnowledgeActionsTests: XCTestCase {
         XCTAssertEqual(knowledgeTopic("custom-topic", l), "custom-topic")
     }
 
+    func testKGC001ScopeExplanationsNameConcreteDestinations() {
+        let l = L10n.shared
+        XCTAssertTrue(KnowledgeAudience.hq.explanation(l).contains("LOCAL.md"))
+        XCTAssertTrue(KnowledgeAudience.machine.explanation(l).contains("~/.claude/CLAUDE.md"))
+        XCTAssertTrue(KnowledgeAudience.repo.explanation(l).contains("AGENTS.md"))
+        XCTAssertTrue(KnowledgeAudience.everyone.explanation(l).contains("GitHub Issue") || KnowledgeAudience.everyone.explanation(l).contains("GitHub"))
+    }
+
 }
 
 /// kb-bilingual: the reader gets their language by one rule, the same one the phone and
