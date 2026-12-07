@@ -923,6 +923,14 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     }
   }, [client, lang, boardAppearance, zh]);
   const onRetryConsole = useCallback(() => traceRetry.current(), []);
+  const searchKnowledgeEntries = useCallback(
+    (q: string, signal?: AbortSignal) => client.hqKnowledgeSearch(q, signal),
+    [client],
+  );
+  const loadKnowledgeHistory = useCallback(
+    (id: string, signal?: AbortSignal) => client.hqKnowledgeHistory(id, signal),
+    [client],
+  );
   const [hqLiveFull, setHqLiveFull] = useState(false);
   useEffect(() => {
     if (!hqLiveOpen) {
@@ -1222,7 +1230,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         openAt={knowledgeOpenAt}
         readScope={client}
         loadEntry={(id, signal, opts) => client.hqKnowledgeEntry(id, signal, opts)}
-        searchEntries={demo ? undefined : (q, signal) => client.hqKnowledgeSearch(q, signal)}
+        searchEntries={demo ? undefined : searchKnowledgeEntries}
         onAskHQ={demo ? undefined : text => {
           setKnowledgeOpen(false);
           onResourceExit?.('console');
@@ -1238,7 +1246,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
           if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
           return r;
         }}
-        loadHistory={demo ? undefined : (id, signal) => client.hqKnowledgeHistory(id, signal)}
+        loadHistory={demo ? undefined : loadKnowledgeHistory}
         act={async a => {
           const r = await client.hqKnowledgeAct(a);
           // A mutation changes the base, so the index a reader is looking at is stale the

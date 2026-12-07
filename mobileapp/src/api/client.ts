@@ -273,6 +273,8 @@ export interface KnowledgeEntry {
   sensitive?: boolean;
   /** True when the entry body is encrypted on disk. */
   encrypted?: boolean;
+  /** True when the encrypted entry could not be decrypted because the vault key is unavailable. */
+  vault_locked?: boolean;
   /** Optional topic/category tags. */
   tags?: string[];
   /** Plaintext preview snippet on index rows (empty for sensitive entries). */
@@ -308,30 +310,46 @@ export interface KnowledgeMemory {
 
 export interface KnowledgeHealth {
   carriers?: Array<{
-    name: string;
+    agent: string;
+    label?: string;
     path?: string;
     state?: string;
-    entries?: number;
-    bytes?: number;
   }>;
   budgets?: {
+    local_md_bytes?: number;
+    machine_md_bytes?: number;
     limit_bytes: number;
-    hq_bytes?: number;
-    machine_bytes?: number;
-    over_limit?: boolean;
+    rows?: Array<{
+      name: string;
+      path?: string;
+      bytes: number;
+      limit_bytes: number;
+      over_limit?: boolean;
+    }>;
   };
   lint?: {
-    total?: number;
-    broken_links?: number;
-    ambiguous_links?: number;
-    orphans?: number;
-    stale_hypotheses?: number;
-    escalation_due?: Array<{id: string; topic: string; title: string; hits?: number}>;
+    counts?: Record<string, number>;
+    escalation_due?: Array<{
+      id: string;
+      topic: string;
+      title: string;
+      alt_lang?: string;
+      alt_title?: string;
+      hits?: number;
+      audience?: string;
+    }>;
   };
   vault?: {
-    configured?: boolean;
-    key_source?: string;
-    encrypted_count?: number;
+    initialized?: boolean;
+    key_reachable?: boolean;
+    backend?: string;
+    public_key?: string;
+    public_key_fingerprint?: string;
+    sensitive_total?: number;
+    sensitive_encrypted?: number;
+    sensitive_plaintext?: number;
+    last_backup_at?: number;
+    last_backup_method?: string;
   };
 }
 
@@ -1460,8 +1478,11 @@ export class GtmuxClient {
     });
     const j = await r.json().catch(() => null);
     if (r.ok) {
-      const obj = j && typeof j === 'object' ? (j as {key?: string; topic?: string}) : {};
-      return {ok: true, key: obj.key, topic: obj.topic};
+      const obj = j && typeof j === 'object'
+        ? (j as {key?: string; topic?: string; candidate?: {key?: string; topic?: string}})
+        : {};
+      const cand = obj.candidate && typeof obj.candidate === 'object' ? obj.candidate : obj;
+      return {ok: true, key: cand.key, topic: cand.topic};
     }
     const msg = j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
       ? (j as {error: string}).error

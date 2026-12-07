@@ -239,7 +239,10 @@ func knowledgeReviseArgv(
     baseRevision: String,
     title: String,
     bodyFile: String,
-    why: String
+    why: String,
+    altLang: String? = nil,
+    altTitle: String? = nil,
+    altBodyFile: String? = nil
 ) -> [String] {
     var args = [
         "knowledge", "revise", id,
@@ -247,6 +250,15 @@ func knowledgeReviseArgv(
         "--title", title,
         "--body-file", bodyFile,
     ]
+    if let altLang, !altLang.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        args += ["--alt-lang", altLang.trimmingCharacters(in: .whitespacesAndNewlines)]
+    }
+    if let altTitle, !altTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        args += ["--alt-title", altTitle.trimmingCharacters(in: .whitespacesAndNewlines)]
+    }
+    if let altBodyFile, !altBodyFile.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        args += ["--alt-body-file", altBodyFile]
+    }
     let cleanWhy = why.trimmingCharacters(in: .whitespacesAndNewlines)
     if !cleanWhy.isEmpty {
         args += ["--why", cleanWhy]
@@ -264,9 +276,17 @@ func knowledgeHistoryArgv(id: String, reveal: Bool = false) -> [String] {
     return args
 }
 
-/// Sensitive entries must be explicitly revealed before opening the in-place editor so an
-/// owner never accidentally overwrites encrypted content with an empty buffer.
-func canEditKnowledgeEntry(_ entry: KBEntry, revealedIDs: Set<String>) -> Bool {
+/// Computes the other language code to switch to when toggling a bilingual entry.
+func knowledgeAlternateToggleTarget(for entry: KBEntry, activeLang: String) -> String? {
+    guard let alt = entry.alt, !alt.lang.isEmpty else { return nil }
+    let primary = (entry.lang?.isEmpty == false) ? entry.lang! : (alt.lang == "zh" ? "en" : "zh")
+    return activeLang == alt.lang ? primary : alt.lang
+}
+
+/// Sensitive entries must be explicitly revealed AND entry detail must have finished loading
+/// before opening the in-place editor so an owner never overwrites prose with an empty buffer.
+func canEditKnowledgeEntry(_ entry: KBEntry, revealedIDs: Set<String>, detailLoaded: Bool = true) -> Bool {
+    guard detailLoaded else { return false }
     if entry.sensitive == true {
         return revealedIDs.contains(entry.id)
     }

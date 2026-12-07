@@ -233,3 +233,231 @@ test('KBP3-005 GtmuxClient.hqKnowledgeRevise maps 409 conflict and hqKnowledgeHi
     global.fetch = prevFetch;
   }
 });
+
+test('KBMH-005 Mobile hardening: bilingual editing, base_revision snapshot, vault_locked gate, masked retry reveal=false, candidates inbox & canonical capture topics', async () => {
+  const bilingualEntry: KnowledgeEntry = {
+    id: 'pitfalls/bilingual-cas',
+    revision: 'rev-base-1',
+    topic: 'pitfalls',
+    title: '中文标题',
+    lang: 'zh',
+    body: '中文正文',
+    alt_lang: 'en',
+    alt_title: 'English Title',
+    alt_body: 'English body',
+    at: NOW - 120,
+  };
+  const lockedEntry: KnowledgeEntry = {
+    id: 'accounts/locked-vault',
+    revision: 'rev-lock',
+    topic: 'accounts',
+    title: 'Locked Secret',
+    at: NOW - 110,
+    sensitive: true,
+    encrypted: true,
+    vault_locked: true,
+    body: '[vault unavailable]',
+  };
+  const maskedEntry: KnowledgeEntry = {
+    id: 'accounts/masked-retry',
+    revision: 'rev-mask',
+    topic: 'accounts',
+    title: 'Masked Secret',
+    at: NOW - 100,
+    sensitive: true,
+    encrypted: true,
+    body: '',
+  };
+  const index: KnowledgeIndex = {
+    entries: [bilingualEntry, lockedEntry, maskedEntry],
+    topics: [
+      {name: 'pitfalls', count: 1, builtin: true},
+      {name: 'accounts', count: 2, builtin: true},
+      {name: 'best-practices', count: 0, builtin: true},
+      {name: 'environment', count: 0, builtin: true},
+      {name: 'custom-zero', count: 0, builtin: false},
+    ],
+    promotions: {pending: 0},
+    candidates: {pending: 1, oldest_sec: 30},
+    candidate_items: [{key: 'cand-1', topic: 'pitfalls', lesson: 'Check disk space before builds', at: NOW - 30}],
+  };
+
+  const reviseCalls: KnowledgeReviseRequest[] = [];
+  const loadCalls: Array<{id: string; opts?: {reveal?: boolean}}> = [];
+  let currentBilingual = bilingualEntry;
+  const loadEntry = jest.fn(async (id: string, _signal?: AbortSignal, opts?: {reveal?: boolean}) => {
+    loadCalls.push({id, opts});
+    if (id === bilingualEntry.id) return currentBilingual;
+    return index.entries.find(e => e.id === id) ?? null;
+  });
+  const onRevise = jest.fn(async (req: KnowledgeReviseRequest): Promise<KnowledgeReviseResult> => {
+    reviseCalls.push(req);
+    return {ok: true};
+  });
+
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <KnowledgeSheet
+        visible
+        index={index}
+        nowSecs={NOW}
+        pal={paletteFor('light')}
+        zh={false}
+        onClose={() => {}}
+        loadEntry={loadEntry}
+        onCapture={async () => ({ok: true})}
+        onRevise={onRevise}
+        act={async () => ({ok: true})}
+      />,
+    );
+  });
+  await flush();
+
+  // Inbox filter chip counts pending candidates even with 0 promotions and shows CandidatesCard
+  expect(tree.root.findAllByProps({testID: 'knowledge-filter-inbox'}).length).toBeGreaterThan(0);
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-filter-inbox'}).props.onPress();
+  });
+  expect(tree.root.findAllByProps({testID: 'knowledge-candidates-toggle'}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({testID: 'knowledge-filter-none'}).length).toBe(0);
+
+  // Capture bar offers canonical BuiltinTopics + 0-count custom topic
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-capture-toggle'}).props.onPress();
+  });
+  expect(tree.root.findAllByProps({testID: 'knowledge-capture-topic-best-practices'}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({testID: 'knowledge-capture-topic-environment'}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({testID: 'knowledge-capture-topic-custom-zero'}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({testID: 'knowledge-capture-topic-judgment'}).length).toBe(0);
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-capture-toggle'}).props.onPress();
+    tree.root.findByProps({testID: 'knowledge-filter-all'}).props.onPress();
+  });
+
+  // Open bilingual entry in English UI -> resolves to alt_title, editor starts on alt half
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-entry-pitfalls/bilingual-cas'}).props.onPress();
+  });
+  await flush();
+
+  const openMenu = async () => {
+    await act(async () => {
+      tree.root.findByProps({testID: 'knowledge-entry-more'}).props.onPress();
+    });
+    const menu = tree.root.findByType(AnchoredMenu);
+    const box = menu.findAll(n => n.props.testID === 'knowledge-act' && typeof n.props.onLayout === 'function')[0];
+    if (box) {
+      await act(async () => {
+        box.props.onLayout({nativeEvent: {layout: {height: 220}}});
+      });
+    }
+    return menu;
+  };
+
+  const menu = await openMenu();
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-act-edit'}).props.onPress();
+  });
+  await act(async () => {
+    menu.findByType(Modal).props.onDismiss?.();
+  });
+  await flush();
+
+  // Editor initialized on alt half; edit English title & body while keeping primary intact
+  expect(tree.root.findByProps({testID: 'knowledge-edit-title'}).props.value).toBe('English Title');
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-edit-title'}).props.onChangeText('Updated English Title');
+    tree.root.findByProps({testID: 'knowledge-edit-body'}).props.onChangeText('Updated English body');
+  });
+
+  // Simulate background index refresh bumping revision before user clicks Save ->
+  // submitEdit must still send the snapshotted editBaseRevision ('rev-base-1')
+  currentBilingual = {...bilingualEntry, revision: 'rev-base-2'};
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-edit-save'}).props.onPress();
+  });
+  await flush();
+  expect(reviseCalls[0]).toEqual({
+    id: 'pitfalls/bilingual-cas',
+    base_revision: 'rev-base-1',
+    title: '中文标题',
+    body: '中文正文',
+    alt_lang: 'en',
+    alt_title: 'Updated English Title',
+    alt_body: 'Updated English body',
+  });
+
+  // Open vault_locked entry -> shows locked card and omits Edit from More menu
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-back'}).props.onPress();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-entry-accounts/locked-vault'}).props.onPress();
+  });
+  await flush();
+  expect(tree.root.findAllByProps({testID: 'knowledge-vault-locked'}).length).toBeGreaterThan(0);
+  await openMenu();
+  expect(tree.root.findAllByProps({testID: 'knowledge-act-edit'}).length).toBe(0);
+
+  // Open masked sensitive entry -> initial load uses reveal:false; promoting sensitive hides carry toggle
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-back'}).props.onPress();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-entry-accounts/masked-retry'}).props.onPress();
+  });
+  await flush();
+  const maskedCalls = loadCalls.filter(c => c.id === 'accounts/masked-retry');
+  expect(maskedCalls[0]?.opts).toEqual({reveal: false});
+
+  await act(async () => {
+    tree.unmount();
+  });
+
+  // Fresh base with 0 entries + 1 candidate is NOT treated as empty
+  const freshIndex: KnowledgeIndex = {
+    entries: [],
+    topics: [{name: 'pitfalls', count: 0, builtin: true}],
+    promotions: {pending: 0},
+    candidates: {pending: 1, oldest_sec: 10},
+    candidate_items: [{key: 'cand-fresh', topic: 'pitfalls', lesson: 'First captured note', at: NOW - 10}],
+  };
+  await act(async () => {
+    tree = renderer.create(
+      <KnowledgeSheet
+        visible
+        index={freshIndex}
+        nowSecs={NOW}
+        pal={paletteFor('light')}
+        zh={false}
+        onClose={() => {}}
+        loadEntry={loadEntry}
+        act={async () => ({ok: true})}
+      />,
+    );
+  });
+  await flush();
+  expect(tree.root.findAllByProps({testID: 'knowledge-candidates-toggle'}).length).toBeGreaterThan(0);
+  await act(async () => {
+    tree.unmount();
+  });
+});
+
+test('KBMH-005 GtmuxClient.hqKnowledgeCapture unwraps nested candidate object', async () => {
+  const prevFetch = global.fetch;
+  global.fetch = (async () => ({
+    ok: true,
+    status: 200,
+    headers: {get: () => null},
+    json: async () => ({ok: true, candidate: {key: 'cap-42', topic: 'best-practices'}}),
+  }) as unknown as Response) as typeof fetch;
+
+  try {
+    const client = new GtmuxClient('http://127.0.0.1:7681', 'tok');
+    const res = await client.hqKnowledgeCapture('best-practices', 'Always check CI');
+    expect(res).toEqual({ok: true, key: 'cap-42', topic: 'best-practices'});
+  } finally {
+    global.fetch = prevFetch;
+  }
+});

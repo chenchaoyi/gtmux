@@ -90,4 +90,51 @@ final class HQKnowledgeKMSPhase3Tests: XCTestCase {
         XCTAssertFalse(canEditKnowledgeEntry(sensitive, revealedIDs: []))
         XCTAssertTrue(canEditKnowledgeEntry(sensitive, revealedIDs: ["accounts/vault"]))
     }
+
+    func testKBMH004DetailLoadedGuardBilingualToggleAndAltReviseArgv() {
+        let summaryOnly = makeEntry(id: "pitfalls/summary", sensitive: false)
+        XCTAssertFalse(canEditKnowledgeEntry(summaryOnly, revealedIDs: [], detailLoaded: false))
+        XCTAssertTrue(canEditKnowledgeEntry(summaryOnly, revealedIDs: [], detailLoaded: true))
+
+        let bilingual = KBEntry(
+            id: "pitfalls/bi",
+            topic: "pitfalls",
+            title: "English Title",
+            at: 1_700_000_000,
+            promotedAt: nil,
+            landedAt: nil,
+            promoteWhy: nil,
+            promoteTarget: nil,
+            landedRef: nil,
+            body: "English body",
+            lang: "en",
+            alt: KBAlt(lang: "zh", title: "中文标题", body: "中文正文"),
+            revision: "rev-bi"
+        )
+        // Chinese reader currently viewing alt (zh) toggles to primary (en); English reader toggles to zh.
+        XCTAssertEqual(knowledgeAlternateToggleTarget(for: bilingual, activeLang: "zh"), "en")
+        XCTAssertEqual(knowledgeAlternateToggleTarget(for: bilingual, activeLang: "en"), "zh")
+
+        let argv = knowledgeReviseArgv(
+            id: "pitfalls/bi",
+            baseRevision: "rev-bi",
+            title: "English Title",
+            bodyFile: "/tmp/pri.md",
+            why: "update zh",
+            altLang: "zh",
+            altTitle: "新中文标题",
+            altBodyFile: "/tmp/alt.md"
+        )
+        XCTAssertEqual(argv, [
+            "knowledge", "revise", "pitfalls/bi",
+            "--revision", "rev-bi",
+            "--title", "English Title",
+            "--body-file", "/tmp/pri.md",
+            "--alt-lang", "zh",
+            "--alt-title", "新中文标题",
+            "--alt-body-file", "/tmp/alt.md",
+            "--why", "update zh",
+            "--json",
+        ])
+    }
 }

@@ -20239,7 +20239,7 @@
       ]
     },
     "internal/knowledge/knowledgecmd_test.go": {
-      "sha256": "372d056971cd392b7ca5920149441424ff3ff0bed555296d04669e2df87c88c8",
+      "sha256": "16ff4ec863d2cdf410d1cc71bb80d18dc7d98f6d48e921d8933252543fe54864",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20370,7 +20370,7 @@
           "name": "TestKnowledgeAddAndSupersedeScopedMemoryRule",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004,KBMH-001"
         },
         {
           "id": "MAP-860e10be7ff2",
@@ -20379,7 +20379,7 @@
           "name": "TestKnowledgeMutationsAcceptHQSubtree",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004,KBMH-001"
         },
         {
           "id": "MAP-4d9e654ac6d6",
@@ -20388,7 +20388,7 @@
           "name": "TestKnowledgeListSummaryOmitsBodiesPreservesRevision",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004,KBMH-001"
         },
         {
           "id": "MAP-9601cf35efde",
@@ -20397,7 +20397,7 @@
           "name": "TestKnowledgeCompactPrunesSettledCandidates",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004"
+          "design": "KBCARRIER-REVISION,KBS-002,KBS-003,KBV-004,KBMH-001"
         }
       ]
     },
@@ -76027,7 +76027,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -76036,7 +76036,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -76045,7 +76045,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -76054,7 +76054,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -76063,7 +76063,7 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
         },
         {
           "id": "MAP-6006bddb9c1e",
@@ -76072,10 +76072,19 @@
           "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+        },
+        {
+          "id": "MAP-7f3cdd5056df",
+          "line": 622,
+          "kind": "reviewed-selector",
+          "name": "KBMH-003",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
         }
       ],
-      "sha256": "212e092b04559341357c5db25affb7e7bbdc46f8f77242ca3bd14e3d32a19e37"
+      "sha256": "3978e6964707d3bbeb76c9d7526d570635f92a82aaf8cf6b721d43cab65dea54"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -78258,10 +78267,19 @@
           "name": "TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBP3-002"
+          "design": "KBP3-002,KBMH-002"
+        },
+        {
+          "id": "MAP-d3367af8a59e",
+          "line": 101,
+          "kind": "reviewed-selector",
+          "name": "TestKBMH002EntryAndHistorySetNoStoreAndPropagateVaultLocked",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-002,KBMH-002"
         }
       ],
-      "sha256": "0959872107af67371b4892a5a08eef2f85681a7e9e045c41b77019d9f54750eb"
+      "sha256": "3764e08682718bdc223d92acc3923549ec956f0c64e12c1ef655940e4ce14fbc"
     },
     "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift": {
       "layer": "L1",
@@ -78274,7 +78292,7 @@
           "name": "testKBP3004ReviseAndHistoryCLIBuildersAndHistoryJSONDecode",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBP3-004"
+          "design": "KBP3-004,KBMH-004"
         },
         {
           "id": "MAP-3c06dcf5099b",
@@ -78283,10 +78301,19 @@
           "name": "testKBP3004SensitiveEntryRequiresRevealBeforeEdit",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBP3-004"
+          "design": "KBP3-004,KBMH-004"
+        },
+        {
+          "id": "MAP-4af8aaca7ac8",
+          "line": 94,
+          "kind": "reviewed-selector",
+          "name": "testKBMH004DetailLoadedGuardBilingualToggleAndAltReviseArgv",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-004,KBMH-004"
         }
       ],
-      "sha256": "92b2b35f1939e52090f110f6f25f2a50d0e1aee756113741844305fa7df8fbfa"
+      "sha256": "2e4576d096ccc42dd90769085c7f7a4d6500cc4c0daeabbebfeb5fed2bec69a8"
     },
     "mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx": {
       "layer": "L1",
@@ -78299,7 +78326,7 @@
           "name": "KBP3-005 Mobile KnowledgeSheet supports CAS editing, preview, 409 conflict draft preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBP3-005"
+          "design": "KBP3-005,KBMH-005"
         },
         {
           "id": "MAP-0052033f78db",
@@ -78308,10 +78335,44 @@
           "name": "KBP3-005 GtmuxClient.hqKnowledgeRevise maps 409 conflict and hqKnowledgeHistory fetches revisions",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBP3-005"
+          "design": "KBP3-005,KBMH-005"
+        },
+        {
+          "id": "MAP-62ecfdc859bf",
+          "line": 237,
+          "kind": "reviewed-selector",
+          "name": "KBMH-005 Mobile hardening: bilingual editing, base_revision snapshot, vault_locked gate, masked retry reveal=false, candidates inbox & canonical capture topics",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-005,KBMH-005"
+        },
+        {
+          "id": "MAP-005a85b50cbd",
+          "line": 447,
+          "kind": "reviewed-selector",
+          "name": "KBMH-005 GtmuxClient.hqKnowledgeCapture unwraps nested candidate object",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBP3-005,KBMH-005"
         }
       ],
-      "sha256": "1dababc6c5fb01109634402330db30cf19684ba6c2b978cd10a066c9caad44f2"
+      "sha256": "2e770a90238de6829e16fdf42a41f99a0eafc81bd97b9205b457b4f755979e3e"
+    },
+    "internal/knowledge/kms_hardening_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-27cfed230af6",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestKBMH001VaultLockedEncryptedCarryHypothesisCleanRepoHistoryAndCache",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBMH-001"
+        }
+      ],
+      "sha256": "c9af1e65fee83a7de8b63894b93ecfed35ac10cec02f9e69828610fd2a8d6364"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

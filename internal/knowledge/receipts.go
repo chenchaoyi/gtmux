@@ -222,6 +222,7 @@ func commitKnowledge(op knowledgeOp, keys []string, note string, publish func(kn
 		if err := renderPromotions(updatedLive); err != nil {
 			return err
 		}
+		invalidateIndexCache()
 		i18n.Say("✓ "+note, "✓ "+note)
 		return nil
 	})

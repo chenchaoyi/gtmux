@@ -618,3 +618,127 @@ test('KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict p
   nodes = collect(ws.el);
   assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-toggle'), undefined);
 });
+
+test('KBMH-003: Web workspace fixes bilingual toggle & alt editing, vault_locked edit gate, empty inbox, alt-body Copy, and BuiltinTopics', () => {
+  const doc = fakeDoc();
+  const calls = { lang: null, revised: null, copied: null, started: null };
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onToggleLang: next => { calls.lang = next; },
+    onStartEdit: (e, ctx) => { calls.started = { id: e.id, ctx }; },
+    onRevise: payload => { calls.revised = payload; },
+    onCopy: txt => { calls.copied = txt; },
+  });
+
+  const bilingual = {
+    id: 'pitfalls/bilingual',
+    revision: 'rev-bi-1',
+    topic: 'pitfalls',
+    lang: 'en',
+    title: 'English Title',
+    body: '',
+    alt_lang: 'zh',
+    alt_title: '中文标题',
+    alt_body: '中文正文',
+    at: 1000,
+  };
+  const locked = {
+    id: 'accounts/locked-secret',
+    revision: 'rev-lock',
+    topic: 'accounts',
+    title: 'Locked secret',
+    body: '🔒 [encrypted — vault key unavailable]',
+    sensitive: true,
+    encrypted: true,
+    vault_locked: true,
+    at: 1000,
+  };
+  const data = {
+    entries: [bilingual, locked],
+    topics: [],
+    promotions: { pending: 0 },
+    candidates: { pending: 0 },
+  };
+
+  // 1. Chinese viewer on lang=en, alt_lang=zh: toggle switches to 'en', Copy works on alt-only body, capture topics match BuiltinTopics.
+  ws.update({
+    zh: true,
+    data,
+    view: 'inbox',
+    captureOpen: true,
+    selectedID: bilingual.id,
+    entry: bilingual,
+  });
+  let nodes = collect(ws.el);
+  const langBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-lang-toggle');
+  assert.ok(langBtn);
+  assert.equal(allText(langBtn), 'EN');
+  langBtn.onclick();
+  assert.equal(calls.lang, 'en');
+
+  const copyBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-copy');
+  assert.ok(copyBtn);
+  copyBtn.onclick();
+  assert.equal(calls.copied, '中文正文');
+
+  // Empty inbox shows clear empty state instead of blank list.
+  assert.match(allText(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results')), /待处理已清空/);
+
+  // Capture topics use canonical BuiltinTopics (no invalid judgment/decisions/datasets).
+  const capTopic = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-topic');
+  const capVals = capTopic.children.map(o => o.value);
+  assert.deepEqual(capVals, ['pitfalls', 'workflows', 'best-practices', 'corrections', 'accounts', 'environment']);
+
+  // 2. Editing the alternate half preserves primary title/body and emits alt_* fields.
+  ws.update({
+    zh: true,
+    data,
+    selectedID: bilingual.id,
+    entry: { ...bilingual, body: 'English Body' },
+    editing: {
+      id: bilingual.id,
+      baseRevision: 'rev-bi-1',
+      half: 'alt',
+      title: 'English Title',
+      body: 'English Body',
+      altLang: 'zh',
+      altTitle: '修订后的中文标题',
+      altBody: '修订后的中文正文',
+      why: 'polish zh',
+      preview: false,
+    },
+  });
+  nodes = collect(ws.el);
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-editor-form').onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.revised, {
+    id: 'pitfalls/bilingual',
+    base_revision: 'rev-bi-1',
+    title: 'English Title',
+    body: 'English Body',
+    alt_lang: 'zh',
+    alt_title: '修订后的中文标题',
+    alt_body: '修订后的中文正文',
+    why: 'polish zh',
+  });
+
+  // 3. vault_locked entry hides Edit and renders locked-vault notice even with non-empty placeholder body.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: locked.id,
+    entry: locked,
+  });
+  nodes = collect(ws.el);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-toggle'), undefined);
+  assert.ok(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-vault-locked'));
+
+  // 4. actionNotice renders even when no entry is selected.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: '',
+    entry: null,
+    actionNotice: 'Synced local agent rules.',
+  });
+  nodes = collect(ws.el);
+  assert.match(allText(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-notice')), /Synced local agent rules/);
+});

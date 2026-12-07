@@ -360,6 +360,7 @@ func (s *Server) handleHQKnowledgeEntry(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusNotFound, errBody("no such entry"))
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	writeRaw(w, b)
 }
 
@@ -514,6 +515,7 @@ func (s *Server) handleHQKnowledgeHistory(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	writeRaw(w, b)
 }
 

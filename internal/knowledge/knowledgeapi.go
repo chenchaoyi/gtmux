@@ -91,12 +91,13 @@ type KnowledgeBacklink struct {
 // KnowledgeEntryFull is one entry WITH its body, for the detail read.
 type KnowledgeEntryFull struct {
 	KnowledgeEntryRow
-	Body      string              `json:"body"`
-	AltBody   string              `json:"alt_body,omitempty"`
-	Sources   []Candidate         `json:"sources,omitempty"`
-	Memory    *MemoryRule         `json:"memory,omitempty"`
-	Backlinks []KnowledgeBacklink `json:"backlinks,omitempty"`
-	Links     []KnowledgeBacklink `json:"links,omitempty"`
+	Body        string              `json:"body"`
+	AltBody     string              `json:"alt_body,omitempty"`
+	VaultLocked bool                `json:"vault_locked,omitempty"`
+	Sources     []Candidate         `json:"sources,omitempty"`
+	Memory      *MemoryRule         `json:"memory,omitempty"`
+	Backlinks   []KnowledgeBacklink `json:"backlinks,omitempty"`
+	Links       []KnowledgeBacklink `json:"links,omitempty"`
 }
 
 // KnowledgeBudgets reports always-loaded rule carrier footprints against CarrierBudgetBytes.
@@ -364,6 +365,15 @@ var (
 	indexCache   *indexCacheEntry
 )
 
+func invalidateIndexCache() {
+	indexCacheMu.Lock()
+	indexCache = nil
+	indexCacheMu.Unlock()
+	lintCacheMu.Lock()
+	lintCache = nil
+	lintCacheMu.Unlock()
+}
+
 func loadIndexCache() (*indexCacheEntry, bool) {
 	ls := stampOf(knowledgeLedgerPath())
 	ps := stampOf(pendingDistillPath())
@@ -428,8 +438,8 @@ func loadIndexCache() (*indexCacheEntry, bool) {
 		}
 	}
 	c := &indexCacheEntry{
-		ledger:    stampOf(knowledgeLedgerPath()),
-		pending:   stampOf(pendingDistillPath()),
+		ledger:    ls,
+		pending:   ps,
 		entries:   entries,
 		topics:    topics,
 		promN:     len(pending),
@@ -438,9 +448,12 @@ func loadIndexCache() (*indexCacheEntry, bool) {
 		candOld:   candOld,
 		candItems: candItems,
 	}
-	indexCacheMu.Lock()
-	indexCache = c
-	indexCacheMu.Unlock()
+	// Only populate the cache if neither backing file changed while we read it.
+	if stampOf(knowledgeLedgerPath()) == ls && stampOf(pendingDistillPath()) == ps {
+		indexCacheMu.Lock()
+		indexCache = c
+		indexCacheMu.Unlock()
+	}
 	return c, true
 }
 
@@ -485,7 +498,7 @@ func KnowledgeBodyMatchIDs(q string) (map[string]bool, error) {
 	}
 	matches := map[string]bool{}
 	for _, op := range live {
-		if HasEncryptedContent(op) {
+		if op.Sensitive || HasEncryptedContent(op) {
 			continue
 		}
 		hay := strings.ToLower(op.Body)
@@ -535,6 +548,7 @@ func KnowledgeEntryWithReveal(id string, reveal bool) (KnowledgeEntryFull, bool)
 	row.BacklinkCount = len(graph.backlinks[op.ID])
 	body := op.Body
 	altBody := ""
+	vaultLocked := false
 	if op.Alt != nil {
 		altBody = op.Alt.Body
 	}
@@ -548,16 +562,20 @@ func KnowledgeEntryWithReveal(id string, reveal bool) (KnowledgeEntryFull, bool)
 				altBody = revealed.Alt.Body
 			}
 		} else {
+			// Signal vault_locked so clients disable editing and never treat the
+			// placeholder notice as editable prose.
 			body = vaultUnavailablePlaceholder(op.ID, op.Lang)
 			if op.Alt != nil && op.Alt.BodyEnc != "" {
 				altBody = vaultUnavailablePlaceholder(op.ID, op.Alt.Lang)
 			}
+			vaultLocked = true
 		}
 	}
 	return KnowledgeEntryFull{
 		KnowledgeEntryRow: row,
 		Body:              body,
 		AltBody:           altBody,
+		VaultLocked:       vaultLocked,
 		Sources:           op.Sources,
 		Memory:            op.Memory,
 		Backlinks:         graph.backlinks[op.ID],
@@ -794,8 +812,19 @@ func KnowledgePromote(id, audience, repo, why string, carryNow bool) (ref string
 	if promotionPending(entry) {
 		return "", fmt.Errorf("%s is already promoted and pending", id)
 	}
+	if entry.Status == StatusHypothesis {
+		return "", fmt.Errorf("%s is still a hypothesis; confirm it before promoting to a standing rule", id)
+	}
 	if entry.Sensitive && aud != AudienceHQ {
 		return "", fmt.Errorf("%s is sensitive and may only be promoted to hq", id)
+	}
+	if aud == AudienceRepo {
+		if st, serr := os.Stat(audRepo); serr != nil || !st.IsDir() {
+			return "", fmt.Errorf("repository directory does not exist: %s", audRepo)
+		}
+	}
+	if carryNow && aud != AudienceEveryone && HasEncryptedContent(entry) {
+		return "", fmt.Errorf("%s is encrypted in the vault and cannot be materialized as plaintext into LOCAL.md", id)
 	}
 	op := knowledgeOp{
 		Op: knowledgeOpPromote, ID: id, Topic: entry.Topic,
@@ -958,31 +987,54 @@ func KnowledgeHistory(id string, reveal bool) (KnowledgeHistoryPayload, error) {
 			}
 		}
 	}
-	var raw []knowledgeOp
+	// Check whether any op along this lineage (including post-hoc `sensitive` marks)
+	// or any live successor ever marked the entry sensitive so retired secrets stay masked.
+	lineageSensitive := false
 	for _, op := range ops {
-		if (op.Op == knowledgeOpAdd || op.Op == knowledgeOpSupersede) && lineageIDs[op.ID] {
-			raw = append(raw, op)
+		if lineageIDs[op.ID] && (op.Sensitive || HasEncryptedContent(op) || (op.Op == knowledgeOpSensitive && op.Sensitive)) {
+			lineageSensitive = true
 		}
 	}
-	if len(raw) == 0 {
+	live := foldKnowledge(ops)
+	liveCur, isLive := findLive(live, id)
+	if isLive && (liveCur.Sensitive || HasEncryptedContent(liveCur)) {
+		lineageSensitive = true
+	}
+	// Replay ops incrementally so each revision row carries its folded entryRevision
+	// (matching entry.revision for the current live row).
+	type histSnap struct {
+		raw    knowledgeOp
+		folded knowledgeOp
+	}
+	var snaps []histSnap
+	for idx, op := range ops {
+		if (op.Op == knowledgeOpAdd || op.Op == knowledgeOpSupersede) && lineageIDs[op.ID] {
+			foldedAtStep := foldKnowledge(ops[:idx+1])
+			fop, ok := findLive(foldedAtStep, op.ID)
+			if !ok {
+				fop = op
+			}
+			snaps = append(snaps, histSnap{raw: op, folded: fop})
+		}
+	}
+	if len(snaps) == 0 {
 		return out, nil
 	}
-	// Determine live entry sensitivity so historical rows stay protected if entry was later marked sensitive.
-	live := foldKnowledge(ops)
-	liveSensitive := false
-	if cur, ok := findLive(live, id); ok {
-		liveSensitive = cur.Sensitive || HasEncryptedContent(cur)
-	}
 	const maxRevisions = 30
-	rows := make([]KnowledgeRevisionRow, 0, min(len(raw), maxRevisions))
-	for i := len(raw) - 1; i >= 0 && len(rows) < maxRevisions; i-- {
-		op := raw[i]
-		enc := HasEncryptedContent(op)
-		sens := op.Sensitive || enc || liveSensitive
+	rows := make([]KnowledgeRevisionRow, 0, min(len(snaps), maxRevisions))
+	for i := len(snaps) - 1; i >= 0 && len(rows) < maxRevisions; i-- {
+		op := snaps[i].raw
+		foldedOp := snaps[i].folded
+		isCurrent := isLive && i == len(snaps)-1
+		if isCurrent {
+			foldedOp = liveCur
+		}
+		enc := HasEncryptedContent(op) || HasEncryptedContent(foldedOp)
+		sens := op.Sensitive || enc || lineageSensitive
 		body := op.Body
 		if sens {
 			if reveal {
-				if enc {
+				if HasEncryptedContent(op) {
 					if dec, derr := revealEntry(op); derr == nil {
 						body = dec.Body
 					} else {
@@ -994,7 +1046,7 @@ func KnowledgeHistory(id string, reveal bool) (KnowledgeHistoryPayload, error) {
 			}
 		}
 		rows = append(rows, KnowledgeRevisionRow{
-			Revision:  entryRevision(op),
+			Revision:  entryRevision(foldedOp),
 			ID:        op.ID,
 			At:        op.At,
 			Op:        op.Op,
@@ -1004,7 +1056,7 @@ func KnowledgeHistory(id string, reveal bool) (KnowledgeHistoryPayload, error) {
 			Origin:    op.ReviewOrigin,
 			Sensitive: sens,
 			Encrypted: enc,
-			Current:   i == len(raw)-1,
+			Current:   isCurrent,
 		})
 	}
 	out.Revisions = rows

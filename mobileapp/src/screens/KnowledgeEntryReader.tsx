@@ -56,8 +56,12 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
   const [revisionsLoading, setRevisionsLoading] = React.useState(false);
   const [revisions, setRevisions] = React.useState<KnowledgeRevisionRow[]>([]);
   const [editing, setEditing] = React.useState(false);
+  const [editBaseRevision, setEditBaseRevision] = React.useState('');
+  const [editHalfIsAlt, setEditHalfIsAlt] = React.useState(false);
   const [editTitle, setEditTitle] = React.useState('');
   const [editBody, setEditBody] = React.useState('');
+  const [editAltTitle, setEditAltTitle] = React.useState('');
+  const [editAltBody, setEditAltBody] = React.useState('');
   const [editWhy, setEditWhy] = React.useState('');
   const [editPreview, setEditPreview] = React.useState(false);
   const [editBusy, setEditBusy] = React.useState(false);
@@ -73,7 +77,8 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
   current.current = {entry: JSON.stringify([entry?.id, entry?.revision]), scope};
   React.useEffect(() => {
     setBodyOpen(true); setHistoryOpen(false); setRecordOpen(false); setRevisionsOpen(false); setRevisions([]);
-    setEditing(false); setEditError(null); setEditConflict(false); setEditPreview(false);
+    setEditing(false); setEditBaseRevision(''); setEditHalfIsAlt(false);
+    setEditError(null); setEditConflict(false); setEditPreview(false);
     setMenuOpen(false); setPreferOriginal(false);
   }, [entry?.id, scope]);
   React.useEffect(() => setMenuOpen(false), [entry?.revision]);
@@ -129,17 +134,22 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     : action.kind === 'carry' ? t('Write instructions', '写入指令')
     : action.kind === 'land' ? t('Record result', '记录结果')
     : action.kind === 'withdraw' ? t('Cancel plan', '取消安排') : t('No longer applicable', '不再适用');
-  const isMaskedVault = !!(entry.sensitive || entry.encrypted) && !resolved.body?.trim();
+  const isVaultLocked = !!entry.vault_locked;
+  const isMaskedVault = !isVaultLocked && !!(entry.sensitive || entry.encrypted) && !resolved.body?.trim();
   const isPendingPromotion = !!(entry.promoted_at && !entry.landed_at);
   const items: MenuItem[] = [
-    ...(!isMaskedVault && onRevise ? [{
+    ...(!isMaskedVault && !isVaultLocked && onRevise ? [{
       key: 'edit',
       label: t('Edit', '编辑条目'),
       icon: 'pencil' as const,
       danger: false,
       onPress: () => {
+        setEditBaseRevision(entry.revision ?? '');
         setEditTitle(entry.title ?? '');
         setEditBody(entry.body ?? '');
+        setEditAltTitle(entry.alt_title ?? '');
+        setEditAltBody(entry.alt_body ?? '');
+        setEditHalfIsAlt(hasAlternate && resolved.title === entry.alt_title);
         setEditWhy('');
         setEditPreview(false);
         setEditError(null);
@@ -167,11 +177,22 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
   ];
   const colors: MdColors = {text: pal.fg, dim: pal.fg2, code: pal.fg, codeBg: pal.surface, border: pal.divider, link: pal.fg};
   const markdown = (source: string) => <MarkdownView source={source} colors={colors} fontSize={16} selectable calmEmphasis />;
+  const targetLang = resolved.title === entry.title ? entry.alt_lang : entry.lang;
   const altToggleLabel = hasAlternate
-    ? (resolved.title === entry.title
-        ? (entry.alt_lang === 'en' ? t('View English', '查看英文') : t('View translation', '查看译文'))
-        : (entry.lang === 'zh' ? t('View Chinese', '查看中文原文') : t('View original', '查看原文')))
+    ? (targetLang === 'en' ? t('View English', '查看英文')
+        : targetLang === 'zh' ? t('View Chinese', '查看中文')
+        : (resolved.title === entry.title ? t('View translation', '查看译文') : t('View original', '查看原文')))
     : '';
+  const activeEditTitle = hasAlternate && editHalfIsAlt ? editAltTitle : editTitle;
+  const activeEditBody = hasAlternate && editHalfIsAlt ? editAltBody : editBody;
+  const setActiveEditTitle = (val: string) => {
+    if (hasAlternate && editHalfIsAlt) setEditAltTitle(val);
+    else setEditTitle(val);
+  };
+  const setActiveEditBody = (val: string) => {
+    if (hasAlternate && editHalfIsAlt) setEditAltBody(val);
+    else setEditBody(val);
+  };
   const submitEdit = async () => {
     const cleanTitle = editTitle.trim();
     if (!onRevise || !cleanTitle || editBusy) return;
@@ -179,13 +200,19 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     setEditError(null);
     setEditConflict(false);
     try {
-      const r = await onRevise({
+      const req: KnowledgeReviseRequest = {
         id: entryID,
-        base_revision: revision ?? '',
+        base_revision: editBaseRevision,
         title: cleanTitle,
         body: editBody,
+        ...(hasAlternate ? {
+          alt_lang: entry.alt_lang || (entry.lang === 'zh' ? 'en' : 'zh'),
+          alt_title: editAltTitle.trim(),
+          alt_body: editAltBody,
+        } : {}),
         why: editWhy.trim() || undefined,
-      });
+      };
+      const r = await onRevise(req);
       if (!mounted.current || current.current.scope !== scope) return;
       if (!r.ok) {
         setEditConflict(!!r.conflict);
@@ -262,7 +289,7 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
       {(loading || error) && <View style={[styles.refresh, {borderColor: pal.divider}]}>
         <Text style={[styles.meta, {color: pal.fg2}]}>{loading ? t('Refreshing…', '正在刷新…') : t('Content could not be refreshed', '内容暂未刷新')}</Text>{retry}
       </View>}
-      {editing && !isMaskedVault ? (
+      {editing && !isMaskedVault && !isVaultLocked ? (
         <View testID="knowledge-editor" style={[styles.editorWrap, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
           <View style={styles.editorHead}>
             <TouchableOpacity
@@ -283,26 +310,52 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
             >
               <Text style={[styles.editorTabText, {color: editPreview ? pal.bg : pal.fg2}]}>{t('Preview', '预览')}</Text>
             </TouchableOpacity>
+            {hasAlternate && (
+              <>
+                <TouchableOpacity
+                  testID="knowledge-edit-half-primary"
+                  accessibilityRole="button"
+                  accessibilityState={{selected: !editHalfIsAlt}}
+                  onPress={() => setEditHalfIsAlt(false)}
+                  style={[styles.langToggle, {borderColor: !editHalfIsAlt ? pal.fg : pal.divider, backgroundColor: !editHalfIsAlt ? pal.fg : pal.bg}]}
+                >
+                  <Text style={[styles.editorTabText, {color: !editHalfIsAlt ? pal.bg : pal.fg2}]}>
+                    {(entry.lang || 'primary').toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  testID="knowledge-edit-half-alt"
+                  accessibilityRole="button"
+                  accessibilityState={{selected: editHalfIsAlt}}
+                  onPress={() => setEditHalfIsAlt(true)}
+                  style={[styles.langToggle, {borderColor: editHalfIsAlt ? pal.fg : pal.divider, backgroundColor: editHalfIsAlt ? pal.fg : pal.bg}]}
+                >
+                  <Text style={[styles.editorTabText, {color: editHalfIsAlt ? pal.bg : pal.fg2}]}>
+                    {(entry.alt_lang || (entry.lang === 'zh' ? 'en' : 'zh')).toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
           <TextInput
             testID="knowledge-edit-title"
-            value={editTitle}
+            value={activeEditTitle}
             editable={!editBusy}
-            onChangeText={setEditTitle}
+            onChangeText={setActiveEditTitle}
             placeholder={t('Title', '标题')}
             placeholderTextColor={pal.fg3}
             style={[styles.editorInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.bg}]}
           />
           {editPreview ? (
             <View testID="knowledge-edit-preview-box" style={[styles.editorPreview, {borderColor: pal.divider, backgroundColor: pal.bg}]}>
-              {editBody.trim() ? markdown(editBody) : <Text style={[styles.meta, {color: pal.fg3}]}>{t('Nothing to preview.', '暂无可预览内容。')}</Text>}
+              {activeEditBody.trim() ? markdown(activeEditBody) : <Text style={[styles.meta, {color: pal.fg3}]}>{t('Nothing to preview.', '暂无可预览内容。')}</Text>}
             </View>
           ) : (
             <TextInput
               testID="knowledge-edit-body"
-              value={editBody}
+              value={activeEditBody}
               editable={!editBusy}
-              onChangeText={setEditBody}
+              onChangeText={setActiveEditBody}
               multiline
               textAlignVertical="top"
               placeholder={t('Markdown content…', '支持 Markdown 正文…')}
@@ -355,6 +408,13 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
             </TouchableOpacity>
           </View>
         </View>
+      ) : isVaultLocked ? (
+        <View testID="knowledge-vault-locked" style={[styles.vaultCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+          <Text style={[styles.vaultTitle, {color: pal.fg}]}>{t('Private vault key unavailable', '隐私保险库密钥不可用')}</Text>
+          <Text style={[styles.meta, {color: pal.fg2}]}>
+            {t('This entry is encrypted and cannot be decrypted or edited until the vault key is restored on this host.', '该条目已加密，本机恢复隐私保险库密钥前无法解密或编辑。')}
+          </Text>
+        </View>
       ) : isMaskedVault ? (
         <View testID="knowledge-vault-mask" style={[styles.vaultCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
           <Text style={[styles.vaultTitle, {color: pal.fg}]}>{t('Private vault content hidden', '隐私保险库内容已隐藏')}</Text>
@@ -378,12 +438,12 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
       ) : !resolved.body?.trim() ? (
         <Text style={[styles.emptyBody, {color: pal.fg2}]}>{t('No content to display', '暂无可显示的正文')}</Text>
       ) : null}
-      {!editing && !!parts.lead && <View testID="knowledge-core-guidance" style={styles.guidance}>
+      {!editing && !isVaultLocked && !!parts.lead && <View testID="knowledge-core-guidance" style={styles.guidance}>
         <View style={styles.guidanceHead}><View style={[styles.accent, {backgroundColor: pal.fg3}]} /><Text accessibilityRole="header" style={[styles.sectionTitle, {color: pal.fg}]}>{t('Key guidance', '核心建议')}</Text></View>
         {markdown(parts.lead)}
       </View>}
-      {!editing && !!parts.body && <Disclosure id="knowledge-body-details" title={t('Details', '正文说明')} open={bodyOpen} toggle={() => setBodyOpen(o => !o)} pal={pal}>{markdown(parts.body)}</Disclosure>}
-      {!editing && !!parts.history && <Disclosure id="knowledge-history-details" title={t('History', '历史记录')} open={historyOpen} toggle={() => setHistoryOpen(o => !o)} pal={pal}>{markdown(parts.history)}</Disclosure>}
+      {!editing && !isVaultLocked && !!parts.body && <Disclosure id="knowledge-body-details" title={t('Details', '正文说明')} open={bodyOpen} toggle={() => setBodyOpen(o => !o)} pal={pal}>{markdown(parts.body)}</Disclosure>}
+      {!editing && !isVaultLocked && !!parts.history && <Disclosure id="knowledge-history-details" title={t('History', '历史记录')} open={historyOpen} toggle={() => setHistoryOpen(o => !o)} pal={pal}>{markdown(parts.history)}</Disclosure>}
       {Array.isArray(entry.backlinks) && entry.backlinks.length > 0 && (
         <View testID="knowledge-backlinks" style={[styles.section, {borderTopColor: pal.divider}]}>
           <View style={styles.backlinksHead}>

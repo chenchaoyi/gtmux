@@ -28,6 +28,7 @@ final class HQResourceStore: ObservableObject {
     private(set) var activePage: HQResourcePage?
     var isPolling: Bool { timer != nil }
     private var timer: Timer?
+    private var pendingRefreshPages: Set<HQResourcePage> = []
     private let gates = Dictionary(
         uniqueKeysWithValues: HQResourcePage.allCases.map { ($0, AgentRefreshGate()) })
     private let read: ([String]) -> Data?
@@ -53,8 +54,12 @@ final class HQResourceStore: ObservableObject {
 
     /// Each page has its own gate and snapshot. Late responses update only their
     /// own cache, never the selected destination's contents.
-    func refresh() {
-        guard let page = activePage, let gate = gates[page], gate.enter() else { return }
+    func refresh(queueIfBusy: Bool = false) {
+        guard let page = activePage, let gate = gates[page] else { return }
+        guard gate.enter() else {
+            if queueIfBusy { pendingRefreshPages.insert(page) }
+            return
+        }
         refreshingPages.insert(page)
         let read = read
         DispatchQueue.global(qos: .userInitiated).async {
@@ -89,6 +94,9 @@ final class HQResourceStore: ObservableObject {
                 if let agents = result.agents, self.paneAgents != agents { self.paneAgents = agents }
                 if let usage = result.usage { self.usage = usage }
                 if let memory = result.memory { self.memory = memory }
+                if self.pendingRefreshPages.remove(page) != nil && self.activePage == page {
+                    self.refresh()
+                }
             }
         }
     }
@@ -122,12 +130,12 @@ final class HQResourceStore: ObservableObject {
 
     /// Fetches full entry body on demand via `gtmux knowledge show <id> --json` and caches it.
     /// Sensitive entries stay masked until the user explicitly requests reveal (`reveal: true`).
-    func loadEntryDetail(_ entry: KBEntry, reveal: Bool = false) {
+    func loadEntryDetail(_ entry: KBEntry, reveal: Bool = false, force: Bool = false) {
         let isSensitive = entry.sensitive == true
         if isSensitive && !reveal && !revealedEntryIDs.contains(entry.id) {
             return
         }
-        if !reveal {
+        if !reveal && !force {
             if let body = entry.body, !body.isEmpty { return }
             if let altBody = entry.alt?.body, !altBody.isEmpty { return }
             if let cached = entryDetails[entry.id],
@@ -153,6 +161,9 @@ final class HQResourceStore: ObservableObject {
                 self.loadingEntryIDs.remove(id)
                 if let detail {
                     self.entryDetails[id] = detail
+                    if force, let idx = self.entries.firstIndex(where: { $0.id == id }) {
+                        self.entries[idx] = detail
+                    }
                     if passReveal {
                         self.revealedEntryIDs.insert(id)
                     }
@@ -186,6 +197,9 @@ final class HQResourceStore: ObservableObject {
         title: String,
         body: String,
         why: String,
+        altLang: String? = nil,
+        altTitle: String? = nil,
+        altBody: String? = nil,
         l10n: L10n,
         done: @escaping (String?) -> Void
     ) {
@@ -209,20 +223,36 @@ final class HQResourceStore: ObservableObject {
             }
             let tmpURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent("gtmux-kb-revise-\(UUID().uuidString).md")
+            var altTmpURL: URL?
             do {
                 try Data(body.utf8).write(to: tmpURL, options: .atomic)
                 try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: tmpURL.path)
+                if let altLang, !altLang.isEmpty, let altBody {
+                    let url = FileManager.default.temporaryDirectory
+                        .appendingPathComponent("gtmux-kb-revise-alt-\(UUID().uuidString).md")
+                    try Data(altBody.utf8).write(to: url, options: .atomic)
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+                    altTmpURL = url
+                }
             } catch {
+                try? FileManager.default.removeItem(at: tmpURL)
+                if let altTmpURL { try? FileManager.default.removeItem(at: altTmpURL) }
                 DispatchQueue.main.async { done(error.localizedDescription) }
                 return
             }
-            defer { try? FileManager.default.removeItem(at: tmpURL) }
+            defer {
+                try? FileManager.default.removeItem(at: tmpURL)
+                if let altTmpURL { try? FileManager.default.removeItem(at: altTmpURL) }
+            }
             let argv = knowledgeReviseArgv(
                 id: id,
                 baseRevision: baseRevision,
                 title: cleanTitle,
                 bodyFile: tmpURL.path,
-                why: why
+                why: why,
+                altLang: altLang,
+                altTitle: altTitle,
+                altBodyFile: altTmpURL?.path
             )
             let r = GtmuxCLI.captureFull(argv, cwd: path)
             if r.status == 0 {
@@ -230,7 +260,7 @@ final class HQResourceStore: ObservableObject {
                     self.entryDetails.removeValue(forKey: id)
                     self.entryHistory.removeValue(forKey: id)
                     done(nil)
-                    self.refresh()
+                    self.refresh(queueIfBusy: true)
                 }
                 return
             }

@@ -128,7 +128,7 @@ var knowledgeVerbs = []string{
 	"add", "supersede", "retire", "dismiss", "render", "promote", "land", "withdraw",
 	"sync", "lint", "style", "search", "neighbours", "carriers", "topic", "kind", "sensitive", "alt",
 	"hit", "confirm", "promotions", "list", "show", "receipts",
-	"consult", "review", "usage", "dream", "vault", "compact",
+	"consult", "review", "revise", "history", "usage", "dream", "vault", "compact",
 }
 
 // knowledgeMutation is the shared mutation wrapper: the HQ-home role gate first
@@ -671,6 +671,12 @@ func knowledgeLand(args []string) error {
 // hold the ledger lock through publication and receipt append.
 func carryEntry(entry knowledgeOp, force bool) (string, error) {
 	id := entry.ID
+	if HasEncryptedContent(entry) {
+		return "", fmt.Errorf("%s is encrypted in the vault and cannot be materialized as plaintext into a rule file", id)
+	}
+	if entry.Status == StatusHypothesis && (entry.Audience == AudienceMachine || entry.Audience == AudienceRepo) {
+		return "", fmt.Errorf("%s is still a hypothesis; confirm it before writing into shared agent rules", id)
+	}
 	switch entry.Audience {
 	case AudienceHQ:
 		path, err := carryIntoLocal(entry)
@@ -1461,9 +1467,32 @@ func knowledgeReviseCmd(args []string) error {
 		return fmt.Errorf("revise needs <id> --revision <base_rev> --title <title> [--body-file <path|->]")
 	}
 	id := f.positional[0]
-	body, err := readBody(f.bodyFile)
-	if err != nil {
-		return err
+	var body string
+	if f.bodyFile != "" {
+		body, err = readBody(f.bodyFile)
+		if err != nil {
+			return err
+		}
+	} else {
+		// Preserve existing body when --body-file is omitted so title/alt-only edits
+		// never silently wipe the entry's prose or encrypted secret.
+		live, lerr := liveKnowledge()
+		if lerr != nil {
+			return lerr
+		}
+		cur, ok := findLive(live, id)
+		if !ok {
+			return fmt.Errorf("no live entry %q", id)
+		}
+		if HasEncryptedContent(cur) {
+			dec, derr := revealEntry(cur)
+			if derr != nil {
+				return fmt.Errorf("cannot preserve encrypted body for %s while vault key is unavailable: %w", id, derr)
+			}
+			body = dec.Body
+		} else {
+			body = cur.Body
+		}
 	}
 	var altBody string
 	if f.altBodyFile != "" {
@@ -1472,10 +1501,19 @@ func knowledgeReviseCmd(args []string) error {
 			return err
 		}
 	}
+	title := f.title
+	if strings.TrimSpace(title) == "" {
+		live, lerr := liveKnowledge()
+		if lerr == nil {
+			if cur, ok := findLive(live, id); ok {
+				title = cur.Title
+			}
+		}
+	}
 	res, err := KnowledgeRevise(KnowledgeReviseRequest{
 		ID:           id,
 		BaseRevision: f.revision,
-		Title:        f.title,
+		Title:        title,
 		Body:         body,
 		AltLang:      f.altLang,
 		AltTitle:     f.altTitle,

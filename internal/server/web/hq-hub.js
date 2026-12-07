@@ -742,18 +742,24 @@
         topicSel.setAttribute('data-testid', 'kb-ws-capture-topic');
         var allTopicNames = topics.length
           ? topics.map(function (tp) { return tp.name; })
-          : ['pitfalls', 'workflows', 'judgment', 'corrections', 'decisions', 'accounts', 'datasets'];
+          : ['pitfalls', 'workflows', 'best-practices', 'corrections', 'accounts', 'environment'];
         allTopicNames.forEach(function (name) {
           var opt = makeEl(doc, 'option', '', knowledgeTopicLabel(name, zh));
           opt.value = name;
           if (name === (state.captureTopic || activeTopic || 'pitfalls')) opt.selected = true;
           topicSel.appendChild(opt);
         });
+        topicSel.onchange = function () {
+          if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({topic: topicSel.value});
+        };
         var lessonIn = makeEl(doc, 'input', 'kb-ws-act-input kb-ws-cap-input');
         lessonIn.type = 'text';
         lessonIn.placeholder = t(zh, 'Write a concise lesson or pitfall for HQ to organize…', '写一句简明经验或踩坑记录，交由 HQ 整理入库…');
         lessonIn.value = state.captureLesson || '';
         lessonIn.setAttribute('data-testid', 'kb-ws-capture-lesson');
+        lessonIn.oninput = function () {
+          if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({lesson: lessonIn.value});
+        };
         var capSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', state.captureSubmitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save note', '保存记录'));
         capSub.type = 'submit';
         capSub.disabled = !!state.captureSubmitting;
@@ -950,6 +956,9 @@
                 dIn.placeholder = t(zh, 'Why dismiss this note?', '忽略原因…');
                 dIn.value = state.pendingAction.value || '';
                 dIn.setAttribute('data-testid', 'kb-ws-dismiss-input');
+                dIn.oninput = function () {
+                  if (typeof opts.onActionChange === 'function') opts.onActionChange({value: dIn.value});
+                };
                 dForm.appendChild(dIn);
                 if (state.pendingAction.error) dForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', state.pendingAction.error));
                 var dBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
@@ -995,6 +1004,8 @@
           listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', query.trim() || activeTopic
             ? t(zh, 'No matching entries.', '没有匹配的知识条目。')
             : t(zh, 'Nothing here yet.', '这里还没有内容。')));
+        } else if (view === 'inbox' && !visibleEntries.length && !(Array.isArray(data.candidate_items) && data.candidate_items.length) && !(health && health.lint && Array.isArray(health.lint.escalation_due) && health.lint.escalation_due.length)) {
+          listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Inbox is clear.', '待处理已清空。')));
         } else if (visibleEntries.length) {
           if (view === 'inbox') {
             listResults.appendChild(makeEl(doc, 'div', 'kb-ws-section-head', t(zh, 'Pending rule actions', '待处理规则') + ' (' + visibleEntries.length + ')'));
@@ -1048,14 +1059,24 @@
         readerPane.appendChild(eErr);
       } else if (!entry) {
         var guide = makeEl(doc, 'div', 'kb-ws-reader-empty');
+        if (state.actionNotice) {
+          var topNotice = makeEl(doc, 'div', 'kb-ws-notice', state.actionNotice);
+          topNotice.setAttribute('data-testid', 'kb-ws-notice');
+          guide.appendChild(topNotice);
+        }
         guide.appendChild(makeEl(doc, 'h2', 'kb-ws-doc-title', t(zh, 'Select an entry to read', '选择左侧条目开始阅读')));
         guide.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'Ordinary entries stay searchable on demand for HQ. Promoted rules write into LOCAL.md, local agent instruction files, or repository AGENTS.md.', '普通条目平时保存在知识库供 HQ 按需检索；设为规则后可写入 LOCAL.md、本机各 Agent 全局规则或指定仓库 AGENTS.md。')));
         readerPane.appendChild(guide);
       } else {
         var hasAlt = !!(entry.alt_title || entry.alt_body);
         var langOverride = state.langOverride || '';
+        var primaryLang = String(entry.lang || '').toLowerCase() || (String(entry.alt_lang || '').toLowerCase() === 'zh' ? 'en' : 'zh');
+        var altLang = String(entry.alt_lang || '').toLowerCase() || (primaryLang === 'zh' ? 'en' : 'zh');
+        var desiredLang = langOverride || (zh ? 'zh' : 'en');
+        var showingAlt = hasAlt && desiredLang === altLang && primaryLang !== altLang;
         var rawBodyText = resolveKnowledgeBody(entry, zh, langOverride).trim();
-        var isMasked = !!(entry.sensitive || entry.encrypted) && !rawBodyText;
+        var isVaultLocked = !!entry.vault_locked;
+        var isMasked = !isVaultLocked && !!(entry.sensitive || entry.encrypted) && !rawBodyText;
         var isEditing = !!(state.editing && state.editing.id === entry.id);
         var rToolbar = makeEl(doc, 'div', 'kb-ws-reader-bar');
         var crumb = [entry.topic ? knowledgeTopicLabel(entry.topic, zh) : '', entry.kind ? knowledgeKindLabel(entry.kind, zh) : ''].filter(Boolean).join(' · ');
@@ -1063,25 +1084,25 @@
 
         var rActs = makeEl(doc, 'div', 'kb-ws-reader-acts');
         if (hasAlt && !isEditing) {
-          var altTarget = langOverride ? '' : (String(entry.alt_lang || '').toLowerCase() || (zh ? 'en' : 'zh'));
-          var langBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', langOverride ? t(zh, 'Default', '恢复默认') : (altTarget === 'en' ? 'EN' : '中文'));
+          var nextLang = showingAlt ? primaryLang : altLang;
+          var langBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', nextLang === 'en' ? 'EN' : nextLang === 'zh' ? '中文' : nextLang.toUpperCase());
           langBtn.type = 'button';
           langBtn.setAttribute('data-testid', 'kb-ws-lang-toggle');
-          langBtn.onclick = function () { if (typeof opts.onToggleLang === 'function') opts.onToggleLang(altTarget); };
+          langBtn.onclick = function () { if (typeof opts.onToggleLang === 'function') opts.onToggleLang(nextLang); };
           rActs.appendChild(langBtn);
         }
-        if (typeof opts.onCopy === 'function' && entry.body && !isEditing) {
+        if (typeof opts.onCopy === 'function' && rawBodyText && !isMasked && !isVaultLocked && !isEditing) {
           var copyBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', state.copied ? t(zh, 'Copied', '已复制') : t(zh, 'Copy', '复制'));
           copyBtn.type = 'button';
           copyBtn.setAttribute('data-testid', 'kb-ws-copy');
           copyBtn.onclick = function () { opts.onCopy(resolveKnowledgeBody(entry, zh, langOverride)); };
           rActs.appendChild(copyBtn);
         }
-        if (typeof opts.onStartEdit === 'function' && !isMasked && !isEditing) {
+        if (typeof opts.onStartEdit === 'function' && !isMasked && !isVaultLocked && !isEditing) {
           var editBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Edit', '编辑'));
           editBtn.type = 'button';
           editBtn.setAttribute('data-testid', 'kb-ws-edit-toggle');
-          editBtn.onclick = function () { opts.onStartEdit(entry); };
+          editBtn.onclick = function () { opts.onStartEdit(entry, {showingAlt: showingAlt, primaryLang: primaryLang, altLang: altLang}); };
           rActs.appendChild(editBtn);
         }
         if (typeof opts.onAskHQRevise === 'function' && !isEditing) {
@@ -1215,25 +1236,35 @@
           repoIn.value = pp.repo || '';
           repoIn.hidden = curAud !== 'repo';
           repoIn.setAttribute('data-testid', 'kb-ws-promote-repo');
+          repoIn.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({repo: repoIn.value});
+          };
           pForm.appendChild(repoIn);
           var whyIn = makeEl(doc, 'input', 'kb-ws-act-input');
           whyIn.type = 'text';
           whyIn.placeholder = t(zh, 'Why should this become a standing rule?', '为什么需要固化为长期规则？');
           whyIn.value = pp.value || '';
           whyIn.setAttribute('data-testid', 'kb-ws-promote-why');
+          whyIn.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({value: whyIn.value});
+          };
           pForm.appendChild(whyIn);
           var carryRow = makeEl(doc, 'label', 'kb-ws-check-row');
           var carryChk = makeEl(doc, 'input', '');
           carryChk.type = 'checkbox';
-          carryChk.checked = pp.carryNow !== false;
+          carryChk.checked = isSens ? false : (pp.carryNow !== false);
           carryChk.setAttribute('data-testid', 'kb-ws-promote-carry');
+          carryChk.onchange = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({carryNow: !!carryChk.checked});
+          };
           carryRow.appendChild(carryChk);
           carryRow.appendChild(makeEl(doc, 'span', '', t(zh, 'Write into target rule file immediately (running sessions may need restart)', '立即写入目标规则文件（运行中的会话需重开才会读到）')));
-          carryRow.hidden = curAud === 'everyone';
+          carryRow.hidden = curAud === 'everyone' || isSens;
           pForm.appendChild(carryRow);
           audSel.onchange = function () {
             repoIn.hidden = audSel.value !== 'repo';
-            carryRow.hidden = audSel.value === 'everyone';
+            carryRow.hidden = audSel.value === 'everyone' || isSens;
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({audience: audSel.value});
           };
           if (pp.error) pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', pp.error));
           var pBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
@@ -1275,6 +1306,9 @@
           actInput.type = 'text';
           actInput.value = pa.value || '';
           actInput.setAttribute('data-testid', 'kb-ws-act-input');
+          actInput.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({value: actInput.value});
+          };
           form.appendChild(actInput);
           if (pa.error) form.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', pa.error));
           var fBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
@@ -1304,19 +1338,45 @@
           scroll.appendChild(form);
         }
 
-        // Body, In-Place CAS Markdown Editor, or Masked Vault Card
+        // Body, In-Place CAS Markdown Editor, Locked Vault Notice, or Masked Vault Card
         var bodyText = rawBodyText;
         var bodyWrap = makeEl(doc, 'div', 'kb-ws-doc-body');
-        if (isEditing && !isMasked) {
+        if (isEditing && !isMasked && !isVaultLocked) {
           var ed = state.editing;
+          var editHalf = hasAlt && ed.half === 'alt' ? 'alt' : 'primary';
           var edForm = makeEl(doc, 'form', 'kb-ws-editor');
           edForm.setAttribute('data-testid', 'kb-ws-editor-form');
+
+          if (hasAlt) {
+            var halfRow = makeEl(doc, 'div', 'kb-ws-editor-tabs');
+            var priBtn = makeEl(doc, 'button', 'kb-ws-mini-btn' + (editHalf === 'primary' ? ' is-active' : ''),
+              t(zh, 'Primary', '主语言') + ' (' + primaryLang.toUpperCase() + ')');
+            priBtn.type = 'button';
+            priBtn.setAttribute('data-testid', 'kb-ws-edit-half-primary');
+            priBtn.onclick = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({half: 'primary'}); };
+            var altBtn = makeEl(doc, 'button', 'kb-ws-mini-btn' + (editHalf === 'alt' ? ' is-active' : ''),
+              t(zh, 'Alternate', '译文') + ' (' + altLang.toUpperCase() + ')');
+            altBtn.type = 'button';
+            altBtn.setAttribute('data-testid', 'kb-ws-edit-half-alt');
+            altBtn.onclick = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({half: 'alt'}); };
+            halfRow.appendChild(priBtn);
+            halfRow.appendChild(altBtn);
+            edForm.appendChild(halfRow);
+          }
+
+          var currentTitle = editHalf === 'alt'
+            ? (ed.altTitle != null ? ed.altTitle : (entry.alt_title || ''))
+            : (ed.title != null ? ed.title : (entry.title || ''));
           var titleIn = makeEl(doc, 'input', 'kb-ws-act-input kb-ws-editor-title');
           titleIn.type = 'text';
-          titleIn.value = ed.title != null ? ed.title : (entry.title || '');
+          titleIn.value = currentTitle;
           titleIn.placeholder = t(zh, 'Entry title', '条目标题');
           titleIn.setAttribute('data-testid', 'kb-ws-edit-title');
-          titleIn.oninput = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({title: titleIn.value}); };
+          titleIn.oninput = function () {
+            if (typeof opts.onEditChange === 'function') {
+              opts.onEditChange(editHalf === 'alt' ? {altTitle: titleIn.value} : {title: titleIn.value});
+            }
+          };
           edForm.appendChild(titleIn);
 
           var edTabs = makeEl(doc, 'div', 'kb-ws-editor-tabs');
@@ -1333,7 +1393,10 @@
           edTabs.appendChild(prevTab);
           edForm.appendChild(edTabs);
 
-          var currentBody = ed.body != null ? ed.body : (entry.body || '');
+          var currentBody = editHalf === 'alt'
+            ? (ed.altBody != null ? ed.altBody : (entry.alt_body || ''))
+            : (ed.body != null ? ed.body : (entry.body || ''));
+          var bodyArea = null;
           if (isPreview) {
             var prevBox = makeEl(doc, 'div', 'kb-ws-editor-preview');
             prevBox.setAttribute('data-testid', 'kb-ws-edit-preview');
@@ -1346,12 +1409,16 @@
             }
             edForm.appendChild(prevBox);
           } else {
-            var bodyArea = makeEl(doc, 'textarea', 'kb-ws-editor-body');
+            bodyArea = makeEl(doc, 'textarea', 'kb-ws-editor-body');
             bodyArea.rows = 12;
             bodyArea.value = currentBody;
             bodyArea.placeholder = t(zh, 'Markdown content…', '支持 Markdown 正文…');
             bodyArea.setAttribute('data-testid', 'kb-ws-edit-body');
-            bodyArea.oninput = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({body: bodyArea.value}); };
+            bodyArea.oninput = function () {
+              if (typeof opts.onEditChange === 'function') {
+                opts.onEditChange(editHalf === 'alt' ? {altBody: bodyArea.value} : {body: bodyArea.value});
+              }
+            };
             edForm.appendChild(bodyArea);
           }
 
@@ -1392,16 +1459,30 @@
           edForm.onsubmit = function (ev) {
             if (ev && ev.preventDefault) ev.preventDefault();
             if (typeof opts.onRevise === 'function') {
-              opts.onRevise({
+              var activeTitleVal = (titleIn.value || '').trim();
+              var activeBodyVal = isPreview ? currentBody : (bodyArea ? bodyArea.value : currentBody);
+              var payload = {
                 id: entry.id,
                 base_revision: ed.baseRevision || entry.revision || '',
-                title: (titleIn.value || '').trim(),
-                body: isPreview ? currentBody : (bodyArea ? bodyArea.value : currentBody),
+                title: editHalf === 'alt' ? String(ed.title != null ? ed.title : (entry.title || '')).trim() : activeTitleVal,
+                body: editHalf === 'alt' ? (ed.body != null ? ed.body : (entry.body || '')) : activeBodyVal,
                 why: (whyEd.value || '').trim(),
-              });
+              };
+              if (hasAlt) {
+                payload.alt_lang = ed.altLang || altLang;
+                payload.alt_title = editHalf === 'alt' ? activeTitleVal : String(ed.altTitle != null ? ed.altTitle : (entry.alt_title || '')).trim();
+                payload.alt_body = editHalf === 'alt' ? activeBodyVal : (ed.altBody != null ? ed.altBody : (entry.alt_body || ''));
+              }
+              opts.onRevise(payload);
             }
           };
           bodyWrap.appendChild(edForm);
+        } else if (isVaultLocked) {
+          var lockedCard = makeEl(doc, 'div', 'kb-ws-vault-mask');
+          lockedCard.setAttribute('data-testid', 'kb-ws-vault-locked');
+          lockedCard.appendChild(makeEl(doc, 'div', 'kb-ws-vault-title', t(zh, '🔒 Vault key unavailable on this host', '🔒 当前主机未解锁隐私密钥')));
+          lockedCard.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'Restore or unlock the local vault key (`gtmux knowledge vault status`) to read or edit this encrypted entry.', '请在本机恢复或解锁隐私密钥（`gtmux knowledge vault status`）后再查看或编辑此加密条目。')));
+          bodyWrap.appendChild(lockedCard);
         } else if (isMasked) {
           var mask = makeEl(doc, 'div', 'kb-ws-vault-mask');
           mask.setAttribute('data-testid', 'kb-ws-vault-mask');

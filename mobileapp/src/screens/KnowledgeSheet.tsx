@@ -133,7 +133,7 @@ type Pending = {
   scope?: object;
 } | null;
 
-const DEFAULT_CAPTURE_TOPICS = ['pitfalls', 'workflows', 'judgment', 'corrections', 'decisions', 'accounts', 'datasets'];
+const DEFAULT_CAPTURE_TOPICS = ['pitfalls', 'workflows', 'best-practices', 'corrections', 'accounts', 'environment'];
 
 /** How many entries an expanded topic shows before "All N". A glance, not the list. */
 const TOPIC_PEEK = 5;
@@ -218,6 +218,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   const [done, setDone] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const submitting = React.useRef(false);
+  const revealedIdsRef = React.useRef<Set<string>>(new Set());
 
   React.useEffect(() => {
     if (!done) return;
@@ -336,6 +337,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   // would put a reader inside one entry with no memory of why.
   React.useEffect(() => {
     clearEntry();
+    revealedIdsRef.current.clear();
     setPending(null);
     if (!visible) return;
     setPane({kind: 'index'});
@@ -354,12 +356,24 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   }, [visible, readScope, clearEntry]);
 
   const entriesById = React.useMemo(() => new Map(view.entries.map(e => [e.id, e])), [view.entries]);
+  const reloadEntry = React.useCallback(
+    (id: string) => {
+      const meta = entriesById.get(id);
+      const isSens = !!(meta?.sensitive || meta?.encrypted || (entry?.id === id && (entry.sensitive || entry.encrypted)));
+      if (isSens) {
+        readEntry(id, true, revealedIdsRef.current.has(id));
+      } else {
+        readEntry(id, true);
+      }
+    },
+    [entriesById, entry, readEntry],
+  );
   const openEntry = React.useCallback(
     async (id: string) => {
       setPane(prev => ({kind: 'entry', id, from: prev.kind === 'entry' ? prev.from : prev.kind === 'topic' ? {kind: 'topic', name: prev.name} : {kind: 'index'}}));
       const meta = entriesById.get(id);
       if (meta && (meta.sensitive || meta.encrypted)) {
-        readEntry(id, false, false);
+        readEntry(id, false, revealedIdsRef.current.has(id));
       } else {
         readEntry(id);
       }
@@ -394,7 +408,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                     audience: pending.sensitive ? 'hq' : promoteAudience,
                     ...(promoteAudience === 'repo' && !pending.sensitive ? {repo: promoteRepo.trim()} : {}),
                     why: draft.trim(),
-                    carry_now: (pending.sensitive ? 'hq' : promoteAudience) !== 'everyone' && promoteCarryNow,
+                    carry_now: !pending.sensitive && promoteAudience !== 'everyone' && promoteCarryNow,
                   }
                 : {op: 'carry', id: pending.id};
     submitting.current = true;
@@ -427,7 +441,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     );
     // A retired entry is gone from the live set, so there is nothing left to look at.
     if (pending.kind === 'retire') {clearEntry(); setPane({kind: 'index'});}
-    else if (pending.kind !== 'dismiss') readEntry(pending.id, true);
+    else if (pending.kind !== 'dismiss') reloadEntry(pending.id);
     } catch {
       if (!currentScope.current.visible || currentScope.current.scope !== readScope) return;
       if (applied) setDone(zh ? '应用记录已保存，内容暂未刷新，请重新打开条目。' : 'Application saved. Reopen the entry to refresh its content.');
@@ -436,7 +450,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       submitting.current = false;
       setBusy(false);
     }
-  }, [act, draft, pending, promoteAudience, promoteRepo, promoteCarryNow, zh, readScope, clearEntry, readEntry]);
+  }, [act, draft, pending, promoteAudience, promoteRepo, promoteCarryNow, zh, readScope, clearEntry, reloadEntry]);
 
   const handleConfirmEntry = React.useCallback(async (id: string) => {
     if (busy || submitting.current) return;
@@ -450,7 +464,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
         return;
       }
       setDone(zh ? '已确认为正式知识条目' : 'Hypothesis confirmed');
-      readEntry(id, true);
+      reloadEntry(id);
     } catch {
       if (currentScope.current.visible && currentScope.current.scope === readScope) {
         setError(zh ? '确认失败，请稍后重试。' : 'Could not confirm this entry. Please try again.');
@@ -459,7 +473,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       submitting.current = false;
       setBusy(false);
     }
-  }, [act, busy, readEntry, readScope, zh]);
+  }, [act, busy, reloadEntry, readScope, zh]);
 
   const handleSyncAgents = React.useCallback(async () => {
     if (syncBusy) return;
@@ -533,16 +547,14 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           ? (zh ? '修订已保存，请刷新本机生效规则文件' : 'Revision saved. Refresh local agent rules when ready.')
           : (zh ? '修订已保存' : 'Revision saved'),
       );
-      const meta = entriesById.get(req.id);
-      const isSens = !!(meta?.sensitive || meta?.encrypted);
-      readEntry(req.id, true, isSens ? true : undefined);
+      reloadEntry(req.id);
     }
     return r;
-  }, [entriesById, onRevise, readEntry, readScope, zh]);
+  }, [onRevise, readScope, reloadEntry, zh]);
 
   const reader = <KnowledgeEntryReader entry={entry} loading={loading} error={entryError} pal={pal} zh={zh} scope={readScope}
-    actionPending={!!activePending} ageOf={ageOf} onRetry={() => {if (pane.kind === 'entry') readEntry(pane.id, true);}}
-    onReveal={id => readEntry(id, true, true)}
+    actionPending={!!activePending} ageOf={ageOf} onRetry={() => {if (pane.kind === 'entry') reloadEntry(pane.id);}}
+    onReveal={id => {revealedIdsRef.current.add(id); readEntry(id, true, true);}}
     onOpenEntry={id => {void openEntry(id);}}
     onAskHQ={onAskHQ}
     onRevise={onRevise ? handleReviseEntry : undefined}
@@ -552,7 +564,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       const sens = !!(e.sensitive || e.encrypted);
       setPromoteAudience(sens ? 'hq' : (e.audience === 'machine' || e.audience === 'repo' || e.audience === 'everyone' ? e.audience : 'hq'));
       setPromoteRepo(e.audience_repo ?? '');
-      setPromoteCarryNow(true);
+      setPromoteCarryNow(!sens);
       setDraft('');
       setError(null);
       setPending({kind: 'promote', id: e.id, revision: e.revision, sensitive: sens, scope: readScope});
@@ -563,10 +575,11 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   const showBack = split ? listPane.kind === 'topic' : pane.kind !== 'index';
   const listColWidth = sheetWidth > 0 ? Math.min(300, Math.round(sheetWidth * 0.36)) : 300;
   const hasSensitive = React.useMemo(() => view.entries.some(e => !!e.sensitive || !!e.encrypted), [view.entries]);
-  const hasInbox = view.promotions.length > 0;
+  const inboxCount = view.promotions.length + view.candidates.pending;
+  const hasInbox = inboxCount > 0;
   const filterChips: Array<{key: KnowledgeFilter; label: string}> = [
     {key: 'all', label: t('All', '全部')},
-    ...(hasInbox || facet === 'inbox' ? [{key: 'inbox' as const, label: zh ? `待处理 (${view.promotions.length})` : `Inbox (${view.promotions.length})`}] : []),
+    ...(hasInbox || facet === 'inbox' ? [{key: 'inbox' as const, label: zh ? `待处理 (${inboxCount})` : `Inbox (${inboxCount})`}] : []),
     {key: 'rules', label: t('Active rules', '生效规则')},
     {key: 'hits', label: t('Most used', '高频命中')},
     ...(hasSensitive || facet === 'sensitive' ? [{key: 'sensitive' as const, label: t('Vault', '隐私保险库')}] : []),
@@ -601,7 +614,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           </TouchableOpacity>
         )}
       </View>
-      {listPane.kind === 'index' && view.entries.length > 0 && (
+      {listPane.kind === 'index' && (view.entries.length > 0 || view.candidates.pending > 0) && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
           {filterChips.map(chip => {
             const active = facet === chip.key;
@@ -650,14 +663,14 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   const captureTopics = React.useMemo(() => {
     const seen = new Set<string>();
     const list: string[] = [];
-    for (const tp of view.topics) {
+    for (const tp of index.topics ?? []) {
       if (tp.name && !seen.has(tp.name)) { seen.add(tp.name); list.push(tp.name); }
     }
     for (const name of DEFAULT_CAPTURE_TOPICS) {
       if (!seen.has(name)) { seen.add(name); list.push(name); }
     }
     return list;
-  }, [view.topics]);
+  }, [index.topics]);
 
   const captureBar = onCapture && captureOpen && (
     <View testID="knowledge-capture-bar" style={[styles.captureBar, {backgroundColor: pal.surface, borderBottomColor: pal.divider}]}>
@@ -797,6 +810,23 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                   zh={zh}
                   ageOf={ageOf}
                   onOpen={openEntry}
+                  footer={!searching && listPane.kind === 'index' && facet === 'inbox' && view.candidates.pending > 0 ? (
+                    <CandidatesCard
+                      view={view}
+                      pal={pal}
+                      zh={zh}
+                      t={t}
+                      ageOf={ageOf}
+                      candidatesOpen={candidatesOpen}
+                      onToggleCandidates={() => setCandidatesOpen(o => !o)}
+                      onDismissCandidate={key => {
+                        setDraft('');
+                        setError(null);
+                        setPending({kind: 'dismiss', id: key, scope: readScope});
+                      }}
+                      onAskHQ={onAskHQ}
+                    />
+                  ) : null}
                   onScrollY={y => {
                     offsets.current[here] = y;
                   }}
@@ -816,9 +846,27 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                     </Text>
                   )}
                   {!searching && listPane.kind === 'index' && facet !== 'all' && (
-                    <Text testID="knowledge-filter-none" style={[styles.foot, {color: pal.fg3}]}>
-                      {t('No entries match this filter.', '当前筛选条件下没有条目。')}
-                    </Text>
+                    facet === 'inbox' && view.candidates.pending > 0 ? (
+                      <CandidatesCard
+                        view={view}
+                        pal={pal}
+                        zh={zh}
+                        t={t}
+                        ageOf={ageOf}
+                        candidatesOpen={candidatesOpen}
+                        onToggleCandidates={() => setCandidatesOpen(o => !o)}
+                        onDismissCandidate={key => {
+                          setDraft('');
+                          setError(null);
+                          setPending({kind: 'dismiss', id: key, scope: readScope});
+                        }}
+                        onAskHQ={onAskHQ}
+                      />
+                    ) : (
+                      <Text testID="knowledge-filter-none" style={[styles.foot, {color: pal.fg3}]}>
+                        {t('No entries match this filter.', '当前筛选条件下没有条目。')}
+                      </Text>
+                    )
                   )}
                   {listPane.kind === 'index' && !searching && facet === 'all' && (
                     <IndexPane
@@ -867,6 +915,23 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
               zh={zh}
               ageOf={ageOf}
               onOpen={openEntry}
+              footer={!searching && pane.kind === 'index' && facet === 'inbox' && view.candidates.pending > 0 ? (
+                <CandidatesCard
+                  view={view}
+                  pal={pal}
+                  zh={zh}
+                  t={t}
+                  ageOf={ageOf}
+                  candidatesOpen={candidatesOpen}
+                  onToggleCandidates={() => setCandidatesOpen(o => !o)}
+                  onDismissCandidate={key => {
+                    setDraft('');
+                    setError(null);
+                    setPending({kind: 'dismiss', id: key, scope: readScope});
+                  }}
+                  onAskHQ={onAskHQ}
+                />
+              ) : null}
               onScrollY={y => {
                 offsets.current[here] = y;
               }}
@@ -886,9 +951,27 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                 </Text>
               )}
               {!searching && pane.kind === 'index' && facet !== 'all' && (
-                <Text testID="knowledge-filter-none" style={[styles.foot, {color: pal.fg3}]}>
-                  {t('No entries match this filter.', '当前筛选条件下没有条目。')}
-                </Text>
+                facet === 'inbox' && view.candidates.pending > 0 ? (
+                  <CandidatesCard
+                    view={view}
+                    pal={pal}
+                    zh={zh}
+                    t={t}
+                    ageOf={ageOf}
+                    candidatesOpen={candidatesOpen}
+                    onToggleCandidates={() => setCandidatesOpen(o => !o)}
+                    onDismissCandidate={key => {
+                      setDraft('');
+                      setError(null);
+                      setPending({kind: 'dismiss', id: key, scope: readScope});
+                    }}
+                    onAskHQ={onAskHQ}
+                  />
+                ) : (
+                  <Text testID="knowledge-filter-none" style={[styles.foot, {color: pal.fg3}]}>
+                    {t('No entries match this filter.', '当前筛选条件下没有条目。')}
+                  </Text>
+                )
               )}
               {pane.kind === 'index' && !searching && facet === 'all' && (
                 <IndexPane
@@ -1066,163 +1149,195 @@ function IndexPane({
         </View>
       )}
 
-      <View style={styles.secHeaderRow}>
-        <SectionLabel pal={pal} text={sortMode === 'hits' ? t('most used', '最常用') : t('newest', '最近')} />
-        <View style={[styles.sortGroup, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-          <TouchableOpacity
-            testID="knowledge-sort-recent"
-            accessibilityRole="button"
-            accessibilityState={{selected: sortMode === 'recent'}}
-            onPress={() => onSortMode('recent')}
-            style={[styles.sortBtn, sortMode === 'recent' && {backgroundColor: pal.raised}]}
-          >
-            <Text style={[styles.sortBtnText, {color: sortMode === 'recent' ? pal.fg : pal.fg3}]}>
-              {t('Recent', '最近')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            testID="knowledge-sort-hits"
-            accessibilityRole="button"
-            accessibilityState={{selected: sortMode === 'hits'}}
-            onPress={() => onSortMode('hits')}
-            style={[styles.sortBtn, sortMode === 'hits' && {backgroundColor: pal.raised}]}
-          >
-            <Text style={[styles.sortBtnText, {color: sortMode === 'hits' ? pal.fg : pal.fg3}]}>
-              {t('Most used', '最常用')}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-      {/* Newest is a VIEW, not a bucket. Every one of these entries also sits under its
-          own topic below, and the topic counts add up to the total in the header — which
-          the screen never said, so the reader's honest question was "are these in a topic
-          at all?" (2026-09-07). One line answers it. */}
-      <Text style={[styles.sectionNote, {color: pal.fg3}]}>
-        {sortMode === 'hits'
-          ? t('Most frequently referenced entries across all topics.', '全部主题中被引用次数最多的核心条目。')
-          : t('Recent entries across all topics; also available under their topics.',
-              '显示全部主题的最新条目，也可按下方主题浏览。')}
-      </Text>
-      <EntryList entries={sortMode === 'hits' ? view.mostUsed : view.recent} selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+      {view.entries.length > 0 && (
+        <>
+          <View style={styles.secHeaderRow}>
+            <SectionLabel pal={pal} text={sortMode === 'hits' ? t('most used', '最常用') : t('newest', '最近')} />
+            <View style={[styles.sortGroup, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <TouchableOpacity
+                testID="knowledge-sort-recent"
+                accessibilityRole="button"
+                accessibilityState={{selected: sortMode === 'recent'}}
+                onPress={() => onSortMode('recent')}
+                style={[styles.sortBtn, sortMode === 'recent' && {backgroundColor: pal.raised}]}
+              >
+                <Text style={[styles.sortBtnText, {color: sortMode === 'recent' ? pal.fg : pal.fg3}]}>
+                  {t('Recent', '最近')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="knowledge-sort-hits"
+                accessibilityRole="button"
+                accessibilityState={{selected: sortMode === 'hits'}}
+                onPress={() => onSortMode('hits')}
+                style={[styles.sortBtn, sortMode === 'hits' && {backgroundColor: pal.raised}]}
+              >
+                <Text style={[styles.sortBtnText, {color: sortMode === 'hits' ? pal.fg : pal.fg3}]}>
+                  {t('Most used', '最常用')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+          {/* Newest is a VIEW, not a bucket. Every one of these entries also sits under its
+              own topic below, and the topic counts add up to the total in the header — which
+              the screen never said, so the reader's honest question was "are these in a topic
+              at all?" (2026-09-07). One line answers it. */}
+          <Text style={[styles.sectionNote, {color: pal.fg3}]}>
+            {sortMode === 'hits'
+              ? t('Most frequently referenced entries across all topics.', '全部主题中被引用次数最多的核心条目。')
+              : t('Recent entries across all topics; also available under their topics.',
+                  '显示全部主题的最新条目，也可按下方主题浏览。')}
+          </Text>
+          <EntryList entries={sortMode === 'hits' ? view.mostUsed : view.recent} selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
 
-      <SectionLabel pal={pal} text={t('topics', '主题')} />
-      {view.topics.map(tp => {
-        const open = openTopics.has(tp.name);
-        // Expanded shows the newest few IN PLACE. Glancing into a topic used to cost a
-        // screen change and your place in the index; the full list is still one tap away,
-        // and inlining 179 rows would only move the problem.
-        const peek = entriesOfTopic(view, tp.name).slice(0, TOPIC_PEEK);
-        const topicLabel = formatTopicDisplay(tp.name, zh);
-        return (
-          <View key={tp.name}>
-            <HoverPressable accessibilityRole="button"
-              testID={`knowledge-topic-${tp.name}`}
-              accessibilityLabel={zh ? `主题：${topicLabel}` : `Topic: ${topicLabel}`}
-              accessibilityState={{expanded: open}}
-              hoverColor={pal.rowSelected}
-              activeOpacity={0.6}
-              onPress={() => onToggleTopic(tp.name)}
-              style={[styles.row, {borderBottomColor: pal.divider}]}>
-              <Text style={[styles.rowTitle, {color: pal.fg}]} numberOfLines={1}>
-                {topicLabel}
-              </Text>
-              <Text style={[styles.rowMeta, {color: pal.fg3}]}>{tp.count}</Text>
-              <Text style={[styles.chev, {color: pal.fg3}]}>{open ? '⌄' : '›'}</Text>
-            </HoverPressable>
-            {open && (
-              <View style={styles.peek}>
-                <EntryList entries={peek} selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
-                {tp.count > peek.length && (
-                  <HoverPressable accessibilityRole="button"
-                    testID={`knowledge-topic-all-${tp.name}`}
-                    accessibilityLabel={zh ? `查看 ${topicLabel} 的全部条目` : `View all in ${topicLabel}`}
-                    hoverColor={pal.rowSelected}
-                    activeOpacity={0.6}
-                    onPress={() => onTopic(tp.name)}
-                    style={[styles.row, {borderBottomColor: pal.divider}]}>
-                    <Text style={[styles.rowTitle, {color: pal.fg2}]} numberOfLines={1}>
-                      {zh ? `全部 ${tp.count} 条` : `All ${tp.count}`}
-                    </Text>
-                    <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>
-                  </HoverPressable>
+          <SectionLabel pal={pal} text={t('topics', '主题')} />
+          {view.topics.map(tp => {
+            const open = openTopics.has(tp.name);
+            // Expanded shows the newest few IN PLACE. Glancing into a topic used to cost a
+            // screen change and your place in the index; the full list is still one tap away,
+            // and inlining 179 rows would only move the problem.
+            const peek = entriesOfTopic(view, tp.name).slice(0, TOPIC_PEEK);
+            const topicLabel = formatTopicDisplay(tp.name, zh);
+            return (
+              <View key={tp.name}>
+                <HoverPressable accessibilityRole="button"
+                  testID={`knowledge-topic-${tp.name}`}
+                  accessibilityLabel={zh ? `主题：${topicLabel}` : `Topic: ${topicLabel}`}
+                  accessibilityState={{expanded: open}}
+                  hoverColor={pal.rowSelected}
+                  activeOpacity={0.6}
+                  onPress={() => onToggleTopic(tp.name)}
+                  style={[styles.row, {borderBottomColor: pal.divider}]}>
+                  <Text style={[styles.rowTitle, {color: pal.fg}]} numberOfLines={1}>
+                    {topicLabel}
+                  </Text>
+                  <Text style={[styles.rowMeta, {color: pal.fg3}]}>{tp.count}</Text>
+                  <Text style={[styles.chev, {color: pal.fg3}]}>{open ? '⌄' : '›'}</Text>
+                </HoverPressable>
+                {open && (
+                  <View style={styles.peek}>
+                    <EntryList entries={peek} selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+                    {tp.count > peek.length && (
+                      <HoverPressable accessibilityRole="button"
+                        testID={`knowledge-topic-all-${tp.name}`}
+                        accessibilityLabel={zh ? `查看 ${topicLabel} 的全部条目` : `View all in ${topicLabel}`}
+                        hoverColor={pal.rowSelected}
+                        activeOpacity={0.6}
+                        onPress={() => onTopic(tp.name)}
+                        style={[styles.row, {borderBottomColor: pal.divider}]}>
+                        <Text style={[styles.rowTitle, {color: pal.fg2}]} numberOfLines={1}>
+                          {zh ? `全部 ${tp.count} 条` : `All ${tp.count}`}
+                        </Text>
+                        <Text style={[styles.chev, {color: pal.fg3}]}>›</Text>
+                      </HoverPressable>
+                    )}
+                  </View>
                 )}
               </View>
-            )}
-          </View>
-        );
-      })}
+            );
+          })}
+        </>
+      )}
 
       {view.candidates.pending > 0 && (
-        <View style={[styles.candCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-          <TouchableOpacity
-            testID="knowledge-candidates-toggle"
-            accessibilityRole="button"
-            accessibilityState={{expanded: candidatesOpen}}
-            onPress={onToggleCandidates}
-            style={styles.candHead}
-          >
-            <Text style={[styles.candTitle, {color: pal.fg2}]}>
-              {zh
-                ? `${view.candidates.pending} 条候选等 HQ 整理成条目`
-                : `${view.candidates.pending} captured notes waiting for HQ to write up`}
-            </Text>
-            <Text style={[styles.chev, {color: pal.fg3}]}>{candidatesOpen ? '⌄' : '›'}</Text>
-          </TouchableOpacity>
-          {candidatesOpen && (
-            <View testID="knowledge-candidates-list" style={[styles.candBody, {borderTopColor: pal.divider}]}>
-              {view.candidateItems.length > 0 ? (
-                view.candidateItems.map(item => (
-                  <View key={item.key + ':' + item.at} style={styles.candItem}>
-                    <Text style={[styles.candLesson, {color: pal.fg}]} numberOfLines={2}>
-                      {item.lesson}
-                    </Text>
-                    <View style={styles.candMetaRow}>
-                      <Text style={[styles.candMeta, {color: pal.fg3, flex: 1}]} numberOfLines={1}>
-                        {formatTopicDisplay(item.topic, zh)}
-                        {item.at ? ` · ${ageOf(item.at)}` : ''}
-                        {item.pane ? ` · ${item.pane}` : ''}
-                      </Text>
-                      {onDismissCandidate && item.key ? (
-                        <TouchableOpacity
-                          testID={`knowledge-candidate-dismiss-${item.key}`}
-                          accessibilityRole="button"
-                          onPress={() => onDismissCandidate(item.key)}
-                          hitSlop={hit}
-                        >
-                          <Text style={[styles.candDismissText, {color: pal.fg2}]}>{t('Dismiss', '忽略')}</Text>
-                        </TouchableOpacity>
-                      ) : null}
-                    </View>
-                  </View>
-                ))
-              ) : (
-                <Text style={[styles.candMeta, {color: pal.fg3}]}>
-                  {t('Pending notes are queued on the host for HQ review.', '待整理笔记已保存在本机队列中，等待 HQ 整理。')}
+        <CandidatesCard
+          view={view}
+          pal={pal}
+          zh={zh}
+          t={t}
+          ageOf={ageOf}
+          candidatesOpen={candidatesOpen}
+          onToggleCandidates={onToggleCandidates}
+          onDismissCandidate={onDismissCandidate}
+          onAskHQ={onAskHQ}
+        />
+      )}
+    </>
+  );
+}
+
+function CandidatesCard({
+  view, pal, zh, t, ageOf, candidatesOpen, onToggleCandidates, onDismissCandidate, onAskHQ,
+}: {
+  view: KnowledgeView;
+  pal: Palette;
+  zh: boolean;
+  t: (en: string, cn: string) => string;
+  ageOf: (s?: number) => string;
+  candidatesOpen: boolean;
+  onToggleCandidates: () => void;
+  onDismissCandidate?: (key: string) => void;
+  onAskHQ?: (prompt: string) => void;
+}) {
+  return (
+    <View style={[styles.candCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+      <TouchableOpacity
+        testID="knowledge-candidates-toggle"
+        accessibilityRole="button"
+        accessibilityState={{expanded: candidatesOpen}}
+        onPress={onToggleCandidates}
+        style={styles.candHead}
+      >
+        <Text style={[styles.candTitle, {color: pal.fg2}]}>
+          {zh
+            ? `${view.candidates.pending} 条候选等 HQ 整理成条目`
+            : `${view.candidates.pending} captured notes waiting for HQ to write up`}
+        </Text>
+        <Text style={[styles.chev, {color: pal.fg3}]}>{candidatesOpen ? '⌄' : '›'}</Text>
+      </TouchableOpacity>
+      {candidatesOpen && (
+        <View testID="knowledge-candidates-list" style={[styles.candBody, {borderTopColor: pal.divider}]}>
+          {view.candidateItems.length > 0 ? (
+            view.candidateItems.map(item => (
+              <View key={item.key + ':' + item.at} style={styles.candItem}>
+                <Text style={[styles.candLesson, {color: pal.fg}]} numberOfLines={2}>
+                  {item.lesson}
                 </Text>
-              )}
-              {onAskHQ && (
-                <TouchableOpacity
-                  testID="knowledge-candidates-ask-hq"
-                  accessibilityRole="button"
-                  onPress={() =>
-                    onAskHQ(
-                      zh
-                        ? `请整理知识库中待处理的 ${view.candidates.pending} 条候选笔记（gtmux capture --list）。`
-                        : `Please review and write up the ${view.candidates.pending} pending captured notes in the knowledge base (gtmux capture --list).`,
-                    )
-                  }
-                  style={[styles.candAction, {borderColor: BRAND}]}
-                >
-                  <Text style={[styles.candActionText, {color: BRAND}]}>
-                    {t('Ask HQ to write up', '请 HQ 立即整理')}
+                <View style={styles.candMetaRow}>
+                  <Text style={[styles.candMeta, {color: pal.fg3, flex: 1}]} numberOfLines={1}>
+                    {formatTopicDisplay(item.topic, zh)}
+                    {item.at ? ` · ${ageOf(item.at)}` : ''}
+                    {item.pane ? ` · ${item.pane}` : ''}
                   </Text>
-                </TouchableOpacity>
-              )}
-            </View>
+                  {onDismissCandidate && item.key ? (
+                    <TouchableOpacity
+                      testID={`knowledge-candidate-dismiss-${item.key}`}
+                      accessibilityRole="button"
+                      onPress={() => onDismissCandidate(item.key)}
+                      hitSlop={hit}
+                    >
+                      <Text style={[styles.candDismissText, {color: pal.fg2}]}>{t('Dismiss', '忽略')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+            ))
+          ) : (
+            <Text style={[styles.candMeta, {color: pal.fg3}]}>
+              {t('Pending notes are queued on the host for HQ review.', '待整理笔记已保存在本机队列中，等待 HQ 整理。')}
+            </Text>
+          )}
+          {onAskHQ && (
+            <TouchableOpacity
+              testID="knowledge-candidates-ask-hq"
+              accessibilityRole="button"
+              onPress={() =>
+                onAskHQ(
+                  zh
+                    ? `请整理知识库中待处理的 ${view.candidates.pending} 条候选笔记（gtmux capture --list）。`
+                    : `Please review and write up the ${view.candidates.pending} pending captured notes in the knowledge base (gtmux capture --list).`,
+                )
+              }
+              style={[styles.candAction, {borderColor: BRAND}]}
+            >
+              <Text style={[styles.candActionText, {color: BRAND}]}>
+                {t('Ask HQ to write up', '请 HQ 立即整理')}
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
       )}
-    </>
+    </View>
   );
 }
 
@@ -1322,7 +1437,7 @@ function EntryList({
 }
 
 function VirtualizedEntryList({
-  listRef, entries, selectedId, bodyMatchedIds, pal, zh, ageOf, onOpen, onScrollY,
+  listRef, entries, selectedId, bodyMatchedIds, pal, zh, ageOf, onOpen, onScrollY, footer,
 }: {
   listRef: React.RefObject<FlatList<KnowledgeEntry> | null>;
   entries: KnowledgeEntry[];
@@ -1333,6 +1448,7 @@ function VirtualizedEntryList({
   ageOf: (s?: number) => string;
   onOpen: (id: string) => void;
   onScrollY: (y: number) => void;
+  footer?: React.ReactElement | null;
 }) {
   return (
     <FlatList
@@ -1343,6 +1459,7 @@ function VirtualizedEntryList({
       renderItem={({item}) => (
         <EntryRow entry={item} selected={selectedId === item.id} bodyMatched={bodyMatchedIds?.has(item.id)} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
       )}
+      ListFooterComponent={footer}
       initialNumToRender={20}
       maxToRenderPerBatch={20}
       windowSize={7}
@@ -1482,7 +1599,7 @@ function ActBar({
               style={[styles.actInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.surface}]}
             />
           )}
-          {(sensitive ? 'hq' : audience) !== 'everyone' && (
+          {!sensitive && audience !== 'everyone' && (
             <TouchableOpacity
               testID="knowledge-promote-carry"
               accessibilityRole="checkbox"

@@ -5355,15 +5355,21 @@
       renderKBWorkspaceUI();
     });
   }
-  function fetchKBWorkspaceEntry(id, reveal) {
+  function fetchKBWorkspaceEntry(id, reveal, keepNotice) {
     if (!id) return;
     var seq = ++kbWSEntrySeq;
+    var switched = kbWSState.selectedID !== id;
     kbWSState.selectedID = id;
     kbWSState.loadingEntry = true;
     kbWSState.entryError = false;
-    kbWSState.langOverride = '';
+    if (switched) {
+      kbWSState.langOverride = '';
+      kbWSState.editing = null;
+      kbWSState.historyOpen = false;
+      kbWSState.historyRows = [];
+    }
     kbWSState.pendingAction = null;
-    kbWSState.actionNotice = '';
+    if (!keepNotice) kbWSState.actionNotice = '';
     renderKBWorkspaceUI();
     var url = '/api/hq/knowledge/entry?id=' + encodeURIComponent(id) + '&reveal=' + (reveal ? '1' : '0');
     api(url).then(function (r) {
@@ -5384,7 +5390,7 @@
     });
   }
   function runKBWorkspaceAction(act) {
-    if (!act || !act.op || !act.id) return;
+    if (!act || !act.op || (act.op !== 'sync' && !act.id)) return;
     if ((act.op === 'withdraw' || act.op === 'retire' || act.op === 'promote' || act.op === 'dismiss') && !String(act.why || '').trim()) {
       if (kbWSState.pendingAction) {
         kbWSState.pendingAction.error = T('Please enter a short reason.', '请填写简短原因。');
@@ -5427,27 +5433,33 @@
       if (act.op === 'retire') {
         kbWSState.entry = null;
         kbWSState.selectedID = '';
+        kbWSState.editing = null;
+        kbWSState.historyOpen = false;
+        kbWSState.historyRows = [];
         kbWSState.actionNotice = T('Archived entry.', '已归档该条目。');
         fetchKBWorkspaceList(false);
+        renderKBWorkspaceUI();
       } else if (act.op === 'dismiss') {
         kbWSState.actionNotice = T('Dismissed captured note.', '已忽略该条线索。');
         fetchKBWorkspaceList(true);
+        renderKBWorkspaceUI();
       } else if (act.op === 'sync') {
         kbWSState.actionNotice = T('Synced local agent rules.', '已同步本机 Agent 规则。');
+        renderKBWorkspaceUI();
       } else if (act.op === 'confirm') {
         kbWSState.actionNotice = T('Confirmed entry.', '已确认条目。');
         fetchKBWorkspaceList(true);
-        fetchKBWorkspaceEntry(act.id, false);
+        fetchKBWorkspaceEntry(act.id, false, true);
       } else if (act.op === 'promote') {
         kbWSState.actionNotice = act.carry_now && res.body && res.body.ref
           ? T('Applied rule to ' + res.body.ref, '已写入规则文件：' + res.body.ref)
           : T('Rule promotion saved.', '已保存规则设置。');
         fetchKBWorkspaceList(true);
-        fetchKBWorkspaceEntry(act.id, false);
+        fetchKBWorkspaceEntry(act.id, false, true);
       } else {
         kbWSState.actionNotice = act.op === 'carry' ? T('Written to rule files.', '已写入规则文件。') : T('Saved.', '已保存。');
         fetchKBWorkspaceList(true);
-        fetchKBWorkspaceEntry(act.id, false);
+        fetchKBWorkspaceEntry(act.id, false, true);
       }
       fetchKBWorkspaceHealth();
     }).catch(function () {
@@ -5554,7 +5566,7 @@
         ? T('Revision saved. This standing rule was updated — click Write instructions or Sync local agents to refresh rule files.', '修订已保存。该生效规则内容已变更，请点击「写入规则文件」或「同步本机 Agent」刷新本地规则。')
         : T('Revision saved.', '修订已保存。');
       fetchKBWorkspaceList(true);
-      fetchKBWorkspaceEntry(payload.id, wasSensitive);
+      fetchKBWorkspaceEntry(payload.id, wasSensitive, true);
       if (kbWSState.historyOpen) fetchKBWorkspaceHistory(payload.id);
       renderKBWorkspaceUI();
     }).catch(function () {
@@ -5579,6 +5591,11 @@
         onRefresh: function () { fetchKBWorkspaceList(true); fetchKBWorkspaceHealth(); if (kbWSState.selectedID) fetchKBWorkspaceEntry(kbWSState.selectedID, false); },
         onToggleHealth: function () { kbWSState.healthOpen = !kbWSState.healthOpen; renderKBWorkspaceUI(); if (kbWSState.healthOpen) fetchKBWorkspaceHealth(); },
         onToggleCapture: function () { kbWSState.captureOpen = !kbWSState.captureOpen; kbWSState.captureError = ''; renderKBWorkspaceUI(); },
+        onCaptureChange: function (patch) {
+          if (!patch) return;
+          if (Object.prototype.hasOwnProperty.call(patch, 'topic')) kbWSState.captureTopic = patch.topic;
+          if (Object.prototype.hasOwnProperty.call(patch, 'lesson')) kbWSState.captureLesson = patch.lesson;
+        },
         onCapture: runKBWorkspaceCapture,
         onViewChange: function (v) { kbWSState.view = v; kbWSState.topic = ''; renderKBWorkspaceUI(); },
         onTopicChange: function (tp) { kbWSState.topic = tp; if (tp) kbWSState.view = 'all'; renderKBWorkspaceUI(); },
@@ -5597,13 +5614,19 @@
           renderKBWorkspaceUI();
           if (kbWSState.historyOpen) fetchKBWorkspaceHistory(id);
         },
-        onStartEdit: function (entry) {
+        onStartEdit: function (entry, ctx) {
           kbWSState.pendingAction = null;
+          var hasAlt = !!(entry.alt_title || entry.alt_body);
+          var showingAlt = !!(ctx && ctx.showingAlt && hasAlt);
           kbWSState.editing = {
             id: entry.id,
             baseRevision: entry.revision || '',
+            half: showingAlt ? 'alt' : 'primary',
             title: entry.title || '',
             body: entry.body || '',
+            altLang: (ctx && ctx.altLang) || entry.alt_lang || '',
+            altTitle: entry.alt_title || '',
+            altBody: entry.alt_body || '',
             why: '',
             preview: false,
             submitting: false,
@@ -5615,7 +5638,7 @@
         onEditChange: function (patch) {
           if (!kbWSState.editing) return;
           Object.assign(kbWSState.editing, patch);
-          if (patch && Object.prototype.hasOwnProperty.call(patch, 'preview')) renderKBWorkspaceUI();
+          if (patch && (Object.prototype.hasOwnProperty.call(patch, 'preview') || Object.prototype.hasOwnProperty.call(patch, 'half'))) renderKBWorkspaceUI();
         },
         onCancelEdit: function () { kbWSState.editing = null; renderKBWorkspaceUI(); },
         onRevise: runKBWorkspaceRevise,
@@ -5638,8 +5661,22 @@
           prefillHQComposer(ZH ? '请整理待提炼线索（共 ' + cands.length + ' 条）并写入知识库。' : 'Please review and write up the ' + cands.length + ' pending captured notes into the knowledge base.');
         },
         onStartAction: function (op, entry) {
-          kbWSState.pendingAction = {op: op, id: entry.id, value: '', error: '', submitting: false};
+          var isSens = !!(entry && (entry.sensitive || entry.encrypted));
+          kbWSState.pendingAction = {
+            op: op,
+            id: entry.id,
+            audience: isSens ? 'hq' : (entry.audience || 'hq'),
+            repo: entry.audience_repo || '',
+            carryNow: !isSens,
+            value: '',
+            error: '',
+            submitting: false,
+          };
           renderKBWorkspaceUI();
+        },
+        onActionChange: function (patch) {
+          if (!kbWSState.pendingAction || !patch) return;
+          Object.assign(kbWSState.pendingAction, patch);
         },
         onCancelAction: function () { kbWSState.pendingAction = null; renderKBWorkspaceUI(); },
         onRunAction: runKBWorkspaceAction,
