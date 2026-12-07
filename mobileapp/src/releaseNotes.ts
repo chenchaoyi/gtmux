@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.246',
+    en: [
+      '- Reliable slash-command staging and unified `/` button: tapping prompt-bearing slash commands (such as `/rename`, `/compact`, `/plan`, `/review`, custom commands, and Antigravity commands) now stages a removable command chip above the composer so your typed arguments or attachments submit together on Send; Web desktop and touch also place `/` consistently beside `+` in the input row.',
+      '- Resizable Web HQ Hub and Chat-first windows: desktop Web HQ Hub is now a non-modal draggable, 8-direction resizable floating window with preserved geometry, and newly opened Web Focus panes and Workbench agent tiles now open directly in Chat instead of Terminal.',
+      '- Streamlined `gtmux doctor` and clearer Knowledge Base copy: simplifies doctor summaries, silences already-recovered transient Live Activity push errors, moves board single-entry length guidance into HQ Playbook v77 and internal self-check, aligns HQ conversation capacity checks with automatic self-rotation, and rewrites macOS/Mobile Knowledge Base rule-scope copy to name concrete destination files (`LOCAL.md`, global agent files, repo `AGENTS.md`, and GitHub Issue drafts).',
+    ],
+    zh: [
+      '- `/` 命令芯片暂存与 Web 按钮位置统一：在移动端与 Web 选中带参或提示词命令（如 `/rename`、`/compact`、`/plan`、`/review`、Antigravity 扩展命令及自定义命令）时，改为在输入框上方挂接可移除命令芯片并聚焦输入框，按发送时将输入内容与附件作为参数一并提交；同时将 Web 桌面端与触屏端 `/` 按钮统一放在输入行 `+` 右侧。',
+      '- Web HQ Hub 可自由拖拽缩放与默认对话视图：桌面 Web 的 HQ Hub 升级为支持 8 方向缩放与拖拽记忆的非模态浮窗；浏览器打开的 Focus 会话窗口与 Workbench Agent 卡片现默认进入「对话」视图而非终端。',
+      '- `gtmux doctor` 降噪与知识库直白文案：精简 `doctor` 中英提示文案、消除已恢复瞬时推送失败的历史告警噪声、将态势板单条 400 字上限写入 HQ Playbook v77 并归口内部自检、对齐 HQ 对话容量检查与自动轮换机制；同时重写 macOS/移动端知识库「规则生效位置」说明，直白写明落盘文件（`LOCAL.md`、本机全局规则文件、仓库 `AGENTS.md`、GitHub Issue 草稿）。',
+    ],
+  },
+  {
     version: '1.0.245',
     en: [
       '- Mobile & Web Commands & Skills palette hardening: switching panes or servers now immediately closes any open palette, clears prior skill chips and cached catalogs, and ignores late-resolving fetches from previous panes; network or HTTP catalog failures now display an inline Retry banner while keeping custom `/command [args]` execution available, and disabled `/` controls show clear visual feedback.',
