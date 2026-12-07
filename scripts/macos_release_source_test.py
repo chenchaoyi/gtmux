@@ -215,6 +215,25 @@ class RecoveryTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError): source.resolve(self.env, self.api)
             jobs[index][field] = original
 
+    def test_MRC_001_recovery_accepts_cancelled_mac_queue_timeout_and_startup_failure(self):
+        jobs = self.table['actions/runs/10/jobs?per_page=100']['jobs']
+        for run_conclusion in ('failure', 'cancelled', 'startup_failure'):
+            for app_conclusion in ('failure', 'cancelled'):
+                with self.subTest(run=run_conclusion, app=app_conclusion):
+                    self.original['conclusion'] = run_conclusion
+                    jobs[1]['conclusion'] = app_conclusion
+                    res = source.resolve(self.env, self.api)
+                    self.assertEqual(res['recovery'], 'true')
+                    self.assertEqual(res['source'], self.product)
+        for bad_run, bad_app in [('success', 'cancelled'), ('skipped', 'cancelled'), ('startup_failure', 'success'), ('failure', 'skipped')]:
+            with self.subTest(bad_run=bad_run, bad_app=bad_app):
+                self.original['conclusion'] = bad_run
+                jobs[1]['conclusion'] = bad_app
+                with self.assertRaises(ValueError):
+                    source.resolve(self.env, self.api)
+        self.original['conclusion'] = 'failure'
+        jobs[1]['conclusion'] = 'failure'
+
     def test_recovery_publication_requires_independent_staple_and_all_jobs(self):
         source.require_recovery_builds(self.product, 20, '1.2.3', self.definition, self.api)
         jobs = self.table['actions/runs/20/jobs?per_page=100']['jobs']

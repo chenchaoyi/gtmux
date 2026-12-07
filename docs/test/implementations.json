@@ -8728,22 +8728,26 @@
   "scripts/macos_release_source.py": {
     "cases": [
       "RWN-001",
-      "ARP-002"
+      "ARP-002",
+      "MRC-001"
     ],
     "selectors": [
       "def validate_tag_notes(",
       "def resolve(",
-      "def resolve_go_gate("
+      "def resolve_go_gate(",
+      "def recovery("
     ]
   },
   "scripts/macos_release_source_test.py": {
     "cases": [
       "RWN-001",
-      "ARP-002"
+      "ARP-002",
+      "MRC-001"
     ],
     "selectors": [
       "test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks",
-      "test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs"
+      "test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs",
+      "test_MRC_001_recovery_accepts_cancelled_mac_queue_timeout_and_startup_failure"
     ]
   },
   "scripts/openspec_check.py": {

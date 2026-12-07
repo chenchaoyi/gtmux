@@ -63864,7 +63864,7 @@
       ]
     },
     "scripts/macos_release_source_test.py": {
-      "sha256": "27c5533c4a59e600d68f21c42da063966dc35a58e80dc412b172a1546caecaf0",
+      "sha256": "e7e7ff30812ae0207cd326450b87200aee57769f450ef324a13264b09e929716",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -63942,7 +63942,7 @@
         },
         {
           "id": "LEG-4581141dbca6",
-          "line": 218,
+          "line": 237,
           "kind": "unittest",
           "name": "test_recovery_publication_requires_independent_staple_and_all_jobs",
           "dynamic": true,
@@ -63950,7 +63950,7 @@
         },
         {
           "id": "LEG-5b769fb296e9",
-          "line": 232,
+          "line": 251,
           "kind": "unittest",
           "name": "test_publication_is_bound_to_its_reviewed_definition_if_main_advances",
           "dynamic": false,
@@ -63958,7 +63958,7 @@
         },
         {
           "id": "LEG-5aad5158d068",
-          "line": 237,
+          "line": 256,
           "kind": "unittest",
           "name": "test_definition_and_product_cannot_be_swapped_at_publication",
           "dynamic": false,
@@ -63966,7 +63966,7 @@
         },
         {
           "id": "LEG-49bb706f9b27",
-          "line": 242,
+          "line": 261,
           "kind": "unittest",
           "name": "test_attach_is_idempotent_only_for_identical_published_bytes",
           "dynamic": false,
@@ -63979,7 +63979,7 @@
           "name": "test_RWN_001_release_tag_requires_verified_ci_and_bilingual_whatsnew_blocks",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001,ARP-002"
+          "design": "RWN-001,ARP-002,MRC-001"
         },
         {
           "id": "MAP-cd2504b93931",
@@ -63988,7 +63988,16 @@
           "name": "test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs",
           "dynamic": false,
           "layer": "L1",
-          "design": "RWN-001,ARP-002"
+          "design": "RWN-001,ARP-002,MRC-001"
+        },
+        {
+          "id": "MAP-91ee4d829409",
+          "line": 218,
+          "kind": "reviewed-selector",
+          "name": "test_MRC_001_recovery_accepts_cancelled_mac_queue_timeout_and_startup_failure",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RWN-001,ARP-002,MRC-001"
         }
       ]
     },
@@ -73792,7 +73801,7 @@
           "name": "def validate_tag_notes(",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001,ARP-002"
+          "design": "RWN-001,ARP-002,MRC-001"
         },
         {
           "id": "MAP-88aeb1cc998e",
@@ -73801,7 +73810,7 @@
           "name": "def resolve(",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001,ARP-002"
+          "design": "RWN-001,ARP-002,MRC-001"
         },
         {
           "id": "MAP-9a905305d060",
@@ -73810,10 +73819,19 @@
           "name": "def resolve_go_gate(",
           "dynamic": false,
           "layer": "L1",
-          "design": "RWN-001,ARP-002"
+          "design": "RWN-001,ARP-002,MRC-001"
+        },
+        {
+          "id": "MAP-2a94a1f857a8",
+          "line": 104,
+          "kind": "reviewed-selector",
+          "name": "def recovery(",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RWN-001,ARP-002,MRC-001"
         }
       ],
-      "sha256": "52704b38b88515e1fd6e12b64da0037d3a1000cfb83efbda1e2b3dffadf47cc9"
+      "sha256": "ca742021747a99b60992103e4f3591e2687e28db34243d5ba62f8b0a4d9d7202"
     },
     "internal/radar/agy_wait_test.go": {
       "layer": "L2",

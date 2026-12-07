@@ -1,0 +1,25 @@
+{
+  "id": "release-mac-recovery-cancelled",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, release recovery audit",
+    "date": "2026-12-08",
+    "decision": "Allow release recovery_tag when the macOS menu-bar job was cancelled by runner queue timeout or a tag rerun hit startup_failure while preserving all CLI, SHA, and single-publication invariants",
+    "notes": "Fixes real v1.0.247 recovery block where goreleaser succeeded, menu-bar app (macOS) was cancelled with stepsCount=0, and gh run rerun --failed resulted in startup_failure."
+  },
+  "cases": [
+    {
+      "id": "MRC-001",
+      "layer": "L1",
+      "description": "macos_release_source.recovery accepts cancelled macOS runner queue timeouts and startup_failure tag reruns while still rejecting successful Mac builds, non-failed runs, and missing CLI assets",
+      "setup": "Configure RecoveryTests fixtures with goreleaser=success and menu-bar app (macOS)=cancelled plus original run conclusion=cancelled or startup_failure.",
+      "action": "Invoke source.resolve(self.env, self.api) across valid cancelled/startup_failure cases and negative success/skipped cases.",
+      "expected": "Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError.",
+      "planned_files": [
+        "scripts/macos_release_source.py",
+        "scripts/macos_release_source_test.py"
+      ]
+    }
+  ],
+  "seal": "e03da52918f3a114dcb7b3290d09546128ce6a2fb1d47afe4bba02c5ec82bf54"
+}
