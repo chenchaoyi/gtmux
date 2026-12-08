@@ -1,0 +1,19 @@
+Since the last App Store release (1.0.224):
+
+Commands and skills
+- Type "/" or "$" in the message box to filter and pick session commands and skills inline, or tap "/" to browse the full list and descriptions.
+- View command results directly in Chat after running a slash command, and use quick Ctrl+C, Ctrl+D, Ctrl+L, and Ctrl+R keys in the terminal bar.
+
+Knowledge base
+- Search full entry text, add notes, edit entries in place, and reveal sensitive entries on demand in "Knowledge base", with topic icons and labels in lists.
+- Read the key takeaway at the top of each entry while background notes stay folded, and pick whether a "Standing rule" applies to HQ, all local agents, or one project.
+
+Preview and HQ
+- Preview local web servers running on your host directly inside the app.
+- Search, refresh, and jump straight to panes from the HQ "Board", and check host CPU, memory, and load from HQ and the header.
+
+Connections and other improvements
+- Updated Lock Screen Live Activities and status notifications, keeping background tasks and subagents visible while they run.
+- Import servers already paired on your host in one tap, simplified the "Settings" layout, restored edge swipe-back on phones, and fixed many stability and display bugs.
+
+Update your gtmux server as well to use commands and skills, local web previews, and host status.
