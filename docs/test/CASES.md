@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1722 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1724 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4276 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2933 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4277 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2935 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -965,6 +965,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PBT-012 | Consumed() matches the reference model at every step; watermark never rewinds; skip-ahead reads with from > wm never advance watermark; corrupt/negative files read as 0 rather than WatermarkUnset. |
 | PBT-013 | At every step input_panes is a subset of view_panes, both slices are strictly sorted and deduplicated without empty IDs, broadcast fires iff pane lists changed with matching slices, and GrantsStale() fails closed whenever curEpoch != "" && curEpoch != stampedEpoch. |
 | PBT-014 | Per-day In and Out totals for every retained day match bit-for-bit between incremental and fresh full reads, with zero double-counting or dropped messages. |
+| PBT-015 | At every step: HasPendingMessages matches fresh Read with 0 decodes on repeated unchanged checks; archived relays never re-enter Reconciliations or pending queue on RescanDiskRelays and trigger 0 snapshot writes; Compact bounds hot Changes and preserves all non-terminal, active-goal, and IntentAttempt-referenced records with archive manifest conservation; idle ScanGoals performs 0 snapshot writes. |
+| PBT-016 | Cached PaneFrameWorking and PaneCPUWorking match the reference model at every step; unchanged polls within the 3s throttle window trigger 0 disk reads and 0 disk writes; content or active-CPU changes flush immediately; external file edits or removals invalidate the cache cleanly. |
+| PBT-017 | Every cached lookup (AgySessionTitle, agyLastMessageError, lastMessageTimeInFile, codexLastTurnEventIn) matches an independent fresh parse of current file bytes; consecutive reads without intervening mutations trigger 0 PerfFileReadMisses. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |

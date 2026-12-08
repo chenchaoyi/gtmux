@@ -485,6 +485,7 @@ MAP-a57b8672c536,L2,reviewed implementation,internal/hqworkspace/followup_test.g
 MAP-f1b186d4ddd4,L2,reviewed implementation,internal/hqworkspace/followup_test.go,493,reviewed-selector,TestGoalExpiredExternalProofDoesNotPermitFirstSend,False,"HGD-001,HGD-002,HGD-003,HGD-004,HGD-005,HGD-006"
 MAP-92c2b1822b08,L2,reviewed implementation,internal/hqworkspace/goal_lease_test.go,31,reviewed-selector,TestCoveredGoalScanKeepsValidUnchangedLease,False,HGD-008
 MAP-85ae92e4dd88,L2,reviewed implementation,internal/hqworkspace/goal_lease_test.go,48,reviewed-selector,TestCoveredGoalActualPremiseChangeAndExpiryFenceOldClaim,False,HGD-008
+MAP-1b87e15be9e2,L2,go:internal,internal/hqworkspace/pbt_test.go,406,reviewed-selector,TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine,False,PBT-015
 MAP-a750a05c257c,L2,go:internal,internal/hqworkspace/perf_guard_test.go,12,reviewed-selector,TestPerfGuardReadCacheZeroDecodeOnUnchangedFile,False,"WSP-001,WSP-002,WSP-003,WST-001"
 MAP-486644df8fb3,L2,go:internal,internal/hqworkspace/perf_guard_test.go,61,reviewed-selector,TestPerfGuardScanGoalsZeroRewriteWhenIdle,False,"WSP-001,WSP-002,WSP-003,WST-001"
 MAP-1a059ed32051,L2,go:internal,internal/hqworkspace/perf_guard_test.go,115,reviewed-selector,TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives,False,"WSP-001,WSP-002,WSP-003,WST-001"
@@ -1087,7 +1088,8 @@ MAP-e5d2427c7d6d,L2,reviewed implementation,internal/state/cpu_repeated_poll_tes
 MAP-33d2a35b1094,L2,reviewed implementation,internal/state/cpu_repeated_poll_test.go,30,reviewed-selector,TestCSR005RepeatedPollRequiresValidPriorEvidence,False,CSR-005
 MAP-d7491fb9bc6a,L2,reviewed implementation,internal/state/hardening_test.go,10,reviewed-selector,TestCHH002_AtomicMarkersAndWaitingSetIgnorePrivateTemps,False,"CHH-002,CHH-008"
 MAP-c2c52f23019e,L2,reviewed implementation,internal/state/hardening_test.go,43,reviewed-selector,TestCHH008_InspectPrivateTreeAllowsManagedCodexFrontendSymlinkOnly,False,"CHH-002,CHH-008"
-MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,202,reviewed-selector,TestPBT006_PaneLifecycleAndBgStateMachine,False,PBT-006
+MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,205,reviewed-selector,TestPBT006_PaneLifecycleAndBgStateMachine,False,"PBT-006,PBT-016"
+MAP-807d64adb483,L2,go:internal,internal/state/pbt_test.go,353,reviewed-selector,TestPBT016_FrameAndCPUThrottleCacheEquivalence,False,"PBT-006,PBT-016"
 MAP-c2cbd0d02497,L2,reviewed implementation,internal/state/privatewrite_durability_test.go,14,reviewed-selector,TestPrivateWriteRetriesDirectorySyncAfterRename,False,PRIVATEWRITE-DIRECTORY-SYNC
 MAP-495d9fb7b0a9,L2,Go core / CLI / server,internal/state/privatewrite_test.go,201,reviewed-selector,TestPrivateWritePrePublicationFailurePreservesOriginal,False,KBCARRIER-ATOMIC
 MAP-247c4d81b321,L2,reviewed implementation,internal/state/workflow_layout_test.go,11,reviewed-selector,TestGSW001WorkflowStorageRoundTrip,False,"GSW-001,GSW-002"

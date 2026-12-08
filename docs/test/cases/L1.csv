@@ -2687,6 +2687,7 @@ LEG-7f72ce9dddcc,L1,Go core / CLI / server,internal/transcript/kimi_test.go,468,
 LEG-b9602a110b02,L1,Go core / CLI / server,internal/transcript/pasted_test.go,12,Test,TestAWrappedWakeBatchIsStillNotAUserPrompt,False,legacy-not-retrospectively-reviewed
 LEG-83e1c8f321e0,L1,Go core / CLI / server,internal/transcript/pasted_test.go,19,Test,TestAWrappedHumanPasteKeepsItsTextWithoutTags,False,legacy-not-retrospectively-reviewed
 LEG-39d05c47a465,L1,Go core / CLI / server,internal/transcript/pasted_test.go,27,Test,TestUnwrapPastedLeavesUnwrappedTextAlone,False,legacy-not-retrospectively-reviewed
+MAP-86a169858628,L1,go:internal,internal/transcript/pbt_test.go,169,reviewed-selector,TestPBT017_StatCacheSoundnessAndZeroRedundantReads,False,PBT-017
 MAP-8553ea34b8c8,L1,go:internal,internal/transcript/perf_guard_test.go,10,reviewed-selector,TestPerfGuardTranscriptStatCachesZeroRedundantReads,False,SPR-004
 MAP-13e8ea24978b,L1,reviewed implementation,internal/transcript/prompt_witness_test.go,28,reviewed-selector,TestHRS001FirstPromptWitnesses,False,HRS-001
 LEG-0a6ec0ee60a9,L1,Go core / CLI / server,internal/transcript/promptmedia_test.go,8,Test,TestPromptImageEnvelopeIsOneSharedMarkdownLink,False,legacy-not-retrospectively-reviewed
