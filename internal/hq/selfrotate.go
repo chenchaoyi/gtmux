@@ -327,25 +327,37 @@ func countHQTurns(pane string, cursor int64) (n int, fleet int64, maxSeq int64) 
 
 // ── the slow-tick sensor ─────────────────────────────────────────────────────
 
+var (
+	selfRotateFindPane   = hqpane.Find
+	selfRotateSessionRef = hqSessionRef
+	selfRotateCtxFrac    = ctxFracFor
+	selfRotateFirstMsg   = transcript.FirstMessageTime
+)
+
 // selfRotateSensor is the slow-tick entry point. Cheap by construction: the pacing gate is
 // one small file read, and everything expensive sits behind it.
 func selfRotateSensor(now int64) {
-	pane := hqpane.Find()
+	cfg := hqwake.Load()
+	st := readRotateState()
+	if st.CheckedAt != 0 && now-st.CheckedAt < cfg.SelfRotateCheckSec {
+		return // pacing gate BEFORE tmux / usage / transcript probes
+	}
+	pane := selfRotateFindPane()
 	if pane == "" {
 		// No supervisor — nothing to watch and nothing to say. Critically, the window is NOT
 		// touched either: an absent HQ must never be recorded as a rotated one, or the
 		// session that comes back would be judged as brand new.
 		return
 	}
-	agent, sess := hqSessionRef(pane)
-	if agent == "codex" && sess != readRotateState().Session {
+	agent, sess := selfRotateSessionRef(pane)
+	if agent == "codex" && sess != st.Session {
 		kind, at := transcript.CodexLastTurnBoundary(sess)
 		if transcript.CodexRecovery(sess).State != transcript.RecoveryReady || kind == "" || at.IsZero() {
 			return // live identity alone does not establish a durable working generation
 		}
 	}
-	selfRotateSensorForAgent(pane, agent, sess, ctxFracFor(agent, sess),
-		transcript.FirstMessageTime(agent, sess), now)
+	selfRotateSensorForAgent(pane, agent, sess, selfRotateCtxFrac(agent, sess),
+		selfRotateFirstMsg(agent, sess), now)
 }
 
 // ctxFracFor is the live context fraction for a session (0 when there is no usage data:

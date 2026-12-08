@@ -2759,6 +2759,14 @@
       "TestDUX003BoardCellBudgetSelfCheckAndPlaybooks"
     ]
   },
+  "internal/hq/selfrotate_perf_guard_test.go": {
+    "cases": [
+      "SPR-001"
+    ],
+    "selectors": [
+      "TestPerfGuardSelfRotatePacingGateSkipsProbes"
+    ]
+  },
   "internal/hq/selfrotate_test.go": {
     "cases": [
       "DUX-004"
@@ -2971,6 +2979,14 @@
     ],
     "selectors": [
       "TestPBT011_HQNudgeQueueAndRecoveryStateMachine"
+    ]
+  },
+  "internal/hqnudge/perf_guard_test.go": {
+    "cases": [
+      "SPR-006"
+    ],
+    "selectors": [
+      "TestPerfGuardObserveWakeEvidenceThrottlesEmptyPrune"
     ]
   },
   "internal/hqnudge/pressure_health_test.go": {
@@ -4072,6 +4088,14 @@
       "TestSID004HistoricalProjectionIsUniqueAndDoesNotBorrowAuthority"
     ]
   },
+  "internal/radar/perf_guard_test.go": {
+    "cases": [
+      "SPR-003"
+    ],
+    "selectors": [
+      "TestPerfGuardRadarMetadataCachesZeroRedundantReads"
+    ]
+  },
   "internal/radar/resource_history_test.go": {
     "cases": [
       "MDX-002"
@@ -5045,6 +5069,14 @@
       "TestSMR002_GuardFiltersInternalBatteryAndWidensGrace"
     ]
   },
+  "internal/servermode/perf_guard_test.go": {
+    "cases": [
+      "SPR-002"
+    ],
+    "selectors": [
+      "TestPerfGuardCurrentCachesStaticProbesAndDeduplicatesReadback"
+    ]
+  },
   "internal/servermode/sample_test.go": {
     "cases": [
       "SMR-002"
@@ -5160,6 +5192,14 @@
     ],
     "selectors": [
       "TestPBT006_PaneLifecycleAndBgStateMachine"
+    ]
+  },
+  "internal/state/perf_guard_test.go": {
+    "cases": [
+      "SPR-005"
+    ],
+    "selectors": [
+      "TestPerfGuardFrameAndCPUThrottleUnchangedWrites"
     ]
   },
   "internal/state/privatewrite_durability_test.go": {
@@ -5348,6 +5388,14 @@
     ],
     "selectors": [
       "TestCHH005_StatCachesAndO1AgySessionTitle"
+    ]
+  },
+  "internal/transcript/perf_guard_test.go": {
+    "cases": [
+      "SPR-004"
+    ],
+    "selectors": [
+      "TestPerfGuardTranscriptStatCachesZeroRedundantReads"
     ]
   },
   "internal/transcript/prompt_witness_test.go": {

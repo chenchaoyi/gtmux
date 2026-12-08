@@ -2093,6 +2093,7 @@ MAP-1b8457abb5dd,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,288
 LEG-2a593377c08f,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,8,Test,TestShouldSelfCheck,False,legacy-not-retrospectively-reviewed
 LEG-aed11f21a248,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,47,Test,TestSelfCheckMarkerRoundTrip,False,legacy-not-retrospectively-reviewed
 MAP-58bfc3f277a7,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,58,reviewed-selector,TestDUX003BoardCellBudgetSelfCheckAndPlaybooks,False,DUX-003
+MAP-114bc8c61755,L1,go:internal,internal/hq/selfrotate_perf_guard_test.go,9,reviewed-selector,TestPerfGuardSelfRotatePacingGateSkipsProbes,False,SPR-001
 LEG-372c52d5f12f,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,19,Test,TestSessionRefForLiveAgentRejectsPreviousHQAgent,False,legacy-not-retrospectively-reviewed
 LEG-331f2d589782,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,69,Test,TestRotateBreaches,False,legacy-not-retrospectively-reviewed
 LEG-e1ea1812087a,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,111,Test,TestSelfRotateDecide,False,legacy-not-retrospectively-reviewed
@@ -2270,6 +2271,7 @@ MAP-10606a0f2e3f,L2,reviewed implementation,internal/hqnudge/native_recovery_tes
 LEG-9bd5cd8afd4f,G,Go core / CLI / server,internal/hqnudge/native_test.go,10,Test,TestNativeWakeAcceptanceAndUncertaintyNeverPasteOrReplay,False,legacy-not-retrospectively-reviewed
 LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-d39036ab3d24,L2,go:internal,internal/hqnudge/pbt_test.go,152,reviewed-selector,TestPBT011_HQNudgeQueueAndRecoveryStateMachine,False,PBT-011
+MAP-86df01d5b655,L1,go:internal,internal/hqnudge/perf_guard_test.go,8,reviewed-selector,TestPerfGuardObserveWakeEvidenceThrottlesEmptyPrune,False,SPR-006
 MAP-ac1ffa61f5b2,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,13,reviewed-selector,TestHWA003IncomingStandingWakeCannotEvictDecisions,False,"HWA-003,HWA-004"
 MAP-392ca77cfaeb,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,38,reviewed-selector,TestHWA004ConflictNeedsCleanScanAndPositiveReceipt,False,"HWA-003,HWA-004"
 MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,15,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002,HWL-001"
@@ -3009,6 +3011,7 @@ LEG-b0e852bd553c,L1,Go core / CLI / server,internal/radar/panes_test.go,244,Test
 LEG-f0fc53283d28,L1,Go core / CLI / server,internal/radar/panes_test.go,264,Test,TestGatherPanesPreservesVerifiedHQRole,False,legacy-not-retrospectively-reviewed
 LEG-2961481d3886,L1,Go core / CLI / server,internal/radar/panes_test.go,294,Test,TestPaneMetadataExcludesNativeAndWatchedRoles,False,legacy-not-retrospectively-reviewed
 LEG-d63d87da5b99,L1,Go core / CLI / server,internal/radar/panes_test.go,307,Test,TestGatherPanes_ViewedAtFollowsTheClients,False,legacy-not-retrospectively-reviewed
+MAP-7e5d82d4a966,L1,go:internal,internal/radar/perf_guard_test.go,10,reviewed-selector,TestPerfGuardRadarMetadataCachesZeroRedundantReads,False,SPR-003
 LEG-7d8484db7488,G,Go core / CLI / server,internal/radar/privateio_test.go,13,Test,TestIconWriterIsLocallyPrivateIncludingCacheHits,False,legacy-not-retrospectively-reviewed
 LEG-86e5cd880b0c,L1,Go core / CLI / server,internal/radar/proccache_test.go,14,Test,TestProcSnapshotIsCachedWithinItsTTL,False,legacy-not-retrospectively-reviewed
 LEG-c436b35429b8,L1,Go core / CLI / server,internal/radar/proccache_test.go,35,Test,TestProcCacheExpires,False,legacy-not-retrospectively-reviewed
@@ -3782,6 +3785,7 @@ LEG-cf03aaf90d8b,L1,Go core / CLI / server,internal/servermode/guard_test.go,371
 LEG-65a2e040536b,L1,Go core / CLI / server,internal/servermode/guard_test.go,431,Test,TestGuardIsolationCatchesWhatIsLeft,False,legacy-not-retrospectively-reviewed
 MAP-16d4f6fb4c44,L2,Go core / CLI / server,internal/servermode/guard_test.go,480,reviewed-selector,TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic,False,"SMR-001,SMR-002"
 MAP-ff71ea011c54,L2,Go core / CLI / server,internal/servermode/guard_test.go,545,reviewed-selector,TestSMR002_GuardFiltersInternalBatteryAndWidensGrace,False,"SMR-001,SMR-002"
+MAP-cf5445b93326,L1,go:internal,internal/servermode/perf_guard_test.go,5,reviewed-selector,TestPerfGuardCurrentCachesStaticProbesAndDeduplicatesReadback,False,SPR-002
 LEG-c4c8a4f2169c,L1,Go core / CLI / server,internal/servermode/privileged_test.go,12,Test,TestInstallScriptOrdersGuardBeforeDisablingSleep,False,legacy-not-retrospectively-reviewed
 LEG-5a0483f5d535,L1,Go core / CLI / server,internal/servermode/privileged_test.go,33,Test,TestPrivilegedPayloadIsNotStringInterpolated,False,legacy-not-retrospectively-reviewed
 LEG-6c164e9f482f,G,Go core / CLI / server,internal/servermode/privileged_test.go,55,Test,TestInstallPayloadReproducesTheGuardExactly,False,legacy-not-retrospectively-reviewed
@@ -3849,6 +3853,7 @@ MAP-ba54652c5c86,L1,reviewed implementation,internal/state/layout_test.go,118,re
 LEG-b88159334c4d,L1,Go core / CLI / server,internal/state/lease_test.go,12,Test,TestLeaseChild,False,legacy-not-retrospectively-reviewed
 LEG-09533a4f4640,L1,Go core / CLI / server,internal/state/lease_test.go,27,Test,TestLeaseExcludesProcessesAndRecoversAfterExit,False,legacy-not-retrospectively-reviewed
 MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,202,reviewed-selector,TestPBT006_PaneLifecycleAndBgStateMachine,False,PBT-006
+MAP-fde48f8691c2,L1,go:internal,internal/state/perf_guard_test.go,5,reviewed-selector,TestPerfGuardFrameAndCPUThrottleUnchangedWrites,False,SPR-005
 LEG-27dff7fef98a,L1,Go core / CLI / server,internal/state/private_test.go,24,Test,TestNarrowTakesGroupAndOtherAwayAndLeavesTheOwner,False,legacy-not-retrospectively-reviewed
 LEG-bb018f97c2a6,L1,Go core / CLI / server,internal/state/private_test.go,71,Test,TestWriteForeignKeepsConventionalModes,False,legacy-not-retrospectively-reviewed
 LEG-542430710c5a,L1,Go core / CLI / server,internal/state/private_test.go,99,Test,TestThePrivateUmaskOverridesALiteralMode,False,legacy-not-retrospectively-reviewed
@@ -4051,6 +4056,7 @@ LEG-7f72ce9dddcc,L1,Go core / CLI / server,internal/transcript/kimi_test.go,468,
 LEG-b9602a110b02,L1,Go core / CLI / server,internal/transcript/pasted_test.go,12,Test,TestAWrappedWakeBatchIsStillNotAUserPrompt,False,legacy-not-retrospectively-reviewed
 LEG-83e1c8f321e0,L1,Go core / CLI / server,internal/transcript/pasted_test.go,19,Test,TestAWrappedHumanPasteKeepsItsTextWithoutTags,False,legacy-not-retrospectively-reviewed
 LEG-39d05c47a465,L1,Go core / CLI / server,internal/transcript/pasted_test.go,27,Test,TestUnwrapPastedLeavesUnwrappedTextAlone,False,legacy-not-retrospectively-reviewed
+MAP-8553ea34b8c8,L1,go:internal,internal/transcript/perf_guard_test.go,10,reviewed-selector,TestPerfGuardTranscriptStatCachesZeroRedundantReads,False,SPR-004
 MAP-13e8ea24978b,L1,reviewed implementation,internal/transcript/prompt_witness_test.go,28,reviewed-selector,TestHRS001FirstPromptWitnesses,False,HRS-001
 LEG-0a6ec0ee60a9,L1,Go core / CLI / server,internal/transcript/promptmedia_test.go,8,Test,TestPromptImageEnvelopeIsOneSharedMarkdownLink,False,legacy-not-retrospectively-reviewed
 LEG-d709f173a2b0,L1,Go core / CLI / server,internal/transcript/promptmedia_test.go,24,Test,TestSplitCodexImageEnvelopeKeepsReferenceAndHumanText,False,legacy-not-retrospectively-reviewed

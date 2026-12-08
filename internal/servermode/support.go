@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // Reason codes for an unsupported or unverified platform. The CLI/app localize
@@ -34,12 +35,28 @@ type Support struct {
 	OSVersion string `json:"os_version,omitempty"`
 }
 
+var (
+	staticSupportMu      sync.Mutex
+	staticOSVersionDone  bool
+	staticOSVersionVal   string
+	staticSettingDone    bool
+	staticSettingVal     bool
+	probeOSVersion       = execOSVersion
+	probeSettingAccepted = execSettingRecognized
+	probeReadSleep       = ReadSleepDisabled
+	supportGOOS          = func() string { return runtime.GOOS }
+)
+
 // Supported preflights the platform WITHOUT privilege, so a refusal costs the user
 // nothing: no password prompt, no system change. The whole point is to fail before
 // asking for authorization rather than after silently doing nothing.
 func Supported() Support {
+	return supportedWithReadback(readbackAvailable())
+}
+
+func supportedWithReadback(known bool) Support {
 	s := Support{OSVersion: osVersion()}
-	if runtime.GOOS != "darwin" {
+	if supportGOOS() != "darwin" {
 		s.Reason = ReasonNotMacOS
 		return s
 	}
@@ -47,7 +64,7 @@ func Supported() Support {
 		s.Reason = ReasonNoSetting
 		return s
 	}
-	if !readbackAvailable() {
+	if !known {
 		s.Reason = ReasonNoReadback
 		return s
 	}
@@ -60,7 +77,25 @@ func Supported() Support {
 	return s
 }
 
-// settingRecognized probes whether the power tool still accepts the setting name,
+func settingRecognized() bool {
+	staticSupportMu.Lock()
+	if staticSettingDone {
+		v := staticSettingVal
+		staticSupportMu.Unlock()
+		return v
+	}
+	staticSupportMu.Unlock()
+
+	v := probeSettingAccepted()
+
+	staticSupportMu.Lock()
+	staticSettingVal = v
+	staticSettingDone = true
+	staticSupportMu.Unlock()
+	return v
+}
+
+// execSettingRecognized probes whether the power tool still accepts the setting name,
 // using the same discrimination that verified it by hand: a LIVE name gets as far as
 // the privilege check ("must be run as root"), while a bogus name is rejected with a
 // usage message. Argument parsing happens before the privilege check, so this is a
@@ -70,7 +105,7 @@ func Supported() Support {
 // would actually enable server mode as a side effect of asking whether it exists.
 // So as root we skip the probe and assume present — a root gtmux has bigger levers
 // anyway, and 2.0b's readback verification is the real guarantee either way.
-func settingRecognized() bool {
+func execSettingRecognized() bool {
 	if os.Geteuid() == 0 {
 		return true
 	}
@@ -84,11 +119,29 @@ func settingRecognized() bool {
 // Whether the key APPEARS once set is proven by the post-enable readback, which is
 // the check that actually protects the user.
 func readbackAvailable() bool {
-	_, known := ReadSleepDisabled()
+	_, known := probeReadSleep()
 	return known
 }
 
 func osVersion() string {
+	staticSupportMu.Lock()
+	if staticOSVersionDone {
+		v := staticOSVersionVal
+		staticSupportMu.Unlock()
+		return v
+	}
+	staticSupportMu.Unlock()
+
+	v := probeOSVersion()
+
+	staticSupportMu.Lock()
+	staticOSVersionVal = v
+	staticOSVersionDone = true
+	staticSupportMu.Unlock()
+	return v
+}
+
+func execOSVersion() string {
 	out, err := exec.Command("sw_vers", "-productVersion").Output()
 	if err != nil {
 		return ""

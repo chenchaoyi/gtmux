@@ -32,7 +32,7 @@ import (
 // subscription-limit warnings, delivers the HQ summary tick, and nudges HQ once
 // per new/changed warning.
 func SlowTickEval() {
-	collection := radar.NewCollection()
+	agents := radar.CachedAgents
 	DrainHQNudges() // maintenance first, also on the 3s fast tick
 	// Resource: sample + nudge on a NEW machine warn TIER. Dedup keys on the tier
 	// (amber/red), NOT the exact warn value — disk-free jittering 40→39→38 GB stays
@@ -57,18 +57,18 @@ func SlowTickEval() {
 	// since, and a marker left behind by a pane that is gone. No-op when the feature is off.
 	tabalert.Reconcile()
 	// Lifecycle watchdog (charter M5): escalate a pane stuck waiting past the timeout.
-	watchdogSweep(time.Now().Unix(), collection.Agents)
+	watchdogSweep(time.Now().Unix(), agents)
 	// Stuck-dispatch (stuck-dispatch-waiting): a dispatched worker blocked BEFORE running
 	// a turn (startup/permission gate, or its goal left unsubmitted) fires no hook, so it
 	// would read idle → done. Persist a `waiting` marker + fire one `waiting` wake so HQ
 	// unblocks it instead of being told the task finished.
-	stuckDispatchSweep(collection.Agents)
+	stuckDispatchSweep(agents)
 	// Resolved backstop (hq-send-delivery-reliability B): fire a `resolved` wake when a
 	// pane LEAVES the waiting state via a path no hook event covers — a permission/
 	// question approved in the source window, after which the agent just resumes (Claude
 	// registers no PostToolUse, so its wait marker lingers until the eventual Stop). The
 	// hook's resolved emit is event-gated; this observes the radar's status transition.
-	resolvedTransitionSweep(collection.Agents)
+	resolvedTransitionSweep(agents)
 	// Wake-channel watchdog (hq-wake-reliability): the knock itself can break —
 	// escalate OUT of band when it does.
 	wakeWatchdog(time.Now().Unix())

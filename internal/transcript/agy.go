@@ -207,21 +207,31 @@ func agySessionTitles() map[string]string {
 }
 
 func readAgyAnnotationTitle(path string) string {
+	fi, err := os.Stat(path)
+	if err != nil || !fi.Mode().IsRegular() || fi.Size() <= 0 || fi.Size() > maxAgyAnnotationBytes {
+		return ""
+	}
+	if cached, ok := getFileStatCache("agy-title", path, fi); ok {
+		return cached.(string)
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return ""
 	}
 	defer f.Close()
-	fi, err := f.Stat()
+	fi, err = f.Stat()
 	if err != nil || !fi.Mode().IsRegular() || fi.Size() <= 0 || fi.Size() > maxAgyAnnotationBytes {
 		return ""
 	}
+	perfReadMisses.Add(1)
 	buf := make([]byte, fi.Size())
 	n, err := io.ReadFull(f, buf)
 	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
 		return ""
 	}
-	return parsePbtxtTitle(string(buf[:n]))
+	title := parsePbtxtTitle(string(buf[:n]))
+	putFileStatCache("agy-title", path, fi, title)
+	return title
 }
 
 // parsePbtxtTitle extracts a top-level `title: "..."` string literal from a protobuf
@@ -460,19 +470,33 @@ func agyMessageTimeIn(buf string, last bool) int64 {
 	return out
 }
 
+type agyErrResult struct {
+	errored bool
+	text    string
+}
+
 func agyLastMessageError(path string) (bool, string) {
 	if path == "" {
 		return false, ""
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		return false, ""
+	}
+	if cached, ok := getFileStatCache("agy-err", path, fi); ok {
+		r := cached.(agyErrResult)
+		return r.errored, r.text
 	}
 	f, err := os.Open(path)
 	if err != nil {
 		return false, ""
 	}
 	defer f.Close()
-	fi, err := f.Stat()
+	fi, err = f.Stat()
 	if err != nil {
 		return false, ""
 	}
+	perfReadMisses.Add(1)
 	const tail = 256 << 10
 	start := int64(0)
 	if fi.Size() > tail {
@@ -486,6 +510,7 @@ func agyLastMessageError(path string) (bool, string) {
 	if start > 0 && len(lines) > 0 {
 		lines = lines[1:]
 	}
+	res := agyErrResult{}
 	for i := len(lines) - 1; i >= 0; i-- {
 		s := strings.TrimSpace(lines[i])
 		if s == "" {
@@ -497,15 +522,20 @@ func agyLastMessageError(path string) (bool, string) {
 		}
 		switch r.Type {
 		case "ERROR_MESSAGE":
-			return true, clip(r.Error, 80)
+			res = agyErrResult{errored: true, text: clip(r.Error, 80)}
+			putFileStatCache("agy-err", path, fi, res)
+			return res.errored, res.text
 		case "PLANNER_RESPONSE":
 			if strings.EqualFold(r.Status, "ERROR") {
-				return true, clip(r.Error, 80)
+				res = agyErrResult{errored: true, text: clip(r.Error, 80)}
 			}
-			return false, ""
+			putFileStatCache("agy-err", path, fi, res)
+			return res.errored, res.text
 		case "USER_INPUT":
+			putFileStatCache("agy-err", path, fi, res)
 			return false, ""
 		}
 	}
+	putFileStatCache("agy-err", path, fi, res)
 	return false, ""
 }
