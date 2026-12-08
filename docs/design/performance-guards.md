@@ -19,6 +19,12 @@ Wall-clock microbenchmarks are noisy on shared GitHub Actions VMs and heavy to g
 | Transcript tail caches | `TestPerfGuardTranscriptStatCachesZeroRedundantReads` | Unchanged `AgySessionTitle`, `agyLastMessageError`, `lastMessageTimeInFile`, and `codexLastTurnEventIn` perform **0** redundant tail reads/JSON decodes |
 | Frame & CPU state I/O | `TestPerfGuardFrameAndCPUThrottleUnchangedWrites` | Unchanged `PaneFrameWorking` and `PaneCPUWorking` polls inside the 3s throttle window perform **0** redundant disk reads/truncates while flushing immediately on transitions |
 | Fast-tick wake prune | `TestPerfGuardObserveWakeEvidenceThrottlesEmptyPrune` | Empty accepted-wake queue runs terminal archive pruning at most once per 60s instead of every 3s |
+| `dshfeed` idle persistence | `TestPerfGuardDSHFeedZeroRewriteWhenIdle` | Idle `dsh` attachments perform **0** `saveProgress` atomic rewrites when no bytes were appended |
+| Remote-client heartbeat & `/api/resource` | `TestPerfGuardHubClientsHeartbeatThrottledAndResourceEndpointOwnerOnly` | Unchanged SSE client roster heartbeats are paced to 5s (while connect/disconnect emit immediately), and owner-only `GET /api/resource` avoids CLI forks |
+| Codex readiness & radar gather cache | `TestPerfGuardCodexFrontendReadinessVerifiesBridgePIDOnce`, `TestPerfGuardGatherCachesResumeAndFrontendPerPane` | `CodexFrontendForPaneReadiness` inspects `BridgePID` once, and one radar gather queries `LoadLive` and `CodexFrontendForPane` at most once per pane |
+| HQ pane lookup & restore hook pacing | `TestPerfGuardHQPaneThrottlesSeenStampAndSharesCacheScope`, `TestPerfGuardRestoreClosedHookPacedAfterVerification` | `hqpane` throttles `last-seen-hq` writes to ≤1/30s and shares one lookup per slow tick; verified `session-closed` hook checks re-run at most once per 5m |
+| Batched native PID liveness | `TestPerfGuardNativeLiveBatchesExactProcessReads` | `native.Live` inspects all live exact-snapshot PIDs in **1** batched `ps` query (**0** when empty) |
+| macOS menu bar (`GtmuxBar`) | `PerformanceGuardsTests` (`testSPR012*`) | Reuses **1** ephemeral `URLSession`, serves `/api/agents`, `/api/resource`, and `/api/awake` via local serve with single decode and CLI fallback, suppresses no-op `@Published` churn, pauses resource/server-mode timers on sleep, and paces `awakeTimer` to 2 FPS |
 
 ## How to Extend
 

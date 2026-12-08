@@ -14,6 +14,14 @@ type FrontendBindingError struct {
 
 func (e *FrontendBindingError) Error() string { return "frontend binding: " + e.Code }
 func frontendProof(f CodexFrontend, strict bool) error {
+	return verifyFrontendProof(f, !strict, strict)
+}
+
+func frontendProofStrictWithPane(f CodexFrontend) error {
+	return verifyFrontendProof(f, true, true)
+}
+
+func verifyFrontendProof(f CodexFrontend, checkPane, strict bool) error {
 	fail := func(code string, retry bool) error { return &FrontendBindingError{code, retry} }
 	if f.Retired {
 		return fail("frontend-retired", false)
@@ -28,6 +36,15 @@ func frontendProof(f CodexFrontend, strict bool) error {
 	}
 	if p.PID != f.BridgePID || p.Start != f.BridgeStart {
 		return fail("bridge-changed", false)
+	}
+	if checkPane {
+		pane := frontendPaneView(f.Pane, "#{pane_id}\t#{pane_pid}\t#{session_name}:#{window_index}.#{pane_index}")
+		if pane == "" {
+			return fail("pane-proof-unavailable", true)
+		}
+		if pane != f.Pane+"\t"+strconv.Itoa(f.PanePID)+"\t"+f.Loc {
+			return fail("pane-changed", false)
+		}
 	}
 	if strict {
 		backend, ok := frontendProcess(f.BackendPID)
@@ -44,14 +61,6 @@ func frontendProof(f CodexFrontend, strict bool) error {
 		if target != f.CodexBindingTarget {
 			return fail("terminal-changed", false)
 		}
-		return nil
-	}
-	pane := frontendPaneView(f.Pane, "#{pane_id}\t#{pane_pid}\t#{session_name}:#{window_index}.#{pane_index}")
-	if pane == "" {
-		return fail("pane-proof-unavailable", true)
-	}
-	if pane != f.Pane+"\t"+strconv.Itoa(f.PanePID)+"\t"+f.Loc {
-		return fail("pane-changed", false)
 	}
 	return nil
 }

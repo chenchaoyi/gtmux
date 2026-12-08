@@ -13,7 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let serverMode = ServerModeStore.shared
     /// Drives the awake dot's breathing. It exists ONLY while server mode is on —
     /// gtmux is otherwise a zero-animation app (DESIGN §10) and must not burn a timer
-    /// redrawing a static icon. 8fps is plenty for a slow fade and costs nothing.
+    /// redrawing a static icon. 2 FPS keeps the 2.4s breathing cycle smooth with 4x fewer redraws.
+    static let awakeTimerInterval: TimeInterval = 0.5
+    static let awakeCycleDuration: CGFloat = 2.4
     private var awakeTimer: Timer?
     private var awakePhase: CGFloat = 0
     private var systemSleeping = false
@@ -170,12 +172,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // The HQ medallion's resource state (menubar-hq-state-parity) polls the machine
         // tier on a SLOW cadence — it changes on a hardware/human cadence, not per fast
-        // tick, and it's a second shell-out — so it rides its own 25s timer, not the
-        // agents refresh.
-        resourceTimer = Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self] _ in
-            self?.store.refreshResource()
-            self?.store.refreshRestorePlan()
-        }
+        // tick — so it rides its own 25s timer, paused while macOS sleeps.
+        startResourceTimer()
 
         // Quietly check for a newer release a few seconds after launch (throttled to
         // once/day inside Updater). If one exists, the popover shows a "new version"
@@ -306,6 +304,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func startResourceTimer() {
+        guard !systemSleeping, resourceTimer == nil else { return }
+        resourceTimer = Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self] _ in
+            guard let self, !self.systemSleeping else { return }
+            self.store.refreshResource()
+            self.store.refreshRestorePlan()
+        }
+    }
+
     private func startTabOrderTimer() {
         guard !systemSleeping, tabOrderTimer == nil else { return }
         tabOrderTimer = Timer.scheduledTimer(withTimeInterval: 12, repeats: true) { [weak self] _ in
@@ -331,6 +338,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.awakeTimer = nil
                 self.tabOrderTimer?.invalidate()
                 self.tabOrderTimer = nil
+                self.resourceTimer?.invalidate()
+                self.resourceTimer = nil
+                self.serverMode.stop()
                 RemoteServersStore.shared.stopBackgroundPolling()
             }
         }
@@ -339,8 +349,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self, self.systemSleeping else { return }
                 self.systemSleeping = false
                 self.startTabOrderTimer()
+                self.startResourceTimer()
+                self.serverMode.resume()
                 self.syncAwakeTimer(self.serverMode.status?.isOn == true)
                 self.store.refresh()
+                self.store.refreshResource()
                 RemoteServersStore.shared.startBackgroundPolling()
             }
         }
@@ -365,6 +378,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer = Timer.scheduledTimer(withTimeInterval: settings.refreshInterval, repeats: true) { [weak self] _ in
             guard let self, !self.systemSleeping else { return }
             self.store.refresh()
+            // Keep lost-FSEvent notification recovery active even when unchanged polls skip SwiftUI redraws.
+            NotificationManager.shared.reconcile(
+                waitingPanes: Set(self.store.agents.filter { $0.state == .waiting }.map { $0.paneID }))
             if self.popover.isShown {
                 RemoteAccess.shared.refreshClients() // keep the remote-viewer indicator live while open
                 ShareStore.shared.refresh()          // keep the shared-input exposure indicator live while open
@@ -503,10 +519,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// tear it down the moment it turns off, so an idle gtmux is idle.
     private func syncAwakeTimer(_ awake: Bool) {
         if awake, !systemSleeping, awakeTimer == nil {
-            awakeTimer = Timer.scheduledTimer(withTimeInterval: 0.125, repeats: true) { [weak self] _ in
+            awakeTimer = Timer.scheduledTimer(withTimeInterval: Self.awakeTimerInterval, repeats: true) { [weak self] _ in
                 guard let self, let button = self.statusItem.button else { return }
-                // 2.4s cycle: slow enough to read as breathing rather than blinking.
-                self.awakePhase += 0.125 / 2.4
+                // 2.4s cycle at 2 FPS: slow enough to read as breathing with 4x fewer CoreGraphics redraws.
+                self.awakePhase += CGFloat(Self.awakeTimerInterval) / Self.awakeCycleDuration
                 if self.awakePhase > 1 { self.awakePhase -= 1 }
                 let dark = button.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
                 button.image = StatusItemGlyph.image(

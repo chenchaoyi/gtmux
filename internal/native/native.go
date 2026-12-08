@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
@@ -143,7 +144,7 @@ func Remove(sessionID string, homeIDs ...string) {
 // linger; and a record it cannot check once StaleAfter passes. A process confirmed
 // alive keeps its record however long it has been idle.
 func Live(now int64) []Record {
-	var out []Record
+	var candidates []Record
 	for _, p := range observationFiles() {
 		e, err := os.Stat(p)
 		if err != nil {
@@ -167,7 +168,27 @@ func Live(now int64) []Record {
 			removeSnapshot(r)
 			continue
 		}
-		switch recordProcessState(r) {
+		candidates = append(candidates, r)
+	}
+	if len(candidates) == 0 {
+		return nil
+	}
+	var batch map[int]launchhost.AgentProcess
+	useBatch := reflect.ValueOf(readAgentProcess).Pointer() == reflect.ValueOf(launchhost.ReadAgent).Pointer()
+	if useBatch {
+		var pids []int
+		for _, r := range candidates {
+			if r.ProcessStart != "" && r.PID > 1 && syscall.Kill(r.PID, 0) != syscall.ESRCH {
+				pids = append(pids, r.PID)
+			}
+		}
+		if len(pids) > 0 {
+			batch = readAgentProcesses(pids)
+		}
+	}
+	var out []Record
+	for _, r := range candidates {
+		switch recordProcessStateWithBatch(r, batch, useBatch) {
 		case processGone:
 			removeSnapshot(r)
 			continue
@@ -200,8 +221,13 @@ const startSlack = 120
 // Exact snapshots avoid the legacy elapsed-time tolerance. Missing metadata is
 // unknown, and a reused PID never inherits a previous process's observation.
 var readAgentProcess = launchhost.ReadAgent
+var readAgentProcesses = launchhost.ReadAgents
 
 func recordProcessState(r Record) liveness {
+	return recordProcessStateWithBatch(r, nil, false)
+}
+
+func recordProcessStateWithBatch(r Record, batch map[int]launchhost.AgentProcess, useBatch bool) liveness {
 	if r.ProcessStart == "" {
 		return processState(r.PID, r.Comm, r.UpdatedAt)
 	}
@@ -211,7 +237,13 @@ func recordProcessState(r Record) liveness {
 	if err := syscall.Kill(r.PID, 0); err == syscall.ESRCH {
 		return processGone
 	}
-	p, ok := readAgentProcess(r.PID)
+	var p launchhost.AgentProcess
+	var ok bool
+	if useBatch {
+		p, ok = batch[r.PID]
+	} else {
+		p, ok = readAgentProcess(r.PID)
+	}
 	if !ok {
 		return processUnknown
 	}

@@ -16,8 +16,8 @@ enum HQState: Equatable {
 /// The `gtmux resource --json` report. The medallion needs only `machine.tier`; the HQ
 /// card's machine row and the reader's machine tab (menubar-hq-report) read the rest.
 /// Every field the Go side marks omitempty is optional here (a missing tier = healthy).
-struct ResourceReport: Decodable {
-    struct Machine: Decodable {
+struct ResourceReport: Decodable, Equatable {
+    struct Machine: Decodable, Equatable {
         var tier: String?
         var diskFreeGB: Int?
         var diskUsePct: Int?
@@ -37,7 +37,7 @@ struct ResourceReport: Decodable {
             case memFreePct = "mem_free_pct", memTier = "mem_tier", loadRatio = "load_ratio"
         }
     }
-    struct Battery: Decodable {
+    struct Battery: Decodable, Equatable {
         var present: Bool
         var percent: Int
         var onAC: Bool
@@ -48,7 +48,7 @@ struct ResourceReport: Decodable {
             case onAC = "on_ac", timeLeft = "time_left"
         }
     }
-    struct AgentUse: Decodable {
+    struct AgentUse: Decodable, Equatable {
         var rssMB: Int
         var cpu: Double
         var procs: Int?
@@ -69,7 +69,7 @@ struct ResourceReport: Decodable {
             case memFreePct = "mem_free_pct", diskUsePct = "disk_use_pct", loadRatio = "load_ratio"
         }
     }
-    struct Orphan: Decodable, Identifiable {
+    struct Orphan: Decodable, Identifiable, Equatable {
         var pid: Int
         var rssMB: Int
         var cpu: Double
@@ -358,9 +358,27 @@ final class AgentStore: ObservableObject {
     private let resourceGate = AgentRefreshGate()
     private let restoreGate = AgentRefreshGate()
     private let readPoll: ([String]) -> Data?
+    private let readAgents: () -> [Agent]?
+    private let readResource: () -> ResourceReport?
+    private var hasRefreshed = false
+    private var lastRefreshFailed = false
 
-    init(readPoll: @escaping ([String]) -> Data? = { RadarSnapshotReader.shared.capture($0) }) {
+    init() {
+        self.readPoll = { RadarSnapshotReader.shared.capture($0) }
+        self.readAgents = { RadarSnapshotReader.shared.captureAgents() }
+        self.readResource = { RadarSnapshotReader.shared.captureResource() }
+    }
+
+    init(readPoll: @escaping ([String]) -> Data?) {
         self.readPoll = readPoll
+        self.readAgents = {
+            guard let data = readPoll(["agents", "--json"]) else { return nil }
+            return try? JSONDecoder().decode([Agent].self, from: data)
+        }
+        self.readResource = {
+            guard let data = readPoll(["resource", "--json"]) else { return nil }
+            return try? JSONDecoder().decode(ResourceReport.self, from: data)
+        }
     }
 
     /// True while a restore this app started is still running.
@@ -416,26 +434,33 @@ final class AgentStore: ObservableObject {
         guard refreshGate.enter() else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             defer { self.refreshGate.leave() }
-            guard let data = self.readPoll(["agents", "--json"]),
-                  let decoded = try? JSONDecoder().decode([Agent].self, from: data) else { return }
-            DispatchQueue.main.async { self.agents = decoded }
+            guard let decoded = self.readAgents() else {
+                DispatchQueue.main.async { self.lastRefreshFailed = true }
+                return
+            }
+            DispatchQueue.main.async {
+                let shouldPublish = !self.hasRefreshed || self.lastRefreshFailed || self.agents != decoded
+                self.hasRefreshed = true
+                self.lastRefreshFailed = false
+                if shouldPublish {
+                    self.agents = decoded
+                }
+            }
         }
     }
 
     /// Poll the machine resource tier (a SECOND, slow shell-out — the machine changes on
     /// a human/hardware cadence, not per fast tick). Driven by its own ~25s timer, not
-    /// the fast agents refresh. `gtmux resource --json` is cheap (df/sysctl/ps) and does
-    /// NOT trigger the expensive `/usage` command.
+    /// the fast agents refresh. Reads local serve `/api/resource` with CLI fallback.
     func refreshResource() {
         guard resourceGate.enter() else { return }
         DispatchQueue.global(qos: .utility).async {
             defer { self.resourceGate.leave() }
-            guard let data = self.readPoll(["resource", "--json"]),
-                  let report = try? JSONDecoder().decode(ResourceReport.self, from: data) else { return }
+            guard let report = self.readResource() else { return }
             let tier = report.machine.tier ?? ""
             DispatchQueue.main.async {
-                self.machineTier = tier
-                self.resource = report
+                if self.machineTier != tier { self.machineTier = tier }
+                if self.resource != report { self.resource = report }
             }
         }
     }

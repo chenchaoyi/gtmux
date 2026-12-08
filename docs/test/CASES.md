@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1726 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1734 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4284 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4295 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2935 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -971,6 +971,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PBT-015 | At every step: HasPendingMessages matches fresh Read with 0 decodes on repeated unchanged checks; archived relays never re-enter Reconciliations or pending queue on RescanDiskRelays and trigger 0 snapshot writes; Compact bounds hot Changes and preserves all non-terminal, active-goal, and IntentAttempt-referenced records with archive manifest conservation; idle ScanGoals performs 0 snapshot writes. |
 | PBT-016 | Cached PaneFrameWorking and PaneCPUWorking match the reference model at every step; unchanged polls within the 3s throttle window trigger 0 disk reads and 0 disk writes; content or active-CPU changes flush immediately; external file edits or removals invalidate the cache cleanly. |
 | PBT-017 | Every cached lookup (AgySessionTitle, agyLastMessageError, lastMessageTimeInFile, codexLastTurnEventIn) matches an independent fresh parse of current file bytes; consecutive reads without intervening mutations trigger 0 PerfFileReadMisses. |
+| SPR-007 | Idle ticks perform zero saveProgress writes; appending one message triggers exactly one saveProgress write and ingests the new message. |
+| SPR-008 | Subscribe and unsubscribe emit immediately, steady-state ticks inside the heartbeat window emit zero redundant client writes, ticks past the interval emit once, and GET /api/resource returns 200 for owner and 403 for guest. |
+| SPR-009 | BridgePID is inspected exactly once inside CodexFrontendForPaneReadiness (not twice) and each pane triggers at most one live-resume and one frontend lookup across the entire radar gather including HQ thread titles. |
+| SPR-010 | Repeated Find calls inside 30s perform zero redundant last-seen-hq disk writes and CacheScope runs lister once; verified restore-closed hook checks run once per 5 minutes while failed checks retry immediately. |
+| SPR-011 | Empty store triggers zero batch process queries; five live exact-snapshot records trigger exactly one batched process query and preserve exact PID/Start/Comm liveness verdicts. |
+| SPR-012 | RadarSnapshotHTTP creates one URLSession across repeated reads while blocking redirects/errors/oversized bodies; RadarSnapshotReader decodes agents once and reads /api/resource and /api/awake with CLI fallback; unchanged polls emit zero redundant @Published updates; ServerModeStore stops/restarts its timer cleanly; awakeTimerInterval is 0.5s. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |

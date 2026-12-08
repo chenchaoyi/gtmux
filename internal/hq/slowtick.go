@@ -32,6 +32,8 @@ import (
 // subscription-limit warnings, delivers the HQ summary tick, and nudges HQ once
 // per new/changed warning.
 func SlowTickEval() {
+	endScope := hqpane.CacheScope()
+	defer endScope()
 	agents := radar.CachedAgents
 	DrainHQNudges() // maintenance first, also on the 3s fast tick
 	// Resource: sample + nudge on a NEW machine warn TIER. Dedup keys on the tier

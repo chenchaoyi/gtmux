@@ -13,13 +13,17 @@ import (
 // can also correct a marker an older reader populated from settings telemetry.
 // Correction changes only the cached time, never latest-completed or lifecycle.
 func idleSince(pane, loc, cwd, agent string, activityAt int64, scope *transcript.CodexPathScope) int64 {
+	return idleSinceWith(pane, loc, cwd, agent, activityAt, scope, nil)
+}
+
+func idleSinceWith(pane, loc, cwd, agent string, activityAt int64, scope *transcript.CodexPathScope, rc *gatherResumeCache) int64 {
 	path := state.FinishedPath(pane)
 	marked := FileMtime(path)
 	if marked > 0 && !isCodexAgent(agent) {
 		return marked
 	}
 	fallback := activityAt
-	if rec, ok := boundResume(loc, agent); ok && (rec.Agent != "codex" || hqpane.SameDir(rec.Cwd, cwd)) {
+	if rec, ok := rc.boundResume(loc, agent); ok && (rec.Agent != "codex" || hqpane.SameDir(rec.Cwd, cwd)) {
 		last := scopedLastMessageTime(scope, rec.Agent, rec.SessionID)
 		if rec.Agent == "codex" {
 			// A known rollout without supported activity must not inherit a fresh
