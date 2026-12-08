@@ -3724,3 +3724,87 @@ test('UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons ra
   assert.match(winHeaders[0].innerHTML, /class="tree-win-chev"[^>]*><svg/, 'expected SVG chevron inside .tree-win');
   assert.doesNotMatch(winHeaders[0].innerHTML, /[▸▾▴◂]/, 'bare Unicode fold triangles must not appear in .tree-win');
 });
+
+test('CQL-001 Web Chat deduplicates agent.queued_prompts against the active trailing persisted turn without hiding genuinely different queued prompts', () => {
+  const h = harness({ok: true, status: 200, headers: {get: () => ''}, json: async () => ({ok: true}), text: async () => ''}, 'zh-CN');
+  const queuedAgent = {
+    pane_id: '%15',
+    agent: 'Antigravity',
+    status: 'working',
+    queued_prompts: [
+      'all pane页面需要优化，做掉。',
+      '下一步再看看设置页',
+    ],
+  };
+  const turns = [
+    {prompt: 'all pane页面需要优化，做掉。', response: '', time: '2026-12-08T10:59:00Z'},
+  ];
+  h.api.setAgents([queuedAgent]);
+  h.api.setPin('%15', queuedAgent, 'chat', turns);
+  h.api.drawChat(turns);
+  const focusedQueued = allNodes(h.node('chat')).filter(n => n.classList && n.classList.contains('chat-queued'));
+  assert.equal(focusedQueued.length, 1, 'stale queued prompt matching trailing persisted turn must be deduplicated');
+  assert.match(textOf(focusedQueued[0]), /下一步再看看设置页/);
+
+  // Truncated TUI queued snippet must also match and deduplicate against the active working turn even if partial text started streaming.
+  const truncatedAgent = {
+    ...queuedAgent,
+    queued_prompts: ['all pane页面需要优化...'],
+  };
+  const workingTurns = [
+    {prompt: 'all pane页面需要优化，做掉。', response: '收到，马上看。', time: '2026-12-08T10:59:00Z'},
+  ];
+  h.api.setAgents([truncatedAgent]);
+  h.api.setPin('%15', truncatedAgent, 'chat', workingTurns);
+  h.api.drawChat(workingTurns);
+  const afterWorking = allNodes(h.node('chat')).filter(n => n.classList && n.classList.contains('chat-queued'));
+  assert.equal(afterWorking.length, 0, 'truncated queued snippet matching active working turn must be deduplicated');
+});
+
+test('CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  const liveRule = css.match(/\.chat-live\s*\{[^}]+\}/);
+  assert.ok(liveRule, '.chat-live rule required');
+  assert.match(liveRule[0], /height\s*:\s*auto\b/, 'collapsed .chat-live must auto-size instead of fixed 44px clipping');
+  assert.match(liveRule[0], /min-height\s*:\s*var\(--live-strip-height\)/, 'collapsed .chat-live must preserve minimum strip height');
+  const bgListRule = css.match(/\.live-bg-list\s*\{[^}]+\}/);
+  assert.ok(bgListRule && /overflow-y\s*:\s*auto/.test(bgListRule[0]), '.live-bg-list must scroll cleanly when many tasks run');
+  const openRule = css.match(/\.chat-live\[open\]\s*\{[^}]+\}/);
+  assert.ok(openRule && /max-height\s*:\s*100%/.test(openRule[0]), 'open .chat-live must restore full max-height');
+
+  // Verify paintLiveHeight syncs --live-strip-height on .conversation-main when bg_items render in collapsed state and clears on open.
+  const h = harness({ok: true, status: 200, headers: {get: () => ''}, json: async () => ({ok: true}), text: async () => ''}, 'en-US');
+  const styleProps = new Map();
+  const host = {
+    children: [],
+    clientHeight: 600,
+    style: {
+      setProperty(k, v) { styleProps.set(k, v); },
+      removeProperty(k) { styleProps.delete(k); },
+      getPropertyValue(k) { return styleProps.get(k) || ''; },
+    },
+    parentElement: {closest() { return null; }, clientHeight: 600},
+    closest() { return null; },
+    appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+    querySelector(sel) {
+      if (sel === '.chat-live') return this.children.find(c => !c.removed && c.className === 'chat-live') || null;
+      return null;
+    },
+  };
+  const agent = {
+    pane_id: '%15',
+    agent: 'Antigravity',
+    status: 'working',
+    bg: true,
+    bg_count: 1,
+    bg_items: [{kind: 'command', label: 'RUN_ID="" for i in 1 2 3 4 5 6; do gh run list', detail: 'running'}],
+  };
+  h.api.syncChatLive(host, agent, () => true);
+  const panel = host.querySelector('.chat-live');
+  assert.ok(panel, 'expected .chat-live panel');
+  panel.offsetHeight = 74;
+  h.api.syncChatLive(host, agent, () => true);
+  assert.equal(host.style.getPropertyValue('--live-strip-height'), '74px', 'collapsed multi-line live strip must update --live-strip-height');
+  panel.children[0].onclick({preventDefault() {}});
+  assert.equal(host.style.getPropertyValue('--live-strip-height'), '', 'opening live disclosure must reset inline --live-strip-height');
+});

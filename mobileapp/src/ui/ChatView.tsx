@@ -201,16 +201,21 @@ export function backgroundTaskLabel(
 }
 
 // Deduplicate server-observed TUI queued prompts (which may be truncated with `...`)
-// against the local optimistic pendingPrompt bubble so the user never sees two copies.
-export function visibleQueuedPrompts(queued: string[] | undefined, pendingPrompt?: string): string[] {
+// against both the local optimistic pendingPrompt and the active trailing persisted turn
+// so a just-dequeued prompt never renders twice while radar catches up.
+export function visibleQueuedPrompts(
+  queued: string[] | undefined,
+  pendingPrompt?: string,
+  activePersistedPrompt?: string,
+): string[] {
   if (!queued || queued.length === 0) return [];
   const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/(?:\.\.\.|…)+$/, '').trim();
-  const pendingNorm = pendingPrompt ? norm(pendingPrompt) : '';
+  const seen = [pendingPrompt, activePersistedPrompt].map(s => (s ? norm(s) : '')).filter(Boolean);
   return queued.filter(item => {
     const qNorm = norm(item);
     if (!qNorm) return false;
-    if (!pendingNorm) return true;
-    return !(pendingNorm.startsWith(qNorm) || qNorm.startsWith(pendingNorm));
+    if (seen.length === 0) return true;
+    return !seen.some(s => s.startsWith(qNorm) || qNorm.startsWith(s));
   });
 }
 
@@ -877,9 +882,18 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     </View>
   ) : null;
 
+  const activePersistedPrompt = useMemo(() => {
+    const last = turns.length > 0 ? turns[turns.length - 1] : undefined;
+    if (!last || !last.prompt) return undefined;
+    const hasReply = Boolean(
+      (last.response && last.response.trim()) ||
+        (last.segments && last.segments.some(s => s.text && s.text.trim())),
+    );
+    return !hasReply || status === 'working' ? last.prompt : undefined;
+  }, [status, turns]);
   const queuedPrompts = useMemo(
-    () => visibleQueuedPrompts(agent.queued_prompts, pendingKey ? pendingPrompt : undefined),
-    [agent.queued_prompts, pendingKey, pendingPrompt],
+    () => visibleQueuedPrompts(agent.queued_prompts, pendingKey ? pendingPrompt : undefined, activePersistedPrompt),
+    [activePersistedPrompt, agent.queued_prompts, pendingKey, pendingPrompt],
   );
   const queuedBanner = queuedPrompts.length > 0 ? (
     <View testID="chat-queued-prompts" style={styles.queuedList}>

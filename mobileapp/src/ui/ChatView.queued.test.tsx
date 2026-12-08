@@ -94,3 +94,51 @@ test('AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubble
   expect(dedupText).toContain('请再检查一下错误日志根因');
   expect(dedupText).toContain('Queued');
 });
+
+test('CQL-002 Mobile ChatView visibleQueuedPrompts deduplicates against the active trailing persisted turn while retaining distinct queued prompts', () => {
+  expect(
+    visibleQueuedPrompts(
+      ['all pane页面需要优化，做掉。', '下一个任务'],
+      undefined,
+      'all pane页面需要优化，做掉。',
+    ),
+  ).toEqual(['下一个任务']);
+
+  const agent = toAgent({
+    pane_id: '%15',
+    source: 'tmux',
+    agent: 'Antigravity',
+    status: 'working',
+    session_id: 'agy-sess-2',
+    queued_prompts: ['all pane页面需要优化，做掉。', '下一个任务'],
+  });
+  const turns = [
+    {
+      record_id: 't-active',
+      prompt: 'all pane页面需要优化，做掉。',
+      response: '',
+      time: '2026-12-08T10:59:00Z',
+    },
+  ];
+  act(() => {
+    tree = renderer.create(
+      <ChatView
+        agent={agent}
+        lines={[]}
+        status="working"
+        fontSize={14}
+        pal={paletteFor('dark')}
+        lang="zh"
+        turns={turns}
+        loading={false}
+      />,
+    );
+  });
+  const rows = tree!.root.findAllByType(View).filter(n => n.props.testID === 'chat-queued-prompt');
+  expect(rows).toHaveLength(1);
+  const text = rows
+    .flatMap(r => r.findAllByType(Text).map(n => [n.props.children].flat(Infinity).join('')))
+    .join(' ');
+  expect(text).toContain('下一个任务');
+  expect(text).not.toContain('all pane页面需要优化');
+});

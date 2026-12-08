@@ -1,0 +1,46 @@
+{
+  "id": "chat-queued-and-live-clip",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-08",
+    "decision": "Approve queued-prompt persisted-turn deduplication and collapsed live background-task strip height tests before implementation",
+    "notes": "Fixes two real-world browser/mobile bugs: (1) agent.queued_prompts duplicating the already-persisted trailing user turn while radar cache catches up, and (2) collapsed .chat-live hardcoding height: 44px with overflow: hidden, slicing .live-bg-list rows in half above the composer."
+  },
+  "cases": [
+    {
+      "id": "CQL-001",
+      "layer": "L2",
+      "description": "Web Chat deduplicates agent.queued_prompts against the active trailing persisted turn without hiding genuinely different queued prompts",
+      "setup": "Focused and tile Web Chat with a trailing persisted turn (both unanswered and while status is working) alongside matching (exact or truncated) and non-matching agent.queued_prompts.",
+      "action": "Render drawChat and renderTileChat with turns and agent.queued_prompts.",
+      "expected": "Queued prompt matching the active trailing persisted turn is omitted (preventing duplicate user bubbles), while genuinely distinct queued prompts remain visible.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "CQL-002",
+      "layer": "L2",
+      "description": "Mobile ChatView visibleQueuedPrompts deduplicates against the active trailing persisted turn while retaining distinct queued prompts",
+      "setup": "Mobile ChatView and visibleQueuedPrompts with trailing persisted turn prompt and matching/non-matching agent.queued_prompts.",
+      "action": "Call visibleQueuedPrompts and render ChatView with trailing persisted turn matching the first queued prompt.",
+      "expected": "Duplicate queued bubble matching the active trailing turn is suppressed; distinct queued prompts continue to render.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.queued.test.tsx"
+      ]
+    },
+    {
+      "id": "CQL-003",
+      "layer": "L1",
+      "description": "Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main",
+      "setup": "Inspect internal/server/web/style.css and syncChatLive with bg_items populated.",
+      "action": "Verify collapsed .chat-live uses height: auto + min-height instead of fixed 44px overflow clipping, .live-bg-list has bounded scroll, and paintLiveHeight updates/resets --live-strip-height on .conversation-main.",
+      "expected": "Background task rows inside collapsed .chat-live are never clipped by a 44px ceiling, and open/closed transitions keep --live-strip-height accurate.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "f6138493f811860196a5231f12e24b47446b86adc2fae6f84d58afd3ac287142"
+}

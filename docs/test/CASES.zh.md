@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4320 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2952 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4322 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2953 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -151,6 +151,9 @@
 | CPG-005 | Regular poll remains conditional and denial stays visible after304; Retry sends no If-None-Match, succeeds with same content from actual parser and removes denial/error. Existing cached prefix never returns; no fake array clone or changed server data is needed. |
 | CPG-006 | Old poll signal is aborted and lane retired, each explicit attempt is unconditional, failures leave denial intact, only valid successful response restores. Late304 cannot replace newer current content or reset retry validator. |
 | CPG-007 | Old request is aborted/retired and cannot apply turns/ETag or clear current failure; B remains shown, A sentinel absent, no input/send side effects. |
+| CQL-001 | Queued prompt matching the active trailing persisted turn is omitted (preventing duplicate user bubbles), while genuinely distinct queued prompts remain visible. |
+| CQL-002 | Duplicate queued bubble matching the active trailing turn is suppressed; distinct queued prompts continue to render. |
+| CQL-003 | Background task rows inside collapsed .chat-live are never clipped by a 44px ceiling, and open/closed transitions keep --live-strip-height accurate. |
 | CAR-004 | Remount before deadline gets only remaining lifetime; after deadline never revives success without a new send; same-ID acknowledgement cannot renew it. New ID gets independent deadline and old timer cannot hide it. Queued/sending persist; confirmed transcript clears mark immediately. Pending message/attachment remains and original send ID, body, occurrence matching, refusal/late-result guards and send call counts stay intact. HQ/Detail both stamp in guarded successful ack branches. Documentation uses actual Light/Dark labels. |
 | CHQ-001 | Prompt-expanding /review clears Kind to "" and keeps steps+text; same-message stdout is captured; stderr is preserved when stdout is empty. |
 | CHQ-002 | Status footer lines are stripped from output; empty-before unanchored capture without command echo returns empty string. |

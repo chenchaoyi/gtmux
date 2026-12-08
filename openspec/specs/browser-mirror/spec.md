@@ -1006,7 +1006,9 @@ The single-pane Web terminal view (`#pane`) SHALL stack `#pinned`, `#term`, `#re
 
 ### Requirement: Show in-flight background tasks in Web conversation live strip
 
-When an agent reports `bg: true`, the Web conversation view's bottom live strip (`.chat-live`) SHALL remain visible in both `idle` and `working` states, rendering an amber `⧗` background-task indicator and truncated `bg_text` summary. Clicking the strip SHALL toggle live terminal output without dismissing the strip on collapse while `bg` remains true; once `status` is not `working`, `bg` is false, and the strip is collapsed, it SHALL be removed.
+When an agent reports `bg: true`, the Web conversation view's bottom live strip (`.chat-live`) SHALL remain visible in both `idle` and `working` states, rendering an amber `⧗` background-task indicator and truncated `bg_text` summary (or structured `.live-bg-list` rows when `bg_items` is present). Collapsed `.chat-live` SHALL auto-size (`height: auto; min-height: var(--live-strip-height)`) so multi-line `.live-bg-list` rows are never clipped above the composer, and SHALL sync `.conversation-main`'s `--live-strip-height` custom property so conversation scroll padding clears the strip. Clicking the strip SHALL toggle live terminal output without dismissing the strip on collapse while `bg` remains true; once `status` is not `working`, `bg` is false, and the strip is collapsed, it SHALL be removed.
+
+When rendering `agent.queued_prompts` in Web and Mobile Chat views, queued items whose normalized text matches (or is a truncated prefix of) either an optimistic local pending prompt OR the active trailing persisted turn (`!hasReply || status === 'working'`) SHALL be deduplicated so a prompt that has already landed in the transcript does not render twice alongside a dashed `Queued` copy.
 
 #### Scenario: Idle Web conversation with background work
 
