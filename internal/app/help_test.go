@@ -19,7 +19,7 @@ import (
 // internal plumbing and back-compat aliases — the same set check-design.sh keeps out
 // of the CLAUDE.md command list, for the same reason: you never type them.
 var notYourCommands = map[string]bool{
-	"tunnel-client": true, "save-tab-order": true, "options": true,
+	"remote-link": true, "tunnel-client": true, "save-tab-order": true, "options": true,
 	"oneshot-run": true, "server-mode": true, "install-hooks": true,
 	"uninstall-hooks": true, "uninstall-app": true,
 	"help": true, "version": true,

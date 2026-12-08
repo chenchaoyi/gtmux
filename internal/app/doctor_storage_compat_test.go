@@ -53,7 +53,7 @@ print)
     exit 113
   fi ;;
 print-disabled)
-  printf 'disabled services = {\n"com.gtmux.selftunnel" => disabled\n}\n' ;;
+  printf 'disabled services = {\n"com.gtmux.remotelink" => disabled\n"com.gtmux.selftunnel" => disabled\n}\n' ;;
 bootstrap)
   [ "$3" = "$GTMUX_TEST_SERVE_PROFILE" ] && [ -f "$3" ] && [ ! -e "$GTMUX_TEST_RUNNING_JOB" ] || exit 2
   : > "$GTMUX_TEST_RUNNING_JOB" ;;

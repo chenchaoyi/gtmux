@@ -39,7 +39,8 @@ import (
 // outbound tunnel must be permitted by your network in the first place.)
 
 const (
-	selfTunnelAgentLabel = "com.gtmux.selftunnel"
+	selfTunnelAgentLabel       = "com.gtmux.remotelink"
+	legacySelfTunnelAgentLabel = "com.gtmux.selftunnel"
 	// Per-device reverse-tunnel port band on the shared VPS. Each Mac derives a
 	// STABLE port in [selfPortBase, selfPortBase+selfPortSpan) from its device id, so
 	// multiple Macs on the SAME gtmux Direct server never collide on one fixed port
@@ -95,6 +96,51 @@ func removeLegacyChiselBinary() {
 
 func selfTunnelAgentPath() string {
 	return serviceManager().Path(selfTunnelAgentLabel)
+}
+
+func legacySelfTunnelAgentPath() string {
+	return serviceManager().Path(legacySelfTunnelAgentLabel)
+}
+
+// selfTunnelAgentLabels returns all Direct service labels (current first, then legacy).
+func selfTunnelAgentLabels() []string {
+	return []string{selfTunnelAgentLabel, legacySelfTunnelAgentLabel}
+}
+
+// selfTunnelAgentPaths returns the service file paths for all Direct service labels.
+func selfTunnelAgentPaths() []string {
+	return []string{selfTunnelAgentPath(), legacySelfTunnelAgentPath()}
+}
+
+// installedSelfTunnelAgentLabel returns the installed Direct service label
+// (preferring the current label over legacy), or "" when neither exists.
+func installedSelfTunnelAgentLabel() string {
+	for _, label := range selfTunnelAgentLabels() {
+		if fileExists(serviceManager().Path(label)) {
+			return label
+		}
+	}
+	return ""
+}
+
+// selfTunnelInstalled reports whether any Direct service file (current or legacy) exists.
+func selfTunnelInstalled() bool {
+	return installedSelfTunnelAgentLabel() != ""
+}
+
+// selfTunnelLoaded reports whether any Direct service (current or legacy) is active.
+func selfTunnelLoaded() bool {
+	for _, label := range selfTunnelAgentLabels() {
+		if serviceLoaded(label) {
+			return true
+		}
+	}
+	return false
+}
+
+// managedServiceLabels lists every gtmux-managed user service label, including legacy Direct.
+func managedServiceLabels() []string {
+	return []string{serveAgentLabel, tunnelAgentLabel, selfTunnelAgentLabel, legacySelfTunnelAgentLabel}
 }
 
 // selfTunnelConfPath is the shared config the CLI reads and the menu-bar writes so
@@ -344,7 +390,7 @@ func tunnelSelfServiceInstall(port int, name string, yes bool, explicitName ...s
 	if !preflightUserServices() {
 		return 1
 	}
-	// Only presence matters here — the tunnel-client SERVICE re-reads url+secret from
+	// Only presence matters here — the remote-link SERVICE re-reads url+secret from
 	// selftunnel.conf at run time, so the secret never lands in the plist or `ps`.
 	url, _, ok := selfTunnelConfig()
 	if !ok {
@@ -378,24 +424,27 @@ func tunnelSelfServiceInstall(port int, name string, yes bool, explicitName ...s
 		i18n.Sae("gtmux tunnel: "+err.Error(), "gtmux tunnel: "+err.Error())
 		return 1
 	}
-	// In-process tunnel client as a LaunchAgent: `gtmux tunnel-client --port <n>`.
+	// In-process Direct remote-link client as a user service: `gtmux remote-link --port <n>`.
 	// The url+secret are read from selftunnel.conf (0600) by that command, so NO
 	// secret lands in the plist or `ps` — cleaner than the old chisel-binary agent
 	// that carried AUTH in the plist env.
 	if err := writeUserService(selfTunnelAgentPath(), selfTunnelAgentLabel,
-		[]string{selfPath(), "tunnel-client", "--port", strconv.Itoa(port)},
+		[]string{selfPath(), "remote-link", "--port", strconv.Itoa(port)},
 		state.CapturePath("tunnel")); err != nil {
 		i18n.Sae("gtmux tunnel: "+err.Error(), "gtmux tunnel: "+err.Error())
 		return 1
 	}
 	writeTunnelURL(selfTunnelPairURL(url))
 
-	// Backends are mutually exclusive — retire a Cloudflare tunnel agent if present
-	// so switching self↔cloudflare never leaves two tunnels fighting for the serve.
-	if fileExists(tunnelAgentPath()) {
-		if err := removeUserServices(tunnelAgentPath()); err != nil {
-			i18n.Sae(err.Error(), err.Error())
-			return 1
+	// Backends are mutually exclusive — retire a Cloudflare tunnel agent AND any
+	// legacy com.gtmux.selftunnel agent so switching or reinstalling never leaves
+	// duplicate tunnel agents fighting for serve.
+	for _, stale := range []string{tunnelAgentPath(), legacySelfTunnelAgentPath()} {
+		if fileExists(stale) {
+			if err := removeUserServices(stale); err != nil {
+				i18n.Sae(err.Error(), err.Error())
+				return 1
+			}
 		}
 	}
 	if err := stopUserServices(serveAgentPath(), selfTunnelAgentPath()); err != nil {
@@ -417,9 +466,9 @@ func tunnelSelfServiceInstall(port int, name string, yes bool, explicitName ...s
 	return 0
 }
 
-// cmdSelfTunnelClient runs the in-process Direct tunnel client — the launchd
-// service's ProgramArguments (`gtmux tunnel-client --port <n>`). It reads the
-// server URL + secret from selftunnel.conf (never argv/env), so no secret is
+// cmdSelfTunnelClient runs the in-process Direct remote-link client — the user
+// service's ProgramArguments (`gtmux remote-link --port <n>`, or legacy `tunnel-client`).
+// It reads the server URL + secret from selftunnel.conf (never argv/env), so no secret is
 // exposed in the plist or `ps`. Blocks; chisel reconnects on drops and launchd
 // restarts it on exit.
 func cmdSelfTunnelClient(args []string) int {

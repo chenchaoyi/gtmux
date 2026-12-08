@@ -236,7 +236,7 @@ func alreadyServingTunnel() bool {
 		return false
 	}
 	if tunnelBackend() == "direct" {
-		return serviceLoaded(selfTunnelAgentLabel)
+		return selfTunnelLoaded()
 	}
 	return serviceLoaded(tunnelAgentLabel)
 }

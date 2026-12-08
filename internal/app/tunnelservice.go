@@ -211,11 +211,13 @@ func tunnelServiceInstall(port int, name string, yes, force, recover bool, expli
 	}
 	writeTunnelURL(prov.URL)
 
-	// Backends are mutually exclusive — retire a self-hosted tunnel agent if present.
-	if fileExists(selfTunnelAgentPath()) {
-		if err := removeUserServices(selfTunnelAgentPath()); err != nil {
-			i18n.Sae(err.Error(), err.Error())
-			return 1
+	// Backends are mutually exclusive — retire any Direct remote-link agent (current or legacy).
+	for _, stale := range selfTunnelAgentPaths() {
+		if fileExists(stale) {
+			if err := removeUserServices(stale); err != nil {
+				i18n.Sae(err.Error(), err.Error())
+				return 1
+			}
 		}
 	}
 	if err := stopUserServices(serveAgentPath(), tunnelAgentPath()); err != nil {
@@ -256,10 +258,11 @@ func serveServiceInstall(port int, explicitName ...string) int {
 
 	_ = resolveServeToken("") // ensure the persistent serve-token exists (0600)
 
-	// drop the tunnel layer if present — this mode is LAN-only. BOTH backends:
-	// com.gtmux.tunnel (Cloudflare) AND com.gtmux.selftunnel (Direct), else switching
-	// the local network while on Direct leaves the self-tunnel up and the mode reads .anywhere.
-	if err := removeUserServices(tunnelAgentPath(), selfTunnelAgentPath()); err != nil {
+	// drop the tunnel layer if present — this mode is LAN-only. ALL backends:
+	// com.gtmux.tunnel (Cloudflare), com.gtmux.remotelink (Direct), AND legacy
+	// com.gtmux.selftunnel, else switching to local network while on Direct leaves
+	// the Direct client up and the mode reads .anywhere.
+	if err := removeUserServices(tunnelAgentPath(), selfTunnelAgentPath(), legacySelfTunnelAgentPath()); err != nil {
 		i18n.Sae("Could not stop the previous tunnel; remote mode was not changed.", "未能停止原隧道，未切换访问模式。")
 		return 1
 	}
@@ -300,7 +303,7 @@ func serviceRemoveAll() int {
 		return 1
 	}
 	defer unlock()
-	if err := removeUserServices(serveAgentPath(), tunnelAgentPath(), selfTunnelAgentPath()); err != nil {
+	if err := removeUserServices(serveAgentPath(), tunnelAgentPath(), selfTunnelAgentPath(), legacySelfTunnelAgentPath()); err != nil {
 		i18n.Sae("Could not stop all remote services. Settings were retained; retry after checking the service manager.", "未能停止全部远程服务，配置已保留。请检查服务管理器后重试。")
 		return 1
 	}
@@ -319,11 +322,12 @@ func tunnelServiceStatus() int {
 		return 0
 	}
 	backend := tunnelBackend()
-	label := tunnelAgentLabel
+	loaded := false
 	if backend == "direct" {
-		label = selfTunnelAgentLabel
+		loaded = serviceLoaded(serveAgentLabel) && selfTunnelLoaded()
+	} else {
+		loaded = serviceLoaded(serveAgentLabel) && serviceLoaded(tunnelAgentLabel)
 	}
-	loaded := serviceLoaded(serveAgentLabel) && serviceLoaded(label)
 	state := i18n.Tr("on", "开启")
 	if !loaded {
 		state = i18n.Tr("installed but not running (try re-login or --service again)",

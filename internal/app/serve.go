@@ -260,7 +260,7 @@ func publishServeStatus() {
 // Standard one, or neither (LAN only, or remote access off).
 func tunnelBackend() string {
 	switch {
-	case fileExists(selfTunnelAgentPath()):
+	case selfTunnelInstalled():
 		return "direct"
 	case fileExists(tunnelAgentPath()):
 		return "standard"

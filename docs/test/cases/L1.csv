@@ -706,9 +706,11 @@ LEG-5fe68f9c76ba,L1,Go core / CLI / server,internal/app/tunnelforce_test.go,117,
 LEG-5be07a1ad696,L1,Go core / CLI / server,internal/app/tunnelrecovery_test.go,220,Test,TestAutomaticRecoveryRequiresExistingOptInAndIdentity,False,legacy-not-retrospectively-reviewed
 LEG-065285f5cbdb,L1,Go core / CLI / server,internal/app/tunnelrecovery_test.go,222,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-52b7b1096c0c,L1,Go core / CLI / server,internal/app/tunnelrecovery_test.go,236,Test,TestStandardRecoveryGraceSingleFlightAndBackoff,False,legacy-not-retrospectively-reviewed
-LEG-84d50e0064d8,L1,Go core / CLI / server,internal/app/tunnelself_test.go,29,Test,TestSelfTunnelPort,False,legacy-not-retrospectively-reviewed
-LEG-0aafdb9a36f9,L1,Go core / CLI / server,internal/app/tunnelself_test.go,48,Test,TestSelfTunnelPairURL,False,legacy-not-retrospectively-reviewed
-LEG-f9aa42a8eed4,L1,Go core / CLI / server,internal/app/tunnelself_test.go,63,Test,TestSelfTunnelClientNoConfig,False,legacy-not-retrospectively-reviewed
+LEG-84d50e0064d8,L1,Go core / CLI / server,internal/app/tunnelself_test.go,32,Test,TestSelfTunnelPort,False,legacy-not-retrospectively-reviewed
+LEG-0aafdb9a36f9,L1,Go core / CLI / server,internal/app/tunnelself_test.go,51,Test,TestSelfTunnelPairURL,False,legacy-not-retrospectively-reviewed
+LEG-f9aa42a8eed4,L1,Go core / CLI / server,internal/app/tunnelself_test.go,66,Test,TestSelfTunnelClientNoConfig,False,legacy-not-retrospectively-reviewed
+MAP-fef6a1c11276,L1,Go core / CLI / server,internal/app/tunnelself_test.go,75,reviewed-selector,TestRemoteLinkAndLegacyTunnelClientDispatch,False,"RLR-001,RLR-002"
+MAP-b6a6f9ca902e,L1,Go core / CLI / server,internal/app/tunnelself_test.go,88,reviewed-selector,TestTunnelSelfServiceInstallWritesRemoteLinkAndRetiresLegacy,False,"RLR-001,RLR-002"
 LEG-a674bb420202,L1,Go core / CLI / server,internal/app/tunnelservers_test.go,60,Test,TestServersComeFromTheProvisionerNotTheBinary,False,legacy-not-retrospectively-reviewed
 LEG-7dbe188fde0f,L1,Go core / CLI / server,internal/app/tunnelservers_test.go,190,Test,TestRouteSelectionFallsBackWhenLocalConfigIsUnknown,False,legacy-not-retrospectively-reviewed
 LEG-53ec08011f8f,L1,Go core / CLI / server,internal/app/tunnelservers_test.go,211,Test,TestAServerIsNamedInTheReadersLanguage,False,legacy-not-retrospectively-reviewed
@@ -719,8 +721,8 @@ LEG-18121f071351,L1,Go core / CLI / server,internal/app/tunnelservers_test.go,41
 LEG-277755a710da,L1,Go core / CLI / server,internal/app/tunnelservers_test.go,456,Test,TestNoRoutesUnlessThisMacIsOnDirect,False,legacy-not-retrospectively-reviewed
 LEG-dde98c1d82a3,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,14,Test,TestDirectServiceStatusAndDefaultBackend,False,legacy-not-retrospectively-reviewed
 LEG-b4b1a6f4d96f,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,68,Test,TestServiceRemoveAllDropsSelfTunnel,False,legacy-not-retrospectively-reviewed
-LEG-ae8eb0e86e72,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,103,Test,TestUnavailableUserManagerDoesNotProvisionOrWriteCredentials,False,legacy-not-retrospectively-reviewed
-LEG-50dcacbbb756,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,119,Test,TestFailedServiceStopRetainsArtifactsAndURL,False,legacy-not-retrospectively-reviewed
+LEG-ae8eb0e86e72,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,171,Test,TestUnavailableUserManagerDoesNotProvisionOrWriteCredentials,False,legacy-not-retrospectively-reviewed
+LEG-50dcacbbb756,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,187,Test,TestFailedServiceStopRetainsArtifactsAndURL,False,legacy-not-retrospectively-reviewed
 LEG-374d3da58ba2,L1,Go core / CLI / server,internal/app/tunnelstatus_test.go,17,Test,TestHAConnectionsReadsCloudflaredsGauge,False,legacy-not-retrospectively-reviewed
 LEG-01f87659f5fc,L1,Go core / CLI / server,internal/app/turnsender_test.go,48,Test,TestOnlyALandedSendIntoThisPaneAttributesATurn,False,legacy-not-retrospectively-reviewed
 LEG-aae57cd46bd9,L1,Go core / CLI / server,internal/app/turnsender_test.go,83,Test,TestTheReadersOwnChannelsAreNotSenders,False,legacy-not-retrospectively-reviewed
@@ -736,19 +738,19 @@ LEG-14089304a3bd,L1,Go core / CLI / server,internal/app/update_test.go,18,Test,T
 LEG-926e2ed1c514,L1,Go core / CLI / server,internal/app/update_test.go,52,Test,TestParseTagName,False,legacy-not-retrospectively-reviewed
 LEG-6be110617dbc,L1,Go core / CLI / server,internal/app/update_test.go,61,Test,TestParseJsdelivrLatest,False,legacy-not-retrospectively-reviewed
 LEG-62beefbfa6da,L1,Go core / CLI / server,internal/app/update_test.go,82,Test,TestUpdateCheckPayload,False,legacy-not-retrospectively-reviewed
-LEG-5d7bf2625d69,L1,Go core / CLI / server,internal/app/update_test.go,150,Test,TestRunBounded,False,legacy-not-retrospectively-reviewed
+LEG-5d7bf2625d69,L1,Go core / CLI / server,internal/app/update_test.go,147,Test,TestRunBounded,False,legacy-not-retrospectively-reviewed
 LEG-806569434d41,L1,Go core / CLI / server,internal/app/update_test.go,169,Test,TestUpdateRestartsTheDirectTunnelClientToo,False,legacy-not-retrospectively-reviewed
 LEG-036292d6989b,L1,Go core / CLI / server,internal/app/update_test.go,171,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-e6976f90017c,L1,Go core / CLI / server,internal/app/update_test.go,208,Test,TestAutomaticReleaseOrdering,False,legacy-not-retrospectively-reviewed
-LEG-7357587acecc,L1,Go core / CLI / server,internal/app/update_test.go,227,Test,TestUpdateComponentDecisionsAndOutput,False,legacy-not-retrospectively-reviewed
+LEG-e6976f90017c,L1,Go core / CLI / server,internal/app/update_test.go,515,Test,TestAutomaticReleaseOrdering,False,legacy-not-retrospectively-reviewed
+LEG-7357587acecc,L1,Go core / CLI / server,internal/app/update_test.go,534,Test,TestUpdateComponentDecisionsAndOutput,False,legacy-not-retrospectively-reviewed
 LEG-747c6a4a43ce,L1,Go core / CLI / server,internal/app/update_test.go,252,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-0dbaca06a4fd,L1,Go core / CLI / server,internal/app/update_test.go,291,Test,TestResolveLatestReleaseMarksFallbackAndSortsStableVersions,False,legacy-not-retrospectively-reviewed
-LEG-31593c3ea95b,L1,Go core / CLI / server,internal/app/update_test.go,305,Test,TestExplicitUpdatePinSurvivesUnresolvedLatest,False,legacy-not-retrospectively-reviewed
-LEG-835f34de86dd,L1,Go core / CLI / server,internal/app/update_test.go,327,Test,TestUpdateAppVersionUsesReplacementTarget,False,legacy-not-retrospectively-reviewed
-LEG-ac4f05359c5d,L1,Go core / CLI / server,internal/app/update_test.go,357,Test,TestLatestOfficialLinkBeforeCachedIndex,False,legacy-not-retrospectively-reviewed
-LEG-3ab26877e441,L1,Go core / CLI / server,internal/app/update_test.go,379,Test,TestReleaseRedirectTrustBoundary,False,legacy-not-retrospectively-reviewed
+LEG-0dbaca06a4fd,L1,Go core / CLI / server,internal/app/update_test.go,598,Test,TestResolveLatestReleaseMarksFallbackAndSortsStableVersions,False,legacy-not-retrospectively-reviewed
+LEG-31593c3ea95b,L1,Go core / CLI / server,internal/app/update_test.go,612,Test,TestExplicitUpdatePinSurvivesUnresolvedLatest,False,legacy-not-retrospectively-reviewed
+LEG-835f34de86dd,L1,Go core / CLI / server,internal/app/update_test.go,634,Test,TestUpdateAppVersionUsesReplacementTarget,False,legacy-not-retrospectively-reviewed
+LEG-ac4f05359c5d,L1,Go core / CLI / server,internal/app/update_test.go,664,Test,TestLatestOfficialLinkBeforeCachedIndex,False,legacy-not-retrospectively-reviewed
+LEG-3ab26877e441,L1,Go core / CLI / server,internal/app/update_test.go,686,Test,TestReleaseRedirectTrustBoundary,False,legacy-not-retrospectively-reviewed
 LEG-76943d01e1a0,L1,Go core / CLI / server,internal/app/update_test.go,397,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-afa466a56021,L1,Go core / CLI / server,internal/app/update_test.go,410,Test,TestInvalidSignedReleaseNeverInstallsEvenWithExplicitPin,False,legacy-not-retrospectively-reviewed
+LEG-afa466a56021,L1,Go core / CLI / server,internal/app/update_test.go,717,Test,TestInvalidSignedReleaseNeverInstallsEvenWithExplicitPin,False,legacy-not-retrospectively-reviewed
 LEG-b1eacdb3c7e8,L1,Go core / CLI / server,internal/app/uploadprivacy_test.go,17,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-9660f05b76d6,L1,reviewed implementation,internal/app/usagecmd_agent_test.go,8,reviewed-selector,TestUSGCMP001_CmdUsageAgentFilterValidation,False,USG-CMP-001
 LEG-5ddc7b677b05,L1,Go core / CLI / server,internal/app/usageview_test.go,16,Test,TestThePlanBarIsTheSameOnBothScreens,False,legacy-not-retrospectively-reviewed

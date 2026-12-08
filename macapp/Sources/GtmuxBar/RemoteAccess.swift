@@ -79,13 +79,16 @@ final class RemoteAccess: ObservableObject {
     private let command: ([String]) -> (status: Int32, stderr: String)
     private let stateOverride: (() -> (RemoteMode, TunnelBackend))?
     private let readAddress: () -> String?
+    private let agentsDir: String
 
     init(command: @escaping ([String]) -> (status: Int32, stderr: String) = GtmuxCLI.captureResult,
          state: (() -> (RemoteMode, TunnelBackend))? = nil,
-         address: @escaping () -> String? = { Paths.tunnelURL() }) {
+         address: @escaping () -> String? = { Paths.tunnelURL() },
+         agentsDir: String? = nil) {
         self.command = command
         self.stateOverride = state
         self.readAddress = address
+        self.agentsDir = agentsDir ?? "\(NSHomeDirectory())/Library/LaunchAgents"
         let (mode, backend) = groundTruth()
         self.mode = mode
         self.backend = backend
@@ -110,10 +113,10 @@ final class RemoteAccess: ObservableObject {
     /// Back-compat: callers that only care about the always-on tunnel being up.
     var isOn: Bool { mode == .anywhere }
 
-    private var agentsDir: String { "\(NSHomeDirectory())/Library/LaunchAgents" }
     private var servePlist: String { "\(agentsDir)/com.gtmux.serve.plist" }
     private var tunnelPlist: String { "\(agentsDir)/com.gtmux.tunnel.plist" }
-    private var selfTunnelPlist: String { "\(agentsDir)/com.gtmux.selftunnel.plist" }
+    private var remoteLinkPlist: String { "\(agentsDir)/com.gtmux.remotelink.plist" }
+    private var legacySelfTunnelPlist: String { "\(agentsDir)/com.gtmux.selftunnel.plist" }
     private var clientsPath: String { Paths.data("remote-clients.json") }
     /// remote-clients.json older than this is treated as stale (serve gone) → 0.
     private let clientsStaleAfter: TimeInterval = 20
@@ -135,7 +138,7 @@ final class RemoteAccess: ObservableObject {
         let fm = FileManager.default
         let serveOn = fm.fileExists(atPath: servePlist)
         let cfOn = fm.fileExists(atPath: tunnelPlist)
-        let selfOn = fm.fileExists(atPath: selfTunnelPlist)
+        let selfOn = fm.fileExists(atPath: remoteLinkPlist) || fm.fileExists(atPath: legacySelfTunnelPlist)
         let mode: RemoteMode = (cfOn || selfOn) ? .anywhere : (serveOn ? .lan : .off)
         let backend: TunnelBackend = selfOn ? .selfHosted : (cfOn ? .cloudflare : .none)
         return (mode, backend)

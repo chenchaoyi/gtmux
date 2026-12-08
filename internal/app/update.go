@@ -1,8 +1,12 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,11 +19,9 @@ import (
 	"strings"
 	"time"
 
-	"errors"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/releasefeed"
-
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -337,23 +339,335 @@ func reportReleaseInstall(result releaseInstallResult, err error) int {
 	return 0
 }
 
-// restartServeAgents re-execs the long-running LaunchAgents that run the gtmux binary, so
-// a freshly installed one takes effect immediately: serve, and the Direct tunnel client.
-// The tunnel client was left out while the only tunnel agent was cloudflared, which is not
-// gtmux code; once Direct ran `gtmux tunnel-client`, every update left it on the old
-// binary until the next login (v1.0.34 installed a client that reports its own state, and
-// nothing reported it). The platform service adapter bounds every manager call; inactive services are not started.
+// restartServeAgents re-execs the long-running user services that run the gtmux binary, so
+// a freshly installed one takes effect immediately: serve, and the Direct remote-link client.
+// It also smoothly migrates legacy com.gtmux.selftunnel (or a com.gtmux.remotelink service
+// still invoking tunnel-client) to com.gtmux.remotelink with `remote-link --port <n>`,
+// preserving the configured port, valid executable path, and active/inactive state.
+// The platform service adapter bounds every manager call; inactive services are not started.
 func restartServeAgents() {
-	for _, label := range []string{serveAgentLabel, selfTunnelAgentLabel} {
-		if !serviceLoaded(label) {
-			continue
-		}
-		if err := serviceManager().Restart(label); err != nil {
-			i18n.Sae("Could not restart "+label+". Restart it manually to use the update.", "未能重启 "+label+"，请手动重启后使用新版。")
-		} else {
-			i18n.Say("Restarted "+label+" with the updated binary.", "已使用新版重启 "+label+"。")
+	if serviceLoaded(serveAgentLabel) {
+		restartUserServiceWithLog(serveAgentLabel)
+	}
+	restartOrMigrateDirectAgent()
+}
+
+func restartUserServiceWithLog(label string) {
+	if err := serviceManager().Restart(label); err != nil {
+		i18n.Sae("Could not restart "+label+". Restart it manually to use the update.", "未能重启 "+label+"，请手动重启后使用新版。")
+	} else {
+		i18n.Say("Restarted "+label+" with the updated binary.", "已使用新版重启 "+label+"。")
+	}
+}
+
+func restartOrMigrateDirectAgent() {
+	newPath := selfTunnelAgentPath()
+	legacyPath := legacySelfTunnelAgentPath()
+	newExists := fileExists(newPath)
+	legacyExists := fileExists(legacyPath)
+	newLoaded := serviceLoaded(selfTunnelAgentLabel)
+	legacyLoaded := serviceLoaded(legacySelfTunnelAgentLabel)
+	if !newExists && !legacyExists && !newLoaded && !legacyLoaded {
+		return
+	}
+
+	var newData, legacyData []byte
+	var newExec, newSubcmd string
+	var newPort int
+	if newExists {
+		if b, err := os.ReadFile(newPath); err == nil {
+			newData = b
+			newExec, newSubcmd, newPort = parseDirectServiceArgs(b)
 		}
 	}
+	var legacyExec string
+	var legacyPort int
+	if legacyExists {
+		if b, err := os.ReadFile(legacyPath); err == nil {
+			legacyData = b
+			legacyExec, _, legacyPort = parseDirectServiceArgs(b)
+		}
+	}
+
+	migratingLegacy := legacyExists || legacyLoaded
+	refreshingSubcmd := !migratingLegacy && newExists && newSubcmd == "tunnel-client"
+	if !migratingLegacy && !refreshingSubcmd {
+		if newLoaded {
+			restartUserServiceWithLog(selfTunnelAgentLabel)
+		}
+		return
+	}
+
+	unlock, err := lockRemoteServices()
+	if err != nil {
+		i18n.Sae("Skipped Direct service migration while remote services are busy; restarting active service.",
+			"远程服务正在更新，暂缓 Direct 服务迁移，先重启当前运行中的服务。")
+		for _, label := range selfTunnelAgentLabels() {
+			if serviceLoaded(label) {
+				restartUserServiceWithLog(label)
+			}
+		}
+		return
+	}
+	defer unlock()
+
+	wasLoaded := newLoaded || legacyLoaded
+	execCandidate := legacyExec
+	port := legacyPort
+	if newExists {
+		if newExec != "" {
+			execCandidate = newExec
+		}
+		if validServicePort(newPort) {
+			port = newPort
+		}
+	}
+	if !validServicePort(port) {
+		port = defaultServePort
+	}
+	bin := resolveDirectServiceExecutable(execCandidate)
+
+	_ = state.MkdirAll(state.LogsDir(), 0o700)
+	args := []string{bin, "remote-link", "--port", strconv.Itoa(port)}
+	if err := writeUserService(newPath, selfTunnelAgentLabel, args, state.CapturePath("tunnel")); err != nil {
+		i18n.Sae("Could not write "+selfTunnelAgentLabel+" during migration: "+err.Error(),
+			"迁移期间未能写入 "+selfTunnelAgentLabel+"："+err.Error())
+		if legacyLoaded {
+			restartUserServiceWithLog(legacySelfTunnelAgentLabel)
+		} else if newLoaded {
+			restartUserServiceWithLog(selfTunnelAgentLabel)
+		}
+		return
+	}
+
+	if migratingLegacy {
+		if newLoaded {
+			if err := userService("unload", newPath); err != nil {
+				i18n.Sae("Could not stop existing "+selfTunnelAgentLabel+" during migration: "+err.Error(),
+					"迁移期间未能停止已有 "+selfTunnelAgentLabel+"："+err.Error())
+				restoreServiceFile(newPath, newExists, newData)
+				return
+			}
+		}
+		if legacyLoaded {
+			if err := userService("unload", legacyPath); err != nil {
+				i18n.Sae("Could not unload "+legacySelfTunnelAgentLabel+" during migration: "+err.Error(),
+					"迁移期间未能卸载 "+legacySelfTunnelAgentLabel+"："+err.Error())
+				restoreServiceFile(newPath, newExists, newData)
+				return
+			}
+		} else if legacyExists {
+			_ = userService("unload", legacyPath)
+		}
+		if legacyExists {
+			if err := os.Remove(legacyPath); err != nil && !os.IsNotExist(err) {
+				i18n.Sae("Could not remove "+legacySelfTunnelAgentLabel+" during migration: "+err.Error(),
+					"迁移期间未能移除 "+legacySelfTunnelAgentLabel+"："+err.Error())
+				restoreServiceFile(newPath, newExists, newData)
+				if legacyLoaded {
+					_ = userService("load", legacyPath)
+				}
+				return
+			}
+		}
+		if wasLoaded {
+			if err := userService("load", newPath); err != nil {
+				i18n.Sae("Could not start "+selfTunnelAgentLabel+" after migration: "+err.Error(),
+					"迁移后未能启动 "+selfTunnelAgentLabel+"："+err.Error())
+				restoreServiceFile(newPath, newExists, newData)
+				if legacyExists && len(legacyData) > 0 {
+					if state.WriteFile(legacyPath, legacyData, 0o600) == nil && legacyLoaded {
+						_ = userService("load", legacyPath)
+					}
+				}
+				return
+			}
+		}
+		i18n.Say("Migrated "+legacySelfTunnelAgentLabel+" → "+selfTunnelAgentLabel+" (remote-link).",
+			"已将 "+legacySelfTunnelAgentLabel+" 平滑迁移为 "+selfTunnelAgentLabel+"（remote-link）。")
+		return
+	}
+
+	if wasLoaded {
+		if err := userService("unload", newPath); err != nil {
+			i18n.Sae("Could not stop "+selfTunnelAgentLabel+" to apply remote-link update: "+err.Error(),
+				"未能停止 "+selfTunnelAgentLabel+" 以应用 remote-link 更新："+err.Error())
+			restoreServiceFile(newPath, newExists, newData)
+			return
+		}
+		if err := userService("load", newPath); err != nil {
+			i18n.Sae("Could not start "+selfTunnelAgentLabel+" after remote-link update: "+err.Error(),
+				"更新为 remote-link 后未能启动 "+selfTunnelAgentLabel+"："+err.Error())
+			restoreServiceFile(newPath, newExists, newData)
+			_ = userService("load", newPath)
+			return
+		}
+		i18n.Say("Updated "+selfTunnelAgentLabel+" to use remote-link and restarted.",
+			"已将 "+selfTunnelAgentLabel+" 更新为 remote-link 并重启。")
+		return
+	}
+	i18n.Say("Updated "+selfTunnelAgentLabel+" to use remote-link.",
+		"已将 "+selfTunnelAgentLabel+" 更新为 remote-link。")
+}
+
+func restoreServiceFile(path string, existed bool, prev []byte) {
+	if !existed {
+		_ = os.Remove(path)
+		return
+	}
+	if len(prev) > 0 {
+		_ = state.WriteFile(path, prev, 0o600)
+	}
+}
+
+func validServicePort(p int) bool {
+	return p >= 1 && p <= 65535
+}
+
+func resolveDirectServiceExecutable(existing string) string {
+	if existing != "" && filepath.IsAbs(existing) && filepath.Clean(existing) == existing && filepath.Base(existing) == "gtmux" {
+		if st, err := os.Stat(existing); err == nil && st.Mode().IsRegular() && st.Mode().Perm()&0o111 != 0 {
+			return existing
+		}
+	}
+	return selfPath()
+}
+
+// parseDirectServiceArgs extracts executable, subcommand, and --port from either a
+// macOS launchd plist or a Linux systemd user unit.
+func parseDirectServiceArgs(data []byte) (execPath, subcmd string, port int) {
+	args := parsePlistProgramArguments(data)
+	if len(args) == 0 {
+		args = parseSystemdExecStartArgs(data)
+	}
+	if len(args) > 0 {
+		execPath = args[0]
+	}
+	if len(args) > 1 {
+		subcmd = args[1]
+	}
+	for i := 1; i < len(args); i++ {
+		if args[i] == "--port" && i+1 < len(args) {
+			if p, err := strconv.Atoi(args[i+1]); err == nil && validServicePort(p) {
+				port = p
+			}
+			break
+		}
+		if raw, ok := strings.CutPrefix(args[i], "--port="); ok {
+			if p, err := strconv.Atoi(raw); err == nil && validServicePort(p) {
+				port = p
+			}
+			break
+		}
+	}
+	return execPath, subcmd, port
+}
+
+func parsePlistProgramArguments(data []byte) []string {
+	dec := xml.NewDecoder(bytes.NewReader(data))
+	key := ""
+	inArgs := false
+	var args []string
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			break
+		}
+		switch node := tok.(type) {
+		case xml.StartElement:
+			switch node.Name.Local {
+			case "key":
+				if dec.DecodeElement(&key, &node) != nil {
+					return nil
+				}
+			case "array":
+				if key == "ProgramArguments" {
+					inArgs = true
+				}
+			case "string":
+				if inArgs {
+					var v string
+					if dec.DecodeElement(&v, &node) != nil {
+						return nil
+					}
+					args = append(args, v)
+				}
+			}
+		case xml.EndElement:
+			if node.Name.Local == "array" && inArgs {
+				return args
+			}
+		}
+	}
+	return nil
+}
+
+func parseSystemdExecStartArgs(data []byte) []string {
+	text := string(data)
+	firstLine, _, _ := strings.Cut(text, "\n")
+	if encoded, ok := strings.CutPrefix(strings.TrimSpace(firstLine), "# gtmux-spec: "); ok {
+		if raw, err := base64.StdEncoding.DecodeString(encoded); err == nil {
+			var spec struct {
+				Args []string `json:"Args"`
+			}
+			if json.Unmarshal(raw, &spec) == nil && len(spec.Args) > 0 {
+				return spec.Args
+			}
+		}
+	}
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		val, ok := strings.CutPrefix(line, "ExecStart=")
+		if !ok {
+			continue
+		}
+		val = strings.TrimLeft(strings.TrimSpace(val), ":@-!+")
+		if args := splitSystemdArgs(val); len(args) > 0 {
+			return args
+		}
+	}
+	return nil
+}
+
+func splitSystemdArgs(s string) []string {
+	var args []string
+	var cur strings.Builder
+	inToken := false
+	inQuote := false
+	escaped := false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if escaped {
+			cur.WriteByte(c)
+			escaped = false
+			inToken = true
+			continue
+		}
+		if c == '\\' {
+			escaped = true
+			inToken = true
+			continue
+		}
+		if c == '"' {
+			inQuote = !inQuote
+			inToken = true
+			continue
+		}
+		if !inQuote && (c == ' ' || c == '\t') {
+			if inToken {
+				args = append(args, strings.ReplaceAll(cur.String(), "%%", "%"))
+				cur.Reset()
+				inToken = false
+			}
+			continue
+		}
+		cur.WriteByte(c)
+		inToken = true
+	}
+	if inToken {
+		args = append(args, strings.ReplaceAll(cur.String(), "%%", "%"))
+	}
+	return args
 }
 
 // runBounded runs an external command with a hard timeout, returning a non-nil error

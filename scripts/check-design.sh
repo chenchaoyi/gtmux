@@ -100,7 +100,7 @@ fi
 #    not reference a command that no longer exists). Spec↔behavior + "is this command
 #    worth documenting in the curated usage/cli.md" stay REVIEW-GATE items (see below).
 APP=internal/app/app.go
-HIDDEN=" tunnel-client save-tab-order options app oneshot-run server-mode install-hooks uninstall-hooks uninstall-app "   # internal plumbing + back-compat aliases, not user commands
+HIDDEN=" remote-link tunnel-client save-tab-order options app oneshot-run server-mode install-hooks uninstall-hooks uninstall-app "   # internal plumbing + back-compat aliases, not user commands
 cmds=$(grep -oE 'case "[a-z][a-z0-9-]*"' "$APP" | sed 's/case "//;s/"$//' | sort -u)
 # The command list is "Commands: `a`, `b`, … `uninstall`." — grab exactly that,
 # truncating the prose that follows `uninstall` on the same line (else a command
