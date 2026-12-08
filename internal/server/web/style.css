@@ -45,6 +45,13 @@
   --syn-number: #8F4B16;
   --syn-comment: #606C76;
   --syn-property: #245E82;
+  --kb-topic-corrections-ink: #9A3B52; --kb-topic-corrections-bg: rgba(154,59,82,.10); --kb-topic-corrections-bd: rgba(154,59,82,.22);
+  --kb-topic-pitfalls-ink: #8F571C; --kb-topic-pitfalls-bg: rgba(143,87,28,.10); --kb-topic-pitfalls-bd: rgba(143,87,28,.22);
+  --kb-topic-workflows-ink: #2F5E8E; --kb-topic-workflows-bg: rgba(47,94,142,.10); --kb-topic-workflows-bd: rgba(47,94,142,.22);
+  --kb-topic-best-practices-ink: #3B6B52; --kb-topic-best-practices-bg: rgba(59,107,82,.10); --kb-topic-best-practices-bd: rgba(59,107,82,.22);
+  --kb-topic-environment-ink: #6B4E8E; --kb-topic-environment-bg: rgba(107,78,142,.10); --kb-topic-environment-bd: rgba(107,78,142,.22);
+  --kb-topic-accounts-ink: #496570; --kb-topic-accounts-bg: rgba(73,101,112,.10); --kb-topic-accounts-bd: rgba(73,101,112,.22);
+  --kb-topic-custom-ink: #565E6B; --kb-topic-custom-bg: rgba(86,94,107,.10); --kb-topic-custom-bd: rgba(86,94,107,.22);
   --col: 900px;
   --icon-size: 20px;
   --control-size: 36px;
@@ -76,6 +83,13 @@
   --syn-number: #E6B98D;
   --syn-comment: #A1A7B2;
   --syn-property: #9FC7E9;
+  --kb-topic-corrections-ink: #E39DAE; --kb-topic-corrections-bg: rgba(227,157,174,.14); --kb-topic-corrections-bd: rgba(227,157,174,.28);
+  --kb-topic-pitfalls-ink: #DFB17A; --kb-topic-pitfalls-bg: rgba(223,177,122,.14); --kb-topic-pitfalls-bd: rgba(223,177,122,.28);
+  --kb-topic-workflows-ink: #8BB5DF; --kb-topic-workflows-bg: rgba(139,181,223,.14); --kb-topic-workflows-bd: rgba(139,181,223,.28);
+  --kb-topic-best-practices-ink: #8BC4A6; --kb-topic-best-practices-bg: rgba(139,196,166,.14); --kb-topic-best-practices-bd: rgba(139,196,166,.28);
+  --kb-topic-environment-ink: #BBA4DC; --kb-topic-environment-bg: rgba(187,164,220,.14); --kb-topic-environment-bd: rgba(187,164,220,.28);
+  --kb-topic-accounts-ink: #97B8C4; --kb-topic-accounts-bg: rgba(151,184,196,.14); --kb-topic-accounts-bd: rgba(151,184,196,.28);
+  --kb-topic-custom-ink: #B0B6C2; --kb-topic-custom-bg: rgba(176,182,194,.14); --kb-topic-custom-bd: rgba(176,182,194,.28);
 }
 
 * { box-sizing: border-box; }
@@ -2705,8 +2719,28 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 .kb-ws-card.is-selected { background: var(--surface); border-color: var(--divider); box-shadow: inset 2px 0 0 var(--fg); }
 .kb-ws-card-title { font-size: 13.5px; font-weight: 600; color: var(--fg); line-height: 1.35; }
 .kb-ws-card-snip { font-size: 12px; color: var(--fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kb-ws-card-meta { font-size: 11.5px; color: var(--fg3); line-height: 1.35; }
+.kb-ws-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11.5px; color: var(--fg3); line-height: 1.35; }
+.kb-ws-card-meta-rest { min-width: 0; }
 .kb-ws-card-meta.is-overdue { color: var(--red, #d9534f); }
+.kb-ws-rules-banner { margin: 2px 2px 6px; padding: 8px 10px; border: 1px solid var(--divider); border-radius: 8px; background: var(--surface); font-size: 12px; line-height: 1.45; color: var(--fg2); }
+.kb-topic-chip { display: inline-flex; align-items: center; gap: 5px; }
+.kb-topic-icon { flex: 0 0 auto; display: inline-block; vertical-align: middle; }
+.kb-topic-pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px 1px 5px; border-radius: 999px; border: 1px solid var(--kb-topic-custom-bd); background: var(--kb-topic-custom-bg); color: var(--kb-topic-custom-ink); font-size: 11px; font-weight: 500; line-height: 1.45; max-width: 100%; }
+.kb-topic-pill-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-topic-tone-corrections { color: var(--kb-topic-corrections-ink); }
+.kb-topic-pill.kb-topic-tone-corrections { background: var(--kb-topic-corrections-bg); border-color: var(--kb-topic-corrections-bd); }
+.kb-topic-tone-pitfalls { color: var(--kb-topic-pitfalls-ink); }
+.kb-topic-pill.kb-topic-tone-pitfalls { background: var(--kb-topic-pitfalls-bg); border-color: var(--kb-topic-pitfalls-bd); }
+.kb-topic-tone-workflows { color: var(--kb-topic-workflows-ink); }
+.kb-topic-pill.kb-topic-tone-workflows { background: var(--kb-topic-workflows-bg); border-color: var(--kb-topic-workflows-bd); }
+.kb-topic-tone-best-practices { color: var(--kb-topic-best-practices-ink); }
+.kb-topic-pill.kb-topic-tone-best-practices { background: var(--kb-topic-best-practices-bg); border-color: var(--kb-topic-best-practices-bd); }
+.kb-topic-tone-environment { color: var(--kb-topic-environment-ink); }
+.kb-topic-pill.kb-topic-tone-environment { background: var(--kb-topic-environment-bg); border-color: var(--kb-topic-environment-bd); }
+.kb-topic-tone-accounts { color: var(--kb-topic-accounts-ink); }
+.kb-topic-pill.kb-topic-tone-accounts { background: var(--kb-topic-accounts-bg); border-color: var(--kb-topic-accounts-bd); }
+.kb-topic-tone-custom { color: var(--kb-topic-custom-ink); }
+.kb-topic-pill.kb-topic-tone-custom { background: var(--kb-topic-custom-bg); border-color: var(--kb-topic-custom-bd); }
 .kb-ws-cand-card { border: 1px solid var(--divider); border-radius: 8px; padding: 8px 10px; background: var(--surface); display: flex; flex-direction: column; gap: 5px; }
 .kb-ws-cand-text { font-size: 12.5px; color: var(--fg); line-height: 1.4; }
 .kb-ws-cand-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -2714,7 +2748,8 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 .kb-ws-check-row[hidden] { display: none; }
 .kb-ws-reader-pane { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; background: var(--bg); }
 .kb-ws-reader-bar { position: sticky; top: 0; z-index: 2; height: 42px; padding: 0 24px; border-bottom: 1px solid var(--divider); background: var(--bg); display: flex; align-items: center; gap: 8px; }
-.kb-ws-crumb { font-size: 12px; color: var(--fg3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-ws-crumb { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg3); min-width: 0; overflow: hidden; }
+.kb-ws-crumb-kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kb-ws-reader-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .kb-ws-article { width: 100%; max-width: 720px; margin: 0 auto; padding: 26px 28px 48px; display: flex; flex-direction: column; gap: 16px; }
 .kb-ws-reader-empty { max-width: 520px; margin: 72px auto; padding: 0 24px; color: var(--fg2); }

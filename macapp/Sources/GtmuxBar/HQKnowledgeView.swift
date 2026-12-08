@@ -277,7 +277,7 @@ struct HQKnowledgeView: View {
                     navRow(l10n.tr("Inbox", "待处理"), count: inboxCount, active: navigation.selectedTopic == nil && navigation.viewFilter == .inbox, attention: inboxCount > 0, p: p) {
                         navigation.selectedTopic = nil; navigation.viewFilter = .inbox
                     }
-                    navRow(l10n.tr("Active rules", "生效中规则"), count: rulesCount, active: navigation.selectedTopic == nil && navigation.viewFilter == .rules, attention: false, p: p) {
+                    navRow(l10n.tr("Standing rules", "常驻规则"), count: rulesCount, active: navigation.selectedTopic == nil && navigation.viewFilter == .rules, attention: false, p: p) {
                         navigation.selectedTopic = nil; navigation.viewFilter = .rules
                     }
                     navRow(l10n.tr("Vault", "隐私保险库"), count: vaultCount, active: navigation.selectedTopic == nil && navigation.viewFilter == .vault, attention: false, p: p) {
@@ -292,7 +292,16 @@ struct HQKnowledgeView: View {
                             .padding(.horizontal, 8)
                             .padding(.bottom, 4)
                         ForEach(store.topics) { t in
-                            navRow(knowledgeTopic(t.name, l10n), count: t.entries.count, active: navigation.selectedTopic == t.name, attention: false, p: p) {
+                            let visual = knowledgeTopicVisual(t.name)
+                            navRow(
+                                knowledgeTopic(t.name, l10n),
+                                count: t.entries.count,
+                                active: navigation.selectedTopic == t.name,
+                                attention: false,
+                                symbol: visual.symbolName,
+                                symbolColor: visual.ink(for: scheme),
+                                p: p
+                            ) {
                                 navigation.selectedTopic = (navigation.selectedTopic == t.name) ? nil : t.name
                             }
                         }
@@ -304,9 +313,24 @@ struct HQKnowledgeView: View {
         .background(p.rowSelected.opacity(0.35))
     }
 
-    @ViewBuilder private func navRow(_ label: String, count: Int, active: Bool, attention: Bool, p: Theme.Palette, action: @escaping () -> Void) -> some View {
+    @ViewBuilder private func navRow(
+        _ label: String,
+        count: Int,
+        active: Bool,
+        attention: Bool,
+        symbol: String? = nil,
+        symbolColor: Color? = nil,
+        p: Theme.Palette,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(symbolColor ?? (active ? p.fg : p.fg2))
+                        .frame(width: 16, alignment: .center)
+                }
                 Text(label)
                     .font(HQTypography.sidebarItem)
                     .foregroundStyle(active ? p.fg : p.fg2)
@@ -374,28 +398,34 @@ struct HQKnowledgeView: View {
             Int64(Date().timeIntervalSince1970) - ($0.promotedAt ?? 0) >= 14 * 24 * 3600
         }
         let showInboxCandidates = navigation.selectedTopic == nil && navigation.viewFilter == .inbox && navigation.query.trimmingCharacters(in: .whitespaces).isEmpty && !store.candidates.isEmpty
-        if filtered.isEmpty && !showInboxCandidates {
-            let q = navigation.query.trimmingCharacters(in: .whitespaces)
-            HQResourceEmpty(
-                q.isEmpty ? l10n.tr("Nothing here yet", "这里还没有内容") : l10n.tr("Nothing matches “\(q)”", "没有匹配「\(q)」的条目"),
-                p)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if showInboxCandidates {
-                        sectionHead(l10n.tr("Captured notes", "待整理线索"), store.candidates.count, p, accent: false)
-                        ForEach(store.candidates) { c in candidateRow(c, p) }
-                    }
-                    if !filtered.isEmpty {
-                        if navigation.selectedTopic == nil && navigation.viewFilter == .inbox {
-                            sectionHead(l10n.tr("Pending rule actions", "待处理规则"), filtered.count, p, accent: pendingOverdue)
+        let showStandingRulesBanner = navigation.selectedTopic == nil && navigation.viewFilter == .rules
+        VStack(spacing: 0) {
+            if showStandingRulesBanner {
+                HQStandingRulesBanner(l10n: l10n, p: p)
+            }
+            if filtered.isEmpty && !showInboxCandidates {
+                let q = navigation.query.trimmingCharacters(in: .whitespaces)
+                HQResourceEmpty(
+                    q.isEmpty ? l10n.tr("Nothing here yet", "这里还没有内容") : l10n.tr("Nothing matches “\(q)”", "没有匹配「\(q)」的条目"),
+                    p)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        if showInboxCandidates {
+                            sectionHead(l10n.tr("Captured notes", "待整理线索"), store.candidates.count, p, accent: false)
+                            ForEach(store.candidates) { c in candidateRow(c, p) }
                         }
-                        ForEach(filtered) { e in
-                            row(e, p, showWhy: navigation.viewFilter == .inbox)
+                        if !filtered.isEmpty {
+                            if navigation.selectedTopic == nil && navigation.viewFilter == .inbox {
+                                sectionHead(l10n.tr("Pending rule actions", "待处理规则"), filtered.count, p, accent: pendingOverdue)
+                            }
+                            ForEach(filtered) { e in
+                                row(e, p, showWhy: navigation.viewFilter == .inbox)
+                            }
                         }
                     }
+                    .padding(.bottom, 12)
                 }
-                .padding(.bottom, 12)
             }
         }
     }
@@ -412,8 +442,11 @@ struct HQKnowledgeView: View {
             }
         } label: {
             HStack(spacing: 8) {
+                let visual = knowledgeTopicVisual(t.name)
                 Image(systemName: shown ? "chevron.down" : "chevron.right")
                     .font(HQTypography.navigation).foregroundStyle(p.fg2).frame(width: 16, height: 16)
+                Image(systemName: visual.symbolName)
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(visual.ink(for: scheme)).frame(width: 16)
                 Text(knowledgeTopic(t.name, l10n)).font(HQTypography.rowTitle).foregroundStyle(p.fg)
                 Spacer(minLength: 6)
                 Text("\(t.entries.count)")
@@ -467,7 +500,7 @@ struct HQKnowledgeView: View {
                             .help(l10n.tr("Sensitive: stays on this Mac", "敏感：只留本机"))
                     }
                     if navigation.selectedTopic == nil {
-                        Text(knowledgeTopic(e.topic, l10n)).font(HQTypography.caption).foregroundStyle(p.fg3)
+                        KBTopicBadge(topic: e.topic, l10n: l10n, scheme: scheme)
                     }
                     if isRule {
                         Text(e.usage(l10n).line)
@@ -515,9 +548,12 @@ struct HQKnowledgeView: View {
         let isRule = HQKnowledgeFilter.isStandingRule(e)
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text([knowledgeTopic(e.topic, l10n), e.kind.map { knowledgeKind($0, l10n) }].compactMap { $0 }.joined(separator: " · "))
-                    .font(HQTypography.caption)
-                    .foregroundStyle(p.fg3)
+                KBTopicBadge(topic: e.topic, l10n: l10n, scheme: scheme)
+                if let kind = e.kind {
+                    Text("· " + knowledgeKind(kind, l10n))
+                        .font(HQTypography.caption)
+                        .foregroundStyle(p.fg3)
+                }
                 Spacer()
                 if let toggleTarget = knowledgeAlternateToggleTarget(for: e, activeLang: activeLang) {
                     Button(toggleTarget == "en" ? "EN" : toggleTarget == "zh" ? "中文" : toggleTarget.uppercased()) {

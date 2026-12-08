@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 // Presentation only: these labels never change ledger keys or instruction files.
 func knowledgeTopic(_ value: String, _ l10n: L10n) -> String {
@@ -10,8 +11,119 @@ func knowledgeTopic(_ value: String, _ l10n: L10n) -> String {
         "corrections": ("Corrections", "纠正记录"),
         "environment": ("Computer environment", "本机环境"),
     ]
-    guard let w = words[value] else { return value }
-    return l10n.tr(w.0, w.1)
+    if let w = words[value] {
+        return l10n.tr(w.0, w.1)
+    }
+    // Mirror Web knowledgeTopicLabel and Mobile formatTopicDisplay: collapse runs of '-'/'_'
+    // to spaces, trim whitespace, and capitalize the first character.
+    let cleaned = value
+        .split(whereSeparator: { $0 == "-" || $0 == "_" })
+        .joined(separator: " ")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let first = cleaned.first else { return value }
+    return first.uppercased() + cleaned.dropFirst()
+}
+
+func standingRulesExplanation(_ l10n: L10n) -> String {
+    l10n.tr(
+        "Promoted into HQ or local agent instruction files and loaded automatically in every new session. All other knowledge stays in the library for HQ to look up on demand.",
+        "已提升并写入 HQ 或本机 Agent 指令文件，每次新会话自动生效；其余知识保留在库中，由 HQ 按需检索参考。"
+    )
+}
+
+/// Visual identity for a knowledge topic: SF Symbol plus a restrained low-saturation tint
+/// intentionally distinct from DESIGN §9 agent status colors (red/cyan/green/amber).
+struct KnowledgeTopicVisual: Equatable {
+    let symbolName: String
+    let lightInkHex: UInt32
+    let darkInkHex: UInt32
+
+    func ink(for scheme: ColorScheme) -> Color {
+        Color(hex: scheme == .dark ? darkInkHex : lightInkHex)
+    }
+
+    func background(for scheme: ColorScheme) -> Color {
+        Color(hex: scheme == .dark ? darkInkHex : lightInkHex, opacity: scheme == .dark ? 0.14 : 0.10)
+    }
+
+    func border(for scheme: ColorScheme) -> Color {
+        Color(hex: scheme == .dark ? darkInkHex : lightInkHex, opacity: scheme == .dark ? 0.28 : 0.20)
+    }
+}
+
+func knowledgeTopicVisual(_ topic: String) -> KnowledgeTopicVisual {
+    switch topic {
+    case "corrections":
+        return KnowledgeTopicVisual(symbolName: "arrow.uturn.backward.circle", lightInkHex: 0x9A3B52, darkInkHex: 0xE39DAE)
+    case "pitfalls":
+        return KnowledgeTopicVisual(symbolName: "exclamationmark.triangle", lightInkHex: 0x8F571C, darkInkHex: 0xDFB17A)
+    case "workflows":
+        return KnowledgeTopicVisual(symbolName: "list.bullet.rectangle", lightInkHex: 0x2F5E8E, darkInkHex: 0x8BB5DF)
+    case "best-practices":
+        return KnowledgeTopicVisual(symbolName: "checkmark.seal", lightInkHex: 0x3B6B52, darkInkHex: 0x8BC4A6)
+    case "environment":
+        return KnowledgeTopicVisual(symbolName: "desktopcomputer", lightInkHex: 0x6B4E8E, darkInkHex: 0xBBA4DC)
+    case "accounts":
+        return KnowledgeTopicVisual(symbolName: "key", lightInkHex: 0x496570, darkInkHex: 0x97B8C4)
+    default:
+        return KnowledgeTopicVisual(symbolName: "tag", lightInkHex: 0x565E6B, darkInkHex: 0xB0B6C2)
+    }
+}
+
+/// Compact scannable icon + label pill for a knowledge entry's topic.
+struct KBTopicBadge: View {
+    let topic: String
+    @ObservedObject var l10n: L10n
+    let scheme: ColorScheme
+
+    var body: some View {
+        let visual = knowledgeTopicVisual(topic)
+        let ink = visual.ink(for: scheme)
+        HStack(spacing: 4) {
+            Image(systemName: visual.symbolName)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(ink)
+            Text(knowledgeTopic(topic, l10n))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(visual.background(for: scheme), in: Capsule())
+        .overlay(Capsule().strokeBorder(visual.border(for: scheme), lineWidth: 0.75))
+        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityIdentifier("kb-topic-badge-\(topic)")
+    }
+}
+
+/// One-line explanation shown at the top of the Standing rules view to clarify why only promoted
+/// instruction rules appear there while all other entries remain searchable on demand.
+struct HQStandingRulesBanner: View {
+    @ObservedObject var l10n: L10n
+    let p: Theme.Palette
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "info.circle")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(p.fg2)
+                .padding(.top, 1)
+            Text(standingRulesExplanation(l10n))
+                .font(.system(size: 12))
+                .foregroundStyle(p.fg2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(p.rowSelected.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(p.divider, lineWidth: 0.75))
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .accessibilityIdentifier("hq-knowledge-standing-rules-banner")
+    }
 }
 
 func knowledgeKind(_ value: String, _ l10n: L10n) -> String {

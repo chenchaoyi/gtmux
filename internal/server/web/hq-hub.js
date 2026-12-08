@@ -47,6 +47,123 @@
     environment: ['Computer environment', '本机环境'],
   };
 
+  var KB_TOPIC_META = {
+    corrections: {
+      tone: 'corrections',
+      icon: 'corrections',
+      shapes: [
+        ['circle', {cx: '12', cy: '12', r: '9'}],
+        ['path', {d: 'M9.5 8.5 7 11l2.5 2.5'}],
+        ['path', {d: 'M7.5 11H14a2.5 2.5 0 0 1 0 5h-2.5'}],
+      ],
+    },
+    pitfalls: {
+      tone: 'pitfalls',
+      icon: 'pitfalls',
+      shapes: [
+        ['path', {d: 'M10.4 4.2 2.9 17.5A1.8 1.8 0 0 0 4.5 20.2h15a1.8 1.8 0 0 0 1.6-2.7L13.6 4.2a1.8 1.8 0 0 0-3.2 0Z'}],
+        ['path', {d: 'M12 9.2v4.3'}],
+        ['path', {d: 'M12 16.5h.01'}],
+      ],
+    },
+    workflows: {
+      tone: 'workflows',
+      icon: 'workflows',
+      shapes: [
+        ['rect', {x: '3', y: '4.5', width: '18', height: '15', rx: '2.2'}],
+        ['path', {d: 'M7.5 9h.01M10.5 9h6M7.5 12h.01M10.5 12h6M7.5 15h.01M10.5 15h4.5'}],
+      ],
+    },
+    'best-practices': {
+      tone: 'best-practices',
+      icon: 'best-practices',
+      shapes: [
+        ['path', {d: 'M12 2.8l2.2 1.7 2.8-.2.9 2.6 2.3 1.6-.9 2.6.9 2.6-2.3 1.6-.9 2.6-2.8-.2L12 21.2l-2.2-1.7-2.8.2-.9-2.6-2.3-1.6.9-2.6-.9-2.6 2.3-1.6.9-2.6 2.8.2Z'}],
+        ['path', {d: 'M8.8 12.2l2.1 2.1 4.4-4.5'}],
+      ],
+    },
+    environment: {
+      tone: 'environment',
+      icon: 'environment',
+      shapes: [
+        ['rect', {x: '3', y: '4', width: '18', height: '12.5', rx: '2'}],
+        ['path', {d: 'M8.5 20h7M12 16.5V20'}],
+      ],
+    },
+    accounts: {
+      tone: 'accounts',
+      icon: 'accounts',
+      shapes: [
+        ['circle', {cx: '8.2', cy: '14.5', r: '3.7'}],
+        ['path', {d: 'M11 11.7 19.5 3.5M16.5 6.5l2.5 2.5M14 9l2 2'}],
+      ],
+    },
+  };
+
+  var KB_TOPIC_CUSTOM_META = {
+    tone: 'custom',
+    icon: 'custom',
+    shapes: [
+      ['path', {d: 'M4 11.2V5.8A1.8 1.8 0 0 1 5.8 4h5.4a1.8 1.8 0 0 1 1.3.5l7 7a1.8 1.8 0 0 1 0 2.5l-5.5 5.5a1.8 1.8 0 0 1-2.5 0l-7-7a1.8 1.8 0 0 1-.5-1.3Z'}],
+      ['circle', {cx: '8.5', cy: '8.5', r: '1.1'}],
+    ],
+  };
+
+  function knowledgeTopicMeta(name) {
+    var key = String(name || '');
+    return KB_TOPIC_META[key] || KB_TOPIC_CUSTOM_META;
+  }
+
+  function standingRulesExplanation(zh) {
+    return t(
+      zh,
+      'Promoted into HQ or local agent instruction files and loaded automatically in every new session. All other knowledge stays in the library for HQ to look up on demand.',
+      '已提升并写入 HQ 或本机 Agent 指令文件，每次新会话自动生效；其余知识保留在库中，由 HQ 按需检索参考。'
+    );
+  }
+
+  function makeSvgEl(doc, tag) {
+    return typeof doc.createElementNS === 'function'
+      ? doc.createElementNS('http://www.w3.org/2000/svg', tag)
+      : doc.createElement(tag);
+  }
+
+  function makeTopicIcon(doc, name, size) {
+    var meta = knowledgeTopicMeta(name);
+    var px = String(size || 14);
+    var svg = makeSvgEl(doc, 'svg');
+    svg.setAttribute('class', 'kb-topic-icon kb-topic-tone-' + meta.tone);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.9');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('data-topic-icon', meta.icon);
+    meta.shapes.forEach(function (spec) {
+      var child = makeSvgEl(doc, spec[0]);
+      var attrs = spec[1];
+      Object.keys(attrs).forEach(function (k) {
+        child.setAttribute(k, attrs[k]);
+      });
+      svg.appendChild(child);
+    });
+    return svg;
+  }
+
+  function makeTopicPill(doc, name, zh) {
+    var meta = knowledgeTopicMeta(name);
+    var pill = makeEl(doc, 'span', 'kb-topic-pill kb-topic-tone-' + meta.tone);
+    pill.setAttribute('data-kb-topic-pill', String(name || ''));
+    pill.appendChild(makeTopicIcon(doc, name, 12));
+    pill.appendChild(makeEl(doc, 'span', 'kb-topic-pill-label', knowledgeTopicLabel(name, zh)));
+    return pill;
+  }
+
   var KB_KINDS = {
     facts: ['Facts', '事实信息'],
     howto: ['How-to', '操作方法'],
@@ -308,15 +425,12 @@
       if (!tp || !tp.name) return;
       if (!tp.count && tp.name !== activeTopic) return;
       var active = tp.name === activeTopic;
-      var chip = makeEl(
-        doc,
-        'button',
-        'hq-hub-chip' + (active ? ' is-active' : ''),
-        tp.name + (tp.count ? ' (' + tp.count + ')' : '')
-      );
+      var chip = makeEl(doc, 'button', 'hq-hub-chip kb-topic-chip' + (active ? ' is-active' : ''));
       chip.type = 'button';
       chip.setAttribute('aria-pressed', String(active));
       chip.setAttribute('data-kb-topic', tp.name);
+      chip.appendChild(makeTopicIcon(doc, tp.name, 13));
+      chip.appendChild(makeEl(doc, 'span', '', knowledgeTopicLabel(tp.name, zh) + (tp.count ? ' (' + tp.count + ')' : '')));
       chip.onclick = function () {
         if (typeof opts.onTopicChange === 'function') opts.onTopicChange(active ? '' : tp.name);
       };
@@ -402,8 +516,8 @@
       btn.appendChild(titleRow);
 
       var metaRow = makeEl(doc, 'div', 'hq-kb-row-meta');
-      if (entry.topic) metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.topic));
-      if (entry.kind) metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.kind));
+      if (!activeTopic && entry.topic) metaRow.appendChild(makeTopicPill(doc, entry.topic, zh));
+      if (entry.kind) metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill', knowledgeKindLabel(entry.kind, zh)));
       if (entry.landed_at) {
         metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill is-landed', t(zh, 'Landed', '已落地')));
       } else if (entry.promoted_at) {
@@ -450,8 +564,8 @@
     root.appendChild(makeEl(doc, 'h3', 'hq-matter-title', resolved.text));
 
     var meta = makeEl(doc, 'div', 'hq-kb-row-meta hq-kb-detail-meta');
-    if (entry.topic) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.topic));
-    if (entry.kind) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.kind));
+    if (entry.topic) meta.appendChild(makeTopicPill(doc, entry.topic, zh));
+    if (entry.kind) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', knowledgeKindLabel(entry.kind, zh)));
     if (entry.provenance) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.provenance));
     if (entry.landed_ref) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill is-landed', entry.landed_ref));
     if (entry.hits) {
@@ -844,7 +958,7 @@
       [
         ['all', t(zh, 'All knowledge', '全部知识'), allEntries.length],
         ['inbox', t(zh, 'Inbox', '待处理'), inboxCount],
-        ['rules', t(zh, 'Active rules', '生效中规则'), rulesCount],
+        ['rules', t(zh, 'Standing rules', '常驻规则'), rulesCount],
         ['vault', t(zh, 'Vault', '隐私保险库'), vaultCount],
         ['tools', t(zh, 'Tools & scripts', '自建工具'), toolsCount],
       ].forEach(function (item) {
@@ -870,6 +984,7 @@
           btn.setAttribute('data-kb-topic', tp.name);
           btn.setAttribute('aria-pressed', String(active));
           if (tp.desc) btn.title = tp.desc;
+          btn.appendChild(makeTopicIcon(doc, tp.name, 14));
           btn.appendChild(makeEl(doc, 'span', 'kb-ws-nav-text', knowledgeTopicLabel(tp.name, zh)));
           btn.appendChild(makeEl(doc, 'span', 'kb-ws-nav-cnt', String(tp.count || 0)));
           btn.onclick = function () { if (typeof opts.onTopicChange === 'function') opts.onTopicChange(active ? '' : tp.name); };
@@ -909,6 +1024,11 @@
       listControls.appendChild(sortGroup);
 
       listResults.innerHTML = '';
+      if (view === 'rules' && !activeTopic) {
+        var rulesBanner = makeEl(doc, 'div', 'kb-ws-rules-banner', standingRulesExplanation(zh));
+        rulesBanner.setAttribute('data-testid', 'kb-ws-rules-banner');
+        listResults.appendChild(rulesBanner);
+      }
       if (state.loadingList) {
         listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Loading…', '正在加载…')));
       } else if (state.listError) {
@@ -938,8 +1058,11 @@
               var row = makeEl(doc, 'div', 'kb-ws-cand-card');
               row.appendChild(makeEl(doc, 'div', 'kb-ws-cand-text', cd.lesson || cd.key || ''));
               var cFoot = makeEl(doc, 'div', 'kb-ws-cand-foot');
-              var cMeta = [cd.topic ? knowledgeTopicLabel(cd.topic, zh) : '', cd.pane || '', formatAge(cd.at, zh, nowSec)].filter(Boolean).join(' · ');
-              if (cMeta) cFoot.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta', cMeta));
+              var cMetaWrap = makeEl(doc, 'div', 'kb-ws-card-meta');
+              if (cd.topic) cMetaWrap.appendChild(makeTopicPill(doc, cd.topic, zh));
+              var cRest = [cd.pane || '', formatAge(cd.at, zh, nowSec)].filter(Boolean).join(' · ');
+              if (cRest) cMetaWrap.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta-rest', cRest));
+              cFoot.appendChild(cMetaWrap);
               if (cd.key && typeof opts.onStartAction === 'function') {
                 var disBtn = makeEl(doc, 'button', 'kb-ws-link-btn', t(zh, 'Dismiss', '忽略'));
                 disBtn.type = 'button';
@@ -992,7 +1115,10 @@
               b.type = 'button';
               b.setAttribute('data-kb-id', item.id);
               b.appendChild(makeEl(doc, 'div', 'kb-ws-card-title', resolveKnowledgeTitle(item, zh).text));
-              b.appendChild(makeEl(doc, 'div', 'kb-ws-card-meta', [knowledgeTopicLabel(item.topic, zh), '×' + item.hits].filter(Boolean).join(' · ')));
+              var eMeta = makeEl(doc, 'div', 'kb-ws-card-meta');
+              if (item.topic) eMeta.appendChild(makeTopicPill(doc, item.topic, zh));
+              eMeta.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta-rest', '×' + item.hits));
+              b.appendChild(eMeta);
               b.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(item.id); };
               eSec.appendChild(b);
             });
@@ -1027,14 +1153,19 @@
 
             var usage = knowledgeUsage(item, zh, nowSec);
             var metaParts = [];
-            if (!activeTopic && item.topic) metaParts.push(knowledgeTopicLabel(item.topic, zh));
             if (usage.isRule) metaParts.push(usage.state ? usage.title + ' · ' + usage.state : usage.title);
             if (Number(item.hits) >= 2) metaParts.push('×' + item.hits);
             if (Number(item.backlink_count) > 0) metaParts.push('↩' + item.backlink_count);
             if (titleRes.langTag) metaParts.push(titleRes.langTag);
             var ageStr = formatAge(item.at, zh, nowSec);
             if (ageStr) metaParts.push(ageStr);
-            var metaEl = makeEl(doc, 'div', 'kb-ws-card-meta' + (usage.isOverdue ? ' is-overdue' : ''), metaParts.join(' · '));
+            var metaEl = makeEl(doc, 'div', 'kb-ws-card-meta' + (usage.isOverdue ? ' is-overdue' : ''));
+            if (!activeTopic && item.topic) {
+              metaEl.appendChild(makeTopicPill(doc, item.topic, zh));
+            }
+            if (metaParts.length) {
+              metaEl.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta-rest', metaParts.join(' · ')));
+            }
             card.appendChild(metaEl);
 
             card.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(item.id); };
@@ -1079,8 +1210,10 @@
         var isMasked = !isVaultLocked && !!(entry.sensitive || entry.encrypted) && !rawBodyText;
         var isEditing = !!(state.editing && state.editing.id === entry.id);
         var rToolbar = makeEl(doc, 'div', 'kb-ws-reader-bar');
-        var crumb = [entry.topic ? knowledgeTopicLabel(entry.topic, zh) : '', entry.kind ? knowledgeKindLabel(entry.kind, zh) : ''].filter(Boolean).join(' · ');
-        rToolbar.appendChild(makeEl(doc, 'span', 'kb-ws-crumb', crumb));
+        var crumbWrap = makeEl(doc, 'div', 'kb-ws-crumb');
+        if (entry.topic) crumbWrap.appendChild(makeTopicPill(doc, entry.topic, zh));
+        if (entry.kind) crumbWrap.appendChild(makeEl(doc, 'span', 'kb-ws-crumb-kind', knowledgeKindLabel(entry.kind, zh)));
+        rToolbar.appendChild(crumbWrap);
 
         var rActs = makeEl(doc, 'div', 'kb-ws-reader-acts');
         if (hasAlt && !isEditing) {
@@ -1120,7 +1253,7 @@
           rActs.appendChild(confBtn);
         }
         if (!(entry.promoted_at && !entry.landed_at) && typeof opts.onStartAction === 'function') {
-          var promBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Promote to rule', '设为生效规则'));
+          var promBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Promote to rule', '设为常驻规则'));
           promBtn.type = 'button';
           promBtn.setAttribute('data-testid', 'kb-ws-act-promote');
           promBtn.onclick = function () { opts.onStartAction('promote', entry); };
@@ -1210,7 +1343,7 @@
           var pp = state.pendingAction;
           var pForm = makeEl(doc, 'form', 'kb-ws-act-form');
           pForm.setAttribute('data-testid', 'kb-ws-promote-form');
-          pForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-label', t(zh, 'Promote to standing rule — choose scope', '设为生效规则 — 选择作用范围')));
+          pForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-label', t(zh, 'Promote to standing rule — choose scope', '设为常驻规则 — 选择作用范围')));
           var audSel = makeEl(doc, 'select', 'kb-ws-select');
           audSel.setAttribute('data-testid', 'kb-ws-promote-audience');
           var isSens = !!(entry.sensitive || entry.encrypted);
@@ -1620,6 +1753,8 @@
   return {
     formatAge: formatAge,
     knowledgeTopicLabel: knowledgeTopicLabel,
+    knowledgeTopicMeta: knowledgeTopicMeta,
+    standingRulesExplanation: standingRulesExplanation,
     knowledgeKindLabel: knowledgeKindLabel,
     knowledgeProvenanceLabel: knowledgeProvenanceLabel,
     knowledgeUsage: knowledgeUsage,

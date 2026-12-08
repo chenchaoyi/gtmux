@@ -742,3 +742,87 @@ test('KBMH-003: Web workspace fixes bilingual toggle & alt editing, vault_locked
   nodes = collect(ws.el);
   assert.match(allText(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-notice')), /Synced local agent rules/);
 });
+
+test('KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner', () => {
+  const doc = fakeDoc();
+  const ws = hqHub.createKnowledgeWorkspace(doc, {});
+  const data = {
+    entries: [
+      { id: 'corrections/c1', topic: 'corrections', title: 'Fix phrasing', audience: 'hq', landed_at: 100, at: 1000 },
+      { id: 'pitfalls/p1', topic: 'pitfalls', title: 'Avoid rm -i', at: 990 },
+      { id: 'workflows/w1', topic: 'workflows', title: 'Release flow', at: 980 },
+      { id: 'best-practices/b1', topic: 'best-practices', title: 'Keep scopes narrow', at: 970 },
+      { id: 'environment/e1', topic: 'environment', title: 'Proxy setup', at: 960 },
+      { id: 'accounts/a1', topic: 'accounts', title: 'NPM registry', at: 950 },
+      { id: 'agent-reliability/r1', topic: 'agent-reliability', title: 'Retry transient 404', at: 940 },
+    ],
+    topics: [
+      { name: 'corrections', count: 1 },
+      { name: 'pitfalls', count: 1 },
+      { name: 'workflows', count: 1 },
+      { name: 'best-practices', count: 1 },
+      { name: 'environment', count: 1 },
+      { name: 'accounts', count: 1 },
+      { name: 'agent-reliability', count: 1 },
+    ],
+    promotions: { pending: 0 },
+    candidates: { pending: 0 },
+  };
+
+  // 1. All knowledge (EN): Standing rules nav label, topic nav SVG icons, per-row topic pills, no rules banner.
+  ws.update({ zh: false, view: 'all', topic: '', data });
+  let nodes = collect(ws.el);
+  const rulesNavEn = nodes.find(n => n.attrs['data-kb-view'] === 'rules');
+  assert.ok(rulesNavEn);
+  assert.match(allText(rulesNavEn), /Standing rules/);
+  assert.doesNotMatch(allText(rulesNavEn), /Active rules/);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner'), undefined);
+
+  const navTopicIcons = collect(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-nav'))
+    .filter(n => n.attrs['data-topic-icon'])
+    .map(n => n.attrs['data-topic-icon']);
+  assert.deepEqual(navTopicIcons.sort(), ['accounts', 'best-practices', 'corrections', 'custom', 'environment', 'pitfalls', 'workflows']);
+
+  const listNode = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results');
+  const rowPills = collect(listNode).filter(n => n.attrs['data-kb-topic-pill']);
+  assert.equal(rowPills.length, 7);
+  const customPill = rowPills.find(n => n.attrs['data-kb-topic-pill'] === 'agent-reliability');
+  assert.ok(customPill);
+  assert.match(allText(customPill), /Agent reliability/);
+  assert.ok(collect(customPill).some(n => n.attrs['data-topic-icon'] === 'custom'));
+
+  // 2. Standing rules view (EN & ZH): displays explanation banner and keeps per-row topic pills.
+  ws.update({ zh: false, view: 'rules', topic: '', data });
+  nodes = collect(ws.el);
+  const bannerEn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner');
+  assert.ok(bannerEn);
+  assert.equal(
+    bannerEn.textContent,
+    'Promoted into HQ or local agent instruction files and loaded automatically in every new session. All other knowledge stays in the library for HQ to look up on demand.'
+  );
+  assert.equal(collect(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results')).filter(n => n.attrs['data-kb-topic-pill']).length, 1);
+
+  ws.update({ zh: true, view: 'rules', topic: '', data });
+  nodes = collect(ws.el);
+  const rulesNavZh = nodes.find(n => n.attrs['data-kb-view'] === 'rules');
+  assert.match(allText(rulesNavZh), /常驻规则/);
+  const bannerZh = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner');
+  assert.ok(bannerZh);
+  assert.equal(
+    bannerZh.textContent,
+    '已提升并写入 HQ 或本机 Agent 指令文件，每次新会话自动生效；其余知识保留在库中，由 HQ 按需检索参考。'
+  );
+
+  // 3. Single-topic filter hides redundant per-row topic pills and rules banner.
+  ws.update({ zh: false, view: 'rules', topic: 'pitfalls', data });
+  nodes = collect(ws.el);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner'), undefined);
+  const filteredPills = collect(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results')).filter(n => n.attrs['data-kb-topic-pill']);
+  assert.equal(filteredPills.length, 0);
+
+  // 4. Compact renderKnowledgeIndex also shows topic pills when unfiltered and hides them when filtered to one topic.
+  const idxAll = hqHub.renderKnowledgeIndex(doc, data, { zh: false, topic: '' });
+  assert.equal(collect(idxAll).filter(n => n.attrs['data-kb-topic-pill']).length, 7);
+  const idxOne = hqHub.renderKnowledgeIndex(doc, data, { zh: false, topic: 'pitfalls' });
+  assert.equal(collect(idxOne).filter(n => n.attrs['data-kb-topic-pill']).length, 0);
+});

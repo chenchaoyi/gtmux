@@ -33,7 +33,14 @@ export type IconName =
   | 'copy'
   | 'trash'
   | 'check'
-  | 'chevronDown';
+  | 'chevronDown'
+  | 'topicCorrections'
+  | 'topicPitfalls'
+  | 'topicWorkflows'
+  | 'topicBestPractices'
+  | 'topicEnvironment'
+  | 'topicAccounts'
+  | 'topicCustom';
 
 export function SIcon({name, size = 22, color}: {name: IconName; size?: number; color: string}) {
   const s = {stroke: color, strokeWidth: 1.8, fill: 'none' as const, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const};
@@ -213,6 +220,57 @@ export function SIcon({name, size = 22, color}: {name: IconName; size?: number; 
             <Path d="M4 7h16" {...s} />
             <Path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" {...s} />
             <Path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" {...s} />
+          </>
+        );
+      case 'topicCorrections':
+        return (
+          <>
+            <Circle cx="12" cy="12" r="9" {...s} />
+            <Path d="M9.5 8.5 7 11l2.5 2.5" {...s} />
+            <Path d="M7.5 11H14a2.5 2.5 0 0 1 0 5h-2.5" {...s} />
+          </>
+        );
+      case 'topicPitfalls':
+        return (
+          <>
+            <Path d="M10.4 4.2 2.9 17.5A1.8 1.8 0 0 0 4.5 20.2h15a1.8 1.8 0 0 0 1.6-2.7L13.6 4.2a1.8 1.8 0 0 0-3.2 0Z" {...s} />
+            <Path d="M12 9.2v4.3" {...s} />
+            <Path d="M12 16.5h.01" {...s} />
+          </>
+        );
+      case 'topicWorkflows':
+        return (
+          <>
+            <Rect x="3" y="4.5" width="18" height="15" rx="2.2" {...s} />
+            <Path d="M7.5 9h.01M10.5 9h6M7.5 12h.01M10.5 12h6M7.5 15h.01M10.5 15h4.5" {...s} />
+          </>
+        );
+      case 'topicBestPractices':
+        return (
+          <>
+            <Path d="M12 2.8l2.2 1.7 2.8-.2.9 2.6 2.3 1.6-.9 2.6.9 2.6-2.3 1.6-.9 2.6-2.8-.2L12 21.2l-2.2-1.7-2.8.2-.9-2.6-2.3-1.6.9-2.6-.9-2.6 2.3-1.6.9-2.6 2.8.2Z" {...s} />
+            <Path d="M8.8 12.2l2.1 2.1 4.4-4.5" {...s} />
+          </>
+        );
+      case 'topicEnvironment':
+        return (
+          <>
+            <Rect x="3" y="4" width="18" height="12.5" rx="2" {...s} />
+            <Path d="M8.5 20h7M12 16.5V20" {...s} />
+          </>
+        );
+      case 'topicAccounts':
+        return (
+          <>
+            <Circle cx="8.2" cy="14.5" r="3.7" {...s} />
+            <Path d="M11 11.7 19.5 3.5M16.5 6.5l2.5 2.5M14 9l2 2" {...s} />
+          </>
+        );
+      case 'topicCustom':
+        return (
+          <>
+            <Path d="M4 11.2V5.8A1.8 1.8 0 0 1 5.8 4h5.4a1.8 1.8 0 0 1 1.3.5l7 7a1.8 1.8 0 0 1 0 2.5l-5.5 5.5a1.8 1.8 0 0 1-2.5 0l-7-7a1.8 1.8 0 0 1-.5-1.3Z" {...s} />
+            <Circle cx="8.5" cy="8.5" r="1.1" {...s} />
           </>
         );
     }

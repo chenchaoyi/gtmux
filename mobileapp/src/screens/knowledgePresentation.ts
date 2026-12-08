@@ -1,4 +1,6 @@
 import {KnowledgeEntry} from '../api/client';
+import type {IconName} from '../ui/SettingsIcons';
+import type {Palette} from '../ui/theme';
 
 // Display vocabulary only. Wire values and authorization stay in the existing API.
 const topics: Record<string, [string, string]> = {
@@ -29,6 +31,106 @@ export function formatTopicDisplay(value: string, zh: boolean): string {
 }
 export function isStandingKnowledgeUse(e: KnowledgeEntry): boolean {
   return !!(e.audience || e.promoted_at || e.landed_at);
+}
+export function standingRulesExplanation(zh: boolean): string {
+  return zh
+    ? '已提升并写入 HQ 或本机 Agent 指令文件，每次新会话自动生效；其余知识保留在库中，由 HQ 按需检索参考。'
+    : 'Promoted into HQ or local agent instruction files and loaded automatically in every new session. All other knowledge stays in the library for HQ to look up on demand.';
+}
+export type KnowledgeTopicIconName = Extract<
+  IconName,
+  | 'topicCorrections'
+  | 'topicPitfalls'
+  | 'topicWorkflows'
+  | 'topicBestPractices'
+  | 'topicEnvironment'
+  | 'topicAccounts'
+  | 'topicCustom'
+>;
+export interface KnowledgeTopicVisual {
+  icon: KnowledgeTopicIconName;
+  lightInk: string;
+  lightBg: string;
+  lightBorder: string;
+  darkInk: string;
+  darkBg: string;
+  darkBorder: string;
+}
+// Restrained low-saturation topic tints intentionally distinct from DESIGN §9 status colors.
+const TOPIC_VISUALS: Record<string, KnowledgeTopicVisual> = {
+  corrections: {
+    icon: 'topicCorrections',
+    lightInk: '#9A3B52',
+    lightBg: 'rgba(154,59,82,0.10)',
+    lightBorder: 'rgba(154,59,82,0.22)',
+    darkInk: '#E39DAE',
+    darkBg: 'rgba(227,157,174,0.14)',
+    darkBorder: 'rgba(227,157,174,0.28)',
+  },
+  pitfalls: {
+    icon: 'topicPitfalls',
+    lightInk: '#8F571C',
+    lightBg: 'rgba(143,87,28,0.10)',
+    lightBorder: 'rgba(143,87,28,0.22)',
+    darkInk: '#DFB17A',
+    darkBg: 'rgba(223,177,122,0.14)',
+    darkBorder: 'rgba(223,177,122,0.28)',
+  },
+  workflows: {
+    icon: 'topicWorkflows',
+    lightInk: '#2F5E8E',
+    lightBg: 'rgba(47,94,142,0.10)',
+    lightBorder: 'rgba(47,94,142,0.22)',
+    darkInk: '#8BB5DF',
+    darkBg: 'rgba(139,181,223,0.14)',
+    darkBorder: 'rgba(139,181,223,0.28)',
+  },
+  'best-practices': {
+    icon: 'topicBestPractices',
+    lightInk: '#3B6B52',
+    lightBg: 'rgba(59,107,82,0.10)',
+    lightBorder: 'rgba(59,107,82,0.22)',
+    darkInk: '#8BC4A6',
+    darkBg: 'rgba(139,196,166,0.14)',
+    darkBorder: 'rgba(139,196,166,0.28)',
+  },
+  environment: {
+    icon: 'topicEnvironment',
+    lightInk: '#6B4E8E',
+    lightBg: 'rgba(107,78,142,0.10)',
+    lightBorder: 'rgba(107,78,142,0.22)',
+    darkInk: '#BBA4DC',
+    darkBg: 'rgba(187,164,220,0.14)',
+    darkBorder: 'rgba(187,164,220,0.28)',
+  },
+  accounts: {
+    icon: 'topicAccounts',
+    lightInk: '#496570',
+    lightBg: 'rgba(73,101,112,0.10)',
+    lightBorder: 'rgba(73,101,112,0.22)',
+    darkInk: '#97B8C4',
+    darkBg: 'rgba(151,184,196,0.14)',
+    darkBorder: 'rgba(151,184,196,0.28)',
+  },
+};
+const CUSTOM_TOPIC_VISUAL: KnowledgeTopicVisual = {
+  icon: 'topicCustom',
+  lightInk: '#565E6B',
+  lightBg: 'rgba(86,94,107,0.10)',
+  lightBorder: 'rgba(86,94,107,0.22)',
+  darkInk: '#B0B6C2',
+  darkBg: 'rgba(176,182,194,0.14)',
+  darkBorder: 'rgba(176,182,194,0.28)',
+};
+export function knowledgeTopicVisual(topic: string): KnowledgeTopicVisual {
+  return TOPIC_VISUALS[topic] ?? CUSTOM_TOPIC_VISUAL;
+}
+export function knowledgeTopicColors(topic: string, pal: Palette): {ink: string; bg: string; border: string} {
+  const v = knowledgeTopicVisual(topic);
+  const isLight = pal.bg.toLowerCase() === '#f2f2f7' || pal.bg.toLowerCase() === '#ffffff';
+  return isLight
+    ? {ink: v.lightInk, bg: v.lightBg, border: v.lightBorder}
+    : {ink: v.darkInk, bg: v.darkBg, border: v.darkBorder};
 }
 export const knowledgeKind = (value: string, zh: boolean) => word(kinds, value, zh);
 export const knowledgeProvenance = (value: string, zh: boolean) => word(origins, value, zh);
