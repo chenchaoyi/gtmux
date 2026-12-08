@@ -378,6 +378,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		OnSlowTick: func() {
 			serverModeTick()
 			hq.SlowTickEval()
+			maybeCompactWorkspace()
 			installRestoreClosedHook(selfPath())
 			maybeBackstopSave()
 			flushRoster()
