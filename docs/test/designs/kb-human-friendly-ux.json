@@ -1,0 +1,60 @@
+{
+  "id": "kb-human-friendly-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation subagent, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Verify structured human-friendly KB reading (takeaway extraction, collapsed evidence/history, code-fence/reference/comment safety), redesigned 3-card standing-rule scope flow with optional notes and separated product feedback, macOS governance actions and masked list snippets, and HQ Playbook authoring rules with bumped version/fingerprint across macOS Swift, Web Node, Mobile/iPad Jest, and Go.",
+    "notes": "Four L1 cases covering macOS (KBHF-001), Web (KBHF-002), Mobile/iPad (KBHF-003), and Go HQ Playbook (KBHF-004). Real Xcode GUI snapshot or physical iOS/Android device rendering is outside this unit-test scope."
+  },
+  "cases": [
+    {
+      "id": "KBHF-001",
+      "layer": "L1",
+      "description": "macOS KBReadingSections extracts explicit takeaways and folds trailing evidence/history safely, standing-rule scopes show 3 cards without everyone, optional notes supply clean default audit reasons, list snippets mask sensitive entries, and retire/refine/feedback actions remain accessible",
+      "setup": "macOS GtmuxBar unit tests with L10n EN/ZH, long incident entries containing buried \u901a\u7528\u5224\u636e/Rule paragraphs and trailing dated/provenance lines, fenced code blocks, reference links/comments, and sensitive/ordinary KBEntry fixtures.",
+      "action": "Invoke KBReadingSections.split, standingRuleAudiences, defaultKnowledgeReason, KBEntry.previewSnippet, knowledgeRefinePrompt, and verify standing-rule / feedback / retire action helpers and view rendering.",
+      "expected": "Explicit takeaway paragraphs surface in takeaways while trailing dated addenda and provenance fold into collapsed history with zero character loss; fenced headings and reference/comment bodies stay unsplit; standingRuleAudiences returns [hq, machine, repo] for ordinary entries and [hq] for sensitive entries (never everyone); empty note resolves to a non-empty default audit reason while land still requires ref; sensitive previewSnippet never leaks body text; refine prompt names entry id and 2-part structure.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeHumanFriendlyTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift"
+      ]
+    },
+    {
+      "id": "KBHF-002",
+      "layer": "L1",
+      "description": "Web hq-hub workspace renders structured reading canvas with Takeaway card and collapsed <details> evidence/history, 3-card standing-rule picker with optional note enabled by default, separated product feedback action, and aligned Ask HQ to refine prompt",
+      "setup": "Web hq-hub.js createKnowledgeWorkspace with fakeDoc DOM harness containing long incident entries, ordinary entries, and sensitive entries in EN and ZH.",
+      "action": "Render entry detail with buried takeaway and trailing provenance, open Promote to rule form, submit with blank note, trigger separated Send feedback to gtmux action, and trigger Retire with blank note.",
+      "expected": "Reader renders data-testid='kb-ws-takeaways' and collapsed <details class='kb-ws-evidence'> without losing text; Promote form renders 3 scope cards (hq, machine, repo; hq-only for sensitive) with no everyone option and no contradictory carry checkbox, submits with non-empty default audit reason and carry_now=true for non-sensitive; separated product feedback action submits audience='everyone' with carry_now=false; Retire submits with non-empty default audit reason when note is empty.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "KBHF-003",
+      "layer": "L1",
+      "description": "Mobile/iPad knowledgeReadingStructured and KnowledgeSheet/KnowledgeEntryReader surface Takeaways card and collapsed Evidence & history, render 3 standing-rule scope cards with optional note enabled immediately, separate product feedback action, and render cleanly in compact phone and regular iPad layouts",
+      "setup": "Mobile Jest tests for knowledgeReading.ts, KnowledgeEntryReader.tsx, and KnowledgeSheet.tsx in compact phone and regular iPad layouts across EN and ZH.",
+      "action": "Run knowledgeReadingStructured on long incident prose + buried takeaway + trailing provenance + code-fence/reference guards; mount KnowledgeSheet in compact and regular layouts; submit Promote, Feedback, Retire, Withdraw, and Dismiss with blank optional notes.",
+      "expected": "knowledgeReadingStructured extracts exact takeaway slices and folds trailing provenance/dated addenda with zero character loss while preserving legacy knowledgeReading invariants; KnowledgeEntryReader renders knowledge-takeaways-card and collapsed knowledge-history-details; ActBar shows 3 standing-rule scopes (no everyone), enables Submit immediately without typing, passes non-empty default audit reasons, and exposes separated Send feedback to gtmux action for non-sensitive entries.",
+      "planned_files": [
+        "mobileapp/src/screens/knowledgeReading.test.ts",
+        "mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx",
+        "mobileapp/src/screens/KnowledgeSheet.kmsPhase2.test.tsx"
+      ]
+    },
+    {
+      "id": "KBHF-004",
+      "layer": "L1",
+      "description": "HQ Playbook v79+ encodes 2-part KB authoring standard in EN and ZH with updated version/fingerprint and proactive retirement guidance",
+      "setup": "Go internal/hq package tests verifying hqPlaybookVersion, playbookFingerprints, and embedded EN/ZH maintenance.md runbooks.",
+      "action": "Run TestPlaybookVersion and TestKBHF004_PlaybookStructuredKBAuthoring in internal/hq.",
+      "expected": "hqPlaybookVersion >= 79, fingerprint matches current embedded playbook text, and both en/maintenance.md and zh/maintenance.md instruct writing top concise rule bullets followed by '## Evidence & history' / '## \u8bc1\u636e\u4e0e\u5386\u53f2' (capped to <=3 citations) and tightening rules on recurrence / flagging obsolete pitfalls for retirement.",
+      "planned_files": [
+        "internal/hq/playbook_version_test.go"
+      ]
+    }
+  ],
+  "seal": "2067840212dda0109d6b0958270e4bce5d23f366c35d0c3da3dc9c8651d78bdb"
+}
