@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4314 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4317 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2952 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -653,6 +653,9 @@
 | LWP-002 | First entry sets HttpOnly gtmux_preview cookie and returns 302 to initial path; second entry returns 410; upstream receives rewritten Host/Origin and app cookie without gtmux_preview; loopback Location redirects become relative; WebSocket frames round-trip; Bearer API calls still reach gtmux mux; deleted/revoked session returns 410 and clears cookie without serving Web UI. |
 | LWP-003 | Valid explicit-port loopback HTTP URLs parse into normalized target objects and split cleanly out of surrounding English/Chinese prose; all non-loopback or malformed candidates return null / stay plain text. |
 | LWP-004 | When openPreview is provided, tapping each loopback link/code/bare URL invokes openPreview with the normalized URL and never calls Linking.openURL; external links still call Linking.openURL, non-URL code spans stay plain code, and omitting openPreview (guest mode) disables loopback preview links. |
+| ISP-001 | Single-token /<query> matches commands then skills with prefix matches ranked first; $<query> matches skills only; inputs with whitespace, newlines, or an active staged command return null. |
+| ISP-002 | Inline popover renders matching commands and skills without disappearing on the second character, clears partial '/re' trigger text on selection, confirms destructive commands, dismisses on Escape until text changes, and lets Enter submit normally when no catalog item matches. |
+| ISP-003 | Partial '/ex' and '$open' tokens filter live inline items and clear cleanly on selection; destructive /exit prompts confirmation before running; skill selection attaches a removable chip without premature send; footer testID composer-slash-hint opens the full sheet. |
 | SPL-026 | A stale temporary name can be recovered under the lease. The published record is a single-link file; earlier evidence still protects both native and raw routing. A verified new stable ID can publish and settle. A competing destination is preserved. |
 | SPL-023 | Overflow from the shared budget frees active slots, verified old keys never regain authority, and exhausted total budget and warning headroom are explicit. |
 | SPL-024 | Native and raw checks retain unknown on affected IDs; verified unrelated admissions remain available where their prefix and the catalogue are intact. Recovery preserves committed bytes and unrelated orphan records. |

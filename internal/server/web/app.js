@@ -2384,6 +2384,7 @@
     getMode = typeof getMode === 'function' ? getMode : function () { return 'chat'; };
     var generation = 0, target = null, data = null, draft = null, localVersion = -1, appliedText = '', noteSignature = '', editor = null;
     var selectedSkills = [], selectedCommand = null, skillPrefix = '/', cachedCatalog = null, cachedCatalogPane = '', activeCommandsSheet = null;
+    var inlineCatalogSeq = 0, inlineCatalogLoading = false, inlineCatalogPane = '', inlineCatalogError = '', inlineActiveIdx = 0, inlineDismissedValue = null, inlineItems = [];
     var inputMedia = window.matchMedia && window.matchMedia('(pointer: coarse)');
     var compact = !!(inputMedia && inputMedia.matches), expanded = !compact;
     var root = document.createElement('div'); root.className = 'composer' + (small ? ' composer-sm' : '');
@@ -2442,6 +2443,7 @@
       if (next !== target || context !== data) {
         data = context; target = next; draft = composeDraft(data, next || 'default'); localVersion = -1; noteSignature = '';
         selectedSkills = []; selectedCommand = null; skillPrefix = '/'; cachedCatalog = null; cachedCatalogPane = '';
+        inlineCatalogSeq++; inlineCatalogLoading = false; inlineCatalogPane = ''; inlineCatalogError = ''; inlineActiveIdx = 0; inlineDismissedValue = null; inlineItems = [];
         if (activeCommandsSheet) { var prevSheet = activeCommandsSheet; activeCommandsSheet = null; prevSheet.restoreFocus = false; prevSheet.close(); }
         renderSkillChips();
       }
@@ -2490,16 +2492,225 @@
       });
       ta.placeholder = lastHint || T('Describe the task for the selected skill(s)…', '输入要交给技能执行的任务说明…');
     }
+    function parseInlineSlashTrigger(raw, ignoreStaged) {
+      if (!ignoreStaged && selectedCommand) return null;
+      if (typeof raw !== 'string' || !raw || /[\r\n]/.test(raw)) return null;
+      var trimmed = raw.trim();
+      var slashMatch = /^\/([A-Za-z0-9._:-]*)$/.exec(trimmed);
+      if (slashMatch) return {mode: 'slash', query: slashMatch[1].toLowerCase(), raw: trimmed};
+      var skillMatch = /^\$([A-Za-z0-9._:-]*)$/.exec(trimmed);
+      if (skillMatch) return {mode: 'skills', query: skillMatch[1].toLowerCase(), raw: trimmed};
+      return null;
+    }
+    function clearTriggerTextIfActive() {
+      if (parseInlineSlashTrigger(ta.value, true)) {
+        ta.value = ''; appliedText = '';
+        if (draft) { draft.text = ''; changed(draft); localVersion = draft.version; }
+      }
+    }
+    function filterInlineSlashItems(catalog, trigger, limit) {
+      var maxItems = limit || 8;
+      var effective = catalog || {commands: [], skills: [], skill_prefix: '/'};
+      var pref = effective.skill_prefix || '/';
+      var q = trigger.query || '';
+      var matched = [];
+      if (trigger.mode === 'slash') {
+        var cmdPrefix = [], cmdSub = [];
+        (effective.commands || []).forEach(function (cmd) {
+          var slug = (cmd.slash || '').replace(/^\//, '').toLowerCase();
+          var hay = ((cmd.slash || '') + ' ' + (cmd.title || '') + ' ' + (cmd.title_zh || '') + ' ' + (cmd.description || '') + ' ' + (cmd.description_zh || '')).toLowerCase();
+          if (!q || slug.indexOf(q) === 0) cmdPrefix.push({type: 'command', cmd: cmd});
+          else if (hay.indexOf(q) !== -1) cmdSub.push({type: 'command', cmd: cmd});
+        });
+        matched = matched.concat(cmdPrefix, cmdSub);
+      }
+      var skPrefix = [], skSub = [];
+      (effective.skills || []).forEach(function (sk) {
+        var slug = (sk.slug || '').toLowerCase();
+        var hay = (slug + ' ' + (sk.name || '') + ' ' + (sk.description || '')).toLowerCase();
+        if (!q || slug.indexOf(q) === 0) skPrefix.push({type: 'skill', skill: sk, prefix: pref});
+        else if (hay.indexOf(q) !== -1) skSub.push({type: 'skill', skill: sk, prefix: pref});
+      });
+      matched = matched.concat(skPrefix, skSub);
+      return {items: matched.slice(0, maxItems), totalMatches: matched.length};
+    }
+    function applyInlineItem(entry) {
+      if (!entry) return;
+      if (entry.type === 'command') {
+        var cmd = entry.cmd;
+        if (shouldStageCommand(cmd)) {
+          selectedSkills = [];
+          selectedCommand = cmd;
+          clearTriggerTextIfActive();
+          inlineDismissedValue = null;
+          renderSkillChips(); updateSlashHint(); update(); focusInput();
+          return;
+        }
+        if (cmd.requires_confirm) {
+          confirmCommandDialog(cmd, function () {
+            clearTriggerTextIfActive();
+            inlineDismissedValue = null;
+            updateSlashHint();
+            executeStructuredCommand(cmd);
+          });
+          return;
+        }
+        clearTriggerTextIfActive();
+        inlineDismissedValue = null;
+        updateSlashHint();
+        executeStructuredCommand(cmd);
+        return;
+      }
+      var sk = entry.skill;
+      skillPrefix = entry.prefix || '/';
+      selectedCommand = null;
+      if (!selectedSkills.some(function (x) { return x.slug === sk.slug; })) {
+        selectedSkills.push({slug: sk.slug, name: sk.name || sk.slug, hint: sk.argument_hint || ''});
+      }
+      clearTriggerTextIfActive();
+      inlineDismissedValue = null;
+      renderSkillChips(); updateSlashHint(); update(); focusInput();
+    }
+    function ensureInlineCatalog(force) {
+      var recipient = target, context = data, currentGeneration = generation;
+      if (!recipient) return;
+      if (!force && cachedCatalogPane === recipient && cachedCatalog) return;
+      if (!force && inlineCatalogLoading && inlineCatalogPane === recipient) return;
+      var seq = ++inlineCatalogSeq;
+      inlineCatalogLoading = true;
+      inlineCatalogPane = recipient;
+      inlineCatalogError = '';
+      api('/api/pane/commands?id=' + encodeURIComponent(recipient)).then(function (r) {
+        if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+        if (r && r.status === 401) { token = null; gate('expired'); return; }
+        if (!r || !r.ok) {
+          inlineCatalogLoading = false;
+          inlineCatalogError = T('Could not load commands.', '命令目录加载失败。');
+          updateSlashHint();
+          return;
+        }
+        return r.json().then(function (j) {
+          if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+          inlineCatalogLoading = false;
+          inlineCatalogError = '';
+          cachedCatalog = j || {commands: [], skills: [], skill_prefix: '/'};
+          cachedCatalogPane = recipient;
+          skillPrefix = cachedCatalog.skill_prefix || '/';
+          updateSlashHint();
+        }, function () {
+          if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+          inlineCatalogLoading = false;
+          inlineCatalogError = T('Could not load commands.', '命令目录加载失败。');
+          updateSlashHint();
+        });
+      }, function () {
+        if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+        inlineCatalogLoading = false;
+        inlineCatalogError = T('Could not load commands.', '命令目录加载失败。');
+        updateSlashHint();
+      });
+    }
+    function syncInlineActiveClass() {
+      var nodes = slashHintBar.querySelectorAll ? slashHintBar.querySelectorAll('.cx-slash-item') : [];
+      for (var i = 0; i < nodes.length; i++) {
+        var active = i === inlineActiveIdx;
+        nodes[i].classList.toggle('is-active', active);
+        nodes[i].setAttribute('aria-selected', String(active));
+        if (active && nodes[i].scrollIntoView) nodes[i].scrollIntoView({block: 'nearest'});
+      }
+    }
     function updateSlashHint() {
-      var v = (ta.value || '').trim();
-      var trigger = v === '/' ? 'commands' : (v === '$' ? 'skills' : '');
+      var trigger = parseInlineSlashTrigger(ta.value, false);
       slashHintBar.innerHTML = '';
-      slashHintBar.hidden = !trigger;
-      if (!trigger) return;
+      if (!trigger || activeCommandsSheet || (draft && draft.busy) || inlineDismissedValue === ta.value) {
+        slashHintBar.hidden = true;
+        inlineItems = [];
+        inlineActiveIdx = 0;
+        return;
+      }
+      var catalog = cachedCatalogPane === target ? cachedCatalog : null;
+      if (!catalog && !inlineCatalogLoading && !inlineCatalogError) {
+        ensureInlineCatalog(false);
+      }
+      var popover = document.createElement('div'); popover.className = 'cx-slash-popover'; popover.setAttribute('role', 'listbox'); popover.setAttribute('data-testid', 'composer-slash-popover');
+      var listEl = document.createElement('div'); listEl.className = 'cx-slash-list';
+      var totalMatches = 0;
+      if (!catalog && inlineCatalogLoading) {
+        inlineItems = [];
+        inlineActiveIdx = 0;
+        listEl.appendChild(el('div', 'cx-slash-status', T('Loading commands & skills…', '正在加载命令与技能…')));
+      } else if (!catalog && inlineCatalogError) {
+        inlineItems = [];
+        inlineActiveIdx = 0;
+        var errRow = document.createElement('div'); errRow.className = 'cx-slash-status';
+        errRow.appendChild(el('span', '', inlineCatalogError));
+        var retry = el('button', 'cx-slash-hint-btn', T('Retry', '重试'));
+        retry.type = 'button'; retry.setAttribute('data-testid', 'inline-slash-retry');
+        retry.onmousedown = function (e) { e.preventDefault(); };
+        retry.onclick = function (e) { e.stopPropagation(); ensureInlineCatalog(true); updateSlashHint(); };
+        errRow.appendChild(retry);
+        listEl.appendChild(errRow);
+      } else {
+        var filtered = filterInlineSlashItems(catalog, trigger, 8);
+        inlineItems = filtered.items;
+        totalMatches = filtered.totalMatches;
+        if (inlineActiveIdx >= inlineItems.length) inlineActiveIdx = 0;
+        if (inlineActiveIdx < 0) inlineActiveIdx = 0;
+        if (!inlineItems.length) {
+          listEl.appendChild(el('div', 'cx-slash-status', T('No matching commands — press Enter to send directly', '没有匹配项，可直接按回车发送')));
+        } else {
+          inlineItems.forEach(function (entry, idx) {
+            var item = document.createElement('button'); item.type = 'button';
+            var isCmd = entry.type === 'command';
+            var danger = isCmd && entry.cmd.requires_confirm;
+            item.className = 'cx-slash-item' + (idx === inlineActiveIdx ? ' is-active' : '') + (danger ? ' is-danger' : '');
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', String(idx === inlineActiveIdx));
+            if (isCmd) {
+              var cmdKey = entry.cmd.action || entry.cmd.slash.replace(/^\//, '');
+              item.setAttribute('data-testid', 'inline-cmd-' + cmdKey);
+              item.appendChild(el('span', 'cx-slash-slug', entry.cmd.slash));
+              if (entry.cmd.interactive_tui) item.appendChild(el('span', 'cx-slash-badge', 'TUI'));
+              else if (entry.cmd.source === 'project') item.appendChild(el('span', 'cx-slash-badge', T('Project', '项目')));
+              var cmdLabel = ZH ? (entry.cmd.title_zh || entry.cmd.title || entry.cmd.description_zh || entry.cmd.description) : (entry.cmd.title || entry.cmd.description);
+              if (cmdLabel) item.appendChild(el('span', 'cx-slash-desc', cmdLabel));
+            } else {
+              item.setAttribute('data-testid', 'inline-skill-' + entry.skill.slug);
+              item.appendChild(el('span', 'cx-slash-slug', (entry.prefix || '/') + entry.skill.slug));
+              item.appendChild(el('span', 'cx-slash-badge', T('Skill', '技能')));
+              var skLabel = entry.skill.description || entry.skill.name || '';
+              if (skLabel) item.appendChild(el('span', 'cx-slash-desc', skLabel));
+            }
+            item.onmouseenter = function () { inlineActiveIdx = idx; syncInlineActiveClass(); };
+            item.onmousedown = function (e) { e.preventDefault(); };
+            item.onclick = function (e) { e.stopPropagation(); applyInlineItem(entry); };
+            listEl.appendChild(item);
+          });
+        }
+      }
+      popover.appendChild(listEl);
+      var foot = document.createElement('div'); foot.className = 'cx-slash-foot';
+      foot.appendChild(el('span', 'cx-slash-kbd', T('↑↓ Navigate · Enter/Tab Apply · Esc Close', '↑↓ 选择 · Enter/Tab 应用 · Esc 关闭')));
       var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cx-slash-hint-btn';
-      btn.textContent = trigger === 'skills' ? T('Browse Skills ($)…', '浏览技能（$）…') : T('Browse Commands & Skills (/)…', '浏览命令与技能（/）…');
-      btn.onclick = function (e) { e.stopPropagation(); openCommandsPalette(trigger, ''); };
-      slashHintBar.appendChild(btn);
+      btn.setAttribute('data-testid', 'composer-slash-hint');
+      var browseLabel = trigger.mode === 'skills'
+        ? T('Browse all skills →', '查看全部技能 →')
+        : T('Browse all commands & skills →', '查看全部命令与技能 →');
+      if (totalMatches > inlineItems.length) {
+        browseLabel = trigger.mode === 'skills'
+          ? T('Browse all skills (' + totalMatches + ') →', '查看全部技能（' + totalMatches + '）→')
+          : T('Browse all (' + totalMatches + ') →', '查看全部（' + totalMatches + '）→');
+      }
+      btn.textContent = browseLabel;
+      btn.onmousedown = function (e) { e.preventDefault(); };
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        openCommandsPalette(trigger.mode === 'skills' ? 'skills' : 'commands', trigger.query ? (trigger.mode === 'skills' ? trigger.query : '/' + trigger.query) : '');
+      };
+      foot.appendChild(btn);
+      popover.appendChild(foot);
+      slashHintBar.appendChild(popover);
+      slashHintBar.hidden = false;
     }
     function grow() { if (editor) return; ta.style.height = 'auto'; ta.style.height = Math.min(132, Math.max(40, ta.scrollHeight)) + 'px'; }
     function update() {
@@ -2537,8 +2748,39 @@
     }
     function focusInput() { expanded = true; update(); ta.focus(); }
     keyboard.onclick = function () { expanded = !expanded; update(); if (expanded) ta.focus(); else ta.blur(); };
-    ta.addEventListener('input', function () { remember(); if (draft) { draft.error = ''; draft.info = ''; draft.unconfirmed = null; } updateSlashHint(); grow(); update(); });
+    ta.addEventListener('input', function () { inlineDismissedValue = null; inlineActiveIdx = 0; remember(); if (draft) { draft.error = ''; draft.info = ''; draft.unconfirmed = null; } updateSlashHint(); grow(); update(); });
     ta.addEventListener('keydown', function (e) {
+      if (!slashHintBar.hidden && !e.isComposing && e.keyCode !== 229) {
+        if (e.key === 'Escape') {
+          inlineDismissedValue = ta.value;
+          updateSlashHint();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (inlineItems.length > 0) {
+          if (e.key === 'ArrowDown') {
+            inlineActiveIdx = (inlineActiveIdx + 1) % inlineItems.length;
+            syncInlineActiveClass();
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (e.key === 'ArrowUp') {
+            inlineActiveIdx = (inlineActiveIdx - 1 + inlineItems.length) % inlineItems.length;
+            syncInlineActiveClass();
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (e.key === 'Tab' || (e.key === 'Enter' && !e.repeat && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+            e.preventDefault();
+            e.stopPropagation();
+            applyInlineItem(inlineItems[inlineActiveIdx]);
+            return;
+          }
+        }
+      }
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !e.repeat && ((e.metaKey || e.ctrlKey) || (!editor && lsGet('gtmux.returnSends', '0') === '1' && !e.shiftKey && !e.altKey))) { e.preventDefault(); submit(); }
       e.stopPropagation();
     });
@@ -2691,7 +2933,8 @@
       var recipient = target, context = data, currentGeneration = generation, d = draft;
       var rawText = (ta.value || '').trim();
       var explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim() ? cmd.arguments.trim() : '';
-      var composerArgs = rawText && rawText !== '/' && rawText !== '$' ? rawText : '';
+      var isTriggerToken = !!parseInlineSlashTrigger(rawText, true);
+      var composerArgs = rawText && !isTriggerToken ? rawText : '';
       var args = explicitArgs || (cmd.input_hint ? composerArgs : '');
       var cmdSendId = newSendId();
       var cmdDisplay = formatWebCommandDisplay(cmd, args);
@@ -2721,7 +2964,7 @@
           return;
         }
         d.busy = false;
-        if (rawText === '/' || rawText === '$' || (!explicitArgs && cmd.input_hint && composerArgs)) {
+        if (isTriggerToken || (!explicitArgs && cmd.input_hint && composerArgs)) {
           d.text = ''; ta.value = ''; appliedText = ''; localVersion = -1;
         }
         d.info = T('Command sent: ', '已执行命令：') + (cmd.slash || cmd.action || '');
@@ -2774,7 +3017,7 @@
       var sheet = browserDialog(T('Commands & Skills', '命令与技能'));
       activeCommandsSheet = sheet;
       var sheetClosed = false;
-      sheet.onClose = function () { sheetClosed = true; if (activeCommandsSheet === sheet) activeCommandsSheet = null; };
+      sheet.onClose = function () { sheetClosed = true; if (activeCommandsSheet === sheet) activeCommandsSheet = null; updateSlashHint(); };
       sheet.el.classList.add('cmd-palette-dialog');
       var search = document.createElement('input'); search.type = 'search'; search.className = 'cmd-palette-search'; search.placeholder = T('Filter commands or skills…', '搜索命令或技能…'); search.value = query; search.setAttribute('data-testid', 'cmd-palette-search');
       var tabs = document.createElement('div'); tabs.className = 'cmd-palette-tabs';
@@ -2888,16 +3131,14 @@
               if (shouldStageCommand(cmd)) {
                 selectedSkills = [];
                 selectedCommand = cmd;
-                if ((ta.value || '').trim() === '/' || (ta.value || '').trim() === '$') {
-                  ta.value = ''; appliedText = ''; if (draft) { draft.text = ''; changed(draft); }
-                }
+                clearTriggerTextIfActive();
                 renderSkillChips(); updateSlashHint(); update();
                 sheet.restoreFocus = false; sheet.close(); focusInput();
                 return;
               }
               sheet.close();
-              if (cmd.requires_confirm) confirmCommandDialog(cmd, function () { executeStructuredCommand(cmd); });
-              else executeStructuredCommand(cmd);
+              if (cmd.requires_confirm) confirmCommandDialog(cmd, function () { clearTriggerTextIfActive(); executeStructuredCommand(cmd); });
+              else { clearTriggerTextIfActive(); executeStructuredCommand(cmd); }
             };
             card.appendChild(item);
             var descText = ZH ? (cmd.description_zh || cmd.description) : cmd.description;
@@ -2928,9 +3169,7 @@
               if (!selectedSkills.some(function (x) { return x.slug === sk.slug; })) {
                 selectedSkills.push({slug: sk.slug, name: sk.name || sk.slug, hint: sk.argument_hint || ''});
               }
-              if ((ta.value || '').trim() === '/' || (ta.value || '').trim() === '$') {
-                ta.value = ''; appliedText = ''; if (draft) { draft.text = ''; changed(draft); }
-              }
+              clearTriggerTextIfActive();
               renderSkillChips(); updateSlashHint(); update();
               sheet.restoreFocus = false; sheet.close(); focusInput();
             };
@@ -2978,6 +3217,7 @@
       tabCmd.onclick = function () { activeTab = 'commands'; draw(); };
       tabSkill.onclick = function () { activeTab = 'skills'; draw(); };
       search.oninput = draw;
+      updateSlashHint();
       draw();
       search.focus();
       fetchCommandsCatalog();

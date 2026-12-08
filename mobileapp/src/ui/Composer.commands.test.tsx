@@ -2,6 +2,7 @@ import React from 'react';
 import {Alert} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import {Composer} from './Composer';
+import {filterInlineSlashItems, parseInlineSlashTrigger} from './slashPopover';
 import {paletteFor} from './theme';
 import {TestIds} from '../constants/testIds';
 import type {CommandPayload, PaneCommandCatalog, SendPayload} from '../api/client';
@@ -628,4 +629,107 @@ test('CSP-002 Composer stages argument/prompt commands as removable chips and se
   });
   expect(commands).toHaveLength(3);
   expect(commands[2].slash).toBe('/status');
+});
+
+test('ISP-001 parseInlineSlashTrigger and filterInlineSlashItems handle single-token queries and ignore spaces, multiline text, and staged commands', () => {
+  expect(parseInlineSlashTrigger('/')).toEqual({mode: 'slash', query: '', raw: '/'});
+  expect(parseInlineSlashTrigger('/Com')).toEqual({mode: 'slash', query: 'com', raw: '/Com'});
+  expect(parseInlineSlashTrigger('$open')).toEqual({mode: 'skills', query: 'open', raw: '$open'});
+  expect(parseInlineSlashTrigger('/compact extra args')).toBeNull();
+  expect(parseInlineSlashTrigger('/new\nline2')).toBeNull();
+  expect(parseInlineSlashTrigger('hello /world')).toBeNull();
+  expect(parseInlineSlashTrigger('/new', true)).toBeNull();
+
+  const slashAll = filterInlineSlashItems(sampleCatalog, {mode: 'slash', query: '', raw: '/'});
+  expect(slashAll.items.map(i => (i.type === 'command' ? i.cmd.slash : i.skill.slug))).toEqual([
+    '/new',
+    '/exit',
+    'openspec-propose',
+    'code-review',
+  ]);
+
+  const skillOnly = filterInlineSlashItems(sampleCatalog, {mode: 'skills', query: 'open', raw: '$open'});
+  expect(skillOnly.items).toHaveLength(1);
+  expect(skillOnly.items[0].type).toBe('skill');
+  if (skillOnly.items[0].type === 'skill') {
+    expect(skillOnly.items[0].skill.slug).toBe('openspec-propose');
+    expect(skillOnly.items[0].prefix).toBe('$');
+  }
+});
+
+test('ISP-003 Mobile Composer inline popover filters / and $ queries, confirms destructive commands, attaches skill chips, and opens full sheet from footer', async () => {
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+    const confirmBtn = buttons?.find(b => b.style === 'destructive');
+    confirmBtn?.onPress?.();
+  });
+
+  const commands: CommandPayload[] = [];
+  const loadCommands = jest.fn(async () => sampleCatalog);
+
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <Composer
+        pal={paletteFor('dark')}
+        lang="zh"
+        demo
+        onSend={() => {}}
+        onLoadCommands={loadCommands}
+        onRunCommand={c => {
+          commands.push(c);
+        }}
+      />,
+    );
+    await flush();
+  });
+
+  // Expand input row and type `/ex` -> lazily loads catalog once, filters inline to `/exit`, tapping confirms via Alert and clears `/ex`.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.keyboard}).props.onPress();
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.input}).props.onChangeText('/ex');
+    await flush();
+    await flush();
+  });
+  expect(loadCommands).toHaveBeenCalledTimes(1);
+  expect(tree.root.findByProps({testID: 'composer-slash-popover'})).toBeTruthy();
+  expect(tree.root.findAllByProps({testID: 'inline-command-item-clear'})).toHaveLength(0);
+  const inlineExit = tree.root.findByProps({testID: 'inline-command-item-exit'});
+  await act(async () => {
+    inlineExit.props.onPress();
+    await flush();
+  });
+  expect(alertSpy).toHaveBeenCalledTimes(1);
+  expect(commands).toHaveLength(1);
+  expect(commands[0].slash).toBe('/exit');
+  expect(tree.root.findByProps({testID: TestIds.composer.input}).props.value).toBe('');
+
+  // Type `$open` -> filters inline skills only, tapping attaches removable chip without premature send and clears `$open`.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.input}).props.onChangeText('$open');
+    await flush();
+  });
+  const inlineSkill = tree.root.findByProps({testID: 'inline-skill-item-openspec-propose'});
+  await act(async () => {
+    inlineSkill.props.onPress();
+    await flush();
+  });
+  expect(commands).toHaveLength(1);
+  expect(tree.root.findByProps({testID: 'skill-chip-openspec-propose'})).toBeTruthy();
+  expect(tree.root.findByProps({testID: TestIds.composer.input}).props.value).toBe('');
+
+  // Footer button (`composer-slash-hint`) still opens the full CommandPaletteSheet.
+  await act(async () => {
+    tree.root.findByProps({testID: TestIds.composer.input}).props.onChangeText('/');
+    await flush();
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'composer-slash-hint'}).props.onPress();
+    await flush();
+  });
+  expect(tree.root.findByProps({testID: 'command-item-clear'})).toBeTruthy();
+
+  alertSpy.mockRestore();
 });
