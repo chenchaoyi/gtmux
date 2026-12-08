@@ -1,0 +1,68 @@
+{
+  "id": "hq-workspace-storage-and-cache",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Cover workspace read cache, idle scan/ingest zero-rewrite guards, archive-before-prune compaction, and HQ backup exclusion with deterministic CI-safe assertions",
+    "notes": "All performance guards assert deterministic operation counts (JSON decodes, snapshot writes, change entries) and byte/count bounds on synthetic isolated stores rather than wall-clock timings, avoiding GitHub Actions VM flakiness. Covers internal/hqworkspace, internal/hq archive policy, and internal/app runtime/reconcile/CLI paths."
+  },
+  "cases": [
+    {
+      "id": "WSP-001",
+      "layer": "L2",
+      "description": "Stat-validated workspace cache avoids redundant JSON decodes on unchanged records.json and invalidates on writes",
+      "setup": "Isolated HQ workspace store with an existing schema-3 snapshot containing both settled messages and then a newly written pending message.",
+      "action": "Call HasPendingMessages repeatedly while records.json is unchanged, then commit a pending message and call HasPendingMessages again.",
+      "expected": "Unchanged repeated calls trigger at most one decode total (0 redundant decodes), return false accurately, and immediately observe true after the write invalidates the cache.",
+      "planned_files": [
+        "internal/hqworkspace/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "WSP-002",
+      "layer": "L2",
+      "description": "Idle ScanGoals advances runtime/scan-cursor.json without rewriting records.json or appending goal-scan changes",
+      "setup": "Isolated HQ workspace with 150 steady terminal/covered matters and initial snapshot on disk.",
+      "action": "Invoke ScanGoals(now, 64) across 5 consecutive sweeps when no matter requires a state mutation.",
+      "expected": "Zero writes to records.json occur, Revision and len(Changes) do not increase, and workspace/runtime/scan-cursor.json advances across batches and wraps around cleanly.",
+      "planned_files": [
+        "internal/hqworkspace/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "WSP-003",
+      "layer": "L2",
+      "description": "Compaction archives cold changes and settled reconciliations/assessments into structured monthly JSONL shards before pruning records.json",
+      "setup": "Isolated HQ workspace seeded with 4000 aged changes, 1200 aged settled reconciliations and matching assessments across multiple UTC months, plus active pending/leased/deferred reconciliations and an open matter's current goal-followup.",
+      "action": "Run Store.Compact(now, DefaultCompactionPolicy()) and verify records.json, workspace/archives/{changes,reconciliations,assessments}/YYYY-MM.jsonl, and workspace/archives/manifest.json; run Compact a second time to check idempotency.",
+      "expected": "records.json shrinks substantially while retaining all active/non-terminal reconciliations, active matter goal-followups, referenced assessments, and recent changes; every pruned record is present and valid JSON in its UTC YYYY-MM shard; manifest.json totals match; a second immediate Compact is a no-op.",
+      "planned_files": [
+        "internal/hqworkspace/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "WSP-004",
+      "layer": "L2",
+      "description": "HQ automatic backup protects workspace/records.json and excludes workspace/runtime/ and workspace/archives/",
+      "setup": "Isolated HQ directory with workspace/records.json, workspace/runtime/scan-cursor.json, and workspace/archives/{manifest.json,changes/2026-11.jsonl}.",
+      "action": "Run hq.Snapshot() to create an automatic core backup archive and inspect its tar entries.",
+      "expected": "workspace/records.json is included and validated in the automatic snapshot; workspace/runtime/* and workspace/archives/* are excluded.",
+      "planned_files": [
+        "internal/hq/workspace_capacity_test.go"
+      ]
+    },
+    {
+      "id": "WSP-005",
+      "layer": "L2",
+      "description": "Routine-only event ingestion with zero workspace observations avoids per-tick records.json rewrites while committing immediately on real observations",
+      "setup": "Isolated HQ workspace with initialized events cursor and synthetic event feed producing routine non-workspace events across multiple ticks, followed by one real Stop observation.",
+      "action": "Run ingestWorkspaceObservations across 10 routine-only ticks within the checkpoint interval, then emit a real observation and run once more.",
+      "expected": "Routine-only ticks perform zero records.json rewrites and append zero observation-checkpoint entries; the real observation commits immediately with updated cursor.",
+      "planned_files": [
+        "internal/app/hqworkspace_perf_guard_test.go"
+      ]
+    }
+  ],
+  "seal": "99bca22f9817ab4950c0242319ea45a337159639d940de72fcdfa7aa708c8f0b"
+}
