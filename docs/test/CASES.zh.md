@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1724 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1726 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4277 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4284 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2935 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -766,6 +766,9 @@
 | KBSYNC-SERIALIZATION | Old implementation fails held-lock and final R1-content assertions. New sync holds the same ledger lock across read/publication; independent review/carry cannot interleave and final R1 remains landed with its full carrier. Errors/refusals release the lock. Carry uses an internal already-locked implementation; no recursive deadlock. |
 | KBLOCAL-DURABILITY-RETRY | Both failures leave ledger unchanged, same revision pending and carrier complete/private; every retry invokes the durable writer even with identical content. Only successful writer completion allows exactly one land append. Existing readonly/link/edited-target protections and original revision token contract remain. Old equal-content early return fails actual ledger/callback assertions. |
 | PRIVATEWRITE-DIRECTORY-SYNC | EIO is returned after complete visible replacement, repeated same-byte writes reach directory synchronization again, successful directory fsync returns nil. No truncated inode, exposed permissions or leaked staging file. No hardware durability claim. |
+| KBTV-001 | Built-in topics return localized names and exact SF Symbols (arrow.uturn.backward.circle, exclamationmark.triangle, list.bullet.rectangle, checkmark.seal, desktopcomputer, key) with custom fallback tag; agent-reliability humanizes to 'Agent reliability' and custom-topic to 'Custom topic'; tints never match DESIGN §9 status hexes; standingRulesExplanation returns the exact EN/ZH copy and banners render non-empty images. |
+| KBTV-002 | Nav rail displays 'Standing rules' (EN) and '常驻规则' (ZH) with topic SVG icons; rules view renders data-testid='kb-ws-rules-banner' with exact EN/ZH explanation; mixed views render data-kb-topic-pill with icon and humanized label (Agent reliability); filtering to a single topic hides per-row topic pills and hides the rules banner. |
+| KBTV-003 | Filter chip shows 'Standing rules' (EN) / '常驻规则' (ZH); selecting Standing rules renders knowledge-standing-rules-banner with exact EN/ZH copy; topic section rows show topic icons; mixed views (All, Standing rules, Search) render knowledge-topic-pill-<id> with humanized labels; expanded topic peek and single-topic list hide redundant per-row topic pills. |
 | KVB-001 | Bundle is 0600 armored age ciphertext with zero plaintext secret key; host A status records last_backup_at and method=file; short passphrase on backup and wrong passphrase on restore both fail cleanly; right passphrase restores the key and unlocks the encrypted entry on host B. |
 | KVB-002 | Stdout and stderr contain no AGE-SECRET-KEY-1 prefix; clipboard holds the key; scheduled clear receives only the SHA-256 hash and 45s delay; hash-checked clear wipes matching clipboard content and preserves replaced clipboard content. |
 | KVB-003 | Neither 1password nor pass argv contains AGE-SECRET-KEY-1 while stdin receives the recovery key; `.vault-meta.json` records each method; host B imports the key from clipboard, unlocks the encrypted entry, and clears the clipboard immediately. |

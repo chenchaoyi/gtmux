@@ -22,7 +22,15 @@
 // Placement rules live in knowledgeModel.ts and are tested there; this file draws.
 
 import React from 'react';
-import {formatTopicDisplay, isStandingKnowledgeUse, knowledgeUsage} from './knowledgePresentation';
+import {
+  formatTopicDisplay,
+  isStandingKnowledgeUse,
+  knowledgeTopicColors,
+  knowledgeTopicVisual,
+  knowledgeUsage,
+  standingRulesExplanation,
+} from './knowledgePresentation';
+import {SIcon} from '../ui/SettingsIcons';
 import {
   FlatList,
   Keyboard,
@@ -97,6 +105,19 @@ function localizeKnowledgeError(raw: string | undefined, zh: boolean): string {
     return '服务器未能完成这次操作，请刷新后重试。';
   }
   return msg;
+}
+
+function TopicPill({topic, pal, zh, pillTestID}: {topic: string; pal: Palette; zh: boolean; pillTestID?: string}) {
+  const visual = knowledgeTopicVisual(topic);
+  const colors = knowledgeTopicColors(topic, pal);
+  return (
+    <View testID={pillTestID} style={[styles.topicPill, {backgroundColor: colors.bg, borderColor: colors.border}]}>
+      <SIcon name={visual.icon} size={12} color={colors.ink} />
+      <Text style={[styles.topicPillText, {color: colors.ink}]} numberOfLines={1}>
+        {formatTopicDisplay(topic, zh)}
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -431,7 +452,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
         ? zh ? '已记录应用结果' : 'Application recorded'
         : pending.kind === 'promote'
           ? (a.op === 'promote' && a.carry_now
-              ? (zh ? '已设为生效规则并写入' : 'Rule promoted and applied')
+              ? (zh ? '已设为常驻规则并写入' : 'Rule promoted and applied')
               : (zh ? '已保存规则使用方案' : 'Promotion plan saved'))
           : pending.kind === 'dismiss'
             ? zh ? '已忽略该待整理笔记' : 'Captured note dismissed'
@@ -544,7 +565,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       const pendingCarriers = Array.isArray(r.pending_carriers) ? r.pending_carriers : [];
       setDone(
         pendingCarriers.length > 0
-          ? (zh ? '修订已保存，请刷新本机生效规则文件' : 'Revision saved. Refresh local agent rules when ready.')
+          ? (zh ? '修订已保存，请刷新本机常驻规则文件' : 'Revision saved. Refresh local agent rules when ready.')
           : (zh ? '修订已保存' : 'Revision saved'),
       );
       reloadEntry(req.id);
@@ -580,7 +601,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   const filterChips: Array<{key: KnowledgeFilter; label: string}> = [
     {key: 'all', label: t('All', '全部')},
     ...(hasInbox || facet === 'inbox' ? [{key: 'inbox' as const, label: zh ? `待处理 (${inboxCount})` : `Inbox (${inboxCount})`}] : []),
-    {key: 'rules', label: t('Active rules', '生效规则')},
+    {key: 'rules', label: t('Standing rules', '常驻规则')},
     {key: 'hits', label: t('Most used', '高频命中')},
     ...(hasSensitive || facet === 'sensitive' ? [{key: 'sensitive' as const, label: t('Vault', '隐私保险库')}] : []),
   ];
@@ -640,21 +661,23 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
         </ScrollView>
       )}
       {listPane.kind === 'index' && facet === 'rules' && (
-        <View style={[styles.syncStrip, {borderTopColor: pal.divider}]}>
-          <Text style={[styles.syncText, {color: pal.fg3}]}>
-            {t('Managed local rules across this machine', '本机已生效的常驻规则文件')}
+        <View testID="knowledge-standing-rules-banner" style={[styles.rulesBanner, {borderTopColor: pal.divider, backgroundColor: pal.surface}]}>
+          <Text style={[styles.rulesBannerText, {color: pal.fg2}]}>
+            {standingRulesExplanation(zh)}
           </Text>
-          <TouchableOpacity
-            testID="knowledge-sync-btn"
-            accessibilityRole="button"
-            disabled={syncBusy}
-            onPress={() => {void handleSyncAgents();}}
-            style={[styles.syncBtn, {borderColor: pal.divider, backgroundColor: pal.surface}]}
-          >
-            <Text style={[styles.syncBtnText, {color: pal.fg}]}>
-              {syncBusy ? t('Syncing…', '同步中…') : t('Sync local agents', '同步本机 Agent')}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.rulesBannerRow}>
+            <TouchableOpacity
+              testID="knowledge-sync-btn"
+              accessibilityRole="button"
+              disabled={syncBusy}
+              onPress={() => {void handleSyncAgents();}}
+              style={[styles.syncBtn, {borderColor: pal.divider, backgroundColor: pal.bg}]}
+            >
+              <Text style={[styles.syncBtnText, {color: pal.fg}]}>
+                {syncBusy ? t('Syncing…', '同步中…') : t('Sync local agents', '同步本机 Agent')}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       )}
     </View>
@@ -740,9 +763,18 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
             </TouchableOpacity>
           ) : null}
           <View style={styles.headText}>
-            <Text style={[styles.title, {color: pal.fg}]} numberOfLines={1}>
-              {headerPane.kind === 'topic' ? formatTopicDisplay(headerPane.name, zh) : t('Knowledge', '知识库')}
-            </Text>
+            <View style={styles.headTitleRow}>
+              {headerPane.kind === 'topic' && (
+                <SIcon
+                  name={knowledgeTopicVisual(headerPane.name).icon}
+                  size={17}
+                  color={knowledgeTopicColors(headerPane.name, pal).ink}
+                />
+              )}
+              <Text style={[styles.title, {color: pal.fg}]} numberOfLines={1}>
+                {headerPane.kind === 'topic' ? formatTopicDisplay(headerPane.name, zh) : t('Knowledge', '知识库')}
+              </Text>
+            </View>
             <Text style={[styles.sub, {color: pal.fg3}]} numberOfLines={1}>
               {indexLoading || indexError ? '' : headerPane.kind === 'index'
                 ? zh
@@ -805,6 +837,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                   listRef={flatScroller}
                   entries={searching ? results : scopedEntries}
                   bodyMatchedIds={searching ? bodyMatchedIds : undefined}
+                  hideTopicPill={listPane.kind === 'topic'}
                   selectedId={selectedEntryId}
                   pal={pal}
                   zh={zh}
@@ -911,6 +944,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
               listRef={flatScroller}
               entries={searching ? results : scopedEntries}
               bodyMatchedIds={searching ? bodyMatchedIds : undefined}
+              hideTopicPill={pane.kind === 'topic'}
               pal={pal}
               zh={zh}
               ageOf={ageOf}
@@ -1133,7 +1167,10 @@ function IndexPane({
                   {ageOf(p.entry.promoted_at)}
                 </Text>
               </View>
-              <Text style={[styles.cardTarget, {color: pal.fg2}]}>{knowledgeUsage(p.entry, zh).line}</Text>
+              <View style={styles.cardMetaRow}>
+                {!!p.entry.topic && <TopicPill topic={p.entry.topic} pal={pal} zh={zh} pillTestID={`knowledge-topic-pill-${p.entry.id}`} />}
+                <Text style={[styles.cardTarget, {color: pal.fg2}]}>{knowledgeUsage(p.entry, zh).line}</Text>
+              </View>
               {!!p.entry.promote_why && (
                 <Text style={[styles.cardWhy, {color: pal.fg2}]} numberOfLines={2}>
                   {p.entry.promote_why}
@@ -1198,6 +1235,8 @@ function IndexPane({
             // and inlining 179 rows would only move the problem.
             const peek = entriesOfTopic(view, tp.name).slice(0, TOPIC_PEEK);
             const topicLabel = formatTopicDisplay(tp.name, zh);
+            const topicVisual = knowledgeTopicVisual(tp.name);
+            const topicColors = knowledgeTopicColors(tp.name, pal);
             return (
               <View key={tp.name}>
                 <HoverPressable accessibilityRole="button"
@@ -1208,7 +1247,10 @@ function IndexPane({
                   activeOpacity={0.6}
                   onPress={() => onToggleTopic(tp.name)}
                   style={[styles.row, {borderBottomColor: pal.divider}]}>
-                  <Text style={[styles.rowTitle, {color: pal.fg}]} numberOfLines={1}>
+                  <View testID={`knowledge-topic-icon-${tp.name}`} style={[styles.topicRowIcon, {backgroundColor: topicColors.bg, borderColor: topicColors.border}]}>
+                    <SIcon name={topicVisual.icon} size={15} color={topicColors.ink} />
+                  </View>
+                  <Text style={[styles.rowTitle, styles.topicRowTitle, {color: pal.fg}]} numberOfLines={1}>
                     {topicLabel}
                   </Text>
                   <Text style={[styles.rowMeta, {color: pal.fg3}]}>{tp.count}</Text>
@@ -1216,7 +1258,7 @@ function IndexPane({
                 </HoverPressable>
                 {open && (
                   <View style={styles.peek}>
-                    <EntryList entries={peek} selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+                    <EntryList entries={peek} hideTopicPill selectedId={selectedId} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
                     {tp.count > peek.length && (
                       <HoverPressable accessibilityRole="button"
                         testID={`knowledge-topic-all-${tp.name}`}
@@ -1294,10 +1336,9 @@ function CandidatesCard({
                   {item.lesson}
                 </Text>
                 <View style={styles.candMetaRow}>
+                  {!!item.topic && <TopicPill topic={item.topic} pal={pal} zh={zh} />}
                   <Text style={[styles.candMeta, {color: pal.fg3, flex: 1}]} numberOfLines={1}>
-                    {formatTopicDisplay(item.topic, zh)}
-                    {item.at ? ` · ${ageOf(item.at)}` : ''}
-                    {item.pane ? ` · ${item.pane}` : ''}
+                    {[item.at ? ageOf(item.at) : '', item.pane || ''].filter(Boolean).join(' · ')}
                   </Text>
                   {onDismissCandidate && item.key ? (
                     <TouchableOpacity
@@ -1342,11 +1383,12 @@ function CandidatesCard({
 }
 
 function EntryRow({
-  entry: e, selected = false, bodyMatched = false, pal, zh, ageOf, onOpen,
+  entry: e, selected = false, bodyMatched = false, hideTopicPill = false, pal, zh, ageOf, onOpen,
 }: {
   entry: KnowledgeEntry;
   selected?: boolean;
   bodyMatched?: boolean;
+  hideTopicPill?: boolean;
   pal: Palette;
   zh: boolean;
   ageOf: (s?: number) => string;
@@ -1359,6 +1401,11 @@ function EntryRow({
   const preview = isPrivate
     ? ''
     : (zh && e.alt_lang === 'zh' && e.alt_snippet ? e.alt_snippet : !zh && e.alt_lang === 'en' && e.alt_snippet ? e.alt_snippet : (e.snippet ?? '')).trim();
+  const metaParts = [
+    isPrivate ? (zh ? '🔒 隐私' : '🔒 Vault') : '',
+    e.at ? ageOf(e.at) : '',
+    hitsLabel,
+  ].filter(Boolean);
   return (
     <HoverPressable accessibilityRole="button"
       testID={`knowledge-entry-${e.id}`}
@@ -1384,12 +1431,14 @@ function EntryRow({
           </Text>
         )}
         <View style={styles.rowMetaWrap}>
-          <Text style={[styles.rowMeta, {color: pal.fg3}]} numberOfLines={1}>
-            {isPrivate ? (zh ? '🔒 隐私 · ' : '🔒 Vault · ') : ''}
-            {formatTopicDisplay(e.topic, zh)}
-            {e.at ? ` · ${ageOf(e.at)}` : ''}
-            {hitsLabel ? ` · ${hitsLabel}` : ''}
-          </Text>
+          {!hideTopicPill && !!e.topic && (
+            <TopicPill topic={e.topic} pal={pal} zh={zh} pillTestID={`knowledge-topic-pill-${e.id}`} />
+          )}
+          {metaParts.length > 0 && (
+            <Text style={[styles.rowMeta, {color: pal.fg3}]} numberOfLines={1}>
+              {metaParts.join(' · ')}
+            </Text>
+          )}
           {!!resolved.tag && (
             <View testID={`knowledge-lang-${e.id}`} style={[styles.metaPill, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
               <Text style={[styles.metaPillText, {color: pal.fg3}]}>{resolved.tag.toUpperCase()}</Text>
@@ -1417,11 +1466,12 @@ function EntryRow({
 }
 
 function EntryList({
-  entries, selectedId, bodyMatchedIds, pal, zh, ageOf, onOpen,
+  entries, selectedId, bodyMatchedIds, hideTopicPill = false, pal, zh, ageOf, onOpen,
 }: {
   entries: KnowledgeEntry[];
   selectedId?: string;
   bodyMatchedIds?: Set<string>;
+  hideTopicPill?: boolean;
   pal: Palette;
   zh: boolean;
   ageOf: (s?: number) => string;
@@ -1430,19 +1480,20 @@ function EntryList({
   return (
     <>
       {entries.map(e => (
-        <EntryRow key={e.id} entry={e} selected={selectedId === e.id} bodyMatched={bodyMatchedIds?.has(e.id)} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+        <EntryRow key={e.id} entry={e} selected={selectedId === e.id} bodyMatched={bodyMatchedIds?.has(e.id)} hideTopicPill={hideTopicPill} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
       ))}
     </>
   );
 }
 
 function VirtualizedEntryList({
-  listRef, entries, selectedId, bodyMatchedIds, pal, zh, ageOf, onOpen, onScrollY, footer,
+  listRef, entries, selectedId, bodyMatchedIds, hideTopicPill = false, pal, zh, ageOf, onOpen, onScrollY, footer,
 }: {
   listRef: React.RefObject<FlatList<KnowledgeEntry> | null>;
   entries: KnowledgeEntry[];
   selectedId?: string;
   bodyMatchedIds?: Set<string>;
+  hideTopicPill?: boolean;
   pal: Palette;
   zh: boolean;
   ageOf: (s?: number) => string;
@@ -1457,7 +1508,7 @@ function VirtualizedEntryList({
       data={entries}
       keyExtractor={e => e.id}
       renderItem={({item}) => (
-        <EntryRow entry={item} selected={selectedId === item.id} bodyMatched={bodyMatchedIds?.has(item.id)} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
+        <EntryRow entry={item} selected={selectedId === item.id} bodyMatched={bodyMatchedIds?.has(item.id)} hideTopicPill={hideTopicPill} pal={pal} zh={zh} ageOf={ageOf} onOpen={onOpen} />
       )}
       ListFooterComponent={footer}
       initialNumToRender={20}
@@ -1511,7 +1562,7 @@ function ActBar({
               }
             : kind === 'promote'
               ? {
-                  title: t('Promote to standing rule', '设为生效规则'),
+                  title: t('Promote to standing rule', '设为常驻规则'),
                   hint: t('Choose where this rule applies and why it should always be loaded.', '选择这条规则的作用范围，并记录长期生效的原因。'),
                   placeholder: t('e.g. prevents repeating the same failure', '例如 避免反复踩同一个坑'),
                 }
@@ -1664,7 +1715,13 @@ const styles = StyleSheet.create({
   sortGroup: {flexDirection: 'row', borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, padding: 2, marginTop: 10},
   sortBtn: {paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6},
   sortBtnText: {fontSize: 11.5, fontWeight: '600'},
-  rowMetaWrap: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 3},
+  rowMetaWrap: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 4},
+  topicPill: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, maxWidth: '100%'},
+  topicPillText: {fontSize: 11, fontWeight: '600', flexShrink: 1},
+  topicRowIcon: {width: 26, height: 26, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center'},
+  topicRowTitle: {flex: 1},
+  headTitleRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  cardMetaRow: {flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6},
   metaPill: {paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 5, borderWidth: StyleSheet.hairlineWidth},
   metaPillText: {fontSize: 10.5, fontWeight: '600'},
   candCard: {marginHorizontal: 14, marginTop: 16, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden'},
@@ -1734,8 +1791,9 @@ const styles = StyleSheet.create({
   captureInput: {flex: 1, borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13.5},
   captureSaveBtn: {paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8},
   captureSaveText: {fontSize: 13, fontWeight: '600'},
-  syncStrip: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 8},
-  syncText: {fontSize: 12, flex: 1},
+  rulesBanner: {paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, gap: 7},
+  rulesBannerText: {fontSize: 12, lineHeight: 17},
+  rulesBannerRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end'},
   syncBtn: {paddingHorizontal: 10, paddingVertical: 5, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth},
   syncBtnText: {fontSize: 12, fontWeight: '600'},
   candMetaRow: {flexDirection: 'row', alignItems: 'center', gap: 8},

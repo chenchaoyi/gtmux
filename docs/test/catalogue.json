@@ -36401,7 +36401,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
-      "sha256": "10749743a05e61b7ef7fa1a31e1a683acefac0a88d0b2939023abc65a9b7d0a5",
+      "sha256": "86eece96d9ee9ca3e585a7199c69ea4c110f7d7d3216ef9b21fb41ad823c3ea6",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -36484,7 +36484,7 @@
           "name": "testLandingCarriesTheViewedRevision",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,DCC-004,KGC-001"
+          "design": "KBCARRIER-REVISION,DCC-004,KGC-001,KBTV-001"
         },
         {
           "id": "MAP-c1262b023ecc",
@@ -36493,7 +36493,7 @@
           "name": "testKGC001ScopeExplanationsNameConcreteDestinations",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBCARRIER-REVISION,DCC-004,KGC-001"
+          "design": "KBCARRIER-REVISION,DCC-004,KGC-001,KBTV-001"
         }
       ]
     },
@@ -52396,13 +52396,13 @@
       ]
     },
     "mobileapp/src/screens/knowledgePresentation.test.ts": {
-      "sha256": "cfb860491e6fe753488cdb69eb65a59affe36ba8e5aaeef70bb082ccaeaa61f3",
+      "sha256": "c8428ad6910b1e089db8d32edc685ee7f367a0053cc69552ab5998c02fcae365",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-265ef2b14e7e",
-          "line": 6,
+          "line": 16,
           "kind": "test",
           "name": "default HQ lookup is visible and is different from a standing HQ instruction",
           "dynamic": false,
@@ -52410,7 +52410,7 @@
         },
         {
           "id": "LEG-1ffb0b44117e",
-          "line": 16,
+          "line": 26,
           "kind": "test",
           "name": "planning, recorded application and product feedback do not promise agent loading or a product release",
           "dynamic": false,
@@ -52418,7 +52418,7 @@
         },
         {
           "id": "LEG-93dc2b85a3d0",
-          "line": 26,
+          "line": 36,
           "kind": "test",
           "name": "legacy and future scopes remain unknown rather than being guessed as HQ-only or already applied",
           "dynamic": false,
@@ -52426,7 +52426,7 @@
         },
         {
           "id": "LEG-598f866439f0",
-          "line": 31,
+          "line": 41,
           "kind": "test",
           "name": "Chinese metadata and search use visible vocabulary while preserving custom topic values",
           "dynamic": false,
@@ -52434,12 +52434,21 @@
         },
         {
           "id": "MAP-3888bbc0f3df",
-          "line": 39,
+          "line": 49,
           "kind": "reviewed-selector",
           "name": "KGC-001 knowledge scope explanations name concrete rule files in both languages",
           "dynamic": false,
           "layer": "L1",
-          "design": "KGC-001"
+          "design": "KGC-001,KBTV-003"
+        },
+        {
+          "id": "MAP-4febbf074944",
+          "line": 58,
+          "kind": "reviewed-selector",
+          "name": "KBTV-003 topic visuals map all built-in and custom topics without colliding with DESIGN status colors and provide EN/ZH standing rules copy",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KGC-001,KBTV-003"
         }
       ]
     },
@@ -76081,7 +76090,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -76090,7 +76099,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -76099,7 +76108,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -76108,7 +76117,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -76117,7 +76126,7 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
         },
         {
           "id": "MAP-6006bddb9c1e",
@@ -76126,7 +76135,7 @@
           "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
         },
         {
           "id": "MAP-7f3cdd5056df",
@@ -76135,10 +76144,19 @@
           "name": "KBMH-003",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
+        },
+        {
+          "id": "MAP-0cb697bc63c5",
+          "line": 746,
+          "kind": "reviewed-selector",
+          "name": "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002"
         }
       ],
-      "sha256": "3978e6964707d3bbeb76c9d7526d570635f92a82aaf8cf6b721d43cab65dea54"
+      "sha256": "d94eb13ad81619ebc7c682e474462f902ad5401fd048c4729cfaab99dfd008af"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -78682,6 +78700,65 @@
         }
       ],
       "sha256": "ea9316eb31a5d3197301d64d8e44783971139e576837528a77dc29ae5e58a30d"
+    },
+    "macapp/Tests/GtmuxBarTests/HQKnowledgeTopicVisualsTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-8887167bc5b3",
+          "line": 7,
+          "kind": "reviewed-selector",
+          "name": "testKBTV001CustomTopicSlugHumanizationAndBuiltinTranslations",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBTV-001"
+        },
+        {
+          "id": "MAP-28676029ffed",
+          "line": 32,
+          "kind": "reviewed-selector",
+          "name": "testKBTV001TopicVisualSymbolsAndNonCollidingPalette",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBTV-001"
+        },
+        {
+          "id": "MAP-e332eeab1672",
+          "line": 52,
+          "kind": "reviewed-selector",
+          "name": "testKBTV001StandingRulesExplanationCopyInENAndZH",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBTV-001"
+        },
+        {
+          "id": "MAP-95f01e74a87b",
+          "line": 69,
+          "kind": "reviewed-selector",
+          "name": "testKBTV001TopicBadgeAndStandingRulesBannerRenderCleanly",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBTV-001"
+        }
+      ],
+      "sha256": "b63a3ef264dc445946e44b1f07479f6112449e7100a1b881b56544d2823b4bc5"
+    },
+    "mobileapp/src/screens/KnowledgeSheet.topicVisuals.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-bfc94e70c6af",
+          "line": 30,
+          "kind": "reviewed-selector",
+          "name": "KBTV-003 Mobile/iPad KnowledgeSheet shows topic icons, per-row topic pills in mixed views, hides pills in single-topic views, renames Standing rules, and renders explanation banner",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBTV-003"
+        }
+      ],
+      "sha256": "e4e00d51135a5ca7b67f8664711a90f9a850ccac5704822b144a8aba5b2ecf81"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

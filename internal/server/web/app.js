@@ -5597,7 +5597,7 @@
       var pendingCarriers = res.body && Array.isArray(res.body.pending_carriers) ? res.body.pending_carriers : [];
       kbWSState.editing = null;
       kbWSState.actionNotice = pendingCarriers.length
-        ? T('Revision saved. This standing rule was updated — click Write instructions or Sync local agents to refresh rule files.', '修订已保存。该生效规则内容已变更，请点击「写入规则文件」或「同步本机 Agent」刷新本地规则。')
+        ? T('Revision saved. This standing rule was updated — click Write instructions or Sync local agents to refresh rule files.', '修订已保存。该常驻规则内容已变更，请点击「写入规则文件」或「同步本机 Agent」刷新本地规则。')
         : T('Revision saved.', '修订已保存。');
       fetchKBWorkspaceList(true);
       fetchKBWorkspaceEntry(payload.id, wasSensitive, true);

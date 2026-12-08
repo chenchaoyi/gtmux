@@ -1,4 +1,14 @@
-import {knowledgeUsage, knowledgeKind, knowledgeProvenance, knowledgeTopic} from './knowledgePresentation';
+import {
+  formatTopicDisplay,
+  knowledgeUsage,
+  knowledgeKind,
+  knowledgeProvenance,
+  knowledgeTopic,
+  knowledgeTopicColors,
+  knowledgeTopicVisual,
+  standingRulesExplanation,
+} from './knowledgePresentation';
+import {paletteFor} from '../ui/theme';
 import {axesLine, matchEntries} from './knowledgeModel';
 import {KnowledgeEntry} from '../api/client';
 const e: KnowledgeEntry = {id: 'corrections/example', topic: 'corrections', title: 'Avoid duplicate controls', at: 1, kind: 'judgment', provenance: 'correction'};
@@ -43,4 +53,35 @@ test('KGC-001 knowledge scope explanations name concrete rule files in both lang
     expect(knowledgeUsage({...e, audience: 'repo', promoted_at: 2}, zh).explanation).toContain('AGENTS.md');
     expect(knowledgeUsage({...e, audience: 'everyone', promoted_at: 2}, zh).explanation).toContain('GitHub');
   }
+});
+
+test('KBTV-003 topic visuals map all built-in and custom topics without colliding with DESIGN status colors and provide EN/ZH standing rules copy', () => {
+  const expectedIcons: Array<[string, string]> = [
+    ['corrections', 'topicCorrections'],
+    ['pitfalls', 'topicPitfalls'],
+    ['workflows', 'topicWorkflows'],
+    ['best-practices', 'topicBestPractices'],
+    ['environment', 'topicEnvironment'],
+    ['accounts', 'topicAccounts'],
+    ['agent-reliability', 'topicCustom'],
+  ];
+  const statusHexes = new Set(['#EF4444', '#06B6D4', '#22C55E', '#F59E0B']);
+  for (const [topic, icon] of expectedIcons) {
+    const visual = knowledgeTopicVisual(topic);
+    expect(visual.icon).toBe(icon);
+    expect(statusHexes.has(visual.lightInk.toUpperCase())).toBe(false);
+    expect(statusHexes.has(visual.darkInk.toUpperCase())).toBe(false);
+    const light = knowledgeTopicColors(topic, paletteFor('light'));
+    const dark = knowledgeTopicColors(topic, paletteFor('dark'));
+    expect(light.ink).toBe(visual.lightInk);
+    expect(dark.ink).toBe(visual.darkInk);
+  }
+  expect(formatTopicDisplay('agent-reliability', false)).toBe('Agent reliability');
+  expect(formatTopicDisplay('agent-reliability', true)).toBe('Agent reliability');
+  expect(standingRulesExplanation(false)).toBe(
+    'Promoted into HQ or local agent instruction files and loaded automatically in every new session. All other knowledge stays in the library for HQ to look up on demand.',
+  );
+  expect(standingRulesExplanation(true)).toBe(
+    '已提升并写入 HQ 或本机 Agent 指令文件，每次新会话自动生效；其余知识保留在库中，由 HQ 按需检索参考。',
+  );
 });

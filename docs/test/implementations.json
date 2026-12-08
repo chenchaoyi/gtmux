@@ -4959,7 +4959,8 @@
       "KBP1-004",
       "KBP2-003",
       "KBP3-003",
-      "KBMH-003"
+      "KBMH-003",
+      "KBTV-002"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -4968,7 +4969,8 @@
       "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
       "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
       "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
-      "KBMH-003"
+      "KBMH-003",
+      "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -5657,12 +5659,25 @@
     "cases": [
       "KBCARRIER-REVISION",
       "DCC-004",
-      "KGC-001"
+      "KGC-001",
+      "KBTV-001"
     ],
     "selectors": [
       "testLandingCarriesTheViewedRevision",
       "testTheAxesReadAsOneLine",
-      "testKGC001ScopeExplanationsNameConcreteDestinations"
+      "testKGC001ScopeExplanationsNameConcreteDestinations",
+      "testLookupStandingInstructionsAndUnknownLegacyRecordsStayDistinct"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQKnowledgeTopicVisualsTests.swift": {
+    "cases": [
+      "KBTV-001"
+    ],
+    "selectors": [
+      "testKBTV001CustomTopicSlugHumanizationAndBuiltinTranslations",
+      "testKBTV001TopicVisualSymbolsAndNonCollidingPalette",
+      "testKBTV001StandingRulesExplanationCopyInENAndZH",
+      "testKBTV001TopicBadgeAndStandingRulesBannerRenderCleanly"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift": {
@@ -7148,6 +7163,14 @@
       "KBMH-005 GtmuxClient.hqKnowledgeCapture unwraps nested candidate object"
     ]
   },
+  "mobileapp/src/screens/KnowledgeSheet.topicVisuals.test.tsx": {
+    "cases": [
+      "KBTV-003"
+    ],
+    "selectors": [
+      "KBTV-003 Mobile/iPad KnowledgeSheet shows topic icons, per-row topic pills in mixed views, hides pills in single-topic views, renames Standing rules, and renders explanation banner"
+    ]
+  },
   "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx": {
     "cases": [
       "KRD-002",
@@ -7605,10 +7628,12 @@
   },
   "mobileapp/src/screens/knowledgePresentation.test.ts": {
     "cases": [
-      "KGC-001"
+      "KGC-001",
+      "KBTV-003"
     ],
     "selectors": [
-      "KGC-001 knowledge scope explanations name concrete rule files in both languages"
+      "KGC-001 knowledge scope explanations name concrete rule files in both languages",
+      "KBTV-003 topic visuals map all built-in and custom topics without colliding with DESIGN status colors and provide EN/ZH standing rules copy"
     ]
   },
   "mobileapp/src/screens/knowledgeReading.semantics.test.ts": {

@@ -10,7 +10,7 @@ import {SIcon} from '../ui/SettingsIcons';
 import {ERRORED_COLOR, MONO_FONT, type Palette} from '../ui/theme';
 import {READING_WIDTH} from '../ui/layout';
 import {actsFor, axesLine, provenanceOf, resolveEntry, splitTitleKey, type EntryAct} from './knowledgeModel';
-import {knowledgeUsage} from './knowledgePresentation';
+import {formatTopicDisplay, knowledgeTopicColors, knowledgeTopicVisual, knowledgeUsage} from './knowledgePresentation';
 import {knowledgeReading} from './knowledgeReading';
 
 type RecordAction = Exclude<EntryAct, {kind: 'feedback'}>['kind'];
@@ -159,7 +159,7 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     }] : []),
     ...(!isPendingPromotion && onPromote ? [{
       key: 'promote',
-      label: t('Promote to rule', '设为生效规则'),
+      label: t('Promote to rule', '设为常驻规则'),
       icon: 'check' as const,
       danger: false,
       onPress: () => onPromote(entry),
@@ -236,8 +236,20 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
   };
   const primaryIcon: 'share' | 'check' | 'pencil' =
     primary?.kind === 'feedback' ? 'share' : primary?.kind === 'land' ? 'check' : 'pencil';
+  const topicVisual = entry.topic ? knowledgeTopicVisual(entry.topic) : null;
+  const topicColors = entry.topic ? knowledgeTopicColors(entry.topic, pal) : null;
   return <View style={styles.reader}>
     <ScrollView testID="knowledge-entry-reading" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+      {topicVisual && topicColors && (
+        <View style={styles.topicBadgeRow}>
+          <View testID="knowledge-reader-topic-pill" style={[styles.topicPill, {backgroundColor: topicColors.bg, borderColor: topicColors.border}]}>
+            <SIcon name={topicVisual.icon} size={13} color={topicColors.ink} />
+            <Text style={[styles.topicPillText, {color: topicColors.ink}]} numberOfLines={1}>
+              {formatTopicDisplay(entry.topic, zh)}
+            </Text>
+          </View>
+        </View>
+      )}
       <Text accessibilityRole="header" style={[styles.title, {color: pal.fg}]}>{splitTitleKey(resolved.title, entry.id).rest}</Text>
       <View style={styles.metadata}>
         <View testID="knowledge-use-summary" style={styles.status}>
@@ -538,6 +550,9 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
 const styles = StyleSheet.create({
   reader: {flex: 1, minHeight: 0, minWidth: 0},
   scroll: {paddingHorizontal: 20, paddingTop: 20, paddingBottom: 28, width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
+  topicBadgeRow: {flexDirection: 'row', alignItems: 'center', marginBottom: 8},
+  topicPill: {flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, maxWidth: '100%'},
+  topicPillText: {fontSize: 12, fontWeight: '600', flexShrink: 1},
   title: {fontSize: 21, lineHeight: 29, fontWeight: '700'},
   metadata: {flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 2},
   status: {flex: 1},

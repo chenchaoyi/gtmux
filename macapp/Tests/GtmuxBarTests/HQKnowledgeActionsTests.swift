@@ -153,7 +153,7 @@ final class HQKnowledgeActionsTests: XCTestCase {
         XCTAssertEqual(entry("future", audience: "future").usage(l).title, legacy.title)
         XCTAssertEqual(entry("feedback", promoted: 100, audience: "everyone").usage(l).state,
                        l.tr("Feedback to complete", "待完成反馈"))
-        XCTAssertEqual(knowledgeTopic("custom-topic", l), "custom-topic")
+        XCTAssertEqual(knowledgeTopic("custom-topic", l), "Custom topic")
     }
 
     func testKGC001ScopeExplanationsNameConcreteDestinations() {

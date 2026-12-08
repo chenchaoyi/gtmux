@@ -8,6 +8,7 @@ struct KBCandidateRow: View {
     let p: Theme.Palette
     let select: () -> Void
     @ObservedObject var l10n = L10n.shared
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Button(action: select) {
@@ -20,7 +21,7 @@ struct KBCandidateRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 6) {
-                    Text(knowledgeTopic(candidate.topic, l10n)).font(HQTypography.caption).foregroundStyle(p.fg3)
+                    KBTopicBadge(topic: candidate.topic, l10n: l10n, scheme: scheme)
                     Spacer(minLength: 4)
                     Text("›").font(HQTypography.caption).foregroundStyle(p.fg3)
                 }
@@ -45,6 +46,7 @@ struct KBCandidateDetail<Actions: View>: View {
     let l10n: L10n
     let p: Theme.Palette
     @ViewBuilder let actions: Actions
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ScrollView {
@@ -78,7 +80,7 @@ struct KBCandidateDetail<Actions: View>: View {
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Text(knowledgeTopic(candidate.topic, l10n))
+                KBTopicBadge(topic: candidate.topic, l10n: l10n, scheme: scheme)
                 if candidate.count > 1 {
                     Text(l10n.tr("\(candidate.count) captures", "\(candidate.count) 条记录"))
                 }
