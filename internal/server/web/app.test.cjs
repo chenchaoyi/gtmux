@@ -3619,3 +3619,108 @@ test('ISP-002 Web inline popover loads catalog on leading slash, filters as user
   assert.equal(keydown('Enter'), false, 'plain Enter must not be swallowed when 0 items match');
   c.dispose();
 });
+
+test('UIC-001 All Panes renders SVG fold chevrons, structured window-ID pills, and quick filters (All / Agents / Shell / Needs attention) composing with search', () => {
+  const h = harness({ok: true}, 'en-US');
+  const agents = [
+    {pane_id: '%1', session: 'alpha', agent: 'claude', status: 'working', task: 'Build UI'},
+    {pane_id: '%2', session: 'beta', agent: 'codex', status: 'waiting', task: 'Need approval'},
+  ];
+  const panes = [
+    {pane_id: '%1', session: 'alpha', window: 0, pane: 0, loc: 'alpha:0.0', win_id: '@1', win_name: 'code', tier: 'agent', agent: 'claude', command: 'claude', title: 'Build UI', cwd: '/tmp/alpha'},
+    {pane_id: '%2', session: 'beta', window: 0, pane: 0, loc: 'beta:0.0', win_id: '@2', win_name: 'review', tier: 'agent', agent: 'codex', command: 'codex', title: 'Need approval', cwd: '/tmp/beta'},
+    {pane_id: '%3', session: 'ops', window: 0, pane: 0, loc: 'ops:0.0', win_id: '@3', win_name: 'shell', tier: 'plain', command: 'bash', title: 'logs', cwd: '/tmp/ops'},
+  ];
+  h.api.setAgents(agents);
+  h.api.setPanes(panes);
+  h.api.renderPanes();
+  const root = h.node('panes-list');
+  const filters = h.node('panes-filters');
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const sessionHeaders = () => root.children.filter(n => String(n.className || '').includes('pb-session'));
+  const paneRows = () => root.children.filter(n => n.className === 'pb-row');
+
+  // 1. Session headers use inline SVG fold chevrons (no bare Unicode triangles) and pill window IDs.
+  assert.equal(sessionHeaders().length, 3);
+  for (const hdr of sessionHeaders()) {
+    assert.match(hdr.innerHTML, /class="pb-chev-fold"[^>]*><svg/, 'expected SVG inside .pb-chev-fold');
+    assert.doesNotMatch(hdr.innerHTML, /[▸▾▴◂]/, 'bare Unicode fold triangles must not appear');
+    assert.match(hdr.innerHTML, /class="pb-wid-pill"/, 'expected structured .pb-wid-pill');
+  }
+
+  // 2. Quick filter pills appear including Needs attention because %2 is waiting.
+  assert.ok(findByTestId(filters, 'panes-filter-all'));
+  assert.ok(findByTestId(filters, 'panes-filter-agent'));
+  assert.ok(findByTestId(filters, 'panes-filter-shell'));
+  assert.ok(findByTestId(filters, 'panes-filter-waiting'));
+
+  // 3. Filter to Shell -> only ops/%3 remains.
+  findByTestId(filters, 'panes-filter-shell').onclick();
+  assert.equal(sessionHeaders().length, 1);
+  assert.equal(paneRows().length, 1);
+  assert.match(sessionHeaders()[0].innerHTML, /ops/);
+
+  // 4. Filter to Needs attention -> only beta/%2 remains.
+  findByTestId(filters, 'panes-filter-waiting').onclick();
+  assert.equal(sessionHeaders().length, 1);
+  assert.equal(paneRows().length, 1);
+  assert.match(sessionHeaders()[0].innerHTML, /beta/);
+
+  // 5. Filter to Agents + search "alpha" -> composes accurately to alpha/%1 only.
+  findByTestId(filters, 'panes-filter-agent').onclick();
+  assert.equal(paneRows().length, 2);
+  h.node('panes-search').value = 'alpha';
+  h.api.renderPanes();
+  assert.equal(sessionHeaders().length, 1);
+  assert.equal(paneRows().length, 1);
+  assert.match(sessionHeaders()[0].innerHTML, /alpha/);
+
+  // 6. Clear search and switch back to All -> all 3 sessions return.
+  h.node('panes-search').value = '';
+  findByTestId(filters, 'panes-filter-all').onclick();
+  assert.equal(sessionHeaders().length, 3);
+  assert.equal(paneRows().length, 3);
+});
+
+test('UIC-002 Web style.css enforces UI Craft invariants for All Panes, HQ Hub tabs, and responsive KPI containment', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.doesNotMatch(css, /button\.pb-session\s*\{[^}]*background\s*:\s*transparent/, 'distant button.pb-session must not strip opaque sticky background');
+  const pbSess = css.match(/\.pb-session\s*\{[^}]+\}/);
+  assert.ok(pbSess, '.pb-session rule required');
+  assert.match(pbSess[0], /border-bottom\s*:\s*1px solid var\(--divider\)/);
+  assert.match(pbSess[0], /background\s*:\s*var\(--bg\)/);
+  assert.match(pbSess[0], /min-height\s*:\s*44px/);
+  assert.match(css, /\.pb-session:hover\s*\{[^}]*background\s*:/, '.pb-session must define hover feedback');
+  assert.match(css, /\.pb-chev-fold svg\s*\{[^}]*width\s*:\s*14px/, '.pb-chev-fold svg must be >= 14px');
+  const panesList = css.match(/#panes-list\s*\{[^}]+\}/);
+  assert.ok(panesList && /max-width\s*:\s*960px/.test(panesList[0]), '#panes-list must bound wide desktop reading measure');
+  const hqTabs = css.match(/\.hq-hub-tabs\s*\{[^}]+\}/);
+  assert.ok(hqTabs, '.hq-hub-tabs rule required');
+  assert.doesNotMatch(hqTabs[0], /padding\s*:\s*0(?:px)?\s+/, '.hq-hub-tabs must not hug header divider with padding-top: 0');
+  assert.match(hqTabs[0], /padding\s*:\s*10px\s+20px/, '.hq-hub-tabs must apply symmetric vertical padding');
+  const kpis = css.match(/\.hq-machine-kpis\s*\{[^}]+\}/);
+  assert.ok(kpis && /minmax\(min\(136px,\s*100%\),\s*1fr\)/.test(kpis[0]), '.hq-machine-kpis must prevent narrow-container clipping');
+});
+
+test('UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles', () => {
+  const h = harness({ok: true}, 'en-US');
+  const agents = [
+    {pane_id: '%1', session: 'dev', loc: 'dev:0.0', agent: 'claude', status: 'working', task: 'Pane A'},
+    {pane_id: '%2', session: 'dev', loc: 'dev:0.1', agent: 'codex', status: 'working', task: 'Pane B'},
+  ];
+  h.api.setWorkbenchAgents(agents);
+  h.api.renderTree(agents);
+  const tree = h.node('tree');
+  const winHeaders = allNodes(tree).filter(n => n.className === 'tree-win');
+  assert.equal(winHeaders.length, 1);
+  assert.match(winHeaders[0].innerHTML, /class="tree-win-chev"[^>]*><svg/, 'expected SVG chevron inside .tree-win');
+  assert.doesNotMatch(winHeaders[0].innerHTML, /[▸▾▴◂]/, 'bare Unicode fold triangles must not appear in .tree-win');
+});

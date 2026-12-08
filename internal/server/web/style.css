@@ -215,12 +215,13 @@ section { flex: 1 1 auto; min-height: 0; overflow: auto; }
 }
 #panes-btn svg { display: block; }
 #panes-btn:hover { color: var(--fg); }
-#panes { display: flex; flex-direction: column; overflow: hidden; }
+#panes { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
 /* Wraps rather than squeezes: at 390px the count line, the fold control and the search
    do not fit one row, and a nowrap bar pushed them past the edge. */
 #panes-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto;
-  padding: 7px 10px; border-bottom: 1px solid var(--divider); background: var(--bg);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 0 auto;
+  width: 100%; max-width: 960px; margin: 0 auto; box-sizing: border-box;
+  padding: 10px 16px; border-bottom: 1px solid var(--divider); background: var(--bg);
 }
 #panes-back {
   background: none; border: none; color: var(--fg2); cursor: pointer;
@@ -228,41 +229,79 @@ section { flex: 1 1 auto; min-height: 0; overflow: auto; }
 }
 #panes-back:hover { color: var(--fg); }
 #panes-title { font-weight: 700; font-size: 16px; color: var(--fg); flex: 0 0 auto; }
-.pb-count { font-size: 11.5px; color: var(--fg3); flex: 0 1 auto; min-width: 0; }
+.pb-count { font-size: 12px; color: var(--fg3); flex: 0 1 auto; min-width: 0; }
 .pb-spacer { flex: 1 1 auto; }
 #panes-search {
-  flex: 0 1 200px; min-width: 100px; background: var(--surface); color: var(--fg);
-  border: 1px solid var(--divider); border-radius: 8px; padding: 5px 9px; font-size: 13px; outline: none;
+  flex: 0 1 220px; min-width: 120px; background: var(--surface); color: var(--fg);
+  border: 1px solid var(--divider); border-radius: 8px; padding: 6px 10px; font-size: 13px; outline: none;
 }
 #panes-search:focus { border-color: var(--working); }
-#panes-list { flex: 1 1 auto; overflow-y: auto; position: relative; }
-.pb-session { cursor: pointer; }
-.pb-chev-fold { font-size: 11px; color: var(--fg3); flex: 0 0 auto; width: 10px; }
-.pb-pip { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; flex: 0 0 auto; }
-.pb-pip svg { width: 11px; height: 11px; }
+.pb-filters {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 0 0 auto;
+  width: 100%; max-width: 960px; margin: 0 auto; box-sizing: border-box;
+  padding: 8px 16px; border-bottom: 1px solid var(--divider); background: var(--bg);
+}
+.pb-filters[hidden] { display: none; }
+.pb-filter {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 28px;
+  padding: 4px 10px; border: 1px solid var(--divider); border-radius: 999px;
+  background: var(--surface); color: var(--fg2); font: inherit; font-size: 12px; font-weight: 500;
+  cursor: pointer;
+}
+.pb-filter:hover { color: var(--fg); background: var(--hover); }
+.pb-filter:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.pb-filter.is-active {
+  color: var(--fg); background: var(--control); border-color: var(--accent-ink); font-weight: 600;
+}
+.pb-filter.is-waiting { color: var(--waiting); }
+.pb-filter.is-waiting.is-active { border-color: var(--waiting); }
+.pb-filter-n { font-size: 11px; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.pb-filter.is-active .pb-filter-n { color: var(--fg2); }
+#panes-list {
+  flex: 1 1 auto; overflow-y: auto; position: relative;
+  width: 100%; max-width: 960px; margin: 0 auto; box-sizing: border-box;
+  padding-bottom: 24px;
+}
+/* Single consolidated definition for session headers (never override in a distant block). */
+.pb-session {
+  width: 100%; border: 0; border-bottom: 1px solid var(--divider);
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px;
+  min-height: 44px; padding: 10px 16px; box-sizing: border-box;
+  position: sticky; top: 0; background: var(--bg); z-index: 2;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.pb-session:hover { background: var(--hover); }
+.pb-session:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.pb-chev-fold {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; color: var(--fg2); flex: 0 0 auto;
+}
+.pb-chev-fold svg { width: 14px; height: 14px; display: block; transition: transform 140ms ease; }
+.pb-session:not(.folded) .pb-chev-fold svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .pb-chev-fold svg { transition: none; }
+}
+.pb-pip { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; flex: 0 0 auto; }
+.pb-pip svg { width: 12px; height: 12px; }
 .pb-status { display: inline-flex; flex: 0 0 auto; }
 .pb-needyou { color: var(--waiting); font-weight: 600; }
 .pb-foldall {
-  flex: 0 0 auto; background: none; border: 1px solid var(--divider); border-radius: 7px;
-  color: var(--fg2); font-size: 12px; padding: 4px 9px; cursor: pointer;
+  flex: 0 0 auto; background: var(--surface); border: 1px solid var(--divider); border-radius: 7px;
+  color: var(--fg2); font-size: 12px; font-weight: 500; padding: 5px 10px; cursor: pointer;
 }
+.pb-foldall:hover { color: var(--fg); background: var(--hover); }
 .pb-failed .pb-hint { margin-top: 6px; font-size: 12px; }
-.pb-session {
-  display: flex; align-items: center; justify-content: flex-start; gap: 8px;
-  padding: 11px 14px 5px; position: sticky; top: 0; background: var(--bg); z-index: 1;
-  border-bottom: 1px solid var(--divider);
-}
-.pb-sname { font-size: 12.5px; font-weight: 700; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pb-smeta { font-size: 11px; font-weight: 600; color: var(--fg3); flex: 0 0 auto; margin-left: auto; }
+.pb-sname { font-size: 13.5px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-smeta { font-size: 11.5px; font-weight: 600; color: var(--fg3); flex: 0 0 auto; margin-left: auto; font-variant-numeric: tabular-nums; }
 /* The window line is a tinted BAND, matching the menu bar and the phone: a header is
    recognised by being a different KIND of element, which is cheaper than out-weighting
    the content it heads — and here the content (what each agent is doing) should stay the
    heaviest thing on screen. It used to be dim uppercase text reading "WIN 0", which named
    the mutable index and blended into the rows beneath it. */
 .pb-win {
-  display: flex; align-items: center; gap: 7px;
-  padding: 6px 14px 6px 22px; margin-top: 7px;
-  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 16px 6px 28px;
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
   border-bottom: 1px solid var(--divider);
 }
 /* Two typefaces on purpose: the id is mono because it is an identifier and a column of
@@ -270,30 +309,43 @@ section { flex: 1 1 auto; min-height: 0; overflow: auto; }
    are the anchor and its gloss. */
 .pb-win-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--fg2); }
 .pb-win-name { font-size: 12px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pb-win-n { margin-left: auto; font-size: 10px; color: var(--fg3); }
-/* Every window id on the session header — a COLLAPSED or scrolled-past session still says
-   what it holds. */
-.pb-swins { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--fg2); flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A row sits INSIDE its window band, so it starts to the RIGHT of it (26 against the
-   band's 22). It used to start at 14 — the child less indented than its parent, which is
-   what made the list read flat instead of as a tree. */
+.pb-win-n { margin-left: auto; font-size: 11px; color: var(--fg3); font-variant-numeric: tabular-nums; }
+/* Window id pills on the session header — subtle mono badges so collapsed sessions show
+   their windows cleanly without visually blending into the session title. */
+.pb-swins {
+  display: inline-flex; align-items: center; gap: 4px; flex: 0 1 auto;
+  min-width: 0; overflow: hidden;
+}
+.pb-wid-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.3;
+  color: var(--fg2); background: var(--surface); border: 1px solid var(--divider);
+  border-radius: 5px; padding: 1px 5px; white-space: nowrap; flex: 0 0 auto;
+}
+.pb-wid-more { color: var(--fg3); }
+/* A row sits INSIDE its window band, so it starts to the RIGHT of it (34 against the
+   band's 28). */
 .pb-row {
-  display: flex; align-items: center; gap: 11px; padding: 9px 14px 9px 26px; cursor: pointer;
+  display: flex; align-items: center; gap: 11px; min-height: 48px; padding: 9px 16px 9px 34px; cursor: pointer;
   border-bottom: 1px solid var(--divider);
 }
 .pb-row:hover { background: var(--hover); }
+.pb-row:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
 .pb-text { flex: 1 1 auto; min-width: 0; }
 .pb-name { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--fg); min-width: 0; }
 .pb-nm-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-active { width: 6px; height: 6px; border-radius: 3px; background: var(--idle); flex: 0 0 auto; }
-.pb-sub { font-size: 11.5px; color: var(--fg3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the pane id — click-to-copy `gtmux focus %N`. It carries the mono face and a slightly
-   stronger colour than the rest of the sub-line so it reads as a token, not prose. */
-.pb-pid { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg2); cursor: pointer; border-radius: 3px; padding: 0 3px; margin-left: -3px; }
-.pb-pid:hover { background: rgba(127,127,127,0.16); }
-.pb-pid.ok { color: var(--idle); }
-.pb-chev { font-size: 19px; font-weight: 300; color: var(--fg3); flex: 0 0 auto; }
-.pb-empty { padding: 40px 14px; text-align: center; color: var(--fg3); font-size: 13px; }
+.pb-sub { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--fg3); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the pane id — click-to-copy `gtmux focus %N`. Compact mono pill so it never bloats row height. */
+.pb-pid {
+  display: inline-flex; align-items: center; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px; line-height: 1.3; color: var(--fg2); background: var(--surface);
+  border: 1px solid var(--divider); border-radius: 5px; padding: 1px 6px; cursor: pointer; flex: 0 0 auto;
+}
+.pb-pid:hover { color: var(--fg); background: var(--control); border-color: var(--fg3); }
+.pb-pid.ok { color: var(--idle); border-color: var(--idle); }
+.pb-chev { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: var(--fg3); flex: 0 0 auto; }
+.pb-chev svg { width: 14px; height: 14px; display: block; }
+.pb-empty { padding: 48px 16px; text-align: center; color: var(--fg3); font-size: 13px; }
 
 /* pane (terminal) — Ghostty background; flex column stacks #pinned, #term, #reply-bar and #pane-input/#pane-ro */
 #pane { padding: 0; background: var(--terminal-bg); position: relative; }
@@ -1056,7 +1108,9 @@ button:disabled { cursor: default; }
 .pm-del { display: inline-flex; align-items: center; justify-content: center; min-width: var(--control-size); height: var(--control-size); padding: 7px; border-radius: 6px; color: var(--fg2); }
 .pm-save { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--control-size); border: none; border-top: 1px solid var(--divider); background: transparent; font: inherit; text-align: left; padding: 10px 12px; }
 #pinned :is(.pin-copy, .pin-toggle) { display: inline-flex; align-items: center; justify-content: center; width: var(--control-size); height: var(--control-size); flex: 0 0 auto; padding: 7px; color: var(--fg2); border-radius: 6px; }
-.pb-pid { background: transparent; border: none; min-height: var(--control-size); min-width: var(--control-size); font: inherit; font-family: ui-monospace, Menlo, monospace; }
+.tree-win { display: flex; align-items: center; gap: 5px; }
+.tree-win-chev { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; color: var(--fg3); flex: 0 0 auto; }
+.tree-win-chev svg { width: 12px; height: 12px; display: block; }
 .max-exit { display: flex; align-items: center; gap: 6px; min-height: var(--control-size); border: 1px solid var(--divider); font: inherit; }
 .tree-row .tr-grip { opacity: .65; }
 .cap-chip { display: inline-flex; align-items: center; gap: 5px; }
@@ -1801,7 +1855,7 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 #settings nav button[aria-current] { color: var(--fg); background: var(--control); font-weight: 600; }
 #settings nav button:hover { background: var(--hover); }
 #settings nav button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
-.settings-body { min-height: 0; overflow: auto; padding: 0 18px 8px; overscroll-behavior: contain; scroll-padding-top: 12px; }
+.settings-body { min-height: 0; overflow: auto; padding: 10px 18px 12px; overscroll-behavior: contain; scroll-padding-top: 12px; }
 #settings fieldset { border: 0; border-bottom: 1px solid var(--divider); padding: 16px 0; margin: 0; scroll-margin-top: 12px; }
 #settings fieldset:focus { outline: none; }
 #settings legend { float: none; width: auto; font-size: 14px; color: var(--fg); padding: 0; transform: translateY(12px); margin-bottom: 12px; font-weight: 600; }
@@ -2007,7 +2061,6 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 }
 
 /* Dynamic Workbench approval buttons/chips and full-input retry button. */
-button.pb-session { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; }
 .appr-btn, .step-load-full {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: var(--control-size); padding: 6px 12px;
@@ -2028,7 +2081,7 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 20px 10px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--divider);
   overflow-x: auto;
   flex: 0 0 auto;
@@ -2298,11 +2351,12 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 }
 .hq-machine-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr));
   gap: 8px;
   margin-bottom: 14px;
 }
 .hq-machine-kpi {
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--divider);
   border-radius: 10px;
@@ -2757,7 +2811,7 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
 .chat-cmd-link { background: none; border: none; padding: 0; font-size: 11.5px; font-weight: 600; color: var(--fg2); cursor: pointer; }
 .chat-cmd-link:hover { color: var(--fg); text-decoration: underline; }
 @media (pointer: coarse) {
-  .pb-foldall, .hq-matters-btn, .hq-matter-row, .hq-hub-tab, .hq-kb-row, .chat-error-retry, .chat-error-term, .chat-jump, .cmd-palette-tab, .cmd-palette-item {
+  .pb-foldall, .pb-filter, .hq-matters-btn, .hq-matter-row, .hq-hub-tab, .hq-kb-row, .chat-error-retry, .chat-error-term, .chat-jump, .cmd-palette-tab, .cmd-palette-item {
     min-height: 44px;
   }
 }
