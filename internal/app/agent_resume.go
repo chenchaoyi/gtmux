@@ -203,6 +203,7 @@ func resumeAgentsContext(parent context.Context) {
 	}
 
 	serial := newRestoreSerialGate(ctx, mode, len(panes))
+	streamed := map[string]bool{}
 	serial.stop = func() bool {
 		reportRemoteRestore("agents", attempts)
 		if remoteRestoreError != nil {
@@ -226,6 +227,7 @@ func resumeAgentsContext(parent context.Context) {
 		}
 		if remoteRestoreProgress == nil && a.State != "pending" {
 			fmt.Print(renderResumeProgress(a, termWidth()))
+			streamed[a.Pane] = true
 		}
 		reportRemoteRestore("agents", attempts)
 	}
@@ -318,11 +320,29 @@ func resumeAgentsContext(parent context.Context) {
 		}
 	}
 
+	settled := serial.settle(attempts, func(a resumeAttempt) {
+		restoreLogf("restore.resume", "resume[settle] pane=%s loc=%s state=confirmed", a.Pane, a.Loc)
+		diag.For("restore").Act("act.resume.confirmed", diag.Caller(), a.Pane, diag.OK,
+			"confirmed the target conversation after its resume command", "conversation", a.Record.SessionID)
+		reportRemoteRestore("agents", attempts)
+	})
+
 	reportRemoteRestore("agents", attempts)
 	restoreLogf("restore.resume", "resumeAgents: done resumed=%d", n)
 	reportResume(mode, n)
 	reportRemoteRestore("agents", attempts)
-	fmt.Print(renderResumeAttempts(attempts, termWidth()))
+	allStreamed := remoteRestoreProgress == nil && len(attempts) > 0
+	for _, a := range attempts {
+		if !streamed[a.Pane] {
+			allStreamed = false
+			break
+		}
+	}
+	if allStreamed {
+		fmt.Print(renderResumeSummary(attempts, settled, termWidth()))
+	} else {
+		fmt.Print(renderResumeAttempts(attempts, termWidth()))
+	}
 }
 
 type shellPane struct{ id, loc, cwd string }

@@ -505,6 +505,8 @@ LEG-1a01793065eb,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,
 LEG-8cf12caed40c,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,101,Test,TestRestorePaneIDReceiptWrapsWithoutDroppingIDsOrTerminalControls,False,legacy-not-retrospectively-reviewed
 LEG-5ebf7aae6527,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,126,Test,TestRestoreWarningExplainsCountDifferenceAndGivesSafeNextStep,False,legacy-not-retrospectively-reviewed
 LEG-4310e82476f2,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,146,Test,TestRestoreSaveAgeNoteUsesNaturalChineseUnits,False,legacy-not-retrospectively-reviewed
+MAP-bee467caee07,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,162,reviewed-selector,TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy,False,"RTMUX-001,RTMUX-002"
+MAP-e00840bf4fa7,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,210,reviewed-selector,TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON,False,"RTMUX-001,RTMUX-002"
 LEG-6b6428a6c2ec,L1,Go core / CLI / server,internal/app/restore_plan_test.go,31,Test,TestBuildRestorePlan,False,legacy-not-retrospectively-reviewed
 LEG-e5db6d0ccfb4,L1,Go core / CLI / server,internal/app/restore_plan_test.go,97,Test,TestBuildRestorePlan_shellPaneIsNotPromisedAnAgent,False,legacy-not-retrospectively-reviewed
 LEG-d28458c53cf3,L1,Go core / CLI / server,internal/app/restore_plan_test.go,125,Test,TestBuildRestorePlan_recoversIDFromTheSavedCommand,False,legacy-not-retrospectively-reviewed
@@ -544,6 +546,7 @@ LEG-19da4929c36a,L1,Go core / CLI / server,internal/app/restorecheck_test.go,126
 LEG-c48b7d1380c3,L1,Go core / CLI / server,internal/app/restorecheck_test.go,138,Test,TestSaveAgeNoteNamesTheMomentBeingRestored,False,legacy-not-retrospectively-reviewed
 LEG-436669dccd77,L1,Go core / CLI / server,internal/app/restorecheck_test.go,159,Test,TestShortAge,False,legacy-not-retrospectively-reviewed
 LEG-449cd5a74d30,L1,Go core / CLI / server,internal/app/restorecheck_test.go,178,Test,TestACountOfATotalDoesNotReadAsADate,False,legacy-not-retrospectively-reviewed
+MAP-9e70b2eec6ba,L1,Go core / CLI / server,internal/app/restorecheck_test.go,193,reviewed-selector,TestSavedShapesAndDriftSupportTmux38JSONAndLegacyCrossVersion,False,RTMUX-001
 LEG-1ff609c5faf1,L1,Go core / CLI / server,internal/app/restorecontract_test.go,263,Test,TestRestoreContract,False,legacy-not-retrospectively-reviewed
 LEG-cd4b46200e5a,L1,Go core / CLI / server,internal/app/restorecontract_test.go,270,subtest,the session set comes back,False,legacy-not-retrospectively-reviewed
 LEG-7afdc80abc82,L1,Go core / CLI / server,internal/app/restorecontract_test.go,274,subtest,window order and names come back,False,legacy-not-retrospectively-reviewed

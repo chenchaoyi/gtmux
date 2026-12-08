@@ -8,22 +8,50 @@ import (
 )
 
 // Layouts record pane IDs at their spatial positions, not pane-index order.
+// Supports both legacy tmux checksum layouts (<= 3.7) and tmux 3.8+ V2 JSON layouts.
 // This receipt never supplies evidence to resume, input or pane cleanup.
 func layoutPaneIDs(raw string) []string {
-	if !layoutChecksumRe.MatchString(raw) {
+	s := strings.TrimSpace(raw)
+	if layoutChecksumRe.MatchString(s) {
+		var ids []string
+		seen := map[string]bool{}
+		for _, match := range layoutLeafRe.FindAllStringSubmatch(s, -1) {
+			id := "%" + match[2]
+			if seen[id] {
+				return nil
+			}
+			seen[id] = true
+			ids = append(ids, id)
+		}
+		return ids
+	}
+	root, ok := parseJSONLayout(s)
+	if !ok {
 		return nil
 	}
 	var ids []string
 	seen := map[string]bool{}
-	for _, match := range layoutLeafRe.FindAllStringSubmatch(raw, -1) {
-		id := "%" + match[2]
-		if seen[id] {
-			return nil
-		}
-		seen[id] = true
-		ids = append(ids, id)
+	if !collectJSONLayoutPaneIDs(root, seen, &ids) || len(ids) == 0 {
+		return nil
 	}
 	return ids
+}
+
+func collectJSONLayoutPaneIDs(n *tmuxLayoutNode, seen map[string]bool, ids *[]string) bool {
+	if n.T == "p" {
+		if !layoutPaneIDRe.MatchString(n.I) || seen[n.I] {
+			return false
+		}
+		seen[n.I] = true
+		*ids = append(*ids, n.I)
+		return true
+	}
+	for i := range n.C {
+		if !collectJSONLayoutPaneIDs(&n.C[i], seen, ids) {
+			return false
+		}
+	}
+	return true
 }
 
 func correspondingPaneIDs(saved, live windowShape) bool {

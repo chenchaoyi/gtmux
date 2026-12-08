@@ -18,6 +18,7 @@ package app
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
@@ -51,16 +52,103 @@ var layoutChecksumRe = regexp.MustCompile(`^[0-9a-f]{4},\d+x\d+,\d+,\d+`)
 // cell is `WxH,X,Y` followed by `{` or `[`, so it never matches and its geometry survives.
 var layoutLeafRe = regexp.MustCompile(`(\d+x\d+,\d+,\d+),(\d+)`)
 
-// normalizeLayout reduces a tmux layout string to the part that means "this is how the
-// window is divided", so a saved layout and a restored one can be compared at all.
+// layoutPaneIDRe validates a tmux 3.8+ V2 JSON leaf pane ID (`"%0"`, `"%42"`).
+var layoutPaneIDRe = regexp.MustCompile(`^%\d+$`)
+
+// tmuxLayoutJSON models the V2 JSON encoding tmux 3.8+ emits for `#{window_layout}`.
+type tmuxLayoutJSON struct {
+	V int             `json:"V"`
+	L *tmuxLayoutNode `json:"L"`
+}
+
+type tmuxLayoutNode struct {
+	T      string           `json:"t"` // "p" leaf pane, "h" horizontal split, "v" vertical split
+	W      int              `json:"w"`
+	H      int              `json:"h"`
+	X      int              `json:"x"`
+	Y      int              `json:"y"`
+	Active any              `json:"a"` // ignored metadata; explicit keys prevent Go case-insensitive folding onto "I"
+	Last   any              `json:"l"`
+	Idx    any              `json:"i"`
+	I      string           `json:"I"`
+	C      []tmuxLayoutNode `json:"c"`
+}
+
+// parseJSONLayout validates a tmux 3.8+ V2 JSON layout string and returns its root node.
+func parseJSONLayout(raw string) (*tmuxLayoutNode, bool) {
+	s := strings.TrimSpace(raw)
+	if len(s) < 2 || s[0] != '{' || s[len(s)-1] != '}' {
+		return nil, false
+	}
+	var doc tmuxLayoutJSON
+	if err := json.Unmarshal([]byte(s), &doc); err != nil {
+		return nil, false
+	}
+	if doc.V < 2 || doc.L == nil || !validJSONLayoutNode(doc.L) {
+		return nil, false
+	}
+	return doc.L, true
+}
+
+func validJSONLayoutNode(n *tmuxLayoutNode) bool {
+	if n == nil || n.W <= 0 || n.H <= 0 || n.X < 0 || n.Y < 0 {
+		return false
+	}
+	switch n.T {
+	case "p":
+		return len(n.C) == 0
+	case "h", "v":
+		if len(n.C) == 0 {
+			return false
+		}
+		for i := range n.C {
+			if !validJSONLayoutNode(&n.C[i]) {
+				return false
+			}
+		}
+		return true
+	default:
+		return false
+	}
+}
+
+// formatJSONLayoutCanonical reduces a V2 JSON layout tree to the same canonical geometry
+// string produced by legacy checksum normalization, so tmux <= 3.7 saves and tmux >= 3.8
+// live windows compare identically with zero cross-version drift.
+func formatJSONLayoutCanonical(n *tmuxLayoutNode) string {
+	geom := fmt.Sprintf("%dx%d,%d,%d", n.W, n.H, n.X, n.Y)
+	if n.T == "p" {
+		return geom
+	}
+	parts := make([]string, len(n.C))
+	for i := range n.C {
+		parts[i] = formatJSONLayoutCanonical(&n.C[i])
+	}
+	if n.T == "h" {
+		return geom + "{" + strings.Join(parts, ",") + "}"
+	}
+	return geom + "[" + strings.Join(parts, ",") + "]"
+}
+
+// isLayoutField recognizes either a legacy tmux checksum layout (`<= 3.7`) or a tmux 3.8+
+// V2 JSON layout field positionally-independently.
+func isLayoutField(raw string) bool {
+	s := strings.TrimSpace(raw)
+	if layoutChecksumRe.MatchString(s) {
+		return true
+	}
+	_, ok := parseJSONLayout(s)
+	return ok
+}
+
+// normalizeLayout reduces a tmux layout string (legacy checksum or tmux 3.8+ V2 JSON) to
+// the part that means "this is how the window is divided", so a saved layout and a
+// restored one can be compared across server restarts and tmux upgrades.
 //
-// Two things in the raw string change on every restore and must go:
+// Volatile parts are stripped:
 //
-//   - the leading 4-hex CHECKSUM, which covers the whole string including the pane
-//     numbers below, so it differs whenever they do;
-//   - the PANE NUMBER each leaf cell ends with. Those are tmux pane ids, and a restarted
-//     server reissues them from %1 — the same arrangement comes back numbered
-//     differently, and a byte comparison would call every single window "changed".
+//   - the leading 4-hex CHECKSUM (legacy) or V2 active/last/index metadata;
+//   - the PANE NUMBER / ID on each leaf cell, because a restarted server reissues pane IDs.
 //
 // What survives is the geometry and the nesting — `189x48,0,0{94x48,0,0,94x48,95,0}` —
 // which is exactly the side-by-side-vs-stacked, how-wide-is-each-half question a person
@@ -68,7 +156,10 @@ var layoutLeafRe = regexp.MustCompile(`(\d+x\d+,\d+,\d+),(\d+)`)
 func normalizeLayout(s string) string {
 	s = strings.TrimSpace(s)
 	if i := strings.IndexByte(s, ','); i == 4 && layoutChecksumRe.MatchString(s) {
-		s = s[5:]
+		return layoutLeafRe.ReplaceAllString(s[5:], "$1")
+	}
+	if root, ok := parseJSONLayout(s); ok {
+		return formatJSONLayoutCanonical(root)
 	}
 	return layoutLeafRe.ReplaceAllString(s, "$1")
 }
@@ -102,7 +193,7 @@ func savedShapes(path string) []windowShape {
 		case "window":
 			w := windowShape{Session: fields[1], Index: fields[2]}
 			for _, fld := range fields[3:] {
-				if layoutChecksumRe.MatchString(fld) {
+				if isLayoutField(fld) {
 					w.Layout = normalizeLayout(fld)
 					w.PaneIDs = layoutPaneIDs(fld)
 					break

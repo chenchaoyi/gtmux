@@ -10,6 +10,9 @@ import (
 const restoreSerialBudget = 1500 * time.Millisecond
 const restoreSerialPoll = 50 * time.Millisecond
 const restoreSerialMaxObservations = 32
+const restoreSettleBudget = 3000 * time.Millisecond
+const restoreSettlePoll = 100 * time.Millisecond
+const restoreSettleMaxObservations = 40
 
 func restoreSerialLess(loc, pane, otherLoc, otherPane string) bool {
 	if loc != otherLoc {
@@ -21,20 +24,23 @@ func restoreSerialLess(loc, pane, otherLoc, otherPane string) bool {
 // No lease or mutex spans observation, publication, or a cancellable timer.
 // Every eligible pane shares the former fleet-wide 1.5s grace budget.
 type restoreSerialGate struct {
-	ctx       context.Context
-	mode      resumeMode
-	slots     int
-	remaining time.Duration
-	stopped   bool
-	now       func() time.Time
-	pause     func(context.Context, time.Duration) bool
-	observe   func(resumeAttempt) bool
-	publish   func(resumeAttempt)
-	stop      func() bool
+	ctx          context.Context
+	mode         resumeMode
+	slots        int
+	remaining    time.Duration
+	settleBudget time.Duration
+	settlePoll   time.Duration
+	stopped      bool
+	now          func() time.Time
+	pause        func(context.Context, time.Duration) bool
+	observe      func(resumeAttempt) bool
+	publish      func(resumeAttempt)
+	stop         func() bool
 }
 
 func newRestoreSerialGate(ctx context.Context, mode resumeMode, slots int) *restoreSerialGate {
 	return &restoreSerialGate{ctx: ctx, mode: mode, slots: slots, remaining: restoreSerialBudget,
+		settleBudget: restoreSettleBudget, settlePoll: restoreSettlePoll,
 		now: time.Now, pause: pauseRestoreSerial,
 		observe: func(a resumeAttempt) bool {
 			current, live := resume.LoadLive(a.Loc)
@@ -127,4 +133,63 @@ func (g *restoreSerialGate) run(start func() (resumeAttempt, bool)) (resumeAttem
 	}
 	g.publish(a)
 	return a, sent
+}
+
+// settle runs a bounded post-launch confirmation pass over accepted submissions whose
+// short serial window expired while the agent was still booting in parallel with later
+// panes. Uncertain deliveries (unknown or send-failed) are never polled or promoted.
+func (g *restoreSerialGate) settle(attempts []resumeAttempt, onConfirmed func(resumeAttempt)) []resumeAttempt {
+	if g.mode != resumeAuto || g.cancelled() || g.settleBudget <= 0 {
+		return nil
+	}
+	var waiting []int
+	for i, a := range attempts {
+		if a.State == "startup-timeout" && a.IssueState == "pending" {
+			waiting = append(waiting, i)
+		}
+	}
+	if len(waiting) == 0 {
+		return nil
+	}
+	poll := g.settlePoll
+	if poll <= 0 {
+		poll = restoreSettlePoll
+	}
+	deadline := g.now().Add(g.settleBudget)
+	var settled []resumeAttempt
+	for observations := 0; observations < restoreSettleMaxObservations && len(waiting) > 0; observations++ {
+		if g.cancelled() {
+			break
+		}
+		still := waiting[:0]
+		for _, idx := range waiting {
+			pending := attempts[idx]
+			pending.State = "pending"
+			if g.observe(pending) {
+				attempts[idx].State = "confirmed"
+				settled = append(settled, attempts[idx])
+				if onConfirmed != nil {
+					onConfirmed(attempts[idx])
+				}
+				continue
+			}
+			still = append(still, idx)
+		}
+		waiting = still
+		if len(waiting) == 0 {
+			break
+		}
+		left := deadline.Sub(g.now())
+		if left <= 0 {
+			break
+		}
+		if left > poll {
+			left = poll
+		}
+		if !g.pause(g.ctx, left) {
+			g.stopped = true
+			break
+		}
+	}
+	return settled
 }

@@ -189,3 +189,41 @@ func TestACountOfATotalDoesNotReadAsADate(t *testing.T) {
 	}
 	i18n.SetLang("en")
 }
+
+func TestSavedShapesAndDriftSupportTmux38JSONAndLegacyCrossVersion(t *testing.T) {
+	v2Single := `{"V":2,"L":{"t":"p","w":210,"h":61,"x":0,"y":0,"a":true,"i":0,"I":"%1"}}`
+	v2Horiz := `{"V":2,"L":{"t":"h","w":210,"h":61,"x":0,"y":0,"c":[{"t":"p","w":102,"h":61,"x":0,"y":0,"l":0,"i":0,"I":"%4"},{"t":"p","w":107,"h":61,"x":103,"y":0,"a":true,"i":1,"I":"%5"}]}}`
+	v2Vert := `{"V":2,"L":{"t":"v","w":210,"h":61,"x":0,"y":0,"c":[{"t":"p","w":210,"h":30,"x":0,"y":0,"i":0,"I":"%6"},{"t":"p","w":210,"h":30,"x":0,"y":31,"i":1,"I":"%7"}]}}`
+	save := writeShapeSave(t,
+		shapeWin("Diting", "0", v2Single),
+		shapePane("Diting", "0", "0"),
+		shapeWin("MP", "0", v2Horiz),
+		shapePane("MP", "0", "0"),
+		shapePane("MP", "0", "1"),
+	)
+	saved := savedShapes(save)
+	if len(saved) != 2 {
+		t.Fatalf("parsed %d windows, want 2: %+v", len(saved), saved)
+	}
+	if saved[0].Layout != "210x61,0,0" || len(saved[0].PaneIDs) != 1 || saved[0].PaneIDs[0] != "%1" {
+		t.Fatalf("unexpected V2 single shape: %+v", saved[0])
+	}
+	if saved[1].Layout != "210x61,0,0{102x61,0,0,107x61,103,0}" || len(saved[1].PaneIDs) != 2 || saved[1].PaneIDs[0] != "%4" || saved[1].PaneIDs[1] != "%5" {
+		t.Fatalf("unexpected V2 horizontal shape: %+v", saved[1])
+	}
+	// Matching legacy live layout must produce zero drift, while rearranged V2 layout must report drift.
+	legacyLive := []windowShape{
+		{Session: "Diting", Index: "0", Panes: 1, Layout: normalizeLayout("a1b2,210x61,0,0,9"), PaneIDs: layoutPaneIDs("a1b2,210x61,0,0,9")},
+		{Session: "MP", Index: "0", Panes: 2, Layout: normalizeLayout("c3d4,210x61,0,0{102x61,0,0,6,107x61,103,0,7}"), PaneIDs: layoutPaneIDs("c3d4,210x61,0,0{102x61,0,0,6,107x61,103,0,7}")},
+	}
+	if drift := layoutDrift(saved, legacyLive); len(drift) != 0 {
+		t.Fatalf("cross-version matching layout reported false drift: %+v", drift)
+	}
+	rearrangedLive := []windowShape{
+		legacyLive[0],
+		{Session: "MP", Index: "0", Panes: 2, Layout: normalizeLayout(v2Vert), PaneIDs: layoutPaneIDs(v2Vert)},
+	}
+	if drift := layoutDrift(saved, rearrangedLive); len(drift) != 1 || !strings.Contains(drift[0].detail(), "MP:0") {
+		t.Fatalf("rearranged V2 layout drift missed: %+v", drift)
+	}
+}
