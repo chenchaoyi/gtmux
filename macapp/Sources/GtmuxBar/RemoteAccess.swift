@@ -116,7 +116,7 @@ final class RemoteAccess: ObservableObject {
     private var selfTunnelPlist: String { "\(agentsDir)/com.gtmux.selftunnel.plist" }
     private var clientsPath: String { Paths.data("remote-clients.json") }
     /// remote-clients.json older than this is treated as stale (serve gone) → 0.
-    private let clientsStaleAfter: TimeInterval = 8
+    private let clientsStaleAfter: TimeInterval = 20
 
     /// The stable public URL, when always-on is set up (for display).
     var url: String? { readAddress() }

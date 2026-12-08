@@ -46,6 +46,9 @@ func readProgress(home, id string) (progress, error) {
 	}
 	return p, nil
 }
+
+var perfProgressWrites atomic.Int64
+
 func saveProgress(home, id string, p progress) error {
 	path := progressPath(home, id)
 	if err := state.MkdirAll(filepath.Dir(path), 0700); err != nil {
@@ -63,7 +66,11 @@ func saveProgress(home, id string, p progress) error {
 	if err = f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	if err = os.Rename(f.Name(), path); err != nil {
+		return err
+	}
+	perfProgressWrites.Add(1)
+	return nil
 }
 func mustJSON(v any) []byte { b, _ := json.Marshal(v); return b }
 
@@ -137,6 +144,7 @@ func (x *Reconciler) Tick(attachments []agentclient.Attachment) {
 			x.gap(a, r, "message progress is unreadable")
 			continue
 		}
+		orig := p
 		fi, err := os.Stat(session.Path)
 		if err != nil {
 			x.gap(a, r, "message source is unavailable")
@@ -199,8 +207,10 @@ func (x *Reconciler) Tick(attachments []agentclient.Attachment) {
 		if err != nil && !errors.Is(err, errBudget) {
 			x.gap(a, r, "public message source could not be reconciled")
 		}
-		if err := saveProgress(a.HomeID, a.SessionID, p); err != nil {
-			x.gap(a, r, "message progress could not be saved")
+		if changed || p != orig {
+			if err := saveProgress(a.HomeID, a.SessionID, p); err != nil {
+				x.gap(a, r, "message progress could not be saved")
+			}
 		}
 	}
 }

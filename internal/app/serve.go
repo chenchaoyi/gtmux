@@ -349,6 +349,8 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		DigestJSON: radar.DigestJSONBytes,
 		// usage-watch: token usage + threshold warnings, same bytes as the CLI.
 		UsageJSON: radar.UsageJSONBytes,
+		// resource-watch: machine resource snapshot, same bytes as `gtmux resource --json`.
+		ResourceJSON: radar.ResourceJSONBytes,
 		// The Direct routes this host may take, and the move between them, for the
 		// owner's phone. serve only carries them; the operation is the same one
 		// `gtmux tunnel --server <id>` performs (openspec/changes/phone-moves-the-route).
@@ -379,7 +381,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 			serverModeTick()
 			hq.SlowTickEval()
 			maybeCompactWorkspace()
-			installRestoreClosedHook(selfPath())
+			maybeInstallRestoreClosedHook(selfPath(), time.Now())
 			maybeBackstopSave()
 			flushRoster()
 			publishServeStatus()

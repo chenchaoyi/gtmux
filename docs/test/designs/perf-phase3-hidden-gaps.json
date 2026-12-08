@@ -1,0 +1,81 @@
+{
+  "id": "perf-phase3-hidden-gaps",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Enforce deterministic Phase 3 performance regression guards across Go core polling/persistence hot paths and GtmuxBar macOS menu-bar polling",
+    "notes": "All checks assert exact deterministic counts (disk writes, subprocess/probe invocations, URLSession creations, SwiftUI publish emissions, timer pause/resume states) on isolated fixtures with zero wall-clock flake."
+  },
+  "cases": [
+    {
+      "id": "SPR-007",
+      "layer": "L1",
+      "description": "dshfeed.Reconciler.Tick performs zero saveProgress disk rewrites when an attached dsh session has no new bytes and writes once on append",
+      "setup": "Isolated temporary HOME and DSH_HOME with one attached dsh session file and an initial reconciled tick.",
+      "action": "Invoke Reconciler.Tick ten consecutive times with no file changes, then append one new public message and tick once more.",
+      "expected": "Idle ticks perform zero saveProgress writes; appending one message triggers exactly one saveProgress write and ingests the new message.",
+      "planned_files": [
+        "internal/dshfeed/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-008",
+      "layer": "L1",
+      "description": "hub.tick throttles steady-state onClients heartbeats while emitting immediately on roster changes, and GET /api/resource serves owner-only snapshots",
+      "setup": "Server hub with injectable clock and onClients counter, plus an authenticated HTTP server configured with ResourceJSON.",
+      "action": "Subscribe a client, advance clock across multiple 1.5s ticks inside and past the 5s heartbeat interval, unsubscribe, and query GET /api/resource as owner and guest.",
+      "expected": "Subscribe and unsubscribe emit immediately, steady-state ticks inside the heartbeat window emit zero redundant client writes, ticks past the interval emit once, and GET /api/resource returns 200 for owner and 403 for guest.",
+      "planned_files": [
+        "internal/server/clients_perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-009",
+      "layer": "L1",
+      "description": "CodexFrontendForPaneReadiness verifies BridgePID once and gatherAgentsScoped caches LoadLive, boundResume, and CodexFrontendForPane per pane per gather",
+      "setup": "Isolated Codex frontend fixture with instrumented frontendProcess counter and radar gather test harness with instrumented resume/frontend lookup counters.",
+      "action": "Call CodexFrontendForPaneReadiness once on a live frontend and execute one gatherAgentsScoped pass over a Codex HQ pane.",
+      "expected": "BridgePID is inspected exactly once inside CodexFrontendForPaneReadiness (not twice) and each pane triggers at most one live-resume and one frontend lookup across the entire radar gather including HQ thread titles.",
+      "planned_files": [
+        "internal/resume/perf_guard_test.go",
+        "internal/radar/gather_perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-010",
+      "layer": "L1",
+      "description": "hqpane throttles last-seen-hq writes and deduplicates scoped Find calls, and maybeInstallRestoreClosedHook paces verified tmux show-hooks checks",
+      "setup": "Isolated HQ home with fakePanes lister and instrumented seen-stamp write counter, plus an instrumented restore-closed hook tmux runner.",
+      "action": "Call hqpane.Find repeatedly inside a 30s window and inside hqpane.CacheScope, then mutate the stamp file and call again; invoke maybeInstallRestoreClosedHook repeatedly within 5 minutes and after failure/expiry.",
+      "expected": "Repeated Find calls inside 30s perform zero redundant last-seen-hq disk writes and CacheScope runs lister once; verified restore-closed hook checks run once per 5 minutes while failed checks retry immediately.",
+      "planned_files": [
+        "internal/hqpane/perf_guard_test.go",
+        "internal/app/restore_closed_perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-011",
+      "layer": "L1",
+      "description": "native.Live batches live exact-snapshot PID inspection into a single process query and runs zero queries when empty",
+      "setup": "Isolated native store with zero records, then five live exact-snapshot records and an instrumented batch process reader.",
+      "action": "Call native.Live on an empty store and then with five live exact-snapshot records.",
+      "expected": "Empty store triggers zero batch process queries; five live exact-snapshot records trigger exactly one batched process query and preserve exact PID/Start/Comm liveness verdicts.",
+      "planned_files": [
+        "internal/native/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-012",
+      "layer": "L1",
+      "description": "GtmuxBar reuses one URLSession, serves /api/resource and /api/awake via local serve with single decode, suppresses no-op SwiftUI publishes, pauses ServerModeStore on sleep, and paces awakeTimer to 2 FPS",
+      "setup": "Synthetic URLProtocol fixtures for RadarSnapshotHTTP, path-aware RadarSnapshotReader, AgentStore, and ServerModeStore.",
+      "action": "Issue repeated HTTP reads, poll unchanged and changed agent/resource/server-mode snapshots, pause/resume ServerModeStore, and inspect awakeTimerInterval.",
+      "expected": "RadarSnapshotHTTP creates one URLSession across repeated reads while blocking redirects/errors/oversized bodies; RadarSnapshotReader decodes agents once and reads /api/resource and /api/awake with CLI fallback; unchanged polls emit zero redundant @Published updates; ServerModeStore stops/restarts its timer cleanly; awakeTimerInterval is 0.5s.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/PerformanceGuardsTests.swift"
+      ]
+    }
+  ],
+  "seal": "8155442ae2b81ceabda3628e04cc675a7e3638c0c31f47a5b9274080717c4913"
+}

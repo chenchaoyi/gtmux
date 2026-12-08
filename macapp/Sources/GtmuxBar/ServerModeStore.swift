@@ -9,12 +9,12 @@ import Foundation
 /// from the JSON when zero, and a non-optional Swift property makes Codable fail the whole
 /// decode — the symptom is a permanently empty view, not a parse error. So anything
 /// optional on the Go side is Optional here.
-struct ServerModeStatus: Decodable {
-    struct Guard: Decodable {
+struct ServerModeStatus: Decodable, Equatable {
+    struct Guard: Decodable, Equatable {
         let installed: Bool
         let healthy: Bool
     }
-    struct Platform: Decodable {
+    struct Platform: Decodable, Equatable {
         let ok: Bool
         let verified: Bool
         let reason: String?
@@ -25,7 +25,7 @@ struct ServerModeStatus: Decodable {
             case osVersion = "os_version"
         }
     }
-    struct Exit: Decodable {
+    struct Exit: Decodable, Equatable {
         let at: Int
         let reason: String
     }
@@ -98,11 +98,20 @@ final class ServerModeStore: ObservableObject {
     @Published private(set) var busy = false
 
     private var timer: Timer?
+    private var pollInterval: TimeInterval = 20
     private let refreshGate = AgentRefreshGate()
+    private let readAwake: () -> ServerModeStatus?
+
+    init(readAwake: @escaping () -> ServerModeStatus? = { RadarSnapshotReader.shared.captureAwake() }) {
+        self.readAwake = readAwake
+    }
+
+    var isPolling: Bool { timer != nil }
 
     /// Polled on a slow cadence: this is a machine state that changes when a human
     /// decides it does, not something that needs the radar's 1.5s refresh.
     func start(interval: TimeInterval = 20) {
+        pollInterval = interval
         refresh()
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
@@ -110,14 +119,27 @@ final class ServerModeStore: ObservableObject {
         }
     }
 
+    /// Pause periodic polling during display/system sleep.
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    /// Resume periodic polling after wake using the configured interval.
+    func resume() {
+        start(interval: pollInterval)
+    }
+
     func refresh() {
         guard refreshGate.enter() else { return }
         DispatchQueue.global(qos: .utility).async {
             defer { self.refreshGate.leave() }
-            guard let data = GtmuxCLI.capturePoll(["awake", "--json"]),
-                  let decoded = try? JSONDecoder().decode(ServerModeStatus.self, from: data)
-            else { return }
-            DispatchQueue.main.async { self.status = decoded }
+            guard let decoded = self.readAwake() else { return }
+            DispatchQueue.main.async {
+                if self.status != decoded {
+                    self.status = decoded
+                }
+            }
         }
     }
 

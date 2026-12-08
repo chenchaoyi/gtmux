@@ -3,6 +3,7 @@
 package radar
 
 import (
+	"encoding/json"
 	"math"
 	"strconv"
 	"strings"
@@ -75,6 +76,11 @@ func CurrentResource() resource.Report {
 	rep := resource.Snapshot(livePanePIDs())
 	rep.History = processResourceHistory.record(time.Now().Unix(), rep.Machine)
 	return rep
+}
+
+// ResourceJSONBytes returns CurrentResource encoded as JSON bytes for GET /api/resource.
+func ResourceJSONBytes() ([]byte, error) {
+	return json.Marshal(CurrentResource())
 }
 
 // PreflightResource warns (to stderr) when a machine resource is at its RED line

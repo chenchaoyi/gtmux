@@ -318,6 +318,10 @@ type Deps struct {
 	// `gtmux usage --json` (usage-watch). Optional: nil → GET /api/usage is 503.
 	UsageJSON func() ([]byte, error)
 
+	// ResourceJSON returns the marshaled machine resource snapshot — byte-identical
+	// to `gtmux resource --json`. Optional: nil → GET /api/resource is 503.
+	ResourceJSON func() ([]byte, error)
+
 	// OnSlowTick, if set, is called on a slow cadence (~20s) from the hub's single
 	// goroutine — the SINGLE-WRITER place to sample resources + evaluate limits and
 	// emit resource·warn / limits·warn nudges without the read-check-write race a
@@ -441,6 +445,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/digest", s.auth(http.HandlerFunc(s.handleDigest)))
 	mux.Handle("/api/awake", s.auth(http.HandlerFunc(s.handleServerMode)))
 	mux.Handle("/api/usage", s.auth(http.HandlerFunc(s.handleUsage)))
+	mux.Handle("/api/resource", s.auth(http.HandlerFunc(s.handleResource)))
 	mux.Handle("/api/hq/workspace", s.auth(http.HandlerFunc(s.handleHQWorkspace)))
 	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                        // owner: the supervisor's situation board
 	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                      // owner: severity-floored event ledger
@@ -739,6 +744,30 @@ func (s *Server) handleUsage(w http.ResponseWriter, r *http.Request) {
 	b, err := s.deps.UsageJSON()
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("usage error"))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
+// handleResource serves the machine resource snapshot (GET /api/resource),
+// byte-identical to `gtmux resource --json`. Owner-only, like /api/usage.
+func (s *Server) handleResource(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+		return
+	}
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if s.deps.ResourceJSON == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("resource unavailable"))
+		return
+	}
+	b, err := s.deps.ResourceJSON()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errBody("resource error"))
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

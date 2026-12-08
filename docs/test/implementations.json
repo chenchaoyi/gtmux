@@ -1203,6 +1203,14 @@
       "TestRemotesCLIAddListRenameRemove"
     ]
   },
+  "internal/app/restore_closed_perf_guard_test.go": {
+    "cases": [
+      "SPR-010"
+    ],
+    "selectors": [
+      "TestPerfGuardRestoreClosedHookPacedAfterVerification"
+    ]
+  },
   "internal/app/restore_closed_test.go": {
     "cases": [
       "CLSR-001",
@@ -2101,6 +2109,14 @@
     ],
     "selectors": [
       "TestPHH002DSHHomeIDStableAcrossSymlinkedCreation"
+    ]
+  },
+  "internal/dshfeed/perf_guard_test.go": {
+    "cases": [
+      "SPR-007"
+    ],
+    "selectors": [
+      "TestPerfGuardDSHFeedZeroRewriteWhenIdle"
     ]
   },
   "internal/events/follow_test.go": {
@@ -3221,6 +3237,14 @@
       "TestHSW001HSW002ObserveWorkspaceSuccessorReceipt"
     ]
   },
+  "internal/hqpane/perf_guard_test.go": {
+    "cases": [
+      "SPR-010"
+    ],
+    "selectors": [
+      "TestPerfGuardHQPaneThrottlesSeenStampAndSharesCacheScope"
+    ]
+  },
   "internal/hqsurface/config_test.go": {
     "cases": [
       "DCC-002"
@@ -3888,6 +3912,14 @@
       "TestClosedFrontendObservationRequiresExactSnapshotAndGoneProcess"
     ]
   },
+  "internal/native/perf_guard_test.go": {
+    "cases": [
+      "SPR-011"
+    ],
+    "selectors": [
+      "TestPerfGuardNativeLiveBatchesExactProcessReads"
+    ]
+  },
   "internal/panecommands/panecommands_test.go": {
     "cases": [
       "PCS-001",
@@ -4064,6 +4096,14 @@
     "selectors": [
       "TestPWR001ProducerSharesFreshSnapshotAndKeepsBoundaries",
       "TestPWR001ConcurrentProducerCannotBeOverwrittenByOlderREST"
+    ]
+  },
+  "internal/radar/gather_perf_guard_test.go": {
+    "cases": [
+      "SPR-009"
+    ],
+    "selectors": [
+      "TestPerfGuardGatherCachesResumeAndFrontendPerPane"
     ]
   },
   "internal/radar/gather_test.go": {
@@ -4437,6 +4477,14 @@
       "TestSID003UnknownConflictingAndUnsafeHistoryStaysUnassociated"
     ]
   },
+  "internal/resume/perf_guard_test.go": {
+    "cases": [
+      "SPR-009"
+    ],
+    "selectors": [
+      "TestPerfGuardCodexFrontendReadinessVerifiesBridgePIDOnce"
+    ]
+  },
   "internal/resume/release_review_followup_test.go": {
     "cases": [
       "CRF-001",
@@ -4528,6 +4576,14 @@
     ],
     "selectors": [
       "TestACD003_ArtifactResolveStorageFullReturns507"
+    ]
+  },
+  "internal/server/clients_perf_guard_test.go": {
+    "cases": [
+      "SPR-008"
+    ],
+    "selectors": [
+      "TestPerfGuardHubClientsHeartbeatThrottledAndResourceEndpointOwnerOnly"
     ]
   },
   "internal/server/commands_test.go": {
@@ -5851,6 +5907,17 @@
       "testStorageLayoutSurvivesRebootDevRenumberingAndRejectsTamperedInode"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/PerformanceGuardsTests.swift": {
+    "cases": [
+      "SPR-012"
+    ],
+    "selectors": [
+      "testSPR012HTTPReaderReusesSingleURLSessionWhileEnforcingBoundaries",
+      "testSPR012ReaderServesAgentsResourceAndAwakeViaHTTPWithCLIFallback",
+      "testSPR012AgentStoreAndServerModeStoreSuppressNoOpPublishes",
+      "testSPR012AwakeBreathingCadenceIsTwoFPS"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift": {
     "cases": [
       "SSD-005",
@@ -6201,7 +6268,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -7213,7 +7280,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -7602,7 +7669,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -8351,7 +8418,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },

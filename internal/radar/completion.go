@@ -10,7 +10,6 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
 	"github.com/chenchaoyi/gtmux/internal/native"
-	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/transcript"
 )
@@ -18,6 +17,10 @@ import (
 // paneCompletion keeps lifecycle proof separate from idleSince's display cache.
 // Unknown/legacy markers may still supply an idle time, but never a done alert.
 func paneCompletion(pane, loc, cwd, agent string, pid int, status string, attachment agentclient.Attachment, scope *transcript.CodexPathScope) (id string, at int64, instance string) {
+	return paneCompletionWith(pane, loc, cwd, agent, pid, status, attachment, scope, nil)
+}
+
+func paneCompletionWith(pane, loc, cwd, agent string, pid int, status string, attachment agentclient.Attachment, scope *transcript.CodexPathScope, rc *gatherResumeCache) (id string, at int64, instance string) {
 	key := agents.KeyForLabel(agent)
 	instance = fmt.Sprintf("%s:%s:%d", key, loc, pid)
 	if attachment.NativeSession && agentclient.ProvidesLifecycle(attachment.Client) {
@@ -30,7 +33,7 @@ func paneCompletion(pane, loc, cwd, agent string, pid int, status string, attach
 		}
 		return "", 0, instance
 	}
-	rec, bound := boundResume(loc, agent)
+	rec, bound := rc.boundResume(loc, agent)
 	if bound {
 		instance += ":" + rec.HomeID + ":" + rec.SessionID
 	}
@@ -42,7 +45,7 @@ func paneCompletion(pane, loc, cwd, agent string, pid int, status string, attach
 		(c.TurnID == "" || state.ReadMarker(state.TurnIDPath(pane)) == c.TurnID) {
 		id, at = "hook:"+strconv.FormatInt(c.At, 10), c.At
 	}
-	if key == "codex" && bound && resume.CodexCwdMatches(pane, rec, cwd) {
+	if key == "codex" && bound && rc.codexCwdMatches(pane, rec, cwd) {
 		kind, boundary := scope.CodexLastTurnBoundary(rec.SessionID)
 		if boundary.UnixNano() > at && !boundary.After(time.Now().Add(time.Second)) {
 			if kind == "task_complete" && scopedLastMessageTime(scope, "codex", rec.SessionID) <= boundary.Unix() {

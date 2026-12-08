@@ -7,7 +7,6 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/ansi"
 	"github.com/chenchaoyi/gtmux/internal/prompt"
-	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -21,8 +20,12 @@ func codexTurnCompleted(pane, loc, cwd string, boundary func(string) (string, ti
 }
 
 func codexTurnEnded(pane, loc, cwd string, boundary func(string) (string, time.Time)) (time.Time, string, bool) {
-	rec, ok := resume.LoadLive(loc)
-	if !ok || rec.Agent != "codex" || rec.SessionID == "" || !resume.CodexCwdMatches(pane, rec, cwd) {
+	return codexTurnEndedWith(pane, loc, cwd, boundary, nil)
+}
+
+func codexTurnEndedWith(pane, loc, cwd string, boundary func(string) (string, time.Time), rc *gatherResumeCache) (time.Time, string, bool) {
+	rec, ok := rc.loadLive(loc)
+	if !ok || rec.Agent != "codex" || rec.SessionID == "" || !rc.codexCwdMatches(pane, rec, cwd) {
 		return time.Time{}, "", false
 	}
 	active, err := os.Stat(state.ActivePath(pane))
@@ -50,11 +53,15 @@ func codexTurnEnded(pane, loc, cwd string, boundary func(string) (string, time.T
 // or other idle TUI repaint changes the screen without starting a turn; treating
 // that repaint as a turn also emits a false "done" alert when it settles.
 func codexCompletedTurnContradictsFrame(pane, loc, cwd string, boundary func(string) (string, time.Time)) bool {
+	return codexCompletedTurnContradictsFrameWith(pane, loc, cwd, boundary, nil)
+}
+
+func codexCompletedTurnContradictsFrameWith(pane, loc, cwd string, boundary func(string) (string, time.Time), rc *gatherResumeCache) bool {
 	if state.Exists(state.ActivePath(pane)) || state.Exists(state.WaitingPath(pane)) {
 		return false
 	}
-	rec, ok := resume.LoadLive(loc)
-	if !ok || rec.Agent != "codex" || rec.SessionID == "" || !resume.CodexCwdMatches(pane, rec, cwd) {
+	rec, ok := rc.loadLive(loc)
+	if !ok || rec.Agent != "codex" || rec.SessionID == "" || !rc.codexCwdMatches(pane, rec, cwd) {
 		return false
 	}
 	kind, at := boundary(rec.SessionID)

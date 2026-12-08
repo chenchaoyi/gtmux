@@ -46,10 +46,102 @@ import (
 // idle warning repaint without depending on a live tmux server.
 var paneCapture = tmux.CapturePane
 
+var loadLiveResume = resume.LoadLive
+
+type resumeLookup struct {
+	rec resume.Record
+	ok  bool
+}
+
+type frontendLookup struct {
+	fe resume.CodexFrontend
+	ok bool
+}
+
+type boundResumeKey struct {
+	loc   string
+	agent string
+}
+
+// gatherResumeCache memoizes per-pane live-resume and Codex frontend lookups
+// for a single gatherAgentsScoped pass so one radar poll never re-verifies the
+// same pane across status, idle-since, completion, and HQ title resolution.
+type gatherResumeCache struct {
+	live     map[string]resumeLookup
+	bound    map[boundResumeKey]resumeLookup
+	frontend map[string]frontendLookup
+}
+
+func newGatherResumeCache() *gatherResumeCache {
+	return &gatherResumeCache{
+		live:     map[string]resumeLookup{},
+		bound:    map[boundResumeKey]resumeLookup{},
+		frontend: map[string]frontendLookup{},
+	}
+}
+
+func (c *gatherResumeCache) loadLive(loc string) (resume.Record, bool) {
+	if c == nil {
+		return loadLiveResume(loc)
+	}
+	if v, ok := c.live[loc]; ok {
+		return v.rec, v.ok
+	}
+	rec, ok := loadLiveResume(loc)
+	c.live[loc] = resumeLookup{rec: rec, ok: ok}
+	return rec, ok
+}
+
+func (c *gatherResumeCache) boundResume(loc, agent string) (resume.Record, bool) {
+	if c == nil {
+		return boundResume(loc, agent)
+	}
+	k := boundResumeKey{loc: loc, agent: agent}
+	if v, ok := c.bound[k]; ok {
+		return v.rec, v.ok
+	}
+	rec, ok := boundResumeWith(loc, agent, c.loadLive)
+	c.bound[k] = resumeLookup{rec: rec, ok: ok}
+	return rec, ok
+}
+
+func (c *gatherResumeCache) codexFrontend(pane string) (resume.CodexFrontend, bool) {
+	if c == nil {
+		return foreignCodexFrontend(pane)
+	}
+	if v, ok := c.frontend[pane]; ok {
+		return v.fe, v.ok
+	}
+	fe, ok := foreignCodexFrontend(pane)
+	c.frontend[pane] = frontendLookup{fe: fe, ok: ok}
+	return fe, ok
+}
+
+func (c *gatherResumeCache) codexCwdMatches(pane string, r resume.Record, cwd string) bool {
+	if c == nil || r.Frontend == "" {
+		return resume.CodexCwdMatches(pane, r, cwd)
+	}
+	f, ok := c.codexFrontend(pane)
+	return ok && f.Instance == r.Frontend && f.SessionID == r.SessionID &&
+		resume.CodexCwdMatches(pane, resume.Record{Cwd: f.Cwd}, cwd)
+}
+
+func (c *gatherResumeCache) invalidateLive() {
+	if c == nil {
+		return
+	}
+	clear(c.live)
+	clear(c.bound)
+}
+
 // boundResume ignores a location's record after the foreground agent changes.
 // Such a record remains useful for restore history, but its transcript cannot
 // describe the new agent's state, digest, completion time, or native identity.
 func boundResume(loc, agent string) (resume.Record, bool) {
+	return boundResumeWith(loc, agent, loadLiveResume)
+}
+
+func boundResumeWith(loc, agent string, loadLive func(string) (resume.Record, bool)) (resume.Record, bool) {
 	if key := agents.KeyForLabel(agent); key != "" {
 		if manifest, ok := agents.For(key); ok && len(manifest.TerminalClients) > 0 {
 			if a, ok := agentclient.ForPane(tmux.Display(loc, "#{pane_id}")); ok && a.Agent == key {
@@ -58,7 +150,7 @@ func boundResume(loc, agent string) (resume.Record, bool) {
 			return resume.Record{}, false
 		}
 	}
-	rec, ok := resume.LoadLive(loc)
+	rec, ok := loadLive(loc)
 	if !ok || rec.SessionID == "" || rec.Agent == "codex" && rec.HomeID != "" && rec.HomeID != transcript.CodexHomeID() {
 		return resume.Record{}, false
 	}
@@ -1291,9 +1383,11 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	procs := procSnapshot()
 	hostname, _ := os.Hostname() // for stripDefaultTitle (tmux's default pane_title)
 	children := processChildren(procs)
-	// Ordinary status probes share one frame per pane in this gather. Never
-	// retain it across polls. Final checks before withdrawing a wait stay fresh.
+	// Ordinary status probes share one frame and one resume/frontend cache per
+	// pane in this gather. Never retain them across polls. Final checks before
+	// withdrawing a wait stay fresh.
 	frames := map[string]string{}
+	rc := newGatherResumeCache()
 	capture := func(id string) string {
 		if frame, ok := frames[id]; ok {
 			return frame
@@ -1467,7 +1561,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// resume binding name that same session, after both marker timestamps.
 			if codexError == "" && (status == "waiting" || status == "working") && len(f) > 9 && agents.KeyForLabel(agent) == "codex" {
 				loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-				if at, kind, ok := codexTurnEnded(id, loc, f[9], codexScope.CodexLastTurnBoundary); ok {
+				if at, kind, ok := codexTurnEndedWith(id, loc, f[9], codexScope.CodexLastTurnBoundary, rc); ok {
 					state.Remove(state.WaitingPath(id))
 					state.Remove(state.ActivePath(id))
 					delete(waiting, id)
@@ -1475,7 +1569,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 						_ = state.WriteMarker(state.TurnOutcomePath(id), "interrupted")
 					} else {
 						state.Remove(state.TurnOutcomePath(id))
-						rec, _ := resume.LoadLive(loc)
+						rec, _ := rc.loadLive(loc)
 						_ = state.RecordCompletion(id, "codex", rec.SessionID, "", at)
 					}
 					status = "idle"
@@ -1506,10 +1600,10 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// or a current hook marker restores normal working detection.
 			if status == "working" && observedStatus == "working" && agents.KeyForLabel(agent) == "codex" && len(f) > 9 {
 				loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-				if codexCompletedTurnContradictsFrame(id, loc, f[9], codexScope.CodexLastTurnBoundary) ||
+				if codexCompletedTurnContradictsFrameWith(id, loc, f[9], codexScope.CodexLastTurnBoundary, rc) ||
 					codexIdleComposerContradictsFrame(id, capture(id)) {
 					status = "idle"
-					if rec, ok := resume.LoadLive(loc); ok && rec.Agent == "codex" && resume.CodexCwdMatches(id, rec, f[9]) {
+					if rec, ok := rc.loadLive(loc); ok && rec.Agent == "codex" && rc.codexCwdMatches(id, rec, f[9]) {
 						if kind, _ := codexScope.CodexLastTurnBoundary(rec.SessionID); kind == "turn_aborted" {
 							_ = state.WriteMarker(state.TurnOutcomePath(id), "interrupted")
 						}
@@ -1531,7 +1625,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// explicitly ended turn. Exact live ownership and readiness win;
 			// this display correction creates no new lifecycle completion.
 			if status == "working" && codexError == "" && len(f) > 9 && agents.KeyForLabel(agent) == "codex" {
-				if kind, at := codexActiveEndedTurn(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), f[9], codexFrame, codexScope.CodexLastTurnEvent); kind != "" {
+				if kind, at := codexActiveEndedTurnWith(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), f[9], codexFrame, codexScope.CodexLastTurnEvent, rc); kind != "" {
 					status, foreignEnd, foreignEndAt = "idle", kind, at
 				}
 			}
@@ -1578,7 +1672,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		// what made a dead log look alive on 2026-08-20.
 		if !nativeLifecycle && status == "working" {
 			loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-			if rec, ok := boundResume(loc, agent); ok {
+			if rec, ok := rc.boundResume(loc, agent); ok {
 				if e, txt := scopedLastMessageError(rec.Agent, rec.SessionID); e {
 					status, errored, errorText = "idle", true, txt
 				}
@@ -1618,12 +1712,12 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 					// idle cache from another session's active-marker transition.
 					since = foreignEndAt.Unix()
 				} else if codexError == "" {
-					since = idleSince(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), paneCwd, agent, activityAt, codexScope)
+					since = idleSinceWith(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), paneCwd, agent, activityAt, codexScope, rc)
 				}
 				// errored-idle: did this session END on an API/tool error (last transcript
 				// message is isApiErrorMessage)? Mark it so surfaces show ⚠ not ✓.
 				loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-				if rec, ok := boundResume(loc, agent); ok {
+				if rec, ok := rc.boundResume(loc, agent); ok {
 					if e, txt := scopedLastMessageError(rec.Agent, rec.SessionID); e {
 						errored, errorText = true, txt
 					}
@@ -1684,7 +1778,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		}
 		if agents.KeyForLabel(agent) == "agy" {
 			loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-			if rec, ok := boundResume(loc, agent); ok && (rec.Cwd == "" || cwd == "" || hqpane.SameDir(rec.Cwd, cwd)) {
+			if rec, ok := rc.boundResume(loc, agent); ok && (rec.Cwd == "" || cwd == "" || hqpane.SameDir(rec.Cwd, cwd)) {
 				if title := transcript.AgySessionTitle(rec.SessionID); title != "" {
 					task = title
 				}
@@ -1699,7 +1793,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		// fixture written before this field) leaves it false — absent means "ordinary",
 		// never "detached", so a missing field can't invent a warning.
 		detached := len(f) >= 13 && f[12] == "0"
-		completionID, completedAt, instance := paneCompletion(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), cwd, agent, panePid, status, terminal[id], codexScope)
+		completionID, completedAt, instance := paneCompletionWith(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), cwd, agent, panePid, status, terminal[id], codexScope, rc)
 		if staleDisplayAt != 0 {
 			completionID, completedAt = "", 0
 		}
@@ -1740,7 +1834,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	}
 	// Sensed non-tmux (native) sessions: hook-tracked, no pane to view/jump/send.
 	if targetPane == "" {
-		panes = append(panes, nativePanesScoped(panes, profiles, now, codexScope)...)
+		panes = append(panes, nativePanesWithCache(panes, profiles, now, codexScope, rc)...)
 	}
 	// Opt-in watched plain panes (tiered-pane-control): user-promoted non-agent panes,
 	// appended as distinct watched rows (no agent status). Built from the raw pane
@@ -1748,7 +1842,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	// still live are added.
 	panes = append(panes, watchedPanes(panes, paneFieldsByID)...)
 	applyRolePrecedence(panes, hqStamps)
-	applyHQThreadTitles(panes, hqStamps, resume.CodexFrontendForPane)
+	applyHQThreadTitles(panes, hqStamps, rc.codexFrontend)
 	// Self-heal: drop turn-state markers left behind by panes tmux no longer has
 	// (an exited agent whose pane was closed). livePanes is the raw pane set gathered
 	// above (agents or not) — reusing it avoids a second list-panes on the hot path.
@@ -1875,6 +1969,10 @@ func nativePanes(tmuxPanes []Pane, profiles []agentProfile, now int64) []Pane {
 var observedConversations = resume.ObservedCodexConversations
 
 func nativePanesScoped(tmuxPanes []Pane, profiles []agentProfile, now int64, codexScope *transcript.CodexPathScope) []Pane {
+	return nativePanesWithCache(tmuxPanes, profiles, now, codexScope, nil)
+}
+
+func nativePanesWithCache(tmuxPanes []Pane, profiles []agentProfile, now int64, codexScope *transcript.CodexPathScope, rc *gatherResumeCache) []Pane {
 	recs := native.Live(now)
 	seenDSH := map[string]int{}
 	for i, r := range recs {
@@ -1955,7 +2053,17 @@ func nativePanesScoped(tmuxPanes []Pane, profiles []agentProfile, now int64, cod
 			locations[p.PaneID] = p.Loc
 		}
 	}
+	hasCodexNative := false
+	for _, rec := range recs {
+		if rec.Agent == "codex" {
+			hasCodexNative = true
+			break
+		}
+	}
 	resume.ReconcileCodexProcesses(codexScope, recs, locations, now)
+	if hasCodexNative {
+		rc.invalidateLive()
+	}
 	observed := observedConversations(codexScope, locations, now)
 	inTmux := map[string]bool{}
 	for _, a := range terminalAttachments() {
@@ -1963,7 +2071,7 @@ func nativePanesScoped(tmuxPanes []Pane, profiles []agentProfile, now int64, cod
 	}
 	for i := range tmuxPanes {
 		p := &tmuxPanes[i]
-		if rec, ok := boundResume(p.Loc, p.Agent); ok {
+		if rec, ok := rc.boundResume(p.Loc, p.Agent); ok {
 			inTmux[rec.HomeID+"\x00"+rec.SessionID] = true
 		} else if view, ok := observed[p.PaneID]; ok {
 			p.observedConversation = &view

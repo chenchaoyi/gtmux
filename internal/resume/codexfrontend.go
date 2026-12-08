@@ -550,10 +550,7 @@ func CodexFrontendForPaneReadiness(pane string) (CodexFrontend, error) {
 	if f.Pane != pane || f.Loc != loc || f.HomeID != r.HomeID || f.HomeID != transcript.CodexHomeID() || f.SessionID != r.SessionID {
 		return f, &FrontendBindingError{Code: "frontend-index-mismatch"}
 	}
-	if err := frontendProof(f, false); err != nil {
-		return f, err
-	}
-	return f, frontendProof(f, true)
+	return f, frontendProofStrictWithPane(f)
 }
 
 // VerifyDirectCodexCaller preserves the legacy independent-client route. A

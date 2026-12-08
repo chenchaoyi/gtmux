@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -36,23 +37,56 @@ func restoreClosedPath() string {
 	return state.StorePath("restore-closed-sessions.json")
 }
 
-// Keep all existing hook entries, including a custom entry in our assigned slot.
-func installRestoreClosedHook(binary string) {
-	if tmux.Bin == "" {
-		return
+const restoreClosedHookRecheckInterval = 5 * time.Minute
+
+var (
+	restoreClosedHookRun = tmux.Run
+
+	restoreClosedHookMu         sync.Mutex
+	restoreClosedHookBinary     string
+	restoreClosedHookVerifiedAt time.Time
+)
+
+// maybeInstallRestoreClosedHook paces verified hook checks on the serve slow
+// tick so a healthy tmux server does not run `tmux show-hooks` every 20s. A
+// failed check (e.g. tmux server down) is never cached and retries next tick.
+func maybeInstallRestoreClosedHook(binary string, now time.Time) bool {
+	restoreClosedHookMu.Lock()
+	if restoreClosedHookBinary == binary && !restoreClosedHookVerifiedAt.IsZero() &&
+		now.Sub(restoreClosedHookVerifiedAt) < restoreClosedHookRecheckInterval {
+		restoreClosedHookMu.Unlock()
+		return true
 	}
-	hooks, err := tmux.Run("show-hooks", "-g", "session-closed")
+	restoreClosedHookMu.Unlock()
+
+	if !installRestoreClosedHook(binary) {
+		return false
+	}
+	restoreClosedHookMu.Lock()
+	restoreClosedHookBinary = binary
+	restoreClosedHookVerifiedAt = now
+	restoreClosedHookMu.Unlock()
+	return true
+}
+
+// Keep all existing hook entries, including a custom entry in our assigned slot.
+func installRestoreClosedHook(binary string) bool {
+	if tmux.Bin == "" {
+		return false
+	}
+	hooks, err := restoreClosedHookRun("show-hooks", "-g", "session-closed")
 	if err != nil {
-		return
+		return false
 	}
 	for _, line := range strings.Split(hooks, "\n") {
 		if strings.HasPrefix(line, restoreClosedHook+" ") {
-			return
+			return true
 		}
 	}
 	// Escape the name and socket for the shell after tmux expands the formats.
 	command := shellQuote(binary) + " restore --record-closed #{q:socket_path} #{pid} #{start_time} #{q:hook_session_name}"
-	_, _ = tmux.Run("set-hook", "-g", restoreClosedHook, "run-shell -b "+strconv.Quote(command))
+	_, err = restoreClosedHookRun("set-hook", "-g", restoreClosedHook, "run-shell -b "+strconv.Quote(command))
+	return err == nil
 }
 
 func readRestoreClosed() restoreClosedRecord {

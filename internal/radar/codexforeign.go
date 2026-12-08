@@ -26,12 +26,16 @@ func codexForeignActiveEndedTurn(pane, loc, cwd, frame string, boundary func(str
 // shared check reads the binding and bounded rollout metadata once. This only
 // corrects display: markers and completion receipts are never written here.
 func codexActiveEndedTurn(pane, loc, cwd, frame string, boundary func(string) transcript.CodexTurnEvent) (string, time.Time) {
+	return codexActiveEndedTurnWith(pane, loc, cwd, frame, boundary, nil)
+}
+
+func codexActiveEndedTurnWith(pane, loc, cwd, frame string, boundary func(string) transcript.CodexTurnEvent, rc *gatherResumeCache) (string, time.Time) {
 	sid := state.ReadMarker(state.ActivePath(pane))
 	if sid == "" || state.Exists(state.WaitingPath(pane)) ||
 		!prompt.IsComposerReady(frame, "codex") || prompt.WaitingOptions(frame) != nil || codexScreenWorking(frame) {
 		return "", time.Time{}
 	}
-	rec, ok := foreignCodexFrontend(pane)
+	rec, ok := rc.codexFrontend(pane)
 	// A legacy saved resume row alone is not exclusive current-thread proof.
 	// The production reader rechecks the frontend's kernel/TTY/pane identity.
 	if !ok || rec.Pane != pane || rec.Loc != loc || rec.HomeID != transcript.CodexHomeID() ||

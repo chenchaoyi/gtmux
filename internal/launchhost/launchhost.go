@@ -173,12 +173,17 @@ func Decode(raw string, now int64) Evidence {
 
 type boundedOutput struct {
 	strings.Builder
+	limit int
 	large bool
 }
 
 func (w *boundedOutput) Write(b []byte) (int, error) {
 	n := len(b)
-	if w.Len()+n > 4096 {
+	limit := w.limit
+	if limit <= 0 {
+		limit = 4096
+	}
+	if w.Len()+n > limit {
 		w.large = true
 		return n, nil
 	}
@@ -186,10 +191,13 @@ func (w *boundedOutput) Write(b []byte) (int, error) {
 	return n, nil
 }
 func run(ctx context.Context, name string, args ...string) string {
+	return runBounded(ctx, 4096, name, args...)
+}
+func runBounded(ctx context.Context, limit int, name string, args ...string) string {
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.WaitDelay = 50 * time.Millisecond
 	cmd.Env = append(os.Environ(), "LC_ALL=C", "TZ=UTC")
-	var out boundedOutput
+	out := boundedOutput{limit: limit}
 	cmd.Stdout = &out
 	if cmd.Run() != nil || out.large {
 		return ""
@@ -198,6 +206,7 @@ func run(ctx context.Context, name string, args ...string) string {
 }
 
 var processLine = regexp.MustCompile(`^([0-9]+)\s+([A-Za-z]{3}\s+[A-Za-z]{3}\s+[0-9]{1,2}\s+[0-9]{2}:[0-9]{2}:[0-9]{2}\s+[0-9]{4})\s+([^\r\n]+)$`)
+var batchProcessLine = regexp.MustCompile(`^([0-9]+)\s+([0-9]+)\s+([A-Za-z]{3}\s+[A-Za-z]{3}\s+[0-9]{1,2}\s+[0-9]{2}:[0-9]{2}:[0-9]{2}\s+[0-9]{4})\s+([^\r\n]+)$`)
 
 func readProcess(ctx context.Context, pid int) (process, bool) {
 	line := run(ctx, "ps", "-p", strconv.Itoa(pid), "-o", "ppid=,lstart=,comm=")
@@ -214,4 +223,50 @@ func readProcess(ctx context.Context, pid int) (process, bool) {
 		return process{}, false
 	}
 	return process{pid, parent, birth, m[3]}, true
+}
+
+// readProcesses inspects multiple PIDs in one bounded `ps -p` invocation,
+// applying the exact same lstart normalization as readProcess.
+func readProcesses(ctx context.Context, pids []int) map[int]process {
+	seen := make(map[int]bool, len(pids))
+	var list []string
+	for _, pid := range pids {
+		if pid <= 1 || seen[pid] {
+			continue
+		}
+		seen[pid] = true
+		list = append(list, strconv.Itoa(pid))
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	limit := len(list) * 512
+	if limit < 4096 {
+		limit = 4096
+	}
+	if limit > 256*1024 {
+		limit = 256 * 1024
+	}
+	raw := runBounded(ctx, limit, "ps", "-p", strings.Join(list, ","), "-o", "pid=,ppid=,lstart=,comm=")
+	if raw == "" {
+		return nil
+	}
+	out := make(map[int]process, len(list))
+	for _, line := range strings.Split(raw, "\n") {
+		m := batchProcessLine.FindStringSubmatch(strings.TrimSpace(line))
+		if m == nil {
+			continue
+		}
+		pid, err1 := strconv.Atoi(m[1])
+		parent, err2 := strconv.Atoi(m[2])
+		if err1 != nil || err2 != nil || !seen[pid] {
+			continue
+		}
+		birth := strings.Join(strings.Fields(m[3]), " ")
+		if _, err := time.Parse("Mon Jan 2 15:04:05 2006", birth); err != nil {
+			continue
+		}
+		out[pid] = process{pid, parent, birth, m[4]}
+	}
+	return out
 }
