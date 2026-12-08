@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.250',
+    en: [
+      '- Inline `/` and `$` autocomplete popover across Web, iPhone, and iPad: typing `/` or `$` in the composer now opens a live-filtered command and skill picker with keyboard navigation (Arrow/Enter/Tab/Escape), chip staging, and confirmation for destructive commands.',
+      '- Web All Panes redesign & permanent UI Craft standard: upgraded fold controls to 14px rotating SVG chevrons, added opaque sticky session headers, quick filters (`All / Agents / Shell / Needs attention`), 960px reading measure, and structured `@N`/`%N` pills, fixed HQ Hub tab spacing and KPI containment, and added automated UI Craft conformance checks.',
+      '- Chat clarity & `gtmux restore` polish: deduplicated `Queued` bubbles against active persisted user turns across Web and Mobile, fixed clipped background-task rows in Web `.chat-live` (keeping compact short tiles header-safe), and added `tmux 3.8+` JSON layout compatibility with cleaner post-restore summaries.',
+    ],
+    zh: [
+      '- Web / iPhone / iPad 输入框内联 `/` 与 `$` 命令及技能补全弹窗：输入 `/` 或 `$` 即在输入框上方弹出可实时过滤、支持方向键/Enter/Tab/Escape 操作的候选项，支持一键执行、技能标签暂存及危险命令二次确认。',
+      '- Web「所有窗格」重构与永久 UI Craft 设计规范：升级为 14px 旋转 SVG 折叠箭头、不透明吸顶会话标题栏、快捷筛选（全部 / Agent / 终端 / 待处理）、960px 居中阅读宽度与 `@N`/`%N` 等宽胶囊，修复 HQ 中心 Tab 贴边与窄屏 KPI 裁切，并将 UI Craft 检查纳入 CI 门禁。',
+      '- 对话显示修复与 `gtmux restore` 升级：全端去重已落库消息旁重复出现的虚线 `Queued` 气泡，修复 Web 折叠态 `.chat-live` 后台任务行裁切与状态截断（同时保护极矮工作台卡片不遮挡标题栏），并支持 `tmux 3.8+` JSON 布局且保持旧版兼容、去重恢复汇总输出。',
+    ],
+  },
+  {
     version: '1.0.249',
     en: [
       '- Human-friendly Knowledge Base reading & governance across macOS, Web & Mobile: top takeaway cards for core rules, collapsed-by-default evidence/history sections, a simplified 3-card standing-rule scope picker (HQ only / All local agents / Single repository) with 1-step apply and optional notes, separated product feedback actions, macOS list previews + toolbar refine/retire actions, and HQ Playbook v79 structured KB authoring rules.',
