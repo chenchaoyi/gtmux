@@ -110,3 +110,133 @@ func TestPerfGuardEmptyObservationIngestNoRewriteChurn(t *testing.T) {
 		t.Fatalf("expected real observation event-21 to be queued immediately, got %+v", after.Reconciliations)
 	}
 }
+
+// TestPerfGuardCompactThenRescanRelayZeroReingest verifies WST-002:
+// archiving settled historical relay-report, relay-ask, relay-inbox, and
+// relay-fetched observations and then rescanning the same relay files on disk
+// must trigger 0 re-ingested pending reconciliations and 0 snapshot rewrites,
+// while brand-new relays arriving afterwards still ingest normally.
+func TestPerfGuardCompactThenRescanRelayZeroReingest(t *testing.T) {
+	home := t.TempDir()
+	s := hqworkspace.New(home)
+	oldTs := int64(1794000000)
+	now := oldTs + 20*86400
+
+	if err := s.ActivateObservations(1, oldTs); err != nil {
+		t.Fatal(err)
+	}
+
+	oldRead, oldSeq, oldRelay, oldObs := workspaceReadEvents, workspaceEventSequence, workspaceRelayRecords, workspaceObserveEvent
+	t.Cleanup(func() {
+		workspaceReadEvents, workspaceEventSequence, workspaceRelayRecords, workspaceObserveEvent = oldRead, oldSeq, oldRelay, oldObs
+	})
+	workspaceReadEvents = func(int64) ([]events.Record, bool) { return nil, false }
+	workspaceEventSequence = func() int64 { return 1 }
+	workspaceObserveEvent = func(string, string, string, string, int64, ...string) bool { return true }
+
+	relays := []relay.Request{
+		{
+			ID:        "old-report-1",
+			Kind:      "report",
+			For:       "hq",
+			Agent:     "codex",
+			HomeID:    "h1",
+			ThreadID:  "t1",
+			Body:      "historical completed report",
+			CreatedAt: oldTs + 10,
+		},
+		{
+			ID:           "old-ask-1",
+			Kind:         "ask",
+			For:          "hq",
+			Agent:        "codex",
+			HomeID:       "h1",
+			ThreadID:     "t1",
+			Body:         "historical ask",
+			CreatedAt:    oldTs + 20,
+			ReplyAt:      oldTs + 30,
+			FetchedAt:    oldTs + 40,
+			State:        "replied",
+			ReplyChannel: "inbox",
+		},
+	}
+	workspaceRelayRecords = func() []relay.Request { return relays }
+
+	// Initialize relay-start cursor at oldTs, then ingest historical relays.
+	if err := ingestWorkspaceObservations(s, oldTs); err != nil {
+		t.Fatalf("init relay-start: %v", err)
+	}
+	if err := ingestWorkspaceObservations(s, oldTs+50); err != nil {
+		t.Fatalf("ingest historical relays: %v", err)
+	}
+
+	// Claim & assess all historical relay observations so they are settled.
+	d, err := s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for idx, q := range hqworkspace.ReconciliationQueue(d, oldTs+60) {
+		claimed, err := s.ClaimObservation(q.Observation.ID, "hq-test", oldTs+60)
+		if err != nil {
+			t.Fatalf("claim %s: %v", q.Observation.ID, err)
+		}
+		if _, err := s.Assess(hqworkspace.Assessment{
+			ID:            "ass-hist-" + string(rune('a'+idx)),
+			ObservationID: q.Observation.ID,
+			Owner:         claimed.Owner,
+			Generation:    claimed.Generation,
+			Decision:      "noted",
+			Reason:        "historical settled",
+		}, oldTs+61, false); err != nil {
+			t.Fatalf("assess %s: %v", q.Observation.ID, err)
+		}
+	}
+
+	// Compact after 20 days: archives all settled historical relay reconciliations & assessments.
+	rep, err := s.Compact(now, hqworkspace.DefaultCompactionPolicy())
+	if err != nil {
+		t.Fatalf("Compact: %v", err)
+	}
+	if !rep.Compacted || rep.ArchivedReconciliations < 3 {
+		t.Fatalf("expected historical relay reconciliations to be archived, got %+v", rep)
+	}
+
+	// Rescan the exact same historical relay files on disk: 0 writes, 0 pending!
+	_, writesBefore := hqworkspace.PerfCounters()
+	if err := ingestWorkspaceObservations(s, now+30); err != nil {
+		t.Fatalf("rescan after compact: %v", err)
+	}
+	_, writesAfter := hqworkspace.PerfCounters()
+	if got := writesAfter - writesBefore; got != 0 {
+		t.Fatalf("expected 0 records.json writes when rescanning archived relays, got %d", got)
+	}
+	afterRescan, err := s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pending := hqworkspace.ReconciliationQueue(afterRescan, now+30); len(pending) != 0 {
+		t.Fatalf("expected 0 pending reconciliations after rescanning archived relays, got %d: %+v", len(pending), pending)
+	}
+
+	// A brand-new relay arriving after compaction must still ingest as pending.
+	relays = append(relays, relay.Request{
+		ID:        "fresh-report-2",
+		Kind:      "report",
+		For:       "hq",
+		Agent:     "codex",
+		HomeID:    "h1",
+		ThreadID:  "t1",
+		Body:      "brand new report after compact",
+		CreatedAt: now + 60,
+	})
+	if err := ingestWorkspaceObservations(s, now+65); err != nil {
+		t.Fatalf("ingest brand-new relay: %v", err)
+	}
+	afterNew, err := s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q, ok := afterNew.Reconciliations["relay-fresh-report-2"]; !ok || q.State != "pending" {
+		t.Fatalf("expected fresh-report-2 to ingest as pending, got ok=%v q=%+v", ok, q)
+	}
+}

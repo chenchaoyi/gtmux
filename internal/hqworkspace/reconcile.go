@@ -71,6 +71,9 @@ func recordObservation(d *Database, o Observation, at int64) error {
 	if o.ID == "" || len(o.ID) > 160 || o.Kind == "" || len(o.Kind) > 80 || len(o.Body) > 65536 || len(o.Ref) > 2048 {
 		return errors.New("invalid observation")
 	}
+	if d.IsArchivedObservation(o.ID) {
+		return nil
+	}
 	if old, ok := d.Reconciliations[o.ID]; ok {
 		if !reflect.DeepEqual(old.Observation, o) {
 			return ErrConflict
@@ -98,6 +101,9 @@ func (s *Store) Ingest(source string, expected, cursor int64, observations []Obs
 		}
 		for _, o := range observations {
 			_, seen := d.Reconciliations[o.ID]
+			if d.IsArchivedObservation(o.ID) {
+				seen = true
+			}
 			if err := recordObservation(d, o, at); err != nil {
 				return err
 			}

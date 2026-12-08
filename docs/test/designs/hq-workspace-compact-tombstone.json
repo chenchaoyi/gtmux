@@ -1,0 +1,35 @@
+{
+  "id": "hq-workspace-compact-tombstone",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Guarantee archived settled reconciliations are never re-ingested as pending when historical relay files remain on disk, and protect IntentAttempts/Drive references during compaction",
+    "notes": "Deterministic L2 tests covering hqworkspace.Store.Compact tombstone recording, recordObservation idempotent skip on archived IDs, IntentAttempts/Drive protection, and end-to-end ingestWorkspaceObservations rescan of historical relay/fetched records."
+  },
+  "cases": [
+    {
+      "id": "WST-001",
+      "layer": "L2",
+      "description": "Compact records lightweight tombstones for archived non-cursor observations, protects IntentAttempts and Drive references, and prevents re-ingestion via Store.Ingest",
+      "setup": "Isolated HQ workspace containing aged settled relay/inbox/fetched reconciliations, an active IntentAttempt referencing one relay ID, and aged cursor-bounded event-* reconciliations.",
+      "action": "Run Store.Compact(now, DefaultCompactionPolicy()), then attempt Store.Ingest with the archived relay observation IDs.",
+      "expected": "Archived non-cursor IDs are recorded in ArchivedObservations while IntentAttempt-referenced IDs stay in Reconciliations; cursor-bounded event-* IDs below ObservationCursors['events'] do not bloat ArchivedObservations; re-ingesting archived IDs produces 0 new Reconciliations and 0 pending items.",
+      "planned_files": [
+        "internal/hqworkspace/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "WST-002",
+      "layer": "L2",
+      "description": "Rescanning historical relay files on disk after compaction produces zero re-ingested pending reconciliations while new relays still ingest normally",
+      "setup": "Isolated HQ workspace with initialized relay-start and synthetic workspaceRelayRecords containing historical relay-report, relay-ask, relay-inbox, and relay-fetched entries that have been assessed.",
+      "action": "Advance past retention window, run Store.Compact, then run ingestWorkspaceObservations again with the same historical relay files still present, followed by adding one brand-new relay report.",
+      "expected": "Rescanning historical relays after compaction triggers 0 records.json writes, 0 re-ingested reconciliations, and 0 pending items; the brand-new relay report is ingested immediately as pending.",
+      "planned_files": [
+        "internal/app/hqworkspace_perf_guard_test.go"
+      ]
+    }
+  ],
+  "seal": "bf5c7a3e0a307d60647befc5e33179f1b64e04a8266bc72c99e3007f9a392183"
+}

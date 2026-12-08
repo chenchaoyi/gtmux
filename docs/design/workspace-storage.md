@@ -51,10 +51,13 @@ Every HQ workspace is self-contained under `<hq-home>/workspace/` (default `~/.c
 1. **Protected records (never pruned)**:
    - All `matters`, `messages`, `intent_attempts`, and `observation_cursors`.
    - All non-terminal `reconciliations` (`pending`, `leased`, `deferred`, `conflict`).
-   - Current `goal-followup` and responsibility observations for open/needs-input matters.
+   - Current `goal-followup`, `responsibility`/`drive`, and `intent_attempts` relay observations (`relay-*`, `inbox:*`, `fetched:*`, `attribution:*`).
    - Any reconciliation touched in the last 24 hours, plus any assessment referenced by a surviving hot reconciliation.
    - The newest hot tail of `changes` (at least 500 entries, up to 2,000 entries within 7 days).
-2. **Crash-safe order**:
+2. **Non-reingestion tombstones (`archived_observations`)**:
+   - Whenever `Compact` prunes a settled reconciliation whose ID is not strictly cursor-bounded (`event-<seq>` with `seq <= observation_cursors["events"]`), it records a lightweight tombstone (`id -> archived_at`) in `records.json`'s `archived_observations` map.
+   - Both `recordObservation` and `ingestWorkspaceObservations` consult `IsArchivedObservation(id)` so historical relay/fetched files remaining on disk are never re-ingested as `pending`.
+3. **Crash-safe order**:
    - Under `.lock`, partition eligible cold records by UTC `YYYY-MM`, append and `fsync` each JSONL shard under `workspace/archives/{changes,reconciliations,assessments}/`, and atomically update `workspace/archives/manifest.json`.
    - Only after archive durability succeeds, prune those entries from `Database`, append one `compact` summary entry to `changes`, and atomically replace `records.json`.
 

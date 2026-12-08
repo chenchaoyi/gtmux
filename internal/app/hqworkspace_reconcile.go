@@ -237,11 +237,17 @@ func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 			continue
 		}
 		c := hqworkspace.Conversation{Agent: r.Agent, HomeID: r.HomeID, SessionID: r.ThreadID}
-		request, seen := d.Reconciliations["relay-"+r.ID]
+		reqID := "relay-" + r.ID
+		request, seen := d.Reconciliations[reqID]
+		archivedReq := !seen && d.IsArchivedObservation(reqID)
 		o := request.Observation
-		if !seen {
+		if archivedReq {
+			// Request was already settled and archived; preserve conversation/ref
+			// only so any brand-new later reply stage can still be checked.
+			o = hqworkspace.Observation{ID: reqID, Ref: "relay:" + r.ID, Conversation: c}
+		} else if !seen {
 			matter, _ := hqworkspace.MatchObservation(d, c, r.CreatedAt)
-			o = hqworkspace.Observation{ID: "relay-" + r.ID, Kind: "relay-" + r.Kind, MatterID: matter, Body: r.Body, Ref: "relay:" + r.ID, Conversation: c, OccurredAt: r.CreatedAt}
+			o = hqworkspace.Observation{ID: reqID, Kind: "relay-" + r.Kind, MatterID: matter, Body: r.Body, Ref: "relay:" + r.ID, Conversation: c, OccurredAt: r.CreatedAt}
 			if r.Kind == "report" && r.For != "user" {
 				o.DriveProof = workspaceRelayDriveProof(r.Body, matter)
 				o.Continuation = matter != "" && o.DriveProof == nil
@@ -255,7 +261,7 @@ func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 		// Stage IDs cannot collide with request IDs. Never copy the reply body.
 		stage := func(prefix, kind, body string, when int64) {
 			id := prefix + ":" + r.ID
-			if _, exists := d.Reconciliations[id]; !exists {
+			if _, exists := d.Reconciliations[id]; !exists && !d.IsArchivedObservation(id) {
 				facts = append(facts, hqworkspace.Observation{ID: id, Kind: kind, MatterID: o.MatterID, Conversation: c, Ref: o.Ref, Body: body, OccurredAt: when})
 			}
 		}

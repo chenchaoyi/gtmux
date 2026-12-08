@@ -78489,10 +78489,19 @@
           "name": "TestPerfGuardEmptyObservationIngestNoRewriteChurn",
           "dynamic": false,
           "layer": "L2",
-          "design": "WSP-005"
+          "design": "WSP-005,WST-002"
+        },
+        {
+          "id": "MAP-5633f12e8ea5",
+          "line": 114,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardCompactThenRescanRelayZeroReingest",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSP-005,WST-002"
         }
       ],
-      "sha256": "5676f838300ab8224f4a30e77c03e31fe01bfa52d153795227bfe622f0851c02"
+      "sha256": "1f6464e650def78181457c95574f23b2cde58fcb9be6651c2a7c94b83f5bb885"
     },
     "internal/hqworkspace/perf_guard_test.go": {
       "layer": "L2",
@@ -78505,7 +78514,7 @@
           "name": "TestPerfGuardReadCacheZeroDecodeOnUnchangedFile",
           "dynamic": false,
           "layer": "L2",
-          "design": "WSP-001,WSP-002,WSP-003"
+          "design": "WSP-001,WSP-002,WSP-003,WST-001"
         },
         {
           "id": "MAP-486644df8fb3",
@@ -78514,7 +78523,7 @@
           "name": "TestPerfGuardScanGoalsZeroRewriteWhenIdle",
           "dynamic": false,
           "layer": "L2",
-          "design": "WSP-001,WSP-002,WSP-003"
+          "design": "WSP-001,WSP-002,WSP-003,WST-001"
         },
         {
           "id": "MAP-1a059ed32051",
@@ -78523,10 +78532,19 @@
           "name": "TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives",
           "dynamic": false,
           "layer": "L2",
-          "design": "WSP-001,WSP-002,WSP-003"
+          "design": "WSP-001,WSP-002,WSP-003,WST-001"
+        },
+        {
+          "id": "MAP-b85a60c337f2",
+          "line": 285,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardCompactTombstonesPreventReingestAndProtectIntents",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WSP-001,WSP-002,WSP-003,WST-001"
         }
       ],
-      "sha256": "1931f5f3f2f25fec1661d35e4802653fcc78501e4d251ef8ca22f01ed865b706"
+      "sha256": "f943c92dde7b30182fd601c69297ce2c23daad47419f40e7fcd62479a14b9864"
     },
     "internal/hq/selfrotate_perf_guard_test.go": {
       "layer": "L1",
