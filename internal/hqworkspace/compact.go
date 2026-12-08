@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -159,8 +161,15 @@ func (s *Store) Compact(now int64, policy CompactionPolicy) (CompactionReport, e
 	if len(plan.changes) > 0 {
 		d.Changes = append([]Change(nil), d.Changes[len(plan.changes):]...)
 	}
+	eventsCursor := d.ObservationCursors["events"]
 	for _, r := range plan.reconciliations {
 		delete(d.Reconciliations, r.ID)
+		if !isCursorBoundedEventID(r.ID, eventsCursor) {
+			if d.ArchivedObservations == nil {
+				d.ArchivedObservations = map[string]int64{}
+			}
+			d.ArchivedObservations[r.ID] = now
+		}
 	}
 	for _, a := range plan.assessments {
 		delete(d.Assessments, a.ID)
@@ -228,7 +237,7 @@ func planCompaction(d Database, now int64, p CompactionPolicy) compactionPlan {
 		}
 	}
 
-	// 2. Build protected reconciliation IDs for active matters.
+	// 2. Build protected reconciliation IDs for active matters and intent attempts.
 	protectedRecs := map[string]bool{}
 	for _, m := range d.Matters {
 		if m.MergedInto != "" || m.State == "completed" || m.State == "closed" {
@@ -238,6 +247,17 @@ func planCompaction(d Database, now int64, p CompactionPolicy) compactionPlan {
 		g := GoalResponsibility(d, m, now)
 		if g.ObservationID != "" {
 			protectedRecs[g.ObservationID] = true
+		}
+		if m.Responsibility != nil && m.Responsibility.Drive != nil && m.Responsibility.Drive.ObservationID != "" {
+			protectedRecs[m.Responsibility.Drive.ObservationID] = true
+		}
+	}
+	for _, a := range d.IntentAttempts {
+		if a.ReplyID != "" {
+			protectedRecs["relay-"+a.ReplyID] = true
+			protectedRecs["inbox:"+a.ReplyID] = true
+			protectedRecs["fetched:"+a.ReplyID] = true
+			protectedRecs["attribution:"+a.ReplyID] = true
 		}
 	}
 
@@ -450,6 +470,14 @@ func updateArchiveManifest(archivesRoot string, now int64, rev uint64, plan comp
 		_ = dir.Close()
 	}
 	return manifestPath, nil
+}
+
+func isCursorBoundedEventID(id string, eventsCursor int64) bool {
+	if eventsCursor <= 0 || !strings.HasPrefix(id, "event-") {
+		return false
+	}
+	seq, err := strconv.ParseInt(strings.TrimPrefix(id, "event-"), 10, 64)
+	return err == nil && seq > 0 && seq <= eventsCursor
 }
 
 func containsString(list []string, target string) bool {

@@ -7,7 +7,7 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4276 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2931 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 2933 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -628,6 +628,8 @@
 | HWA-015 | One durable delivery audit for this batch, with no input mutation. Clean up the retained receipt only after observing the matching audit. |
 | HWA-019 | The initial held wake and the draft are protected. One terminal wake reaches the verified idle fixture after its deadline, exact ownership is retained, and no workspace authority is invented. |
 | HWA-016 | Pending work is preserved until an eligible idle composer. Exact terminal input reaches the identified fixture; the same authorized actions, ownership, durable continuation and no-replay checks still pass. |
+| WST-001 | Archived non-cursor IDs are recorded in ArchivedObservations while IntentAttempt-referenced IDs stay in Reconciliations; cursor-bounded event-* IDs below ObservationCursors['events'] do not bloat ArchivedObservations; re-ingesting archived IDs produces 0 new Reconciliations and 0 pending items. |
+| WST-002 | Rescanning historical relays after compaction triggers 0 records.json writes, 0 re-ingested reconciliations, and 0 pending items; the brand-new relay report is ingested immediately as pending. |
 | HND-010 | The same active request remains in the workspace snapshot and consumes only its first admission. Loading the old timestamp also avoids a repeat. The independent blocker keeps its periodic opportunity and the genuinely new request uses the same matter notification identity. Verified resolution removes only that identity from the active snapshot. |
 | HND-011 | Both actual attempts are present in the independent journal. The retry is rate-limited and uses the same matter identity. Once a successful admission is persisted, future unchanged scans keep the request active without another desktop submission. |
 | HND-012 | An unreadable ledger is preserved and holds only question admissions while blockers continue to alert. A failed reservation produces no question admission, and a later successful reservation is present before the queue call. A durable refusal retains cooldown; a reservation that survives interrupted result recording preserves audit and holds automatic replay. Normal entries continue to publish their active notification identity. |

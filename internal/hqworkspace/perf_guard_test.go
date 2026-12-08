@@ -281,3 +281,99 @@ func TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives(t *testing.T) {
 		t.Fatalf("expected idempotent no-op second Compact: rep=%+v writes=%d", rep2, writesAfter-writesBefore)
 	}
 }
+
+// TestPerfGuardCompactTombstonesPreventReingestAndProtectIntents verifies WST-001:
+// Compact records lightweight tombstones in ArchivedObservations for pruned
+// non-cursor observations (relay-*, inbox:*, fetched:*), skips tombstones for
+// cursor-bounded event-* IDs, protects IntentAttempts references, and blocks
+// Store.Ingest from re-creating archived IDs as pending.
+func TestPerfGuardCompactTombstonesPreventReingestAndProtectIntents(t *testing.T) {
+	s := New(t.TempDir())
+	d := Empty()
+	now := int64(1796688000)
+	oldTs := now - 20*86400
+	d.ObservationCursors["events"] = 500
+
+	// Active IntentAttempt referencing relay-keep must keep its reconciliations hot.
+	d.IntentAttempts["intent-1"] = IntentAttempt{MatterID: "m1", ReplyID: "keep-1", State: "armed"}
+	for _, id := range []string{"relay-keep-1", "inbox:keep-1", "fetched:keep-1"} {
+		d.Reconciliations[id] = Reconciliation{
+			Observation: Observation{ID: id, Kind: "relay-report", OccurredAt: oldTs},
+			State:       "assessed",
+			ReceivedAt:  oldTs,
+		}
+	}
+
+	// Settled old relay observations (not referenced by IntentAttempts): archived + tombstoned.
+	for _, id := range []string{"relay-old-1", "inbox:old-1", "fetched:old-1"} {
+		d.Reconciliations[id] = Reconciliation{
+			Observation: Observation{ID: id, Kind: "relay-report", OccurredAt: oldTs},
+			State:       "assessed",
+			ReceivedAt:  oldTs,
+		}
+	}
+	// Cursor-bounded old event observation: archived WITHOUT bloating ArchivedObservations.
+	d.Reconciliations["event-100"] = Reconciliation{
+		Observation: Observation{ID: "event-100", Kind: "Stop", OccurredAt: oldTs},
+		State:       "assessed",
+		ReceivedAt:  oldTs,
+	}
+
+	if err := os.MkdirAll(s.dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.write(d, os.Rename); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := s.Compact(now, DefaultCompactionPolicy())
+	if err != nil {
+		t.Fatalf("Compact: %v", err)
+	}
+	if rep.ArchivedReconciliations != 4 {
+		t.Fatalf("expected 4 archived reconciliations (3 old relay + 1 old event), got %+v", rep)
+	}
+
+	after, err := s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"relay-keep-1", "inbox:keep-1", "fetched:keep-1"} {
+		if _, ok := after.Reconciliations[id]; !ok {
+			t.Fatalf("IntentAttempt-referenced reconciliation %q was wrongly pruned", id)
+		}
+	}
+	for _, id := range []string{"relay-old-1", "inbox:old-1", "fetched:old-1"} {
+		if _, ok := after.Reconciliations[id]; ok {
+			t.Fatalf("old relay reconciliation %q should have been pruned", id)
+		}
+		if !after.IsArchivedObservation(id) {
+			t.Fatalf("old relay reconciliation %q missing archived tombstone", id)
+		}
+	}
+	if after.IsArchivedObservation("event-100") {
+		t.Fatal("cursor-bounded event-100 should not bloat ArchivedObservations")
+	}
+
+	// Attempting to re-ingest archived relay IDs must be an idempotent no-op.
+	err = s.Ingest("relay-start", 0, 0, []Observation{
+		{ID: "relay-old-1", Kind: "relay-report", Body: "replayed body", OccurredAt: oldTs},
+		{ID: "fetched:old-1", Kind: "relay-fetched", Body: "replayed fetched", OccurredAt: oldTs},
+	}, now+10)
+	if err != nil {
+		t.Fatalf("Ingest archived IDs returned error: %v", err)
+	}
+	final, err := s.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := final.Reconciliations["relay-old-1"]; ok {
+		t.Fatal("archived relay-old-1 was re-ingested into Reconciliations")
+	}
+	if _, ok := final.Reconciliations["fetched:old-1"]; ok {
+		t.Fatal("archived fetched:old-1 was re-ingested into Reconciliations")
+	}
+	if q := ReconciliationQueue(final, now+10); len(q) != 0 {
+		t.Fatalf("expected 0 pending reconciliations after archived replay, got %d", len(q))
+	}
+}

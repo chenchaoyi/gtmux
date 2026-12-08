@@ -914,10 +914,12 @@
   },
   "internal/app/hqworkspace_perf_guard_test.go": {
     "cases": [
-      "WSP-005"
+      "WSP-005",
+      "WST-002"
     ],
     "selectors": [
-      "TestPerfGuardEmptyObservationIngestNoRewriteChurn"
+      "TestPerfGuardEmptyObservationIngestNoRewriteChurn",
+      "TestPerfGuardCompactThenRescanRelayZeroReingest"
     ]
   },
   "internal/app/hqworkspace_reconcile_test.go": {
@@ -3361,12 +3363,14 @@
     "cases": [
       "WSP-001",
       "WSP-002",
-      "WSP-003"
+      "WSP-003",
+      "WST-001"
     ],
     "selectors": [
       "TestPerfGuardReadCacheZeroDecodeOnUnchangedFile",
       "TestPerfGuardScanGoalsZeroRewriteWhenIdle",
-      "TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives"
+      "TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives",
+      "TestPerfGuardCompactTombstonesPreventReingestAndProtectIntents"
     ]
   },
   "internal/hqworkspace/phase1_test.go": {

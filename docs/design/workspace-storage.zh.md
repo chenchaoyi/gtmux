@@ -51,10 +51,13 @@
 1. **受保护数据（绝不裁剪）**：
    - 全部 `matters`、`messages`、`intent_attempts`、`observation_cursors`；
    - 全部非终态 `reconciliations`（`pending`、`leased`、`deferred`、`conflict`）；
-   - 未关闭 matter 当前的 `goal-followup` 与 `responsibility` 关联记录；
+   - 未关闭 matter 当前的 `goal-followup`、`responsibility`/`drive` 以及被 `intent_attempts` 引用的 relay 观察记录（`relay-*`、`inbox:*`、`fetched:*`、`attribution:*`）；
    - 最近 24 小时内的记录，以及仍被热态 `reconciliation` 引用的 `assessment`；
    - 最近的热态 `changes` 尾部（至少保留 500 条，7 天内最多保留 2,000 条）。
-2. **崩溃安全顺序**：
+2. **防回灌轻量墓碑（`archived_observations`）**：
+   - 凡是裁剪的非单调游标观察 ID（即除 `seq <= observation_cursors["events"]` 的 `event-<seq>` 外的 `relay-*`、`inbox:*`、`fetched:*` 等），压缩时都在 `records.json` 的 `archived_observations` 中保留极轻量的 `id -> archived_at` 墓碑。
+   - `recordObservation` 与 `ingestWorkspaceObservations` 均检查 `IsArchivedObservation(id)`，确保磁盘上残留的历史 relay 文件永远不会被当成新的 `pending` 回灌。
+3. **崩溃安全顺序**：
    - 在 `.lock` 互斥锁保护下，按 UTC `YYYY-MM` 分组写入并 `fsync` 各个 JSONL 归档分片，随后原子更新并同步 `workspace/archives/manifest.json`；
    - 确认归档落盘后，再从 `Database` 裁剪已归档记录、追加 1 条 `compact` 摘要记录并原子替换 `records.json`。
 
