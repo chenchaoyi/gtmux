@@ -4316,6 +4316,10 @@
     });
     var normPrompt = function (s) { return String(s || '').replace(/\s+/g, ' ').replace(/(?:\.\.\.|…)+$/, '').trim(); };
     var localNorms = local.map(function (e) { return normPrompt(e.text); }).filter(Boolean);
+    var lastTurn = turnsForPane.length > 0 ? turnsForPane[turnsForPane.length - 1] : null;
+    var lastTurnHasReply = !!(lastTurn && (String(lastTurn.response || '').trim() || (Array.isArray(lastTurn.segments) && lastTurn.segments.some(function (s) { return String((s && s.text) || '').trim(); }))));
+    var activePersistedNorm = lastTurn && (!lastTurnHasReply || (agent && agent.status === 'working')) ? normPrompt(lastTurn.prompt) : '';
+    if (activePersistedNorm) localNorms.push(activePersistedNorm);
     ((agent && agent.queued_prompts) || []).forEach(function (text) {
       var qn = normPrompt(text);
       if (!qn) return;
@@ -4529,6 +4533,14 @@
       panel.parentElement.style.setProperty('--live-body-height', bounds.bodyHeight + 'px');
     }
     panel.style.setProperty('--live-height', height + 'px');
+    if (panel.parentElement && panel.parentElement.style) {
+      var hasBgList = !bounds.compact && !panel.open && panel.bgList && !panel.bgList.hidden;
+      if (hasBgList && panel.offsetHeight > 0) {
+        panel.parentElement.style.setProperty('--live-strip-height', panel.offsetHeight + 'px');
+      } else {
+        panel.parentElement.style.removeProperty('--live-strip-height');
+      }
+    }
     panel.grip.setAttribute('aria-valuemin', bounds.min);
     panel.grip.setAttribute('aria-valuemax', bounds.max);
     panel.grip.setAttribute('aria-valuenow', Math.min(height, bounds.max));
@@ -4707,10 +4719,19 @@
     state.status = agent.status; state.since = agent.since; state.agent = agent; state.valid = valid;
     if (!hasPane(agent) || !agent.status) {
       state.capture = null; state.frozen = null; state.error = false;
-      if (panel) panel.remove();
+      if (panel) {
+        if (panel.parentElement && panel.parentElement.style) panel.parentElement.style.removeProperty('--live-strip-height');
+        panel.remove();
+      }
       return;
     }
-    if (!working && !bg && !state.open) { if (panel) panel.remove(); return; }
+    if (!working && !bg && !state.open) {
+      if (panel) {
+        if (panel.parentElement && panel.parentElement.style) panel.parentElement.style.removeProperty('--live-strip-height');
+        panel.remove();
+      }
+      return;
+    }
     if (!panel) {
       panel = el('details', 'chat-live'); panel.dataset.pane = id; panel.liveState = state;
       var summary = el('summary', 'live-summary'); summary.dataset.chatFocus = 'live-summary';

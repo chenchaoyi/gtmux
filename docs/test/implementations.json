@@ -5024,7 +5024,9 @@
       "ISP-002",
       "UIC-001",
       "UIC-002",
-      "UIC-003"
+      "UIC-003",
+      "CQL-001",
+      "CQL-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5073,7 +5075,9 @@
       "ISP-002 Web inline popover loads catalog on leading slash, filters as user types, navigates via keyboard, and applies or dismisses cleanly",
       "UIC-001 All Panes renders SVG fold chevrons, structured window-ID pills, and quick filters (All / Agents / Shell / Needs attention) composing with search",
       "UIC-002 Web style.css enforces UI Craft invariants for All Panes, HQ Hub tabs, and responsive KPI containment",
-      "UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles"
+      "UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles",
+      "CQL-001 Web Chat deduplicates agent.queued_prompts against the active trailing persisted turn without hiding genuinely different queued prompts",
+      "CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8249,10 +8253,12 @@
   },
   "mobileapp/src/ui/ChatView.queued.test.tsx": {
     "cases": [
-      "AQM-002"
+      "AQM-002",
+      "CQL-002"
     ],
     "selectors": [
-      "AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt"
+      "AQM-002 Mobile ChatView renders agent.queued_prompts as Queued user bubbles and deduplicates matching pendingPrompt",
+      "CQL-002 Mobile ChatView visibleQueuedPrompts deduplicates against the active trailing persisted turn while retaining distinct queued prompts"
     ]
   },
   "mobileapp/src/ui/ChatView.test.ts": {
