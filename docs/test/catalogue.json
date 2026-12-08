@@ -5680,7 +5680,7 @@
       ]
     },
     "internal/app/restore_paneids_test.go": {
-      "sha256": "d8ec0f09eb3ebf79908a2e3cfbb623264edc6eed5af05135a89024924edd8080",
+      "sha256": "4c489c5eeeaf1b9fd0a3c241042c4a82904d872ee0f6242b79ff3cafe3249399",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -5739,6 +5739,24 @@
           "name": "TestRestoreSaveAgeNoteUsesNaturalChineseUnits",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-bee467caee07",
+          "line": 162,
+          "kind": "reviewed-selector",
+          "name": "TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RTMUX-001,RTMUX-002"
+        },
+        {
+          "id": "MAP-e00840bf4fa7",
+          "line": 210,
+          "kind": "reviewed-selector",
+          "name": "TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RTMUX-001,RTMUX-002"
         }
       ]
     },
@@ -5862,7 +5880,7 @@
       "sha256": "f66cc2cc15d1ebd28ebc7b5f4e6ee0bf7bc38dcebd1ed393514271e8daf87898"
     },
     "internal/app/restore_results_test.go": {
-      "sha256": "11da009c6a4f9256161ce1c063186e21403d025b46d155fdb4135332a3c2465e",
+      "sha256": "94d93c77a8f4199f8ac16c340e829fb30dd73b74c55ec8535446ab6f95fc181e",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -5897,6 +5915,15 @@
           "name": "TestPaneReceiptIsCompactAndRetainsEveryIdentity",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-15dd570c3674",
+          "line": 118,
+          "kind": "reviewed-selector",
+          "name": "TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "RTMUX-004"
         }
       ]
     },
@@ -6035,7 +6062,7 @@
       ]
     },
     "internal/app/restorecheck_test.go": {
-      "sha256": "253258aeeea86fabfd20bbe21c545e276f1087c0d4e5e14b19809bb759137094",
+      "sha256": "997d11af3dc3aea948ed84899cba30b9f45075fa4bf7ff3fa7abcf41fa0c4dfc",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -6110,6 +6137,15 @@
           "name": "TestACountOfATotalDoesNotReadAsADate",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-9e70b2eec6ba",
+          "line": 193,
+          "kind": "reviewed-selector",
+          "name": "TestSavedShapesAndDriftSupportTmux38JSONAndLegacyCrossVersion",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RTMUX-001"
         }
       ]
     },
@@ -68336,7 +68372,7 @@
           "name": "TestRestoreSerialWaitsForReadyBeforeNextStart",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         },
         {
           "id": "MAP-88f5716457f9",
@@ -68345,7 +68381,7 @@
           "name": "TestRestoreSerialTimeoutVisibleBeforeNextStartAndBudgetShared",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         },
         {
           "id": "MAP-934de1f9f3b2",
@@ -68354,7 +68390,7 @@
           "name": "TestRestoreSerialCancelStopsFurtherStarts",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         },
         {
           "id": "MAP-5f3e047b5096",
@@ -68363,7 +68399,7 @@
           "name": "TestRestoreSerialTypeAndUnavailableDoNotWait",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         },
         {
           "id": "MAP-a7a51c9026b2",
@@ -68372,7 +68408,7 @@
           "name": "TestRestoreSerialStableLocatorThenPaneOrder",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         },
         {
           "id": "MAP-e0787fe90142",
@@ -68381,7 +68417,7 @@
           "name": "TestRestoreSerialNativeIssueKeepsCommandEnterAndStoreOrder",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         },
         {
           "id": "MAP-de7eb092706c",
@@ -68390,7 +68426,7 @@
           "name": "TestRestoreSerialCancelAfterReserveKeepsOccupationWithoutSend",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         },
         {
           "id": "MAP-fc043904c69b",
@@ -68399,10 +68435,19 @@
           "name": "TestRestoreSerialUncertainSendWaitsWithoutClaimingReady",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-003,CNRV4-004,CNRV4-005"
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+        },
+        {
+          "id": "MAP-cf4fe10b49f4",
+          "line": 274,
+          "kind": "reviewed-selector",
+          "name": "TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
         }
       ],
-      "sha256": "3fff8486fb7b8c196237d41889d7b56e270da43d0c758d8deaa50f23adccf2d5"
+      "sha256": "4299f857fe37570a53c2a95650eb26501329ff142027f28c78805449dd6339f0"
     },
     "internal/resume/native_restore_test.go": {
       "layer": "L2",

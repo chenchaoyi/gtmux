@@ -1250,6 +1250,16 @@
       "TestRSDLocalArchiveBoundaries"
     ]
   },
+  "internal/app/restore_paneids_test.go": {
+    "cases": [
+      "RTMUX-001",
+      "RTMUX-002"
+    ],
+    "selectors": [
+      "TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy",
+      "TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON"
+    ]
+  },
   "internal/app/restore_queued_ownership_test.go": {
     "cases": [
       "RQO-001",
@@ -1273,6 +1283,14 @@
       "TestRemoteAgentProducerKeepsApprovedIdentityAndSkipsOtherSessions"
     ]
   },
+  "internal/app/restore_results_test.go": {
+    "cases": [
+      "RTMUX-004"
+    ],
+    "selectors": [
+      "TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations"
+    ]
+  },
   "internal/app/restore_review_boundary_test.go": {
     "cases": [
       "RRB-R1",
@@ -1293,7 +1311,8 @@
     "cases": [
       "CNRV4-003",
       "CNRV4-004",
-      "CNRV4-005"
+      "CNRV4-005",
+      "RTMUX-003"
     ],
     "selectors": [
       "TestRestoreSerialWaitsForReadyBeforeNextStart",
@@ -1303,7 +1322,8 @@
       "TestRestoreSerialStableLocatorThenPaneOrder",
       "TestRestoreSerialNativeIssueKeepsCommandEnterAndStoreOrder",
       "TestRestoreSerialCancelAfterReserveKeepsOccupationWithoutSend",
-      "TestRestoreSerialUncertainSendWaitsWithoutClaimingReady"
+      "TestRestoreSerialUncertainSendWaitsWithoutClaimingReady",
+      "TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain"
     ]
   },
   "internal/app/restore_startup_receipt_test.go": {
@@ -1330,6 +1350,14 @@
     ],
     "selectors": [
       "TestCompatibilityCancellationDuringFinalTargetQuery"
+    ]
+  },
+  "internal/app/restorecheck_test.go": {
+    "cases": [
+      "RTMUX-001"
+    ],
+    "selectors": [
+      "TestSavedShapesAndDriftSupportTmux38JSONAndLegacyCrossVersion"
     ]
   },
   "internal/app/restoresave_test.go": {

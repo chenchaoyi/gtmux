@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4311 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2950 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4314 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2952 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1039,6 +1039,10 @@
 | RSD-003 | The valid local pane stays visible and the changed file invalidates its fingerprint. A local read error is distinguishable from an empty save. The remote reader retains its cap. |
 | RSD-004 | Every original hold and send assertion remains. The fake process is resident before observation. A launch or capture error reports its own failure within the existing wait. |
 | RSRC-001 | Only the verified-send timeout contributes to pending verification. Unknown transport and failed send stay in their respective outcome wording, and the timeout row preserves its observation limit. |
+| RTMUX-001 | V2 JSON and legacy layouts with identical geometry normalize to the same canonical string with zero drift, leaf pane IDs extract in spatial DFS order, and savedShapes parses V2 JSON layout fields from resurrect saves. |
+| RTMUX-002 | Invalid JSON or structural nodes are rejected; layouts with missing, malformed, or duplicate leaf pane IDs return nil pane IDs and never claim confirmed correspondence. |
+| RTMUX-003 | Only accepted pending attempts are polled and promoted to confirmed; uncertain deliveries are never polled or promoted; settle exits early when all confirmable attempts confirm and respects cancellation without exceeding its bounded budget. |
+| RTMUX-004 | Output stays within display width, reports accurate post-settle totals, highlights newly confirmed panes, points users to gtmux agents when pending items remain, includes the restore log command, and does not repeat the already-streamed per-pane table. |
 | RRV-001 | Local pane A and explicit startup timeout appear before B preparation; no confirmation is fabricated; command and Enter log is exact and no real tmux is reachable |
 | RRV-002 | Both final results retain startup-timeout; first pending versus unknown remains distinguishable as issue_state after persistence, without replay or extra sender calls |
 | RRV-003 | User sees startup timeout and original unknown/send-failed distinctly; old responses without issue_state remain accepted; malformed optional values are rejected; no POST/send occurs |

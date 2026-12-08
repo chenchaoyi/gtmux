@@ -760,6 +760,8 @@ LEG-1a01793065eb,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,
 LEG-8cf12caed40c,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,101,Test,TestRestorePaneIDReceiptWrapsWithoutDroppingIDsOrTerminalControls,False,legacy-not-retrospectively-reviewed
 LEG-5ebf7aae6527,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,126,Test,TestRestoreWarningExplainsCountDifferenceAndGivesSafeNextStep,False,legacy-not-retrospectively-reviewed
 LEG-4310e82476f2,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,146,Test,TestRestoreSaveAgeNoteUsesNaturalChineseUnits,False,legacy-not-retrospectively-reviewed
+MAP-bee467caee07,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,162,reviewed-selector,TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy,False,"RTMUX-001,RTMUX-002"
+MAP-e00840bf4fa7,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,210,reviewed-selector,TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON,False,"RTMUX-001,RTMUX-002"
 LEG-6b6428a6c2ec,L1,Go core / CLI / server,internal/app/restore_plan_test.go,31,Test,TestBuildRestorePlan,False,legacy-not-retrospectively-reviewed
 LEG-e5db6d0ccfb4,L1,Go core / CLI / server,internal/app/restore_plan_test.go,97,Test,TestBuildRestorePlan_shellPaneIsNotPromisedAnAgent,False,legacy-not-retrospectively-reviewed
 LEG-d28458c53cf3,L1,Go core / CLI / server,internal/app/restore_plan_test.go,125,Test,TestBuildRestorePlan_recoversIDFromTheSavedCommand,False,legacy-not-retrospectively-reviewed
@@ -779,18 +781,20 @@ LEG-afd0ea77fca8,L1,Go core / CLI / server,internal/app/restore_results_test.go,
 LEG-b8ab8ca443d2,L1,Go core / CLI / server,internal/app/restore_results_test.go,55,Test,TestRestoreTerminalPreview,False,legacy-not-retrospectively-reviewed
 LEG-12cf96d1c46f,L1,Go core / CLI / server,internal/app/restore_results_test.go,67,Test,TestRestoreResultsStayReadableAcrossLanguagesAndWidths,False,legacy-not-retrospectively-reviewed
 LEG-c45063623367,L1,Go core / CLI / server,internal/app/restore_results_test.go,93,Test,TestPaneReceiptIsCompactAndRetainsEveryIdentity,False,legacy-not-retrospectively-reviewed
+MAP-15dd570c3674,L2,Go core / CLI / server,internal/app/restore_results_test.go,118,reviewed-selector,TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations,False,RTMUX-004
 MAP-e4407b68de5d,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,19,reviewed-selector,TestRRBFinalPauseConfirmsBeforeNextStart,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
 MAP-9546c6cf8013,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,45,reviewed-selector,TestRRBSelectionChangeDuringQueueRefusesSecond,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
 MAP-392311ef00a4,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,95,reviewed-selector,TestRRBUnknownRemainsOccupiedAcrossCompatibilityRoute,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
 MAP-39702e2506f0,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,160,reviewed-selector,TestRRBNativeEntryUsesFullPaneEvidenceAndExactTargets,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
-MAP-6e6e6841404a,L2,reviewed implementation,internal/app/restore_serial_test.go,23,reviewed-selector,TestRestoreSerialWaitsForReadyBeforeNextStart,False,"CNRV4-003,CNRV4-004,CNRV4-005"
-MAP-88f5716457f9,L2,reviewed implementation,internal/app/restore_serial_test.go,57,reviewed-selector,TestRestoreSerialTimeoutVisibleBeforeNextStartAndBudgetShared,False,"CNRV4-003,CNRV4-004,CNRV4-005"
-MAP-934de1f9f3b2,L2,reviewed implementation,internal/app/restore_serial_test.go,85,reviewed-selector,TestRestoreSerialCancelStopsFurtherStarts,False,"CNRV4-003,CNRV4-004,CNRV4-005"
-MAP-5f3e047b5096,L2,reviewed implementation,internal/app/restore_serial_test.go,112,reviewed-selector,TestRestoreSerialTypeAndUnavailableDoNotWait,False,"CNRV4-003,CNRV4-004,CNRV4-005"
-MAP-a7a51c9026b2,L2,reviewed implementation,internal/app/restore_serial_test.go,129,reviewed-selector,TestRestoreSerialStableLocatorThenPaneOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005"
-MAP-e0787fe90142,L2,reviewed implementation,internal/app/restore_serial_test.go,159,reviewed-selector,TestRestoreSerialNativeIssueKeepsCommandEnterAndStoreOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005"
-MAP-de7eb092706c,L2,reviewed implementation,internal/app/restore_serial_test.go,228,reviewed-selector,TestRestoreSerialCancelAfterReserveKeepsOccupationWithoutSend,False,"CNRV4-003,CNRV4-004,CNRV4-005"
-MAP-fc043904c69b,L2,reviewed implementation,internal/app/restore_serial_test.go,253,reviewed-selector,TestRestoreSerialUncertainSendWaitsWithoutClaimingReady,False,"CNRV4-003,CNRV4-004,CNRV4-005"
+MAP-6e6e6841404a,L2,reviewed implementation,internal/app/restore_serial_test.go,23,reviewed-selector,TestRestoreSerialWaitsForReadyBeforeNextStart,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-88f5716457f9,L2,reviewed implementation,internal/app/restore_serial_test.go,57,reviewed-selector,TestRestoreSerialTimeoutVisibleBeforeNextStartAndBudgetShared,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-934de1f9f3b2,L2,reviewed implementation,internal/app/restore_serial_test.go,85,reviewed-selector,TestRestoreSerialCancelStopsFurtherStarts,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-5f3e047b5096,L2,reviewed implementation,internal/app/restore_serial_test.go,112,reviewed-selector,TestRestoreSerialTypeAndUnavailableDoNotWait,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-a7a51c9026b2,L2,reviewed implementation,internal/app/restore_serial_test.go,129,reviewed-selector,TestRestoreSerialStableLocatorThenPaneOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-e0787fe90142,L2,reviewed implementation,internal/app/restore_serial_test.go,159,reviewed-selector,TestRestoreSerialNativeIssueKeepsCommandEnterAndStoreOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-de7eb092706c,L2,reviewed implementation,internal/app/restore_serial_test.go,228,reviewed-selector,TestRestoreSerialCancelAfterReserveKeepsOccupationWithoutSend,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-fc043904c69b,L2,reviewed implementation,internal/app/restore_serial_test.go,253,reviewed-selector,TestRestoreSerialUncertainSendWaitsWithoutClaimingReady,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
+MAP-cf4fe10b49f4,L2,reviewed implementation,internal/app/restore_serial_test.go,274,reviewed-selector,TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
 MAP-a31621313faf,L2,reviewed implementation,internal/app/restore_startup_receipt_test.go,10,reviewed-selector,TestRestoreStartupSummaryKeepsAcceptedTimeoutPending,False,RSRC-001
 LEG-0cd430279229,L1,Go core / CLI / server,internal/app/restore_test.go,16,Test,TestEnsureServerRestoresViaResurrect,False,legacy-not-retrospectively-reviewed
 LEG-a1692a02843f,L1,Go core / CLI / server,internal/app/restore_test.go,61,Test,TestSaveHasLayout,False,legacy-not-retrospectively-reviewed
@@ -819,6 +823,7 @@ LEG-19da4929c36a,L1,Go core / CLI / server,internal/app/restorecheck_test.go,126
 LEG-c48b7d1380c3,L1,Go core / CLI / server,internal/app/restorecheck_test.go,138,Test,TestSaveAgeNoteNamesTheMomentBeingRestored,False,legacy-not-retrospectively-reviewed
 LEG-436669dccd77,L1,Go core / CLI / server,internal/app/restorecheck_test.go,159,Test,TestShortAge,False,legacy-not-retrospectively-reviewed
 LEG-449cd5a74d30,L1,Go core / CLI / server,internal/app/restorecheck_test.go,178,Test,TestACountOfATotalDoesNotReadAsADate,False,legacy-not-retrospectively-reviewed
+MAP-9e70b2eec6ba,L1,Go core / CLI / server,internal/app/restorecheck_test.go,193,reviewed-selector,TestSavedShapesAndDriftSupportTmux38JSONAndLegacyCrossVersion,False,RTMUX-001
 LEG-1ff609c5faf1,L1,Go core / CLI / server,internal/app/restorecontract_test.go,263,Test,TestRestoreContract,False,legacy-not-retrospectively-reviewed
 LEG-cd4b46200e5a,L1,Go core / CLI / server,internal/app/restorecontract_test.go,270,subtest,the session set comes back,False,legacy-not-retrospectively-reviewed
 LEG-7afdc80abc82,L1,Go core / CLI / server,internal/app/restorecontract_test.go,274,subtest,window order and names come back,False,legacy-not-retrospectively-reviewed

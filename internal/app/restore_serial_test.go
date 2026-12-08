@@ -270,3 +270,65 @@ func TestRestoreSerialUncertainSendWaitsWithoutClaimingReady(t *testing.T) {
 		})
 	}
 }
+
+func TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain(t *testing.T) {
+	g, clock := serialSourceFixture(context.Background(), resumeAuto, 4)
+	began := *clock
+	polls := map[string]int{}
+	g.observe = func(a resumeAttempt) bool {
+		if a.State != "pending" {
+			t.Fatalf("settle observe lost pending CAS input: %+v", a)
+		}
+		if a.Pane == "%4" || a.Pane == "%5" {
+			t.Fatalf("uncertain delivery %s must never be observed by settle", a.Pane)
+		}
+		polls[a.Pane]++
+		return a.Pane == "%2" && polls[a.Pane] >= 2
+	}
+	attempts := []resumeAttempt{
+		{Pane: "%1", Loc: "done:0.0", State: "confirmed", IssueState: "pending"},
+		{Pane: "%2", Loc: "late:0.0", State: "startup-timeout", IssueState: "pending"},
+		{Pane: "%3", Loc: "slow:0.0", State: "startup-timeout", IssueState: "pending"},
+		{Pane: "%4", Loc: "unknown:0.0", State: "startup-timeout", IssueState: "unknown"},
+		{Pane: "%5", Loc: "failed:0.0", State: "startup-timeout", IssueState: "send-failed"},
+	}
+	var notified []string
+	settled := g.settle(attempts, func(a resumeAttempt) { notified = append(notified, a.Pane) })
+	if len(settled) != 1 || settled[0].Pane != "%2" || attempts[1].State != "confirmed" {
+		t.Fatalf("expected %%2 confirmed by settle: settled=%+v attempts=%+v", settled, attempts)
+	}
+	if strings.Join(notified, ",") != "%2" {
+		t.Fatalf("unexpected settle notifications: %v", notified)
+	}
+	if attempts[2].State != "startup-timeout" || attempts[3].State != "startup-timeout" || attempts[4].State != "startup-timeout" {
+		t.Fatalf("non-confirming or uncertain attempts mutated: %+v", attempts)
+	}
+	if clock.Sub(began) > g.settleBudget {
+		t.Fatalf("settle exceeded budget: %v > %v", clock.Sub(began), g.settleBudget)
+	}
+
+	// Early exit: when every confirmable attempt confirms immediately, zero pause elapses.
+	gFast, clockFast := serialSourceFixture(context.Background(), resumeAuto, 1)
+	beganFast := *clockFast
+	gFast.observe = func(resumeAttempt) bool { return true }
+	gFast.pause = func(context.Context, time.Duration) bool {
+		t.Fatal("paused after all confirmable attempts confirmed")
+		return false
+	}
+	fastAttempts := []resumeAttempt{{Pane: "%9", Loc: "fast:0.0", State: "startup-timeout", IssueState: "pending"}}
+	if got := gFast.settle(fastAttempts, nil); len(got) != 1 || fastAttempts[0].State != "confirmed" || !clockFast.Equal(beganFast) {
+		t.Fatalf("early exit failed: got=%+v attempts=%+v", got, fastAttempts)
+	}
+
+	// Cancellation stops settle promptly.
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	gCancel, _ := serialSourceFixture(ctx, resumeAuto, 1)
+	cancelPolls := 0
+	gCancel.observe = func(resumeAttempt) bool { cancelPolls++; return false }
+	gCancel.pause = func(context.Context, time.Duration) bool { cancel(); return false }
+	cancelAttempts := []resumeAttempt{{Pane: "%10", Loc: "cancel:0.0", State: "startup-timeout", IssueState: "pending"}}
+	if got := gCancel.settle(cancelAttempts, nil); len(got) != 0 || cancelPolls != 1 || !gCancel.stopped {
+		t.Fatalf("cancel failed: got=%+v polls=%d stopped=%v", got, cancelPolls, gCancel.stopped)
+	}
+}

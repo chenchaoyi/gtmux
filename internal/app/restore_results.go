@@ -66,12 +66,7 @@ func resumeStateLabel(state string) string {
 	return i18n.Tr("Command could not be sent", "恢复命令未能发送")
 }
 
-func renderResumeAttempts(attempts []resumeAttempt, width int) string {
-	if len(attempts) == 0 {
-		return ""
-	}
-	width = maxInt(20, min(width, 100))
-	confirmed, pending, skipped := 0, 0, 0
+func countResumeAttempts(attempts []resumeAttempt) (confirmed, pending, skipped int) {
 	for _, a := range attempts {
 		switch {
 		case a.State == "confirmed":
@@ -83,6 +78,15 @@ func renderResumeAttempts(attempts []resumeAttempt, width int) string {
 			skipped++
 		}
 	}
+	return confirmed, pending, skipped
+}
+
+func renderResumeAttempts(attempts []resumeAttempt, width int) string {
+	if len(attempts) == 0 {
+		return ""
+	}
+	width = maxInt(20, min(width, 100))
+	confirmed, pending, skipped := countResumeAttempts(attempts)
 	var b strings.Builder
 	line := func(s string) {
 		for _, part := range wrapRestoreCell(s, width) {
@@ -106,6 +110,49 @@ func renderResumeAttempts(attempts []resumeAttempt, width int) string {
 				b.WriteString(strings.Repeat(" ", nameWidth+4) + part + "\n")
 			}
 		}
+	}
+	line(i18n.Tr("Details: ", "详细记录：") + restoreTraceHint)
+	return b.String()
+}
+
+// renderResumeSummary renders a compact post-stream summary without repeating
+// every per-pane row already printed during serial launch.
+func renderResumeSummary(attempts, settled []resumeAttempt, width int) string {
+	if len(attempts) == 0 {
+		return ""
+	}
+	width = maxInt(20, min(width, 100))
+	confirmed, pending, skipped := countResumeAttempts(attempts)
+	var b strings.Builder
+	line := func(s string) {
+		for _, part := range wrapRestoreCell(s, width) {
+			b.WriteString(part + "\n")
+		}
+	}
+	line(i18n.Tr("Conversation startup", "对话启动结果"))
+	line(fmt.Sprintf(i18n.Tr("%d confirmed · %d pending · %d skipped/failed", "%d 个已确认 · %d 个待确认 · %d 个跳过或失败"), confirmed, pending, skipped))
+	if len(settled) > 0 {
+		line(i18n.Tr("Confirmed after launch:", "启动后已确认："))
+		nameWidth := min(32, width/3)
+		for _, a := range settled {
+			name := a.Loc
+			if name == "" {
+				name = a.Pane
+			}
+			prefix := "  " + i18n.PadRight(i18n.TruncDisp(restoreInline(name), nameWidth), nameWidth) + "  "
+			for i, part := range wrapRestoreCell(a.Pane+" · "+resumeStateLabel("confirmed"), width-nameWidth-4) {
+				if i == 0 {
+					b.WriteString(prefix + part + "\n")
+				} else {
+					b.WriteString(strings.Repeat(" ", nameWidth+4) + part + "\n")
+				}
+			}
+		}
+	}
+	if pending > 0 {
+		line(i18n.Tr(
+			"Some agents confirm after their first turn; run gtmux agents to check status.",
+			"部分 agent（如 Antigravity）在首轮交互前不会上报启动事件，可运行 gtmux agents 查看状态。"))
 	}
 	line(i18n.Tr("Details: ", "详细记录：") + restoreTraceHint)
 	return b.String()

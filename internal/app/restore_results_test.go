@@ -114,3 +114,42 @@ func TestPaneReceiptIsCompactAndRetainsEveryIdentity(t *testing.T) {
 	}
 	t.Log("\n" + out)
 }
+
+func TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations(t *testing.T) {
+	previous := i18n.Lang()
+	t.Cleanup(func() { i18n.SetLang(previous) })
+	attempts := []resumeAttempt{
+		{Loc: "MP:0.0", Pane: "%6", State: "confirmed", IssueState: "pending"},
+		{Loc: "Diting:0.0", Pane: "%1", State: "startup-timeout", IssueState: "pending"},
+		{Loc: "broken:0.0", Pane: "%9", State: "missing"},
+	}
+	settled := []resumeAttempt{attempts[0]}
+	for _, tc := range []struct {
+		lang, totals, settledHeader, hint string
+	}{
+		{"en", "1 confirmed · 1 pending · 1 skipped/failed", "Confirmed after launch:", "gtmux agents"},
+		{"zh", "1 个已确认 · 1 个待确认 · 1 个跳过或失败", "启动后已确认：", "gtmux agents"},
+	} {
+		t.Run(tc.lang, func(t *testing.T) {
+			i18n.SetLang(tc.lang)
+			out := renderResumeSummary(attempts, settled, 80)
+			for _, want := range []string{tc.totals, tc.settledHeader, "MP:0.0", "%6", tc.hint, restoreTraceHint} {
+				if !strings.Contains(out, want) {
+					t.Fatalf("%s: summary missing %q:\n%s", tc.lang, want, out)
+				}
+			}
+			// Already-streamed unchanged rows must not be repeated verbatim.
+			if strings.Contains(out, "Diting:0.0") || strings.Contains(out, "broken:0.0") {
+				t.Fatalf("%s: summary repeated already-streamed unchanged rows:\n%s", tc.lang, out)
+			}
+			for _, width := range []int{20, 40, 80, 120} {
+				narrow := renderResumeSummary(attempts, settled, width)
+				for _, line := range strings.Split(narrow, "\n") {
+					if i18n.DispWidth(line) > min(width, 100) {
+						t.Fatalf("%s/%d overflow: %q", tc.lang, width, line)
+					}
+				}
+			}
+		})
+	}
+}
