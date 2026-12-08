@@ -1,0 +1,46 @@
+{
+  "id": "inline-slash-popover",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-08",
+    "decision": "Approve inline slash/skill autocomplete popover test cases for Web and Mobile before implementation",
+    "notes": "Verifies real-time single-token /<query> and $<query> inline filtering, lazy catalog loading, Web keyboard navigation (ArrowDown/ArrowUp/Enter/Tab/Escape), Mobile tap selection with destructive confirmation and skill chips, clearing partial trigger tokens on selection, and keeping full palette footer accessible."
+  },
+  "cases": [
+    {
+      "id": "ISP-001",
+      "layer": "L1",
+      "description": "Inline slash/dollar trigger parser handles single-token queries and ignores spaces, multiline text, and staged commands",
+      "setup": "Synthetic input strings covering '/', '/com', '$', '$open', '/compact extra args', multi-line text, plain prose, and staged command state.",
+      "action": "Evaluate parseInlineSlashTrigger and filterInlineSlashItems against a sample catalog of commands and skills.",
+      "expected": "Single-token /<query> matches commands then skills with prefix matches ranked first; $<query> matches skills only; inputs with whitespace, newlines, or an active staged command return null.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.commands.test.tsx"
+      ]
+    },
+    {
+      "id": "ISP-002",
+      "layer": "L2",
+      "description": "Web inline popover loads catalog on leading slash, filters as user types, navigates via keyboard, and applies or dismisses cleanly",
+      "setup": "Rendered Web composer with mocked /api/pane/commands returning builtin commands, destructive /exit, input-hint /rename, and skills.",
+      "action": "Type '/' then '/re' to filter inline, navigate with ArrowDown/ArrowUp, select via Enter/Tab, verify Escape dismissal, verify destructive /exit opens confirmation dialog, and verify Browse All footer opens the full palette with the active query.",
+      "expected": "Inline popover renders matching commands and skills without disappearing on the second character, clears partial '/re' trigger text on selection, confirms destructive commands, dismisses on Escape until text changes, and lets Enter submit normally when no catalog item matches.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "ISP-003",
+      "layer": "L2",
+      "description": "Mobile Composer opens inline popover on leading '/' or '$<query>', attaches skill chips, confirms destructive commands, and keeps footer palette trigger",
+      "setup": "Rendered React Native Composer with onLoadCommands and onRunCommand mocks.",
+      "action": "Type '/ex' to filter /exit inline and tap it (confirming Alert), then type '$open' to filter openspec-propose inline and tap it, and also verify tapping the Browse All footer opens CommandPaletteSheet.",
+      "expected": "Partial '/ex' and '$open' tokens filter live inline items and clear cleanly on selection; destructive /exit prompts confirmation before running; skill selection attaches a removable chip without premature send; footer testID composer-slash-hint opens the full sheet.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.commands.test.tsx"
+      ]
+    }
+  ],
+  "seal": "87c2ef83e7bd38b641553f45d303baba775eebfebb9b59f5ea23e2aa1f3fa9c4"
+}
