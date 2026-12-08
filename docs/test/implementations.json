@@ -3359,6 +3359,14 @@
       "TestHumanQuestionRemainsSeparateFromReportsAndGoal"
     ]
   },
+  "internal/hqworkspace/pbt_test.go": {
+    "cases": [
+      "PBT-015"
+    ],
+    "selectors": [
+      "TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine"
+    ]
+  },
   "internal/hqworkspace/perf_guard_test.go": {
     "cases": [
       "WSP-001",
@@ -5192,10 +5200,12 @@
   },
   "internal/state/pbt_test.go": {
     "cases": [
-      "PBT-006"
+      "PBT-006",
+      "PBT-016"
     ],
     "selectors": [
-      "TestPBT006_PaneLifecycleAndBgStateMachine"
+      "TestPBT006_PaneLifecycleAndBgStateMachine",
+      "TestPBT016_FrameAndCPUThrottleCacheEquivalence"
     ]
   },
   "internal/state/perf_guard_test.go": {
@@ -5392,6 +5402,14 @@
     ],
     "selectors": [
       "TestCHH005_StatCachesAndO1AgySessionTitle"
+    ]
+  },
+  "internal/transcript/pbt_test.go": {
+    "cases": [
+      "PBT-017"
+    ],
+    "selectors": [
+      "TestPBT017_StatCacheSoundnessAndZeroRedundantReads"
     ]
   },
   "internal/transcript/perf_guard_test.go": {

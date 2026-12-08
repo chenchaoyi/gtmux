@@ -2406,6 +2406,7 @@ LEG-d64fe147b19b,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go
 LEG-52ccc10179be,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go,40,Test,TestOverviewRecentUsesExplicitChangesAndDeduplicatesCanonicalMatters,False,legacy-not-retrospectively-reviewed
 LEG-5fa55eec0fb5,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go,66,Test,TestOverviewAssessmentAndMissingSourcesDoNotInventClocks,False,legacy-not-retrospectively-reviewed
 LEG-b60ca4d6ac42,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go,88,Test,TestOverviewDoesNotResurfaceResolvedDeliveryAsUnconfirmed,False,legacy-not-retrospectively-reviewed
+MAP-1b87e15be9e2,L2,go:internal,internal/hqworkspace/pbt_test.go,406,reviewed-selector,TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine,False,PBT-015
 MAP-a750a05c257c,L2,go:internal,internal/hqworkspace/perf_guard_test.go,12,reviewed-selector,TestPerfGuardReadCacheZeroDecodeOnUnchangedFile,False,"WSP-001,WSP-002,WSP-003,WST-001"
 MAP-486644df8fb3,L2,go:internal,internal/hqworkspace/perf_guard_test.go,61,reviewed-selector,TestPerfGuardScanGoalsZeroRewriteWhenIdle,False,"WSP-001,WSP-002,WSP-003,WST-001"
 MAP-1a059ed32051,L2,go:internal,internal/hqworkspace/perf_guard_test.go,115,reviewed-selector,TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives,False,"WSP-001,WSP-002,WSP-003,WST-001"
@@ -3854,7 +3855,8 @@ MAP-14013c47ea74,L1,reviewed implementation,internal/state/layout_test.go,40,rev
 MAP-ba54652c5c86,L1,reviewed implementation,internal/state/layout_test.go,118,reviewed-selector,TestGSS002InterruptedLayoutAndConflicts,False,"GSS-001,GSS-002"
 LEG-b88159334c4d,L1,Go core / CLI / server,internal/state/lease_test.go,12,Test,TestLeaseChild,False,legacy-not-retrospectively-reviewed
 LEG-09533a4f4640,L1,Go core / CLI / server,internal/state/lease_test.go,27,Test,TestLeaseExcludesProcessesAndRecoversAfterExit,False,legacy-not-retrospectively-reviewed
-MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,202,reviewed-selector,TestPBT006_PaneLifecycleAndBgStateMachine,False,PBT-006
+MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,205,reviewed-selector,TestPBT006_PaneLifecycleAndBgStateMachine,False,"PBT-006,PBT-016"
+MAP-807d64adb483,L2,go:internal,internal/state/pbt_test.go,353,reviewed-selector,TestPBT016_FrameAndCPUThrottleCacheEquivalence,False,"PBT-006,PBT-016"
 MAP-fde48f8691c2,L1,go:internal,internal/state/perf_guard_test.go,5,reviewed-selector,TestPerfGuardFrameAndCPUThrottleUnchangedWrites,False,SPR-005
 LEG-27dff7fef98a,L1,Go core / CLI / server,internal/state/private_test.go,24,Test,TestNarrowTakesGroupAndOtherAwayAndLeavesTheOwner,False,legacy-not-retrospectively-reviewed
 LEG-bb018f97c2a6,L1,Go core / CLI / server,internal/state/private_test.go,71,Test,TestWriteForeignKeepsConventionalModes,False,legacy-not-retrospectively-reviewed
@@ -4058,6 +4060,7 @@ LEG-7f72ce9dddcc,L1,Go core / CLI / server,internal/transcript/kimi_test.go,468,
 LEG-b9602a110b02,L1,Go core / CLI / server,internal/transcript/pasted_test.go,12,Test,TestAWrappedWakeBatchIsStillNotAUserPrompt,False,legacy-not-retrospectively-reviewed
 LEG-83e1c8f321e0,L1,Go core / CLI / server,internal/transcript/pasted_test.go,19,Test,TestAWrappedHumanPasteKeepsItsTextWithoutTags,False,legacy-not-retrospectively-reviewed
 LEG-39d05c47a465,L1,Go core / CLI / server,internal/transcript/pasted_test.go,27,Test,TestUnwrapPastedLeavesUnwrappedTextAlone,False,legacy-not-retrospectively-reviewed
+MAP-86a169858628,L1,go:internal,internal/transcript/pbt_test.go,169,reviewed-selector,TestPBT017_StatCacheSoundnessAndZeroRedundantReads,False,PBT-017
 MAP-8553ea34b8c8,L1,go:internal,internal/transcript/perf_guard_test.go,10,reviewed-selector,TestPerfGuardTranscriptStatCachesZeroRedundantReads,False,SPR-004
 MAP-13e8ea24978b,L1,reviewed implementation,internal/transcript/prompt_witness_test.go,28,reviewed-selector,TestHRS001FirstPromptWitnesses,False,HRS-001
 LEG-0a6ec0ee60a9,L1,Go core / CLI / server,internal/transcript/promptmedia_test.go,8,Test,TestPromptImageEnvelopeIsOneSharedMarkdownLink,False,legacy-not-retrospectively-reviewed

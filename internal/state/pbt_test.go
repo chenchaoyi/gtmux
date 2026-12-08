@@ -1,6 +1,9 @@
 package state
 
 import (
+	"fmt"
+	"math"
+	"os"
 	"testing"
 	"time"
 
@@ -206,6 +209,156 @@ func TestPBT006_PaneLifecycleAndBgStateMachine(t *testing.T) {
 		t.Setenv("HOME", t.TempDir())
 		sm := &paneStateMachine{}
 		sm.init(rt)
+		rt.Repeat(rapid.StateMachineActions(sm))
+	})
+}
+
+type throttleRefModel struct {
+	pane             string
+	now              int64
+	extMtimeBump     int64
+	hasFrame         bool
+	framePoll        int64
+	frameChange      int64
+	frameHash        string
+	frameLastFlushed int64
+	hasCPU           bool
+	cpuPoll          int64
+	cpuActive        int64
+	cpuVal           float64
+	cpuLastFlushed   int64
+}
+
+func (m *throttleRefModel) init() {
+	m.pane = "%pbt-throttle"
+	m.now = 1000
+	m.cpuVal = -1
+}
+
+func (m *throttleRefModel) AdvanceClock(rt *rapid.T) {
+	m.now += rapid.Int64Range(0, 8).Draw(rt, "dt")
+}
+
+func (m *throttleRefModel) PollFrame(rt *rapid.T) {
+	content := rapid.SampledFrom([]string{"idle-prompt", "streaming-1", "streaming-2"}).Draw(rt, "content")
+	curHash := frameHash(content)
+	var prevPoll, prevChange int64
+	var prevHash string
+	if m.hasFrame {
+		prevPoll, prevChange, prevHash = m.framePoll, m.frameChange, m.frameHash
+	}
+	wantChange, wantWorking := frameWorking(m.now, prevPoll, prevChange, prevHash, curHash)
+	unchangedWithinWindow := m.hasFrame && curHash == prevHash && wantChange == prevChange &&
+		m.now >= m.frameLastFlushed && m.now-m.frameLastFlushed < frameFlushIntervalSec
+	changedOrNew := !m.hasFrame || curHash != prevHash || wantChange != prevChange
+
+	rBefore, wBefore := perfFrameReads.Load(), perfFrameWrites.Load()
+	gotWorking := PaneFrameWorking(m.pane, content, m.now)
+	dr, dw := perfFrameReads.Load()-rBefore, perfFrameWrites.Load()-wBefore
+
+	if gotWorking != wantWorking {
+		rt.Fatalf("PaneFrameWorking(%q, %d)=%v want=%v (prev=%d/%d/%s)", content, m.now, gotWorking, wantWorking, prevPoll, prevChange, prevHash)
+	}
+	if unchangedWithinWindow && (dr != 0 || dw != 0) {
+		rt.Fatalf("unchanged frame poll within throttle window did disk I/O: reads=%d writes=%d", dr, dw)
+	}
+	if changedOrNew && dw != 1 {
+		rt.Fatalf("changed/new frame poll expected 1 immediate disk flush, got %d", dw)
+	}
+	m.hasFrame = true
+	m.framePoll = m.now
+	m.frameChange = wantChange
+	m.frameHash = curHash
+	if dw > 0 {
+		m.frameLastFlushed = m.now
+	}
+}
+
+func (m *throttleRefModel) PollCPU(rt *rapid.T) {
+	var curCPU float64
+	if !m.hasCPU || m.cpuVal < 0 {
+		curCPU = 10.0
+	} else {
+		delta := rapid.SampledFrom([]float64{0.0, 0.0, 0.05, 0.5, 2.5}).Draw(rt, "cpuDelta")
+		curCPU = math.Round((m.cpuVal+delta)*100) / 100
+	}
+	prevCPU := -1.0
+	var prevPoll, prevActive int64
+	if m.hasCPU {
+		prevPoll, prevActive, prevCPU = m.cpuPoll, m.cpuActive, m.cpuVal
+	}
+	wantActive, wantWorking := cpuWorking(m.now, prevPoll, prevActive, prevCPU, curCPU)
+	unchangedWithinWindow := m.hasCPU && wantActive == prevActive && math.Round(curCPU*100) == math.Round(prevCPU*100) &&
+		m.now >= m.cpuLastFlushed && m.now-m.cpuLastFlushed < cpuFlushIntervalSec
+	changedOrNew := !m.hasCPU || wantActive != prevActive || math.Round(curCPU*100) != math.Round(prevCPU*100)
+
+	rBefore, wBefore := perfCPUReads.Load(), perfCPUWrites.Load()
+	gotWorking := PaneCPUWorking(m.pane, curCPU, m.now)
+	dr, dw := perfCPUReads.Load()-rBefore, perfCPUWrites.Load()-wBefore
+
+	if gotWorking != wantWorking {
+		rt.Fatalf("PaneCPUWorking(%.2f, %d)=%v want=%v (prev=%d/%d/%.2f)", curCPU, m.now, gotWorking, wantWorking, prevPoll, prevActive, prevCPU)
+	}
+	if unchangedWithinWindow && (dr != 0 || dw != 0) {
+		rt.Fatalf("unchanged cpu poll within throttle window did disk I/O: reads=%d writes=%d", dr, dw)
+	}
+	if changedOrNew && dw != 1 {
+		rt.Fatalf("changed/new cpu poll expected 1 immediate disk flush, got %d", dw)
+	}
+	m.hasCPU = true
+	m.cpuPoll = m.now
+	m.cpuActive = wantActive
+	m.cpuVal = curCPU
+	if dw > 0 {
+		m.cpuLastFlushed = m.now
+	}
+}
+
+func (m *throttleRefModel) ExternalWriteFrame(rt *rapid.T) {
+	if err := MkdirAll(FrameDir(), 0o755); err != nil {
+		rt.Fatalf("MkdirAll: %v", err)
+	}
+	extHash := frameHash(rapid.SampledFrom([]string{"ext-A", "ext-B"}).Draw(rt, "extFrame"))
+	extPoll := m.now
+	extChange := int64(0)
+	if rapid.Bool().Draw(rt, "extActive") {
+		extChange = m.now
+	}
+	p := framePath(m.pane)
+	if err := os.WriteFile(p, []byte(fmt.Sprintf("%d %d %s\n", extPoll, extChange, extHash)), 0o644); err != nil {
+		rt.Fatalf("ExternalWriteFrame: %v", err)
+	}
+	m.extMtimeBump += 2
+	ts := time.Now().Add(time.Duration(m.extMtimeBump) * time.Second)
+	_ = os.Chtimes(p, ts, ts)
+	m.hasFrame = true
+	m.framePoll = extPoll
+	m.frameChange = extChange
+	m.frameHash = extHash
+	// Cache is now stale vs disk; the next poll must reload disk state and flush.
+	m.frameLastFlushed = extPoll - frameFlushIntervalSec - 1
+}
+
+func (m *throttleRefModel) RemoveFiles(rt *rapid.T) {
+	_ = os.Remove(framePath(m.pane))
+	_ = os.Remove(cpuPath(m.pane))
+	m.hasFrame = false
+	m.framePoll, m.frameChange, m.frameHash, m.frameLastFlushed = 0, 0, "", 0
+	m.hasCPU = false
+	m.cpuPoll, m.cpuActive, m.cpuVal, m.cpuLastFlushed = 0, 0, -1, 0
+}
+
+func (m *throttleRefModel) Check(rt *rapid.T) {}
+
+// TestPBT016_FrameAndCPUThrottleCacheEquivalence verifies PBT-016:
+// cached PaneFrameWorking and PaneCPUWorking match the pure reference model
+// across random polls, clock jumps, external file edits, and file removals,
+// while enforcing 0 disk I/O for unchanged polls inside the 3s throttle window.
+func TestPBT016_FrameAndCPUThrottleCacheEquivalence(t *testing.T) {
+	rapid.Check(t, func(rt *rapid.T) {
+		t.Setenv("HOME", t.TempDir())
+		sm := &throttleRefModel{}
+		sm.init()
 		rt.Repeat(rapid.StateMachineActions(sm))
 	})
 }
