@@ -139,9 +139,11 @@ final class HQWorkspaceStore: ObservableObject {
         let globalDraft = selection == .conversation ? draft : (drafts[.conversation] ?? "")
         select(.conversation)
         guard globalDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            composerFocusSerial &+= 1
             return false
         }
         draft = body
+        composerFocusSerial &+= 1
         return true
     }
 

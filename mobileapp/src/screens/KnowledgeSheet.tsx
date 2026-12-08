@@ -23,12 +23,15 @@
 
 import React from 'react';
 import {
+  defaultKnowledgeReason,
   formatTopicDisplay,
   isStandingKnowledgeUse,
   knowledgeTopicColors,
   knowledgeTopicVisual,
   knowledgeUsage,
+  standingRuleScopeCards,
   standingRulesExplanation,
+  type StandingRuleScope,
 } from './knowledgePresentation';
 import {SIcon} from '../ui/SettingsIcons';
 import {
@@ -144,8 +147,7 @@ type Pane =
   | {kind: 'index'}
   | {kind: 'topic'; name: string}
   | {kind: 'entry'; id: string; from: {kind: 'index'} | {kind: 'topic'; name: string}};
-type PendingKind = 'land' | 'retire' | 'withdraw' | 'carry' | 'promote' | 'dismiss';
-type PromoteAudience = 'hq' | 'machine' | 'repo' | 'everyone';
+type PendingKind = 'land' | 'retire' | 'withdraw' | 'carry' | 'promote' | 'feedback' | 'dismiss';
 type Pending = {
   kind: PendingKind;
   id: string;
@@ -226,9 +228,8 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   // read once; standing there forever it is just height. Closed by default, one tap away.
   const [whyOpen, setWhyOpen] = React.useState(false);
   const [draft, setDraft] = React.useState('');
-  const [promoteAudience, setPromoteAudience] = React.useState<PromoteAudience>('hq');
+  const [promoteAudience, setPromoteAudience] = React.useState<StandingRuleScope>('hq');
   const [promoteRepo, setPromoteRepo] = React.useState('');
-  const [promoteCarryNow, setPromoteCarryNow] = React.useState(true);
   const [captureOpen, setCaptureOpen] = React.useState(false);
   const [captureTopic, setCaptureTopic] = React.useState('pitfalls');
   const [captureLesson, setCaptureLesson] = React.useState('');
@@ -410,28 +411,38 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     if (!pending || pending.scope !== readScope || submitting.current
       || !currentScope.current.visible || currentScope.current.scope !== readScope) return;
     if (pending.kind !== 'dismiss' && currentScope.current.entry !== pending.id) return;
-    // carry needs no text: the promotion already decided; the bar only asks "now?".
-    if (pending.kind !== 'carry' && draft.trim() === '') return;
-    if (pending.kind === 'promote' && promoteAudience === 'repo' && promoteRepo.trim() === '') return;
+    // Only `land` requires an explicit factual destination (--ref); all `--why` actions use
+    // an optional note and fall back to a clean default audit reason when blank.
+    if (pending.kind === 'land' && draft.trim() === '') return;
+    if (pending.kind === 'promote' && !pending.sensitive && promoteAudience === 'repo' && promoteRepo.trim() === '') return;
+    const note = draft.trim();
     const a: KnowledgeAct =
       pending.kind === 'land'
-        ? {op: 'land', id: pending.id, ref: draft.trim(), revision: pending.revision ?? ''}
+        ? {op: 'land', id: pending.id, ref: note, revision: pending.revision ?? ''}
         : pending.kind === 'retire'
-          ? {op: 'retire', id: pending.id, why: draft.trim()}
+          ? {op: 'retire', id: pending.id, why: note || defaultKnowledgeReason('retire')}
           : pending.kind === 'withdraw'
-            ? {op: 'withdraw', id: pending.id, why: draft.trim()}
+            ? {op: 'withdraw', id: pending.id, why: note || defaultKnowledgeReason('withdraw')}
             : pending.kind === 'dismiss'
-              ? {op: 'dismiss', id: pending.id, why: draft.trim()}
-              : pending.kind === 'promote'
+              ? {op: 'dismiss', id: pending.id, why: note || defaultKnowledgeReason('dismiss')}
+              : pending.kind === 'feedback'
                 ? {
                     op: 'promote',
                     id: pending.id,
-                    audience: pending.sensitive ? 'hq' : promoteAudience,
-                    ...(promoteAudience === 'repo' && !pending.sensitive ? {repo: promoteRepo.trim()} : {}),
-                    why: draft.trim(),
-                    carry_now: !pending.sensitive && promoteAudience !== 'everyone' && promoteCarryNow,
+                    audience: 'everyone',
+                    why: note || defaultKnowledgeReason('feedback'),
+                    carry_now: false,
                   }
-                : {op: 'carry', id: pending.id};
+                : pending.kind === 'promote'
+                  ? {
+                      op: 'promote',
+                      id: pending.id,
+                      audience: pending.sensitive ? 'hq' : promoteAudience,
+                      ...(promoteAudience === 'repo' && !pending.sensitive ? {repo: promoteRepo.trim()} : {}),
+                      why: note || defaultKnowledgeReason('promote', pending.sensitive ? 'hq' : promoteAudience),
+                      carry_now: !pending.sensitive,
+                    }
+                  : {op: 'carry', id: pending.id};
     submitting.current = true;
     setBusy(true);
     let applied = false;
@@ -450,15 +461,17 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     setDone(
       pending.kind === 'land' || pending.kind === 'carry'
         ? zh ? '已记录应用结果' : 'Application recorded'
-        : pending.kind === 'promote'
-          ? (a.op === 'promote' && a.carry_now
-              ? (zh ? '已设为常驻规则并写入' : 'Rule promoted and applied')
-              : (zh ? '已保存规则使用方案' : 'Promotion plan saved'))
-          : pending.kind === 'dismiss'
-            ? zh ? '已忽略该待整理笔记' : 'Captured note dismissed'
-            : pending.kind === 'withdraw'
-              ? zh ? '已取消本次安排' : 'Plan cancelled'
-              : zh ? '已标记为不再适用' : 'Marked as no longer applicable',
+        : pending.kind === 'feedback'
+          ? zh ? '已生成反馈草稿' : 'Feedback draft ready'
+          : pending.kind === 'promote'
+            ? (a.op === 'promote' && a.carry_now
+                ? (zh ? '已设为常驻规则并写入' : 'Rule promoted and applied')
+                : (zh ? '已设为 HQ 规则' : 'HQ rule saved'))
+            : pending.kind === 'dismiss'
+              ? zh ? '已忽略该待整理笔记' : 'Captured note dismissed'
+              : pending.kind === 'withdraw'
+                ? zh ? '已取消本次安排' : 'Plan cancelled'
+                : zh ? '已标记为不再适用' : 'Marked as no longer applicable',
     );
     // A retired entry is gone from the live set, so there is nothing left to look at.
     if (pending.kind === 'retire') {clearEntry(); setPane({kind: 'index'});}
@@ -471,7 +484,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       submitting.current = false;
       setBusy(false);
     }
-  }, [act, draft, pending, promoteAudience, promoteRepo, promoteCarryNow, zh, readScope, clearEntry, reloadEntry]);
+  }, [act, draft, pending, promoteAudience, promoteRepo, zh, readScope, clearEntry, reloadEntry]);
 
   const handleConfirmEntry = React.useCallback(async (id: string) => {
     if (busy || submitting.current) return;
@@ -583,12 +596,16 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     onConfirm={id => {void handleConfirmEntry(id);}}
     onPromote={e => {
       const sens = !!(e.sensitive || e.encrypted);
-      setPromoteAudience(sens ? 'hq' : (e.audience === 'machine' || e.audience === 'repo' || e.audience === 'everyone' ? e.audience : 'hq'));
+      setPromoteAudience(sens ? 'hq' : (e.audience === 'machine' || e.audience === 'repo' ? e.audience : 'hq'));
       setPromoteRepo(e.audience_repo ?? '');
-      setPromoteCarryNow(!sens);
       setDraft('');
       setError(null);
       setPending({kind: 'promote', id: e.id, revision: e.revision, sensitive: sens, scope: readScope});
+    }}
+    onFeedback={e => {
+      setDraft('');
+      setError(null);
+      setPending({kind: 'feedback', id: e.id, revision: e.revision, sensitive: false, scope: readScope});
     }}
     onAct={(kind, id, revision) => {setPending({kind, id, revision, scope: readScope}); setDraft(''); setError(null);}} />;
 
@@ -1043,7 +1060,6 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
             sensitive={!!activePending.sensitive}
             audience={promoteAudience}
             repo={promoteRepo}
-            carryNow={promoteCarryNow}
             busy={busy}
             pal={pal}
             zh={zh}
@@ -1052,7 +1068,6 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
             error={error}
             onAudience={setPromoteAudience}
             onRepo={setPromoteRepo}
-            onCarryNow={setPromoteCarryNow}
             onDraft={setDraft}
             onCancel={() => {
               setPending(null);
@@ -1523,15 +1538,14 @@ function VirtualizedEntryList({
   );
 }
 
-/** The one line of text an action needs, asked for where the action was tapped. */
+/** The confirmation bar for knowledge actions. Notes are optional on all `--why` actions. */
 function ActBar({
-  kind, sensitive, audience, repo, carryNow, pal, zh, t, draft, error, bottom, busy, onAudience, onRepo, onCarryNow, onDraft, onCancel, onSubmit,
+  kind, sensitive, audience, repo, pal, zh, t, draft, error, bottom, busy, onAudience, onRepo, onDraft, onCancel, onSubmit,
 }: {
   kind: PendingKind;
   sensitive?: boolean;
-  audience: PromoteAudience;
+  audience: StandingRuleScope;
   repo: string;
-  carryNow: boolean;
   busy: boolean;
   /** Keyboard height, so the bar clears it. */
   bottom: number;
@@ -1540,9 +1554,8 @@ function ActBar({
   t: (en: string, cn: string) => string;
   draft: string;
   error: string | null;
-  onAudience: (a: PromoteAudience) => void;
+  onAudience: (a: StandingRuleScope) => void;
   onRepo: (s: string) => void;
-  onCarryNow: (v: boolean) => void;
   onDraft: (s: string) => void;
   onCancel: () => void;
   onSubmit: () => void;
@@ -1551,41 +1564,42 @@ function ActBar({
     kind === 'land'
       ? landPrompt(zh)
       : kind === 'retire'
-        ? retirePrompt(zh)
+        ? {
+            ...retirePrompt(zh),
+            placeholder: t('Note (optional, e.g. fixed in a newer release)', '备注（选填，例如：已在新版本修复）'),
+          }
         : kind === 'withdraw'
-          ? withdrawPrompt(zh)
+          ? {
+              ...withdrawPrompt(zh),
+              placeholder: t('Note (optional, e.g. only true on this machine)', '备注（选填，例如：只在这台机器成立）'),
+            }
           : kind === 'dismiss'
             ? {
                 title: t('Dismiss captured note', '忽略待整理笔记'),
-                hint: t('Explain why this note should leave the inbox queue. The ledger keeps your reason.', '说明忽略原因。笔记会从待整理队列移除，原因保留在台账中。'),
-                placeholder: t('e.g. already covered by pitfalls/…', '例如 已被现有条目覆盖'),
+                hint: t('Removes this note from the inbox queue while keeping an audit record.', '将从待整理队列移除，并在台账中保留记录。'),
+                placeholder: t('Note (optional, e.g. already covered)', '备注（选填，例如：已被现有条目覆盖）'),
               }
-            : kind === 'promote'
+            : kind === 'feedback'
               ? {
-                  title: t('Promote to standing rule', '设为常驻规则'),
-                  hint: t('Choose where this rule applies and why it should always be loaded.', '选择这条规则的作用范围，并记录长期生效的原因。'),
-                  placeholder: t('e.g. prevents repeating the same failure', '例如 避免反复踩同一个坑'),
+                  title: t('Send feedback to gtmux', '向 gtmux 提改进建议'),
+                  hint: t('Prepares a prefilled GitHub Issue draft containing only this entry. Nothing is published until you review and submit it.', '生成仅含本条内容的 GitHub Issue 草稿，等你审阅确认后才会提交，不会上传其他知识。'),
+                  placeholder: t('Note (optional)', '备注（选填）'),
                 }
-              : carryPrompt(zh);
-  const scopes: Array<{key: PromoteAudience; label: string}> = sensitive
-    ? [{key: 'hq', label: t('HQ (LOCAL.md)', 'HQ（LOCAL.md）')}]
-    : [
-        {key: 'hq', label: t('HQ (LOCAL.md)', 'HQ（LOCAL.md）')},
-        {key: 'machine', label: t('All local agents', '本机全部 Agent')},
-        {key: 'repo', label: t('Repository', '指定仓库')},
-        {key: 'everyone', label: t('Feedback', '产品建议')},
-      ];
+              : kind === 'promote'
+                ? {
+                    title: t('Standing rule scope', '设为常驻规则'),
+                    hint: t('Choose where this rule should load automatically.', '选择这条规则在哪些会话中自动生效。'),
+                    placeholder: t('Note (optional, e.g. prevents repeating the same mistake)', '备注（选填，例如：避免反复踩同一个坑）'),
+                  }
+                : carryPrompt(zh);
+  const scopes = standingRuleScopeCards(!!sensitive, zh);
   const needsRepo = kind === 'promote' && !sensitive && audience === 'repo';
-  // carry asks nothing but "now?"; every other act needs its line of text.
-  const ready = !busy && (kind === 'carry' || draft.trim() !== '') && (!needsRepo || repo.trim() !== '');
+  // Only `land` requires explicit text (--ref); all `--why` actions enable submit immediately.
+  const ready = !busy && (kind !== 'land' || draft.trim() !== '') && (!needsRepo || repo.trim() !== '');
   return (
     <View
       testID="knowledge-act-bar"
       style={[styles.actBar, {borderTopColor: pal.divider, backgroundColor: pal.bg, paddingBottom: bottom > 0 ? bottom + 10 : 20}]}>
-      {/* The buttons ride the TITLE row, not below the field. Measured on the simulator:
-          with them under the input, the keyboard covered both — the sheet lifts the field
-          into view and leaves its actions behind it. The field sits last, nearest the
-          thumb, and Return submits so the buttons are the second way, not the only one. */}
       <View style={styles.actHead}>
         <Text style={[styles.actTitle, {color: pal.fg}]} numberOfLines={1}>
           {p.title}
@@ -1605,17 +1619,21 @@ function ActBar({
               : kind === 'carry'
                 ? t('Write instructions', '写入指令')
                 : kind === 'promote'
-                  ? t('Save rule', '保存规则')
-                  : kind === 'dismiss'
-                    ? t('Dismiss', '确认忽略')
-                    : t('Save record', '保存记录')}
+                  ? (sensitive ? t('Save HQ rule', '设为 HQ 规则') : t('Apply rule', '应用规则'))
+                  : kind === 'feedback'
+                    ? t('Prepare draft', '生成草稿')
+                    : kind === 'retire'
+                      ? t('Retire', '确认过时')
+                      : kind === 'dismiss'
+                        ? t('Dismiss', '确认忽略')
+                        : t('Save record', '保存记录')}
           </Text>
         </TouchableOpacity>
       </View>
       <Text style={[styles.actHint, {color: pal.fg3}]}>{p.hint}</Text>
       {kind === 'promote' && (
         <View style={styles.promoteOpts}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.promoteScopes}>
+          <View testID="knowledge-promote-scopes" style={styles.scopeCards}>
             {scopes.map(sc => {
               const active = (sensitive ? 'hq' : audience) === sc.key;
               return (
@@ -1627,18 +1645,24 @@ function ActBar({
                   disabled={busy}
                   onPress={() => onAudience(sc.key)}
                   style={[
-                    styles.chip,
+                    styles.scopeCard,
                     {
-                      backgroundColor: active ? pal.fg : pal.surface,
-                      borderColor: active ? pal.fg : pal.divider,
+                      backgroundColor: active ? pal.rowSelected : pal.surface,
+                      borderColor: active ? StatusColor.working : pal.divider,
                     },
                   ]}
                 >
-                  <Text style={[styles.chipText, {color: active ? pal.bg : pal.fg2}]}>{sc.label}</Text>
+                  <Text style={[styles.scopeCardTitle, {color: pal.fg}]}>{sc.title}</Text>
+                  <Text style={[styles.scopeCardDesc, {color: pal.fg2}]} numberOfLines={2}>{sc.subtitle}</Text>
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </View>
+          {sensitive && (
+            <Text style={[styles.actHint, {color: pal.fg3}]}>
+              {t('Sensitive entries stay encrypted on this host and can only apply to HQ.', '敏感条目仅在本机加密保存，只能设为 HQ 固定规则。')}
+            </Text>
+          )}
           {needsRepo && (
             <TextInput
               testID="knowledge-promote-repo"
@@ -1650,21 +1674,11 @@ function ActBar({
               style={[styles.actInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.surface}]}
             />
           )}
-          {!sensitive && audience !== 'everyone' && (
-            <TouchableOpacity
-              testID="knowledge-promote-carry"
-              accessibilityRole="checkbox"
-              accessibilityState={{checked: carryNow}}
-              disabled={busy}
-              onPress={() => onCarryNow(!carryNow)}
-              style={styles.carryToggle}
-            >
-              <Text style={[styles.carryToggleBox, {color: pal.fg, borderColor: pal.divider}]}>{carryNow ? '✓' : ''}</Text>
-              <Text style={[styles.actHint, {color: pal.fg2, flex: 1}]}>
-                {t('Write into rule file immediately', '立即写入目标规则文件')}
-              </Text>
-            </TouchableOpacity>
-          )}
+          <Text style={[styles.actFoot, {color: pal.fg3}]}>
+            {sensitive
+              ? t('Encrypted entries stay in the local vault and are not written in plaintext to LOCAL.md.', '加密条目保留在隐私保险库中，不会以明文写入 LOCAL.md。')
+              : t('New sessions pick up the change automatically; running sessions need a restart.', '新会话自动生效；运行中的会话重开后生效。')}
+          </Text>
         </View>
       )}
       {!!error && <Text style={[styles.actError, {color: ERRORED_COLOR}]}>{error}</Text>}
@@ -1676,7 +1690,7 @@ function ActBar({
         onChangeText={onDraft}
         placeholder={p.placeholder}
         placeholderTextColor={pal.fg3}
-        autoFocus
+        autoFocus={kind === 'land'}
         returnKeyType="done"
         onSubmitEditing={() => ready && onSubmit()}
         style={[styles.actInput, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.surface}]}
@@ -1799,7 +1813,9 @@ const styles = StyleSheet.create({
   candMetaRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
   candDismissText: {fontSize: 12, fontWeight: '600'},
   promoteOpts: {gap: 8},
-  promoteScopes: {gap: 6, alignItems: 'center'},
-  carryToggle: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2},
-  carryToggleBox: {width: 18, height: 18, borderRadius: 4, borderWidth: 1, textAlign: 'center', lineHeight: 16, fontSize: 12, fontWeight: '700'},
+  scopeCards: {gap: 7},
+  scopeCard: {paddingHorizontal: 11, paddingVertical: 9, borderRadius: 9, borderWidth: 1, gap: 2},
+  scopeCardTitle: {fontSize: 13.5, fontWeight: '600'},
+  scopeCardDesc: {fontSize: 12, lineHeight: 16},
+  actFoot: {fontSize: 11.5, lineHeight: 16},
 });

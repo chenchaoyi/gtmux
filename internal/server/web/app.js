@@ -5426,11 +5426,11 @@
   function runKBWorkspaceAction(act) {
     if (!act || !act.op || (act.op !== 'sync' && !act.id)) return;
     if ((act.op === 'withdraw' || act.op === 'retire' || act.op === 'promote' || act.op === 'dismiss') && !String(act.why || '').trim()) {
-      if (kbWSState.pendingAction) {
-        kbWSState.pendingAction.error = T('Please enter a short reason.', '请填写简短原因。');
-        renderKBWorkspaceUI();
-      }
-      return;
+      act = Object.assign({}, act, {
+        why: window.GtmuxHQHub && typeof window.GtmuxHQHub.defaultKnowledgeReason === 'function'
+          ? window.GtmuxHQHub.defaultKnowledgeReason(act.op, act.audience)
+          : 'Updated from knowledge workspace',
+      });
     }
     if (act.op === 'promote' && act.audience === 'repo' && !String(act.repo || '').trim()) {
       if (kbWSState.pendingAction) {
@@ -5688,7 +5688,13 @@
         },
         onAskHQRevise: function (entry) {
           closeKnowledgeWorkspace();
-          prefillHQComposer(ZH ? '请帮我修订知识条目 ' + entry.id + '：' : 'Please revise knowledge entry ' + entry.id + ': ');
+          var titleText = window.GtmuxHQHub && typeof window.GtmuxHQHub.resolveKnowledgeTitle === 'function'
+            ? window.GtmuxHQHub.resolveKnowledgeTitle(entry, ZH).text
+            : (entry.title || '');
+          var prompt = window.GtmuxHQHub && typeof window.GtmuxHQHub.knowledgeRefinePrompt === 'function'
+            ? window.GtmuxHQHub.knowledgeRefinePrompt(entry.id, titleText, ZH)
+            : (ZH ? '请精炼整理知识条目 ' + entry.id + '：' : 'Please refine knowledge entry ' + entry.id + ': ');
+          prefillHQComposer(prompt);
         },
         onAskHQWriteUp: function (cands) {
           closeKnowledgeWorkspace();
@@ -5711,6 +5717,7 @@
         onActionChange: function (patch) {
           if (!kbWSState.pendingAction || !patch) return;
           Object.assign(kbWSState.pendingAction, patch);
+          if (Object.prototype.hasOwnProperty.call(patch, 'audience')) renderKBWorkspaceUI();
         },
         onCancelAction: function () { kbWSState.pendingAction = null; renderKBWorkspaceUI(); },
         onRunAction: runKBWorkspaceAction,

@@ -86,3 +86,21 @@ func TestHSH003_PlaybookTeachesHQRecover(t *testing.T) {
 		}
 	}
 }
+
+func TestKBHF004_PlaybookStructuredKBAuthoring(t *testing.T) {
+	if hqPlaybookVersion < 79 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 79", hqPlaybookVersion)
+	}
+	enDoc := playbookText("en", "maintenance.md")
+	for _, token := range []string{"2–3 concise rule bullets", "## Evidence & history", "at most 3", "fixed-version pitfalls"} {
+		if !strings.Contains(enDoc, token) {
+			t.Errorf("playbook en/maintenance.md missing %q", token)
+		}
+	}
+	zhDoc := playbookText("zh", "maintenance.md")
+	for _, token := range []string{"2–3 条简明规则要点", "## 证据与历史", "不超过 3 条", "随版本修复"} {
+		if !strings.Contains(zhDoc, token) {
+			t.Errorf("playbook zh/maintenance.md missing %q", token)
+		}
+	}
+}

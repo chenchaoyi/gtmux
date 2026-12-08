@@ -161,3 +161,60 @@ export function knowledgeUsage(e: KnowledgeEntry, zh: boolean): {title: string; 
   }
   return {title, state, explanation, line: state ? `${title} · ${state}` : title};
 }
+
+export type StandingRuleScope = 'hq' | 'machine' | 'repo';
+
+export interface StandingRuleScopeCard {
+  key: StandingRuleScope;
+  title: string;
+  subtitle: string;
+}
+
+export function standingRuleScopeCards(sensitive: boolean, zh: boolean): StandingRuleScopeCard[] {
+  const hqCard: StandingRuleScopeCard = {
+    key: 'hq',
+    title: zh ? '仅 HQ' : 'HQ only',
+    subtitle: zh
+      ? '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。'
+      : "Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).",
+  };
+  if (sensitive) return [hqCard];
+  return [
+    hqCard,
+    {
+      key: 'machine',
+      title: zh ? '本机全部 Agent' : 'All local agents',
+      subtitle: zh
+        ? '同步到本机各 Agent 全局规则（CLAUDE.md、AGENTS.md 等），新会话自动生效。'
+        : 'Syncs to global agent rules (CLAUDE.md, AGENTS.md, etc.) for new sessions.',
+    },
+    {
+      key: 'repo',
+      title: zh ? '仅指定项目' : 'Single repository',
+      subtitle: zh
+        ? '写入指定项目仓库的 AGENTS.md（不会自动提交）。'
+        : "Writes to a chosen repo's AGENTS.md (no auto-commit).",
+    },
+  ];
+}
+
+export function defaultKnowledgeReason(
+  kind: 'promote' | 'feedback' | 'retire' | 'withdraw' | 'dismiss',
+  audience?: string,
+): string {
+  if (kind === 'feedback' || (kind === 'promote' && audience === 'everyone')) {
+    return 'Prepared gtmux product feedback';
+  }
+  if (kind === 'promote') return 'Applied as standing rule';
+  if (kind === 'retire') return 'Retired as no longer applicable';
+  if (kind === 'withdraw') return 'Withdrawn pending rule';
+  return 'Dismissed captured note';
+}
+
+export function knowledgeRefinePrompt(entryID: string, title: string, zh: boolean): string {
+  const cleanTitle = title.trim();
+  if (zh) {
+    return `请精炼整理知识条目 ${entryID}${cleanTitle ? `（${cleanTitle}）` : ''}：改为两段式结构——顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多保留 3 条代表性记录）；若该条目已随版本修复或不再适用，请直接建议退休并说明原因。`;
+  }
+  return `Please refine knowledge entry ${entryID}${cleanTitle ? ` (${cleanTitle})` : ''} into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.`;
+}
