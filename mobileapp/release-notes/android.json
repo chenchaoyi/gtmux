@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.249",
+    "en": [
+      "Human-friendly Knowledge Base reading & governance across macOS, Web & Mobile: top takeaway cards, collapsed evidence/history sections, simplified 3-card standing-rule scope picker (HQ only / All local agents / Single repository) with 1-step apply and optional notes, separated product feedback actions, macOS list previews + refine/retire actions, and HQ Playbook v79 structured KB rules.",
+      "4-layer HQ self-healing robustness: auto-dismiss optional CLI feedback surveys blocking the composer, bounded 1-shot recovery on transient 404/5xx/EOF errors, guarded auto-rotation on consecutive broken-session errors, and accurate diagnostics in doctor/alerts.",
+      "Direct remote-access service polish: renamed Direct background client and service to gtmux remote-link and com.gtmux.remotelink (backward-compatible with tunnel-client and com.gtmux.selftunnel), with seamless automatic migration during gtmux update."
+    ],
+    "zh": [
+      "全端知识库人性化阅读与常驻规则交互升级（macOS / Web / 移动端）：详情页提炼核心要点置顶、默认折叠证据与历史，重做 3 卡片常驻规则弹窗（仅 HQ / 本机全部 Agent / 仅指定项目）并取消必填原因，产品反馈独立至次级菜单，macOS 补齐列表预览与精炼/过时入口，升级 HQ Playbook v79。",
+      "HQ 4 层自愈加固：安全自动跳过可选 CLI 满意度问卷、瞬时 404/5xx/EOF 单次有界自恢复、连续同会话 404 冷却安全轮转，并修正 doctor 与告警说明。",
+      "直连后台服务命名与升级迁移：统一更名为 gtmux remote-link 与 com.gtmux.remotelink（向后兼容旧标识），gtmux update 自动平滑迁移存量服务。"
+    ]
+  },
+  {
     "version": "1.0.248",
     "en": [
       "Knowledge Base visual polish & standing-rule clarity across macOS, Web & Mobile: distinct topic icons in navigation and scannable topic pills on every mixed-list entry (auto-hidden inside a single topic), unified Standing rules naming with an inline explanation distinguishing promoted startup rules from on-demand library entries, and consistent custom topic slug formatting across all platforms.",
