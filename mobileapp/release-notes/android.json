@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.248",
+    "en": [
+      "Knowledge Base visual polish & standing-rule clarity across macOS, Web & Mobile: distinct topic icons in navigation and scannable topic pills on every mixed-list entry (auto-hidden inside a single topic), unified Standing rules naming with an inline explanation distinguishing promoted startup rules from on-demand library entries, and consistent custom topic slug formatting across all platforms.",
+      "Major CPU, disk I/O & battery optimizations across gtmux serve and macOS Menu Bar: structured HQ workspace archival compaction with tombstone protection, stat-validated caches, per-gather resume/frontend deduplication, batched native ps checks, zero-rewrite idle scans, and macOS menu-bar sleep pause, local serve HTTP reuse, and 2 FPS Server Mode breathing.",
+      "Lightweight CI performance guardrails: deterministic WSP/WST/SPR operation-count guards and PBT-015..017 state machines protecting compaction, tombstones, write throttling, and stat caches."
+    ],
+    "zh": [
+      "全端知识库视觉与「常驻规则」体验升级（macOS / Web / 移动端）：左侧主题与列表条目新增直观主题图标及浅底主题胶囊（单主题筛选时自动隐藏），全端统一更名为「常驻规则」并补充常驻注入与按需检索说明，对齐三端自定义主题名称格式化展示。",
+      "gtmux serve 与 macOS 菜单栏深度降载优化：HQ 工作台冷数据归档瘦身与墓碑防回灌、多处 stat 缓存与空闲零写盘、单次采集去重与原生进程合批查询；macOS 菜单栏新增休眠暂停轮询、复用本地 serve HTTP 与 2 FPS 呼吸动画。",
+      "轻量化 CI 性能护栏体系：新增 WSP/WST/SPR 确定性操作计数护栏与 PBT-015..017 属性状态机测试，持续防护归档、节流与缓存一致性回归。"
+    ]
+  },
+  {
     "version": "1.0.247",
     "en": [
       "Knowledge Base KMS across Web, macOS & Mobile: calm standalone Web workspace, body search, backlinks, masked vault reveal, quick capture, 1-step promote & local-agent sync, plus safe in-place CAS Markdown editing (bilingual editing, 409 conflict draft preservation, vault-locked protection, and revision history).",

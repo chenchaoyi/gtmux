@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.248',
+    en: [
+      '- Knowledge Base visual polish & standing-rule clarity across macOS, Web & Mobile: distinct topic icons in navigation and subtle scannable topic pills on every mixed-list entry (auto-hidden inside a single topic), unified "Standing rules" naming with an inline explanation distinguishing promoted startup rules from on-demand library entries, and consistent custom topic slug formatting across all platforms.',
+      '- Major CPU, disk I/O & battery optimizations across gtmux serve and macOS Menu Bar: structured HQ workspace archival compaction (`workspace/archives/` + tombstone protection), stat-validated caches for workspace/radar/transcript/state metadata, per-gather resume/frontend deduplication, batched native `ps` checks, zero-rewrite idle scans/progress saves, and macOS menu-bar sleep pause, single-session local serve HTTP reuse (`/api/agents`, `/api/resource`, `/api/awake`), and 2 FPS Server Mode breathing.',
+      '- Lightweight performance regression guardrails in CI: deterministic `WSP-001`–`WSP-005`, `WST-001`–`WST-002`, `SPR-001`–`SPR-012` operation-count guards plus `PBT-015`–`PBT-017` property-based state machines protecting compaction, tombstones, write throttling, and stat caches.',
+    ],
+    zh: [
+      '- 全端知识库视觉与「常驻规则」体验升级（macOS / Web / 移动端）：左侧主题与列表条目新增直观主题图标及低饱和浅底主题胶囊（单主题筛选时自动隐藏），全端统一更名为「常驻规则」并在视图顶部说明常驻注入与按需检索的区别，同时对齐三端自定义主题名称格式化展示。',
+      '- gtmux serve 与 macOS 菜单栏深度降载优化：HQ 工作台冷数据自动归档瘦身与墓碑防回灌、工作台/雷达/会话/状态文件 stat 缓存、单次采集内复用 resume/frontend 解析、原生进程单次合批查询与空闲零写盘；macOS 菜单栏新增休眠自动暂停后台轮询、复用本地 serve HTTP（`/api/agents` `/api/resource` `/api/awake`）与单次解码防重复重绘，并将服务器模式呼吸动画降至 2 FPS。',
+      '- 轻量化 CI 性能护栏体系：新增 `WSP-001`–`WSP-005`、`WST-001`–`WST-002`、`SPR-001`–`SPR-012` 确定性操作计数护栏及 `PBT-015`–`PBT-017` 属性状态机测试，持续防护归档瘦身、写盘节流与缓存一致性回归。',
+    ],
+  },
+  {
     version: '1.0.247',
     en: [
       '- Knowledge Base KMS across Web, macOS & Mobile: calm monochrome standalone Web workspace, full-text body search, wikilink backlinks, masked vault reveal, quick capture, candidate dismiss, 1-step promote & local-agent sync, plus safe in-place CAS Markdown editing (with bilingual primary/alternate editing, 409 conflict draft preservation, vault-locked custody protection, and revision history).',
