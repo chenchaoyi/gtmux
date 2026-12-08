@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.250",
+    "en": [
+      "Inline / and $ autocomplete popover across Web and Mobile: typing / or $ opens a live-filtered command and skill picker with keyboard navigation, chip staging, and confirmation for destructive commands.",
+      "Web All Panes redesign & permanent UI Craft standard: 14px rotating SVG fold chevrons, opaque sticky session headers, quick filters (All / Agents / Shell / Needs attention), 960px reading measure, HQ Hub tab spacing and KPI containment, plus automated UI Craft CI checks.",
+      "Chat clarity & gtmux restore polish: deduplicated Queued bubbles against active persisted user turns across Web and Mobile, fixed clipped background-task rows in Web .chat-live, and added tmux 3.8+ JSON layout compatibility with cleaner post-restore summaries."
+    ],
+    "zh": [
+      "Web 与移动端输入框内联 / 与 $ 命令及技能补全弹窗：输入 / 或 $ 即弹出实时过滤候选，支持一键执行、技能标签暂存及危险命令确认。",
+      "Web「所有窗格」重构与永久 UI Craft 规范：14px SVG 折叠箭头、吸顶会话栏、快捷筛选与 960px 阅读宽度，修复 HQ 中心 Tab 间距与窄屏 KPI 裁切，并将 UI Craft 纳入 CI 门禁。",
+      "对话显示修复与 gtmux restore 升级：全端去重已落库消息旁重复出现的 Queued 气泡，修复 Web 后台任务条裁切，并支持 tmux 3.8+ JSON 布局与去重恢复输出。"
+    ]
+  },
+  {
     "version": "1.0.249",
     "en": [
       "Human-friendly Knowledge Base reading & governance across macOS, Web & Mobile: top takeaway cards, collapsed evidence/history sections, simplified 3-card standing-rule scope picker (HQ only / All local agents / Single repository) with 1-step apply and optional notes, separated product feedback actions, macOS list previews + refine/retire actions, and HQ Playbook v79 structured KB rules.",
