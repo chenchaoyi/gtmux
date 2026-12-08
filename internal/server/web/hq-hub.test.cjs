@@ -440,7 +440,7 @@ test('KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step 
   confBtn.onclick();
   assert.deepEqual(calls.actions[2], { op: 'confirm', id: 'pitfalls/slow-build' });
 
-  // 3. 1-step Promote + carry_now on non-sensitive entry
+  // 3. 1-step Promote + carry_now on non-sensitive entry (3 scope cards, no everyone)
   ws.update({
     zh: false,
     data,
@@ -448,18 +448,18 @@ test('KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step 
     view: 'all',
     selectedID: 'pitfalls/slow-build',
     entry: data.entries[0],
-    pendingAction: { op: 'promote', id: 'pitfalls/slow-build', audience: 'machine', carryNow: true, value: '' },
+    pendingAction: { op: 'promote', id: 'pitfalls/slow-build', audience: 'hq', value: '' },
   });
   nodes = collect(ws.el);
   const promForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-form');
   assert.ok(promForm);
-  const audSel = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-audience');
+  const scopeWrap = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scopes');
+  assert.equal(scopeWrap.children.length, 3);
+  const machineCard = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scope-machine');
+  assert.ok(machineCard);
+  machineCard.onclick();
   const whyIn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-why');
-  const carryChk = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-carry');
-  assert.equal(audSel.children.length, 4);
-  audSel.value = 'machine';
   whyIn.value = 'avoid repeated failures';
-  carryChk.checked = true;
   promForm.onsubmit({ preventDefault() {} });
   assert.deepEqual(calls.actions[3], {
     op: 'promote',
@@ -470,7 +470,7 @@ test('KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step 
     carry_now: true,
   });
 
-  // 4. Sensitive entry restricts promote scope options to hq only
+  // 4. Sensitive entry restricts promote scope cards to hq only
   ws.update({
     zh: false,
     data,
@@ -478,12 +478,12 @@ test('KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step 
     view: 'vault',
     selectedID: 'accounts/secret-token',
     entry: data.entries[1],
-    pendingAction: { op: 'promote', id: 'accounts/secret-token', audience: 'hq', carryNow: true, value: '' },
+    pendingAction: { op: 'promote', id: 'accounts/secret-token', audience: 'hq', value: '' },
   });
   nodes = collect(ws.el);
-  const sensAudSel = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-audience');
-  assert.equal(sensAudSel.children.length, 1);
-  assert.equal(sensAudSel.children[0].value, 'hq');
+  const sensScopes = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scopes');
+  assert.equal(sensScopes.children.length, 1);
+  assert.equal(sensScopes.children[0].attrs['data-kb-promote-scope'], 'hq');
 });
 
 test('KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history', () => {
@@ -825,4 +825,122 @@ test('KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed vi
   assert.equal(collect(idxAll).filter(n => n.attrs['data-kb-topic-pill']).length, 7);
   const idxOne = hqHub.renderKnowledgeIndex(doc, data, { zh: false, topic: 'pitfalls' });
   assert.equal(collect(idxOne).filter(n => n.attrs['data-kb-topic-pill']).length, 0);
+});
+
+test('KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback', () => {
+  const doc = fakeDoc();
+  const actions = [];
+  const started = [];
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onStartAction: (op, e) => { started.push({ op, id: e.id }); },
+    onRunAction: act => { actions.push(act); },
+    onAskHQRevise: e => { started.push({ op: 'refine', id: e.id }); },
+    renderMarkdown: txt => {
+      const box = doc.createElement('div');
+      box.textContent = txt;
+      return box;
+    },
+  });
+
+  const longBody = [
+    '2026-09-28 在 PR #1215 排查了多次超时问题，后台任务切换泳道后旧缓存未刷新，导致持续命中错误配置并触发告警，此处保留完整排查经过供回溯。',
+    '通用判据：跨泳道切换配置前必须清空旧上下文缓存。',
+    '2026-10-10 新增：v1.0.56 在另一台机器复现了相同现象。',
+    '出处：events seq 1234 / PR #1215',
+  ].join('\n\n');
+
+  const entry = {
+    id: 'pitfalls/swimlane-cache',
+    revision: 'rev-1',
+    topic: 'pitfalls',
+    title: 'Swimlane cache invalidation',
+    lang: 'zh',
+    body: longBody,
+    at: 1_700_000_000,
+  };
+  const data = { entries: [entry], topics: [{ name: 'pitfalls', count: 1 }], promotions: { pending: 0 }, candidates: { pending: 0 } };
+
+  // 1. Structured reading canvas: Takeaways card + collapsed <details class="kb-ws-evidence"> + direct Retire & Feedback buttons
+  ws.update({ zh: true, view: 'all', data, selectedID: entry.id, entry });
+  let nodes = collect(ws.el);
+  const tkCard = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-takeaways');
+  assert.ok(tkCard);
+  assert.match(allText(tkCard), /核心要点/);
+  assert.match(allText(tkCard), /通用判据：跨泳道切换配置前必须清空旧上下文缓存/);
+
+  const evDetails = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-evidence');
+  assert.ok(evDetails && evDetails.tagName === 'DETAILS');
+  assert.equal(evDetails.attrs.open, undefined);
+  assert.match(allText(evDetails), /证据与历史/);
+  assert.match(allText(evDetails), /2026-10-10 新增/);
+  assert.match(allText(evDetails), /出处：events seq 1234/);
+
+  // Ask HQ to refine, Send feedback, and Retire are all directly accessible without opening Info inspector.
+  const refineBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-ask-revise');
+  assert.match(allText(refineBtn), /让 HQ 精炼整理/);
+  const fbStart = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-feedback-start');
+  assert.ok(fbStart);
+  fbStart.onclick();
+  assert.deepEqual(started[0], { op: 'feedback', id: entry.id });
+  const retireBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-retire');
+  assert.ok(retireBtn);
+
+  // 2. Standing-rule form: 3 cards (no everyone, no carry checkbox), blank note submits immediately with clean default audit reason.
+  ws.update({ zh: false, view: 'all', data, selectedID: entry.id, entry, pendingAction: { op: 'promote', id: entry.id, audience: 'hq', value: '' } });
+  nodes = collect(ws.el);
+  const scopes = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scopes');
+  assert.equal(scopes.children.length, 3);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scope-everyone'), undefined);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-carry'), undefined);
+  const submitBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-submit');
+  assert.equal(submitBtn.disabled, false);
+  assert.equal(allText(submitBtn), 'Apply rule');
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-form').onsubmit({ preventDefault() {} });
+  assert.deepEqual(actions[0], {
+    op: 'promote',
+    id: entry.id,
+    audience: 'hq',
+    repo: '',
+    why: 'Applied as standing rule',
+    carry_now: true,
+  });
+
+  // 3. Separated product feedback form submits audience='everyone', carry_now=false with default audit reason when blank.
+  ws.update({ zh: false, view: 'all', data, selectedID: entry.id, entry, pendingAction: { op: 'feedback', id: entry.id, value: '' } });
+  nodes = collect(ws.el);
+  const fbForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-feedback-form');
+  assert.ok(fbForm);
+  fbForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(actions[1], {
+    op: 'promote',
+    id: entry.id,
+    audience: 'everyone',
+    repo: '',
+    why: 'Prepared gtmux product feedback',
+    carry_now: false,
+  });
+
+  // 4. Retire form submits with default audit reason when optional note is left blank.
+  ws.update({ zh: false, view: 'all', data, selectedID: entry.id, entry, pendingAction: { op: 'retire', id: entry.id, value: '' } });
+  nodes = collect(ws.el);
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-form').onsubmit({ preventDefault() {} });
+  assert.deepEqual(actions[2], {
+    op: 'retire',
+    id: entry.id,
+    revision: 'rev-1',
+    ref: '',
+    why: 'Retired as no longer applicable',
+  });
+
+  // 5. Code fences, reference links, and HTML comments remain safe in splitKnowledgeReading.
+  const fenced = 'Intro.\n\n```md\n## Evidence & history\nRule: fenced\n```\n\n## History\nReal history.';
+  const fencedParts = hqHub.splitKnowledgeReading(fenced);
+  assert.deepEqual(fencedParts.takeaways, []);
+  assert.match(fencedParts.body, /Rule: fenced/);
+  assert.equal(fencedParts.history, '## History\nReal history.');
+
+  const refDoc = 'Read [doc][x].\n\n## History\nOld.\n\n[x]: https://example.invalid';
+  assert.deepEqual(hqHub.splitKnowledgeReading(refDoc), { takeaways: [], body: refDoc, history: '', historyCount: 0 });
+  assert.match(hqHub.knowledgeRefinePrompt(entry.id, entry.title, true), /## 证据与历史/);
+  assert.match(hqHub.knowledgeRefinePrompt(entry.id, entry.title, false), /## Evidence & history/);
 });

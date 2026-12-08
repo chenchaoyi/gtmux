@@ -130,6 +130,7 @@ struct HQKnowledgeView: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var store: HQResourceStore
     @ObservedObject var navigation: HQKnowledgeNavigation
+    var onAskHQ: ((String) -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
     @State private var pendingAct: PendingAct?
     @State private var draft = ""
@@ -138,7 +139,6 @@ struct HQKnowledgeView: View {
     @State private var busy = false
     @State private var audience: KnowledgeAudience = .hq
     @State private var repoPath = ""
-    @State private var carryImmediately = true
     @State private var copiedID: String?
     @State private var showCapture = false
     @State private var captureTopic = "pitfalls"
@@ -158,6 +158,7 @@ struct HQKnowledgeView: View {
     @State private var editBusy = false
     @State private var editError: String?
     @State private var showHistory = false
+    @State private var showEvidence = false
 
     var body: some View {
         let p = Theme.Palette.of(scheme)
@@ -359,6 +360,7 @@ struct HQKnowledgeView: View {
                 let resolved = store.resolvedEntry(e)
                 entryDetail(resolved, loadingBody: store.loadingEntryIDs.contains(e.id), p)
                     .task(id: "\(e.id)|\(e.revision ?? "")") {
+                        showEvidence = false
                         store.loadEntryDetail(e)
                         if showHistory {
                             store.loadEntryHistory(e.id)
@@ -483,8 +485,10 @@ struct HQKnowledgeView: View {
         let parts = e.titleParts(l10n.lang)
         let picked = navigation.pane == .entry(id: e.id)
         let isRule = HQKnowledgeFilter.isStandingRule(e)
+        let snippet = e.previewSnippet(lang: l10n.lang, l10n: l10n)
         Button {
             navigation.langOverride = nil
+            showEvidence = false
             navigation.pane = .entry(id: e.id)
         } label: {
             VStack(alignment: .leading, spacing: 4) {
@@ -494,6 +498,14 @@ struct HQKnowledgeView: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if !snippet.isEmpty {
+                    Text(snippet)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(p.fg3)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 HStack(spacing: 6) {
                     if e.sensitive ?? false {
                         Image(systemName: "lock.fill").font(HQTypography.caption).foregroundStyle(p.fg3)
@@ -595,6 +607,43 @@ struct HQKnowledgeView: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
+                Menu {
+                    Button {
+                        let prompt = knowledgeRefinePrompt(
+                            entryID: e.id,
+                            title: e.titleParts(activeLang).rest,
+                            l10n: l10n
+                        )
+                        if let onAskHQ {
+                            onAskHQ(prompt)
+                        } else {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(prompt, forType: .string)
+                        }
+                    } label: {
+                        Label(l10n.tr("Ask HQ to refine", "让 HQ 精炼整理"), systemImage: "sparkles")
+                    }
+                    if e.sensitive != true && !e.pending {
+                        Button {
+                            openAct(.promote(id: e.id, audience: KnowledgeAudience.everyone.rawValue), subject: e.titleParts(activeLang).rest)
+                        } label: {
+                            Label(l10n.tr("Send feedback to gtmux…", "向 gtmux 提改进建议…"), systemImage: "bubble.left.and.exclamationmark.bubble.right")
+                        }
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        openAct(.retire(id: e.id), subject: e.titleParts(activeLang).rest)
+                    } label: {
+                        Label(l10n.tr("Retire…", "标为过时…"), systemImage: "archivebox")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 14, weight: .medium))
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help(l10n.tr("More entry actions", "更多操作"))
+                .accessibilityIdentifier("hq-knowledge-entry-menu")
             }
             .padding(.horizontal, 18).padding(.vertical, 8)
             Divider()
@@ -615,7 +664,7 @@ struct HQKnowledgeView: View {
                                 KnowledgeUsageSummary(entry: e, l10n: l10n, p: p)
                                 HQActionLayout {
                                     ForEach(knowledgeActs(for: e).filter { !$0.removes }, id: \.self) { act in
-                                        actButton(act, subject: e.titleParts(activeLang).rest, p).fixedSize()
+                                        actButton(act, subject: e.titleParts(activeLang).rest, isExistingRule: true, p).fixedSize()
                                     }
                                 }
                             }
@@ -626,7 +675,7 @@ struct HQKnowledgeView: View {
                         } else {
                             HQActionLayout {
                                 ForEach(knowledgeActs(for: e).filter { !$0.removes }, id: \.self) { act in
-                                    actButton(act, subject: e.titleParts(activeLang).rest, p).fixedSize()
+                                    actButton(act, subject: e.titleParts(activeLang).rest, isExistingRule: false, p).fixedSize()
                                 }
                             }
                         }
@@ -651,6 +700,7 @@ struct HQKnowledgeView: View {
                             .background(p.rowSelected.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
                             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(p.divider, style: StrokeStyle(lineWidth: 1, dash: [4])))
                         } else if let body = resolved.body, !body.isEmpty {
+                            let sections = KBReadingSections.split(body)
                             if e.sensitive == true {
                                 HStack {
                                     Label(l10n.tr("Showing decrypted sensitive content", "正在显示隐私明文"), systemImage: "lock.open")
@@ -664,11 +714,70 @@ struct HQKnowledgeView: View {
                                     .font(HQTypography.caption)
                                 }
                             }
-                            MarkdownBody(markdown: body, p: p) { ref in
-                                if let targetID = HQKnowledgeFilter.resolveWikilink(ref, in: store.entries) {
-                                    navigation.langOverride = nil
-                                    navigation.pane = .entry(id: targetID)
+                            if !sections.takeaways.isEmpty {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack(spacing: 6) {
+                                        Image(systemName: "bookmark.fill")
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(Theme.Status.working)
+                                        Text(l10n.tr("Takeaways", "核心要点"))
+                                            .font(HQTypography.caption.weight(.semibold))
+                                            .foregroundStyle(p.fg)
+                                    }
+                                    MarkdownBody(markdown: sections.takeaways.joined(separator: "\n\n"), p: p) { ref in
+                                        if let targetID = HQKnowledgeFilter.resolveWikilink(ref, in: store.entries) {
+                                            navigation.langOverride = nil
+                                            showEvidence = false
+                                            navigation.pane = .entry(id: targetID)
+                                        }
+                                    }
                                 }
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(p.rowSelected.opacity(0.5), in: RoundedRectangle(cornerRadius: 9))
+                                .overlay(alignment: .leading) {
+                                    RoundedRectangle(cornerRadius: 2)
+                                        .fill(Theme.Status.working)
+                                        .frame(width: 3)
+                                        .padding(.vertical, 6)
+                                }
+                                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(p.divider, lineWidth: 1))
+                                .accessibilityIdentifier("kb-takeaways-card")
+                            }
+                            if !sections.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                MarkdownBody(markdown: sections.body, p: p) { ref in
+                                    if let targetID = HQKnowledgeFilter.resolveWikilink(ref, in: store.entries) {
+                                        navigation.langOverride = nil
+                                        showEvidence = false
+                                        navigation.pane = .entry(id: targetID)
+                                    }
+                                }
+                            }
+                            if !sections.history.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                DisclosureGroup(isExpanded: $showEvidence) {
+                                    MarkdownBody(markdown: sections.history, p: p) { ref in
+                                        if let targetID = HQKnowledgeFilter.resolveWikilink(ref, in: store.entries) {
+                                            navigation.langOverride = nil
+                                            showEvidence = false
+                                            navigation.pane = .entry(id: targetID)
+                                        }
+                                    }
+                                    .padding(.top, 8)
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Text(l10n.tr("Evidence & history", "证据与历史"))
+                                            .font(HQTypography.navigation.weight(.medium))
+                                            .foregroundStyle(p.fg2)
+                                        Text(l10n.tr(
+                                            "Show evidence & history (\(sections.historyCount))",
+                                            "查看历史记录与出处（\(sections.historyCount) 段）"
+                                        ))
+                                        .font(HQTypography.caption)
+                                        .foregroundStyle(p.fg3)
+                                    }
+                                }
+                                .padding(.top, 6)
+                                .accessibilityIdentifier("kb-evidence-disclosure")
                             }
                         } else if loadingBody {
                             ProgressView()
@@ -806,30 +915,44 @@ struct HQKnowledgeView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(p.divider).frame(height: 0.5) }
     }
 
-    @ViewBuilder private func actButton(_ act: KnowledgeAct, subject: String, _ p: Theme.Palette)
-        -> some View
-    {
-        let c = act.copy(l10n)
-        Button(role: act.removes ? .destructive : nil) {
-            if case .feedback(let url) = act {
-                // The everyone audience's exit is a browser, not a process: the issue
-                // page is already prefilled from the brief.
-                if let u = URL(string: url) { NSWorkspace.shared.open(u) }
-                return
-            }
-            draft = ""
-            actError = nil
-            if case .promote(let id, _) = act {
-                let entry = store.entries.first { $0.id == id }
-                let allowed = allowedKnowledgeAudiences(for: entry)
+    private func openAct(_ act: KnowledgeAct, subject: String) {
+        if case .feedback(let url) = act {
+            if let u = URL(string: url) { NSWorkspace.shared.open(u) }
+            return
+        }
+        draft = ""
+        actError = nil
+        if case .promote(let id, let presetAudience) = act {
+            let entry = store.entries.first { $0.id == id }
+            if presetAudience == KnowledgeAudience.everyone.rawValue {
+                audience = .everyone
+            } else {
+                let allowed = standingRuleAudiences(for: entry)
                 let initial = KnowledgeAudience(rawValue: entry?.audience ?? "") ?? .hq
                 audience = allowed.contains(initial) ? initial : .hq
-                repoPath = entry?.audienceRepo ?? ""
-                carryImmediately = true
             }
-            pendingAct = PendingAct(act: act, subject: subject)
+            repoPath = entry?.audienceRepo ?? ""
+        }
+        pendingAct = PendingAct(act: act, subject: subject)
+    }
+
+    @ViewBuilder private func actButton(
+        _ act: KnowledgeAct,
+        subject: String,
+        isExistingRule: Bool = false,
+        _ p: Theme.Palette
+    ) -> some View {
+        let c = act.copy(l10n)
+        let labelText: String = {
+            if case .promote(_, let preset) = act, preset.isEmpty, isExistingRule {
+                return l10n.tr("Rule scope…", "调整规则范围…")
+            }
+            return c.button
+        }()
+        Button(role: act.removes ? .destructive : nil) {
+            openAct(act, subject: subject)
         } label: {
-            Text(c.button).font(HQTypography.navigation)
+            Text(labelText).font(HQTypography.navigation)
         }
         .buttonStyle(.bordered)
         .controlSize(.regular)
@@ -837,54 +960,105 @@ struct HQKnowledgeView: View {
 
     // MARK: the confirm sheet
 
-    /// The one confirmation before anything is written. It names the verb and the subject,
-    /// and its confirm button stays disabled until the reason exists — the same shape as
-    /// the phone's, for the same reason: every one of these verbs is refused by the CLI
-    /// without one anyway, and a reason typed to satisfy a dialog after the fact is worth
-    /// less than one typed while looking at the entry.
+    @ViewBuilder private func scopeCard(_ scope: KnowledgeAudience, selected: Bool, disabled: Bool, _ p: Theme.Palette) -> some View {
+        Button {
+            audience = scope
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: scope.cardSymbol)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(selected ? Theme.Status.working : p.fg2)
+                    .frame(width: 20, alignment: .center)
+                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(scope.cardTitle(l10n))
+                        .font(HQTypography.navigation.weight(.semibold))
+                        .foregroundStyle(p.fg)
+                    Text(scope.cardSubtitle(l10n))
+                        .font(HQTypography.caption)
+                        .foregroundStyle(p.fg2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 15))
+                    .foregroundStyle(selected ? Theme.Status.working : p.fg3)
+                    .padding(.top, 2)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? p.rowSelected : p.rowSelected.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(selected ? Theme.Status.working : p.divider, lineWidth: selected ? 1.5 : 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .accessibilityIdentifier("kb-scope-card-\(scope.rawValue)")
+    }
+
+    /// The one confirmation before anything is written. Notes are optional on all `--why`
+    /// actions (falling back to a clean default audit reason) so the primary button works
+    /// in one click; only `.land` requires a factual `--ref` and `repo` scope requires a path.
     @ViewBuilder private func actSheet(_ pending: PendingAct, _ p: Theme.Palette) -> some View {
         let c = pending.act.copy(l10n)
-        VStack(alignment: .leading, spacing: 10) {
-            Text(c.title).font(HQTypography.rowTitle).foregroundStyle(p.fg)
-            Text(pending.subject)
-                .font(HQTypography.caption).foregroundStyle(p.fg2).lineLimit(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        let isFeedbackPromote: Bool = {
+            if case .promote(_, let preset) = pending.act { return preset == KnowledgeAudience.everyone.rawValue }
+            return false
+        }()
+        let promoteEntry: KBEntry? = {
+            if case .promote(let id, _) = pending.act { return store.entries.first { $0.id == id } }
+            return nil
+        }()
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Text(c.title).font(HQTypography.rowTitle).foregroundStyle(p.fg)
+                    if let entry = promoteEntry, !isFeedbackPromote, HQKnowledgeFilter.isStandingRule(entry) {
+                        Text(entry.usage(l10n).line)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(p.fg2)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(p.rowSelected, in: Capsule())
+                    }
+                }
+                Text(pending.subject)
+                    .font(HQTypography.caption).foregroundStyle(p.fg2).lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             if case .carry(let id) = pending.act,
                 let entry = store.entries.first(where: { $0.id == id }) {
                 KnowledgeUsageSummary(entry: entry, l10n: l10n, p: p)
-            } else {
-                Text(c.hint).font(HQTypography.caption).foregroundStyle(p.fg2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if case .promote(let id, _) = pending.act {
-                let entry = store.entries.first { $0.id == id }
-                if let entry {
-                    Text(l10n.tr("Current record: ", "当前记录：") + entry.usage(l10n).line)
-                        .font(HQTypography.caption).foregroundStyle(p.fg2)
-                }
-                // Who must know it — the one question promote asks. Four answers, each
-                // with an exit a person can actually take (D4).
-                Picker(l10n.tr("Use this knowledge for", "将这条知识用于"), selection: $audience) {
-                    ForEach(allowedKnowledgeAudiences(for: entry), id: \.self) { a in
-                        Text(a.word(l10n)).tag(a)
+            } else if case .promote = pending.act, !isFeedbackPromote {
+                let scopes = standingRuleAudiences(for: promoteEntry)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(scopes, id: \.self) { scope in
+                        scopeCard(scope, selected: audience == scope, disabled: busy, p)
                     }
                 }
-                .pickerStyle(.radioGroup)
-                .font(HQTypography.caption)
-                .disabled(busy)
-                Text(audience.explanation(l10n))
-                    .font(HQTypography.caption).foregroundStyle(p.fg2)
+                if promoteEntry?.sensitive == true {
+                    Text(l10n.tr(
+                        "Sensitive entries stay encrypted on this Mac and can only apply to HQ.",
+                        "敏感条目仅在本机加密保存，只能设为 HQ 固定规则。"
+                    ))
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("knowledge-use-explanation")
-                if audience == .repo {
+                }
+                if audience == .repo && promoteEntry?.sensitive != true {
                     HStack(spacing: 6) {
                         TextField(
-                            l10n.tr("repository path, e.g. ~/work/api", "仓库路径，例如 ~/work/api"), text: $repoPath
+                            l10n.tr("Repository path, e.g. ~/work/api", "仓库路径，例如 ~/work/api"), text: $repoPath
                         )
                         .textFieldStyle(.roundedBorder)
                         .font(HQTypography.caption)
                         .disabled(busy)
-                        Button(l10n.tr("Choose…", "选择目录…")) {
+                        Button(l10n.tr("Browse…", "选择目录…")) {
                             let panel = NSOpenPanel()
                             panel.canChooseDirectories = true
                             panel.canChooseFiles = false
@@ -898,32 +1072,41 @@ struct HQKnowledgeView: View {
                         .disabled(busy)
                     }
                 }
-                if audience != .everyone {
-                    Toggle(
-                        l10n.tr(
-                            "Write into rule file immediately (running sessions may need restart)",
-                            "立即写入目标规则文件（运行中的会话需重开才会读到）"
-                        ),
-                        isOn: $carryImmediately
-                    )
-                    .toggleStyle(.checkbox)
-                    .font(HQTypography.caption)
-                    .disabled(busy)
+            } else {
+                Text(c.hint).font(HQTypography.caption).foregroundStyle(p.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if pending.act.needsReason {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(pending.act.requiresExplicitReason
+                        ? l10n.tr("Destination (required)", "应用位置（必填）")
+                        : l10n.tr("Note (optional)", "备注（选填）"))
+                        .font(HQTypography.caption).foregroundStyle(p.fg2)
+                    TextField(c.placeholder, text: $draft, axis: .vertical)
+                        .textFieldStyle(.roundedBorder)
+                        .lineLimit(1...3)
+                        .font(HQTypography.caption)
+                        .disabled(busy)
                 }
             }
-            if pending.act.needsReason {
-                Text(l10n.tr("Reason (required)", "原因（必填）"))
-                    .font(HQTypography.caption).foregroundStyle(p.fg2)
-                TextField(c.placeholder, text: $draft, axis: .vertical)
-                    .textFieldStyle(.roundedBorder)
-                    .lineLimit(2...5)
-                    .font(HQTypography.caption)
-                    .disabled(busy)
+
+            if case .promote = pending.act, !isFeedbackPromote {
+                Text(promoteEntry?.sensitive == true
+                    ? l10n.tr(
+                        "Encrypted entries stay in the local vault and are not written in plaintext to LOCAL.md.",
+                        "加密条目保留在隐私保险库中，不会以明文写入 LOCAL.md。"
+                    )
+                    : l10n.tr(
+                        "New sessions pick up the change automatically; running sessions need a restart.",
+                        "新会话自动生效；运行中的会话重开后生效。"
+                    ))
+                .font(HQTypography.caption)
+                .foregroundStyle(p.fg3)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             if let err = actError {
-                // The CLI's own words, unedited. "has no pending promotion to land (gtmux
-                // knowledge promotions)" says what happened AND what to do next.
                 Text(err)
                     .font(HQTypography.code)
                     .foregroundStyle(Theme.Status.waiting)
@@ -935,33 +1118,45 @@ struct HQKnowledgeView: View {
                 Spacer(minLength: 8)
                 Button(l10n.tr("Cancel", "取消")) { closeSheet() }
                     .disabled(busy)
-                Button(busy ? l10n.tr("Working…", "处理中…") : confirmTitle(pending.act)) { run(pending) }
+                Button(busy ? l10n.tr("Working…", "处理中…") : confirmTitle(pending.act, entry: promoteEntry)) { run(pending) }
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(busy || !canConfirm(pending))
             }
         }
-        .padding(16)
-        .frame(width: 460)
+        .padding(18)
+        .frame(width: 480)
         .background(p.bg)
         .interactiveDismissDisabled(busy)
     }
 
-    private func confirmTitle(_ act: KnowledgeAct) -> String {
+    private func confirmTitle(_ act: KnowledgeAct, entry: KBEntry? = nil) -> String {
         switch act {
-        case .promote: return l10n.tr("Save plan", "保存使用方案")
+        case .promote(_, let preset):
+            if preset == KnowledgeAudience.everyone.rawValue {
+                return l10n.tr("Prepare feedback draft", "生成反馈草稿")
+            }
+            if entry?.sensitive == true {
+                return l10n.tr("Save HQ rule", "设为 HQ 规则")
+            }
+            return l10n.tr("Apply rule", "应用规则")
         case .carry: return l10n.tr("Write instructions", "写入指令")
         case .land: return l10n.tr("Save record", "保存记录")
+        case .retire: return l10n.tr("Retire", "确认过时")
         default: return l10n.tr("Confirm", "确认")
         }
     }
 
-    /// The reason exists when one is needed, and a repository audience has its path.
+    /// Confirmation is enabled immediately for optional-note acts; only `.land` requires a
+    /// factual `--ref`, and `repo` scope requires a repository path.
     private func canConfirm(_ pending: PendingAct) -> Bool {
-        if pending.act.needsReason && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if pending.act.requiresExplicitReason && draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return false
         }
-        if case .promote = pending.act, audience == .repo,
-            repoPath.trimmingCharacters(in: .whitespaces).isEmpty
+        if case .promote(_, let preset) = pending.act,
+           preset != KnowledgeAudience.everyone.rawValue,
+           audience == .repo,
+           repoPath.trimmingCharacters(in: .whitespaces).isEmpty
         {
             return false
         }
@@ -970,10 +1165,15 @@ struct HQKnowledgeView: View {
 
     /// The act as it will run: a promote picks up the audience chosen in the sheet.
     private func resolved(_ act: KnowledgeAct) -> KnowledgeAct {
-        guard case .promote(let id, _) = act else { return act }
+        guard case .promote(let id, let preset) = act else { return act }
+        if preset == KnowledgeAudience.everyone.rawValue {
+            return .promote(id: id, audience: KnowledgeAudience.everyone.rawValue)
+        }
+        let entry = store.entries.first { $0.id == id }
+        let selected: KnowledgeAudience = (entry?.sensitive == true) ? .hq : audience
         let path = repoPath.trimmingCharacters(in: .whitespaces)
         let forValue =
-            audience == .repo ? "repo:" + (path as NSString).expandingTildeInPath : audience.rawValue
+            selected == .repo ? "repo:" + (path as NSString).expandingTildeInPath : selected.rawValue
         return .promote(id: id, audience: forValue)
     }
 
@@ -982,6 +1182,7 @@ struct HQKnowledgeView: View {
         busy = true
         actError = nil
         let target = resolved(pending.act)
+        let reason = target.effectiveReason(from: draft)
         let done: (String?) -> Void = { err in
             busy = false
             if let err {
@@ -990,27 +1191,22 @@ struct HQKnowledgeView: View {
             }
             pendingAct = nil
             draft = ""
-            // A retired entry is gone from the live set and a landed one has left the
-            // debt, so there is nothing behind this sheet worth returning to.
             if case .retire = pending.act { navigation.pane = .index }
             if case .dismiss = pending.act { navigation.pane = .index }
         }
         if case let .promote(id, audienceStr) = target {
-            let reason = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !reason.isEmpty else {
-                done(l10n.tr("a reason is required", "理由必填"))
-                return
-            }
+            let entry = store.entries.first { $0.id == id }
+            let carryNow = audienceStr != KnowledgeAudience.everyone.rawValue && entry?.sensitive != true
             let seq = knowledgePromoteArgvs(
                 id: id,
                 audience: audienceStr,
                 reason: reason,
-                carryNow: carryImmediately && audience != .everyone
+                carryNow: carryNow
             )
             store.performSequence(seq, l10n: l10n, done: done)
             return
         }
-        store.perform(target, reason: draft, l10n: l10n, done: done)
+        store.perform(target, reason: reason, l10n: l10n, done: done)
     }
 
     @ViewBuilder private func capturePopover(_ p: Theme.Palette) -> some View {

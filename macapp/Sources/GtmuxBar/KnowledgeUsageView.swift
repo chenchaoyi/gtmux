@@ -38,10 +38,10 @@ struct KnowledgeUsageGuide: View {
                 Text(l10n.tr("Entries stay in the knowledge base until HQ looks them up. To make an agent always follow one, write it to one of the files below:",
                     "默认只存在知识库里，HQ 用到时才会查。想让 Agent 每次启动都记住，就写入下面对应的规则文件："))
                     .font(HQTypography.navigation).foregroundStyle(p.fg2)
-                ForEach(KnowledgeAudience.allCases, id: \.self) { scope in
+                ForEach(KnowledgeAudience.standingScopes, id: \.self) { scope in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(scope.word(l10n)).font(HQTypography.navigation).foregroundStyle(p.fg)
-                        Text(scope.explanation(l10n)).font(HQTypography.caption).foregroundStyle(p.fg2)
+                        Text(scope.cardTitle(l10n)).font(HQTypography.navigation).foregroundStyle(p.fg)
+                        Text(scope.cardSubtitle(l10n)).font(HQTypography.caption).foregroundStyle(p.fg2)
                     }
                 }
                 Text(l10n.tr("Select an entry on the left to read it or write it to a rule file.",

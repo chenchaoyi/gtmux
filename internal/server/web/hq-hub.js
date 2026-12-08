@@ -290,6 +290,269 @@
     return String(entry.body || entry.alt_body || '');
   }
 
+  var KB_REF_LINK_RE = /^ {0,3}\[[^\]\r\n]+\]:/m;
+  var KB_FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/;
+  var KB_FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*\r?\n?$/;
+  var KB_HEADING_RE = /^ {0,3}(#{1,6})[ \t]+([^\r\n]+)/;
+  var KB_HISTORY_HEADING_RE = /^(?:历史记录|历史|证据与历史|证据|出处|History(?:[ \t]+(?:records?|notes?))?|Evidence(?:[ \t]+(?:&|and)[ \t]+history)?|Sources?)(?:[ \t]*(?:\([^)]*\)|（[^）]*）|[:：].*))?$/i;
+  var KB_TAKEAWAY_HEADING_RE = /^(?:核心规则|核心要点|通用判据|规则|Core[ \t]+rules?|Rules?|Takeaways?|Summary|TL;DR)(?:[ \t]*(?:\([^)]*\)|（[^）]*）|[:：].*))?$/i;
+  var KB_TAKEAWAY_LINE_RE = /^(?:(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:新增通用判据|通用判据|核心规则|结论|规则)(?:\*\*|__)?[ \t]*：|(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:Rules?|Takeaways?|Summary|TL;DR)(?:\*\*|__)?[ \t]*:)/i;
+  var KB_PROVENANCE_LINE_RE = /^(?:(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:出处|来源)(?:\*\*|__)?[ \t]*：|(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:Evidence|Sources?)(?:\*\*|__)?[ \t]*:)/i;
+  var KB_DATED_ADDENDUM_RE = /^(?:[-*•>][ \t]+)?(?:\*\*|__)?\d{4}-\d{2}-\d{2}(?:\*\*|__)?(?:[ \t]+(?:新增|补充|更新|修复|记录|复发|背景|事件|incident|update|added|note)|[，,：:])/i;
+
+  function splitTopLevelBlocks(src) {
+    if (!src) return [];
+    var lines = src.match(/[^\n]*\n|[^\n]+$/g) || [];
+    var blocks = [];
+    var blockStart = 0;
+    var blockIsFence = false;
+    var fence = null;
+    var hasContent = false;
+    var offset = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var nextOffset = offset + line.length;
+      var isBlank = !line.trim();
+      if (fence) {
+        var close = KB_FENCE_CLOSE_RE.exec(line);
+        if (close && close[1][0] === fence.char && close[1].length >= fence.length) fence = null;
+        hasContent = true;
+      } else {
+        var open = KB_FENCE_OPEN_RE.exec(line);
+        if (open) {
+          if (hasContent) {
+            blocks.push({start: blockStart, end: offset, text: src.slice(blockStart, offset), isFence: blockIsFence});
+            blockStart = offset;
+          }
+          fence = {char: open[1][0], length: open[1].length};
+          blockIsFence = true;
+          hasContent = true;
+        } else if (isBlank) {
+          if (hasContent) {
+            blocks.push({start: blockStart, end: nextOffset, text: src.slice(blockStart, nextOffset), isFence: blockIsFence});
+            blockStart = nextOffset;
+            blockIsFence = false;
+            hasContent = false;
+          }
+        } else {
+          if (hasContent && blockIsFence) {
+            blocks.push({start: blockStart, end: offset, text: src.slice(blockStart, offset), isFence: true});
+            blockStart = offset;
+            blockIsFence = false;
+          }
+          hasContent = true;
+        }
+      }
+      offset = nextOffset;
+    }
+    if (blockStart < src.length) {
+      blocks.push({start: blockStart, end: src.length, text: src.slice(blockStart), isFence: blockIsFence});
+    }
+    return blocks;
+  }
+
+  function headingLevelOf(trimmed) {
+    var firstLine = trimmed.split('\n')[0] || '';
+    var m = KB_HEADING_RE.exec(firstLine);
+    return m ? m[1].length : 0;
+  }
+
+  function takeawayHeadingLevelOf(trimmed) {
+    var firstLine = trimmed.split('\n')[0] || '';
+    var m = KB_HEADING_RE.exec(firstLine);
+    if (!m) return 0;
+    var title = m[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
+    return KB_TAKEAWAY_HEADING_RE.test(title) ? m[1].length : 0;
+  }
+
+  function isTakeawayParagraph(trimmed) {
+    var firstLine = (trimmed.split('\n')[0] || '').trim();
+    return KB_TAKEAWAY_LINE_RE.test(firstLine);
+  }
+
+  function isListOrTakeawayBlock(trimmed) {
+    var firstLine = (trimmed.split('\n')[0] || '').trim();
+    return /^(?:[-*•][ \t]+|\d+[.)][ \t]+)/.test(firstLine) || isTakeawayParagraph(trimmed);
+  }
+
+  function isTrailingHistoryBlock(trimmed) {
+    var firstLine = (trimmed.split('\n')[0] || '').trim();
+    return KB_PROVENANCE_LINE_RE.test(firstLine) || KB_DATED_ADDENDUM_RE.test(firstLine);
+  }
+
+  function countHistorySegments(history) {
+    var trimmed = String(history || '').trim();
+    if (!trimmed) return 0;
+    var blocks = splitTopLevelBlocks(trimmed).filter(function (b) {
+      var t2 = b.text.trim();
+      if (!t2) return false;
+      if (t2.indexOf('\n') === -1 && headingLevelOf(t2) > 0) return false;
+      return true;
+    });
+    if (blocks.length > 1) return blocks.length;
+    var lines = trimmed.split('\n').map(function (l) { return l.trim(); }).filter(function (l) {
+      return l && headingLevelOf(l) === 0;
+    });
+    return Math.max(1, lines.length);
+  }
+
+  function splitKnowledgeReading(source) {
+    var src = String(source || '');
+    if (!src) return {takeaways: [], body: '', history: '', historyCount: 0};
+    if (KB_REF_LINK_RE.test(src) || src.indexOf('<!--') !== -1) {
+      return {takeaways: [], body: src, history: '', historyCount: 0};
+    }
+
+    var historyAt = src.length;
+    var historyLevel = 0;
+    var offset = 0;
+    var fence = null;
+    var lines = src.match(/[^\n]*\n|[^\n]+$/g) || [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (fence) {
+        var close = KB_FENCE_CLOSE_RE.exec(line);
+        if (close && close[1][0] === fence.char && close[1].length >= fence.length) fence = null;
+      } else {
+        var open = KB_FENCE_OPEN_RE.exec(line);
+        if (open) {
+          fence = {char: open[1][0], length: open[1].length};
+        } else {
+          var heading = KB_HEADING_RE.exec(line);
+          if (heading && historyLevel && heading[1].length <= historyLevel) {
+            return {takeaways: [], body: src, history: '', historyCount: 0};
+          }
+          var title = heading && heading[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
+          if (!historyLevel && heading && title && KB_HISTORY_HEADING_RE.test(title)) {
+            historyAt = offset;
+            historyLevel = heading[1].length;
+          }
+        }
+      }
+      offset += line.length;
+    }
+
+    var current = src.slice(0, historyAt);
+    var history = src.slice(historyAt);
+    if (!history) {
+      var allBlocks = splitTopLevelBlocks(src);
+      var tailStart = allBlocks.length;
+      while (tailStart > 1) {
+        var cand = allBlocks[tailStart - 1];
+        var candTrim = cand.text.trim();
+        if (!cand.isFence && candTrim && !isTakeawayParagraph(candTrim) && isTrailingHistoryBlock(candTrim)) {
+          tailStart -= 1;
+        } else {
+          break;
+        }
+      }
+      if (tailStart < allBlocks.length) {
+        var cut = allBlocks[tailStart].start;
+        current = src.slice(0, cut);
+        history = src.slice(cut);
+      } else if (allBlocks.length > 0 && !allBlocks[allBlocks.length - 1].isFence) {
+        var lastB = allBlocks[allBlocks.length - 1];
+        var bLines = lastB.text.match(/[^\n]*\n|[^\n]+$/g) || [];
+        var cutLine = bLines.length;
+        while (cutLine > 0) {
+          var lt = bLines[cutLine - 1].trim();
+          if (!lt) { cutLine -= 1; continue; }
+          if (KB_PROVENANCE_LINE_RE.test(lt)) cutLine -= 1;
+          else break;
+        }
+        var hasBefore = allBlocks.length > 1 || bLines.slice(0, cutLine).some(function (l) { return !!l.trim(); });
+        var hasAfter = bLines.slice(cutLine).some(function (l) { return !!l.trim(); });
+        if (cutLine < bLines.length && hasBefore && hasAfter) {
+          var prefixLen = bLines.slice(0, cutLine).reduce(function (n, l) { return n + l.length; }, 0);
+          var cutPos = lastB.start + prefixLen;
+          current = src.slice(0, cutPos);
+          history = src.slice(cutPos);
+        }
+      }
+    }
+
+    var curBlocks = splitTopLevelBlocks(current);
+    var ranges = [];
+    for (var bi = 0; bi < curBlocks.length; ) {
+      var blk = curBlocks[bi];
+      var bTrim = blk.text.trim();
+      var tLvl = !blk.isFence ? takeawayHeadingLevelOf(bTrim) : 0;
+      if (tLvl > 0) {
+        var endPos = blk.end;
+        var hasBodyAfterHeading = bTrim.indexOf('\n') !== -1;
+        var bj = bi + 1;
+        while (bj < curBlocks.length) {
+          var nxt = curBlocks[bj];
+          var nTrim = nxt.text.trim();
+          var nLvl = !nxt.isFence ? headingLevelOf(nTrim) : 0;
+          if (nLvl > 0 && nLvl <= tLvl) break;
+          if (hasBodyAfterHeading && !nxt.isFence && !isListOrTakeawayBlock(nTrim)) break;
+          endPos = nxt.end;
+          if (nTrim) hasBodyAfterHeading = true;
+          bj += 1;
+        }
+        ranges.push([blk.start, endPos]);
+        bi = bj;
+        continue;
+      }
+      if (!blk.isFence && bTrim && isTakeawayParagraph(bTrim)) {
+        ranges.push([blk.start, blk.end]);
+      }
+      bi += 1;
+    }
+
+    var takeaways = [];
+    var body = current;
+    if (ranges.length) {
+      var rem = [];
+      var cursor = 0;
+      for (var ri = 0; ri < ranges.length; ri++) {
+        var rg = ranges[ri];
+        if (cursor < rg[0]) rem.push(current.slice(cursor, rg[0]));
+        takeaways.push(current.slice(rg[0], rg[1]).trim());
+        cursor = rg[1];
+      }
+      if (cursor < current.length) rem.push(current.slice(cursor));
+      var remainingBody = rem.join('');
+      var hasOtherProse = !!remainingBody.trim();
+      var hasHistory = !!history.trim();
+      if ((hasOtherProse && (current.length > 240 || curBlocks.length >= 2)) || (!hasOtherProse && hasHistory)) {
+        body = remainingBody;
+      } else {
+        takeaways = [];
+        body = current;
+      }
+    }
+
+    return {
+      takeaways: takeaways,
+      body: body,
+      history: history,
+      historyCount: countHistorySegments(history),
+    };
+  }
+
+  function defaultKnowledgeReason(op, audience) {
+    if (op === 'promote') {
+      return audience === 'everyone' ? 'Prepared gtmux product feedback' : 'Applied as standing rule';
+    }
+    if (op === 'feedback') return 'Prepared gtmux product feedback';
+    if (op === 'retire') return 'Retired as no longer applicable';
+    if (op === 'withdraw') return 'Withdrawn pending rule';
+    if (op === 'dismiss') return 'Dismissed captured note';
+    return '';
+  }
+
+  function knowledgeRefinePrompt(entryID, title, zh) {
+    var cleanTitle = String(title || '').trim();
+    if (zh) {
+      return '请精炼整理知识条目 ' + entryID + (cleanTitle ? '（' + cleanTitle + '）' : '') +
+        '：改为两段式结构——顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多保留 3 条代表性记录）；若该条目已随版本修复或不再适用，请直接建议退休并说明原因。';
+    }
+    return 'Please refine knowledge entry ' + entryID + (cleanTitle ? ' (' + cleanTitle + ')' : '') +
+      " into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.";
+  }
+
   function renderBoardView(doc, data, opts) {
     opts = opts || {};
     var zh = !!opts.zh;
@@ -1076,7 +1339,7 @@
                 dForm.setAttribute('data-testid', 'kb-ws-dismiss-form');
                 var dIn = makeEl(doc, 'input', 'kb-ws-act-input');
                 dIn.type = 'text';
-                dIn.placeholder = t(zh, 'Why dismiss this note?', '忽略原因…');
+                dIn.placeholder = t(zh, 'Note (optional, e.g. already covered)', '备注（选填，例如：已被现有条目覆盖）');
                 dIn.value = state.pendingAction.value || '';
                 dIn.setAttribute('data-testid', 'kb-ws-dismiss-input');
                 dIn.oninput = function () {
@@ -1097,7 +1360,8 @@
                 dForm.onsubmit = function (ev) {
                   if (ev && ev.preventDefault) ev.preventDefault();
                   if (typeof opts.onRunAction === 'function') {
-                    opts.onRunAction({op: 'dismiss', id: cd.key, why: (dIn.value || '').trim()});
+                    var dVal = (dIn.value || '').trim();
+                    opts.onRunAction({op: 'dismiss', id: cd.key, why: dVal || defaultKnowledgeReason('dismiss')});
                   }
                 };
                 row.appendChild(dForm);
@@ -1239,7 +1503,7 @@
           rActs.appendChild(editBtn);
         }
         if (typeof opts.onAskHQRevise === 'function' && !isEditing) {
-          var revBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Ask HQ to revise', '让 HQ 修订'));
+          var revBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Ask HQ to refine', '让 HQ 精炼整理'));
           revBtn.type = 'button';
           revBtn.setAttribute('data-testid', 'kb-ws-ask-revise');
           revBtn.onclick = function () { opts.onAskHQRevise(entry); };
@@ -1252,12 +1516,27 @@
           confBtn.onclick = function () { opts.onRunAction({op: 'confirm', id: entry.id}); };
           rActs.appendChild(confBtn);
         }
+        var isEntryRule = !!(entry.audience || entry.promoted_at || entry.landed_at);
         if (!(entry.promoted_at && !entry.landed_at) && typeof opts.onStartAction === 'function') {
-          var promBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Promote to rule', '设为常驻规则'));
+          var promBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', isEntryRule ? t(zh, 'Rule scope…', '调整规则范围…') : t(zh, 'Promote to rule', '设为常驻规则'));
           promBtn.type = 'button';
           promBtn.setAttribute('data-testid', 'kb-ws-act-promote');
           promBtn.onclick = function () { opts.onStartAction('promote', entry); };
           rActs.appendChild(promBtn);
+          if (!(entry.sensitive || entry.encrypted)) {
+            var fbStartBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Send feedback…', '提产品建议…'));
+            fbStartBtn.type = 'button';
+            fbStartBtn.setAttribute('data-testid', 'kb-ws-act-feedback-start');
+            fbStartBtn.onclick = function () { opts.onStartAction('feedback', entry); };
+            rActs.appendChild(fbStartBtn);
+          }
+        }
+        if (typeof opts.onStartAction === 'function' && !isEditing) {
+          var topRetireBtn = makeEl(doc, 'button', 'kb-ws-mini-btn kb-ws-mini-danger', t(zh, 'Retire', '标为过时'));
+          topRetireBtn.type = 'button';
+          topRetireBtn.setAttribute('data-testid', 'kb-ws-act-retire');
+          topRetireBtn.onclick = function () { opts.onStartAction('retire', entry); };
+          rActs.appendChild(topRetireBtn);
         }
         var infoBtn = makeEl(doc, 'button', 'kb-ws-mini-btn' + (inspectorOpen ? ' is-active' : ''), t(zh, 'Info ⓘ', '信息 ⓘ'));
         infoBtn.type = 'button';
@@ -1338,70 +1617,92 @@
           scroll.appendChild(banner);
         }
 
-        // Inline action composer (land / withdraw / retire / promote)
+        // Inline action composer (promote / feedback / land / withdraw / retire)
         if (state.pendingAction && state.pendingAction.id === entry.id && state.pendingAction.op === 'promote') {
           var pp = state.pendingAction;
           var pForm = makeEl(doc, 'form', 'kb-ws-act-form');
           pForm.setAttribute('data-testid', 'kb-ws-promote-form');
-          pForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-label', t(zh, 'Promote to standing rule — choose scope', '设为常驻规则 — 选择作用范围')));
-          var audSel = makeEl(doc, 'select', 'kb-ws-select');
-          audSel.setAttribute('data-testid', 'kb-ws-promote-audience');
+          var pHead = makeEl(doc, 'div', 'kb-ws-act-head');
+          pHead.appendChild(makeEl(doc, 'strong', 'kb-ws-act-label', t(zh, 'Standing rule scope', '设为常驻规则')));
+          if (usage.isRule) {
+            pHead.appendChild(makeEl(doc, 'span', 'kb-ws-status-pill', usage.state ? usage.title + ' · ' + usage.state : usage.title));
+          }
+          pForm.appendChild(pHead);
+          pForm.appendChild(makeEl(doc, 'div', 'kb-ws-act-sub', resolvedTitle.text));
+
           var isSens = !!(entry.sensitive || entry.encrypted);
           var scopes = isSens
-            ? [['hq', t(zh, 'HQ standing rules (LOCAL.md)', 'HQ 固定规则（LOCAL.md）')]]
+            ? [
+                ['hq', t(zh, 'HQ supervisor only', '仅 HQ 中控'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
+              ]
             : [
-                ['hq', t(zh, 'HQ standing rules (LOCAL.md)', 'HQ 固定规则（LOCAL.md）')],
-                ['machine', t(zh, 'All local agents (machine.md)', '本机全部 Agent（machine.md）')],
-                ['repo', t(zh, 'Project repository (AGENTS.md)', '指定项目仓库（AGENTS.md）')],
-                ['everyone', t(zh, 'Product feedback (GitHub issue)', '产品建议（GitHub Issue）')],
+                ['hq', t(zh, 'HQ supervisor only', '仅 HQ 中控'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
+                ['machine', t(zh, 'All local agents', '本机全部 Agent'), t(zh, 'Syncs to global agent rules (CLAUDE.md, AGENTS.md, etc.) for new sessions.', '同步到本机各 Agent 全局规则（CLAUDE.md、AGENTS.md 等），新会话自动生效。')],
+                ['repo', t(zh, 'Single repository', '仅指定项目'), t(zh, "Writes to a chosen repo's AGENTS.md (no auto-commit).", '写入指定项目仓库的 AGENTS.md（不会自动提交）。')],
               ];
-          var curAud = pp.audience || 'hq';
+          var curAud = isSens ? 'hq' : (pp.audience === 'machine' || pp.audience === 'repo' ? pp.audience : 'hq');
+          var selectedAud = curAud;
+          var scopeCards = makeEl(doc, 'div', 'kb-ws-scope-cards');
+          scopeCards.setAttribute('data-testid', 'kb-ws-promote-scopes');
+          var cardNodes = [];
           scopes.forEach(function (sc) {
-            var opt = makeEl(doc, 'option', '', sc[1]);
-            opt.value = sc[0];
-            if (sc[0] === curAud) opt.selected = true;
-            audSel.appendChild(opt);
+            var card = makeEl(doc, 'button', 'kb-ws-scope-card' + (sc[0] === selectedAud ? ' is-selected' : ''));
+            card.type = 'button';
+            card.setAttribute('data-kb-promote-scope', sc[0]);
+            card.setAttribute('data-testid', 'kb-ws-promote-scope-' + sc[0]);
+            card.setAttribute('aria-pressed', String(sc[0] === selectedAud));
+            card.appendChild(makeEl(doc, 'span', 'kb-ws-scope-title', sc[1]));
+            card.appendChild(makeEl(doc, 'span', 'kb-ws-scope-desc', sc[2]));
+            card.onclick = function () {
+              selectedAud = sc[0];
+              cardNodes.forEach(function (pair) {
+                var active = pair[0] === selectedAud;
+                pair[1].className = 'kb-ws-scope-card' + (active ? ' is-selected' : '');
+                pair[1].setAttribute('aria-pressed', String(active));
+              });
+              repoIn.hidden = selectedAud !== 'repo';
+              if (typeof opts.onActionChange === 'function') opts.onActionChange({audience: selectedAud});
+            };
+            cardNodes.push([sc[0], card]);
+            scopeCards.appendChild(card);
           });
-          pForm.appendChild(audSel);
+          pForm.appendChild(scopeCards);
+
+          if (isSens) {
+            pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-foot', t(zh, 'Sensitive entries stay encrypted on this host and can only apply to HQ.', '敏感条目仅在本机加密保存，只能设为 HQ 固定规则。')));
+          }
+
           var repoIn = makeEl(doc, 'input', 'kb-ws-act-input');
           repoIn.type = 'text';
           repoIn.placeholder = t(zh, 'Repository absolute path (e.g. /Users/me/project)', '仓库绝对路径（例如 /Users/me/project）');
           repoIn.value = pp.repo || '';
-          repoIn.hidden = curAud !== 'repo';
+          repoIn.hidden = selectedAud !== 'repo' || isSens;
           repoIn.setAttribute('data-testid', 'kb-ws-promote-repo');
           repoIn.oninput = function () {
             if (typeof opts.onActionChange === 'function') opts.onActionChange({repo: repoIn.value});
           };
           pForm.appendChild(repoIn);
+
+          pForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-note-label', t(zh, 'Note (optional)', '备注（选填）')));
           var whyIn = makeEl(doc, 'input', 'kb-ws-act-input');
           whyIn.type = 'text';
-          whyIn.placeholder = t(zh, 'Why should this become a standing rule?', '为什么需要固化为长期规则？');
+          whyIn.placeholder = t(zh, 'Optional note (e.g. prevents repeating the same mistake)', '选填备注（例如：避免反复踩同一个坑）');
           whyIn.value = pp.value || '';
           whyIn.setAttribute('data-testid', 'kb-ws-promote-why');
           whyIn.oninput = function () {
             if (typeof opts.onActionChange === 'function') opts.onActionChange({value: whyIn.value});
           };
           pForm.appendChild(whyIn);
-          var carryRow = makeEl(doc, 'label', 'kb-ws-check-row');
-          var carryChk = makeEl(doc, 'input', '');
-          carryChk.type = 'checkbox';
-          carryChk.checked = isSens ? false : (pp.carryNow !== false);
-          carryChk.setAttribute('data-testid', 'kb-ws-promote-carry');
-          carryChk.onchange = function () {
-            if (typeof opts.onActionChange === 'function') opts.onActionChange({carryNow: !!carryChk.checked});
-          };
-          carryRow.appendChild(carryChk);
-          carryRow.appendChild(makeEl(doc, 'span', '', t(zh, 'Write into target rule file immediately (running sessions may need restart)', '立即写入目标规则文件（运行中的会话需重开才会读到）')));
-          carryRow.hidden = curAud === 'everyone' || isSens;
-          pForm.appendChild(carryRow);
-          audSel.onchange = function () {
-            repoIn.hidden = audSel.value !== 'repo';
-            carryRow.hidden = audSel.value === 'everyone' || isSens;
-            if (typeof opts.onActionChange === 'function') opts.onActionChange({audience: audSel.value});
-          };
+
+          pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-foot', isSens
+            ? t(zh, 'Encrypted entries stay in the local vault and are not written in plaintext to LOCAL.md.', '加密条目保留在隐私保险库中，不会以明文写入 LOCAL.md。')
+            : t(zh, 'New sessions pick up the change automatically; running sessions need a restart.', '新会话自动生效；运行中的会话重开后生效。')));
+
           if (pp.error) pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', pp.error));
           var pBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
-          var pSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', pp.submitting ? t(zh, 'Saving…', '提交中…') : t(zh, 'Save rule', '保存规则'));
+          var pSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', pp.submitting
+            ? t(zh, 'Saving…', '处理中…')
+            : (isSens ? t(zh, 'Save HQ rule', '设为 HQ 规则') : t(zh, 'Apply rule', '应用规则')));
           pSub.type = 'submit';
           pSub.disabled = !!pp.submitting;
           pSub.setAttribute('data-testid', 'kb-ws-promote-submit');
@@ -1414,17 +1715,61 @@
           pForm.onsubmit = function (ev) {
             if (ev && ev.preventDefault) ev.preventDefault();
             if (typeof opts.onRunAction === 'function') {
+              var note = (whyIn.value || '').trim();
               opts.onRunAction({
                 op: 'promote',
                 id: entry.id,
-                audience: audSel.value || 'hq',
-                repo: audSel.value === 'repo' ? (repoIn.value || '').trim() : '',
-                why: (whyIn.value || '').trim(),
-                carry_now: audSel.value !== 'everyone' && !!carryChk.checked,
+                audience: isSens ? 'hq' : selectedAud,
+                repo: !isSens && selectedAud === 'repo' ? (repoIn.value || '').trim() : '',
+                why: note || defaultKnowledgeReason('promote', isSens ? 'hq' : selectedAud),
+                carry_now: !isSens,
               });
             }
           };
           scroll.appendChild(pForm);
+        } else if (state.pendingAction && state.pendingAction.id === entry.id && state.pendingAction.op === 'feedback') {
+          var fp = state.pendingAction;
+          var fbForm = makeEl(doc, 'form', 'kb-ws-act-form');
+          fbForm.setAttribute('data-testid', 'kb-ws-feedback-form');
+          fbForm.appendChild(makeEl(doc, 'strong', 'kb-ws-act-label', t(zh, 'Send feedback to gtmux', '向 gtmux 提改进建议')));
+          fbForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-foot', t(zh, 'Prepares a prefilled GitHub Issue draft containing only this entry. Nothing is published until you review and submit it.', '生成仅含本条内容的 GitHub Issue 草稿，等你审阅确认后才会提交，不会上传其他知识。')));
+          fbForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-note-label', t(zh, 'Note (optional)', '备注（选填）')));
+          var fbIn = makeEl(doc, 'input', 'kb-ws-act-input');
+          fbIn.type = 'text';
+          fbIn.placeholder = t(zh, 'Optional context for the issue draft', '选填补充说明');
+          fbIn.value = fp.value || '';
+          fbIn.setAttribute('data-testid', 'kb-ws-feedback-why');
+          fbIn.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({value: fbIn.value});
+          };
+          fbForm.appendChild(fbIn);
+          if (fp.error) fbForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', fp.error));
+          var fbBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+          var fbSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', fp.submitting ? t(zh, 'Preparing…', '生成中…') : t(zh, 'Prepare feedback draft', '生成反馈草稿'));
+          fbSub.type = 'submit';
+          fbSub.disabled = !!fp.submitting;
+          fbSub.setAttribute('data-testid', 'kb-ws-feedback-submit');
+          var fbCan = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+          fbCan.type = 'button';
+          fbCan.onclick = function () { if (typeof opts.onCancelAction === 'function') opts.onCancelAction(); };
+          fbBtns.appendChild(fbSub);
+          fbBtns.appendChild(fbCan);
+          fbForm.appendChild(fbBtns);
+          fbForm.onsubmit = function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (typeof opts.onRunAction === 'function') {
+              var note = (fbIn.value || '').trim();
+              opts.onRunAction({
+                op: 'promote',
+                id: entry.id,
+                audience: 'everyone',
+                repo: '',
+                why: note || defaultKnowledgeReason('promote', 'everyone'),
+                carry_now: false,
+              });
+            }
+          };
+          scroll.appendChild(fbForm);
         } else if (state.pendingAction && state.pendingAction.id === entry.id) {
           var pa = state.pendingAction;
           var form = makeEl(doc, 'form', 'kb-ws-act-form');
@@ -1432,11 +1777,17 @@
           var lbl = pa.op === 'land'
             ? t(zh, 'Where was this recorded (file path, PR, or issue URL)?', '记录应用位置（文件路径、PR 或 Issue 链接）')
             : pa.op === 'withdraw'
-              ? t(zh, 'Why cancel this rule plan? (entry stays in knowledge base)', '取消计划的原因（知识条目仍保留）')
-              : t(zh, 'Why archive this entry? (preserved in ledger history)', '归档不再适用的原因（历史保留在台账）');
+              ? t(zh, 'Cancel this rule plan (entry stays in knowledge base)', '取消待生效规则（知识条目仍保留）')
+              : t(zh, 'Retire this entry (history stays in ledger)', '标为过时不再适用（历史保留在台账中）');
           form.appendChild(makeEl(doc, 'label', 'kb-ws-act-label', lbl));
+          if (pa.op !== 'land') {
+            form.appendChild(makeEl(doc, 'label', 'kb-ws-act-note-label', t(zh, 'Note (optional)', '备注（选填）')));
+          }
           var actInput = makeEl(doc, 'input', 'kb-ws-act-input');
           actInput.type = 'text';
+          actInput.placeholder = pa.op === 'land'
+            ? t(zh, 'e.g. AGENTS.md / PR #888', '例如 AGENTS.md / PR #888')
+            : t(zh, 'Optional note…', '选填备注…');
           actInput.value = pa.value || '';
           actInput.setAttribute('data-testid', 'kb-ws-act-input');
           actInput.oninput = function () {
@@ -1445,7 +1796,7 @@
           form.appendChild(actInput);
           if (pa.error) form.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', pa.error));
           var fBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
-          var submitBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', pa.submitting ? t(zh, 'Saving…', '提交中…') : t(zh, 'Confirm', '确认'));
+          var submitBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', pa.submitting ? t(zh, 'Saving…', '提交中…') : (pa.op === 'retire' ? t(zh, 'Retire', '确认过时') : t(zh, 'Confirm', '确认')));
           submitBtn.type = 'submit';
           submitBtn.disabled = !!pa.submitting;
           submitBtn.setAttribute('data-testid', 'kb-ws-act-submit');
@@ -1464,7 +1815,7 @@
                 id: entry.id,
                 revision: entry.revision || '',
                 ref: pa.op === 'land' ? val : '',
-                why: pa.op === 'land' ? '' : val,
+                why: pa.op === 'land' ? '' : (val || defaultKnowledgeReason(pa.op)),
               });
             }
           };
@@ -1629,13 +1980,43 @@
           bodyWrap.appendChild(mask);
         } else if (!bodyText) {
           bodyWrap.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'No content recorded.', '暂无正文内容。')));
-        } else if (typeof opts.renderMarkdown === 'function') {
-          bodyWrap.appendChild(opts.renderMarkdown(bodyText, {
-            links: entry.links || [],
-            onWikilink: function (targetID) { if (typeof opts.onSelect === 'function') opts.onSelect(targetID); },
-          }));
         } else {
-          bodyWrap.appendChild(makeEl(doc, 'pre', 'hq-board-plain', bodyText));
+          var reading = splitKnowledgeReading(bodyText);
+          var renderProse = function (src) {
+            if (typeof opts.renderMarkdown === 'function') {
+              return opts.renderMarkdown(src, {
+                links: entry.links || [],
+                onWikilink: function (targetID) { if (typeof opts.onSelect === 'function') opts.onSelect(targetID); },
+              });
+            }
+            return makeEl(doc, 'pre', 'hq-board-plain', src);
+          };
+          if (reading.takeaways.length) {
+            var tkCard = makeEl(doc, 'section', 'kb-ws-takeaways');
+            tkCard.setAttribute('data-testid', 'kb-ws-takeaways');
+            tkCard.appendChild(makeEl(doc, 'div', 'kb-ws-takeaways-head', t(zh, 'Takeaways', '核心要点')));
+            tkCard.appendChild(renderProse(reading.takeaways.join('\n\n')));
+            bodyWrap.appendChild(tkCard);
+          }
+          if (reading.body.trim()) {
+            bodyWrap.appendChild(renderProse(reading.body));
+          }
+          if (reading.history.trim()) {
+            var evDet = makeEl(doc, 'details', 'kb-ws-evidence');
+            evDet.setAttribute('data-testid', 'kb-ws-evidence');
+            var evSum = makeEl(doc, 'summary', 'kb-ws-evidence-summary');
+            evSum.appendChild(makeEl(doc, 'span', 'kb-ws-evidence-title', t(zh, 'Evidence & history', '证据与历史')));
+            evSum.appendChild(makeEl(doc, 'span', 'kb-ws-evidence-hint', t(
+              zh,
+              'Show evidence & history (' + reading.historyCount + ')',
+              '查看历史记录与出处（' + reading.historyCount + ' 段）'
+            )));
+            evDet.appendChild(evSum);
+            var evBody = makeEl(doc, 'div', 'kb-ws-evidence-body');
+            evBody.appendChild(renderProse(reading.history));
+            evDet.appendChild(evBody);
+            bodyWrap.appendChild(evDet);
+          }
         }
         scroll.appendChild(bodyWrap);
 
@@ -1762,6 +2143,9 @@
     resolveKnowledgeTitle: resolveKnowledgeTitle,
     resolveKnowledgeSnippet: resolveKnowledgeSnippet,
     resolveKnowledgeBody: resolveKnowledgeBody,
+    splitKnowledgeReading: splitKnowledgeReading,
+    defaultKnowledgeReason: defaultKnowledgeReason,
+    knowledgeRefinePrompt: knowledgeRefinePrompt,
     sortKnowledgeEntries: sortKnowledgeEntries,
     renderBoardView: renderBoardView,
     renderKnowledgeIndex: renderKnowledgeIndex,

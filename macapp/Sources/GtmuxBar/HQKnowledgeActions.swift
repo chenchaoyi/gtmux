@@ -70,12 +70,44 @@ enum KnowledgeAct: Hashable {
         }
     }
 
-    /// Whether the sheet needs a line of text before it can confirm.
+    /// Whether the CLI verb accepts a reason/ref flag (`--why` or `--ref`).
     var needsReason: Bool {
         switch self {
         case .carry, .confirm, .sync, .capture, .feedback: return false
         default: return true
         }
+    }
+
+    /// Whether the UI must block confirmation until the user types a value. Only `.land`
+    /// requires a factual destination reference (`--ref`); all `--why` actions have an
+    /// optional note in the UI and supply a clean default audit reason when left blank.
+    var requiresExplicitReason: Bool {
+        if case .land = self { return true }
+        return false
+    }
+
+    /// Clean audit reason forwarded to the strict CLI when the user leaves an optional note blank.
+    func defaultReason() -> String {
+        switch self {
+        case let .promote(_, audience):
+            return audience == KnowledgeAudience.everyone.rawValue
+                ? "Prepared gtmux product feedback"
+                : "Applied as standing rule"
+        case .retire:
+            return "Retired as no longer applicable"
+        case .withdraw:
+            return "Withdrawn pending rule"
+        case .dismiss:
+            return "Dismissed captured note"
+        default:
+            return ""
+        }
+    }
+
+    /// Resolves the trimmed user note, falling back to `defaultReason()` when optional.
+    func effectiveReason(from draft: String) -> String {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? defaultReason() : trimmed
     }
 
     /// Whether this act runs the CLI at all (`feedback` opens a browser instead).
@@ -138,41 +170,51 @@ extension KnowledgeAct {
         case .withdraw:
             return KnowledgeActCopy(
                 button: l10n.tr("Cancel this plan…", "取消本次安排…"),
-                title: l10n.tr("Cancel this use plan", "取消本次使用安排"),
+                title: l10n.tr("Cancel this rule plan", "取消待生效规则"),
                 hint: l10n.tr(
-                    "The entry stays. Cancel the pending plan and record why. Instruction files already written are not rolled back.",
-                    "保留知识条目，取消尚未完成的使用安排，并记录原因。不会回滚已写入的指令文件。"),
-                placeholder: l10n.tr("e.g. only true on this machine", "例如 只在这台机器上成立"),
+                    "Keeps the entry in the knowledge base and cancels the pending rule action. Files already written are not rolled back.",
+                    "保留知识条目，取消尚未完成的规则安排。已写入的指令文件不会自动回滚。"),
+                placeholder: l10n.tr("Optional note (e.g. only true on this machine)", "选填备注（例如：只在这台机器上成立）"),
                 field: "--why")
         case .retire:
             return KnowledgeActCopy(
-                button: l10n.tr("Mark as no longer applicable…", "标记为不再适用…"),
+                button: l10n.tr("Retire…", "标为过时…"),
                 title: l10n.tr("Mark as no longer applicable", "标记为不再适用"),
                 hint: l10n.tr(
-                    "Explain why this entry no longer applies. The ledger keeps your reason.",
-                    "说明这条知识为何不再适用。原因会保留在台账中。"),
-                placeholder: l10n.tr("e.g. the office network was fixed",
-                                     "例如 办公网已修好，这条不再成立"),
+                    "Removes this entry from active lookups while keeping its history in the ledger.",
+                    "将从有效知识中移除，历史记录仍保留在台账中。"),
+                placeholder: l10n.tr("Optional note (e.g. fixed in a newer release)",
+                                     "选填备注（例如：已在新版本修复）"),
                 field: "--why")
-        case .promote:
+        case let .promote(_, audience):
+            if audience == KnowledgeAudience.everyone.rawValue {
+                return KnowledgeActCopy(
+                    button: l10n.tr("Send feedback to gtmux…", "向 gtmux 提改进建议…"),
+                    title: l10n.tr("Send feedback to gtmux", "向 gtmux 提改进建议"),
+                    hint: l10n.tr(
+                        "Prepares a prefilled GitHub Issue draft containing only this entry. Nothing is published until you review and submit it.",
+                        "生成仅含本条内容的 GitHub Issue 草稿，等你审阅确认后才会提交，不会上传其他知识。"),
+                    placeholder: l10n.tr("Optional note for the issue context", "选填补充说明"),
+                    field: "--why")
+            }
             return KnowledgeActCopy(
-                button: l10n.tr("Choose how to use…", "设置使用方式…"),
-                title: l10n.tr("Choose how to use this knowledge", "选择知识的使用方式"),
+                button: l10n.tr("Promote to rule", "设为常驻规则"),
+                title: l10n.tr("Standing rule scope", "设为常驻规则"),
                 hint: l10n.tr(
-                    "Save a use plan and a reason. Then write the instructions or review and submit product feedback from the entry.",
-                    "选择用途并保存原因。保存后可在详情中写入指令，或审阅并提交产品反馈。"),
-                placeholder: l10n.tr("e.g. every dispatch repeats this mistake",
-                                     "例如 派活时总要说明完成标准"),
+                    "Choose where this rule should load automatically.",
+                    "选择这条规则在哪些会话中自动生效。"),
+                placeholder: l10n.tr("Optional note (e.g. prevents repeating the same mistake)",
+                                     "选填备注（例如：避免反复踩同一个坑）"),
                 field: "--why")
         case .dismiss:
             return KnowledgeActCopy(
-                button: l10n.tr("Dismiss lead…", "驳回线索…"),
-                title: l10n.tr("Dismiss this lead", "驳回这条线索"),
+                button: l10n.tr("Dismiss lead…", "忽略线索…"),
+                title: l10n.tr("Dismiss this lead", "忽略这条线索"),
                 hint: l10n.tr(
-                    "Explain why this lead should be dismissed. It leaves the review queue, and the activity log keeps your reason.",
-                    "说明驳回原因。线索将从待整理列表移除，原因会保留在活动记录中。"),
-                placeholder: l10n.tr("e.g. already covered by pitfalls/…",
-                                     "例如 已被 pitfalls/… 覆盖"),
+                    "Removes this lead from the review queue while keeping an audit trace in the activity log.",
+                    "线索将从待整理列表移除，并在活动日志中保留记录。"),
+                placeholder: l10n.tr("Optional note (e.g. already covered by pitfalls/…)",
+                                     "选填备注（例如：已被现有条目覆盖）"),
                 field: "--why")
         case .confirm:
             return KnowledgeActCopy(
@@ -220,6 +262,15 @@ func allowedKnowledgeAudiences(for entry: KBEntry?) -> [KnowledgeAudience] {
         return [.hq]
     }
     return KnowledgeAudience.allCases
+}
+
+/// Standing-rule scopes offered in the redesigned 3-card picker (excludes `everyone` product
+/// feedback, which is separated into the entry overflow menu).
+func standingRuleAudiences(for entry: KBEntry?) -> [KnowledgeAudience] {
+    if entry?.sensitive == true {
+        return [.hq]
+    }
+    return KnowledgeAudience.standingScopes
 }
 
 /// CLI sequence for promoting an entry, optionally carrying it into the target rule file

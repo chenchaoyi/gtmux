@@ -2631,12 +2631,14 @@
     "cases": [
       "HQIL-001",
       "MER-004",
-      "HSH-003"
+      "HSH-003",
+      "KBHF-004"
     ],
     "selectors": [
       "TestChangingTheCharterBumpsTheVersion",
       "TestMER004_PlaybookTeachesRoutingAndGearShift",
-      "TestHSH003_PlaybookTeachesHQRecover"
+      "TestHSH003_PlaybookTeachesHQRecover",
+      "TestKBHF004_PlaybookStructuredKBAuthoring"
     ]
   },
   "internal/hq/process_materials_test.go": {
@@ -5106,7 +5108,8 @@
       "KBP2-003",
       "KBP3-003",
       "KBMH-003",
-      "KBTV-002"
+      "KBTV-002",
+      "KBHF-002"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -5116,7 +5119,8 @@
       "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
       "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
       "KBMH-003",
-      "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner"
+      "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
+      "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -5829,6 +5833,17 @@
       "testTheAxesReadAsOneLine",
       "testKGC001ScopeExplanationsNameConcreteDestinations",
       "testLookupStandingInstructionsAndUnknownLegacyRecordsStayDistinct"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQKnowledgeHumanFriendlyTests.swift": {
+    "cases": [
+      "KBHF-001"
+    ],
+    "selectors": [
+      "testKBHF001ReadingSplitExtractsTakeawaysAndFoldsEvidenceWithoutLosingCharacters",
+      "testKBHF001ReadingSplitSupportsExplicitHeadingsAndProtectsFencesLinksAndComments",
+      "testKBHF001StandingRuleScopesExcludeEveryoneAndOptionalNotesSupplyDefaultReasons",
+      "testKBHF001PreviewSnippetMasksSensitiveEntriesAndPrefersTakeaway"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift": {
@@ -7316,6 +7331,15 @@
       "CRR-001"
     ]
   },
+  "mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx": {
+    "cases": [
+      "KBHF-003"
+    ],
+    "selectors": [
+      "KBHF-003 compact: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback",
+      "KBHF-003 regular: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback"
+    ]
+  },
   "mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx": {
     "cases": [
       "KBP1-006"
@@ -7838,7 +7862,8 @@
   },
   "mobileapp/src/screens/knowledgeReading.test.ts": {
     "cases": [
-      "KRD-001"
+      "KRD-001",
+      "KBHF-003"
     ],
     "selectors": [
       "keeps every character while separating explicit history from literal guidance",
@@ -7847,7 +7872,8 @@
       "reference-style links retain their single Markdown scope",
       "comments and arbitrary headings do not hide prose as history",
       "long guidance is preserved without generated or truncated advice",
-      "language resolution happens before display-only sectioning"
+      "language resolution happens before display-only sectioning",
+      "KBHF-003 knowledgeReadingStructured extracts buried takeaways and folds dated/provenance tails safely"
     ]
   },
   "mobileapp/src/screens/pendingChatEcho.pbt.test.ts": {

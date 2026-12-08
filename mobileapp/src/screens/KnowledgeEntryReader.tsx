@@ -10,8 +10,8 @@ import {SIcon} from '../ui/SettingsIcons';
 import {ERRORED_COLOR, MONO_FONT, type Palette} from '../ui/theme';
 import {READING_WIDTH} from '../ui/layout';
 import {actsFor, axesLine, provenanceOf, resolveEntry, splitTitleKey, type EntryAct} from './knowledgeModel';
-import {formatTopicDisplay, knowledgeTopicColors, knowledgeTopicVisual, knowledgeUsage} from './knowledgePresentation';
-import {knowledgeReading} from './knowledgeReading';
+import {formatTopicDisplay, isStandingKnowledgeUse, knowledgeRefinePrompt, knowledgeTopicColors, knowledgeTopicVisual, knowledgeUsage} from './knowledgePresentation';
+import {knowledgeReadingStructured} from './knowledgeReading';
 
 type RecordAction = Exclude<EntryAct, {kind: 'feedback'}>['kind'];
 export interface KnowledgeEntryReaderProps {
@@ -26,6 +26,7 @@ export interface KnowledgeEntryReaderProps {
   onRetry: () => void;
   onAct: (kind: RecordAction, id: string, revision?: string) => void;
   onPromote?: (entry: KnowledgeEntry) => void;
+  onFeedback?: (entry: KnowledgeEntry) => void;
   onConfirm?: (id: string) => void;
   onRevise?: (req: KnowledgeReviseRequest) => Promise<KnowledgeReviseResult>;
   loadHistory?: (id: string, signal?: AbortSignal) => Promise<KnowledgeRevisionRow[]>;
@@ -47,7 +48,7 @@ function Disclosure({id, title, open, toggle, pal, children}: {
   </View>;
 }
 
-export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onPromote, onConfirm, onRevise, loadHistory, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
+export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onPromote, onFeedback, onConfirm, onRevise, loadHistory, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
   const insets = useSafeAreaInsets();
   const [bodyOpen, setBodyOpen] = React.useState(true);
   const [historyOpen, setHistoryOpen] = React.useState(false);
@@ -117,8 +118,9 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
         ? {title: entry.title, body: entry.body, tag: entry.lang ?? ''}
         : {title: entry.alt_title || entry.title, body: entry.alt_body ?? entry.body, tag: entry.alt_lang ?? ''})
     : baseResolved;
-  const parts = knowledgeReading(resolved.body);
+  const parts = knowledgeReadingStructured(resolved.body);
   const use = knowledgeUsage(entry, zh);
+  const isRule = isStandingKnowledgeUse(entry);
   const actions = actsFor(entry);
   const primary = actions.find(a => a.kind === 'feedback' || a.kind === 'carry' || a.kind === 'land');
   const secondary = actions.filter(a => a !== primary);
@@ -159,17 +161,24 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     }] : []),
     ...(!isPendingPromotion && onPromote ? [{
       key: 'promote',
-      label: t('Promote to rule', '设为常驻规则'),
+      label: isRule ? t('Rule scope…', '调整规则范围…') : t('Promote to rule', '设为常驻规则'),
       icon: 'check' as const,
       danger: false,
       onPress: () => onPromote(entry),
     }] : []),
+    ...(!isPendingPromotion && !(entry.sensitive || entry.encrypted) && onFeedback ? [{
+      key: 'send-feedback',
+      label: t('Send feedback to gtmux…', '向 gtmux 提改进建议…'),
+      icon: 'share' as const,
+      danger: false,
+      onPress: () => onFeedback(entry),
+    }] : []),
     ...(onAskHQ ? [{
       key: 'revise',
-      label: t('Ask HQ to revise', '请 HQ 修订'),
+      label: t('Ask HQ to refine', '让 HQ 精炼整理'),
       icon: 'pencil' as const,
       danger: false,
-      onPress: () => onAskHQ(zh ? `请核对并修订知识条目 ${entryID}：` : `Please review and revise knowledge entry ${entryID}: `),
+      onPress: () => onAskHQ(knowledgeRefinePrompt(entryID, splitTitleKey(resolved.title, entryID).rest, zh)),
     }] : []),
     ...secondary.map(action => ({key: action.kind, label: label(action),
       icon: (action.kind === 'land' ? 'check' : action.kind === 'withdraw' ? 'return' : 'trash') as 'check' | 'return' | 'trash',
@@ -450,12 +459,32 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
       ) : !resolved.body?.trim() ? (
         <Text style={[styles.emptyBody, {color: pal.fg2}]}>{t('No content to display', '暂无可显示的正文')}</Text>
       ) : null}
+      {!editing && !isVaultLocked && parts.takeaways.length > 0 && (
+        <View testID="knowledge-takeaways-card" style={[styles.takeawaysCard, {backgroundColor: pal.surface, borderColor: pal.divider, borderLeftColor: pal.fg2}]}>
+          <Text accessibilityRole="header" style={[styles.takeawaysLabel, {color: pal.fg2}]}>
+            {t('Takeaways', '核心要点')}
+          </Text>
+          {markdown(parts.takeaways.join('\n\n'))}
+        </View>
+      )}
       {!editing && !isVaultLocked && !!parts.lead && <View testID="knowledge-core-guidance" style={styles.guidance}>
         <View style={styles.guidanceHead}><View style={[styles.accent, {backgroundColor: pal.fg3}]} /><Text accessibilityRole="header" style={[styles.sectionTitle, {color: pal.fg}]}>{t('Key guidance', '核心建议')}</Text></View>
         {markdown(parts.lead)}
       </View>}
-      {!editing && !isVaultLocked && !!parts.body && <Disclosure id="knowledge-body-details" title={t('Details', '正文说明')} open={bodyOpen} toggle={() => setBodyOpen(o => !o)} pal={pal}>{markdown(parts.body)}</Disclosure>}
-      {!editing && !isVaultLocked && !!parts.history && <Disclosure id="knowledge-history-details" title={t('History', '历史记录')} open={historyOpen} toggle={() => setHistoryOpen(o => !o)} pal={pal}>{markdown(parts.history)}</Disclosure>}
+      {!editing && !isVaultLocked && !!parts.body.trim() && <Disclosure id="knowledge-body-details" title={t('Details', '正文说明')} open={bodyOpen} toggle={() => setBodyOpen(o => !o)} pal={pal}>{markdown(parts.body)}</Disclosure>}
+      {!editing && !isVaultLocked && !!parts.history && (
+        <Disclosure
+          id="knowledge-history-details"
+          title={parts.historyCount > 0
+            ? t(`Evidence & history (${parts.historyCount})`, `证据与历史（${parts.historyCount} 段）`)
+            : t('Evidence & history', '证据与历史')}
+          open={historyOpen}
+          toggle={() => setHistoryOpen(o => !o)}
+          pal={pal}
+        >
+          {markdown(parts.history)}
+        </Disclosure>
+      )}
       {Array.isArray(entry.backlinks) && entry.backlinks.length > 0 && (
         <View testID="knowledge-backlinks" style={[styles.section, {borderTopColor: pal.divider}]}>
           <View style={styles.backlinksHead}>
@@ -560,6 +589,8 @@ const styles = StyleSheet.create({
   more: {minHeight: 44, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center', gap: 4},
   meta: {fontSize: 13, lineHeight: 20},
   guidance: {marginTop: 28, gap: 14, marginBottom: 8},
+  takeawaysCard: {marginTop: 18, padding: 14, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderLeftWidth: 3, gap: 8},
+  takeawaysLabel: {fontSize: 13, fontWeight: '600'},
   guidanceHead: {flexDirection: 'row', alignItems: 'center', gap: 10},
   accent: {width: 3, height: 20, borderRadius: 2},
   section: {marginTop: 24, borderTopWidth: StyleSheet.hairlineWidth},
