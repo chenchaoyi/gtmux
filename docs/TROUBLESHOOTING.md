@@ -353,7 +353,7 @@ translated; the hardware is arm64". `install.sh` now corrects `uname -m` on that
 symlink is pointless: the next update overwrites the symlink with a file**.
 
 - `~/Applications/Gtmux.app/Contents/MacOS/gtmux` is the app's **own private copy**, tied to
-  the app's version. The two LaunchAgents (serve / selftunnel) point at it by **absolute
+  the app's version. The two LaunchAgents (`com.gtmux.serve` / `com.gtmux.remotelink`, or legacy `com.gtmux.selftunnel`) point at it by **absolute
   path**, so cleaning up copies on PATH does not touch the services. **Don't** symlink
   anything to it: the app can be replaced or deleted.
 - `/usr/local/bin/gtmux` **should not exist**. That is Homebrew cask territory (left over
@@ -845,17 +845,19 @@ guard is skipped on our own pane. `gtmux logs --event act.hq.brief` records each
 
 ### After `gtmux update`, the Direct tunnel still runs the old version
 **Symptom:** `gtmux update` finishes and says it restarted serve, but `ps -eo lstart,command |
-grep tunnel-client` shows the Direct client started before the update, and anything the new
+grep -E 'remote-link|tunnel-client'` shows the Direct client started before the update, and anything the new
 client should do is missing. On v1.0.34 that was `status/tunnel.json`: doctor and the menu
 bar had no tunnel state to read.
 **Root cause:** `restartServeAgents` kickstarted only `com.gtmux.serve`. Its comment said the
 tunnel agent "reconnects on its own", which was true while the only tunnel agent was
-cloudflared. The Direct client (`com.gtmux.selftunnel`) runs `gtmux tunnel-client`, the same
+cloudflared. The Direct client (`com.gtmux.remotelink`, formerly `com.gtmux.selftunnel`) runs
+`gtmux remote-link` (legacy alias `gtmux tunnel-client`), the same
 binary the update replaced, so it kept the old code until the next login.
 **Fix:** the update restarts every loaded agent that runs the gtmux binary, serve and the
-Direct client (`restartAgents`, with a test). **Unstick a machine now:** `launchctl kickstart
--k gui/$(id -u)/com.gtmux.selftunnel`. That restarts the one client launchd owns; never start
-a second `gtmux tunnel-client` by hand, it fights the live one for the reverse port.
+Direct client (`restartServeAgents`, with a test; it also migrates legacy `com.gtmux.selftunnel`
+to `com.gtmux.remotelink`). **Unstick a machine now:** `launchctl kickstart
+-k gui/$(id -u)/com.gtmux.remotelink` (or `com.gtmux.selftunnel` on un-migrated hosts). That restarts the one client launchd owns; never start
+a second `gtmux remote-link` (or `gtmux tunnel-client`) by hand, it fights the live one for the reverse port.
 **Must-check:** a new LaunchAgent that runs `gtmux …` belongs in `restartAgents`' list.
 
 ---
@@ -890,10 +892,10 @@ snaps straight back to `Anywhere`. Reproduces only when the tunnel backend is **
 **Root cause:** the picker's mode is DERIVED from which LaunchAgents exist
 (`groundTruth()`: `cfOn || selfOn ? .anywhere : …`). `serviceRemoveAll()` (Off) and
 `serveServiceInstall()` (Wi-Fi) tore down `com.gtmux.serve` + `com.gtmux.tunnel`
-(Cloudflare) but **skipped `com.gtmux.selftunnel`** (the Direct agent) — so on Direct it
+(Cloudflare) but **skipped `com.gtmux.selftunnel`** (the Direct agent, now `com.gtmux.remotelink`) — so on Direct it
 stayed loaded, `selfOn` stayed true, and the mode re-derived to `.anywhere`.
-**Fix:** both teardown paths now remove ALL three agents (serve + tunnel +
-**selftunnel**), matching `tunnelServiceRemove` (`gtmux tunnel --unservice`). Pinned by
+**Fix:** both teardown paths now remove ALL managed agents (`com.gtmux.serve` + `com.gtmux.tunnel` +
+**`com.gtmux.remotelink` and legacy `com.gtmux.selftunnel`**), matching `tunnelServiceRemove` (`gtmux tunnel --unservice`). Pinned by
 `TestServiceRemoveAllDropsSelfTunnel`.
 
 ### "Pairing code expired" that never clears — check for a DUPLICATE serve on :8765

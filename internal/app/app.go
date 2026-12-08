@@ -308,7 +308,7 @@ func Run(argv []string) int {
 		return cmdServe(args)
 	case "tunnel":
 		return cmdTunnel(args)
-	case "tunnel-client": // hidden: the always-on Direct tunnel client (launchd service)
+	case "remote-link", "tunnel-client": // hidden: the always-on Direct remote-link client (user service; tunnel-client kept as alias)
 		return cmdSelfTunnelClient(args)
 	case "oneshot-run": // hidden: the in-pane runner behind `gtmux spawn --oneshot`
 		return cmdOneshotRun(args)

@@ -1,10 +1,13 @@
 package app
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/chenchaoyi/gtmux/internal/userservice"
 )
 
 // setDeviceID points HOME at a temp dir carrying a fixed tunnel-device-id, so the
@@ -66,5 +69,73 @@ func TestSelfTunnelClientNoConfig(t *testing.T) {
 	t.Setenv("GTMUX_SELFTUNNEL_SECRET", "")
 	if got := cmdSelfTunnelClient([]string{"--port", "8765"}); got != 1 {
 		t.Errorf("cmdSelfTunnelClient with no config = %d, want 1", got)
+	}
+}
+
+func TestRemoteLinkAndLegacyTunnelClientDispatch(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("GTMUX_SELFTUNNEL_URL", "")
+	t.Setenv("GTMUX_SELFTUNNEL_SECRET", "")
+	for _, sub := range []string{"remote-link", "tunnel-client"} {
+		t.Run(sub, func(t *testing.T) {
+			if got := Run([]string{sub, "--port", "8765"}); got != 1 {
+				t.Fatalf("Run(%q) = %d, want 1 (unconfigured Direct client, not unknown command)", sub, got)
+			}
+		})
+	}
+}
+
+func TestTunnelSelfServiceInstallWritesRemoteLinkAndRetiresLegacy(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("GTMUX_SELFTUNNEL_URL", "")
+	t.Setenv("GTMUX_SELFTUNNEL_SECRET", "")
+	if err := writeSelfTunnelConf("https://direct.example", "dev:secret", 23456, "sg"); err != nil {
+		t.Fatal(err)
+	}
+	var actions []string
+	old := serviceManager
+	serviceManager = func() userservice.Manager {
+		return userservice.Launchd{
+			Home: home,
+			Run: func(_ context.Context, name string, args ...string) ([]byte, error) {
+				actions = append(actions, name+" "+strings.Join(args, " "))
+				return nil, nil
+			},
+		}
+	}
+	t.Cleanup(func() { serviceManager = old })
+
+	if err := os.MkdirAll(userServicesDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, stale := range []string{tunnelAgentPath(), legacySelfTunnelAgentPath()} {
+		if err := os.WriteFile(stale, []byte("<plist/>"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if rc := tunnelSelfServiceInstall(9123, "TestMac", true); rc != 0 {
+		t.Fatalf("tunnelSelfServiceInstall = %d, want 0", rc)
+	}
+	if fileExists(tunnelAgentPath()) {
+		t.Fatal("stale com.gtmux.tunnel service was not removed")
+	}
+	if fileExists(legacySelfTunnelAgentPath()) {
+		t.Fatal("legacy com.gtmux.selftunnel service was not removed")
+	}
+	data, err := os.ReadFile(selfTunnelAgentPath())
+	if err != nil {
+		t.Fatalf("expected com.gtmux.remotelink service file: %v", err)
+	}
+	_, subcmd, port := parseDirectServiceArgs(data)
+	if subcmd != "remote-link" || port != 9123 {
+		t.Fatalf("installed service args = (%q, %d), want (remote-link, 9123)\n%s", subcmd, port, data)
+	}
+	if !strings.Contains(string(data), "<string>com.gtmux.remotelink</string>") {
+		t.Fatalf("service label mismatch:\n%s", data)
+	}
+	if len(actions) == 0 {
+		t.Fatal("expected launchctl actions during service install")
 	}
 }

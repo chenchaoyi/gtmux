@@ -212,7 +212,7 @@ func checkPurposeMigrationWindow() error {
 		if err := checkStorageProcessesOpts(nil, true); err != nil {
 			return err
 		}
-		return userservice.CheckStorageStopped(state.Home(), serveAgentLabel, tunnelAgentLabel, selfTunnelAgentLabel)
+		return userservice.CheckStorageStopped(state.Home(), managedServiceLabels()...)
 	}
 	manager := doctorStorageLaunchd()
 	jobs, err := manager.Inspect()

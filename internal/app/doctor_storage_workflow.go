@@ -142,7 +142,7 @@ func doctorStorageLaunchd() userservice.StorageLaunchd {
 	return userservice.StorageLaunchd{
 		Home:       state.Home(),
 		Executable: selfPath(),
-		Labels:     []string{serveAgentLabel, tunnelAgentLabel, selfTunnelAgentLabel},
+		Labels:     managedServiceLabels(),
 	}
 }
 

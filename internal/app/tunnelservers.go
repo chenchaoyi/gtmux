@@ -407,7 +407,7 @@ func moveDirect(server, secret string) (url string, port int, err error) {
 // selfTunnelRunning reports whether the always-on Direct tunnel is registered, so a move
 // can put the Mac back where it was instead of leaving it off.
 func selfTunnelRunning() bool {
-	return fileExists(selfTunnelAgentPath())
+	return selfTunnelInstalled()
 }
 
 // restartSelfTunnel reloads the always-on Direct tunnel so it dials the server the config
@@ -420,11 +420,15 @@ func restartSelfTunnel() int {
 		writeTunnelURL(pairURL)
 		publishTunnelAddresses(pairURL)
 	}
-	if err := stopUserServices(selfTunnelAgentPath()); err != nil {
+	path := selfTunnelAgentPath()
+	if label := installedSelfTunnelAgentLabel(); label != "" {
+		path = serviceManager().Path(label)
+	}
+	if err := stopUserServices(path); err != nil {
 		i18n.Sae("Could not stop the previous tunnel: "+err.Error(), "未能停止原隧道："+err.Error())
 		return 1
 	}
-	if err := userService("load", selfTunnelAgentPath()); err != nil {
+	if err := userService("load", path); err != nil {
 		i18n.Sae("gtmux tunnel: couldn't restart the tunnel: "+err.Error()+" (start it again with `gtmux tunnel --backend self --service`)",
 			"gtmux tunnel: 隧道没能重启："+err.Error()+"（用 `gtmux tunnel --backend self --service` 重新开）")
 		return 1

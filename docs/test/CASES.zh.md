@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1736 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1739 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4301 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2941 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4303 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2949 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1006,6 +1006,10 @@
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |
+| RLR-001 | Both remote-link and tunnel-client invoke the Direct client handler and exit 1 immediately when unconfigured rather than returning unknown command (exit 2), and neither is required in public helpCommands. |
+| RLR-002 | New Direct install writes com.gtmux.remotelink with [selfPath, remote-link, --port, <port>] and removes both com.gtmux.tunnel and com.gtmux.selftunnel; legacy com.gtmux.selftunnel alone is still detected as Direct backend, reported in status, and removed by LAN switch, Standard switch, and Off teardown. |
+| RLR-003 | Active legacy selftunnel is written to com.gtmux.remotelink with preserved executable path and remote-link --port <port>, legacy is unloaded and removed before loading com.gtmux.remotelink, and no duplicate service file remains; inactive legacy selftunnel migrates on disk without being started; already-current com.gtmux.remotelink simply restarts. |
+| RLR-004 | RemoteAccess reports (.anywhere, .selfHosted) for either plist; storageProfileArguments accepts remote-link and tunnel-client for both com.gtmux.remotelink and com.gtmux.selftunnel while rejecting invalid arguments; state profile lookup and Doctor storage maintenance manage both labels cleanly. |
 | RSR-011 | No POST, new ID or overwrite until local state is known. Explicit retry re-reads and preserves exact old ID/revision, checks its status before preview and only explicitly retries that ID. Repeated/corrupt local read failure leaves a reachable read-only retry and no start/clear. A confirmed empty record may resume preview. A late old-target read cannot grant readiness or alter the current target. All earlier assertions remain unchanged. |
 | RSR-010 | Existing status is queried without successful new preview. Status success shows the old job and reachable check action; failure retains ID and reachable read-only retry without POST/new ID/clear. Unknown old target cannot update or route to the new target. Corrupt local record never enables a new POST. Original assertions and timers remain. |
 | RSR-001 | Reads never start work; only owner may start; strict bounded schema; stale/changed/uncertain codes preserved |

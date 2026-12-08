@@ -334,10 +334,10 @@ MAP-06b8e463f198,G,reviewed implementation,internal/app/doctor_purpose_revision_
 MAP-00d899184b62,L2,reviewed implementation,internal/app/doctor_purpose_ux_test.go,18,reviewed-selector,TestSTM003_ZeroRebootPurposeMigrationAndMenuBarServerModeOrchestration,False,STM-003
 MAP-d4dcb1b8d77e,L2,reviewed implementation,internal/app/doctor_recovery_limits_test.go,14,reviewed-selector,TestDPC006DoctorExplainsActualCountAndByteFailures,False,DPC-006
 MAP-9d785e03df41,L1,go:internal,internal/app/doctor_rotate_test.go,10,reviewed-selector,TestHQAD002DoctorSessionHealthReflectsCanRotate,False,HQ-AD-002
-MAP-f7cc1df8d882,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,72,reviewed-selector,TestDoctorStorageRebootAfterParkingThroughCLI,False,"DGC-001,DGC-002,DGC-003,DGC-004"
-MAP-dc5d1df43af9,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,132,reviewed-selector,TestDoctorStorageFencesLegacyRemoteOff,False,"DGC-001,DGC-002,DGC-003,DGC-004"
-MAP-1937c45719da,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,240,reviewed-selector,TestDoctorStorageCleanupRetryThroughCLI,False,"DGC-001,DGC-002,DGC-003,DGC-004"
-MAP-70194c9c21ae,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,269,reviewed-selector,TestDoctorStorageCustomCLIHelpPreservesIdentity,False,"DGC-001,DGC-002,DGC-003,DGC-004"
+MAP-f7cc1df8d882,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,72,reviewed-selector,TestDoctorStorageRebootAfterParkingThroughCLI,False,"DGC-001,DGC-002,DGC-003,DGC-004,RLR-004"
+MAP-dc5d1df43af9,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,132,reviewed-selector,TestDoctorStorageFencesLegacyRemoteOff,False,"DGC-001,DGC-002,DGC-003,DGC-004,RLR-004"
+MAP-1937c45719da,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,240,reviewed-selector,TestDoctorStorageCleanupRetryThroughCLI,False,"DGC-001,DGC-002,DGC-003,DGC-004,RLR-004"
+MAP-70194c9c21ae,L2,reviewed implementation,internal/app/doctor_storage_compat_test.go,269,reviewed-selector,TestDoctorStorageCustomCLIHelpPreservesIdentity,False,"DGC-001,DGC-002,DGC-003,DGC-004,RLR-004"
 MAP-ad50135ca924,L2,reviewed implementation,internal/app/doctor_storage_discovery_test.go,13,reviewed-selector,TestDoctorStorageMigrationDiscovery,False,"DMD-001,DMD-002,DMD-003"
 MAP-0df193ce6af9,L2,reviewed implementation,internal/app/doctor_storage_eligibility_test.go,12,reviewed-selector,TestDoctorStorageMigrationEligibility,False,"DMD-004,DMD-005"
 MAP-23cec3f34534,L2,reviewed implementation,internal/app/doctor_storage_guided_test.go,187,reviewed-selector,TestDoctorGuidedStorageRestoresManagedServices,False,"DGS-001,DGS-002,DGS-003"
@@ -1016,9 +1016,11 @@ LEG-065285f5cbdb,L1,Go core / CLI / server,internal/app/tunnelrecovery_test.go,2
 LEG-52b7b1096c0c,L1,Go core / CLI / server,internal/app/tunnelrecovery_test.go,236,Test,TestStandardRecoveryGraceSingleFlightAndBackoff,False,legacy-not-retrospectively-reviewed
 LEG-ad532821c2d4,G,Go core / CLI / server,internal/app/tunnelrecovery_test.go,264,Test,TestAutomaticRecoveryRetriesInterruptedLocalReload,False,legacy-not-retrospectively-reviewed
 LEG-c9ae283fa784,L2,Go core / CLI / server,internal/app/tunnelrecovery_test.go,302,Test,TestAutomaticRecoveryCannotInvokeLegacyAddressRotatingProvisioner,False,legacy-not-retrospectively-reviewed
-LEG-84d50e0064d8,L1,Go core / CLI / server,internal/app/tunnelself_test.go,29,Test,TestSelfTunnelPort,False,legacy-not-retrospectively-reviewed
-LEG-0aafdb9a36f9,L1,Go core / CLI / server,internal/app/tunnelself_test.go,48,Test,TestSelfTunnelPairURL,False,legacy-not-retrospectively-reviewed
-LEG-f9aa42a8eed4,L1,Go core / CLI / server,internal/app/tunnelself_test.go,63,Test,TestSelfTunnelClientNoConfig,False,legacy-not-retrospectively-reviewed
+LEG-84d50e0064d8,L1,Go core / CLI / server,internal/app/tunnelself_test.go,32,Test,TestSelfTunnelPort,False,legacy-not-retrospectively-reviewed
+LEG-0aafdb9a36f9,L1,Go core / CLI / server,internal/app/tunnelself_test.go,51,Test,TestSelfTunnelPairURL,False,legacy-not-retrospectively-reviewed
+LEG-f9aa42a8eed4,L1,Go core / CLI / server,internal/app/tunnelself_test.go,66,Test,TestSelfTunnelClientNoConfig,False,legacy-not-retrospectively-reviewed
+MAP-fef6a1c11276,L1,Go core / CLI / server,internal/app/tunnelself_test.go,75,reviewed-selector,TestRemoteLinkAndLegacyTunnelClientDispatch,False,"RLR-001,RLR-002"
+MAP-b6a6f9ca902e,L1,Go core / CLI / server,internal/app/tunnelself_test.go,88,reviewed-selector,TestTunnelSelfServiceInstallWritesRemoteLinkAndRetiresLegacy,False,"RLR-001,RLR-002"
 LEG-a674bb420202,L1,Go core / CLI / server,internal/app/tunnelservers_test.go,60,Test,TestServersComeFromTheProvisionerNotTheBinary,False,legacy-not-retrospectively-reviewed
 LEG-8a4945e9a706,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,147,Test,TestLocalDialRouteWinsOverStaleProvisionerCurrent,False,legacy-not-retrospectively-reviewed
 LEG-7dbe188fde0f,L1,Go core / CLI / server,internal/app/tunnelservers_test.go,190,Test,TestRouteSelectionFallsBackWhenLocalConfigIsUnknown,False,legacy-not-retrospectively-reviewed
@@ -1036,8 +1038,9 @@ MAP-5d5f5fce0a33,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,81
 MAP-97c71c046082,L2,Go core / CLI / server,internal/app/tunnelservers_test.go,502,reviewed-selector,TestDirectPingTimeoutAccommodatesSlowHandshakes,False,"DSS-001,SSP2-001"
 LEG-dde98c1d82a3,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,14,Test,TestDirectServiceStatusAndDefaultBackend,False,legacy-not-retrospectively-reviewed
 LEG-b4b1a6f4d96f,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,68,Test,TestServiceRemoveAllDropsSelfTunnel,False,legacy-not-retrospectively-reviewed
-LEG-ae8eb0e86e72,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,103,Test,TestUnavailableUserManagerDoesNotProvisionOrWriteCredentials,False,legacy-not-retrospectively-reviewed
-LEG-50dcacbbb756,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,119,Test,TestFailedServiceStopRetainsArtifactsAndURL,False,legacy-not-retrospectively-reviewed
+LEG-ae8eb0e86e72,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,171,Test,TestUnavailableUserManagerDoesNotProvisionOrWriteCredentials,False,legacy-not-retrospectively-reviewed
+LEG-50dcacbbb756,L1,Go core / CLI / server,internal/app/tunnelservice_test.go,187,Test,TestFailedServiceStopRetainsArtifactsAndURL,False,legacy-not-retrospectively-reviewed
+MAP-225514e74870,L2,Go core / CLI / server,internal/app/tunnelservice_test.go,96,reviewed-selector,TestLegacySelfTunnelReadSideAndTeardownCompatibility,False,RLR-002
 LEG-374d3da58ba2,L1,Go core / CLI / server,internal/app/tunnelstatus_test.go,17,Test,TestHAConnectionsReadsCloudflaredsGauge,False,legacy-not-retrospectively-reviewed
 LEG-a148094d1182,L2,Go core / CLI / server,internal/app/tunnelstatus_test.go,33,Test,TestStandardTunnelCountsRegisteredConnectionsNotDials,False,legacy-not-retrospectively-reviewed
 LEG-31e32aaa4339,L2,Go core / CLI / server,internal/app/tunnelstatus_test.go,45,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -1058,19 +1061,21 @@ LEG-926e2ed1c514,L1,Go core / CLI / server,internal/app/update_test.go,52,Test,T
 LEG-6be110617dbc,L1,Go core / CLI / server,internal/app/update_test.go,61,Test,TestParseJsdelivrLatest,False,legacy-not-retrospectively-reviewed
 LEG-62beefbfa6da,L1,Go core / CLI / server,internal/app/update_test.go,82,Test,TestUpdateCheckPayload,False,legacy-not-retrospectively-reviewed
 LEG-19cda7dc228e,G,Go core / CLI / server,internal/app/update_test.go,127,Test,TestInstallScriptRelaunchesAppWithOpenN,False,legacy-not-retrospectively-reviewed
-LEG-5d7bf2625d69,L1,Go core / CLI / server,internal/app/update_test.go,150,Test,TestRunBounded,False,legacy-not-retrospectively-reviewed
+LEG-5d7bf2625d69,L1,Go core / CLI / server,internal/app/update_test.go,147,Test,TestRunBounded,False,legacy-not-retrospectively-reviewed
 LEG-806569434d41,L1,Go core / CLI / server,internal/app/update_test.go,169,Test,TestUpdateRestartsTheDirectTunnelClientToo,False,legacy-not-retrospectively-reviewed
 LEG-036292d6989b,L1,Go core / CLI / server,internal/app/update_test.go,171,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-e6976f90017c,L1,Go core / CLI / server,internal/app/update_test.go,208,Test,TestAutomaticReleaseOrdering,False,legacy-not-retrospectively-reviewed
-LEG-7357587acecc,L1,Go core / CLI / server,internal/app/update_test.go,227,Test,TestUpdateComponentDecisionsAndOutput,False,legacy-not-retrospectively-reviewed
+LEG-e6976f90017c,L1,Go core / CLI / server,internal/app/update_test.go,515,Test,TestAutomaticReleaseOrdering,False,legacy-not-retrospectively-reviewed
+LEG-7357587acecc,L1,Go core / CLI / server,internal/app/update_test.go,534,Test,TestUpdateComponentDecisionsAndOutput,False,legacy-not-retrospectively-reviewed
 LEG-747c6a4a43ce,L1,Go core / CLI / server,internal/app/update_test.go,252,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-0dbaca06a4fd,L1,Go core / CLI / server,internal/app/update_test.go,291,Test,TestResolveLatestReleaseMarksFallbackAndSortsStableVersions,False,legacy-not-retrospectively-reviewed
-LEG-31593c3ea95b,L1,Go core / CLI / server,internal/app/update_test.go,305,Test,TestExplicitUpdatePinSurvivesUnresolvedLatest,False,legacy-not-retrospectively-reviewed
-LEG-835f34de86dd,L1,Go core / CLI / server,internal/app/update_test.go,327,Test,TestUpdateAppVersionUsesReplacementTarget,False,legacy-not-retrospectively-reviewed
-LEG-ac4f05359c5d,L1,Go core / CLI / server,internal/app/update_test.go,357,Test,TestLatestOfficialLinkBeforeCachedIndex,False,legacy-not-retrospectively-reviewed
-LEG-3ab26877e441,L1,Go core / CLI / server,internal/app/update_test.go,379,Test,TestReleaseRedirectTrustBoundary,False,legacy-not-retrospectively-reviewed
+LEG-0dbaca06a4fd,L1,Go core / CLI / server,internal/app/update_test.go,598,Test,TestResolveLatestReleaseMarksFallbackAndSortsStableVersions,False,legacy-not-retrospectively-reviewed
+LEG-31593c3ea95b,L1,Go core / CLI / server,internal/app/update_test.go,612,Test,TestExplicitUpdatePinSurvivesUnresolvedLatest,False,legacy-not-retrospectively-reviewed
+LEG-835f34de86dd,L1,Go core / CLI / server,internal/app/update_test.go,634,Test,TestUpdateAppVersionUsesReplacementTarget,False,legacy-not-retrospectively-reviewed
+LEG-ac4f05359c5d,L1,Go core / CLI / server,internal/app/update_test.go,664,Test,TestLatestOfficialLinkBeforeCachedIndex,False,legacy-not-retrospectively-reviewed
+LEG-3ab26877e441,L1,Go core / CLI / server,internal/app/update_test.go,686,Test,TestReleaseRedirectTrustBoundary,False,legacy-not-retrospectively-reviewed
 LEG-76943d01e1a0,L1,Go core / CLI / server,internal/app/update_test.go,397,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-afa466a56021,L1,Go core / CLI / server,internal/app/update_test.go,410,Test,TestInvalidSignedReleaseNeverInstallsEvenWithExplicitPin,False,legacy-not-retrospectively-reviewed
+LEG-afa466a56021,L1,Go core / CLI / server,internal/app/update_test.go,717,Test,TestInvalidSignedReleaseNeverInstallsEvenWithExplicitPin,False,legacy-not-retrospectively-reviewed
+MAP-ed03cf73300c,L2,Go core / CLI / server,internal/app/update_test.go,208,reviewed-selector,TestUpdateMigratesLegacySelfTunnelToRemoteLink,False,RLR-003
+MAP-64b994a25ea2,L2,Go core / CLI / server,internal/app/update_test.go,466,reviewed-selector,TestUpdateMigrationRollbackOnStartFailure,False,RLR-003
 LEG-574d36b2a89b,G,Go core / CLI / server,internal/app/uploadprivacy_test.go,15,Test,TestUploadWritersKeepPrivateModes,False,legacy-not-retrospectively-reviewed
 LEG-b1eacdb3c7e8,L1,Go core / CLI / server,internal/app/uploadprivacy_test.go,17,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-9660f05b76d6,L1,reviewed implementation,internal/app/usagecmd_agent_test.go,8,reviewed-selector,TestUSGCMP001_CmdUsageAgentFilterValidation,False,USG-CMP-001
@@ -3908,6 +3913,7 @@ LEG-b285e117d09b,G,Go core / CLI / server,internal/state/state_test.go,149,Test,
 LEG-53126243c539,L1,Go core / CLI / server,internal/state/state_test.go,185,Test,TestLoadTabOrderDropsBlanks,False,legacy-not-retrospectively-reviewed
 LEG-cb1b580aa52b,L1,Go core / CLI / server,internal/state/state_test.go,203,Test,TestReapOrphanTurnMarkers,False,legacy-not-retrospectively-reviewed
 MAP-44ce2843fbe8,L1,Go core / CLI / server,internal/state/state_test.go,245,reviewed-selector,TestPHH002CanonicalPathStableAcrossMissingDirectoryCreation,False,PHH-002
+MAP-9139d9ae92c4,L2,go:internal,internal/state/storage_service_profiles_test.go,9,reviewed-selector,TestFindStorageServiceProfileRemoteLinkAndLegacySelfTunnel,False,RLR-004
 LEG-5711fae0e79f,G,Go core / CLI / server,internal/state/taborder_atomic_test.go,9,Test,TestSaveTabOrderPublishesReplacement,False,legacy-not-retrospectively-reviewed
 MAP-247c4d81b321,L2,reviewed implementation,internal/state/workflow_layout_test.go,11,reviewed-selector,TestGSW001WorkflowStorageRoundTrip,False,"GSW-001,GSW-002"
 MAP-a074d430cfc5,L2,reviewed implementation,internal/state/workflow_layout_test.go,80,reviewed-selector,TestGSW002WorkflowResumeAndConflict,False,"GSW-001,GSW-002"
@@ -4205,6 +4211,7 @@ MAP-d22b1d4ab4ee,L1,reviewed implementation,internal/userservice/storage_commit_
 MAP-4871e869da14,L1,reviewed implementation,internal/userservice/storage_metadata_test.go,5,reviewed-selector,TestGSS018LaunchdRejectsTruncatedDisabledTable,False,GSS-018
 MAP-9e9d8497dca2,L1,reviewed implementation,internal/userservice/storage_persistent_test.go,10,reviewed-selector,TestGSS009InstalledLaunchAgentRequiresPersistentDisable,False,"GSS-009,GSS-011"
 MAP-d8ac5b592064,L1,reviewed implementation,internal/userservice/storage_persistent_test.go,61,reviewed-selector,TestGSS011SystemdRejectsAmbiguousQuiescence,False,"GSS-009,GSS-011"
+MAP-3223d447a5ac,L2,go:internal,internal/userservice/storage_profile_test.go,9,reviewed-selector,TestStorageProfileArgumentsRemoteLinkAndLegacySelfTunnel,False,RLR-004
 MAP-40921fa09b25,L1,reviewed implementation,internal/userservice/storage_test.go,10,reviewed-selector,TestGSS005ManagerStorageReadiness,False,GSS-005
 LEG-3bdc2df08ae7,G,Go core / CLI / server,internal/userservice/systemd_integration_test.go,15,Test,TestSystemdUserManagerLifecycle,False,legacy-not-retrospectively-reviewed
 LEG-d2741e68db99,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHistoryLayoutTests.swift,18,XCTest,testLogRowsStayCompactAndFullIdentityIsDrawnWithoutExpansion,False,legacy-not-retrospectively-reviewed
@@ -4748,6 +4755,9 @@ LEG-f3e5144431bd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RadarSnapsh
 LEG-eea53ea2e243,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RadarSnapshotReaderTests.swift,29,XCTest,testEndpointIsLoopbackAndTokenNeverEntersURL,False,legacy-not-retrospectively-reviewed
 LEG-daa78b795330,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RadarSnapshotReaderTests.swift,45,XCTest,testExplicitProfilesRetainTheirOwnCLIReader,False,legacy-not-retrospectively-reviewed
 LEG-ac18107abca6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RadarSnapshotReaderTests.swift,51,XCTest,testHTTPBoundaryRejectsRedirectErrorsAndOversizedBodies,False,legacy-not-retrospectively-reviewed
+MAP-3a924ebce1a4,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift,18,reviewed-selector,testDetectsDirectModeFromRemoteLinkPlist,False,RLR-004
+MAP-364c27c2e2f5,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift,28,reviewed-selector,testDetectsDirectModeFromLegacySelfTunnelPlist,False,RLR-004
+MAP-6ecf4fb2c258,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift,38,reviewed-selector,testDetectsStandardLanAndOffModes,False,RLR-004
 LEG-999010f421b5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RemoteAccessRecoveryTests.swift,29,XCTest,testFailedRecoveryIsReportedEvenWhenAnywhereRemainsInstalled,False,legacy-not-retrospectively-reviewed
 LEG-55aa0add9f74,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RemoteAccessRecoveryTests.swift,47,XCTest,testReplacementReturnsTheNewAddressForFreshPairing,False,legacy-not-retrospectively-reviewed
 LEG-3ec195be9e35,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RemoteAccessRecoveryTests.swift,62,XCTest,testInPlaceRecoveryDoesNotRequirePairingAgain,False,legacy-not-retrospectively-reviewed

@@ -202,8 +202,8 @@ func storageProfileArguments(label string, data []byte) []string {
 				args[4] == "--port" && isPort(args[5])) {
 			return args
 		}
-	case "com.gtmux.selftunnel":
-		if filepath.Base(args[0]) == "gtmux" && len(args) == 4 && args[1] == "tunnel-client" && args[2] == "--port" && isPort(args[3]) {
+	case "com.gtmux.remotelink", "com.gtmux.selftunnel":
+		if filepath.Base(args[0]) == "gtmux" && len(args) == 4 && (args[1] == "remote-link" || args[1] == "tunnel-client") && args[2] == "--port" && isPort(args[3]) {
 			return args
 		}
 	case "com.gtmux.tunnel":
