@@ -223,10 +223,6 @@ const startSlack = 120
 var readAgentProcess = launchhost.ReadAgent
 var readAgentProcesses = launchhost.ReadAgents
 
-func recordProcessState(r Record) liveness {
-	return recordProcessStateWithBatch(r, nil, false)
-}
-
 func recordProcessStateWithBatch(r Record, batch map[int]launchhost.AgentProcess, useBatch bool) liveness {
 	if r.ProcessStart == "" {
 		return processState(r.PID, r.Comm, r.UpdatedAt)
