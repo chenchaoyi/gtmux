@@ -112,6 +112,7 @@ type io struct {
 	captureColor func(pane string) string // COLOR capture for the draft-guard (drops CC's faint ghost text); nil → falls back to capture
 	captureFull  func(pane string) string // capture + scrollback margin (the ack read)
 	paste        func(pane, text string) error
+	sendKey      func(pane, text string) error
 	enter        func(pane string) error
 	sleep        func() // wait the two-frame interval
 	nowNano      func() int64
@@ -159,6 +160,7 @@ var prod = io{
 	},
 	captureFull: tmux.CaptureFull,
 	paste:       tmux.Paste,
+	sendKey:     func(pane, text string) error { return tmux.SendText(pane, text, false) },
 	enter:       func(pane string) error { return tmux.SendKey(pane, "Enter") },
 	sleep:       func() { time.Sleep(twoFrameGap) },
 	nowNano:     func() int64 { return time.Now().UnixNano() },
@@ -323,7 +325,9 @@ func drain(x io, pane string) {
 	}
 	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
 	rescueStrandedLegacyAttempts(x, pane) // self-heal exact unsubmitted legacy drafts before boxEmpty blocks
-	if boxEmpty(x, pane) {
+	if why, ok := reach(x, pane); ok {
+		drainInto(x, pane)
+	} else if why == dispatch.ReachFeedbackSurvey && dismissFeedbackSurvey(x, pane) {
 		drainInto(x, pane)
 	}
 }
@@ -434,19 +438,25 @@ func claimBase(name string) string {
 	return strings.TrimSuffix(strings.TrimSuffix(name, sendingSuffix), stuckSuffix)
 }
 
-// boxEmpty reports whether the HQ input box is empty. The decision itself lives in
-// dispatch.BoxEmpty — one implementation for every path that types into a composer —
-// and this only adapts the nudge's injectable io onto it.
-func boxEmpty(x io, pane string) bool {
+// reach reports whether the HQ input box is empty and names why when it is not.
+// The decision itself lives in dispatch.Reach — one implementation for every path
+// that types into a composer — and this only adapts the nudge's injectable io onto it.
+func reach(x io, pane string) (dispatch.ReachReason, bool) {
 	capture := x.captureColor
 	if capture == nil {
 		capture = x.capture
 	}
-	return dispatch.BoxEmpty(dispatch.IO{
+	return dispatch.Reach(dispatch.IO{
 		CaptureColor: func() string { return capture(pane) },
 		InMode:       func() bool { return x.inMode != nil && x.inMode(pane) },
 		Sleep:        x.sleep,
 	})
+}
+
+// boxEmpty reports whether the HQ input box is empty.
+func boxEmpty(x io, pane string) bool {
+	_, ok := reach(x, pane)
+	return ok
 }
 
 // enqueue writes one pending-nudge file. The name is time-ordered (fixed-width nanos)

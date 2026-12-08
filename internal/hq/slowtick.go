@@ -71,6 +71,11 @@ func SlowTickEval() {
 	// registers no PostToolUse, so its wait marker lingers until the eventual Stop). The
 	// hook's resolved emit is event-gated; this observes the radar's status transition.
 	resolvedTransitionSweep(agents)
+	// HQ self-heal (hq-self-heal-robustness): clear optional CLI feedback surveys
+	// blocking an idle HQ composer, enqueue at most one bounded recovery wake on a
+	// transient HQ error, and trigger guarded auto-rotation on consecutive broken-
+	// session errors (reusing the cached radar snapshot — zero extra radar scans).
+	hqSelfHealSweep(time.Now().Unix(), agents)
 	// Wake-channel watchdog (hq-wake-reliability): the knock itself can break —
 	// escalate OUT of band when it does.
 	wakeWatchdog(time.Now().Unix())
@@ -205,6 +210,8 @@ func wakeHeldCause() string {
 		return "the HQ pane " + pane + " has unsent text in its input box"
 	case dispatch.ReachWaiting:
 		return "the HQ pane " + pane + " is waiting for user input"
+	case dispatch.ReachFeedbackSurvey:
+		return "the HQ pane " + pane + " has an optional CLI feedback survey blocking the composer"
 	default:
 		return "no input box could be read in the HQ pane " + pane
 	}
@@ -220,6 +227,9 @@ func wakeNotifyMessage(cause string) string {
 	case strings.Contains(cause, "unsent text"):
 		return i18n.Tr("The HQ pane has unsent text in its input box, so wakes wait instead of appending to it.",
 			"HQ 窗格输入框里有未提交的内容，唤醒会等着，不会拼在它后面。")
+	case strings.Contains(cause, "feedback survey"):
+		return i18n.Tr("An optional CLI feedback survey is blocking the HQ composer. Dismiss it (e.g. press 0/Skip) if auto-dismiss did not clear it, and queued wakes will resume.",
+			"一个可选的 CLI 体验评分条占住了 HQ 输入框。如自动跳过未生效，在 HQ 窗格按 0（Skip）关闭后，积压的唤醒会自动恢复。")
 	case strings.Contains(cause, "waiting for user input"):
 		return i18n.Tr("HQ is paused waiting for your input. Answer the prompt in HQ and queued wakes will resume.",
 			"HQ 正在等待你的输入确认，在 HQ 窗格处理后积压的唤醒会自动恢复送达。")

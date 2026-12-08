@@ -1212,6 +1212,7 @@ class and only says how loudly the line should read. The classes:
 | `self-check` | · | HQ's own housekeeping is due (≈ daily): settle stale pending entries, memory and log health |
 | `unread` | · | events are sitting past HQ's consumption watermark: a count and the cursor to pull from, no importance claim |
 | `self-rotate` | ◆ | HQ's own session is worn out (context / age / turns); it hands off and rotates itself, see below |
+| `hq-recover` | ▸ | HQ's own previous turn aborted on a transient API/network error; one bounded recovery wake so HQ reconciles board, events, and workspace |
 
 The classes that repeat until an act clears them (`self-rotate`, `unread`, the warns)
 re-check themselves: a repeat whose breach set and world are unchanged is suppressed and

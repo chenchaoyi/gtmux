@@ -6,6 +6,7 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/events"
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 )
 
 // On 2026-09-02 the supervisor's pane sat in copy-mode for 1h40m with 22 wakes queued
@@ -38,6 +39,27 @@ func TestReachSentenceNamesTheCauseAndTheFix(t *testing.T) {
 	// Reachable is silence: a row that always says something says nothing when it counts.
 	if s := reachSentence("%6", "", true); s != "" {
 		t.Errorf("a reachable pane produced %q", s)
+	}
+
+	// Optional CLI feedback surveys must NOT mislead the user into thinking HQ is
+	// waiting on an actionable approval/decision.
+	prevLang := i18n.Lang()
+	t.Cleanup(func() { i18n.SetLang(prevLang) })
+	i18n.SetLang("en")
+	surveyEN := reachSentence("%6", dispatch.ReachFeedbackSurvey, false)
+	if !strings.Contains(surveyEN, "%6") || !strings.Contains(strings.ToLower(surveyEN), "feedback survey") || !strings.Contains(surveyEN, "0") {
+		t.Errorf("survey EN = %q — want pane id, feedback survey explanation, and Skip/0 hint", surveyEN)
+	}
+	if strings.Contains(surveyEN, "choice menu") {
+		t.Errorf("survey EN = %q — must not claim a choice menu wait", surveyEN)
+	}
+	i18n.SetLang("zh")
+	surveyZH := reachSentence("%6", dispatch.ReachFeedbackSurvey, false)
+	if !strings.Contains(surveyZH, "%6") || !strings.Contains(surveyZH, "评分条") || !strings.Contains(surveyZH, "0") {
+		t.Errorf("survey ZH = %q — want pane id, feedback survey wording, and 0/Skip hint", surveyZH)
+	}
+	if strings.Contains(surveyZH, "正在等待屏幕上的选项") {
+		t.Errorf("survey ZH = %q — must not claim HQ is waiting for an actionable menu choice", surveyZH)
 	}
 }
 

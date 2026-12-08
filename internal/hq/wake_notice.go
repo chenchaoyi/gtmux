@@ -88,6 +88,8 @@ func wakeHeldCauseDisplay(cause string) string {
 		return cause
 	}
 	switch {
+	case strings.Contains(cause, "feedback survey"):
+		return "可选的 CLI 体验评分条占住了 HQ 输入框"
 	case strings.Contains(cause, "waiting for user input"):
 		return "HQ 正在等待用户输入"
 	case strings.Contains(cause, "busy or its active marker"):

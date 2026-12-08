@@ -754,3 +754,62 @@ func TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions(t *testing.T)
 		t.Fatalf("ActionableWaitingOptions(trustGate) = %#v, want 2 options", got)
 	}
 }
+
+func TestFeedbackSurveyDismissOption(t *testing.T) {
+	agySurvey := strings.Join([]string{
+		"⚠ NOT_FOUND (code 404): Requested entity was not found.",
+		"",
+		" How's the CLI experience so far? Help us improve:",
+		" [1] Good  [2] Fine  [3] Bad  [0] Skip",
+		"",
+		"? for shortcuts",
+	}, "\n")
+	opt, ok := FeedbackSurveyDismissOption(agySurvey)
+	if !ok || opt.N != 0 || !strings.EqualFold(opt.Label, "Skip") {
+		t.Fatalf("FeedbackSurveyDismissOption(agySurvey) = (%+v, %v), want ({N:0 Label:Skip}, true)", opt, ok)
+	}
+
+	claudeSurvey := strings.Join([]string{
+		"How is Claude doing this session? (optional)",
+		"❯ 1. Bad",
+		"  2. Fine",
+		"  3. Good",
+		"  4. Dismiss",
+	}, "\n")
+	opt, ok = FeedbackSurveyDismissOption(claudeSurvey)
+	if !ok || opt.N != 4 || !strings.EqualFold(opt.Label, "Dismiss") {
+		t.Fatalf("FeedbackSurveyDismissOption(claudeSurvey) = (%+v, %v), want ({N:4 Label:Dismiss}, true)", opt, ok)
+	}
+
+	// Real approval, trust, and question menus must NEVER return a dismiss option,
+	// even if one option happens to be labeled "Skip".
+	negatives := map[string]string{
+		"approval": strings.Join([]string{
+			"Run command: rm -rf /tmp/demo",
+			"  ❯ 1. Allow once",
+			"    2. Deny",
+			"    3. Skip",
+		}, "\n"),
+		"trust-gate": strings.Join([]string{
+			"Do you trust the contents of this project?",
+			"  ❯ 1. Yes, trust this project",
+			"    2. Skip",
+		}, "\n"),
+		"question": strings.Join([]string{
+			"Which deployment target should we use?",
+			"  ❯ 1. Staging",
+			"    2. Production",
+			"    3. Dismiss",
+		}, "\n"),
+		"plain-composer": strings.Join([]string{
+			"──────────────",
+			"│ > ",
+			"──────────────",
+		}, "\n"),
+	}
+	for name, frame := range negatives {
+		if opt, ok := FeedbackSurveyDismissOption(frame); ok {
+			t.Fatalf("FeedbackSurveyDismissOption(%s) = (%+v, true), want false", name, opt)
+		}
+	}
+}

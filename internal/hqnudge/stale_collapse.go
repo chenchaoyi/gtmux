@@ -125,6 +125,7 @@ func isCollapsibleOfflineWake(line string) bool {
 		hqwake.ClassGoalChanged,
 		hqwake.ClassNewSession,
 		hqwake.ClassTick,
+		hqwake.ClassHQRecover,
 		hqwake.ClassUnread,
 		hqwake.ClassResolved,
 		hqwake.ClassReapSuggest,

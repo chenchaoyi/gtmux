@@ -74,3 +74,15 @@ func TestMER004_PlaybookTeachesRoutingAndGearShift(t *testing.T) {
 		}
 	}
 }
+
+func TestHSH003_PlaybookTeachesHQRecover(t *testing.T) {
+	if hqPlaybookVersion < 78 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 78", hqPlaybookVersion)
+	}
+	for _, lang := range []string{"en", "zh"} {
+		startupDoc := playbookText(lang, "startup.md")
+		if !strings.Contains(startupDoc, "`hq-recover`") {
+			t.Errorf("playbook %s/startup.md missing `hq-recover` guidance", lang)
+		}
+	}
+}

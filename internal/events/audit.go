@@ -58,6 +58,15 @@ const (
 	// retire / a dismissed capture candidate), so the knowledge base's change
 	// history rides the same stream as everything else.
 	AuditEventKnowledge = AuditPrefix + "knowledge"
+	// AuditEventHQSurveyDismissed records gtmux automatically dismissing an
+	// optional CLI feedback survey that was blocking the HQ composer.
+	AuditEventHQSurveyDismissed = AuditPrefix + "hq-survey-dismissed"
+	// AuditEventHQSelfHealRetry records gtmux enqueueing a bounded single-shot
+	// recovery wake after HQ itself aborted on a transient API/network error.
+	AuditEventHQSelfHealRetry = AuditPrefix + "hq-self-heal-retry"
+	// AuditEventHQSelfHealRotate records gtmux queueing guarded HQ rotation after
+	// consecutive transient errors proved the current HQ session is broken.
+	AuditEventHQSelfHealRotate = AuditPrefix + "hq-self-heal-rotate"
 )
 
 // Wake-drop reasons (the wake-dropped record's vocabulary).
@@ -331,6 +340,55 @@ func AuditRotateFailed(agent, retiring, reason string, now int64) {
 		AgentSession: retiring, Summary: "session " + retiring + " → failed: " + reason}, now)
 	diag.Did("act.hq.rotate", "hq", diag.Refused, "HQ rotation did not complete",
 		"retiring", retiring, "agent", agent, "reason", reason, "op_id", id)
+}
+
+// AuditHQSurveyDismissed journals gtmux dismissing an optional CLI feedback
+// survey on the HQ pane so queued wakes or rotation can proceed.
+func AuditHQSurveyDismissed(pane string, option int, label string, now int64) {
+	summary := "dismissed optional CLI feedback survey ([" + strconvItoa(option) + "] " + auditLine(label, 60) + ")"
+	id := auditAppend(Record{Event: AuditEventHQSurveyDismissed, Pane: pane, Summary: summary}, now)
+	diag.For("hq").Act("act.hq.survey_dismiss", "system", pane, diag.OK, "dismissed optional CLI feedback survey",
+		"option", option, "op_id", id)
+}
+
+// AuditHQSelfHealRetry journals one bounded recovery wake after HQ aborted on
+// a transient API/network error.
+func AuditHQSelfHealRetry(pane, agent, sessionID, errSummary string, now int64) {
+	summary := "bounded recovery wake after transient HQ error: " + auditLine(errSummary, 160)
+	id := auditAppend(Record{Event: AuditEventHQSelfHealRetry, Pane: pane, AgentKey: agent, AgentSession: sessionID, Summary: summary}, now)
+	diag.For("hq").Act("act.hq.selfheal_retry", "system", pane, diag.OK, "enqueued bounded HQ recovery wake",
+		"agent", agent, "session", sessionID, "op_id", id)
+}
+
+// AuditHQSelfHealRotate journals guarded auto-rotation queued after consecutive
+// transient HQ errors on the same session.
+func AuditHQSelfHealRotate(pane, agent, sessionID, errSummary string, now int64) {
+	summary := "queued auto-rotation after consecutive HQ errors: " + auditLine(errSummary, 160)
+	id := auditAppend(Record{Event: AuditEventHQSelfHealRotate, Pane: pane, AgentKey: agent, AgentSession: sessionID, Summary: summary}, now)
+	diag.For("hq").Act("act.hq.selfheal_rotate", "system", pane, diag.OK, "queued HQ self-heal rotation",
+		"agent", agent, "session", sessionID, "op_id", id)
+}
+
+func strconvItoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [20]byte
+	i := len(buf)
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	if neg {
+		i--
+		buf[i] = '-'
+	}
+	return string(buf[i:])
 }
 
 // AuditKnowledge journals one knowledge-ledger mutation. summary is the verb's

@@ -356,9 +356,14 @@ const (
 	// ReachDraft: someone has unsubmitted text in the box. Typing would append to it and
 	// submit both.
 	ReachDraft ReachReason = "draft"
-	// ReachWaiting: an interactive choice menu or inline prompt is active on screen in
-	// place of the composer (e.g. a permission prompt or CLI feedback bar).
+	// ReachWaiting: an interactive choice menu or actionable prompt is active on screen
+	// in place of the composer (e.g. a permission prompt or trust gate).
 	ReachWaiting ReachReason = "waiting"
+	// ReachFeedbackSurvey: an optional CLI feedback/satisfaction survey replaced the
+	// composer (e.g. "[1] Good  [2] Fine  [3] Bad  [0] Skip"). Still not reachable for
+	// normal pasting, but distinct from an actionable wait so HQ can auto-dismiss it
+	// and diagnostics do not claim HQ is waiting for a user decision.
+	ReachFeedbackSurvey ReachReason = "feedback-survey"
 	// ReachUnreadable: no input region could be located in the capture — an unknown TUI,
 	// a pane mid-render, or no agent at all. Never typed into on a guess.
 	ReachUnreadable ReachReason = "unreadable"
@@ -402,7 +407,11 @@ func Reach(io IO) (ReachReason, bool) {
 }
 
 func reachFrame(capture string) (ReachReason, bool) {
-	if prompt.WaitingOptions(ansi.StripDroppingFaint(capture)) != nil {
+	stripped := ansi.StripDroppingFaint(capture)
+	if prompt.WaitingOptions(stripped) != nil {
+		if prompt.IsFeedbackSurvey(stripped) {
+			return ReachFeedbackSurvey, false
+		}
 		return ReachWaiting, false
 	}
 	draft, structured := DraftOfColored(capture)

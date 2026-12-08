@@ -86,6 +86,7 @@ var classGrade = map[string]Grade{
 	ClassNewSession:   GradeAttention,
 	ClassReapSuggest:  GradeAttention,
 	ClassTunnel:       GradeAttention,
+	ClassHQRecover:    GradeAttention,
 	ClassStuckWaiting: GradeAttention,
 	ClassResourceWarn: GradeAttention,
 	ClassLimitsWarn:   GradeAttention,
