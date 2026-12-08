@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 )
 
 // Frame tracking gives a working-vs-idle signal for agents that don't animate a
@@ -61,24 +63,87 @@ func frameWorking(now, prevPoll, prevChange int64, prevHash, curHash string) (ne
 	return newChange, working
 }
 
+// frameFlushIntervalSec bounds how often an unchanged static frame refreshes
+// its on-disk timestamp so standalone CLI readers stay within frameStaleSec (6s)
+// while avoiding per-1.5s open+ftruncate+write churn in serve.
+const frameFlushIntervalSec = 3
+
+type frameCacheEntry struct {
+	lastPoll      int64
+	lastChange    int64
+	hash          string
+	lastFlushedAt int64
+	flushedSize   int64
+	flushedModNs  int64
+}
+
+var (
+	frameCacheMu    sync.Mutex
+	frameCache      = map[string]frameCacheEntry{}
+	perfFrameReads  atomic.Int64
+	perfFrameWrites atomic.Int64
+)
+
 // PaneFrameWorking records pane's current visible content and reports whether the
 // pane is actively changing (working) vs static (idle). `now` is unix seconds.
 // First/stale observation returns false until a change is seen on a later poll.
 func PaneFrameWorking(pane, content string, now int64) bool {
+	p := framePath(pane)
 	var prevPoll, prevChange int64
 	var prevHash string
-	if b, err := os.ReadFile(framePath(pane)); err == nil {
-		if f := strings.Fields(string(b)); len(f) == 3 {
-			prevPoll, _ = strconv.ParseInt(f[0], 10, 64)
-			prevChange, _ = strconv.ParseInt(f[1], 10, 64)
-			prevHash = f[2]
+	var lastFlushedAt int64
+	cacheHit := false
+
+	frameCacheMu.Lock()
+	entry, ok := frameCache[p]
+	frameCacheMu.Unlock()
+	if ok {
+		if fi, err := os.Stat(p); err == nil && fi.Size() == entry.flushedSize && fi.ModTime().UnixNano() == entry.flushedModNs {
+			prevPoll, prevChange, prevHash = entry.lastPoll, entry.lastChange, entry.hash
+			lastFlushedAt = entry.lastFlushedAt
+			cacheHit = true
+		}
+	}
+	if !cacheHit {
+		perfFrameReads.Add(1)
+		if b, err := os.ReadFile(p); err == nil {
+			if f := strings.Fields(string(b)); len(f) == 3 {
+				prevPoll, _ = strconv.ParseInt(f[0], 10, 64)
+				prevChange, _ = strconv.ParseInt(f[1], 10, 64)
+				prevHash = f[2]
+				lastFlushedAt = prevPoll
+			}
 		}
 	}
 	curHash := frameHash(content)
 	newChange, working := frameWorking(now, prevPoll, prevChange, prevHash, curHash)
 
-	if err := MkdirAll(FrameDir(), 0o755); err == nil {
-		_ = WriteFile(framePath(pane), []byte(fmt.Sprintf("%d %d %s\n", now, newChange, curHash)), 0o644)
+	needWrite := !cacheHit || curHash != prevHash || newChange != prevChange ||
+		now < lastFlushedAt || now-lastFlushedAt >= frameFlushIntervalSec
+	flushedSize, flushedModNs := entry.flushedSize, entry.flushedModNs
+	if needWrite {
+		if err := MkdirAll(FrameDir(), 0o755); err == nil {
+			perfFrameWrites.Add(1)
+			if WriteFile(p, []byte(fmt.Sprintf("%d %d %s\n", now, newChange, curHash)), 0o644) == nil {
+				lastFlushedAt = now
+				if fi, err := os.Stat(p); err == nil {
+					flushedSize, flushedModNs = fi.Size(), fi.ModTime().UnixNano()
+				}
+			}
+		}
 	}
+	frameCacheMu.Lock()
+	if len(frameCache) >= 256 {
+		frameCache = map[string]frameCacheEntry{}
+	}
+	frameCache[p] = frameCacheEntry{
+		lastPoll:      now,
+		lastChange:    newChange,
+		hash:          curHash,
+		lastFlushedAt: lastFlushedAt,
+		flushedSize:   flushedSize,
+		flushedModNs:  flushedModNs,
+	}
+	frameCacheMu.Unlock()
 	return working
 }

@@ -78527,6 +78527,102 @@
         }
       ],
       "sha256": "1931f5f3f2f25fec1661d35e4802653fcc78501e4d251ef8ca22f01ed865b706"
+    },
+    "internal/hq/selfrotate_perf_guard_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-114bc8c61755",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardSelfRotatePacingGateSkipsProbes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPR-001"
+        }
+      ],
+      "sha256": "ff2b5edab1d16e7c1493c25078959e52d37460c05eb2a5abeaea9c45e26452e7"
+    },
+    "internal/hqnudge/perf_guard_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-86df01d5b655",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardObserveWakeEvidenceThrottlesEmptyPrune",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPR-006"
+        }
+      ],
+      "sha256": "e45925c4558551bd0dfe1421b2be1bd7e36b8f01fb8bee5a0c895b8b36ddf88e"
+    },
+    "internal/radar/perf_guard_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-7e5d82d4a966",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardRadarMetadataCachesZeroRedundantReads",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPR-003"
+        }
+      ],
+      "sha256": "03c8138bf123f63977e6ac0dad95f055c56dc5a3b4d5e5b0999cc185626d3e2d"
+    },
+    "internal/servermode/perf_guard_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-cf5445b93326",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardCurrentCachesStaticProbesAndDeduplicatesReadback",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPR-002"
+        }
+      ],
+      "sha256": "a4e4e12ccb549b4158777b2c5b1bc82c31b7a4210d55250fb86c5d4b415955c5"
+    },
+    "internal/state/perf_guard_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-fde48f8691c2",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardFrameAndCPUThrottleUnchangedWrites",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPR-005"
+        }
+      ],
+      "sha256": "baee168232bed2bc0f8dfcbbaa481a941f5d60bd9f48db8c2919ef1e2d8d2f80"
+    },
+    "internal/transcript/perf_guard_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-8553ea34b8c8",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPerfGuardTranscriptStatCachesZeroRedundantReads",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SPR-004"
+        }
+      ],
+      "sha256": "bb8dc2bfd42bf6fd81feee32b0eabdb1807adcf2b8a0a516ae935e30e26e71b7"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -1,0 +1,79 @@
+{
+  "id": "serve-cpu-and-polling-efficiency",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Enforce deterministic operation-count performance regression guards across self-rotate, servermode, radar, transcript, state, and wake-evidence hot paths",
+    "notes": "All checks assert exact deterministic counts (probe invocations, file reads/decodes, disk writes, prune cycles) on isolated fixtures rather than wall-clock timings, ensuring zero flake on shared GitHub Actions runners."
+  },
+  "cases": [
+    {
+      "id": "SPR-001",
+      "layer": "L1",
+      "description": "Gated selfRotateSensor ticks perform zero tmux, usage, or transcript probes",
+      "setup": "Isolated HQ state with a recent rotateState CheckedAt timestamp inside SelfRotateCheckSec and instrumented pane/usage/first-message probe seams.",
+      "action": "Invoke selfRotateSensor repeatedly within the pacing window, then advance past SelfRotateCheckSec.",
+      "expected": "Zero pane, usage, or transcript probes execute while inside the pacing window; probes run once the window expires.",
+      "planned_files": [
+        "internal/hq/selfrotate_perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-002",
+      "layer": "L1",
+      "description": "servermode.Current caches static OS/pmset capability probes and avoids duplicate sleep-readback invocations",
+      "setup": "Instrumented servermode probe runners on darwin capability paths with fresh process cache.",
+      "action": "Invoke servermode.Current() five times consecutively.",
+      "expected": "Static OS version and pmset capability probes each run at most once across all 5 calls, and live sleep-disabled readback runs once per Current() call rather than twice.",
+      "planned_files": [
+        "internal/servermode/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-003",
+      "layer": "L1",
+      "description": "Radar BuiltinIconPath, LoadProfiles, and gitInfo reuse stat-validated caches and invalidate immediately on file changes",
+      "setup": "Isolated state/home directory with built-in icons, user agents.json, and synthetic git repository HEAD file.",
+      "action": "Invoke BuiltinIconPath, LoadProfiles, and gitInfo repeatedly on unchanged files, then modify agents.json and .git/HEAD and invoke again.",
+      "expected": "Repeated calls against unchanged files trigger zero additional file reads/parses; file modifications immediately invalidate the cache and return updated values.",
+      "planned_files": [
+        "internal/radar/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-004",
+      "layer": "L1",
+      "description": "Transcript agyLastMessageError, AgySessionTitle, LastMessageTime, and codexLastTurnEventIn cache by file stat and invalidate on append",
+      "setup": "Isolated temporary agy transcript, annotation pbtxt, and codex rollout files.",
+      "action": "Call each parser 20 times on unchanged files, then append new records and call again.",
+      "expected": "Unchanged files trigger exactly 1 read/parse each (0 redundant reads); appending new lines immediately updates the parsed error, title, timestamp, and turn event.",
+      "planned_files": [
+        "internal/transcript/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-005",
+      "layer": "L1",
+      "description": "PaneFrameWorking and PaneCPUWorking avoid redundant disk reads and truncates on static panes while flushing immediately on changes",
+      "setup": "Isolated state directory with instrumented frame/cpu disk I/O counters.",
+      "action": "Poll PaneFrameWorking and PaneCPUWorking repeatedly within the throttle interval for an unchanged pane, then change screen content / CPU rate and poll again.",
+      "expected": "Unchanged polls inside the throttle window perform zero redundant disk reads or writes; content or CPU transitions flush immediately and preserve working/idle accuracy.",
+      "planned_files": [
+        "internal/state/perf_guard_test.go"
+      ]
+    },
+    {
+      "id": "SPR-006",
+      "layer": "L1",
+      "description": "ObserveWakeEvidence throttles terminal-archive pruning when the accepted-wake directory is empty",
+      "setup": "Isolated workflow directory with an empty accepted-wake queue and instrumented prune counter.",
+      "action": "Invoke ObserveWakeEvidence ten times at 3-second intervals, then advance clock past 60 seconds and invoke again.",
+      "expected": "Empty-queue calls inside the 60-second window execute prune at most once; advancing past 60 seconds runs the next bounded prune pass.",
+      "planned_files": [
+        "internal/hqnudge/perf_guard_test.go"
+      ]
+    }
+  ],
+  "seal": "9963cd74bd1615c2dd820c7672954aeb0f52fedc3da7050264585c2227836af1"
+}

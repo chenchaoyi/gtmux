@@ -390,15 +390,23 @@ func codexLastTurnEvent(resolver codexPathResolver, sessionID string) CodexTurnE
 }
 
 func codexLastTurnEventIn(path string) CodexTurnEvent {
+	info, err := os.Stat(path)
+	if err != nil {
+		return CodexTurnEvent{}
+	}
+	if cached, ok := getFileStatCache("codex-turn", path, info); ok {
+		return cached.(CodexTurnEvent)
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return CodexTurnEvent{}
 	}
 	defer f.Close()
-	info, err := f.Stat()
+	info, err = f.Stat()
 	if err != nil {
 		return CodexTurnEvent{}
 	}
+	perfReadMisses.Add(1)
 	const tailBytes int64 = 256 << 10
 	start := max(int64(0), info.Size()-tailBytes)
 	buf := make([]byte, info.Size()-start)
@@ -408,6 +416,7 @@ func codexLastTurnEventIn(path string) CodexTurnEvent {
 	if start > 0 {
 		i := bytes.IndexByte(buf, '\n')
 		if i < 0 {
+			putFileStatCache("codex-turn", path, info, CodexTurnEvent{})
 			return CodexTurnEvent{}
 		}
 		buf = buf[i+1:]
@@ -427,9 +436,12 @@ func codexLastTurnEventIn(path string) CodexTurnEvent {
 		}
 		at, err := time.Parse(time.RFC3339Nano, line.Timestamp)
 		if err == nil {
-			return CodexTurnEvent{Kind: payload.Type, TurnID: payload.TurnID, At: at}
+			ev := CodexTurnEvent{Kind: payload.Type, TurnID: payload.TurnID, At: at}
+			putFileStatCache("codex-turn", path, info, ev)
+			return ev
 		}
 	}
+	putFileStatCache("codex-turn", path, info, CodexTurnEvent{})
 	return CodexTurnEvent{}
 }
 

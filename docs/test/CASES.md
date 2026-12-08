@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1716 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1722 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4270 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4276 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2931 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -1024,6 +1024,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SCW-003 | Only explicit approval/menu evidence says waiting for a decision; known pre-mutation refusal states not sent, unknown receipt remains uncertain; no retry/fallback or approval answer; drafts survive; logs include stable reason and stage without screenshot path or message body; preserve the existing active-turn/next-turn/immediate receipt assertions and contradictory-exit protections when updating their explicit pre-mutation refusal expectation. Existing screenshot test assertions outside the changed copy remain unchanged. |
 | SCW-004 | Existing draft never causes capture shortcut to merely focus it; selection remains serialized, editor documents are independent; CLI handoff cannot replace a draft; permission denial and exhausted capacity preserve all open work; CLI-opened editors resolve targets from their own supplied store without requiring an earlier human capture or global snapshot |
 | SCW-005 | Known waiting flags refuse before mutation with confirmation cause; unknown or mixed unknown flags also refuse before mutation but report unavailable state rather than asserting a human request. No queue/steer/start fallback is enabled, and existing clear-state behavior remains unchanged. |
+| SPR-001 | Zero pane, usage, or transcript probes execute while inside the pacing window; probes run once the window expires. |
+| SPR-002 | Static OS version and pmset capability probes each run at most once across all 5 calls, and live sleep-disabled readback runs once per Current() call rather than twice. |
+| SPR-003 | Repeated calls against unchanged files trigger zero additional file reads/parses; file modifications immediately invalidate the cache and return updated values. |
+| SPR-004 | Unchanged files trigger exactly 1 read/parse each (0 redundant reads); appending new lines immediately updates the parsed error, title, timestamp, and turn event. |
+| SPR-005 | Unchanged polls inside the throttle window perform zero redundant disk reads or writes; content or CPU transitions flush immediately and preserve working/idle accuracy. |
+| SPR-006 | Empty-queue calls inside the 60-second window execute prune at most once; advancing past 60 seconds runs the next bounded prune pass. |
 | SMC-001 | 26 and27.2 patch versions are verified; other or malformed versions retain unverified presentation. Supported() still requires macOS, recognized setting and readable kernel state before this classification; no permission, battery floor, enable/readback or server lifetime behavior changes. No independent real lid-close validation is claimed. |
 | SMR-001 | Every LoadState returns ok=true with a valid clamshell record and no temp files are left behind. |
 | SMR-002 | External 5% device does not trigger battery-low while InternalBattery-0 is 80%; StaleAfter is 300s and guard uses 300s stale / 900s boot grace. |

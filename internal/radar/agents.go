@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -205,15 +206,90 @@ var builtinProfiles = func() []agentProfile {
 	return out
 }()
 
+type profileCacheEntry struct {
+	path     string
+	exists   bool
+	size     int64
+	modNs    int64
+	profiles []agentProfile
+}
+
+type builtinIconCacheEntry struct {
+	path  string
+	size  int64
+	modNs int64
+}
+
+type gitInfoCacheEntry struct {
+	project   string
+	branch    string
+	hasRepo   bool
+	headPath  string
+	headSize  int64
+	headModNs int64
+	checkedAt time.Time
+}
+
+const (
+	radarMetaCacheCap   = 256
+	gitNegCacheDuration = 5 * time.Second
+)
+
+var (
+	profileCacheMu     sync.RWMutex
+	profileCacheVal    profileCacheEntry
+	profileCacheLoaded bool
+
+	builtinIconMu    sync.RWMutex
+	builtinIconCache = map[string]builtinIconCacheEntry{}
+
+	gitInfoMu    sync.RWMutex
+	gitInfoCache = map[string]gitInfoCacheEntry{}
+
+	perfProfileReads atomic.Int64
+	perfIconReads    atomic.Int64
+	perfGitReads     atomic.Int64
+)
+
 func LoadProfiles() []agentProfile {
-	profiles := builtinProfiles
 	path := state.Home() + "/.config/gtmux/agents.json"
-	if b, err := os.ReadFile(path); err == nil {
-		var user []agentProfile
-		if json.Unmarshal(b, &user) == nil && len(user) > 0 {
-			profiles = append(user, profiles...) // user entries win
+	fi, statErr := os.Stat(path)
+	exists := statErr == nil
+	var size, modNs int64
+	if exists {
+		size, modNs = fi.Size(), fi.ModTime().UnixNano()
+	}
+	profileCacheMu.RLock()
+	if profileCacheLoaded && profileCacheVal.path == path &&
+		profileCacheVal.exists == exists &&
+		profileCacheVal.size == size &&
+		profileCacheVal.modNs == modNs {
+		out := profileCacheVal.profiles
+		profileCacheMu.RUnlock()
+		return out
+	}
+	profileCacheMu.RUnlock()
+
+	profiles := builtinProfiles
+	if exists {
+		perfProfileReads.Add(1)
+		if b, err := os.ReadFile(path); err == nil {
+			var user []agentProfile
+			if json.Unmarshal(b, &user) == nil && len(user) > 0 {
+				profiles = append(user, profiles...) // user entries win
+			}
 		}
 	}
+	profileCacheMu.Lock()
+	profileCacheVal = profileCacheEntry{
+		path:     path,
+		exists:   exists,
+		size:     size,
+		modNs:    modNs,
+		profiles: profiles,
+	}
+	profileCacheLoaded = true
+	profileCacheMu.Unlock()
 	return profiles
 }
 
@@ -288,17 +364,38 @@ func BuiltinIconPath(key string) string {
 		return ""
 	}
 	p := builtinIconCachePath(key)
+	if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0077 == 0 {
+		builtinIconMu.RLock()
+		cached, ok := builtinIconCache[key]
+		builtinIconMu.RUnlock()
+		if ok && cached.path == p && cached.size == info.Size() && cached.modNs == info.ModTime().UnixNano() {
+			return p
+		}
+		perfIconReads.Add(1)
+		if cur, err := os.ReadFile(p); err == nil && bytes.Equal(cur, b) {
+			builtinIconMu.Lock()
+			if len(builtinIconCache) >= radarMetaCacheCap {
+				builtinIconCache = map[string]builtinIconCacheEntry{}
+			}
+			builtinIconCache[key] = builtinIconCacheEntry{path: p, size: info.Size(), modNs: info.ModTime().UnixNano()}
+			builtinIconMu.Unlock()
+			return p
+		}
+	}
 	dir := filepath.Dir(p)
 	if state.MkdirAll(dir, state.PrivateDir) != nil {
 		return ""
 	}
-	if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0077 == 0 {
-		if cur, err := os.ReadFile(p); err == nil && bytes.Equal(cur, b) {
-			return p
-		}
-	}
 	if state.WritePrivateFile(p, b) != nil {
 		return ""
+	}
+	if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() {
+		builtinIconMu.Lock()
+		if len(builtinIconCache) >= radarMetaCacheCap {
+			builtinIconCache = map[string]builtinIconCacheEntry{}
+		}
+		builtinIconCache[key] = builtinIconCacheEntry{path: p, size: info.Size(), modNs: info.ModTime().UnixNano()}
+		builtinIconMu.Unlock()
 	}
 	return p
 }
@@ -717,10 +814,10 @@ func boundedOutput(timeout time.Duration, name string, args ...string) ([]byte, 
 // minute, of which ~52 were this scan, giving `gtmux serve` a 6–7% baseline that grew
 // linearly with the fleet.
 //
-// Two seconds. The radar's own poll is 20s and the fast tick is 3s, so nothing observable
-// is refreshed more often than this anyway; what it removes is the repeat within a single
-// pass over the panes.
-const procCacheTTL = 2 * time.Second
+// Four seconds. Stays below cpuStaleSec (6s) and matches frameActiveSec (4s),
+// cutting full-table `ps` spawns in half on the 1.5s radar cadence while keeping
+// process-tree detection fresh across every pane in a pass.
+const procCacheTTL = 4 * time.Second
 
 var (
 	procCacheMu  sync.Mutex
@@ -885,11 +982,43 @@ func gitInfo(cwd string) (project, branch string) {
 	if cwd == "" {
 		return "", ""
 	}
+	gitInfoMu.RLock()
+	cached, ok := gitInfoCache[cwd]
+	gitInfoMu.RUnlock()
+	if ok {
+		if cached.hasRepo {
+			if fi, err := os.Stat(cached.headPath); err == nil && fi.Size() == cached.headSize && fi.ModTime().UnixNano() == cached.headModNs {
+				return cached.project, cached.branch
+			}
+		} else if time.Since(cached.checkedAt) < gitNegCacheDuration {
+			return "", ""
+		}
+	}
+
 	dir := cwd
 	for i := 0; i < 64; i++ {
 		gitPath := filepath.Join(dir, ".git")
 		if fi, err := os.Stat(gitPath); err == nil {
-			return filepath.Base(dir), headBranch(gitPath, fi.IsDir())
+			proj := filepath.Base(dir)
+			br, headPath, headSize, headModNs := headBranchWithMeta(gitPath, fi.IsDir())
+			gitInfoMu.Lock()
+			if len(gitInfoCache) >= radarMetaCacheCap {
+				gitInfoCache = map[string]gitInfoCacheEntry{}
+			}
+			if headPath != "" {
+				gitInfoCache[cwd] = gitInfoCacheEntry{
+					project:   proj,
+					branch:    br,
+					hasRepo:   true,
+					headPath:  headPath,
+					headSize:  headSize,
+					headModNs: headModNs,
+				}
+			} else {
+				delete(gitInfoCache, cwd)
+			}
+			gitInfoMu.Unlock()
+			return proj, br
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
@@ -897,43 +1026,55 @@ func gitInfo(cwd string) (project, branch string) {
 		}
 		dir = parent
 	}
+	gitInfoMu.Lock()
+	if len(gitInfoCache) >= radarMetaCacheCap {
+		gitInfoCache = map[string]gitInfoCacheEntry{}
+	}
+	gitInfoCache[cwd] = gitInfoCacheEntry{hasRepo: false, checkedAt: time.Now()}
+	gitInfoMu.Unlock()
 	return "", ""
 }
 
-// headBranch parses the branch name from a .git location. gitPath is either a
+// headBranchWithMeta parses the branch name from a .git location. gitPath is either a
 // directory (normal repo) or a file (worktree/submodule: "gitdir: <path>"). It
 // reads HEAD: "ref: refs/heads/<branch>" → branch; a detached HEAD (raw SHA) →
 // short SHA. Returns "" if anything is unreadable.
-func headBranch(gitPath string, isDir bool) string {
+func headBranchWithMeta(gitPath string, isDir bool) (branch, headPath string, headSize, headModNs int64) {
 	gitDir := gitPath
 	if !isDir {
 		b, err := os.ReadFile(gitPath)
 		if err != nil {
-			return ""
+			return "", "", 0, 0
 		}
 		line := strings.TrimSpace(string(b))
 		const p = "gitdir:"
 		if !strings.HasPrefix(line, p) {
-			return ""
+			return "", "", 0, 0
 		}
 		gitDir = strings.TrimSpace(strings.TrimPrefix(line, p))
 		if !filepath.IsAbs(gitDir) {
 			gitDir = filepath.Join(filepath.Dir(gitPath), gitDir)
 		}
 	}
-	b, err := os.ReadFile(filepath.Join(gitDir, "HEAD"))
+	headPath = filepath.Join(gitDir, "HEAD")
+	fi, err := os.Stat(headPath)
 	if err != nil {
-		return ""
+		return "", "", 0, 0
+	}
+	perfGitReads.Add(1)
+	b, err := os.ReadFile(headPath)
+	if err != nil {
+		return "", "", 0, 0
 	}
 	head := strings.TrimSpace(string(b))
 	const ref = "ref: refs/heads/"
 	if strings.HasPrefix(head, ref) {
-		return strings.TrimPrefix(head, ref)
+		return strings.TrimPrefix(head, ref), headPath, fi.Size(), fi.ModTime().UnixNano()
 	}
 	if len(head) >= 7 { // detached HEAD → short SHA
-		return head[:7]
+		return head[:7], headPath, fi.Size(), fi.ModTime().UnixNano()
 	}
-	return ""
+	return "", headPath, fi.Size(), fi.ModTime().UnixNano()
 }
 
 // GatherAgents polls every pane and returns the LIVE coding agents, sorted

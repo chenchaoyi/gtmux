@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 )
 
 // CPU tracking is a hook-free working signal that COMPLEMENTS frame tracking
@@ -64,25 +66,89 @@ func cpuWorking(now, prevPoll, prevActive int64, prevCPU, curCPU float64) (newAc
 	return newActive, working
 }
 
+// cpuFlushIntervalSec bounds how often an unchanged CPU baseline refreshes its
+// on-disk timestamp so standalone CLI readers stay within cpuStaleSec (6s)
+// while avoiding per-1.5s open+ftruncate+write churn in serve.
+const cpuFlushIntervalSec = 3
+
+type cpuCacheEntry struct {
+	lastPoll      int64
+	lastActive    int64
+	cumCPU        float64
+	lastFlushedAt int64
+	flushedSize   int64
+	flushedModNs  int64
+}
+
+var (
+	cpuCacheMu    sync.Mutex
+	cpuCache      = map[string]cpuCacheEntry{}
+	perfCPUReads  atomic.Int64
+	perfCPUWrites atomic.Int64
+)
+
 // PaneCPUWorking records the pane subtree's current cumulative CPU seconds and
 // reports whether it's actively computing (working) vs quiescent. `now` is unix
 // seconds. First/stale observation returns false until a rise is seen later.
 func PaneCPUWorking(pane string, curCPU float64, now int64) bool {
+	p := cpuPath(pane)
 	prevCPU := -1.0
-	var prevPoll, prevActive int64
-	if b, err := os.ReadFile(cpuPath(pane)); err == nil {
-		if f := strings.Fields(string(b)); len(f) == 3 {
-			prevPoll, _ = strconv.ParseInt(f[0], 10, 64)
-			prevActive, _ = strconv.ParseInt(f[1], 10, 64)
-			if v, err := strconv.ParseFloat(f[2], 64); err == nil {
-				prevCPU = v
+	var prevPoll, prevActive, lastFlushedAt int64
+	cacheHit := false
+
+	cpuCacheMu.Lock()
+	entry, ok := cpuCache[p]
+	cpuCacheMu.Unlock()
+	if ok {
+		if fi, err := os.Stat(p); err == nil && fi.Size() == entry.flushedSize && fi.ModTime().UnixNano() == entry.flushedModNs {
+			prevPoll, prevActive, prevCPU = entry.lastPoll, entry.lastActive, entry.cumCPU
+			lastFlushedAt = entry.lastFlushedAt
+			cacheHit = true
+		}
+	}
+	if !cacheHit {
+		perfCPUReads.Add(1)
+		if b, err := os.ReadFile(p); err == nil {
+			if f := strings.Fields(string(b)); len(f) == 3 {
+				prevPoll, _ = strconv.ParseInt(f[0], 10, 64)
+				prevActive, _ = strconv.ParseInt(f[1], 10, 64)
+				if v, err := strconv.ParseFloat(f[2], 64); err == nil {
+					prevCPU = v
+				}
+				lastFlushedAt = prevPoll
 			}
 		}
 	}
 	newActive, working := cpuWorking(now, prevPoll, prevActive, prevCPU, curCPU)
 
-	if err := MkdirAll(CPUDir(), 0o755); err == nil {
-		_ = WriteFile(cpuPath(pane), []byte(fmt.Sprintf("%d %d %.2f\n", now, newActive, curCPU)), 0o644)
+	roundedCur := math.Round(curCPU * 100)
+	roundedPrev := math.Round(prevCPU * 100)
+	needWrite := !cacheHit || newActive != prevActive || roundedCur != roundedPrev ||
+		now < lastFlushedAt || now-lastFlushedAt >= cpuFlushIntervalSec
+	flushedSize, flushedModNs := entry.flushedSize, entry.flushedModNs
+	if needWrite {
+		if err := MkdirAll(CPUDir(), 0o755); err == nil {
+			perfCPUWrites.Add(1)
+			if WriteFile(p, []byte(fmt.Sprintf("%d %d %.2f\n", now, newActive, curCPU)), 0o644) == nil {
+				lastFlushedAt = now
+				if fi, err := os.Stat(p); err == nil {
+					flushedSize, flushedModNs = fi.Size(), fi.ModTime().UnixNano()
+				}
+			}
+		}
 	}
+	cpuCacheMu.Lock()
+	if len(cpuCache) >= 256 {
+		cpuCache = map[string]cpuCacheEntry{}
+	}
+	cpuCache[p] = cpuCacheEntry{
+		lastPoll:      now,
+		lastActive:    newActive,
+		cumCPU:        curCPU,
+		lastFlushedAt: lastFlushedAt,
+		flushedSize:   flushedSize,
+		flushedModNs:  flushedModNs,
+	}
+	cpuCacheMu.Unlock()
 	return working
 }
