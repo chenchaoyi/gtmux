@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1734 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1736 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4295 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2935 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4301 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2941 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -559,6 +559,12 @@
 | HRR-001 | Transiently contended rotation registration succeeds for all four agents without spurious busy errors; permanently contended registration still refuses without writing rotate-pending.json; busy-turn hqnudge drain with no unsettled claims/attempts skips boxEmpty capture and sleep so it does not hog input.lock. |
 | HRR-002 | Atomic-rename replacement succeeds and produces a verified restorable snapshot; transient source-change recovers within bounded retry; genuine in-place mutation or symlink swap still fails with HQ source changed during export. |
 | HRR-003 | Transitioning a matter to completed/closed sets until=at on active open-ended execution participants; events after legacy completed matters' UpdatedAt route unambiguously to the sole open matter (or triage-unassigned when no open matter exists), while two overlapping open matters and pre-completion events still resolve accurately. |
+| HSH-001 | FeedbackSurveyDismissOption returns the Skip/Dismiss option only for optional feedback surveys and false for all approval/trust/question menus; Reach returns ReachFeedbackSurvey with ok=false for surveys and ReachWaiting with ok=false for real menus; BoxEmpty stays false; doctor and wake notices report an optional feedback survey instead of waiting for a user decision. |
+| HSH-002 | Single-keypress survey sends only the digit key (no stray Enter), Enter-confirmed survey sends digit then Enter only when still visible, re-verified empty box immediately drains queued wakes and writes gtmux:audit:hq-survey-dismissed; real approval/trust menus, copy-mode, and busy panes receive zero keys; cooldown blocks repeats within 30s and caps attempts at 3 per 5 minutes. |
+| HSH-003 | Only transient errors with empty composer and unfinished work enqueue one hq-recover wake (PriorityOutcome, GradeAttention, taught in EN/ZH playbooks v78+) and append gtmux:audit:hq-self-heal-retry; same-episode ticks and non-transient errors enqueue nothing. |
+| HSH-004 | Second consecutive error on the same session queues RotationOptions{SelfHeal: true}, appends gtmux:audit:hq-self-heal-rotate, and completes guarded /clear delivery after BoxEmpty without requiring FinishedPath; repeats within 15 minutes are held by cooldown; a clean turn or session ID change resets consecutive error counts. |
+| HSH-005 | All three audit records satisfy events.IsAudit and events.IsControl and contribute zero events to HQ unread consumption debt. |
+| HSH-006 | No episode ever triggers more than one action, non-transient errors or unsafe boxes (draft/copy-mode/active/waiting/pending-rotation) never trigger retry or rotation, rotations respect the 15-minute cooldown, at most one retry occurs before rotation on a continuous error streak, and clean idle turns or session changes reset consecutive error counts. |
 | HSP-001 | Before append, tail proves the exact start and delivery. After append, the ordinary tail has no witness, and only the startup reader proves the same two timestamps from the continuous prefix. Proof reports only timing and source. |
 | HSP-002 | No invalid variant produces a witness. A visible start without valid proof cannot trigger fallback. Proof cannot cross a new turn, a corrupt row or a read gap. At most one 256 KiB continuous read after complete metadata can contribute additional proof. |
 | HSP-003 | Only the current same-Home standalone startup gets one delivery audit with its original identity and proven time. Ordinary, mixed and foreign receipts follow the existing lifecycle, expired history is preserved, and unknown input is neither promoted nor submitted again. No Paste or Enter is issued. |

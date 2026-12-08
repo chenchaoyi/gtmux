@@ -1161,6 +1161,14 @@
       "TestOptionsBodySkipsNonReplyableMultiSelectPicker"
     ]
   },
+  "internal/app/reachwording_test.go": {
+    "cases": [
+      "HSH-001"
+    ],
+    "selectors": [
+      "TestReachSentenceNamesTheCauseAndTheFix"
+    ]
+  },
   "internal/app/recent_transcript_test.go": {
     "cases": [
       "LCL-002"
@@ -1935,7 +1943,8 @@
   "internal/dispatch/region_test.go": {
     "cases": [
       "AGY-UX-001",
-      "HTR-002"
+      "HTR-002",
+      "HSH-001"
     ],
     "selectors": [
       "TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer",
@@ -2117,6 +2126,14 @@
     ],
     "selectors": [
       "TestPerfGuardDSHFeedZeroRewriteWhenIdle"
+    ]
+  },
+  "internal/events/audit_test.go": {
+    "cases": [
+      "HSH-005"
+    ],
+    "selectors": [
+      "TestAuditHQSelfHealAndSurveyEvents"
     ]
   },
   "internal/events/follow_test.go": {
@@ -2574,11 +2591,13 @@
   "internal/hq/playbook_version_test.go": {
     "cases": [
       "HQIL-001",
-      "MER-004"
+      "MER-004",
+      "HSH-003"
     ],
     "selectors": [
       "TestChangingTheCharterBumpsTheVersion",
-      "TestMER004_PlaybookTeachesRoutingAndGearShift"
+      "TestMER004_PlaybookTeachesRoutingAndGearShift",
+      "TestHSH003_PlaybookTeachesHQRecover"
     ]
   },
   "internal/hq/process_materials_test.go": {
@@ -2775,6 +2794,22 @@
     ],
     "selectors": [
       "TestDUX003BoardCellBudgetSelfCheckAndPlaybooks"
+    ]
+  },
+  "internal/hq/selfheal_test.go": {
+    "cases": [
+      "HSH-001",
+      "HSH-003",
+      "HSH-004",
+      "HSH-005",
+      "HSH-006"
+    ],
+    "selectors": [
+      "TestIsTransientHQError",
+      "TestWakeHeldCauseAndNoticeForFeedbackSurvey",
+      "TestHQSelfHealSweep_Layer2RetryThenLayer3RotateAndUnreadExclusion",
+      "TestRotationTurnFinished_AllowsSelfHealWithoutFinishedMarker",
+      "TestSelfHealStateMachinePBT"
     ]
   },
   "internal/hq/selfrotate_perf_guard_test.go": {
@@ -3111,6 +3146,17 @@
       "TestGSS012StorageLayoutKeepsNativeWakeEvidence"
     ]
   },
+  "internal/hqnudge/survey_test.go": {
+    "cases": [
+      "HSH-002"
+    ],
+    "selectors": [
+      "TestDismissFeedbackSurvey_SingleKeypressUnblocksDrain",
+      "TestDismissFeedbackSurvey_EnterConfirmedSurveySendsDigitThenEnter",
+      "TestDismissFeedbackSurvey_NeverTouchesApprovalCopyModeBusyOrShell",
+      "TestDismissFeedbackSurvey_CooldownAndWindowBound"
+    ]
+  },
   "internal/hqnudge/waiting_relay_retry_test.go": {
     "cases": [
       "HWW-004"
@@ -3272,10 +3318,13 @@
   },
   "internal/hqwake/hqwake_test.go": {
     "cases": [
-      "HCA-006"
+      "HCA-006",
+      "HSH-003"
     ],
     "selectors": [
-      "TestAnchorTickInitializesUnsetWithoutOverwriting"
+      "TestAnchorTickInitializesUnsetWithoutOverwriting",
+      "TestEveryClassHasAGrade",
+      "TestGradeLeadsTheLine"
     ]
   },
   "internal/hqwake/pbt_test.go": {
@@ -3977,14 +4026,16 @@
       "HTR-001",
       "LAN-004",
       "HQB-004",
-      "AFS-001"
+      "AFS-001",
+      "HSH-001"
     ],
     "selectors": [
       "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
       "TestInlineBracketOptionsAndWaiting",
       "TestPromptHeadlineAndDigest",
       "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy",
-      "TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions"
+      "TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions",
+      "TestFeedbackSurveyDismissOption"
     ]
   },
   "internal/radar/agents_test.go": {
@@ -5725,17 +5776,6 @@
       "testLookupStandingInstructionsAndUnknownLegacyRecordsStayDistinct"
     ]
   },
-  "macapp/Tests/GtmuxBarTests/HQKnowledgeTopicVisualsTests.swift": {
-    "cases": [
-      "KBTV-001"
-    ],
-    "selectors": [
-      "testKBTV001CustomTopicSlugHumanizationAndBuiltinTranslations",
-      "testKBTV001TopicVisualSymbolsAndNonCollidingPalette",
-      "testKBTV001StandingRulesExplanationCopyInENAndZH",
-      "testKBTV001TopicBadgeAndStandingRulesBannerRenderCleanly"
-    ]
-  },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift": {
     "cases": [
       "KBP1-005"
@@ -5765,6 +5805,17 @@
       "testKBP3004ReviseAndHistoryCLIBuildersAndHistoryJSONDecode",
       "testKBP3004SensitiveEntryRequiresRevealBeforeEdit",
       "testKBMH004DetailLoadedGuardBilingualToggleAndAltReviseArgv"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQKnowledgeTopicVisualsTests.swift": {
+    "cases": [
+      "KBTV-001"
+    ],
+    "selectors": [
+      "testKBTV001CustomTopicSlugHumanizationAndBuiltinTranslations",
+      "testKBTV001TopicVisualSymbolsAndNonCollidingPalette",
+      "testKBTV001StandingRulesExplanationCopyInENAndZH",
+      "testKBTV001TopicBadgeAndStandingRulesBannerRenderCleanly"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift": {
@@ -6268,7 +6319,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -7230,14 +7281,6 @@
       "KBMH-005 GtmuxClient.hqKnowledgeCapture unwraps nested candidate object"
     ]
   },
-  "mobileapp/src/screens/KnowledgeSheet.topicVisuals.test.tsx": {
-    "cases": [
-      "KBTV-003"
-    ],
-    "selectors": [
-      "KBTV-003 Mobile/iPad KnowledgeSheet shows topic icons, per-row topic pills in mixed views, hides pills in single-topic views, renames Standing rules, and renders explanation banner"
-    ]
-  },
   "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx": {
     "cases": [
       "KRD-002",
@@ -7280,7 +7323,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -7288,6 +7331,14 @@
       "knowledge navigation and search expose readable actions",
       "an in-flight write cannot be submitted twice, and completion keeps the entry open",
       "search results render through a virtualized FlatList with expected entry rows"
+    ]
+  },
+  "mobileapp/src/screens/KnowledgeSheet.topicVisuals.test.tsx": {
+    "cases": [
+      "KBTV-003"
+    ],
+    "selectors": [
+      "KBTV-003 Mobile/iPad KnowledgeSheet shows topic icons, per-row topic pills in mixed views, hides pills in single-topic views, renames Standing rules, and renders explanation banner"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.ux.test.tsx": {
@@ -7669,7 +7720,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -8418,7 +8469,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },

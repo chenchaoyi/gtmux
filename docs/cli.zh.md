@@ -1039,6 +1039,7 @@ gtmux hq migrate --apply STAGE_ID --apply-local --expect-local CURRENT_DIGEST --
 | `self-check` | · | HQ 该做自己的家务了（约每天一次）：清理陈旧的待办，检查记忆和日志健康 |
 | `unread` | · | 有事件压在 HQ 的消费水位之外：给一个计数和拉取游标，不对重要性下判断 |
 | `self-rotate` | ◆ | HQ 自己的会话磨损了（上下文 / 时长 / 回合数）：它交接完自己轮换，见下 |
+| `hq-recover` | ▸ | HQ 自己的上一回合因瞬态 API/网络报错中断：发出一次有界恢复唤醒，让 HQ 重对态势板、事件和工作台后继续 |
 
 要等一个动作才能清掉的类别（`self-rotate`、`unread`、各种 warn）在重复之前会自我复核：
 前提集合和世界都没变的重复会被抑制，一有漂移就重新武装，另有一条安全下限保证常驻的债

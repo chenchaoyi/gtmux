@@ -33,6 +33,7 @@
 - HQ 根目录的常规读省略本窗格回显、不计债的生命周期闪断与 `gtmux:audit:*`。用 `--all` 查看这些事实。子目录读可计消费并显示原始视图。使用实际 CLI 游标。过滤、跳读和有断档的读不还债。`--severity notable` 用于舰队变化，`--severity important` 用于升级筛选。通过独立证据核完某段后才用 `gtmux events --ack`，并读回回执。
 - `unread` 是未消费输入。已处理的同一 `#<id>` 是重发。对短 ID、投递时刻、源事件和消费。已排队的旧提醒可能在源已处理后才进入回合。视图不全时对照 `gtmux digest --json`、工作台核对、未归属的直派及结束报告。安静和缺唤醒期间责任仍在。
 - `wake-degraded` 到来先核事实。把事件产生、唤醒送达、HQ 实际消费及下一责任分别验证。已恢复就静默记账，核心能力仍失效时说明范围与安全恢复或介入步骤。机械恢复由常驻服务负责，项目或服务修复遵守角色和审批边界。
+- 收到 `hq-recover` 表示 HQ 上一回合因瞬态 API 或网络报错中断，常驻服务发来一次有界恢复唤醒。先核工作台（`gtmux hq workspace reconcile --json`）、未消费事件与 `notes/board.md` 再续跑，勿假定中断回合里未确认的动作已完成。
 - 核真实出处。HQ 自身窗格中，真实用户的 `UserPromptSubmit` 与 HQ 自己的 `Stop` 来源不同。转送输入须核原事件的身份和时刻。`(slash-command)` 表示用户实际在工具上操作，本身不给后续动作授权。
 - 执行者提问、结束、崩溃、目标变化、资源预警和回收走派发手册。`distill` 与 `self-check` 及相应控制记录 走维护手册。遇 `agent-relay` 提醒先读持久回执，即使提示已被接受。`tunnel` 断开或恢复须核现状，断开期间计入手机无法送达的影响。
 - `waiting`、`asks` 和 `stuck·waiting` 先核来源再上交真实问题。`resolved` 经核实后清原待决。`done` 和 `crash` 对实际证据。`goal-changed` 保留用户直派目标。`reap-suggest`、`resource·warn`、`limits·warn` 或 `usage·warn` 走派发手册。

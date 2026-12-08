@@ -315,7 +315,7 @@ func TestBatchID(t *testing.T) {
 func TestEveryClassHasAGrade(t *testing.T) {
 	for _, c := range []string{
 		ClassWaiting, ClassResolved, ClassAsks, ClassDone, ClassCrash, ClassGoalChanged,
-		ClassNewSession, ClassReapSuggest, ClassTick, ClassStuckWaiting, ClassResourceWarn,
+		ClassNewSession, ClassReapSuggest, ClassTick, ClassHQRecover, ClassStuckWaiting, ClassResourceWarn,
 		ClassLimitsWarn, ClassUsageWarn, ClassWakeDegraded,
 		ClassDistill, ClassSelfCheck, ClassSelfRotate, ClassUnread,
 	} {
@@ -370,6 +370,16 @@ func TestGradeLeadsTheLine(t *testing.T) {
 	}
 	if got := Line(ClassUnread, "3 unconsumed"); !strings.HasPrefix(got, "» · gtmux·unread") {
 		t.Errorf("ledger line = %q", got)
+	}
+	recoverLine := Line(ClassHQRecover, "", "previous HQ turn aborted on transient error (404)")
+	if !strings.HasPrefix(recoverLine, "» ▸ gtmux·hq-recover") {
+		t.Errorf("hq-recover line = %q", recoverLine)
+	}
+	if got := PriorityOf(recoverLine); got != PriorityOutcome {
+		t.Errorf("PriorityOf(hq-recover) = %d, want PriorityOutcome (%d)", got, PriorityOutcome)
+	}
+	if got := GradeOf(ClassHQRecover); got != GradeAttention {
+		t.Errorf("GradeOf(hq-recover) = %v, want GradeAttention", got)
 	}
 	// …and the priority parse still finds the class behind the new glyph.
 	if got := PriorityOf(Line(ClassWaiting+"·plan", "%7")); got != PriorityDecision {

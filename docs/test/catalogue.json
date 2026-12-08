@@ -4985,13 +4985,13 @@
       ]
     },
     "internal/app/reachwording_test.go": {
-      "sha256": "7f2bf6f4286a69deb7b5ac09088132cce66acde126cafbcfb0a6c68472278a7c",
+      "sha256": "3b07a7a06f9ff13db2b520cb869213bbfd7aa5ac326592b601b81fc2f8ccdb64",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-bd93f5d7832a",
-          "line": 16,
+          "line": 17,
           "kind": "Test",
           "name": "TestReachSentenceNamesTheCauseAndTheFix",
           "dynamic": false,
@@ -4999,7 +4999,7 @@
         },
         {
           "id": "LEG-2daf710fc6b0",
-          "line": 44,
+          "line": 66,
           "kind": "Test",
           "name": "TestHookSilenceNoteKeepsTheRightAdviceForEachPane",
           "dynamic": false,
@@ -5007,7 +5007,7 @@
         },
         {
           "id": "LEG-e22c9611871b",
-          "line": 69,
+          "line": 91,
           "kind": "Test",
           "name": "TestHookSilenceJudgesByTheHooksLastWordNotByPainting",
           "dynamic": false,
@@ -11628,7 +11628,7 @@
       ]
     },
     "internal/dispatch/region_test.go": {
-      "sha256": "1341dcd11f71c0fe5cd36a8b1c958ab1f5beeeb53a318e4a38da085786ad823b",
+      "sha256": "58db2b417ebe2e837ce04df2d8cf44c03c5c2121da75e6bcac18b5d4b9bc2b30",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -11727,7 +11727,7 @@
           "name": "TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-UX-001,HTR-002"
+          "design": "AGY-UX-001,HTR-002,HSH-001"
         },
         {
           "id": "MAP-94304680400b",
@@ -11736,7 +11736,7 @@
           "name": "TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-UX-001,HTR-002"
+          "design": "AGY-UX-001,HTR-002,HSH-001"
         }
       ]
     },
@@ -12586,7 +12586,7 @@
       ]
     },
     "internal/events/audit_test.go": {
-      "sha256": "ac027fc94cf7f11f63d91c567387111ea372214cc9e388b86d2157e9d1a202a2",
+      "sha256": "5873743ce685edc31e6585c8ecf52ec8e999d78c70c870cf8a4a27fbb5a021b4",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -12637,6 +12637,15 @@
           "name": "TestHQSessionLinkCarriesAgentIdentity",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-fcfe55a7a580",
+          "line": 180,
+          "kind": "reviewed-selector",
+          "name": "TestAuditHQSelfHealAndSurveyEvents",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HSH-005"
         }
       ]
     },
@@ -16774,7 +16783,7 @@
       ]
     },
     "internal/hq/playbook_version_test.go": {
-      "sha256": "5564a34d959c40d223590b4c05f597e5e2cf3b2d458166ce0adc1be6635d1fd9",
+      "sha256": "1f5561f5e5666cdd618f6bb40d2f9a90b9f085921ea04c3619a42aea34ba33d1",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -16793,7 +16802,16 @@
           "name": "TestMER004_PlaybookTeachesRoutingAndGearShift",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQIL-001,MER-004"
+          "design": "HQIL-001,MER-004,HSH-003"
+        },
+        {
+          "id": "MAP-add15a85d546",
+          "line": 78,
+          "kind": "reviewed-selector",
+          "name": "TestHSH003_PlaybookTeachesHQRecover",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HQIL-001,MER-004,HSH-003"
         }
       ]
     },
@@ -18976,7 +18994,7 @@
       ]
     },
     "internal/hqwake/hqwake_test.go": {
-      "sha256": "ca761d5ca8897c6fee91a029ccd52671d234139b93ae1da96a9a8a9bcb809737",
+      "sha256": "6520a163977f187188aff6b9e2e9bd6f4675f0d86516597ce8c1e55d975e4520",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -19118,7 +19136,7 @@
         },
         {
           "id": "LEG-23cbb583ea0b",
-          "line": 383,
+          "line": 393,
           "kind": "Test",
           "name": "TestBatchIDSurvivesTheGradeGlyph",
           "dynamic": false,
@@ -19126,7 +19144,7 @@
         },
         {
           "id": "LEG-0cb73707cdbd",
-          "line": 394,
+          "line": 404,
           "kind": "Test",
           "name": "TestGradePaintIsOptIn",
           "dynamic": false,
@@ -19134,7 +19152,7 @@
         },
         {
           "id": "LEG-d62367354239",
-          "line": 414,
+          "line": 424,
           "kind": "Test",
           "name": "TestGradeOfSeverity",
           "dynamic": false,
@@ -19142,12 +19160,12 @@
         },
         {
           "id": "MAP-6e438059ec30",
-          "line": 431,
+          "line": 441,
           "kind": "reviewed-selector",
           "name": "TestAnchorTickInitializesUnsetWithoutOverwriting",
           "dynamic": false,
           "layer": "L1",
-          "design": "HCA-006"
+          "design": "HCA-006,HSH-003"
         }
       ]
     },
@@ -23037,7 +23055,7 @@
       ]
     },
     "internal/prompt/prompt_test.go": {
-      "sha256": "9c614320440478d1d6404e28a2fb895fa8ab3b56d101d01861a08dbc55274f96",
+      "sha256": "062a8de947ed89962f675a16ea52b1751fd1205ee6ac004533efea58539fa1b6",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -23248,7 +23266,7 @@
           "name": "TestAGYSEL001_AntigravityApprovalAndWrappedOptions",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
         },
         {
           "id": "MAP-97912ccf3c11",
@@ -23257,7 +23275,7 @@
           "name": "TestInlineBracketOptionsAndWaiting",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
         },
         {
           "id": "MAP-63e1774204f4",
@@ -23266,7 +23284,7 @@
           "name": "TestPromptHeadlineAndDigest",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
         },
         {
           "id": "MAP-bf3fbc441c8a",
@@ -23275,7 +23293,7 @@
           "name": "TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
         },
         {
           "id": "MAP-3dcd45ff035b",
@@ -23284,7 +23302,16 @@
           "name": "TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions",
           "dynamic": false,
           "layer": "L1",
-          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
+        },
+        {
+          "id": "MAP-d982edac3cdd",
+          "line": 758,
+          "kind": "reviewed-selector",
+          "name": "TestFeedbackSurveyDismissOption",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
         }
       ]
     },
@@ -78914,6 +78941,101 @@
         }
       ],
       "sha256": "6ffad56711ab05fb399611b633cecdb55193f2422e43fbcf79e789d1ab0330b6"
+    },
+    "internal/hq/selfheal_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-439ffe144347",
+          "line": 18,
+          "kind": "reviewed-selector",
+          "name": "TestIsTransientHQError",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+        },
+        {
+          "id": "MAP-704807a76d9a",
+          "line": 65,
+          "kind": "reviewed-selector",
+          "name": "TestWakeHeldCauseAndNoticeForFeedbackSurvey",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+        },
+        {
+          "id": "MAP-722f6d492c2d",
+          "line": 90,
+          "kind": "reviewed-selector",
+          "name": "TestHQSelfHealSweep_Layer2RetryThenLayer3RotateAndUnreadExclusion",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+        },
+        {
+          "id": "MAP-fdc1ab3c0f78",
+          "line": 214,
+          "kind": "reviewed-selector",
+          "name": "TestRotationTurnFinished_AllowsSelfHealWithoutFinishedMarker",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+        },
+        {
+          "id": "MAP-67d40cb91388",
+          "line": 256,
+          "kind": "reviewed-selector",
+          "name": "TestSelfHealStateMachinePBT",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+        }
+      ],
+      "sha256": "ff874f19f5bbdf0a645a3f82ae03c4001f26fb4078c4b29b07c92081738cc0ff"
+    },
+    "internal/hqnudge/survey_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-6ffc94a1095b",
+          "line": 39,
+          "kind": "reviewed-selector",
+          "name": "TestDismissFeedbackSurvey_SingleKeypressUnblocksDrain",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HSH-002"
+        },
+        {
+          "id": "MAP-5cdfc73d2882",
+          "line": 119,
+          "kind": "reviewed-selector",
+          "name": "TestDismissFeedbackSurvey_EnterConfirmedSurveySendsDigitThenEnter",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HSH-002"
+        },
+        {
+          "id": "MAP-e65a662b4709",
+          "line": 157,
+          "kind": "reviewed-selector",
+          "name": "TestDismissFeedbackSurvey_NeverTouchesApprovalCopyModeBusyOrShell",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HSH-002"
+        },
+        {
+          "id": "MAP-acd488d21c6e",
+          "line": 198,
+          "kind": "reviewed-selector",
+          "name": "TestDismissFeedbackSurvey_CooldownAndWindowBound",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HSH-002"
+        }
+      ],
+      "sha256": "9cb48acf16fd59954332dd4cdf22383614b3a9ff100ec15ec2de66bf41af92d3"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

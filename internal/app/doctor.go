@@ -2488,6 +2488,9 @@ func reachSentence(pane string, why dispatch.ReachReason, ok bool) string {
 	case dispatch.ReachWaiting:
 		return i18n.Tr("the HQ pane "+pane+" is waiting on an on-screen prompt or choice menu, so knocks wait until it is answered",
 			"HQ 窗格 "+pane+" 正在等待屏幕上的选项或提示回应，处理后敲门会自动恢复")
+	case dispatch.ReachFeedbackSurvey:
+		return i18n.Tr("the HQ pane "+pane+" has an optional CLI feedback survey blocking its composer; gtmux auto-dismisses it when safe, or press 0 (Skip) there",
+			"HQ 窗格 "+pane+" 的输入框被可选的 CLI 体验评分条占住了；安全时 gtmux 会自动跳过，也可在该窗格按 0（Skip）关闭")
 	default:
 		return i18n.Tr("gtmux cannot read an input box in the HQ pane "+pane+", and it will not type on a guess",
 			"gtmux 在 HQ 窗格 "+pane+" 里读不出输入框，它不会靠猜往里打字")

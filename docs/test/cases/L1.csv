@@ -435,9 +435,9 @@ MAP-f4aced342803,L1,go:internal,internal/app/push_overhaul_test.go,106,reviewed-
 LEG-547b8c8f8228,L1,Go core / CLI / server,internal/app/qr_test.go,14,Test,TestPrintBrandQR,False,legacy-not-retrospectively-reviewed
 LEG-86e6bee05f51,L1,Go core / CLI / server,internal/app/qr_test.go,52,Test,TestTerminalQRUsesSmallerEC,False,legacy-not-retrospectively-reviewed
 LEG-0d2356e0742e,L1,Go core / CLI / server,internal/app/qr_test.go,69,Test,TestBuildGridEvenRows,False,legacy-not-retrospectively-reviewed
-LEG-bd93f5d7832a,L1,Go core / CLI / server,internal/app/reachwording_test.go,16,Test,TestReachSentenceNamesTheCauseAndTheFix,False,legacy-not-retrospectively-reviewed
-LEG-2daf710fc6b0,L1,Go core / CLI / server,internal/app/reachwording_test.go,44,Test,TestHookSilenceNoteKeepsTheRightAdviceForEachPane,False,legacy-not-retrospectively-reviewed
-LEG-e22c9611871b,L1,Go core / CLI / server,internal/app/reachwording_test.go,69,Test,TestHookSilenceJudgesByTheHooksLastWordNotByPainting,False,legacy-not-retrospectively-reviewed
+LEG-bd93f5d7832a,L1,Go core / CLI / server,internal/app/reachwording_test.go,17,Test,TestReachSentenceNamesTheCauseAndTheFix,False,legacy-not-retrospectively-reviewed
+LEG-2daf710fc6b0,L1,Go core / CLI / server,internal/app/reachwording_test.go,66,Test,TestHookSilenceNoteKeepsTheRightAdviceForEachPane,False,legacy-not-retrospectively-reviewed
+LEG-e22c9611871b,L1,Go core / CLI / server,internal/app/reachwording_test.go,91,Test,TestHookSilenceJudgesByTheHooksLastWordNotByPainting,False,legacy-not-retrospectively-reviewed
 LEG-713e55209af9,L1,Go core / CLI / server,internal/app/reap_live_test.go,118,Test,TestReapLive_SquashMergedBranchIsActuallyDeleted,False,legacy-not-retrospectively-reviewed
 LEG-aab0bfbed21a,L1,Go core / CLI / server,internal/app/reap_live_test.go,143,Test,TestReapLive_KeepBranchLeavesItAlone,False,legacy-not-retrospectively-reviewed
 LEG-f99a5dfac1ca,L1,Go core / CLI / server,internal/app/reap_live_test.go,161,Test,TestReapLive_UnmergedBranchIsRefusedWithAWayOut,False,legacy-not-retrospectively-reviewed
@@ -1045,8 +1045,8 @@ LEG-00e66104fd0e,L1,Go core / CLI / server,internal/dispatch/region_test.go,146,
 LEG-afed0b556ac9,L1,Go core / CLI / server,internal/dispatch/region_test.go,190,Test,TestSplitInputRegion_OpencodeLeftEdgeBox,False,legacy-not-retrospectively-reviewed
 LEG-5065e532f556,L1,Go core / CLI / server,internal/dispatch/region_test.go,219,Test,TestIsBoxBorder_OpencodeRuleNotBanner,False,legacy-not-retrospectively-reviewed
 LEG-f8e85568416b,L1,Go core / CLI / server,internal/dispatch/region_test.go,235,Test,TestSplitInputRegion_TopRuleDraftBelowUnchanged,False,legacy-not-retrospectively-reviewed
-MAP-e9d754f989e4,L1,Go core / CLI / server,internal/dispatch/region_test.go,247,reviewed-selector,TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer,False,"AGY-UX-001,HTR-002"
-MAP-94304680400b,L1,Go core / CLI / server,internal/dispatch/region_test.go,300,reviewed-selector,TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft,False,"AGY-UX-001,HTR-002"
+MAP-e9d754f989e4,L1,Go core / CLI / server,internal/dispatch/region_test.go,247,reviewed-selector,TestSplitInputRegion_AuxiliaryTaskDrawerBelowComposer,False,"AGY-UX-001,HTR-002,HSH-001"
+MAP-94304680400b,L1,Go core / CLI / server,internal/dispatch/region_test.go,300,reviewed-selector,TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft,False,"AGY-UX-001,HTR-002,HSH-001"
 LEG-b982fdaba080,L1,Go core / CLI / server,internal/dispatch/resend_test.go,9,Test,TestPayloadHash_StableAndDistinct,False,legacy-not-retrospectively-reviewed
 LEG-280ed7f613c3,L1,Go core / CLI / server,internal/dispatch/resend_test.go,22,Test,TestIsDuplicate_Window,False,legacy-not-retrospectively-reviewed
 LEG-b4f6a33b328b,L1,Go core / CLI / server,internal/dispatch/resend_test.go,41,Test,TestRecentSend_RoundTrip,False,legacy-not-retrospectively-reviewed
@@ -1557,6 +1557,11 @@ LEG-974db74f29ef,L1,Go core / CLI / server,internal/hq/rotation_durability_test.
 LEG-2a593377c08f,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,8,Test,TestShouldSelfCheck,False,legacy-not-retrospectively-reviewed
 LEG-aed11f21a248,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,47,Test,TestSelfCheckMarkerRoundTrip,False,legacy-not-retrospectively-reviewed
 MAP-58bfc3f277a7,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,58,reviewed-selector,TestDUX003BoardCellBudgetSelfCheckAndPlaybooks,False,DUX-003
+MAP-439ffe144347,L1,go:internal,internal/hq/selfheal_test.go,18,reviewed-selector,TestIsTransientHQError,False,"HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+MAP-704807a76d9a,L1,go:internal,internal/hq/selfheal_test.go,65,reviewed-selector,TestWakeHeldCauseAndNoticeForFeedbackSurvey,False,"HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+MAP-722f6d492c2d,L1,go:internal,internal/hq/selfheal_test.go,90,reviewed-selector,TestHQSelfHealSweep_Layer2RetryThenLayer3RotateAndUnreadExclusion,False,"HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+MAP-fdc1ab3c0f78,L1,go:internal,internal/hq/selfheal_test.go,214,reviewed-selector,TestRotationTurnFinished_AllowsSelfHealWithoutFinishedMarker,False,"HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
+MAP-67d40cb91388,L1,go:internal,internal/hq/selfheal_test.go,256,reviewed-selector,TestSelfHealStateMachinePBT,False,"HSH-001,HSH-003,HSH-004,HSH-005,HSH-006"
 MAP-114bc8c61755,L1,go:internal,internal/hq/selfrotate_perf_guard_test.go,9,reviewed-selector,TestPerfGuardSelfRotatePacingGateSkipsProbes,False,SPR-001
 LEG-372c52d5f12f,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,19,Test,TestSessionRefForLiveAgentRejectsPreviousHQAgent,False,legacy-not-retrospectively-reviewed
 LEG-331f2d589782,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,69,Test,TestRotateBreaches,False,legacy-not-retrospectively-reviewed
@@ -1748,10 +1753,10 @@ LEG-6b224ec122ff,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,315,Te
 LEG-517c37211a95,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,330,Test,TestGradeOfStemAndUnknown,False,legacy-not-retrospectively-reviewed
 LEG-4f2a20a7dac3,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,344,Test,TestGradeGlyphsAreEncodingSafe,False,legacy-not-retrospectively-reviewed
 LEG-66c27b3f8ca8,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,367,Test,TestGradeLeadsTheLine,False,legacy-not-retrospectively-reviewed
-LEG-23cbb583ea0b,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,383,Test,TestBatchIDSurvivesTheGradeGlyph,False,legacy-not-retrospectively-reviewed
-LEG-0cb73707cdbd,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,394,Test,TestGradePaintIsOptIn,False,legacy-not-retrospectively-reviewed
-LEG-d62367354239,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,414,Test,TestGradeOfSeverity,False,legacy-not-retrospectively-reviewed
-MAP-6e438059ec30,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,431,reviewed-selector,TestAnchorTickInitializesUnsetWithoutOverwriting,False,HCA-006
+LEG-23cbb583ea0b,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,393,Test,TestBatchIDSurvivesTheGradeGlyph,False,legacy-not-retrospectively-reviewed
+LEG-0cb73707cdbd,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,404,Test,TestGradePaintIsOptIn,False,legacy-not-retrospectively-reviewed
+LEG-d62367354239,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,424,Test,TestGradeOfSeverity,False,legacy-not-retrospectively-reviewed
+MAP-6e438059ec30,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,441,reviewed-selector,TestAnchorTickInitializesUnsetWithoutOverwriting,False,"HCA-006,HSH-003"
 LEG-5fd3296f527b,L1,Go core / CLI / server,internal/hqwake/pasted_test.go,8,Test,TestBatchIDSurvivesClaudesPastedContentWrapper,False,legacy-not-retrospectively-reviewed
 LEG-dc57f44d25e7,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,7,Test,TestWatermark,False,legacy-not-retrospectively-reviewed
 LEG-16bf780da221,L1,Go core / CLI / server,internal/hqwake/watermark_test.go,41,Test,TestConsumeReadRequiresContiguity,False,legacy-not-retrospectively-reviewed
@@ -2107,11 +2112,12 @@ LEG-fb8bccc2fc27,L1,Go core / CLI / server,internal/prompt/prompt_test.go,453,Te
 LEG-fe58fc68d2e2,L1,Go core / CLI / server,internal/prompt/prompt_test.go,481,Test,TestParseOptions_ProseWithArrowIsNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-ac5c66648a95,L1,Go core / CLI / server,internal/prompt/prompt_test.go,492,Test,TestParseOptions_RealMenusStillParse,False,legacy-not-retrospectively-reviewed
 LEG-323818bd7f9a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,507,Test,TestSelectorLeads,False,legacy-not-retrospectively-reviewed
-MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
-MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
-MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
-MAP-bf3fbc441c8a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,658,reviewed-selector,TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
-MAP-3dcd45ff035b,L1,Go core / CLI / server,internal/prompt/prompt_test.go,690,reviewed-selector,TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001"
+MAP-cbb4fc10afb1,L1,Go core / CLI / server,internal/prompt/prompt_test.go,527,reviewed-selector,TestAGYSEL001_AntigravityApprovalAndWrappedOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
+MAP-97912ccf3c11,L1,Go core / CLI / server,internal/prompt/prompt_test.go,588,reviewed-selector,TestInlineBracketOptionsAndWaiting,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
+MAP-63e1774204f4,L1,Go core / CLI / server,internal/prompt/prompt_test.go,631,reviewed-selector,TestPromptHeadlineAndDigest,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
+MAP-bf3fbc441c8a,L1,Go core / CLI / server,internal/prompt/prompt_test.go,658,reviewed-selector,TestHQB004_IsComposerReadyRejectsExitedSessionTailAndAcceptsLiveAgy,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
+MAP-3dcd45ff035b,L1,Go core / CLI / server,internal/prompt/prompt_test.go,690,reviewed-selector,TestAFS001_FeedbackSurveyExcludedFromActionableWaitingOptions,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
+MAP-d982edac3cdd,L1,Go core / CLI / server,internal/prompt/prompt_test.go,758,reviewed-selector,TestFeedbackSurveyDismissOption,False,"AGY-SEL-001,HTR-001,LAN-004,HQB-004,AFS-001,HSH-001"
 LEG-800e5b255bfa,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,13,Test,TestIsStartupPicker,False,legacy-not-retrospectively-reviewed
 LEG-5a91cf2f426e,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,33,Test,TestIsStartupPicker_QuotedInScrollbackIsNotAPicker,False,legacy-not-retrospectively-reviewed
 LEG-904cb4d206e9,L1,Go core / CLI / server,internal/prompt/startuppicker_test.go,48,Test,TestIsStartupPicker_FaintTextIsNotChrome,False,legacy-not-retrospectively-reviewed

@@ -919,6 +919,27 @@ func IsFeedbackSurvey(text string) bool {
 	return len(opts) > 0 && isFeedbackSurvey(text, opts)
 }
 
+// FeedbackSurveyDismissOption returns the verified Skip/Dismiss choice ONLY when
+// text shows an optional CLI feedback survey (IsFeedbackSurvey == true). Real
+// permission, approval, question, or trust menus always return false so callers
+// can never auto-dismiss an actionable user decision.
+func FeedbackSurveyDismissOption(text string) (Option, bool) {
+	opts := WaitingOptions(text)
+	if len(opts) == 0 || !isFeedbackSurvey(text, opts) {
+		return Option{}, false
+	}
+	for _, o := range opts {
+		if o.N < 0 || o.N > 9 {
+			continue
+		}
+		switch strings.ToLower(strings.TrimSpace(o.Label)) {
+		case "skip", "dismiss":
+			return o, true
+		}
+	}
+	return Option{}, false
+}
+
 func isFeedbackSurvey(text string, opts []Option) bool {
 	if isFeedbackSurveyOptions(opts) {
 		return true

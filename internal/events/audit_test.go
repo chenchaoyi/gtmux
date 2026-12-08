@@ -176,3 +176,33 @@ func TestHQSessionLinkCarriesAgentIdentity(t *testing.T) {
 		t.Fatalf("legacy predecessor API = %q, want %q", got, session)
 	}
 }
+
+func TestAuditHQSelfHealAndSurveyEvents(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := int64(1_795_000_000)
+	AuditHQSurveyDismissed("%33", 0, "Skip", now)
+	AuditHQSelfHealRetry("%33", "agy", "sess-1", "NOT_FOUND (code 404)", now+1)
+	AuditHQSelfHealRotate("%33", "agy", "sess-1", "NOT_FOUND (code 404)", now+2)
+
+	recs, _ := ReadSince(0)
+	if len(recs) != 3 {
+		t.Fatalf("got %d audit records, want 3", len(recs))
+	}
+	wantEvents := []string{
+		AuditEventHQSurveyDismissed,
+		AuditEventHQSelfHealRetry,
+		AuditEventHQSelfHealRotate,
+	}
+	for i, want := range wantEvents {
+		r := recs[i]
+		if r.Event != want {
+			t.Errorf("recs[%d].Event = %q, want %q", i, r.Event, want)
+		}
+		if !IsAudit(r) {
+			t.Errorf("recs[%d] (%q) must satisfy IsAudit", i, r.Event)
+		}
+		if !IsControl(r) {
+			t.Errorf("recs[%d] (%q) must satisfy IsControl", i, r.Event)
+		}
+	}
+}

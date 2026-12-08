@@ -71,6 +71,10 @@ const (
 	// one that failed. So gtmux watches from outside, and — since HQ is not running between
 	// wakes and owns no timer — the resident tick is the only thing that can.
 	ClassSelfRotate = "self-rotate"
+	// ClassHQRecover is the bounded 1x self-heal wake raised when HQ's own previous turn
+	// aborted on a transient API/network error (e.g. 404/429/5xx/EOF/timeout) so HQ
+	// reconciles board, events, and workspace instead of sitting paralyzed.
+	ClassHQRecover = "hq-recover"
 	// ClassUnread is the COMPLETENESS net, and the only class that is not about a kind of
 	// event at all: it fires when the stream has moved past HQ's consumption watermark and
 	// stayed there. Every other class is a judgment gtmux makes about an event's
@@ -120,6 +124,7 @@ var classPriority = map[string]int{
 	ClassReapSuggest:  PriorityOutcome,
 	ClassTunnel:       PriorityOutcome,
 	ClassTick:         PriorityOutcome,
+	ClassHQRecover:    PriorityOutcome,
 	ClassStuckWaiting: PriorityDecision,
 	ClassResourceWarn: PriorityStanding,
 	ClassLimitsWarn:   PriorityStanding,
