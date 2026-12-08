@@ -1,0 +1,85 @@
+{
+  "id": "hq-self-heal-robustness",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Cover all four layers of HQ self-heal robustness with deterministic unit tests and a rapid PBT state machine before touching test code",
+    "notes": "Verifies optional CLI feedback survey detection and bounded HQ auto-dismiss (single-keypress and Enter-confirmed) without touching real approval/trust menus, accurate ReachFeedbackSurvey diagnostics in doctor and wake notices, Layer 2 single-shot transient HQ error recovery wake, Layer 3 consecutive-error guarded HQ rotation with 15m cooldown and draft safety, non-transient error exclusions, audit-event exclusion from HQ unread debt, and rapid PBT state machine invariants."
+  },
+  "cases": [
+    {
+      "id": "HSH-001",
+      "layer": "L1",
+      "description": "Optional CLI feedback surveys expose a verified dismiss option and report ReachFeedbackSurvey while keeping BoxEmpty false and real approval/trust menus distinct",
+      "setup": "Synthetic terminal frames covering Antigravity inline survey ([1] Good [2] Fine [3] Bad [0] Skip), Claude session survey with Dismiss, tool approval menus, folder trust gates, and normal composers.",
+      "action": "Evaluate prompt.FeedbackSurveyDismissOption, dispatch.Reach, dispatch.BoxEmpty, and EN/ZH doctor and wake-notice diagnostics against each frame and reason.",
+      "expected": "FeedbackSurveyDismissOption returns the Skip/Dismiss option only for optional feedback surveys and false for all approval/trust/question menus; Reach returns ReachFeedbackSurvey with ok=false for surveys and ReachWaiting with ok=false for real menus; BoxEmpty stays false; doctor and wake notices report an optional feedback survey instead of waiting for a user decision.",
+      "planned_files": [
+        "internal/prompt/prompt_test.go",
+        "internal/dispatch/region_test.go",
+        "internal/app/reachwording_test.go",
+        "internal/hq/selfheal_test.go"
+      ]
+    },
+    {
+      "id": "HSH-002",
+      "layer": "L2",
+      "description": "HQ feedback survey auto-dismiss clears single-keypress and Enter-confirmed surveys under cooldown/attempt bounds and unblocks queued wakes without ever touching real approval menus",
+      "setup": "Isolated temp HOME with fake hqnudge IO simulating two-frame survey confirmation, single-keypress Antigravity dismiss, Enter-confirmed survey dismiss, approval/trust menus, copy-mode, active/waiting markers, and queued HQ wakes.",
+      "action": "Invoke dismissFeedbackSurvey and drain across single-keypress, Enter-confirmed, approval-menu, copy-mode, and stuck-TUI scenarios while advancing the fake clock.",
+      "expected": "Single-keypress survey sends only the digit key (no stray Enter), Enter-confirmed survey sends digit then Enter only when still visible, re-verified empty box immediately drains queued wakes and writes gtmux:audit:hq-survey-dismissed; real approval/trust menus, copy-mode, and busy panes receive zero keys; cooldown blocks repeats within 30s and caps attempts at 3 per 5 minutes.",
+      "planned_files": [
+        "internal/hqnudge/survey_test.go"
+      ]
+    },
+    {
+      "id": "HSH-003",
+      "layer": "L2",
+      "description": "Layer 2 enqueues exactly one bounded hq-recover wake per transient HQ error episode and never retries non-transient billing/quota/auth errors or unsafe states",
+      "setup": "Isolated temp HOME with transient error samples (404, NOT_FOUND, 429, 500/502/503/504, EOF, timeout, connection lost, overloaded), non-transient samples (quota, billing, 401, 403, invalid api key, permission denied, context length, hex UUID containing 404), and guarded HQ pane states.",
+      "action": "Run isTransientHQError, selfHealDecide, hqSelfHealSweep, and hqwake/playbook checks across first transient error, repeated ticks of the same episode, non-transient errors, drafted/copy-mode/active panes, and no-work idle panes.",
+      "expected": "Only transient errors with empty composer and unfinished work enqueue one hq-recover wake (PriorityOutcome, GradeAttention, taught in EN/ZH playbooks v78+) and append gtmux:audit:hq-self-heal-retry; same-episode ticks and non-transient errors enqueue nothing.",
+      "planned_files": [
+        "internal/hq/selfheal_test.go",
+        "internal/hqwake/hqwake_test.go",
+        "internal/hq/playbook_version_test.go"
+      ]
+    },
+    {
+      "id": "HSH-004",
+      "layer": "L2",
+      "description": "Layer 3 triggers guarded HQ rotation on consecutive transient errors within the same session under a 15-minute cooldown, permits SelfHeal crashed-turn rotation, and resets on clean turn or new session",
+      "setup": "Isolated temp HOME with consecutive transient error episodes on the same HQ session, pending rotation state machine fixtures without FinishedPath (StopFailure/screen 404), and subsequent clean turns or successor session IDs.",
+      "action": "Drive selfHealDecide, hqSelfHealSweep, and advanceHQRotationWithClock through 1st error (retry), 2nd error (rotate), 3rd error inside 15m cooldown, crashed-turn rotation delivery, clean idle turn, and new session ID.",
+      "expected": "Second consecutive error on the same session queues RotationOptions{SelfHeal: true}, appends gtmux:audit:hq-self-heal-rotate, and completes guarded /clear delivery after BoxEmpty without requiring FinishedPath; repeats within 15 minutes are held by cooldown; a clean turn or session ID change resets consecutive error counts.",
+      "planned_files": [
+        "internal/hq/selfheal_test.go"
+      ]
+    },
+    {
+      "id": "HSH-005",
+      "layer": "L2",
+      "description": "All self-heal and survey-dismiss audit records use the gtmux:audit: namespace and are excluded from HQ unread consumption debt",
+      "setup": "Isolated temp HOME with event journal watermark set before emitting survey-dismiss, self-heal-retry, and self-heal-rotate audit records.",
+      "action": "Append AuditHQSurveyDismissed, AuditHQSelfHealRetry, and AuditHQSelfHealRotate, then inspect events.IsAudit, events.IsControl, and unreadScan.",
+      "expected": "All three audit records satisfy events.IsAudit and events.IsControl and contribute zero events to HQ unread consumption debt.",
+      "planned_files": [
+        "internal/events/audit_test.go",
+        "internal/hq/selfheal_test.go"
+      ]
+    },
+    {
+      "id": "HSH-006",
+      "layer": "L2",
+      "description": "Rapid property-based state machine verifies HQ self-heal boundedness, cooldowns, draft/mode safety, and clean-turn/session reset invariants across arbitrary tick sequences",
+      "setup": "rapid state machine exercising selfHealDecide over randomized clocks, transient/non-transient error episodes, clean turns, session switches, drafts, copy-mode, active/waiting markers, and work availability.",
+      "action": "Run randomized multi-step state machine traces asserting invariants after every transition.",
+      "expected": "No episode ever triggers more than one action, non-transient errors or unsafe boxes (draft/copy-mode/active/waiting/pending-rotation) never trigger retry or rotation, rotations respect the 15-minute cooldown, at most one retry occurs before rotation on a continuous error streak, and clean idle turns or session changes reset consecutive error counts.",
+      "planned_files": [
+        "internal/hq/selfheal_test.go"
+      ]
+    }
+  ],
+  "seal": "b2c995c903ac63b62836bbbbff89bcf42367a7504e7932d4ad4706c27491c17b"
+}
