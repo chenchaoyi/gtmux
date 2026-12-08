@@ -557,9 +557,11 @@ the multiplexer ("have 3 panes but need 2") and silently keeps a default arrange
 Two windows failed this way (2026-08-15, 2026-08-18) and neither produced a single line
 of evidence.
 
-The comparison SHALL be made on a NORMALIZED layout — the checksum and the per-pane
-numbers removed — because a restarted server reissues pane ids, so a raw comparison
-reports every window as changed. Pane-count drift SHALL be reported in preference to
+The comparison SHALL be made on a NORMALIZED layout — removing the checksum, active/index
+metadata, and per-pane numbers across both legacy tmux checksum layouts (tmux 3.7 and earlier)
+and tmux 3.8+ V2 JSON layouts (`{"V":2,"L":...}`) into one canonical geometry form — because a
+restarted server reissues pane ids and a tmux upgrade may switch layout encoding, so a raw
+comparison would report unchanged windows as drifted. Pane-count drift SHALL be reported in preference to
 arrangement drift for the same window, since a pane-count mismatch is the CAUSE of most
 arrangement drift rather than another symptom. A saved window with no live counterpart
 SHALL be reported; a LIVE window the save never had SHALL NOT be (sessions created after
@@ -758,7 +760,8 @@ Normal `gtmux restore` output SHALL show a compact session inventory with window
 
 After loading a saved layout and reading live windows, restore SHALL list each saved
 session/window with its saved and current pane IDs. It SHALL extract IDs from layout
-leaf positions, never infer their order from numeric IDs or pane indices. Individual
+leaf positions across both legacy checksum layouts and tmux 3.8+ V2 JSON layouts, never
+inferring their order from numeric IDs or pane indices. Individual
 backup-to-current pairs SHALL require identical normalized arrangements and complete,
 unique ID sets, except that one saved and one current pane in the same window is
 unambiguous even after a resize. Otherwise it SHALL list both sets separately and
@@ -863,6 +866,8 @@ SHALL remain pending. Missing/invalid history and send failures SHALL be explici
 - **WHEN** the restore command was sent and the bounded observation ends before startup is verified
 - **THEN** the terminal totals count the pane as pending confirmation
 - **AND** the pane row reports the observation timeout and preserves any uncertain submission outcome
+- **AND** after the serial launch batch finishes, a bounded post-launch confirmation pass rechecks only accepted (`pending`) submissions so agents that finish booting during or shortly after the batch are reported as confirmed without ever confirming uncertain (`unknown` or `send-failed`) deliveries
+- **AND** when local restore already printed each pane's progress row during launch, the final summary reports updated totals, any newly confirmed panes, and next-step guidance without repeating every unchanged pane row verbatim
 
 #### Scenario: Many windows restored into a narrow terminal
 - **WHEN** the pane receipt contains long names or IDs

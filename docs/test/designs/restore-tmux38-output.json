@@ -1,0 +1,58 @@
+{
+  "id": "restore-tmux38-output",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-08",
+    "decision": "Approve tmux 3.8 layout compatibility, post-launch settle, and non-duplicate restore summary test cases before test code",
+    "notes": "Covers tmux 3.8 V2 JSON window_layout parsing while preserving tmux <= 3.7 legacy checksum layout compatibility and cross-version comparison, bounded post-launch confirmation rechecks for accepted submissions without ever confirming uncertain sends, and deduplicated terminal summaries after streamed progress lines."
+  },
+  "cases": [
+    {
+      "id": "RTMUX-001",
+      "layer": "L1",
+      "description": "tmux 3.8 V2 JSON layouts normalize canonically and pair leaf pane IDs in spatial order",
+      "setup": "Synthetic tmux 3.8 V2 JSON window_layout strings covering single pane, horizontal split, vertical split, and nested vertical-horizontal splits, alongside legacy tmux <= 3.7 checksum layouts with identical geometry.",
+      "action": "Run normalizeLayout, layoutPaneIDs, correspondingPaneIDs, layoutDrift, and renderRestorePaneIDs across V2-to-V2, legacy-to-legacy, and legacy-to-V2 pairs.",
+      "expected": "V2 JSON and legacy layouts with identical geometry normalize to the same canonical string with zero drift, leaf pane IDs extract in spatial DFS order, and savedShapes parses V2 JSON layout fields from resurrect saves.",
+      "planned_files": [
+        "internal/app/restore_paneids_test.go",
+        "internal/app/restorecheck_test.go"
+      ]
+    },
+    {
+      "id": "RTMUX-002",
+      "layer": "L1",
+      "description": "Malformed, missing-ID, or duplicate-ID V2 JSON layouts fail closed without guessing",
+      "setup": "Synthetic V2 JSON layout strings with missing leaf pane IDs, non-pane-ID strings, duplicate pane IDs, invalid node types, or malformed JSON.",
+      "action": "Run isLayoutField, layoutPaneIDs, and correspondingPaneIDs on each invalid input.",
+      "expected": "Invalid JSON or structural nodes are rejected; layouts with missing, malformed, or duplicate leaf pane IDs return nil pane IDs and never claim confirmed correspondence.",
+      "planned_files": [
+        "internal/app/restore_paneids_test.go"
+      ]
+    },
+    {
+      "id": "RTMUX-003",
+      "layer": "L2",
+      "description": "Bounded post-launch settle confirms late-arriving pending startups and never confirms uncertain deliveries",
+      "setup": "A restoreSerialGate with synthetic clock and four attempts: already confirmed, startup-timeout after verified pending send that becomes ready on a later poll, startup-timeout after verified pending send that stays unconfirmed, and startup-timeout after unknown/send-failed delivery.",
+      "action": "Run settle on the attempts slice, plus a second run where context cancels mid-settle and a third run where all confirmable attempts become ready immediately.",
+      "expected": "Only accepted pending attempts are polled and promoted to confirmed; uncertain deliveries are never polled or promoted; settle exits early when all confirmable attempts confirm and respects cancellation without exceeding its bounded budget.",
+      "planned_files": [
+        "internal/app/restore_serial_test.go"
+      ]
+    },
+    {
+      "id": "RTMUX-004",
+      "layer": "L2",
+      "description": "Post-stream restore summary avoids duplicating already-printed pane rows while surfacing settled confirmations and totals",
+      "setup": "Synthetic streamed restore outcomes in English and Chinese, including a mix of already-confirmed, settled-after-launch, pending startup-timeout, and skipped/failed attempts across narrow and wide terminals.",
+      "action": "Render renderResumeSummary after streamed progress lines and check totals, settled delta callout, pending guidance, trace hint, width bounds, and absence of repeated per-pane timeout lines.",
+      "expected": "Output stays within display width, reports accurate post-settle totals, highlights newly confirmed panes, points users to gtmux agents when pending items remain, includes the restore log command, and does not repeat the already-streamed per-pane table.",
+      "planned_files": [
+        "internal/app/restore_results_test.go"
+      ]
+    }
+  ],
+  "seal": "d6da3f03971d69402b3189c41e14db003a09c31a1674dcb122a33a96b0221d31"
+}
