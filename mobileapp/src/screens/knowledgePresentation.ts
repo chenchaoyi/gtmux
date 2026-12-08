@@ -173,7 +173,7 @@ export interface StandingRuleScopeCard {
 export function standingRuleScopeCards(sensitive: boolean, zh: boolean): StandingRuleScopeCard[] {
   const hqCard: StandingRuleScopeCard = {
     key: 'hq',
-    title: zh ? '仅 HQ 中控' : 'HQ supervisor only',
+    title: zh ? '仅 HQ' : 'HQ only',
     subtitle: zh
       ? '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。'
       : "Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).",

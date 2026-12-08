@@ -191,7 +191,7 @@ extension KnowledgeAudience {
 
     func cardTitle(_ l10n: L10n) -> String {
         switch self {
-        case .hq: return l10n.tr("HQ supervisor only", "仅 HQ 中控")
+        case .hq: return l10n.tr("HQ only", "仅 HQ")
         case .machine: return l10n.tr("All local agents", "本机全部 Agent")
         case .repo: return l10n.tr("Single repository", "仅指定项目")
         case .everyone: return l10n.tr("gtmux product feedback", "gtmux 产品改进建议")

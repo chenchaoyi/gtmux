@@ -1633,10 +1633,10 @@
           var isSens = !!(entry.sensitive || entry.encrypted);
           var scopes = isSens
             ? [
-                ['hq', t(zh, 'HQ supervisor only', '仅 HQ 中控'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
+                ['hq', t(zh, 'HQ only', '仅 HQ'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
               ]
             : [
-                ['hq', t(zh, 'HQ supervisor only', '仅 HQ 中控'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
+                ['hq', t(zh, 'HQ only', '仅 HQ'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
                 ['machine', t(zh, 'All local agents', '本机全部 Agent'), t(zh, 'Syncs to global agent rules (CLAUDE.md, AGENTS.md, etc.) for new sessions.', '同步到本机各 Agent 全局规则（CLAUDE.md、AGENTS.md 等），新会话自动生效。')],
                 ['repo', t(zh, 'Single repository', '仅指定项目'), t(zh, "Writes to a chosen repo's AGENTS.md (no auto-commit).", '写入指定项目仓库的 AGENTS.md（不会自动提交）。')],
               ];
