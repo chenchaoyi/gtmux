@@ -3479,3 +3479,143 @@ test('CHQ-006 Web command receipts expose Terminal on interactive TUI commands, 
   assert.ok(!String(renameReceipt.className || '').includes('is-error'), 'late send-status confirmation must clear failed receipt error state');
   c.dispose();
 });
+
+test('ISP-002 Web inline popover loads catalog on leading slash, filters as user types, navigates via keyboard, and applies or dismisses cleanly', async () => {
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const h = harness({ok: true}, 'en-US');
+  h.api.setShareOwner();
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement.bind(h.context.document);
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    const listeners = {};
+    node.addEventListener = (ev, fn) => {
+      if (!listeners[ev]) listeners[ev] = [];
+      listeners[ev].push(fn);
+    };
+    node._emit = (ev, payload) => {
+      (listeners[ev] || []).slice().forEach(fn => fn(payload || {}));
+    };
+    if (String(tag).toLowerCase() === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; (listeners.close || []).slice().forEach(fn => fn()); };
+    }
+    return node;
+  };
+  let catalogFetches = 0;
+  const sentCommands = [];
+  const sentTexts = [];
+  h.context.fetch = (url, opts) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands?id=%259')) {
+      catalogFetches += 1;
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          pane_id: '%9',
+          agent: 'codex',
+          skill_prefix: '$',
+          commands: [
+            {id: 'builtin.rename', kind: 'command', action: 'rename', slash: '/rename', title: 'Rename', description: 'Rename session', input_hint: 'New title', source: 'builtin'},
+            {id: 'builtin.status', kind: 'command', action: 'status', slash: '/status', title: 'Status', description: 'Show status', source: 'builtin'},
+            {id: 'control.exit', kind: 'control', action: 'exit', slash: '/exit', title: 'Exit', description: 'Close CLI', requires_confirm: true, source: 'builtin'},
+          ],
+          skills: [
+            {slug: 'openspec-propose', name: 'openspec-propose', description: 'Propose change', argument_hint: '<change>', source: 'project'},
+            {slug: 'review-diff', name: 'review-diff', description: 'Review diff', source: 'user'},
+          ],
+        }),
+      });
+    }
+    if (u.includes('/api/command')) {
+      sentCommands.push(JSON.parse(opts.body));
+      return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({ok: true})});
+    }
+    if (u.includes('/api/send')) {
+      sentTexts.push(JSON.parse(opts.body));
+      return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({ok: true})});
+    }
+    return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({})});
+  };
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => (bodyNode.children || []).filter(n => !n.removed && String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+  const typeText = val => {
+    c.input.value = val;
+    c.input._emit('input');
+  };
+  const keydown = (key, extra) => {
+    let prevented = false;
+    c.input._emit('keydown', Object.assign({key, isComposing: false, keyCode: 0, preventDefault() { prevented = true; }, stopPropagation() {}}, extra || {}));
+    return prevented;
+  };
+
+  const c = h.api.makeComposer(() => '%9', () => {}, false);
+
+  // 1. Type '/' -> lazily fetches catalog once and renders inline commands + skills.
+  typeText('/');
+  await flush(); await flush();
+  assert.equal(catalogFetches, 1);
+  assert.ok(findByTestId(c.el, 'composer-slash-popover'), 'expected inline slash popover');
+  assert.ok(findByTestId(c.el, 'inline-cmd-rename'), 'expected /rename command inline');
+  assert.ok(findByTestId(c.el, 'inline-skill-openspec-propose'), 'expected skill inline on /');
+
+  // 2. Type '/re' -> popover stays open and filters to /rename + $review-diff; ArrowDown + Enter selects $review-diff skill chip and clears '/re'.
+  typeText('/re');
+  assert.ok(findByTestId(c.el, 'inline-cmd-rename'), 'expected /rename on /re');
+  assert.ok(findByTestId(c.el, 'inline-skill-review-diff'), 'expected $review-diff on /re');
+  assert.equal(findByTestId(c.el, 'inline-cmd-status'), null, 'non-matching /status must filter out');
+  assert.equal(keydown('ArrowDown'), true);
+  assert.equal(keydown('Enter'), true);
+  assert.equal(c.input.value, '', 'trigger token /re must clear after selection');
+  assert.equal(findByTestId(c.el, 'composer-slash-popover'), null, 'popover should hide after selection');
+  assert.ok(findByTestId(c.el, 'composer-slash-hint') === null, 'hint should hide after selection');
+
+  // 3. Type '/re' again -> Tab stages /rename command chip and clears '/re'.
+  typeText('/re');
+  assert.equal(keydown('Tab'), true);
+  assert.ok(findByTestId(c.el, 'command-chip-rename'), 'Tab should stage highlighted /rename command');
+  assert.equal(c.input.value, '', 'trigger token /re must clear after staging');
+  findByTestId(c.el, 'command-chip-remove-rename').onclick({stopPropagation() {}});
+
+  // 4. Type '/ex' -> Enter opens confirmation dialog for destructive /exit instead of executing immediately.
+  typeText('/ex');
+  assert.ok(findByTestId(c.el, 'inline-cmd-exit'), 'expected /exit inline');
+  assert.equal(keydown('Enter'), true);
+  assert.equal(sentCommands.length, 0, 'destructive /exit must wait for confirmation');
+  assert.equal(openDialogs().length, 1, 'expected confirmation dialog for /exit');
+  findByTestId(openDialogs()[0], 'cmd-confirm-run').onclick();
+  await flush(); await flush();
+  assert.equal(sentCommands.length, 1);
+  assert.equal(sentCommands[0].slash, '/exit');
+  assert.equal(c.input.value, '', 'trigger token /ex must clear on confirmed run');
+
+  // 5. Escape dismisses popover for current text until text changes; Browse All opens full palette with query.
+  typeText('$open');
+  assert.ok(findByTestId(c.el, 'inline-skill-openspec-propose'), 'expected $openspec-propose on $open');
+  assert.equal(findByTestId(c.el, 'inline-cmd-status'), null, '$ trigger must list skills only');
+  assert.equal(keydown('Escape'), true);
+  assert.equal(findByTestId(c.el, 'composer-slash-popover'), null, 'Escape must dismiss popover');
+  typeText('$ope');
+  assert.ok(findByTestId(c.el, 'composer-slash-popover'), 'popover should reopen when text changes');
+  findByTestId(c.el, 'composer-slash-hint').onclick({stopPropagation() {}});
+  assert.equal(openDialogs().length, 1, 'Browse All footer must open full palette');
+  assert.equal(findByTestId(openDialogs()[0], 'cmd-palette-search').value, 'ope');
+  openDialogs()[0].close();
+
+  // 6. When no catalog item matches (/unlisted), Enter does NOT get swallowed by popover.
+  typeText('/unlisted');
+  assert.ok(findByTestId(c.el, 'composer-slash-popover'), 'empty state popover visible');
+  assert.equal(keydown('Enter'), false, 'plain Enter must not be swallowed when 0 items match');
+  c.dispose();
+});

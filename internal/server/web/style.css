@@ -2450,17 +2450,116 @@ button.pb-session { width: 100%; border: 0; background: transparent; font: inher
   line-height: 1;
 }
 .cx-skill-chip-remove:hover { color: var(--fg); }
-.cx-slash-hint { padding: 0 0 2px 41px; }
-.cx-slash-hint-btn {
-  padding: 4px 10px;
-  border-radius: 8px;
+.cx-slash-hint {
+  padding: 0 0 4px 41px;
+}
+.cx-slash-popover {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  max-height: 256px;
+  border-radius: 12px;
   border: 1px solid var(--divider);
   background: var(--surface);
-  color: var(--fg2);
-  font-size: 12px;
-  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
 }
-.cx-slash-hint-btn:hover { color: var(--fg); border-color: var(--fg2); }
+.cx-slash-list {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 4px;
+  gap: 2px;
+}
+.cx-slash-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.cx-slash-item:hover, .cx-slash-item.is-active {
+  background: var(--sel);
+}
+.cx-slash-item.is-danger .cx-slash-slug {
+  color: var(--red, #ef4444);
+}
+.cx-slash-slug {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fg);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cx-slash-badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--divider);
+  color: var(--fg2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cx-slash-desc {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--fg2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-slash-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--fg2);
+}
+.cx-slash-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--divider);
+  background: var(--bg);
+}
+.cx-slash-kbd {
+  font-size: 11px;
+  color: var(--fg2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cx-slash-hint-btn {
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cx-slash-hint-btn:hover { border-color: var(--fg2); background: var(--sel); }
+@media (pointer: coarse) {
+  .cx-slash-hint { padding-left: 0; }
+  .cx-slash-kbd { display: none; }
+}
 .cmd-palette-dialog .cmd-palette-search {
   width: 100%;
   box-sizing: border-box;

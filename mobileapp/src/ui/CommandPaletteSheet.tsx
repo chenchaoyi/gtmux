@@ -46,6 +46,7 @@ function parseCustomSlash(raw: string): {slash: string; args: string; full: stri
 export function CommandPaletteSheet({
   visible,
   initialTab = 'commands',
+  initialQuery = '',
   catalog,
   loading,
   error,
@@ -58,6 +59,7 @@ export function CommandPaletteSheet({
 }: {
   visible: boolean;
   initialTab?: 'commands' | 'skills';
+  initialQuery?: string;
   catalog: PaneCommandCatalog | null;
   loading: boolean;
   error?: string | null;
@@ -70,16 +72,16 @@ export function CommandPaletteSheet({
 }) {
   const zh = lang === 'zh';
   const [tab, setTab] = useState<'commands' | 'skills'>(initialTab);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (visible) {
       setTab(initialTab);
-      setQuery('');
+      setQuery(initialQuery);
       setExpandedIds({});
     }
-  }, [visible, initialTab]);
+  }, [visible, initialTab, initialQuery]);
 
   const toggleExpanded = (key: string) => {
     setExpandedIds(prev => ({...prev, [key]: !prev[key]}));

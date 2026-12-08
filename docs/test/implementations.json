@@ -5020,7 +5020,8 @@
       "WDC-001",
       "CSP-003",
       "CCR-004",
-      "CHQ-006"
+      "CHQ-006",
+      "ISP-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5065,7 +5066,8 @@
       "WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides",
       "CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports",
       "CCR-004 Web Chat renders persisted kind=command turns, live command receipts with extracted output, and opens live disclosure for interactive TUI commands",
-      "CHQ-006 Web command receipts expose Terminal on interactive TUI commands, settle late send-status confirmation, guard empty fallback, and deduplicate by persisted count"
+      "CHQ-006 Web command receipts expose Terminal on interactive TUI commands, settle late send-status confirmation, guard empty fallback, and deduplicate by persisted count",
+      "ISP-002 Web inline popover loads catalog on leading slash, filters as user types, navigates via keyboard, and applies or dismisses cleanly"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8279,7 +8281,9 @@
       "SDF-002",
       "CSI-001",
       "PHH-001",
-      "CSP-002"
+      "CSP-002",
+      "ISP-001",
+      "ISP-003"
     ],
     "selectors": [
       "PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode",
@@ -8287,7 +8291,9 @@
       "CSI-001 Composer keeps keyboard bar free of / Cmd and mounts circular / icon beside + in input row",
       "PHH-001 Composer resets command palette, catalog, and skill chips on keyTarget switch and drops stale in-flight catalog loads",
       "PHH-001 Composer handles failed command catalog loads with retry without unhandled rejection",
-      "CSP-002 Composer stages argument/prompt commands as removable chips and sends typed text as arguments"
+      "CSP-002 Composer stages argument/prompt commands as removable chips and sends typed text as arguments",
+      "ISP-001 parseInlineSlashTrigger and filterInlineSlashItems handle single-token queries and ignore spaces, multiline text, and staged commands",
+      "ISP-003 Mobile Composer inline popover filters / and $ queries, confirms destructive commands, attaches skill chips, and opens full sheet from footer"
     ]
   },
   "mobileapp/src/ui/Composer.draft.test.tsx": {
