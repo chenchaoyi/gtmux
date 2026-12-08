@@ -5021,7 +5021,10 @@
       "CSP-003",
       "CCR-004",
       "CHQ-006",
-      "ISP-002"
+      "ISP-002",
+      "UIC-001",
+      "UIC-002",
+      "UIC-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5067,7 +5070,10 @@
       "CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports",
       "CCR-004 Web Chat renders persisted kind=command turns, live command receipts with extracted output, and opens live disclosure for interactive TUI commands",
       "CHQ-006 Web command receipts expose Terminal on interactive TUI commands, settle late send-status confirmation, guard empty fallback, and deduplicate by persisted count",
-      "ISP-002 Web inline popover loads catalog on leading slash, filters as user types, navigates via keyboard, and applies or dismisses cleanly"
+      "ISP-002 Web inline popover loads catalog on leading slash, filters as user types, navigates via keyboard, and applies or dismisses cleanly",
+      "UIC-001 All Panes renders SVG fold chevrons, structured window-ID pills, and quick filters (All / Agents / Shell / Needs attention) composing with search",
+      "UIC-002 Web style.css enforces UI Craft invariants for All Panes, HQ Hub tabs, and responsive KPI containment",
+      "UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {

@@ -1,0 +1,46 @@
+{
+  "id": "web-ui-craft-all-panes",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-08",
+    "decision": "Approve All Panes redesign, HQ Hub spacing, and Web UI craft regression test cases before implementation",
+    "notes": "Verifies SVG fold chevrons (no Unicode triangles), All Panes quick filters composing with search, consolidated sticky session headers with borders and desktop max-width containment, and symmetric HQ Hub tab bar padding."
+  },
+  "cases": [
+    {
+      "id": "UIC-001",
+      "layer": "L2",
+      "description": "All Panes renders SVG fold chevrons, structured window-ID pills, and quick filters (All / Agents / Shell / Needs attention) composing with search",
+      "setup": "Web harness populated with mixed agent (working, waiting, idle) and plain shell panes across multiple sessions.",
+      "action": "Open All Panes, verify SVG fold chevron inside .pb-chev-fold (no bare Unicode triangle), toggle Agents, Shell, Needs attention, and All filter pills alongside search queries.",
+      "expected": "Each filter narrows visible panes and sessions accurately, composes with text search, preserves fold/expand controls, and shows Needs attention only when waiting panes exist or the filter is active.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "UIC-002",
+      "layer": "L1",
+      "description": "Web style.css enforces UI Craft invariants for All Panes, HQ Hub tabs, and responsive KPI containment",
+      "setup": "Read internal/server/web/style.css directly as source.",
+      "action": "Inspect CSS rules for .pb-session, .pb-chev-fold, .pb-pid, #panes-list, .hq-hub-tabs, and .hq-machine-kpis.",
+      "expected": "No later button.pb-session rule strips border-bottom or opaque background; .pb-session has hover feedback and opaque sticky background; .pb-chev-fold sizes SVG icons >= 14px; .hq-hub-tabs uses non-zero symmetric vertical padding; #panes-list constrains wide desktop measure.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "UIC-003",
+      "layer": "L2",
+      "description": "Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles",
+      "setup": "Web workbench roster containing a session with two agents in the same window.",
+      "action": "Render the workbench roster tree and inspect .tree-win header markup.",
+      "expected": ".tree-win uses an inline SVG chevron icon and contains no raw Unicode triangle glyph.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "06bfb9f245e4b3d2005485af7d7073da40e2029ac3b8fdf4ba43c74e06db7713"
+}

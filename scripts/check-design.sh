@@ -491,8 +491,50 @@ python3 scripts/workflow_guard.py || fail=1
 # Chinese prose may not. The rule and its one heuristic live in the script.
 python3 scripts/check-comment-language.py || fail=1
 
+# UI Craft guard (docs/design/UI-CRAFT.md): prevent recurring visual-craft regressions in Web UI.
+python3 - <<'PY' || fail=1
+import re
+import sys
+from pathlib import Path
+
+errors = []
+for doc in ("docs/design/UI-CRAFT.md", "docs/design/UI-CRAFT.zh.md"):
+    if not Path(doc).is_file():
+        errors.append(f"missing UI craft standard doc: {doc}")
+
+app_js = Path("internal/server/web/app.js").read_text(encoding="utf-8")
+style_css = Path("internal/server/web/style.css").read_text(encoding="utf-8")
+
+# 1. No bare Unicode fold triangles in interactive fold headers (.pb-chev-fold or .tree-win).
+for lineno, line in enumerate(app_js.splitlines(), 1):
+    if ("pb-chev-fold" in line or "tree-win" in line or "wh.innerHTML" in line) and any(
+        ch in line for ch in ("▸", "▾", "▴", "◂")
+    ):
+        errors.append(f"internal/server/web/app.js:{lineno}: interactive fold header uses bare Unicode triangle instead of SVG icon")
+
+# 2. Bordered tab bars (.hq-hub-tabs) must not have padding-top: 0 hugging the header divider.
+m_tabs = re.search(r"\.hq-hub-tabs\s*\{([^}]+)\}", style_css)
+if m_tabs:
+    body = m_tabs.group(1)
+    if re.search(r"padding\s*:\s*0(?:px)?\s+\d+px", body) or re.search(r"padding-top\s*:\s*0(?:px)?\b", body):
+        errors.append("internal/server/web/style.css: .hq-hub-tabs has padding-top: 0 (hugs header divider)")
+
+# 3. No separate button.pb-session override stripping border-bottom or opaque sticky background.
+for m in re.finditer(r"button\.pb-session\s*\{([^}]+)\}", style_css):
+    body = m.group(1)
+    if re.search(r"background\s*:\s*transparent\b", body) or (
+        re.search(r"border\s*:\s*0\b", body) and "border-bottom" not in body
+    ):
+        errors.append("internal/server/web/style.css: button.pb-session override clobbers .pb-session border-bottom or sticky background")
+
+if errors:
+    for e in errors:
+        print(f"ui-craft-check: {e}", file=sys.stderr)
+    sys.exit(1)
+PY
+
 if [ "$fail" = 0 ]; then
-  note "OK — status palette matches DESIGN §9; architecture invariants hold; knowledge base is one leaf; icons meet the §16 size floor; specs valid; CLI commands documented; wake vocabulary taught; retired vocabulary stays retired; pane writers declared; \$HOME resolves through state; gtmux paths built in one place; surfaces read status, not logs; user, guide and design docs are paired; mobile release notes generated; proposals name all five surfaces; finished changes are archived; code comments are English"
+  note "OK — status palette matches DESIGN §9; architecture invariants hold; knowledge base is one leaf; icons meet the §16 size floor; specs valid; CLI commands documented; wake vocabulary taught; retired vocabulary stays retired; pane writers declared; \$HOME resolves through state; gtmux paths built in one place; surfaces read status, not logs; user, guide and design docs are paired; mobile release notes generated; proposals name all five surfaces; finished changes are archived; code comments are English; UI craft guards hold"
 else
   exit 1
 fi

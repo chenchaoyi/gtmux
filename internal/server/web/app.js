@@ -479,6 +479,7 @@
     ['panes-btn', {html: uiIcon('layout'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
     ['panes-title', {text: T('All panes', '所有窗格')}],
     ['panes-search', {placeholder: T('Session, command or directory', '搜索会话、命令或目录')}],
+    ['panes-filters', {label: T('Filter panes', '窗格筛选')}],
     ['cmdk-input', {placeholder: T('Search by name, agent or %id', '搜索名称、Agent 或 %id'), label: T('Find a session', '查找会话')}],
     ['jump', {html: uiIcon('down') + T('Latest messages', '最新消息') + '<span class="jdot" hidden></span>'}],
     ['chat-ro', {text: T('Read-only · ask the owner to enable input for this pane.', '只读 · 可请分享者开启此窗格的输入。')}],
@@ -1207,8 +1208,10 @@
     };
   }
   var panesFromWB = false;
+  var panesFilter = 'all';
   function openPanes() {
     panesFromWB = !!WB.on;
+    panesFilter = 'all';
     show('panes'); $('bar').hidden = true;
     clearInterval(radarTimer); radarTimer = null;
     clearInterval(paneTimer); paneTimer = null; clearInterval(chatTimer); chatTimer = null;
@@ -1259,6 +1262,7 @@
       panesSig = pending;
       $('panes-count').textContent = panesFailed ? T('Unable to load', '加载失败') : T('reading…', '正在读取…');
       $('panes-fold-all').hidden = true;
+      if ($('panes-filters')) $('panes-filters').hidden = true;
       root.innerHTML = '';
       if (panesFailed) {
         var f = document.createElement('div'); f.className = 'pb-empty pb-failed';
@@ -1277,26 +1281,66 @@
                     p.pane_id, p.win_id, p.win_name, isHQPane(p) ? 'Gtmux HQ' : '']
         .some(function (v) { return String(v || '').toLowerCase().indexOf(q) !== -1; });
     };
+    var matchFilter = function (p) {
+      if (panesFilter === 'agent') return p.tier === 'agent';
+      if (panesFilter === 'shell') return p.tier !== 'agent';
+      if (panesFilter === 'waiting') return paneStatus(p) === 'waiting';
+      return true;
+    };
     // group session → (first-seen order), preserving pane order within
     var order = [], byS = {}, shown = 0;
     panesRows.forEach(function (p) {
-      if (!match(p)) return;
+      if (!matchFilter(p) || !match(p)) return;
       shown++;
       if (!byS[p.session]) { byS[p.session] = []; order.push(p.session); }
       byS[p.session].push(p);
     });
-    var sig = q + '|' + panesFailed + '|' + panesFolded.join('\u0000') + '|' + JSON.stringify(panesRows.map(function (p) {
+    var sig = q + '|' + panesFilter + '|' + panesFailed + '|' + panesFolded.join('\u0000') + '|' + JSON.stringify(panesRows.map(function (p) {
       var live = byId(lastAgents, p.pane_id);
       return [p.pane_id, p.tier, p.agent, p.title, p.command, p.active, p.cwd, p.session, p.win_id, p.win_name, isHQPane(p),
         paneStatus(p), live ? live.task : ''];
     }));
     if (sig === panesSig) return; // avoid repaint (+ losing focus) every poll
     panesSig = sig;
+    var agentTotal = panesRows.filter(function (p) { return p.tier === 'agent'; }).length;
+    var shellTotal = panesRows.length - agentTotal;
     var needYou = panesRows.filter(function (p) { return paneStatus(p) === 'waiting'; }).length;
+    var filterBar = $('panes-filters');
+    if (filterBar) {
+      filterBar.innerHTML = '';
+      filterBar.hidden = panesRows.length === 0;
+      filterBar.setAttribute('aria-label', T('Filter panes', '窗格筛选'));
+      if (panesRows.length > 0) {
+        var defs = [
+          {id: 'all', label: T('All', '全部'), count: panesRows.length},
+          {id: 'agent', label: T('Agents', 'Agent'), count: agentTotal},
+          {id: 'shell', label: T('Shell', '终端'), count: shellTotal},
+        ];
+        if (needYou > 0 || panesFilter === 'waiting') {
+          defs.push({id: 'waiting', label: T('Needs attention', '待处理'), count: needYou, waiting: true});
+        }
+        defs.forEach(function (def) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'pb-filter' + (panesFilter === def.id ? ' is-active' : '') + (def.waiting ? ' is-waiting' : '');
+          b.setAttribute('aria-pressed', String(panesFilter === def.id));
+          b.setAttribute('data-testid', 'panes-filter-' + def.id);
+          b.innerHTML = '<span>' + esc(def.label) + '</span><span class="pb-filter-n">' + def.count + '</span>';
+          b.onclick = function () {
+            if (panesFilter === def.id) return;
+            panesFilter = def.id;
+            panesSig = '';
+            renderPanes();
+          };
+          filterBar.appendChild(b);
+        });
+      }
+    }
     var count = $('panes-count'); count.innerHTML = '';
     var ct = document.createElement('span');
-    var paneCount = q ? shown : panesRows.length;
-    ct.textContent = (q ? shown + '/' + panesRows.length : String(panesRows.length)) +
+    var filtered = !!(q || panesFilter !== 'all');
+    var paneCount = filtered ? shown : panesRows.length;
+    ct.textContent = (filtered ? shown + '/' + panesRows.length : String(panesRows.length)) +
       (ZH ? ' 个窗格 · ' : (paneCount === 1 ? ' pane · ' : ' panes · ')) +
       order.length + (ZH ? ' 个会话' : (order.length === 1 ? ' session' : ' sessions')) +
       (panesFailed ? T(' · not refreshed', ' · 刷新失败') : '');
@@ -1317,15 +1361,15 @@
     root.innerHTML = '';
     if (!order.length) {
       var e = document.createElement('div'); e.className = 'pb-empty';
-      e.textContent = q ? T('No matching panes', '未找到匹配的窗格')
+      e.textContent = filtered ? T('No matching panes', '未找到匹配的窗格')
         : T('No panes. Open a tmux pane on the server to begin.', '暂无窗格。在服务器上新建 tmux 窗格后即可查看。');
       root.appendChild(e); return;
     }
     order.forEach(function (sess) {
       var list = byS[sess];
       var nAgent = list.filter(function (p) { return p.tier === 'agent'; }).length;
-      // A search shows what matches inside a folded session: the reader asked for it.
-      var folded = !q && panesFolded.indexOf(sess) >= 0;
+      // Search or an active category filter reveals matches inside folded sessions.
+      var folded = !q && panesFilter === 'all' && panesFolded.indexOf(sess) >= 0;
       var roll = {waiting: 0, working: 0, idle: 0, running: 0};
       list.forEach(function (p) { var st = paneStatus(p); if (roll[st] != null) roll[st]++; });
       var hd = document.createElement('button'); hd.type = 'button'; hd.className = 'pb-session' + (folded ? ' folded' : '');
@@ -1333,12 +1377,19 @@
       hd.onclick = function () {
         setFolded(panesFolded.indexOf(sess) >= 0 ? panesFolded.filter(function (s) { return s !== sess; }) : panesFolded.concat([sess]));
       };
-      // Every window id, so the session says what it holds at a glance. Capped, so a
-      // session with many windows cannot push its own name off the row.
+      // Every window id, rendered as compact mono pills so a collapsed session says
+      // what it holds at a glance without visually merging into the session title.
       var wids = [];
       list.forEach(function (p) { if (p.win_id && wids.indexOf(p.win_id) < 0) wids.push(p.win_id); });
-      var widLabel = wids.length === 0 ? '' :
-        wids.length <= 6 ? wids.join(' ') : wids.slice(0, 5).join(' ') + ' +' + (wids.length - 5);
+      var widHTML = '';
+      if (wids.length > 0) {
+        var shownWids = wids.length <= 6 ? wids : wids.slice(0, 5);
+        var extraWids = wids.length > 6 ? (wids.length - 5) : 0;
+        widHTML = '<span class="pb-swins">' +
+          shownWids.map(function (wid) { return '<span class="pb-wid-pill">' + esc(wid) + '</span>'; }).join('') +
+          (extraWids ? '<span class="pb-wid-pill pb-wid-more">+' + extraWids + '</span>' : '') +
+          '</span>';
+      }
       var hq = panesRows.some(function (p) { return p.session === sess && isHQPane(p); });
       // The rollup stays on the header when the group is folded: folding must not hide
       // that something inside is waiting on the reader.
@@ -1347,10 +1398,10 @@
       var pips = ['waiting', 'working', 'idle', 'running'].filter(function (st) { return roll[st]; }).map(function (st) {
         return '<span class="pb-pip" style="color:' + COLORS[st] + '">' + badgeSVG(st) + roll[st] + '</span>';
       }).join('');
-      hd.innerHTML = '<span class="pb-chev-fold" aria-hidden="true">' + (folded ? '▸' : '▾') + '</span>' +
+      hd.innerHTML = '<span class="pb-chev-fold" aria-hidden="true">' + uiIcon('right') + '</span>' +
         '<span class="pb-sname">' + esc(paneSessionTitle(sess, hq)) + '</span>' +
         (hq ? '<span class="pb-hq">HQ</span>' : '') +
-        (widLabel ? '<span class="pb-swins">' + esc(widLabel) + '</span>' : '') +
+        widHTML +
         '<span class="pb-smeta">' + list.length +
         (nAgent ? ' · ' + nAgent + T(nAgent === 1 ? ' agent' : ' agents', ' 个 agent') : '') + '</span>' + pips;
       root.appendChild(hd);
@@ -7013,7 +7064,7 @@
         var panes = wins[w];
         if (panes.length > 1) {
           var wh = document.createElement('div'); wh.className = 'tree-win';
-          wh.innerHTML = '<span>▾</span><span>' + esc(w) + '</span>'; body.appendChild(wh);
+          wh.innerHTML = '<span class="tree-win-chev" aria-hidden="true">' + uiIcon('down') + '</span><span>' + esc(w) + '</span>'; body.appendChild(wh);
         }
         panes.forEach(function (a) { body.appendChild(treeRow(a, panes.length > 1)); });
       });
