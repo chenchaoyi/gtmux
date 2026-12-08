@@ -8,12 +8,19 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
-const snapshotFile = "records.json"
+const (
+	snapshotFile        = "records.json"
+	RuntimeDirName      = "runtime"
+	ArchivesDirName     = "archives"
+	ArchiveManifestFile = "manifest.json"
+)
 
 // SnapshotArchivePath and MaxSnapshotBytes are shared with HQ archive validation.
 const (
@@ -21,7 +28,49 @@ const (
 	MaxSnapshotBytes    = 64 << 20
 )
 
-var errSnapshotTooLarge = fmt.Errorf("workspace snapshot exceeds %d MiB", MaxSnapshotBytes>>20)
+var (
+	errSnapshotTooLarge = fmt.Errorf("workspace snapshot exceeds %d MiB", MaxSnapshotBytes>>20)
+
+	// Process-local stat-validated cache for read-only workspace checks.
+	snapshotCacheMu sync.RWMutex
+	snapshotCache   = map[string]cachedSnapshot{}
+
+	// Deterministic operation counters for CI-safe performance regression guards.
+	perfDecodeCount atomic.Int64
+	perfWriteCount  atomic.Int64
+)
+
+const snapshotCacheMaxDirs = 16
+
+type cachedSnapshot struct {
+	info               os.FileInfo
+	size               int64
+	modNs              int64
+	hasPendingMessages bool
+	db                 Database
+}
+
+func invalidateSnapshotCache(dir string) {
+	key := filepath.Clean(dir)
+	snapshotCacheMu.Lock()
+	delete(snapshotCache, key)
+	snapshotCacheMu.Unlock()
+}
+
+func hasPendingMessages(d Database) bool {
+	for _, m := range d.Messages {
+		if m.Delivery == "pending" || m.Delivery == "submitting" {
+			return true
+		}
+	}
+	return false
+}
+
+// PerfCounters returns process-wide workspace JSON decode and snapshot write
+// counts for deterministic performance regression tests.
+func PerfCounters() (decodes, writes int64) {
+	return perfDecodeCount.Load(), perfWriteCount.Load()
+}
 
 // Store is local to one HQ home. Tests always supply an isolated directory.
 // Atomic snapshots preserve a complete previous version on pre-rename failures.
@@ -42,6 +91,9 @@ func (s *Store) WithInstructionCursor(seq int64, recordingPolicy string) *Store 
 }
 
 func New(home string) *Store { return &Store{dir: filepath.Join(home, "workspace")} }
+
+// Dir returns the store's workspace directory path (<hq-home>/workspace).
+func (s *Store) Dir() string { return s.dir }
 
 // ExistingOnly keeps reconciliation bound to an established record. A
 // temporarily missing snapshot cannot initialize a new workspace on a retry.
@@ -67,10 +119,106 @@ func (s *Store) Read() (Database, error) {
 	return decodeRecords(b)
 }
 
+// SnapshotBytes returns the on-disk size of records.json using a single stat call.
+// Missing snapshots return (0, nil) unless ExistingOnly is set.
+func (s *Store) SnapshotBytes() (int64, error) {
+	fi, err := os.Stat(filepath.Join(s.dir, snapshotFile))
+	if !s.requireRecords && errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return fi.Size(), nil
+}
+
+// HasPendingMessages reports whether any workspace message is pending or
+// submitting delivery, using a stat-validated cache so unchanged files perform
+// zero reads and zero JSON decodes.
+func (s *Store) HasPendingMessages() (bool, error) {
+	path := filepath.Join(s.dir, snapshotFile)
+	fi, err := os.Stat(path)
+	if !s.requireRecords && errors.Is(err, os.ErrNotExist) {
+		invalidateSnapshotCache(s.dir)
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	key := filepath.Clean(s.dir)
+	snapshotCacheMu.RLock()
+	entry, ok := snapshotCache[key]
+	snapshotCacheMu.RUnlock()
+	if ok && os.SameFile(entry.info, fi) && entry.size == fi.Size() && entry.modNs == fi.ModTime().UnixNano() {
+		return entry.hasPendingMessages, nil
+	}
+	d, _, err := s.readCached()
+	if err != nil {
+		return false, err
+	}
+	return hasPendingMessages(d), nil
+}
+
+// readCached returns an immutable, stat-validated Database snapshot for internal
+// read-only inspection. Callers MUST NOT mutate maps or slices in the returned value.
+func (s *Store) readCached() (Database, bool, error) {
+	path := filepath.Join(s.dir, snapshotFile)
+	fi, err := os.Stat(path)
+	if !s.requireRecords && errors.Is(err, os.ErrNotExist) {
+		invalidateSnapshotCache(s.dir)
+		return Empty(), false, nil
+	}
+	if err != nil {
+		return Database{}, false, err
+	}
+	key := filepath.Clean(s.dir)
+	snapshotCacheMu.RLock()
+	entry, ok := snapshotCache[key]
+	snapshotCacheMu.RUnlock()
+	if ok && os.SameFile(entry.info, fi) && entry.size == fi.Size() && entry.modNs == fi.ModTime().UnixNano() {
+		return entry.db, true, nil
+	}
+	f, err := os.Open(path)
+	if !s.requireRecords && errors.Is(err, os.ErrNotExist) {
+		invalidateSnapshotCache(s.dir)
+		return Empty(), false, nil
+	}
+	if err != nil {
+		return Database{}, false, err
+	}
+	defer f.Close()
+	fi, err = f.Stat()
+	if err != nil {
+		return Database{}, false, err
+	}
+	b, err := io.ReadAll(io.LimitReader(f, MaxSnapshotBytes+1))
+	if err != nil {
+		return Database{}, false, err
+	}
+	d, err := decodeRecords(b)
+	if err != nil {
+		return Database{}, false, err
+	}
+	snapshotCacheMu.Lock()
+	if len(snapshotCache) >= snapshotCacheMaxDirs {
+		snapshotCache = map[string]cachedSnapshot{}
+	}
+	snapshotCache[key] = cachedSnapshot{
+		info:               fi,
+		size:               fi.Size(),
+		modNs:              fi.ModTime().UnixNano(),
+		hasPendingMessages: hasPendingMessages(d),
+		db:                 d,
+	}
+	snapshotCacheMu.Unlock()
+	return d, true, nil
+}
+
 func decodeRecords(b []byte) (Database, error) {
 	if len(b) > MaxSnapshotBytes {
 		return Database{}, errSnapshotTooLarge
 	}
+	perfDecodeCount.Add(1)
 	var d Database
 	if err := json.Unmarshal(b, &d); err != nil {
 		return Database{}, fmt.Errorf("workspace records: %w", err)
@@ -140,8 +288,9 @@ func (s *Store) write(d Database, publish func(string, string) error) error {
 		return fmt.Errorf("workspace write refused: %w", errSnapshotTooLarge)
 	}
 	// The transaction owns d and discards it after this call. Dry-run restore
-	// against that copy after encoding the original bytes for publication.
-	if err := validateRestoredSize(&d); err != nil {
+	// against that copy after encoding the original bytes for publication, using
+	// a safe fast-path bound when well below MaxSnapshotBytes.
+	if err := validateRestoredSizeFast(&d, len(b)); err != nil {
 		return fmt.Errorf("workspace write refused: %w", err)
 	}
 	f, err := state.CreateTemp(s.dir, ".records-")
@@ -165,6 +314,8 @@ func (s *Store) write(d Database, publish func(string, string) error) error {
 	if err := publish(f.Name(), filepath.Join(s.dir, snapshotFile)); err != nil {
 		return err
 	}
+	perfWriteCount.Add(1)
+	invalidateSnapshotCache(s.dir)
 	// Surface a durability failure even after commit; never claim the mutation was undone.
 	dir, err := os.Open(s.dir)
 	if err != nil {
@@ -205,6 +356,26 @@ func ValidateRestoreRecords(data []byte) error {
 		return err
 	}
 	return validateRestoredSize(&d)
+}
+
+func validateRestoredSizeFast(d *Database, rawLen int) error {
+	pending := 0
+	for _, m := range d.Messages {
+		if m.Delivery == "pending" || m.Delivery == "submitting" {
+			pending++
+		}
+	}
+	if pending == 0 {
+		return nil
+	}
+	// Each restored pending/submitting message turns into "uncertain" plus one
+	// compact audit Change (<512 bytes even with widest int64 timestamps). Only
+	// run the full second JSON encode when within 1 MiB + worst-case margin.
+	const safetyMargin = 1 << 20
+	if rawLen > 0 && int64(rawLen)+int64(pending)*1024 < int64(MaxSnapshotBytes-safetyMargin) {
+		return nil
+	}
+	return validateRestoredSize(d)
 }
 
 func validateRestoredSize(d *Database) error {

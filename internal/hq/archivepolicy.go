@@ -46,6 +46,12 @@ func automaticFile(name string, include []string) bool {
 		return false
 	}
 	if !strings.HasPrefix(name, "notes/") {
+		// Runtime polling cursors and cold monthly workspace archives live outside
+		// automatic 15-minute core backups so snapshots stay small and recoverable.
+		if strings.HasPrefix(name, "workspace/"+hqworkspace.RuntimeDirName+"/") ||
+			strings.HasPrefix(name, "workspace/"+hqworkspace.ArchivesDirName+"/") {
+			return false
+		}
 		// Outside notes/, protect managed HQ roots (root instructions, knowledge/,
 		// workspace/, runbooks/) while skipping stray binary/archive/media clutter
 		// dropped into the HQ directory.
@@ -95,6 +101,9 @@ func selectArchive(root string, core bool, include []string) ([]archiveEntry, er
 			return nil
 		}
 		if fi.IsDir() {
+			if core && len(include) == 0 && (name == "workspace/"+hqworkspace.RuntimeDirName || name == "workspace/"+hqworkspace.ArchivesDirName) {
+				return filepath.SkipDir
+			}
 			return nil
 		} // restore recreates parents; empty dirs carry no records
 		if core && !automaticFile(name, include) {

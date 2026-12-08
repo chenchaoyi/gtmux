@@ -30,9 +30,9 @@ Live profiling of `gtmux serve` (v1.0.247) revealed that `hq/workspace/records.j
 
 ## Surfaces
 
-- **Terminal / CLI**: Adds `gtmux hq workspace compact [--json]` to manually compact and report archived counts/size delta; existing workspace commands (`list`, `show`, `act`, `drain`, `reconcile`) remain fully compatible with schema 3 and faster on large workspaces.
+- **terminal / CLI**: Adds `gtmux hq workspace compact [--json]` to manually compact and report archived counts/size delta; existing workspace commands (`list`, `show`, `act`, `drain`, `reconcile`) remain fully compatible with schema 3 and faster on large workspaces.
 - **macOS menubar (`GtmuxBar`)**: Benefits transparently from lower `gtmux serve` CPU/memory usage and faster `/api/workspace` responses; no UI contract change.
-- **Phone / iPad (mobileapp)**: Benefits transparently from non-blocking SSE hub ticks and faster workspace API responses; no wire protocol change.
+- **phone / iPad (mobileapp)**: Benefits transparently from non-blocking SSE hub ticks and faster workspace API responses; no wire protocol change.
 - **Web**: Benefits transparently from faster workspace reads and non-blocking SSE ticks; no wire protocol change.
 
 ## Impact

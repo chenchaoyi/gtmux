@@ -542,6 +542,7 @@ MAP-b6ae467c793b,L2,reviewed implementation,internal/app/hqworkspace_goal_test.g
 MAP-84312339824c,L2,reviewed implementation,internal/app/hqworkspace_input_replay_test.go,13,reviewed-selector,TestSPL018WorkspaceEarlyHoldPreservesPriorDelivery,False,SPL-018
 LEG-4658791c9323,L1,Go core / CLI / server,internal/app/hqworkspace_overview_test.go,10,Test,TestWorkspaceOverviewIsExplicitlyRequestedAndDoesNotEnlargeSidebarMatters,False,legacy-not-retrospectively-reviewed
 LEG-dc50bad5be70,L1,Go core / CLI / server,internal/app/hqworkspace_overview_test.go,41,Test,TestWorkspaceHTTPReadReusesExplicitStateWithoutWriting,False,legacy-not-retrospectively-reviewed
+MAP-3cf25c6a700f,L2,go:internal,internal/app/hqworkspace_perf_guard_test.go,11,reviewed-selector,TestPerfGuardEmptyObservationIngestNoRewriteChurn,False,WSP-005
 MAP-9a346dda931b,L2,reviewed implementation,internal/app/hqworkspace_reconcile_test.go,15,reviewed-selector,TestPhase1WorkspaceIngestionRecoveryAndReadIndependence,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-005,HPC-004"
 MAP-4a6d3760f38d,L2,reviewed implementation,internal/app/hqworkspace_reconcile_test.go,105,reviewed-selector,TestPhase1WorkspaceActionAuthorizationAndCompatibility,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-005,HPC-004"
 MAP-c7c7feed6e2a,L2,reviewed implementation,internal/app/hqworkspace_reconcile_test.go,149,reviewed-selector,TestPhase1HQCanClaimDryRunAndCommit,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-005,HPC-004"
@@ -2173,8 +2174,9 @@ LEG-9eb4f55233e6,L1,Go core / CLI / server,internal/hq/wakecause_test.go,12,Test
 LEG-45b57c95ef7b,L1,Go core / CLI / server,internal/hq/watchdog_test.go,10,Test,TestShouldEscalate,False,legacy-not-retrospectively-reviewed
 LEG-4e5f8c43a6a8,L1,Go core / CLI / server,internal/hq/watchdog_test.go,42,Test,TestShouldEscalate_PremiseIsProvenanceNotAskText,False,legacy-not-retrospectively-reviewed
 LEG-299a386d0b2e,L1,Go core / CLI / server,internal/hq/watchdog_test.go,64,Test,TestWatchdogMarker_OncePerEpisode,False,legacy-not-retrospectively-reviewed
-MAP-5afcd838c09f,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,19,reviewed-selector,TestLargeWorkspaceArchiveRoundTrip,False,"WSC-003,WSC-004"
-MAP-26d2fcf868f3,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,94,reviewed-selector,TestArchiveWorkspaceCapacityExceptionIsExact,False,"WSC-003,WSC-004"
+MAP-5afcd838c09f,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,19,reviewed-selector,TestLargeWorkspaceArchiveRoundTrip,False,"WSC-003,WSC-004,WSP-004"
+MAP-26d2fcf868f3,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,94,reviewed-selector,TestArchiveWorkspaceCapacityExceptionIsExact,False,"WSC-003,WSC-004,WSP-004"
+MAP-b0e8606c94a6,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,164,reviewed-selector,TestAutomaticBackupExcludesWorkspaceRuntimeAndArchives,False,"WSC-003,WSC-004,WSP-004"
 LEG-b69f5d669218,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,11,Test,TestBothChartersTeachUsableExistingGoalRegistration,False,legacy-not-retrospectively-reviewed
 MAP-f53cfe91b099,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,39,reviewed-selector,TestBothChartersTeachHITLHumanReadableReporting,False,"HQIL-003,HITL-004"
 MAP-5ea96f03b354,L1,go:internal,internal/hqinput/dsh_rotation_test.go,10,reviewed-selector,TestHQAD003RotationBriefAndWindowSupportDSHAndAgy,False,HQ-AD-003
@@ -2401,6 +2403,9 @@ LEG-d64fe147b19b,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go
 LEG-52ccc10179be,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go,40,Test,TestOverviewRecentUsesExplicitChangesAndDeduplicatesCanonicalMatters,False,legacy-not-retrospectively-reviewed
 LEG-5fa55eec0fb5,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go,66,Test,TestOverviewAssessmentAndMissingSourcesDoNotInventClocks,False,legacy-not-retrospectively-reviewed
 LEG-b60ca4d6ac42,L1,Go core / CLI / server,internal/hqworkspace/overview_test.go,88,Test,TestOverviewDoesNotResurfaceResolvedDeliveryAsUnconfirmed,False,legacy-not-retrospectively-reviewed
+MAP-a750a05c257c,L2,go:internal,internal/hqworkspace/perf_guard_test.go,12,reviewed-selector,TestPerfGuardReadCacheZeroDecodeOnUnchangedFile,False,"WSP-001,WSP-002,WSP-003"
+MAP-486644df8fb3,L2,go:internal,internal/hqworkspace/perf_guard_test.go,61,reviewed-selector,TestPerfGuardScanGoalsZeroRewriteWhenIdle,False,"WSP-001,WSP-002,WSP-003"
+MAP-1a059ed32051,L2,go:internal,internal/hqworkspace/perf_guard_test.go,115,reviewed-selector,TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives,False,"WSP-001,WSP-002,WSP-003"
 MAP-a9132845f95d,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,45,reviewed-selector,TestPhase1ReportsPreserveCompletedAndQuestion,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-8d3525e25015,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,82,reviewed-selector,TestPhase1TransitionCASAndQuestionIdentity,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-8c722e686be5,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,151,reviewed-selector,TestPhase1RecoveryFencingAtomicAssessment,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"

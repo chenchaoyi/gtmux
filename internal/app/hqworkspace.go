@@ -63,6 +63,7 @@ gtmux hq workspace participant <matter-id> <association-id> --json
 gtmux hq workspace act --stdin --json
 gtmux hq workspace drain --json
 gtmux hq workspace reconcile --json
+gtmux hq workspace compact --json
 
 The workspace keeps explicit goals, conversation membership and instruction receipts.
 list --stored reads only saved matters/overview, without live or historical session discovery.
@@ -217,6 +218,11 @@ func cmdHQWorkspace(args []string) int {
 		var attempted bool
 		attempted, err = pumpWorkspace(s, time.Now().Unix())
 		result = map[string]bool{"attempted": attempted}
+	case "compact":
+		if len(rest) != 0 || stdin {
+			return 2
+		}
+		result, err = s.Compact(time.Now().Unix(), hqworkspace.DefaultCompactionPolicy())
 	default:
 		fmt.Fprintln(os.Stderr, "unknown HQ workspace command:", verb)
 		return 2

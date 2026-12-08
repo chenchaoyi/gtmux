@@ -912,6 +912,14 @@
       "TestSPL018WorkspaceEarlyHoldPreservesPriorDelivery"
     ]
   },
+  "internal/app/hqworkspace_perf_guard_test.go": {
+    "cases": [
+      "WSP-005"
+    ],
+    "selectors": [
+      "TestPerfGuardEmptyObservationIngestNoRewriteChurn"
+    ]
+  },
   "internal/app/hqworkspace_reconcile_test.go": {
     "cases": [
       "HQP1-001",
@@ -2820,11 +2828,13 @@
   "internal/hq/workspace_capacity_test.go": {
     "cases": [
       "WSC-003",
-      "WSC-004"
+      "WSC-004",
+      "WSP-004"
     ],
     "selectors": [
       "TestLargeWorkspaceArchiveRoundTrip",
-      "TestArchiveWorkspaceCapacityExceptionIsExact"
+      "TestArchiveWorkspaceCapacityExceptionIsExact",
+      "TestAutomaticBackupExcludesWorkspaceRuntimeAndArchives"
     ]
   },
   "internal/hq/workspace_playbook_test.go": {
@@ -3329,6 +3339,18 @@
     ],
     "selectors": [
       "TestHumanQuestionRemainsSeparateFromReportsAndGoal"
+    ]
+  },
+  "internal/hqworkspace/perf_guard_test.go": {
+    "cases": [
+      "WSP-001",
+      "WSP-002",
+      "WSP-003"
+    ],
+    "selectors": [
+      "TestPerfGuardReadCacheZeroDecodeOnUnchangedFile",
+      "TestPerfGuardScanGoalsZeroRewriteWhenIdle",
+      "TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives"
     ]
   },
   "internal/hqworkspace/phase1_test.go": {

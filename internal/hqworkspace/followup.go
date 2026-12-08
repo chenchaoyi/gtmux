@@ -5,9 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
+
+	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 // Responsibility is an explicit, reviewed next step. Citations never confer
@@ -304,53 +308,198 @@ func validateResponsibility(d Database, m Matter, p Responsibility, now int64) e
 	return nil
 }
 
+const scanCursorFileName = "scan-cursor.json"
+
+type scanCursorState struct {
+	GoalScanAfter string `json:"goal_scan_after,omitempty"`
+	UpdatedAt     int64  `json:"updated_at,omitempty"`
+}
+
+func scanCursorPath(workspaceDir string) string {
+	return filepath.Join(workspaceDir, RuntimeDirName, scanCursorFileName)
+}
+
+func readScanCursor(workspaceDir string) (string, bool) {
+	b, err := os.ReadFile(scanCursorPath(workspaceDir))
+	if err != nil {
+		return "", false
+	}
+	var st scanCursorState
+	if json.Unmarshal(b, &st) != nil {
+		return "", false
+	}
+	return st.GoalScanAfter, true
+}
+
+func writeScanCursor(workspaceDir, cursor string, now int64) error {
+	dir := filepath.Join(workspaceDir, RuntimeDirName)
+	if err := state.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	b, err := json.Marshal(scanCursorState{GoalScanAfter: cursor, UpdatedAt: now})
+	if err != nil {
+		return err
+	}
+	f, err := state.CreateTemp(dir, ".scan-cursor-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	if err := f.Chmod(0600); err != nil {
+		return err
+	}
+	if _, err := f.Write(b); err != nil {
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), scanCursorPath(workspaceDir))
+}
+
+func buildGoalFollowupIndex(d Database) map[string][]string {
+	idx := make(map[string][]string)
+	for id, q := range d.Reconciliations {
+		if q.Observation.Kind == "goal-followup" && q.State != "superseded" {
+			idx[q.Observation.MatterID] = append(idx[q.Observation.MatterID], id)
+		}
+	}
+	return idx
+}
+
+func selectGoalScanBatch(d Database, after string, limit int) (batch []string, nextCursor string) {
+	if len(d.Matters) == 0 {
+		return nil, ""
+	}
+	ids := make([]string, 0, len(d.Matters))
+	for id := range d.Matters {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	start := sort.SearchStrings(ids, after)
+	for start < len(ids) && ids[start] <= after {
+		start++
+	}
+	if start == len(ids) {
+		start = 0
+	}
+	end := min(start+limit, len(ids))
+	if end < len(ids) && end > start {
+		nextCursor = ids[end-1]
+	}
+	return ids[start:end], nextCursor
+}
+
+func syncGoalNeedsMutation(d Database, m Matter, now int64, byMatter map[string][]string) bool {
+	key := goalKey(m)
+	g := GoalResponsibility(d, m, now)
+	for _, id := range byMatter[m.ID] {
+		if id != key {
+			return true
+		}
+	}
+	q, exists := d.Reconciliations[key]
+	if !exists {
+		return g.State != "terminal"
+	}
+	if q.State == "leased" && q.LeaseUntil > now {
+		return q.GoalPremise != goalPremise(d, m, now)
+	}
+	if !goalOwed(g) {
+		return q.State != "assessed"
+	}
+	return q.State == "assessed" || q.State == "conflict" || q.State == "superseded"
+}
+
 // ScanGoals resumes a bounded persistent sweep even when there are no new events.
 // It only records HQ debt. It cannot send, spawn, answer a question or resume work.
+// When no scanned matter needs a state change, only runtime/scan-cursor.json
+// advances, avoiding full-snapshot rewrites and audit change noise.
 func (s *Store) ScanGoals(now int64, limit int) error {
 	if limit < 1 || limit > 64 {
 		limit = 64
 	}
-	return s.transaction(func(d *Database) error {
-		ids := []string{}
-		for id := range d.Matters {
-			ids = append(ids, id)
+	cached, exists, err := s.readCached()
+	if err != nil {
+		return err
+	}
+	if !exists || len(cached.Matters) == 0 {
+		return nil
+	}
+	after, hasRuntimeCursor := readScanCursor(s.dir)
+	if !hasRuntimeCursor {
+		after = cached.GoalScanAfter
+	}
+	batch, cursor := selectGoalScanBatch(cached, after, limit)
+	byMatter := buildGoalFollowupIndex(cached)
+	needsWrite := false
+	for _, id := range batch {
+		if syncGoalNeedsMutation(cached, cached.Matters[id], now, byMatter) {
+			needsWrite = true
+			break
 		}
-		sort.Strings(ids)
-		start := sort.SearchStrings(ids, d.GoalScanAfter)
-		for start < len(ids) && ids[start] <= d.GoalScanAfter {
-			start++
-		}
-		if start == len(ids) {
-			start = 0
-		}
-		end := min(start+limit, len(ids))
-		for _, id := range ids[start:end] {
-			syncGoal(d, d.Matters[id], now)
-		}
-		cursor := ""
-		if end < len(ids) && end > start {
-			cursor = ids[end-1]
-		}
-		if d.GoalScanAfter != cursor {
-			d.GoalScanAfter = cursor
-			changed(d, now, "goal-scan", "", cursor, "")
+	}
+	if !needsWrite {
+		if !hasRuntimeCursor || cursor != after {
+			return writeScanCursor(s.dir, cursor, now)
 		}
 		return nil
+	}
+	var committedCursor string
+	err = s.transaction(func(d *Database) error {
+		curAfter, ok := readScanCursor(s.dir)
+		if !ok {
+			curAfter = d.GoalScanAfter
+		}
+		txBatch, txCursor := selectGoalScanBatch(*d, curAfter, limit)
+		committedCursor = txCursor
+		txIdx := buildGoalFollowupIndex(*d)
+		for _, id := range txBatch {
+			syncGoalIndexed(d, d.Matters[id], now, txIdx)
+		}
+		d.GoalScanAfter = txCursor
+		return nil
 	})
+	if err != nil {
+		return err
+	}
+	return writeScanCursor(s.dir, committedCursor, now)
 }
 
 func syncGoal(d *Database, m Matter, now int64) {
+	syncGoalIndexed(d, m, now, nil)
+}
+
+func syncGoalIndexed(d *Database, m Matter, now int64, byMatter map[string][]string) {
 	key := goalKey(m)
 	g := GoalResponsibility(*d, m, now)
-	for id, q := range d.Reconciliations {
-		if q.Observation.Kind != "goal-followup" || q.Observation.MatterID != m.ID || id == key || q.State == "superseded" {
-			continue
+	if byMatter != nil {
+		for _, id := range byMatter[m.ID] {
+			if id == key {
+				continue
+			}
+			q, ok := d.Reconciliations[id]
+			if !ok || q.Observation.Kind != "goal-followup" || q.Observation.MatterID != m.ID || q.State == "superseded" {
+				continue
+			}
+			q.State = "superseded"
+			q.LeaseUntil = 0
+			q.Generation++
+			d.Reconciliations[id] = q
+			changed(d, now, "goal-superseded", m.ID, id, key)
 		}
-		q.State = "superseded"
-		q.LeaseUntil = 0
-		q.Generation++
-		d.Reconciliations[id] = q
-		changed(d, now, "goal-superseded", m.ID, id, key)
+	} else {
+		for id, q := range d.Reconciliations {
+			if q.Observation.Kind != "goal-followup" || q.Observation.MatterID != m.ID || id == key || q.State == "superseded" {
+				continue
+			}
+			q.State = "superseded"
+			q.LeaseUntil = 0
+			q.Generation++
+			d.Reconciliations[id] = q
+			changed(d, now, "goal-superseded", m.ID, id, key)
+		}
 	}
 	q, exists := d.Reconciliations[key]
 	if !exists {
@@ -400,6 +549,27 @@ func syncGoal(d *Database, m Matter, now int64) {
 // RemindGoals coalesces goal reminders across process restarts. A reminder is
 // never action coverage; repeated misses are explicitly HQ coordination debt.
 func (s *Store) RemindGoals(now int64) (count int, repeated bool, err error) {
+	cached, exists, err := s.readCached()
+	if err != nil {
+		return 0, false, err
+	}
+	if !exists {
+		return 0, false, nil
+	}
+	due := false
+	for _, q := range ReconciliationQueue(cached, now) {
+		if q.Observation.Kind != "goal-followup" {
+			continue
+		}
+		m, ok := cached.Matters[q.Observation.MatterID]
+		if ok && goalOwed(GoalResponsibility(cached, m, now)) && (q.ReminderAt == 0 || now >= q.ReminderAt+300) {
+			due = true
+			break
+		}
+	}
+	if !due {
+		return 0, false, nil
+	}
 	err = s.transaction(func(d *Database) error {
 		for _, q := range ReconciliationQueue(*d, now) {
 			if q.Observation.Kind != "goal-followup" {

@@ -160,3 +160,38 @@ func TestArchiveWorkspaceCapacityExceptionIsExact(t *testing.T) {
 		})
 	}
 }
+
+// TestAutomaticBackupExcludesWorkspaceRuntimeAndArchives verifies WSP-004:
+// automatic HQ backups retain workspace/records.json while excluding ephemeral
+// workspace/runtime/ cursors and cold workspace/archives/ JSONL shards.
+func TestAutomaticBackupExcludesWorkspaceRuntimeAndArchives(t *testing.T) {
+	root := seedMemory(t)
+	d := hqworkspace.Empty()
+	raw, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	putRecord(t, root, hqworkspace.SnapshotArchivePath, raw)
+	putRecord(t, root, "workspace/"+hqworkspace.RuntimeDirName+"/scan-cursor.json", []byte(`{"goal_scan_after":"m1","updated_at":100}`))
+	putRecord(t, root, "workspace/"+hqworkspace.ArchivesDirName+"/"+hqworkspace.ArchiveManifestFile, []byte(`{"schema":1}`))
+	putRecord(t, root, "workspace/"+hqworkspace.ArchivesDirName+"/changes/2026-11.jsonl", []byte(`{"seq":1,"at":100,"kind":"seed"}`+"\n"))
+
+	point, wrote, err := Snapshot(snapshotTime())
+	if err != nil || !wrote {
+		t.Fatalf("Snapshot failed: wrote=%v err=%v", wrote, err)
+	}
+	archive, err := readMemoryArchive(point, "")
+	if err != nil {
+		t.Fatalf("read automatic snapshot: %v", err)
+	}
+	if _, ok := archive.files[hqworkspace.SnapshotArchivePath]; !ok {
+		t.Fatal("automatic backup omitted workspace/records.json")
+	}
+	for name := range archive.files {
+		if name == "workspace/"+hqworkspace.RuntimeDirName+"/scan-cursor.json" ||
+			name == "workspace/"+hqworkspace.ArchivesDirName+"/"+hqworkspace.ArchiveManifestFile ||
+			name == "workspace/"+hqworkspace.ArchivesDirName+"/changes/2026-11.jsonl" {
+			t.Fatalf("automatic backup unexpectedly included %s", name)
+		}
+	}
+}
