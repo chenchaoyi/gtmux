@@ -347,7 +347,7 @@ export function flattenGrid(
   let anchor = '';
   let run = 0;
   rendered.forEach((spans, i) => {
-    const raw = cachedRows ? cachedRows[i] : wrapLine(lines[i] || [], cols);
+    const raw = cachedRows?.[i] ?? wrapLine(lines[i] || [], cols);
     const spliced = spans !== lines[i];
     const wrapped = spliced ? wrapLine(spans, cols) : raw;
     // The cursor-spliced line keys off what is RENDERED (texts[i] reads the spliced
@@ -358,11 +358,15 @@ export function flattenGrid(
       if (i > 0) anchor = texts[i - 1];
       run = 0;
     }
-    const id = count.get(t) === 1 ? t : t + '\u0000' + anchor + '\u0000' + run;
+    // Tag unique vs repeated keys separately so a line containing NUL bytes
+    // cannot collide with the separator-encoded bucket of a repeated line.
+    const id = count.get(t) === 1 ? 'u\u0000' + t : 'r\u0000' + t + '\u0000' + anchor + '\u0000' + run;
     const n = (nth.get(id) ?? 0) + 1;
     nth.set(id, n);
     for (let j = 0; j < wrapped.length; j++) {
-      sel.push(j < raw.length ? raw[j].map(s => s.text).join('') : '');
+      // Sanitize embedded newlines inside a visual row so overlay text always
+      // has one line per rendered visual row (no selection row-count drift).
+      sel.push(j < raw.length ? raw[j].map(s => s.text).join('').replace(/\n/g, ' ') : '');
       out.push({key: id + '\u0000' + n + '\u0000' + j, spans: wrapped[j]});
     }
   });
@@ -415,6 +419,22 @@ export function renderView(lines: AnsiLine[], cursor?: BottomCursor): {keep: num
 // characters that normally delimit a URL. Hyphens/dots/slashes/query chars stay IN.
 const URL_RE = /https?:\/\/[^\s<>"'`|\\^{}]+/gi;
 
+// Trailing sentence punctuation that a URL at the end of a sentence must not swallow.
+const URL_TRAIL_RE = /[.,;:!?)\]}>"'»]+$/;
+const HAS_URL_RE = /https?:\/\//i;
+
+// Reject scheme-only or authority-less matches (such as "https://" left behind
+// after trimming trailing punctuation from "https://.") so they stay plain text.
+function isUsableBareUrl(url: string): boolean {
+  const idx = url.indexOf('://');
+  if (idx < 0) return false;
+  const rest = url.slice(idx + 3);
+  if (!rest) return false;
+  const hostEnd = rest.search(/[/?#]/);
+  const authority = hostEnd >= 0 ? rest.slice(0, hostEnd) : rest;
+  return authority.length > 0 && /[\p{L}\p{N}]/u.test(authority);
+}
+
 // linkify splits a string into text segments, tagging bare http(s) URLs with a `url`
 // so the terminal renderer can make them tappable — the same open-in-browser behavior
 // an OSC 8 hyperlink already gets, but for URLs an agent merely PRINTED as plain text.
@@ -427,8 +447,9 @@ export function linkify(text: string): Array<{text: string; url?: string}> {
   for (const m of text.matchAll(URL_RE)) {
     const start = m.index ?? 0;
     let url = m[0];
-    const trail = url.match(/[.,;:!?)\]}>"'»]+$/)?.[0] ?? '';
+    const trail = url.match(URL_TRAIL_RE)?.[0] ?? '';
     if (trail) url = url.slice(0, url.length - trail.length);
+    if (!isUsableBareUrl(url)) continue;
     if (start > last) out.push({text: text.slice(last, start)});
     out.push({text: url, url});
     if (trail) out.push({text: trail});
@@ -438,10 +459,6 @@ export function linkify(text: string): Array<{text: string; url?: string}> {
   if (last < text.length) out.push({text: text.slice(last)});
   return out;
 }
-
-// Trailing sentence punctuation that a URL at the end of a sentence must not swallow.
-const URL_TRAIL_RE = /[.,;:!?)\]}>"'»]+$/;
-const HAS_URL_RE = /https?:\/\//i;
 
 // annotateUrls tags a LOGICAL line's bare http(s) URLs onto the spans themselves,
 // splitting a span where a URL starts or ends. It is the same detection `linkify` does,
@@ -471,7 +488,7 @@ export function annotateUrls(spans: AnsiLine): AnsiLine {
     let url = m[0];
     const trail = url.match(URL_TRAIL_RE)?.[0] ?? '';
     if (trail) url = url.slice(0, url.length - trail.length);
-    if (url) marks.push({start, end: start + url.length, url});
+    if (isUsableBareUrl(url)) marks.push({start, end: start + url.length, url});
   }
   if (marks.length === 0) return spans;
 

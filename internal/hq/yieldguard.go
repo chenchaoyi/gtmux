@@ -123,25 +123,43 @@ func GatherYieldSnapshot(paneID, sessionName string, observedSeq int64) YieldSna
 			snap.DraftPresent = true
 			snap.ComposerClear = false
 		}
+	}
+	if paneID != "" || sessionName != "" {
 		if raw, err := tmux.Run("list-clients", "-F", "#{pane_id}\t#{session_name}\t#{client_activity}"); err == nil {
-			now := time.Now().Unix()
-			for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
-				f := strings.Split(line, "\t")
-				if len(f) < 3 {
-					continue
-				}
-				if (paneID != "" && f[0] == paneID) || (sessionName != "" && f[1] == sessionName) {
-					snap.UserFocused = true
-					var act int64
-					if _, err := parseInt64(f[2], &act); err == nil && act > 0 && now >= act {
-						snap.FocusIdleSec = now - act
-					}
-					break
-				}
+			focused, minIdle := parseFocusedClientIdle(raw, paneID, sessionName, time.Now().Unix())
+			if focused {
+				snap.UserFocused = true
+				snap.FocusIdleSec = minIdle
 			}
 		}
 	}
 	return snap
+}
+
+// parseFocusedClientIdle scans ALL attached tmux clients matching paneID or
+// sessionName and returns the MINIMUM idle duration (fail-closed: the most
+// recently active human client always wins).
+func parseFocusedClientIdle(raw, paneID, sessionName string, now int64) (bool, int64) {
+	focused := false
+	var minIdle int64
+	for _, line := range strings.Split(strings.TrimSpace(raw), "\n") {
+		f := strings.Split(line, "\t")
+		if len(f) < 3 {
+			continue
+		}
+		if (paneID != "" && f[0] == paneID) || (sessionName != "" && f[1] == sessionName) {
+			var idle int64
+			var act int64
+			if n, err := parseInt64(f[2], &act); err == nil && n == 1 && act > 0 && now >= act {
+				idle = now - act
+			}
+			if !focused || idle < minIdle {
+				focused = true
+				minIdle = idle
+			}
+		}
+	}
+	return focused, minIdle
 }
 
 func parseInt64(s string, out *int64) (int, error) {

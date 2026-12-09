@@ -565,6 +565,7 @@ MAP-9d783e31fb73,L2,reviewed implementation,internal/knowledge/testdata/golden/c
 MAP-dca3e881bb09,L2,reviewed implementation,internal/knowledge/testdata/golden/render/workflows.md.golden,9,reviewed-selector,task t-9,False,KBL-GOLDEN
 MAP-9fe9287c0104,L2,reviewed implementation,internal/knowledge/usage_test.go,14,reviewed-selector,TestUsageDoesNotBecomeHitAndRetryIsIdempotent,False,KBMEM-USAGE
 MAP-76d1fe9047e3,L2,reviewed implementation,internal/knowledge/usage_test.go,41,reviewed-selector,TestUsageRejectsAuditAndForgedMeasurement,False,KBMEM-USAGE
+MAP-6fea25693297,L2,go:internal,internal/knowledge/vault_pbt_test.go,14,reviewed-selector,TestPBT021_SensitiveVaultZeroLeakageRoundTripAndConsultIsolation,False,PBT-021
 MAP-c93b792249fd,L2,reviewed implementation,internal/knowledge/vault_test.go,12,reviewed-selector,TestVaultRoundTripRenameAndDeletion,False,KBMEM-VAULT
 MAP-bb0c4b4f89c6,L2,reviewed implementation,internal/knowledge/vault_test.go,65,reviewed-selector,TestVaultConflictPrivacyAndRecovery,False,KBMEM-VAULT
 MAP-6d6742c69a23,L2,reviewed implementation,internal/knowledge/vault_test.go,107,reviewed-selector,TestVaultRefusesSymlinksAndUnrelatedDirectory,False,KBMEM-VAULT
@@ -1196,6 +1197,10 @@ MAP-f191d296cb63,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/Screensho
 MAP-7e436185c36f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,162,reviewed-selector,testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
 MAP-47650912eb8d,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/StateDurationTests.swift,6,reviewed-selector,testCSR004DecodedUncertainDurationDoesNotUseEitherClock,False,CSR-004
 MAP-df2f3b5544be,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/SurfaceTeardownTests.swift,61,reviewed-selector,testClosingPaneBrowserLeavesMenuPopoverVisibilityUntouched,False,CPH-007
+MAP-af4c0e83153e,L2,macapp:swift,macapp/Tests/GtmuxBarTests/UsageTimelinePBTTests.swift,45,reviewed-selector,testPBT024_DuplicateAgentKeyNeverTrapsAndMergesDeterministically,False,PBT-024
+MAP-7a04789b38db,L2,macapp:swift,macapp/Tests/GtmuxBarTests/UsageTimelinePBTTests.swift,144,reviewed-selector,testPBT024_FilterUsageReportBoundsCorruptDatesAndConservesSums,False,PBT-024
+MAP-4c0a984da752,L2,macapp:swift,macapp/Tests/GtmuxBarTests/UsageTimelinePBTTests.swift,325,reviewed-selector,testPBT024_ActivityTimelineOverflowSafetyAndOrderInvariants,False,PBT-024
+MAP-4de543f7af5e,L2,macapp:swift,macapp/Tests/GtmuxBarTests/UsageTimelinePBTTests.swift,439,reviewed-selector,testPBT024_DesktopChatStepWebActionParity,False,PBT-024
 MAP-8146b69754a9,L2,reviewed implementation,mobileapp/__tests__/chatAutoRefresh.test.tsx,37,reviewed-selector,CPG008 automatic cut-row refresh lets a six-second initial read finish,False,"CPG-008,CPG-009"
 MAP-0e35f06c8ffa,L2,reviewed implementation,mobileapp/__tests__/chatAutoRefresh.test.tsx,47,reviewed-selector,CPG009 automatic quiet refresh keeps ETag and coalesces a slow conditional read,False,"CPG-008,CPG-009"
 MAP-6035b934d888,L2,reviewed implementation,mobileapp/__tests__/chatHistoryContinuity.test.tsx,19,reviewed-selector,LCL-004 rolling recent snapshots retain observed intervening records exactly once,False,LCL-004
@@ -2869,6 +2874,8 @@ MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,173,reviewed-selector,
 MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,225,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,"WKH-003,LAN-001"
 MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,260,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,"WKH-003,LAN-001"
 MAP-5c97d57199a5,L2,Worker,relay-worker/src/index.test.ts,98,reviewed-selector,"LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",False,"WKH-003,LAN-001"
+MAP-1a75ebe38e44,L2,worker:js,relay-worker/test/pbt.spec.ts,68,reviewed-selector,"PBT-024 normalizeRelayClientIP collapses IPv6 /64, bracketed, zone-ID, and IPv4-mapped forms idempotently with tunnel-worker parity",False,PBT-024
+MAP-39c553d175fb,L2,worker:js,relay-worker/test/pbt.spec.ts,176,reviewed-selector,PBT-024 allowIPRequest enforces true LRU eviction under 4096-IP map saturation without resetting active rate-limited callers,False,PBT-024
 LEG-dfdc728c020a,L2,Go core / CLI / server,relay/apns_contract_test.go,53,Test,TestGoRelayRetiresAPNSGoneThroughRealClient,False,legacy-not-retrospectively-reviewed
 LEG-34dbe5bdf8e7,L2,Go core / CLI / server,relay/apns_contract_test.go,73,Test,TestAPNSLiveActivityUsesDedicatedWireType,False,legacy-not-retrospectively-reviewed
 MAP-901ee22b4503,L2,Go core / CLI / server,relay/apns_contract_test.go,106,reviewed-selector,TestAPNSContractRejectsNonHexTokensBeforeGateway,False,"WKH-004,LAN-001"
@@ -2959,3 +2966,5 @@ LEG-8f6295488228,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,98,it,a lost cre
 LEG-9509f6fa6d26,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,106,it,reclaim and recovery share coordination; an old instance cannot delete a replacement route,False,legacy-not-retrospectively-reviewed
 LEG-d5b340d664d9,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,123,it,an abandoned pending instance can be reclaimed and a returning legacy Mac still resumes at the original address,False,legacy-not-retrospectively-reviewed
 LEG-04b28410bb4a,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,139,it,deployed entry preserves the smaller Standard body limit and rejects before coordination,False,legacy-not-retrospectively-reviewed
+MAP-10232b2a31bd,L2,worker:js,tunnel-worker/test/pbt.spec.ts,134,reviewed-selector,"PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",False,PBT-024
+MAP-e53dd952bd11,L2,worker:js,tunnel-worker/test/pbt.spec.ts,305,reviewed-selector,"PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently",False,PBT-024

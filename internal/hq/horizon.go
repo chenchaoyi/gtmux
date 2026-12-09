@@ -31,7 +31,6 @@ func horizonSlotDue(sched hqsurface.ScheduleConfig, now time.Time, lastFiredSlot
 	if hqsurface.InQuietHours(sched, now) {
 		return "", "", false
 	}
-	dateKey := now.Format("2006-01-02")
 	curMin := now.Hour()*60 + now.Minute()
 	slots := []struct {
 		name string
@@ -45,10 +44,17 @@ func horizonSlotDue(sched hqsurface.ScheduleConfig, now time.Time, lastFiredSlot
 		if !ok {
 			continue
 		}
-		if curMin >= targetMin && curMin < targetMin+horizonWindowMinutes {
-			key := dateKey + ":" + sl.name
+		delta := (curMin - targetMin + 1440) % 1440
+		if delta < horizonWindowMinutes {
+			slotTime := now
+			if curMin < targetMin {
+				// Window crossed midnight (e.g. 23:45 checked at 00:05): attribute to
+				// the starting day so the same slot cannot fire twice across midnight.
+				slotTime = now.AddDate(0, 0, -1)
+			}
+			key := slotTime.Format("2006-01-02") + ":" + sl.name
 			if key == lastFiredSlot {
-				return "", "", false
+				continue
 			}
 			return key, sl.name, true
 		}

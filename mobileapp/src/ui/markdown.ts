@@ -202,13 +202,26 @@ export function parseInline(s: string, options?: {allowAutolinks?: boolean}): In
     const code = codeSpan(rest);
     if (code) consider(code.idx, code.len, {t: 'code', s: code.s});
     if ((m = /\[([^\]\r\n]+)\]\((?:<((?:\\[^\r\n]|[^<>\\\r\n])+)>|((?!<)[^)\s]+))\)/.exec(rest))) {
-      const destination = (m[2] ?? m[3]).replace(/\\([!-/:-@[-\x60{-~])/g, '$1');
+      const rawDestination = m[2] ?? m[3];
+      const destination = rawDestination.replace(/\\([!-/:-@[-\x60{-~])/g, '$1');
       // Local paths follow the server's existing Markdown evidence decoder.
-      // An external address needs an explicit protocol after strict decoding.
+      // An external address needs an explicit protocol after strict decoding,
+      // and HTML entities must not smuggle a file:, gtmux-file:, local path,
+      // or script/data scheme into a clickable link.
       let href = decodeHTML(destination);
-      if (EXTERNAL_LINK.test(href)) {
+      const trimmedHref = href.trim();
+      // eslint-disable-next-line no-control-regex
+      if (/[\u0000-\u001f\u007f]/.test(href) || /^(?:javascript|data|vbscript):/i.test(trimmedHref)) {
+        href = '';
+      } else if (EXTERNAL_LINK.test(trimmedHref)) {
         href = decodeHTMLStrict(destination);
         if (!EXTERNAL_LINK.test(href)) href = '';
+      } else if (/^file:/i.test(trimmedHref)) {
+        if (!/^file:\/\//i.test(rawDestination)) href = '';
+      } else if (/^gtmux-file:/i.test(trimmedHref)) {
+        if (!/^gtmux-file:/i.test(rawDestination)) href = '';
+      } else if (/^(?:\/|\.\.?\/|~\/)/.test(trimmedHref)) {
+        if (!/^(?:\/|\.\.?\/|~\/)/.test(rawDestination)) href = '';
       }
       consider(m.index, m[0].length, {t: 'link', s: m[1], href});
     }
@@ -235,7 +248,28 @@ export function parseInline(s: string, options?: {allowAutolinks?: boolean}): In
   return out;
 }
 
-const FENCE = /^\s*```(.*)$/;
+interface FenceInfo {
+  char: '`' | '~';
+  len: number;
+  lang: string;
+}
+
+function matchFenceOpen(line: string): FenceInfo | null {
+  const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+  if (!m) return null;
+  const marker = m[1];
+  const char = marker[0] as '`' | '~';
+  const rest = m[2];
+  // Per CommonMark, backtick fence info strings cannot contain backticks, so a
+  // single-line triple-backtick code span does not open a fenced code block.
+  if (char === '`' && rest.includes('`')) return null;
+  return {char, len: marker.length, lang: rest.trim()};
+}
+
+function isFenceClose(line: string, char: '`' | '~', len: number): boolean {
+  const m = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
+  return !!m && m[1][0] === char && m[1].length >= len;
+}
 const HR = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const HEADING = /^\s*(#{1,6})\s+(.*)$/;
 const QUOTE = /^\s*>\s?/;
@@ -286,7 +320,7 @@ function isLazyContinuation(lines: string[], i: number): boolean {
   const l = lines[i];
   return (
     l.trim() !== '' &&
-    !/^\s*```/.test(l) &&
+    !matchFenceOpen(l) &&
     !HR.test(l) &&
     !HEADING.test(l) &&
     !QUOTE.test(l) &&
@@ -299,14 +333,42 @@ function isLazyContinuation(lines: string[], i: number): boolean {
 /**
  * HTML comments are the author writing to themselves, not to the reader.
  *
- * The situation board opens with `<!-- 写法规则:一格一句话… -->`, a note HQ leaves for
+ * The situation board opens with a hidden HTML comment note that HQ leaves for
  * whoever edits the board next. Rendered, it was the first thing a reader saw under the
  * section heading: an instruction addressed to someone else, in the most prominent place
  * on the page. Stripped before parsing rather than skipped as a block, because a comment
- * can open and close mid-line.
+ * can open and close mid-line. Fenced code blocks (``` or ~~~) are kept verbatim so
+ * code examples containing HTML comments are never corrupted.
  */
 export function stripComments(src: string): string {
-  return src.replace(/<!--[\s\S]*?-->/g, '');
+  const parts = src.split(/(\r?\n)/);
+  let out = '';
+  let plain = '';
+  let fence: FenceInfo | null = null;
+  const flushPlain = () => {
+    if (!plain) return;
+    out += plain.replace(/<!--[\s\S]*?-->/g, '');
+    plain = '';
+  };
+  for (let i = 0; i < parts.length; i += 2) {
+    const line = parts[i];
+    const eol = parts[i + 1] ?? '';
+    if (fence) {
+      out += line + eol;
+      if (isFenceClose(line, fence.char, fence.len)) fence = null;
+      continue;
+    }
+    const opened = matchFenceOpen(line);
+    if (opened) {
+      flushPlain();
+      out += line + eol;
+      fence = opened;
+      continue;
+    }
+    plain += line + eol;
+  }
+  flushPlain();
+  return out;
 }
 
 export function parseBlocks(src: string): Block[] {
@@ -316,16 +378,16 @@ export function parseBlocks(src: string): Block[] {
   while (i < lines.length) {
     const line = lines[i];
 
-    const fence = FENCE.exec(line);
+    const fence = matchFenceOpen(line);
     if (fence) {
       const body: string[] = [];
       i++;
-      while (i < lines.length && !/^\s*```/.test(lines[i])) {
+      while (i < lines.length && !isFenceClose(lines[i], fence.char, fence.len)) {
         body.push(lines[i]);
         i++;
       }
       i++; // skip the closing fence (no-op if EOF)
-      blocks.push({t: 'code', lang: fence[1].trim(), text: body.join('\n')});
+      blocks.push({t: 'code', lang: fence.lang, text: body.join('\n')});
       continue;
     }
     if (line.trim() === '') {
@@ -394,7 +456,7 @@ export function parseBlocks(src: string): Block[] {
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !/^\s*```/.test(lines[i]) &&
+      !matchFenceOpen(lines[i]) &&
       !HR.test(lines[i]) &&
       !HEADING.test(lines[i]) &&
       !QUOTE.test(lines[i]) &&

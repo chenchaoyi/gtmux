@@ -136,7 +136,8 @@ func readVaultBase(root string) (vaultBase, error) {
 }
 
 func renderVaultEntry(e vaultEntry) string {
-	return "---\ngtmux_id: " + strconv.Quote(e.ID) + "\ngtmux_revision: " + strconv.Quote(e.Revision) + "\ngtmux_topic: " + strconv.Quote(e.Topic) + "\n---\n\n# " + e.Title + "\n\n" + strings.TrimSpace(e.Body) + "\n"
+	title := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(strings.TrimSpace(e.Title))
+	return "---\ngtmux_id: " + strconv.Quote(e.ID) + "\ngtmux_revision: " + strconv.Quote(e.Revision) + "\ngtmux_topic: " + strconv.Quote(e.Topic) + "\n---\n\n# " + title + "\n\n" + strings.TrimSpace(e.Body) + "\n"
 }
 
 // Only three generated scalar properties form the interchange header. A full

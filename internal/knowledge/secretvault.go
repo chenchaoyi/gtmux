@@ -508,6 +508,30 @@ func EncryptSensitiveLedger() (encryptedEntries int, scrubbedOps int, err error)
 				op.Alt = &alt
 				opChanged = true
 			}
+			// Also scrub structured Memory prose and raw Candidate lesson sources so
+			// sensitive records never retain plaintext fragments alongside ciphertext.
+			if op.Memory != nil && (op.Memory.Summary != "" || len(op.Memory.Exceptions) > 0) {
+				mem := *op.Memory
+				mem.Summary = ""
+				mem.Exceptions = nil
+				op.Memory = &mem
+				opChanged = true
+			}
+			if len(op.Sources) > 0 {
+				scrubbed := make([]Candidate, len(op.Sources))
+				copy(scrubbed, op.Sources)
+				anySrc := false
+				for si := range scrubbed {
+					if scrubbed[si].Lesson != "" {
+						scrubbed[si].Lesson = ""
+						anySrc = true
+					}
+				}
+				if anySrc {
+					op.Sources = scrubbed
+					opChanged = true
+				}
+			}
 			if opChanged {
 				scrubbedOps++
 			}

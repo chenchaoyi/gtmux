@@ -1,7 +1,6 @@
 package hqsurface
 
 import (
-	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -52,17 +51,20 @@ func LoadSchedule() ScheduleConfig {
 	return loadSurfaceConfig().HQSchedule
 }
 
-// ParseClockMinute parses a 24-hour "HH:MM" clock time into minutes since midnight
-// [0, 1439]. Returns (-1, false) for invalid or empty input.
+// ParseClockMinute parses a strict 24-hour "HH:MM" ASCII clock time into minutes
+// since midnight [0, 1439]. Returns (-1, false) for invalid, signed, or empty input.
 func ParseClockMinute(raw string) (int, bool) {
 	s := strings.TrimSpace(raw)
 	if len(s) != 5 || s[2] != ':' {
 		return -1, false
 	}
-	var h, m int
-	if _, err := fmt.Sscanf(s, "%02d:%02d", &h, &m); err != nil {
-		return -1, false
+	for _, idx := range []int{0, 1, 3, 4} {
+		if s[idx] < '0' || s[idx] > '9' {
+			return -1, false
+		}
 	}
+	h := int(s[0]-'0')*10 + int(s[1]-'0')
+	m := int(s[3]-'0')*10 + int(s[4]-'0')
 	if h < 0 || h > 23 || m < 0 || m > 59 {
 		return -1, false
 	}

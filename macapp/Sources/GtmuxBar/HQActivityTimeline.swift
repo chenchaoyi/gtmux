@@ -58,20 +58,36 @@ enum HQActivityTimeline {
             return $0.id < $1.id
         }
     }
+    /// Upper bound for representable Gregorian calendar timestamps (9999-12-31T23:59:59Z).
+    private static let maxCalendarUnix: Int64 = 253_402_300_799
+
     static func days(_ items: [HQActivityItem], calendar: Calendar = .current, category: HQActivityCategory? = nil) -> [HQActivityDay] {
         var result: [HQActivityDay] = []
         for item in items {
-            let date = Date(timeIntervalSince1970: TimeInterval(max(0, item.at)))
-            let key = item.at > 0 ? String(calendar.startOfDay(for: date).timeIntervalSince1970) : "unknown"
+            let validTime = item.at > 0 && item.at <= maxCalendarUnix
+            let key: String
+            if validTime {
+                let date = Date(timeIntervalSince1970: TimeInterval(item.at))
+                key = String(calendar.startOfDay(for: date).timeIntervalSince1970)
+            } else {
+                key = "unknown"
+            }
             if result.last?.id != key { result.append(HQActivityDay(id: key, at: item.at, episodes: [])) }
             let day = result.count - 1
-            // Only adjacent, explicitly related workspace actions can form an episode.
-            // Journal pane/session locators never fabricate a matter association.
+            // Only adjacent, explicitly related workspace actions in non-increasing timestamp
+            // order within five minutes can form an episode. Use overflow-safe subtraction so
+            // extreme or unsorted Int64 timestamps never trap or merge out-of-order jumps.
             if let context = item.contextID, let last = result[day].episodes.last,
                let previous = last.items.last, previous.contextID == context,
                previous.source == .workspace, item.source == .workspace,
-               item.at > 0, last.at - item.at <= 300 {
-                result[day].episodes[result[day].episodes.count - 1].items.append(item)
+               validTime, last.at > 0, last.at <= maxCalendarUnix,
+               previous.at >= item.at {
+                let (delta, overflow) = last.at.subtractingReportingOverflow(item.at)
+                if !overflow && delta >= 0 && delta <= 300 {
+                    result[day].episodes[result[day].episodes.count - 1].items.append(item)
+                } else {
+                    result[day].episodes.append(HQActivityEpisode(items: [item]))
+                }
             } else {
                 result[day].episodes.append(HQActivityEpisode(items: [item]))
             }
@@ -86,7 +102,7 @@ enum HQActivityTimeline {
         }
     }
     static func clock(_ at: Int64, seconds: Bool = false, timeZone: TimeZone = .current) -> String {
-        guard at > 0 else { return "—" }
+        guard at > 0, at <= maxCalendarUnix else { return "—" }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
@@ -94,7 +110,7 @@ enum HQActivityTimeline {
         return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(at)))
     }
     static func dateLabel(_ at: Int64, zh: Bool, timeZone: TimeZone = .current) -> String {
-        guard at > 0 else { return zh ? "时间未知" : "Unknown time" }
+        guard at > 0, at <= maxCalendarUnix else { return zh ? "时间未知" : "Unknown time" }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: zh ? "zh_CN" : "en_US")
         formatter.timeZone = timeZone

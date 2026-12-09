@@ -582,7 +582,8 @@ export function previewText(event: TraceEvent): string {
 }
 
 // Keep explicitly opened history across tail polls. A missing overlap is visible;
-// never join an old window to a new tail across an unobserved gap or source reset.
+// never join an old window to a new tail across an unobserved gap or source reset,
+// and never let a stale poll truncate newer turns already held.
 export function mergeHistory(
   held: TranscriptTurn[],
   latest: TranscriptTurn[],
@@ -595,10 +596,72 @@ export function mergeHistory(
           t.turn_ordinal || ''
         }\x00${digest((t.time || '') + '\x00' + t.prompt)}`
       : '';
-  const keys = new Set(latest.map(key).filter(Boolean));
-  const overlap = held.findIndex(t => keys.has(key(t)));
-  if (overlap >= 0)
-    return { turns: held.slice(0, overlap).concat(latest), gap: false };
+  const heldKeys = held.map(key);
+  const latestKeys = latest.map(key);
+
+  // Case 1: latest[0] anchors inside held. Verify strict contiguous match across
+  // the entire overlap window so an arbitrary middle match cannot duplicate
+  // earlier turns or hide a mid-history divergence.
+  const firstLatestKey = latestKeys[0];
+  if (firstLatestKey) {
+    for (let overlap = 0; overlap < held.length; overlap++) {
+      if (heldKeys[overlap] !== firstLatestKey) continue;
+      const overlapLen = Math.min(held.length - overlap, latest.length);
+      let contiguous = true;
+      for (let i = 1; i < overlapLen; i++) {
+        if (!heldKeys[overlap + i] || heldKeys[overlap + i] !== latestKeys[i]) {
+          contiguous = false;
+          break;
+        }
+      }
+      if (!contiguous) continue;
+      // Stale poll ending strictly before held's tail: keep held untouched so
+      // newer turns are never silently truncated.
+      if (overlap + latest.length < held.length) {
+        return { turns: held, gap: false };
+      }
+      const prefixKeys = new Set(heldKeys.slice(0, overlap).filter(Boolean));
+      const duplicatesPrefix = latestKeys
+        .slice(overlapLen)
+        .some(k => k && prefixKeys.has(k));
+      if (duplicatesPrefix) continue;
+      return { turns: held.slice(0, overlap).concat(latest), gap: false };
+    }
+  }
+
+  // Case 2: latest starts earlier than held[0] (wider window). Accept only when
+  // held matches contiguously starting at held[0].
+  const firstHeldKey = heldKeys[0];
+  if (firstHeldKey) {
+    const heldKeySet = new Set(heldKeys.filter(Boolean));
+    for (let offset = 1; offset < latest.length; offset++) {
+      if (latestKeys[offset] !== firstHeldKey) continue;
+      const overlapLen = Math.min(held.length, latest.length - offset);
+      let contiguous = true;
+      for (let i = 1; i < overlapLen; i++) {
+        if (!heldKeys[i] || heldKeys[i] !== latestKeys[offset + i]) {
+          contiguous = false;
+          break;
+        }
+      }
+      if (!contiguous) continue;
+      const duplicatesInPrefix = latestKeys
+        .slice(0, offset)
+        .some(k => k && heldKeySet.has(k));
+      if (duplicatesInPrefix) continue;
+      // Stale wider poll ending before held's tail: never truncate held.
+      if (offset + held.length > latest.length) {
+        return { turns: held, gap: false };
+      }
+      const duplicatesInSuffix = latestKeys
+        .slice(offset + held.length)
+        .some(k => k && heldKeySet.has(k));
+      if (duplicatesInSuffix) continue;
+      return { turns: latest, gap: false };
+    }
+  }
+
+  // Case 3: No overlap — allow strict next-ordinal adjacency in the same session.
   const end = held[held.length - 1],
     start = latest[0];
   if (
@@ -606,7 +669,10 @@ export function mergeHistory(
     end.turn_ordinal &&
     start.turn_ordinal === end.turn_ordinal + 1
   ) {
-    return { turns: held.concat(latest), gap: false };
+    const heldKeySet = new Set(heldKeys.filter(Boolean));
+    if (!latestKeys.some(k => k && heldKeySet.has(k))) {
+      return { turns: held.concat(latest), gap: false };
+    }
   }
   return { turns: held, gap: true };
 }
