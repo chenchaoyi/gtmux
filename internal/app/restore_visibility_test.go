@@ -53,11 +53,12 @@ esac
 	if err := os.WriteFile(stub, []byte(script), 0700); err != nil {
 		t.Fatal(err)
 	}
-	oldBin, oldFlag := tmux.Bin, restoreResumeFlag
+	oldBin, oldFlag, oldSettle := tmux.Bin, restoreResumeFlag, restoreSettleBudget
 	tmux.Bin = stub
 	restoreResumeFlag = "auto"
+	restoreSettleBudget = 150 * time.Millisecond
 	t.Setenv("VISIBILITY_CALLS", calls)
-	t.Cleanup(func() { tmux.Bin = oldBin; restoreResumeFlag = oldFlag })
+	t.Cleanup(func() { tmux.Bin = oldBin; restoreResumeFlag = oldFlag; restoreSettleBudget = oldSettle })
 	checked := false
 	nativeRestoreReadPane = func(id, loc string) (nativeRestorePaneState, bool) {
 		if id == "%8" && !checked {
@@ -87,32 +88,51 @@ esac
 }
 
 func TestRRVLocalTimeoutVisibleBeforeNextPreparation(t *testing.T) {
-	out := filepath.Join(t.TempDir(), "stdout")
-	file, err := os.Create(out)
-	if err != nil {
-		t.Fatal(err)
-	}
-	original := os.Stdout
-	os.Stdout = file
-	t.Cleanup(func() { os.Stdout = original; file.Close() })
-	checked := false
-	_, _, calls := visibleRestoreFixture(t, false, func() {
-		checked = true
-		body, err := os.ReadFile(out)
-		if err != nil || !strings.Contains(string(body), "%7") || !strings.Contains(string(body), "Startup wait timed out") {
-			t.Errorf("B prepared before visible A timeout: %q error=%v", body, err)
+	for _, uncertain := range []bool{false, true} {
+		name := "accepted"
+		if uncertain {
+			name = "uncertain"
 		}
-	})
-	resumeAgentsContext(context.Background())
-	if !checked {
-		t.Fatal("second preparation was not reached")
-	}
-	log, err := os.ReadFile(calls)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Count(string(log), "send-keys -t %7 -l") != 1 || strings.Count(string(log), "send-keys -t %8 -l") != 1 || strings.Count(string(log), " Enter") != 2 {
-		t.Fatal("sender target/Enter/replay contract", string(log))
+		t.Run(name, func(t *testing.T) {
+			out := filepath.Join(t.TempDir(), "stdout")
+			file, err := os.Create(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			original := os.Stdout
+			os.Stdout = file
+			t.Cleanup(func() { os.Stdout = original; file.Close() })
+			checked := false
+			_, _, calls := visibleRestoreFixture(t, uncertain, func() {
+				checked = true
+				body, err := os.ReadFile(out)
+				if err != nil || !strings.Contains(string(body), "%7") {
+					t.Errorf("B prepared before visible A outcome: %q error=%v", body, err)
+				}
+				if uncertain {
+					if !strings.Contains(string(body), "Result unknown") || !strings.Contains(string(body), "Startup wait timed out") {
+						t.Errorf("B prepared before visible uncertain A timeout: %q", body)
+					}
+				} else if !strings.Contains(string(body), "Command sent · awaiting startup") {
+					t.Errorf("B prepared before visible A launching status: %q", body)
+				}
+			})
+			resumeAgentsContext(context.Background())
+			if !checked {
+				t.Fatal("second preparation was not reached")
+			}
+			finalBody, err := os.ReadFile(out)
+			if err != nil || !strings.Contains(string(finalBody), "Startup wait timed out") {
+				t.Fatalf("shell-stuck targets did not finalize to startup-timeout in summary: %q err=%v", finalBody, err)
+			}
+			log, err := os.ReadFile(calls)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Count(string(log), "send-keys -t %7 -l") != 1 || strings.Count(string(log), "send-keys -t %8 -l") != 1 || strings.Count(string(log), " Enter") != 2 {
+				t.Fatal("sender target/Enter/replay contract", string(log))
+			}
+		})
 	}
 }
 
@@ -135,8 +155,12 @@ func TestRRVRemoteFinalStoreRetainsFirstIssueFact(t *testing.T) {
 				if err := json.Unmarshal(body, &wire); err != nil {
 					t.Fatal(err)
 				}
-				if len(wire.Agents) != 1 || wire.Agents[0]["state"] != "startup-timeout" || wire.Agents[0]["issue_state"] != first {
-					t.Errorf("intermediate store lost first fact: %s", body)
+				wantMidState := "launching"
+				if first == "unknown" {
+					wantMidState = "startup-timeout"
+				}
+				if len(wire.Agents) != 1 || wire.Agents[0]["state"] != wantMidState || wire.Agents[0]["issue_state"] != first {
+					t.Errorf("intermediate store lost first fact (want state=%s issue=%s): %s", wantMidState, first, body)
 				}
 			})
 			var rev string

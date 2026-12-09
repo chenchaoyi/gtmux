@@ -24,3 +24,30 @@ test.each(['en', 'zh'] as const)('RRV003 shows timeout and original uncertainty 
   expect(text).toContain(lang === 'en' ? 'no automatic replay' : '不会自动重发');
   expect(client.restoreStart).not.toHaveBeenCalled();
 });
+
+test.each(['en', 'zh'] as const)('RRSO-005 renders launching and process-running labels in %s', async lang => {
+  const job = parseRestoreJob({
+    id: '1800000000-visible-1234567891',
+    revision,
+    created_at: 1800000000,
+    updated_at: 1800000000,
+    phase: 'partial',
+    sessions,
+    agents: [
+      {loc: 'saved:0.0', pane: '%7', state: 'confirmed', issue_state: 'pending'},
+      {loc: 'saved:0.1', pane: '%8', state: 'launching', issue_state: 'pending'},
+      {loc: 'saved:0.2', pane: '%9', state: 'process-running', issue_state: 'pending'},
+    ],
+  });
+  const client = {
+    restorePreview: jest.fn(async () => ({plan: {revision, server_time: 1800000000, saved_at: 1800000000, resume_mode: 'auto' as const, sessions}, job})),
+    restoreStatus: jest.fn(async () => job),
+    restoreStart: jest.fn(async () => job),
+  };
+  await act(async () => {tree = renderer.create(<RestoreSessionsSheet mac={mac} pal={paletteFor('dark')} lang={lang} client={client} onClose={() => {}} />);});
+  const text = tree!.root.findAllByType(Text).map(n => n.props.children).join(' ');
+  expect(text).toContain(lang === 'en' ? 'Startup confirmed' : '已确认启动');
+  expect(text).toContain(lang === 'en' ? 'Command sent · awaiting startup' : '命令已发送 · 等待启动');
+  expect(text).toContain(lang === 'en' ? 'Process running · awaiting conversation binding' : '进程运行中 · 等待会话绑定');
+  expect(text).not.toContain(lang === 'en' ? 'Startup wait timed out' : '启动等待已超时');
+});

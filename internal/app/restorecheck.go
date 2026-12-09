@@ -345,7 +345,7 @@ func renderLayoutDrift(total int, drift []layoutDifference, width int) string {
 		}
 	}
 	// Keep the command intact and copyable even on a narrow terminal.
-	b.WriteString(i18n.Tr("Full details:", "完整明细：") + "\n  " + restoreTraceHint + "\n\n")
+	b.WriteString(i18n.Tr("Restore log:", "恢复日志：") + "\n  " + restoreTraceHint + "\n\n")
 	return b.String()
 }
 

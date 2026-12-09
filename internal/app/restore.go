@@ -110,6 +110,7 @@ func ensureServerResult() bool {
 	restoreLogf("restore.server", "ensureServer: boot=%s save=%q hadLayout=%v restoreScript=%q savedSessions=%v",
 		boot, save, hadLayout, script, savedSessionNames(save))
 
+	fmt.Print(renderRestoreSection(i18n.Tr("Workspace restore", "恢复工作区"), termWidth()))
 	// A save that stopped updating (a disarmed continuum autosave) would otherwise
 	// restore an ancient snapshot with no signal. Warn loudly before restoring it —
 	// `w` is already localized, so pass it as both halves.
@@ -137,8 +138,7 @@ func ensureServerResult() bool {
 			// without an attached client — and we just restored headlessly. Replay it.
 			restoreActiveSpots(save)
 			afterRestore(save)
-			i18n.Say("Workspace loaded. Bringing your agent conversations back…",
-				"工作区已载入，正在接回 agent 对话…")
+			fmt.Print(renderRestoreSection(i18n.Tr("Agent conversations", "接回 Agent 对话"), termWidth()))
 			resumeAgents()
 			return true
 		}
@@ -152,7 +152,7 @@ func ensureServerResult() bool {
 		if restored {
 			tmux.OK("kill-session", "-t", boot)
 			afterRestore(save)
-			i18n.Say("Restored saved sessions.", "已恢复存档 session。")
+			fmt.Print(renderRestoreSection(i18n.Tr("Agent conversations", "接回 Agent 对话"), termWidth()))
 			resumeAgents()
 			return true
 		}
@@ -452,6 +452,7 @@ func recoverMissingSavedSessions() {
 			"⚠ 当前 tmux server 缺少你的存档 session，但未装 tmux-resurrect 无法恢复。存档："+save)
 		return
 	}
+	fmt.Print(renderRestoreSection(i18n.Tr("Workspace restore", "恢复工作区"), termWidth()))
 	i18n.Say("A tmux server is running but your saved sessions are missing. Restoring them from the last save...",
 		"检测到 tmux server 在跑但缺少你的存档 session，正在用最近一次存档恢复...")
 	// Same as the reboot path: say which moment is coming back (see saveAgeNote).
@@ -494,8 +495,7 @@ func recoverMissingSavedSessions() {
 		}
 		restoreActiveSpots(restoreSource) // switch-client is a no-op without a client
 		afterRestore(restoreSource)
-		i18n.Say("Restored your saved sessions. Bringing your agent conversations back…",
-			"已恢复你的存档 session，正在接回你的 agent 会话…")
+		fmt.Print(renderRestoreSection(i18n.Tr("Agent conversations", "接回 Agent 对话"), termWidth()))
 		resumeAgents()
 	} else {
 		i18n.Sae("⚠ Restore did not complete in time. Your save is intact at "+save,
@@ -649,8 +649,10 @@ func restoreSessions(list []string, dryRun bool) int {
 			"退路：在每个 tab 里手动运行 gtmux restore --one")
 		return 1
 	}
-	i18n.Say(fmt.Sprintf("Terminal: opened tabs for %d session(s).", len(list)),
-		fmt.Sprintf("终端：已为 %d 个会话打开标签页。", len(list)))
+	fmt.Println()
+	fmt.Print(renderRestoreSection(i18n.Tr("Done", "完成"), termWidth()))
+	i18n.Say(fmt.Sprintf("  ✓ Terminal: opened tabs for %d session(s).", len(list)),
+		fmt.Sprintf("  ✓ 终端：已为 %d 个会话打开标签页。", len(list)))
 	return 0
 }
 

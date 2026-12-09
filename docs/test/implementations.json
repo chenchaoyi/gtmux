@@ -1253,11 +1253,13 @@
   "internal/app/restore_paneids_test.go": {
     "cases": [
       "RTMUX-001",
-      "RTMUX-002"
+      "RTMUX-002",
+      "RRSO-004"
     ],
     "selectors": [
       "TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy",
-      "TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON"
+      "TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON",
+      "TestRestorePaneIDsHighlightDriftedRowsAndCounts"
     ]
   },
   "internal/app/restore_queued_ownership_test.go": {
@@ -1285,10 +1287,12 @@
   },
   "internal/app/restore_results_test.go": {
     "cases": [
-      "RTMUX-004"
+      "RTMUX-004",
+      "RRSO-004"
     ],
     "selectors": [
-      "TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations"
+      "TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations",
+      "TestRestoreResultsStayReadableAcrossLanguagesAndWidths"
     ]
   },
   "internal/app/restore_review_boundary_test.go": {
@@ -1312,7 +1316,10 @@
       "CNRV4-003",
       "CNRV4-004",
       "CNRV4-005",
-      "RTMUX-003"
+      "RTMUX-003",
+      "RRSO-001",
+      "RRSO-002",
+      "RRSO-003"
     ],
     "selectors": [
       "TestRestoreSerialWaitsForReadyBeforeNextStart",
@@ -1323,12 +1330,15 @@
       "TestRestoreSerialNativeIssueKeepsCommandEnterAndStoreOrder",
       "TestRestoreSerialCancelAfterReserveKeepsOccupationWithoutSend",
       "TestRestoreSerialUncertainSendWaitsWithoutClaimingReady",
-      "TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain"
+      "TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain",
+      "TestRestoreSerialSettleSmartProcessVerificationAndEarlyExit",
+      "TestResumeAttemptProcessRunningStrictMatching"
     ]
   },
   "internal/app/restore_startup_receipt_test.go": {
     "cases": [
-      "RSRC-001"
+      "RSRC-001",
+      "RRSO-004"
     ],
     "selectors": [
       "TestRestoreStartupSummaryKeepsAcceptedTimeoutPending"
@@ -1337,7 +1347,8 @@
   "internal/app/restore_visibility_test.go": {
     "cases": [
       "RRV-001",
-      "RRV-002"
+      "RRV-002",
+      "RRSO-003"
     ],
     "selectors": [
       "TestRRVLocalTimeoutVisibleBeforeNextPreparation",
@@ -4199,6 +4210,14 @@
     ],
     "selectors": [
       "TestCollectionSharesPathsButResamplesFactsBetweenOrderedGathers"
+    ]
+  },
+  "internal/radar/driverkey_test.go": {
+    "cases": [
+      "RRSO-001"
+    ],
+    "selectors": [
+      "TestLivePaneAgentsFromMatchesExpectedAgentsAndRejectsShells"
     ]
   },
   "internal/radar/energy_gather_test.go": {
@@ -7638,10 +7657,12 @@
   },
   "mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx": {
     "cases": [
-      "RRV-003"
+      "RRV-003",
+      "RRSO-005"
     ],
     "selectors": [
-      "RRV003 shows timeout and original uncertainty in %s"
+      "RRV003 shows timeout and original uncertainty in %s",
+      "RRSO-005 renders launching and process-running labels in %s"
     ]
   },
   "mobileapp/src/screens/ScreenFocusPolling.test.tsx": {

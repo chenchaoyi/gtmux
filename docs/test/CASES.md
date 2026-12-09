@@ -6,8 +6,8 @@ The catalogue covers 1741 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4322 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2953 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4324 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2956 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1040,6 +1040,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RRB-R6 | The actual type-only tmux entry renders the required managed command, verified executable and saved thread. The record-free fallback, explicit custom launcher and no-input assertions for ineligible panes remain covered. Native entry asserts exact command and pane identity. |
 | RRB-R4 | Pane and timeout visible before B; final summary remains |
 | RRB-R5 | Both timeout and first delivery uncertainty remain distinct in existing result/client states |
+| RRSO-001 | Only non-shell panes at the exact pane ID and locator whose foreground command or process subtree resolves to the attempt's expected agent match; shells, wrong agents, and moved locators return false. |
+| RRSO-002 | Phase 1 marks accepted unconfirmed sends as launching rather than premature startup-timeout; settle confirms claude, exits waiting early for agy once process-running, upgrades process-alive codex at budget expiry to process-running, and finalizes only the shell-stuck pane as startup-timeout. |
+| RRSO-003 | Uncertain deliveries finalize as startup-timeout immediately before the next pane prepares, retain first issue_state in local and persisted remote receipts, and are never passed to observe or observeProcess. |
+| RRSO-004 | All lines stay within display-width bounds without leaking escape sequences; pane IDs highlight diffs without losing any backup->current pair; summary orders exceptions before healthy groups with 4-bucket counts and one consistent restore-log hint. |
+| RRSO-005 | launching and process-running display dedicated localized descriptions distinct from confirmed and startup-timeout, while uncertain startup-timeout retains both uncertainty and timeout text. |
 | RSD-001 | The unchanged source is sent exactly once to its target. A replaced source prevents every literal and Enter for that target. |
 | RSD-002 | The first receipt retains uncertainty. The duplicate gets neither a literal nor Enter; a distinct identity still dispatches. |
 | RSD-003 | The valid local pane stays visible and the changed file invalidates its fingerprint. A local read error is distinguishable from an empty save. The remote reader retains its cap. |
