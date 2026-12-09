@@ -1,0 +1,35 @@
+{
+  "id": "profile-modal-ui-craft",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve Participant Profile modal UI craft redesign test cases before test code",
+    "notes": "Verifies pinned header outside ScrollView, full-width grouped fact rows without orphan half-width breaks or trailing dividers, deduplicated compact launch process rows preserving copy targets, right-aligned source provenance rows, and Web profile-grid single-item full-width span."
+  },
+  "cases": [
+    {
+      "id": "PMU-001",
+      "layer": "L1",
+      "description": "Mobile ParticipantProfileModal pins agent identity header outside ScrollView, renders full-width grouped fact rows without half-width clipping, and deduplicates identical process name/command lines while preserving copy",
+      "setup": "Synthetic agent profile with single long model fact (gemini-4-neon-high) and launch process chain [tmux (/opt/homebrew/bin/tmux), bash (-/bin/bash), agy (agy)].",
+      "action": "Mount ParticipantProfileModal, inspect header placement relative to ScrollView, expand Launch processes and Sources and observation times, and press copy on the agy row.",
+      "expected": "Identity header sits outside profile-content ScrollView alongside Close; single model fact renders in a full-width grouped card; agy process row displays agy once rather than duplicated on two lines while profile-copy-2 still copies 'agy'; Sources card renders aligned metadata.",
+      "planned_files": [
+        "mobileapp/src/ui/ParticipantProfileModal.test.tsx"
+      ]
+    },
+    {
+      "id": "PMU-002",
+      "layer": "L1",
+      "description": "Web style.css spans single or odd trailing .profile-field items across the full .profile-grid width without orphan half-width dividers",
+      "setup": "Read internal/server/web/style.css in Node test.",
+      "action": "Verify .profile-grid and .profile-field CSS rules for single/odd full-width span and compact .profile-command spacing.",
+      "expected": ".profile-field:only-child and .profile-field:last-child:nth-child(odd) span 1 / -1 without dangling half-width borders.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "df524d0026a863e160f51fe5b9df1ddfa0e0a00479a9e5bb5301e82681c76de8"
+}
