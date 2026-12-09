@@ -130,7 +130,7 @@ func knowledgeKind(_ value: String, _ l10n: L10n) -> String {
     let words: [String: (String, String)] = [
         "facts": ("Facts", "事实信息"), "howto": ("How-to", "操作方法"),
         "pitfalls": ("Pitfalls", "避坑提醒"), "judgment": ("Judgment criteria", "判断依据"),
-        "decisions": ("Decision record", "决策记录"),
+        "decisions": ("Decision record", "决策记录"), "preference": ("User preference", "用户偏好"),
     ]
     guard let w = words[value] else { return value }
     return l10n.tr(w.0, w.1)

@@ -36,7 +36,9 @@
 - 收到 `hq-recover` 表示 HQ 上一回合因瞬态 API 或网络报错中断，常驻服务发来一次有界恢复唤醒。先核工作台（`gtmux hq workspace reconcile --json`）、未消费事件与 `notes/board.md` 再续跑，勿假定中断回合里未确认的动作已完成。
 - 核真实出处。HQ 自身窗格中，真实用户的 `UserPromptSubmit` 与 HQ 自己的 `Stop` 来源不同。转送输入须核原事件的身份和时刻。`(slash-command)` 表示用户实际在工具上操作，本身不给后续动作授权。
 - 执行者提问、结束、崩溃、目标变化、资源预警和回收走派发手册。`distill` 与 `self-check` 及相应控制记录 走维护手册。遇 `agent-relay` 提醒先读持久回执，即使提示已被接受。`tunnel` 断开或恢复须核现状，断开期间计入手机无法送达的影响。
-- `waiting`、`asks` 和 `stuck·waiting` 先核来源再上交真实问题。`resolved` 经核实后清原待决。`done` 和 `crash` 对实际证据。`goal-changed` 保留用户直派目标。`reap-suggest`、`resource·warn`、`limits·warn` 或 `usage·warn` 走派发手册。
+- `waiting`、`asks` 和 `stuck·waiting` 先核来源再上交真实问题。`resolved` 经核实后清原待决。`done` 和 `crash` 对实际证据。`goal-changed` 保留用户直派目标。`reap-suggest`、`stuck·working`、`resource·warn`、`limits·warn` 或 `usage·warn` 走派发手册。
+- 收到 `matter·neglect` 时，用 `gtmux hq workspace overview --json` 核查陈旧或触发延期审计的事项，确认是否仍有真实进展，对获授权事项继续推进或给出简短的「继续 / 暂停 / 归档」建议。
+- 收到 `horizon·brief` 时，先查用户沟通偏好（`gtmux knowledge consult --role hq --action communicate`），只汇总有实质变化的待决事项、陈旧事项、等待/空转窗格与超期建议，输出一份 30 秒可读完的精简简报；若已全部结清则保持静默。
 
 ## 呈现关键变化
 

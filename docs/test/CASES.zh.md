@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1741 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1744 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4324 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2956 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4332 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2959 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -993,6 +993,12 @@
 | SPR-010 | Repeated Find calls inside 30s perform zero redundant last-seen-hq disk writes and CacheScope runs lister once; verified restore-closed hook checks run once per 5 minutes while failed checks retry immediately. |
 | SPR-011 | Empty store triggers zero batch process queries; five live exact-snapshot records trigger exactly one batched process query and preserve exact PID/Start/Comm liveness verdicts. |
 | SPR-012 | RadarSnapshotHTTP creates one URLSession across repeated reads while blocking redirects/errors/oversized bodies; RadarSnapshotReader decodes agents once and reads /api/resource and /api/awake with CLI fallback; unchanged polls emit zero redundant @Published updates; ServerModeStore stops/restarts its timer cleanly; awakeTimerInterval is 0.5s. |
+| PHQ-001 | HQ consult returns the matching preference card within budget; generic worker consult excludes unscoped HQ preference entries. |
+| PHQ-002 | Only the noisy category (>=5 decided and <30% taken rate) sets ShouldThrottle=true; healthy and small-sample categories report ShouldThrottle=false; OpenOlderThan returns only open entries older than cutoff. |
+| PHQ-003 | Timestamps inside quiet hours or enabled weekend quiet resolve to critical; timestamps outside resolve to normal; explicit env overrides take precedence. |
+| PHQ-004 | stuck·working fires once per continuous episode for non-HQ panes and re-arms after status change; matter·neglect coalesces stale/audit matters with 24h per-matter dedup; horizon·brief fires at most once per daily slot when non-empty and stays completely silent during quiet hours or when nothing needs attention. |
+| PHQ-005 | Each collision vector returns Yield=true with its exact reason (plan-stale, user-instruction-after-plan, pane-busy, draft-or-unclear-composer, active-user-focus); only a fresh, idle, draft-free, unfocused snapshot with no newer user instruction returns Yield=false. |
+| PHQ-006 | All three wake classes have declared priorities and grades, both EN and ZH playbooks teach them alongside Yield-to-Commander and preference consultation, and charter fingerprint matches. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |

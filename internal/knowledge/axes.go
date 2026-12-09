@@ -22,18 +22,20 @@ import (
 // working unchanged.
 
 // Kinds, CoALA's semantic/procedural split one level finer: facts (how the world is),
-// howto / pitfalls / judgment (how to act: do this, never that, decide by this), and
-// decisions (why this was chosen over that — the record PRs and proposals used to hold).
+// howto / pitfalls / judgment (how to act: do this, never that, decide by this),
+// decisions (why this was chosen over that), and preference (the commander's working
+// taste, communication style, project priorities, and autonomy preferences).
 const (
-	KindFacts     = "facts"
-	KindHowto     = "howto"
-	KindPitfalls  = "pitfalls"
-	KindJudgment  = "judgment"
-	KindDecisions = "decisions"
+	KindFacts      = "facts"
+	KindHowto      = "howto"
+	KindPitfalls   = "pitfalls"
+	KindJudgment   = "judgment"
+	KindDecisions  = "decisions"
+	KindPreference = "preference"
 )
 
 // Kinds is the vocabulary, in the order surfaces list it.
-var Kinds = []string{KindFacts, KindHowto, KindPitfalls, KindJudgment, KindDecisions}
+var Kinds = []string{KindFacts, KindHowto, KindPitfalls, KindJudgment, KindDecisions, KindPreference}
 
 // Provenance kinds: how the lesson reached the ledger. `correction` is the commander
 // pushing back; `recurrence` a footgun hit again; `mined` the transcript miner; `capture`
@@ -73,6 +75,7 @@ var legacyKind = map[string]string{
 	"pitfalls":       KindPitfalls,
 	"best-practices": KindJudgment,
 	"corrections":    KindJudgment,
+	"preferences":    KindPreference,
 }
 
 func kindForTopic(topic string) string {

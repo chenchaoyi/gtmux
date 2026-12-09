@@ -60,6 +60,15 @@ func SlowTickEval() {
 	tabalert.Reconcile()
 	// Lifecycle watchdog (charter M5): escalate a pane stuck waiting past the timeout.
 	watchdogSweep(time.Now().Unix(), agents)
+	// Spinning-worker watchdog (proactive-hq): alert HQ once per continuous working
+	// episode when a non-HQ pane works past the stall threshold without finishing.
+	spinWatchSweep(time.Now().Unix(), agents)
+	// Workspace neglect sensor (proactive-hq): wake HQ with 24h per-matter dedup when
+	// open matters become stale or require hold closure audit.
+	matterNeglectSweep(time.Now().Unix())
+	// Scheduled horizon brief (proactive-hq): emit morning/EOD digest trigger only
+	// outside quiet hours and only when material items exist (zero-change gated).
+	horizonBriefSweep(time.Now(), agents)
 	// Stuck-dispatch (stuck-dispatch-waiting): a dispatched worker blocked BEFORE running
 	// a turn (startup/permission gate, or its goal left unsubmitted) fires no hook, so it
 	// would read idle → done. Persist a `waiting` marker + fire one `waiting` wake so HQ

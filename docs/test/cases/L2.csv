@@ -365,9 +365,12 @@ MAP-a223febc4970,L2,reviewed implementation,internal/hq/playbook_layout_test.go,
 MAP-16719f9f18d6,L2,reviewed implementation,internal/hq/playbook_layout_test.go,99,reviewed-selector,TestHQRunbookConflictKeepsEntryAndLocal,False,"HQIL-001,HQIL-002"
 MAP-e90ab47cf8fd,L2,reviewed implementation,internal/hq/playbook_layout_test.go,117,reviewed-selector,TestHQPlaybookLanguageParity,False,"HQIL-001,HQIL-002"
 MAP-e023eadb98e8,L2,reviewed implementation,internal/hq/playbook_layout_test.go,140,reviewed-selector,TestHQPlaybookGatesStayInTheEntry,False,"HQIL-001,HQIL-002"
-MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,61,reviewed-selector,TestMER004_PlaybookTeachesRoutingAndGearShift,False,"HQIL-001,MER-004,HSH-003,KBHF-004"
-MAP-add15a85d546,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,78,reviewed-selector,TestHSH003_PlaybookTeachesHQRecover,False,"HQIL-001,MER-004,HSH-003,KBHF-004"
-MAP-3e5f422b2782,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,90,reviewed-selector,TestKBHF004_PlaybookStructuredKBAuthoring,False,"HQIL-001,MER-004,HSH-003,KBHF-004"
+MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,61,reviewed-selector,TestMER004_PlaybookTeachesRoutingAndGearShift,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
+MAP-add15a85d546,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,78,reviewed-selector,TestHSH003_PlaybookTeachesHQRecover,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
+MAP-3e5f422b2782,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,90,reviewed-selector,TestKBHF004_PlaybookStructuredKBAuthoring,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
+MAP-2377f7f4d44a,L2,go:internal,internal/hq/proactive_sensors_test.go,12,reviewed-selector,TestPHQ004_SpinWatchDecisionAndEpisodeRearm,False,PHQ-004
+MAP-0d9a6f8746e5,L2,go:internal,internal/hq/proactive_sensors_test.go,31,reviewed-selector,TestPHQ004_MatterNeglectSelectionCooldownAndCoalescing,False,PHQ-004
+MAP-c882dec2de47,L2,go:internal,internal/hq/proactive_sensors_test.go,60,reviewed-selector,TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate,False,PHQ-004
 MAP-ead7aeb8f6cb,L2,reviewed implementation,internal/hq/process_materials_test.go,27,reviewed-selector,TestDPC001AutomaticScopePreservesUnknownNotesAndIncludes,False,"DPC-001,DPC-002"
 MAP-09d9db3d9987,L2,reviewed implementation,internal/hq/process_materials_test.go,108,reviewed-selector,TestDPC002ProcessMaterialInventoryProtectsCoreAndUnknown,False,"DPC-001,DPC-002"
 MAP-5580d0a3574a,L2,reviewed implementation,internal/hq/relay_attention_review_test.go,11,reviewed-selector,TestHRF001UnsurfacedRelayReferencesGetIndependentNotice,False,HRF-001

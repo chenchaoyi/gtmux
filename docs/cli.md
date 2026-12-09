@@ -1203,6 +1203,9 @@ class and only says how loudly the line should read. The classes:
 | `new-session` | ▸ | a newly sensed agent pane; enroll it |
 | `reap-suggest` | ▸ | a dispatch looks reclaimable · carries the exact `gtmux reap <id>` |
 | `stuck·waiting` | ▸ | a pane has been waiting on you past the timeout; once per waiting episode, and only when the agent asked (a wait gtmux merely inferred from the screen never escalates) |
+| `stuck·working` | ▸ | a non-HQ worker pane stayed continuously `working` past the stall threshold (default 25m); once per working episode, so HQ can check for spinning/thrashing before context burns out |
+| `matter·neglect` | ▸ | open workspace matters crossed the stale (24h/48h) or `closure_audit` (≥2 hold extensions / ≥7d) threshold; coalesced with 24h per-matter cooldown |
+| `horizon·brief` | · | scheduled morning/EOD horizon brief (`hqSchedule.morningBrief` / `eodBrief`); strictly zero-change gated and suppressed during quiet hours |
 | `resource·warn` / `limits·warn` | ▸ | a machine/subscription threshold crossed (damped, see `gtmux resource`) |
 | `usage·warn` | ▸ | a session crossed a context/burn layer (see `gtmux usage`) |
 | `wake-degraded` | ◆ | perception itself broke: wakes stopped landing on the HQ pane |

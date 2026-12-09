@@ -104,3 +104,29 @@ func TestKBHF004_PlaybookStructuredKBAuthoring(t *testing.T) {
 		}
 	}
 }
+
+func TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard(t *testing.T) {
+	if hqPlaybookVersion < 80 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 80", hqPlaybookVersion)
+	}
+	for _, lang := range []string{"en", "zh"} {
+		startupDoc := playbookText(lang, "startup.md")
+		for _, token := range []string{"`stuck·working`", "`matter·neglect`", "`horizon·brief`"} {
+			if !strings.Contains(startupDoc, token) {
+				t.Errorf("playbook %s/startup.md missing %s", lang, token)
+			}
+		}
+		dispatchDoc := playbookText(lang, "dispatch.md")
+		for _, token := range []string{"Yield-to-Commander", "L0–L4", "`stuck·working`"} {
+			if !strings.Contains(dispatchDoc, token) {
+				t.Errorf("playbook %s/dispatch.md missing %s", lang, token)
+			}
+		}
+		maintDoc := playbookText(lang, "maintenance.md")
+		for _, token := range []string{"`preference`", "`communicate`", "`propose`", "`prioritize`", "`escalate`"} {
+			if !strings.Contains(maintDoc, token) {
+				t.Errorf("playbook %s/maintenance.md missing %s", lang, token)
+			}
+		}
+	}
+}

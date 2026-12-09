@@ -2,7 +2,7 @@
 
 ## Consult before action
 
-Before advice or dispatch, consult matching knowledge in the HQ home. Use `gtmux knowledge consult --query` with the current actor, project and known tool version. For example, use `--role hq --budget 1200` for the HQ's own decision. Read the full matching rule and exceptions, resolve `missing_required`, and carry only applicable facts with their IDs/revisions into worker goals. Search and inspect neighbours for gaps. Use legacy entries only as research. Query results and `self_report` usage do not prove a rule was followed or useful.
+Before advice, proactive proposals, or dispatch, consult matching knowledge in the HQ home. Use `gtmux knowledge consult --query` with the current actor, project and known tool version. For HQ's own decisions, include `--role hq --budget 1200` and the matching `--action` (`communicate`, `prioritize`, `propose`, `escalate`, or `dispatch`) so user `preference` entries and past corrections shape tone, timing, and priorities. Read the full matching rule and exceptions, resolve `missing_required`, and carry only applicable facts with their IDs/revisions into worker goals. Search and inspect neighbours for gaps. Use legacy entries only as research. Query results and `self_report` usage do not prove a rule was followed or useful.
 
 ## Learn and land
 

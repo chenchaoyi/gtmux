@@ -2,7 +2,7 @@
 
 ## 行动前查知识
 
-建议或派发前在 HQ 主目录查匹配经验。用 `gtmux knowledge consult --query` 给当前执行角色、项目和已知工具版本。例如 HQ 自己决策用 `--role hq --budget 1200`。读完整规则和例外，处理 `missing_required`，把适用事实及 ID、版本写入执行目标。缺口再查搜索或邻居。旧条目仅供调查。检索结果与 `self_report` 不证明遵循规则或实际有益。
+建议、主动提案或派发前在 HQ 主目录查匹配经验。用 `gtmux knowledge consult --query` 给当前执行角色、项目和已知工具版本。HQ 自己做沟通、排序、提案或升级决策时，带上 `--role hq --budget 1200` 与对应 `--action`（`communicate`、`prioritize`、`propose`、`escalate` 或 `dispatch`），自动召回用户的 `preference` 偏好条目与历史纠正。读完整规则和例外，处理 `missing_required`，把适用事实及 ID、版本写入执行目标。缺口再查搜索或邻居。旧条目仅供调查。检索结果与 `self_report` 不证明遵循规则或实际有益。
 
 ## 沉淀并验证落地
 
