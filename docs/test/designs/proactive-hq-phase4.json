@@ -1,0 +1,72 @@
+{
+  "id": "proactive-hq-phase4",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve Proactive HQ Phase 4 test design (unit + PBT-027) before test code",
+    "notes": "Covers positive-approval & per-project focus mining in internal/mine, spool routing in internal/hq, advice category throttling & L2-to-L3 graduation readiness in internal/advice + CLI + distillSensor, preference-drift detection in knowledge dream, Playbook v83 alignment, and PBT-027 invariants."
+  },
+  "cases": [
+    {
+      "id": "PHP4-001",
+      "layer": "L1",
+      "description": "Positive-approval mining, correction precedence, spool routing, and per-project human focus tracking",
+      "setup": "Synthetic agent transcript logs with standing positive preferences, generic short acknowledgments, mixed correction+preference lines, machine sends, and multi-project human turns.",
+      "action": "Run mine.Run, mine.ReadStatus, and hq.spoolFromMined.",
+      "expected": "mine.Run emits KindApproval only for standing preferences, keeps correction precedence on mixed lines, persists and prunes per-project focus in Status.TopProjects, and spoolFromMined maps KindApproval to best-practices/pref-mined-<id>.",
+      "planned_files": [
+        "internal/mine/approval_focus_test.go",
+        "internal/hq/mine_approval_test.go"
+      ]
+    },
+    {
+      "id": "PHP4-002",
+      "layer": "L1",
+      "description": "Advice category throttling, L2-to-L3 graduation readiness, CLI tally, and zero-change distill calibration hints",
+      "setup": "Synthetic advice records spanning throttled (<30%), neutral, and L3-ready (>=85%, >=5 decided) categories, plus isolated advice ledger and distillSensor inputs.",
+      "action": "Run advice.StatsByAbout, advice.CalibrationSummary, adviceTally (--json and human), shouldDistill, and distillCalibrationHint.",
+      "expected": "StatsByAbout sets EligibleForL3 and ShouldThrottle mutually exclusively; advice --tally outputs per-category calibration while keeping top-level JSON keys; distillCalibrationHint formats bounded hints while shouldDistill keeps the zero-change gate intact.",
+      "planned_files": [
+        "internal/advice/calibration_test.go",
+        "internal/hq/distill_calibration_test.go"
+      ]
+    },
+    {
+      "id": "PHP4-003",
+      "layer": "L1",
+      "description": "Knowledge dream detects overlapping same-scope and stale unreinforced preference drift",
+      "setup": "Synthetic knowledgeOp ledgers with overlapping same-scope KindPreference entries, distinct-scope preferences, stale unreinforced (>90d, 0 hits) preferences, active preferences, and sensitive preferences.",
+      "action": "Run knowledge.dreamPlan with routine mode.",
+      "expected": "Overlapping same-scope and stale unreinforced non-sensitive preferences receive preference-drift reasons and temporal-supersession instruction; sensitive and active non-overlapping preferences are not flagged; non-preference packet IDs remain unchanged.",
+      "planned_files": [
+        "internal/knowledge/dream_preference_test.go"
+      ]
+    },
+    {
+      "id": "PHP4-004",
+      "layer": "L1",
+      "description": "Playbook v83 fingerprint and bilingual Phase 4 guidance alignment",
+      "setup": "Loaded English and Chinese HQ playbooks at hqPlaybookVersion 83.",
+      "action": "Inspect playbook content for Phase 4 concepts and run charter version/fingerprint checks.",
+      "expected": "Both en and zh playbooks cover mined preference leads, advice category throttling, explicit L2-to-L3 graduation proposals (never silent auto-promotion), and dream preference-drift reconciliation.",
+      "planned_files": [
+        "internal/hq/distill_calibration_test.go"
+      ]
+    },
+    {
+      "id": "PBT-027",
+      "layer": "L1",
+      "description": "Property-based invariants for Phase 4 approval mining, advice calibration, and preference drift",
+      "setup": "Randomized synthetic human lines, randomized advice histories, and randomized preference entry permutations.",
+      "action": "Execute property-based trials across internal/mine, internal/advice, and internal/knowledge.",
+      "expected": "Generic acknowledgments never trigger isApprovalShaped and mixed correction+approval lines never lose correction classification; StatsByAbout preserves exact count conservation, ShouldThrottle/EligibleForL3 mutual exclusion, and monotonicity under Taken vs Declined additions; preferenceDriftSignals is permutation-invariant and never flags sensitive entries or active non-overlapping preferences.",
+      "planned_files": [
+        "internal/mine/approval_pbt_test.go",
+        "internal/advice/calibration_pbt_test.go",
+        "internal/knowledge/dream_preference_pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "20be1d916c57889e334292e5e7ed3fa95b824c59325b97633344dbf54c4cdff4"
+}
