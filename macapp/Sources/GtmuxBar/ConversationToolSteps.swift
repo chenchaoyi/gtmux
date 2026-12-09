@@ -10,8 +10,7 @@ struct ConversationToolSteps: View {
     @Environment(\.colorScheme) private var scheme
     private var p: Theme.Palette { .of(scheme) }
     private var heading: String {
-        if !open, let first = steps.first, Set(steps.map(\.action)).count == 1 { return first.actionLabel(l10n) }
-        return l10n.tr(open ? "Tool calls" : "Activity", open ? "工具调用" : "执行过程")
+        DesktopChatStep.summary(steps, l10n: l10n)
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -25,6 +24,7 @@ struct ConversationToolSteps: View {
                 }.frame(minHeight: 24).contentShape(Rectangle())
             }.buttonStyle(.plain).font(HQTypography.caption).foregroundStyle(p.fg2)
                 .accessibilityIdentifier("desktop-tool-group")
+                .accessibilityLabel("\(heading) · \(steps.count)")
                 .accessibilityValue(l10n.tr(open ? "Expanded" : "Collapsed", open ? "已展开" : "已折叠"))
             if open {
                 VStack(alignment: .leading, spacing: 0) {

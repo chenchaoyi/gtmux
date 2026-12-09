@@ -5050,6 +5050,14 @@
       "AOP003 compact density is pointer-scoped and focus/overflow affordances remain"
     ]
   },
+  "internal/server/web/activity.test.cjs": {
+    "cases": [
+      "SDH-002"
+    ],
+    "selectors": [
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
+    ]
+  },
   "internal/server/web/app.test.cjs": {
     "cases": [
       "CAS-004",
@@ -5094,7 +5102,8 @@
       "UIC-002",
       "UIC-003",
       "CQL-001",
-      "CQL-003"
+      "CQL-003",
+      "SDH-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5145,7 +5154,8 @@
       "UIC-002 Web style.css enforces UI Craft invariants for All Panes, HQ Hub tabs, and responsive KPI containment",
       "UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles",
       "CQL-001 Web Chat deduplicates agent.queued_prompts against the active trailing persisted turn without hiding genuinely different queued prompts",
-      "CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main"
+      "CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main",
+      "activity counts repeated tools and renders ordered plain-text details"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -5872,6 +5882,14 @@
       "testViewItemIdentityLightDarkBorderAndWaitingHintFidelity"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift": {
+    "cases": [
+      "SDH-003"
+    ],
+    "selectors": [
+      "testSDH003StepGroupHeadingIsStateInvariantAndMatchesCrossSurfaceSummary"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift": {
     "cases": [
       "HND-008",
@@ -6517,7 +6535,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -7530,7 +7548,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -7929,7 +7947,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -8686,7 +8704,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record"
     ]
   },
@@ -8833,6 +8851,14 @@
     ],
     "selectors": [
       "AOP001 AOP003 real Activity rows share semantic visible and spoken titles with touch targets"
+    ]
+  },
+  "mobileapp/src/ui/ToolSteps.test.tsx": {
+    "cases": [
+      "SDH-001"
+    ],
+    "selectors": [
+      "SDH-001 ToolSteps heading stays identical between collapsed and expanded states across en and zh"
     ]
   },
   "mobileapp/src/ui/UICopyPolish.test.tsx": {
@@ -9709,7 +9735,8 @@
       "DTV-003",
       "WHS-008",
       "LRP-001",
-      "WDC-001"
+      "WDC-001",
+      "SDH-002"
     ],
     "selectors": [
       "Structured activity at ${width}px",

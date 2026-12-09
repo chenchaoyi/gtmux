@@ -1,5 +1,5 @@
-// Generated from shared App trace analysis and presentation; SHA256 93fd6e9f71b635df9a6929374ef374dfb958461bfcdd1ea0d98dd55228fefbff
-// Body SHA256 6fea6f88e8f952b7c0c60739a0bb1635c6c6eaae3f9a41c8d7ce2156daba47af
+// Generated from shared App trace analysis and presentation; SHA256 99b212763880db1b1b8859aeb6d4c08adde059e56b9bc32fa8efd0888f993db0
+// Body SHA256 451b941b71eb8435a7a45946f7ad39bad7593839969342631611f1271a236424
 (function(root){var modules={"model":function(exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -519,11 +519,27 @@ function activityActionLabel(step, lang) {
     return undefined;
 }
 function activitySummary(steps, lang) {
-    const titles = [...new Set(steps.map(step => activityActionLabel(step, lang) || activityLabel(activityOperation(step), lang)))];
-    if (titles.length === 1) {
-        return titles[0];
+    const counts = new Map();
+    let hasGeneric = false;
+    for (const step of steps) {
+        const operation = activityOperation(step);
+        const action = activityActionLabel(step, lang);
+        if (!action && operation === 'tool') {
+            hasGeneric = true;
+        }
+        const title = action || activityLabel(operation, lang);
+        counts.set(title, (counts.get(title) || 0) + 1);
     }
-    return lang === 'zh' ? '执行过程' : 'Activity';
+    const ordered = [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([title]) => title);
+    if (ordered.length === 1 && !(hasGeneric && steps.length > 1)) {
+        return ordered[0];
+    }
+    if (ordered.length === 2 && !hasGeneric) {
+        return ordered.join(lang === 'zh' ? '、' : ', ');
+    }
+    return lang === 'zh' ? '步骤' : 'Steps';
 }
 function compactPreview(value) {
     const text = value.replace(/\s+/g, ' ').trim();

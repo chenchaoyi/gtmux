@@ -821,6 +821,13 @@ Optional action metadata SHALL distinguish a recorded skill read, web search, pa
 - **THEN** the activity step records action `web_search` with a preview of up to the first 3 queries
 - **AND** an empty list, a list exceeding 64 entries, or any empty/non-string entry leaves the search detail unset
 
+### Requirement: State-invariant step-group disclosure headings
+Collapsible tool-step groups across Mobile, Web, and macOS SHALL display the exact same heading text in both collapsed and expanded states so toggling only rotates the disclosure chevron without renaming the row. Single-action groups SHALL show that action label, groups with two distinct known actions SHALL join both labels ordered by frequency then first appearance, and groups with three or more actions or generic tool calls SHALL use the consistent neutral label (`Steps` / `步骤`).
+
+#### Scenario: Expanding a step group preserves its heading
+- **WHEN** the user expands a collapsed step group (`Run command · 3`, `Read file, Edit file · 3`, or `Steps · 7`) on Mobile, Web, or macOS
+- **THEN** the disclosure header keeps the identical label and count and does not swap to a different noun such as `Tool calls`
+
 ### Requirement: Visible scoped conversation reload
 Readers SHALL keep empty, failed and read-only states distinct. An explicit reload SHALL show pending feedback immediately, request fresh content for the same identity and reject stale completions. Chat and Trace SHALL share the same request. A deadline SHALL settle the visible pending state even if the transport does not cooperate.
 

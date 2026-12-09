@@ -1199,12 +1199,14 @@ test('activity counts repeated tools and renders ordered plain-text details', ()
   const closed = h.api.toolStepsEl(steps, false, () => toggled++);
   const toggle = closed.children[0];
   assert.equal(toggle.attrs['aria-expanded'], 'false');
+  assert.equal(toggle.children[0].children[1].textContent, 'Run code, Wait');
   assert.equal(toggle.children[0].children[2].textContent, '3 calls');
   assert.equal(toggle.children.length, 1, 'one summary line without a duplicate tool tally');
   assert.equal(closed.children.length, 1);
   toggle.onclick(); assert.equal(toggled, 1);
   const open = h.api.toolStepsEl(steps, true, () => {});
   assert.equal(open.children[0].attrs['aria-expanded'], 'true');
+  assert.equal(open.children[0].children[0].children[1].textContent, 'Run code, Wait');
   const list = open.children[1];
   assert.equal(list.tagName, 'ol');
   assert.ok(list.children.every(row => row.children[0].tagName === 'div'), 'summary-only calls have no empty inspector');

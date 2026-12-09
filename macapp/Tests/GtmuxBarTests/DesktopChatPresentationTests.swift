@@ -195,4 +195,58 @@ import XCTest
         try snapshot(host, "reader-scroll-latest")
     }
 
+    func testSDH003StepGroupHeadingIsStateInvariantAndMatchesCrossSurfaceSummary() async throws {
+        NativeUIProbe.prepareAccessibility()
+        let old = L10n.shared.mode; defer { L10n.shared.mode = old }
+        let single = [
+            DesktopChatStep(title: "exec", detail: nil, operation: "command"),
+            DesktopChatStep(title: "bash", detail: nil, operation: "command"),
+            DesktopChatStep(title: "shell", detail: nil, operation: "command"),
+        ]
+        let pair = [
+            DesktopChatStep(title: "edit_file", detail: nil, operation: "edit"),
+            DesktopChatStep(title: "read_file", detail: nil, operation: "read"),
+            DesktopChatStep(title: "read_file", detail: nil, operation: "read"),
+        ]
+        let genericMix = [
+            DesktopChatStep(title: "exec", detail: nil, operation: "command"),
+            DesktopChatStep(title: "manage_task", detail: nil, operation: "tool"),
+        ]
+        let triple = [
+            DesktopChatStep(title: "read_file", detail: nil, operation: "read"),
+            DesktopChatStep(title: "edit_file", detail: nil, operation: "edit"),
+            DesktopChatStep(title: "exec", detail: nil, operation: "command"),
+        ]
+
+        L10n.shared.mode = .en
+        XCTAssertEqual(DesktopChatStep.summary(single, l10n: .shared), "Run command")
+        XCTAssertEqual(DesktopChatStep.summary(pair, l10n: .shared), "Read file, Edit file")
+        XCTAssertEqual(DesktopChatStep.summary(genericMix, l10n: .shared), "Steps")
+        XCTAssertEqual(DesktopChatStep.summary(triple, l10n: .shared), "Steps")
+
+        L10n.shared.mode = .zh
+        XCTAssertEqual(DesktopChatStep.summary(single, l10n: .shared), "运行命令")
+        XCTAssertEqual(DesktopChatStep.summary(pair, l10n: .shared), "读取文件、编辑文件")
+        XCTAssertEqual(DesktopChatStep.summary(genericMix, l10n: .shared), "步骤")
+        XCTAssertEqual(DesktopChatStep.summary(triple, l10n: .shared), "步骤")
+
+        // Verify live ConversationToolSteps keeps identical heading text after expanding.
+        for mode in [LangMode.en, .zh] {
+            L10n.shared.mode = mode
+            let host = NSHostingView(rootView: ConversationToolSteps(steps: genericMix, l10n: .shared))
+            let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 420, height: 240), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false; window.contentView = host; window.orderBack(nil)
+            defer { window.close() }
+            try await settle(host)
+            let toggle = try XCTUnwrap(NativeUIProbe.find("desktop-tool-group", in: host))
+            let expectedLabel = mode == .zh ? "步骤 · 2" : "Steps · 2"
+            XCTAssertEqual(toggle.accessibilityLabel(), expectedLabel)
+            XCTAssertTrue(toggle.accessibilityPerformPress())
+            try await settle(host)
+            let expandedToggle = try XCTUnwrap(NativeUIProbe.find("desktop-tool-group", in: host))
+            XCTAssertEqual(expandedToggle.accessibilityLabel(), expectedLabel, "Expanding a step group must not rename its disclosure heading")
+            XCTAssertEqual(expandedToggle.accessibilityValue() as? String, mode == .zh ? "已展开" : "Expanded")
+        }
+    }
+
 }

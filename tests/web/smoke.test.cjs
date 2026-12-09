@@ -205,7 +205,7 @@ for (const width of [320, 1280]) {
     await page.getByRole('button', {name: 'Chat', exact: true}).click();
     if (width > 900) await page.setViewportSize({width, height: 850});
     const card = page.locator('#chat .tool-steps');
-    const toggle = card.getByRole('button', {name: 'Activity, 8 calls'});
+    const toggle = card.getByRole('button', {name: 'Steps, 8 calls'});
     await toggle.waitFor();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     assert.equal(await card.locator('.step-row').count(), 0);
@@ -222,9 +222,9 @@ for (const width of [320, 1280]) {
     const bounds = await card.evaluate(node => ({width: node.clientWidth, scroll: node.scrollWidth}));
     assert.ok(bounds.scroll <= bounds.width + 1, JSON.stringify(bounds));
     fixture.state.turns['%901'][0].segments[0].steps = [...steps, {kind:'tool',title:'exec',detail:'go test ./...'}];
-    await card.getByRole('button', {name: 'Activity, 9 calls'}).waitFor();
+    await card.getByRole('button', {name: 'Steps, 9 calls'}).waitFor();
     assert.equal(await card.locator('.step-row').count(), 9, 'reader expansion survives a live update');
-    await card.getByRole('button', {name: 'Activity, 9 calls'}).click();
+    await card.getByRole('button', {name: 'Steps, 9 calls'}).click();
     assert.equal(await card.locator('.step-row').count(), 0);
   });
 }

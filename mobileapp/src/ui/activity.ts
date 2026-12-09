@@ -41,9 +41,27 @@ export function activityActionLabel(step: TranscriptStep, lang: 'en' | 'zh'): st
   return undefined;
 }
 export function activitySummary(steps: TranscriptStep[], lang: 'en' | 'zh'): string {
-  const titles = [...new Set(steps.map(step => activityActionLabel(step, lang) || activityLabel(activityOperation(step), lang)))];
-  if (titles.length === 1) { return titles[0]; }
-  return lang === 'zh' ? '执行过程' : 'Activity';
+  const counts = new Map<string, number>();
+  let hasGeneric = false;
+  for (const step of steps) {
+    const operation = activityOperation(step);
+    const action = activityActionLabel(step, lang);
+    if (!action && operation === 'tool') {
+      hasGeneric = true;
+    }
+    const title = action || activityLabel(operation, lang);
+    counts.set(title, (counts.get(title) || 0) + 1);
+  }
+  const ordered = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([title]) => title);
+  if (ordered.length === 1 && !(hasGeneric && steps.length > 1)) {
+    return ordered[0];
+  }
+  if (ordered.length === 2 && !hasGeneric) {
+    return ordered.join(lang === 'zh' ? '、' : ', ');
+  }
+  return lang === 'zh' ? '步骤' : 'Steps';
 }
 function compactPreview(value: string): string {
   const text = value.replace(/\s+/g, ' ').trim();
