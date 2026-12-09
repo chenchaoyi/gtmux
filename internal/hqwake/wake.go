@@ -134,11 +134,11 @@ var classPriority = map[string]int{
 	ClassTunnel:       PriorityOutcome,
 	ClassTick:         PriorityOutcome,
 	ClassHQRecover:    PriorityOutcome,
-	ClassStuckWaiting:  PriorityDecision,
-	ClassStuckWorking:  PriorityOutcome,
-	ClassResourceWarn:  PriorityStanding,
-	ClassLimitsWarn:    PriorityStanding,
-	ClassUsageWarn:     PriorityStanding,
+	ClassStuckWaiting: PriorityDecision,
+	ClassStuckWorking: PriorityOutcome,
+	ClassResourceWarn: PriorityStanding,
+	ClassLimitsWarn:   PriorityStanding,
+	ClassUsageWarn:    PriorityStanding,
 	// Maintenance is the definition of a standing condition: it re-fires on its own
 	// cadence, so it must both drain LAST and be evicted FIRST at the queue cap.
 	ClassDistill:   PriorityStanding,

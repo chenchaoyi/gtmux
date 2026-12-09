@@ -78,10 +78,10 @@ func TestPHQ003_ScheduleQuietHoursAndOverrides(t *testing.T) {
 
 	// Overnight quiet window 23:00 -> 08:30.
 	writeConfig(t, `{"hqSchedule":{"quietStart":"23:00","quietEnd":"08:30","morningBrief":"09:30","eodBrief":"18:30"}}`)
-	tLate := time.Date(2026, 12, 9, 23, 30, 0, 0, time.Local)   // Wed 23:30
-	tNight := time.Date(2026, 12, 10, 2, 15, 0, 0, time.Local)  // Thu 02:15
-	tDay := time.Date(2026, 12, 10, 10, 0, 0, 0, time.Local)    // Thu 10:00
-	tEnd := time.Date(2026, 12, 10, 8, 30, 0, 0, time.Local)    // boundary exclusive
+	tLate := time.Date(2026, 12, 9, 23, 30, 0, 0, time.Local)  // Wed 23:30
+	tNight := time.Date(2026, 12, 10, 2, 15, 0, 0, time.Local) // Thu 02:15
+	tDay := time.Date(2026, 12, 10, 10, 0, 0, 0, time.Local)   // Thu 10:00
+	tEnd := time.Date(2026, 12, 10, 8, 30, 0, 0, time.Local)   // boundary exclusive
 
 	if got := ResolveThresholdAt(tLate); got != SurfaceCritical {
 		t.Fatalf("23:30 threshold = %q, want critical", got)

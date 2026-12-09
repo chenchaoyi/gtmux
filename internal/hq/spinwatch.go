@@ -17,8 +17,8 @@ import (
 const spinWatchThreshold int64 = 25 * 60
 
 var (
-	spinWatchMu    sync.Mutex
-	spinWorkSince  = map[string]int64{} // paneID -> unix timestamp when continuous working started
+	spinWatchMu   sync.Mutex
+	spinWorkSince = map[string]int64{} // paneID -> unix timestamp when continuous working started
 )
 
 func spinWatchMarker(pane string) string { return state.StorePath("spinwatch", pane) }

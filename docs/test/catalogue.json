@@ -19072,7 +19072,7 @@
       ]
     },
     "internal/hqsurface/config_test.go": {
-      "sha256": "2db8074e01d43184fac13796dfce9e3628a2e652e6a7778943935ef1e557ccd7",
+      "sha256": "f6ef40ba20ccbe632b863e9dd29451e869c1a20dc91f364eeb12a56b497917ed",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
