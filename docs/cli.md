@@ -1210,6 +1210,8 @@ class and only says how loudly the line should read. The classes:
 | `stuck·working` | ▸ | a non-HQ worker pane stayed continuously `working` past the stall threshold (default 25m); once per working episode, so HQ can check for spinning/thrashing before context burns out |
 | `matter·neglect` | ▸ | open workspace matters crossed the stale (24h/48h) or `closure_audit` (≥2 hold extensions / ≥7d) threshold; coalesced with 24h per-matter cooldown |
 | `horizon·brief` | · | scheduled morning/EOD horizon brief (`hqSchedule.morningBrief` / `eodBrief`); strictly zero-change gated and suppressed during quiet hours |
+| `git·hygiene` | ▸ | offline local Git hygiene & dual-pane same-branch conflict findings across active panes (default-on, 24h per-finding dedup) |
+| `pr·watch` | ▸ | opt-in cached `gh` PR/CI findings (`hqProactive.prWatch: true`): green unmerged PRs, orphaned CI failures, and pending review changes |
 | `resource·warn` / `limits·warn` | ▸ | a machine/subscription threshold crossed (damped, see `gtmux resource`) |
 | `usage·warn` | ▸ | a session crossed a context/burn layer (see `gtmux usage`) |
 | `wake-degraded` | ◆ | perception itself broke: wakes stopped landing on the HQ pane |

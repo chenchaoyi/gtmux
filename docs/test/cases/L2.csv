@@ -352,6 +352,7 @@ MAP-19ccf3c49325,L2,reviewed implementation,internal/hq/eventscmd_validation_tes
 MAP-d05c83523017,L2,reviewed implementation,internal/hq/hardening_test.go,19,reviewed-selector,TestCHH008_BoardUTF8TruncationAndOversizeBudget,False,CHH-008
 MAP-c94c27b769bc,L2,reviewed implementation,internal/hq/hardening_test.go,57,reviewed-selector,TestCHH008_ManagedSnapshotPointsSkipsArchiveDecompression,False,CHH-008
 MAP-0bf991e05831,L2,reviewed implementation,internal/hq/hardening_test.go,78,reviewed-selector,TestCHH008_PruneDeadCodexFrontendSocketsAndMineErrorBackoff,False,CHH-008
+MAP-b56d1baeada5,L2,go:internal,internal/hq/holdwatch_test.go,11,reviewed-selector,TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds,False,PHP3-004
 MAP-1b1c3d5256d8,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,53,reviewed-selector,TestUCP001HQRejectsEmptyEqualsFlags,False,UCP-001
 MAP-600d62837f38,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,82,reviewed-selector,TestUCP001HQHelpWorkspaceAndLocalizedArchiveErrors,False,UCP-001
 MAP-d6cd13ff80b3,L2,Go core / CLI / server,internal/hq/hq_test.go,56,reviewed-selector,TestStorageBoundaryUpgradePreservesLocalRulesAndExistingRecords,False,"HQIL-001,HQIL-002,STOR-002"
@@ -370,6 +371,7 @@ MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,
 MAP-add15a85d546,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,78,reviewed-selector,TestHSH003_PlaybookTeachesHQRecover,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
 MAP-3e5f422b2782,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,90,reviewed-selector,TestKBHF004_PlaybookStructuredKBAuthoring,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
 MAP-03b762469997,L2,go:internal,internal/hq/proactive_p2_pbt_test.go,9,reviewed-selector,TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism,False,PBT-025
+MAP-e8817c7bcb3e,L2,go:internal,internal/hq/proactive_p3_pbt_test.go,10,reviewed-selector,TestPBT026_Phase3OffPaneRadarAndConditionalHoldInvariants,False,PBT-026
 MAP-2377f7f4d44a,L2,go:internal,internal/hq/proactive_sensors_test.go,12,reviewed-selector,TestPHQ004_SpinWatchDecisionAndEpisodeRearm,False,PHQ-004
 MAP-0d9a6f8746e5,L2,go:internal,internal/hq/proactive_sensors_test.go,31,reviewed-selector,TestPHQ004_MatterNeglectSelectionCooldownAndCoalescing,False,PHQ-004
 MAP-c882dec2de47,L2,go:internal,internal/hq/proactive_sensors_test.go,60,reviewed-selector,TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate,False,PHQ-004
@@ -504,6 +506,8 @@ MAP-a57b8672c536,L2,reviewed implementation,internal/hqworkspace/followup_test.g
 MAP-f1b186d4ddd4,L2,reviewed implementation,internal/hqworkspace/followup_test.go,493,reviewed-selector,TestGoalExpiredExternalProofDoesNotPermitFirstSend,False,"HGD-001,HGD-002,HGD-003,HGD-004,HGD-005,HGD-006"
 MAP-92c2b1822b08,L2,reviewed implementation,internal/hqworkspace/goal_lease_test.go,31,reviewed-selector,TestCoveredGoalScanKeepsValidUnchangedLease,False,HGD-008
 MAP-85ae92e4dd88,L2,reviewed implementation,internal/hqworkspace/goal_lease_test.go,48,reviewed-selector,TestCoveredGoalActualPremiseChangeAndExpiryFenceOldClaim,False,HGD-008
+MAP-b14cdbc43529,L2,go:internal,internal/hqworkspace/hold_trigger_pbt_test.go,9,reviewed-selector,TestPBT026_ConditionalGoalHoldZeroIdleWritesAndMonotonicWake,False,PBT-026
+MAP-9d7d15a295e2,L2,go:internal,internal/hqworkspace/hold_trigger_test.go,5,reviewed-selector,TestPHP3004_ConditionalGoalHoldValidationZeroIdleWritesAndImmediateWake,False,PHP3-004
 MAP-1b87e15be9e2,L2,go:internal,internal/hqworkspace/pbt_test.go,406,reviewed-selector,TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine,False,PBT-015
 MAP-a750a05c257c,L2,go:internal,internal/hqworkspace/perf_guard_test.go,12,reviewed-selector,TestPerfGuardReadCacheZeroDecodeOnUnchangedFile,False,"WSP-001,WSP-002,WSP-003,WST-001"
 MAP-486644df8fb3,L2,go:internal,internal/hqworkspace/perf_guard_test.go,61,reviewed-selector,TestPerfGuardScanGoalsZeroRewriteWhenIdle,False,"WSP-001,WSP-002,WSP-003,WST-001"

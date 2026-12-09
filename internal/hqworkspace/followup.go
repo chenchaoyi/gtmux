@@ -57,13 +57,35 @@ const (
 	HoldAuditMaxAgeSeconds int64 = 7 * 24 * 3600
 )
 
+const (
+	// Valid condition-driven GoalHold trigger kinds (docs/design/PROACTIVE-HQ.md Phase 3).
+	HoldTriggerPaneDone   = "on_pane_done"
+	HoldTriggerPRCI       = "on_pr_ci"
+	HoldTriggerUserReturn = "on_user_return"
+	HoldTriggerResourceOK = "on_resource_ok"
+)
+
+// ValidHoldTriggerKind reports whether kind is a supported conditional GoalHold trigger.
+func ValidHoldTriggerKind(kind string) bool {
+	switch kind {
+	case HoldTriggerPaneDone, HoldTriggerPRCI, HoldTriggerUserReturn, HoldTriggerResourceOK:
+		return true
+	default:
+		return false
+	}
+}
+
 type GoalHold struct {
-	Kind       string `json:"kind"` // paused | refused | external
-	SourceRef  string `json:"source_ref"`
-	Condition  string `json:"condition"`
-	NextCheck  int64  `json:"next_check,omitempty"`
-	Since      int64  `json:"since,omitempty"`
-	Extensions int    `json:"extensions,omitempty"`
+	Kind            string `json:"kind"` // paused | refused | external
+	SourceRef       string `json:"source_ref"`
+	Condition       string `json:"condition"`
+	NextCheck       int64  `json:"next_check,omitempty"`
+	Since           int64  `json:"since,omitempty"`
+	Extensions      int    `json:"extensions,omitempty"`
+	TriggerKind     string `json:"trigger_kind,omitempty"`     // on_pane_done | on_pr_ci | on_user_return | on_resource_ok
+	TriggerTarget   string `json:"trigger_target,omitempty"`   // e.g. %pane, repo#pr, disk|battery
+	TriggeredAt     int64  `json:"triggered_at,omitempty"`     // non-zero once condition fired
+	TriggerEvidence string `json:"trigger_evidence,omitempty"` // deterministic evidence summary
 }
 
 type GoalStatus struct {
@@ -109,7 +131,7 @@ func sameHoldCore(a, b *GoalHold) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	return a.Kind == b.Kind && a.SourceRef == b.SourceRef && a.Condition == b.Condition && a.NextCheck == b.NextCheck
+	return a.Kind == b.Kind && a.SourceRef == b.SourceRef && a.Condition == b.Condition && a.NextCheck == b.NextCheck && a.TriggerKind == b.TriggerKind && a.TriggerTarget == b.TriggerTarget
 }
 
 func goalKey(m Matter) string {
@@ -149,6 +171,13 @@ func GoalResponsibility(d Database, m Matter, now int64) (out GoalStatus) {
 	if h := p.Hold; h != nil {
 		if h.Kind == "paused" || h.Kind == "refused" {
 			return GoalStatus{State: "held", Reason: h.Kind + ": " + h.Condition}
+		}
+		if h.Kind == "external" && h.TriggeredAt > 0 {
+			reason := "condition trigger fired (" + h.TriggerKind + ")"
+			if strings.TrimSpace(h.TriggerEvidence) != "" {
+				reason += ": " + strings.TrimSpace(h.TriggerEvidence)
+			}
+			return GoalStatus{State: "owes-hq", Reason: reason, ClosureAudit: holdNeedsClosureAudit(m, h, now)}
 		}
 		if h.Kind == "external" && h.NextCheck > now {
 			return GoalStatus{State: "held", Reason: h.Condition, NextCheck: h.NextCheck, ClosureAudit: holdNeedsClosureAudit(m, h, now)}
@@ -303,6 +332,14 @@ func validateResponsibility(d Database, m Matter, p Responsibility, now int64) e
 		}
 		if h.Kind != "external" && h.NextCheck != 0 {
 			return errors.New("user pause/refusal cannot expire")
+		}
+		if h.TriggerKind != "" {
+			if h.Kind != "external" {
+				return errors.New("condition triggers are only allowed on external holds")
+			}
+			if !ValidHoldTriggerKind(h.TriggerKind) {
+				return fmt.Errorf("invalid hold trigger_kind %q", h.TriggerKind)
+			}
 		}
 	}
 	return nil
@@ -609,4 +646,66 @@ func goalPremise(d Database, m Matter, now int64) string {
 		Coverage       GoalStatus
 	}{m.State, m.Responsibility, m.UserInput, GoalResponsibility(d, m, now)})
 	return fmt.Sprintf("%x", sha256.Sum256(b))
+}
+
+// EvaluateHoldTriggers evaluates condition-driven external holds against eval.
+// Strictly zero-write-when-idle: reads the cached snapshot first and only opens
+// a write transaction if at least one active external hold actually fires.
+func (s *Store) EvaluateHoldTriggers(now int64, eval func(m Matter, h GoalHold) (fired bool, evidence string)) (int, error) {
+	if eval == nil {
+		return 0, nil
+	}
+	cached, exists, err := s.readCached()
+	if err != nil || !exists {
+		return 0, err
+	}
+	type hit struct {
+		matterID string
+		evidence string
+	}
+	var hits []hit
+	for _, m := range cached.Matters {
+		if m.State != "open" || m.MergedInto != "" || m.Responsibility == nil || m.Responsibility.Hold == nil {
+			continue
+		}
+		h := m.Responsibility.Hold
+		if h.Kind != "external" || h.TriggerKind == "" || h.TriggeredAt > 0 {
+			continue
+		}
+		if fired, ev := eval(m, *h); fired {
+			hits = append(hits, hit{matterID: m.ID, evidence: strings.TrimSpace(ev)})
+		}
+	}
+	if len(hits) == 0 {
+		return 0, nil
+	}
+	firedCount := 0
+	err = s.transaction(func(d *Database) error {
+		for _, item := range hits {
+			m, ok := d.Matters[item.matterID]
+			if !ok || m.State != "open" || m.Responsibility == nil || m.Responsibility.Hold == nil {
+				continue
+			}
+			h := *m.Responsibility.Hold
+			if h.Kind != "external" || h.TriggerKind == "" || h.TriggeredAt > 0 {
+				continue
+			}
+			h.TriggeredAt = now
+			h.TriggerEvidence = item.evidence
+			r := *m.Responsibility
+			r.Hold = &h
+			m.Responsibility = &r
+			m.UpdatedAt = now
+			m.Revision++
+			d.Matters[item.matterID] = m
+			d.Revision++
+			changed(d, now, "hold-trigger-fired", m.ID, h.TriggerKind, item.evidence)
+			firedCount++
+		}
+		return nil
+	})
+	if err == nil && firedCount > 0 {
+		_ = RequestGoalCheck(filepath.Dir(s.dir))
+	}
+	return firedCount, err
 }

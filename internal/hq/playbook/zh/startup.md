@@ -39,6 +39,7 @@
 - `waiting`、`asks` 和 `stuck·waiting` 先核来源再上交真实问题。`resolved` 经核实后清原待决。`done` 和 `crash` 对实际证据。`goal-changed` 保留用户直派目标。`reap-suggest`、`stuck·working`、`resource·warn`、`limits·warn` 或 `usage·warn` 走派发手册。
 - 收到 `matter·neglect` 时，用 `gtmux hq workspace overview --json` 核查陈旧或触发延期审计的事项，确认是否仍有真实进展，对获授权事项继续推进或给出简短的「继续 / 暂停 / 归档」建议。
 - 收到 `horizon·brief` 时，先查用户沟通偏好（`gtmux knowledge consult --role hq --action communicate`），只汇总有实质变化的待决事项、陈旧事项、等待/空转窗格与超期建议，输出一份 30 秒可读完的精简简报；若已全部结清则保持静默。
+- 收到 `git·hygiene`（离线本地 Git 卫生或双窗格同分支冲突）或 `pr·watch`（显式开启的缓存 PR/CI 巡检）时，先核实对应 worktree 或 PR 状态，再视授权等级登记 `gtmux hq proposals create` 提案或执行已获准的 L2 动作。
 
 ## 呈现关键变化
 

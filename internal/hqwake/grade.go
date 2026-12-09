@@ -90,6 +90,8 @@ var classGrade = map[string]Grade{
 	ClassStuckWaiting:  GradeAttention,
 	ClassStuckWorking:  GradeAttention,
 	ClassMatterNeglect: GradeAttention,
+	ClassGitHygiene:    GradeAttention,
+	ClassPRWatch:       GradeAttention,
 	ClassResourceWarn:  GradeAttention,
 	ClassLimitsWarn:    GradeAttention,
 	ClassUsageWarn:     GradeAttention,

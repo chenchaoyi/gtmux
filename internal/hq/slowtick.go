@@ -38,7 +38,7 @@ func SlowTickEval() {
 	DrainHQNudges() // maintenance first, also on the 3s fast tick
 	// Commander presence & flow estimator (proactive-hq Phase 2): CGO-free HID + tmux
 	// activity classification (DeepFocus / Breakpoint / Available / Away).
-	presenceSweep(time.Now().Unix(), false)
+	pres := presenceSweep(time.Now().Unix(), false)
 	// Resource: sample + nudge on a NEW machine warn TIER. Dedup keys on the tier
 	// (amber/red), NOT the exact warn value — disk-free jittering 40→39→38 GB stays
 	// amber and must NOT re-nudge per GB (the by-tier fix) — and the tier itself is
@@ -72,6 +72,10 @@ func SlowTickEval() {
 	// Scheduled horizon brief (proactive-hq): emit morning/EOD digest trigger only
 	// outside quiet hours and only when material items exist (zero-change gated).
 	horizonBriefSweep(time.Now(), agents)
+	// Off-pane Git hygiene & opt-in PR/CI sensors + conditional GoalHold evaluator (Phase 3).
+	gitWatchSweep(time.Now().Unix())
+	prWatchSweep(time.Now().Unix())
+	holdTriggerSweep(time.Now().Unix(), agents, rep, pres)
 	// Stuck-dispatch (stuck-dispatch-waiting): a dispatched worker blocked BEFORE running
 	// a turn (startup/permission gate, or its goal left unsubmitted) fires no hook, so it
 	// would read idle → done. Persist a `waiting` marker + fire one `waiting` wake so HQ

@@ -34,10 +34,59 @@ func (s ScheduleConfig) Active() bool {
 	return (s.QuietStart != "" && s.QuietEnd != "") || s.WeekendQuiet || s.MorningBrief != "" || s.EodBrief != ""
 }
 
+// ProactiveConfig controls Phase 3 off-pane sensors in `~/.config/gtmux/config.json`
+// under `"hqProactive"`. Local read-only Git hygiene defaults on; PR/CI probing is
+// strictly opt-in (`prWatch: true`) so default operation makes zero network calls.
+type ProactiveConfig struct {
+	GitWatch           *bool `json:"gitWatch,omitempty"`
+	GitIntervalMinutes int   `json:"gitIntervalMinutes,omitempty"`
+	GitUnpushedHours   int   `json:"gitUnpushedHours,omitempty"`
+	PRWatch            bool  `json:"prWatch,omitempty"`
+	PRIntervalMinutes  int   `json:"prIntervalMinutes,omitempty"`
+}
+
+// GitWatchEnabled reports whether offline local Git hygiene probing is active (default true).
+func (p ProactiveConfig) GitWatchEnabled() bool {
+	if p.GitWatch == nil {
+		return true
+	}
+	return *p.GitWatch
+}
+
+// GitIntervalSec returns the Git hygiene cadence in seconds (default 20m).
+func (p ProactiveConfig) GitIntervalSec() int64 {
+	if p.GitIntervalMinutes <= 0 {
+		return 20 * 60
+	}
+	return int64(p.GitIntervalMinutes) * 60
+}
+
+// GitUnpushedSec returns the stale unpushed-commit age threshold in seconds (default 24h).
+func (p ProactiveConfig) GitUnpushedSec() int64 {
+	if p.GitUnpushedHours <= 0 {
+		return 24 * 3600
+	}
+	return int64(p.GitUnpushedHours) * 3600
+}
+
+// PRIntervalSec returns the opt-in PR/CI probe cadence in seconds (default 15m).
+func (p ProactiveConfig) PRIntervalSec() int64 {
+	if p.PRIntervalMinutes <= 0 {
+		return 15 * 60
+	}
+	return int64(p.PRIntervalMinutes) * 60
+}
+
 type surfaceConfig struct {
-	SurfaceTier *string        `json:"surfaceTier"`
-	Quiet       *bool          `json:"quiet"`
-	HQSchedule  ScheduleConfig `json:"hqSchedule"`
+	SurfaceTier *string         `json:"surfaceTier"`
+	Quiet       *bool           `json:"quiet"`
+	HQSchedule  ScheduleConfig  `json:"hqSchedule"`
+	HQProactive ProactiveConfig `json:"hqProactive"`
+}
+
+// LoadProactive returns the configured `hqProactive` block from config.json.
+func LoadProactive() ProactiveConfig {
+	return loadSurfaceConfig().HQProactive
 }
 
 func loadSurfaceConfig() surfaceConfig {

@@ -92,6 +92,11 @@ const (
 	// ClassHorizonBrief is the scheduled morning/EOD horizon digest trigger, strictly
 	// zero-change gated and suppressed during configured quiet hours (proactive-hq).
 	ClassHorizonBrief = "horizon·brief"
+	// ClassGitHygiene wakes HQ on offline local Git hygiene findings or dual-pane
+	// same-branch collisions (proactive-hq Phase 3).
+	ClassGitHygiene = "git·hygiene"
+	// ClassPRWatch wakes HQ on opt-in cached PR/CI findings (proactive-hq Phase 3).
+	ClassPRWatch = "pr·watch"
 )
 
 // Sigil opens every injected line. U+00BB — Latin-1-safe, so it survives the
@@ -154,6 +159,8 @@ var classPriority = map[string]int{
 	ClassUnread:        PriorityStanding,
 	ClassMatterNeglect: PriorityStanding,
 	ClassHorizonBrief:  PriorityStanding,
+	ClassGitHygiene:    PriorityStanding,
+	ClassPRWatch:       PriorityStanding,
 }
 
 // ClassOf extracts the wake class name (e.g. "done", "waiting·permission",
