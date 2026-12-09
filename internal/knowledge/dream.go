@@ -7,7 +7,159 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
+
+const (
+	// preferenceStaleAgeSec is the inactivity threshold (90 days) after which an
+	// unreinforced (Hits == 0) KindPreference entry is flagged for preference-drift review.
+	preferenceStaleAgeSec = 90 * 24 * 60 * 60
+	reasonPrefOverlap     = "preference drift: overlapping preference entries in same scope"
+	reasonPrefStale       = "preference drift: stale unreinforced preference (>90d)"
+)
+
+type prefDriftSignal struct {
+	reasons  []string
+	priority int
+}
+
+var prefTitleStopwords = map[string]bool{
+	"the": true, "and": true, "for": true, "with": true, "that": true,
+	"this": true, "from": true, "into": true, "when": true, "use": true,
+	"using": true, "always": true, "never": true, "prefer": true, "preference": true,
+}
+
+func preferenceTokens(title string) map[string]bool {
+	out := map[string]bool{}
+	var buf []rune
+	flush := func() {
+		if len(buf) == 0 {
+			return
+		}
+		tok := strings.ToLower(string(buf))
+		buf = buf[:0]
+		hasCJK := false
+		for _, r := range tok {
+			if unicode.Is(unicode.Han, r) {
+				hasCJK = true
+				break
+			}
+		}
+		if hasCJK {
+			if utf8.RuneCountInString(tok) >= 2 {
+				out[tok] = true
+			}
+			return
+		}
+		if len(tok) >= 3 && !prefTitleStopwords[tok] {
+			out[tok] = true
+		}
+	}
+	for _, r := range title {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			buf = append(buf, r)
+		} else {
+			flush()
+		}
+	}
+	flush()
+	return out
+}
+
+func preferenceTags(tags []string) map[string]bool {
+	out := map[string]bool{}
+	for _, t := range tags {
+		if s := strings.ToLower(strings.TrimSpace(t)); s != "" {
+			out[s] = true
+		}
+	}
+	return out
+}
+
+func mapsOverlapAtLeast(a, b map[string]bool, minShared int) bool {
+	if len(a) == 0 || len(b) == 0 {
+		return false
+	}
+	shared := 0
+	for k := range a {
+		if b[k] {
+			shared++
+			if shared >= minShared {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// preferenceDriftSignals inspects live non-sensitive KindPreference entries for
+// same-scope overlaps and >90d unreinforced staleness. Pure and permutation-invariant.
+func preferenceDriftSignals(live []knowledgeOp, now int64) map[string]prefDriftSignal {
+	type prefInfo struct {
+		e      knowledgeOp
+		scope  string
+		tags   map[string]bool
+		tokens map[string]bool
+	}
+	var prefs []prefInfo
+	for _, e := range live {
+		if e.Kind != KindPreference || e.Sensitive || e.Topic == "accounts" {
+			continue
+		}
+		prefs = append(prefs, prefInfo{
+			e:      e,
+			scope:  strings.ToLower(strings.TrimSpace(e.AudienceRepo)),
+			tags:   preferenceTags(e.Tags),
+			tokens: preferenceTokens(e.Title),
+		})
+	}
+	overlapped := map[string]bool{}
+	olderOverlap := map[string]bool{}
+	for i := 0; i < len(prefs); i++ {
+		for j := i + 1; j < len(prefs); j++ {
+			if prefs[i].scope != prefs[j].scope {
+				continue
+			}
+			if mapsOverlapAtLeast(prefs[i].tags, prefs[j].tags, 1) || mapsOverlapAtLeast(prefs[i].tokens, prefs[j].tokens, 2) {
+				overlapped[prefs[i].e.ID] = true
+				overlapped[prefs[j].e.ID] = true
+				if prefs[i].e.At < prefs[j].e.At {
+					olderOverlap[prefs[i].e.ID] = true
+				} else if prefs[j].e.At < prefs[i].e.At {
+					olderOverlap[prefs[j].e.ID] = true
+				}
+			}
+		}
+	}
+	out := map[string]prefDriftSignal{}
+	for _, p := range prefs {
+		var sig prefDriftSignal
+		if overlapped[p.e.ID] {
+			sig.reasons = append(sig.reasons, reasonPrefOverlap)
+			sig.priority += 6
+			if olderOverlap[p.e.ID] {
+				sig.priority += 2
+			}
+		}
+		// An unreinforced preference has only its initial creation sighting (applyMigration
+		// defaults Hits=0 to 1, with HitLast==0 until a later `hit` op reinforces it).
+		lastActive := p.e.At
+		if p.e.HitLast > lastActive {
+			lastActive = p.e.HitLast
+		}
+		unreinforced := p.e.Hits <= 1 && p.e.HitLast == 0
+		if unreinforced && lastActive > 0 && now-lastActive > preferenceStaleAgeSec {
+			sig.reasons = append(sig.reasons, reasonPrefStale)
+			sig.priority += 5
+		}
+		if len(sig.reasons) > 0 {
+			sort.Strings(sig.reasons)
+			out[p.e.ID] = sig
+		}
+	}
+	return out
+}
 
 // DreamPlan is a bounded evidence packet for the existing HQ distill executor.
 // It does not call a model, read native sessions, advance a queue, or spend tokens.
@@ -108,8 +260,10 @@ func dreamPlan(ops []knowledgeOp, q DreamRequest, now int64) (DreamPlan, error) 
 		reasons  []string
 		priority int
 	}
+	live := foldKnowledge(ops)
+	prefDrift := preferenceDriftSignals(live, now)
 	var list []candidate
-	for _, e := range foldKnowledge(ops) {
+	for _, e := range live {
 		if len(requested) > 0 && !requested[e.ID] {
 			continue
 		}
@@ -139,6 +293,10 @@ func dreamPlan(ops []knowledgeOp, q DreamRequest, now int64) (DreamPlan, error) 
 			reasons = append(reasons, "protected: verify applicability; do not retire by popularity")
 			priority += 4
 		}
+		if ds, ok := prefDrift[e.ID]; ok {
+			reasons = append(reasons, ds.reasons...)
+			priority += ds.priority
+		}
 		if len(requested) > 0 {
 			reasons = append(reasons, "explicit review selection")
 		}
@@ -164,8 +322,12 @@ func dreamPlan(ops []knowledgeOp, q DreamRequest, now int64) (DreamPlan, error) 
 		picked = append([]candidate{}, list[:n]...)
 		picked = append(picked, list[len(list)-(q.Limit-n):]...)
 	}
+	hasPrefDrift := false
 	for _, c := range picked {
 		e := c.e
+		if _, ok := prefDrift[e.ID]; ok {
+			hasPrefDrift = true
+		}
 		refs := append([]string(nil), e.ReviewEvidence...)
 		if e.Memory != nil {
 			refs = append(refs, e.Memory.Evidence...)
@@ -173,6 +335,9 @@ func dreamPlan(ops []knowledgeOp, q DreamRequest, now int64) (DreamPlan, error) 
 		p.Items = append(p.Items, DreamItem{ID: e.ID, Revision: entryRevision(e), Title: e.Title, Body: e.Body, Reasons: c.reasons, Protected: protectedEntry(e), Evidence: refs, Audience: e.Audience, AudienceRepo: e.AudienceRepo, Memory: e.Memory})
 	}
 	p.Instructions = []string{"Use only authorized KB evidence; missing evidence remains unknown. No native-session scan.", "For each selected ID: keep, revise with actionable trigger/scope/evidence, defer pending evidence, or propose reversible retirement with a concrete reason. Low hits never prove uselessness.", "Submit a version-1 ReviewProposal with origin dreaming and these base_revision values. Use knowledge review check then the existing HQ/owner apply path. No direct file rewriting.", "Remember completed packet IDs externally in the project review record. Repeating an unchanged packet without new evidence is not another learning pass.", "Read neighboring entries only for a specific conflict; preserve scenario differences and source references. Do not convert a repeated assertion into evidence.", "Record provider input and billed generation (including reasoning), or mark usage unknown. This plan is advisory: the existing executor must reserve/enforce the cap, reconcile actual usage, and defer when review backlog is high."}
+	if hasPrefDrift {
+		p.Instructions = append(p.Instructions, "For preference-drift items: compare newer vs older preferences in the same scope; supersede conflicting older preferences with the newer confirmed preference, or defer when evidence is unclear.")
+	}
 	data, _ := json.Marshal(p.Items)
 	estimate := conservativeTokens(string(data)) + 2000
 	remainingInput, remainingGen := max(int64(0), input-q.InputSpent), max(int64(0), gen-q.GenerationSpent)

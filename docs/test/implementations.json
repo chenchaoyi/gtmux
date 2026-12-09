@@ -24,6 +24,22 @@
       "TestPHQ002_StatsByAboutThrottleAndOpenOlderThan"
     ]
   },
+  "internal/advice/calibration_pbt_test.go": {
+    "cases": [
+      "PBT-027"
+    ],
+    "selectors": [
+      "TestPBT027_AdviceCalibrationConservationMutualExclusionAndMonotonicity"
+    ]
+  },
+  "internal/advice/calibration_test.go": {
+    "cases": [
+      "PHP4-002"
+    ],
+    "selectors": [
+      "TestPHP4002_CategoryCalibrationThrottleAndL3Graduation"
+    ]
+  },
   "internal/advice/pbt_test.go": {
     "cases": [
       "PBT-019"
@@ -2533,6 +2549,16 @@
       "TestAutoMineColdStartBoundsAndCandidateCap"
     ]
   },
+  "internal/hq/distill_calibration_test.go": {
+    "cases": [
+      "PHP4-002",
+      "PHP4-004"
+    ],
+    "selectors": [
+      "TestPHP4002_DistillCalibrationHintAndZeroChangeGate",
+      "TestPHP4004_PlaybookV83CoversPhase4Guidance"
+    ]
+  },
   "internal/hq/dreamdiagnostics_test.go": {
     "cases": [
       "KBDREAM-DIAGNOSTICS"
@@ -2690,6 +2716,14 @@
     ],
     "selectors": [
       "TestPlaybookUpgradeKeepsExistingBackups"
+    ]
+  },
+  "internal/hq/mine_approval_test.go": {
+    "cases": [
+      "PHP4-001"
+    ],
+    "selectors": [
+      "TestPHP4001_SpoolFromMinedRoutesApprovalToBestPractices"
     ]
   },
   "internal/hq/mine_test.go": {
@@ -3829,6 +3863,22 @@
       "TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit"
     ]
   },
+  "internal/knowledge/dream_preference_pbt_test.go": {
+    "cases": [
+      "PBT-027"
+    ],
+    "selectors": [
+      "TestPBT027_PreferenceDriftPermutationInvarianceAndPrivacy"
+    ]
+  },
+  "internal/knowledge/dream_preference_test.go": {
+    "cases": [
+      "PHP4-003"
+    ],
+    "selectors": [
+      "TestPHP4003_DreamPlanFlagsPreferenceDriftAndPreservesNonPreferenceID"
+    ]
+  },
   "internal/knowledge/dream_test.go": {
     "cases": [
       "KBMEM-DREAM"
@@ -4225,6 +4275,22 @@
     ],
     "selectors": [
       "TestAgyReader"
+    ]
+  },
+  "internal/mine/approval_focus_test.go": {
+    "cases": [
+      "PHP4-001"
+    ],
+    "selectors": [
+      "TestPHP4001_PositiveApprovalPrecedenceAndProjectFocus"
+    ]
+  },
+  "internal/mine/approval_pbt_test.go": {
+    "cases": [
+      "PBT-027"
+    ],
+    "selectors": [
+      "TestPBT027_ApprovalLexiconSafetyAndCorrectionPrecedence"
     ]
   },
   "internal/mine/hardening_test.go": {

@@ -328,13 +328,16 @@ func ParseSince(s string, now int64) (int64, error) {
 	}
 }
 
-// ThrottleMinDecided and ThrottleRateFloor govern the automatic acceptance-rate
-// circuit breaker (docs/design/PROACTIVE-HQ.md): once a category has at least 5
-// decided outcomes (taken + declined) with < 30% acceptance, HQ is advised to
-// throttle or recalibrate proactive proposals in that category.
+// ThrottleMinDecided / ThrottleRateFloor govern the automatic acceptance-rate
+// circuit breaker, and GraduateMinDecided / GraduateRateFloor govern L2-to-L3
+// autonomy graduation proposals (docs/design/PROACTIVE-HQ.md):
+//   - >= 5 decided outcomes with < 30% acceptance → ShouldThrottle
+//   - >= 5 decided outcomes with >= 85% acceptance → EligibleForL3 (prompt user, never silent)
 const (
 	ThrottleMinDecided = 5
 	ThrottleRateFloor  = 0.30
+	GraduateMinDecided = 5
+	GraduateRateFloor  = 0.85
 )
 
 // AboutStats summarizes advice acceptance for a single normalized `About` category.
@@ -348,6 +351,7 @@ type AboutStats struct {
 	TakenRate      float64 `json:"takenRate,omitempty"`
 	HasRate        bool    `json:"hasRate,omitempty"`
 	ShouldThrottle bool    `json:"shouldThrottle,omitempty"`
+	EligibleForL3  bool    `json:"eligibleForL3,omitempty"`
 }
 
 // StatsByAbout aggregates advice acceptance grouped by normalized About (empty
@@ -387,6 +391,8 @@ func StatsByAbout(live []Advice, since int64) []AboutStats {
 			st.HasRate = true
 			if decided >= ThrottleMinDecided && st.TakenRate < ThrottleRateFloor {
 				st.ShouldThrottle = true
+			} else if decided >= GraduateMinDecided && st.TakenRate >= GraduateRateFloor {
+				st.EligibleForL3 = true
 			}
 		}
 		out = append(out, *st)
@@ -395,12 +401,30 @@ func StatsByAbout(live []Advice, since int64) []AboutStats {
 		if out[i].ShouldThrottle != out[j].ShouldThrottle {
 			return out[i].ShouldThrottle
 		}
+		if out[i].EligibleForL3 != out[j].EligibleForL3 {
+			return out[i].EligibleForL3
+		}
 		if out[i].Given != out[j].Given {
 			return out[i].Given > out[j].Given
 		}
 		return out[i].About < out[j].About
 	})
 	return out
+}
+
+// CalibrationSummary extracts sorted category names that should be throttled or
+// are eligible for an explicit L2-to-L3 autonomy graduation proposal.
+func CalibrationSummary(stats []AboutStats) (throttled, eligible []string) {
+	for _, st := range stats {
+		if st.ShouldThrottle {
+			throttled = append(throttled, st.About)
+		} else if st.EligibleForL3 {
+			eligible = append(eligible, st.About)
+		}
+	}
+	sort.Strings(throttled)
+	sort.Strings(eligible)
+	return throttled, eligible
 }
 
 // OpenOlderThan returns open advice recorded at or before cutoff (unix seconds),

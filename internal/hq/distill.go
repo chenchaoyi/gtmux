@@ -9,14 +9,15 @@
 package hq
 
 import (
-	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"strconv"
 	"strings"
 
+	"github.com/chenchaoyi/gtmux/internal/advice"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
 	"github.com/chenchaoyi/gtmux/internal/hqsurface"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
+	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"github.com/chenchaoyi/gtmux/internal/sessionpolicy"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
@@ -39,7 +40,25 @@ const (
 	// for the next agent to hit the same footgun, which is the whole thing capture exists
 	// to prevent. Still behind the ≤1/day rate limit.
 	distillSpoolFloor = 5
+	// distillCalibrationWindow bounds the rolling advice acceptance window surfaced
+	// when a distill wake is already due (zero-change gate stays strictly unchanged).
+	distillCalibrationWindow = 30 * 24 * 60 * 60
 )
+
+// distillCalibrationHint formats a concise calibration suffix for due distill wakes
+// when any advice category crossed the throttle or L2-to-L3 graduation threshold.
+// It never triggers a wake by itself; HQ must propose (never silently grant) L3 upgrades.
+func distillCalibrationHint(stats []advice.AboutStats) string {
+	throttled, eligible := advice.CalibrationSummary(stats)
+	var parts []string
+	if len(throttled) > 0 {
+		parts = append(parts, "throttle:"+strings.Join(throttled, ","))
+	}
+	if len(eligible) > 0 {
+		parts = append(parts, "l3-prompt:"+strings.Join(eligible, ","))
+	}
+	return strings.Join(parts, " · ")
+}
 
 func distillMarkPath() string { return state.StorePath("hq-feed", "last-distill") }
 
@@ -140,7 +159,13 @@ func distillSensor(now int64) {
 	if pending == 0 {
 		hint = "then: gtmux events --since-seq " + strconv.FormatInt(lastSeq, 10)
 	}
+	prompt := "drain captures (knowledge add --capture / dismiss) + distil the period (add/supersede/retire --why); silent unless real curation"
+	if liveAdvice, err := advice.List(); err == nil && len(liveAdvice) > 0 {
+		if cal := distillCalibrationHint(advice.StatsByAbout(liveAdvice, now-distillCalibrationWindow)); cal != "" {
+			prompt += " · advice calibration (" + cal + "; propose L3 upgrades explicitly, never silently promote)"
+		}
+	}
 	raiseMaintenance(pane, hqwake.ClassDistill, hqsurface.ControlDistill, "due ("+reason+")",
-		"drain captures (knowledge add --capture / dismiss) + distil the period (add/supersede/retire --why); silent unless real curation",
+		prompt,
 		hint, events.SevNotable, now)
 }

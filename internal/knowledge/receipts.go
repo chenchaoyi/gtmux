@@ -77,13 +77,21 @@ func (e *CommitError) Error() string {
 func (e *CommitError) Unwrap() error { return e.Err }
 
 func commitKnowledgeWithSources(op knowledgeOp, keys []string, note string) error {
-	return commitKnowledge(op, keys, note, nil)
+	return commitKnowledgeInternal(op, keys, note, nil, false)
+}
+
+func commitKnowledgeSilent(op knowledgeOp, note string) error {
+	return commitKnowledgeInternal(op, nil, note, nil, true)
 }
 
 // publish is only used by automatic landing. Validation, carrier publication and
 // receipt append share the ledger lock so review cannot advance the revision in
 // between. The callback must not acquire this lock again.
 func commitKnowledge(op knowledgeOp, keys []string, note string, publish func(knowledgeOp) (string, error)) error {
+	return commitKnowledgeInternal(op, keys, note, publish, false)
+}
+
+func commitKnowledgeInternal(op knowledgeOp, keys []string, note string, publish func(knowledgeOp) (string, error), silent bool) error {
 	op.OpID = diag.NewOpID()
 	committed, phase := false, "selection"
 	err := withKnowledgeLock(func() error {
@@ -223,7 +231,9 @@ func commitKnowledge(op knowledgeOp, keys []string, note string, publish func(kn
 			return err
 		}
 		invalidateIndexCache()
-		i18n.Say("✓ "+note, "✓ "+note)
+		if !silent {
+			i18n.Say("✓ "+note, "✓ "+note)
+		}
 		return nil
 	})
 	if err != nil {

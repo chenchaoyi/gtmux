@@ -80220,6 +80220,143 @@
         }
       ],
       "sha256": "b3961de00c0510881029e8337c4310bf4f33097c6bc468dda8455116d2bf1b7a"
+    },
+    "internal/advice/calibration_pbt_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-0da1411772a9",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPBT027_AdviceCalibrationConservationMutualExclusionAndMonotonicity",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-027"
+        }
+      ],
+      "sha256": "7be6a39f8d9fe45c3487e820772665a64ed3b32173ddcb0cbc14eeaa248fb1b9"
+    },
+    "internal/advice/calibration_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-50b4aa3c7c38",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestPHP4002_CategoryCalibrationThrottleAndL3Graduation",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP4-002"
+        }
+      ],
+      "sha256": "b346e6c82cb2f08222c82e9b527a04d263b8efc75fae1d49409d758b640bc735"
+    },
+    "internal/hq/distill_calibration_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-884d7b483789",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPHP4002_DistillCalibrationHintAndZeroChangeGate",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP4-002,PHP4-004"
+        },
+        {
+          "id": "MAP-9303e9f33c93",
+          "line": 38,
+          "kind": "reviewed-selector",
+          "name": "TestPHP4004_PlaybookV83CoversPhase4Guidance",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP4-002,PHP4-004"
+        }
+      ],
+      "sha256": "8bb3d97cd666cdda8feec31026160179804cf2efb81d78cf0ed68222161eb82f"
+    },
+    "internal/hq/mine_approval_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-4de242b671b5",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPHP4001_SpoolFromMinedRoutesApprovalToBestPractices",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP4-001"
+        }
+      ],
+      "sha256": "1711a2c35e861d8863d9a874ab5d02630cbb5cc89fc042655566f2db5d53dc13"
+    },
+    "internal/knowledge/dream_preference_pbt_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-a13a0e65ad3b",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestPBT027_PreferenceDriftPermutationInvarianceAndPrivacy",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-027"
+        }
+      ],
+      "sha256": "1c14cd7645dc311ede90cb6c80642ba3dc797c15d8ba339c28b20440beb185ec"
+    },
+    "internal/knowledge/dream_preference_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-f71c526fefdb",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestPHP4003_DreamPlanFlagsPreferenceDriftAndPreservesNonPreferenceID",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP4-003"
+        }
+      ],
+      "sha256": "f6ebcab2ba4aadcc0c27415640f5c58c7b74438c0460305587124b0d376f29a6"
+    },
+    "internal/mine/approval_focus_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-ef282febf33e",
+          "line": 35,
+          "kind": "reviewed-selector",
+          "name": "TestPHP4001_PositiveApprovalPrecedenceAndProjectFocus",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP4-001"
+        }
+      ],
+      "sha256": "e61b47c9ca03d219f0ac3de52cd47cac92dcf5c8c949c1cdf9e3d532bb8d207f"
+    },
+    "internal/mine/approval_pbt_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-3af0f6d9217a",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPBT027_ApprovalLexiconSafetyAndCorrectionPrecedence",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-027"
+        }
+      ],
+      "sha256": "38497173ff1a14434d93cbeb1f6df4f8c5a39d7f2734ced60a7031ebdb999554"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

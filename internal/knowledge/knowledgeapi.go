@@ -833,7 +833,7 @@ func RecordPreference(slugHint, title, body string, tags []string, now int64) (s
 		op.Supersedes = id
 		op.Why = "updated commander preference"
 	}
-	if err := commitKnowledgeOp(op, "record preference "+id); err != nil {
+	if err := commitKnowledgeSilent(op, "record preference "+id); err != nil {
 		return "", err
 	}
 	return id, nil

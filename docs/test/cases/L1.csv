@@ -19,6 +19,8 @@ LEG-4897301c6fd4,L1,Go core / CLI / server,internal/advice/advice_test.go,117,Te
 LEG-c289f944bc63,L1,Go core / CLI / server,internal/advice/advice_test.go,138,Test,TestATornLineDoesNotLoseTheLedger,False,legacy-not-retrospectively-reviewed
 LEG-5dc200006554,L1,Go core / CLI / server,internal/advice/advice_test.go,161,Test,TestTheLedgerLivesInHQsHome,False,legacy-not-retrospectively-reviewed
 MAP-7e24d691b8c0,L1,Go core / CLI / server,internal/advice/advice_test.go,168,reviewed-selector,TestPHQ002_StatsByAboutThrottleAndOpenOlderThan,False,PHQ-002
+MAP-0da1411772a9,L1,go:internal,internal/advice/calibration_pbt_test.go,10,reviewed-selector,TestPBT027_AdviceCalibrationConservationMutualExclusionAndMonotonicity,False,PBT-027
+MAP-50b4aa3c7c38,L1,go:internal,internal/advice/calibration_test.go,8,reviewed-selector,TestPHP4002_CategoryCalibrationThrottleAndL3Graduation,False,PHP4-002
 MAP-4c801120b446,L1,go:internal,internal/advice/pbt_test.go,11,reviewed-selector,TestPBT019_AdviceConservationAndThrottleCircuitBreaker,False,PBT-019
 LEG-e65bcca86eb7,L1,Go core / CLI / server,internal/agentcaller/caller_test.go,59,Test,TestCallerUsesExecutingThreadInsteadOfInheritedPane,False,legacy-not-retrospectively-reviewed
 LEG-255bb44b7441,L1,Go core / CLI / server,internal/agentcaller/caller_test.go,79,Test,TestUnboundAndSubagentCallersNeverBorrowHQPane,False,legacy-not-retrospectively-reviewed
@@ -1429,6 +1431,8 @@ LEG-71ee5f81f3d0,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,68,Te
 LEG-247cd98ca75c,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,150,Test,TestDiskHygieneSweep,False,legacy-not-retrospectively-reviewed
 LEG-4c52936d0ced,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,229,Test,TestHygieneKeepsALivePanesMarkers,False,legacy-not-retrospectively-reviewed
 LEG-203ef54cdfff,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,243,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-884d7b483789,L1,go:internal,internal/hq/distill_calibration_test.go,10,reviewed-selector,TestPHP4002_DistillCalibrationHintAndZeroChangeGate,False,"PHP4-002,PHP4-004"
+MAP-9303e9f33c93,L1,go:internal,internal/hq/distill_calibration_test.go,38,reviewed-selector,TestPHP4004_PlaybookV83CoversPhase4Guidance,False,"PHP4-002,PHP4-004"
 LEG-4aac3058d408,L1,Go core / CLI / server,internal/hq/distill_test.go,5,Test,TestShouldDistill,False,legacy-not-retrospectively-reviewed
 MAP-76cd2f1defcb,L1,go:internal,internal/hq/dsh_launch_test.go,11,reviewed-selector,TestHQAD001DeepSeekHarnessLaunchResolution,False,HQ-AD-001
 LEG-b93c1dc8efc6,L1,Go core / CLI / server,internal/hq/eventsattr_test.go,13,Test,TestAttributedPaneFromSession,False,legacy-not-retrospectively-reviewed
@@ -1532,6 +1536,7 @@ LEG-c4557eb1528f,L1,Go core / CLI / server,internal/hq/migration_test.go,58,Test
 LEG-ae78d4f4c58b,L1,Go core / CLI / server,internal/hq/migration_test.go,122,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-88a52fc878bb,L1,Go core / CLI / server,internal/hq/migration_test.go,169,Test,TestMigrationManifestRejectsUnselectedPaths,False,legacy-not-retrospectively-reviewed
 LEG-40fedd0a33c1,L1,Go core / CLI / server,internal/hq/migration_test.go,219,Test,TestMigrationCLIRejectsWrongModeOptionsAndAppliesReviewedOnly,False,legacy-not-retrospectively-reviewed
+MAP-4de242b671b5,L1,go:internal,internal/hq/mine_approval_test.go,10,reviewed-selector,TestPHP4001_SpoolFromMinedRoutesApprovalToBestPractices,False,PHP4-001
 LEG-b0b8c65cb838,L1,Go core / CLI / server,internal/hq/mine_test.go,18,Test,TestMinedCandidateLandsInTheSpoolShape,False,legacy-not-retrospectively-reviewed
 LEG-7ec3020f9c60,L1,Go core / CLI / server,internal/hq/mine_test.go,44,Test,TestMineSensorGates,False,legacy-not-retrospectively-reviewed
 LEG-82208d1311f7,L1,Go core / CLI / server,internal/hq/mine_test.go,82,Test,TestParseSinceArg,False,legacy-not-retrospectively-reviewed
@@ -1861,6 +1866,8 @@ LEG-c8340ac94855,L1,Go core / CLI / server,internal/knowledge/distribute_test.go
 LEG-133a79e07b8d,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,292,Test,TestWithdrawAndTheEveryoneExemption,False,legacy-not-retrospectively-reviewed
 LEG-130c95843839,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,322,Test,TestMachineIndexKeepsTheTitleOnItsOwnLine,False,legacy-not-retrospectively-reviewed
 MAP-5e8a6f6e7ad4,L1,Go core / CLI / server,internal/knowledge/distribute_test.go,350,reviewed-selector,TestCarryIntoLocalReplacesSupersededAncestorAndProtectsHandEdit,False,"AGY-007,LCG-001,STOR-001"
+MAP-a13a0e65ad3b,L1,go:internal,internal/knowledge/dream_preference_pbt_test.go,11,reviewed-selector,TestPBT027_PreferenceDriftPermutationInvarianceAndPrivacy,False,PBT-027
+MAP-f71c526fefdb,L1,go:internal,internal/knowledge/dream_preference_test.go,9,reviewed-selector,TestPHP4003_DreamPlanFlagsPreferenceDriftAndPreservesNonPreferenceID,False,PHP4-003
 MAP-fbbfed83e95b,L1,reviewed implementation,internal/knowledge/dream_test.go,9,reviewed-selector,TestDreamBudgetUnknownExhaustedAndFingerprint,False,KBMEM-DREAM
 MAP-ce9b5fe45f2e,L1,reviewed implementation,internal/knowledge/dream_test.go,39,reviewed-selector,TestDreamPacketExcludesPrivateAndRejectsMissingIDs,False,KBMEM-DREAM
 MAP-27cfed230af6,L1,go:internal,internal/knowledge/kms_hardening_test.go,10,reviewed-selector,TestKBMH001VaultLockedEncryptedCarryHypothesisCleanRepoHistoryAndCache,False,KBMH-001
@@ -2043,6 +2050,8 @@ LEG-39b7a960c5f2,L1,Go core / CLI / server,internal/memdiag/server_test.go,188,T
 LEG-88289b890811,L1,Go core / CLI / server,internal/memdiag/server_test.go,244,subtest,bucket metadata,False,legacy-not-retrospectively-reviewed
 LEG-a7d803ab5fa9,L1,Go core / CLI / server,internal/memdiag/server_test.go,253,subtest,records,False,legacy-not-retrospectively-reviewed
 LEG-984f5b972235,L1,Go core / CLI / server,internal/memdiag/server_test.go,272,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-ef282febf33e,L1,go:internal,internal/mine/approval_focus_test.go,35,reviewed-selector,TestPHP4001_PositiveApprovalPrecedenceAndProjectFocus,False,PHP4-001
+MAP-3af0f6d9217a,L1,go:internal,internal/mine/approval_pbt_test.go,10,reviewed-selector,TestPBT027_ApprovalLexiconSafetyAndCorrectionPrecedence,False,PBT-027
 LEG-13df209b9825,L1,Go core / CLI / server,internal/mine/desktop_policy_test.go,13,Test,TestDesktopMiningRequiresIndependentFutureConsent,False,legacy-not-retrospectively-reviewed
 LEG-2de434a9a5d3,L1,Go core / CLI / server,internal/mine/desktop_policy_test.go,84,Test,TestDesktopMessagesWithoutOrdinalKeepDistinctProvenance,False,legacy-not-retrospectively-reviewed
 LEG-a46cb0f8ec70,L1,Go core / CLI / server,internal/mine/dsh_test.go,13,Test,TestDSHMiningRequiresFutureIndependentConsent,False,legacy-not-retrospectively-reviewed

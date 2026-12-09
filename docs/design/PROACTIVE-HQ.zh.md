@@ -166,7 +166,7 @@ flowchart TB
 | **Phase 1：基础底座** | 中英双语架构权威文档（`PROACTIVE-HQ.{md,zh.md}`）；KB `KindPreference` 与 HQ 检索动作（`communicate`/`prioritize`/`propose`/`escalate`）；`advice` 分主题采纳率与 `<30%` 自动降噪标记；机器强制 `hqSchedule` 静默时段；`stuck·working`、`matter·neglect` 与零变化门控 `horizon·brief` 传感器；`CheckCommanderYield` 实时防冲突门禁；Playbook v80。 | **已落地** |
 | **Phase 2：提案闭环、心流断点与 HQ 动态推送** | `Proposal` 一等提案卡片（CLI `gtmux hq proposals` + HTTP `/api/hq/proposals` + macOS/iOS/Web 一键闭环并回流 `advice` 与 KB `RecordPreference`）；无 CGO 的 macOS HID + tmux 心流/断点估算（`DeepFocus`/`Breakpoint`/`Available`/`Away`）；`gtmux hq notify` 实现 HQ 动态总结手机推送（`hq-highlight`，受静默时段、`deep_focus`、小时频控与去重门控）；仓库/分支单飞动作锁并接入 `CheckCommanderYield`；Playbook v81。 | **已落地** |
 | **Phase 3：窗格外盲区雷达与条件驱动 Hold** | 默认开启的离线只读本地 `git` 卫生与双窗格同分支冲突探针（`gitwatch.go`，`git·hygiene`）；显式开启的 `gh` PR/CI 缓存探针（`prwatch.go`，`pr·watch`）；事件条件驱动 `GoalHold`（`on_pane_done`、`on_pr_ci`、`on_user_return`、`on_resource_ok` 与空闲零写盘 `EvaluateHoldTriggers`）；Playbook v82。 | **已落地** |
-| **Phase 4：隐式品味学习与信任自校准** | `internal/mine` 正向偏好与项目热度挖掘；按类采纳率自动熔断降权；L2→L3 信任晋升提示；`knowledge dream` 偏好漂移复审。 | 规划中 |
+| **Phase 4：隐式品味学习与信任自校准** | `internal/mine` 正向偏好（`KindApproval`）与项目热度（`TopProjects`）挖掘及待蒸馏路由（`best-practices/pref-mined-*`）；`advice.AboutStats.EligibleForL3`（有效样本 ≥5 且采纳率 ≥85%）与 `CalibrationSummary` 接入 `gtmux advice --tally [--json]` 及受零变化门控保护的 `distillSensor` 校准提示；`knowledge dream` 同范围重叠及 >90 天未命中偏好漂移检测；Playbook v83 与 `PBT-027`。 | **已落地** |
 
 ### 核心验收指标
 - **建议/提案采纳率**：整体 **≥ 60%**；单类有效样本 ≥5 且低于 **30%** 时自动降权熔断。
