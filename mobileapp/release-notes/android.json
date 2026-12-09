@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.251",
+    "en": [
+      "Chat UI clarity across Mobile, Web, and macOS: unified collapsible step-group headings (Steps / specific actions) so titles stay consistent when expanded, and redesigned the Participant Profile modal with a pinned header, grouped facts card, and compact launch rows.",
+      "macOS Server Mode Touch ID & gtmux restore upgrades: local-TTY sudo support (Touch ID) with a clearer menu-bar pre-auth sheet, plus process-level startup verification and structured summaries in gtmux restore.",
+      "Proactive HQ foundation & cross-platform reliability hardening: shipped Proactive HQ Phase 1 safety guards and fixed 18 edge-case bugs across routing, Markdown/ANSI security, history merging, encrypted Knowledge Vault, Workers, and macOS views."
+    ],
+    "zh": [
+      "全端会话界面体验升级：统一折叠步骤组标题（展开与收起口径一致不再跳变），并重构参与者详情弹窗（置顶标题栏、分组信息卡与紧凑去重进程行）。",
+      "macOS 服务模式支持 Touch ID 与 gtmux restore 增强：本机终端 sudo 支持指纹授权并优化菜单栏授权说明，恢复流程新增进程级启动校验与结构化汇总。",
+      "主动式 HQ 一期基础能力与全仓稳定性加固：新增免打扰与用户操作退让守卫，并通过全仓属性测试加固了路由、Markdown/ANSI 安全、历史合并、加密知识库、Workers 与 macOS 视图等 18 处缺陷。"
+    ]
+  },
+  {
     "version": "1.0.250",
     "en": [
       "Inline / and $ autocomplete popover across Web and Mobile: typing / or $ opens a live-filtered command and skill picker with keyboard navigation, chip staging, and confirmation for destructive commands.",
