@@ -1,0 +1,81 @@
+{
+  "id": "proactive-hq-foundation",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve Proactive HQ Phase 1 foundation test cases before test code",
+    "notes": "Covers KB KindPreference and HQ decision-time consult actions, advice per-category acceptance stats and <30% throttle detection, machine-enforced overnight/weekend quiet-hour schedules, deterministic stuck-working/matter-neglect/zero-change-gated horizon-brief sensors, Yield-to-Commander real-time anti-collision guard, and Playbook v80 bilingual teaching."
+  },
+  "cases": [
+    {
+      "id": "PHQ-001",
+      "layer": "L1",
+      "description": "KB KindPreference entries are consultable by HQ decision-time actions and excluded from generic worker consults",
+      "setup": "Synthetic knowledge ops containing a preference entry (unscoped and hq-scoped) with communication/propose cues alongside regular facts.",
+      "action": "Run Consult with role=hq and action=communicate|propose|prioritize|escalate, and again with role=worker.",
+      "expected": "HQ consult returns the matching preference card within budget; generic worker consult excludes unscoped HQ preference entries.",
+      "planned_files": [
+        "internal/knowledge/consult_test.go",
+        "internal/knowledge/axes_test.go"
+      ]
+    },
+    {
+      "id": "PHQ-002",
+      "layer": "L1",
+      "description": "Advice ledger computes per-category acceptance rates, flags <30% categories for throttling, and lists overdue open advice",
+      "setup": "Synthetic advice entries across three categories: noisy (1 taken, 4 declined), healthy (4 taken, 1 declined), small-sample (0 taken, 3 declined), plus open entries before and after a cutoff.",
+      "action": "Run StatsByAbout and OpenOlderThan on the folded advice list.",
+      "expected": "Only the noisy category (>=5 decided and <30% taken rate) sets ShouldThrottle=true; healthy and small-sample categories report ShouldThrottle=false; OpenOlderThan returns only open entries older than cutoff.",
+      "planned_files": [
+        "internal/advice/advice_test.go"
+      ]
+    },
+    {
+      "id": "PHQ-003",
+      "layer": "L1",
+      "description": "Machine-enforced hqSchedule resolves quiet hours across overnight windows, weekends, and explicit env/manual overrides",
+      "setup": "Synthetic hqSchedule configs covering overnight quietStart=23:00 quietEnd=08:30, same-day windows, weekendQuiet=true, and GTMUX_SURFACE_TIER / manual quiet overrides.",
+      "action": "Evaluate InQuietHours and ResolveThresholdAt across timestamps inside and outside quiet windows.",
+      "expected": "Timestamps inside quiet hours or enabled weekend quiet resolve to critical; timestamps outside resolve to normal; explicit env overrides take precedence.",
+      "planned_files": [
+        "internal/hqsurface/config_test.go"
+      ]
+    },
+    {
+      "id": "PHQ-004",
+      "layer": "L2",
+      "description": "Spin-watch, matter-neglect, and horizon-brief sensors enforce episode dedup, 24h cooldown, quiet-hour suppression, and zero-change silence",
+      "setup": "Synthetic pane snapshots (continuous working past 25m, leaving working, HQ self pane), workspace briefings (stale and closure_audit matters), and scheduled brief clocks with empty vs non-empty signal sets.",
+      "action": "Run spin-watch decision logic, matter-neglect selection/dedup, and horizon-brief gating.",
+      "expected": "stuck\u00b7working fires once per continuous episode for non-HQ panes and re-arms after status change; matter\u00b7neglect coalesces stale/audit matters with 24h per-matter dedup; horizon\u00b7brief fires at most once per daily slot when non-empty and stays completely silent during quiet hours or when nothing needs attention.",
+      "planned_files": [
+        "internal/hq/proactive_sensors_test.go"
+      ]
+    },
+    {
+      "id": "PHQ-005",
+      "layer": "L1",
+      "description": "Yield-to-Commander guard blocks L2 autonomous actions on stale plans, newer user instructions, busy panes, drafts, or active user focus",
+      "setup": "Synthetic YieldRequest and YieldSnapshot fixtures exercising each collision vector individually plus a clean safe snapshot.",
+      "action": "Evaluate CheckCommanderYield on each fixture.",
+      "expected": "Each collision vector returns Yield=true with its exact reason (plan-stale, user-instruction-after-plan, pane-busy, draft-or-unclear-composer, active-user-focus); only a fresh, idle, draft-free, unfocused snapshot with no newer user instruction returns Yield=false.",
+      "planned_files": [
+        "internal/hq/yieldguard_test.go"
+      ]
+    },
+    {
+      "id": "PHQ-006",
+      "layer": "L1",
+      "description": "Playbook v80 teaches the new wake classes, preference consultation, L0-L4 autonomy, and Yield-to-Commander rule in English and Chinese",
+      "setup": "Shipped English and Chinese HQ playbooks and wake vocabulary.",
+      "action": "Verify charter fingerprint, hqPlaybookVersion >= 80, wake class priorities/grades, and presence of bilingual guidance.",
+      "expected": "All three wake classes have declared priorities and grades, both EN and ZH playbooks teach them alongside Yield-to-Commander and preference consultation, and charter fingerprint matches.",
+      "planned_files": [
+        "internal/hq/playbook_version_test.go",
+        "internal/hqwake/wake_test.go"
+      ]
+    }
+  ],
+  "seal": "f866c28959d6d4cb64828ef25c839c5edce857a86462e1bb65d2b9669ff6ae12"
+}
