@@ -1940,7 +1940,9 @@ gtmux awake off      # 请求守卫恢复睡眠；通常不用密码
 
 合上 MacBook 的盖子系统就睡了，隧道断掉，每个 agent 冻在回合中间。`gtmux awake on`
 让 Mac 合着盖子也不睡（旧名字 `gtmux server-mode` 仍然能用）。开启需要在 Mac 上进行
-管理员授权。要让 `gtmux serve` 持续运行：它的心跳告诉守卫仍有服务需要保持；agent
+管理员授权：在本地交互终端里优先走 `sudo`（若已在 `/etc/pam.d/sudo_local` 启用
+`pam_tid.so` 可直接使用原生指纹授权）；菜单栏 App 走系统脚本密码框，SSH 远程会话保持拒绝。
+要让 `gtmux serve` 持续运行：它的心跳告诉守卫仍有服务需要保持；agent
 完成任务本身不会结束服务器模式。
 
 正常关闭只写一个免特权的请求，由守卫恢复睡眠；CLI 最多等八秒，也可能返回「已请求关闭」

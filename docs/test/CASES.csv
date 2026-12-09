@@ -3842,11 +3842,13 @@ LEG-65a2e040536b,L1,Go core / CLI / server,internal/servermode/guard_test.go,431
 MAP-16d4f6fb4c44,L2,Go core / CLI / server,internal/servermode/guard_test.go,480,reviewed-selector,TestSMR001_ConcurrentHeartbeatAndLoadStateAreAtomic,False,"SMR-001,SMR-002"
 MAP-ff71ea011c54,L2,Go core / CLI / server,internal/servermode/guard_test.go,545,reviewed-selector,TestSMR002_GuardFiltersInternalBatteryAndWidensGrace,False,"SMR-001,SMR-002"
 MAP-cf5445b93326,L1,go:internal,internal/servermode/perf_guard_test.go,5,reviewed-selector,TestPerfGuardCurrentCachesStaticProbesAndDeduplicatesReadback,False,SPR-002
-LEG-c4c8a4f2169c,L1,Go core / CLI / server,internal/servermode/privileged_test.go,12,Test,TestInstallScriptOrdersGuardBeforeDisablingSleep,False,legacy-not-retrospectively-reviewed
-LEG-5a0483f5d535,L1,Go core / CLI / server,internal/servermode/privileged_test.go,33,Test,TestPrivilegedPayloadIsNotStringInterpolated,False,legacy-not-retrospectively-reviewed
-LEG-6c164e9f482f,G,Go core / CLI / server,internal/servermode/privileged_test.go,55,Test,TestInstallPayloadReproducesTheGuardExactly,False,legacy-not-retrospectively-reviewed
-LEG-3fcc9c4453df,L1,Go core / CLI / server,internal/servermode/privileged_test.go,99,Test,TestInstallPayloadIsValidShell,False,legacy-not-retrospectively-reviewed
-LEG-a65a688b4891,L1,Go core / CLI / server,internal/servermode/privileged_test.go,111,Test,TestDisableRemoteNeverPrompts,False,legacy-not-retrospectively-reviewed
+LEG-c4c8a4f2169c,L1,Go core / CLI / server,internal/servermode/privileged_test.go,14,Test,TestInstallScriptOrdersGuardBeforeDisablingSleep,False,legacy-not-retrospectively-reviewed
+LEG-5a0483f5d535,L1,Go core / CLI / server,internal/servermode/privileged_test.go,35,Test,TestPrivilegedPayloadIsNotStringInterpolated,False,legacy-not-retrospectively-reviewed
+LEG-6c164e9f482f,G,Go core / CLI / server,internal/servermode/privileged_test.go,57,Test,TestInstallPayloadReproducesTheGuardExactly,False,legacy-not-retrospectively-reviewed
+LEG-3fcc9c4453df,L1,Go core / CLI / server,internal/servermode/privileged_test.go,101,Test,TestInstallPayloadIsValidShell,False,legacy-not-retrospectively-reviewed
+LEG-a65a688b4891,L1,Go core / CLI / server,internal/servermode/privileged_test.go,113,Test,TestDisableRemoteNeverPrompts,False,legacy-not-retrospectively-reviewed
+MAP-21edd28d25c4,L1,Go core / CLI / server,internal/servermode/privileged_test.go,127,reviewed-selector,TestSMA001LocalTTYSudoSelectionAndSSHFallback,False,"SMA-001,SMA-002"
+MAP-aacab6ebecb5,L1,Go core / CLI / server,internal/servermode/privileged_test.go,175,reviewed-selector,TestSMA002RunPrivilegedSudoClassifiesAuthVsScriptFailure,False,"SMA-001,SMA-002"
 LEG-99ea4487302c,L1,Go core / CLI / server,internal/servermode/readback_test.go,82,Test,TestReadSleepDisabledHasAThirdState,False,legacy-not-retrospectively-reviewed
 LEG-6f6a0093c53a,L1,Go core / CLI / server,internal/servermode/readback_test.go,94,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-da612b108781,L1,Go core / CLI / server,internal/servermode/readback_test.go,110,Test,TestDisableKeepsTheMarkerWhileTheKernelCannotBeRead,False,legacy-not-retrospectively-reviewed

@@ -2294,7 +2294,10 @@ gtmux awake off      # asks the guard to restore sleep; normally no password
 
 Closing a MacBook's lid sleeps the system, which drops the tunnel and freezes every agent
 mid-turn. `gtmux awake on` keeps the Mac awake with the lid shut (`gtmux server-mode`,
-the old name, still works). Enabling requires administrator authorization at the Mac.
+the old name, still works). Enabling requires administrator authorization at the Mac: in a
+local interactive terminal it uses `sudo` (supporting native macOS Touch ID when
+`pam_tid.so` is enabled in `/etc/pam.d/sudo_local`), while the menu-bar app uses macOS's
+standard AppleScript password prompt and SSH sessions remain refused.
 Keep `gtmux serve` running: its heartbeat tells the guard there is still something to
 serve. Finishing an agent's task does not end server mode.
 

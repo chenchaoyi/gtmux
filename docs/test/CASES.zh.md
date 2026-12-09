@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4332 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4334 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2959 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -1084,6 +1084,8 @@
 | SMR-002 | External 5% device does not trigger battery-low while InternalBattery-0 is 80%; StaleAfter is 300s and guard uses 300s stale / 900s boot grace. |
 | SMR-003 | Two lapses followed by StateOn keep state.json intact and send zero notifications; three consecutive lapses clear state.json and notify once; guard exit writes a servermode.exit diagnostic event. |
 | SMR-004 | First button maps to quitKeepingServerMode, second button maps to turnOffAndQuit, third maps to cancel. |
+| SMA-001 | Only a local interactive TTY without SSH environment variables selects sudo; non-TTY and SSH sessions route to osascript so remote headless sessions remain refused. |
+| SMA-002 | Case 1 returns ErrNoAuth; Case 2 returns ErrPrivilegedFailed with sentinel stripped; Case 3 returns nil error with clean payload output free of the sentinel. |
 | SID-001 | Only a narrowly parsed display-only notification override is newly admitted. Arguments remain byte-for-byte unchanged at launch; provider/home/remote/profile/headless/unknown configuration remains native. Help admission consumes config values and still sees later subcommands. No permission, auth, proxy or user configuration change. |
 | SID-002 | A successful own non-ephemeral root operation from cli/vscode can bind despite analytics label. Response provenance and parent/ephemeral facts remain decisive. Global notifications, arbitrary reads/catalogs, subagent parents, errors, foreign home, old responses and missing provenance never bind. Keep bounded pending/observation limits and source payload forwarding unchanged. |
 | SID-003 | Return last-known history only for one independently recorded relation whose exact terminal process and pane incarnation still match. Never parse a corrupt JSON prefix, infer by title/cwd/shared backend PID or change disk. A changed valid incumbent, missing/unsafe/ambiguous proof or PID/pane reuse fails closed. New live backend identity may differ only because this relation is explicitly historical; it never yields LoadLive, input, restore, HQ or lifecycle authority. |
