@@ -65,7 +65,7 @@ func (d DeviceToken) wants(kind string) bool {
 		return true
 	}
 	for _, k := range d.Kinds {
-		if k == kind || (kind == "error" && k == "waiting") {
+		if k == kind || (kind == "error" && k == "waiting") || (kind == KindHQHighlight && k == "waiting") {
 			return true
 		}
 	}

@@ -4,6 +4,7 @@ struct HQOverviewSnapshot: Decodable {
     var humanInput: [HQOverviewItem]? = nil
     var awaitingHq: [HQOverviewItem]? = nil
     var onHold: [HQOverviewItem]? = nil
+    var proposals: [HQProposal]? = nil
     var generatedAt: Int64
     var since: Int64
     var needsInput: [HQOverviewItem]
@@ -89,6 +90,9 @@ enum HQOverviewModel {
             $0.role == "execution" && ($0.until == nil || $0.until == 0)
         }.map { $0.conversation.id })
         return (snapshot?.conversations ?? []).filter { ids.contains($0.id) }
+    }
+    static func proposals(in snapshot: HQWorkspaceSnapshot?) -> [HQProposal] {
+        snapshot?.overview?.proposals ?? []
     }
     static func snippet(_ body: String) -> AttributedString {
         var text = (try? AttributedString(markdown: body)) ?? AttributedString(body)

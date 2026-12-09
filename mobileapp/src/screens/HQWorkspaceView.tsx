@@ -12,7 +12,11 @@ import {LoadingMark} from '../ui/LoadingMark';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Agent } from '../api/types';
 import { isAuthError } from '../api/client';
-import type { HQWorkspace } from '../api/hqWorkspace';
+import type {
+  HQProposal,
+  HQProposalAction,
+  HQWorkspace,
+} from '../api/hqWorkspace';
 import { useAgents } from '../state/AgentsContext';
 import { useApp } from '../state/AppContext';
 import type { HQResourceRequest } from '../state/WorkspaceContext';
@@ -31,6 +35,29 @@ import { useHQResourceSummaries } from './useHQResourceSummaries';
 import { workspaceCounts, type HQMatterCounts } from './hqWorkspaceModel';
 import { HQWorkspaceStyles as s } from './hqWorkspaceStyles';
 
+export type HQDestination = {
+  kind: 'overview' | 'proposal' | 'matter';
+  id?: string;
+  at: number;
+};
+
+const hqDestListeners = new Set<(dest: HQDestination) => void>();
+let pendingHQDest: HQDestination | null = null;
+
+export function requestHQDestination(dest: Omit<HQDestination, 'at'>): void {
+  const stamped: HQDestination = { ...dest, at: Date.now() };
+  if (hqDestListeners.size === 0) {
+    pendingHQDest = stamped;
+    return;
+  }
+  pendingHQDest = null;
+  hqDestListeners.forEach(listener => listener(stamped));
+}
+
+export function clearPendingHQDestinationForTesting(): void {
+  pendingHQDest = null;
+}
+
 type Props = {
   agent: Agent;
   prefill?: string;
@@ -39,6 +66,7 @@ type Props = {
   layout?: SizeClass;
   showInspector?: boolean;
   openResource?: HQResourceRequest;
+  initialMatterId?: string;
   onResourceExit?: (destination: 'overview' | 'console') => void;
   workspaceMode?: boolean;
   matterSummary?: HQMatterCounts;
@@ -70,7 +98,20 @@ export function HQWorkspaceView(
   const [failed, setFailed] = useState(false),
     [refreshing, setRefreshing] = useState(false);
   const [contentWidth, setContentWidth] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(
+    props.initialMatterId ?? null,
+  );
+  const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
+  const [proposalError, setProposalError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const clientRef = useRef(client);
+  clientRef.current = client;
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const retry = useRef<() => void>(() => {});
   const retireWorkspace = useRef<() => void>(() => {});
   const supported = typeof client.hqWorkspace === 'function' && !isGuest;
@@ -84,8 +125,63 @@ export function HQWorkspaceView(
     setRefreshing(false);
     setRecord(null);
     setSelected(null);
+    setBusyProposalId(null);
+    setProposalError(null);
     setFailed(true);
   }, []);
+  const handleProposalAct = useCallback(
+    async (proposal: HQProposal, action: HQProposalAction) => {
+      if (busyProposalId || typeof client.hqProposalAct !== 'function') return;
+      const actClient = client;
+      setBusyProposalId(proposal.id);
+      setProposalError(null);
+      try {
+        await actClient.hqProposalAct({ id: proposal.id, action });
+        if (!mountedRef.current || clientRef.current !== actClient) return;
+        retry.current();
+      } catch (error) {
+        if (!mountedRef.current || clientRef.current !== actClient) return;
+        if (isAuthError(error)) {
+          clearPrivate();
+          return;
+        }
+        setProposalError(
+          zh
+            ? '暂时无法处理该建议，请重试。'
+            : 'Could not update proposal. Please retry.',
+        );
+      } finally {
+        if (mountedRef.current && clientRef.current === actClient) {
+          setBusyProposalId(null);
+        }
+      }
+    },
+    [busyProposalId, clearPrivate, client, zh],
+  );
+  useEffect(() => {
+    const applyDestination = (dest: HQDestination) => {
+      setPage('overview');
+      setPrefill(undefined);
+      setResource(undefined);
+      setSelected(dest.kind === 'matter' && dest.id ? dest.id : null);
+      retry.current();
+    };
+    if (pendingHQDest) {
+      const next = pendingHQDest;
+      pendingHQDest = null;
+      applyDestination(next);
+    }
+    hqDestListeners.add(applyDestination);
+    return () => {
+      hqDestListeners.delete(applyDestination);
+    };
+  }, []);
+  useEffect(() => {
+    if (props.initialMatterId) {
+      setPage('overview');
+      setSelected(props.initialMatterId);
+    }
+  }, [props.initialMatterId]);
   const resources = useHQResourceSummaries(
     client,
     supported && focused && page === 'overview' && !!data,
@@ -99,7 +195,9 @@ export function HQWorkspaceView(
     }
   }, [props.prefill, props.openResource]);
   useEffect(() => {
-    setSelected(null);
+    setSelected(props.initialMatterId ?? null);
+    setBusyProposalId(null);
+    setProposalError(null);
     setFailed(false);
     if (!navigationCurrent) {
       setNavigationOwner(navigationIdentity);
@@ -107,7 +205,7 @@ export function HQWorkspaceView(
       setPrefill(undefined);
       setResource(undefined);
     }
-  }, [client, navigationCurrent, navigationIdentity]);
+  }, [client, navigationCurrent, navigationIdentity, props.initialMatterId]);
   useEffect(() => {
     if (!supported || !pollWorkspace) return;
     const task = createReadTask(
@@ -284,6 +382,9 @@ export function HQWorkspaceView(
             zh={zh}
             wide={contentWidth / fontScale >= 700}
             onMatter={setSelected}
+            onProposalAct={handleProposalAct}
+            busyProposalId={busyProposalId}
+            proposalError={proposalError}
           />
         )}
         {data && (

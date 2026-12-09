@@ -26,11 +26,12 @@ type Database struct {
 	Assessments          map[string]AssessmentReceipt `json:"assessments"`
 	ObservationCursors   map[string]int64             `json:"observation_cursors"`
 
-	Schema   int                `json:"schema"`
-	Revision uint64             `json:"revision"`
-	Matters  map[string]Matter  `json:"matters"`
-	Messages map[string]Message `json:"messages"`
-	Changes  []Change           `json:"changes"`
+	Schema    int                 `json:"schema"`
+	Revision  uint64              `json:"revision"`
+	Matters   map[string]Matter   `json:"matters"`
+	Messages  map[string]Message  `json:"messages"`
+	Proposals map[string]Proposal `json:"proposals,omitempty"`
+	Changes   []Change            `json:"changes"`
 }
 
 // IsArchivedObservation reports whether an observation ID was previously
@@ -147,5 +148,5 @@ func validState(s string) bool {
 }
 
 func Empty() Database {
-	return Database{IntentAttempts: map[string]IntentAttempt{}, Reconciliations: map[string]Reconciliation{}, Assessments: map[string]AssessmentReceipt{}, ObservationCursors: map[string]int64{}, Schema: Schema, Matters: map[string]Matter{}, Messages: map[string]Message{}, Changes: []Change{}}
+	return Database{IntentAttempts: map[string]IntentAttempt{}, Reconciliations: map[string]Reconciliation{}, Assessments: map[string]AssessmentReceipt{}, ObservationCursors: map[string]int64{}, Schema: Schema, Matters: map[string]Matter{}, Messages: map[string]Message{}, Proposals: map[string]Proposal{}, Changes: []Change{}}
 }

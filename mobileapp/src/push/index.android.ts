@@ -7,6 +7,7 @@ export interface PushTapMeta {
   serverId?: string;
   sessionId?: string;
   homeId?: string;
+  kind?: string;
 }
 
 export interface PushReplyMeta {
@@ -22,6 +23,7 @@ interface NativePushEvent {
   serverId?: string;
   sessionId?: string;
   homeId?: string;
+  kind?: string;
   promptId?: string;
   replyText?: string;
 }
@@ -80,6 +82,7 @@ export async function setupPush(
     if (!live || !event) return;
     const pane = event.pane ?? '';
     const sessionId = event.sessionId ?? '';
+    const kind = typeof event.kind === 'string' ? event.kind : '';
     const server = event.server;
     if (!server && !event.serverId) return;
     if (pane === 'gtmux-test') return;
@@ -92,13 +95,17 @@ export async function setupPush(
       return;
     }
 
-    if (!/^%\d+$/.test(pane) && !sessionId) return;
+    const isHQPane = pane.startsWith('hq:');
+    const isHQHighlight = kind === 'hq-highlight';
+    if (!/^%\d+$/.test(pane) && !sessionId && !isHQPane && !(isHQHighlight && !pane)) return;
+    const targetPane = pane || (isHQHighlight && !sessionId ? 'hq:overview' : '');
     const meta: PushTapMeta = {};
     if (event.serverId) meta.serverId = event.serverId;
     if (sessionId) meta.sessionId = sessionId;
     if (event.homeId) meta.homeId = event.homeId;
-    if (Object.keys(meta).length > 0) onTap(pane, server, meta);
-    else onTap(pane, server);
+    if (kind) meta.kind = kind;
+    if (Object.keys(meta).length > 0) onTap(targetPane, server, meta);
+    else onTap(targetPane, server);
   };
 
   const emitter = new NativeEventEmitter(NativeModules.PushNotifications);

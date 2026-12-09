@@ -254,6 +254,8 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     // blank page.
     async hqWorkspace() {return demoHQWorkspace(lang === 'zh', started, phase);},
     async hqMatter(id: string) {return demoHQMatter(id, lang === 'zh', started, phase);},
+    async hqProposals() {return {proposals: []};},
+    async hqProposalAct() {throw new Error('Proposal actions are unavailable in demo mode.');},
     async hqBoard(): Promise<HQBoard> {
       return phase === 'waiting' ? initialBoard : demoBoard(lang === 'zh', currentAgents());
     },

@@ -15,6 +15,7 @@ type Overview struct {
 	NeedsInput  []OverviewItem   `json:"needs_input"`
 	Following   []OverviewItem   `json:"following"`
 	OnHold      []OverviewItem   `json:"on_hold,omitempty"`
+	Proposals   []Proposal       `json:"proposals,omitempty"`
 	Recent      []OverviewChange `json:"recent"`
 	RecentTotal int              `json:"recent_total"`
 }
@@ -211,6 +212,7 @@ func buildOverview(d Database, now int64, live []LiveSession, liveKnown bool) Ov
 			out.Recent = append(out.Recent, OverviewChange{Seq: c.Seq, At: c.At, MatterID: id, Kind: c.Kind, State: state})
 		}
 	}
+	out.Proposals = OpenProposals(d, now)
 	return out
 }
 

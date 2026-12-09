@@ -19,8 +19,10 @@ struct HQWorkspaceOverview: View {
                         Spacer(minLength: 4)
                         Button(l10n.tr("Talk to HQ", "与 HQ 对话")) { store.select(.conversation) }
                     }
+                    let proposals = HQOverviewModel.proposals(in: store.snapshot)
                     if store.snapshot?.matters.isEmpty == true {
                         HQWorkspaceEmptyMatters(l10n: l10n, store: store)
+                        if !proposals.isEmpty { proposalsSection(proposals) }
                     } else {
                         if bounds.size.width >= 780 && !HQMatterGroup.needsInput.matters(in: store.snapshot).isEmpty
                             && !HQMatterGroup.following.matters(in: store.snapshot).isEmpty {
@@ -48,6 +50,7 @@ struct HQWorkspaceOverview: View {
                             }.padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
                         }
+                        if !proposals.isEmpty { proposalsSection(proposals) }
                         recentChanges
                     }
                     Divider()
@@ -126,6 +129,48 @@ struct HQWorkspaceOverview: View {
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func proposalsSection(_ proposals: [HQProposal]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityHidden(true)
+                Text(l10n.tr("Proposals", "主动提案")).font(HQTypography.section)
+                Text("\(proposals.count)")
+                    .font(HQTypography.body.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                Text(l10n.tr("Non-blocking · act when ready", "非阻塞 · 方便时处理"))
+                    .font(HQTypography.caption)
+                    .foregroundStyle(.secondary)
+            }
+            VStack(spacing: 0) {
+                ForEach(proposals) { proposal in
+                    if proposal.id != proposals.first?.id {
+                        Divider().padding(.horizontal, 16)
+                    }
+                    HQProposalRow(
+                        l10n: l10n,
+                        proposal: proposal,
+                        isBusy: store.actingProposalId == proposal.id,
+                        disabled: store.acting || store.actingProposalId != nil
+                    ) { action in
+                        Task {
+                            await store.actOnProposal(id: proposal.id, action: action, reason: nil)
+                        }
+                    }
+                }
+            }
+            .background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("hq-overview-proposals")
+    }
+
     private var recentChanges: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -166,5 +211,186 @@ struct HQWorkspaceOverview: View {
                     .font(HQTypography.body).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// Non-blocking proposal card shown in the Overview Proposals tray.
+private struct HQProposalRow: View {
+    let l10n: L10n
+    let proposal: HQProposal
+    let isBusy: Bool
+    let disabled: Bool
+    let onAct: (String) -> Void
+
+    private var categoryTint: Color {
+        switch proposal.category {
+        case "neglect": return Theme.Status.errored
+        case "momentum": return Theme.Status.working
+        case "hygiene": return Theme.Status.idle
+        case "autonomy_upgrade": return Color.accentColor
+        default: return Color.secondary
+        }
+    }
+
+    private var autonomyTint: Color {
+        if proposal.reversibility == "irreversible" || proposal.autonomyLevel == "L4" {
+            return Theme.Status.waiting
+        }
+        if proposal.autonomyLevel == "L3" {
+            return Theme.Status.errored
+        }
+        return Color.secondary
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                HStack(spacing: 4) {
+                    Image(systemName: proposal.categorySymbol)
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text(proposal.categoryLabel(l10n))
+                        .font(.system(size: 11.5, weight: .semibold))
+                }
+                .foregroundStyle(categoryTint)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(categoryTint.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                .accessibilityIdentifier("hq-proposal-category-\(proposal.id)")
+
+                Text(proposal.autonomyLevel)
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(autonomyTint)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(autonomyTint.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(autonomyTint.opacity(0.25)))
+                    .accessibilityIdentifier("hq-proposal-autonomy-\(proposal.id)")
+
+                if proposal.reversibility == "irreversible" {
+                    Text(l10n.tr("Irreversible", "不可逆"))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.Status.waiting)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Theme.Status.waiting.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
+                }
+
+                if let project = proposal.project, !project.isEmpty {
+                    Text(project)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 5))
+                }
+
+                Spacer(minLength: 4)
+
+                if isBusy {
+                    ProgressView().controlSize(.small)
+                }
+            }
+
+            Text(proposal.summary)
+                .font(HQTypography.rowTitle)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if !proposal.whyNow.isEmpty {
+                Text(proposal.whyNow)
+                    .font(HQTypography.body)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if !proposal.proposedAction.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "arrow.turn.down.right")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 2)
+                        .accessibilityHidden(true)
+                    Text(proposal.proposedAction)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+            }
+
+            HQActionLayout {
+                Button {
+                    onAct("approve")
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 12, weight: .semibold))
+                            .accessibilityHidden(true)
+                        Text(l10n.tr("Approve", "批准"))
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                .disabled(disabled)
+                .accessibilityIdentifier("hq-proposal-approve-\(proposal.id)")
+
+                Button {
+                    onAct("defer")
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 12, weight: .medium))
+                            .accessibilityHidden(true)
+                        Text(l10n.tr("Snooze", "稍后"))
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(disabled)
+                .accessibilityIdentifier("hq-proposal-defer-\(proposal.id)")
+
+                Button {
+                    onAct("dismiss")
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .medium))
+                            .accessibilityHidden(true)
+                        Text(l10n.tr("Dismiss", "忽略"))
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(disabled)
+                .accessibilityIdentifier("hq-proposal-dismiss-\(proposal.id)")
+
+                if proposal.allowsStandingAuto {
+                    Button {
+                        onAct("always")
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "bolt.shield")
+                                .font(.system(size: 12, weight: .medium))
+                                .accessibilityHidden(true)
+                            Text(l10n.tr("Always allow", "总是允许"))
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(disabled)
+                    .accessibilityIdentifier("hq-proposal-always-\(proposal.id)")
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("hq-proposal-\(proposal.id)")
     }
 }

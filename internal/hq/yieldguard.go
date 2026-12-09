@@ -41,6 +41,7 @@ type YieldSnapshot struct {
 	ComposerClear            bool   // true when composer state was verified empty/safe
 	UserFocused              bool   // true when an attached client is focused on target pane/session
 	FocusIdleSec             int64  // seconds since last client activity (0 = active now)
+	ActionLeaseHeld          bool   // true when another live worker holds the repo/branch action lease
 }
 
 // YieldVerdict is the deterministic outcome of CheckCommanderYield.
@@ -77,6 +78,9 @@ func CheckCommanderYield(req YieldRequest, snap YieldSnapshot) YieldVerdict {
 	}
 	if snap.UserFocused && snap.FocusIdleSec < focusWin {
 		return YieldVerdict{Yield: true, Reason: "active-user-focus"}
+	}
+	if snap.ActionLeaseHeld {
+		return YieldVerdict{Yield: true, Reason: "action-lease-held"}
 	}
 	return YieldVerdict{Yield: false}
 }

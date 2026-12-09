@@ -779,6 +779,66 @@ func KnowledgeCapture(topic, lesson string) (Candidate, error) {
 	return c, nil
 }
 
+// RecordPreference persists a confirmed commander preference entry (KindPreference)
+// in the knowledge ledger so HQ consults it automatically on communicate/prioritize/
+// propose/escalate actions. When an entry with the derived ID already exists, it
+// supersedes it cleanly.
+func RecordPreference(slugHint, title, body string, tags []string, now int64) (string, error) {
+	title = strings.TrimSpace(title)
+	body = strings.TrimSpace(body)
+	if title == "" || body == "" {
+		return "", fmt.Errorf("preference requires title and body")
+	}
+	if err := validateKnowledgeContent(title, body, ""); err != nil {
+		return "", err
+	}
+	if now <= 0 {
+		now = time.Now().Unix()
+	}
+	slug := Slug(slugHint)
+	if slug == "" || slug == "entry" {
+		slug = Slug(title)
+	}
+	id := "best-practices/pref-" + slug
+	live, err := liveKnowledge()
+	if err != nil {
+		return "", err
+	}
+	var cleanTags []string
+	seenTag := map[string]bool{}
+	for _, t := range tags {
+		s := strings.ToLower(strings.TrimSpace(t))
+		if s != "" && !seenTag[s] {
+			seenTag[s] = true
+			cleanTags = append(cleanTags, s)
+		}
+	}
+	op := knowledgeOp{
+		V:          knowledgeSchemaV,
+		Op:         knowledgeOpAdd,
+		ID:         id,
+		Topic:      "best-practices",
+		Title:      title,
+		Body:       body,
+		At:         now,
+		Seq:        events.LatestSeq(),
+		Kind:       KindPreference,
+		Tags:       cleanTags,
+		Provenance: ProvSelf,
+		Audience:   AudienceHQ,
+		Hits:       1,
+	}
+	if _, exists := findLive(live, id); exists {
+		op.Op = knowledgeOpSupersede
+		op.Supersedes = id
+		op.Why = "updated commander preference"
+	}
+	if err := commitKnowledgeOp(op, "record preference "+id); err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
 // KnowledgePromote promotes a live entry for the requested audience (hq, machine,
 // repo, everyone) and optionally carries it immediately into the target carrier file
 // when carryNow is true (non-everyone audiences). Sensitive entries stay confined to hq.

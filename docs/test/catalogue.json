@@ -76459,7 +76459,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -76468,7 +76468,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -76477,7 +76477,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -76486,7 +76486,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -76495,7 +76495,7 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-6006bddb9c1e",
@@ -76504,7 +76504,7 @@
           "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-7f3cdd5056df",
@@ -76513,7 +76513,7 @@
           "name": "KBMH-003",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-0cb697bc63c5",
@@ -76522,7 +76522,7 @@
           "name": "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         },
         {
           "id": "MAP-9d9acd4ae5be",
@@ -76531,10 +76531,19 @@
           "name": "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+        },
+        {
+          "id": "MAP-cdb9c8acd3eb",
+          "line": 948,
+          "kind": "reviewed-selector",
+          "name": "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
         }
       ],
-      "sha256": "d255925990d55826da031706f8e1a32abd64a26135fea6b16ae6171692cd2550"
+      "sha256": "bb90a9b9636d1b660d2890d9ab1a0974de79112b86480b93da42cdbd8f1bd831"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -79876,6 +79885,229 @@
         }
       ],
       "sha256": "14bdab6d53d1fb1e7dd6aec0b279489ad1d8a22563cb066e64920007ca9857a1"
+    },
+    "internal/hq/actionlock_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-00ea30fa95ff",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-002"
+        }
+      ],
+      "sha256": "54ffe2e2d8839686183b29d09a14414ec91373612ead85d73db3761384dc9c0b"
+    },
+    "internal/hq/presence_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-af5d84e676ab",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestPHP2001_PresenceEstimationAndIOHIDParser",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP2-001"
+        }
+      ],
+      "sha256": "c3f29bb1d3feb06e6574fa77ccefe78b8e6f1e82a0862256be0ab49617369f76"
+    },
+    "internal/hq/proactive_p2_pbt_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-03b762469997",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PBT-025"
+        }
+      ],
+      "sha256": "ed6cc484914f61db88eec38c457762a2ea0eafb3568d8ec20f2d32041687dd62"
+    },
+    "internal/hqworkspace/proposals_pbt_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-e52d8982cd3d",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestPBT025_ProposalStateMachineIrreversibilityAndVisibilityInvariants",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PBT-025"
+        }
+      ],
+      "sha256": "693d50e00fc846c16d5018cc149192f71bbfeba4fff74d3e89d2be66fab00a15"
+    },
+    "internal/hqworkspace/proposals_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-ee7544692785",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-003"
+        }
+      ],
+      "sha256": "87d1e4905311b5987aca08a2d6c1b40b2ff4a07640b0d45e93a1f750df2adcbe"
+    },
+    "internal/knowledge/preference_record_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-20e42836acf4",
+          "line": 7,
+          "kind": "reviewed-selector",
+          "name": "TestPHP2003_RecordPreferencePersistsConsultableKindPreference",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-003"
+        }
+      ],
+      "sha256": "7e19c4cd6e2ecbbca56e541bd28420671761581b2463c0b29ae55789504de8cb"
+    },
+    "internal/server/hq_proactive_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-2d7a8e3f9bff",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-003,PHP2-004,PBT-025"
+        },
+        {
+          "id": "MAP-65a51e73d1d0",
+          "line": 127,
+          "kind": "reviewed-selector",
+          "name": "TestPBT025_HQNotifyGateRateQuietAndDedupInvariants",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-003,PHP2-004,PBT-025"
+        }
+      ],
+      "sha256": "2778a59eb6799a3b0a18345ca12d3b53bd4dfb3900340837e8675827cdf50dce"
+    },
+    "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift": {
+      "layer": "L2",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-6e37fab03ab6",
+          "line": 124,
+          "kind": "reviewed-selector",
+          "name": "testProposalDecodingWithAndWithoutProposalsField",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        },
+        {
+          "id": "MAP-b73c2670e4dc",
+          "line": 165,
+          "kind": "reviewed-selector",
+          "name": "testAllowsStandingAutoGating",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        },
+        {
+          "id": "MAP-8b9786487c8d",
+          "line": 176,
+          "kind": "reviewed-selector",
+          "name": "testClientActOnProposalCLIArgs",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        },
+        {
+          "id": "MAP-7db130c7c7dc",
+          "line": 203,
+          "kind": "reviewed-selector",
+          "name": "testStoreActOnProposalStateTransitionsAndRefresh",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        },
+        {
+          "id": "MAP-9ec0e15ce678",
+          "line": 240,
+          "kind": "reviewed-selector",
+          "name": "testStoreActOnProposalErrorHandling",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        },
+        {
+          "id": "MAP-dde660cf070c",
+          "line": 257,
+          "kind": "reviewed-selector",
+          "name": "testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        }
+      ],
+      "sha256": "0766e4b4cb78a12b2aa4ae0d05c6d2075a0693ad0d29a71bfa08d23a6f2b60e1"
+    },
+    "mobileapp/src/push/hqHighlight.test.ts": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-ee102e8fa136",
+          "line": 54,
+          "kind": "reviewed-selector",
+          "name": "PHP2-005 iOS and Android push tap handlers accept hq-highlight notifications and route to target pane, session, or HQ screen",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        }
+      ],
+      "sha256": "7749346c648281cace9359078df3208ae2046597674a3b0b360c7d8a09fd1e7d"
+    },
+    "mobileapp/src/screens/HQOverview.proposals.test.tsx": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-029cb9cc1451",
+          "line": 112,
+          "kind": "reviewed-selector",
+          "name": "PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        },
+        {
+          "id": "MAP-0b6c32140c09",
+          "line": 186,
+          "kind": "reviewed-selector",
+          "name": "PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP2-005"
+        }
+      ],
+      "sha256": "df3514083b8315639680b95c94164c5d59a8bc664e218ea8a412cfd170b5a853"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

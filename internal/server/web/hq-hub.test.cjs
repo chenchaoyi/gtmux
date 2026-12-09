@@ -944,3 +944,127 @@ test('KBHF-002: Web workspace renders structured Takeaways + collapsed evidence,
   assert.match(hqHub.knowledgeRefinePrompt(entry.id, entry.title, true), /## 证据与历史/);
   assert.match(hqHub.knowledgeRefinePrompt(entry.id, entry.title, false), /## Evidence & history/);
 });
+
+test('PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly', () => {
+  const doc = fakeDoc();
+  const hqMatter = require('./hq-matter.js');
+  const now = 2_000_000;
+
+  // Empty proposals list returns null so the tray stays hidden.
+  assert.equal(hqHub.renderProposalsTray(doc, [], { zh: false, nowSec: now }), null);
+
+  const proposals = [
+    {
+      id: 'prop-l2-rev',
+      category: 'hygiene',
+      project: 'gtmux',
+      summary: 'Clean stale worktree build cache',
+      why_now: 'Free disk dipped below 15 GB during overnight tests.',
+      proposed_action: 'Remove expired test build artifacts in /tmp.',
+      autonomy_level: 'L2',
+      reversibility: 'reversible',
+      status: 'open',
+      created_at: now - 180,
+    },
+    {
+      id: 'prop-l4-irrev',
+      category: 'momentum',
+      summary: 'Force-push release tag to origin',
+      why_now: 'Release branch checks are green.',
+      proposed_action: 'Push annotated tag v1.0.0 to remote.',
+      autonomy_level: 'L4',
+      reversibility: 'irreversible',
+      status: 'open',
+      created_at: now - 60,
+    },
+    {
+      id: 'prop-l3-rev',
+      category: 'neglect',
+      summary: 'Rebase stale feature branch onto main',
+      why_now: 'Branch has been idle for 3 days.',
+      proposed_action: 'Rebase feature/auth onto origin/main.',
+      autonomy_level: 'L3',
+      reversibility: 'reversible',
+      status: 'open',
+      created_at: now - 300,
+    },
+    {
+      id: 'prop-l2-irrev',
+      category: 'autonomy_upgrade',
+      summary: 'Delete old remote preview environment',
+      why_now: 'PR was merged yesterday.',
+      proposed_action: 'Drop staging preview database.',
+      autonomy_level: 'L2',
+      reversibility: 'irreversible',
+      status: 'open',
+      created_at: now - 400,
+    },
+  ];
+
+  const dispatched = [];
+  const tray = hqHub.renderProposalsTray(doc, proposals, {
+    zh: false,
+    nowSec: now,
+    onAct: (proposal, action) => {
+      dispatched.push({ id: proposal.id, action });
+    },
+  });
+  assert.ok(tray);
+  assert.equal(tray.attrs['data-hq-proposals'], '1');
+  assert.equal(tray.className, 'hq-proposals');
+
+  // Proposals render separately from Needs Input matter groups.
+  const mattersTree = hqMatter.renderMatterList(doc, {
+    matters: [
+      {
+        id: 'm-1',
+        title: 'Blocking release decision',
+        state: 'needs-input',
+        user_input: { id: 'q-1', kind: 'decision', prompt: 'Ship now?', why: 'Deadline', impact: 'Prod', at: now },
+      },
+    ],
+  }, { zh: false });
+  const container = doc.createElement('div');
+  container.appendChild(tray);
+  container.appendChild(mattersTree);
+  const allNodes = collect(container);
+  const proposalSection = allNodes.find(n => n.attrs['data-hq-proposals'] === '1');
+  const needsInputSection = allNodes.find(n => n.attrs['data-group'] === 'needs-input');
+  assert.ok(proposalSection && needsInputSection);
+  assert.notEqual(proposalSection, needsInputSection);
+  assert.equal(collect(needsInputSection).find(n => n.attrs['data-proposal-id']), undefined);
+
+  // Reversible L2 exposes Approve / Snooze / Dismiss / Always allow.
+  const nodes = collect(tray);
+  assert.ok(nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l2-rev-approve'));
+  assert.ok(nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l2-rev-defer'));
+  assert.ok(nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l2-rev-dismiss'));
+  const alwaysBtn = nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l2-rev-always');
+  assert.ok(alwaysBtn);
+
+  // Irreversible L4, reversible L3, and irreversible L2 MUST NOT render Always allow.
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l4-irrev-always'), undefined);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l3-rev-always'), undefined);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l2-irrev-always'), undefined);
+
+  // Clicking an action dispatches cleanly and disables that card's buttons while in-flight.
+  const approveBtn = nodes.find(n => n.attrs['data-testid'] === 'hq-proposal-act-prop-l2-rev-approve');
+  assert.equal(approveBtn.disabled, false);
+  approveBtn.onclick();
+  assert.deepEqual(dispatched, [{ id: 'prop-l2-rev', action: 'approve' }]);
+  assert.equal(approveBtn.disabled, true);
+  assert.equal(alwaysBtn.disabled, true);
+  // Clicking again while disabled is a no-op.
+  approveBtn.onclick();
+  assert.equal(dispatched.length, 1);
+
+  // Bilingual ZH rendering checks localized heading, category, and action labels.
+  const zhTray = hqHub.renderProposalsTray(doc, [proposals[0]], { zh: true, nowSec: now });
+  const zhText = allText(zhTray);
+  assert.match(zhText, /主动建议 \(1\)/);
+  assert.match(zhText, /环境清理/);
+  assert.match(zhText, /批准/);
+  assert.match(zhText, /稍后再说/);
+  assert.match(zhText, /忽略/);
+  assert.match(zhText, /同类自动允许/);
+});

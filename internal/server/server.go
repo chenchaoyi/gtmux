@@ -211,6 +211,14 @@ type Deps struct {
 
 	HQBoard func() (text string, modUnix int64, ok bool)
 
+	// HQProposals returns the marshaled proposals tray (open or all) + advice stats.
+	HQProposals   func(all bool) ([]byte, error)
+	HQProposalAct func(req HQProposalActRequest) ([]byte, error)
+	// HQNotifyContext returns (quietActive, presenceState) for gating POST /api/hq/notify.
+	HQNotifyContext func(now int64) (quietActive bool, presence string)
+	// OnHQNotifyAudit records every sent or suppressed HQ highlight push to the event journal.
+	OnHQNotifyAudit func(req HQNotifyRequest, res HQNotifyResult)
+
 	// HQEvents returns the marshaled event ledger at a severity FLOOR ("" = all),
 	// newest first, capped at limit records — the fleet's recent history, which the
 	// radar's present-instant view cannot show. Optional: nil → GET /api/hq/events
@@ -447,6 +455,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/usage", s.auth(http.HandlerFunc(s.handleUsage)))
 	mux.Handle("/api/resource", s.auth(http.HandlerFunc(s.handleResource)))
 	mux.Handle("/api/hq/workspace", s.auth(http.HandlerFunc(s.handleHQWorkspace)))
+	mux.Handle("/api/hq/proposals", s.auth(http.HandlerFunc(s.handleHQProposals)))                // owner: non-blocking HQ proposals tray
+	mux.Handle("/api/hq/proposals/act", s.auth(http.HandlerFunc(s.handleHQProposalAct)))          // owner: 1-tap proposal disposition
+	mux.Handle("/api/hq/notify", s.auth(http.HandlerFunc(s.handleHQNotify)))                      // master-only: gated HQ dynamic summary push
 	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                        // owner: the supervisor's situation board
 	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                      // owner: severity-floored event ledger
 	mux.Handle("/api/hq/knowledge", s.auth(http.HandlerFunc(s.handleHQKnowledge)))                // owner: the knowledge index

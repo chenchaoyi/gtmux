@@ -5350,6 +5350,50 @@
       sheet.body.appendChild(box);
     }
 
+    var proposalState = { data: null, busyId: '', error: '' };
+    function renderMattersAndProposals() {
+      if (!proposalState.data || closed || activeTab !== 'matters') return;
+      sheet.body.innerHTML = '';
+      var proposals = proposalState.data.overview && Array.isArray(proposalState.data.overview.proposals)
+        ? proposalState.data.overview.proposals
+        : [];
+      if (proposals.length && window.GtmuxHQHub && typeof window.GtmuxHQHub.renderProposalsTray === 'function') {
+        var tray = window.GtmuxHQHub.renderProposalsTray(document, proposals, {
+          zh: ZH,
+          busyId: proposalState.busyId,
+          error: proposalState.error,
+          onAct: actOnProposal,
+        });
+        if (tray) sheet.body.appendChild(tray);
+      }
+      sheet.body.appendChild(window.GtmuxHQMatter.renderMatterList(document, proposalState.data, {
+        zh: ZH,
+        onSelect: function (id) { loadMatter(id); },
+      }));
+    }
+    function actOnProposal(proposal, action) {
+      if (!proposal || !proposal.id || proposalState.busyId) return;
+      proposalState.busyId = proposal.id;
+      proposalState.error = '';
+      renderMattersAndProposals();
+      return api('/api/hq/proposals/act', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: proposal.id, action: action}),
+      }).then(function (res) {
+        if (closed) return;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        proposalState.busyId = '';
+        proposalState.error = '';
+        loadList();
+      }).catch(function () {
+        if (closed) return;
+        proposalState.busyId = '';
+        proposalState.error = T('Could not update proposal. Please retry.', '暂时无法处理该建议，请重试。');
+        renderMattersAndProposals();
+      });
+    }
     function loadList() {
       var seq = ++requestSeq;
       sheet.body.innerHTML = '';
@@ -5361,11 +5405,10 @@
         return res.json();
       }).then(function (data) {
         if (!data || !alive(seq)) return;
-        sheet.body.innerHTML = '';
-        sheet.body.appendChild(window.GtmuxHQMatter.renderMatterList(document, data, {
-          zh: ZH,
-          onSelect: function (id) { loadMatter(id); },
-        }));
+        proposalState.data = data;
+        proposalState.busyId = '';
+        proposalState.error = '';
+        renderMattersAndProposals();
       }).catch(function () {
         if (!alive(seq)) return;
         renderTabError(T('Unable to load HQ matters.', '暂时无法读取 HQ 事项。'), loadList);

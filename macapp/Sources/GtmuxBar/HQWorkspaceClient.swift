@@ -7,10 +7,12 @@ protocol HQWorkspaceServing {
     func participant(_ matter: String, association: String) throws -> HQWorkspaceDetail
     func act(_ action: HQWorkspaceAction) throws
     func drain() throws
+    func actOnProposal(id: String, action: String, reason: String?) async throws
 }
 
 extension HQWorkspaceServing {
     func summary() throws -> HQWorkspaceSnapshot { try snapshot() }
+    func actOnProposal(id: String, action: String, reason: String?) async throws {}
 }
 
 struct HQWorkspaceClient: HQWorkspaceServing {
@@ -78,6 +80,23 @@ struct HQWorkspaceClient: HQWorkspaceServing {
         _ = try call(["act", "--stdin", "--json"], input: e.encode(action))
     }
     func drain() throws { _ = try call(["drain", "--json"]) }
+    func actOnProposal(id: String, action: String, reason: String?) async throws {
+        var args = ["hq", "proposals", "act", "--id", id, "--action", action]
+        if let reason {
+            let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                args += ["--reason", trimmed]
+            }
+        }
+        args.append("--json")
+        let runner = execute
+        let result: (status: Int32, stdout: String, stderr: String) = await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                cont.resume(returning: runner(args, nil))
+            }
+        }
+        _ = try response(result)
+    }
 }
 
 enum HQWorkspaceError: LocalizedError {

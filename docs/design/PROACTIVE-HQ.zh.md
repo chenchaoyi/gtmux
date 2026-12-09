@@ -163,8 +163,8 @@ flowchart TB
 
 | 阶段 | 核心范围 | 当前状态 |
 |---|---|---|
-| **Phase 1：基础底座** | 中英双语架构权威文档（`PROACTIVE-HQ.{md,zh.md}`）；KB `KindPreference` 与 HQ 检索动作（`communicate`/`prioritize`/`propose`/`escalate`）；`advice` 分主题采纳率与 `<30%` 自动降噪标记；机器强制 `hqSchedule` 静默时段；`stuck·working`、`matter·neglect` 与零变化门控 `horizon·brief` 传感器；`CheckCommanderYield` 实时防冲突门禁；Playbook v80。 | **本轮落地** |
-| **Phase 2：提案闭环、心流断点与 HQ 动态推送** | `Proposal` 一等提案卡片（CLI/macOS/iOS/Web 一键闭环）；macOS HID + tmux 心流/断点估算；`gtmux hq notify` 实现 HQ 动态总结手机推送（受静默时段与离席门控）。 | 规划中 |
+| **Phase 1：基础底座** | 中英双语架构权威文档（`PROACTIVE-HQ.{md,zh.md}`）；KB `KindPreference` 与 HQ 检索动作（`communicate`/`prioritize`/`propose`/`escalate`）；`advice` 分主题采纳率与 `<30%` 自动降噪标记；机器强制 `hqSchedule` 静默时段；`stuck·working`、`matter·neglect` 与零变化门控 `horizon·brief` 传感器；`CheckCommanderYield` 实时防冲突门禁；Playbook v80。 | **已落地** |
+| **Phase 2：提案闭环、心流断点与 HQ 动态推送** | `Proposal` 一等提案卡片（CLI `gtmux hq proposals` + HTTP `/api/hq/proposals` + macOS/iOS/Web 一键闭环并回流 `advice` 与 KB `RecordPreference`）；无 CGO 的 macOS HID + tmux 心流/断点估算（`DeepFocus`/`Breakpoint`/`Available`/`Away`）；`gtmux hq notify` 实现 HQ 动态总结手机推送（`hq-highlight`，受静默时段、`deep_focus`、小时频控与去重门控）；仓库/分支单飞动作锁并接入 `CheckCommanderYield`；Playbook v81。 | **已落地** |
 | **Phase 3：窗格外盲区雷达与条件驱动 Hold** | 默认开启活跃项目只读本地 `git` 卫生与双窗格冲突探针；可选 `gh` PR/CI 缓存探针；事件条件驱动 `GoalHold`（`on_pane_done`、`on_pr_ci`、`on_user_return`）。 | 规划中 |
 | **Phase 4：隐式品味学习与信任自校准** | `internal/mine` 正向偏好与项目热度挖掘；按类采纳率自动熔断降权；L2→L3 信任晋升提示；`knowledge dream` 偏好漂移复审。 | 规划中 |
 

@@ -36,6 +36,9 @@ func SlowTickEval() {
 	defer endScope()
 	agents := radar.CachedAgents
 	DrainHQNudges() // maintenance first, also on the 3s fast tick
+	// Commander presence & flow estimator (proactive-hq Phase 2): CGO-free HID + tmux
+	// activity classification (DeepFocus / Breakpoint / Available / Away).
+	presenceSweep(time.Now().Unix(), false)
 	// Resource: sample + nudge on a NEW machine warn TIER. Dedup keys on the tier
 	// (amber/red), NOT the exact warn value — disk-free jittering 40→39→38 GB stays
 	// amber and must NOT re-nudge per GB (the by-tier fix) — and the tier itself is

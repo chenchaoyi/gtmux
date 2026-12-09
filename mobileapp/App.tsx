@@ -29,6 +29,7 @@ import {parsePaneDeepLink} from './src/push/deepLink';
 import {Debug} from './src/debug';
 import {DetailScreen} from './src/screens/DetailScreen';
 import {HQScreen} from './src/screens/HQScreen';
+import {requestHQDestination, type HQDestination} from './src/screens/HQWorkspaceView';
 import {ManageMacScreen} from './src/screens/ManageMacScreen';
 import {RouteScreen} from './src/screens/RouteScreen';
 import {AccessHistoryScreen} from './src/screens/AccessHistoryScreen';
@@ -117,6 +118,7 @@ type PaneIntent = {
   pane: string;
   sessionId?: string;
   homeId?: string;
+  kind?: string;
   settled: boolean;
 };
 
@@ -140,7 +142,7 @@ function usePaneIntent() {
     live.current = true;
     return () => {live.current = false; current.current = null;};
   }, []);
-  const request = React.useCallback((pane: string, target: string, sessionId?: string, homeId?: string) => {
+  const request = React.useCallback((pane: string, target: string, sessionId?: string, homeId?: string, kind?: string) => {
     if (!live.current) return;
     // A newer tap for the current server must still queue behind an older
     // foreign selection, otherwise that write would switch away underneath it.
@@ -151,6 +153,7 @@ function usePaneIntent() {
       pane,
       ...(sessionId ? {sessionId} : {}),
       ...(homeId ? {homeId} : {}),
+      ...(kind ? {kind} : {}),
       settled: !switching,
     };
     publish(intent);
@@ -210,7 +213,7 @@ function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}
       Alert.alert(lang === 'zh' ? '无法确认这条通知来自哪台已保存的服务器' : 'Could not match this notification to a saved server');
       return;
     }
-    handoffRef.current.request(pane, source.url, meta?.sessionId, meta?.homeId);
+    handoffRef.current.request(pane, source.url, meta?.sessionId, meta?.homeId, meta?.kind);
   };
 
   const onQuickReply = async (pane: string, server: string | undefined, value: string, meta?: PushReplyMeta) => {
@@ -288,16 +291,62 @@ function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}
   return null;
 }
 
-// Shared helper for opening a pane or readable desktop conversation from a push tap
-// or an in-app alert banner.
-function openWorkspacePane(
+export function parseHQHighlightTarget(
+  pane: string,
+  kind?: string,
+): Omit<HQDestination, 'at'> | null {
+  if (pane.startsWith('hq:matter:')) {
+    const id = pane.slice('hq:matter:'.length).trim();
+    return id ? {kind: 'matter', id} : {kind: 'overview'};
+  }
+  if (pane.startsWith('hq:proposal:')) {
+    const id = pane.slice('hq:proposal:'.length).trim();
+    return id ? {kind: 'proposal', id} : {kind: 'overview'};
+  }
+  if (pane.startsWith('hq:')) {
+    return {kind: 'overview'};
+  }
+  if (!pane && kind === 'hq-highlight') {
+    return {kind: 'overview'};
+  }
+  return null;
+}
+
+// Shared helper for opening a pane, readable desktop conversation, or HQ highlight
+// destination from a push tap or an in-app alert banner.
+export function openWorkspacePane(
   agents: Agent[],
   select: ReturnType<typeof useWorkspace>['select'],
   lang: string,
   pane: string,
   sessionId?: string,
   homeId?: string,
+  kind?: string,
 ) {
+  const hqTarget =
+    pane.startsWith('hq:') || (!pane && !sessionId && kind === 'hq-highlight')
+      ? parseHQHighlightTarget(pane, kind)
+      : null;
+  if (hqTarget) {
+    requestHQDestination(hqTarget);
+    const supervisor = agents.find(a => a.role === 'supervisor');
+    const hqAgent: Agent = supervisor ?? {
+      pane_id: '',
+      session: 'hq',
+      window: '',
+      pane: '',
+      loc: '',
+      agent: 'HQ',
+      role: 'supervisor',
+      status: 'idle',
+      task: '',
+      latest: false,
+      activity: false,
+      source: 'tmux',
+    };
+    select({kind: 'hq', agent: hqAgent});
+    return;
+  }
   if (!pane && !sessionId) return;
   const found = agents.find(a =>
     (pane && a.pane_id === pane) ||
@@ -377,7 +426,7 @@ function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnT
     const intent = handoffRef.current.pending;
     if (!bridgeLive.current || !navRef.isReady() || !intent) return;
     if (handoffRef.current.take(intent, activeUrlRef.current)) {
-      openWorkspacePane(agentsRef.current, selectRef.current, langRef.current, intent.pane, intent.sessionId, intent.homeId);
+      openWorkspacePane(agentsRef.current, selectRef.current, langRef.current, intent.pane, intent.sessionId, intent.homeId, intent.kind);
     }
   }, [navRef]);
   useEffect(() => {
