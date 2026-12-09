@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.251',
+    en: [
+      '- Chat UI clarity across iPhone, iPad, Web, and macOS: unified collapsible step-group headings (`Steps` / specific actions) so titles never swap nouns when expanded, and redesigned the Participant Profile modal with a pinned header, full-width grouped facts card, and deduplicated compact launch rows.',
+      '- macOS Server Mode Touch ID & `gtmux restore` upgrades: `gtmux serve --server-mode` now runs `sudo` directly in your local terminal (supporting Touch ID via `pam_tid.so`) with a clearer menu-bar pre-auth sheet, and `gtmux restore` adds process-level startup verification with cleaner structured summaries.',
+      '- Proactive HQ foundation & cross-platform reliability hardening: shipped Proactive HQ Phase 1 guards (quiet hours, Yield-to-Commander checks, morning/EOD horizon slots, advice tracking) and fixed 18 edge-case bugs across quota routing, Markdown/ANSI parsing, chat history merging, encrypted Knowledge Vault, Workers, and macOS usage/timeline views.',
+    ],
+    zh: [
+      '- 全端会话界面体验升级（iPhone / iPad / Web / macOS）：统一折叠步骤组标题（单一动作、双动作与「步骤」），展开与收起口径完全一致不再跳变；重构「参与者详情」弹窗，置顶身份标题栏、分组信息卡与去重紧凑启动进程行。',
+      '- macOS 服务模式支持 Touch ID 与 `gtmux restore` 增强：`gtmux serve --server-mode` 优先走本机终端 `sudo`（支持 Touch ID 指纹授权）并优化菜单栏授权说明弹窗；`gtmux restore` 增加进程级启动校验与更清晰的结构化恢复汇总。',
+      '- 主动式 HQ 基础能力与全仓稳定性加固：落地主动式 HQ 一期守卫（免打扰时段、用户操作退让、晨间/晚间时段简报与建议采纳跟踪），并通过全仓属性测试排查加固了配额路由、Markdown/ANSI 安全解析、历史记录合并、加密知识库、Workers 与 macOS 用量/时间线等 18 处边界缺陷。',
+    ],
+  },
+  {
     version: '1.0.250',
     en: [
       '- Inline `/` and `$` autocomplete popover across Web, iPhone, and iPad: typing `/` or `$` in the composer now opens a live-filtered command and skill picker with keyboard navigation (Arrow/Enter/Tab/Escape), chip staging, and confirmation for destructive commands.',
