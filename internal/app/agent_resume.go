@@ -203,6 +203,8 @@ func resumeAgentsContext(parent context.Context) {
 	}
 
 	serial := newRestoreSerialGate(ctx, mode, len(panes))
+	streamed := map[string]bool{}
+	headerPrinted := false
 	serial.stop = func() bool {
 		reportRemoteRestore("agents", attempts)
 		if remoteRestoreError != nil {
@@ -225,7 +227,12 @@ func resumeAgentsContext(parent context.Context) {
 				"confirmed the target conversation after its resume command", "conversation", a.Record.SessionID)
 		}
 		if remoteRestoreProgress == nil && a.State != "pending" {
+			if !headerPrinted {
+				fmt.Print(renderResumeStreamHeader(termWidth()))
+				headerPrinted = true
+			}
 			fmt.Print(renderResumeProgress(a, termWidth()))
+			streamed[a.Pane] = true
 		}
 		reportRemoteRestore("agents", attempts)
 	}
@@ -318,11 +325,41 @@ func resumeAgentsContext(parent context.Context) {
 		}
 	}
 
+	hasWaiting := false
+	for _, a := range attempts {
+		if a.IssueState == "pending" && (a.State == "launching" || a.State == "startup-timeout") {
+			hasWaiting = true
+			break
+		}
+	}
+	if hasWaiting && remoteRestoreProgress == nil {
+		i18n.Say("  Waiting for agent startup confirmation…", "  正在确认启动状态…")
+	}
+	settled := serial.settle(attempts, func(a resumeAttempt) {
+		restoreLogf("restore.resume", "resume[settle] pane=%s loc=%s state=%s", a.Pane, a.Loc, a.State)
+		if a.State == "confirmed" {
+			diag.For("restore").Act("act.resume.confirmed", diag.Caller(), a.Pane, diag.OK,
+				"confirmed the target conversation after its resume command", "conversation", a.Record.SessionID)
+		}
+		reportRemoteRestore("agents", attempts)
+	})
+
 	reportRemoteRestore("agents", attempts)
 	restoreLogf("restore.resume", "resumeAgents: done resumed=%d", n)
-	reportResume(mode, n)
+	reportResume(mode, n, len(attempts) > 0)
 	reportRemoteRestore("agents", attempts)
-	fmt.Print(renderResumeAttempts(attempts, termWidth()))
+	allStreamed := remoteRestoreProgress == nil && len(attempts) > 0
+	for _, a := range attempts {
+		if !streamed[a.Pane] {
+			allStreamed = false
+			break
+		}
+	}
+	if allStreamed {
+		fmt.Print(renderResumeSummary(attempts, settled, termWidth()))
+	} else {
+		fmt.Print(renderResumeAttempts(attempts, termWidth()))
+	}
 }
 
 type shellPane struct{ id, loc, cwd string }
@@ -439,27 +476,34 @@ func posSuffix(loc string) string {
 	return loc
 }
 
-// reportResume prints the outcome AND (when something resumed) posts a menu-bar
-// notification, so the user sees that restore brought their conversations back —
-// the old code was silent when nothing matched, which read as "it didn't work".
-func reportResume(mode resumeMode, n int) {
-	fmt.Println()
+// reportResume posts a menu-bar notification and prints a fallback notice when
+// no structured attempt report follows.
+func reportResume(mode resumeMode, n int, hasSummary bool) {
 	if n == 0 {
-		i18n.Say("Agents: no new conversations resumed (no match, or panes already running).",
-			"Agent：未接回新对话（无匹配记录，或窗格已在运行）。")
+		if !hasSummary {
+			fmt.Println()
+			i18n.Say("Agents: no new conversations resumed (no match, or panes already running).",
+				"Agent：未接回新对话（无匹配记录，或窗格已在运行）。")
+		}
 		return
 	}
 	if mode == resumeAuto {
-		i18n.Say(fmt.Sprintf("Agents: started %d resume command(s).", n),
-			fmt.Sprintf("Agent：已启动 %d 条接回命令。", n))
+		if !hasSummary {
+			fmt.Println()
+			i18n.Say(fmt.Sprintf("Agents: started %d resume command(s).", n),
+				fmt.Sprintf("Agent：已启动 %d 条接回命令。", n))
+		}
 		notify.Send(notify.Options{
 			Kind:    "done",
 			Title:   "gtmux",
 			Message: fmt.Sprintf("已发送 %d 条恢复命令", n),
 		})
 	} else {
-		i18n.Say(fmt.Sprintf("↻ pre-filled %d agent resume command(s); press Enter in each pane to run.", n),
-			fmt.Sprintf("↻ 已在 %d 个窗格预填 agent 接回命令，按 Enter 执行。", n))
+		if !hasSummary {
+			fmt.Println()
+			i18n.Say(fmt.Sprintf("↻ pre-filled %d agent resume command(s); press Enter in each pane to run.", n),
+				fmt.Sprintf("↻ 已在 %d 个窗格预填 agent 接回命令，按 Enter 执行。", n))
+		}
 		notify.Send(notify.Options{
 			Kind:    "done",
 			Title:   "gtmux",

@@ -1661,3 +1661,25 @@ The macOS menu-bar Settings window SHALL be titled `gtmux Settings` / `gtmux 设
 #### Scenario: Reopening the retained Settings window refreshes backing state
 - **WHEN** the Settings window is closed and reopened via `PreferencesController.show`
 - **THEN** the refresh trigger increments so remote access, paired devices, sharing, server mode, notifications, diagnostics, and launch-at-login status re-sync with live system state
+
+### Requirement: Conditional macOS Menubar server switcher with honest remote actions
+The macOS menu-bar popover SHALL hide its server switcher when no remote servers are paired, SHALL display a compact server switcher bar once at least one remote server is paired via local `gtmux serve`, SHALL poll the selected remote's agents through `/api/remote/<id>/api/agents`, and SHALL handle remote session clicks honestly by opening the local Web view targeting that remote server and pane while keeping local-only footer controls scoped to This Mac.
+
+#### Scenario: Menubar hides server switcher on single-machine setups
+- **WHEN** `/api/remotes` reports zero connected remote servers
+- **THEN** `MenuView` renders no server switcher bar and behaves identically to single-host mode
+
+#### Scenario: Selecting a remote server in Menubar loads remote agents and routes clicks to Web or gtmux attach
+- **WHEN** the user switches the Menubar server bar from This Mac to a paired remote (`bwh`)
+- **THEN** `AgentStore` fetches agents from `/api/remote/bwh/api/agents`, shows a clear offline message if unreachable, and clicking a remote session opens `/?server=bwh#pane=<paneID>` in the browser instead of attempting a local terminal focus
+
+### Requirement: Low-churn menu-bar polling, sleep pausing, and local serve reuse
+`GtmuxBar` SHALL pause resource and server-mode timers on sleep, reuse one ephemeral `URLSession` for local serve reads, decode polled `[Agent]` payloads once, suppress unchanged `@Published` updates, read `/api/resource` and `/api/awake` via local serve with CLI fallback, and pace `awakeTimer` to 2 FPS.
+
+#### Scenario: Unchanged polls and sleep avoid background churn
+- **WHEN** consecutive `AgentStore` or `ServerModeStore` polls decode identical snapshots or macOS enters sleep
+- **THEN** no redundant `@Published` update fires and background resource/awake polling timers stop until wake
+
+#### Scenario: Shared local HTTP client serves agents, resource, and awake with fallback
+- **WHEN** local `gtmux serve` is running and `GtmuxBar` polls agents, resource, or server mode
+- **THEN** requests reuse one ephemeral `URLSession` without spawning CLI processes and fall back to CLI commands if serve is unavailable

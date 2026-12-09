@@ -59,7 +59,7 @@ export function HQOverview({
         : group.key === 'needs-input'
         ? m.state === 'needs-input' && !!m.user_input && !m.user_input.answer_id
         : group.key === 'open'
-        ? m.state === 'open' && !isHeldMatter(m)
+        ? m.state === 'open' && !isHeldMatter(m, data.conversations)
         : m.state === group.key,
     );
     const preview: HQOverviewItem[] = group.items.filter(i => all.some(m => m.id === i.matter_id));
@@ -69,7 +69,7 @@ export function HQOverview({
       : initial;
     return { ...group, all, items, previewCount: initial.length };
   });
-  const onHoldAll = [...matters.values()].filter(m => isHeldMatter(m));
+  const onHoldAll = [...matters.values()].filter(m => isHeldMatter(m, data.conversations));
   const onHoldOpen = expanded.has('on-hold');
   const onHoldPreview = (data.overview.on_hold ?? []).filter(i =>
     onHoldAll.some(m => m.id === i.matter_id),
@@ -110,6 +110,7 @@ export function HQOverview({
         wide={wide}
         solo={solo}
         compactStamp={compactStamp}
+        conversations={data.conversations}
         byline={byline}
         onPress={() => onMatter(matter.id)}
       />

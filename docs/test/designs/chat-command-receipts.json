@@ -1,0 +1,58 @@
+{
+  "id": "chat-command-receipts",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Chat slash-command receipts review",
+    "date": "2026-12-07",
+    "decision": "Approve Chat slash-command display and execution receipts across Claude transcript parsing, POST /api/command pane-diff output extraction, Mobile ChatView/DetailScreen, and Web Chat",
+    "notes": "Preserves CleanUserPrompt/ClassifyUserPrompt hook and HQ semantics, keeps command rows calm and distinct from chat bubbles, and auto-opens inline live view for interactive TUI commands."
+  },
+  "cases": [
+    {
+      "id": "CCR-001",
+      "layer": "L1",
+      "description": "Claude transcript parser emits local slash commands and ANSI-stripped stdout/stderr as kind=command turns without changing CleanUserPrompt or ClassifyUserPrompt",
+      "setup": "Create a temp Claude JSONL session log containing a normal prompt/reply, a <command-name>/rename</command-name> with <command-args>demo</command-args>, a <local-command-stdout> reply with ANSI codes, and a caveat wrapper.",
+      "action": "Load turns with transcript.Load and test CleanUserPrompt/ClassifyUserPrompt on the same raw strings.",
+      "expected": "Load returns a command turn with kind=command, prompt=/rename demo, and clean response text, skips caveat-only wrappers, and CleanUserPrompt still returns false.",
+      "planned_files": [
+        "internal/transcript/command_turn_test.go"
+      ]
+    },
+    {
+      "id": "CCR-002",
+      "layer": "L1",
+      "description": "extractCommandOutput diffs pre/post pane text to return clean bounded command output and POST /api/command surfaces delivery.command and delivery.output",
+      "setup": "Provide pre-command and post-command pane captures containing ANSI escapes, TUI dividers, echoed /rename line, and tree-prefixed output, plus an httptest server wired with RunCommand.",
+      "action": "Invoke extractCommandOutput on synthetic captures and send POST /api/command as owner.",
+      "expected": "extractCommandOutput strips ANSI, TUI dividers, and tree connectors while bounding length; POST /api/command JSON returns delivery.command and delivery.output cleanly.",
+      "planned_files": [
+        "internal/app/command_output_test.go",
+        "internal/server/commands_test.go"
+      ]
+    },
+    {
+      "id": "CCR-003",
+      "layer": "L1",
+      "description": "Mobile ChatView renders persisted command turns and live command receipts cleanly, deduplicates persisted commands, and extracts fallback pane output",
+      "setup": "Render ChatView in mobileapp Jest environment with persisted kind=command turns and live ChatCommandReceipt items (running, done with output, failed, and duplicate of persisted command).",
+      "action": "Inspect rendered command rows, expand long output, and test extractPaneCommandOutput and deduplication helpers.",
+      "expected": "Persisted and live command rows render with calm command chrome distinct from chat bubbles, duplicates are suppressed once persisted, failed receipts show the error, and fallback pane diff extracts clean output.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.commandReceipts.test.tsx"
+      ]
+    },
+    {
+      "id": "CCR-004",
+      "layer": "L1",
+      "description": "Web Chat renders persisted kind=command turns, inserts live command receipts with extracted output on POST /api/command, and opens live disclosure for interactive TUI commands",
+      "setup": "Mount Web app.js in Node DOM harness with Chat mode open, a persisted kind=command turn, and mocked POST /api/command returning delivery.command and delivery.output.",
+      "action": "Render transcript containing a kind=command turn, execute /rename from composer, and execute an interactive /model tui command.",
+      "expected": "Persisted and live command rows render in .chat-cmd-row with command and output text, and executing /model sets live panel open.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "c077bbf9e6184f2d8c0d9dbf6d69959abda59c501380492ae9143edab713e27b"
+}

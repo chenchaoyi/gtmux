@@ -102,9 +102,18 @@ func ForSessionScoped(agent, sessionID string, now time.Time, scope *transcript.
 			c = counter{}
 		}
 		grew, msgs := scanFrom(path, c.Offset, fi.Size())
-		for _, m := range msgs {
+		var lastCum *msg
+		for i := range msgs {
+			m := msgs[i]
+			if m.cumulative {
+				lastCum = &msgs[i]
+				continue
+			}
 			c.Out += m.out
 			c.In += m.in
+		}
+		if lastCum != nil {
+			c.Out, c.In = lastCum.totalOut, lastCum.totalIn
 		}
 		c.Offset = grew
 		saveCounter(agent, sessionID, c)

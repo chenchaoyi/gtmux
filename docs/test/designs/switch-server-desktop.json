@@ -1,0 +1,69 @@
+{
+  "id": "switch-server-desktop",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve unified remote server registry, owner-only /api/remotes + /api/remote/<id> reverse proxy, Web server switcher, and macOS Menubar server switcher",
+    "notes": "Reuses ~/.config/gtmux/remotes.json (0600) with zero-clutter single-machine UX, strict owner-only access gates preventing guest/SSRF abuse, and honest remote click routing in Menubar."
+  },
+  "cases": [
+    {
+      "id": "SSD-001",
+      "layer": "L1",
+      "description": "connect remotes registry preserves legacy bare-token entries, assigns deterministic IDs, captures serverName, and supports list/save/rename/remove without leaking tokens",
+      "setup": "Isolated temp HOME with legacy string-token remotes.json plus new paired entries via SaveRemote, RenameRemote, and RemoveRemote.",
+      "action": "Load, list, find by ID or URL, rename, and remove entries in internal/connect.",
+      "expected": "Legacy bare-token entries receive deterministic URL-safe IDs and keep their tokens; ListRemotes returns sorted RemoteEntry items without token fields; FindRemote matches by ID or normalized URL; RenameRemote and RemoveRemote persist 0600 cleanly.",
+      "planned_files": [
+        "internal/connect/remotes_test.go"
+      ]
+    },
+    {
+      "id": "SSD-002",
+      "layer": "L1",
+      "description": "Owner-only /api/remotes CRUD and /api/remote/<id>/api/* reverse proxy deny share guests, inject remote owner tokens, block recursive proxying, and forward SSE/HTTP cleanly",
+      "setup": "Local httptest server backed by a fake remote gtmux httptest server recorded in temp HOME remotes.json, tested with owner and share-guest tokens.",
+      "action": "Exercise GET/POST/PATCH/DELETE /api/remotes and GET/POST /api/remote/<id>/api/agents & /api/stream plus unknown ID and recursive /api/remote/<id>/api/remote/x requests.",
+      "expected": "Share guest receives 403 Forbidden on every /api/remotes and /api/remote/* route; owner lists/adds/renames/deletes without tokens ever appearing in JSON; proxy injects remote bearer token and streams SSE; unknown ID returns 404 and recursive path returns 400.",
+      "planned_files": [
+        "internal/server/remotes_test.go"
+      ]
+    },
+    {
+      "id": "SSD-003",
+      "layer": "L1",
+      "description": "gtmux remotes CLI lists, adds (redeeming pair link with serverName), renames, and removes remotes without printing bearer tokens",
+      "setup": "Isolated temp HOME and fake remote httptest server answering POST /api/enroll (with serverName), GET /api/addresses, and GET /api/share.",
+      "action": "Run gtmux remotes add <pair-link>, gtmux remotes list --json, gtmux remotes rename, and gtmux remotes remove.",
+      "expected": "Add redeems the code and saves the remote with serverName; list --json outputs the remote without any token substring; rename updates the display name; remove deletes the entry.",
+      "planned_files": [
+        "internal/app/remotescmd_test.go"
+      ]
+    },
+    {
+      "id": "SSD-004",
+      "layer": "L1",
+      "description": "Web Server Switcher stays hidden when zero remotes exist, appears when remotes are present, routes API calls through /api/remote/<id>, and supports Settings add/remove",
+      "setup": "Web app test harness with mocked /api/remotes, /api/agents, and /api/remote/bwh/api/agents endpoints under owner scope.",
+      "action": "Boot with 0 remotes (assert pill hidden), boot with 1 remote `bwh` (assert pill visible), switch to `bwh` and assert radar/pane fetches hit /api/remote/bwh/api/*, then switch back to Local.",
+      "expected": "Zero remotes hides the header switcher pill; >=1 remote renders the switcher pill; switching server routes /api/agents and pane actions through /api/remote/bwh/api/* while keeping /api/remotes local; switching back restores local /api/* calls.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs",
+        "tests/web/fixture.cjs"
+      ]
+    },
+    {
+      "id": "SSD-005",
+      "layer": "L1",
+      "description": "macOS Menubar RemoteServersStore decodes /api/remotes, hides switcher when empty, builds /api/remote/<id> agent URLs, and builds honest Web deep-link URLs for remote sessions",
+      "setup": "Swift unit tests instantiating RemoteServersStore and remote URL builders with empty and non-empty /api/remotes JSON payloads.",
+      "action": "Decode payloads, toggle selectedID between nil (This Mac) and `bwh`, compute agents endpoint URL and click destination URL for a remote pane.",
+      "expected": "Empty remotes hides switcher; selecting `bwh` targets `/api/remote/bwh/api/agents`; clicking remote pane `%4` builds `http://127.0.0.1:<port>/?server=bwh#pane=%254` rather than invoking local terminal focus.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift"
+      ]
+    }
+  ],
+  "seal": "125ef917753396327dddf76392c2d4fc265f18107902c0e05809818188599ff4"
+}

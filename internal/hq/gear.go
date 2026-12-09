@@ -39,6 +39,7 @@ type RotationOptions struct {
 	Effort       string
 	Temporary    bool
 	ResetDefault bool
+	SelfHeal     bool
 	Reason       string
 }
 

@@ -1,0 +1,57 @@
+{
+  "id": "web-and-mobile-ux-polish",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity overnight audit owner, self-review before implementation",
+    "date": "2026-12-06",
+    "decision": "Approve six cross-surface Web and Mobile/iPad UX parity and polish fixes discovered in overnight audit: live Web syntax theme switching via CSS custom properties, Web Settings guest role accuracy, Mobile HQScreen Composer/Trace parity (returnSends, fontPref, guest gate, Jump to chat), Mobile SafeAreaView on HQMatterSheet & KnowledgeSheet, Mobile LiveTerminalModal state reset & stale-offline Retry banner, and Mobile PaneBrowserScreen auto-expand during search",
+    "notes": "Each fix is strictly scoped, backward-compatible, and paired with targeted L1/L2 regression tests."
+  },
+  "cases": [
+    {
+      "id": "WMU-001",
+      "layer": "L1",
+      "description": "Web syntax highlighting uses theme-reactive CSS token classes instead of stale inline span colors, and Settings displays accurate Guest vs Owner role from SHARE.all",
+      "setup": "Web DOM harness rendering code block via renderCode under light theme then toggling data-theme to dark, plus calling syncSettings with guest SHARE state (known=true, all=false) and owner SHARE state (known=true, all=true).",
+      "action": "Inspect rendered code token classes/CSS custom properties and Settings connection summary text.",
+      "expected": "Code spans carry semantic tok-* classes without hardcoded inline style.color so theme toggling updates colors instantaneously; Settings displays 'Guest access' when SHARE.known && !SHARE.all and 'Owner access' when SHARE.all.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "WMU-002",
+      "layer": "L1",
+      "description": "Mobile HQScreen wires returnSends, fontPref, guest composer disablement, and Trace Jump-to-chat into HQ console",
+      "setup": "Jest render of HQConsoleView with returnSends=true, fontPref='large', guest mode, and Trace jump callback.",
+      "action": "Inspect Composer props and TraceSheet onJumpToTurn wiring.",
+      "expected": "Composer receives returnSends, fontPref, and enabled={hqInputEnabled} (disabled for guests); TraceSheet receives onJumpToTurn wiring to jumpTarget.",
+      "planned_files": [
+        "mobileapp/src/screens/HQScreen.ux-parity.test.tsx"
+      ]
+    },
+    {
+      "id": "WMU-003",
+      "layer": "L1",
+      "description": "Mobile HQMatterSheet and KnowledgeSheet modals wrap content in SafeAreaProvider/SafeAreaView and LiveTerminalModal resets stale buffer on reopen/target change while showing a Retry banner on refresh error",
+      "setup": "Jest renders of HQMatterSheet, KnowledgeSheet, and LiveTerminalModal switching paneId/client and failing refresh while holding previous terminal output.",
+      "action": "Check SafeAreaView presence on both modal sheets; reopen LiveTerminalModal on a new pane and trigger refresh error with prior buffer.",
+      "expected": "Both sheets wrap modal content with SafeAreaProvider/SafeAreaView; LiveTerminalModal clears stale text across pane/server switches and shows an actionable Retry banner when refresh fails over existing output.",
+      "planned_files": [
+        "mobileapp/src/ui/LiveTerminalModal.ux.test.tsx"
+      ]
+    },
+    {
+      "id": "WMU-004",
+      "layer": "L1",
+      "description": "Mobile PaneBrowserScreen temporarily expands collapsed sessions with matching panes while a search query is active without mutating persisted fold state",
+      "setup": "Jest render of PaneBrowserScreen with a collapsed session containing a matching pane.",
+      "action": "Enter a search query matching the pane inside the collapsed session, then clear the query.",
+      "expected": "Matching pane becomes visible during search and collapses again when search is cleared.",
+      "planned_files": [
+        "mobileapp/src/screens/PaneBrowserScreen.search.test.tsx"
+      ]
+    }
+  ],
+  "seal": "bd03a4d45a7c456ad9b42e661eec260830666d74a74cff39360b380f69b2bc98"
+}

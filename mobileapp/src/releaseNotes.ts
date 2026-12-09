@@ -12,6 +12,145 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.250',
+    en: [
+      '- Inline `/` and `$` autocomplete popover across Web, iPhone, and iPad: typing `/` or `$` in the composer now opens a live-filtered command and skill picker with keyboard navigation (Arrow/Enter/Tab/Escape), chip staging, and confirmation for destructive commands.',
+      '- Web All Panes redesign & permanent UI Craft standard: upgraded fold controls to 14px rotating SVG chevrons, added opaque sticky session headers, quick filters (`All / Agents / Shell / Needs attention`), 960px reading measure, and structured `@N`/`%N` pills, fixed HQ Hub tab spacing and KPI containment, and added automated UI Craft conformance checks.',
+      '- Chat clarity & `gtmux restore` polish: deduplicated `Queued` bubbles against active persisted user turns across Web and Mobile, fixed clipped background-task rows in Web `.chat-live` (keeping compact short tiles header-safe), and added `tmux 3.8+` JSON layout compatibility with cleaner post-restore summaries.',
+    ],
+    zh: [
+      '- Web / iPhone / iPad 输入框内联 `/` 与 `$` 命令及技能补全弹窗：输入 `/` 或 `$` 即在输入框上方弹出可实时过滤、支持方向键/Enter/Tab/Escape 操作的候选项，支持一键执行、技能标签暂存及危险命令二次确认。',
+      '- Web「所有窗格」重构与永久 UI Craft 设计规范：升级为 14px 旋转 SVG 折叠箭头、不透明吸顶会话标题栏、快捷筛选（全部 / Agent / 终端 / 待处理）、960px 居中阅读宽度与 `@N`/`%N` 等宽胶囊，修复 HQ 中心 Tab 贴边与窄屏 KPI 裁切，并将 UI Craft 检查纳入 CI 门禁。',
+      '- 对话显示修复与 `gtmux restore` 升级：全端去重已落库消息旁重复出现的虚线 `Queued` 气泡，修复 Web 折叠态 `.chat-live` 后台任务行裁切与状态截断（同时保护极矮工作台卡片不遮挡标题栏），并支持 `tmux 3.8+` JSON 布局且保持旧版兼容、去重恢复汇总输出。',
+    ],
+  },
+  {
+    version: '1.0.249',
+    en: [
+      '- Human-friendly Knowledge Base reading & governance across macOS, Web & Mobile: top takeaway cards for core rules, collapsed-by-default evidence/history sections, a simplified 3-card standing-rule scope picker (HQ only / All local agents / Single repository) with 1-step apply and optional notes, separated product feedback actions, macOS list previews + toolbar refine/retire actions, and HQ Playbook v79 structured KB authoring rules.',
+      '- 4-layer HQ self-healing robustness: safely auto-dismiss optional CLI feedback surveys blocking the composer (never touching real approval/permission prompts), bounded 1-shot recovery on transient 404/5xx/EOF errors, guarded auto-rotation on consecutive broken-session errors, and accurate diagnostics in doctor/alerts (Playbook v78).',
+      '- Direct remote-access service polish: renamed the Direct background client command and service to `gtmux remote-link` and `com.gtmux.remotelink` (keeping `tunnel-client` and `com.gtmux.selftunnel` backward-compatible), with seamless automatic migration during `gtmux update`.',
+    ],
+    zh: [
+      '- 全端知识库人性化阅读与常驻规则交互升级（macOS / Web / 移动端）：详情页自动提炼「核心要点」卡片置顶、默认折叠「证据与历史」长段，重做 3 卡片「设为常驻规则」弹窗（仅 HQ / 本机全部 Agent / 仅指定项目）并取消必填原因限制，将产品反馈独立至次级菜单，macOS 补齐列表 1 行预览与「让 HQ 精炼整理 / 标为过时」直达入口，并同步升级 HQ Playbook v79 两段式知识写作规范。',
+      '- HQ 4 层自愈加固：安全自动跳过阻塞输入框的可选 CLI 满意度问卷（绝不触碰真实审批菜单），对 HQ 自身瞬时 404/5xx/EOF 错误做单次有界自恢复，连续同会话 404 崩溃时在冷却与空输入框守卫下自动安全轮转，同时修正 doctor 与告警说明（Playbook v78）。',
+      '- 直连后台服务命名与升级迁移：直连客户端进程与后台服务统一更名为 `gtmux remote-link` 与 `com.gtmux.remotelink`（全端向后兼容 `tunnel-client` 与 `com.gtmux.selftunnel`），`gtmux update` 自动完成存量服务平滑迁移。',
+    ],
+  },
+  {
+    version: '1.0.248',
+    en: [
+      '- Knowledge Base visual polish & standing-rule clarity across macOS, Web & Mobile: distinct topic icons in navigation and subtle scannable topic pills on every mixed-list entry (auto-hidden inside a single topic), unified "Standing rules" naming with an inline explanation distinguishing promoted startup rules from on-demand library entries, and consistent custom topic slug formatting across all platforms.',
+      '- Major CPU, disk I/O & battery optimizations across gtmux serve and macOS Menu Bar: structured HQ workspace archival compaction (`workspace/archives/` + tombstone protection), stat-validated caches for workspace/radar/transcript/state metadata, per-gather resume/frontend deduplication, batched native `ps` checks, zero-rewrite idle scans/progress saves, and macOS menu-bar sleep pause, single-session local serve HTTP reuse (`/api/agents`, `/api/resource`, `/api/awake`), and 2 FPS Server Mode breathing.',
+      '- Lightweight performance regression guardrails in CI: deterministic `WSP-001`–`WSP-005`, `WST-001`–`WST-002`, `SPR-001`–`SPR-012` operation-count guards plus `PBT-015`–`PBT-017` property-based state machines protecting compaction, tombstones, write throttling, and stat caches.',
+    ],
+    zh: [
+      '- 全端知识库视觉与「常驻规则」体验升级（macOS / Web / 移动端）：左侧主题与列表条目新增直观主题图标及低饱和浅底主题胶囊（单主题筛选时自动隐藏），全端统一更名为「常驻规则」并在视图顶部说明常驻注入与按需检索的区别，同时对齐三端自定义主题名称格式化展示。',
+      '- gtmux serve 与 macOS 菜单栏深度降载优化：HQ 工作台冷数据自动归档瘦身与墓碑防回灌、工作台/雷达/会话/状态文件 stat 缓存、单次采集内复用 resume/frontend 解析、原生进程单次合批查询与空闲零写盘；macOS 菜单栏新增休眠自动暂停后台轮询、复用本地 serve HTTP（`/api/agents` `/api/resource` `/api/awake`）与单次解码防重复重绘，并将服务器模式呼吸动画降至 2 FPS。',
+      '- 轻量化 CI 性能护栏体系：新增 `WSP-001`–`WSP-005`、`WST-001`–`WST-002`、`SPR-001`–`SPR-012` 确定性操作计数护栏及 `PBT-015`–`PBT-017` 属性状态机测试，持续防护归档瘦身、写盘节流与缓存一致性回归。',
+    ],
+  },
+  {
+    version: '1.0.247',
+    en: [
+      '- Knowledge Base KMS across Web, macOS & Mobile: calm monochrome standalone Web workspace, full-text body search, wikilink backlinks, masked vault reveal, quick capture, candidate dismiss, 1-step promote & local-agent sync, plus safe in-place CAS Markdown editing (with bilingual primary/alternate editing, 409 conflict draft preservation, vault-locked custody protection, and revision history).',
+      '- Chat slash-command execution receipts: lightweight inline command receipts on Mobile and Web with clean footer-stripped output extraction, persisted command turns, accurate Claude prompt-expanding command/skill turns with stdout+stderr support, and interactive TUI receipts offering both idempotent Live view and Terminal access.',
+      '- HQ wake, rotation & event consumption reliability: exhausted `.legacy-uncertain` wakes no longer suppress `unread` or spin busy turns, cross-agent HQ rotation (`--rotate --agent`) matches the target agent for startup briefings, and symlinked HQ home subdirectories refresh pull freshness cleanly.',
+    ],
+    zh: [
+      '- 全端知识库 KMS 升级（Web / macOS / 移动端）：新增克制清晰的 Web 独立知识库工作台，全端支持正文全文搜索、双链反链、隐私保险库按需解密、随手记录、忽略候选、一步设为生效规则与同步本机 Agent，以及基于乐观锁（CAS）的原地 Markdown 编辑（含双语主副文切换编辑、409 冲突草稿保留、密钥缺失锁定保护与修订历史）。',
+      '- 对话页斜杠命令执行回执：移动端与 Web 在对话流展示轻量命令回执与裁剪状态栏后的精简输出，支持持久化命令记录、Claude 扩展型命令/技能正文与工具步骤完整渲染及 stdout+stderr 合并，交互式 TUI 命令同时提供幂等「实时画面」与「查看终端」入口。',
+      '- HQ 唤醒、跨 Agent 轮转与事件消费加固：已耗尽的 `.legacy-uncertain` 不再屏蔽 `unread` 兜底网或导致忙碌轮次空转，跨 Agent 轮转（`--rotate --agent`）正确校验目标 Agent 启动简报，软链 HQ 目录树内的事件拉取正确刷新活跃时间戳。',
+    ],
+  },
+  {
+    version: '1.0.246',
+    en: [
+      '- Reliable slash-command staging and unified `/` button: tapping prompt-bearing slash commands (such as `/rename`, `/compact`, `/plan`, `/review`, custom commands, and Antigravity commands) now stages a removable command chip above the composer so your typed arguments or attachments submit together on Send; Web desktop and touch also place `/` consistently beside `+` in the input row.',
+      '- Resizable Web HQ Hub and Chat-first windows: desktop Web HQ Hub is now a non-modal draggable, 8-direction resizable floating window with preserved geometry, and newly opened Web Focus panes and Workbench agent tiles now open directly in Chat instead of Terminal.',
+      '- Streamlined `gtmux doctor` and clearer Knowledge Base copy: simplifies doctor summaries, silences already-recovered transient Live Activity push errors, moves board single-entry length guidance into HQ Playbook v77 and internal self-check, aligns HQ conversation capacity checks with automatic self-rotation, and rewrites macOS/Mobile Knowledge Base rule-scope copy to name concrete destination files (`LOCAL.md`, global agent files, repo `AGENTS.md`, and GitHub Issue drafts).',
+    ],
+    zh: [
+      '- `/` 命令芯片暂存与 Web 按钮位置统一：在移动端与 Web 选中带参或提示词命令（如 `/rename`、`/compact`、`/plan`、`/review`、Antigravity 扩展命令及自定义命令）时，改为在输入框上方挂接可移除命令芯片并聚焦输入框，按发送时将输入内容与附件作为参数一并提交；同时将 Web 桌面端与触屏端 `/` 按钮统一放在输入行 `+` 右侧。',
+      '- Web HQ Hub 可自由拖拽缩放与默认对话视图：桌面 Web 的 HQ Hub 升级为支持 8 方向缩放与拖拽记忆的非模态浮窗；浏览器打开的 Focus 会话窗口与 Workbench Agent 卡片现默认进入「对话」视图而非终端。',
+      '- `gtmux doctor` 降噪与知识库直白文案：精简 `doctor` 中英提示文案、消除已恢复瞬时推送失败的历史告警噪声、将态势板单条 400 字上限写入 HQ Playbook v77 并归口内部自检、对齐 HQ 对话容量检查与自动轮换机制；同时重写 macOS/移动端知识库「规则生效位置」说明，直白写明落盘文件（`LOCAL.md`、本机全局规则文件、仓库 `AGENTS.md`、GitHub Issue 草稿）。',
+    ],
+  },
+  {
+    version: '1.0.245',
+    en: [
+      '- Mobile & Web Commands & Skills palette hardening: switching panes or servers now immediately closes any open palette, clears prior skill chips and cached catalogs, and ignores late-resolving fetches from previous panes; network or HTTP catalog failures now display an inline Retry banner while keeping custom `/command [args]` execution available, and disabled `/` controls show clear visual feedback.',
+      '- Reliable HQ self-rotation, automatic backups, and workspace routing: `gtmux hq --rotate` now retries boundedly across transient `serve` fast-tick input lock contention while busy-turn wake drains skip unnecessary empty-box captures; automatic HQ snapshots pin each open regular inode and retry boundedly so concurrent atomic `workspace/records.json` writes succeed cleanly; completing or closing a matter now closes its open-ended execution interval and bounds historical completed matters so long-lived sessions stop producing false `triage-ambiguous` noise.',
+      '- Stable macOS symlink `HomeID` identity: `CodexHomeID` and `dsh.HomeID` now resolve symlinks through the longest existing ancestor directory, keeping home identity identical before and after first-run `.codex`/`.dsh` creation under `/var -> /private/var` or symlinked `$HOME`.',
+    ],
+    zh: [
+      '- 移动端与 Web 命令/技能面板切会话隔离与弱网重试：切换会话或服务器时自动关闭已打开的命令面板、清空上一会话的技能芯片与目录缓存，并丢弃迟到的旧会话目录回包；弱网或接口失败时展示带「重试」按钮的明确提示，同时保留直接输入 `/命令 [参数]` 执行能力，并为禁用态 `/` 按钮补齐视觉反馈。',
+      '- HQ 自轮换、自动快照与工作台归属稳定性加固：`gtmux hq --rotate` 遇到后台 3s 唤醒排空短时持锁时自动有界重试，且 HQ 回合内无待恢复项时跳过多余双帧截屏；HQ 自动快照改为即时锁定打开的 regular inode 并支持瞬态变更重试，消除与 `workspace/records.json` 原子写入的导出竞态；事项标记 `completed`/`closed` 时自动闭合 execution 参与者区间并封顶历史未闭合记录，彻底消除长期会话上的 `triage-ambiguous` 误报。',
+      '- macOS 符号链接路径 `HomeID` 稳定性修复：`CodexHomeID` 与 `dsh.HomeID` 统一沿最长已存在祖先目录解析符号链接，根治 `/var → /private/var` 或符号链接 `$HOME` 下 `.codex`/`.dsh` 首次创建前后哈希漂移导致的 `foreign-home` 误判。',
+    ],
+  },
+  {
+    version: '1.0.244',
+    en: [
+      '- Expanded Commands & Skills palette across Serve, Mobile, and Web: adds `/rename` (with argument prompt) and high-frequency built-in slash commands per agent (including `/model`, `/resume`, `/diff`, `/rewind`, `/cost`, `/context`, `/review`, `/sessions`, and Antigravity\'s `/boost`, `/grill-me`, `/schedule`, `/teamwork`, `/learn`, `/browser`), plus direct one-tap execution for any typed `/command [args]` in the palette filter box.',
+      '- Cleaner Mobile & touch Web composer and Chat layout: moves the `/` Commands & Skills button out of the keyboard bar into a circular `/` icon beside `+` in the input row (leaving the top bar purely for keyboard/terminal keys), updates the placeholder to `Message or /…`, and widens the Mobile `Background task running` banner to full symmetric width.',
+      '- Accurate HQ `ongoing` vs `on hold` status: open matters with an actively working or waiting execution session now stay under `ongoing` / `Following` even when HQ added an `external` check timer (while `paused`/`refused` and genuinely idle external waits stay `on hold`), fixes `agy` ↔ `Antigravity` participant matching, and upgrades HQ Playbook to v76.',
+    ],
+    zh: [
+      '- 命令与技能面板全面补齐（服务端、移动端、Web）：为各 Agent 补充 `/rename`（带参数提示）及高频内置命令（含 `/model`、`/resume`、`/diff`、`/rewind`、`/cost`、`/context`、`/review`、`/sessions` 以及 Antigravity 专属的 `/boost`、`/grill-me`、`/schedule`、`/teamwork`、`/learn`、`/browser`），并在搜索框支持直接输入任意 `/命令 [参数]` 一键执行。',
+      '- 移动端与触屏 Web 输入栏及后台任务条排版优化：将原键盘栏里的 `/ Cmd` 改为输入行 `+` 旁的圆形 `/` 图标按钮，让顶栏回归纯粹的终端按键条，并更新占位提示为「输入消息或 /…」；同时取消移动端后台任务状态条左侧 48pt 空白缩进，居中通栏展示更多命令详情。',
+      '- HQ `ongoing` 与 `on hold` 分类修正 + Playbook v76：只要 `open` 事项关联的执行会话正在运行或等待，即使 HQ 挂了 `external` 定时复核也正确归入「跟进中 / ongoing」（真正暂缓或无活跃执行者的外部等待留在 `on hold`），同步补齐 `agy` ↔ `Antigravity` 参与者映射并约束 HQ 记账规范。',
+    ],
+  },
+  {
+    version: '1.0.243',
+    en: [
+      '- Switch Server Phase 2 across Web, macOS Menubar, and Mobile: pooled keep-alive remote probes with 8s timeout budgets (plus 8s Direct region probes) eliminate cold-handshake false offline alerts; cross-server `waiting` badges appear on Web header pills and elevate the macOS menu bar icon/tooltip; Web Settings adds inline remote rename; macOS Menubar adds one-click host-terminal `gtmux attach` (Ghostty/iTerm2/Terminal) and inline `1/2/3` remote waiting approval; Mobile `Servers` adds one-tap import of servers paired on your active host via freshly minted single-use enroll codes (zero shared bearer tokens).',
+      '- Terminal keys quick-combo strip across Web and Mobile: pinned `^C`, `^D`, `^L`, `^R` one-tap control shortcuts sit inside the fixed-height Terminal keys chrome with zero vertical jumping.',
+      '- Smarter unconfirmed-send reconciliation across Serve, Mobile, and Web: read-only `/api/send/status` verifies `send_id` before surfacing an unconfirmed warning, live transcript and terminal output auto-dismiss notices once delivery is visible (without false positives on unsubmitted drafts), `Retry` is visually demoted on unconfirmed bars, and a standalone `Dismiss` action clears notices without refilling the composer.',
+    ],
+    zh: [
+      '- 跨端 Switch Server Phase 2 升级：远端探活复用长连接池并将单目标与 Direct 区域探活超时放宽至 8s，消除冷握手假离线；Web 顶栏切换胶囊与 macOS 菜单栏图标新增跨机 `waiting` 主动提醒；Web 设置支持行内重命名远端；macOS 菜单栏支持一键在宿主终端（Ghostty/iTerm2/Terminal）打开 `gtmux attach` 及远端 `1/2/3` 就地审批；手机端「服务器」页支持基于一次性短码一键导入主机已配对服务器（不共享本机凭证）。',
+      '- Web 与移动端终端按键高频组合条：固定高度面板内新增 `^C`、`^D`、`^L`、`^R` 一键组合快捷键，零跳动直达。',
+      '- 未确认发送体验优化（服务端、移动端、Web）：新增只读 `/api/send/status` 在报错前先核对 `send_id` 送达状态；后续对话或终端输出确认送达后自动收起提示（不会误判未提交草稿）；弱化未确认条上的「重试」视觉权重并新增独立「关闭」按钮，关闭后不再把已发送内容塞回输入框。',
+    ],
+  },
+  {
+    version: '1.0.242',
+    en: [
+      '- Unified Switch Server across CLI, Web, and macOS Menubar: manage paired hosts once with `gtmux remotes` or Web Settings → Connected servers; switch between Local and remote servers seamlessly over the local owner-only reverse proxy (with alternate-URL failover, upstream 401 isolation, per-server Workbench/draft isolation, remote badges, and loopback Open-in-Web deep links from Menubar).',
+      '- Stable Terminal keys & Web Skills layout: fixed Terminal keys panel height and pinned modifiers/category tabs across Web and Mobile so switching tabs causes zero vertical page jumping, with denser Characters grids; prevented Web Skills cards from collapsing when scrolling or expanding long descriptions.',
+    ],
+    zh: [
+      '- 全桌面端统一服务器切换（Switch Server）：通过 `gtmux remotes` 或 Web「设置 → 已连接的服务器」一次配对多台机器，CLI、浏览器与 macOS 菜单栏共享列表；借助本机 owner 专属反向代理零 CORS 切换查看与操作远端会话（支持备用地址自动故障转移、远端 401 凭证隔离、按服务器隔离 Workbench 布局与草稿、菜单栏一键浏览器直达深链及键盘安全隔离）。',
+      '- 终端按键面板与 Web Skills 排版优化：Web 与移动端固定终端按键面板高度并将修饰键/分类栏吸顶，切换分类彻底消除页面上下跳动，优化字符分组高密度网格；修复 Web Skills 列表项卡片被压扁坍塌的问题。',
+    ],
+  },
+  {
+    version: '1.0.241',
+    en: [
+      '- Full skill & custom command descriptions: fixed 180-byte UTF-8 truncation that chopped Chinese/English `SKILL.md` descriptions mid-sentence and hid trailing trigger keywords from search; plain indented multi-line YAML descriptions are now preserved cleanly.',
+      '- Inline expand/collapse in Mobile, iPad & Web palettes: long skill and command descriptions default to a crisp 3-line preview with a dedicated **Show more ▾ / Show less ▴** toggle that expands the complete description in place without selecting the item or closing the sheet, plus taller scrollable sheet height on Mobile/iPad.',
+    ],
+    zh: [
+      '- 完整保留技能与自定义命令说明：修复原先按 180 字节 UTF-8 截断导致中文 `SKILL.md` 描述约 60 字就被腰斩、尾部触发词无法被搜索的问题，改按 Unicode 字符数完整保留（并支持普通缩进多行 YAML 续行）。',
+      '- 移动端、iPad 与 Web 面板支持原地展开：长说明默认展示 3 行预览并在卡片底部提供独立的 **「展开全部 ▾ / 收起 ▴」** 按钮，可原地查看完整描述而不误选或关闭面板，同时增大了移动端面板可用滚动高度。',
+    ],
+  },
+  {
+    version: '1.0.240',
+    en: [
+      '- Commands & Skills palette across Mobile, iPad, and Web: tap `/` (or type `/` / `$`) in Chat or Terminal to browse per-pane built-in controls (`/clear`, `/compact`, confirmed `/exit`), custom commands, and project/user `SKILL.md` skills; attach multiple skills as removable chips above the composer; slash commands now route as interactive keystrokes instead of plain chat prompts.',
+      '- Mobile, iPad & Web UX parity: HQ Console now respects Return-to-send, font preferences, guest read-only guards, and Trace Jump-to-chat; `HQMatterSheet` and `KnowledgeSheet` clear safe areas on iOS and Android; `LiveTerminalModal` resets cleanly across target switches with a stale-refresh Retry banner; `PaneBrowserScreen` auto-expands collapsed sessions while searching; Web syntax highlighting switches Light/Dark live and Settings shows accurate Guest vs Owner access.',
+      '- Core & macOS reliability hardening: HQ wake receipts recognize Claude semver and runtime-wrapped agents; per-link guest share epochs isolate pre-restart links; Codex folder-access trust dialogs stay actionable; >1 MiB usage tails preserve context and cumulative totals; macOS menu-bar CLI-only updates complete without false failures and notification actions run safely on the main thread.',
+    ],
+    zh: [
+      '- 全端命令与 Skill 面板（移动端 / iPad / Web）：在对话或终端输入框点击「/」（或输入 `/` / `$`）即可浏览当前窗格的内置控制命令（`/clear`、`/compact`、带二次确认的 `/exit`）、自定义命令与项目/用户级 `SKILL.md` 技能；支持多选技能以可移除标签挂载到输入框上方；斜杠命令不再被误当作普通对话消息，而是直接按交互按键语义精准执行。',
+      '- 移动端、iPad 与 Web 体验对齐：HQ 控制台补齐回车发送、字体偏好、访客只读拦截与 Trace 跳转对话；事项详情与知识库弹窗补齐 iOS/Android 安全区适配；实时终端弹窗在切换目标/服务器时彻底重置缓冲并在刷新失败时展示重试条；窗格浏览器搜索时自动展开折叠会话；Web 代码高亮支持浅/深色实时无刷新切换，设置页准确展示访客/所有者权限。',
+      '- 核心与 macOS 菜单栏稳定性加固：HQ 唤醒回执兼容 Claude 版本号进程名与 Node/Python 包装代理；访客分享链接按链接独立隔离 tmux 重启纪元；Codex 文件夹信任弹窗保持可点击审批；超过 1 MiB 的大日志尾部不再丢失上下文占比与累计用量；macOS 菜单栏纯 CLI 更新不再误报失败且通知回调统一主线程执行。',
+    ],
+  },
+  {
     version: '1.0.237',
     en: [
       '- Cross-surface Machine diagnostics & trend sparklines: adds per-pane subprocess drilldown and 24-point in-memory host trend history on macOS and Linux, inline KPI sparklines and sortable session processes in macOS HQ, upgraded Phone/iPad UsageSheet Machine diagnostics (multi-condition summary, sortable tap-to-open session processes, and copyable localized orphans), and a new owner-only read-only Machine tab in Web HQ.',

@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import type { HQMatter } from '../api/hqWorkspace';
+import type { HQMatter, HQWorkspace } from '../api/hqWorkspace';
 import { DisclosureChevron } from '../ui/DisclosureChevron';
 import { SIcon } from '../ui/SettingsIcons';
 import { Palette, StatusColor } from '../ui/theme';
@@ -19,6 +19,7 @@ export function HQBriefCard({
   wide,
   solo,
   compactStamp,
+  conversations,
 }: {
   matter: HQMatter;
   preview?: string;
@@ -32,6 +33,7 @@ export function HQBriefCard({
   solo?: boolean;
   /** Omit the redundant status stamp row when the parent section already states it. */
   compactStamp?: boolean;
+  conversations?: HQWorkspace['conversations'];
 }) {
   const assessment = matterPreview(matter.assessment ?? '');
   const question =
@@ -88,7 +90,7 @@ export function HQBriefCard({
                 { color: needsInput ? StatusColor.waiting : pal.fg2 },
               ]}
             >
-              {matterStatus(matter, zh)}
+              {matterStatus(matter, zh, conversations)}
             </Text>
             <DisclosureChevron open={false} color={pal.fg2} />
           </View>

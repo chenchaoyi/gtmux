@@ -194,8 +194,10 @@ policy; Direct's use of HTTPS does not make it unblockable.
   serve; [self-tunnel setup](../../deploy/self-tunnel/README.md) contains the
   versioned Caddy/nginx configurations. For your own server, configure
   `GTMUX_SELFTUNNEL_URL` and `GTMUX_SELFTUNNEL_SECRET` (`user:pass`), or persist them
-  in `~/.config/gtmux/selftunnel.conf`. The installed `gtmux tunnel-client` service
-  needs that configuration too; the generated plist does not carry the secret.
+  in `~/.config/gtmux/selftunnel.conf`. The installed `gtmux remote-link` service
+  (`com.gtmux.remotelink`; legacy `gtmux tunnel-client` / `com.gtmux.selftunnel`
+  remains accepted and is migrated automatically by `gtmux update`) needs that
+  configuration too; the generated plist does not carry the secret.
   Hosted Direct obtains a per-Mac account through `gtmux tunnel --redeem <code>`.
 
 The [July self-hosted proposal](../../openspec/changes/archive/2026-07-12-self-hosted-tunnel/proposal.md)

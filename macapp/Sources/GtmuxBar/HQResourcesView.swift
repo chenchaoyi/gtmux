@@ -6,6 +6,7 @@ struct HQResourcesView: View {
     @ObservedObject var store: HQResourceStore
     let page: HQResourcePage
     var onOverview: (() -> Void)?
+    var onAskHQ: ((String) -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         VStack(spacing: 0) {
@@ -42,7 +43,7 @@ struct HQResourcesView: View {
                 switch page {
                 case .board: HQBoardView(l10n: l10n, store: store)
                 case .knowledge:
-                    HQKnowledgeView(l10n: l10n, store: store, navigation: store.knowledgeNavigation)
+                    HQKnowledgeView(l10n: l10n, store: store, navigation: store.knowledgeNavigation, onAskHQ: onAskHQ)
                 case .machine: HQMachineView(l10n: l10n, store: store)
                 case .usage: HQUsageView(l10n: l10n, store: store, navigation: store.usageNavigation)
                 }

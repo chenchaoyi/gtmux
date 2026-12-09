@@ -153,7 +153,15 @@ final class HQKnowledgeActionsTests: XCTestCase {
         XCTAssertEqual(entry("future", audience: "future").usage(l).title, legacy.title)
         XCTAssertEqual(entry("feedback", promoted: 100, audience: "everyone").usage(l).state,
                        l.tr("Feedback to complete", "待完成反馈"))
-        XCTAssertEqual(knowledgeTopic("custom-topic", l), "custom-topic")
+        XCTAssertEqual(knowledgeTopic("custom-topic", l), "Custom topic")
+    }
+
+    func testKGC001ScopeExplanationsNameConcreteDestinations() {
+        let l = L10n.shared
+        XCTAssertTrue(KnowledgeAudience.hq.explanation(l).contains("LOCAL.md"))
+        XCTAssertTrue(KnowledgeAudience.machine.explanation(l).contains("~/.claude/CLAUDE.md"))
+        XCTAssertTrue(KnowledgeAudience.repo.explanation(l).contains("AGENTS.md"))
+        XCTAssertTrue(KnowledgeAudience.everyone.explanation(l).contains("GitHub Issue") || KnowledgeAudience.everyone.explanation(l).contains("GitHub"))
     }
 
 }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
@@ -117,14 +118,40 @@ func retainAcceptedWake(r nativeIntent) error {
 	return nil
 }
 
+const emptyWakePruneInterval = 60 * time.Second
+
+var (
+	pruneTerminalWakeEvidenceFn = pruneTerminalWakeEvidence
+	emptyWakePruneMu            sync.Mutex
+	emptyWakePruneLast          = map[string]time.Time{}
+)
+
+func shouldPruneEmptyWakeEvidence(dir string, now time.Time) bool {
+	key := filepath.Clean(dir)
+	emptyWakePruneMu.Lock()
+	defer emptyWakePruneMu.Unlock()
+	if len(emptyWakePruneLast) >= 32 {
+		emptyWakePruneLast = map[string]time.Time{}
+	}
+	if last, ok := emptyWakePruneLast[key]; ok && !now.Before(last) && now.Sub(last) < emptyWakePruneInterval {
+		return false
+	}
+	emptyWakePruneLast[key] = now
+	return true
+}
+
 // ObserveWakeEvidence does not use the wake queue, current HQ pane, or any
 // input operation. Accepted means only the receiver attested admission.
 func ObserveWakeEvidence(now time.Time) {
-	defer pruneTerminalWakeEvidence(now)
-	files, err := os.ReadDir(acceptedWakeDir())
+	dir := acceptedWakeDir()
+	files, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) || (err == nil && len(files) == 0) {
+		if shouldPruneEmptyWakeEvidence(dir, now) {
+			pruneTerminalWakeEvidenceFn(now)
+		}
 		return
 	}
+	defer pruneTerminalWakeEvidenceFn(now)
 	if err != nil {
 		diag.ReportStoreFailure("hq-wake-evidence", err)
 		recordIssue(issueRecoveryUnsafe, now.UnixNano())

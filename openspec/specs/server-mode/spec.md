@@ -20,10 +20,16 @@ silently.
 
 Server mode SHALL be governed by an asymmetry: turning sleep OFF (escalation) SHALL
 require a local, interactive administrator authorization performed at the machine, and
-SHALL NOT be reachable from any remote or unattended path. Turning sleep back ON
-(de-escalation) SHALL require no authorization, SHALL be possible from any surface, and
-SHALL be performable automatically by a component that does not depend on gtmux running.
-No component gtmux installs SHALL expose an interface that can be asked to escalate.
+SHALL NOT be reachable from any remote or unattended path. In a local interactive terminal
+(non-SSH TTY), escalation SHOULD prefer `sudo` so macOS users with `pam_tid.so` enabled
+receive native Touch ID authentication instead of the legacy AppleScript password dialog;
+non-TTY callers (such as the macOS menu-bar app) and SSH sessions SHALL keep the
+`osascript` path so headless SSH escalation stays refused and the menu-bar pre-authorization
+sheet SHALL explain both the system password dialog and the Terminal `sudo`/Touch ID option.
+Turning sleep back ON (de-escalation) SHALL require no authorization, SHALL be possible
+from any surface, and SHALL be performable automatically by a component that does not
+depend on gtmux running. No component gtmux installs SHALL expose an interface that can be
+asked to escalate.
 
 #### Scenario: Enabling from a headless session
 
@@ -460,3 +466,11 @@ When quitting the macOS menu-bar app while Server Mode is active, the confirmati
 
 - **WHEN** the user confirms the first (default) button on the menu-bar quit prompt while Server Mode is on
 - **THEN** the app quits without invoking `serverMode.turnOff`
+
+### Requirement: Server mode caches static platform capabilities and avoids duplicate readback probes
+`servermode.Supported()` SHALL cache static OS version and power-tool capability checks per process, and `servermode.Current()` SHALL reuse its live sleep-disabled readback result instead of invoking a duplicate readback command when computing `Platform`.
+
+#### Scenario: Repeated servermode.Current calls reuse static capability probes and single readback
+- **WHEN** `servermode.Current()` is invoked repeatedly during a process lifetime
+- **THEN** static OS version and `pmset` capability probes execute at most once
+- **AND** each `Current()` call performs at most one live sleep-disabled readback probe

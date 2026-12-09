@@ -124,7 +124,7 @@ type Status struct {
 // Current reads the machine and gtmux's own record and reconciles them. It never
 // writes and never changes a system setting.
 func Current() Status {
-	live, known := ReadSleepDisabled()
+	live, known := probeReadSleep()
 	persisted, _ := PersistedSleepDisabled()
 	src, pct, hasBattery := Power()
 
@@ -133,7 +133,7 @@ func Current() Status {
 		SystemDisableSleep:    live,
 		PersistedDisableSleep: persisted,
 		Guard:                 GuardStatus(),
-		Platform:              Supported(),
+		Platform:              supportedWithReadback(known),
 	}
 	if hasBattery {
 		s.BatteryPct = pct

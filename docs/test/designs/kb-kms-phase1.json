@@ -1,0 +1,94 @@
+{
+  "id": "kb-kms-phase1",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Knowledge Management System Phase 1 review",
+    "date": "2026-12-07",
+    "decision": "Approve Phase 1 KMS design covering unique bare-slug wikilink resolution, backlinks, non-sensitive snippets, masked reveal=0 reads, owner /api/hq/knowledge/health, standalone calm Web workspace, macOS 3-pane reader and grouped HQ wake disclosures, and streamlined Mobile KMS views",
+    "notes": "Preserves append-only ledger authority, owner-only HTTP boundaries, sensitive encryption guarantees, and truthfulness copy while upgrading cross-surface reading, navigation, and governance clarity."
+  },
+  "cases": [
+    {
+      "id": "KBP1-001",
+      "layer": "L1",
+      "description": "Unique bare-slug wikilinks resolve cleanly to live targets, populate backlinks and non-sensitive snippets, while ambiguous slugs stay ambiguous and sensitive snippets remain empty",
+      "setup": "Create a temp HQ home with live entries workflows/cleanup referencing [[alias-guard]] and [[retry]], pitfalls/alias-guard, pitfalls/retry, workflows/retry, and an encrypted sensitive entry accounts/secret-token.",
+      "action": "Run Lint, KnowledgeIndex, and KnowledgeEntry against the temp HQ home.",
+      "expected": "Lint does not mark [[alias-guard]] broken, flags [[retry]] ambiguous-link, KnowledgeIndex sets backlink_count=1 on pitfalls/alias-guard, non-empty plaintext snippet on non-sensitive entries, empty snippet on accounts/secret-token, and KnowledgeEntry includes workflows/cleanup in backlinks.",
+      "planned_files": [
+        "internal/knowledge/kms_phase1_test.go",
+        "internal/knowledge/testdata/golden/api/entry-workflows__release-flow-v2.json.golden",
+        "internal/knowledge/testdata/golden/api/index.json.golden"
+      ]
+    },
+    {
+      "id": "KBP1-002",
+      "layer": "L1",
+      "description": "GET /api/hq/knowledge/entry respects explicit reveal=0 masking without decryption while reveal=1 decrypts for the owner",
+      "setup": "Start an httptest gtmux server wired to a temp HQ home containing an encrypted sensitive entry accounts/secret-token with reachable test vault key.",
+      "action": "Request GET /api/hq/knowledge/entry?id=accounts/secret-token&reveal=0 and then &reveal=1 as owner.",
+      "expected": "reveal=0 returns 200 with sensitive=true, encrypted=true, and empty body/alt_body; reveal=1 returns 200 with decrypted plaintext body.",
+      "planned_files": [
+        "internal/server/hq_knowledge_phase1_test.go"
+      ]
+    },
+    {
+      "id": "KBP1-003",
+      "layer": "L1",
+      "description": "GET /api/hq/knowledge/health enforces owner-only access and reports carriers, 24 KiB rule budgets, lint counts with escalation_due, and vault status",
+      "setup": "Start an httptest gtmux server wired to a temp HQ home with LOCAL.md, recurring unpromoted entry (hits>=3), and encrypted sensitive entry.",
+      "action": "Request GET /api/hq/knowledge/health with guest token and then with owner token.",
+      "expected": "Guest receives 403; owner receives 200 JSON containing carriers, budgets.limit_bytes=24576, lint.escalation_due including the recurring entry, and vault custody status with zero secret leakage.",
+      "planned_files": [
+        "internal/server/hq_knowledge_phase1_test.go"
+      ]
+    },
+    {
+      "id": "KBP1-004",
+      "layer": "L1",
+      "description": "Web standalone Knowledge workspace renders localized calm 3-pane views, preserves search focus, handles clickable wikilinks, masked Vault reveal, inspector toggle, and remote actions",
+      "setup": "Mount renderKnowledgeWorkspace from internal/server/web/hq-hub.js in a synthetic DOM with normal, promoted, sensitive, and backlinked entries plus health data.",
+      "action": "Switch views (All/Inbox/Active Rules/Vault), type into search, click a [[wikilink]], trigger Reveal on a sensitive entry, toggle Entry Info inspector, and invoke carry/retire actions.",
+      "expected": "Localized labels render with no raw wire slugs, search input node remains intact across list updates, wikilink callback navigates to target entry, sensitive body stays masked until Reveal, inspector displays record metadata, and action callbacks fire with exact op/id/revision/why.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "KBP1-005",
+      "layer": "L1",
+      "description": "macOS Knowledge reader parses links/italics/wikilinks, defaults sensitive reads to masked, filters Active Rules and Vault views, and HQWorkspaceConversation groups consecutive signal turns",
+      "setup": "Instantiate macOS Markdown inline parser, KB view filter/sort helpers, and HQTranscriptTimeline grouping logic with consecutive signal=true turns and mixed knowledge entries.",
+      "action": "Parse standard links, italics, and [[wikilinks]]; filter entries into All/Inbox/Active Rules/Vault; group 4 consecutive signal turns followed by a normal turn.",
+      "expected": "Inline parser resolves standard links, italics, and clickable wikilink spans; Active Rules and Vault filters isolate matching entries; consecutive signal turns collapse into one group of count 4 while normal turns stay standalone.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase1Tests.swift"
+      ]
+    },
+    {
+      "id": "KBP1-006",
+      "layer": "L1",
+      "description": "Mobile Knowledge sheet supports Active Rules and Vault views, masked sensitive reveal=0 to reveal=1, Entry Info disclosure, backlinks, and refined iPad split threshold",
+      "setup": "Render KnowledgeSheet in mobileapp Jest environment with promoted, landed, sensitive, and backlinked entries.",
+      "action": "Switch to Active Rules and Vault views, open a sensitive entry (verifying reveal=0 initial fetch then Reveal button reveal=1 fetch), open Entry Info, and verify knowledgeSplitFits at 680pt.",
+      "expected": "Active Rules and Vault filter correctly, sensitive entry starts masked until Reveal is pressed, backlinks render and navigate, Entry Info opens metadata on demand, and iPad split fits at width >= 680.",
+      "planned_files": [
+        "mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx",
+        "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx",
+        "mobileapp/src/screens/iPadShellPolish.test.tsx"
+      ]
+    },
+    {
+      "id": "KBP1-007",
+      "layer": "L1",
+      "description": "HQResourceStore keeps sensitive entries masked on default loadEntryDetail and passes --reveal only when reveal=true is explicitly requested",
+      "setup": "Create HQResourceStore with a fake reader recording CLI args for sensitive entry accounts/ssh.",
+      "action": "Call store.loadEntryDetail(summary) and then store.loadEntryDetail(summary, reveal: true).",
+      "expected": "Default loadEntryDetail omits --reveal and keeps plaintext nil; explicit reveal=true passes --reveal once and populates plaintext body.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
+    }
+  ],
+  "seal": "a9bddf8afd18f646a1401ae6654d4dbf2918ddbe2be8bbcce21a835bdc616862"
+}

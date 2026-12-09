@@ -292,6 +292,11 @@ func (c ClientInfo) dedupKey() string {
 // background loop snapshots agents every eventsInterval, diffs against the
 // previous snapshot, and broadcasts: an `agents` event (with a monotonically
 // increasing rev) when the set/status changes, and an `alert` event on each
+// clientsHeartbeatInterval paces unchanged remote-clients.json heartbeat writes.
+// Kept strictly below legacy GtmuxBar's 8s staleness window (newer GtmuxBar uses
+// 20s) so mixed CLI/menu-bar versions never falsely read serve as dead.
+const clientsHeartbeatInterval = 5 * time.Second
+
 // waiting/done transition. onAlert (optional) lets a push manager hook the same
 // transitions without re-deriving them.
 type hub struct {
@@ -330,9 +335,10 @@ type hub struct {
 	lastDone       map[string]string      // completion generations already observed, including startup
 	// lastTally / tallyKnown drive Live Activity push-on-change. Touched only in
 	// tick() (serial).
-	lastTally  Tally
-	tallyKnown bool
-	started    bool
+	lastTally       Tally
+	tallyKnown      bool
+	lastClientsBeat time.Time
+	started         bool
 }
 
 // waitSession is the session name for a waiting agent — the part of loc before
@@ -385,6 +391,7 @@ func (h *hub) subscribe(info ClientInfo) chan sseEvent {
 	ch := make(chan sseEvent, 16)
 	h.mu.Lock()
 	h.subs[ch] = info
+	h.lastClientsBeat = time.Time{}
 	snap := h.snapshotLocked()
 	h.mu.Unlock()
 	h.emitClients(snap)
@@ -408,6 +415,7 @@ func (h *hub) unsubscribe(ch chan sseEvent) {
 		delete(h.subs, ch)
 		close(ch)
 	}
+	h.lastClientsBeat = time.Time{}
 	snap := h.snapshotLocked()
 	h.mu.Unlock()
 	h.emitClients(snap)
@@ -615,11 +623,19 @@ func (h *hub) tick() {
 		h.onTally(tally)
 	}
 
-	// Heartbeat the remote-viewer indicator while clients are connected, so its
-	// state file stays fresh and a dead serve (no more ticks) goes stale → the
-	// menu bar can treat it as disconnected.
+	// Heartbeat the remote-viewer indicator while clients are connected, paced to
+	// clientsHeartbeatInterval so steady-state ticks avoid rewriting
+	// remote-clients.json every 1.5s while keeping the file fresh for the menu bar.
 	if snap := h.clientsSnapshot(); len(snap) > 0 {
-		h.emitClients(snap)
+		h.mu.Lock()
+		due := h.lastClientsBeat.IsZero() || now.Sub(h.lastClientsBeat) >= clientsHeartbeatInterval
+		if due {
+			h.lastClientsBeat = now
+		}
+		h.mu.Unlock()
+		if due {
+			h.emitClients(snap)
+		}
 	}
 
 	h.mu.Lock()

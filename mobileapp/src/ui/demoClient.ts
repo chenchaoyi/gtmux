@@ -117,6 +117,8 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
   // compile error here until someone decides what the tour should show.
   const fake: Omit<GtmuxClient, NotInDemo> & {dispose: () => void} = {
     async traceHistory() { throw new Error('Earlier records are unavailable in demo'); },
+    async remotes() { return null; },
+    async mintRemoteEnrollCode() { return null; },
     async toolInput() { throw new Error('Full tool input is unavailable in demo'); },
     documentRequest() { throw new DocumentError('unsupported'); },
     webPreviewRequest() { throw new WebPreviewError('unsupported'); },
@@ -128,6 +130,30 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
       const can = demoPanes(initial).some(p => p.pane_id === id);
       return {version: 1, can_input: can, context: {boot: 'demo', pane_binding: `demo-${id}`, expires_at: serverNowSec() + 120, proof: 'demo'}, actions: [], retry_seconds: 120,
         ...(version === 1 && boot === 'demo' ? {} : demoKeyCatalog)} as InputCapabilities;
+    },
+    async paneCommands(id) {
+      const a = currentAgents().find(x => x.pane_id === id);
+      const isCodex = (a?.agent ?? '').toLowerCase().includes('codex');
+      return {
+        agent: isCodex ? 'codex' : 'claude',
+        skill_prefix: isCodex ? '$' : '/',
+        commands: [
+          {id: 'control.clear', kind: 'control', action: 'clear', slash: isCodex ? '/new' : '/clear', title: 'New / Clear conversation', title_zh: '清空 / 新建对话', description: 'Start a fresh conversation', description_zh: '开启一轮全新对话', source: 'builtin'},
+          {id: 'control.compact', kind: 'control', action: 'compact', slash: '/compact', title: 'Compact context', title_zh: '压缩上下文', description: 'Summarize history to free context', description_zh: '总结对话历史以释放上下文', input_hint: 'Optional focus instructions…', input_hint_zh: '可选：指定压缩保留重点…', source: 'builtin'},
+          {id: 'control.exit', kind: 'control', action: 'exit', slash: '/exit', title: 'Exit agent', title_zh: '退出 Agent', description: 'Close the running agent CLI', description_zh: '退出当前运行的 Agent CLI', requires_confirm: true, source: 'builtin'},
+        ],
+        skills: [
+          {slug: 'code-review', name: 'code-review', description: 'Review current git changes', source: 'project'},
+        ],
+      };
+    },
+    async runCommandResult(id) {
+      return {ok: true, pane: snap(id), delivery: 'submitted'};
+    },
+    async sendStatus(id, sendId) {
+      const hit = receipts.get(`${id}\0${sendId}`);
+      if (hit && hit.ok) return {status: 'confirmed', delivery: hit.delivery};
+      return {status: 'unknown'};
     },
     dispose() { clearTimeout(timer); },
     // No Mac behind this one. Anything building a URL from it would be reaching for a
@@ -234,14 +260,30 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     async hqKnowledge(): Promise<KnowledgeIndex> {
       return demoKnowledge(lang === 'zh');
     },
-    async hqKnowledgeEntry(id: string): Promise<KnowledgeEntry | null> {
+    async hqKnowledgeEntry(id: string, _signal?: AbortSignal, opts?: {reveal?: boolean}): Promise<KnowledgeEntry | null> {
       const e = demoKnowledge(lang === 'zh').entries.find(x => x.id === id);
-      return e ? {...e, body: demoKnowledgeBody(lang === 'zh', e), ...(e.alt_lang ? {alt_body: demoKnowledgeBody(lang !== 'zh', e)} : {})} : null;
+      if (!e) return null;
+      if ((e.sensitive || e.encrypted) && opts?.reveal === false) {
+        return {...e, body: ''};
+      }
+      return {...e, body: demoKnowledgeBody(lang === 'zh', e), ...(e.alt_lang ? {alt_body: demoKnowledgeBody(lang !== 'zh', e)} : {})};
+    },
+    async hqKnowledgeHealth() {
+      return null;
     },
     async hqKnowledgeAct(): Promise<{ok: true} | {ok: false; error: string}> {
       // The tour must not pretend to write to a Mac that is not there. Refusing in
       // words beats a button that appears to work.
       return {ok: false as const, error: lang === 'zh' ? '演示模式不修改知识库。' : 'Knowledge changes are unavailable in demo mode.'};
+    },
+    async hqKnowledgeCapture(): Promise<{ok: true; key?: string; topic?: string} | {ok: false; error: string}> {
+      return {ok: false as const, error: lang === 'zh' ? '演示模式不修改知识库。' : 'Knowledge changes are unavailable in demo mode.'};
+    },
+    async hqKnowledgeRevise() {
+      return {ok: false as const, error: lang === 'zh' ? '演示模式不修改知识库。' : 'Knowledge changes are unavailable in demo mode.'};
+    },
+    async hqKnowledgeHistory() {
+      return [];
     },
     async hqEvents(severity = 'notable', limit = 40, acts = false): Promise<HQEvent[]> {
       const rank: Record<string, number> = {routine: 0, notable: 1, important: 2};

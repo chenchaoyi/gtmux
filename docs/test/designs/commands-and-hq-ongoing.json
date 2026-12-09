@@ -1,0 +1,40 @@
+{
+  "id": "commands-and-hq-ongoing",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Commands palette and HQ ongoing classification review",
+    "date": "2026-12-06",
+    "decision": "Approve expanded per-agent built-in command catalogs with custom /command execution fallback across Mobile and Web, plus live-execution-aware ongoing vs on-hold classification across Go hqworkspace, Mobile, Web, and HQ playbook v76",
+    "notes": "Expanded BuiltinCommands adds /rename and high-frequency per-agent slash commands; palette search falls back to direct execution for any valid typed /command [args]; external-held open matters with an actively working or waiting execution participant classify as ongoing rather than on-hold while preserving paused/refused and genuinely idle external holds."
+  },
+  "cases": [
+    {
+      "id": "CHO-001",
+      "layer": "L1",
+      "description": "BuiltinCommands exposes expanded per-agent slash commands including /rename, and Mobile and Web command palettes offer direct execution for any valid typed /command [args] not exactly matched in the catalog",
+      "setup": "panecommands unit test for claude/codex/agy/opencode catalogs, Mobile CommandPaletteSheet Jest render, and Web app.test.cjs composer palette harness.",
+      "action": "Discover built-in commands for each agent and type custom slash invocations (e.g. '/rename New Title' and '/custom-cmd arg1') into the Mobile and Web palette filter inputs.",
+      "expected": "Each agent catalog includes /rename (with input hint) and agent-specific built-ins (including agy /model, /rename, /boost, /grill-me, /schedule, /teamwork, /learn, /browser); Mobile and Web palettes render a direct Run action card that dispatches the parsed slash and arguments cleanly.",
+      "planned_files": [
+        "internal/panecommands/panecommands_test.go",
+        "mobileapp/src/ui/CommandPaletteSheet.test.tsx",
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "CHO-002",
+      "layer": "L1",
+      "description": "Open matters with hold=external and an active working or waiting execution participant classify as ongoing/Following across Go BuildOverviewWithLive, Mobile HQOverview/workspaceCounts, and Web hq-matter, while paused/refused holds and idle external holds stay on hold; HQ playbook v76 teaches keeping active worker matters unheld",
+      "setup": "hqworkspace live overview test, HQ playbook closure discipline test, Mobile HQOverview.onHold Jest test, and Web hq-matter.test.cjs suite.",
+      "action": "Evaluate overview counts, matter status labels, and health projections for open matters carrying external hold with (a) a live working/waiting execution participant vs (b) zero active participants vs (c) paused hold.",
+      "expected": "Active-execution external-held matters appear under ongoing/Following with active health and Following status; idle external-held and paused matters remain under on hold; HQ playbook v76 instructs HQ to record a live driver instead of hold=external for active worker execution.",
+      "planned_files": [
+        "internal/hqworkspace/hold_closure_audit_test.go",
+        "internal/hq/playbook_closure_discipline_test.go",
+        "mobileapp/src/screens/HQOverview.onHold.test.tsx",
+        "internal/server/web/hq-matter.test.cjs"
+      ]
+    }
+  ],
+  "seal": "a1cbc94e1548972c415bd3458c4d16525ae0313cb45a67ac14755e0218e4be78"
+}

@@ -54,21 +54,21 @@ var accessRoutes = map[string]string{
 	"/api/tool-input":          "conversation",
 	"/api/participant-profile": "conversation",
 	"/api/agents":              "sessions", "/api/panes": "sessions", "/api/digest": "hq",
-	"/api/pane": "terminal", "/api/input-capabilities": "terminal", "/api/transcript": "conversation", "/api/session/transcript": "conversation",
-	"/api/diff": "terminal", "/api/usage": "usage", "/api/hq/board": "hq", "/api/hq/workspace": "hq", "/api/hq/events": "hq",
-	"/api/hq/knowledge": "knowledge", "/api/hq/knowledge/entry": "knowledge", "/api/hq/memory": "archive_export",
+	"/api/pane": "terminal", "/api/pane/commands": "terminal", "/api/send/status": "terminal", "/api/input-capabilities": "terminal", "/api/transcript": "conversation", "/api/session/transcript": "conversation",
+	"/api/diff": "terminal", "/api/usage": "usage", "/api/resource": "usage", "/api/hq/board": "hq", "/api/hq/workspace": "hq", "/api/hq/events": "hq",
+	"/api/hq/knowledge": "knowledge", "/api/hq/knowledge/entry": "knowledge", "/api/hq/knowledge/health": "knowledge", "/api/hq/knowledge/history": "knowledge", "/api/hq/memory": "archive_export",
 	"/api/push/tokens": "notification_read",
 	"/api/host":        "settings", "/api/addresses": "settings", "/api/share": "settings", "/api/share/config": "settings",
-	"/api/devices": "settings", "/api/awake": "settings", "/api/routes": "settings", "/api/tasks": "settings",
+	"/api/devices": "settings", "/api/awake": "settings", "/api/routes": "settings", "/api/tasks": "settings", "/api/remotes": "settings", "/api/remote/": "sessions",
 	"/api/access-history": "history", "/api/options": "terminal", "/api/interaction": "terminal", "/api/session-follow": "settings",
 }
 var accessWrites = map[string]string{
 	"/api/restore": "restore",
-	"/api/send":    "send", "/api/focus": "focus", "/api/sessions": "create_session", "/api/upload": "upload",
+	"/api/send":    "send", "/api/command": "send", "/api/focus": "focus", "/api/sessions": "create_session", "/api/upload": "upload",
 	"/api/share/new": "sharing", "/api/share/set": "sharing", "/api/share/config": "sharing", "/api/share/link": "sharing", "/api/share/code": "sharing",
 	"/api/enroll/mint": "devices", "/api/devices/rename": "devices", "/api/devices/revoke": "devices",
 	"/api/push/register": "notifications", "/api/push/unregister": "notifications", "/api/push/activity": "notifications", "/api/push/activity-start": "notifications", "/api/push/test": "notifications", "/api/push/forget": "notifications",
-	"/api/routes": "routes", "/api/awake": "server_mode", "/api/hq/knowledge/act": "knowledge_write", "/api/session-follow": "follow",
+	"/api/routes": "routes", "/api/remotes": "routes", "/api/remote/": "send", "/api/awake": "server_mode", "/api/hq/knowledge/act": "knowledge_write", "/api/hq/knowledge/capture": "knowledge_write", "/api/hq/knowledge/revise": "knowledge_write", "/api/session-follow": "follow",
 }
 
 type accessResponse struct {
@@ -89,11 +89,18 @@ func (w *accessResponse) Write(p []byte) (int, error) {
 	}
 	return w.ResponseWriter.Write(p)
 }
+func (w *accessResponse) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+func (w *accessResponse) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 // Ordinary HTTP responses only. SSE/WebSocket keep their native writer interfaces
 // and record connection boundaries at their actual successful-open sites.
 func (s *Server) serveAudited(next http.Handler, w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path == "/api/events" || r.URL.Path == "/api/attach" {
+	if r.URL.Path == "/api/events" || r.URL.Path == "/api/attach" ||
+		(strings.HasPrefix(r.URL.Path, "/api/remote/") && (strings.HasSuffix(r.URL.Path, "/api/events") || strings.HasSuffix(r.URL.Path, "/api/attach"))) {
 		s.serveAuditedStream(next, w, r)
 		return
 	}
@@ -104,12 +111,16 @@ func (s *Server) serveAudited(next http.Handler, w http.ResponseWriter, r *http.
 	r = r.WithContext(context.WithValue(r.Context(), accessTargetCtxKey, &accessTarget{}))
 	started := time.Now()
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
-	operation := accessRoutes[r.URL.Path]
-	if !read && accessWrites[r.URL.Path] != "" {
-		operation = accessWrites[r.URL.Path]
+	lookupPath := r.URL.Path
+	if strings.HasPrefix(lookupPath, "/api/remote/") {
+		lookupPath = "/api/remote/"
+	}
+	operation := accessRoutes[lookupPath]
+	if !read && accessWrites[lookupPath] != "" {
+		operation = accessWrites[lookupPath]
 	}
 	if operation == "" {
-		operation = accessWrites[r.URL.Path]
+		operation = accessWrites[lookupPath]
 	}
 	if operation == "" {
 		operation = "other"

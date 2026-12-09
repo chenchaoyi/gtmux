@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Self-reviewed by implementation agent before modifying any test code (not independent human approval)",
+    "date": "2026-12-08",
+    "decision": "Cover hidden subcommand rename and alias, Direct user-service rename with legacy mutual exclusion and read-side compatibility, smooth gtmux update migration on launchd and systemd, and macOS menu-bar plus storage maintenance profile compatibility",
+    "notes": "Tests run hermetically under isolated temporary HOME directories and mocked service managers; real macOS LaunchAgents and live systemd user managers are never mutated."
+  },
+  "cases": [
+    {
+      "id": "RLR-001",
+      "layer": "L1",
+      "description": "Hidden Direct subcommand remote-link is dispatched alongside backward-compatible alias tunnel-client and excluded from user-facing CLI help",
+      "setup": "Isolated temporary HOME with no Direct config and no GTMUX_SELFTUNNEL_* environment variables; inspect internal/app/app.go dispatch table via help tests.",
+      "action": "Run gtmux remote-link --port 8765 and gtmux tunnel-client --port 8765 through app.Run, and verify TestEveryCommandYouCanRunIsInTheHelp treats both remote-link and tunnel-client as hidden internal commands.",
+      "expected": "Both remote-link and tunnel-client invoke the Direct client handler and exit 1 immediately when unconfigured rather than returning unknown command (exit 2), and neither is required in public helpCommands.",
+      "planned_files": [
+        "internal/app/help_test.go",
+        "internal/app/tunnelself_test.go"
+      ]
+    },
+    {
+      "id": "RLR-002",
+      "layer": "L2",
+      "description": "Direct user-service installation writes com.gtmux.remotelink invoking remote-link while retiring com.gtmux.tunnel and legacy com.gtmux.selftunnel, and read-side/teardown paths remain compatible with legacy com.gtmux.selftunnel",
+      "setup": "Isolated temporary HOME with mocked launchd/systemd user service managers, Direct selftunnel.conf, and pre-existing stale com.gtmux.tunnel and com.gtmux.selftunnel service files.",
+      "action": "Invoke tunnelSelfServiceInstall to verify new service contents and cleanup of stale agents; then test tunnelBackend, serviceInstalled, alreadyServingTunnel, tunnelServiceStatus, serveServiceInstall, tunnelServiceInstall, and serviceRemoveAll with both com.gtmux.remotelink and legacy com.gtmux.selftunnel.",
+      "expected": "New Direct install writes com.gtmux.remotelink with [selfPath, remote-link, --port, <port>] and removes both com.gtmux.tunnel and com.gtmux.selftunnel; legacy com.gtmux.selftunnel alone is still detected as Direct backend, reported in status, and removed by LAN switch, Standard switch, and Off teardown.",
+      "planned_files": [
+        "internal/app/tunnelself_test.go",
+        "internal/app/tunnelservice_test.go"
+      ]
+    },
+    {
+      "id": "RLR-003",
+      "layer": "L2",
+      "description": "gtmux update smoothly migrates legacy com.gtmux.selftunnel to com.gtmux.remotelink (and refreshes com.gtmux.remotelink still invoking tunnel-client) on launchd and systemd while preserving port, valid executable path, and inactive-service safety",
+      "setup": "Isolated temporary HOME with mocked launchd and systemd service managers, a real executable fixture path representing an installed gtmux binary, and legacy com.gtmux.selftunnel or tunnel-client com.gtmux.remotelink service files in active and inactive states.",
+      "action": "Run restartServeAgents across active legacy selftunnel (custom port and preserved executable path), inactive legacy selftunnel, com.gtmux.remotelink invoking legacy tunnel-client, missing/invalid executable fallback to selfPath, and already-current com.gtmux.remotelink.",
+      "expected": "Active legacy selftunnel is written to com.gtmux.remotelink with preserved executable path and remote-link --port <port>, legacy is unloaded and removed before loading com.gtmux.remotelink, and no duplicate service file remains; inactive legacy selftunnel migrates on disk without being started; already-current com.gtmux.remotelink simply restarts.",
+      "planned_files": [
+        "internal/app/update_test.go"
+      ]
+    },
+    {
+      "id": "RLR-004",
+      "layer": "L2",
+      "description": "macOS RemoteAccess detection, userservice storage launchd profile validation, state storage service profile lookup, and Doctor storage compatibility recognize both com.gtmux.remotelink and legacy com.gtmux.selftunnel",
+      "setup": "Isolated temporary LaunchAgents directories for Swift RemoteAccess tests and Go userservice/state/doctor tests containing com.gtmux.remotelink.plist and com.gtmux.selftunnel.plist fixtures with both remote-link and tunnel-client arguments.",
+      "action": "Evaluate RemoteAccess groundTruth with com.gtmux.remotelink.plist and com.gtmux.selftunnel.plist; validate storageProfileArguments for both labels and both subcommand names (plus invalid ports/args); verify state.FindStorageServiceProfile and Doctor storage compat fixtures handle com.gtmux.remotelink and com.gtmux.selftunnel.",
+      "expected": "RemoteAccess reports (.anywhere, .selfHosted) for either plist; storageProfileArguments accepts remote-link and tunnel-client for both com.gtmux.remotelink and com.gtmux.selftunnel while rejecting invalid arguments; state profile lookup and Doctor storage maintenance manage both labels cleanly.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift",
+        "internal/userservice/storage_profile_test.go",
+        "internal/state/storage_service_profiles_test.go",
+        "internal/app/doctor_storage_compat_test.go"
+      ]
+    }
+  ],
+  "seal": "7edfec3d626f1da1ec6ba07e3b2420c039d05eac77805a17fb8b3a88e7d73828"
+}

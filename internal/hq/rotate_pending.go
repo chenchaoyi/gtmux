@@ -58,6 +58,7 @@ type rotationRequest struct {
 	TargetEffort          string `json:"targetEffort,omitempty"`
 	TargetProviderProfile string `json:"targetProviderProfile,omitempty"`
 	Temporary             bool   `json:"temporary,omitempty"`
+	SelfHeal              bool   `json:"selfHeal,omitempty"`
 	Reason                string `json:"reason,omitempty"`
 	RelaunchedAt          int64  `json:"relaunchedAt,omitempty"`
 	CreatedAt             int64  `json:"createdAt"`
@@ -74,12 +75,21 @@ func (r rotationRequest) effectiveTargetAgent() string {
 }
 
 const (
-	rotationReadyDelay   = 3 * time.Second
-	rotationSettleWait   = hqinput.RotationSettleWait
-	rotationRelaunchWait = 90 * time.Second
-	rotationQueueLimit   = 30 * time.Minute
-	rotationReadyWait    = hqinput.RotationReadyWait
-	rotationIdentityWait = time.Minute
+	rotationReadyDelay        = 3 * time.Second
+	rotationSettleWait        = hqinput.RotationSettleWait
+	rotationRelaunchWait      = 90 * time.Second
+	rotationQueueLimit        = 30 * time.Minute
+	rotationReadyWait         = hqinput.RotationReadyWait
+	rotationIdentityWait      = time.Minute
+	rotationLockRetryBudget   = 5 * time.Second
+	rotationLockRetryInterval = 50 * time.Millisecond
+	rotationInputBusyMsg      = "HQ input is busy; rotation was not registered"
+)
+
+var (
+	rotationLockBudget   = rotationLockRetryBudget
+	rotationLockInterval = rotationLockRetryInterval
+	rotationLockSleep    = time.Sleep
 )
 
 // Use the existing guarded HQ startup channel, after releasing the shared input
@@ -240,7 +250,7 @@ func requestHQRotationForSession(pane, agent, sid, stamp string, opts RotationOp
 		if err != nil {
 			return rotationRequest{}, false, err.Error()
 		}
-		return queueHQRotation(rotationRequest{
+		return queueHQRotationWithLockRetry(rotationRequest{
 			Pane:                  pane,
 			Agent:                 agent,
 			Retiring:              sid,
@@ -253,16 +263,53 @@ func requestHQRotationForSession(pane, agent, sid, stamp string, opts RotationOp
 			TargetEffort:          targetProfile.Effort,
 			TargetProviderProfile: targetProfile.ProviderProfile,
 			Temporary:             opts.Temporary,
+			SelfHeal:              opts.SelfHeal,
 			Reason:                strings.TrimSpace(opts.Reason),
 			CreatedAt:             now,
 			TargetStamp:           stamp,
-		})
+		}, rotationLockBudget, rotationLockInterval, rotationLockSleep)
 	}
 	input := rotateInput(agent)
 	if input == "" {
 		return rotationRequest{}, false, "this HQ agent has no known reset command"
 	}
-	return queueHQRotation(rotationRequest{Pane: pane, Agent: agent, Retiring: sid, Input: input, CreatedAt: now, TargetStamp: stamp})
+	return queueHQRotationWithLockRetry(rotationRequest{
+		Pane:        pane,
+		Agent:       agent,
+		Retiring:    sid,
+		Input:       input,
+		SelfHeal:    opts.SelfHeal,
+		Reason:      strings.TrimSpace(opts.Reason),
+		CreatedAt:   now,
+		TargetStamp: stamp,
+	}, rotationLockBudget, rotationLockInterval, rotationLockSleep)
+}
+
+// queueHQRotationWithLockRetry retries boundedly when a competing HQ input
+// owner (such as serve's 3s fast tick) momentarily holds hqinput.Acquire(). Any
+// other refusal or permanent contention returns without bypassing the lease.
+func queueHQRotationWithLockRetry(r rotationRequest, budget, interval time.Duration, sleep func(time.Duration)) (rotationRequest, bool, string) {
+	req, ok, why := queueHQRotation(r)
+	if ok || why != rotationInputBusyMsg || budget <= 0 {
+		return req, ok, why
+	}
+	if interval <= 0 {
+		interval = time.Millisecond
+	}
+	maxRetries := int(budget / interval)
+	if maxRetries < 1 {
+		maxRetries = 1
+	}
+	for i := 0; i < maxRetries; i++ {
+		if sleep != nil {
+			sleep(interval)
+		}
+		req, ok, why = queueHQRotation(r)
+		if ok || why != rotationInputBusyMsg {
+			return req, ok, why
+		}
+	}
+	return req, ok, why
 }
 
 func queueHQRotation(r rotationRequest) (rotationRequest, bool, string) {
@@ -271,7 +318,7 @@ func queueHQRotation(r rotationRequest) (rotationRequest, bool, string) {
 		return rotationRequest{}, false, err.Error()
 	}
 	if !acquired {
-		return rotationRequest{}, false, "HQ input is busy; rotation was not registered"
+		return rotationRequest{}, false, rotationInputBusyMsg
 	}
 	defer release()
 	return queueHQRotationLocked(r)
@@ -331,7 +378,14 @@ func ProcessPendingHQRotation() {
 		failQueuedRotation(r, "HQ session changed before reset was sent", time.Now().Unix())
 		return
 	}
-	advanceHQRotationWithClock(r, pane, agent, sid, dispatchbridge.RotationIO(pane, r.Agent), transcript.CodexLastTurnBoundary, time.Now, reason)
+	ioAgent := r.Agent
+	if r.Mode == rotationModeRelaunch && r.RelaunchedAt != 0 {
+		ioAgent = r.effectiveTargetAgent()
+	}
+	// Clear any optional CLI feedback survey blocking the HQ composer before
+	// advanceHQRotationWithClock checks BoxEmpty (never touches real menus).
+	_ = hqnudge.DismissFeedbackSurvey(pane)
+	advanceHQRotationWithClock(r, pane, agent, sid, dispatchbridge.RotationIO(pane, ioAgent), transcript.CodexLastTurnBoundary, time.Now, reason)
 }
 
 func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io dispatch.IO,
@@ -584,7 +638,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 	// reset after Codex discards or submits the first draft. An uncertain attempt
 	// may time out as failed, but it is never retried automatically.
 	r.SentAt = clock().Unix()
-	r.ReserveBrief = (r.Agent == "codex" || r.Agent == "dsh" || r.Agent == "agy") && hqBriefingEnabled()
+	r.ReserveBrief = (targetAgent == "codex" || targetAgent == "dsh" || targetAgent == "agy") && hqBriefingEnabled()
 	if err := writeRotationFile(r, false); err != nil {
 		failRotation(r, "could not record reset attempt; no keys were sent", now.Unix())
 		return
@@ -630,7 +684,10 @@ func rotationTurnFinished(r rotationRequest, boundary func(string) (string, time
 	}
 	if r.Agent == "codex" {
 		kind, at := boundary(r.Retiring)
-		return kind == "task_complete" && !at.IsZero() && !at.After(now.Add(-rotationReadyDelay))
+		if kind == "task_complete" || (r.SelfHeal && kind == "turn_aborted") {
+			return !at.IsZero() && !at.After(now.Add(-rotationReadyDelay))
+		}
+		return r.SelfHeal && state.ReadMarker(state.TurnOutcomePath(r.Pane)) == "error"
 	}
 	if r.Agent == "dsh" {
 		a, ok := rotationDSHAttachment(r.Pane)
@@ -640,11 +697,18 @@ func rotationTurnFinished(r rotationRequest, boundary func(string) (string, time
 		if lc, ok := rotationDSHLifecycle(a, now); ok {
 			return lc.Status() == "idle"
 		}
-		return state.Exists(state.FinishedPath(r.Pane))
+		return state.Exists(state.FinishedPath(r.Pane)) || (r.SelfHeal && state.ReadMarker(state.TurnOutcomePath(r.Pane)) == "error")
 	}
 	// Other agents have no Codex-style task boundary. Require their Stop hook's
 	// finished marker; a visible composer alone is not turn completion evidence.
-	return state.Exists(state.FinishedPath(r.Pane))
+	// A self-heal rotation triggered after a crashed/errored turn (where StopFailure
+	// or a screen-reported 404 cleared ActivePath without stamping FinishedPath)
+	// accepts the idle pane once neither ActivePath nor WaitingPath is present;
+	// dispatch.BoxEmpty still gates the actual /clear paste immediately afterward.
+	if state.Exists(state.FinishedPath(r.Pane)) {
+		return true
+	}
+	return r.SelfHeal
 }
 
 // The early identity refusals keep their original checks. Their failure cleanup

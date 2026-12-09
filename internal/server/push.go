@@ -163,10 +163,14 @@ type PushManager struct {
 	lastPushAt int64
 	// A push that did not land. Counted rather than alerted: one failure on a phone in
 	// a lift is ordinary; a count that keeps climbing is a channel that has stopped.
-	activityFails  int
-	lastFailAt     int64
-	pushFails      int
-	lastPushFailAt int64
+	activityFails       int
+	activityConsecFails int
+	activityLastSuccess int64
+	lastFailAt          int64
+	pushFails           int
+	pushConsecFails     int
+	pushLastSuccess     int64
+	lastPushFailAt      int64
 	// lastBadgeWaiting tracks the last waiting count pushed via silent badge sync so
 	// working/idle flips with unchanged Waiting (especially 0->0) never emit redundant
 	// silent badge=0 pushes that wipe Android done banners or clobber multi-host badges.
@@ -805,6 +809,7 @@ func (p *PushManager) drainActivityQueue(token string, q *actTokenQueue) {
 		}
 		err := relay.Send(intent)
 		if err == nil {
+			p.noteActivitySuccess()
 			if dropAfterEnd && intent.Event == "end" {
 				p.forgetActivity(token)
 			}
@@ -849,11 +854,33 @@ func (p *PushManager) forgetActivity(token string) {
 	p.mu.Unlock()
 }
 
+// noteActivitySuccess resets the consecutive Live Activity failure streak once
+// a delivery succeeds so transient network blips stop warning after recovery.
+func (p *PushManager) noteActivitySuccess() {
+	now := time.Now().Unix()
+	p.mu.Lock()
+	p.activityConsecFails = 0
+	p.activityLastSuccess = now
+	p.lastPushAt = now
+	p.mu.Unlock()
+}
+
+// notePushSuccess resets the consecutive alert/silent push failure streak once
+// a delivery succeeds.
+func (p *PushManager) notePushSuccess() {
+	now := time.Now().Unix()
+	p.mu.Lock()
+	p.pushConsecFails = 0
+	p.pushLastSuccess = now
+	p.mu.Unlock()
+}
+
 // noteActivityFailure records that a Live Activity push did not land, surfaced in
 // GET /api/push/tokens and `gtmux doctor`.
 func (p *PushManager) noteActivityFailure() {
 	p.mu.Lock()
 	p.activityFails++
+	p.activityConsecFails++
 	p.lastFailAt = time.Now().Unix()
 	p.mu.Unlock()
 }
@@ -862,6 +889,7 @@ func (p *PushManager) noteActivityFailure() {
 func (p *PushManager) notePushFailure() {
 	p.mu.Lock()
 	p.pushFails++
+	p.pushConsecFails++
 	p.lastPushFailAt = time.Now().Unix()
 	p.mu.Unlock()
 }
@@ -874,6 +902,17 @@ func (p *PushManager) FailureStats() (activityFails int, activityLastFail int64,
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.activityFails, p.lastFailAt, p.pushFails, p.lastPushFailAt
+}
+
+// DeliveryStats reports active consecutive failure streaks and last confirmed
+// delivery timestamps for Live Activity updates and alert/silent pushes.
+func (p *PushManager) DeliveryStats() (activityConsecFails int, activityLastSuccess int64, pushConsecFails int, pushLastSuccess int64) {
+	if p == nil {
+		return 0, 0, 0, 0
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.activityConsecFails, p.activityLastSuccess, p.pushConsecFails, p.pushLastSuccess
 }
 
 // liveActivityStale is how far ahead each Live Activity push sets its stale-date. It
@@ -902,19 +941,19 @@ func (p *PushManager) dispatch(a Alert) {
 	if !p.alertStillCurrent(a) {
 		return
 	}
+	agentKey := canonicalAgentKey(a.Agent)
 	// Recheck immediately before delivery: a queued alert must respect revocation.
 	if a.Client == "chatgpt_desktop" || a.Client == "unconfirmed" {
 		if !sessionpolicy.ValidHome(a.HomeID) {
 			return
 		}
-		v := sessionpolicy.Get(a.SessionID)
+		v := sessionpolicy.GetFor(agentKey, a.SessionID)
 		if !v.HQ || !v.Notify {
 			return
 		}
 	}
 	title, body, opts := p.copy(a)
 	serverID := p.effectiveServerID()
-	agentKey := canonicalAgentKey(a.Agent)
 	promptID := a.PromptID
 	if promptID == "" && a.Kind == "waiting" && a.Pane != "" {
 		cleanBody := ""
@@ -1066,6 +1105,7 @@ func (p *PushManager) pushBadge(waiting int) {
 func (p *PushManager) sendNotification(intent PushIntent) {
 	err := p.relay.Send(intent)
 	if err == nil {
+		p.notePushSuccess()
 		return
 	}
 	var failure *FCMError
@@ -1254,6 +1294,7 @@ func (s *Server) handleTokens(w http.ResponseWriter, r *http.Request) {
 	// observable surface anywhere — not in the CLI, not in doctor, not in a log.
 	acts, lastPush := s.deps.Push.ActivityStatus()
 	actFails, actLastFail, pushFails, pushLastFail := s.deps.Push.FailureStats()
+	actConsecFails, actLastSuccess, pushConsecFails, pushLastSuccess := s.deps.Push.DeliveryStats()
 	startCount := 0
 	for _, d := range s.deps.Push.Tokens() {
 		if d.ActivityStartToken != "" {
@@ -1271,8 +1312,12 @@ func (s *Server) handleTokens(w http.ResponseWriter, r *http.Request) {
 		"activityLastPush":    lastPush,
 		"activityFails":       actFails,
 		"activityLastFail":    actLastFail,
+		"activityConsecFails": actConsecFails,
+		"activityLastSuccess": actLastSuccess,
 		"pushFails":           pushFails,
 		"pushLastFail":        pushLastFail,
+		"pushConsecFails":     pushConsecFails,
+		"pushLastSuccess":     pushLastSuccess,
 		"activityStartTokens": startCount,
 	})
 }

@@ -5,9 +5,11 @@ import SwiftUI
 struct MarkdownBody: View {
     let markdown: String
     let p: Theme.Palette
+    /// Optional handler for clickable `[[wikilink]]` references inside knowledge prose.
+    var onWikilink: ((String) -> Void)? = nil
 
     var body: some View {
-        MarkdownBlocks(blocks: Markdown.parseBlocks(markdown), p: p, spacing: 8)
+        MarkdownBlocks(blocks: Markdown.parseBlocks(markdown), p: p, spacing: 8, onWikilink: onWikilink)
     }
 }
 
@@ -25,8 +27,8 @@ func mdPlainLength(_ spans: [MDInline]) -> Int {
     var n = 0
     for s in spans {
         switch s {
-        case .text(let t), .code(let t), .bold(let t), .link(let t): n += t.count
-        default: break
+        case .text(let t), .code(let t), .bold(let t), .italic(let t), .link(let t): n += t.count
+        case .hyperlink(let label, _): n += label.count
         }
     }
     return n
@@ -53,6 +55,8 @@ struct MarkdownBlocks: View {
     var clampProse: Bool = false
     /// Only situation-board prose links pane identifiers; knowledge documents stay literal.
     var paneLinks: Bool = false
+    /// Optional callback invoked when the reader clicks a `[[wikilink]]` span.
+    var onWikilink: ((String) -> Void)? = nil
     @State private var openProse: Set<Int> = []
 
     var body: some View {
@@ -84,6 +88,17 @@ struct MarkdownBlocks: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .lineSpacing(typography.lineSpacing)
+        .textSelection(.enabled)
+        .environment(\.openURL, OpenURLAction { url in
+            if url.scheme == "gtmux-kb", url.host == "open",
+               let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+               let ref = comps.queryItems?.first(where: { $0.name == "ref" })?.value,
+               let onWikilink {
+                onWikilink(ref)
+                return .handled
+            }
+            return .systemAction
+        })
     }
 
     @ViewBuilder private func block(_ b: MDBlock) -> some View {
@@ -147,7 +162,7 @@ struct MarkdownBlocks: View {
     /// product uses for identifiers, bold at a weight that does not compete with a heading
     /// (the board carries roughly one bold span per line).
     private func spansText(_ spans: [MDInline], size: CGFloat, weight: Font.Weight) -> Text {
-        mdSpansText(spans, size: size, weight: weight, p: p, paneLinks: paneLinks)
+        mdSpansText(spans, size: size, weight: weight, p: p, paneLinks: paneLinks, clickableWikilinks: onWikilink != nil)
     }
 
     private func plain(_ spans: [MDInline]) -> String { mdPlain(spans) }
@@ -160,10 +175,15 @@ struct MarkdownBlocks: View {
 /// File scope because two views render spans now — the document blocks and the folding
 /// table card — and a second copy is how the two would start to look different.
 func mdSpansText(
-    _ spans: [MDInline], size: CGFloat, weight: Font.Weight, p: Theme.Palette, paneLinks: Bool = false
+    _ spans: [MDInline], size: CGFloat, weight: Font.Weight, p: Theme.Palette, paneLinks: Bool = false, clickableWikilinks: Bool = false
 ) -> Text {
     func inline(_ text: String) -> Text {
         paneLinks ? Text(BoardPaneReference.attributed(text)) : Text(text)
+    }
+    func linked(_ label: String, url: URL?) -> Text {
+        var attr = AttributedString(label)
+        attr.link = url
+        return Text(attr)
     }
     return spans.reduce(Text("")) { acc, span in
         switch span {
@@ -174,10 +194,19 @@ func mdSpansText(
                 + inline(t).font(.system(size: size - 0.5, design: .monospaced)).foregroundColor(p.fg2)
         case .bold(let t):
             return acc + inline(t).font(.system(size: size, weight: .semibold)).foregroundColor(p.fg)
+        case .italic(let t):
+            return acc + inline(t).font(.system(size: size, weight: weight)).italic().foregroundColor(p.fg)
         case .link(let t):
-            // An edge in the knowledge graph. Styled as one and stripped of its brackets:
-            // the reader is looking at a reference, not at markup.
+            if clickableWikilinks {
+                var comps = URLComponents()
+                comps.scheme = "gtmux-kb"
+                comps.host = "open"
+                comps.queryItems = [URLQueryItem(name: "ref", value: t)]
+                return acc + linked(t, url: comps.url).font(.system(size: size - 0.5)).foregroundColor(Theme.Status.working)
+            }
             return acc + inline(t).font(.system(size: size - 0.5)).foregroundColor(Theme.Status.working)
+        case .hyperlink(let label, let rawURL):
+            return acc + linked(label, url: URL(string: rawURL)).font(.system(size: size, weight: weight)).foregroundColor(Theme.Status.working)
         }
     }
 }
@@ -188,7 +217,9 @@ func mdPlain(_ spans: [MDInline]) -> String {
         case .text(let t): return t
         case .code(let t): return t
         case .bold(let t): return t
+        case .italic(let t): return t
         case .link(let t): return t
+        case .hyperlink(let label, _): return label
         }
     }.joined()
 }

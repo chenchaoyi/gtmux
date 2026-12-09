@@ -77,7 +77,7 @@ func TestServiceRemoveAllDropsSelfTunnel(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(home, "Library", "LaunchAgents"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	paths := []string{serveAgentPath(), tunnelAgentPath(), selfTunnelAgentPath()}
+	paths := []string{serveAgentPath(), tunnelAgentPath(), selfTunnelAgentPath(), legacySelfTunnelAgentPath()}
 	for _, p := range paths {
 		if err := os.WriteFile(p, []byte("<plist/>"), 0o644); err != nil {
 			t.Fatal(err)
@@ -88,8 +88,76 @@ func TestServiceRemoveAllDropsSelfTunnel(t *testing.T) {
 
 	for _, p := range paths {
 		if fileExists(p) {
-			t.Errorf("serviceRemoveAll left %s — the Direct/self-tunnel agent must be removed too", filepath.Base(p))
+			t.Errorf("serviceRemoveAll left %s — all Direct/self-tunnel agents must be removed too", filepath.Base(p))
 		}
+	}
+}
+
+func TestLegacySelfTunnelReadSideAndTeardownCompatibility(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	old := serviceManager
+	loaded := map[string]bool{
+		serveAgentLabel:            true,
+		legacySelfTunnelAgentLabel: true,
+	}
+	serviceManager = func() userservice.Manager {
+		return userservice.Launchd{
+			Home: home,
+			Run: func(_ context.Context, _ string, args ...string) ([]byte, error) {
+				if len(args) >= 2 && args[0] == "list" {
+					if loaded[args[1]] {
+						return nil, nil
+					}
+					return nil, errors.New("not loaded")
+				}
+				return nil, nil
+			},
+		}
+	}
+	t.Cleanup(func() { serviceManager = old })
+
+	if err := os.MkdirAll(userServicesDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{serveAgentPath(), legacySelfTunnelAgentPath()} {
+		if err := os.WriteFile(path, []byte("<plist/>"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if got := tunnelBackend(); got != "direct" {
+		t.Fatalf("tunnelBackend() = %q, want direct for legacy selftunnel plist", got)
+	}
+	if !serviceInstalled() || serviceBackend("") != "self" {
+		t.Fatal("legacy selftunnel must be treated as installed Direct backend")
+	}
+	if !alreadyServingTunnel() {
+		t.Fatal("loaded legacy selftunnel must count as alreadyServingTunnel")
+	}
+	if !selfTunnelRunning() {
+		t.Fatal("legacy selftunnel must count as selfTunnelRunning")
+	}
+
+	writeTunnelURL("https://legacy-direct.example/p23456")
+	out := captureStdout(t, func() {
+		if rc := tunnelServiceStatus(); rc != 0 {
+			t.Fatalf("tunnelServiceStatus() = %d, want 0", rc)
+		}
+	})
+	if !strings.Contains(out, "Direct") || strings.Contains(out, "not running") {
+		t.Fatalf("unexpected Direct status output for legacy service: %s", out)
+	}
+
+	// Switching to LAN mode must remove BOTH com.gtmux.remotelink and legacy com.gtmux.selftunnel.
+	if err := os.WriteFile(selfTunnelAgentPath(), []byte("<plist/>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if rc := serveServiceInstall(8765); rc != 0 {
+		t.Fatalf("serveServiceInstall() = %d, want 0", rc)
+	}
+	if fileExists(selfTunnelAgentPath()) || fileExists(legacySelfTunnelAgentPath()) {
+		t.Fatal("serveServiceInstall left Direct service file behind")
 	}
 }
 

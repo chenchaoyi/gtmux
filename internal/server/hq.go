@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strconv"
@@ -117,19 +118,34 @@ func hqEventsLimit(raw string) int {
 // perform in one short line. `add` and `supersede` need prose, and prose typed on a phone
 // is how a knowledge base fills with entries nobody wants to read.
 
-// knowledgeAct is the request shape of POST /api/hq/knowledge/act.
-type knowledgeAct struct {
-	Op       string `json:"op"`       // "land" | "retire" | "carry" | "withdraw"
-	ID       string `json:"id"`       // the entry
-	Ref      string `json:"ref"`      // land: where it landed
-	Why      string `json:"why"`      // retire: the reason, which survives
-	Revision string `json:"revision"` // land: the revision the reader actually confirmed
+// KnowledgeActRequest is the request shape of POST /api/hq/knowledge/act.
+type KnowledgeActRequest struct {
+	Op       string `json:"op"`                  // land | retire | carry | withdraw | promote | dismiss | sync | confirm
+	ID       string `json:"id,omitempty"`        // entry id or candidate key (for dismiss)
+	Ref      string `json:"ref,omitempty"`       // land: where it landed
+	Why      string `json:"why,omitempty"`       // retire / withdraw / promote / dismiss reason
+	Revision string `json:"revision,omitempty"`  // land: the revision the reader confirmed
+	Audience string `json:"audience,omitempty"`  // promote: hq | machine | repo | everyone
+	Repo     string `json:"repo,omitempty"`      // promote: repo path when audience=="repo"
+	CarryNow bool   `json:"carry_now,omitempty"` // promote: immediately carry into target carrier
 }
 
-// filterKnowledgeIndex applies optional ?topic=, ?kind=, and ?q= filters to a marshaled
-// KnowledgeIndexPayload JSON while preserving all top-level metadata fields.
-func filterKnowledgeIndex(raw []byte, topic, kind, q string, bodyMatches map[string]bool) ([]byte, error) {
-	if topic == "" && kind == "" && q == "" {
+// KnowledgeActResult carries optional additive receipts returned by POST /api/hq/knowledge/act.
+type KnowledgeActResult struct {
+	Ref  string `json:"ref,omitempty"`
+	Sync any    `json:"sync,omitempty"`
+}
+
+type knowledgeCaptureRequest struct {
+	Topic  string `json:"topic"`
+	Lesson string `json:"lesson"`
+}
+
+// filterKnowledgeIndex applies optional ?topic=, ?kind=, ?scope=, and ?q= filters to a
+// marshaled KnowledgeIndexPayload JSON while preserving all top-level metadata fields.
+// When ?q= is set, metadata matches rank ahead of body-only matches.
+func filterKnowledgeIndex(raw []byte, topic, kind, scope, q string, bodyMatches map[string]bool) ([]byte, error) {
+	if topic == "" && kind == "" && scope == "" && q == "" {
 		return raw, nil
 	}
 	var payload map[string]any
@@ -141,7 +157,8 @@ func filterKnowledgeIndex(raw []byte, topic, kind, q string, bodyMatches map[str
 		return raw, nil
 	}
 	terms := strings.Fields(strings.ToLower(strings.TrimSpace(q)))
-	filtered := make([]any, 0, len(entries))
+	metaMatched := make([]any, 0, len(entries))
+	bodyOnly := make([]any, 0)
 	for _, item := range entries {
 		row, ok := item.(map[string]any)
 		if !ok {
@@ -157,41 +174,65 @@ func filterKnowledgeIndex(raw []byte, topic, kind, q string, bodyMatches map[str
 				continue
 			}
 		}
+		if scope != "" {
+			switch scope {
+			case "rules":
+				aud, _ := row["audience"].(string)
+				prom, _ := row["promoted_at"].(float64)
+				land, _ := row["landed_at"].(float64)
+				if aud == "" && prom == 0 && land == 0 {
+					continue
+				}
+			case "vault":
+				sens, _ := row["sensitive"].(bool)
+				enc, _ := row["encrypted"].(bool)
+				if !sens && !enc {
+					continue
+				}
+			case "tools":
+				hasTool, _ := row["has_tool"].(bool)
+				if !hasTool {
+					continue
+				}
+			}
+		}
 		if len(terms) > 0 {
 			id, _ := row["id"].(string)
-			matched := bodyMatches != nil && bodyMatches[id]
-			if !matched {
-				var sb strings.Builder
-				for _, field := range []string{"id", "title", "alt_title", "topic", "kind"} {
-					if s, _ := row[field].(string); s != "" {
+			var sb strings.Builder
+			for _, field := range []string{"id", "title", "alt_title", "topic", "kind", "snippet", "alt_snippet"} {
+				if s, _ := row[field].(string); s != "" {
+					sb.WriteString(strings.ToLower(s))
+					sb.WriteByte(' ')
+				}
+			}
+			if tags, ok := row["tags"].([]any); ok {
+				for _, tv := range tags {
+					if s, _ := tv.(string); s != "" {
 						sb.WriteString(strings.ToLower(s))
 						sb.WriteByte(' ')
 					}
 				}
-				if tags, ok := row["tags"].([]any); ok {
-					for _, tv := range tags {
-						if s, _ := tv.(string); s != "" {
-							sb.WriteString(strings.ToLower(s))
-							sb.WriteByte(' ')
-						}
-					}
-				}
-				hay := sb.String()
-				matched = true
-				for _, term := range terms {
-					if !strings.Contains(hay, term) {
-						matched = false
-						break
-					}
+			}
+			hay := sb.String()
+			inMeta := true
+			for _, term := range terms {
+				if !strings.Contains(hay, term) {
+					inMeta = false
+					break
 				}
 			}
-			if !matched {
+			if inMeta {
+				metaMatched = append(metaMatched, row)
 				continue
 			}
+			if bodyMatches != nil && bodyMatches[id] {
+				bodyOnly = append(bodyOnly, row)
+			}
+			continue
 		}
-		filtered = append(filtered, row)
+		metaMatched = append(metaMatched, row)
 	}
-	payload["entries"] = filtered
+	payload["entries"] = append(metaMatched, bodyOnly...)
 	return json.Marshal(payload)
 }
 
@@ -257,7 +298,7 @@ func (s *Server) handleHQKnowledge(w http.ResponseWriter, r *http.Request) {
 			bodyMatches = m
 		}
 	}
-	filtered, err := filterKnowledgeIndex(b, q.Get("topic"), q.Get("kind"), queryText, bodyMatches)
+	filtered, err := filterKnowledgeIndex(b, q.Get("topic"), q.Get("kind"), q.Get("scope"), queryText, bodyMatches)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("knowledge unavailable"))
 		return
@@ -283,6 +324,8 @@ func (s *Server) handleHQKnowledge(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleHQKnowledgeEntry serves one entry, with its body.
+// Passing reveal=0 skips decrypting sensitive/encrypted entries so GUI readers can mask them
+// by default until the owner explicitly asks to reveal.
 func (s *Server) handleHQKnowledgeEntry(w http.ResponseWriter, r *http.Request) {
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
@@ -293,11 +336,22 @@ func (s *Server) handleHQKnowledgeEntry(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusBadRequest, errBody("id required"))
 		return
 	}
-	if s.deps.HQKnowledgeEntry == nil {
+	revealParam := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("reveal")))
+	reveal := revealParam != "0" && revealParam != "false"
+	var (
+		b   []byte
+		ok  bool
+		err error
+	)
+	switch {
+	case s.deps.HQKnowledgeEntryWithReveal != nil:
+		b, ok, err = s.deps.HQKnowledgeEntryWithReveal(id, reveal)
+	case s.deps.HQKnowledgeEntry != nil:
+		b, ok, err = s.deps.HQKnowledgeEntry(id)
+	default:
 		writeJSON(w, http.StatusNotFound, errBody("no such entry"))
 		return
 	}
-	b, ok, err := s.deps.HQKnowledgeEntry(id)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("knowledge unavailable"))
 		return
@@ -306,11 +360,167 @@ func (s *Server) handleHQKnowledgeEntry(w http.ResponseWriter, r *http.Request) 
 		writeJSON(w, http.StatusNotFound, errBody("no such entry"))
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	writeRaw(w, b)
 }
 
-// handleHQKnowledgeAct performs one of the four remote mutations: land, retire, carry and
-// withdraw (the closed list below).
+// handleHQKnowledgeHealth serves owner-only KMS health: carrier sync, 24 KiB rule budgets,
+// lint counts + top escalation suggestions, and sensitive vault custody status.
+func (s *Server) handleHQKnowledgeHealth(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if s.deps.HQKnowledgeHealth == nil {
+		writeRaw(w, []byte(`{"carriers":[],"budgets":{"limit_bytes":24576},"lint":{"counts":{}},"vault":{}}`))
+		return
+	}
+	b, err := s.deps.HQKnowledgeHealth()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errBody("knowledge health unavailable"))
+		return
+	}
+	writeRaw(w, b)
+}
+
+// handleHQKnowledgeCapture queues a captured lesson into the pending-distill spool.
+func (s *Server) handleHQKnowledgeCapture(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("POST required"))
+		return
+	}
+	var req knowledgeCaptureRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 64*1024)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody("bad request body"))
+		return
+	}
+	if s.deps.HQKnowledgeCapture == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge capture unavailable"))
+		return
+	}
+	var raw []byte
+	err := diag.As(actorOf(r.Context()), func() error {
+		var cerr error
+		raw, cerr = s.deps.HQKnowledgeCapture(req.Topic, req.Lesson)
+		return cerr
+	})
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
+		return
+	}
+	var cand any
+	_ = json.Unmarshal(raw, &cand)
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "candidate": cand})
+}
+
+// ErrKnowledgeConflict marks an optimistic CAS base_revision mismatch on knowledge revise.
+var ErrKnowledgeConflict = errors.New("revision conflict")
+
+// KnowledgeReviseRequest is the JSON payload for POST /api/hq/knowledge/revise.
+type KnowledgeReviseRequest struct {
+	ID           string   `json:"id"`
+	BaseRevision string   `json:"base_revision"`
+	Title        string   `json:"title"`
+	Body         string   `json:"body"`
+	AltLang      string   `json:"alt_lang,omitempty"`
+	AltTitle     string   `json:"alt_title,omitempty"`
+	AltBody      string   `json:"alt_body,omitempty"`
+	Why          string   `json:"why,omitempty"`
+	Evidence     []string `json:"evidence,omitempty"`
+}
+
+// KnowledgeReviseResult is returned on a committed CAS revision.
+type KnowledgeReviseResult struct {
+	ProposalID      string   `json:"proposal_id"`
+	Committed       bool     `json:"committed"`
+	AlreadyApplied  bool     `json:"already_applied,omitempty"`
+	Entries         []string `json:"entries"`
+	PendingCarriers []string `json:"pending_carriers,omitempty"`
+}
+
+// handleHQKnowledgeRevise performs an optimistic CAS edit on a live knowledge entry.
+func (s *Server) handleHQKnowledgeRevise(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("POST required"))
+		return
+	}
+	var req KnowledgeReviseRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 512*1024)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody("bad request body"))
+		return
+	}
+	if strings.TrimSpace(req.ID) == "" || strings.TrimSpace(req.BaseRevision) == "" || strings.TrimSpace(req.Title) == "" {
+		writeJSON(w, http.StatusBadRequest, errBody("revise needs id, base_revision, and title"))
+		return
+	}
+	if s.deps.HQKnowledgeRevise == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge revise unavailable"))
+		return
+	}
+	var res KnowledgeReviseResult
+	err := diag.As(actorOf(r.Context()), func() error {
+		var rerr error
+		res, rerr = s.deps.HQKnowledgeRevise(req)
+		return rerr
+	})
+	if err != nil {
+		if errors.Is(err, ErrKnowledgeConflict) {
+			writeJSON(w, http.StatusConflict, errBody(err.Error()))
+			return
+		}
+		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":               true,
+		"proposal_id":      res.ProposalID,
+		"committed":        res.Committed,
+		"already_applied":  res.AlreadyApplied,
+		"entries":          res.Entries,
+		"pending_carriers": res.PendingCarriers,
+	})
+}
+
+// handleHQKnowledgeHistory returns read-only revision history for one entry ID.
+func (s *Server) handleHQKnowledgeHistory(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("GET required"))
+		return
+	}
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	if id == "" {
+		writeJSON(w, http.StatusBadRequest, errBody("id required"))
+		return
+	}
+	if s.deps.HQKnowledgeHistory == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge history unavailable"))
+		return
+	}
+	reveal := r.URL.Query().Get("reveal") == "1" || r.URL.Query().Get("reveal") == "true"
+	b, err := s.deps.HQKnowledgeHistory(id, reveal)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeRaw(w, b)
+}
+
+// handleHQKnowledgeAct performs one of the closed remote governance mutations:
+// land, retire, carry, withdraw, promote, dismiss, sync, and confirm.
 func (s *Server) handleHQKnowledgeAct(w http.ResponseWriter, r *http.Request) {
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
@@ -320,37 +530,46 @@ func (s *Server) handleHQKnowledgeAct(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, errBody("POST required"))
 		return
 	}
-	var act knowledgeAct
+	var act KnowledgeActRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64*1024)).Decode(&act); err != nil {
 		writeJSON(w, http.StatusBadRequest, errBody("bad request body"))
 		return
 	}
-	if s.deps.HQKnowledgeAct == nil {
+	if s.deps.HQKnowledgeActExt == nil && s.deps.HQKnowledgeAct == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("knowledge unavailable"))
 		return
 	}
-	// The verb list is closed HERE as well as in the dep: a client cannot reach a verb
-	// this surface has not decided a phone should have.
 	switch act.Op {
-	case "land", "retire", "carry", "withdraw":
+	case "land", "retire", "carry", "withdraw", "promote", "dismiss", "sync", "confirm":
 	default:
-		writeJSON(w, http.StatusBadRequest, errBody("unknown op (land|retire|carry|withdraw)"))
+		writeJSON(w, http.StatusBadRequest, errBody("unknown op (land|retire|carry|withdraw|promote|dismiss|sync|confirm)"))
 		return
 	}
 	if act.Op == "land" && strings.TrimSpace(act.Revision) == "" {
 		writeJSON(w, http.StatusBadRequest, errBody("land needs the revision read with the entry; refresh and confirm again"))
 		return
 	}
-	// The verb's own record is written deep inside it; As makes that record name the
-	// device instead of serve.
+	var res KnowledgeActResult
 	err := diag.As(actorOf(r.Context()), func() error {
+		if s.deps.HQKnowledgeActExt != nil {
+			var aerr error
+			res, aerr = s.deps.HQKnowledgeActExt(act)
+			return aerr
+		}
 		return s.deps.HQKnowledgeAct(act.Op, act.ID, act.Ref, act.Why, act.Revision)
 	})
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	out := map[string]any{"ok": true}
+	if res.Ref != "" {
+		out["ref"] = res.Ref
+	}
+	if res.Sync != nil {
+		out["sync"] = res.Sync
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // handleHQMemory serves the supervisor's whole memory as one archive.

@@ -43,17 +43,61 @@ type OverviewChange struct {
 	State    string `json:"state,omitempty"`
 }
 
+// HasActiveExecution reports whether m has any active non-reference participant
+// currently working or waiting in the live session roster.
+func HasActiveExecution(m Matter, live []LiveSession) bool {
+	if len(live) == 0 || len(m.Participants) == 0 {
+		return false
+	}
+	for _, p := range m.Participants {
+		if p.Until != 0 || p.RemovedAt != 0 || p.Role == "reference" {
+			continue
+		}
+		for _, cand := range live {
+			if (cand.Status == "working" || cand.Status == "waiting") && p.Conversation.Same(cand.Conversation) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// IsHeldWithLive separates genuine holds (user paused/refused, or external waits
+// with no actively running execution session) from actively running matters whose
+// external hold is only a scheduled next-check marker.
+func IsHeldWithLive(m Matter, live []LiveSession) bool {
+	if !IsHeld(m) {
+		return false
+	}
+	if m.Responsibility.Hold.Kind == "external" && HasActiveExecution(m, live) {
+		return false
+	}
+	return true
+}
+
 func BuildOverview(d Database, now int64) Overview {
+	return buildOverview(d, now, nil, false)
+}
+
+func BuildOverviewWithLive(d Database, now int64, live []LiveSession) Overview {
+	return buildOverview(d, now, live, true)
+}
+
+func buildOverview(d Database, now int64, live []LiveSession, liveKnown bool) Overview {
 	out := Overview{GeneratedAt: now, Since: now - 86400, HumanInput: []OverviewItem{}, AwaitingHQ: []OverviewItem{}, NeedsInput: []OverviewItem{}, Following: []OverviewItem{}, Recent: []OverviewChange{}}
 	wanted := map[string]bool{}
 	for _, m := range Matters(d) {
 		item := OverviewItem{MatterID: m.ID}
+		held := IsHeld(m)
+		if liveKnown {
+			held = IsHeldWithLive(m, live)
+		}
 		switch {
 		case m.State == "needs-input" && len(out.NeedsInput) < 3:
 			out.NeedsInput = append(out.NeedsInput, item)
-		case m.State == "open" && IsHeld(m) && len(out.OnHold) < 3:
+		case m.State == "open" && held && len(out.OnHold) < 3:
 			out.OnHold = append(out.OnHold, item)
-		case m.State == "open" && !IsHeld(m) && len(out.Following) < 3:
+		case m.State == "open" && !held && len(out.Following) < 3:
 			out.Following = append(out.Following, item)
 		default:
 			continue
@@ -106,7 +150,11 @@ func BuildOverview(d Database, now int64) Overview {
 	}
 	for _, items := range [][]OverviewItem{out.NeedsInput, out.Following, out.OnHold, out.HumanInput, out.AwaitingHQ} {
 		for i := range items {
-			items[i].MatterProjection = ProjectMatter(d, d.Matters[items[i].MatterID], now)
+			if liveKnown {
+				items[i].MatterProjection = ProjectMatterWithSessions(d, d.Matters[items[i].MatterID], now, live, true)
+			} else {
+				items[i].MatterProjection = ProjectMatter(d, d.Matters[items[i].MatterID], now)
+			}
 			if q := d.Matters[items[i].MatterID].UserInput; q != nil && d.Matters[items[i].MatterID].State == "needs-input" {
 				items[i].Preview = &OverviewPreview{MessageID: q.ID, Kind: "question", Body: q.Prompt, At: q.At}
 			} else if g := items[i].NextResponsibility; strings.HasPrefix(g.ObservationID, "inbox:") || strings.HasPrefix(g.ObservationID, "fetched:") {

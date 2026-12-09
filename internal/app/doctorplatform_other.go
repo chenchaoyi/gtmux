@@ -22,7 +22,7 @@ func prepareHookDesktop() {}
 
 func platformServiceChecks() []dcheck {
 	var rows []dcheck
-	for _, label := range []string{serveAgentLabel, tunnelAgentLabel, selfTunnelAgentLabel} {
+	for _, label := range managedServiceLabels() {
 		if !fileExists(serviceManager().Path(label)) {
 			continue
 		}

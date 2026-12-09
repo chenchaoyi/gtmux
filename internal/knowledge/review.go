@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,6 +14,9 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/events"
 )
+
+// ErrRevisionConflict indicates an optimistic CAS mismatch against the live entry revision.
+var ErrRevisionConflict = errors.New("revision conflict")
 
 // ReviewProposal is shared by a human editor and a dreaming pass. It is inert
 // data until the HQ/owner write path applies it. No inferred use or recurrence
@@ -152,7 +156,7 @@ func prepareReview(p ReviewProposal, ops []knowledgeOp, now int64) ([]knowledgeO
 		seen[c.ID] = true
 		e, ok := findLive(live, c.ID)
 		if !ok || c.BaseRevision != entryRevision(e) {
-			return nil, r, fmt.Errorf("revision conflict for %s; refresh and compare before applying", c.ID)
+			return nil, r, fmt.Errorf("%w for %s; refresh and compare before applying", ErrRevisionConflict, c.ID)
 		}
 		if strings.TrimSpace(c.Why) == "" || len(c.Evidence) == 0 || len(c.Evidence) > 32 {
 			return nil, r, fmt.Errorf("%s needs a reason and evidence references", c.ID)
@@ -199,6 +203,7 @@ func prepareReview(p ReviewProposal, ops []knowledgeOp, now int64) ([]knowledgeO
 			}
 			op.Op, op.Supersedes, op.Title, op.Body = knowledgeOpSupersede, e.ID, c.Title, c.Body
 			op.Reviewed, op.Memory, op.Lang = true, c.Memory, e.Lang
+			op.Sensitive, op.Confirmed = e.Sensitive, e.Confirmed
 			op.Alt = reviewAlternate(c.Alt, e.Alt)
 			if c.Alt != nil {
 				if err := validateKnowledgeContent(c.Alt.Title, c.Alt.Body, ""); err != nil {
@@ -258,9 +263,26 @@ func ApplyReview(p ReviewProposal, dryRun bool) (ReviewResult, error) {
 			return err
 		}
 		if !result.AlreadyApplied {
+			liveBefore := foldKnowledge(ops)
+			_, vaultErr := os.Stat(vaultPubPath())
+			vaultReady := vaultErr == nil || strings.TrimSpace(os.Getenv("GTMUX_KB_KEY")) != ""
 			lines := make([][]byte, 0, len(prepared))
 			seq := events.LatestSeq()
 			for _, op := range prepared {
+				if op.Sensitive && op.Op != knowledgeOpRetire {
+					prev, _ := findLive(liveBefore, op.ID)
+					prevEnc := HasEncryptedContent(prev)
+					if prevEnc {
+						if _, _, kerr := loadVaultIdentity(); kerr != nil {
+							return fmt.Errorf("cannot revise encrypted entry %s while vault key is unavailable: %w", op.ID, kerr)
+						}
+					}
+					if prevEnc || vaultReady {
+						if e := encryptSensitiveOp(&op); e != nil {
+							return e
+						}
+					}
+				}
 				op.V, op.Seq = knowledgeSchemaV, seq
 				b, e := json.Marshal(op)
 				if e != nil {
@@ -273,6 +295,7 @@ func ApplyReview(p ReviewProposal, dryRun bool) (ReviewResult, error) {
 			if e != nil {
 				return &CommitError{OpID: p.ID, Committed: committed, Phase: "ledger", Err: e}
 			}
+			invalidateIndexCache()
 			events.AuditKnowledgeOutcome("review "+p.ID, now, p.ID, "committed", "ledger")
 		}
 		live, custom, err := readKnowledgeState()

@@ -2,7 +2,7 @@ import React from 'react';
 import type {KnowledgeEntry} from '../api/client';
 import {createReadTask, ReadDeadlineError} from '../state/readTask';
 
-type LoadEntry = (id: string, signal?: AbortSignal) => Promise<KnowledgeEntry | null>;
+type LoadEntry = (id: string, signal?: AbortSignal, opts?: {reveal?: boolean}) => Promise<KnowledgeEntry | null>;
 type State = {scope?: object; id: string; value: KnowledgeEntry | null; loading: boolean; error: 'failed' | 'timeout' | null};
 
 /** Read-only detail lane; neither a refresh nor cancellation is a knowledge action. */
@@ -27,7 +27,7 @@ export function useKnowledgeEntryRead(loadEntry: LoadEntry, scope: object | unde
     active.current?.task.dispose(); active.current = null;
     setState({scope: latest.current.scope, id: '', value: null, loading: false, error: null});
   }, []);
-  const read = React.useCallback((id: string, keepExisting = false) => {
+  const read = React.useCallback((id: string, keepExisting = false, reveal?: boolean) => {
     const current = latest.current;
     if (!current.visible) return;
     active.current?.task.dispose();
@@ -36,7 +36,8 @@ export function useKnowledgeEntryRead(loadEntry: LoadEntry, scope: object | unde
       loading: true, error: null}));
     const inScope = () => latest.current.visible && latest.current.scope === current.scope;
     const task = createReadTask(async signal => {
-      const value = await current.loadEntry(id, signal);
+      const opts = reveal === undefined ? undefined : {reveal};
+      const value = opts ? await current.loadEntry(id, signal, opts) : await current.loadEntry(id, signal);
       if (value && value.id !== id) throw new Error('entry identity changed');
       return value;
     }, value => {

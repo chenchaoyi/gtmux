@@ -1,8 +1,10 @@
 package servermode
 
 import (
+	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -120,4 +122,106 @@ func TestDisableRemoteNeverPrompts(t *testing.T) {
 	// The guarantee is structural: DisableRemote's body is the marker write, with no
 	// path to runPrivileged. Assert that by source inspection would be brittle; what
 	// matters here is that it completes with no GUI and leaves the marker behind.
+}
+
+func TestSMA001LocalTTYSudoSelectionAndSSHFallback(t *testing.T) {
+	fakeBin := filepath.Join(t.TempDir(), "sudo")
+	if err := os.WriteFile(fakeBin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	env := func(pairs map[string]string) func(string) string {
+		return func(k string) string { return pairs[k] }
+	}
+
+	if !sudoAvailableForEnv(env(nil), true, true, fakeBin) {
+		t.Fatal("expected local interactive TTY with sudo binary to select sudo")
+	}
+	if sudoAvailableForEnv(env(nil), false, true, fakeBin) {
+		t.Fatal("non-TTY stdin must not select sudo")
+	}
+	if sudoAvailableForEnv(env(nil), true, false, fakeBin) {
+		t.Fatal("non-TTY stderr must not select sudo")
+	}
+	if sudoAvailableForEnv(env(nil), true, true, filepath.Join(t.TempDir(), "missing")) {
+		t.Fatal("missing sudo binary must not select sudo")
+	}
+	for _, sshKey := range []string{"SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"} {
+		if sudoAvailableForEnv(env(map[string]string{sshKey: "1"}), true, true, fakeBin) {
+			t.Fatalf("%s set must skip sudo so remote SSH cannot bypass local-only escalation", sshKey)
+		}
+	}
+
+	origTTY, origSudo, origOsa := isLocalTTY, runSudo, runOsascript
+	t.Cleanup(func() {
+		isLocalTTY, runSudo, runOsascript = origTTY, origSudo, origOsa
+	})
+
+	var got string
+	runSudo = func(script, prompt string) (string, error) { got = "sudo"; return "ok", nil }
+	runOsascript = func(script, prompt string) (string, error) { got = "osascript"; return "ok", nil }
+
+	isLocalTTY = func() bool { return true }
+	if _, err := runPrivilegedDefault("true", "prompt"); err != nil || got != "sudo" {
+		t.Fatalf("local TTY routed to %q (err=%v), want sudo", got, err)
+	}
+
+	isLocalTTY = func() bool { return false }
+	if _, err := runPrivilegedDefault("true", "prompt"); err != nil || got != "osascript" {
+		t.Fatalf("non-TTY/SSH routed to %q (err=%v), want osascript", got, err)
+	}
+}
+
+func TestSMA002RunPrivilegedSudoClassifiesAuthVsScriptFailure(t *testing.T) {
+	origBin := sudoExecutable
+	t.Cleanup(func() { sudoExecutable = origBin })
+
+	writeFakeSudo := func(t *testing.T, body string) string {
+		t.Helper()
+		p := filepath.Join(t.TempDir(), "fake-sudo")
+		if err := os.WriteFile(p, []byte("#!/bin/sh\n"+body+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	t.Run("auth declined or failed before payload returns ErrNoAuth", func(t *testing.T) {
+		sudoExecutable = writeFakeSudo(t, `echo "sudo: 3 incorrect password attempts" >&2; exit 1`)
+		out, err := runPrivilegedSudo("echo should-not-run", "test prompt")
+		if !errors.Is(err, ErrNoAuth) {
+			t.Fatalf("err = %v, want ErrNoAuth (out=%q)", err, out)
+		}
+		if strings.Contains(out, sudoAuthSentinel) {
+			t.Fatalf("unexpected sentinel in output: %q", out)
+		}
+	})
+
+	t.Run("post-auth script failure returns ErrPrivilegedFailed without sentinel", func(t *testing.T) {
+		// Fake sudo shifts past `-p <prompt>` and runs the remaining command.
+		sudoExecutable = writeFakeSudo(t, `shift 2; exec "$@"`)
+		out, err := runPrivilegedSudo("echo boom-detail; exit 42", "test prompt")
+		if !errors.Is(err, ErrPrivilegedFailed) {
+			t.Fatalf("err = %v, want ErrPrivilegedFailed (out=%q)", err, out)
+		}
+		if strings.Contains(out, sudoAuthSentinel) {
+			t.Fatalf("sentinel leaked into output: %q", out)
+		}
+		if !strings.Contains(out, "boom-detail") {
+			t.Fatalf("expected payload output in %q", out)
+		}
+	})
+
+	t.Run("success returns clean payload output without sentinel", func(t *testing.T) {
+		sudoExecutable = writeFakeSudo(t, `shift 2; exec "$@"`)
+		out, err := runPrivilegedSudo("echo all-good", "test prompt")
+		if err != nil {
+			t.Fatalf("unexpected err: %v (out=%q)", err, out)
+		}
+		if strings.Contains(out, sudoAuthSentinel) {
+			t.Fatalf("sentinel leaked into output: %q", out)
+		}
+		if strings.TrimSpace(out) != "all-good" {
+			t.Fatalf("out = %q, want %q", strings.TrimSpace(out), "all-good")
+		}
+	})
 }

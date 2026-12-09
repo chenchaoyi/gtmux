@@ -1,0 +1,36 @@
+{
+  "id": "composer-slash-input-row",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Composer Option 2 slash entry placement review",
+    "date": "2026-12-06",
+    "decision": "Approve moving the Slash Commands & Skills button from the keyboard accessory bar (/ Cmd) into a circular / SVG icon button next to + in the input row across Mobile and Web, keeping the top bar purely for keyboard/terminal keys",
+    "notes": "Eliminates the ambiguous / Cmd abbreviation next to Tab/arrows, unifies Mobile and touch Web with Option 2 ([+] [/] [Message or /...] [expand] [send]), and updates Composer.commands.test.tsx to open the input row before tapping composer-commands."
+  },
+  "cases": [
+    {
+      "id": "CSI-001",
+      "layer": "L1",
+      "description": "Mobile and Web composers place the circular / SVG icon button inside the input row beside + instead of rendering / Cmd in the keyboard accessory bar, with Message or /\u2026 placeholder",
+      "setup": "Mobile Composer.commands.test.tsx and Web app.test.cjs composer harnesses.",
+      "action": "Mount Composer in resting state and expanded composing state on Mobile and inspect .cx-keys vs .cx-row DOM structure on Web.",
+      "expected": "Top keyboard bar contains no / Cmd button; expanding the input row on Mobile renders composer-commands beside composer-attach with Message or /\u2026 placeholder and opens the Commands & Skills palette; Web places .cx-commands inside .cx-row beside .cx-attach (not inside .cx-keys).",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.commands.test.tsx",
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "CSI-002",
+      "layer": "L1",
+      "description": "Mobile ChatView background task banner spans full symmetric width without a 48pt left avatar gutter",
+      "setup": "ChatView.backgroundTask.test.tsx rendering an idle+bg agent.",
+      "action": "Inspect the resolved StyleSheet style on the chat-background card.",
+      "expected": "bgCard has no left avatar gutter marginLeft (undefined or 0), giving background command/subagent labels symmetric full width.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.backgroundTask.test.tsx"
+      ]
+    }
+  ],
+  "seal": "a7065a4c66fb3926a8ca05d16cecd7c4ab178884bec0901c4ab1490c34d8fd79"
+}

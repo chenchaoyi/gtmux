@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/agents"
@@ -53,6 +55,71 @@ func enqueueWorkspaceReconciliationWake(line string) {
 	hqnudge.EnqueueKeyed(key, line)
 }
 
+const (
+	workspaceEmptyCheckpointMaxSkip     = 400
+	workspaceEmptyCheckpointIntervalSec = 15 * 60
+)
+
+type workspaceEventSkipEntry struct {
+	cursor           int64
+	skippedThrough   int64
+	lastCheckpointAt int64
+}
+
+var (
+	workspaceEventSkipMu sync.Mutex
+	workspaceEventSkip   = map[string]workspaceEventSkipEntry{}
+)
+
+func workspaceShouldDeferEmptyCheckpoint(dir string, cursor, last, now int64) bool {
+	if last <= cursor {
+		return true
+	}
+	key := filepath.Clean(dir)
+	workspaceEventSkipMu.Lock()
+	defer workspaceEventSkipMu.Unlock()
+	if len(workspaceEventSkip) >= 32 {
+		workspaceEventSkip = map[string]workspaceEventSkipEntry{}
+	}
+	st, ok := workspaceEventSkip[key]
+	if !ok || st.cursor != cursor || now < st.lastCheckpointAt {
+		workspaceEventSkip[key] = workspaceEventSkipEntry{
+			cursor:           cursor,
+			skippedThrough:   last,
+			lastCheckpointAt: now,
+		}
+		return last-cursor < workspaceEmptyCheckpointMaxSkip
+	}
+	if last-cursor >= workspaceEmptyCheckpointMaxSkip || now-st.lastCheckpointAt >= workspaceEmptyCheckpointIntervalSec {
+		return false
+	}
+	st.skippedThrough = last
+	workspaceEventSkip[key] = st
+	return true
+}
+
+func workspaceRecordCommittedCheckpoint(dir string, cursor, now int64) {
+	key := filepath.Clean(dir)
+	workspaceEventSkipMu.Lock()
+	workspaceEventSkip[key] = workspaceEventSkipEntry{
+		cursor:           cursor,
+		skippedThrough:   cursor,
+		lastCheckpointAt: now,
+	}
+	workspaceEventSkipMu.Unlock()
+}
+
+func workspaceReadFromCursor(dir string, cursor int64) int64 {
+	key := filepath.Clean(dir)
+	workspaceEventSkipMu.Lock()
+	st, ok := workspaceEventSkip[key]
+	workspaceEventSkipMu.Unlock()
+	if ok && st.cursor == cursor && st.skippedThrough > cursor {
+		return st.skippedThrough
+	}
+	return cursor
+}
+
 func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 	d, err := s.Read()
 	if err != nil {
@@ -70,13 +137,21 @@ func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 		// Prospective activation: no historical bulk reconciliation on upgrade.
 		return s.ActivateObservations(workspaceEventSequence(), now)
 	}
+	realEvents := reflect.ValueOf(workspaceReadEvents).Pointer() == reflect.ValueOf(events.ReadSince).Pointer()
+	readCursor := cursor
+	if realEvents {
+		if skipped := workspaceReadFromCursor(s.Dir(), cursor); skipped > readCursor && workspaceEventSequence() >= skipped {
+			readCursor = skipped
+		}
+	}
 	var rows []events.Record
 	var gap bool
-	if !(cursor > 0 && reflect.ValueOf(workspaceReadEvents).Pointer() == reflect.ValueOf(events.ReadSince).Pointer() && cursor == workspaceEventSequence()) {
-		rows, gap = workspaceReadEvents(cursor)
+	if !(readCursor > 0 && realEvents && readCursor == workspaceEventSequence()) {
+		rows, gap = workspaceReadEvents(readCursor)
 	}
-	last := cursor
+	last := readCursor
 	observations := []hqworkspace.Observation{}
+	sawLifecycleEvent := false
 	var scope []resume.Located
 	var senders map[int64]string
 	senderScan := false
@@ -93,6 +168,7 @@ func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 		if r.Event == "UserPromptSubmit" && r.Origin != events.OriginInstruction {
 			continue
 		}
+		sawLifecycleEvent = true
 		if !workspaceObserveEvent(r.Pane, r.Agent, r.AgentSession, r.Client, r.Ts, r.HomeID) {
 			continue
 		}
@@ -142,8 +218,11 @@ func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 		// append that this read never returned. Preserve the cursor until an
 		// actual processed row supplies a safe checkpoint, including on gaps.
 	}
-	if err = s.Ingest("events", cursor, last, observations, now); err != nil {
-		return err
+	if len(observations) > 0 || sawLifecycleEvent || !workspaceShouldDeferEmptyCheckpoint(s.Dir(), cursor, last, now) {
+		if err = s.Ingest("events", cursor, last, observations, now); err != nil {
+			return err
+		}
+		workspaceRecordCommittedCheckpoint(s.Dir(), last, now)
 	}
 	// Relay is itself a durable source. Its receipt may be read/closed separately;
 	// workspace assessment never grants authority to reply or execute its request.
@@ -158,11 +237,17 @@ func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 			continue
 		}
 		c := hqworkspace.Conversation{Agent: r.Agent, HomeID: r.HomeID, SessionID: r.ThreadID}
-		request, seen := d.Reconciliations["relay-"+r.ID]
+		reqID := "relay-" + r.ID
+		request, seen := d.Reconciliations[reqID]
+		archivedReq := !seen && d.IsArchivedObservation(reqID)
 		o := request.Observation
-		if !seen {
+		if archivedReq {
+			// Request was already settled and archived; preserve conversation/ref
+			// only so any brand-new later reply stage can still be checked.
+			o = hqworkspace.Observation{ID: reqID, Ref: "relay:" + r.ID, Conversation: c}
+		} else if !seen {
 			matter, _ := hqworkspace.MatchObservation(d, c, r.CreatedAt)
-			o = hqworkspace.Observation{ID: "relay-" + r.ID, Kind: "relay-" + r.Kind, MatterID: matter, Body: r.Body, Ref: "relay:" + r.ID, Conversation: c, OccurredAt: r.CreatedAt}
+			o = hqworkspace.Observation{ID: reqID, Kind: "relay-" + r.Kind, MatterID: matter, Body: r.Body, Ref: "relay:" + r.ID, Conversation: c, OccurredAt: r.CreatedAt}
 			if r.Kind == "report" && r.For != "user" {
 				o.DriveProof = workspaceRelayDriveProof(r.Body, matter)
 				o.Continuation = matter != "" && o.DriveProof == nil
@@ -176,7 +261,7 @@ func ingestWorkspaceObservations(s *hqworkspace.Store, now int64) error {
 		// Stage IDs cannot collide with request IDs. Never copy the reply body.
 		stage := func(prefix, kind, body string, when int64) {
 			id := prefix + ":" + r.ID
-			if _, exists := d.Reconciliations[id]; !exists {
+			if _, exists := d.Reconciliations[id]; !exists && !d.IsArchivedObservation(id) {
 				facts = append(facts, hqworkspace.Observation{ID: id, Kind: kind, MatterID: o.MatterID, Conversation: c, Ref: o.Ref, Body: body, OccurredAt: when})
 			}
 		}

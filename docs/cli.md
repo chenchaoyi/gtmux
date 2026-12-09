@@ -482,6 +482,7 @@ act.notify.test                app
 act.notify.suppressed          hook
 act.device.rename              serve
 act.pair                       serve
+act.remotes                    remotes, serve
 act.push.forget                devices, serve
 act.push.register              serve
 act.reap                       reap
@@ -1202,6 +1203,9 @@ class and only says how loudly the line should read. The classes:
 | `new-session` | ▸ | a newly sensed agent pane; enroll it |
 | `reap-suggest` | ▸ | a dispatch looks reclaimable · carries the exact `gtmux reap <id>` |
 | `stuck·waiting` | ▸ | a pane has been waiting on you past the timeout; once per waiting episode, and only when the agent asked (a wait gtmux merely inferred from the screen never escalates) |
+| `stuck·working` | ▸ | a non-HQ worker pane stayed continuously `working` past the stall threshold (default 25m); once per working episode, so HQ can check for spinning/thrashing before context burns out |
+| `matter·neglect` | ▸ | open workspace matters crossed the stale (24h/48h) or `closure_audit` (≥2 hold extensions / ≥7d) threshold; coalesced with 24h per-matter cooldown |
+| `horizon·brief` | · | scheduled morning/EOD horizon brief (`hqSchedule.morningBrief` / `eodBrief`); strictly zero-change gated and suppressed during quiet hours |
 | `resource·warn` / `limits·warn` | ▸ | a machine/subscription threshold crossed (damped, see `gtmux resource`) |
 | `usage·warn` | ▸ | a session crossed a context/burn layer (see `gtmux usage`) |
 | `wake-degraded` | ◆ | perception itself broke: wakes stopped landing on the HQ pane |
@@ -1211,6 +1215,7 @@ class and only says how loudly the line should read. The classes:
 | `self-check` | · | HQ's own housekeeping is due (≈ daily): settle stale pending entries, memory and log health |
 | `unread` | · | events are sitting past HQ's consumption watermark: a count and the cursor to pull from, no importance claim |
 | `self-rotate` | ◆ | HQ's own session is worn out (context / age / turns); it hands off and rotates itself, see below |
+| `hq-recover` | ▸ | HQ's own previous turn aborted on a transient API/network error; one bounded recovery wake so HQ reconciles board, events, and workspace |
 
 The classes that repeat until an act clears them (`self-rotate`, `unread`, the warns)
 re-check themselves: a repeat whose breach set and world are unchanged is suppressed and
@@ -2289,7 +2294,10 @@ gtmux awake off      # asks the guard to restore sleep; normally no password
 
 Closing a MacBook's lid sleeps the system, which drops the tunnel and freezes every agent
 mid-turn. `gtmux awake on` keeps the Mac awake with the lid shut (`gtmux server-mode`,
-the old name, still works). Enabling requires administrator authorization at the Mac.
+the old name, still works). Enabling requires administrator authorization at the Mac: in a
+local interactive terminal it uses `sudo` (supporting native macOS Touch ID when
+`pam_tid.so` is enabled in `/etc/pam.d/sudo_local`), while the menu-bar app uses macOS's
+standard AppleScript password prompt and SSH sessions remain refused.
 Keep `gtmux serve` running: its heartbeat tells the guard there is still something to
 serve. Finishing an agent's task does not end server mode.
 

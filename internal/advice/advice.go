@@ -328,5 +328,93 @@ func ParseSince(s string, now int64) (int64, error) {
 	}
 }
 
+// ThrottleMinDecided and ThrottleRateFloor govern the automatic acceptance-rate
+// circuit breaker (docs/design/PROACTIVE-HQ.md): once a category has at least 5
+// decided outcomes (taken + declined) with < 30% acceptance, HQ is advised to
+// throttle or recalibrate proactive proposals in that category.
+const (
+	ThrottleMinDecided = 5
+	ThrottleRateFloor  = 0.30
+)
+
+// AboutStats summarizes advice acceptance for a single normalized `About` category.
+type AboutStats struct {
+	About          string  `json:"about"`
+	Given          int     `json:"given"`
+	Taken          int     `json:"taken"`
+	Declined       int     `json:"declined"`
+	Moot           int     `json:"moot"`
+	Open           int     `json:"open"`
+	TakenRate      float64 `json:"takenRate,omitempty"`
+	HasRate        bool    `json:"hasRate,omitempty"`
+	ShouldThrottle bool    `json:"shouldThrottle,omitempty"`
+}
+
+// StatsByAbout aggregates advice acceptance grouped by normalized About (empty
+// collapses into "general"), sorted by ShouldThrottle first then total volume.
+func StatsByAbout(live []Advice, since int64) []AboutStats {
+	byCat := map[string]*AboutStats{}
+	for _, a := range live {
+		if since > 0 && a.At < since {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(a.About))
+		if key == "" {
+			key = "general"
+		}
+		st, ok := byCat[key]
+		if !ok {
+			st = &AboutStats{About: key}
+			byCat[key] = st
+		}
+		st.Given++
+		switch a.Outcome {
+		case Taken:
+			st.Taken++
+		case Declined:
+			st.Declined++
+		case Moot:
+			st.Moot++
+		default:
+			st.Open++
+		}
+	}
+	out := make([]AboutStats, 0, len(byCat))
+	for _, st := range byCat {
+		decided := st.Taken + st.Declined
+		if decided > 0 {
+			st.TakenRate = float64(st.Taken) / float64(decided)
+			st.HasRate = true
+			if decided >= ThrottleMinDecided && st.TakenRate < ThrottleRateFloor {
+				st.ShouldThrottle = true
+			}
+		}
+		out = append(out, *st)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].ShouldThrottle != out[j].ShouldThrottle {
+			return out[i].ShouldThrottle
+		}
+		if out[i].Given != out[j].Given {
+			return out[i].Given > out[j].Given
+		}
+		return out[i].About < out[j].About
+	})
+	return out
+}
+
+// OpenOlderThan returns open advice recorded at or before cutoff (unix seconds),
+// oldest first, for horizon open-loop audits.
+func OpenOlderThan(live []Advice, cutoff int64) []Advice {
+	var out []Advice
+	for _, a := range live {
+		if a.Open() && a.At <= cutoff {
+			out = append(out, a)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].At < out[j].At })
+	return out
+}
+
 // Now is the clock, a var so tests can pin it.
 var Now = func() int64 { return time.Now().Unix() }

@@ -352,6 +352,7 @@ export function RadarPanel({
           resourceCritical={resCrit}
           selected={activeSection === 'hq'}
           onPress={hq ? () => select({kind: 'hq', agent: hq}) : undefined}
+          onKnowledge={hq ? () => select({kind: 'hq', agent: hq, openResource: {page: 'knowledge', at: Date.now()}}) : undefined}
         />
       )}
     </View>

@@ -727,3 +727,39 @@ func TestFollowWindow(t *testing.T) {
 		}
 	}
 }
+
+func TestCHQ004SymlinkedHQSubdirCountsAndStampsPull(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("HOME", tmp)
+	realHQ := filepath.Join(tmp, "real-hq")
+	notesDir := filepath.Join(realHQ, "notes")
+	if err := os.MkdirAll(notesDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	linkHQ := state.HQHome()
+	if err := os.MkdirAll(filepath.Dir(linkHQ), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(realHQ, linkHQ); err != nil {
+		t.Fatal(err)
+	}
+
+	origWD, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(origWD) })
+	if err := os.Chdir(notesDir); err != nil {
+		t.Fatal(err)
+	}
+	if !insideHQHome() {
+		t.Fatalf("insideHQHome() = false for symlinked HQ subdir (real=%s, link=%s)", notesDir, linkHQ)
+	}
+	if hqwake.PullHint(time.Now().Unix(), 0) == "" {
+		t.Fatal("expected stale pull hint before stampHQPull()")
+	}
+	stampHQPull()
+	if got := hqwake.PullHint(time.Now().Unix(), 0); got != "" {
+		t.Fatalf("stampHQPull() did not clear pull hint from symlinked HQ subdir: got %q", got)
+	}
+}

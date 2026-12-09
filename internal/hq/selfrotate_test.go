@@ -536,3 +536,38 @@ func TestSelfRotateJournalsTheSessionChain(t *testing.T) {
 		t.Fatalf("the settle record must name both ids, got %v", chain)
 	}
 }
+
+func TestDUX004SessionHealthAutoRotateAndStuck(t *testing.T) {
+	cfg := hqwake.Defaults()
+	now := int64(20_000_000)
+
+	// 1. Normal auto-rotate trigger (ctx 79% >= 75%, age 23m, 26 turns): breached, AutoRotate=true, NOT stuck.
+	normal := sessionHealthRowWithState(0.79, 23*60, 26, cfg, true, now-120, now, false)
+	if normal.State != MaintenanceSlipped || !normal.AutoRotate || normal.Stuck {
+		t.Fatalf("ctx 79%% with active auto-rotate should be Slipped + AutoRotate + !Stuck, got %+v", normal)
+	}
+
+	// 2. Critical context ceiling (>=90%): marked Stuck so doctor escalates.
+	crit := sessionHealthRowWithState(0.91, 30*60, 40, cfg, true, now-120, now, false)
+	if !crit.AutoRotate || !crit.Stuck {
+		t.Fatalf("ctx 91%% must mark AutoRotate session as Stuck, got %+v", crit)
+	}
+
+	// 3. Stalled post-knock rotation (knocked >= 1h ago without switching): marked Stuck.
+	stalledKnock := sessionHealthRowWithState(0.79, 2*3600, 30, cfg, true, now-3600, now, false)
+	if !stalledKnock.Stuck {
+		t.Fatalf("session unrotated 1h after knock must be marked Stuck, got %+v", stalledKnock)
+	}
+
+	// 4. Stalled pending rotation request: marked Stuck.
+	pendingStalled := sessionHealthRowWithState(0.78, 30*60, 20, cfg, true, now-60, now, true)
+	if !pendingStalled.Stuck {
+		t.Fatalf("stalled pending rotation must mark session as Stuck, got %+v", pendingStalled)
+	}
+
+	// 5. Non-rotatable agent: AutoRotate=false, CanRotate=false.
+	manual := sessionHealthRowWithState(0.79, 30*60, 20, cfg, false, 0, now, false)
+	if manual.CanRotate || manual.AutoRotate || manual.Stuck {
+		t.Fatalf("unsupported agent should have CanRotate=false AutoRotate=false, got %+v", manual)
+	}
+}

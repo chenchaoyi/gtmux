@@ -78,7 +78,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     classList: (() => {
       const set = new Set();
       return {add: c => set.add(c), remove: c => set.delete(c), contains: c => set.has(c),
-        toggle: c => (set.has(c) ? set.delete(c) : set.add(c))};
+        toggle: (c, force) => (force === undefined ? (set.has(c) ? set.delete(c) : set.add(c)) : (force ? set.add(c) : set.delete(c)))};
     })(),
   });
   const node = id => {
@@ -113,9 +113,9 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   assert.ok(source.includes(marker), 'web boot marker changed');
   const script = source.replace(marker, `
     var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
-    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
+    globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), syncSettings, renderCode, applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
-      promptObservations, pendingPromptRecorded, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
+      promptObservations, pendingPromptRecorded, reconcilePendingPrompts, reconcileUnconfirmedDraft, webPaneEchoConfirmed, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       expandAllSteps, collapseAllSteps, maximizeTile, removeTile, jumpToChatTurn, relTime, maxedTile: () => maxedTile, chatExpanded: () => chatExpanded, setLastTurns: t => {lastTurns = t;},
@@ -135,6 +135,9 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       written: () => globalThis.__written,
       setupPin, agePin: () => { pinFetchedAt = 0; }, renderReply, approvalCard, pollOptions,
       setOpts: o => { lastOpts = o; },
+      fetchRemotes, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
+      wbKey, composeNamespace, serverLabel, updateIdentity, renderSettingsRemotes, setShareOwner: () => { SHARE.known = true; SHARE.all = true; },
+      openHQMatters, clampHQHubGeometry,
       setPaneShown: () => { document.getElementById('pane').hidden = false; document.getElementById('chat').hidden = true; }};
     globalThis.__written = [];
     writePane = function (t) { globalThis.__written.push(t); };
@@ -2238,18 +2241,19 @@ test('SET-UX-001 Web Settings switches language live, persists default mode, ren
   assert.equal(h.context.document.documentElement.lang, 'zh-CN');
   assert.equal(h.node('settings-title').textContent, '设置');
 
-  // Persist default view mode.
-  h.node('default-mode-sel').value = 'chat';
+  // Persist default view mode (switch away from Chat default to Terminal).
+  h.node('default-mode-sel').value = 'term';
   h.node('default-mode-sel').onchange();
-  assert.equal(h.context.localStorage.getItem('gtmux.paneMode'), 'chat');
-  assert.equal(h.api.modes().preferred, 'chat');
+  assert.equal(h.context.localStorage.getItem('gtmux.paneMode'), 'term');
+  assert.equal(h.api.modes().preferred, 'term');
 
-  // Reset restores defaults and prints inline confirmation status.
+  // Reset restores defaults (including Chat default mode) and prints inline confirmation status.
   h.node('settings-reset').onclick();
   assert.equal(h.context.localStorage.getItem('gtmux.lang') ?? null, null);
   assert.equal(h.context.localStorage.getItem('gtmux.paneMode') ?? null, null);
   assert.equal(h.node('lang-sel').value, 'system');
-  assert.equal(h.node('default-mode-sel').value, 'term');
+  assert.equal(h.node('default-mode-sel').value, 'chat');
+  assert.equal(h.api.modes().preferred, 'chat');
   assert.match(h.node('settings-reset-status').textContent, /Defaults restored|已恢复默认/);
 
   // Document-level Escape closes #settings even when focus is outside #settings.
@@ -2300,4 +2304,1507 @@ test('NSC-002 Web Chat shows calm non-error guidance for newly started 0-turn un
     assert.match(text(), /hi there/);
     assert.doesNotMatch(text(), /尚未读取到对话记录|No conversation record linked yet/);
   }
+});
+
+test('PCS-005 Web composer opens Commands & Skills palette, confirms /exit, submits multi-skill chips to /api/command, and sends mode=terminal in Terminal view', async () => {
+  const h = harness({}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') { node.showModal = () => {}; node.close = () => { if (node.onclose) node.onclose(); }; }
+    return node;
+  };
+
+  const calls = [];
+  h.context.fetch = async (url, options = {}) => {
+    calls.push({url: String(url), body: options.body ? JSON.parse(options.body) : null});
+    if (String(url).includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'codex',
+          skill_prefix: '$',
+          commands: [
+            {id: 'control.exit', kind: 'control', action: 'exit', slash: '/exit', title: 'Exit agent', description: 'Close agent CLI', requires_confirm: true, source: 'builtin'},
+          ],
+          skills: [
+            {slug: 'openspec-propose', name: 'openspec-propose', description: 'Propose change', argument_hint: '<change-id>', source: 'project'},
+            {slug: 'code-review', name: 'code-review', description: 'Review diff', source: 'user'},
+          ],
+        }),
+      };
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok', text: 'screen'})};
+  };
+
+  let mode = 'chat';
+  const composer = h.api.makeComposer(() => '%9', () => {}, false, null, () => mode);
+  const cmdBtn = descendants(composer.el).find(n => n.className === 'cx-commands');
+  const ta = descendants(composer.el).find(n => n.tagName === 'textarea' || n.tagName === 'TEXTAREA');
+  const sendBtn = descendants(composer.el).find(n => n.className === 'cx-send');
+  assert.ok(cmdBtn && ta && sendBtn);
+
+  // 1. Open palette -> pick /exit -> must ask confirmation before POST /api/command.
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+  assert.ok(calls.some(c => c.url.includes('/api/pane/commands?id=%259')));
+  const exitItem = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-item-exit');
+  assert.ok(exitItem, 'expected /exit item in palette');
+  const beforeConfirmCalls = calls.filter(c => c.url.includes('/api/command')).length;
+  exitItem.onclick();
+  assert.equal(calls.filter(c => c.url.includes('/api/command')).length, beforeConfirmCalls, '/exit must not execute before confirmation');
+  const confirmRun = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-confirm-run');
+  assert.ok(confirmRun, 'expected confirmation run button');
+  confirmRun.onclick();
+  await flush();
+  const exitCall = calls.find(c => c.url.includes('/api/command') && c.body && c.body.action === 'exit');
+  assert.ok(exitCall, 'confirmed /exit must POST /api/command');
+
+  // 2. Attach two skills as chips, write prompt, submit -> POST /api/command with kind=skill.
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+  const skillsTab = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-tab-skills');
+  skillsTab.onclick();
+  const sk1 = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-openspec-propose');
+  sk1.onclick();
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+  const skillsTab2 = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-tab-skills');
+  skillsTab2.onclick();
+  const sk2 = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-code-review');
+  sk2.onclick();
+  const chips = descendants(composer.el).filter(n => n.className === 'cx-skill-chip');
+  assert.equal(chips.length, 2, 'expected two skill chips above composer');
+  ta.value = 'implement feature';
+  sendBtn.onclick({stopPropagation() {}});
+  await flush();
+  const skillCall = calls.find(c => c.url.includes('/api/command') && c.body && c.body.kind === 'skill');
+  assert.ok(skillCall, 'skill chips submit must POST /api/command with kind=skill');
+  assert.deepEqual(skillCall.body.skills, ['openspec-propose', 'code-review']);
+  assert.equal(skillCall.body.prompt, 'implement feature');
+
+  // 3. In Terminal mode, submitting /status sends mode="terminal" on /api/send.
+  mode = 'terminal';
+  ta.value = '/status';
+  sendBtn.onclick({stopPropagation() {}});
+  await flush();
+  const termCall = calls.find(c => c.url.includes('/api/send') && c.body && c.body.text === '/status');
+  assert.ok(termCall && termCall.body.mode === 'terminal', 'terminal view submit must pass mode="terminal"');
+});
+
+test('SDF-003 Web Commands & Skills palette expands and collapses long skill descriptions without selecting or closing', async () => {
+  const h = harness({}, 'zh-CN');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  let closedCount = 0;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => {};
+      node.close = () => { closedCount++; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+
+  const longDesc =
+    '审查 Markdown 测试用例的标题、前置条件、测试步骤和预期结果质量，按固定 Markdown 报告结构输出结果。' +
+    '支持通过 git diff 自动定位变更的用例文件并批量评审，并逐条核查边界条件与可重复执行性。' +
+    '当用户提到用例评审、检查用例质量或提供本地用例 .md 文件要求审查时使用。';
+  h.context.fetch = async url => {
+    if (String(url).includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [],
+          skills: [
+            {slug: 'testcase-review', name: 'testcase-review', description: longDesc, source: 'user'},
+            {slug: 'short-skill', name: 'short-skill', description: 'Short summary', source: 'user'},
+          ],
+        }),
+      };
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+  };
+
+  const composer = h.api.makeComposer(() => '%9', () => {}, false, null, () => 'chat');
+  const cmdBtn = descendants(composer.el).find(n => n.className === 'cx-commands');
+  cmdBtn.onclick({stopPropagation() {}});
+  await flush();
+
+  const skillsTab = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'cmd-tab-skills');
+  skillsTab.onclick();
+
+  // Long skill starts clamped with an expand button; short skill has no expand button.
+  const expandBtn = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-expand-testcase-review');
+  assert.ok(expandBtn, 'expected expand toggle for long skill description');
+  assert.equal(expandBtn.getAttribute('aria-expanded'), 'false');
+  assert.equal(descendants(bodyNode).some(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-expand-short-skill'), false);
+  const itemBefore = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-testcase-review');
+  const descBefore = descendants(itemBefore).find(n => String(n.className || '').includes('cmd-palette-desc'));
+  assert.ok(descBefore && descBefore.className.includes('is-clamped'), 'long description should start clamped');
+  assert.equal(descBefore.textContent, longDesc);
+
+  // Clicking expand removes clamping without closing the dialog or attaching a chip.
+  expandBtn.onclick({stopPropagation() {}});
+  assert.equal(closedCount, 0, 'expanding description must not close palette');
+  assert.equal(descendants(composer.el).filter(n => n.className === 'cx-skill-chip').length, 0);
+  const expandBtnAfter = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-expand-testcase-review');
+  assert.equal(expandBtnAfter.getAttribute('aria-expanded'), 'true');
+  const itemAfter = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-testcase-review');
+  const descAfter = descendants(itemAfter).find(n => String(n.className || '').includes('cmd-palette-desc'));
+  assert.ok(descAfter && !descAfter.className.includes('is-clamped'), 'expanded description must remove is-clamped');
+
+  // Clicking collapse restores clamping; clicking the skill item attaches it and closes.
+  expandBtnAfter.onclick({stopPropagation() {}});
+  const itemCollapsed = descendants(bodyNode).find(n => n.getAttribute && n.getAttribute('data-testid') === 'skill-item-testcase-review');
+  assert.ok(descendants(itemCollapsed).find(n => String(n.className || '').includes('is-clamped')));
+  itemCollapsed.onclick();
+  assert.equal(descendants(composer.el).filter(n => n.className === 'cx-skill-chip').length, 1);
+});
+
+test('PKL-001 Web style.css prevents cmd-palette-card flex collapse and stabilizes Terminal keys layout', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  const cardMatch = css.match(/\.cmd-palette-card\s*\{[^}]+\}/);
+  assert.ok(cardMatch && /flex-shrink\s*:\s*0/.test(cardMatch[0]), '.cmd-palette-card must set flex-shrink: 0 so many skills do not collapse to 2px stripes');
+
+  const tkPanelMatch = css.match(/\.tk-panel\s*\{[^}]+\}/);
+  assert.ok(tkPanelMatch && /height\s*:/.test(tkPanelMatch[0]) && /flex-direction\s*:\s*column/.test(tkPanelMatch[0]) && /overflow\s*:\s*hidden/.test(tkPanelMatch[0]),
+    '.tk-panel must use a fixed flex-column height so switching tabs never jumps the dialog');
+
+  const tkGridMatch = css.match(/\.tk-grid\s*\{[^}]+\}/);
+  assert.ok(tkGridMatch && /overflow-y\s*:\s*auto/.test(tkGridMatch[0]), '.tk-grid must scroll independently inside .tk-panel');
+
+  assert.match(css, /\.tk-grid\[data-group="characters"\]\s*\{[^}]*repeat\(6,/, 'characters grid must use denser 6-column layout');
+  assert.match(css, /\.tk-aliases\s*\{[^}]*grid-column\s*:\s*1\s*\/\s*-1/, '.tk-aliases must span full grid width without clipping');
+});
+
+test('SSD-004 Web Server Switcher hides when zero remotes exist, appears with remotes, and routes API calls via /api/remote/<id>', async () => {
+  const h = harness({}, 'en-US');
+  h.context.location.hostname = '127.0.0.1';
+  h.context.document.body = h.node('body');
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; };
+    }
+    return node;
+  };
+  h.api.setToken('owner-tok');
+  let remotesReply = {local: {name: 'MyMac', host: 'MyMac'}, remotes: []};
+  const seenUrls = [];
+  h.context.fetch = async url => {
+    seenUrls.push(String(url));
+    if (String(url).includes('/api/remotes')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => remotesReply};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => []};
+  };
+
+  // 1. Zero remotes -> switcher pills remain hidden on both Focus and Workbench bars.
+  await h.api.fetchRemotes(false);
+  assert.equal(h.node('server-switcher').hidden, true);
+  assert.equal(h.node('wb-server-switcher').hidden, true);
+
+  // 2. With 1 remote `bwh`, switcher pills appear and switching routes /api/agents via /api/remote/bwh/api/agents.
+  remotesReply = {
+    local: {name: 'MyMac', host: 'MyMac'},
+    remotes: [{id: 'bwh', name: 'bwh', url: 'https://tunnel.example/p1'}],
+  };
+  await h.api.fetchRemotes(false);
+  assert.equal(h.node('server-switcher').hidden, false);
+  assert.equal(h.node('wb-server-switcher').hidden, false);
+  assert.match(h.node('server-switcher').textContent, /MyMac/);
+
+  h.api.switchServer('bwh');
+  assert.equal(h.api.activeRemoteID(), 'bwh');
+  assert.match(h.node('server-switcher').textContent, /bwh/);
+
+  seenUrls.length = 0;
+  await h.api.api('/api/agents');
+  await h.api.api('/api/remotes');
+  assert.ok(seenUrls[0].endsWith('/api/remote/bwh/api/agents'), 'expected proxied agents URL, got ' + seenUrls[0]);
+  assert.ok(seenUrls[1].endsWith('/api/remotes') && !seenUrls[1].includes('/api/remote/bwh'), 'local /api/remotes must never proxy through remote');
+
+  // 3. Switching back to local restores direct /api/agents calls.
+  h.api.switchServer('');
+  assert.equal(h.api.activeRemoteID(), '');
+  seenUrls.length = 0;
+  await h.api.api('/api/agents');
+  assert.ok(seenUrls[0].endsWith('/api/agents') && !seenUrls[0].includes('/api/remote/'), 'expected local agents URL, got ' + seenUrls[0]);
+});
+
+test('WMU-001 Web renderCode uses theme-reactive CSS vars and Settings reflects Guest vs Owner from SHARE.all', async () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  for (const v of ['--syn-plain', '--syn-keyword', '--syn-string', '--syn-number', '--syn-comment', '--syn-property']) {
+    assert.ok(css.includes(v), 'style.css must define ' + v);
+  }
+  let shareReply = {all: false, input: true, view_panes: ['%1'], panes: ['%1']};
+  const h = harness({}, 'en-US');
+  h.context.fetch = async url => ({
+    ok: true,
+    status: 200,
+    headers: {get: () => null},
+    json: async () => (String(url).includes('/api/share') ? shareReply : {}),
+    text: async () => '',
+  });
+
+  // 1. renderCode sets CSS var colors and tok-* classes instead of fixed theme hexes.
+  const pre = h.context.document.createElement('pre');
+  h.api.renderCode(pre, 'const n = 42; // hi', 'js');
+  assert.ok(pre.children.length > 0, 'renderCode must emit token spans');
+  for (const span of pre.children) {
+    assert.match(span.className, /^tok-/);
+    assert.match(span.style.color, /^var\(--syn-/);
+  }
+
+  // 2. Guest share updates Settings connection summary to Guest access.
+  h.api.enableShare();
+  h.api.fetchShare();
+  await flush();
+  assert.ok(h.node('settings-conn-summary').textContent.includes('Guest access'), 'expected Guest access in Settings summary, got: ' + h.node('settings-conn-summary').textContent);
+
+  // 3. Owner share updates Settings connection summary to Owner access.
+  shareReply = {all: true, input: true, view_panes: [], panes: []};
+  h.api.fetchShare();
+  await flush();
+  assert.ok(h.node('settings-conn-summary').textContent.includes('Owner access'), 'expected Owner access in Settings summary, got: ' + h.node('settings-conn-summary').textContent);
+});
+
+test('SSP-002 Web Switch Server isolates per-server Workbench/compose keys, updates remote badges, and resets cleanly when removing active remote', async () => {
+  let remotesList = [{id: 'bwh', name: 'bwh-us-west', url: 'https://bwh.example'}];
+  const h = harness({}, 'en-US');
+  h.context.location.hostname = '127.0.0.1';
+  h.context.document.body = h.node('body');
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; };
+    }
+    return node;
+  };
+  h.api.setToken('owner-tok');
+  h.api.setShareOwner();
+  h.context.fetch = async (url, opts) => {
+    const u = String(url);
+    if (opts && opts.method === 'DELETE' && u.includes('/api/remotes?id=bwh')) {
+      remotesList = [];
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({ok: true}), text: async () => ''};
+    }
+    if (u.includes('/api/remotes')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({local: {name: 'MyMac'}, remotes: remotesList}), text: async () => ''};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ([]), text: async () => ''};
+  };
+
+  await h.api.fetchRemotes(false);
+  const localWbKey = h.api.wbKey();
+  const localComposeNs = h.api.composeNamespace();
+  h.api.updateIdentity();
+  assert.equal(localWbKey, 'gtmux.board');
+  assert.equal(h.api.serverLabel(), '127.0.0.1');
+
+  // Switch to remote bwh: storage keys isolate, identity/conn badges update.
+  h.api.switchServer('bwh');
+  assert.equal(h.api.wbKey(), 'gtmux.board:bwh');
+  assert.ok(h.api.composeNamespace().endsWith(':srv:bwh'), 'compose namespace must be scoped to active remote');
+  assert.notEqual(h.api.composeNamespace(), localComposeNs);
+  assert.equal(h.api.serverLabel(), 'bwh-us-west');
+  assert.equal(h.node('identity').textContent, 'remote workspace');
+  assert.equal(h.node('wb-identity').textContent, 'remote workspace');
+
+  // Removing the active remote from Settings cleanly switches back to Local.
+  const rows = h.node('settings-remotes-list').children;
+  assert.equal(rows.length, 1);
+  const rmBtn = rows[0].children.find(c => c.getAttribute && c.getAttribute('data-testid') === 'settings-remote-remove-bwh');
+  assert.ok(rmBtn, 'expected remove button for bwh');
+  rmBtn.onclick();
+  await flush();
+  await flush();
+  assert.equal(h.api.activeRemoteID(), '');
+  assert.equal(h.api.wbKey(), 'gtmux.board');
+  assert.equal(h.node('identity').textContent, 'local workspace');
+});
+
+test('SSP2-002 Web server switcher displays cross-server waiting badge and Settings supports inline remote rename', async () => {
+  let remotesList = [{id: 'bwh', name: 'bwh', url: 'https://bwh.example', probed: true, online: true, waiting: 2, total: 3}];
+  let patchPayload = null;
+  const h = harness({}, 'en-US');
+  h.context.location.hostname = '127.0.0.1';
+  h.context.document.body = h.node('body');
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; };
+    }
+    return node;
+  };
+  h.api.setToken('owner-tok');
+  h.api.setShareOwner();
+  h.context.fetch = async (url, opts) => {
+    const u = String(url);
+    if (opts && opts.method === 'PATCH' && u.includes('/api/remotes')) {
+      patchPayload = JSON.parse(opts.body);
+      remotesList = remotesList.map(r => (r.id === patchPayload.id ? Object.assign({}, r, {name: patchPayload.name}) : r));
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({remote: remotesList[0]}), text: async () => ''};
+    }
+    if (u.includes('/api/remotes')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({local: {name: 'MyMac'}, remotes: remotesList}), text: async () => ''};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ([]), text: async () => ''};
+  };
+
+  await h.api.fetchRemotes(true);
+  const sw = h.node('server-switcher');
+  assert.equal(sw.getAttribute('data-other-waiting'), '2');
+  assert.match(sw.getAttribute('aria-label'), /2 waiting on other servers/);
+
+  // Switching to bwh clears other-waiting badge since bwh is now the active server.
+  h.api.switchServer('bwh');
+  assert.equal(h.node('server-switcher').getAttribute('data-other-waiting'), '0');
+
+  // Settings row renders Rename button and submits PATCH /api/remotes.
+  const rows = h.node('settings-remotes-list').children;
+  const rnBtn = rows[0].children.find(c => c.getAttribute && c.getAttribute('data-testid') === 'settings-remote-rename-bwh');
+  assert.ok(rnBtn, 'expected inline Rename button in Settings');
+  rnBtn.onclick();
+  const dialogs = h.context.document.body.children.filter(c => String(c.tagName || c.tag || '').toLowerCase() === 'dialog');
+  assert.ok(dialogs.length >= 1, 'expected rename dialog');
+  const dlg = dialogs[dialogs.length - 1];
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const input = findByTestId(dlg, 'remote-rename-input');
+  const submit = findByTestId(dlg, 'remote-rename-submit');
+  assert.ok(input && submit, 'expected rename input and save button');
+  input.value = 'US West BWH';
+  submit.onclick();
+  await flush();
+  await flush();
+  assert.deepEqual(patchPayload, {id: 'bwh', name: 'US West BWH'});
+  assert.match(h.node('server-switcher').textContent, /US West BWH/);
+});
+
+test('USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-reconciles unconfirmed sends', async () => {
+  // (a) /api/send returns outcome-unconfirmed, but /api/send/status confirms delivery -> silently marks sent
+  const h1 = harness({ok: true});
+  h1.context.fetch = async (url, options) => {
+    h1.requests.push({url, options});
+    if (String(url).includes('/api/send/status')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'confirmed', delivery: {state: 'submitted'}})};
+    }
+    if (String(url).endsWith('/api/send')) {
+      return {ok: false, status: 400, headers: {get: () => null}, json: async () => ({code: 'outcome-unconfirmed', error: 'unconfirmed'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+  const c1 = h1.api.makeComposer(() => '%21', () => {}, false);
+  c1.input.value = '能否优化一下工作流，针对一些常见改动快速迭代';
+  composerNode(c1, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.equal(c1.input.value, '', 'confirmed send keeps composer cleared');
+  assert.equal(composerNode(c1, 'cx-note').className, 'cx-note info', 'shows calm info rather than error');
+  assert.match(composerNode(c1, 'cx-note').textContent, /Sent/);
+  c1.dispose();
+
+  // (b) /api/send/status returns unknown -> shows Dismiss button that clears note and unmodified restored text
+  const h2 = harness({ok: true});
+  h2.context.fetch = async (url, options) => {
+    h2.requests.push({url, options});
+    if (String(url).includes('/api/send/status')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'unknown'})};
+    }
+    if (String(url).endsWith('/api/send')) {
+      return {ok: false, status: 400, headers: {get: () => null}, json: async () => ({code: 'outcome-unconfirmed', error: 'unconfirmed'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+  const c2 = h2.api.makeComposer(() => '%21', () => {}, false);
+  const promptText = '能否优化一下工作流，针对一些常见改动快速迭代';
+  c2.input.value = promptText;
+  composerNode(c2, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const note2 = composerNode(c2, 'cx-note');
+  assert.equal(note2.hidden, false);
+  assert.match(note2.textContent, /Send not confirmed/);
+  const dismissBtn = (note2.children || []).find(ch => ch.className === 'cx-dismiss');
+  assert.ok(dismissBtn, 'expected standalone Dismiss button on unconfirmed note');
+  dismissBtn.onclick({stopPropagation() {}});
+  assert.equal(composerNode(c2, 'cx-note').hidden, true);
+  assert.equal(c2.input.value, '', 'Dismiss clears unmodified restored text');
+
+  // (c) Another unconfirmed send auto-clears once transcript records the prompt (and paneEcho rejects drafts)
+  assert.equal(
+    h2.api.webPaneEchoConfirmed(promptText, 'ready\n', `ready\n› ${promptText}\n────────\ngpt-5.4 · 87% left`, true),
+    false,
+    'unsubmitted draft must not auto-confirm',
+  );
+  c2.input.value = promptText;
+  composerNode(c2, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.equal(composerNode(c2, 'cx-note').hidden, false);
+  h2.api.reconcilePendingPrompts('%21', [{prompt: promptText, response: 'Working', time: '2026-12-06T12:00:00Z'}]);
+  assert.equal(c2.input.value, '', 'auto-reconcile clears unmodified restored text');
+  assert.equal(composerNode(c2, 'cx-note').className, 'cx-note info');
+  assert.match(composerNode(c2, 'cx-note').textContent, /Delivered/);
+  c2.dispose();
+});
+
+test('CHO-001 Web command palette runs typed custom /command [args] directly', async () => {
+  const h = harness({ok: true}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') { node.showModal = () => {}; node.close = () => { if (node.onclose) node.onclose(); }; }
+    return node;
+  };
+  let posted = null;
+  h.context.fetch = async (url, options) => {
+    h.requests.push({url, options});
+    if (String(url).includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.rename', kind: 'tui', slash: '/rename', title: 'Rename conversation', description: 'Rename', input_hint: 'New name…', source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (String(url).endsWith('/api/command')) {
+      posted = JSON.parse(options.body);
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+  const c = h.api.makeComposer(() => '%14', () => {}, false);
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const findByClass = (node, cls) => {
+    if (!node) return null;
+    if (node.className && String(node.className).split(/\s+/).includes(cls)) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByClass(ch, cls);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const dialogs = h.context.document.body.children.filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog');
+  const dlg = dialogs[dialogs.length - 1];
+  const search = findByClass(dlg, 'cmd-palette-search');
+  assert.ok(search, 'expected command palette search input');
+  search.value = '/rename Sprint Review';
+  search.oninput();
+  const customBtn = findByTestId(dlg, 'cmd-item-custom-run');
+  assert.ok(customBtn, 'expected direct Run card for /rename Sprint Review');
+  customBtn.onclick();
+  await flush();
+  assert.equal(posted.slash, '/rename');
+  assert.equal(posted.arguments, 'Sprint Review');
+  c.dispose();
+});
+
+test('CSI-001 Web composer places / icon button in cx-row beside attach instead of cx-keys', () => {
+  const h = harness({ok: true}, 'en-US');
+  const c = h.api.makeComposer(() => '%14', () => {}, false);
+  const keysEl = composerNode(c, 'cx-keys');
+  const rowEl = composerNode(c, 'cx-row');
+  assert.ok(keysEl && rowEl);
+  assert.equal((keysEl.children || []).some(ch => ch.className === 'cx-commands'), false, 'cx-keys should contain only keyboard controls');
+  const attachIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-attach');
+  const cmdIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-commands');
+  assert.ok(attachIdx >= 0 && cmdIdx === attachIdx + 1, 'cx-commands should sit right after cx-attach in cx-row');
+  assert.equal(c.input.placeholder, 'Message or /…');
+  c.dispose();
+});
+
+test('PHH-001 Web command palette closes on pane switch, ignores stale catalog responses, and retries failed loads', async () => {
+  let currentPane = '%1';
+  let paneAResolve = null;
+  let paneBAttempts = 0;
+  const h = harness({ok: true}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      const listeners = {};
+      const origAdd = node.addEventListener;
+      node.addEventListener = (ev, fn) => {
+        (listeners[ev] = listeners[ev] || []).push(fn);
+        if (origAdd) origAdd.call(node, ev, fn);
+      };
+      node.showModal = () => {};
+      node.close = () => {
+        (listeners.close || []).slice().forEach(fn => fn());
+      };
+    }
+    return node;
+  };
+  h.context.fetch = url => {
+    if (String(url).includes('/api/pane/commands?id=%251')) {
+      return new Promise(resolve => {
+        paneAResolve = resolve;
+      });
+    }
+    if (String(url).includes('/api/pane/commands?id=%252')) {
+      paneBAttempts += 1;
+      if (paneBAttempts === 1) {
+        return Promise.reject(new Error('offline'));
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          pane_id: '%2',
+          agent: 'codex',
+          skill_prefix: '$',
+          commands: [{id: 'builtin.new', kind: 'command', slash: '/new', title: 'New', description: 'Fresh session', source: 'builtin'}],
+          skills: [],
+        }),
+      });
+    }
+    return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({})});
+  };
+  const c = h.api.makeComposer(() => currentPane, () => {}, false);
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => h.context.document.body.children.filter(n => !n.removed && String(n.tagName || n.tag || '').toLowerCase() === 'dialog');
+
+  // Open palette on %1 while its catalog request is still pending.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush();
+  assert.equal(openDialogs().length, 1);
+
+  // Switch pane to %2 before %1 resolves: existing dialog must close cleanly and ignore stale %1 response.
+  currentPane = '%2';
+  c.sync();
+  assert.equal(openDialogs().length, 0);
+  paneAResolve({
+    ok: true,
+    status: 200,
+    headers: {get: () => null},
+    json: async () => ({
+      pane_id: '%1',
+      agent: 'claude',
+      skill_prefix: '/',
+      commands: [{id: 'builtin.cost', kind: 'command', slash: '/cost', title: 'Cost', description: 'Show cost', source: 'builtin'}],
+      skills: [],
+    }),
+  });
+  await flush(); await flush();
+
+  // Open palette on %2: first request fails -> shows retryable error, never %1's /cost.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const dlg = openDialogs()[0];
+  assert.ok(dlg, 'expected dialog on pane %2');
+  assert.ok(findByTestId(dlg, 'cmd-palette-error'), 'expected error banner on failed fetch');
+  assert.equal(findByTestId(dlg, 'cmd-item-cost'), null, 'stale pane %1 command must never appear');
+
+  // Clicking Retry loads %2's catalog and clears the error banner.
+  findByTestId(dlg, 'cmd-palette-retry').onclick();
+  await flush(); await flush();
+  assert.equal(findByTestId(dlg, 'cmd-palette-error'), null, 'error banner should clear after retry succeeds');
+  assert.ok(findByTestId(dlg, 'cmd-item-new'), 'expected pane %2 /new command after retry');
+  c.dispose();
+});
+
+test('HHW-001 Web HQ Hub desktop floating window drags, resizes, maximizes, persists geometry, reuses singleton, and falls back to modal on narrow screens', async () => {
+  const h = harness({ok: true}, 'en-US');
+  h.api.setShareOwner();
+  h.context.window.innerWidth = 1440;
+  h.context.window.innerHeight = 900;
+  const winListeners = new Map();
+  h.context.window.addEventListener = (ev, fn) => {
+    if (!winListeners.has(ev)) winListeners.set(ev, []);
+    winListeners.get(ev).push(fn);
+  };
+  h.context.window.removeEventListener = (ev, fn) => {
+    if (!winListeners.has(ev)) return;
+    winListeners.set(ev, winListeners.get(ev).filter(x => x !== fn));
+  };
+  const emitWin = (ev, payload) => {
+    (winListeners.get(ev) || []).slice().forEach(fn => fn(payload));
+  };
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  let showCalls = 0, showModalCalls = 0;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    const listeners = {};
+    node.addEventListener = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
+    node.dispatch = (ev, payload) => { (listeners[ev] || []).slice().forEach(fn => fn(payload)); };
+    node.insertBefore = (child, ref) => {
+      const idx = node.children.indexOf(ref);
+      if (idx >= 0) node.children.splice(idx, 0, child);
+      else node.children.push(child);
+      return child;
+    };
+    if (tag === 'dialog') {
+      node.show = () => { showCalls++; node.open = true; };
+      node.showModal = () => { showModalCalls++; node.open = true; };
+      node.close = () => { node.open = false; node.dispatch('close', {}); };
+    }
+    return node;
+  };
+  h.context.window.GtmuxHQMatter = {
+    renderMatterList: () => h.context.document.createElement('div'),
+    renderMatterDetail: () => h.context.document.createElement('div'),
+  };
+  h.context.window.GtmuxHQHub = {
+    renderBoardView: () => h.context.document.createElement('div'),
+    renderKnowledgeIndex: () => h.context.document.createElement('div'),
+    renderKnowledgeDetail: () => h.context.document.createElement('div'),
+    renderEventsView: () => h.context.document.createElement('div'),
+  };
+  h.context.fetch = async url => ({
+    ok: true,
+    status: 200,
+    headers: {get: () => null},
+    json: async () => (String(url).includes('/api/hq/board') ? {markdown: '# Board'} : {matters: []}),
+  });
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => bodyNode.children.filter(n => !n.removed && n.open);
+
+  // 1. Desktop opens non-modal floating window with 8 resize handles and maximize button.
+  h.api.openHQMatters();
+  await flush();
+  assert.equal(showCalls, 1);
+  assert.equal(showModalCalls, 0);
+  const dlg = openDialogs()[0];
+  assert.ok(dlg && dlg.classList.contains('hq-hub-floating'));
+  for (const dir of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']) {
+    assert.ok(findByTestId(dlg, 'hq-hub-resize-' + dir), 'missing resize handle ' + dir);
+  }
+  const maxBtn = findByTestId(dlg, 'hq-hub-maximize');
+  assert.ok(maxBtn, 'missing maximize button');
+
+  // 2. Dragging header moves window and persists geometry.
+  const head = dlg.children[0];
+  const initLeft = parseInt(dlg.style.left, 10);
+  const initTop = parseInt(dlg.style.top, 10);
+  head.dispatch('pointerdown', {button: 0, clientX: 300, clientY: 120, target: head, preventDefault() {}});
+  emitWin('pointermove', {clientX: 360, clientY: 155});
+  emitWin('pointerup', {});
+  assert.equal(parseInt(dlg.style.left, 10), initLeft + 60);
+  assert.equal(parseInt(dlg.style.top, 10), initTop + 35);
+
+  // 3. Dragging SE resize handle resizes window and toggles .is-wide past 880px.
+  const se = findByTestId(dlg, 'hq-hub-resize-se');
+  const prevW = parseInt(dlg.style.width, 10);
+  const prevH = parseInt(dlg.style.height, 10);
+  se.dispatch('pointerdown', {button: 0, clientX: 900, clientY: 700, preventDefault() {}, stopPropagation() {}});
+  emitWin('pointermove', {clientX: 1020, clientY: 760});
+  emitWin('pointerup', {});
+  assert.equal(parseInt(dlg.style.width, 10), prevW + 120);
+  assert.equal(parseInt(dlg.style.height, 10), Math.min(prevH + 60, 900 - 12 - parseInt(dlg.style.top, 10)));
+  assert.equal(dlg.classList.contains('is-wide'), true);
+
+  // 4. Maximize & Restore toggle.
+  maxBtn.onclick({stopPropagation() {}});
+  assert.equal(dlg.classList.contains('is-maximized'), true);
+  assert.equal(maxBtn.getAttribute('aria-pressed'), 'true');
+  maxBtn.onclick({stopPropagation() {}});
+  assert.equal(dlg.classList.contains('is-maximized'), false);
+  assert.equal(parseInt(dlg.style.width, 10), prevW + 120);
+
+  // 5. Singleton reuse on repeated openHQMatters call (no second window spawned).
+  h.api.openHQMatters(null, 'board');
+  await flush();
+  assert.equal(openDialogs().length, 1);
+
+  // 6. Escape closes non-modal floating window.
+  dlg.dispatch('keydown', {key: 'Escape', stopPropagation() {}, preventDefault() {}});
+  assert.equal(openDialogs().length, 0);
+
+  // 7. Reopening restores persisted geometry clamped to smaller viewport (900x600).
+  h.context.window.innerWidth = 900;
+  h.context.window.innerHeight = 600;
+  h.api.openHQMatters();
+  const reopened = openDialogs()[0];
+  assert.ok(parseInt(reopened.style.width, 10) <= 900 - 24);
+  assert.ok(parseInt(reopened.style.height, 10) <= 600 - 24);
+  reopened.close();
+
+  // 8. Narrow mobile viewport (<=600px) falls back to modal bottom sheet via showModal().
+  h.context.window.innerWidth = 390;
+  h.context.window.innerHeight = 844;
+  h.api.openHQMatters();
+  assert.equal(showModalCalls, 1);
+  const mobileDlg = openDialogs()[0];
+  assert.equal(mobileDlg.classList.contains('hq-hub-floating'), false);
+  mobileDlg.close();
+});
+
+test('WDC-001 Web windows and Workbench agent tiles default to Chat while preserving shell Terminal and explicit overrides', () => {
+  const fresh = harness({}, 'en-US');
+  assert.equal(fresh.api.modes().preferred, 'chat');
+
+  const agentTile = fresh.api.addTile({pane_id: '%7', agent: 'Codex', status: 'idle', session: 'demo'});
+  assert.equal(agentTile.mode, 'chat');
+
+  const droppedTile = fresh.api.addTile({pane_id: '%8', agent: 'Claude', status: 'idle', session: 'demo'}, {x: 40, y: 50});
+  assert.equal(droppedTile.mode, 'chat');
+
+  const shellTile = fresh.api.addTile({pane_id: '%9', agent: '', status: 'idle', session: 'demo'});
+  assert.equal(shellTile.mode, 'term');
+
+  const savedTermTile = fresh.api.addTile({pane_id: '%10', agent: 'Codex', status: 'idle', session: 'demo'}, {x: 10, y: 10, mode: 'term'});
+  assert.equal(savedTermTile.mode, 'term');
+
+  fresh.api.openAgent({pane_id: '%11', agent: 'Codex', status: 'idle'});
+  assert.equal(fresh.api.modes().selected, 'chat');
+
+  fresh.api.openAgent({pane_id: '%12', agent: '', status: 'idle'});
+  assert.equal(fresh.api.modes().selected, 'term');
+
+  const preferTerm = harness({}, 'en-US', {'gtmux.paneMode': 'term'});
+  assert.equal(preferTerm.api.modes().preferred, 'term');
+  const termDefaultTile = preferTerm.api.addTile({pane_id: '%13', agent: 'Codex', status: 'idle', session: 'demo'});
+  assert.equal(termDefaultTile.mode, 'term');
+  preferTerm.api.openAgent({pane_id: '%14', agent: 'Codex', status: 'idle'});
+  assert.equal(preferTerm.api.modes().selected, 'term');
+});
+
+test('CSP-003 Web Composer stages prompt-bearing commands as chips and keeps a single / button beside + across viewports', async () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.doesNotMatch(css, /\.composer\s+\.cx-commands\s*\{\s*display:\s*none/, '.cx-commands must remain visible beside + on desktop');
+  assert.doesNotMatch(css, /\.cx-desktop-commands\b/, 'duplicate desktop right-side / button must be removed');
+
+  let currentPane = '%1';
+  let failNextCommand = false;
+  const postedCommands = [];
+  const postedSends = [];
+  const h = harness({ok: true}, 'en-US');
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    if (tag === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+  h.context.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.boost', kind: 'tui', slash: '/boost', title: 'Boost', description: 'Deep mode', input_hint: 'Task for deep thinking…', source: 'builtin'},
+            {id: 'custom.project.deploy', kind: 'custom', slash: '/deploy', title: '/deploy', description: 'Deploy app', source: 'project'},
+            {id: 'tui.status', kind: 'tui', slash: '/status', title: 'Status', description: 'Show status', source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (u.endsWith('/api/command')) {
+      const body = JSON.parse(options.body);
+      if (failNextCommand) {
+        failNextCommand = false;
+        return {ok: false, status: 409, headers: {get: () => null}, json: async () => ({error: 'busy'})};
+      }
+      postedCommands.push(body);
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+    }
+    if (u.endsWith('/api/send')) {
+      postedSends.push(JSON.parse(options.body));
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'ok'})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => (bodyNode.children || []).filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+
+  const c = h.api.makeComposer(() => currentPane, () => {}, false);
+  const rowEl = composerNode(c, 'cx-row');
+  const desktopTools = composerNode(c, 'cx-desktop-tools');
+  assert.equal((desktopTools.children || []).some(ch => String(ch.className || '').includes('cx-desktop-commands')), false, 'desktop tools must not duplicate /');
+  const attachIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-attach');
+  const cmdIdx = (rowEl.children || []).findIndex(ch => ch.className === 'cx-commands');
+  assert.ok(attachIdx >= 0 && cmdIdx === attachIdx + 1, 'single .cx-commands must sit right after .cx-attach');
+
+  // 1. Select /boost -> stages removable chip, updates placeholder, does not fire prematurely.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-boost').onclick();
+  assert.equal(postedCommands.length, 0);
+  assert.ok(findByTestId(c.el, 'command-chip-boost'));
+  assert.equal(c.input.placeholder, 'Task for deep thinking…');
+
+  // 2. Type text and submit -> POST /api/command with slash=/boost and arguments=typed text.
+  c.input.value = 'optimize startup';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.equal(postedSends.length, 0);
+  assert.equal(postedCommands.length, 1);
+  assert.equal(postedCommands[0].slash, '/boost');
+  assert.equal(postedCommands[0].arguments, 'optimize startup');
+  assert.equal(findByTestId(c.el, 'command-chip-boost'), null);
+
+  // 3. Failed submit restores staged command chip; pane switch clears it.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-deploy').onclick();
+  assert.ok(findByTestId(c.el, 'command-chip-deploy'));
+  failNextCommand = true;
+  c.input.value = 'staging';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  assert.ok(findByTestId(c.el, 'command-chip-deploy'), 'failed submit must restore staged command chip');
+
+  currentPane = '%2';
+  c.sync();
+  assert.equal(findByTestId(c.el, 'command-chip-deploy'), null, 'pane switch must clear staged command chip');
+
+  // 4. Zero-arg command (/status) executes immediately.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-status').onclick();
+  await flush(); await flush();
+  assert.equal(postedCommands.length, 2);
+  assert.equal(postedCommands[1].slash, '/status');
+  c.dispose();
+});
+
+test('CCR-004 Web Chat renders persisted kind=command turns, live command receipts with extracted output, and opens live disclosure for interactive TUI commands', async () => {
+  const h = harness({ok: true}, 'en-US');
+  const ag = {pane_id: '%14', agent: 'Antigravity', session: 'gtmux', status: 'idle', source: 'tmux'};
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = function (tag) {
+    const node = origCreate.call(this, tag);
+    if (String(tag).toLowerCase() === 'dialog') {
+      node.open = false;
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+  h.context.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'agy',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.rename', kind: 'command', slash: '/rename', title: 'Rename', description: 'Rename chat', input_hint: 'New title…', source: 'builtin'},
+            {id: 'tui.model', kind: 'tui', slash: '/model', title: 'Model', description: 'Pick model', interactive_tui: true, source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (u.endsWith('/api/command')) {
+      const body = JSON.parse(options.body);
+      if (body.slash === '/rename') {
+        return {
+          ok: true,
+          status: 200,
+          headers: {get: () => null},
+          json: async () => ({
+            status: 'ok',
+            delivery: {
+              state: 'submitted',
+              send_id: body.send_id,
+              command: '/rename gtmux general dev',
+              output: 'Conversation renamed to: gtmux general dev',
+            },
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          status: 'ok',
+          delivery: {state: 'submitted', send_id: body.send_id, command: '/model'},
+        }),
+      };
+    }
+    if (u.includes('/api/pane?')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({text: 'Select a model:\n1. Claude\n2. Gemini', cols: 80})};
+    }
+    if (u.includes('/api/transcript')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({turns: []})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+
+  h.api.openAgent(ag, 'chat');
+  await flush();
+
+  const findAll = (node, pred, acc = []) => {
+    if (!node) return acc;
+    if (pred(node)) acc.push(node);
+    for (const ch of (node.children || [])) findAll(ch, pred, acc);
+    return acc;
+  };
+  const nodeText = (node) => {
+    if (!node) return '';
+    let s = String(node.textContent || '');
+    for (const ch of (node.children || [])) s += ' ' + nodeText(ch);
+    return s;
+  };
+  const openDialogs = () => (bodyNode.children || []).filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+
+  // 1. Persisted kind:"command" turn renders in .chat-cmd-row instead of a chat bubble.
+  h.api.drawChat([
+    {kind: 'command', prompt: '/status', response: 'Session healthy', time: '2026-12-07T11:00:00Z'},
+    {prompt: 'Hello', response: 'Hi!', time: '2026-12-07T11:01:00Z'},
+  ]);
+  const chatEl = h.node('chat');
+  const persistedCmds = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-row');
+  assert.equal(persistedCmds.length, 1, 'persisted command turn should render as chat-command-row');
+  assert.ok(nodeText(persistedCmds[0]).includes('/status'));
+  assert.ok(nodeText(persistedCmds[0]).includes('Session healthy'));
+  assert.equal(findAll(chatEl, n => String(n.className || '').includes('ububble')).length, 1, 'only ordinary turn renders ububble');
+
+  // 2. Stage /rename with args and submit -> renders live command receipt with extracted output.
+  const c = h.api.makeComposer(() => '%14', () => {}, false);
+  const findByTestId = (node, id) => findAll(node, n => n.getAttribute && n.getAttribute('data-testid') === id)[0] || null;
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-rename').onclick();
+  c.input.value = 'gtmux general dev';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  const receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 1, 'live /rename receipt should appear in chat');
+  assert.ok(nodeText(receipts[0]).includes('/rename gtmux general dev'));
+  assert.ok(nodeText(receipts[0]).includes('Conversation renamed to: gtmux general dev'));
+
+  // 3. Execute interactive /model -> records receipt and opens inline live disclosure.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-model').onclick();
+  await flush(); await flush();
+  const livePanels = findAll(chatEl, n => String(n.className || '').includes('chat-live'));
+  assert.ok(livePanels.length >= 1 && livePanels[0].open === true, 'interactive TUI command must open inline live disclosure');
+  c.dispose();
+});
+
+test('CHQ-006 Web command receipts expose Terminal on interactive TUI commands, settle late send-status confirmation, guard empty fallback, and deduplicate by persisted count', async () => {
+  const h = harness({ok: true}, 'en-US');
+  const ag = {pane_id: '%15', agent: 'Claude', session: 'gtmux', status: 'idle', source: 'tmux'};
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = function (tag) {
+    const node = origCreate.call(this, tag);
+    if (String(tag).toLowerCase() === 'dialog') {
+      node.open = false;
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+  let failOnceWith502 = true;
+  h.context.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'claude',
+          skill_prefix: '/',
+          commands: [
+            {id: 'tui.model', kind: 'tui', slash: '/model', title: 'Model', description: 'Pick model', interactive_tui: true, source: 'builtin'},
+            {id: 'tui.rename', kind: 'command', slash: '/rename', title: 'Rename', description: 'Rename chat', input_hint: 'New title…', source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (u.endsWith('/api/command')) {
+      const body = JSON.parse(options.body);
+      if (body.slash === '/rename' && failOnceWith502) {
+        failOnceWith502 = false;
+        throw new Error('network reset');
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          status: 'ok',
+          text: 'ancient scrollback line 1\nancient scrollback line 2',
+          delivery: {state: 'submitted', send_id: body.send_id, command: body.slash},
+        }),
+      };
+    }
+    if (u.includes('/api/send/status')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({status: 'confirmed', delivery: {state: 'submitted'}}),
+      };
+    }
+    if (u.includes('/api/pane?')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({text: 'Select a model:\n1. Opus', cols: 80})};
+    }
+    if (u.includes('/api/transcript')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({turns: []})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+
+  h.api.openAgent(ag, 'chat');
+  await flush();
+  const findAll = (node, pred, acc = []) => {
+    if (!node) return acc;
+    if (pred(node)) acc.push(node);
+    for (const ch of (node.children || [])) findAll(ch, pred, acc);
+    return acc;
+  };
+  const nodeText = (node) => {
+    if (!node) return '';
+    let s = String(node.textContent || '');
+    for (const ch of (node.children || [])) s += ' ' + nodeText(ch);
+    return s;
+  };
+  const findByTestId = (node, id) => findAll(node, n => n.getAttribute && n.getAttribute('data-testid') === id)[0] || null;
+  const openDialogs = () => (bodyNode.children || []).filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+
+  const c = h.api.makeComposer(() => '%15', () => {}, false);
+  const chatEl = h.node('chat');
+
+  // 1. Run interactive /model: must NOT scrape ancient scrollback and MUST expose both Live view and Terminal buttons.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-model').onclick();
+  await flush(); await flush();
+  let receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 1);
+  assert.ok(!nodeText(receipts[0]).includes('ancient scrollback'), 'server delivery.command must not fall back to ancient scrollback');
+  assert.ok(findByTestId(receipts[0], 'chat-command-live'), 'interactive receipt must keep Live view button');
+  assert.ok(findByTestId(receipts[0], 'chat-command-terminal'), 'interactive receipt must also expose View Terminal button');
+
+  // 2. Clock-skewed persisted /model turn deduplicates live receipt cleanly via priorPersisted count.
+  h.api.drawChat([{kind: 'command', prompt: '/model', response: 'Model changed', time: '2020-01-01T00:00:00Z'}]);
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 0, 'persisted /model turn must deduplicate live receipt even under clock skew');
+
+  // 3. Stage /rename -> 502 error -> late /api/send/status confirms delivery -> receipt clears error and becomes done.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-rename').onclick();
+  c.input.value = 'new-title';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush(); await flush();
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  const renameReceipt = receipts.find(r => nodeText(r).includes('/rename new-title'));
+  assert.ok(renameReceipt, 'expected live /rename receipt');
+  assert.ok(!String(renameReceipt.className || '').includes('is-error'), 'late send-status confirmation must clear failed receipt error state');
+  c.dispose();
+});
+
+test('ISP-002 Web inline popover loads catalog on leading slash, filters as user types, navigates via keyboard, and applies or dismisses cleanly', async () => {
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const h = harness({ok: true}, 'en-US');
+  h.api.setShareOwner();
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement.bind(h.context.document);
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    const listeners = {};
+    node.addEventListener = (ev, fn) => {
+      if (!listeners[ev]) listeners[ev] = [];
+      listeners[ev].push(fn);
+    };
+    node._emit = (ev, payload) => {
+      (listeners[ev] || []).slice().forEach(fn => fn(payload || {}));
+    };
+    if (String(tag).toLowerCase() === 'dialog') {
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; (listeners.close || []).slice().forEach(fn => fn()); };
+    }
+    return node;
+  };
+  let catalogFetches = 0;
+  const sentCommands = [];
+  const sentTexts = [];
+  h.context.fetch = (url, opts) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands?id=%259')) {
+      catalogFetches += 1;
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          pane_id: '%9',
+          agent: 'codex',
+          skill_prefix: '$',
+          commands: [
+            {id: 'builtin.rename', kind: 'command', action: 'rename', slash: '/rename', title: 'Rename', description: 'Rename session', input_hint: 'New title', source: 'builtin'},
+            {id: 'builtin.status', kind: 'command', action: 'status', slash: '/status', title: 'Status', description: 'Show status', source: 'builtin'},
+            {id: 'control.exit', kind: 'control', action: 'exit', slash: '/exit', title: 'Exit', description: 'Close CLI', requires_confirm: true, source: 'builtin'},
+          ],
+          skills: [
+            {slug: 'openspec-propose', name: 'openspec-propose', description: 'Propose change', argument_hint: '<change>', source: 'project'},
+            {slug: 'review-diff', name: 'review-diff', description: 'Review diff', source: 'user'},
+          ],
+        }),
+      });
+    }
+    if (u.includes('/api/command')) {
+      sentCommands.push(JSON.parse(opts.body));
+      return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({ok: true})});
+    }
+    if (u.includes('/api/send')) {
+      sentTexts.push(JSON.parse(opts.body));
+      return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({ok: true})});
+    }
+    return Promise.resolve({ok: true, status: 200, headers: {get: () => null}, json: async () => ({})});
+  };
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => (bodyNode.children || []).filter(n => !n.removed && String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+  const typeText = val => {
+    c.input.value = val;
+    c.input._emit('input');
+  };
+  const keydown = (key, extra) => {
+    let prevented = false;
+    c.input._emit('keydown', Object.assign({key, isComposing: false, keyCode: 0, preventDefault() { prevented = true; }, stopPropagation() {}}, extra || {}));
+    return prevented;
+  };
+
+  const c = h.api.makeComposer(() => '%9', () => {}, false);
+
+  // 1. Type '/' -> lazily fetches catalog once and renders inline commands + skills.
+  typeText('/');
+  await flush(); await flush();
+  assert.equal(catalogFetches, 1);
+  assert.ok(findByTestId(c.el, 'composer-slash-popover'), 'expected inline slash popover');
+  assert.ok(findByTestId(c.el, 'inline-cmd-rename'), 'expected /rename command inline');
+  assert.ok(findByTestId(c.el, 'inline-skill-openspec-propose'), 'expected skill inline on /');
+
+  // 2. Type '/re' -> popover stays open and filters to /rename + $review-diff; ArrowDown + Enter selects $review-diff skill chip and clears '/re'.
+  typeText('/re');
+  assert.ok(findByTestId(c.el, 'inline-cmd-rename'), 'expected /rename on /re');
+  assert.ok(findByTestId(c.el, 'inline-skill-review-diff'), 'expected $review-diff on /re');
+  assert.equal(findByTestId(c.el, 'inline-cmd-status'), null, 'non-matching /status must filter out');
+  assert.equal(keydown('ArrowDown'), true);
+  assert.equal(keydown('Enter'), true);
+  assert.equal(c.input.value, '', 'trigger token /re must clear after selection');
+  assert.equal(findByTestId(c.el, 'composer-slash-popover'), null, 'popover should hide after selection');
+  assert.ok(findByTestId(c.el, 'composer-slash-hint') === null, 'hint should hide after selection');
+
+  // 3. Type '/re' again -> Tab stages /rename command chip and clears '/re'.
+  typeText('/re');
+  assert.equal(keydown('Tab'), true);
+  assert.ok(findByTestId(c.el, 'command-chip-rename'), 'Tab should stage highlighted /rename command');
+  assert.equal(c.input.value, '', 'trigger token /re must clear after staging');
+  findByTestId(c.el, 'command-chip-remove-rename').onclick({stopPropagation() {}});
+
+  // 4. Type '/ex' -> Enter opens confirmation dialog for destructive /exit instead of executing immediately.
+  typeText('/ex');
+  assert.ok(findByTestId(c.el, 'inline-cmd-exit'), 'expected /exit inline');
+  assert.equal(keydown('Enter'), true);
+  assert.equal(sentCommands.length, 0, 'destructive /exit must wait for confirmation');
+  assert.equal(openDialogs().length, 1, 'expected confirmation dialog for /exit');
+  findByTestId(openDialogs()[0], 'cmd-confirm-run').onclick();
+  await flush(); await flush();
+  assert.equal(sentCommands.length, 1);
+  assert.equal(sentCommands[0].slash, '/exit');
+  assert.equal(c.input.value, '', 'trigger token /ex must clear on confirmed run');
+
+  // 5. Escape dismisses popover for current text until text changes; Browse All opens full palette with query.
+  typeText('$open');
+  assert.ok(findByTestId(c.el, 'inline-skill-openspec-propose'), 'expected $openspec-propose on $open');
+  assert.equal(findByTestId(c.el, 'inline-cmd-status'), null, '$ trigger must list skills only');
+  assert.equal(keydown('Escape'), true);
+  assert.equal(findByTestId(c.el, 'composer-slash-popover'), null, 'Escape must dismiss popover');
+  typeText('$ope');
+  assert.ok(findByTestId(c.el, 'composer-slash-popover'), 'popover should reopen when text changes');
+  findByTestId(c.el, 'composer-slash-hint').onclick({stopPropagation() {}});
+  assert.equal(openDialogs().length, 1, 'Browse All footer must open full palette');
+  assert.equal(findByTestId(openDialogs()[0], 'cmd-palette-search').value, 'ope');
+  openDialogs()[0].close();
+
+  // 6. When no catalog item matches (/unlisted), Enter does NOT get swallowed by popover.
+  typeText('/unlisted');
+  assert.ok(findByTestId(c.el, 'composer-slash-popover'), 'empty state popover visible');
+  assert.equal(keydown('Enter'), false, 'plain Enter must not be swallowed when 0 items match');
+  c.dispose();
+});
+
+test('UIC-001 All Panes renders SVG fold chevrons, structured window-ID pills, and quick filters (All / Agents / Shell / Needs attention) composing with search', () => {
+  const h = harness({ok: true}, 'en-US');
+  const agents = [
+    {pane_id: '%1', session: 'alpha', agent: 'claude', status: 'working', task: 'Build UI'},
+    {pane_id: '%2', session: 'beta', agent: 'codex', status: 'waiting', task: 'Need approval'},
+  ];
+  const panes = [
+    {pane_id: '%1', session: 'alpha', window: 0, pane: 0, loc: 'alpha:0.0', win_id: '@1', win_name: 'code', tier: 'agent', agent: 'claude', command: 'claude', title: 'Build UI', cwd: '/tmp/alpha'},
+    {pane_id: '%2', session: 'beta', window: 0, pane: 0, loc: 'beta:0.0', win_id: '@2', win_name: 'review', tier: 'agent', agent: 'codex', command: 'codex', title: 'Need approval', cwd: '/tmp/beta'},
+    {pane_id: '%3', session: 'ops', window: 0, pane: 0, loc: 'ops:0.0', win_id: '@3', win_name: 'shell', tier: 'plain', command: 'bash', title: 'logs', cwd: '/tmp/ops'},
+  ];
+  h.api.setAgents(agents);
+  h.api.setPanes(panes);
+  h.api.renderPanes();
+  const root = h.node('panes-list');
+  const filters = h.node('panes-filters');
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const sessionHeaders = () => root.children.filter(n => String(n.className || '').includes('pb-session'));
+  const paneRows = () => root.children.filter(n => n.className === 'pb-row');
+
+  // 1. Session headers use inline SVG fold chevrons (no bare Unicode triangles) and pill window IDs.
+  assert.equal(sessionHeaders().length, 3);
+  for (const hdr of sessionHeaders()) {
+    assert.match(hdr.innerHTML, /class="pb-chev-fold"[^>]*><svg/, 'expected SVG inside .pb-chev-fold');
+    assert.doesNotMatch(hdr.innerHTML, /[▸▾▴◂]/, 'bare Unicode fold triangles must not appear');
+    assert.match(hdr.innerHTML, /class="pb-wid-pill"/, 'expected structured .pb-wid-pill');
+  }
+
+  // 2. Quick filter pills appear including Needs attention because %2 is waiting.
+  assert.ok(findByTestId(filters, 'panes-filter-all'));
+  assert.ok(findByTestId(filters, 'panes-filter-agent'));
+  assert.ok(findByTestId(filters, 'panes-filter-shell'));
+  assert.ok(findByTestId(filters, 'panes-filter-waiting'));
+
+  // 3. Filter to Shell -> only ops/%3 remains.
+  findByTestId(filters, 'panes-filter-shell').onclick();
+  assert.equal(sessionHeaders().length, 1);
+  assert.equal(paneRows().length, 1);
+  assert.match(sessionHeaders()[0].innerHTML, /ops/);
+
+  // 4. Filter to Needs attention -> only beta/%2 remains.
+  findByTestId(filters, 'panes-filter-waiting').onclick();
+  assert.equal(sessionHeaders().length, 1);
+  assert.equal(paneRows().length, 1);
+  assert.match(sessionHeaders()[0].innerHTML, /beta/);
+
+  // 5. Filter to Agents + search "alpha" -> composes accurately to alpha/%1 only.
+  findByTestId(filters, 'panes-filter-agent').onclick();
+  assert.equal(paneRows().length, 2);
+  h.node('panes-search').value = 'alpha';
+  h.api.renderPanes();
+  assert.equal(sessionHeaders().length, 1);
+  assert.equal(paneRows().length, 1);
+  assert.match(sessionHeaders()[0].innerHTML, /alpha/);
+
+  // 6. Clear search and switch back to All -> all 3 sessions return.
+  h.node('panes-search').value = '';
+  findByTestId(filters, 'panes-filter-all').onclick();
+  assert.equal(sessionHeaders().length, 3);
+  assert.equal(paneRows().length, 3);
+});
+
+test('UIC-002 Web style.css enforces UI Craft invariants for All Panes, HQ Hub tabs, and responsive KPI containment', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.doesNotMatch(css, /button\.pb-session\s*\{[^}]*background\s*:\s*transparent/, 'distant button.pb-session must not strip opaque sticky background');
+  const pbSess = css.match(/\.pb-session\s*\{[^}]+\}/);
+  assert.ok(pbSess, '.pb-session rule required');
+  assert.match(pbSess[0], /border-bottom\s*:\s*1px solid var\(--divider\)/);
+  assert.match(pbSess[0], /background\s*:\s*var\(--bg\)/);
+  assert.match(pbSess[0], /min-height\s*:\s*44px/);
+  assert.match(css, /\.pb-session:hover\s*\{[^}]*background\s*:/, '.pb-session must define hover feedback');
+  assert.match(css, /\.pb-chev-fold svg\s*\{[^}]*width\s*:\s*14px/, '.pb-chev-fold svg must be >= 14px');
+  const panesList = css.match(/#panes-list\s*\{[^}]+\}/);
+  assert.ok(panesList && /max-width\s*:\s*960px/.test(panesList[0]), '#panes-list must bound wide desktop reading measure');
+  const hqTabs = css.match(/\.hq-hub-tabs\s*\{[^}]+\}/);
+  assert.ok(hqTabs, '.hq-hub-tabs rule required');
+  assert.doesNotMatch(hqTabs[0], /padding\s*:\s*0(?:px)?\s+/, '.hq-hub-tabs must not hug header divider with padding-top: 0');
+  assert.match(hqTabs[0], /padding\s*:\s*10px\s+20px/, '.hq-hub-tabs must apply symmetric vertical padding');
+  const kpis = css.match(/\.hq-machine-kpis\s*\{[^}]+\}/);
+  assert.ok(kpis && /minmax\(min\(136px,\s*100%\),\s*1fr\)/.test(kpis[0]), '.hq-machine-kpis must prevent narrow-container clipping');
+});
+
+test('UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles', () => {
+  const h = harness({ok: true}, 'en-US');
+  const agents = [
+    {pane_id: '%1', session: 'dev', loc: 'dev:0.0', agent: 'claude', status: 'working', task: 'Pane A'},
+    {pane_id: '%2', session: 'dev', loc: 'dev:0.1', agent: 'codex', status: 'working', task: 'Pane B'},
+  ];
+  h.api.setWorkbenchAgents(agents);
+  h.api.renderTree(agents);
+  const tree = h.node('tree');
+  const winHeaders = allNodes(tree).filter(n => n.className === 'tree-win');
+  assert.equal(winHeaders.length, 1);
+  assert.match(winHeaders[0].innerHTML, /class="tree-win-chev"[^>]*><svg/, 'expected SVG chevron inside .tree-win');
+  assert.doesNotMatch(winHeaders[0].innerHTML, /[▸▾▴◂]/, 'bare Unicode fold triangles must not appear in .tree-win');
+});
+
+test('CQL-001 Web Chat deduplicates agent.queued_prompts against the active trailing persisted turn without hiding genuinely different queued prompts', () => {
+  const h = harness({ok: true, status: 200, headers: {get: () => ''}, json: async () => ({ok: true}), text: async () => ''}, 'zh-CN');
+  const queuedAgent = {
+    pane_id: '%15',
+    agent: 'Antigravity',
+    status: 'working',
+    queued_prompts: [
+      'all pane页面需要优化，做掉。',
+      '下一步再看看设置页',
+    ],
+  };
+  const turns = [
+    {prompt: 'all pane页面需要优化，做掉。', response: '', time: '2026-12-08T10:59:00Z'},
+  ];
+  h.api.setAgents([queuedAgent]);
+  h.api.setPin('%15', queuedAgent, 'chat', turns);
+  h.api.drawChat(turns);
+  const focusedQueued = allNodes(h.node('chat')).filter(n => n.classList && n.classList.contains('chat-queued'));
+  assert.equal(focusedQueued.length, 1, 'stale queued prompt matching trailing persisted turn must be deduplicated');
+  assert.match(textOf(focusedQueued[0]), /下一步再看看设置页/);
+
+  // Truncated TUI queued snippet must also match and deduplicate against the active working turn even if partial text started streaming.
+  const truncatedAgent = {
+    ...queuedAgent,
+    queued_prompts: ['all pane页面需要优化...'],
+  };
+  const workingTurns = [
+    {prompt: 'all pane页面需要优化，做掉。', response: '收到，马上看。', time: '2026-12-08T10:59:00Z'},
+  ];
+  h.api.setAgents([truncatedAgent]);
+  h.api.setPin('%15', truncatedAgent, 'chat', workingTurns);
+  h.api.drawChat(workingTurns);
+  const afterWorking = allNodes(h.node('chat')).filter(n => n.classList && n.classList.contains('chat-queued'));
+  assert.equal(afterWorking.length, 0, 'truncated queued snippet matching active working turn must be deduplicated');
+});
+
+test('CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  const liveRule = css.match(/\.chat-live\s*\{[^}]+\}/);
+  assert.ok(liveRule, '.chat-live rule required');
+  assert.match(liveRule[0], /height\s*:\s*auto\b/, 'collapsed .chat-live must auto-size instead of fixed 44px clipping');
+  assert.match(liveRule[0], /min-height\s*:\s*var\(--live-strip-height\)/, 'collapsed .chat-live must preserve minimum strip height');
+  const bgListRule = css.match(/\.live-bg-list\s*\{[^}]+\}/);
+  assert.ok(bgListRule && /overflow-y\s*:\s*auto/.test(bgListRule[0]), '.live-bg-list must scroll cleanly when many tasks run');
+  const openRule = css.match(/\.chat-live\[open\]\s*\{[^}]+\}/);
+  assert.ok(openRule && /max-height\s*:\s*100%/.test(openRule[0]), 'open .chat-live must restore full max-height');
+
+  // Verify paintLiveHeight syncs --live-strip-height on .conversation-main when bg_items render in collapsed state and clears on open.
+  const h = harness({ok: true, status: 200, headers: {get: () => ''}, json: async () => ({ok: true}), text: async () => ''}, 'en-US');
+  const styleProps = new Map();
+  const host = {
+    children: [],
+    clientHeight: 600,
+    style: {
+      setProperty(k, v) { styleProps.set(k, v); },
+      removeProperty(k) { styleProps.delete(k); },
+      getPropertyValue(k) { return styleProps.get(k) || ''; },
+    },
+    parentElement: {closest() { return null; }, clientHeight: 600},
+    closest() { return null; },
+    appendChild(child) { child.parentElement = this; this.children.push(child); return child; },
+    querySelector(sel) {
+      if (sel === '.chat-live') return this.children.find(c => !c.removed && c.className === 'chat-live') || null;
+      return null;
+    },
+  };
+  const agent = {
+    pane_id: '%15',
+    agent: 'Antigravity',
+    status: 'working',
+    bg: true,
+    bg_count: 1,
+    bg_items: [{kind: 'command', label: 'RUN_ID="" for i in 1 2 3 4 5 6; do gh run list', detail: 'running'}],
+  };
+  h.api.syncChatLive(host, agent, () => true);
+  const panel = host.querySelector('.chat-live');
+  assert.ok(panel, 'expected .chat-live panel');
+  panel.offsetHeight = 74;
+  h.api.syncChatLive(host, agent, () => true);
+  assert.equal(host.style.getPropertyValue('--live-strip-height'), '74px', 'collapsed multi-line live strip must update --live-strip-height');
+  panel.children[0].onclick({preventDefault() {}});
+  assert.equal(host.style.getPropertyValue('--live-strip-height'), '', 'opening live disclosure must reset inline --live-strip-height');
 });

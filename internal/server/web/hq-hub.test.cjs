@@ -228,3 +228,719 @@ test('WFP-001 renderEventsView filters by severity and HQ actions and renders un
   const emptyTree = hqHub.renderEventsView(doc, [], { zh: true });
   assert.match(allText(emptyTree), /暂无匹配事件/);
 });
+
+test('KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions', () => {
+  const doc = fakeDoc();
+  const now = 2_000_000;
+  const calls = { view: null, query: null, selected: null, revealed: null, action: null, started: null, inspector: 0 };
+
+  const data = {
+    entries: [
+      {
+        id: 'pitfalls/alias-guard',
+        revision: 'rev-alias-1',
+        topic: 'pitfalls',
+        kind: 'pitfalls',
+        title: 'alias-guard: Use /bin/rm in scripts',
+        lang: 'en',
+        alt_lang: 'zh',
+        alt_title: '交互式别名防护',
+        snippet: 'Always invoke /bin/rm directly.',
+        at: now - 3600,
+        hits: 6,
+        backlink_count: 1,
+        audience: 'machine',
+        promoted_at: now - 300,
+      },
+      {
+        id: 'accounts/prod-secret',
+        revision: 'rev-sec-1',
+        topic: 'accounts',
+        kind: 'facts',
+        title: 'Production token',
+        lang: 'en',
+        at: now - 7200,
+        sensitive: true,
+        encrypted: true,
+      },
+    ],
+    topics: [
+      { name: 'pitfalls', count: 1, builtin: true },
+      { name: 'accounts', count: 1, builtin: true },
+    ],
+    promotions: { pending: 1 },
+    candidates: { pending: 1 },
+    candidate_items: [
+      { key: 'pitfalls/c1', topic: 'pitfalls', lesson: 'Check disk before build', pane: '%14', at: now - 120 },
+    ],
+  };
+  const health = {
+    carriers: [{ agent: 'claude', path: '~/.claude/CLAUDE.md', state: 'in-sync' }],
+    budgets: { local_md_bytes: 2048, machine_md_bytes: 512, limit_bytes: 24576 },
+    lint: { counts: { 'escalation-due': 1 }, escalation_due: [{ id: 'pitfalls/alias-guard', topic: 'pitfalls', title: 'Use /bin/rm', hits: 6 }] },
+    vault: { initialized: true, key_reachable: true, backend: 'macos-keychain', sensitive_encrypted: 1 },
+  };
+
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onViewChange: v => { calls.view = v; },
+    onQueryInput: q => { calls.query = q; },
+    onSelect: id => { calls.selected = id; },
+    onReveal: id => { calls.revealed = id; },
+    onRunAction: act => { calls.action = act; },
+    onStartAction: (op, e) => { calls.started = { op, id: e.id }; },
+    onToggleInspector: () => { calls.inspector++; },
+    renderMarkdown: (txt, ctx) => {
+      const box = doc.createElement('div');
+      box.textContent = txt;
+      const wl = doc.createElement('button');
+      wl.setAttribute('data-testid', 'fake-wikilink');
+      wl.onclick = () => ctx.onWikilink('workflows/cleanup');
+      box.appendChild(wl);
+      return box;
+    },
+  });
+
+  const inputRef = ws.searchInput;
+  ws.update({
+    zh: true,
+    nowSec: now,
+    view: 'rules',
+    data,
+    health,
+    selectedID: 'pitfalls/alias-guard',
+    inspectorOpen: true,
+    entry: {
+      ...data.entries[0],
+      body: 'Use /bin/rm.',
+      alt_body: '脚本中请使用 /bin/rm。',
+      backlinks: [{ id: 'workflows/cleanup', topic: 'workflows', title: 'Cleanup flow' }],
+      links: [{ ref: 'cleanup', id: 'workflows/cleanup', topic: 'workflows', title: 'Cleanup flow' }],
+    },
+  });
+
+  // Persistent search input node survives updates without tearing down DOM or losing focus.
+  assert.equal(ws.searchInput, inputRef);
+  inputRef.value = 'rm';
+  inputRef.oninput();
+  assert.equal(calls.query, 'rm');
+
+  const nodes1 = collect(ws.el);
+  const text1 = allText(ws.el);
+  assert.match(text1, /避坑提醒/);
+  assert.match(text1, /本机全部 Agent/);
+  assert.match(text1, /交互式别名防护/);
+  assert.match(text1, /Cleanup flow/);
+  assert.match(text1, /rev-alias-1/);
+
+  // Click carry action, wikilink, backlink, and retire action inside inspector.
+  nodes1.find(n => n.attrs['data-testid'] === 'kb-ws-act-carry').onclick();
+  assert.deepEqual(calls.action, { op: 'carry', id: 'pitfalls/alias-guard', revision: 'rev-alias-1' });
+  nodes1.find(n => n.attrs['data-testid'] === 'fake-wikilink').onclick();
+  assert.equal(calls.selected, 'workflows/cleanup');
+  nodes1.find(n => n.attrs['data-kb-backlink'] === 'workflows/cleanup').onclick();
+  assert.equal(calls.selected, 'workflows/cleanup');
+  nodes1.find(n => n.attrs['data-testid'] === 'kb-ws-act-retire').onclick();
+  assert.deepEqual(calls.started, { op: 'retire', id: 'pitfalls/alias-guard' });
+
+  // Sensitive entry renders masked until explicit Reveal is clicked.
+  ws.update({
+    zh: false,
+    nowSec: now,
+    view: 'vault',
+    data,
+    health,
+    selectedID: 'accounts/prod-secret',
+    entry: { ...data.entries[1], body: '' },
+  });
+  const nodes2 = collect(ws.el);
+  assert.ok(nodes2.find(n => n.attrs['data-testid'] === 'kb-ws-vault-mask'));
+  nodes2.find(n => n.attrs['data-testid'] === 'kb-ws-reveal').onclick();
+  assert.equal(calls.revealed, 'accounts/prod-secret');
+  assert.equal(ws.searchInput, inputRef);
+});
+
+test('KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync', () => {
+  const doc = fakeDoc();
+  const calls = { captured: null, actions: [], started: [] };
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onCapture: payload => { calls.captured = payload; },
+    onRunAction: payload => { calls.actions.push(payload); },
+    onStartAction: (op, target) => { calls.started.push({ op, target }); },
+  });
+
+  const data = {
+    entries: [
+      {
+        id: 'pitfalls/slow-build',
+        topic: 'pitfalls',
+        title: 'Slow build pitfall',
+        body: 'Always clear cache before building.',
+        status: 'hypothesis',
+        at: 1000,
+      },
+      {
+        id: 'accounts/secret-token',
+        topic: 'accounts',
+        title: 'Secret token',
+        body: '',
+        sensitive: true,
+        encrypted: true,
+        at: 990,
+      },
+    ],
+    topics: [{ name: 'pitfalls', count: 1 }, { name: 'accounts', count: 1 }],
+    promotions: { pending: 0 },
+    candidates: { pending: 1 },
+    candidate_items: [
+      { key: 'cand-1', topic: 'pitfalls', lesson: 'Do not run make clean in worktree', pane: '%9', at: 1000 },
+    ],
+  };
+  const health = {
+    budgets: { local_md_bytes: 512, machine_md_bytes: 256, limit_bytes: 24576 },
+    carriers: [{ agent: 'claude', state: 'out-of-sync' }],
+  };
+
+  // 1. Capture form + Health Sync + Inbox Dismiss
+  ws.update({
+    zh: false,
+    data,
+    health,
+    view: 'inbox',
+    captureOpen: true,
+    healthOpen: true,
+    pendingAction: { op: 'dismiss', id: 'cand-1', value: 'duplicate' },
+    selectedID: 'pitfalls/slow-build',
+    entry: data.entries[0],
+  });
+  let nodes = collect(ws.el);
+  const capForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-form');
+  assert.ok(capForm);
+  const capTopic = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-topic');
+  const capLesson = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-lesson');
+  capTopic.value = 'pitfalls';
+  capLesson.value = 'Check proxy env before curl';
+  capForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.captured, { topic: 'pitfalls', lesson: 'Check proxy env before curl' });
+
+  const syncBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-sync');
+  assert.ok(syncBtn);
+  syncBtn.onclick();
+  assert.deepEqual(calls.actions[0], { op: 'sync' });
+
+  const disForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-dismiss-form');
+  assert.ok(disForm);
+  const disInput = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-dismiss-input');
+  disInput.value = 'covered already';
+  disForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.actions[1], { op: 'dismiss', id: 'cand-1', why: 'covered already' });
+
+  // 2. Confirm button on hypothesis entry
+  const confBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-confirm');
+  assert.ok(confBtn);
+  confBtn.onclick();
+  assert.deepEqual(calls.actions[2], { op: 'confirm', id: 'pitfalls/slow-build' });
+
+  // 3. 1-step Promote + carry_now on non-sensitive entry (3 scope cards, no everyone)
+  ws.update({
+    zh: false,
+    data,
+    health,
+    view: 'all',
+    selectedID: 'pitfalls/slow-build',
+    entry: data.entries[0],
+    pendingAction: { op: 'promote', id: 'pitfalls/slow-build', audience: 'hq', value: '' },
+  });
+  nodes = collect(ws.el);
+  const promForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-form');
+  assert.ok(promForm);
+  const scopeWrap = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scopes');
+  assert.equal(scopeWrap.children.length, 3);
+  const machineCard = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scope-machine');
+  assert.ok(machineCard);
+  machineCard.onclick();
+  const whyIn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-why');
+  whyIn.value = 'avoid repeated failures';
+  promForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.actions[3], {
+    op: 'promote',
+    id: 'pitfalls/slow-build',
+    audience: 'machine',
+    repo: '',
+    why: 'avoid repeated failures',
+    carry_now: true,
+  });
+
+  // 4. Sensitive entry restricts promote scope cards to hq only
+  ws.update({
+    zh: false,
+    data,
+    health,
+    view: 'vault',
+    selectedID: 'accounts/secret-token',
+    entry: data.entries[1],
+    pendingAction: { op: 'promote', id: 'accounts/secret-token', audience: 'hq', value: '' },
+  });
+  nodes = collect(ws.el);
+  const sensScopes = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scopes');
+  assert.equal(sensScopes.children.length, 1);
+  assert.equal(sensScopes.children[0].attrs['data-kb-promote-scope'], 'hq');
+});
+
+test('KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history', () => {
+  const doc = fakeDoc();
+  const calls = { started: null, revised: null, reloaded: null, history: null, patches: [] };
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onStartEdit: e => { calls.started = e.id; },
+    onEditChange: patch => { calls.patches.push(patch); },
+    onRevise: payload => { calls.revised = payload; },
+    onReloadAfterConflict: id => { calls.reloaded = id; },
+    onToggleHistory: id => { calls.history = id; },
+    renderMarkdown: txt => {
+      const box = doc.createElement('div');
+      box.textContent = 'PREVIEW:' + txt;
+      return box;
+    },
+  });
+
+  const entry = {
+    id: 'pitfalls/cas-web',
+    revision: 'rev-111',
+    topic: 'pitfalls',
+    title: 'Original Web Title',
+    body: 'Original body prose.',
+    at: 1000,
+  };
+  const sensEntry = {
+    id: 'accounts/vault-masked',
+    revision: 'rev-sec',
+    topic: 'accounts',
+    title: 'Masked secret',
+    body: '',
+    sensitive: true,
+    encrypted: true,
+    at: 1000,
+  };
+  const data = {
+    entries: [entry, sensEntry],
+    topics: [{ name: 'pitfalls', count: 1 }, { name: 'accounts', count: 1 }],
+    promotions: { pending: 0 },
+    candidates: { pending: 0 },
+  };
+
+  // 1. Normal entry shows Edit button and History toggle inside Inspector.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: entry.id,
+    entry,
+    inspectorOpen: true,
+    historyOpen: true,
+    historyRows: [
+      { revision: 'rev-111', at: 1000, op: 'supersede', title: 'Original Web Title', why: 'clarify', current: true },
+      { revision: 'rev-000', at: 500, op: 'add', title: 'Initial Draft' },
+    ],
+  });
+  let nodes = collect(ws.el);
+  const editBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-toggle');
+  assert.ok(editBtn);
+  editBtn.onclick();
+  assert.equal(calls.started, 'pitfalls/cas-web');
+
+  const histToggle = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-history-toggle');
+  assert.ok(histToggle);
+  histToggle.onclick();
+  assert.equal(calls.history, 'pitfalls/cas-web');
+  const histList = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-history-list');
+  assert.ok(histList);
+  assert.match(allText(histList), /Initial Draft/);
+  assert.match(allText(histList), /clarify/);
+
+  // 2. Edit mode submits base_revision + title + body + why, and preserves draft on conflict.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: entry.id,
+    entry,
+    editing: {
+      id: entry.id,
+      baseRevision: 'rev-111',
+      title: 'Edited Web Title',
+      body: 'Updated **Markdown** body.',
+      why: 'fix wording',
+      preview: false,
+      error: 'Conflict detected',
+      conflict: true,
+    },
+  });
+  nodes = collect(ws.el);
+  const edForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-editor-form');
+  assert.ok(edForm);
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-preview-tab').onclick();
+  assert.deepEqual(calls.patches[calls.patches.length - 1], { preview: true });
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-reload').onclick();
+  assert.equal(calls.reloaded, 'pitfalls/cas-web');
+  edForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.revised, {
+    id: 'pitfalls/cas-web',
+    base_revision: 'rev-111',
+    title: 'Edited Web Title',
+    body: 'Updated **Markdown** body.',
+    why: 'fix wording',
+  });
+
+  // 3. Preview tab renders Markdown preview without discarding draft.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: entry.id,
+    entry,
+    editing: {
+      id: entry.id,
+      baseRevision: 'rev-111',
+      title: 'Edited Web Title',
+      body: 'Updated **Markdown** body.',
+      why: 'fix wording',
+      preview: true,
+    },
+  });
+  nodes = collect(ws.el);
+  const previewBox = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-preview');
+  assert.ok(previewBox);
+  assert.match(allText(previewBox), /PREVIEW:Updated \*\*Markdown\*\* body\./);
+
+  // 4. Masked sensitive entry hides Edit button until revealed.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: sensEntry.id,
+    entry: sensEntry,
+  });
+  nodes = collect(ws.el);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-toggle'), undefined);
+});
+
+test('KBMH-003: Web workspace fixes bilingual toggle & alt editing, vault_locked edit gate, empty inbox, alt-body Copy, and BuiltinTopics', () => {
+  const doc = fakeDoc();
+  const calls = { lang: null, revised: null, copied: null, started: null };
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onToggleLang: next => { calls.lang = next; },
+    onStartEdit: (e, ctx) => { calls.started = { id: e.id, ctx }; },
+    onRevise: payload => { calls.revised = payload; },
+    onCopy: txt => { calls.copied = txt; },
+  });
+
+  const bilingual = {
+    id: 'pitfalls/bilingual',
+    revision: 'rev-bi-1',
+    topic: 'pitfalls',
+    lang: 'en',
+    title: 'English Title',
+    body: '',
+    alt_lang: 'zh',
+    alt_title: '中文标题',
+    alt_body: '中文正文',
+    at: 1000,
+  };
+  const locked = {
+    id: 'accounts/locked-secret',
+    revision: 'rev-lock',
+    topic: 'accounts',
+    title: 'Locked secret',
+    body: '🔒 [encrypted — vault key unavailable]',
+    sensitive: true,
+    encrypted: true,
+    vault_locked: true,
+    at: 1000,
+  };
+  const data = {
+    entries: [bilingual, locked],
+    topics: [],
+    promotions: { pending: 0 },
+    candidates: { pending: 0 },
+  };
+
+  // 1. Chinese viewer on lang=en, alt_lang=zh: toggle switches to 'en', Copy works on alt-only body, capture topics match BuiltinTopics.
+  ws.update({
+    zh: true,
+    data,
+    view: 'inbox',
+    captureOpen: true,
+    selectedID: bilingual.id,
+    entry: bilingual,
+  });
+  let nodes = collect(ws.el);
+  const langBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-lang-toggle');
+  assert.ok(langBtn);
+  assert.equal(allText(langBtn), 'EN');
+  langBtn.onclick();
+  assert.equal(calls.lang, 'en');
+
+  const copyBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-copy');
+  assert.ok(copyBtn);
+  copyBtn.onclick();
+  assert.equal(calls.copied, '中文正文');
+
+  // Empty inbox shows clear empty state instead of blank list.
+  assert.match(allText(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results')), /待处理已清空/);
+
+  // Capture topics use canonical BuiltinTopics (no invalid judgment/decisions/datasets).
+  const capTopic = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-capture-topic');
+  const capVals = capTopic.children.map(o => o.value);
+  assert.deepEqual(capVals, ['pitfalls', 'workflows', 'best-practices', 'corrections', 'accounts', 'environment']);
+
+  // 2. Editing the alternate half preserves primary title/body and emits alt_* fields.
+  ws.update({
+    zh: true,
+    data,
+    selectedID: bilingual.id,
+    entry: { ...bilingual, body: 'English Body' },
+    editing: {
+      id: bilingual.id,
+      baseRevision: 'rev-bi-1',
+      half: 'alt',
+      title: 'English Title',
+      body: 'English Body',
+      altLang: 'zh',
+      altTitle: '修订后的中文标题',
+      altBody: '修订后的中文正文',
+      why: 'polish zh',
+      preview: false,
+    },
+  });
+  nodes = collect(ws.el);
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-editor-form').onsubmit({ preventDefault() {} });
+  assert.deepEqual(calls.revised, {
+    id: 'pitfalls/bilingual',
+    base_revision: 'rev-bi-1',
+    title: 'English Title',
+    body: 'English Body',
+    alt_lang: 'zh',
+    alt_title: '修订后的中文标题',
+    alt_body: '修订后的中文正文',
+    why: 'polish zh',
+  });
+
+  // 3. vault_locked entry hides Edit and renders locked-vault notice even with non-empty placeholder body.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: locked.id,
+    entry: locked,
+  });
+  nodes = collect(ws.el);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-edit-toggle'), undefined);
+  assert.ok(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-vault-locked'));
+
+  // 4. actionNotice renders even when no entry is selected.
+  ws.update({
+    zh: false,
+    data,
+    selectedID: '',
+    entry: null,
+    actionNotice: 'Synced local agent rules.',
+  });
+  nodes = collect(ws.el);
+  assert.match(allText(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-notice')), /Synced local agent rules/);
+});
+
+test('KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner', () => {
+  const doc = fakeDoc();
+  const ws = hqHub.createKnowledgeWorkspace(doc, {});
+  const data = {
+    entries: [
+      { id: 'corrections/c1', topic: 'corrections', title: 'Fix phrasing', audience: 'hq', landed_at: 100, at: 1000 },
+      { id: 'pitfalls/p1', topic: 'pitfalls', title: 'Avoid rm -i', at: 990 },
+      { id: 'workflows/w1', topic: 'workflows', title: 'Release flow', at: 980 },
+      { id: 'best-practices/b1', topic: 'best-practices', title: 'Keep scopes narrow', at: 970 },
+      { id: 'environment/e1', topic: 'environment', title: 'Proxy setup', at: 960 },
+      { id: 'accounts/a1', topic: 'accounts', title: 'NPM registry', at: 950 },
+      { id: 'agent-reliability/r1', topic: 'agent-reliability', title: 'Retry transient 404', at: 940 },
+    ],
+    topics: [
+      { name: 'corrections', count: 1 },
+      { name: 'pitfalls', count: 1 },
+      { name: 'workflows', count: 1 },
+      { name: 'best-practices', count: 1 },
+      { name: 'environment', count: 1 },
+      { name: 'accounts', count: 1 },
+      { name: 'agent-reliability', count: 1 },
+    ],
+    promotions: { pending: 0 },
+    candidates: { pending: 0 },
+  };
+
+  // 1. All knowledge (EN): Standing rules nav label, topic nav SVG icons, per-row topic pills, no rules banner.
+  ws.update({ zh: false, view: 'all', topic: '', data });
+  let nodes = collect(ws.el);
+  const rulesNavEn = nodes.find(n => n.attrs['data-kb-view'] === 'rules');
+  assert.ok(rulesNavEn);
+  assert.match(allText(rulesNavEn), /Standing rules/);
+  assert.doesNotMatch(allText(rulesNavEn), /Active rules/);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner'), undefined);
+
+  const navTopicIcons = collect(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-nav'))
+    .filter(n => n.attrs['data-topic-icon'])
+    .map(n => n.attrs['data-topic-icon']);
+  assert.deepEqual(navTopicIcons.sort(), ['accounts', 'best-practices', 'corrections', 'custom', 'environment', 'pitfalls', 'workflows']);
+
+  const listNode = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results');
+  const rowPills = collect(listNode).filter(n => n.attrs['data-kb-topic-pill']);
+  assert.equal(rowPills.length, 7);
+  const customPill = rowPills.find(n => n.attrs['data-kb-topic-pill'] === 'agent-reliability');
+  assert.ok(customPill);
+  assert.match(allText(customPill), /Agent reliability/);
+  assert.ok(collect(customPill).some(n => n.attrs['data-topic-icon'] === 'custom'));
+
+  // 2. Standing rules view (EN & ZH): displays explanation banner and keeps per-row topic pills.
+  ws.update({ zh: false, view: 'rules', topic: '', data });
+  nodes = collect(ws.el);
+  const bannerEn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner');
+  assert.ok(bannerEn);
+  assert.equal(
+    bannerEn.textContent,
+    'Promoted into HQ or local agent instruction files and loaded automatically in every new session. All other knowledge stays in the library for HQ to look up on demand.'
+  );
+  assert.equal(collect(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results')).filter(n => n.attrs['data-kb-topic-pill']).length, 1);
+
+  ws.update({ zh: true, view: 'rules', topic: '', data });
+  nodes = collect(ws.el);
+  const rulesNavZh = nodes.find(n => n.attrs['data-kb-view'] === 'rules');
+  assert.match(allText(rulesNavZh), /常驻规则/);
+  const bannerZh = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner');
+  assert.ok(bannerZh);
+  assert.equal(
+    bannerZh.textContent,
+    '已提升并写入 HQ 或本机 Agent 指令文件，每次新会话自动生效；其余知识保留在库中，由 HQ 按需检索参考。'
+  );
+
+  // 3. Single-topic filter hides redundant per-row topic pills and rules banner.
+  ws.update({ zh: false, view: 'rules', topic: 'pitfalls', data });
+  nodes = collect(ws.el);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-rules-banner'), undefined);
+  const filteredPills = collect(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-list-results')).filter(n => n.attrs['data-kb-topic-pill']);
+  assert.equal(filteredPills.length, 0);
+
+  // 4. Compact renderKnowledgeIndex also shows topic pills when unfiltered and hides them when filtered to one topic.
+  const idxAll = hqHub.renderKnowledgeIndex(doc, data, { zh: false, topic: '' });
+  assert.equal(collect(idxAll).filter(n => n.attrs['data-kb-topic-pill']).length, 7);
+  const idxOne = hqHub.renderKnowledgeIndex(doc, data, { zh: false, topic: 'pitfalls' });
+  assert.equal(collect(idxOne).filter(n => n.attrs['data-kb-topic-pill']).length, 0);
+});
+
+test('KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback', () => {
+  const doc = fakeDoc();
+  const actions = [];
+  const started = [];
+  const ws = hqHub.createKnowledgeWorkspace(doc, {
+    onStartAction: (op, e) => { started.push({ op, id: e.id }); },
+    onRunAction: act => { actions.push(act); },
+    onAskHQRevise: e => { started.push({ op: 'refine', id: e.id }); },
+    renderMarkdown: txt => {
+      const box = doc.createElement('div');
+      box.textContent = txt;
+      return box;
+    },
+  });
+
+  const longBody = [
+    '2026-09-28 在 PR #1215 排查了多次超时问题，后台任务切换泳道后旧缓存未刷新，导致持续命中错误配置并触发告警，此处保留完整排查经过供回溯。',
+    '通用判据：跨泳道切换配置前必须清空旧上下文缓存。',
+    '2026-10-10 新增：v1.0.56 在另一台机器复现了相同现象。',
+    '出处：events seq 1234 / PR #1215',
+  ].join('\n\n');
+
+  const entry = {
+    id: 'pitfalls/swimlane-cache',
+    revision: 'rev-1',
+    topic: 'pitfalls',
+    title: 'Swimlane cache invalidation',
+    lang: 'zh',
+    body: longBody,
+    at: 1_700_000_000,
+  };
+  const data = { entries: [entry], topics: [{ name: 'pitfalls', count: 1 }], promotions: { pending: 0 }, candidates: { pending: 0 } };
+
+  // 1. Structured reading canvas: Takeaways card + collapsed <details class="kb-ws-evidence"> + direct Retire & Feedback buttons
+  ws.update({ zh: true, view: 'all', data, selectedID: entry.id, entry });
+  let nodes = collect(ws.el);
+  const tkCard = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-takeaways');
+  assert.ok(tkCard);
+  assert.match(allText(tkCard), /核心要点/);
+  assert.match(allText(tkCard), /通用判据：跨泳道切换配置前必须清空旧上下文缓存/);
+
+  const evDetails = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-evidence');
+  assert.ok(evDetails && evDetails.tagName === 'DETAILS');
+  assert.equal(evDetails.attrs.open, undefined);
+  assert.match(allText(evDetails), /证据与历史/);
+  assert.match(allText(evDetails), /2026-10-10 新增/);
+  assert.match(allText(evDetails), /出处：events seq 1234/);
+
+  // Ask HQ to refine, Send feedback, and Retire are all directly accessible without opening Info inspector.
+  const refineBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-ask-revise');
+  assert.match(allText(refineBtn), /让 HQ 精炼整理/);
+  const fbStart = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-feedback-start');
+  assert.ok(fbStart);
+  fbStart.onclick();
+  assert.deepEqual(started[0], { op: 'feedback', id: entry.id });
+  const retireBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-retire');
+  assert.ok(retireBtn);
+
+  // 2. Standing-rule form: 3 cards (no everyone, no carry checkbox), blank note submits immediately with clean default audit reason.
+  ws.update({ zh: false, view: 'all', data, selectedID: entry.id, entry, pendingAction: { op: 'promote', id: entry.id, audience: 'hq', value: '' } });
+  nodes = collect(ws.el);
+  const scopes = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scopes');
+  assert.equal(scopes.children.length, 3);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-scope-everyone'), undefined);
+  assert.equal(nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-carry'), undefined);
+  const submitBtn = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-submit');
+  assert.equal(submitBtn.disabled, false);
+  assert.equal(allText(submitBtn), 'Apply rule');
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-promote-form').onsubmit({ preventDefault() {} });
+  assert.deepEqual(actions[0], {
+    op: 'promote',
+    id: entry.id,
+    audience: 'hq',
+    repo: '',
+    why: 'Applied as standing rule',
+    carry_now: true,
+  });
+
+  // 3. Separated product feedback form submits audience='everyone', carry_now=false with default audit reason when blank.
+  ws.update({ zh: false, view: 'all', data, selectedID: entry.id, entry, pendingAction: { op: 'feedback', id: entry.id, value: '' } });
+  nodes = collect(ws.el);
+  const fbForm = nodes.find(n => n.attrs['data-testid'] === 'kb-ws-feedback-form');
+  assert.ok(fbForm);
+  fbForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(actions[1], {
+    op: 'promote',
+    id: entry.id,
+    audience: 'everyone',
+    repo: '',
+    why: 'Prepared gtmux product feedback',
+    carry_now: false,
+  });
+
+  // 4. Retire form submits with default audit reason when optional note is left blank.
+  ws.update({ zh: false, view: 'all', data, selectedID: entry.id, entry, pendingAction: { op: 'retire', id: entry.id, value: '' } });
+  nodes = collect(ws.el);
+  nodes.find(n => n.attrs['data-testid'] === 'kb-ws-act-form').onsubmit({ preventDefault() {} });
+  assert.deepEqual(actions[2], {
+    op: 'retire',
+    id: entry.id,
+    revision: 'rev-1',
+    ref: '',
+    why: 'Retired as no longer applicable',
+  });
+
+  // 5. Code fences, reference links, and HTML comments remain safe in splitKnowledgeReading.
+  const fenced = 'Intro.\n\n```md\n## Evidence & history\nRule: fenced\n```\n\n## History\nReal history.';
+  const fencedParts = hqHub.splitKnowledgeReading(fenced);
+  assert.deepEqual(fencedParts.takeaways, []);
+  assert.match(fencedParts.body, /Rule: fenced/);
+  assert.equal(fencedParts.history, '## History\nReal history.');
+
+  const refDoc = 'Read [doc][x].\n\n## History\nOld.\n\n[x]: https://example.invalid';
+  assert.deepEqual(hqHub.splitKnowledgeReading(refDoc), { takeaways: [], body: refDoc, history: '', historyCount: 0 });
+  assert.match(hqHub.knowledgeRefinePrompt(entry.id, entry.title, true), /## 证据与历史/);
+  assert.match(hqHub.knowledgeRefinePrompt(entry.id, entry.title, false), /## Evidence & history/);
+});

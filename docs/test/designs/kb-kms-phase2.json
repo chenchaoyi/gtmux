@@ -1,0 +1,68 @@
+{
+  "id": "kb-kms-phase2",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Knowledge Management System Phase 2 review",
+    "date": "2026-12-07",
+    "decision": "Approve Phase 2 cross-surface governance loop covering remote capture, 1-step promote+carry, candidate dismiss, hypothesis confirm, and local carrier sync across Go core/API, Web, macOS, and Mobile",
+    "notes": "Preserves owner-only HTTP boundaries, flock-serialized ledger writes, and sensitive-entry machine containment."
+  },
+  "cases": [
+    {
+      "id": "KBP2-001",
+      "layer": "L1",
+      "description": "KnowledgeCapture, KnowledgePromote (including 1-step carryNow and sensitive entry guard), KnowledgeDismiss, KnowledgeConfirm, and KnowledgeSync work cleanly on the append-only ledger",
+      "setup": "Create a temp HQ home with a live unpromoted entry, a hypothesis entry, and a sensitive entry.",
+      "action": "Call KnowledgeCapture, KnowledgeDismiss, KnowledgeConfirm, KnowledgePromote(carryNow=true) on normal entry, KnowledgePromote(machine) on sensitive entry, and KnowledgeSync.",
+      "expected": "Capture queues and dismiss settles the candidate; confirm clears hypothesis status; 1-step promote+carry lands into LOCAL.md; sensitive entry refuses non-hq audience; sync succeeds cleanly.",
+      "planned_files": [
+        "internal/knowledge/kms_phase2_test.go"
+      ]
+    },
+    {
+      "id": "KBP2-002",
+      "layer": "L1",
+      "description": "POST /api/hq/knowledge/capture and extended POST /api/hq/knowledge/act enforce owner-only access and route promote, dismiss, confirm, and sync cleanly",
+      "setup": "Start an httptest gtmux server wired to a temp HQ home with guest and owner tokens.",
+      "action": "Send guest and owner requests to POST /api/hq/knowledge/capture and POST /api/hq/knowledge/act for promote(carry_now), dismiss, confirm, and sync.",
+      "expected": "Guests receive 403 on both routes; owner requests succeed with 200 and expected JSON receipts while invalid verbs or missing fields return 400.",
+      "planned_files": [
+        "internal/server/hq_knowledge_phase2_test.go"
+      ]
+    },
+    {
+      "id": "KBP2-003",
+      "layer": "L1",
+      "description": "Web standalone Knowledge workspace exposes + Capture, 1-step Promote to rule, candidate Dismiss, hypothesis Confirm, and Sync local agents",
+      "setup": "Mount createKnowledgeWorkspace from internal/server/web/hq-hub.js in a synthetic DOM with unpromoted, hypothesis, landed, and candidate entries.",
+      "action": "Submit capture form, dismiss a candidate, promote an unpromoted entry with apply-now, confirm a hypothesis entry, and trigger sync.",
+      "expected": "All five callbacks fire with exact structured payloads (topic/lesson, op/id/audience/why/carry_now, dismiss key/why, confirm id, sync).",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "KBP2-004",
+      "layer": "L1",
+      "description": "macOS Knowledge actions build valid CLI invocations for capture, dismiss, confirm, sync, and 1-step promote-and-apply while enforcing sensitive audience boundaries",
+      "setup": "Construct KBEntry fixtures for unpromoted, hypothesis, and sensitive entries in GtmuxBarTests.",
+      "action": "Invoke Phase 2 CLI argument builders and action availability helpers for capture, dismiss, confirm, sync, and promote.",
+      "expected": "CLI argument lists match canonical gtmux subcommands, hypothesis entries expose confirm, and sensitive entries restrict promotion scopes to HQ only.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase2Tests.swift"
+      ]
+    },
+    {
+      "id": "KBP2-005",
+      "layer": "L1",
+      "description": "Mobile KnowledgeSheet and GtmuxClient support + Capture bar, 1-step Promote to rule, candidate Dismiss, hypothesis Confirm, and Sync local agents",
+      "setup": "Render KnowledgeSheet in mobileapp Jest environment with unpromoted, hypothesis, landed, and candidate entries plus mock capture and act handlers.",
+      "action": "Submit + Capture form, dismiss a pending candidate, confirm a hypothesis, promote an entry with carry_now, trigger sync, and verify GtmuxClient.hqKnowledgeCapture fetch URL/body.",
+      "expected": "Each governance action invokes the exact payload and refreshes cleanly without breaking existing reading flows.",
+      "planned_files": [
+        "mobileapp/src/screens/KnowledgeSheet.kmsPhase2.test.tsx"
+      ]
+    }
+  ],
+  "seal": "885a0e9d241f4f3d5fc09ac0f1186a057e6311d8971a0b028428f2f10d4b76f1"
+}

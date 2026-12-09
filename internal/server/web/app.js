@@ -71,6 +71,7 @@
   var chatHistory = null;
   var chatLive = {}, serverClock = 0, serverClockAt = 0;
   var pendingPrompts = {};
+  var commandReceipts = {};
   var lastAgents = [], optTimer = null; // for focus prev/next + the waiting reply bar
   var interactionAnsweredAt = 0;
   var lastInteraction = null, interactionQuestion = '', interactionFailed = false, interactionPeek = false, interactionCollapsed = false, interactionRenderSig = '';
@@ -86,7 +87,7 @@
   var sizePref = parseInt(lsGet('gtmux.fontSize', '0'), 10) || 0; // 0 follows the host terminal/default.
   if (sizePref) sizePref = Math.max(10, Math.min(22, sizePref));
   var chatSizePref = Math.max(12, Math.min(24, parseInt(lsGet('gtmux.chatFontSize', '14'), 10) || 14));
-  var preferredPaneMode = lsGet('gtmux.paneMode', 'term');
+  var preferredPaneMode = lsGet('gtmux.paneMode', 'chat');
   if (preferredPaneMode !== 'chat' && preferredPaneMode !== 'term') preferredPaneMode = 'chat';
   var activeSessionTool = null;
   var paneMode = preferredPaneMode;          // pane view tab: 'term' | 'chat'
@@ -101,12 +102,303 @@
     ? window.GTMUX_WEB_BASE
     : (location.pathname || '/').replace(/\/index\.html$/, '').replace(/\/+$/, '');
   var COMPOSE_GENERATION_KEY = 'gtmux.compose-generation:' + BASE;
+  var LOCAL_SERVER_NAME = '';
+  var REMOTES = [];
+  var ACTIVE_REMOTE_ID = '';
+  var PENDING_REMOTE_PANE = '';
+  function remoteApiPrefix(path) {
+    if (!ACTIVE_REMOTE_ID) return '';
+    if (!path || path.indexOf('/api/') !== 0) return '';
+    if (path === '/api/remotes' || path.indexOf('/api/remotes?') === 0 || path.indexOf('/api/remote/') === 0) return '';
+    return '/api/remote/' + encodeURIComponent(ACTIVE_REMOTE_ID);
+  }
+  function activeRemoteEntry() {
+    if (!ACTIVE_REMOTE_ID) return null;
+    for (var i = 0; i < REMOTES.length; i++) {
+      if (REMOTES[i].id === ACTIVE_REMOTE_ID) return REMOTES[i];
+    }
+    return null;
+  }
+  function activeServerLabel() {
+    var r = activeRemoteEntry();
+    if (r) return r.name || r.id;
+    return LOCAL_SERVER_NAME || T('This machine', '本机');
+  }
+  function isOwnerScope() { return !!token && (!SHARE || !SHARE.known || !!SHARE.all); }
   function authHeaders() { return token ? {Authorization: 'Bearer ' + token} : {}; }
   function api(path, opts) {
     if (/^\/api\/(?:session\/)?transcript\?/.test(path)) path += '&context=1';
     opts = opts || {};
     opts.headers = Object.assign({}, opts.headers || {}, authHeaders());
-    return fetch(BASE + path, opts);
+    return fetch(BASE + remoteApiPrefix(path) + path, opts);
+  }
+  var remotesProbeTimer = null;
+  var remotesInitialProbed = false;
+  function otherServersWaitingCount() {
+    var total = 0;
+    for (var i = 0; i < REMOTES.length; i++) {
+      var r = REMOTES[i];
+      if (!r || r.id === ACTIVE_REMOTE_ID) continue;
+      if (r.online && r.waiting > 0) total += r.waiting;
+    }
+    return total;
+  }
+  function syncRemotesProbeTimer() {
+    var want = isOwnerScope() && REMOTES.length > 0;
+    if (!want) {
+      if (remotesProbeTimer) { clearInterval(remotesProbeTimer); remotesProbeTimer = null; }
+      remotesInitialProbed = false;
+      return;
+    }
+    if (!remotesInitialProbed && !REMOTES.some(function (r) { return r && r.probed; })) {
+      remotesInitialProbed = true;
+      setTimeout(function () {
+        if (typeof isDocHidden === 'function' && isDocHidden()) return;
+        if (isOwnerScope() && REMOTES.length) fetchRemotes(true);
+      }, 1200);
+    }
+    if (!remotesProbeTimer) {
+      remotesProbeTimer = setInterval(function () {
+        if (typeof isDocHidden === 'function' && isDocHidden()) return;
+        if (!isOwnerScope() || !REMOTES.length) { syncRemotesProbeTimer(); return; }
+        fetchRemotes(true);
+      }, 30000);
+    }
+  }
+  function renderServerSwitcher() {
+    var show = isOwnerScope() && REMOTES.length > 0;
+    var label = activeServerLabel();
+    var otherWaiting = show ? otherServersWaitingCount() : 0;
+    ['server-switcher', 'wb-server-switcher'].forEach(function (id) {
+      var btn = $(id);
+      if (!btn) return;
+      btn.hidden = !show;
+      if (!show) return;
+      btn.innerHTML = '';
+      btn.textContent = label + ' ▾';
+      if (otherWaiting > 0) {
+        var badge = el('span', 'server-switcher-badge', String(otherWaiting));
+        badge.setAttribute('data-testid', 'server-switcher-waiting');
+        btn.appendChild(badge);
+      }
+      btn.setAttribute('data-remote-id', ACTIVE_REMOTE_ID || 'local');
+      btn.setAttribute('data-other-waiting', String(otherWaiting));
+      var aria = T('Switch server: ', '切换服务器：') + label + (otherWaiting > 0 ? T(' (' + otherWaiting + ' waiting on other servers)', '（其他服务器有 ' + otherWaiting + ' 个待处理）') : '');
+      btn.setAttribute('aria-label', aria);
+      btn.title = aria;
+      btn.classList.toggle('is-remote', !!ACTIVE_REMOTE_ID);
+      btn.classList.toggle('has-other-waiting', otherWaiting > 0);
+      btn.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); openServerSwitcherDialog(); };
+    });
+  }
+  function syncServerQueryParam() {
+    try {
+      var u = new URL(location.href);
+      if (ACTIVE_REMOTE_ID) u.searchParams.set('server', ACTIVE_REMOTE_ID);
+      else u.searchParams.delete('server');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function switchServer(remoteId) {
+    var next = remoteId ? String(remoteId) : '';
+    if (next && !REMOTES.some(function (r) { return r.id === next; })) next = '';
+    if (typeof cancelReads === 'function') cancelReads();
+    if (activeHQHub && activeHQHub.sheet && activeHQHub.sheet.el && activeHQHub.sheet.el.retire) {
+      activeHQHub.sheet.el.retire();
+    }
+    viewEpoch++;
+    if (typeof WB !== 'undefined' && WB && Array.isArray(WB.tiles)) {
+      WB.tiles.slice().forEach(function (t) { if (typeof removeTile === 'function') removeTile(t, true); });
+      WB.agents = [];
+    }
+    ACTIVE_REMOTE_ID = next;
+    syncServerQueryParam();
+    curPane = ''; curAgent = null; lastAgents = []; lastSig = ''; chatSig = ''; panesSig = '';
+    composeCache = null;
+    if (typeof wbLoad === 'function') wbLoad();
+    renderServerSwitcher();
+    renderSettingsRemotes();
+    if (typeof updateIdentity === 'function') updateIdentity();
+    if (typeof syncSettings === 'function') syncSettings();
+    fetchTheme();
+    fetchShare();
+    home();
+  }
+  function fetchRemotes(probe) {
+    if (!isOwnerScope()) {
+      REMOTES = []; ACTIVE_REMOTE_ID = '';
+      renderServerSwitcher(); renderSettingsRemotes();
+      return Promise.resolve();
+    }
+    return api('/api/remotes' + (probe ? '?probe=1' : '')).then(function (r) {
+      return r && r.ok ? r.json() : null;
+    }).then(function (j) {
+      if (!j) return;
+      LOCAL_SERVER_NAME = (j.local && j.local.name) ? String(j.local.name) : LOCAL_SERVER_NAME;
+      REMOTES = Array.isArray(j.remotes) ? j.remotes : [];
+      if (ACTIVE_REMOTE_ID && !REMOTES.some(function (r) { return r.id === ACTIVE_REMOTE_ID; })) {
+        ACTIVE_REMOTE_ID = '';
+        syncServerQueryParam();
+      }
+      renderServerSwitcher();
+      renderSettingsRemotes();
+      syncRemotesProbeTimer();
+    }).catch(function () {});
+  }
+  function openRenameRemoteDialog(remote) {
+    if (!remote || !remote.id) return;
+    var sheet = browserDialog(T('Rename server', '重命名服务器'));
+    var nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'cmd-palette-search';
+    nameInput.value = remote.name || remote.id;
+    nameInput.placeholder = T('Display name', '显示名称');
+    nameInput.setAttribute('data-testid', 'remote-rename-input');
+    var errEl = el('p', 'dialog-error', ''); errEl.hidden = true;
+    var row = document.createElement('div'); row.className = 'dialog-actions';
+    var cancelBtn = el('button', 'dialog-secondary', T('Cancel', '取消')); cancelBtn.type = 'button'; cancelBtn.onclick = function () { sheet.close(); };
+    var saveBtn = el('button', 'dialog-primary', T('Save', '保存')); saveBtn.type = 'button'; saveBtn.setAttribute('data-testid', 'remote-rename-submit');
+    saveBtn.onclick = function () {
+      var nextName = (nameInput.value || '').trim();
+      if (!nextName) { errEl.textContent = T('Enter a display name.', '请输入显示名称。'); errEl.hidden = false; return; }
+      errEl.hidden = true; saveBtn.disabled = true;
+      api('/api/remotes', {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: remote.id, name: nextName}),
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || T('Rename failed', '重命名失败'));
+          return j;
+        });
+      }).then(function () {
+        sheet.close();
+        fetchRemotes(false);
+      }).catch(function (err) {
+        saveBtn.disabled = false;
+        errEl.textContent = (err && err.message) || T('Rename failed', '重命名失败');
+        errEl.hidden = false;
+      });
+    };
+    row.appendChild(cancelBtn); row.appendChild(saveBtn);
+    sheet.body.appendChild(nameInput); sheet.body.appendChild(errEl); sheet.body.appendChild(row);
+    nameInput.focus();
+  }
+  function openConnectRemoteDialog() {
+    var sheet = browserDialog(T('Connect another server', '连接其他服务器'));
+    var hint = el('p', 'dialog-hint', T('Paste a pairing link from another gtmux host (for example from gtmux pair).', '粘贴另一台 gtmux 机器的配对链接（来自 gtmux pair 或菜单栏配对窗口）。'));
+    var targetInput = document.createElement('input'); targetInput.type = 'text'; targetInput.className = 'cmd-palette-search'; targetInput.placeholder = 'https://tunnel…/pXXXXX/#c=…'; targetInput.setAttribute('data-testid', 'remote-connect-target');
+    var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.className = 'cmd-palette-search'; nameInput.placeholder = T('Optional display name (defaults to server name)', '可选显示名称（默认使用服务器名称）'); nameInput.setAttribute('data-testid', 'remote-connect-name');
+    var errEl = el('p', 'dialog-error', ''); errEl.hidden = true;
+    var row = document.createElement('div'); row.className = 'dialog-actions';
+    var cancelBtn = el('button', 'dialog-secondary', T('Cancel', '取消')); cancelBtn.type = 'button'; cancelBtn.onclick = function () { sheet.close(); };
+    var addBtn = el('button', 'dialog-primary', T('Connect', '连接')); addBtn.type = 'button'; addBtn.setAttribute('data-testid', 'remote-connect-submit');
+    addBtn.onclick = function () {
+      var targetVal = (targetInput.value || '').trim();
+      if (!targetVal) { errEl.textContent = T('Enter a pairing link or URL.', '请输入配对链接或服务器地址。'); errEl.hidden = false; return; }
+      errEl.hidden = true; addBtn.disabled = true; addBtn.textContent = T('Connecting…', '连接中…');
+      api('/api/remotes', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({target: targetVal, name: (nameInput.value || '').trim()}),
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error(j.error || T('Connection failed', '连接失败'));
+          return j;
+        });
+      }).then(function (j) {
+        sheet.close();
+        fetchRemotes(true).then(function () {
+          if (j && j.remote && j.remote.id) switchServer(j.remote.id);
+        });
+      }).catch(function (err) {
+        addBtn.disabled = false; addBtn.textContent = T('Connect', '连接');
+        errEl.textContent = (err && err.message) || T('Connection failed', '连接失败');
+        errEl.hidden = false;
+      });
+    };
+    row.appendChild(cancelBtn); row.appendChild(addBtn);
+    sheet.body.appendChild(hint); sheet.body.appendChild(targetInput); sheet.body.appendChild(nameInput); sheet.body.appendChild(errEl); sheet.body.appendChild(row);
+    targetInput.focus();
+  }
+  function openServerSwitcherDialog() {
+    var sheet = browserDialog(T('Switch server', '切换服务器'));
+    sheet.el.classList.add('server-switch-dialog');
+    var list = document.createElement('div'); list.className = 'server-switch-list';
+    function drawList() {
+      list.innerHTML = '';
+      var localBtn = document.createElement('button'); localBtn.type = 'button'; localBtn.className = 'server-switch-item' + (!ACTIVE_REMOTE_ID ? ' is-active' : '');
+      localBtn.setAttribute('data-testid', 'server-option-local');
+      localBtn.appendChild(el('span', 'server-switch-dot is-online', ''));
+      localBtn.appendChild(el('span', 'server-switch-name', (LOCAL_SERVER_NAME || T('This machine', '本机')) + ' · ' + T('Local', '本机')));
+      if (!ACTIVE_REMOTE_ID) localBtn.appendChild(el('span', 'server-switch-check', '✓'));
+      localBtn.onclick = function () { sheet.close(); switchServer(''); };
+      list.appendChild(localBtn);
+
+      REMOTES.forEach(function (r) {
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'server-switch-item' + (ACTIVE_REMOTE_ID === r.id ? ' is-active' : '');
+        btn.setAttribute('data-testid', 'server-option-' + r.id);
+        var dotCls = 'server-switch-dot ' + (r.probed ? (r.online ? (r.waiting > 0 ? 'is-waiting' : 'is-online') : 'is-offline') : 'is-online');
+        btn.appendChild(el('span', dotCls, ''));
+        btn.appendChild(el('span', 'server-switch-name', r.name || r.id));
+        if (r.probed) {
+          var metaText = r.online
+            ? (r.waiting > 0 ? (r.waiting + T(' waiting', ' 等候')) : (r.total + T(' panes', ' 窗格')))
+            : T('Offline', '离线');
+          btn.appendChild(el('span', 'server-switch-meta', metaText));
+        }
+        if (ACTIVE_REMOTE_ID === r.id) btn.appendChild(el('span', 'server-switch-check', '✓'));
+        btn.onclick = function () { sheet.close(); switchServer(r.id); };
+        list.appendChild(btn);
+      });
+    }
+    drawList();
+    var footer = document.createElement('div'); footer.className = 'dialog-actions';
+    var addBtn = el('button', 'dialog-secondary', T('+ Connect server', '+ 连接其他服务器')); addBtn.type = 'button'; addBtn.setAttribute('data-testid', 'server-switch-add');
+    addBtn.onclick = function () { sheet.close(); openConnectRemoteDialog(); };
+    footer.appendChild(addBtn);
+    sheet.body.appendChild(list); sheet.body.appendChild(footer);
+    fetchRemotes(true).then(drawList);
+  }
+  function renderSettingsRemotes() {
+    var sec = $('settings-remotes-section'), list = $('settings-remotes-list'), title = $('settings-remotes-title'), addBtn = $('settings-remotes-add');
+    if (!sec || !list) return;
+    var show = isOwnerScope();
+    sec.hidden = !show;
+    if (!show) return;
+    if (title) title.textContent = T('Connected servers', '已连接的服务器');
+    if (addBtn) {
+      addBtn.textContent = T('+ Connect server', '+ 连接服务器');
+      addBtn.onclick = function (e) { if (e && e.stopPropagation) e.stopPropagation(); setSettingsOpen(false); openConnectRemoteDialog(); };
+    }
+    list.innerHTML = '';
+    if (!REMOTES.length) {
+      list.appendChild(el('p', 'settings-hint', T('No remote servers connected yet.', '尚未连接其他服务器。')));
+      return;
+    }
+    REMOTES.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'settings-remote-row';
+      row.appendChild(el('span', 'settings-remote-name', r.name || r.id));
+      var sw = el('button', 'dialog-secondary', ACTIVE_REMOTE_ID === r.id ? T('Active', '当前') : T('Switch', '切换'));
+      sw.type = 'button'; sw.disabled = ACTIVE_REMOTE_ID === r.id;
+      sw.onclick = function () { setSettingsOpen(false); switchServer(r.id); };
+      var rn = el('button', 'dialog-secondary', T('Rename', '重命名'));
+      rn.type = 'button'; rn.setAttribute('data-testid', 'settings-remote-rename-' + r.id);
+      rn.onclick = function () { setSettingsOpen(false); openRenameRemoteDialog(r); };
+      var rm = el('button', 'dialog-secondary', T('Remove', '移除'));
+      rm.type = 'button'; rm.setAttribute('data-testid', 'settings-remote-remove-' + r.id);
+      rm.onclick = function () {
+        var wasActive = ACTIVE_REMOTE_ID === r.id;
+        api('/api/remotes?id=' + encodeURIComponent(r.id), {method: 'DELETE'}).then(function (resp) {
+          if (!resp || !resp.ok) return;
+          fetchRemotes(false).then(function () {
+            if (wasActive) switchServer('');
+          });
+        });
+      };
+      row.appendChild(sw); row.appendChild(rn); row.appendChild(rm);
+      list.appendChild(row);
+    });
   }
   function pair(code) {
     return fetch(BASE + '/api/enroll', {
@@ -187,6 +479,7 @@
     ['panes-btn', {html: uiIcon('layout'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
     ['panes-title', {text: T('All panes', '所有窗格')}],
     ['panes-search', {placeholder: T('Session, command or directory', '搜索会话、命令或目录')}],
+    ['panes-filters', {label: T('Filter panes', '窗格筛选')}],
     ['cmdk-input', {placeholder: T('Search by name, agent or %id', '搜索名称、Agent 或 %id'), label: T('Find a session', '查找会话')}],
     ['jump', {html: uiIcon('down') + T('Latest messages', '最新消息') + '<span class="jdot" hidden></span>'}],
     ['chat-ro', {text: T('Read-only · ask the owner to enable input for this pane.', '只读 · 可请分享者开启此窗格的输入。')}],
@@ -201,6 +494,9 @@
     ['copy-screen', {html: uiIcon('copy'), title: T('Copy visible screen', '复制屏幕内容'), label: T('Copy visible screen', '复制屏幕内容')}],
     ['gear', {html: uiIcon('settings'), title: T('Settings', '设置'), label: T('Settings', '设置')}],
     ['wb-gear', {html: uiIcon('settings'), title: T('Settings', '设置'), label: T('Settings', '设置')}],
+    ['wb-panes', {text: T('All panes', '所有窗格'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
+    ['wb-knowledge', {text: T('Knowledge', '知识库'), title: T('Knowledge Base', '知识库'), label: T('Knowledge Base', '知识库')}],
+    ['kb-btn', {text: T('Knowledge', '知识库'), title: T('Knowledge Base', '知识库'), label: T('Knowledge Base', '知识库')}],
     ['wb-conn', {title: T('Connection', '连接')}],
     ['font-lbl', {text: T('Font', '字体')}],
     ['font-auto', {text: T('Match terminal', '跟随终端')}],
@@ -233,6 +529,8 @@
     ['settings-disconnect-note', {text: T('Clears this browser’s saved credential and unsent drafts, and returns to the access screen. Other devices are unaffected.', '将清除当前浏览器保存的凭证与未发送草稿，并返回配对页面。不影响其他已配对设备。')}],
     ['settings-disconnect-yes', {text: T('Confirm disconnect', '确认断开')}],
     ['settings-disconnect-no', {text: T('Cancel', '取消')}],
+    ['settings-remotes-title', {text: T('Connected servers', '已连接的服务器')}],
+    ['settings-remotes-add', {text: T('+ Connect server', '+ 连接服务器')}],
     ['chat-size-lbl', {text: T('Text size', '正文字号')}],
     ['session-trace', {title: T('Trace', '轨迹'), html: uiIcon('trace') + T('Trace', '轨迹')}],
     ['session-diff', {title: 'Diff', html: uiIcon('diff') + 'Diff'}],
@@ -285,10 +583,11 @@
     if (which !== 'workbench') {
       document.querySelectorAll('.tile-actions-dialog').forEach(function (dialog) { dialog.retire(); });
     }
-    if (activeSessionTool) activeSessionTool.sheet.el.retire(); $('session-toolbar').hidden = which !== 'chat' && which !== 'pane'; $('session-trace').hidden = !(curAgent && (curAgent.agent || readableConversation(curAgent))); $('session-diff').hidden = !hasPane(curAgent); if (which !== 'chat') $('chat-interaction').hidden = true; retireDocumentReaders(); cancelReads(); viewEpoch++; ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench'].forEach(function (id) { $(id).hidden = id !== which; }); if ($('chat-input')) $('chat-input').hidden = true; if (which !== 'workbench') WB.on = false; updatePageTitle(which); syncFocusSessionHeader(which === 'chat' || which === 'pane'); }
+    if (activeSessionTool) activeSessionTool.sheet.el.retire(); $('session-toolbar').hidden = which !== 'chat' && which !== 'pane'; $('session-trace').hidden = !(curAgent && (curAgent.agent || readableConversation(curAgent))); $('session-diff').hidden = !hasPane(curAgent); if (which !== 'chat') $('chat-interaction').hidden = true; retireDocumentReaders(); cancelReads(); viewEpoch++; ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench', 'kb-workspace'].forEach(function (id) { var n = $(id); if (n) n.hidden = id !== which; }); if ($('chat-input')) $('chat-input').hidden = true; if (which !== 'workbench') WB.on = false; updatePageTitle(which); syncFocusSessionHeader(which === 'chat' || which === 'pane'); }
   function updatePageTitle(view) {
-    view = view || ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench'].find(function (id) { return !$(id).hidden; });
+    view = view || ['gate', 'radar', 'panes', 'pane', 'chat', 'workbench', 'kb-workspace'].find(function (id) { var n = $(id); return n && !n.hidden; });
     var title = T('Agent workspace', 'Agent 工作台');
+    if (view === 'kb-workspace') title = T('Knowledge Base', '知识库');
     if (activeSessionTool && !activeSessionTool.closed) title = primary(activeSessionTool.agent) + ' · ' + (activeSessionTool.kind === 'trace' ? T('Trace', '轨迹') : 'Diff');
     else if (view === 'gate') title = T('Connect', '连接');
     else if (view === 'panes') title = T('All panes', '所有窗格');
@@ -370,7 +669,7 @@
     show('gate');
     $('bar').hidden = false; $('title').textContent = 'gtmux'; $('sub').textContent = '';
     $('conn').hidden = true;
-    $('mode').hidden = true; $('back').hidden = true; $('gear').hidden = false; $('panes-btn').hidden = true;
+    $('mode').hidden = true; $('back').hidden = true; $('gear').hidden = false; $('panes-btn').hidden = true; if ($('kb-btn')) $('kb-btn').hidden = true; if ($('wb-knowledge')) $('wb-knowledge').hidden = true;
     $('settings').hidden = true; hidePresetMenu(); closeCmdk(); $('cmdk-list').textContent = ''; hideFocusChrome();
     ['identity', 'wb-identity', 'guest-scope'].forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
     SHARE = {known: false, input: false, all: false, panes: {}};
@@ -401,6 +700,15 @@
   // connected green / reconnecting amber (first failure) / offline red (persistent). Both the radar/pane bar
   // (#conn) and the workbench bar (#wb-conn) render the same shared state.
   function serverLabel() {
+    var r = activeRemoteEntry();
+    if (r) {
+      if (r.name) return r.name;
+      try {
+        var rh = new URL(r.url).hostname;
+        if (rh) return rh;
+      } catch (e) {}
+      return r.id;
+    }
     var h = location.hostname || 'server';
     if (h === 'localhost' || /^[0-9.]+$/.test(h) || h.indexOf(':') !== -1) return h; // IP / localhost as-is
     return h.split('.')[0]; // gtmux-qclyu2s2.ccy.dev → gtmux-qclyu2s2
@@ -804,6 +1112,13 @@
         else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); moveSel(-1); }
         else if (e.key === 'Enter') { var rows = radarRows(); if (rows[selIdx]) { e.preventDefault(); rows[selIdx].click(); } }
         else if (e.key === 'p') { e.preventDefault(); openPanes(); }
+      } else if ($('kb-workspace') && !$('kb-workspace').hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); closeKnowledgeWorkspace(); }
+        else if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f')) {
+          e.preventDefault();
+          var kbInp = $('kb-workspace').querySelector('[data-testid="kb-ws-search"]');
+          if (kbInp && kbInp.focus) kbInp.focus();
+        }
       } else if (!$('panes').hidden) {
         if (e.key === 'Escape') { e.preventDefault(); startRadar(); }
         else if (e.key === '/') { e.preventDefault(); $('panes-search').focus(); }
@@ -828,7 +1143,15 @@
         if (!current()) return null;
         if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('agents'); rememberServerClock(r); return r.json();
-      }).then(function (agents) { if (!agents || !current(true)) return; setConn(true); lastAgents = agents; renderRadar(agents); fetchShare(); })
+      }).then(function (agents) {
+        if (!agents || !current(true)) return;
+        setConn(true); lastAgents = agents; renderRadar(agents); fetchShare();
+        if (PENDING_REMOTE_PANE) {
+          var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
+          var matched = agents.find(function (a) { return a.pane_id === targetPane; });
+          openAgent(matched || {pane_id: targetPane, name: targetPane});
+        }
+      })
         .catch(function () { if (current()) setConn(false); });
     }, 15000, function () { setConn(false); });
   }
@@ -837,6 +1160,7 @@
     show('radar'); $('bar').hidden = false; $('back').hidden = true; $('mode').hidden = true; hideFocusChrome(); $('title').textContent = 'gtmux'; $('sub').textContent = '';
     $('gear').hidden = false;
     $('panes-btn').hidden = false; // the Browse-all-panes entry lives on the radar only
+    if ($('kb-btn')) $('kb-btn').hidden = !SHARE.all;
     curPane = null; curAgent = null; lastSig = '';
     clearInterval(paneTimer); paneTimer = null; clearInterval(chatTimer); chatTimer = null;
     clearInterval(panesTimer); panesTimer = null;
@@ -884,8 +1208,10 @@
     };
   }
   var panesFromWB = false;
+  var panesFilter = 'all';
   function openPanes() {
     panesFromWB = !!WB.on;
+    panesFilter = 'all';
     show('panes'); $('bar').hidden = true;
     clearInterval(radarTimer); radarTimer = null;
     clearInterval(paneTimer); paneTimer = null; clearInterval(chatTimer); chatTimer = null;
@@ -936,6 +1262,7 @@
       panesSig = pending;
       $('panes-count').textContent = panesFailed ? T('Unable to load', '加载失败') : T('reading…', '正在读取…');
       $('panes-fold-all').hidden = true;
+      if ($('panes-filters')) $('panes-filters').hidden = true;
       root.innerHTML = '';
       if (panesFailed) {
         var f = document.createElement('div'); f.className = 'pb-empty pb-failed';
@@ -954,26 +1281,66 @@
                     p.pane_id, p.win_id, p.win_name, isHQPane(p) ? 'Gtmux HQ' : '']
         .some(function (v) { return String(v || '').toLowerCase().indexOf(q) !== -1; });
     };
+    var matchFilter = function (p) {
+      if (panesFilter === 'agent') return p.tier === 'agent';
+      if (panesFilter === 'shell') return p.tier !== 'agent';
+      if (panesFilter === 'waiting') return paneStatus(p) === 'waiting';
+      return true;
+    };
     // group session → (first-seen order), preserving pane order within
     var order = [], byS = {}, shown = 0;
     panesRows.forEach(function (p) {
-      if (!match(p)) return;
+      if (!matchFilter(p) || !match(p)) return;
       shown++;
       if (!byS[p.session]) { byS[p.session] = []; order.push(p.session); }
       byS[p.session].push(p);
     });
-    var sig = q + '|' + panesFailed + '|' + panesFolded.join('\u0000') + '|' + JSON.stringify(panesRows.map(function (p) {
+    var sig = q + '|' + panesFilter + '|' + panesFailed + '|' + panesFolded.join('\u0000') + '|' + JSON.stringify(panesRows.map(function (p) {
       var live = byId(lastAgents, p.pane_id);
       return [p.pane_id, p.tier, p.agent, p.title, p.command, p.active, p.cwd, p.session, p.win_id, p.win_name, isHQPane(p),
         paneStatus(p), live ? live.task : ''];
     }));
     if (sig === panesSig) return; // avoid repaint (+ losing focus) every poll
     panesSig = sig;
+    var agentTotal = panesRows.filter(function (p) { return p.tier === 'agent'; }).length;
+    var shellTotal = panesRows.length - agentTotal;
     var needYou = panesRows.filter(function (p) { return paneStatus(p) === 'waiting'; }).length;
+    var filterBar = $('panes-filters');
+    if (filterBar) {
+      filterBar.innerHTML = '';
+      filterBar.hidden = panesRows.length === 0;
+      filterBar.setAttribute('aria-label', T('Filter panes', '窗格筛选'));
+      if (panesRows.length > 0) {
+        var defs = [
+          {id: 'all', label: T('All', '全部'), count: panesRows.length},
+          {id: 'agent', label: T('Agents', 'Agent'), count: agentTotal},
+          {id: 'shell', label: T('Shell', '终端'), count: shellTotal},
+        ];
+        if (needYou > 0 || panesFilter === 'waiting') {
+          defs.push({id: 'waiting', label: T('Needs attention', '待处理'), count: needYou, waiting: true});
+        }
+        defs.forEach(function (def) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'pb-filter' + (panesFilter === def.id ? ' is-active' : '') + (def.waiting ? ' is-waiting' : '');
+          b.setAttribute('aria-pressed', String(panesFilter === def.id));
+          b.setAttribute('data-testid', 'panes-filter-' + def.id);
+          b.innerHTML = '<span>' + esc(def.label) + '</span><span class="pb-filter-n">' + def.count + '</span>';
+          b.onclick = function () {
+            if (panesFilter === def.id) return;
+            panesFilter = def.id;
+            panesSig = '';
+            renderPanes();
+          };
+          filterBar.appendChild(b);
+        });
+      }
+    }
     var count = $('panes-count'); count.innerHTML = '';
     var ct = document.createElement('span');
-    var paneCount = q ? shown : panesRows.length;
-    ct.textContent = (q ? shown + '/' + panesRows.length : String(panesRows.length)) +
+    var filtered = !!(q || panesFilter !== 'all');
+    var paneCount = filtered ? shown : panesRows.length;
+    ct.textContent = (filtered ? shown + '/' + panesRows.length : String(panesRows.length)) +
       (ZH ? ' 个窗格 · ' : (paneCount === 1 ? ' pane · ' : ' panes · ')) +
       order.length + (ZH ? ' 个会话' : (order.length === 1 ? ' session' : ' sessions')) +
       (panesFailed ? T(' · not refreshed', ' · 刷新失败') : '');
@@ -994,15 +1361,15 @@
     root.innerHTML = '';
     if (!order.length) {
       var e = document.createElement('div'); e.className = 'pb-empty';
-      e.textContent = q ? T('No matching panes', '未找到匹配的窗格')
+      e.textContent = filtered ? T('No matching panes', '未找到匹配的窗格')
         : T('No panes. Open a tmux pane on the server to begin.', '暂无窗格。在服务器上新建 tmux 窗格后即可查看。');
       root.appendChild(e); return;
     }
     order.forEach(function (sess) {
       var list = byS[sess];
       var nAgent = list.filter(function (p) { return p.tier === 'agent'; }).length;
-      // A search shows what matches inside a folded session: the reader asked for it.
-      var folded = !q && panesFolded.indexOf(sess) >= 0;
+      // Search or an active category filter reveals matches inside folded sessions.
+      var folded = !q && panesFilter === 'all' && panesFolded.indexOf(sess) >= 0;
       var roll = {waiting: 0, working: 0, idle: 0, running: 0};
       list.forEach(function (p) { var st = paneStatus(p); if (roll[st] != null) roll[st]++; });
       var hd = document.createElement('button'); hd.type = 'button'; hd.className = 'pb-session' + (folded ? ' folded' : '');
@@ -1010,12 +1377,19 @@
       hd.onclick = function () {
         setFolded(panesFolded.indexOf(sess) >= 0 ? panesFolded.filter(function (s) { return s !== sess; }) : panesFolded.concat([sess]));
       };
-      // Every window id, so the session says what it holds at a glance. Capped, so a
-      // session with many windows cannot push its own name off the row.
+      // Every window id, rendered as compact mono pills so a collapsed session says
+      // what it holds at a glance without visually merging into the session title.
       var wids = [];
       list.forEach(function (p) { if (p.win_id && wids.indexOf(p.win_id) < 0) wids.push(p.win_id); });
-      var widLabel = wids.length === 0 ? '' :
-        wids.length <= 6 ? wids.join(' ') : wids.slice(0, 5).join(' ') + ' +' + (wids.length - 5);
+      var widHTML = '';
+      if (wids.length > 0) {
+        var shownWids = wids.length <= 6 ? wids : wids.slice(0, 5);
+        var extraWids = wids.length > 6 ? (wids.length - 5) : 0;
+        widHTML = '<span class="pb-swins">' +
+          shownWids.map(function (wid) { return '<span class="pb-wid-pill">' + esc(wid) + '</span>'; }).join('') +
+          (extraWids ? '<span class="pb-wid-pill pb-wid-more">+' + extraWids + '</span>' : '') +
+          '</span>';
+      }
       var hq = panesRows.some(function (p) { return p.session === sess && isHQPane(p); });
       // The rollup stays on the header when the group is folded: folding must not hide
       // that something inside is waiting on the reader.
@@ -1024,10 +1398,10 @@
       var pips = ['waiting', 'working', 'idle', 'running'].filter(function (st) { return roll[st]; }).map(function (st) {
         return '<span class="pb-pip" style="color:' + COLORS[st] + '">' + badgeSVG(st) + roll[st] + '</span>';
       }).join('');
-      hd.innerHTML = '<span class="pb-chev-fold" aria-hidden="true">' + (folded ? '▸' : '▾') + '</span>' +
+      hd.innerHTML = '<span class="pb-chev-fold" aria-hidden="true">' + uiIcon('right') + '</span>' +
         '<span class="pb-sname">' + esc(paneSessionTitle(sess, hq)) + '</span>' +
         (hq ? '<span class="pb-hq">HQ</span>' : '') +
-        (widLabel ? '<span class="pb-swins">' + esc(widLabel) + '</span>' : '') +
+        widHTML +
         '<span class="pb-smeta">' + list.length +
         (nAgent ? ' · ' + nAgent + T(nAgent === 1 ? ' agent' : ' agents', ' 个 agent') : '') + '</span>' + pips;
       root.appendChild(hd);
@@ -1516,6 +1890,7 @@
   // rest to the terminal; anything else reaches the terminal as captured.
   function renderPane(text, cols) {
     lastRaw = text || ''; if (cols) paneCols = cols;
+    if (curPane) reconcileUnconfirmedDraft(curPane, null, lastRaw);
     var agent = curAgent && curAgent.agent;
     var pin = paneMode === 'chat' ? null : splitCodexPinned(lastRaw, agent, pinPrompts, paneCols);
     showPin(pin && pin.prompt);
@@ -1602,6 +1977,9 @@
         updateInputBar();
         updateGuestScopeStrip();
         updateIdentity();
+        syncSettings();
+        renderServerSwitcher();
+        renderSettingsRemotes();
         if (previous !== JSON.stringify(SHARE)) {
           lastSig = ''; renderRadar(lastAgents); renderTree(WB.agents);
           if (!$('cmdk').hidden) renderCmdk($('cmdk-input').value);
@@ -1618,8 +1996,10 @@
       el.hidden = !SHARE.known;
       if (!SHARE.known) return;
       el.classList.toggle('id-owner', !!SHARE.all);
-      el.textContent = SHARE.all ? ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? T('local workspace', '本机工作台') : T('full access · ', '全权 · ') + (location.hostname || 'local')) : T('shared view · guest', '协作视图 · 访客');
+      el.textContent = SHARE.all ? (ACTIVE_REMOTE_ID ? T('remote workspace', '远端工作台') : ((location.hostname === '127.0.0.1' || location.hostname === 'localhost') ? T('local workspace', '本机工作台') : T('full access · ', '全权 · ') + (location.hostname || 'local'))) : T('shared view · guest', '协作视图 · 访客');
     });
+    if ($('wb-knowledge')) $('wb-knowledge').hidden = !SHARE.all;
+    if ($('kb-btn')) $('kb-btn').hidden = !SHARE.all || $('radar').hidden;
   }
 
   // "Your access" strip (pair-share-model S4): a GUEST sees what this link grants —
@@ -1692,6 +2072,11 @@
     body.id = id;
     if (!body.send_id) body.send_id = newSendId();
     return api('/api/send', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  }
+  function postCommand(id, body) {
+    body.id = id;
+    if (!body.send_id) body.send_id = newSendId();
+    return api('/api/command', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   }
   function newSendId() { return window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2); }
   function sendPane(body) {
@@ -1808,7 +2193,7 @@
   function composeNamespace() {
     var one = 2166136261, two = 5381, value = token || 'anonymous';
     for (var i = 0; i < value.length; i++) { one = Math.imul(one ^ value.charCodeAt(i), 16777619); two = Math.imul(two, 33) ^ value.charCodeAt(i); }
-    return 'gtmux.compose:' + BASE + ':' + (one >>> 0).toString(36) + (two >>> 0).toString(36);
+    return 'gtmux.compose:' + BASE + ':' + (one >>> 0).toString(36) + (two >>> 0).toString(36) + (ACTIVE_REMOTE_ID ? ':srv:' + ACTIVE_REMOTE_ID : '');
   }
   function mapOptions(agent,state) {
     var credential = token, generation = composeGeneration();
@@ -1888,7 +2273,7 @@
       try {
         state('preparing');
         request = new XMLHttpRequest(); var form = new FormData(); form.append('file', a.file, a.name);
-        request.open('POST', BASE + '/api/upload?id=' + encodeURIComponent(recipient)); request.timeout = 60000;
+        request.open('POST', BASE + remoteApiPrefix('/api/upload') + '/api/upload?id=' + encodeURIComponent(recipient)); request.timeout = 60000;
         if (context.credential) request.setRequestHeader('Authorization', 'Bearer ' + context.credential);
         request.responseType = 'json'; context.requests.add(request);
         request.upload.onprogress = function (e) {
@@ -1956,9 +2341,101 @@
     if (raw) return raw;
     return T('Send failed.', '发送失败。');
   }
-  function makeComposer(getId, echo, small, onAction) {
+  function isUnconfirmedRefusal(refusal) {
+    var code = refusal && refusal.code;
+    return code === 'outcome-unconfirmed' || code === 'input-unconfirmed';
+  }
+  async function checkSendStatus(paneId, sendId) {
+    if (!paneId || !sendId) return {confirmed: false};
+    function fetchWithTimeout(path) {
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 2500) : null;
+      return api(path, ctrl ? {signal: ctrl.signal} : undefined).finally(function () { if (timer) clearTimeout(timer); });
+    }
+    try {
+      var path = '/api/send/status?id=' + encodeURIComponent(paneId) + '&send_id=' + encodeURIComponent(sendId);
+      var r = await fetchWithTimeout(path);
+      if (!r || !r.ok) return {confirmed: false};
+      var j = await r.json();
+      if (j && j.status === 'confirmed') return {confirmed: true, delivery: j.delivery};
+      if (j && j.status === 'in_flight') {
+        await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+        var r2 = await fetchWithTimeout(path);
+        if (r2 && r2.ok) {
+          var j2 = await r2.json();
+          if (j2 && j2.status === 'confirmed') return {confirmed: true, delivery: j2.delivery};
+        }
+      }
+    } catch (e) {}
+    return {confirmed: false};
+  }
+  var WEB_ANSI_CSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
+  var WEB_ANSI_OSC = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+  var WEB_CHROME_LINE = /^[\s─━═┄┅┈┉╭╮╰╯│┃┌┐└┘├┤┬┴┼❯›>$#%•·\-_=~`]+$/;
+  var WEB_FOOTER_HINT = /(\?\s*for\s+shortcuts|shift\+tab|ctrl\+[a-z]|esc\s+to\s+|%\s*(context\s*)?left|tab\s+to\s+queue|bypass\s+permissions|auto-accept)/i;
+  var WEB_WIDE_CHAR = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3040-\u30ff\uac00-\ud7af]/;
+  function webPaneEchoConfirmed(sentText, beforeScreen, currentScreen, agentWorking) {
+    if (!sentText || !currentScreen) return false;
+    var norm = function (s) { return String(s || '').replace(/\s+/g, ' ').trim(); };
+    var rawLines = String(sentText).replace(/\r\n?/g, '\n').split('\n').map(norm).filter(Boolean);
+    var first = rawLines[0] || '';
+    if (first.length < 4) return false;
+    var needle = first.slice(0, Math.min(first.length, WEB_WIDE_CHAR.test(first) ? 12 : 16));
+    var sentLines = rawLines.map(function (l) { return l.slice(0, Math.min(l.length, 24)); });
+    var strip = function (s) { return String(s || '').replace(WEB_ANSI_OSC, '').replace(WEB_ANSI_CSI, '').replace(/\r\n?/g, '\n').split('\n').map(norm); };
+    var beforeLines = strip(beforeScreen || ''), currentLines = strip(currentScreen);
+    var beforeCount = 0;
+    beforeLines.forEach(function (l) { if (l.indexOf(needle) >= 0) beforeCount++; });
+    var matches = [];
+    currentLines.forEach(function (l, idx) { if (l.indexOf(needle) >= 0) matches.push(idx); });
+    if (matches.length <= beforeCount) return false;
+    var lastIdx = matches[matches.length - 1], outputAfter = 0;
+    for (var i = lastIdx + 1; i < currentLines.length; i++) {
+      var line = currentLines[i];
+      if (!line || line.length < 2 || WEB_CHROME_LINE.test(line) || WEB_FOOTER_HINT.test(line)) continue;
+      var stripped = line.replace(/^[❯›>$]\s*/, '');
+      var isPromptLine = sentLines.some(function (s) { return s && (stripped.indexOf(s) === 0 || s.indexOf(stripped) === 0); });
+      if (isPromptLine) continue;
+      outputAfter++;
+      if ((agentWorking && outputAfter >= 1) || outputAfter >= 2) return true;
+    }
+    return false;
+  }
+  var composerSyncHooks = [];
+  function notifyComposerSync() {
+    composerSyncHooks = composerSyncHooks.filter(function (fn) { return fn(); });
+  }
+  function reconcileUnconfirmedDraft(id, turns, screenText) {
+    if (!id) return false;
+    var ctx = composeData();
+    if (!ctx || ctx.revoked || !ctx.drafts || !ctx.drafts[id]) return false;
+    var d = ctx.drafts[id];
+    if (!d.unconfirmed) return false;
+    var u = d.unconfirmed;
+    var confirmed = false;
+    if (turns && Array.isArray(turns)) {
+      confirmed = pendingPromptRecorded({text: u.payload, observed: u.observed, priorPending: u.priorPending}, turns);
+    }
+    if (!confirmed && screenText) {
+      var live = byId(lastAgents, id);
+      confirmed = webPaneEchoConfirmed(u.payload, u.beforeScreen, screenText, !!(live && live.status === 'working'));
+    }
+    if (!confirmed) return false;
+    if (d.text === u.body) d.text = '';
+    d.error = ''; d.recovery = null; d.lastAttempt = null; d.unconfirmed = null;
+    d.info = T('Delivered', '已送达');
+    d.version++; saveCompose(ctx);
+    clearTimeout(d.infoTimer);
+    d.infoTimer = setTimeout(function () { if (ctx.revoked) return; d.info = ''; d.version++; saveCompose(ctx); notifyComposerSync(); }, 4000);
+    notifyComposerSync();
+    return true;
+  }
+  function makeComposer(getId, echo, small, onAction, getMode) {
     echo = echo || function () {};
+    getMode = typeof getMode === 'function' ? getMode : function () { return 'chat'; };
     var generation = 0, target = null, data = null, draft = null, localVersion = -1, appliedText = '', noteSignature = '', editor = null;
+    var selectedSkills = [], selectedCommand = null, skillPrefix = '/', cachedCatalog = null, cachedCatalogPane = '', activeCommandsSheet = null;
+    var inlineCatalogSeq = 0, inlineCatalogLoading = false, inlineCatalogPane = '', inlineCatalogError = '', inlineActiveIdx = 0, inlineDismissedValue = null, inlineItems = [];
     var inputMedia = window.matchMedia && window.matchMedia('(pointer: coarse)');
     var compact = !!(inputMedia && inputMedia.matches), expanded = !compact;
     var root = document.createElement('div'); root.className = 'composer' + (small ? ' composer-sm' : '');
@@ -1966,13 +2443,17 @@
     var terminalKeyboard = window.GtmuxTerminalKeys ? window.GtmuxTerminalKeys.create({zh: ZH, getId: getId, canInput: function () { return paneCanInput(getId()); }, request: api, send: postSend, echo: echo, onAction: onAction}) : null;
     if (terminalKeyboard) { keys.appendChild(terminalKeyboard.button); root.appendChild(terminalKeyboard.notice); }
     var attachments = document.createElement('div'); attachments.className = 'cx-attachments'; attachments.hidden = true;
+    var skillChips = document.createElement('div'); skillChips.className = 'cx-skill-chips'; skillChips.hidden = true;
+    var slashHintBar = document.createElement('div'); slashHintBar.className = 'cx-slash-hint'; slashHintBar.hidden = true;
     var row = document.createElement('div'); row.className = 'cx-row';
     var file = document.createElement('input'), pickerContext = null; file.type = 'file'; file.multiple = true; file.hidden = true;
     var attach = iconButton('plus', T('Add attachment', '添加附件'), 'cx-attach');
-    var ta = document.createElement('textarea'); ta.className = 'cx-input'; ta.rows = 1; ta.placeholder = T('Message or command…', '输入消息或命令…'); ta.setAttribute('aria-label', T('Message or command', '消息或命令')); ta.autocomplete = 'off'; ta.spellcheck = false;
+    var defaultPlaceholder = T('Message or /…', '输入消息或 /…');
+    var ta = document.createElement('textarea'); ta.className = 'cx-input'; ta.rows = 1; ta.placeholder = defaultPlaceholder; ta.setAttribute('aria-label', T('Message or command', '消息或命令')); ta.autocomplete = 'off'; ta.spellcheck = false;
     var expand = iconButton('expand', T('Expand editor', '展开编辑'), 'cx-expand');
     var send = iconButton('send', T('Send', '发送'), 'cx-send'); send.title = T('Send · ⌘/Ctrl+Enter', '发送 · ⌘/Ctrl+Enter');
     var keyboard = iconButton('keyboard', T('Show input', '展开输入框'), 'cx-keyboard'); keys.appendChild(keyboard);
+    var commandsBtn = iconButton('slash', T('Commands & Skills', '命令与技能'), 'cx-commands'); commandsBtn.setAttribute('data-testid', 'cx-commands');
     var remoteKeys = [];
     [['Tab', 'Tab', 'Tab'], ['Up', null, T('Up arrow', '方向键上'), 'up'], ['Down', null, T('Down arrow', '方向键下'), 'down'], ['Enter', null, T('Return key', '回车键'), 'return'], ['BSpace', null, T('Backspace', '退格键'), 'backspace'], ['C-c', 'Ctrl C', 'Ctrl-C'], ['Escape', 'Esc', 'Esc']].forEach(function (k) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'cx-control' + (k[3] ? ' cx-symbol' : ''); b.dataset.key = k[0];
@@ -2000,8 +2481,8 @@
       desktopTools.appendChild(desktopKeys);
     }
     var note = document.createElement('div'); note.className = 'cx-note'; note.hidden = true; note.setAttribute('role', 'status'); note.setAttribute('aria-live', 'polite');
-    row.appendChild(attach); row.appendChild(file); row.appendChild(ta); row.appendChild(desktopTools); row.appendChild(expand); row.appendChild(send);
-    root.appendChild(keys); root.appendChild(attachments); root.appendChild(row); root.appendChild(note);
+    row.appendChild(attach); row.appendChild(commandsBtn); row.appendChild(file); row.appendChild(ta); row.appendChild(desktopTools); row.appendChild(expand); row.appendChild(send);
+    root.appendChild(keys); root.appendChild(attachments); root.appendChild(skillChips); root.appendChild(slashHintBar); root.appendChild(row); root.appendChild(note);
     function iconButton(icon, label, cls) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = uiIcon(icon); b.title = label; b.setAttribute('aria-label', label); return b; }
     function valid(context, version) { return !context.revoked && context.credential === token && generation === version; }
     function changed(d, context) { d.version++; saveCompose(context || data); }
@@ -2010,15 +2491,283 @@
       if (terminalKeyboard) terminalKeyboard.sync(!!(visible !== false && root.isConnected && paneCanInput(getId())));
       var next = getId(), context = composeData();
       if (data && draft && !data.revoked && ta.value !== appliedText) remember();
-      if (next !== target || context !== data) { data = context; target = next; draft = composeDraft(data, next || 'default'); localVersion = -1; noteSignature = ''; }
+      if (next !== target || context !== data) {
+        data = context; target = next; draft = composeDraft(data, next || 'default'); localVersion = -1; noteSignature = '';
+        selectedSkills = []; selectedCommand = null; skillPrefix = '/'; cachedCatalog = null; cachedCatalogPane = '';
+        inlineCatalogSeq++; inlineCatalogLoading = false; inlineCatalogPane = ''; inlineCatalogError = ''; inlineActiveIdx = 0; inlineDismissedValue = null; inlineItems = [];
+        if (activeCommandsSheet) { var prevSheet = activeCommandsSheet; activeCommandsSheet = null; prevSheet.restoreFocus = false; prevSheet.close(); }
+        renderSkillChips();
+      }
       if (draft.version !== localVersion) { ta.value = draft.text; appliedText = ta.value; localVersion = draft.version; renderAttachments(); }
+      updateSlashHint();
       update(); grow();
+    }
+    function shouldStageCommand(cmd) {
+      var explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim();
+      if (cmd.requires_confirm || explicitArgs) return false;
+      return !!(cmd.input_hint || cmd.input_hint_zh || cmd.kind === 'custom');
+    }
+    function renderSkillChips() {
+      skillChips.innerHTML = '';
+      skillChips.hidden = !selectedCommand && !selectedSkills.length;
+      if (!selectedCommand && !selectedSkills.length) {
+        ta.placeholder = defaultPlaceholder;
+        return;
+      }
+      if (selectedCommand) {
+        var cmdKey = selectedCommand.action || selectedCommand.slash.replace(/^\//, '');
+        var cmdChip = document.createElement('span'); cmdChip.className = 'cx-skill-chip cx-command-chip'; cmdChip.setAttribute('data-testid', 'command-chip-' + cmdKey);
+        var cmdLabel = document.createElement('span'); cmdLabel.className = 'cx-skill-chip-label'; cmdLabel.textContent = selectedCommand.slash;
+        var cmdRm = document.createElement('button'); cmdRm.type = 'button'; cmdRm.className = 'cx-skill-chip-remove'; cmdRm.textContent = '×'; cmdRm.setAttribute('data-testid', 'command-chip-remove-' + cmdKey); cmdRm.setAttribute('aria-label', T('Remove command: ', '移除命令：') + selectedCommand.slash);
+        cmdRm.onclick = function (e) {
+          e.stopPropagation();
+          selectedCommand = null;
+          renderSkillChips(); update();
+        };
+        cmdChip.appendChild(cmdLabel); cmdChip.appendChild(cmdRm); skillChips.appendChild(cmdChip);
+        ta.placeholder = (ZH ? (selectedCommand.input_hint_zh || selectedCommand.input_hint) : selectedCommand.input_hint) || T('Optional arguments or prompt…', '可选：输入参数或说明…');
+        return;
+      }
+      var lastHint = '';
+      selectedSkills.forEach(function (sk) {
+        if (sk.hint) lastHint = sk.hint;
+        var chip = document.createElement('span'); chip.className = 'cx-skill-chip'; chip.setAttribute('data-slug', sk.slug);
+        var label = document.createElement('span'); label.className = 'cx-skill-chip-label'; label.textContent = (skillPrefix || '/') + sk.slug;
+        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'cx-skill-chip-remove'; rm.textContent = '×'; rm.setAttribute('aria-label', T('Remove skill: ', '移除技能：') + sk.slug);
+        rm.onclick = function (e) {
+          e.stopPropagation();
+          selectedSkills = selectedSkills.filter(function (x) { return x.slug !== sk.slug; });
+          renderSkillChips(); update();
+        };
+        chip.appendChild(label); chip.appendChild(rm); skillChips.appendChild(chip);
+      });
+      ta.placeholder = lastHint || T('Describe the task for the selected skill(s)…', '输入要交给技能执行的任务说明…');
+    }
+    function parseInlineSlashTrigger(raw, ignoreStaged) {
+      if (!ignoreStaged && selectedCommand) return null;
+      if (typeof raw !== 'string' || !raw || /[\r\n]/.test(raw)) return null;
+      var trimmed = raw.trim();
+      var slashMatch = /^\/([A-Za-z0-9._:-]*)$/.exec(trimmed);
+      if (slashMatch) return {mode: 'slash', query: slashMatch[1].toLowerCase(), raw: trimmed};
+      var skillMatch = /^\$([A-Za-z0-9._:-]*)$/.exec(trimmed);
+      if (skillMatch) return {mode: 'skills', query: skillMatch[1].toLowerCase(), raw: trimmed};
+      return null;
+    }
+    function clearTriggerTextIfActive() {
+      if (parseInlineSlashTrigger(ta.value, true)) {
+        ta.value = ''; appliedText = '';
+        if (draft) { draft.text = ''; changed(draft); localVersion = draft.version; }
+      }
+    }
+    function filterInlineSlashItems(catalog, trigger, limit) {
+      var maxItems = limit || 8;
+      var effective = catalog || {commands: [], skills: [], skill_prefix: '/'};
+      var pref = effective.skill_prefix || '/';
+      var q = trigger.query || '';
+      var matched = [];
+      if (trigger.mode === 'slash') {
+        var cmdPrefix = [], cmdSub = [];
+        (effective.commands || []).forEach(function (cmd) {
+          var slug = (cmd.slash || '').replace(/^\//, '').toLowerCase();
+          var hay = ((cmd.slash || '') + ' ' + (cmd.title || '') + ' ' + (cmd.title_zh || '') + ' ' + (cmd.description || '') + ' ' + (cmd.description_zh || '')).toLowerCase();
+          if (!q || slug.indexOf(q) === 0) cmdPrefix.push({type: 'command', cmd: cmd});
+          else if (hay.indexOf(q) !== -1) cmdSub.push({type: 'command', cmd: cmd});
+        });
+        matched = matched.concat(cmdPrefix, cmdSub);
+      }
+      var skPrefix = [], skSub = [];
+      (effective.skills || []).forEach(function (sk) {
+        var slug = (sk.slug || '').toLowerCase();
+        var hay = (slug + ' ' + (sk.name || '') + ' ' + (sk.description || '')).toLowerCase();
+        if (!q || slug.indexOf(q) === 0) skPrefix.push({type: 'skill', skill: sk, prefix: pref});
+        else if (hay.indexOf(q) !== -1) skSub.push({type: 'skill', skill: sk, prefix: pref});
+      });
+      matched = matched.concat(skPrefix, skSub);
+      return {items: matched.slice(0, maxItems), totalMatches: matched.length};
+    }
+    function applyInlineItem(entry) {
+      if (!entry) return;
+      if (entry.type === 'command') {
+        var cmd = entry.cmd;
+        if (shouldStageCommand(cmd)) {
+          selectedSkills = [];
+          selectedCommand = cmd;
+          clearTriggerTextIfActive();
+          inlineDismissedValue = null;
+          renderSkillChips(); updateSlashHint(); update(); focusInput();
+          return;
+        }
+        if (cmd.requires_confirm) {
+          confirmCommandDialog(cmd, function () {
+            clearTriggerTextIfActive();
+            inlineDismissedValue = null;
+            updateSlashHint();
+            executeStructuredCommand(cmd);
+          });
+          return;
+        }
+        clearTriggerTextIfActive();
+        inlineDismissedValue = null;
+        updateSlashHint();
+        executeStructuredCommand(cmd);
+        return;
+      }
+      var sk = entry.skill;
+      skillPrefix = entry.prefix || '/';
+      selectedCommand = null;
+      if (!selectedSkills.some(function (x) { return x.slug === sk.slug; })) {
+        selectedSkills.push({slug: sk.slug, name: sk.name || sk.slug, hint: sk.argument_hint || ''});
+      }
+      clearTriggerTextIfActive();
+      inlineDismissedValue = null;
+      renderSkillChips(); updateSlashHint(); update(); focusInput();
+    }
+    function ensureInlineCatalog(force) {
+      var recipient = target, context = data, currentGeneration = generation;
+      if (!recipient) return;
+      if (!force && cachedCatalogPane === recipient && cachedCatalog) return;
+      if (!force && inlineCatalogLoading && inlineCatalogPane === recipient) return;
+      var seq = ++inlineCatalogSeq;
+      inlineCatalogLoading = true;
+      inlineCatalogPane = recipient;
+      inlineCatalogError = '';
+      api('/api/pane/commands?id=' + encodeURIComponent(recipient)).then(function (r) {
+        if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+        if (r && r.status === 401) { token = null; gate('expired'); return; }
+        if (!r || !r.ok) {
+          inlineCatalogLoading = false;
+          inlineCatalogError = T('Could not load commands.', '命令目录加载失败。');
+          updateSlashHint();
+          return;
+        }
+        return r.json().then(function (j) {
+          if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+          inlineCatalogLoading = false;
+          inlineCatalogError = '';
+          cachedCatalog = j || {commands: [], skills: [], skill_prefix: '/'};
+          cachedCatalogPane = recipient;
+          skillPrefix = cachedCatalog.skill_prefix || '/';
+          updateSlashHint();
+        }, function () {
+          if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+          inlineCatalogLoading = false;
+          inlineCatalogError = T('Could not load commands.', '命令目录加载失败。');
+          updateSlashHint();
+        });
+      }, function () {
+        if (!valid(context, currentGeneration) || recipient !== target || seq !== inlineCatalogSeq) return;
+        inlineCatalogLoading = false;
+        inlineCatalogError = T('Could not load commands.', '命令目录加载失败。');
+        updateSlashHint();
+      });
+    }
+    function syncInlineActiveClass() {
+      var nodes = slashHintBar.querySelectorAll ? slashHintBar.querySelectorAll('.cx-slash-item') : [];
+      for (var i = 0; i < nodes.length; i++) {
+        var active = i === inlineActiveIdx;
+        nodes[i].classList.toggle('is-active', active);
+        nodes[i].setAttribute('aria-selected', String(active));
+        if (active && nodes[i].scrollIntoView) nodes[i].scrollIntoView({block: 'nearest'});
+      }
+    }
+    function updateSlashHint() {
+      var trigger = parseInlineSlashTrigger(ta.value, false);
+      slashHintBar.innerHTML = '';
+      if (!trigger || activeCommandsSheet || (draft && draft.busy) || inlineDismissedValue === ta.value) {
+        slashHintBar.hidden = true;
+        inlineItems = [];
+        inlineActiveIdx = 0;
+        return;
+      }
+      var catalog = cachedCatalogPane === target ? cachedCatalog : null;
+      if (!catalog && !inlineCatalogLoading && !inlineCatalogError) {
+        ensureInlineCatalog(false);
+      }
+      var popover = document.createElement('div'); popover.className = 'cx-slash-popover'; popover.setAttribute('role', 'listbox'); popover.setAttribute('data-testid', 'composer-slash-popover');
+      var listEl = document.createElement('div'); listEl.className = 'cx-slash-list';
+      var totalMatches = 0;
+      if (!catalog && inlineCatalogLoading) {
+        inlineItems = [];
+        inlineActiveIdx = 0;
+        listEl.appendChild(el('div', 'cx-slash-status', T('Loading commands & skills…', '正在加载命令与技能…')));
+      } else if (!catalog && inlineCatalogError) {
+        inlineItems = [];
+        inlineActiveIdx = 0;
+        var errRow = document.createElement('div'); errRow.className = 'cx-slash-status';
+        errRow.appendChild(el('span', '', inlineCatalogError));
+        var retry = el('button', 'cx-slash-hint-btn', T('Retry', '重试'));
+        retry.type = 'button'; retry.setAttribute('data-testid', 'inline-slash-retry');
+        retry.onmousedown = function (e) { e.preventDefault(); };
+        retry.onclick = function (e) { e.stopPropagation(); ensureInlineCatalog(true); updateSlashHint(); };
+        errRow.appendChild(retry);
+        listEl.appendChild(errRow);
+      } else {
+        var filtered = filterInlineSlashItems(catalog, trigger, 8);
+        inlineItems = filtered.items;
+        totalMatches = filtered.totalMatches;
+        if (inlineActiveIdx >= inlineItems.length) inlineActiveIdx = 0;
+        if (inlineActiveIdx < 0) inlineActiveIdx = 0;
+        if (!inlineItems.length) {
+          listEl.appendChild(el('div', 'cx-slash-status', T('No matching commands — press Enter to send directly', '没有匹配项，可直接按回车发送')));
+        } else {
+          inlineItems.forEach(function (entry, idx) {
+            var item = document.createElement('button'); item.type = 'button';
+            var isCmd = entry.type === 'command';
+            var danger = isCmd && entry.cmd.requires_confirm;
+            item.className = 'cx-slash-item' + (idx === inlineActiveIdx ? ' is-active' : '') + (danger ? ' is-danger' : '');
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', String(idx === inlineActiveIdx));
+            if (isCmd) {
+              var cmdKey = entry.cmd.action || entry.cmd.slash.replace(/^\//, '');
+              item.setAttribute('data-testid', 'inline-cmd-' + cmdKey);
+              item.appendChild(el('span', 'cx-slash-slug', entry.cmd.slash));
+              if (entry.cmd.interactive_tui) item.appendChild(el('span', 'cx-slash-badge', 'TUI'));
+              else if (entry.cmd.source === 'project') item.appendChild(el('span', 'cx-slash-badge', T('Project', '项目')));
+              var cmdLabel = ZH ? (entry.cmd.title_zh || entry.cmd.title || entry.cmd.description_zh || entry.cmd.description) : (entry.cmd.title || entry.cmd.description);
+              if (cmdLabel) item.appendChild(el('span', 'cx-slash-desc', cmdLabel));
+            } else {
+              item.setAttribute('data-testid', 'inline-skill-' + entry.skill.slug);
+              item.appendChild(el('span', 'cx-slash-slug', (entry.prefix || '/') + entry.skill.slug));
+              item.appendChild(el('span', 'cx-slash-badge', T('Skill', '技能')));
+              var skLabel = entry.skill.description || entry.skill.name || '';
+              if (skLabel) item.appendChild(el('span', 'cx-slash-desc', skLabel));
+            }
+            item.onmouseenter = function () { inlineActiveIdx = idx; syncInlineActiveClass(); };
+            item.onmousedown = function (e) { e.preventDefault(); };
+            item.onclick = function (e) { e.stopPropagation(); applyInlineItem(entry); };
+            listEl.appendChild(item);
+          });
+        }
+      }
+      popover.appendChild(listEl);
+      var foot = document.createElement('div'); foot.className = 'cx-slash-foot';
+      foot.appendChild(el('span', 'cx-slash-kbd', T('↑↓ Navigate · Enter/Tab Apply · Esc Close', '↑↓ 选择 · Enter/Tab 应用 · Esc 关闭')));
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cx-slash-hint-btn';
+      btn.setAttribute('data-testid', 'composer-slash-hint');
+      var browseLabel = trigger.mode === 'skills'
+        ? T('Browse all skills →', '查看全部技能 →')
+        : T('Browse all commands & skills →', '查看全部命令与技能 →');
+      if (totalMatches > inlineItems.length) {
+        browseLabel = trigger.mode === 'skills'
+          ? T('Browse all skills (' + totalMatches + ') →', '查看全部技能（' + totalMatches + '）→')
+          : T('Browse all (' + totalMatches + ') →', '查看全部（' + totalMatches + '）→');
+      }
+      btn.textContent = browseLabel;
+      btn.onmousedown = function (e) { e.preventDefault(); };
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        openCommandsPalette(trigger.mode === 'skills' ? 'skills' : 'commands', trigger.query ? (trigger.mode === 'skills' ? trigger.query : '/' + trigger.query) : '');
+      };
+      foot.appendChild(btn);
+      popover.appendChild(foot);
+      slashHintBar.appendChild(popover);
+      slashHintBar.hidden = false;
     }
     function grow() { if (editor) return; ta.style.height = 'auto'; ta.style.height = Math.min(132, Math.max(40, ta.scrollHeight)) + 'px'; }
     function update() {
-      var busy = !!(draft && draft.busy), canSend = !!(draft && (ta.value.trim() || draft.files.length));
+      var busy = !!(draft && draft.busy), canSend = !!(draft && (ta.value.trim() || draft.files.length || selectedSkills.length || selectedCommand));
       row.hidden = !expanded && !editor; keyboard.setAttribute('aria-expanded', String(expanded)); keyboard.title = expanded ? T('Hide input', '收起输入框') : T('Show input', '展开输入框'); keyboard.setAttribute('aria-label', keyboard.title);
-      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; snippets.disabled = history.disabled = desktopSnippets.disabled = desktopHistory.disabled = busy; if (desktopKeys) desktopKeys.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
+      attach.disabled = expand.disabled = busy; ta.readOnly = busy; send.disabled = busy || !canSend; commandsBtn.disabled = snippets.disabled = history.disabled = desktopSnippets.disabled = desktopHistory.disabled = busy; if (desktopKeys) desktopKeys.disabled = busy; remoteKeys.forEach(function (b) { b.disabled = busy; });
       if (send.dataset.busy !== String(busy)) {
         send.dataset.busy = String(busy); send.innerHTML = '';
         if (busy) { var loading = brandLoaderEl(null); loading.classList.add('brandload-compact'); send.appendChild(loading); }
@@ -2027,17 +2776,62 @@
       send.setAttribute('aria-busy', String(busy)); send.setAttribute('aria-label', busy ? T('Sending', '发送中') : T('Send', '发送'));
       send.classList.toggle('sending', busy); send.classList.toggle('ready', canSend && !busy);
       ta.setAttribute('enterkeyhint', lsGet('gtmux.returnSends', '0') === '1' ? 'send' : 'enter');
-      var message = draft && (draft.error || draft.info) || '', signature = message + (draft && draft.recovery ? ':recover' : '');
+      var message = draft && (draft.error || draft.info) || '', signature = message + (draft && draft.recovery ? ':recover' : '') + (draft && draft.unconfirmed ? ':unconfirmed' : '');
       if (signature !== noteSignature) {
         noteSignature = signature; note.textContent = message; note.hidden = !message; note.className = 'cx-note' + (draft && !draft.error ? ' info' : '');
         if (draft && draft.recovery) { var restore = document.createElement('button'); restore.type = 'button'; restore.className = 'cx-recover'; restore.textContent = T('Recover previous input', '恢复上次输入'); restore.onclick = function () { var recovery = draft.recovery; draft.text = [ta.value, recovery.text].filter(Boolean).join('\n'); draft.files = draft.files.concat(recovery.files); draft.recovery = null; changed(draft); sync(); }; note.appendChild(restore); }
+        if (draft && draft.unconfirmed) {
+          var dismiss = document.createElement('button'); dismiss.type = 'button'; dismiss.className = 'cx-dismiss';
+          dismiss.textContent = T('Dismiss', '关闭');
+          dismiss.setAttribute('aria-label', T('Mark sent and dismiss', '已送达，关闭提示'));
+          dismiss.onclick = function (e) {
+            e.stopPropagation();
+            if (!draft) return;
+            var u = draft.unconfirmed;
+            if (u && draft.text === u.body && ta.value === u.body) { draft.text = ''; ta.value = ''; appliedText = ''; }
+            draft.error = ''; draft.recovery = null; draft.lastAttempt = null; draft.unconfirmed = null;
+            changed(draft); sync();
+          };
+          note.appendChild(dismiss);
+        }
       }
       if (editor && editor.sendButton) editor.sendButton.disabled = send.disabled;
     }
     function focusInput() { expanded = true; update(); ta.focus(); }
     keyboard.onclick = function () { expanded = !expanded; update(); if (expanded) ta.focus(); else ta.blur(); };
-    ta.addEventListener('input', function () { remember(); if (draft) { draft.error = ''; draft.info = ''; } grow(); update(); });
+    ta.addEventListener('input', function () { inlineDismissedValue = null; inlineActiveIdx = 0; remember(); if (draft) { draft.error = ''; draft.info = ''; draft.unconfirmed = null; } updateSlashHint(); grow(); update(); });
     ta.addEventListener('keydown', function (e) {
+      if (!slashHintBar.hidden && !e.isComposing && e.keyCode !== 229) {
+        if (e.key === 'Escape') {
+          inlineDismissedValue = ta.value;
+          updateSlashHint();
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (inlineItems.length > 0) {
+          if (e.key === 'ArrowDown') {
+            inlineActiveIdx = (inlineActiveIdx + 1) % inlineItems.length;
+            syncInlineActiveClass();
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (e.key === 'ArrowUp') {
+            inlineActiveIdx = (inlineActiveIdx - 1 + inlineItems.length) % inlineItems.length;
+            syncInlineActiveClass();
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (e.key === 'Tab' || (e.key === 'Enter' && !e.repeat && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+            e.preventDefault();
+            e.stopPropagation();
+            applyInlineItem(inlineItems[inlineActiveIdx]);
+            return;
+          }
+        }
+      }
       if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && !e.repeat && ((e.metaKey || e.ctrlKey) || (!editor && lsGet('gtmux.returnSends', '0') === '1' && !e.shiftKey && !e.altKey))) { e.preventDefault(); submit(); }
       e.stopPropagation();
     });
@@ -2058,9 +2852,12 @@
     }
     async function submit() {
       if (terminalKeyboard && terminalKeyboard.blocked()) return;
-      sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length)) return;
+      sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length && !selectedSkills.length && !selectedCommand)) return;
       var recipient = target, context = data, currentGeneration = generation, d = draft, body = ta.value, staged = draft.files.slice(), scope = composeScope(recipient);
-      clearTimeout(d.infoTimer); d.text = body; d.busy = true; d.error = ''; d.info = '';
+      var skillsSnapshot = selectedSkills.slice();
+      var commandSnapshot = selectedCommand;
+      var beforeScreen = recipient === curPane ? lastRaw : '';
+      clearTimeout(d.infoTimer); d.text = body; d.busy = true; d.error = ''; d.info = ''; d.unconfirmed = null;
       staged.forEach(function (a) { if (!a.path) { a.phase = 'queued'; a.progress = null; } }); renderAttachments(); update();
       try {
         for (var i = 0; i < staged.length; i++) {
@@ -2070,31 +2867,413 @@
       } catch (error) { if (valid(context, currentGeneration)) failure(recipient, context, error.message || T('Upload failed. Send again to retry.', '上传失败，可再次发送重试。')); return; }
       if (!valid(context, currentGeneration)) return;
       var payload = [body.trim() ? body : '', staged.map(function (a) { return a.path; }).join('\n')].filter(Boolean).join('\n');
-      var attempt = d.lastAttempt && d.lastAttempt.payload === payload ? d.lastAttempt : {payload: payload, id: newSendId()}; d.lastAttempt = attempt;
-      var pending = beginPendingPrompt(recipient, payload, attempt.id);
-      d.text = ''; d.files = []; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; sync(); }
-      try {
-        var r = await postSend(recipient, {text: payload, enter: true, send_id: attempt.id});
-        if (!valid(context, currentGeneration)) return;
-        if (r.status === 401) { token = null; gate('expired'); return; }
-        if (!r.ok) {
-          finishPendingPrompt(recipient, pending, false);
-          var refusal = null;
-          try { refusal = await r.json(); } catch (e) {}
-          var message = sendFailureMessage(r.status, refusal);
-          failure(recipient, context, message, {text: body, files: staged}); if (r.status === 403) fetchShare(); return;
+      var attemptKey = (commandSnapshot ? (commandSnapshot.slash || commandSnapshot.action || '') : skillsSnapshot.map(function (s) { return s.slug; }).join(',')) + '\x00' + payload;
+      var attempt = d.lastAttempt && d.lastAttempt.payload === attemptKey ? d.lastAttempt : {payload: attemptKey, id: newSendId()}; d.lastAttempt = attempt;
+      var isStructuredCmd = !!commandSnapshot;
+      var cmdDisplay = isStructuredCmd ? formatWebCommandDisplay(commandSnapshot, payload) : '';
+      var cmdInteractive = isStructuredCmd && isInteractiveSlashCommand(commandSnapshot);
+      var pending = isStructuredCmd ? null : beginPendingPrompt(recipient, payload, attempt.id);
+      if (isStructuredCmd && cmdDisplay) {
+        recordCommandReceipt(recipient, {id: attempt.id, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
+      }
+      d.text = ''; d.files = []; selectedSkills = []; selectedCommand = null; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
+      function settleAccepted(responseText, responseDelivery) {
+        d.busy = false; d.lastAttempt = null; d.unconfirmed = null;
+        if (pending) finishPendingPrompt(recipient, pending, true);
+        if (isStructuredCmd && cmdDisplay) {
+          var serverCmd = responseDelivery && typeof responseDelivery.command === 'string' && responseDelivery.command.trim() ? responseDelivery.command.trim() : '';
+          var resolvedCmd = serverCmd || cmdDisplay;
+          var cmdOut = (responseDelivery && typeof responseDelivery.output === 'string' && responseDelivery.output.trim())
+            ? responseDelivery.output.trim()
+            : (!serverCmd && beforeScreen ? extractWebCommandOutput(beforeScreen, typeof responseText === 'string' ? responseText : '', resolvedCmd) : '');
+          updateCommandReceipt(recipient, attempt.id, {command: resolvedCmd, output: cmdOut, status: 'done', error: ''});
+          if (cmdInteractive) openChatLiveForPane(recipient);
         }
-        d.busy = false;
-        d.lastAttempt = null; finishPendingPrompt(recipient, pending, true);
         if (body.trim()) { context.history[scope] = [body].concat((context.history[scope] || []).filter(function (s) { return s !== body; })).slice(0, 50); context.recent = [body].concat(context.recent.filter(function (s) { return s !== body; })).slice(0, 30); }
         staged.forEach(function (a) { release(a, context); });
         var live = byId(lastAgents, recipient);
         d.info = live && live.status === 'working' ? T('Sent to terminal. The agent is working.', '已发送到终端，当前会话正在工作。') : T('Sent', '已发送'); changed(d, context);
         d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); if (recipient === target && context === data) sync(); }, 6000);
         if (recipient === target && context === data) { if (editor) editor.close(); if (compact) { expanded = false; ta.blur(); } sync(); }
-        try { var response = await r.json(); if (valid(context, currentGeneration) && recipient === getId() && response && typeof response.text === 'string') echo(response.text); } catch (e) {}
-      } catch (e) { if (valid(context, currentGeneration)) { finishPendingPrompt(recipient, pending, false); failure(recipient, context, T('Delivery unconfirmed. Check the conversation before sending again.', '服务器未确认送达。请先检查会话，再决定是否重发。'), {text: body, files: staged}); } }
+        if (typeof responseText === 'string' && recipient === getId()) echo(responseText);
+      }
+      async function handleUnconfirmedOutcome(message, awaitProbe) {
+        if (awaitProbe) {
+          var check = await checkSendStatus(recipient, attempt.id);
+          if (!valid(context, currentGeneration)) return;
+          if (check && check.confirmed) { settleAccepted(); return; }
+        }
+        if (pending) finishPendingPrompt(recipient, pending, false);
+        if (isStructuredCmd && cmdDisplay) updateCommandReceipt(recipient, attempt.id, {status: 'failed', error: message});
+        if (recipient === target && context === data) {
+          if (commandSnapshot) { selectedCommand = commandSnapshot; renderSkillChips(); }
+          else if (skillsSnapshot.length) { selectedSkills = skillsSnapshot; renderSkillChips(); }
+        }
+        var marker = {id: attempt.id, body: body, payload: payload, observed: pending ? pending.observed : new Map(), priorPending: pending ? pending.priorPending : 0, beforeScreen: beforeScreen};
+        d.unconfirmed = marker;
+        failure(recipient, context, message, {text: body, files: staged});
+        if (!awaitProbe) {
+          checkSendStatus(recipient, attempt.id).then(function (check) {
+            if (!valid(context, currentGeneration) || !check || !check.confirmed) return;
+            if (d.unconfirmed !== marker) return;
+            if (d.text === marker.body) d.text = '';
+            d.error = ''; d.recovery = null; d.lastAttempt = null; d.unconfirmed = null;
+            if (isStructuredCmd && cmdDisplay) updateCommandReceipt(recipient, attempt.id, {status: 'done', error: ''});
+            d.info = T('Delivered', '已送达');
+            changed(d, context);
+            clearTimeout(d.infoTimer);
+            d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); notifyComposerSync(); }, 4000);
+            notifyComposerSync();
+          });
+        }
+      }
+      try {
+        var r;
+        if (commandSnapshot) {
+          r = await postCommand(recipient, {
+            kind: commandSnapshot.kind || 'command',
+            action: commandSnapshot.action || '',
+            slash: commandSnapshot.slash || '',
+            arguments: payload,
+            send_id: attempt.id,
+          });
+        } else if (skillsSnapshot.length > 0) {
+          r = await postCommand(recipient, {
+            kind: 'skill',
+            skills: skillsSnapshot.map(function (s) { return s.slug; }),
+            prompt: payload,
+            send_id: attempt.id,
+          });
+        } else {
+          var sendBody = {text: payload, enter: true, send_id: attempt.id};
+          var activeMode = getMode();
+          if (activeMode && activeMode !== 'chat') sendBody.mode = activeMode;
+          r = await postSend(recipient, sendBody);
+        }
+        if (!valid(context, currentGeneration)) return;
+        if (r.status === 401) { token = null; gate('expired'); return; }
+        if (!r.ok) {
+          var refusal = null;
+          try { refusal = await r.json(); } catch (e) {}
+          var message = sendFailureMessage(r.status, refusal);
+          if (isUnconfirmedRefusal(refusal)) {
+            await handleUnconfirmedOutcome(message, true);
+            return;
+          }
+          if (pending) finishPendingPrompt(recipient, pending, false);
+          if (isStructuredCmd && cmdDisplay) updateCommandReceipt(recipient, attempt.id, {status: 'failed', error: message});
+          if (recipient === target && context === data) {
+            if (commandSnapshot) { selectedCommand = commandSnapshot; renderSkillChips(); }
+            else if (skillsSnapshot.length) { selectedSkills = skillsSnapshot; renderSkillChips(); }
+          }
+          failure(recipient, context, message, {text: body, files: staged}); if (r.status === 403) fetchShare(); return;
+        }
+        var responseText, responseDelivery;
+        try {
+          var response = await r.json();
+          if (response && typeof response.text === 'string') responseText = response.text;
+          if (response && response.delivery && typeof response.delivery === 'object') responseDelivery = response.delivery;
+        } catch (e) {}
+        if (!valid(context, currentGeneration)) return;
+        settleAccepted(responseText, responseDelivery);
+      } catch (e) { if (valid(context, currentGeneration)) { handleUnconfirmedOutcome(T('Delivery unconfirmed. Check the conversation before sending again.', '服务器未确认送达。请先检查会话，再决定是否重发。'), false); } }
     }
+    async function executeStructuredCommand(cmd) {
+      sync();
+      if (!draft || draft.busy) return;
+      var recipient = target, context = data, currentGeneration = generation, d = draft;
+      var rawText = (ta.value || '').trim();
+      var explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim() ? cmd.arguments.trim() : '';
+      var isTriggerToken = !!parseInlineSlashTrigger(rawText, true);
+      var composerArgs = rawText && !isTriggerToken ? rawText : '';
+      var args = explicitArgs || (cmd.input_hint ? composerArgs : '');
+      var cmdSendId = newSendId();
+      var cmdDisplay = formatWebCommandDisplay(cmd, args);
+      var cmdInteractive = isInteractiveSlashCommand(cmd);
+      var beforeScreen = recipient === curPane ? lastRaw : '';
+      d.busy = true; d.error = ''; d.info = ''; update();
+      if (cmdDisplay) {
+        recordCommandReceipt(recipient, {id: cmdSendId, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
+      }
+      try {
+        var r = await postCommand(recipient, {
+          kind: cmd.kind || 'command',
+          action: cmd.action || '',
+          slash: cmd.slash || '',
+          arguments: args,
+          send_id: cmdSendId,
+        });
+        if (!valid(context, currentGeneration)) return;
+        if (r.status === 401) { token = null; gate('expired'); return; }
+        if (!r.ok) {
+          var refusal = null;
+          try { refusal = await r.json(); } catch (e) {}
+          var errMsg = sendFailureMessage(r.status, refusal);
+          if (cmdDisplay) updateCommandReceipt(recipient, cmdSendId, {status: 'failed', error: errMsg});
+          failure(recipient, context, errMsg);
+          if (r.status === 403) fetchShare();
+          return;
+        }
+        d.busy = false;
+        if (isTriggerToken || (!explicitArgs && cmd.input_hint && composerArgs)) {
+          d.text = ''; ta.value = ''; appliedText = ''; localVersion = -1;
+        }
+        d.info = T('Command sent: ', '已执行命令：') + (cmd.slash || cmd.action || '');
+        changed(d, context);
+        d.infoTimer = setTimeout(function () { if (context.revoked) return; d.info = ''; changed(d, context); if (recipient === target && context === data) sync(); }, 5000);
+        updateSlashHint();
+        if (recipient === target && context === data) sync();
+        var cmdResponse = null;
+        try { cmdResponse = await r.json(); } catch (e) {}
+        if (valid(context, currentGeneration)) {
+          var respText = cmdResponse && typeof cmdResponse.text === 'string' ? cmdResponse.text : '';
+          var respDel = cmdResponse && cmdResponse.delivery && typeof cmdResponse.delivery === 'object' ? cmdResponse.delivery : null;
+          if (cmdDisplay) {
+            var serverCmd = respDel && typeof respDel.command === 'string' && respDel.command.trim() ? respDel.command.trim() : '';
+            var resolvedCmd = serverCmd || cmdDisplay;
+            var cmdOut = respDel && typeof respDel.output === 'string' && respDel.output.trim()
+              ? respDel.output.trim()
+              : (!serverCmd && beforeScreen ? extractWebCommandOutput(beforeScreen, respText, resolvedCmd) : '');
+            updateCommandReceipt(recipient, cmdSendId, {command: resolvedCmd, output: cmdOut, status: 'done', error: ''});
+            if (cmdInteractive) openChatLiveForPane(recipient);
+          }
+          if (recipient === getId() && respText) echo(respText);
+        }
+      } catch (e) {
+        if (valid(context, currentGeneration)) {
+          var failMsg = T('Command could not be delivered.', '命令未能送达。');
+          if (cmdDisplay) updateCommandReceipt(recipient, cmdSendId, {status: 'failed', error: failMsg});
+          failure(recipient, context, failMsg);
+        }
+      }
+    }
+    function confirmCommandDialog(cmd, onConfirm) {
+      var dlg = browserDialog(T('Confirm command', '确认执行命令'));
+      dlg.el.classList.add('cmd-confirm-dialog');
+      var p = el('p', 'cmd-confirm-desc', T('Run ', '确定要执行 ') + cmd.slash + ' — ' + (ZH ? (cmd.description_zh || cmd.description) : cmd.description) + T('?', ' 吗？'));
+      dlg.body.appendChild(p);
+      dlg.foot.hidden = false;
+      var cancel = el('button', 'dialog-secondary', T('Cancel', '取消')); cancel.type = 'button'; cancel.onclick = function () { dlg.close(); };
+      var run = el('button', 'dialog-primary cmd-palette-danger', T('Run ', '执行 ') + cmd.slash); run.type = 'button'; run.setAttribute('data-testid', 'cmd-confirm-run');
+      run.onclick = function () { dlg.close(); onConfirm(); };
+      dlg.foot.appendChild(cancel); dlg.foot.appendChild(run);
+    }
+    function openCommandsPalette(initialTab, initialQuery) {
+      sync();
+      if (!draft || draft.busy) return;
+      var recipient = target, context = data, currentGeneration = generation;
+      var activeTab = initialTab === 'skills' ? 'skills' : 'commands';
+      var query = initialQuery || '';
+      if (activeCommandsSheet) { var existingSheet = activeCommandsSheet; activeCommandsSheet = null; existingSheet.restoreFocus = false; existingSheet.close(); }
+      var sheet = browserDialog(T('Commands & Skills', '命令与技能'));
+      activeCommandsSheet = sheet;
+      var sheetClosed = false;
+      sheet.onClose = function () { sheetClosed = true; if (activeCommandsSheet === sheet) activeCommandsSheet = null; updateSlashHint(); };
+      sheet.el.classList.add('cmd-palette-dialog');
+      var search = document.createElement('input'); search.type = 'search'; search.className = 'cmd-palette-search'; search.placeholder = T('Filter commands or skills…', '搜索命令或技能…'); search.value = query; search.setAttribute('data-testid', 'cmd-palette-search');
+      var tabs = document.createElement('div'); tabs.className = 'cmd-palette-tabs';
+      var tabCmd = el('button', 'cmd-palette-tab', T('Commands', '命令')); tabCmd.type = 'button'; tabCmd.setAttribute('data-testid', 'cmd-tab-commands');
+      var tabSkill = el('button', 'cmd-palette-tab', T('Skills', '技能')); tabSkill.type = 'button'; tabSkill.setAttribute('data-testid', 'cmd-tab-skills');
+      tabs.appendChild(tabCmd); tabs.appendChild(tabSkill);
+      var list = document.createElement('div'); list.className = 'cmd-palette-list';
+      sheet.body.appendChild(search); sheet.body.appendChild(tabs); sheet.body.appendChild(list);
+
+      var catalog = cachedCatalogPane === recipient ? cachedCatalog : null;
+      var loading = !catalog;
+      var loadError = '';
+      var loadSeq = 0;
+      var expanded = {};
+      function needsDescToggle(text) {
+        if (!text) return false;
+        if (text.indexOf('\n') !== -1) return true;
+        var weight = 0;
+        for (var i = 0; i < text.length; i++) {
+          weight += text.charCodeAt(i) > 0x2e7f ? 2 : 1;
+          if (weight > 140) return true;
+        }
+        return false;
+      }
+      function appendDescAndToggle(card, item, descText, key, expandTestId) {
+        if (!descText) return;
+        var expandable = needsDescToggle(descText);
+        var isExpanded = !!expanded[key];
+        var descEl = el('div', 'cmd-palette-desc' + (expandable && !isExpanded ? ' is-clamped' : ''), descText);
+        descEl.title = descText;
+        item.appendChild(descEl);
+        if (expandable) {
+          var more = el('button', 'cmd-palette-more', isExpanded ? T('Show less ▴', '收起 ▴') : T('Show more ▾', '展开全部 ▾'));
+          more.type = 'button';
+          more.setAttribute('data-testid', expandTestId);
+          more.setAttribute('aria-expanded', String(isExpanded));
+          more.onclick = function (e) {
+            if (e && e.stopPropagation) e.stopPropagation();
+            expanded[key] = !expanded[key];
+            draw();
+          };
+          card.appendChild(more);
+        }
+      }
+      function draw() {
+        tabCmd.setAttribute('aria-pressed', String(activeTab === 'commands'));
+        tabSkill.setAttribute('aria-pressed', String(activeTab === 'skills'));
+        list.innerHTML = '';
+        if (loadError && !loading) {
+          var errBox = document.createElement('div'); errBox.className = 'cmd-palette-error'; errBox.setAttribute('data-testid', 'cmd-palette-error');
+          errBox.appendChild(el('span', 'cmd-palette-error-text', loadError));
+          var retryBtn = el('button', 'cmd-palette-retry', T('Retry', '重试'));
+          retryBtn.type = 'button'; retryBtn.setAttribute('data-testid', 'cmd-palette-retry');
+          retryBtn.onclick = function () { fetchCommandsCatalog(); };
+          errBox.appendChild(retryBtn);
+          list.appendChild(errBox);
+        }
+        if (loading && !catalog) {
+          list.appendChild(el('p', 'dialog-empty', T('Loading…', '加载中…')));
+          return;
+        }
+        var effectiveCatalog = catalog || {commands: [], skills: [], skill_prefix: '/'};
+        var rawQuery = (search.value || '').trim();
+        var q = rawQuery.toLowerCase();
+        if (activeTab === 'commands') {
+          var token = q.split(/\s+/)[0];
+          var cmds = (effectiveCatalog.commands || []).filter(function (c) {
+            if (!q) return true;
+            var hay = (c.slash + ' ' + c.title + ' ' + (c.title_zh || '') + ' ' + c.description + ' ' + (c.description_zh || '')).toLowerCase();
+            return hay.indexOf(q) !== -1 || (token.charAt(0) === '/' && c.slash.toLowerCase().indexOf(token) !== -1);
+          });
+          var customMatch = /^(\/[A-Za-z0-9][A-Za-z0-9._:-]*)(?:\s+(.+))?$/.exec(rawQuery);
+          var customSlash = null;
+          if (customMatch && !/[\r\n]/.test(rawQuery)) {
+            var cSlash = customMatch[1], cArgs = (customMatch[2] || '').trim(), cFull = cArgs ? (cSlash + ' ' + cArgs) : cSlash;
+            var exact = (effectiveCatalog.commands || []).some(function (c) { return c.slash.toLowerCase() === cFull.toLowerCase(); });
+            if (!exact) customSlash = {slash: cSlash, arguments: cArgs, full: cFull};
+          }
+          if (!cmds.length && !customSlash) {
+            if (!loadError) list.appendChild(el('p', 'dialog-empty', T('No matching commands (type /command to run directly)', '没有匹配的命令（可输入 /命令 直接发送）')));
+            return;
+          }
+          if (customSlash) {
+            var customCard = document.createElement('div'); customCard.className = 'cmd-palette-card';
+            var customItem = document.createElement('button'); customItem.type = 'button'; customItem.className = 'cmd-palette-item';
+            customItem.setAttribute('data-testid', 'cmd-item-custom-run');
+            var customHead = document.createElement('div'); customHead.className = 'cmd-palette-head';
+            customHead.appendChild(el('span', 'cmd-palette-slug', customSlash.full));
+            customHead.appendChild(el('span', 'cmd-palette-badge', T('Run', '直接执行')));
+            customItem.appendChild(customHead);
+            customItem.appendChild(el('div', 'cmd-palette-desc', T('Run "' + customSlash.full + '" in this session', '直接发送「' + customSlash.full + '」到当前会话')));
+            customItem.onclick = function () {
+              sheet.close();
+              executeStructuredCommand({kind: 'command', slash: customSlash.slash, arguments: customSlash.arguments});
+            };
+            customCard.appendChild(customItem);
+            list.appendChild(customCard);
+          }
+          cmds.forEach(function (cmd) {
+            var cmdKey = cmd.action || cmd.slash.replace(/^\//, '');
+            var card = document.createElement('div'); card.className = 'cmd-palette-card';
+            var item = document.createElement('button'); item.type = 'button'; item.className = 'cmd-palette-item' + (cmd.requires_confirm ? ' is-danger' : '');
+            item.setAttribute('data-testid', 'cmd-item-' + cmdKey);
+            var head = document.createElement('div'); head.className = 'cmd-palette-head';
+            head.appendChild(el('span', 'cmd-palette-slug', cmd.slash));
+            head.appendChild(el('span', 'cmd-palette-title', ZH ? (cmd.title_zh || cmd.title) : cmd.title));
+            if (cmd.interactive_tui) head.appendChild(el('span', 'cmd-palette-badge', 'TUI'));
+            else if (cmd.source === 'project') head.appendChild(el('span', 'cmd-palette-badge', T('Project', '项目')));
+            item.appendChild(head);
+            item.onclick = function () {
+              if (shouldStageCommand(cmd)) {
+                selectedSkills = [];
+                selectedCommand = cmd;
+                clearTriggerTextIfActive();
+                renderSkillChips(); updateSlashHint(); update();
+                sheet.restoreFocus = false; sheet.close(); focusInput();
+                return;
+              }
+              sheet.close();
+              if (cmd.requires_confirm) confirmCommandDialog(cmd, function () { clearTriggerTextIfActive(); executeStructuredCommand(cmd); });
+              else { clearTriggerTextIfActive(); executeStructuredCommand(cmd); }
+            };
+            card.appendChild(item);
+            var descText = ZH ? (cmd.description_zh || cmd.description) : cmd.description;
+            appendDescAndToggle(card, item, descText, 'cmd:' + cmd.id, 'cmd-expand-' + cmdKey);
+            list.appendChild(card);
+          });
+        } else {
+          var pref = effectiveCatalog.skill_prefix || '/';
+          var skills = (effectiveCatalog.skills || []).filter(function (s) {
+            if (!q) return true;
+            return (s.slug + ' ' + s.name + ' ' + s.description).toLowerCase().indexOf(q) !== -1;
+          });
+          if (!skills.length) {
+            if (!loadError) list.appendChild(el('p', 'dialog-empty', T('No matching skills found', '未发现匹配的技能')));
+            return;
+          }
+          skills.forEach(function (sk) {
+            var card = document.createElement('div'); card.className = 'cmd-palette-card';
+            var item = document.createElement('button'); item.type = 'button'; item.className = 'cmd-palette-item';
+            item.setAttribute('data-testid', 'skill-item-' + sk.slug);
+            var head = document.createElement('div'); head.className = 'cmd-palette-head';
+            head.appendChild(el('span', 'cmd-palette-slug', pref + sk.slug));
+            head.appendChild(el('span', 'cmd-palette-badge', sk.source === 'project' ? T('Project', '项目') : T('User', '用户')));
+            item.appendChild(head);
+            item.onclick = function () {
+              skillPrefix = pref;
+              selectedCommand = null;
+              if (!selectedSkills.some(function (x) { return x.slug === sk.slug; })) {
+                selectedSkills.push({slug: sk.slug, name: sk.name || sk.slug, hint: sk.argument_hint || ''});
+              }
+              clearTriggerTextIfActive();
+              renderSkillChips(); updateSlashHint(); update();
+              sheet.restoreFocus = false; sheet.close(); focusInput();
+            };
+            card.appendChild(item);
+            appendDescAndToggle(card, item, sk.description, 'skill:' + sk.slug, 'skill-expand-' + sk.slug);
+            list.appendChild(card);
+          });
+        }
+      }
+      function fetchCommandsCatalog() {
+        var seq = ++loadSeq;
+        loading = true;
+        loadError = '';
+        draw();
+        api('/api/pane/commands?id=' + encodeURIComponent(recipient)).then(function (r) {
+          if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+          if (r && r.status === 401) { token = null; sheet.close(); gate('expired'); return; }
+          if (!r || !r.ok) {
+            loading = false;
+            loadError = T('Could not load commands. Try again.', '命令目录加载失败，请重试。');
+            draw();
+            return;
+          }
+          return r.json().then(function (j) {
+            if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+            loading = false;
+            loadError = '';
+            catalog = j || {commands: [], skills: [], skill_prefix: '/'};
+            cachedCatalog = catalog; cachedCatalogPane = recipient;
+            skillPrefix = catalog.skill_prefix || '/';
+            draw();
+          }, function () {
+            if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+            loading = false;
+            loadError = T('Could not load commands. Try again.', '命令目录加载失败，请重试。');
+            draw();
+          });
+        }, function () {
+          if (!valid(context, currentGeneration) || recipient !== target || sheetClosed || seq !== loadSeq) return;
+          loading = false;
+          loadError = T('Could not load commands. Try again.', '命令目录加载失败，请重试。');
+          draw();
+        });
+      }
+      tabCmd.onclick = function () { activeTab = 'commands'; draw(); };
+      tabSkill.onclick = function () { activeTab = 'skills'; draw(); };
+      search.oninput = draw;
+      updateSlashHint();
+      draw();
+      search.focus();
+      fetchCommandsCatalog();
+    }
+    commandsBtn.onclick = function (e) { e.stopPropagation(); openCommandsPalette('commands', ''); };
     function release(a, context) { if (a.url) { URL.revokeObjectURL(a.url); context.urls.delete(a.url); } }
     function renderAttachments() {
       attachments.textContent = ''; attachments.hidden = !draft || !draft.files.length;
@@ -2178,9 +3357,11 @@
     }
 
     sync();
+    var disposed = false;
+    composerSyncHooks.push(function () { if (disposed) return false; sync(); return true; });
     function inputDeviceChanged() { compact = !!inputMedia.matches; if (!compact) expanded = true; update(); grow(); }
     if (inputMedia) { if (inputMedia.addEventListener) inputMedia.addEventListener('change', inputDeviceChanged); else inputMedia.addListener(inputDeviceChanged); }
-    return {keys: terminalKeyboard, dispose: function () { if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
+    return {keys: terminalKeyboard, dispose: function () { disposed = true; if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
   }
 
   // openAgent enters the pane view for an agent; the selected tab (terminal mirror
@@ -2214,6 +3395,7 @@
     $('mode').hidden = false;
     syncModeButtons();
     $('panes-btn').hidden = true;
+    if ($('kb-btn')) $('kb-btn').hidden = true;
     $('title').textContent = primary(a) || a.agent;
     $('sub').textContent = nativeSourceLabel(a);
     chatHistory = null;
@@ -2421,7 +3603,7 @@
     if (!hasPane(a)) return;
     // Previous/next changes the pane, not the top-level view it was opened from.
     if ($('pane').hidden && $('chat').hidden) focusFromWB = !$('workbench').hidden;
-    curPane = a.pane_id; curAgent = a; paneMode = a.agent ? (initialMode || preferredPaneMode) : 'term'; $('bar').hidden = false; $('back').hidden = false; $('mode').hidden = !a.agent; $('gear').hidden = false; $('panes-btn').hidden = true;
+    curPane = a.pane_id; curAgent = a; paneMode = a.agent ? (initialMode || preferredPaneMode) : 'term'; $('bar').hidden = false; $('back').hidden = false; $('mode').hidden = !a.agent; $('gear').hidden = false; $('panes-btn').hidden = true; if ($('kb-btn')) $('kb-btn').hidden = true;
     $('title').textContent = primary(a); $('sub').textContent = (a.agent ? a.agent + ' · ' : '') + secondary(a);
     clearInterval(radarTimer); radarTimer = null;
     applyMode();
@@ -2697,7 +3879,7 @@
       readOnly: readableConversation(a) || !paneCanInput(curPane),
       onTerminal: hasPane(a) ? function () { setMode('term'); } : null,
     }));
-    if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length && !((a && a.queued_prompts) || []).length) {
+    if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length && !(commandReceipts[curPane] || []).length && !((a && a.queued_prompts) || []).length) {
       var e = document.createElement('div'); e.className = 'chat-empty';
       e.textContent = readableConversation(a) ? T('No messages yet.','暂无消息。') : T('No messages yet. Start a conversation.', '暂无对话，开始聊聊吧。');
       col.appendChild(e);
@@ -2707,7 +3889,7 @@
     if(history) col.appendChild(history);
     var seps = sepLabels(turns);
     turns.forEach(function (t, idx) { col.appendChild(conversationTurn(t, a, idx, chatExpanded, seps[idx], true)); });
-    appendPendingPrompts(col, curPane, a);
+    appendPendingPrompts(col, curPane, a, turns);
     var focusErrCard = buildChatErrorCard(a, {
       onRetry: function () {
         var resumePrompt = T('continue', '继续');
@@ -2898,7 +4080,10 @@
   function pendingPromptRecorded(echo, turns) {
     var additions = 0; promptObservations(echo.text, turns).forEach(function (count, time) { additions += Math.max(0, count - (echo.observed.get(time) || 0)); }); return additions > echo.priorPending;
   }
-  function reconcilePendingPrompts(id, turns) { if (id && pendingPrompts[id]) pendingPrompts[id] = pendingPrompts[id].filter(function (echo) { return !pendingPromptRecorded(echo, turns); }); }
+  function reconcilePendingPrompts(id, turns) {
+    if (id && pendingPrompts[id]) pendingPrompts[id] = pendingPrompts[id].filter(function (echo) { return !pendingPromptRecorded(echo, turns); });
+    reconcileUnconfirmedDraft(id, turns, null);
+  }
   function refreshPendingConversation(id, follow) {
     if (curPane === id && !$('chat').hidden && paneMode === 'chat') { drawChat(lastTurns); var scroll = $('chat').querySelector('.conv-scroll'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; }
     else if (WB.on) WB.tiles.forEach(function (tile) { if (tile.id === id && tile.mode === 'chat') { renderTileChat(tile, tile.lastTurns || []); var scroll = tile.body.querySelector('.tile-chat'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; } });
@@ -2914,15 +4099,227 @@
     else echo.delivered = true;
     refreshPendingConversation(id);
   }
-  function appendPendingPrompts(host, id, agent) {
+  function formatWebCommandDisplay(cmd, args) {
+    var base = String((cmd && (cmd.slash || (cmd.action ? '/' + cmd.action : ''))) || '').trim();
+    var extra = String(args || '').trim();
+    return base && extra ? base + ' ' + extra : base;
+  }
+  function isInteractiveSlashCommand(cmd) {
+    if (!cmd) return false;
+    if (cmd.interactive_tui || cmd.kind === 'tui') return true;
+    var head = String(cmd.slash || '').trim().split(/\s+/)[0].toLowerCase();
+    return head === '/model' || head === '/models' || head === '/resume' || head === '/rewind' || head === '/permissions' || head === '/approvals' || head === '/sessions';
+  }
+  function extractWebCommandOutput(before, after, slashLine) {
+    function clean(raw) {
+      return String(raw || '')
+        .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
+        .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map(function (l) { return l.trim(); })
+        .filter(function (l) {
+          if (!l) return false;
+          if (l === '>' || l === '❯' || l === '›' || l === '$' || l === '%') return false;
+          if (/^[\s─━═┄┈╌—\-_=╭╮╰╯│┌┐└┘┼┬┴├┤]+$/.test(l)) return false;
+          var low = l.toLowerCase();
+          if (low.indexOf('? for shortcuts') !== -1 || low.indexOf('shift+tab to cycle') !== -1) return false;
+          return true;
+        });
+    }
+    var b = clean(before), a = clean(after);
+    if (!a.length) return '';
+    var normSlash = String(slashLine || '').trim().replace(/\s+/g, ' ');
+    var cmdHead = normSlash.split(' ')[0] || '';
+    var start = 0;
+    while (start < b.length && start < a.length && b[start] === a[start]) start++;
+    var bEnd = b.length, aEnd = a.length;
+    while (bEnd > start && aEnd > start && b[bEnd - 1] === a[aEnd - 1]) { bEnd--; aEnd--; }
+    var anchored = start > 0;
+    if (start === 0 && bEnd) {
+      var anchor = b[bEnd - 1];
+      for (var i = aEnd - 1; i >= 0; i--) { if (a[i] === anchor) { start = i + 1; anchored = true; break; } }
+    }
+    var delta = a.slice(start, aEnd);
+    if (!delta.length) return '';
+    var cmdIdx = -1;
+    for (var j = delta.length - 1; j >= 0; j--) {
+      var norm = delta[j].replace(/^(?:>|❯|›|\$|%)\s+/, '').replace(/\s+/g, ' ').trim();
+      if (norm === normSlash || (cmdHead && (norm === cmdHead || norm.indexOf(cmdHead + ' ') === 0))) { cmdIdx = j; break; }
+    }
+    if (cmdIdx >= 0) delta = delta.slice(cmdIdx + 1);
+    else if (!b.length || !anchored) return '';
+    var out = [], total = 0;
+    for (var k = 0; k < delta.length && out.length < 6; k++) {
+      var stripped = delta[k].replace(/^(?:└|╰|⎿|├|│)\s*/, '').trim();
+      if (!stripped) continue;
+      if (total + stripped.length > 600) {
+        var rem = 600 - total;
+        if (rem > 1) out.push(stripped.slice(0, rem - 1) + '…');
+        break;
+      }
+      out.push(stripped); total += stripped.length;
+    }
+    return out.join('\n');
+  }
+  function recordCommandReceipt(id, entry) {
+    if (!id || !entry) return;
+    var list = commandReceipts[id] || (commandReceipts[id] = []);
+    list.push(entry);
+    if (list.length > 20) list.shift();
+    refreshPendingConversation(id, true);
+  }
+  function updateCommandReceipt(id, sendId, patch) {
+    var list = commandReceipts[id];
+    if (!list) return;
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (list[i].id === sendId) { Object.assign(list[i], patch); break; }
+    }
+    refreshPendingConversation(id, true);
+  }
+  function countWebPersistedCommandTurns(id, command) {
+    var tile = WB.tiles.find(function (t) { return t.id === id; });
+    var turnsForPane = curPane === id ? lastTurns : (tile && tile.lastTurns) || [];
+    var norm = String(command || '').trim().replace(/\s+/g, ' ');
+    if (!norm) return 0;
+    var count = 0;
+    for (var i = 0; i < turnsForPane.length; i++) {
+      var t = turnsForPane[i];
+      if (t && t.kind === 'command' && String(t.prompt || '').trim().replace(/\s+/g, ' ') === norm) count++;
+    }
+    return count;
+  }
+  function visibleWebCommandReceipts(id, turns) {
+    var list = commandReceipts[id] || [];
+    if (!list.length) return [];
+    var persisted = (turns || []).filter(function (t) { return t && t.kind === 'command'; });
+    if (!persisted.length) return list;
+    var persistedCounts = {};
+    persisted.forEach(function (t) {
+      var k = String(t.prompt || '').trim().replace(/\s+/g, ' ');
+      persistedCounts[k] = (persistedCounts[k] || 0) + 1;
+    });
+    var seenByNorm = {};
+    return list.filter(function (r) {
+      if (r.status === 'failed') return true;
+      var norm = String(r.command || '').trim().replace(/\s+/g, ' ');
+      if (typeof r.priorPersisted === 'number') {
+        var ordinal = seenByNorm[norm] || 0;
+        seenByNorm[norm] = ordinal + 1;
+        return (persistedCounts[norm] || 0) <= r.priorPersisted + ordinal;
+      }
+      return !persisted.some(function (t) {
+        if (String(t.prompt || '').trim().replace(/\s+/g, ' ') !== norm) return false;
+        if (!t.time) return true;
+        var ms = Date.parse(t.time);
+        return isNaN(ms) || ms >= r.at - 5000;
+      });
+    });
+  }
+  function commandEventRowEl(opts) {
+    var row = el('div', 'chat-cmd-row' + (opts.status === 'failed' ? ' is-error' : ''));
+    row.setAttribute('data-testid', opts.testId || 'chat-command-row');
+    var head = el('div', 'chat-cmd-head');
+    head.appendChild(el('span', 'chat-cmd-prefix', '>'));
+    head.appendChild(el('code', 'chat-cmd-text', opts.command || ''));
+    var statusText = opts.status === 'running' ? T('Running…', '执行中…') : opts.status === 'failed' ? T('Failed', '未执行') : '✓';
+    head.appendChild(el('span', 'chat-cmd-status', statusText));
+    row.appendChild(head);
+    var body = String(opts.status === 'failed' ? (opts.error || '') : (opts.output || '')).trim();
+    var lines = body ? body.split('\n') : [];
+    var canCollapse = lines.length > 3 || body.length > 220;
+    var outWrap = el('div', 'chat-cmd-out');
+    outWrap.appendChild(el('span', 'chat-cmd-branch', '└'));
+    var foot = null;
+    function ensureFoot() {
+      if (!foot) { foot = el('div', 'chat-cmd-foot'); row.appendChild(foot); }
+      return foot;
+    }
+    if (body) {
+      var pre = el('pre', 'chat-cmd-body', canCollapse ? lines.slice(0, 3).join('\n') : body);
+      outWrap.appendChild(pre);
+      row.appendChild(outWrap);
+      if (canCollapse) {
+        var expanded = false;
+        var toggle = el('button', 'chat-cmd-link', T('Show all (' + lines.length + ' lines)', '展开全部（' + lines.length + ' 行）'));
+        toggle.type = 'button';
+        toggle.onclick = function () {
+          expanded = !expanded;
+          pre.textContent = expanded ? body : lines.slice(0, 3).join('\n');
+          toggle.textContent = expanded ? T('Collapse', '收起') : T('Show all (' + lines.length + ' lines)', '展开全部（' + lines.length + ' 行）');
+        };
+        ensureFoot().appendChild(toggle);
+      }
+    } else if (opts.status === 'done') {
+      outWrap.appendChild(el('span', 'chat-cmd-body', opts.interactive ? T('Opened live view', '已打开实时画面') : T('Command executed', '命令已执行')));
+      row.appendChild(outWrap);
+    }
+    if (opts.interactive && opts.onLive) {
+      var liveBtn = el('button', 'chat-cmd-link', T('Live view ›', '实时画面 ›'));
+      liveBtn.type = 'button';
+      liveBtn.setAttribute('data-testid', 'chat-command-live');
+      liveBtn.onclick = opts.onLive;
+      ensureFoot().appendChild(liveBtn);
+    }
+    if ((opts.interactive || !body) && opts.onTerminal) {
+      var termBtn = el('button', 'chat-cmd-link', T('View Terminal ›', '查看终端 ›'));
+      termBtn.type = 'button';
+      termBtn.setAttribute('data-testid', 'chat-command-terminal');
+      termBtn.onclick = opts.onTerminal;
+      ensureFoot().appendChild(termBtn);
+    }
+    return row;
+  }
+  function openChatLiveForPane(id) {
+    if (!id) return;
+    var a = curPane === id && curAgent ? curAgent : byId(lastAgents, id);
+    if (!a || !hasPane(a)) return;
+    var scope = livePaneScope(a);
+    var observed = a.observed_conversation && JSON.stringify([a.observed_conversation.home_id, a.observed_conversation.session_id]);
+    var state = chatLive[id];
+    if (!state || state.scope !== scope) state = freshLiveReader(id, scope, observed);
+    state.open = true;
+    if (curPane === id && !$('chat').hidden && paneMode === 'chat') {
+      var main = $('chat').querySelector(':scope > .conversation-main');
+      if (main) syncChatLive(main, a, function () { return !$('chat').hidden && paneMode === 'chat' && curPane === a.pane_id && curAgent && !!curAgent.status; });
+    } else if (WB.on) {
+      WB.tiles.forEach(function (tile) {
+        if (tile.id === id && tile.mode === 'chat') {
+          var host = tile.body && tile.body.querySelector(':scope > .conversation-main');
+          if (host) syncChatLive(host, tile.agent || a, function () { return tile.mode === 'chat'; });
+        }
+      });
+    }
+  }
+  function appendPendingPrompts(host, id, agent, turns) {
     var local = pendingPrompts[id] || [];
     local.forEach(function (echo) {
       var turn = conversationTurn({prompt: echo.text}, agent, -1, {}, '', false); turn.classList.add('pending-prompt');
       var status = document.createElement('span'); status.className = 'pending-prompt-note'; status.textContent = echo.delivered ? T('Sent', '已发送') : T('Sending…', '正在发送…');
       var footer = turn.querySelector('.message-meta'); footer.insertBefore(status, footer.firstChild); host.appendChild(turn);
     });
+    var tile = WB.tiles.find(function (t) { return t.id === id; });
+    var turnsForPane = Array.isArray(turns) ? turns : (curPane === id ? lastTurns : (tile && tile.lastTurns) || []);
+    visibleWebCommandReceipts(id, turnsForPane).forEach(function (rec) {
+      host.appendChild(commandEventRowEl({
+        testId: 'chat-command-receipt',
+        command: rec.command,
+        output: rec.output,
+        status: rec.status,
+        error: rec.error,
+        interactive: rec.interactive,
+        onLive: hasPane(agent) ? function () { openChatLiveForPane(id); } : null,
+        onTerminal: hasPane(agent)
+          ? (curPane === id ? function () { setMode('term'); } : (tile ? function () { setTileMode(tile, 'term'); } : null))
+          : null,
+      }));
+    });
     var normPrompt = function (s) { return String(s || '').replace(/\s+/g, ' ').replace(/(?:\.\.\.|…)+$/, '').trim(); };
     var localNorms = local.map(function (e) { return normPrompt(e.text); }).filter(Boolean);
+    var lastTurn = turnsForPane.length > 0 ? turnsForPane[turnsForPane.length - 1] : null;
+    var lastTurnHasReply = !!(lastTurn && (String(lastTurn.response || '').trim() || (Array.isArray(lastTurn.segments) && lastTurn.segments.some(function (s) { return String((s && s.text) || '').trim(); }))));
+    var activePersistedNorm = lastTurn && (!lastTurnHasReply || (agent && agent.status === 'working')) ? normPrompt(lastTurn.prompt) : '';
+    if (activePersistedNorm) localNorms.push(activePersistedNorm);
     ((agent && agent.queued_prompts) || []).forEach(function (text) {
       var qn = normPrompt(text);
       if (!qn) return;
@@ -3136,6 +4533,14 @@
       panel.parentElement.style.setProperty('--live-body-height', bounds.bodyHeight + 'px');
     }
     panel.style.setProperty('--live-height', height + 'px');
+    if (panel.parentElement && panel.parentElement.style) {
+      var hasBgList = !bounds.compact && !panel.open && panel.bgList && !panel.bgList.hidden;
+      if (hasBgList && panel.offsetHeight > 0) {
+        panel.parentElement.style.setProperty('--live-strip-height', panel.offsetHeight + 'px');
+      } else {
+        panel.parentElement.style.removeProperty('--live-strip-height');
+      }
+    }
     panel.grip.setAttribute('aria-valuemin', bounds.min);
     panel.grip.setAttribute('aria-valuemax', bounds.max);
     panel.grip.setAttribute('aria-valuenow', Math.min(height, bounds.max));
@@ -3314,10 +4719,19 @@
     state.status = agent.status; state.since = agent.since; state.agent = agent; state.valid = valid;
     if (!hasPane(agent) || !agent.status) {
       state.capture = null; state.frozen = null; state.error = false;
-      if (panel) panel.remove();
+      if (panel) {
+        if (panel.parentElement && panel.parentElement.style) panel.parentElement.style.removeProperty('--live-strip-height');
+        panel.remove();
+      }
       return;
     }
-    if (!working && !bg && !state.open) { if (panel) panel.remove(); return; }
+    if (!working && !bg && !state.open) {
+      if (panel) {
+        if (panel.parentElement && panel.parentElement.style) panel.parentElement.style.removeProperty('--live-strip-height');
+        panel.remove();
+      }
+      return;
+    }
     if (!panel) {
       panel = el('details', 'chat-live'); panel.dataset.pane = id; panel.liveState = state;
       var summary = el('summary', 'live-summary'); summary.dataset.chatFocus = 'live-summary';
@@ -3548,6 +4962,17 @@
     var turnKey = turnKeyFor(t, currentAgent, idx);
     var ct = document.createElement('article'); ct.className = 'cturn'; ct.dataset.turnIdentity=conversationIdentity(t,currentAgent); ct.dataset.turnIndex = String(idx); if (focused) ct.id = 'cturn-' + idx;
     if (separator) ct.appendChild(sepEl(separator));
+    if (t.kind === 'command') {
+      var segOut = turnSegments(t).map(function (s) { return s.text || ''; }).filter(Boolean).join('\n') || t.response || '';
+      ct.classList.add('cturn-command');
+      ct.appendChild(commandEventRowEl({
+        testId: 'chat-command-row',
+        command: t.prompt || '',
+        output: segOut,
+        status: 'done',
+      }));
+      return ct;
+    }
     if (t.prompt) {
       var ur = document.createElement('div'); ur.className = 'urow';
       var us = document.createElement('div'); us.className = 'message-stack user-message';
@@ -3609,13 +5034,237 @@
     }
     return true;
   }
+  var HQ_HUB_GEOM_KEY = 'gtmux.hqHub.geometry';
+  var HQ_HUB_MIN_W = 420;
+  var HQ_HUB_MIN_H = 340;
+  var HQ_HUB_MARGIN = 12;
+  var HQ_HUB_WIDE_W = 880;
+  var activeHQHub = null;
+
+  function defaultHQHubGeometry(vw, vh) {
+    var maxW = Math.max(320, vw - 2 * HQ_HUB_MARGIN);
+    var maxH = Math.max(260, vh - 2 * HQ_HUB_MARGIN);
+    var w = Math.min(maxW, Math.max(Math.min(760, maxW), Math.min(1080, Math.round(vw * 0.64))));
+    var h = Math.min(maxH, Math.max(Math.min(540, maxH), Math.min(860, Math.round(vh * 0.8))));
+    return {
+      left: Math.max(HQ_HUB_MARGIN, Math.round((vw - w) / 2)),
+      top: Math.max(HQ_HUB_MARGIN, Math.round((vh - h) / 2)),
+      width: w,
+      height: h,
+      maximized: false,
+    };
+  }
+  function clampHQHubGeometry(geom, vw, vh) {
+    var def = defaultHQHubGeometry(vw, vh);
+    if (!geom || typeof geom !== 'object') return def;
+    var maxW = Math.max(320, vw - 2 * HQ_HUB_MARGIN);
+    var maxH = Math.max(260, vh - 2 * HQ_HUB_MARGIN);
+    var minW = Math.min(HQ_HUB_MIN_W, maxW);
+    var minH = Math.min(HQ_HUB_MIN_H, maxH);
+    var rawW = Number(geom.width), rawH = Number(geom.height);
+    var width = isFinite(rawW) && rawW > 0 ? Math.round(Math.max(minW, Math.min(maxW, rawW))) : def.width;
+    var height = isFinite(rawH) && rawH > 0 ? Math.round(Math.max(minH, Math.min(maxH, rawH))) : def.height;
+    var maxLeft = Math.max(HQ_HUB_MARGIN, vw - width - HQ_HUB_MARGIN);
+    var maxTop = Math.max(HQ_HUB_MARGIN, vh - height - HQ_HUB_MARGIN);
+    var rawL = Number(geom.left), rawT = Number(geom.top);
+    var left = isFinite(rawL) ? Math.round(Math.max(HQ_HUB_MARGIN, Math.min(maxLeft, rawL))) : Math.max(HQ_HUB_MARGIN, Math.round((vw - width) / 2));
+    var top = isFinite(rawT) ? Math.round(Math.max(HQ_HUB_MARGIN, Math.min(maxTop, rawT))) : Math.max(HQ_HUB_MARGIN, Math.round((vh - height) / 2));
+    return {left: left, top: top, width: width, height: height, maximized: !!geom.maximized};
+  }
+  function loadHQHubGeometry(vw, vh) {
+    try {
+      var raw = localStorage.getItem(HQ_HUB_GEOM_KEY);
+      if (raw) return clampHQHubGeometry(JSON.parse(raw), vw, vh);
+    } catch (e) {}
+    return defaultHQHubGeometry(vw, vh);
+  }
+  function saveHQHubGeometry(geom) {
+    try {
+      localStorage.setItem(HQ_HUB_GEOM_KEY, JSON.stringify({
+        left: Math.round(geom.left),
+        top: Math.round(geom.top),
+        width: Math.round(geom.width),
+        height: Math.round(geom.height),
+        maximized: !!geom.maximized,
+      }));
+    } catch (e) {}
+  }
+
   function openHQMatters(initialMatterID, initialTab) {
     if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub && !window.GtmuxHQMachine)) return;
-    var sheet = browserDialog(T('HQ Hub', 'HQ 中心'));
+    if (activeHQHub && activeHQHub.sheet && activeHQHub.sheet.el && activeHQHub.sheet.el.open) {
+      if (initialMatterID || initialTab) activeHQHub.navigate(initialMatterID, initialTab);
+      if (activeHQHub.sheet.el.focus) activeHQHub.sheet.el.focus();
+      return activeHQHub;
+    }
+    var vw = window.innerWidth || 1280;
+    var vh = window.innerHeight || 800;
+    var desktopFloating = vw > 600;
+    var sheet = browserDialog(T('HQ Hub', 'HQ 中心'), {floating: desktopFloating});
     sheet.el.classList.add('hq-matters-dialog');
     var credential = token, closed = false, requestSeq = 0;
-    sheet.onClose = function () { closed = true; requestSeq++; };
+    var cleanupFloating = null;
+    sheet.onClose = function () {
+      closed = true;
+      requestSeq++;
+      if (cleanupFloating) { cleanupFloating(); cleanupFloating = null; }
+      if (activeHQHub && activeHQHub.sheet === sheet) activeHQHub = null;
+    };
     function alive(seq) { return !closed && sheet.el.open && credential === token && seq === requestSeq; }
+
+    if (desktopFloating) {
+      sheet.el.classList.add('hq-hub-floating');
+      sheet.el.setAttribute('data-testid', 'hq-hub-window');
+      var geom = loadHQHubGeometry(vw, vh);
+      var maxBtn = document.createElement('button');
+      maxBtn.type = 'button';
+      maxBtn.className = 'dialog-action hq-hub-max';
+      maxBtn.setAttribute('data-testid', 'hq-hub-maximize');
+      sheet.head.insertBefore(maxBtn, sheet.closeBtn);
+
+      function syncMaxButton() {
+        var label = geom.maximized ? T('Restore size', '还原窗口大小') : T('Maximize', '最大化');
+        maxBtn.innerHTML = uiIcon(geom.maximized ? 'shrink' : 'expand');
+        maxBtn.title = label;
+        maxBtn.setAttribute('aria-label', label);
+        maxBtn.setAttribute('aria-pressed', String(!!geom.maximized));
+      }
+      function applyGeometry() {
+        var curW = window.innerWidth || 1280;
+        var curH = window.innerHeight || 800;
+        geom = clampHQHubGeometry(geom, curW, curH);
+        sheet.el.classList.toggle('is-maximized', !!geom.maximized);
+        var effectiveW = geom.maximized ? Math.max(320, curW - 2 * HQ_HUB_MARGIN) : geom.width;
+        sheet.el.classList.toggle('is-wide', effectiveW >= HQ_HUB_WIDE_W);
+        if (!geom.maximized) {
+          sheet.el.style.left = geom.left + 'px';
+          sheet.el.style.top = geom.top + 'px';
+          sheet.el.style.width = geom.width + 'px';
+          sheet.el.style.height = geom.height + 'px';
+        } else {
+          sheet.el.style.left = '';
+          sheet.el.style.top = '';
+          sheet.el.style.width = '';
+          sheet.el.style.height = '';
+        }
+        syncMaxButton();
+      }
+      function toggleMaximize() {
+        geom.maximized = !geom.maximized;
+        applyGeometry();
+        saveHQHubGeometry(geom);
+      }
+      maxBtn.onclick = function (e) { e.stopPropagation(); toggleMaximize(); };
+
+      var interactionCleanup = null;
+      function beginInteraction(mode, dir, startEv) {
+        if (startEv.button !== undefined && startEv.button !== 0) return;
+        startEv.preventDefault();
+        var curW = window.innerWidth || 1280;
+        var curH = window.innerHeight || 800;
+        if (geom.maximized) {
+          if (mode === 'drag') {
+            geom.maximized = false;
+            geom = clampHQHubGeometry({
+              left: Math.round(startEv.clientX - geom.width / 2),
+              top: Math.max(HQ_HUB_MARGIN, Math.round(startEv.clientY - 22)),
+              width: geom.width,
+              height: geom.height,
+              maximized: false,
+            }, curW, curH);
+          } else {
+            var r = sheet.el.getBoundingClientRect ? sheet.el.getBoundingClientRect() : null;
+            geom.maximized = false;
+            geom = clampHQHubGeometry({
+              left: r && r.width > 0 ? r.left : HQ_HUB_MARGIN,
+              top: r && r.height > 0 ? r.top : HQ_HUB_MARGIN,
+              width: r && r.width > 0 ? r.width : (curW - 2 * HQ_HUB_MARGIN),
+              height: r && r.height > 0 ? r.height : (curH - 2 * HQ_HUB_MARGIN),
+              maximized: false,
+            }, curW, curH);
+          }
+          applyGeometry();
+        }
+        var startX = startEv.clientX;
+        var startY = startEv.clientY;
+        var startGeom = {left: geom.left, top: geom.top, width: geom.width, height: geom.height};
+        var maxW = Math.max(320, curW - 2 * HQ_HUB_MARGIN);
+        var maxH = Math.max(260, curH - 2 * HQ_HUB_MARGIN);
+        var minW = Math.min(HQ_HUB_MIN_W, maxW);
+        var minH = Math.min(HQ_HUB_MIN_H, maxH);
+        sheet.el.classList.add('is-interacting');
+        function onMove(ev) {
+          var dx = ev.clientX - startX;
+          var dy = ev.clientY - startY;
+          if (mode === 'drag') {
+            geom.left = startGeom.left + dx;
+            geom.top = startGeom.top + dy;
+          } else {
+            var left = startGeom.left, top = startGeom.top, width = startGeom.width, height = startGeom.height;
+            if (dir.indexOf('e') !== -1) {
+              width = Math.max(minW, Math.min(curW - HQ_HUB_MARGIN - left, startGeom.width + dx));
+            }
+            if (dir.indexOf('s') !== -1) {
+              height = Math.max(minH, Math.min(curH - HQ_HUB_MARGIN - top, startGeom.height + dy));
+            }
+            if (dir.indexOf('w') !== -1) {
+              var right = startGeom.left + startGeom.width;
+              left = Math.max(HQ_HUB_MARGIN, Math.min(right - minW, startGeom.left + dx));
+              width = right - left;
+            }
+            if (dir.indexOf('n') !== -1) {
+              var bottom = startGeom.top + startGeom.height;
+              top = Math.max(HQ_HUB_MARGIN, Math.min(bottom - minH, startGeom.top + dy));
+              height = bottom - top;
+            }
+            geom.left = left; geom.top = top; geom.width = width; geom.height = height;
+          }
+          applyGeometry();
+        }
+        function endInteraction() {
+          sheet.el.classList.remove('is-interacting');
+          if (interactionCleanup) { interactionCleanup(); interactionCleanup = null; }
+          saveHQHubGeometry(geom);
+        }
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', endInteraction);
+        window.addEventListener('pointercancel', endInteraction);
+        interactionCleanup = function () {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', endInteraction);
+          window.removeEventListener('pointercancel', endInteraction);
+        };
+      }
+
+      sheet.head.addEventListener('pointerdown', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+        beginInteraction('drag', '', ev);
+      });
+      sheet.head.addEventListener('dblclick', function (ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+        toggleMaximize();
+      });
+      ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(function (dir) {
+        var handle = document.createElement('div');
+        handle.className = 'hq-hub-resize hq-hub-resize-' + dir;
+        handle.setAttribute('data-resize', dir);
+        handle.setAttribute('data-testid', 'hq-hub-resize-' + dir);
+        handle.setAttribute('aria-hidden', 'true');
+        handle.addEventListener('pointerdown', function (ev) {
+          ev.stopPropagation();
+          beginInteraction('resize', dir, ev);
+        });
+        sheet.el.appendChild(handle);
+      });
+
+      function onWinResize() { applyGeometry(); }
+      window.addEventListener('resize', onWinResize);
+      cleanupFloating = function () {
+        if (interactionCleanup) { interactionCleanup(); interactionCleanup = null; }
+        window.removeEventListener('resize', onWinResize);
+      };
+      applyGeometry();
+    }
 
     var tabs = [
       {id: 'matters', label: T('Matters', '事项')},
@@ -3783,6 +5432,7 @@
         onTopicChange: function (tp) { kbState.topic = tp; loadKnowledge(); },
         onSortChange: function (sort) { kbState.sort = sort; if (kbState.data) renderKnowledgeList(kbState.data); else loadKnowledge(); },
         onRefresh: loadKnowledge,
+        onOpenWorkspace: function () { sheet.el.close(); openKnowledgeWorkspace(); },
         onSelect: loadKnowledgeEntry,
       }));
     }
@@ -3917,11 +5567,25 @@
       });
     }
 
+    activeHQHub = {
+      sheet: sheet,
+      navigate: function (nextMatterID, nextTab) {
+        if (nextMatterID) {
+          activeTab = 'matters';
+          syncTabState();
+          loadMatter(nextMatterID);
+        } else if (nextTab && tabs.some(function (tb) { return tb.id === nextTab; })) {
+          selectTab(nextTab);
+        }
+      },
+    };
     if (initialMatterID) loadMatter(initialMatterID);
     else selectTab(activeTab);
+    return activeHQHub;
   }
 
-  function browserDialog(title) {
+  function browserDialog(title, opts) {
+    var floating = !!(opts && opts.floating);
     var previousFocus = document.activeElement, dialog = document.createElement('dialog'); dialog.className = 'browser-dialog';
     var head = document.createElement('header'); head.className = 'dialog-head';
     var heading = document.createElement('h2'); heading.id = 'dialog-title-' + (++dialogSequence); heading.textContent = title; head.appendChild(heading); dialog.setAttribute('aria-labelledby', heading.id);
@@ -3930,15 +5594,26 @@
     var foot = document.createElement('footer'); foot.className = 'dialog-foot'; foot.hidden = true;
     dialog.appendChild(head); dialog.appendChild(body); dialog.appendChild(foot); document.body.appendChild(dialog);
     close.onclick = function () { dialog.close(); };
-    dialog.addEventListener('keydown', function (e) { e.stopPropagation(); });
-    var result = {el: dialog, body: body, foot: foot, restoreFocus: true, close: function () { dialog.close(); }, onClose: null};
+    dialog.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (floating && e.key === 'Escape') { e.preventDefault(); dialog.close(); }
+    });
+    var result = {el: dialog, head: head, closeBtn: close, body: body, foot: foot, restoreFocus: true, close: function () { dialog.close(); }, onClose: null};
     var cleaned = false;
     function cleanup() { if (cleaned) return; cleaned = true; if (result.onClose) result.onClose(); dialog.remove(); if (result.restoreFocus && previousFocus && previousFocus.isConnected && previousFocus.focus) previousFocus.focus(); }
     // Revocation must discard content and cancel reads before the gate is visible.
     dialog.retire = function () { result.restoreFocus = false; dialog.close(); cleanup(); };
     dialog.addEventListener('close', cleanup);
-    dialog.addEventListener('click', function (e) { var rect = dialog.getBoundingClientRect(); if (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) dialog.close(); });
-    dialog.showModal(); return result;
+    if (!floating) {
+      dialog.addEventListener('click', function (e) { var rect = dialog.getBoundingClientRect(); if (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) dialog.close(); });
+      dialog.showModal();
+    } else if (typeof dialog.show === 'function') {
+      dialog.show();
+    } else {
+      dialog.open = true;
+      dialog.setAttribute('open', '');
+    }
+    return result;
   }
   function speakerAvatar(kind, source, avatar) {
     var button = document.createElement('button'); button.type = 'button'; button.className = 'speaker-avatar';
@@ -3947,6 +5622,434 @@
     button.onclick = function (e) { e.stopPropagation(); showSpeakerProfile(kind, source); };
     return button;
   }
+  // ---- standalone main-workspace Knowledge Base view (kb-kms-phase1) ----
+  var kbWS = null, kbWSFromWB = false, kbWSQueryTimer = null, kbWSListSeq = 0, kbWSEntrySeq = 0;
+  var kbWSState = {
+    view: 'all', topic: '', kind: '', sort: 'recent', query: '',
+    selectedID: '', data: null, health: null, entry: null,
+    loadingList: false, loadingEntry: false, listError: false, entryError: false,
+    inspectorOpen: false, healthOpen: false, langOverride: '', copied: false,
+    pendingAction: null, actionNotice: '',
+    editing: null, historyOpen: false, historyLoading: false, historyRows: [],
+  };
+  function closeKnowledgeWorkspace() {
+    clearTimeout(kbWSQueryTimer);
+    if (kbWSFromWB && isWide()) { kbWSFromWB = false; startWorkbench(); }
+    else startRadar();
+  }
+  function resolveWikilinkTarget(ref, links, entries) {
+    ref = String(ref || '').trim();
+    if (!ref) return '';
+    if (Array.isArray(links)) {
+      for (var i = 0; i < links.length; i++) {
+        if (links[i] && (links[i].ref === ref || links[i].id === ref)) return links[i].id;
+      }
+    }
+    if (Array.isArray(entries)) {
+      var exact = entries.find(function (e) { return e && e.id === ref; });
+      if (exact) return exact.id;
+      if (ref.indexOf('/') === -1) {
+        var matches = entries.filter(function (e) {
+          if (!e || !e.id) return false;
+          var slug = e.id.indexOf('/') >= 0 ? e.id.slice(e.id.indexOf('/') + 1) : e.id;
+          return slug === ref;
+        });
+        if (matches.length === 1) return matches[0].id;
+      }
+    }
+    return '';
+  }
+  function renderKBWorkspaceUI() {
+    if (!kbWS) return;
+    kbWSState.zh = ZH;
+    kbWS.update(kbWSState);
+  }
+  function fetchKBWorkspaceHealth() {
+    api('/api/hq/knowledge/health').then(function (r) {
+      if (!r.ok) return null;
+      return r.json();
+    }).then(function (h) {
+      if (!h) return;
+      kbWSState.health = h;
+      renderKBWorkspaceUI();
+    }).catch(function () {});
+  }
+  function fetchKBWorkspaceList(preserveEntry) {
+    var seq = ++kbWSListSeq;
+    if (!kbWSState.data) { kbWSState.loadingList = true; renderKBWorkspaceUI(); }
+    kbWSState.listError = false;
+    var params = [];
+    if (kbWSState.query.trim()) params.push('q=' + encodeURIComponent(kbWSState.query.trim()));
+    var url = '/api/hq/knowledge' + (params.length ? '?' + params.join('&') : '');
+    api(url).then(function (r) {
+      if (seq !== kbWSListSeq) return null;
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      if (!r.ok) throw new Error('status-' + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (!data || seq !== kbWSListSeq) return;
+      kbWSState.data = data;
+      kbWSState.loadingList = false;
+      if (!preserveEntry && !kbWSState.selectedID && Array.isArray(data.entries) && data.entries.length) {
+        fetchKBWorkspaceEntry(data.entries[0].id, false);
+      }
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (seq !== kbWSListSeq) return;
+      kbWSState.loadingList = false;
+      kbWSState.listError = true;
+      renderKBWorkspaceUI();
+    });
+  }
+  function fetchKBWorkspaceEntry(id, reveal, keepNotice) {
+    if (!id) return;
+    var seq = ++kbWSEntrySeq;
+    var switched = kbWSState.selectedID !== id;
+    kbWSState.selectedID = id;
+    kbWSState.loadingEntry = true;
+    kbWSState.entryError = false;
+    if (switched) {
+      kbWSState.langOverride = '';
+      kbWSState.editing = null;
+      kbWSState.historyOpen = false;
+      kbWSState.historyRows = [];
+    }
+    kbWSState.pendingAction = null;
+    if (!keepNotice) kbWSState.actionNotice = '';
+    renderKBWorkspaceUI();
+    var url = '/api/hq/knowledge/entry?id=' + encodeURIComponent(id) + '&reveal=' + (reveal ? '1' : '0');
+    api(url).then(function (r) {
+      if (seq !== kbWSEntrySeq) return null;
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      if (!r.ok) throw new Error('status-' + r.status);
+      return r.json();
+    }).then(function (entry) {
+      if (!entry || seq !== kbWSEntrySeq) return;
+      kbWSState.entry = entry;
+      kbWSState.loadingEntry = false;
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (seq !== kbWSEntrySeq) return;
+      kbWSState.loadingEntry = false;
+      kbWSState.entryError = true;
+      renderKBWorkspaceUI();
+    });
+  }
+  function runKBWorkspaceAction(act) {
+    if (!act || !act.op || (act.op !== 'sync' && !act.id)) return;
+    if ((act.op === 'withdraw' || act.op === 'retire' || act.op === 'promote' || act.op === 'dismiss') && !String(act.why || '').trim()) {
+      act = Object.assign({}, act, {
+        why: window.GtmuxHQHub && typeof window.GtmuxHQHub.defaultKnowledgeReason === 'function'
+          ? window.GtmuxHQHub.defaultKnowledgeReason(act.op, act.audience)
+          : 'Updated from knowledge workspace',
+      });
+    }
+    if (act.op === 'promote' && act.audience === 'repo' && !String(act.repo || '').trim()) {
+      if (kbWSState.pendingAction) {
+        kbWSState.pendingAction.error = T('Please enter the repository path.', '请填写目标仓库路径。');
+        renderKBWorkspaceUI();
+      }
+      return;
+    }
+    if (act.op === 'land' && !String(act.ref || '').trim()) {
+      if (kbWSState.pendingAction) {
+        kbWSState.pendingAction.error = T('Please enter where this was recorded.', '请填写应用位置或链接。');
+        renderKBWorkspaceUI();
+      }
+      return;
+    }
+    if (kbWSState.pendingAction) { kbWSState.pendingAction.submitting = true; kbWSState.pendingAction.error = ''; renderKBWorkspaceUI(); }
+    api('/api/hq/knowledge/act', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(act),
+    }).then(function (r) {
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, body: j}; });
+    }).then(function (res) {
+      if (!res) return;
+      if (!res.ok) {
+        var msg = (res.body && res.body.error) || T('Action could not be completed.', '操作未能完成。');
+        if (kbWSState.pendingAction) { kbWSState.pendingAction.submitting = false; kbWSState.pendingAction.error = msg; }
+        else kbWSState.actionNotice = msg;
+        renderKBWorkspaceUI();
+        return;
+      }
+      kbWSState.pendingAction = null;
+      if (act.op === 'retire') {
+        kbWSState.entry = null;
+        kbWSState.selectedID = '';
+        kbWSState.editing = null;
+        kbWSState.historyOpen = false;
+        kbWSState.historyRows = [];
+        kbWSState.actionNotice = T('Archived entry.', '已归档该条目。');
+        fetchKBWorkspaceList(false);
+        renderKBWorkspaceUI();
+      } else if (act.op === 'dismiss') {
+        kbWSState.actionNotice = T('Dismissed captured note.', '已忽略该条线索。');
+        fetchKBWorkspaceList(true);
+        renderKBWorkspaceUI();
+      } else if (act.op === 'sync') {
+        kbWSState.actionNotice = T('Synced local agent rules.', '已同步本机 Agent 规则。');
+        renderKBWorkspaceUI();
+      } else if (act.op === 'confirm') {
+        kbWSState.actionNotice = T('Confirmed entry.', '已确认条目。');
+        fetchKBWorkspaceList(true);
+        fetchKBWorkspaceEntry(act.id, false, true);
+      } else if (act.op === 'promote') {
+        kbWSState.actionNotice = act.carry_now && res.body && res.body.ref
+          ? T('Applied rule to ' + res.body.ref, '已写入规则文件：' + res.body.ref)
+          : T('Rule promotion saved.', '已保存规则设置。');
+        fetchKBWorkspaceList(true);
+        fetchKBWorkspaceEntry(act.id, false, true);
+      } else {
+        kbWSState.actionNotice = act.op === 'carry' ? T('Written to rule files.', '已写入规则文件。') : T('Saved.', '已保存。');
+        fetchKBWorkspaceList(true);
+        fetchKBWorkspaceEntry(act.id, false, true);
+      }
+      fetchKBWorkspaceHealth();
+    }).catch(function () {
+      if (kbWSState.pendingAction) {
+        kbWSState.pendingAction.submitting = false;
+        kbWSState.pendingAction.error = T('Network error. Please retry.', '网络异常，请重试。');
+      }
+      renderKBWorkspaceUI();
+    });
+  }
+  function runKBWorkspaceCapture(payload) {
+    var topic = String((payload && payload.topic) || '').trim();
+    var lesson = String((payload && payload.lesson) || '').trim();
+    if (!topic || !lesson) {
+      kbWSState.captureError = T('Please enter a lesson.', '请填写要记录的经验。');
+      renderKBWorkspaceUI();
+      return;
+    }
+    kbWSState.captureSubmitting = true;
+    kbWSState.captureError = '';
+    renderKBWorkspaceUI();
+    api('/api/hq/knowledge/capture', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({topic: topic, lesson: lesson}),
+    }).then(function (r) {
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, body: j}; });
+    }).then(function (res) {
+      if (!res) return;
+      kbWSState.captureSubmitting = false;
+      if (!res.ok) {
+        kbWSState.captureError = (res.body && res.body.error) || T('Could not save note.', '保存失败，请重试。');
+        renderKBWorkspaceUI();
+        return;
+      }
+      kbWSState.captureOpen = false;
+      kbWSState.captureLesson = '';
+      kbWSState.captureError = '';
+      kbWSState.actionNotice = T('Saved note to Inbox for HQ to organize.', '已保存到待处理线索，HQ 将整理入库。');
+      fetchKBWorkspaceList(true);
+      fetchKBWorkspaceHealth();
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      kbWSState.captureSubmitting = false;
+      kbWSState.captureError = T('Network error. Please retry.', '网络异常，请重试。');
+      renderKBWorkspaceUI();
+    });
+  }
+  function fetchKBWorkspaceHistory(id) {
+    if (!id) return;
+    kbWSState.historyLoading = true;
+    kbWSState.historyRows = [];
+    renderKBWorkspaceUI();
+    api('/api/hq/knowledge/history?id=' + encodeURIComponent(id) + '&reveal=0').then(function (r) {
+      if (!r.ok) return {revisions: []};
+      return r.json().catch(function () { return {revisions: []}; });
+    }).then(function (j) {
+      if (kbWSState.selectedID !== id) return;
+      kbWSState.historyLoading = false;
+      kbWSState.historyRows = (j && Array.isArray(j.revisions)) ? j.revisions : [];
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (kbWSState.selectedID !== id) return;
+      kbWSState.historyLoading = false;
+      renderKBWorkspaceUI();
+    });
+  }
+  function runKBWorkspaceRevise(payload) {
+    if (!kbWSState.editing || !payload || !payload.id) return;
+    var title = String(payload.title || '').trim();
+    if (!title) {
+      kbWSState.editing.error = T('Title cannot be empty.', '标题不能为空。');
+      kbWSState.editing.conflict = false;
+      renderKBWorkspaceUI();
+      return;
+    }
+    kbWSState.editing.submitting = true;
+    kbWSState.editing.error = '';
+    kbWSState.editing.conflict = false;
+    renderKBWorkspaceUI();
+    api('/api/hq/knowledge/revise', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    }).then(function (r) {
+      if (r.status === 401) { token = null; gate('expired'); return null; }
+      return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, status: r.status, body: j}; });
+    }).then(function (res) {
+      if (!res || !kbWSState.editing) return;
+      kbWSState.editing.submitting = false;
+      if (!res.ok) {
+        kbWSState.editing.conflict = res.status === 409;
+        kbWSState.editing.error = res.status === 409
+          ? T('This entry changed elsewhere while you were editing. Reload the latest version to compare before saving.', '编辑期间该条目已被更新，请先加载最新版本核对后再保存。')
+          : ((res.body && res.body.error) || T('Could not save revision.', '保存修订失败，请重试。'));
+        renderKBWorkspaceUI();
+        return;
+      }
+      var wasSensitive = !!(kbWSState.entry && (kbWSState.entry.sensitive || kbWSState.entry.encrypted));
+      var pendingCarriers = res.body && Array.isArray(res.body.pending_carriers) ? res.body.pending_carriers : [];
+      kbWSState.editing = null;
+      kbWSState.actionNotice = pendingCarriers.length
+        ? T('Revision saved. This standing rule was updated — click Write instructions or Sync local agents to refresh rule files.', '修订已保存。该常驻规则内容已变更，请点击「写入规则文件」或「同步本机 Agent」刷新本地规则。')
+        : T('Revision saved.', '修订已保存。');
+      fetchKBWorkspaceList(true);
+      fetchKBWorkspaceEntry(payload.id, wasSensitive, true);
+      if (kbWSState.historyOpen) fetchKBWorkspaceHistory(payload.id);
+      renderKBWorkspaceUI();
+    }).catch(function () {
+      if (!kbWSState.editing) return;
+      kbWSState.editing.submitting = false;
+      kbWSState.editing.error = T('Network error. Your draft was preserved.', '网络异常，草稿已保留，请重试。');
+      renderKBWorkspaceUI();
+    });
+  }
+  function openKnowledgeWorkspace(initialEntryID) {
+    if (!SHARE.all || !window.GtmuxHQHub || typeof window.GtmuxHQHub.createKnowledgeWorkspace !== 'function') return;
+    kbWSFromWB = !!WB.on;
+    show('kb-workspace');
+    $('bar').hidden = true;
+    clearInterval(radarTimer); radarTimer = null;
+    clearInterval(paneTimer); paneTimer = null;
+    clearInterval(chatTimer); chatTimer = null;
+    var host = $('kb-workspace');
+    if (!kbWS) {
+      kbWS = window.GtmuxHQHub.createKnowledgeWorkspace(document, {
+        onClose: closeKnowledgeWorkspace,
+        onRefresh: function () { fetchKBWorkspaceList(true); fetchKBWorkspaceHealth(); if (kbWSState.selectedID) fetchKBWorkspaceEntry(kbWSState.selectedID, false); },
+        onToggleHealth: function () { kbWSState.healthOpen = !kbWSState.healthOpen; renderKBWorkspaceUI(); if (kbWSState.healthOpen) fetchKBWorkspaceHealth(); },
+        onToggleCapture: function () { kbWSState.captureOpen = !kbWSState.captureOpen; kbWSState.captureError = ''; renderKBWorkspaceUI(); },
+        onCaptureChange: function (patch) {
+          if (!patch) return;
+          if (Object.prototype.hasOwnProperty.call(patch, 'topic')) kbWSState.captureTopic = patch.topic;
+          if (Object.prototype.hasOwnProperty.call(patch, 'lesson')) kbWSState.captureLesson = patch.lesson;
+        },
+        onCapture: runKBWorkspaceCapture,
+        onViewChange: function (v) { kbWSState.view = v; kbWSState.topic = ''; renderKBWorkspaceUI(); },
+        onTopicChange: function (tp) { kbWSState.topic = tp; if (tp) kbWSState.view = 'all'; renderKBWorkspaceUI(); },
+        onSortChange: function (s) { kbWSState.sort = s; renderKBWorkspaceUI(); },
+        onQueryInput: function (q) {
+          kbWSState.query = q;
+          clearTimeout(kbWSQueryTimer);
+          kbWSQueryTimer = setTimeout(function () { fetchKBWorkspaceList(true); }, 180);
+        },
+        onSelect: function (id) { kbWSState.editing = null; kbWSState.historyOpen = false; kbWSState.historyRows = []; fetchKBWorkspaceEntry(id, false); },
+        onReveal: function (id) { fetchKBWorkspaceEntry(id, true); },
+        onToggleLang: function (next) { kbWSState.langOverride = next || ''; renderKBWorkspaceUI(); },
+        onToggleInspector: function () { kbWSState.inspectorOpen = !kbWSState.inspectorOpen; renderKBWorkspaceUI(); },
+        onToggleHistory: function (id) {
+          kbWSState.historyOpen = !kbWSState.historyOpen;
+          renderKBWorkspaceUI();
+          if (kbWSState.historyOpen) fetchKBWorkspaceHistory(id);
+        },
+        onStartEdit: function (entry, ctx) {
+          kbWSState.pendingAction = null;
+          var hasAlt = !!(entry.alt_title || entry.alt_body);
+          var showingAlt = !!(ctx && ctx.showingAlt && hasAlt);
+          kbWSState.editing = {
+            id: entry.id,
+            baseRevision: entry.revision || '',
+            half: showingAlt ? 'alt' : 'primary',
+            title: entry.title || '',
+            body: entry.body || '',
+            altLang: (ctx && ctx.altLang) || entry.alt_lang || '',
+            altTitle: entry.alt_title || '',
+            altBody: entry.alt_body || '',
+            why: '',
+            preview: false,
+            submitting: false,
+            error: '',
+            conflict: false,
+          };
+          renderKBWorkspaceUI();
+        },
+        onEditChange: function (patch) {
+          if (!kbWSState.editing) return;
+          Object.assign(kbWSState.editing, patch);
+          if (patch && (Object.prototype.hasOwnProperty.call(patch, 'preview') || Object.prototype.hasOwnProperty.call(patch, 'half'))) renderKBWorkspaceUI();
+        },
+        onCancelEdit: function () { kbWSState.editing = null; renderKBWorkspaceUI(); },
+        onRevise: runKBWorkspaceRevise,
+        onReloadAfterConflict: function (id) {
+          var wasSensitive = !!(kbWSState.entry && (kbWSState.entry.sensitive || kbWSState.entry.encrypted));
+          kbWSState.editing = null;
+          fetchKBWorkspaceEntry(id, wasSensitive);
+        },
+        onCopy: function (txt) {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(txt || '')).catch(function () {});
+          kbWSState.copied = true; renderKBWorkspaceUI();
+          setTimeout(function () { kbWSState.copied = false; renderKBWorkspaceUI(); }, 1500);
+        },
+        onAskHQRevise: function (entry) {
+          closeKnowledgeWorkspace();
+          var titleText = window.GtmuxHQHub && typeof window.GtmuxHQHub.resolveKnowledgeTitle === 'function'
+            ? window.GtmuxHQHub.resolveKnowledgeTitle(entry, ZH).text
+            : (entry.title || '');
+          var prompt = window.GtmuxHQHub && typeof window.GtmuxHQHub.knowledgeRefinePrompt === 'function'
+            ? window.GtmuxHQHub.knowledgeRefinePrompt(entry.id, titleText, ZH)
+            : (ZH ? '请精炼整理知识条目 ' + entry.id + '：' : 'Please refine knowledge entry ' + entry.id + ': ');
+          prefillHQComposer(prompt);
+        },
+        onAskHQWriteUp: function (cands) {
+          closeKnowledgeWorkspace();
+          prefillHQComposer(ZH ? '请整理待提炼线索（共 ' + cands.length + ' 条）并写入知识库。' : 'Please review and write up the ' + cands.length + ' pending captured notes into the knowledge base.');
+        },
+        onStartAction: function (op, entry) {
+          var isSens = !!(entry && (entry.sensitive || entry.encrypted));
+          kbWSState.pendingAction = {
+            op: op,
+            id: entry.id,
+            audience: isSens ? 'hq' : (entry.audience || 'hq'),
+            repo: entry.audience_repo || '',
+            carryNow: !isSens,
+            value: '',
+            error: '',
+            submitting: false,
+          };
+          renderKBWorkspaceUI();
+        },
+        onActionChange: function (patch) {
+          if (!kbWSState.pendingAction || !patch) return;
+          Object.assign(kbWSState.pendingAction, patch);
+          if (Object.prototype.hasOwnProperty.call(patch, 'audience')) renderKBWorkspaceUI();
+        },
+        onCancelAction: function () { kbWSState.pendingAction = null; renderKBWorkspaceUI(); },
+        onRunAction: runKBWorkspaceAction,
+        renderMarkdown: function (src, ctx) {
+          return mdRender(src, {
+            onWikilink: function (ref) {
+              var target = resolveWikilinkTarget(ref, ctx && ctx.links, kbWSState.data && kbWSState.data.entries);
+              if (target) fetchKBWorkspaceEntry(target, false);
+            },
+          });
+        },
+      });
+      host.innerHTML = '';
+      host.appendChild(kbWS.el);
+    }
+    if (initialEntryID) fetchKBWorkspaceEntry(initialEntryID, false);
+    fetchKBWorkspaceList(!!initialEntryID);
+    fetchKBWorkspaceHealth();
+  }
+
   function showSpeakerProfile(kind, source) {
     var hq = kind === 'hq' || source.kind === 'hq' || isHQPane(source), pane = source.pane || source.pane_id;
     var live = pane ? byId(lastAgents, pane) : source.session_id && lastAgents.find(function (a) { return a.session_id === source.session_id && (a.home_id || '') === (source.home_id || ''); });
@@ -4114,6 +6217,7 @@
       "layout": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M9 21V9\" />",
       "chevron": "<path d=\"m6 9 6 6 6-6\" />",
       "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />",
+      "slash": "<path d=\"M15 6 9 18\" />",
       "send": "<path d=\"m5 12 7-7 7 7\" /> <path d=\"M12 19V5\" />",
       "left": "<path d=\"m15 18-6-6 6-6\" />",
       "right": "<path d=\"m9 18 6-6-6-6\" />",
@@ -4128,6 +6232,7 @@
       "return": "<polyline points=\"9 10 4 15 9 20\" /> <path d=\"M20 4v7a4 4 0 0 1-4 4H4\" />",
       "backspace": "<path d=\"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z\" /> <path d=\"m12 9 6 6\" /> <path d=\"m18 9-6 6\" />",
       "expand": "<path d=\"m21 21-6-6m6 6v-4.8m0 4.8h-4.8\" /> <path d=\"M3 16.2V21m0 0h4.8M3 21l6-6\" /> <path d=\"M21 7.8V3m0 0h-4.8M21 3l-6 6\" /> <path d=\"M3 7.8V3m0 0h4.8M3 3l6 6\" />",
+      "shrink": "<path d=\"M4 14h6v6\" /> <path d=\"M20 10h-6V4\" /> <path d=\"m14 10 7-7\" /> <path d=\"m3 21 7-7\" />",
       "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />",
       "snippets": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\" /> <path d=\"M13 8H7\" /> <path d=\"M17 12H7\" />",
       "camera": "<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" />",
@@ -4338,9 +6443,13 @@
     draw(); return root;
   }
   function renderCode(node, source, hint) {
-    var reading = window.GtmuxCodeReading, colors = reading.syntaxColors[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+    var reading = window.GtmuxCodeReading;
     node.replaceChildren();
-    reading.codeTokens(source, reading.codeLanguage(source, hint)).forEach(function (token) { var span = el('span', '', token.text); span.style.color = colors[token.kind]; node.appendChild(span); });
+    reading.codeTokens(source, reading.codeLanguage(source, hint)).forEach(function (token) {
+      var span = el('span', 'tok-' + token.kind, token.text);
+      span.style.color = 'var(--syn-' + token.kind + ')';
+      node.appendChild(span);
+    });
   }
   function renderDiff(host, diff, state) {
     state = state || {openPaths: new Set(), wrap: true};
@@ -4727,6 +6836,7 @@
         if (m && (!best || m.index < best.idx)) best = {idx: m.index, len: m[0].length, kind: kind, m: m};
       };
       probe(/`([^`]+)`/, 'code');
+      if (!inLink && context && typeof context.onWikilink === 'function') probe(/\[\[([^\]\n]{1,120})\]\]/, 'wikilink');
       probe(/!?\[([^\]]+)\]\((<[^>]+>|[^)\s]+)\)/, 'link');
       if (!inLink) {
         var angle = mdFindAngleAutolink(rest);
@@ -4741,6 +6851,10 @@
       if (best.idx > 0) frag.appendChild(document.createTextNode(rest.slice(0, best.idx)));
       var m = best.m, el;
       if (best.kind === 'code') { el = document.createElement('code'); el.className = 'md-ic'; el.textContent = m[1]; }
+      else if (best.kind === 'wikilink') {
+        el = document.createElement('button'); el.type = 'button'; el.className = 'kb-wikilink'; el.textContent = m[1];
+        (function (ref, cb) { el.onclick = function () { cb(ref); }; })(m[1], context.onWikilink);
+      }
       else if (best.kind === 'autolink') { el = document.createElement('a'); el.href = best.href; el.target = '_blank'; el.rel = 'noopener noreferrer'; el.appendChild(document.createTextNode(best.href)); }
       else if (best.kind === 'link') {
         var reference = m[2].replace(/^<|>$/g, '');
@@ -4844,10 +6958,11 @@
   // ======================================================================
   var WB = {on: false, agents: [], tiles: [], railW: 232, railCollapsed: false, snap: false, presetCur: ''};
   var WB_KEY = 'gtmux.board';
+  function wbKey() { return ACTIVE_REMOTE_ID ? (WB_KEY + ':' + ACTIVE_REMOTE_ID) : WB_KEY; }
   function isWide() { return window.innerWidth >= 900; }
   function wbLoad() {
     try {
-      var s = JSON.parse(localStorage.getItem(WB_KEY) || '{}');
+      var s = JSON.parse(localStorage.getItem(wbKey()) || '{}');
       WB.railW = Math.max(170, Math.min(360, s.railW || 232));
       WB.railCollapsed = !!s.railCollapsed; WB.snap = !!s.snap;
       WB.saved = Array.isArray(s.tiles) ? s.tiles : [];
@@ -4855,7 +6970,7 @@
   }
   function wbSave() {
     try {
-      localStorage.setItem(WB_KEY, JSON.stringify({
+      localStorage.setItem(wbKey(), JSON.stringify({
         railW: WB.railW, railCollapsed: WB.railCollapsed, snap: WB.snap,
         tiles: WB.tiles.map(function (t) { return {id: t.id, x: t.x, y: t.y, w: t.w, h: t.h, mode: t.mode}; }),
       }));
@@ -4895,6 +7010,12 @@
       }).then(function (agents) {
         if (!agents || !current(true)) return; setWbConn(true); WB.agents = agents; lastAgents = agents;
         if (WB.saved) { restoreTiles(agents); WB.saved = null; }
+        if (PENDING_REMOTE_PANE) {
+          var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
+          var matched = byId(agents, targetPane) || {pane_id: targetPane, name: targetPane};
+          var openedTile = addTile(matched);
+          if (openedTile) flashTile(openedTile);
+        }
         renderTree(agents); fetchShare();
         WB.tiles.forEach(function (t) {
           var a = byId(agents, t.id);
@@ -4964,7 +7085,7 @@
         var panes = wins[w];
         if (panes.length > 1) {
           var wh = document.createElement('div'); wh.className = 'tree-win';
-          wh.innerHTML = '<span>▾</span><span>' + esc(w) + '</span>'; body.appendChild(wh);
+          wh.innerHTML = '<span class="tree-win-chev" aria-hidden="true">' + uiIcon('down') + '</span><span>' + esc(w) + '</span>'; body.appendChild(wh);
         }
         panes.forEach(function (a) { body.appendChild(treeRow(a, panes.length > 1)); });
       });
@@ -5079,8 +7200,13 @@
     if (existing) { existing.el.style.zIndex = ++zTop; return existing; }
     var board = $('board');
     pos = pos || nextTilePosition(board);
+    var initialMode = readableConversation(a)
+      ? 'chat'
+      : a.agent
+        ? (pos.mode === 'chat' || pos.mode === 'trace' ? 'chat' : pos.mode === 'term' ? 'term' : preferredPaneMode)
+        : 'term';
     var t = {
-      id: tileKey(a), agent: a, mode: readableConversation(a) || pos.mode === 'chat' || pos.mode === 'trace' ? 'chat' : 'term',
+      id: tileKey(a), agent: a, mode: initialMode,
       x: pos.x != null ? Math.max(0, pos.x) : 14 + (WB.tiles.length % 4) * 28,
       y: pos.y != null ? Math.max(0, pos.y) : 14 + (WB.tiles.length % 4) * 28,
       w: pos.w || 560, h: pos.h || 480,
@@ -5091,7 +7217,7 @@
     return t;
   }
   var zTop = 10;
-  function removeTile(t) {
+  function removeTile(t, skipSave) {
     if (maxedTile === t) restoreBoard();
     cancelRead('tile:' + t.id);
     cancelRead('live:' + t.id);
@@ -5101,7 +7227,7 @@
     if(t.conversationMapDispose) t.conversationMapDispose();
     clearInterval(t.timer); if (t.inputDispose) t.inputDispose(); if (t.termBoundsDispose) { t.termBoundsDispose(); t.termBoundsDispose = null; } if (t.term) { try { disposeTerminal(t.term); } catch (e) {} }
     t.el.remove(); WB.tiles = WB.tiles.filter(function (x) { return x !== t; });
-    updateEmpty(); wbSave();
+    updateEmpty(); if (!skipSave) wbSave();
   }
   function updateEmpty() {
     var board = $('board'), ex = board.querySelector('.board-empty');
@@ -5167,7 +7293,7 @@
         if (t.mode === 'chat') tilePollChat(t);
       }, true, function (action) {
         if (action && action.id === 'codex.view-question' && t.mode !== 'term') setTileMode(t, 'term');
-      });
+      }, function () { return t.mode === 'term' ? 'terminal' : 'chat'; });
       tc.el.hidden = true; t.inputEl = tc.el; t.composer = tc; t.inputSync = tc.sync; t.inputDispose = tc.dispose;
       el.appendChild(tc.el);
     }
@@ -5416,7 +7542,7 @@
     if(readableConversation(t.agent) && t.dropped > 0 && !(turns[0] && turns[0].history_before)) wrap.appendChild(el('p', 'chat-source-note', T('Earlier messages omitted by the source: ', '源记录省略了更早消息：') + t.dropped));
     var seps = sepLabels(turns);
     turns.forEach(function (tn, idx) { wrap.appendChild(conversationTurn(tn, t.agent || {}, idx, t.expanded || (t.expanded = {}), seps[idx], false, function () { renderTileChat(t, t.lastTurns || []); })); });
-    appendPendingPrompts(wrap, t.id, t.agent || {});
+    appendPendingPrompts(wrap, t.id, t.agent || {}, turns);
     var tileErrCard = buildChatErrorCard(t.agent || {}, {
       onRetry: function () {
         var resumePrompt = T('continue', '继续');
@@ -5627,7 +7753,7 @@
     // the current pane and echoes the post-send screen.
     paneComposer = makeComposer(function () { return curPane; }, function (text) { if (paneMode === 'term') { renderPane(text); hidePaneLoader(); } else { pollChat(); } }, false, function (action) {
       if (action.id === 'codex.view-question' && paneMode !== 'term') {paneMode = 'term'; applyMode();}
-    });
+    }, function () { return paneMode === 'term' ? 'terminal' : 'chat'; });
     if ($('pane-input')) $('pane-input').appendChild(paneComposer.el);
     $('jump').onclick = function () { if (term) term.scrollToBottom(); updateJump(false); };
   }
@@ -5796,10 +7922,24 @@
     cmdkRows = (WB.agents || []).filter(function (a) { return hasPane(a) || readableConversation(a); }).filter(function (a) {
       return !q || (primary(a) + ' ' + (a.agent || '') + ' ' + (a.session || '') + ' ' + (a.pane_id || '')).toLowerCase().indexOf(q) !== -1;
     }).slice(0, 50);
+    var kbSearchHay = (T('knowledge kb rules vault', 'knowledge kb 知识库 规则 保险库')).toLowerCase();
+    if (SHARE.all && (!q || kbSearchHay.indexOf(q) !== -1)) {
+      cmdkRows.unshift({__kbWorkspace: true});
+    }
     if (cmdkSel >= cmdkRows.length) cmdkSel = Math.max(0, cmdkRows.length - 1);
     cmdkRows.forEach(function (a, i) {
       var row = document.createElement('div'); row.className = 'ck-row' + (i === cmdkSel ? ' on' : '');
       row.id = 'cmdk-result-' + i; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(i === cmdkSel));
+      if (a.__kbWorkspace) {
+        var tx0 = document.createElement('div'); tx0.className = 'ck-tx';
+        var nm0 = document.createElement('div'); nm0.className = 'ck-nm'; nm0.textContent = T('Open Knowledge Base', '打开知识库'); tx0.appendChild(nm0);
+        var sb0 = document.createElement('div'); sb0.className = 'ck-sb'; sb0.textContent = T('Standalone Knowledge Management workspace', '独立知识库与规则管理工作区'); tx0.appendChild(sb0);
+        row.appendChild(tx0);
+        row.onmousemove = function () { if (cmdkSel !== i) { cmdkSel = i; markCmdk(); } };
+        row.onclick = function () { closeCmdk(); openKnowledgeWorkspace(); };
+        list.appendChild(row);
+        return;
+      }
       row.appendChild(avatarEl(a, 22, true));
       var tx = document.createElement('div'); tx.className = 'ck-tx';
       var nm = document.createElement('div'); nm.className = 'ck-nm'; nm.textContent = primary(a); tx.appendChild(nm);
@@ -5815,7 +7955,7 @@
     if (!cmdkRows.length) { var e = document.createElement('div'); e.className = 'ck-empty'; e.textContent = q ? T('no pane matches that', '没有匹配的窗格') : emptyAgentsText(); list.appendChild(e); }
   }
   function markCmdk() { Array.prototype.forEach.call($('cmdk-list').children, function (c, i) { c.classList.toggle('on', i === cmdkSel); c.setAttribute('aria-selected', String(i === cmdkSel)); }); $('cmdk-input').setAttribute('aria-activedescendant', cmdkRows.length ? 'cmdk-result-' + cmdkSel : ''); }
-  function pickCmdk(a) { closeCmdk(); var t = addTile(a); flashTile(t); maximizeTile(t); }
+  function pickCmdk(a) { closeCmdk(); if (a && a.__kbWorkspace) { openKnowledgeWorkspace(); return; } var t = addTile(a); flashTile(t); maximizeTile(t); }
 
   // ---- boot -------------------------------------------------------------
   // setupSettings wires the appearance panel (font + size), persisted locally.
@@ -5864,10 +8004,13 @@
     if (connActions) connActions.hidden = !token;
     var connSummary = $('settings-conn-summary');
     if (connSummary) {
-      var roleLabel = SHARE && SHARE.scope === 'guest' ? T('Guest access', '访客访问') : T('Owner access', '所有者访问');
+      var roleLabel = SHARE && SHARE.known
+        ? (SHARE.all ? T('Owner access', '所有者访问') : T('Guest access', '访客访问'))
+        : T('Owner access', '所有者访问');
       var hostLabel = (typeof location !== 'undefined' && location.host) ? location.host : '';
       connSummary.textContent = hostLabel ? roleLabel + ' · ' + hostLabel : roleLabel;
     }
+    renderSettingsRemotes();
   }
   function setSettingsOpen(open, trigger) {
     $('settings').hidden = !open;
@@ -5929,7 +8072,7 @@
     $('settings-close').onclick = function () { setSettingsOpen(false); if (settingsTrigger) settingsTrigger.focus(); };
     $('chat-size-rng').oninput = function () { chatSizePref = Number(this.value); try { localStorage.setItem('gtmux.chatFontSize', String(chatSizePref)); } catch (e) {} applyAppearance(); syncSettings(); };
     $('settings-reset').onclick = function () {
-      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system'; preferredPaneMode = 'term';
+      fontPref = 'auto'; sizePref = 0; chatSizePref = 14; appearancePref = 'system'; preferredPaneMode = 'chat';
       ['gtmux.fontPref', 'gtmux.fontSize', 'gtmux.chatFontSize', 'gtmux.appearance', 'gtmux.returnSends', 'gtmux.lang', 'gtmux.paneMode'].forEach(function (key) { try { localStorage.removeItem(key); } catch (e) {} });
       sel.value = fontPref; returnSend.checked = false; returnSend.onchange(); applyWebAppearance(); applyAppearance(); applyLanguagePref('system');
       var status = $('settings-reset-status');
@@ -6037,6 +8180,8 @@
     $('back').onclick = function () { if (focusFromWB && isWide()) startWorkbench(); else startRadar(); };
     $('panes-btn').onclick = function () { openPanes(); };
     if ($('wb-panes')) $('wb-panes').onclick = function () { openPanes(); };
+    if ($('wb-knowledge')) $('wb-knowledge').onclick = function () { openKnowledgeWorkspace(); };
+    if ($('kb-btn')) $('kb-btn').onclick = function () { openKnowledgeWorkspace(); };
     $('panes-back').onclick = function () { if (panesFromWB && isWide()) { panesFromWB = false; startWorkbench(); } else startRadar(); };
     $('panes-search').oninput = function () { panesSig = ''; renderPanes(); };
     setupKeyboard();
@@ -6094,13 +8239,32 @@
     // A share code redeems the same way a pairing code does; whichever is in the URL.
     var code = (mc && mc[1]) || (m && m[1]);
     if (code) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    try {
+      var initialParams = new URLSearchParams(location.search || '');
+      var wantedSrv = (initialParams.get('server') || '').trim();
+      if (wantedSrv && wantedSrv !== 'local') ACTIVE_REMOTE_ID = wantedSrv;
+      var paneMatch = /(?:^|[#&])pane=([^&]+)/i.exec(authHash || '');
+      if (paneMatch && paneMatch[1]) {
+        var decodedPane = decodeURIComponent(paneMatch[1]);
+        if (/^%[0-9]+$/.test(decodedPane)) PENDING_REMOTE_PANE = decodedPane;
+      }
+    } catch (e) {}
     var ready = code ? pair(code).catch(function () { return null; }) : Promise.resolve();
     ready.then(function () {
       if (!token) return gate('unpaired');
-      fetchTheme(); // match the user's real terminal (async; the pane picks it up)
-      fetchShare(); // learn which panes (if any) this caller may type into
-      home();
-      openPendingDocument();
+      function bootHome() {
+        wbLoad();
+        fetchTheme(); // match the user's real terminal (async; the pane picks it up)
+        fetchShare(); // learn which panes (if any) this caller may type into
+        home();
+        openPendingDocument();
+      }
+      if (ACTIVE_REMOTE_ID) {
+        fetchRemotes(false).then(bootHome);
+      } else {
+        fetchRemotes(false);
+        bootHome();
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

@@ -138,15 +138,24 @@ func lastMessageTimeInFile(agent, path string) int64 {
 	if path == "" {
 		return 0
 	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		return 0
+	}
+	cacheKind := "last-msg:" + agent
+	if cached, ok := getFileStatCache(cacheKind, path, fi); ok {
+		return cached.(int64)
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return 0
 	}
 	defer f.Close()
-	fi, err := f.Stat()
+	fi, err = f.Stat()
 	if err != nil {
 		return 0
 	}
+	perfReadMisses.Add(1)
 	const tail = 64 << 10
 	start := int64(0)
 	if fi.Size() > tail {
@@ -156,7 +165,9 @@ func lastMessageTimeInFile(agent, path string) int64 {
 	if _, err := f.ReadAt(buf, start); err != nil && err != io.EOF {
 		return 0
 	}
-	return messageTimeIn(agent, string(buf), true)
+	ts := messageTimeIn(agent, string(buf), true)
+	putFileStatCache(cacheKind, path, fi, ts)
+	return ts
 }
 
 // FirstMessageTime returns the wall-clock (unix seconds) of the FIRST message logged
@@ -465,7 +476,10 @@ type Turn struct {
 	PromptMessageSeq *int64 `json:"-"`
 
 	SessionID string `json:"session_id,omitempty"`
-	Prompt    string `json:"prompt"`
+	// Kind is "" for ordinary user/assistant turns, or "command" for local
+	// slash-command executions (e.g. /rename, /compact, /status) parsed from logs.
+	Kind   string `json:"kind,omitempty"`
+	Prompt string `json:"prompt"`
 	// Agent is the owner of THIS turn's session. HQ can stitch Claude and Codex
 	// conversations into one history, so the current pane's agent cannot label
 	// every older reply. Filled at serve time, not by the log parsers.
@@ -752,6 +766,14 @@ func (st *parseState) addSteps(steps []Step) {
 func (st *parseState) open(prompt, ts string) {
 	st.flush()
 	st.cur = &Turn{Prompt: prompt, Time: ts}
+	st.curStart = st.off
+	st.attachContexts()
+}
+
+// openCommand starts a lightweight local slash-command turn (kind:"command").
+func (st *parseState) openCommand(cmd, ts string) {
+	st.flush()
+	st.cur = &Turn{Kind: "command", Prompt: cmd, Time: ts}
 	st.curStart = st.off
 	st.attachContexts()
 }

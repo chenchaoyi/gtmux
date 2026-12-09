@@ -985,7 +985,9 @@ consumption watermark: gtmux stops asking only when the act it asked for has hap
 ### Requirement: HQ rotates itself through gtmux, not through raw tmux
 
 `gtmux hq --rotate` SHALL resolve a live HQ pane and its current agent session ID, then
-durably queue one request bound to that pane and session. The command SHALL say that the
+durably queue one request bound to that pane and session (retrying boundedly if the shared
+HQ input lease is momentarily held by a background drain tick, while failing closed if the
+lease remains held). The command SHALL say that the
 rotation is pending, not completed. The resident serve SHALL submit the agent's reset
 input only after the requesting turn ends, the same session's completion evidence is
 visible, and the input box is confirmed empty. For Codex, a latest `task_complete` older
@@ -1298,3 +1300,102 @@ While the HQ pane holds a fresh active-turn marker (`< 45 minutes`), queued wake
 #### Scenario: Native wake and rotation-brief delivery for dsh HQ
 - **WHEN** a wake batch or bound `RotationBrief` drains into a live `dsh` HQ pane
 - **THEN** `prepareNativeWakeFor` delivers through `agentclient.WrapIO` (`/gtmux-send <request_id>` with durable receipt verification) rather than raw tmux paste.
+
+### Requirement: Cold-start baseline anchoring prevents pre-HQ history avalanches
+
+When `gtmux hq` initializes a brand-new HQ home for the first time, it SHALL anchor unset perception and maintenance baselines (consumption watermark, distillation watermark, self-check timestamp, and summary tick cursor) to the current time and latest event sequence so pre-HQ history is never treated as owed work. Existing markers SHALL NOT be overwritten.
+
+#### Scenario: First-time HQ launch anchors unset baselines cleanly
+
+- **WHEN** a user who has accumulated historical events runs `gtmux hq` for the very first time (seeding a fresh HQ home)
+- **THEN** unset consumption, distill, self-check, and tick baselines are anchored to `(now, latestSeq)` and any pre-HQ tally is cleared
+- **AND** slow-tick maintenance sensors do not immediately fire historical `distill`, `self-check`, `tick`, or `unread` wakes
+
+### Requirement: Startup cooldown defers standing sensors without blocking urgent wakes
+
+On every fresh HQ launch or revive, gtmux SHALL record a startup timestamp and defer low-priority standing and maintenance sensors (`distill`, `self-check`, `mine`, `tick`, `unread`) for 5 minutes, while keeping urgent real-time decision wakes (`waiting`, `asks`, `crash`, `agent-relay`) immediate.
+
+#### Scenario: Standing sensors defer during the startup cooldown window
+
+- **WHEN** HQ has launched or revived within the last 5 minutes
+- **THEN** `distill`, `self-check`, `mine`, `tick`, and `unread` sensors defer without firing
+- **AND** normal sensor evaluation resumes once the 5-minute cooldown expires
+
+### Requirement: Automatic first-pass transcript mining is bounded
+
+Automatic first-pass transcript mining triggered by the resident slow tick SHALL bound its cold-start lookback to 24 hours and cap appended candidates per automatic pass to the 15 newest leads, while explicit manual `gtmux knowledge mine` CLI runs SHALL retain their configured `--since` window.
+
+#### Scenario: Cold-start automatic mining caps lookback and spool volume
+
+- **WHEN** the resident `mineSensor` runs its first automatic pass on a machine with weeks of historical session logs
+- **THEN** it looks back at most 24 hours and appends at most 15 newest candidates to the pending-distill spool
+
+### Requirement: Long-absence recovery switches to snapshot rebuild and audited stale-queue collapse
+
+When unconsumed event debt exceeds 200 events or its oldest unconsumed event is at least 6 hours old (even without a sequence gap), `unreadSensor` SHALL direct HQ to rebuild from `gtmux digest --json` and acknowledge through the scanned max sequence. On HQ start or revive, gtmux SHALL collapse ordinary pending transient wakes older than 2 hours into one summary wake while auditing each collapsed entry as `expired-offline`, leaving urgent, fresh, and protected queue files intact.
+
+#### Scenario: Large or aged unread backlog emits snapshot rebuild guidance
+
+- **WHEN** HQ has more than 200 unconsumed events or an unconsumed event at least 6 hours old with no sequence gap
+- **THEN** `unreadSensor` emits an `unread` knock directing HQ to run `gtmux digest --json` and `gtmux events --ack <maxSeq>`
+
+#### Scenario: Stale transient offline wakes collapse with audit while preserving urgent and protected wakes
+
+- **WHEN** `CollapseStaleOnStart` runs with ordinary transient wakes (`done`, `goal-changed`, `new-session`, `tick`, `unread`, `resolved`, `reap-suggest`, standing warnings) older than 2 hours alongside urgent (`waiting`, `asks`, `crash`, `agent-relay`), fresh (<2h), and protected (`.hqrelay`, `.hqwaiting`, `.sending`) entries
+- **THEN** only the expired ordinary transient wakes are removed and audited as `expired-offline`, one compact summary wake is queued, and all urgent, fresh, and protected entries remain intact
+
+### Requirement: Exhausted legacy-uncertain wakes do not suppress unread or spin HQ input
+Parked `.legacy-uncertain` wake files whose rescue attempts are exhausted or whose attempt record targets a different session MUST NOT suppress the `unread` completeness sensor or force busy-turn recovery spinning every fast tick.
+
+#### Scenario: Exhausted legacy-uncertain file leaves unread active
+- **WHEN** a `.legacy-uncertain` file remains parked after reaching `legacyRescueMaxAttempts`
+- **THEN** `hqnudge.Pending()` returns `false` and the `unread` sensor continues delivering unread notifications
+
+### Requirement: Cross-agent HQ rotation reserves and authorizes target-agent startup briefing
+When HQ rotates across agents (for example `claude` to `codex` or `dsh`), `RotationWindow`, `MatchesRotationBrief`, and `ProcessPendingHQRotation` MUST key handoff reservation, startup briefing authorization, and post-relaunch pane IO on `effectiveTargetAgent()`.
+
+#### Scenario: Claude-to-Codex rotation matches rotation brief
+- **WHEN** HQ queues a relaunch rotation from `claude` to `codex` and Codex starts a successor session
+- **THEN** `ReserveBrief` is set, `RotationWindow` reports `RotationHandoff`, and `MatchesRotationBrief` authorizes the Codex startup briefing
+
+### Requirement: Symlinked HQ home tree refreshes pull freshness
+`insideHQHome()` MUST normalize symlinks on both the working directory and `state.HQHome()`, and `stampHQPull()` MUST authorize via `isHQRead()` so HQ reads from subdirectories or symlinked HQ homes refresh pull freshness.
+
+#### Scenario: Symlinked HQ subdirectory counts as HQ read and stamps pull
+- **WHEN** HQ runs `gtmux events` from a subdirectory inside a symlinked `GTMUX_HQ_HOME`
+- **THEN** `insideHQHome()` returns `true` and `stampHQPull()` records HQ pull freshness
+
+### Requirement: HQ wake channel auto-dismisses optional CLI feedback surveys safely
+
+When an optional CLI feedback survey with a verified `Skip` or `Dismiss` option blocks the HQ composer across two agreeing frames (not in copy-mode, active, or waiting), gtmux SHALL auto-dismiss it under a bounded cooldown (1/30s, max 3/5m), re-verify an empty composer, journal `gtmux:audit:hq-survey-dismissed`, and report feedback-survey blocks accurately if dismissal cannot proceed.
+
+#### Scenario: Survey blocking queued HQ wakes is dismissed and wakes drain
+
+- **WHEN** HQ has queued wakes or a pending rotation and its pane shows a two-frame confirmed optional feedback survey with `[0] Skip`
+- **THEN** gtmux sends the verified dismiss key, re-verifies an empty composer, appends `gtmux:audit:hq-survey-dismissed` (excluded from unread debt), and drains the queued wake or rotation
+
+#### Scenario: Real approval or trust menus are never auto-dismissed
+
+- **WHEN** the HQ pane shows a permission, approval, question, or folder trust menu
+- **THEN** gtmux sends no dismiss keys and holds automatic input until the user responds
+
+### Requirement: HQ wake vocabulary includes bounded transient recovery class
+
+`hqwake.ClassHQRecover` (`hq-recover`) SHALL be a registered outcome-priority, attention-grade wake class documented in EN/ZH CLI docs and taught in the seeded EN/ZH HQ playbooks so HQ reconciles board, events, and workspace after an aborted turn.
+
+#### Scenario: Recovery wake class is graded and prioritized consistently
+
+- **WHEN** gtmux builds a `hq-recover` wake line
+- **THEN** `PriorityOf` returns `PriorityOutcome`, `GradeOf` returns `GradeAttention`, and both EN and ZH playbooks and CLI docs document `hq-recover`
+
+### Requirement: Proactive neglect and horizon sensors wake HQ with zero-change discipline
+The wake protocol SHALL include `stuck·working` (outcome priority, attention grade), `matter·neglect` (standing priority, attention grade), and `horizon·brief` (standing priority, ledger grade), documented in CLI docs and taught in every shipped playbook language. Each sensor SHALL enforce per-episode or 24-hour deduplication, quiet-hour suppression for scheduled briefs, and strict zero-change silence when nothing needs attention.
+
+#### Scenario: Continuously spinning worker alerts HQ once per episode
+- **WHEN** a non-HQ pane remains continuously in `working` status past the 25-minute stall threshold
+- **THEN** the sensor emits one `stuck·working` wake naming the pane and duration
+- **AND** does not re-emit until the pane leaves `working` and starts a new episode
+
+#### Scenario: Horizon brief stays completely silent when nothing needs attention
+- **WHEN** a configured `morningBrief` time arrives during non-quiet hours and there are no stale matters, no waiting or spinning panes, no overdue open advice, and no unconsumed events
+- **THEN** no `horizon·brief` wake is emitted

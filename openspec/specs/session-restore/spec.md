@@ -557,9 +557,11 @@ the multiplexer ("have 3 panes but need 2") and silently keeps a default arrange
 Two windows failed this way (2026-08-15, 2026-08-18) and neither produced a single line
 of evidence.
 
-The comparison SHALL be made on a NORMALIZED layout — the checksum and the per-pane
-numbers removed — because a restarted server reissues pane ids, so a raw comparison
-reports every window as changed. Pane-count drift SHALL be reported in preference to
+The comparison SHALL be made on a NORMALIZED layout — removing the checksum, active/index
+metadata, and per-pane numbers across both legacy tmux checksum layouts (tmux 3.7 and earlier)
+and tmux 3.8+ V2 JSON layouts (`{"V":2,"L":...}`) into one canonical geometry form — because a
+restarted server reissues pane ids and a tmux upgrade may switch layout encoding, so a raw
+comparison would report unchanged windows as drifted. Pane-count drift SHALL be reported in preference to
 arrangement drift for the same window, since a pane-count mismatch is the CAUSE of most
 arrangement drift rather than another symptom. A saved window with no live counterpart
 SHALL be reported; a LIVE window the save never had SHALL NOT be (sessions created after
@@ -758,7 +760,8 @@ Normal `gtmux restore` output SHALL show a compact session inventory with window
 
 After loading a saved layout and reading live windows, restore SHALL list each saved
 session/window with its saved and current pane IDs. It SHALL extract IDs from layout
-leaf positions, never infer their order from numeric IDs or pane indices. Individual
+leaf positions across both legacy checksum layouts and tmux 3.8+ V2 JSON layouts, never
+inferring their order from numeric IDs or pane indices. Individual
 backup-to-current pairs SHALL require identical normalized arrangements and complete,
 unique ID sets, except that one saved and one current pane in the same window is
 unambiguous even after a resize. Otherwise it SHALL list both sets separately and
@@ -848,24 +851,22 @@ distinct. Paginated history SHALL not require parsing mutable SQLite schemas.
 - **AND** a foreign home or mismatching header never supplies that proof
 
 ### Requirement: Restore receipts distinguish submission and startup
-Normal terminal output SHALL use aligned, display-width-bounded pane rows and workspace
-totals, preserving complete IDs at narrow widths. A successful key send SHALL be recorded
-as command submission, not recovered conversation success. Fresh same-home target binding
-or hook evidence SHALL establish a separate startup confirmation; otherwise the result
-SHALL remain pending. Missing/invalid history and send failures SHALL be explicit.
+Normal terminal output SHALL use aligned, display-width-bounded rows and clear section headers, preserving complete IDs at narrow widths. Key send SHALL record submission, not conversation recovery. Fresh target binding or hooks establish `confirmed`; live-process checks on the exact pane and locator MAY establish `process-running` only for accepted (`pending`) sends running the expected agent, never claiming conversation confirmation. Missing history and send failures SHALL remain explicit.
 
 #### Scenario: A client rejects the command after tmux accepted it
-- **WHEN** the command is sent but no fresh target confirmation follows
-- **THEN** the output and diagnostics retain pending startup rather than confirmed recovery
+- **WHEN** the command is sent and after bounded observation the pane remains at a shell with no fresh target confirmation or expected agent process
+- **THEN** the output and diagnostics retain `startup-timeout` (counted as pending confirmation) rather than confirmed recovery or `process-running`
 
 #### Scenario: An accepted submission outlasts startup observation
-
-- **WHEN** the restore command was sent and the bounded observation ends before startup is verified
-- **THEN** the terminal totals count the pane as pending confirmation
-- **AND** the pane row reports the observation timeout and preserves any uncertain submission outcome
+- **WHEN** the restore command was cleanly sent (`pending`) and the short per-pane serial pacing window elapses while a post-launch settle pass is configured
+- **THEN** the serial progress row reports calm in-flight launch (`launching`) rather than a premature timeout warning
+- **AND** after the serial launch batch finishes, a bounded post-launch settle pass rechecks only accepted (`pending`) submissions: hook/bridge-reporting agents (`claude`, `codex`) wait up to the settle budget for exact `confirmed` (falling back to `process-running` at budget expiry only if their expected agent process is alive in the exact pane), while non-hook agents (such as `agy`) transition to `process-running` as soon as their expected agent process is verified alive in the exact pane and exit waiting early
+- **AND** uncertain (`unknown` or `send-failed`) deliveries are never polled or promoted to `confirmed` or `process-running`
+- **AND** when an accepted submission still has neither exact confirmation nor a live expected agent process after settle finishes, it finalizes as `startup-timeout` counted as pending confirmation
+- **AND** the final terminal summary presents structured, priority-ordered groups (exceptions first, then confirmed and running) with accurate post-settle totals and a single consistent restore-log hint
 
 #### Scenario: Many windows restored into a narrow terminal
-- **WHEN** the pane receipt contains long names or IDs
+- **WHEN** the pane receipt or startup summary contains long names or IDs
 - **THEN** rows align and wrap within available columns without dropping identities or interpreting control characters
 
 ### Requirement: Native restore retains selected evidence and uncertain occupation
@@ -899,20 +900,21 @@ an automatic compatibility send after a switch to a custom wrapper.
 
 Local automatic restore SHALL write a pane-identified terminal result before the
 next eligible pane begins preparation. Remote job receipts SHALL persist the first
-issue fact separately from later startup timeout or cancellation. Clients SHALL
-show both timeout and unknown/failed delivery when both apply, without automatic
-replay. Older receipts without the optional issue-state field SHALL remain readable.
+issue fact separately from later launching, process-running, startup timeout, or
+cancellation states. Clients SHALL show both timeout and unknown/failed delivery
+when both apply, without automatic replay. Older receipts without the optional
+issue-state field SHALL remain readable.
 
 #### Scenario: A startup timeout precedes another local preparation
-
-- **WHEN** the first attempt exhausts its startup observation allowance
+- **WHEN** the first attempt exhausts its startup observation allowance and either delivery was uncertain or no post-launch settle pass is configured
 - **THEN** the local output identifies that pane and timeout before preparation of the next attempt
+- **AND** when delivery was accepted (`pending`) and a post-launch settle pass is configured, the local output identifies that pane and its in-flight launch status (`launching`, `confirmed`, or `process-running`) before preparation of the next attempt
 
 #### Scenario: An uncertain send times out in a remote restore job
-
 - **WHEN** the first send result is unknown and startup later times out
-- **THEN** intermediate and final persisted receipts retain both facts
+- **THEN** intermediate and final persisted receipts retain both facts (`state: "startup-timeout"` and `issue_state: "unknown"`)
 - **AND** the client displays uncertainty and timeout in either supported language
+- **AND** an accepted (`pending`) send whose target never starts finalizes to `state: "startup-timeout"` with `issue_state: "pending"` after the settle pass completes
 
 ### Requirement: Revalidate historical ownership and preserve local archive compatibility
 

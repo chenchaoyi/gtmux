@@ -2,8 +2,10 @@ package hq
 
 import (
 	"errors"
-	"github.com/chenchaoyi/gtmux/internal/agentcaller"
 	"strings"
+	"time"
+
+	"github.com/chenchaoyi/gtmux/internal/agentcaller"
 
 	"github.com/chenchaoyi/gtmux/internal/agentenv"
 	"github.com/chenchaoyi/gtmux/internal/diag"
@@ -146,6 +148,7 @@ func launchHQAtWithGear(kind, target, agentCmd, preset, model, effort string) in
 	}
 	// `--here` (and `--pane` naming this very pane): gtmux is holding this terminal, so it
 	// hands it to the agent instead of typing into itself (briefhere.go).
+	prepareHQStart(time.Now().Unix())
 	clearStaleTurnMarkers(pane)
 	if startsInOwnPane(pane) {
 		return startHQHere(pane, rawCmd, hereDir(kind))

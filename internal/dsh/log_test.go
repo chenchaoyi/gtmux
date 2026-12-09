@@ -205,3 +205,24 @@ func TestCatalogTurnBoundaryIsExplicitAndSeparateFromActivity(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestPHH002DSHHomeIDStableAcrossSymlinkedCreation(t *testing.T) {
+	realRoot := t.TempDir()
+	linkParent := t.TempDir()
+	linkRoot := filepath.Join(linkParent, "dsh-link")
+	if err := os.Symlink(realRoot, linkRoot); err != nil {
+		t.Fatal(err)
+	}
+	dshDir := filepath.Join(linkRoot, ".dsh")
+	t.Setenv("HOME", linkRoot)
+	t.Setenv("DSH_HOME", dshDir)
+
+	before := HomeID()
+	if err := os.MkdirAll(dshDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	after := HomeID()
+	if before != after {
+		t.Fatalf("dsh.HomeID drifted after creating symlinked .dsh dir: before=%q after=%q", before, after)
+	}
+}

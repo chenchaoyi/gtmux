@@ -110,6 +110,8 @@ export function agentName(value: unknown): string {
     'claude code': 'Claude Code',
     dsh: 'DeepSeek Harness',
     'deepseek harness': 'DeepSeek Harness',
+    agy: 'Antigravity',
+    antigravity: 'Antigravity',
     kimi: 'Kimi',
     opencode: 'OpenCode',
   };

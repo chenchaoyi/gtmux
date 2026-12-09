@@ -14,7 +14,7 @@ command -v gtmux
 gtmux --version
 ```
 
-同时查询本用户 launchd 的 `com.gtmux.serve`、`com.gtmux.selftunnel`、`com.gtmux.tunnel`，只留状态和 PID。用 `ps` 建立进程及父进程清单，保留 PID、启动时间、程序来源、实例标识。用 `lsof -nP -a -p <PID> -iTCP -sTCP:LISTEN` 核监听，用 `lsof -nP -Fp +D <队列路径>` 或有界等效工具核句柄。扫描前核目录规模，覆盖原、新目录、标记、租约、暂存和已取消链接的句柄；查看已知写入进程所持的目录或同设备 inode。权限、超时及命令退出原因要分开记录。无匹配只是当前采样无结果。进程现场命令行、服务参数可能含凭据，只保留经筛选的字段。已安装二进制或 `bridge.mjs` 的哈希不能证明当前进程载入了同一版本。
+同时查询本用户 launchd 的 `com.gtmux.serve`、`com.gtmux.remotelink`（或旧 `com.gtmux.selftunnel`）、`com.gtmux.tunnel`，只留状态和 PID。用 `ps` 建立进程及父进程清单，保留 PID、启动时间、程序来源、实例标识。用 `lsof -nP -a -p <PID> -iTCP -sTCP:LISTEN` 核监听，用 `lsof -nP -Fp +D <队列路径>` 或有界等效工具核句柄。扫描前核目录规模，覆盖原、新目录、标记、租约、暂存和已取消链接的句柄；查看已知写入进程所持的目录或同设备 inode。权限、超时及命令退出原因要分开记录。无匹配只是当前采样无结果。进程现场命令行、服务参数可能含凭据，只保留经筛选的字段。已安装二进制或 `bridge.mjs` 的哈希不能证明当前进程载入了同一版本。
 
 ### 需要逐项认领的发送入口
 

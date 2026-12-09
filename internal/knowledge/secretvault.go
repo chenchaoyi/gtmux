@@ -528,6 +528,7 @@ func EncryptSensitiveLedger() (encryptedEntries int, scrubbedOps int, err error)
 			return err
 		}
 		events.AuditKnowledgeOutcome(fmt.Sprintf("vault encrypt: %d entries encrypted (%d ledger records updated)", encryptedEntries, scrubbedOps), time.Now().Unix(), "", "committed", "ledger")
+		invalidateIndexCache()
 		return nil
 	})
 	return encryptedEntries, scrubbedOps, err

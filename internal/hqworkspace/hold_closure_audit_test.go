@@ -73,3 +73,57 @@ func TestHCS001_ExternalHoldTrackingClosureAuditAndOverviewOnHoldSplit(t *testin
 		t.Fatalf("briefing on 2x-extended hold = %+v, want closure_audit=true hold_kind=external extensions=2", proj.Briefing)
 	}
 }
+
+func TestCHO002ExternalHoldWithActiveExecutionClassifiesAsFollowing(t *testing.T) {
+	s := phaseStore(t)
+	if _, err := s.Create("goal-paused", "User paused task", 100); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Create("goal-idle-ext", "Idle external wait", 100); err != nil {
+		t.Fatal(err)
+	}
+	const t0 int64 = 1_700_000_000
+	liveWorker := Conversation{Agent: "agy", HomeID: "home-1", SessionID: "sess-live"}
+	goalPlan(t, s, Responsibility{
+		StepID:       "hold-ext-active",
+		Action:       "Worker executing release",
+		AuthorityRef: "user:instruction-one",
+		Hold: &GoalHold{
+			Kind:      "external",
+			SourceRef: "events:481871",
+			Condition: "Worker running; check at 21:30",
+			NextCheck: t0 + 3600,
+		},
+	}, t0, "")
+	d := phaseRead(t, s)
+	activeExt := d.Matters["goal-one"]
+	activeExt.Participants = []Association{{ID: "assoc-1", Conversation: liveWorker, Role: "execution", From: t0}}
+	d.Matters["goal-one"] = activeExt
+
+	paused := d.Matters["goal-paused"]
+	paused.Responsibility = &Responsibility{
+		StepID: "hold-paused",
+		Hold:   &GoalHold{Kind: "paused", SourceRef: "user:pause", Condition: "Paused by user"},
+	}
+	paused.Participants = []Association{{ID: "assoc-2", Conversation: liveWorker, Role: "execution", From: t0}}
+	d.Matters["goal-paused"] = paused
+
+	idleExt := d.Matters["goal-idle-ext"]
+	idleExt.Responsibility = &Responsibility{
+		StepID: "hold-idle",
+		Hold:   &GoalHold{Kind: "external", SourceRef: "events:1", Condition: "Waiting for vendor", NextCheck: t0 + 3600},
+	}
+	d.Matters["goal-idle-ext"] = idleExt
+
+	live := []LiveSession{{Conversation: liveWorker, Status: "working"}}
+	ov := BuildOverviewWithLive(d, t0+100, live)
+	if len(ov.Following) != 1 || ov.Following[0].MatterID != "goal-one" {
+		t.Fatalf("overview.Following = %+v, want goal-one", ov.Following)
+	}
+	if ov.Following[0].Briefing == nil || ov.Following[0].Briefing.Health != "active" {
+		t.Fatalf("active external-held briefing = %+v, want health=active", ov.Following[0].Briefing)
+	}
+	if len(ov.OnHold) != 2 {
+		t.Fatalf("overview.OnHold = %+v, want paused + idle external (2)", ov.OnHold)
+	}
+}

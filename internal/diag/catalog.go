@@ -50,6 +50,7 @@ var Catalog = []CatalogEntry{
 	{"act.notify.suppressed", []string{"hook"}},
 	{"act.device.rename", []string{"serve"}},
 	{"act.pair", []string{"serve"}},
+	{"act.remotes", []string{"remotes", "serve"}},
 	{"act.push.forget", []string{"devices", "serve"}},
 	{"act.push.register", []string{"serve"}},
 	{"act.reap", []string{"reap"}},

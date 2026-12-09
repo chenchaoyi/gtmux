@@ -242,7 +242,7 @@ func checkStorageWriters() error {
 			return err
 		}
 	}
-	return userservice.CheckStorageStopped(state.Home(), serveAgentLabel, tunnelAgentLabel, selfTunnelAgentLabel)
+	return userservice.CheckStorageStopped(state.Home(), managedServiceLabels()...)
 }
 
 func checkStorageProcesses(servicePIDs []int) error {

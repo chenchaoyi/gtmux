@@ -1,4 +1,4 @@
-import {knowledgeReading} from './knowledgeReading';
+import {knowledgeReading, knowledgeReadingStructured} from './knowledgeReading';
 import {resolveEntry} from './knowledgeModel';
 import type {KnowledgeEntry} from '../api/client';
 
@@ -49,4 +49,36 @@ test('language resolution happens before display-only sectioning', () => {
   expect(english.lead).toBe('Translated guidance.\n\n');
   const fallback = knowledgeReading(resolveEntry({...entry, alt_body: undefined, alt_title: undefined}, false).body);
   expect(fallback.lead).toBe('原文建议。\n\n');
+});
+
+test('KBHF-003 knowledgeReadingStructured extracts buried takeaways and folds dated/provenance tails safely', () => {
+  const incident = '2026-09-28 在 PR #1215 排查了后台缓存切换异常，完整上下文较长用于记录当时现象。';
+  const rule = '通用判据：跨泳道切换配置前必须清空旧上下文缓存。';
+  const addendum = '2026-10-10 新增：v1.0.56 复现了一次类似问题。';
+  const prov = '出处：events seq 1234 / PR #1215';
+  const source = [incident, rule, addendum, prov].join('\n\n');
+
+  const res = knowledgeReadingStructured(source);
+  expect(res.takeaways).toEqual([rule]);
+  expect(res.body).toContain(incident);
+  expect(res.body).not.toContain('通用判据：');
+  expect(res.history).toContain(addendum);
+  expect(res.history).toContain(prov);
+  expect(res.historyCount).toBe(2);
+
+  // Code fences and reference links keep safety guards intact.
+  const fenced = 'Rule intro.\n\n```md\n## Evidence & history\nRule: fenced example\n```\n\n## Evidence & history\nReal item.';
+  const f = knowledgeReadingStructured(fenced);
+  expect(f.takeaways).toEqual([]);
+  expect(f.body).toContain('Rule: fenced example');
+  expect(f.history).toBe('## Evidence & history\nReal item.');
+
+  const refDoc = 'See [ref][1].\n\n## History\nOld.\n\n[1]: https://example.invalid';
+  expect(knowledgeReadingStructured(refDoc)).toEqual({
+    takeaways: [],
+    lead: '',
+    body: refDoc,
+    history: '',
+    historyCount: 0,
+  });
 });

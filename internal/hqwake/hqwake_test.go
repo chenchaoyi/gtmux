@@ -315,7 +315,7 @@ func TestBatchID(t *testing.T) {
 func TestEveryClassHasAGrade(t *testing.T) {
 	for _, c := range []string{
 		ClassWaiting, ClassResolved, ClassAsks, ClassDone, ClassCrash, ClassGoalChanged,
-		ClassNewSession, ClassReapSuggest, ClassTick, ClassStuckWaiting, ClassResourceWarn,
+		ClassNewSession, ClassReapSuggest, ClassTick, ClassHQRecover, ClassStuckWaiting, ClassResourceWarn,
 		ClassLimitsWarn, ClassUsageWarn, ClassWakeDegraded,
 		ClassDistill, ClassSelfCheck, ClassSelfRotate, ClassUnread,
 	} {
@@ -370,6 +370,16 @@ func TestGradeLeadsTheLine(t *testing.T) {
 	}
 	if got := Line(ClassUnread, "3 unconsumed"); !strings.HasPrefix(got, "» · gtmux·unread") {
 		t.Errorf("ledger line = %q", got)
+	}
+	recoverLine := Line(ClassHQRecover, "", "previous HQ turn aborted on transient error (404)")
+	if !strings.HasPrefix(recoverLine, "» ▸ gtmux·hq-recover") {
+		t.Errorf("hq-recover line = %q", recoverLine)
+	}
+	if got := PriorityOf(recoverLine); got != PriorityOutcome {
+		t.Errorf("PriorityOf(hq-recover) = %d, want PriorityOutcome (%d)", got, PriorityOutcome)
+	}
+	if got := GradeOf(ClassHQRecover); got != GradeAttention {
+		t.Errorf("GradeOf(hq-recover) = %v, want GradeAttention", got)
 	}
 	// …and the priority parse still finds the class behind the new glyph.
 	if got := PriorityOf(Line(ClassWaiting+"·plan", "%7")); got != PriorityDecision {
@@ -427,3 +437,43 @@ func TestGradeOfSeverity(t *testing.T) {
 // An attention-ledger row reads at the same weight the knock about it would have had.
 // A tierless entry — everything written before the attention ledger existed — is
 // attention, not bookkeeping: it is on a list of things awaiting a decision.
+
+// TestAnchorTickInitializesUnsetWithoutOverwriting verifies HCA-006: AnchorTick
+// clears pre-HQ tally outcomes and sets tick-seq/tick-time on an unset state so
+// TickDue is false, while leaving existing tick cursors and post-bootstrap
+// outcomes untouched on subsequent calls.
+func TestAnchorTickInitializesUnsetWithoutOverwriting(t *testing.T) {
+	withTempState(t)
+	now := int64(3_000_000)
+	cfg := Defaults()
+
+	AddOutcome("done")
+	AddOutcome("gone")
+	if got := TallyCount(); got != 2 {
+		t.Fatalf("pre-HQ TallyCount = %d, want 2", got)
+	}
+
+	if !AnchorTick(now, 500) {
+		t.Fatalf("first AnchorTick on unset tick state must return true")
+	}
+	if got := TallyCount(); got != 0 {
+		t.Errorf("TallyCount after AnchorTick = %d, want 0", got)
+	}
+	if TickDue(now, cfg) {
+		t.Errorf("TickDue must be false right after AnchorTick")
+	}
+
+	// A post-bootstrap outcome + second AnchorTick must preserve the cursor and tally.
+	AddOutcome("done")
+	if AnchorTick(now+100, 900) {
+		t.Fatalf("second AnchorTick on already-set tick state must return false")
+	}
+	if got := TallyCount(); got != 1 {
+		t.Errorf("TallyCount after second AnchorTick = %d, want 1", got)
+	}
+
+	line := ConsumeTick(now+cfg.TickMinutes*60, 510)
+	if !strings.Contains(line, "seq 501-510") {
+		t.Errorf("ConsumeTick after AnchorTick(500) = %q, want range seq 501-510", line)
+	}
+}

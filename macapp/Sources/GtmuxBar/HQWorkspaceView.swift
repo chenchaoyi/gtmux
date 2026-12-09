@@ -29,7 +29,18 @@ struct HQWorkspaceView: View {
                     }.padding(12).background(Theme.Status.errored.opacity(0.06))
                 }
                 if let page = store.selection.resourcePage {
-                    HQResourcesView(l10n: l10n, store: store.resources, page: page) { store.select(.overview) }
+                    HQResourcesView(
+                        l10n: l10n,
+                        store: store.resources,
+                        page: page,
+                        onOverview: { store.select(.overview) },
+                        onAskHQ: { prompt in
+                            if !store.prepareExistingWorkReview(body: prompt) {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(prompt, forType: .string)
+                            }
+                        }
+                    )
                 } else if store.readPhase == .loading {
                     HQBrandLoading(label: l10n.tr("Loading HQ…", "正在载入 HQ…"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -99,3 +99,33 @@ func TestHRB005SentRotationWindowIsBoundedAndOptIn(t *testing.T) {
 		})
 	}
 }
+
+func TestCHQ004CrossAgentRotationWindowAndBriefMatchTargetAgent(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	path := filepath.Join(state.Dir(), "hqwake", "rotate-pending.json")
+	if err := state.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	deadline := int64(100) + int64(RotationReadyWait/time.Second)
+	raw := `{"pane":"%6","agent":"claude","targetAgent":"codex","mode":"relaunch","retiring":"old-claude","successor":"new-codex","targetStamp":"stamp-1","input":"/exit","createdAt":50,"sentAt":60,"submittedAtNS":60000000000,"switchedAt":100,"bootstrapAt":110,"bootstrapID":"req-1","bootstrapHome":"home-1","bootstrapInstance":"inst-1","bootstrapPID":42,"reserveBrief":true}`
+	if err := state.WriteFile(path, []byte(raw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := RotationWindow("%6", 120); err != nil || got != RotationHandoff {
+		t.Fatalf("cross-agent RotationWindow = %v, %v; want RotationHandoff", got, err)
+	}
+	brief := RotationBrief{
+		Request:   "req-1",
+		Pane:      "%6",
+		Agent:     "codex",
+		Home:      "home-1",
+		Session:   "new-codex",
+		Stamp:     "stamp-1",
+		Instance:  "inst-1",
+		ClientPID: 42,
+		Deadline:  deadline,
+	}
+	if !MatchesRotationBrief(brief) {
+		t.Fatal("MatchesRotationBrief refused valid claude->codex rotation brief")
+	}
+}

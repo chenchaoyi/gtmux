@@ -406,6 +406,16 @@ though it never did.
 Owner only. A share link invites someone to watch a pane; the ledger says everything this
 machine was told to do, which is a different thing to hand out.
 
+### `GET / POST / PATCH / DELETE /api/remotes` & `/api/remote/<id>/api/*` — paired remote servers & proxy (OWNER)
+
+Manages owner-paired remote servers persisted in `~/.config/gtmux/remotes.json` (`0600`) and transparently proxies `/api/*` requests (including SSE `/api/events`) to a saved remote identified strictly by `<id>`. Share guests always receive `403 Forbidden`; bearer tokens are never returned in any response.
+
+- `GET /api/remotes[?probe=1]` → `200 {"local":{"name":"MyMac","host":"MyMac"},"remotes":[{"id":"bwh","name":"bwh","url":"https://…","probed":true,"online":true,"waiting":1,"working":0,"idle":1,"total":2}]}`
+- `POST /api/remotes` `{target, code?, token?, name?}` → redeems a pair link/code, verifies owner scope (`all:true`), saves to `remotes.json`, and returns `200 {"remote":{id,name,url,alts}}`
+- `PATCH /api/remotes` `{id, name}` → renames a saved remote
+- `DELETE /api/remotes?id=<id>` → removes a saved remote
+- `/api/remote/<id>/api/*` → strips `/api/remote/<id>`, injects `Authorization: Bearer <remote.Token>`, blocks unknown `<id>` (`404`), non-API paths (`404`), and recursive `/api/remote/` or `/api/remotes` paths (`400`).
+
 ### `POST /api/upload` — attach a file (WRITE)
 
 `multipart/form-data` with a `file` part (≤ 30 MB). Saves it on the Mac under
@@ -1757,3 +1767,9 @@ Jobs include `id, revision, created_at, updated_at, phase, code?, sessions[], ag
 A detached worker owns a once-only claim and the shared process-owned CLI/menu/remote execution lease. HTTP disconnect never cancels or retries it. Dead workers become interrupted on a later read after a 60s startup grace; no automatic reclaim/launch. Worker process budget 30 min. Keep up to 128 receipts, at least 48h for terminal receipts; unexpired receipts are not evicted to admit another job. Expired NEW IDs are refused, so removal of old receipts cannot replay them. Plans/results cap 256 sessions / 2048 agent rows, private receipt database 4 MiB; capacity/IO failure refuses rather than dropping unknown work. The App stores its ID before POST and reads it on reopening.
 
 This API does not bypass saved-agent evidence, same-home/strict frontend admission, current shell/identity checks or pending command confirmation. Native startup HTTP 403 is not a session-count quota signal. Hard identity failures do not get an alternate input channel.
+
+## Pane commands and skills
+
+- `GET /api/pane/commands?id=%N`: gated by pane read scope (`mayReachPane`; share guests receive 403 on unshared panes). Returns `{agent, cwd, skill_prefix, commands[], skills[]}` discovered for the pane's normalized agent and working directory. `commands` separates built-in controls (`kind:"control"`, e.g. `clear` mapped to `/clear` or `/new`, `compact`, and `exit` with `requires_confirm:true`), interactive terminal commands (`kind:"tui"`, `interactive_tui:true`), and workspace/user custom commands (`kind:"custom"`). `skills` lists `SKILL.md` bundles with project-over-user precedence, language-agnostic `slug`, `description`, `argument_hint`, `source`, and `disable_model_invocation`.
+- `POST /api/command`: gated by pane input scope (`mayInputPane`; share guests receive 403 on unshared panes). Accepts `{id, kind, action?, slash?, arguments?, skills?, prompt?, send_id?}` (bounded to 64 KiB) and returns the same post-send receipt + refreshed screen snapshot as `POST /api/send`. Control/TUI/custom commands execute via keystroke passthrough (`send-keys -l` + `Enter`, guarded by `dispatch.BoxEmpty`) rather than native user-prompt wrappers or bracketed paste. `kind:"skill"` formats selected slugs using `$slug` for Codex and `/slug` for other agents.
+- `POST /api/send` accepts an optional `mode` field (`"chat" | "terminal" | "command"`). In `"terminal"` or `"command"` mode, single-line slash inputs (`/cmd …`) route through the keystroke command executor; in default `"chat"` mode, bare single-line control commands (`/exit`, `/clear`, `/new`, `/compact`) route as commands while prose or multi-line messages remain ordinary chat prompts.

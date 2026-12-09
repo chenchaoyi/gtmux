@@ -331,7 +331,7 @@ Reports SHALL persist observations without changing matter lifecycle or clearing
 - **THEN** the report is retained for reconciliation without reopening the matter or removing the question
 
 ### Requirement: Durable assessment receipts
-The workspace SHALL persist a reconciliation queue independently of event consumption, fence expired lease holders, and atomically commit version-checked assessments with their receipts. Recovery and dry-run SHALL NOT send instructions or execute tasks. Source gaps and ambiguous ownership SHALL remain explicit.
+The workspace SHALL persist a reconciliation queue independently of event consumption, fence expired lease holders, and atomically commit version-checked assessments with their receipts. Recovery and dry-run SHALL NOT send instructions or execute tasks. Source gaps and ambiguous ownership SHALL remain explicit. Transitioning a matter to `completed` or `closed` SHALL close its open-ended execution participant intervals at the transition timestamp, and observation attribution SHALL bound legacy unclosed terminal matters by their canonical `UpdatedAt` so historical completed matters do not trigger false ambiguous triage against active or subsequent work.
 
 #### Scenario: Supervisor replacement
 - **WHEN** a lease expires and a new supervisor claims the observation
@@ -541,3 +541,34 @@ For owner or full-paired Web callers (`SHARE.all`), the Web HQ dialog SHALL expo
 - **THEN** the browser fetches `GET /api/hq/events` with the corresponding query parameters and renders the newest-first event feed
 - **WHEN** any HQ tab request returns HTTP 401
 - **THEN** the dialog closes cleanly and the page transitions to the expired access gate without rendering partial content
+
+### Requirement: Workspace storage separates hot state, runtime cursors, and cold archives
+The workspace store under `<hq-home>/workspace/` SHALL separate `records.json` (hot schema-3 snapshot), `runtime/` (disposable polling cursors such as `runtime/scan-cursor.json`), and `archives/` (monthly JSONL cold history under `changes/`, `reconciliations/`, and `assessments/` with `archives/manifest.json`). Automatic HQ core backups SHALL include `workspace/records.json` and exclude `workspace/runtime/` and `workspace/archives/`.
+
+#### Scenario: Automatic HQ backup stays bounded after workspace archiving
+- **WHEN** `workspace/runtime/scan-cursor.json` and `workspace/archives/...` shards exist alongside `workspace/records.json`
+- **THEN** an automatic HQ snapshot includes `workspace/records.json`
+- **AND** excludes `workspace/runtime/` and `workspace/archives/`
+
+### Requirement: Workspace compaction archives cold history before pruning records
+The workspace SHALL provide explicit and periodic compaction (`Store.Compact` and `gtmux hq workspace compact`) that durably writes aged or excess `changes` and settled (`assessed`, `superseded`, `recorded`) `reconciliations` and unreferenced `assessments` to monthly JSONL shards and `archives/manifest.json` before pruning them from `records.json`. Non-terminal reconciliations, active matter goals/responsibilities, and `IntentAttempts` references SHALL remain in `records.json`. Pruned non-cursor observation IDs (such as historical `relay-*`, `inbox:*`, and `fetched:*` records) SHALL be recorded in `archived_observations` tombstones so rescanning historical sources on disk SHALL NOT re-ingest them as `pending`.
+
+#### Scenario: Compaction shrinks an overgrown snapshot while preserving active state and full audit history
+- **WHEN** `records.json` holds thousands of aged `changes` and settled `reconciliations`/`assessments` alongside active `pending`/`leased`/`goal-followup` items
+- **THEN** `Compact` writes all pruned entries to `workspace/archives/{changes,reconciliations,assessments}/YYYY-MM.jsonl` and updates `workspace/archives/manifest.json`
+- **AND** retains all active reconciliations, active goal follow-ups, and recent hot history in `records.json`
+- **AND** reduces the hot `records.json` size substantially below its pre-compaction size
+
+#### Scenario: Historical relay files on disk are not re-ingested after compaction
+- **WHEN** settled `relay-report`, `relay-ask`, `relay-inbox`, and `relay-fetched` observations are archived and pruned by `Compact`, and the underlying relay files remain on disk
+- **THEN** subsequent `ingestWorkspaceObservations` scans record zero re-ingested `pending` reconciliations and zero snapshot rewrites
+- **AND** brand-new relay files arriving after compaction continue to ingest normally as `pending`
+
+### Requirement: Idle workspace polling avoids redundant snapshot reads and rewrites
+Workspace polling SHALL validate file identity via `stat` before re-decoding `records.json` and SHALL avoid full-snapshot rewrites on idle sweeps. `Store.HasPendingMessages()` SHALL serve unchanged files from cache; `Store.ScanGoals()` SHALL advance `runtime/scan-cursor.json` without rewriting `records.json` when no matter changes; periodic event ingestion SHALL defer empty routine-only checkpoint writes until a real observation, gap, count threshold, or checkpoint interval occurs.
+
+#### Scenario: Repeated idle fast ticks and goal scans produce zero snapshot rewrites
+- **WHEN** `records.json` has no pending messages and all scanned matters are steady
+- **THEN** repeated `HasPendingMessages()` calls trigger zero additional JSON decodes after cache warm-up
+- **AND** repeated `ScanGoals()` passes across all matters perform zero writes to `records.json` and append zero `changes` entries
+- **AND** `runtime/scan-cursor.json` advances cleanly across batches

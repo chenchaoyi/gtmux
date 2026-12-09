@@ -69,7 +69,7 @@ func ReleaseWorkflowServiceFence() error {
 	if err := verifyStorageBeforeReturningServices(journal); err != nil {
 		return err
 	}
-	for _, label := range []string{"com.gtmux.serve", "com.gtmux.tunnel", "com.gtmux.selftunnel"} {
+	for _, label := range []string{"com.gtmux.serve", "com.gtmux.tunnel", "com.gtmux.remotelink", "com.gtmux.selftunnel"} {
 		if _, parked, _, err := FindStorageServiceProfile(label); err != nil || parked {
 			return fmt.Errorf("launchd profile %s has not been returned", label)
 		}
@@ -134,7 +134,7 @@ func FindStorageServiceProfile(label string) (path string, parked bool, identity
 
 func storageServiceProfilePaths(label string) (string, string, error) {
 	switch label {
-	case "com.gtmux.serve", "com.gtmux.tunnel", "com.gtmux.selftunnel":
+	case "com.gtmux.serve", "com.gtmux.tunnel", "com.gtmux.remotelink", "com.gtmux.selftunnel":
 		name := label + ".plist"
 		return filepath.Join(Home(), "Library", "LaunchAgents", name), filepath.Join(StorageServiceRecoveryDir(), name), nil
 	default:

@@ -1,0 +1,46 @@
+{
+  "id": "perf-guard-pbts",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Add three high-ROI Property-Based Testing (PBT) suites guarding workspace compaction/tombstone/cache invariants, state frame/CPU write-throttle equivalence, and transcript stat-cache soundness",
+    "notes": "Follows docs/test/PBT.md triage: uses deterministic rapid.StateMachine models asserting operation-count budgets, bounded growth, zero re-ingestion, and cache-vs-fresh equivalence without flaky wall-clock timing checks."
+  },
+  "cases": [
+    {
+      "id": "PBT-015",
+      "layer": "L2",
+      "description": "HQ workspace lifecycle, compaction, tombstone non-reingestion, stat cache, and idle ScanGoals state machine",
+      "setup": "Isolated HQ workspace store driven by a rapid.StateMachine maintaining a reference model of matters, messages, events, disk-resident relays, settled/archived relay tombstones, intent attempts, and synthetic clock.",
+      "action": "Randomly interleave CreateMatter, CloseMatter, SubmitInstruction, CancelInstruction, IngestEvent, AddDiskRelay, RescanDiskRelays, ClaimAndAssess, ArmIntentAttempt, ScanGoals, AdvanceClock, and Compact.",
+      "expected": "At every step: HasPendingMessages matches fresh Read with 0 decodes on repeated unchanged checks; archived relays never re-enter Reconciliations or pending queue on RescanDiskRelays and trigger 0 snapshot writes; Compact bounds hot Changes and preserves all non-terminal, active-goal, and IntentAttempt-referenced records with archive manifest conservation; idle ScanGoals performs 0 snapshot writes.",
+      "planned_files": [
+        "internal/hqworkspace/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-016",
+      "layer": "L2",
+      "description": "State frame and CPU throttle cache equivalence and disk write budget under random polling, clock jumps, and external file edits",
+      "setup": "Isolated HOME state directory driven by a rapid.StateMachine comparing PaneFrameWorking and PaneCPUWorking against a pure reference model of disk state and transitions.",
+      "action": "Randomly interleave PollFrame, PollCPU, AdvanceClock (0 to 8s), ExternalWriteFrame, ExternalWriteCPU, and RemoveFiles.",
+      "expected": "Cached PaneFrameWorking and PaneCPUWorking match the reference model at every step; unchanged polls within the 3s throttle window trigger 0 disk reads and 0 disk writes; content or active-CPU changes flush immediately; external file edits or removals invalidate the cache cleanly.",
+      "planned_files": [
+        "internal/state/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-017",
+      "layer": "L1",
+      "description": "Transcript stat-validated file cache soundness and zero-redundant-read invariant under arbitrary file mutations",
+      "setup": "Isolated temporary directory with synthetic agy annotation pbtxt, agy transcript jsonl, and codex rollout jsonl files driven by a rapid.StateMachine.",
+      "action": "Randomly interleave ReadAll, AppendAgyLine, AppendCodexTurn, RewriteTitle, TruncateFile, and DeleteAndRecreate.",
+      "expected": "Every cached lookup (AgySessionTitle, agyLastMessageError, lastMessageTimeInFile, codexLastTurnEventIn) matches an independent fresh parse of current file bytes; consecutive reads without intervening mutations trigger 0 PerfFileReadMisses.",
+      "planned_files": [
+        "internal/transcript/pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "0799d7545fde8e23e0b8001b81763b0e67f048fd47cc89a467aee0a3cc22286a"
+}

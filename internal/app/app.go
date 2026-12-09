@@ -300,13 +300,15 @@ func Run(argv []string) int {
 		return cmdAdopt(args)
 	case "attach":
 		return connect.Run(args)
+	case "remotes":
+		return cmdRemotes(args)
 	case "pair":
 		return cmdPair(args)
 	case "serve":
 		return cmdServe(args)
 	case "tunnel":
 		return cmdTunnel(args)
-	case "tunnel-client": // hidden: the always-on Direct tunnel client (launchd service)
+	case "remote-link", "tunnel-client": // hidden: the always-on Direct remote-link client (user service; tunnel-client kept as alias)
 		return cmdSelfTunnelClient(args)
 	case "oneshot-run": // hidden: the in-pane runner behind `gtmux spawn --oneshot`
 		return cmdOneshotRun(args)

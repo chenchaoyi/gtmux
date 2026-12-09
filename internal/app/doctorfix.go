@@ -138,8 +138,8 @@ func (s *fixState) finish(applied int, sections []dsection) int {
 	}
 	switch {
 	case s.rc != 0:
-		i18n.Say("Fix pass finished with errors or conditions affecting features; see the errors and any remaining checks below:",
-			"修复检查结束，仍有错误或影响功能的检查项；请查看下面的错误及剩余检查：")
+		i18n.Say("Fix finished with errors; see details below:",
+			"修复未全部完成，请查看以下问题：")
 		if len(s.errs) > 0 {
 			fmt.Println()
 			fmt.Printf("  %s%s (%d)%s\n", i18n.Bold, i18n.Tr("Failed repair steps", "失败的修复步骤"), len(s.errs), i18n.Reset)
@@ -151,14 +151,20 @@ func (s *fixState) finish(applied int, sections []dsection) int {
 	case applied == 0 && len(remaining) == 0:
 		i18n.Say("Nothing to fix, everything's already set.", "没什么要修的，都配好了。")
 	case applied == 0:
-		i18n.Say("No fixes were applied. Remaining recommendations and problems (steps may have been skipped or need a separate action):",
-			"本次未应用修复。以下建议和问题仍需关注，可能跳过了修复步骤，也可能需要另行处理：")
+		enRemaining := fmt.Sprintf("No fixes applied. %d items still need attention:", len(remaining))
+		if len(remaining) == 1 {
+			enRemaining = "No fixes applied. 1 item still needs attention:"
+		}
+		i18n.Say(enRemaining, fmt.Sprintf("本次未应用修复，还有 %d 项未处理：", len(remaining)))
 		renderDoctorFindings(os.Stdout, sections)
 	case len(remaining) == 0:
 		i18n.Say("Done. Re-run `gtmux doctor` to confirm.", "完成，重新跑 `gtmux doctor` 确认。")
 	default:
-		i18n.Say("Applied fixes. Remaining recommendations and problems (steps may have been skipped or need a separate action):",
-			"已应用修复。以下建议和问题仍需关注，可能跳过了修复步骤，也可能需要另行处理：")
+		enRemaining := fmt.Sprintf("Fixes applied. %d items still need attention:", len(remaining))
+		if len(remaining) == 1 {
+			enRemaining = "Fixes applied. 1 item still needs attention:"
+		}
+		i18n.Say(enRemaining, fmt.Sprintf("已应用修复，还有 %d 项未处理：", len(remaining)))
 		renderDoctorFindings(os.Stdout, sections)
 	}
 	return s.rc

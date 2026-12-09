@@ -158,3 +158,118 @@ func TestRestoreSaveAgeNoteUsesNaturalChineseUnits(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy(t *testing.T) {
+	v2Single := `{"V":2,"L":{"t":"p","w":210,"h":61,"x":0,"y":0,"a":true,"i":0,"I":"%1"}}`
+	v2HorizSaved := `{"V":2,"L":{"t":"h","w":189,"h":48,"x":0,"y":0,"c":[{"t":"p","w":94,"h":48,"x":0,"y":0,"l":0,"i":0,"I":"%44"},{"t":"p","w":94,"h":48,"x":95,"y":0,"a":true,"i":1,"I":"%12"}]}}`
+	v2HorizLive := `{"V":2,"L":{"t":"h","w":189,"h":48,"x":0,"y":0,"c":[{"t":"p","w":94,"h":48,"x":0,"y":0,"a":true,"i":0,"I":"%7"},{"t":"p","w":94,"h":48,"x":95,"y":0,"i":1,"I":"%81"}]}}`
+	v2Nested := `{"V":2,"L":{"t":"v","w":100,"h":40,"x":0,"y":0,"c":[{"t":"p","w":100,"h":20,"x":0,"y":0,"l":1,"i":0,"I":"%0"},{"t":"h","w":100,"h":19,"x":0,"y":21,"c":[{"t":"p","w":50,"h":19,"x":0,"y":21,"l":0,"i":1,"I":"%1"},{"t":"p","w":49,"h":19,"x":51,"y":21,"a":true,"i":2,"I":"%2"}]}]}}`
+	legacyHoriz := "37e9,189x48,0,0{94x48,0,0,44,94x48,95,0,12}"
+	legacyNested := "abcd,100x40,0,0[100x20,0,0,10,100x19,0,21{50x19,0,21,11,49x19,51,21,12}]"
+
+	if got := normalizeLayout(v2Single); got != "210x61,0,0" {
+		t.Fatalf("v2Single normalize = %q", got)
+	}
+	if got := normalizeLayout(v2HorizSaved); got != normalizeLayout(legacyHoriz) {
+		t.Fatalf("cross-version horizontal mismatch: v2=%q legacy=%q", got, normalizeLayout(legacyHoriz))
+	}
+	if got := normalizeLayout(v2Nested); got != normalizeLayout(legacyNested) {
+		t.Fatalf("cross-version nested mismatch: v2=%q legacy=%q", got, normalizeLayout(legacyNested))
+	}
+	if got := layoutPaneIDs(v2Nested); !reflect.DeepEqual(got, []string{"%0", "%1", "%2"}) {
+		t.Fatalf("nested pane IDs = %v", got)
+	}
+
+	// V2-to-V2 and legacy-to-V2 pairing must preserve spatial order and confirm correspondence.
+	for _, tc := range []struct {
+		name  string
+		saved windowShape
+		live  windowShape
+	}{
+		{"v2-to-v2", idShape("MP", v2HorizSaved, 2), idShape("MP", v2HorizLive, 2)},
+		{"legacy-to-v2", idShape("MP", legacyHoriz, 2), idShape("MP", v2HorizLive, 2)},
+		{"v2-to-legacy", idShape("MP", v2HorizSaved, 2), idShape("MP", "b81c,189x48,0,0{94x48,0,0,7,94x48,95,0,81}", 2)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if !correspondingPaneIDs(tc.saved, tc.live) {
+				t.Fatalf("expected confirmed correspondence: saved=%+v live=%+v", tc.saved, tc.live)
+			}
+			if drift := layoutDrift([]windowShape{tc.saved}, []windowShape{tc.live}); len(drift) != 0 {
+				t.Fatalf("unexpected drift: %+v", drift)
+			}
+			out := renderRestorePaneIDs([]windowShape{tc.saved}, []windowShape{tc.live}, 80)
+			for _, want := range []string{"MP:0", "%44 → %7", "%12 → %81"} {
+				if !strings.Contains(out, want) {
+					t.Fatalf("missing %q in receipt:\n%s", want, out)
+				}
+			}
+		})
+	}
+}
+
+func TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON(t *testing.T) {
+	invalidLayouts := []string{
+		`{"V":1,"L":{"t":"p","w":80,"h":24,"x":0,"y":0,"I":"%1"}}`,
+		`{"V":2,"L":{"t":"x","w":80,"h":24,"x":0,"y":0,"I":"%1"}}`,
+		`{"V":2,"L":{"t":"h","w":80,"h":24,"x":0,"y":0,"c":[]}}`,
+		`{"V":2,"L":{"t":"p","w":0,"h":24,"x":0,"y":0,"I":"%1"}}`,
+		`{"V":2,"L":null}`,
+		`{not-json}`,
+	}
+	for _, raw := range invalidLayouts {
+		if isLayoutField(raw) {
+			t.Fatalf("accepted invalid JSON layout: %s", raw)
+		}
+		if ids := layoutPaneIDs(raw); ids != nil {
+			t.Fatalf("extracted pane IDs from invalid JSON layout %s: %v", raw, ids)
+		}
+	}
+
+	// Valid geometry but missing, malformed, or duplicate leaf pane IDs must fail closed on IDs.
+	badIDLayouts := []string{
+		`{"V":2,"L":{"t":"p","w":80,"h":24,"x":0,"y":0}}`,
+		`{"V":2,"L":{"t":"p","w":80,"h":24,"x":0,"y":0,"I":"pane1"}}`,
+		`{"V":2,"L":{"t":"h","w":80,"h":24,"x":0,"y":0,"c":[{"t":"p","w":40,"h":24,"x":0,"y":0,"I":"%1"},{"t":"p","w":39,"h":24,"x":41,"y":0,"I":"%1"}]}}`,
+	}
+	for _, raw := range badIDLayouts {
+		if !isLayoutField(raw) {
+			t.Fatalf("rejected structurally valid geometry: %s", raw)
+		}
+		if ids := layoutPaneIDs(raw); ids != nil {
+			t.Fatalf("accepted missing/malformed/duplicate leaf pane IDs %s: %v", raw, ids)
+		}
+		saved := idShape("bad", raw, 1)
+		live := idShape("bad", `{"V":2,"L":{"t":"p","w":80,"h":24,"x":0,"y":0,"I":"%9"}}`, 1)
+		if correspondingPaneIDs(saved, live) {
+			t.Fatalf("guessed correspondence for layout without valid IDs: %s", raw)
+		}
+	}
+}
+
+func TestRestorePaneIDsHighlightDriftedRowsAndCounts(t *testing.T) {
+	old := i18n.Lang()
+	t.Cleanup(func() { i18n.SetLang(old) })
+	saved := []windowShape{
+		idShape("alpha", "1234,80x24,0,0,1", 1),
+		idShape("drift", "1234,80x24,0,0,2", 1),
+	}
+	live := []windowShape{
+		idShape("alpha", "1234,80x24,0,0,10", 1),
+		idShape("drift", "1234,80x24,0,0{40x24,0,0,20,39x24,41,0,21}", 2),
+	}
+	for _, tc := range []struct {
+		lang, wantHeader string
+	}{
+		{"en", "(1 ok · 1 diff)"},
+		{"zh", "（1 正常 · 1 差异）"},
+	} {
+		i18n.SetLang(tc.lang)
+		out := renderRestorePaneIDs(saved, live, 80)
+		if !strings.Contains(out, tc.wantHeader) || !strings.Contains(out, "⚠ drift:0") {
+			t.Fatalf("%s: expected diff summary %q and highlighted row:\n%s", tc.lang, tc.wantHeader, out)
+		}
+		if strings.Contains(out, "⚠ alpha:0") {
+			t.Fatalf("%s: matched row should not carry diff marker:\n%s", tc.lang, out)
+		}
+	}
+}

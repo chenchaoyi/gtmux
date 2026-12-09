@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -280,22 +281,23 @@ func TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal(t *testing
 	})
 }
 
-func TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry(t *testing.T) {
-	seedStrandedLegacyUncertain := func(t *testing.T) (*fake, string) {
-		t.Helper()
-		t.Setenv("HOME", t.TempDir())
-		f := &fake{swallow: true}
-		deliver(f.io(), "%hq", "» ◆ gtmux·waiting  %14 needs a decision")
-		for i := 0; i < enterRepairMaxAttempts; i++ {
-			f.nano += int64(enterRepairBackoff)
-			drain(f.io(), "%hq")
-		}
-		if legacyUncertainCount() != 1 || f.draft == "" {
-			t.Fatalf("setup failed: uncertain=%d draft=%q", legacyUncertainCount(), f.draft)
-		}
-		id := strings.TrimSpace(idOf(t, f.draft))
-		return f, id
+func seedStrandedLegacyUncertain(t *testing.T) (*fake, string) {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	f := &fake{swallow: true}
+	deliver(f.io(), "%hq", "» ◆ gtmux·waiting  %14 needs a decision")
+	for i := 0; i < enterRepairMaxAttempts; i++ {
+		f.nano += int64(enterRepairBackoff)
+		drain(f.io(), "%hq")
 	}
+	if legacyUncertainCount() != 1 || f.draft == "" {
+		t.Fatalf("setup failed: uncertain=%d draft=%q", legacyUncertainCount(), f.draft)
+	}
+	id := strings.TrimSpace(idOf(t, f.draft))
+	return f, id
+}
+
+func TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry(t *testing.T) {
 
 	t.Run("edited_draft_never_rescued", func(t *testing.T) {
 		for name, edit := range map[string]func(string) string{
@@ -413,4 +415,68 @@ func TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry(t *testing.T) {
 				f.pastes, legacyUncertainCount(), queuedCount(t))
 		}
 	})
+}
+
+func TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	f := &fake{}
+	x := f.io()
+	captures := 0
+	sleeps := 0
+	x.busy = func(string) bool { return true }
+	x.capture = func(pane string) string {
+		captures++
+		return f.capture(pane)
+	}
+	x.captureColor = func(pane string) string {
+		captures++
+		return f.capture(pane)
+	}
+	x.sleep = func() { sleeps++ }
+
+	enqueue(x, "» · gtmux·tick │ queued while HQ is mid-turn")
+	drain(x, "%hq")
+	if captures != 0 || sleeps != 0 || f.pastes != 0 || f.enters != 0 {
+		t.Fatalf("busy drain without recovery state should skip boxEmpty: captures=%d sleeps=%d pastes=%d enters=%d",
+			captures, sleeps, f.pastes, f.enters)
+	}
+	if queuedCount(t) != 1 {
+		t.Fatalf("queued wake must stay intact while HQ is busy, got %d", queuedCount(t))
+	}
+
+	// Once an attempt record exists, active recovery state must NOT be skipped.
+	if err := state.WritePrivateFile(filepath.Join(attemptsDir(), "abc123.json"), []byte(`{"id":"abc123"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if !hasActiveRecoveryState() {
+		t.Fatal("expected attempt record to report active recovery state")
+	}
+}
+
+func TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive(t *testing.T) {
+	f, id := seedStrandedLegacyUncertain(t)
+	if !Pending() || !hasActiveRecoveryState() {
+		t.Fatal("rescuable .legacy-uncertain must report Pending and active recovery")
+	}
+	for i := 0; i < legacyRescueMaxAttempts; i++ {
+		f.nano += int64(5 * time.Minute)
+		drain(f.io(), "%hq")
+	}
+	if legacyUncertainCount() != 1 {
+		t.Fatalf("expected exhausted parked file to stay archived, got %d", legacyUncertainCount())
+	}
+	if Pending() {
+		t.Fatal("exhausted .legacy-uncertain must NOT keep Pending() true and suppress unread")
+	}
+	if hasActiveRecoveryState() {
+		t.Fatal("exhausted .legacy-uncertain must NOT keep hasActiveRecoveryState() true and spin busy turns")
+	}
+	// A late receipt still settles the exhausted parked file cleanly.
+	f.swallow = false
+	f.draft = ""
+	f.receipt = confirmOnly(id)
+	drain(f.io(), "%hq")
+	if legacyUncertainCount() != 0 {
+		t.Fatalf("late receipt must still settle exhausted parked file, got %d", legacyUncertainCount())
+	}
 }

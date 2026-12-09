@@ -65,6 +65,10 @@ var actionAliases = map[string]string{
 	"send":          "send composer draft 发送 输入 草稿",
 	"test":          "test isolation 测试 隔离 临时 用户 数据",
 	"diagnose":      "diagnose network proxy 诊断 网络 代理 环境",
+	"communicate":   "communicate brief report summary tone preference 汇报 简报 风格 偏好 沟通",
+	"prioritize":    "prioritize priority focus project ranking weight 优先级 重点 项目 权重 排序",
+	"propose":       "propose suggestion autonomy proactive follow-up 提案 建议 主动 推进 自治",
+	"escalate":      "escalate interrupt quiet alert push timing 升级 打扰 时机 静默 推送",
 }
 
 func consultText(q ConsultRequest) string {
@@ -131,6 +135,9 @@ func consultEligible(e knowledgeOp, q ConsultRequest, now int64) (string, []stri
 				return "", []string{"legacy rule: verify current applicability"}
 			}
 		default:
+			if q.Role == "hq" && e.Kind == KindPreference {
+				return "", []string{"preference entry: apply within its stated scope"}
+			}
 			if q.Role == "hq" && e.Kind == KindHowto && len(entryToolPaths(e)) > 0 {
 				return "", []string{"tool-linked howto: verify script flags before running"}
 			}
@@ -139,6 +146,9 @@ func consultEligible(e knowledgeOp, q ConsultRequest, now int64) (string, []stri
 			}
 		}
 		return "scope_unknown_or_mismatch", nil
+	}
+	if e.Kind == KindPreference && q.Role != "hq" && m.Scope != "project" && m.Scope != "global" && m.Scope != "local" {
+		return "role_mismatch", nil
 	}
 	if m.Scope == "project" && (q.Project == "" || cleanRepo(q.Project) != m.Project) {
 		return "project_mismatch", nil
@@ -302,6 +312,10 @@ func consultEntries(ops []knowledgeOp, q ConsultRequest, now int64) (ConsultResu
 		if e.Kind == KindHowto && len(entryToolPaths(e)) > 0 && toolQuery {
 			score += 0.35
 			reasons = append(reasons, "self-built tool")
+		}
+		if e.Kind == KindPreference && q.Role == "hq" && contains([]string{"communicate", "prioritize", "propose", "escalate"}, q.Action) {
+			score += 0.45
+			reasons = append(reasons, "hq preference alignment")
 		}
 		required := protectedEntry(e) && (actionMatch || e.Memory == nil)
 		if required {

@@ -195,6 +195,7 @@ async function start() {
         }
         if (p === '/api/agents') return json(res, 200, state.agents);
         if (p === '/api/share') return json(res, 200, state.share);
+        if (p === '/api/remotes') return json(res, 200, {local: {name: 'Fixture', host: 'Fixture'}, remotes: []});
         if (p === '/api/panes') return json(res, 200, [...state.agents.filter(a => a.pane_id).map(a => ({...a, tier: 'agent', window: '0', command: a.agent})),
           {pane_id: '%904', session: 'Shell', tier: 'plain', command: 'bash', window: '0', cwd: '/tmp/synthetic'}]);
         if (p === '/api/pane') return json(res, 200, {id, text: state.screens[id] ?? 'Synthetic terminal\n› Ready', cols: 90});

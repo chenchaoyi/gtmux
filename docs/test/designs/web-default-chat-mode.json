@@ -1,0 +1,27 @@
+{
+  "id": "web-default-chat-mode",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Web default Chat view mode review",
+    "date": "2026-12-07",
+    "decision": "Approve defaulting newly opened Web Workbench tiles and Focus windows for agent sessions to Chat while keeping plain shell panes in Terminal and honoring saved per-tile modes and explicit Settings preferences",
+    "notes": "Aligns browser window opening behavior with Chat-first UX: preferredPaneMode defaults to 'chat' (and #settings-reset restores 'chat'), Workbench addTile uses preferredPaneMode for agent panes unless a saved layout/preset specifies pos.mode ('term' or 'chat'), and plain non-agent shell panes remain in 'term'."
+  },
+  "cases": [
+    {
+      "id": "WDC-001",
+      "layer": "L1",
+      "description": "Web Focus windows, newly opened Workbench agent tiles, and Settings reset default to Chat while preserving plain shell Terminal mode, explicit saved tile modes, and explicit gtmux.paneMode='term' preference",
+      "setup": "Web harness in internal/server/web/app.test.cjs with fresh localStorage (no gtmux.paneMode) and with explicit gtmux.paneMode='term'.",
+      "action": "Open an agent pane via openAgent and addTile without pos.mode, open a plain shell pane via addTile and openAgent, restore a saved agent tile with explicit pos.mode='term', open an agent tile with localStorage gtmux.paneMode='term', and click #settings-reset in Settings.",
+      "expected": "Fresh agent Focus windows and Workbench tiles open in 'chat', plain shell panes open in 'term', explicit saved pos.mode='term' is honored, explicit gtmux.paneMode='term' opens new agent tiles in 'term', and #settings-reset restores preferredPaneMode and #default-mode-sel to 'chat'.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs",
+        "tests/web/alignment.test.cjs",
+        "tests/web/smoke.test.cjs",
+        "tests/web/session-header.test.cjs"
+      ]
+    }
+  ],
+  "seal": "112120126344a2f9b2fc13b6f1385eecc0dd0b3daa8d7fa480399558df1a16e4"
+}

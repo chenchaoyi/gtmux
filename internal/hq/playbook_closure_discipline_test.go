@@ -40,3 +40,21 @@ func TestHCS002_HQPlaybookTeachesClosureDisciplineAndExternalHoldCap(t *testing.
 		}
 	}
 }
+
+func TestCHO002PlaybookTeachesActiveWorkerUnheldOpenInsteadOfExternalHold(t *testing.T) {
+	if hqPlaybookVersion < 76 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 76", hqPlaybookVersion)
+	}
+	en := playbookText("en", "workspace.md")
+	for _, want := range []string{"keep the matter unheld", "do not set `hold=external` merely to schedule a next-check timer"} {
+		if !strings.Contains(en, want) {
+			t.Errorf("en workspace runbook missing %q", want)
+		}
+	}
+	zh := playbookText("zh", "workspace.md")
+	for _, want := range []string{"归入 `ongoing`", "禁止仅为了设复核闹钟而挂 `hold=external`"} {
+		if !strings.Contains(zh, want) {
+			t.Errorf("zh workspace runbook missing %q", want)
+		}
+	}
+}

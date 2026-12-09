@@ -35,7 +35,7 @@ export interface PromotionRow {
   overdue: boolean;
 }
 
-export type KnowledgeFilter = 'all' | 'rules' | 'hits' | 'sensitive';
+export type KnowledgeFilter = 'all' | 'inbox' | 'rules' | 'hits' | 'sensitive';
 export type KnowledgeSort = 'recent' | 'hits';
 
 export interface KnowledgeView {
@@ -90,19 +90,24 @@ export function buildKnowledgeView(idx: KnowledgeIndex, nowSecs: number, recentC
     entries,
     candidates: {pending: idx.candidates?.pending ?? 0, oldestSec: idx.candidates?.oldest_sec ?? 0},
     candidateItems: idx.candidate_items ?? [],
-    empty: entries.length === 0 && (idx.promotions?.pending ?? 0) === 0,
+    empty: entries.length === 0 && (idx.promotions?.pending ?? 0) === 0 && (idx.candidates?.pending ?? 0) === 0,
   };
 }
 
 export function filterEntriesByFacet(entries: KnowledgeEntry[], facet: KnowledgeFilter): KnowledgeEntry[] {
   if (facet === 'all') return entries;
+  if (facet === 'inbox') {
+    return entries
+      .filter(isPending)
+      .sort((a, b) => (a.promoted_at ?? 0) - (b.promoted_at ?? 0));
+  }
   if (facet === 'rules') return entries.filter(isStandingKnowledgeUse);
   if (facet === 'hits') {
     return entries
       .filter(e => (e.hits ?? 0) >= 2)
       .sort((a, b) => (b.hits ?? 0) - (a.hits ?? 0) || (b.at ?? 0) - (a.at ?? 0));
   }
-  return entries.filter(e => !!e.sensitive);
+  return entries.filter(e => !!e.sensitive || !!e.encrypted);
 }
 
 /** entriesOfTopic filters the live set, keeping the index's newest-first order. */
@@ -225,9 +230,31 @@ export function matchEntries(entries: KnowledgeEntry[], query: string): Knowledg
   if (terms.length === 0) return [];
   return entries.filter(e => {
     // Both halves: a duplicate written in the other language is still the entry you want.
-    const hay = `${e.title} ${e.alt_title ?? ''} ${e.id} ${e.topic} ${knowledgeTopic(e.topic, true)} ${knowledgeTopic(e.topic, false)} ${knowledgeKind(e.kind ?? '', true)} ${knowledgeKind(e.kind ?? '', false)} ${knowledgeProvenance(e.provenance ?? '', true)} ${knowledgeProvenance(e.provenance ?? '', false)}`.toLowerCase();
+    // Never index plaintext snippets on sensitive entries.
+    const safeSnippet = e.sensitive || e.encrypted ? '' : `${e.snippet ?? ''} ${e.alt_snippet ?? ''}`;
+    const tags = Array.isArray(e.tags) ? e.tags.join(' ') : '';
+    const hay = `${e.title} ${e.alt_title ?? ''} ${e.id} ${e.topic} ${tags} ${safeSnippet} ${knowledgeTopic(e.topic, true)} ${knowledgeTopic(e.topic, false)} ${knowledgeKind(e.kind ?? '', true)} ${knowledgeKind(e.kind ?? '', false)} ${knowledgeProvenance(e.provenance ?? '', true)} ${knowledgeProvenance(e.provenance ?? '', false)}`.toLowerCase();
     return terms.every(t => hay.includes(t));
   });
+}
+
+/**
+ * resolveWikilink maps an entry wikilink reference (`topic/slug` or unique bare `slug`)
+ * to a live entry ID using exact ID matching, detail-provided links, or unique bare-slug fallback.
+ */
+export function resolveWikilink(ref: string, entries: KnowledgeEntry[], links?: Array<{id: string}>): string | null {
+  const clean = ref.trim();
+  if (!clean) return null;
+  if (entries.some(e => e.id === clean)) return clean;
+  if (links?.some(l => l.id === clean)) return clean;
+  if (!clean.includes('/')) {
+    const suffix = `/${clean}`;
+    const entryMatches = entries.filter(e => e.id.endsWith(suffix));
+    if (entryMatches.length === 1) return entryMatches[0].id;
+    const linkMatches = (links ?? []).filter(l => l.id.endsWith(suffix));
+    if (linkMatches.length === 1) return linkMatches[0].id;
+  }
+  return null;
 }
 
 /**

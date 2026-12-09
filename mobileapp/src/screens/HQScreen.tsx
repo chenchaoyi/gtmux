@@ -17,7 +17,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent} from '../api/types';
 import {Debug} from '../debug';
-import {DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, TranscriptTurn, UsageReport} from '../api/client';
+import {type CommandPayload, DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, TranscriptTurn, UsageReport} from '../api/client';
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
@@ -31,10 +31,10 @@ import {AnsiLine} from '../ui/ansi';
 import {MOBILE_SCROLLBACK_LINES, hasPaneOutput} from '../ui/term';
 import {makeLineCache, parsePaneTextCached} from '../ui/termLineCache';
 import {SessionReset} from '../ui/chatWindow';
-import {ChatView} from '../ui/ChatView';
+import {ChatView, type ChatJumpTarget} from '../ui/ChatView';
 import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionToolsMenu} from '../ui/SessionToolsMenu';
-import {TraceModal} from '../trace/TraceModal';
+import {TraceModal, type TraceJumpTarget} from '../trace/TraceModal';
 import {DiffModal} from '../ui/DiffModal';
 import {LiveTerminalModal} from '../ui/LiveTerminalModal';
 import {SessionInteractionCard} from '../ui/SessionInteractionCard';
@@ -54,6 +54,8 @@ import {UsageSheet} from './UsageSheet';
 import {knowledgeValue, knowledgeOverdue} from './knowledgeModel';
 import {SendFailedBar} from '../ui/SendFailedBar';
 import {useSendRecovery} from '../ui/useSendRecovery';
+import {classifySendFailure} from '../ui/sendFailure';
+import {paneEchoConfirmed, verifySendStatus} from './sendReconcile';
 import type {SendFailureCode} from '../api/sendFailureCode';
 import {RunningRow} from '../ui/RunningRow';
 import {TasksSheet} from '../ui/TasksSheet';
@@ -110,7 +112,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const isRegular = layout === 'regular';
   const regular = isRegular && showInspector;
   const {client, agents, conn, demo, isGuest} = useAgents();
-  const {pal, lang} = useApp();
+  const {pal, lang, fontPref, returnSends} = useApp();
+  const [chatJumpTarget, setChatJumpTarget] = useState<ChatJumpTarget | null>(null);
+  const jumpSeq = useRef(0);
   const live = useMemo(() => agents.find(a => a.pane_id === hq.pane_id) ?? hq, [agents, hq]);
   const zh = lang === 'zh';
   const t = (en: string, cn: string) => (zh ? cn : en);
@@ -508,6 +512,26 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       pendingEcho.current = null; setPending(undefined);
     }
   }, [turns, pending]);
+  const paneBeforeSend = useRef(new Map<string, string>());
+  const latestPaneText = useRef('');
+  latestPaneText.current = paneText;
+  useEffect(() => { paneBeforeSend.current.clear(); }, [client, chatIdentity]);
+  useEffect(() => {
+    if (!failure || !failedSend || failure.retrying || !failedSend.text) return;
+    if (classifySendFailure(failure.reason, failure.status, failure.code) !== 'unconfirmed') return;
+    const sendId = failedSend.send_id;
+    const echo = sendId ? echoAttempts.current.get(sendId) : undefined;
+    if (echo && chatEchoRecorded(echo, turns)) {
+      recovery.clear(failure);
+      return;
+    }
+    if (captureIdentity === paneReadIdentity && paneText) {
+      const before = (sendId && paneBeforeSend.current.get(sendId)) ?? '';
+      if (paneEchoConfirmed(failedSend.text, before, paneText, live.status === 'working')) {
+        recovery.clear(failure);
+      }
+    }
+  }, [failure, failedSend, turns, paneText, captureIdentity, paneReadIdentity, live.status, recovery]);
 
   const calls = useMemo(() => decisions(digest), [digest]);
   const working = useMemo(() => running(digest), [digest]);
@@ -547,6 +571,10 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         const echo = echoAttempts.current.get(payload.send_id!) ?? beginChatEcho(payload.send_id!, body, latestTurns.current);
         echoAttempts.current.set(echo.id, echo);
         if (echoAttempts.current.size > 16) echoAttempts.current.delete(echoAttempts.current.keys().next().value!);
+        if (!paneBeforeSend.current.has(payload.send_id!)) {
+          paneBeforeSend.current.set(payload.send_id!, latestPaneText.current);
+          if (paneBeforeSend.current.size > 16) paneBeforeSend.current.delete(paneBeforeSend.current.keys().next().value!);
+        }
         pendingEcho.current = chatEchoRecorded(echo, latestTurns.current) ? null : echo;
         pendingAttempt.current = attempt;
         setPending(pendingEcho.current?.text); setPendingDelivered(false); setPendingDelivery(undefined);
@@ -555,18 +583,33 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       const current = () => recovery.isCurrent() && sendMounted.current && sendIdentity.current === chatIdentity;
       const currentEcho = () => pendingEcho.current?.id === payload.send_id && pendingAttempt.current === attempt;
       const currentResult = () => current() && (attempt === sendAttempt.current || currentEcho());
+      const acceptDelivered = (delivery?: SendDelivery, paneSnap?: {text?: string} | null) => {
+        recovery.accept(payload);
+        if (currentEcho()) {noteChatEchoReceipt(pendingEcho.current!, delivery); setPendingDelivered(true); setPendingDelivery(delivery); receiptRefresh.current();}
+        // Receipt settlement and the terminal capture are separate generations.
+        if (generation === captureGeneration.current && attempt === sendAttempt.current && paneSnap) setPaneText(paneSnap.text ?? '');
+      };
       const fail = (reason: string, status?: number, code?: SendFailureCode) => {
         if (!currentResult()) return;
+        if (classifySendFailure(reason, status, code) === 'unconfirmed' && payload.send_id && typeof client.sendStatus === 'function') {
+          verifySendStatus(client, hq.pane_id, payload.send_id, currentResult).then(statusRes => {
+            if (!currentResult()) return;
+            if (statusRes.confirmed) {
+              acceptDelivered(statusRes.delivery);
+              return;
+            }
+            if (!recovery.record(payload, reason, status, code)) return;
+            if (currentEcho()) {pendingEcho.current = null; setPending(undefined);}
+          });
+          return;
+        }
         if (!recovery.record(payload, reason, status, code)) return;
         if (currentEcho()) {pendingEcho.current = null; setPending(undefined);}
       };
       client.sendResult(hq.pane_id, payload).then(result => {
         if (!currentResult()) return;
         if (!result.ok) {fail(result.reason, result.status, result.code); return;}
-        recovery.accept(payload);
-        if (currentEcho()) {noteChatEchoReceipt(pendingEcho.current!, result.delivery); setPendingDelivered(true); setPendingDelivery(result.delivery); receiptRefresh.current();}
-        // Receipt settlement and the terminal capture are separate generations.
-        if (generation === captureGeneration.current && attempt === sendAttempt.current && result.pane) setPaneText(result.pane.text ?? '');
+        acceptDelivered(result.delivery, result.pane);
       }).catch(() => fail(zh
         ? '发送结果未确认，请先查看对话。'
         : 'Send status unknown. Check the conversation before retrying.', undefined, 'outcome-unconfirmed'));
@@ -578,6 +621,26 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     [client, hq.pane_id],
   );
   const onLoadKeys = useCallback((version?: number, boot?: string) => client.inputCapabilities(hq.pane_id, version, boot), [client, hq.pane_id]);
+  const onLoadCommands = useCallback(() => client.paneCommands(hq.pane_id), [client, hq.pane_id]);
+  const onRunCommand = useCallback(
+    async (payload: CommandPayload) => {
+      if (historyReadOnlyRef.current || !sendMounted.current || sendIdentity.current !== chatIdentity) return;
+      const r = await client.runCommandResult(hq.pane_id, payload);
+      if (!r.ok) {
+        recovery.record(
+          {text: payload.prompt || payload.slash || payload.action || '', enter: true, send_id: payload.send_id ?? newSendId()},
+          r.reason,
+          r.status,
+          r.code,
+        );
+        return r;
+      }
+      if (r.pane?.text) setPaneText(r.pane.text);
+      receiptRefresh.current();
+      return r;
+    },
+    [client, hq.pane_id, chatIdentity, recovery],
+  );
   const onSendKey = useCallback(async (payload: SendPayload) => {
     if (!sendMounted.current || sendIdentity.current !== chatIdentity) {
       return {ok: false as const, reason: zh ? '输入目标已切换' : 'Input target changed'};
@@ -860,6 +923,14 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     }
   }, [client, lang, boardAppearance, zh]);
   const onRetryConsole = useCallback(() => traceRetry.current(), []);
+  const searchKnowledgeEntries = useCallback(
+    (q: string, signal?: AbortSignal) => client.hqKnowledgeSearch(q, signal),
+    [client],
+  );
+  const loadKnowledgeHistory = useCallback(
+    (id: string, signal?: AbortSignal) => client.hqKnowledgeHistory(id, signal),
+    [client],
+  );
   const [hqLiveFull, setHqLiveFull] = useState(false);
   useEffect(() => {
     if (!hqLiveOpen) {
@@ -895,9 +966,11 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 status={live.status}
                 workingSince={live.since}
                 fontSize={fontSize}
+                fontPref={fontPref}
                 pal={pal}
                 lang={lang}
                 turns={turns}
+                jumpTarget={chatJumpTarget}
                 sessionReset={sessionReset}
                 earlierAvailable={earlierAvailable}
                 onLoadEarlier={loadEarlier}
@@ -925,7 +998,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 maxWidth={isRegular ? READING_WIDTH : undefined}
               />
     ),
-    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, pal, lang, turns, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
+    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, fontPref, pal, lang, turns, chatJumpTarget, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
   );
   const consoleEl = (_topPad: number, _onEdge?: (gap: number) => void) => consoleNode;
   const composerEl = (
@@ -989,13 +1062,16 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             onPairAgain={navigation ? () => navigation.navigate('Servers') : undefined}
             onViewTerminal={hq.pane_id ? openTerminal : undefined}
             canEdit={!!failedSend.text}
-            canRetry={!historyReadOnly}
+            canRetry={hqInputEnabled}
+            agentWorking={live.status === 'working'}
             onDismiss={() => recovery.edit(failure)}
+            onClear={() => recovery.clear(failure)}
           />
         )}
         <Composer
-            enabled={!historyReadOnly}
+            enabled={hqInputEnabled}
             draftOnly={historyReadOnly}
+            returnSends={returnSends}
             pal={pal}
             lang={lang}
             demo={demo}
@@ -1005,6 +1081,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             historyScope={historyScope(hq)}
             onSend={sendHQ}
             onUpload={onComposerUpload}
+            onLoadCommands={onLoadCommands}
+            onRunCommand={onRunCommand}
             keyTarget={`${client.base}|${hq.pane_id}`}
             keyController={keyControl}
             onLoadKeys={onLoadKeys}
@@ -1097,7 +1175,34 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   );
   const sheetsEl = (
     <>
-      <TraceModal visible={traceOpen} agent={live} client={isGuest ? undefined : client} turns={turns} loading={!loaded} failed={chatRecord.identity === chatIdentity && chatRecord.failed} retrying={retrying} retryFailed={retryFailed} onRetry={() => traceRetry.current()} earlierAvailable={earlierAvailable} loadingEarlier={earlierLoading} onLoadEarlier={loadEarlier} pal={pal} lang={lang} fontSize={fontSize} onClose={() => setTraceOpen(false)} />
+      <TraceModal
+        visible={traceOpen}
+        agent={live}
+        client={isGuest ? undefined : client}
+        turns={turns}
+        loading={!loaded}
+        failed={chatRecord.identity === chatIdentity && chatRecord.failed}
+        retrying={retrying}
+        retryFailed={retryFailed}
+        onRetry={() => traceRetry.current()}
+        earlierAvailable={earlierAvailable}
+        loadingEarlier={earlierLoading}
+        onLoadEarlier={loadEarlier}
+        pal={pal}
+        lang={lang}
+        fontSize={fontSize}
+        onClose={() => setTraceOpen(false)}
+        onJumpToTurn={(target: TraceJumpTarget) => {
+          setTraceOpen(false);
+          setZone('console');
+          setChatJumpTarget({
+            recordId: target.recordId,
+            turnOrdinal: target.turnOrdinal,
+            sourceIndex: target.sourceIndex,
+            seq: ++jumpSeq.current,
+          });
+        }}
+      />
       <DiffModal fontSize={fontSize} visible={diffOpen} paneId={hq.pane_id} client={client} pal={pal} lang={lang} onClose={() => setDiffOpen(false)} />
       <LiveTerminalModal visible={terminalOpen} paneId={hq.pane_id} title="HQ" initialText={paneText} fontSize={fontSize} client={client} canInput={hqInputEnabled} keyControl={keyControl} onSendKey={onSendKey} onPaneText={setPaneText} pal={pal} lang={lang} onClose={() => setTerminalOpen(false)} />
       {/* The situation board, read-only — the supervisor's own working memory. */}
@@ -1118,15 +1223,30 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         pal={pal}
         zh={zh}
         onClose={() => {setKnowledgeOpen(false); if (openResource?.page === 'knowledge') onResourceExit?.('overview');}}
+        onRefreshIndex={demo ? undefined : () => {
+          setDoorsFailed(p => ({...p, knowledge: false}));
+          client.hqKnowledge().then(setKnowledge).catch(() => setDoorsFailed(p => ({...p, knowledge: true})));
+        }}
         openAt={knowledgeOpenAt}
         readScope={client}
-        loadEntry={(id, signal) => client.hqKnowledgeEntry(id, signal)}
-        searchEntries={demo ? undefined : (q, signal) => client.hqKnowledgeSearch(q, signal)}
+        loadEntry={(id, signal, opts) => client.hqKnowledgeEntry(id, signal, opts)}
+        searchEntries={demo ? undefined : searchKnowledgeEntries}
         onAskHQ={demo ? undefined : text => {
           setKnowledgeOpen(false);
           onResourceExit?.('console');
           setPrefill({text, at: Date.now()});
         }}
+        onCapture={demo ? undefined : async (topic, lesson) => {
+          const r = await client.hqKnowledgeCapture(topic, lesson);
+          if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
+          return r;
+        }}
+        onRevise={demo ? undefined : async req => {
+          const r = await client.hqKnowledgeRevise(req);
+          if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
+          return r;
+        }}
+        loadHistory={demo ? undefined : loadKnowledgeHistory}
         act={async a => {
           const r = await client.hqKnowledgeAct(a);
           // A mutation changes the base, so the index a reader is looking at is stale the

@@ -6,10 +6,15 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/chenchaoyi/gtmux/internal/dsh"
+	"github.com/chenchaoyi/gtmux/internal/sessionpolicy"
 )
 
 // fakeRelay records every intent it is asked to send.
@@ -733,5 +738,85 @@ func TestAndroidBadgeCarriesOwnerAndNoAPNsEnvironment(t *testing.T) {
 	row := relay.intents()[0]
 	if row.Platform != "android" || row.Subtitle != "Synthetic host" || row.Env != "" || !row.Silent || row.Badge == nil || *row.Badge != 0 {
 		t.Fatalf("wrong Android badge contract: %+v", row)
+	}
+}
+
+func TestPushManagerRespectsNativeDshConsent(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("DSH_HOME", filepath.Join(home, ".dsh"))
+
+	const sid = "native-dsh-sess-1"
+	sessDir := filepath.Join(dsh.Home(), "sessions", "project", sid)
+	if err := os.MkdirAll(sessDir, 0o700); err != nil {
+		t.Fatalf("mkdir dsh session: %v", err)
+	}
+	raw := `{"type":"session","version":4,"id":"` + sid + `","cwd":"/project"}` + "\n" +
+		`{"type":"user/message","time":2000,"data":{"role":"user","source":{"kind":"user"}}}` + "\n"
+	if err := os.WriteFile(filepath.Join(sessDir, "session.v4.jsonl"), []byte(raw), 0o600); err != nil {
+		t.Fatalf("write dsh fixture: %v", err)
+	}
+	if _, err := sessionpolicy.SaveFor("dsh", sid, sessionpolicy.Settings{HQ: true, Notify: true}); err != nil {
+		t.Fatalf("save dsh session policy: %v", err)
+	}
+	// Ensure codex policy for the same session ID does NOT grant consent.
+	if v := sessionpolicy.GetFor("codex", sid); v.HQ || v.Notify {
+		t.Fatalf("unexpected codex consent for dsh session: %+v", v)
+	}
+
+	relay := &fakeRelay{}
+	pm := NewPushManager(relay, nil, nil, "Mac", nil)
+	pm.Register(DeviceToken{Origin: originMaster, Token: "tok-dsh", Platform: "ios"})
+
+	pm.dispatch(Alert{
+		Kind:      "waiting",
+		Agent:     "DeepSeek Harness",
+		Client:    "unconfirmed",
+		SessionID: sid,
+		HomeID:    dsh.HomeID(),
+		Task:      "approve command",
+	})
+	got := relay.intents()
+	if len(got) != 1 || got[0].Token != "tok-dsh" {
+		t.Fatalf("native dsh waiting push dropped or malformed: %+v", got)
+	}
+}
+
+func TestDUX002PushRecoveryResetsConsecutiveFailures(t *testing.T) {
+	f := &fakeRelay{err: errors.New("relay status 502")}
+	pm := NewPushManager(f, nil, nil, "Mac", nil)
+	pm.Register(DeviceToken{Origin: originMaster, Token: "dev-tok", Platform: "ios"})
+	pm.RegisterActivity("act-tok", "sandbox")
+
+	// Transient failures accumulate both total and consecutive counters.
+	pm.PushLiveActivity(Tally{Waiting: 1})
+	waitFor(t, func() bool {
+		actConsec, _, _, _ := pm.DeliveryStats()
+		return actConsec > 0
+	})
+	pm.sendNotification(PushIntent{Token: "dev-tok", Platform: "ios", Title: "test"})
+	actFails, _, pushFails, _ := pm.FailureStats()
+	actConsec, _, pushConsec, _ := pm.DeliveryStats()
+	if actFails == 0 || actConsec == 0 || pushFails == 0 || pushConsec == 0 {
+		t.Fatalf("expected non-zero failure counts before recovery: totals=(%d,%d) consec=(%d,%d)", actFails, pushFails, actConsec, pushConsec)
+	}
+
+	// Recovery: relay starts succeeding -> consecutive failure streaks reset to 0 while totals remain observable.
+	f.mu.Lock()
+	f.err = nil
+	f.mu.Unlock()
+	pm.PushLiveActivity(Tally{Working: 1})
+	waitFor(t, func() bool {
+		c, lastOK, _, _ := pm.DeliveryStats()
+		return c == 0 && lastOK > 0
+	})
+	pm.sendNotification(PushIntent{Token: "dev-tok", Platform: "ios", Title: "recovered"})
+	actConsec, actLastOK, pushConsec, pushLastOK := pm.DeliveryStats()
+	if actConsec != 0 || actLastOK == 0 || pushConsec != 0 || pushLastOK == 0 {
+		t.Fatalf("expected consecutive failures to reset on delivery success, got consec=(%d,%d) lastOK=(%d,%d)", actConsec, pushConsec, actLastOK, pushLastOK)
+	}
+	actFailsAfter, _, pushFailsAfter, _ := pm.FailureStats()
+	if actFailsAfter != actFails || pushFailsAfter != pushFails {
+		t.Fatalf("lifetime totals should stay preserved after recovery: before=(%d,%d) after=(%d,%d)", actFails, pushFails, actFailsAfter, pushFailsAfter)
 	}
 }

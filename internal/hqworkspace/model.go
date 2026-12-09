@@ -19,17 +19,24 @@ var (
 )
 
 type Database struct {
-	IntentAttempts     map[string]IntentAttempt     `json:"intent_attempts"`
-	GoalScanAfter      string                       `json:"goal_scan_after,omitempty"`
-	Reconciliations    map[string]Reconciliation    `json:"reconciliations"`
-	Assessments        map[string]AssessmentReceipt `json:"assessments"`
-	ObservationCursors map[string]int64             `json:"observation_cursors"`
+	IntentAttempts       map[string]IntentAttempt     `json:"intent_attempts"`
+	GoalScanAfter        string                       `json:"goal_scan_after,omitempty"`
+	Reconciliations      map[string]Reconciliation    `json:"reconciliations"`
+	ArchivedObservations map[string]int64             `json:"archived_observations,omitempty"`
+	Assessments          map[string]AssessmentReceipt `json:"assessments"`
+	ObservationCursors   map[string]int64             `json:"observation_cursors"`
 
 	Schema   int                `json:"schema"`
 	Revision uint64             `json:"revision"`
 	Matters  map[string]Matter  `json:"matters"`
 	Messages map[string]Message `json:"messages"`
 	Changes  []Change           `json:"changes"`
+}
+
+// IsArchivedObservation reports whether an observation ID was previously
+// settled and moved into workspace/archives/ so producers do not re-ingest it.
+func (d Database) IsArchivedObservation(id string) bool {
+	return id != "" && d.ArchivedObservations[id] > 0
 }
 
 type Matter struct {

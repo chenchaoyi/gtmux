@@ -164,3 +164,45 @@ func TestTheLedgerLivesInHQsHome(t *testing.T) {
 		t.Errorf("Path() = %q, want %q", got, want)
 	}
 }
+
+func TestPHQ002_StatsByAboutThrottleAndOpenOlderThan(t *testing.T) {
+	live := []Advice{
+		// noisy: 1 taken, 4 declined -> 20% (<30% with 5 decided) => ShouldThrottle
+		{ID: "a1", At: 100, What: "reap 1", About: "Reap", Outcome: Taken},
+		{ID: "a2", At: 110, What: "reap 2", About: "reap", Outcome: Declined},
+		{ID: "a3", At: 120, What: "reap 3", About: "reap", Outcome: Declined},
+		{ID: "a4", At: 130, What: "reap 4", About: "reap", Outcome: Declined},
+		{ID: "a5", At: 140, What: "reap 5", About: "reap", Outcome: Declined},
+		{ID: "a6", At: 150, What: "reap 6", About: "reap", Outcome: Moot},
+		// healthy: 4 taken, 1 declined -> 80% => not throttled
+		{ID: "a7", At: 200, What: "rel 1", About: "release", Outcome: Taken},
+		{ID: "a8", At: 210, What: "rel 2", About: "release", Outcome: Taken},
+		{ID: "a9", At: 220, What: "rel 3", About: "release", Outcome: Taken},
+		{ID: "a10", At: 230, What: "rel 4", About: "release", Outcome: Taken},
+		{ID: "a11", At: 240, What: "rel 5", About: "release", Outcome: Declined},
+		// small sample: 0 taken, 3 declined (<5 decided) => not throttled yet
+		{ID: "a12", At: 300, What: "style 1", About: "style", Outcome: Declined},
+		{ID: "a13", At: 310, What: "style 2", About: "style", Outcome: Declined},
+		{ID: "a14", At: 320, What: "style 3", About: "style", Outcome: Declined},
+		// open items: one old, one recent
+		{ID: "a15", At: 400, What: "old open", About: ""},
+		{ID: "a16", At: 950, What: "fresh open", About: ""},
+	}
+	stats := StatsByAbout(live, 0)
+	if len(stats) != 4 {
+		t.Fatalf("got %d categories, want 4: %+v", len(stats), stats)
+	}
+	// Throttled category sorts first.
+	if stats[0].About != "reap" || !stats[0].ShouldThrottle || !stats[0].HasRate || stats[0].TakenRate != 0.2 {
+		t.Fatalf("reap stats wrong: %+v", stats[0])
+	}
+	for _, s := range stats[1:] {
+		if s.ShouldThrottle {
+			t.Fatalf("category %s should not throttle: %+v", s.About, s)
+		}
+	}
+	overdue := OpenOlderThan(live, 500)
+	if len(overdue) != 1 || overdue[0].ID != "a15" {
+		t.Fatalf("OpenOlderThan(500) = %+v, want [a15]", overdue)
+	}
+}

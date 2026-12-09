@@ -12,8 +12,9 @@ import {darkCodeBackground} from './codeReading';
 //
 // Color is never used for status here.
 
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
+  Alert,
   Image,
   InputAccessoryView,
   Keyboard,
@@ -27,6 +28,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {filterInlineSlashItems, parseInlineSlashTrigger} from './slashPopover';
 import {LoadingMark} from './LoadingMark';
 import {SafeAreaProvider, SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {getDraft, loadDrafts, mutateDrafts, parseDraftKey, putDraft} from '../state/drafts';
@@ -35,7 +37,19 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {ErrorCode, launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {pick} from '@react-native-documents/picker';
 import {SendPayload} from '../api/client';
-import type {UploadFailure, UploadResult, UploadState, UploadProgressCallback} from '../api/client';
+import type {
+  CommandPayload,
+  PaneCommand,
+  PaneCommandCatalog,
+  PaneSkill,
+  SendResult,
+  UploadFailure,
+  UploadProgressCallback,
+  UploadResult,
+  UploadState,
+} from '../api/client';
+import {newSendId} from '../api/sendId';
+import {CommandPaletteSheet} from './CommandPaletteSheet';
 import {AttachmentUploadStatus} from './AttachmentUploadStatus';
 import {Lang} from '../i18n';
 import {TestIds} from '../constants/testIds';
@@ -49,7 +63,7 @@ import {SnippetsModal} from './SnippetsModal';
 import {SnippetsPicker} from './SnippetsPicker';
 import {AttachSheet} from './AttachSheet';
 import {HistoryModal} from './HistoryModal';
-import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon} from './Icons';
+import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon, SlashCommandIcon} from './Icons';
 import {loadSnippets, saveSnippets} from '../state/snippets';
 import {HistoryStore, clearScopeHistory, emptyStore, historyFor, loadHistory, pushHistory, removeHistory, saveHistory} from '../state/history';
 import {demoInputHistory} from './demoData';
@@ -248,6 +262,9 @@ export const Composer = React.memo(function Composer({
   keyController,
   showActions = true,
   composeRequest,
+  inputMode = 'chat',
+  onLoadCommands,
+  onRunCommand,
 }: {
   pal: Palette;
   lang: Lang;
@@ -260,6 +277,9 @@ export const Composer = React.memo(function Composer({
   keyController?: TerminalKeyController;
   showActions?: boolean;
   composeRequest?: number;
+  inputMode?: 'chat' | 'terminal';
+  onLoadCommands?: () => Promise<PaneCommandCatalog | null>;
+  onRunCommand?: (payload: CommandPayload) => Promise<SendResult | void> | void;
   returnSends?: boolean; // D7: when off (default) Return = newline; send via ↑ only
   // In Demo mode the composer must NOT read or write the real input-history store: it
   // holds the actual messages you typed against your Mac, so showing them in Demo leaks
@@ -317,6 +337,128 @@ export const Composer = React.memo(function Composer({
   }, [composeRequest]);
   const keyBlocked = terminalKeys.busy || terminalKeys.uncertain;
   const [keysOpen, setKeysOpen] = useState(false);
+  const [commandsOpen, setCommandsOpen] = useState(false);
+  const [commandsTab, setCommandsTab] = useState<'commands' | 'skills'>('commands');
+  const [commandsInitialQuery, setCommandsInitialQuery] = useState('');
+  const [commandCatalog, setCommandCatalog] = useState<PaneCommandCatalog | null>(null);
+  const [commandsLoading, setCommandsLoading] = useState(false);
+  const [commandsError, setCommandsError] = useState<string | null>(null);
+  const [selectedSkills, setSelectedSkills] = useState<{slug: string; hint: string; prefix: string}[]>([]);
+  const [selectedCommand, setSelectedCommand] = useState<PaneCommand | null>(null);
+  const commandsReqSeq = useRef(0);
+  const keyTargetRef = useRef(keyTarget);
+  keyTargetRef.current = keyTarget;
+  const loadCommandsCatalog = useCallback(() => {
+    if (!onLoadCommands) return;
+    const reqSeq = ++commandsReqSeq.current;
+    const reqTarget = keyTargetRef.current;
+    setCommandsError(null);
+    setCommandsLoading(true);
+    void Promise.resolve()
+      .then(() => onLoadCommands())
+      .then(cat => {
+        if (!mounted.current || commandsReqSeq.current !== reqSeq || keyTargetRef.current !== reqTarget) return;
+        if (cat) {
+          setCommandCatalog(cat);
+          setCommandsError(null);
+        } else {
+          setCommandsError(lang === 'zh' ? '命令目录加载失败，请重试。' : 'Could not load commands. Try again.');
+        }
+      })
+      .catch(() => {
+        if (!mounted.current || commandsReqSeq.current !== reqSeq || keyTargetRef.current !== reqTarget) return;
+        setCommandsError(lang === 'zh' ? '命令目录加载失败，请重试。' : 'Could not load commands. Try again.');
+      })
+      .finally(() => {
+        if (mounted.current && commandsReqSeq.current === reqSeq && keyTargetRef.current === reqTarget) {
+          setCommandsLoading(false);
+        }
+      });
+  }, [lang, onLoadCommands]);
+  const openCommands = (tab: 'commands' | 'skills' = 'commands', initialQuery = '') => {
+    setCommandsTab(tab);
+    setCommandsInitialQuery(initialQuery);
+    setCommandsOpen(true);
+    loadCommandsCatalog();
+  };
+  const shouldStageCommand = (cmd: PaneCommand): boolean => {
+    const explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim().length > 0;
+    if (cmd.requires_confirm || explicitArgs) return false;
+    return Boolean(cmd.input_hint || cmd.input_hint_zh || cmd.kind === 'custom');
+  };
+  const handleSelectCommand = (cmd: PaneCommand) => {
+    if (!enabled || !onRunCommand) return;
+    const trimmed = textRef.current.trim();
+    const isTriggerToken = parseInlineSlashTrigger(trimmed, false) !== null;
+    if (shouldStageCommand(cmd)) {
+      setSelectedSkills([]);
+      setSelectedCommand(cmd);
+      if (isTriggerToken) {
+        dirtyRef.current = false;
+        typed.current = false;
+        textRef.current = '';
+        setText('');
+      }
+      setComposing(true);
+      setTimeout(() => inputRef.current?.focus(), 50);
+      return;
+    }
+    const composerArgs = trimmed && !isTriggerToken ? trimmed : '';
+    const explicitArgs = typeof cmd.arguments === 'string' && cmd.arguments.trim() ? cmd.arguments.trim() : undefined;
+    void onRunCommand({
+      kind: (cmd.kind as CommandPayload['kind']) || 'command',
+      action: cmd.action,
+      slash: cmd.slash,
+      arguments: explicitArgs ?? (cmd.input_hint ? composerArgs : undefined),
+      send_id: newSendId(),
+    });
+    if (isTriggerToken || (!explicitArgs && cmd.input_hint && composerArgs)) {
+      dirtyRef.current = false;
+      typed.current = false;
+      textRef.current = '';
+      setText('');
+    }
+  };
+  const handleInlineSelectCommand = (cmd: PaneCommand) => {
+    if (cmd.requires_confirm) {
+      const zh = lang === 'zh';
+      Alert.alert(
+        zh ? `确认执行 ${cmd.slash}` : `Run ${cmd.slash}?`,
+        (zh ? cmd.description_zh || cmd.description : cmd.description) ||
+          (zh ? '确定要执行此操作吗？' : 'Are you sure you want to run this command?'),
+        [
+          {text: zh ? '取消' : 'Cancel', style: 'cancel'},
+          {
+            text: zh ? `执行 ${cmd.slash}` : `Run ${cmd.slash}`,
+            style: 'destructive',
+            onPress: () => handleSelectCommand(cmd),
+          },
+        ],
+      );
+      return;
+    }
+    handleSelectCommand(cmd);
+  };
+  const handleSelectSkill = (skill: PaneSkill, prefix: string) => {
+    setSelectedCommand(null);
+    setSelectedSkills(cur =>
+      cur.some(s => s.slug === skill.slug)
+        ? cur
+        : [...cur, {slug: skill.slug, hint: skill.argument_hint ?? '', prefix}],
+    );
+    const trimmed = textRef.current.trim();
+    if (parseInlineSlashTrigger(trimmed, false) !== null) {
+      dirtyRef.current = false;
+      typed.current = false;
+      textRef.current = '';
+      setText('');
+    }
+    setComposing(true);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+  const removeSelectedSkill = (slug: string) => {
+    setSelectedSkills(cur => cur.filter(s => s.slug !== slug));
+  };
   const focusAfterKeys = useRef(false);
   const finishKeysDismissal = () => {
     if (!focusAfterKeys.current) return;
@@ -325,7 +467,17 @@ export const Composer = React.memo(function Composer({
   };
   const openKeys = () => { focusAfterKeys.current = inputRef.current?.isFocused() ?? false; Keyboard.dismiss(); terminalKeys.refresh(); setKeysOpen(true); };
   const closeKeys = () => setKeysOpen(false);
-  useEffect(() => { setKeysOpen(false); focusAfterKeys.current = false; }, [keyTarget]);
+  useEffect(() => {
+    setKeysOpen(false);
+    focusAfterKeys.current = false;
+    commandsReqSeq.current += 1;
+    setCommandsOpen(false);
+    setCommandCatalog(null);
+    setCommandsLoading(false);
+    setCommandsError(null);
+    setSelectedSkills([]);
+    setSelectedCommand(null);
+  }, [keyTarget]);
   useEffect(() => {
     if (!prefill || !prefill.text) return;
     typed.current = true; // a hand-off outranks a stored draft
@@ -417,6 +569,8 @@ export const Composer = React.memo(function Composer({
       textRef.current = '';
       setText('');
       setAttachments([]);
+      setSelectedSkills([]);
+      setCommandCatalog(null);
       setProgress({});
       setFailedUpload(null);
       setSendError(null);
@@ -556,11 +710,13 @@ export const Composer = React.memo(function Composer({
     if (terminalKeys.isBlocked()) return false;
     if (sending || sendInFlight.current || photoReadInFlight.current) return false;
     const body = text.trim();
-    if (!body && attachments.length === 0) return false;
+    if (!body && attachments.length === 0 && selectedSkills.length === 0 && !selectedCommand) return false;
     const now = Date.now();
     if (dropDoubleSubmit(fromSubmit, now, lastSubmit.current)) return false;
     if (fromSubmit) lastSubmit.current = now;
     const sentAttachmentIDs = new Set(attachments.map(a => a.id));
+    const skillsToSend = selectedSkills.slice();
+    const commandToSend = selectedCommand;
 
     let paths: string[] = [];
     if (attachments.length > 0) {
@@ -593,7 +749,29 @@ export const Composer = React.memo(function Composer({
     const parts: string[] = [];
     if (body) parts.push(body);
     if (paths.length) parts.push(paths.join('\n'));
-    send({text: parts.join('\n'), enter: true});
+    if (commandToSend && onRunCommand) {
+      const argText = parts.join('\n').trim();
+      void onRunCommand({
+        kind: (commandToSend.kind as CommandPayload['kind']) || 'command',
+        action: commandToSend.action,
+        slash: commandToSend.slash,
+        arguments: argText || undefined,
+        send_id: newSendId(),
+      });
+    } else if (skillsToSend.length > 0 && onRunCommand) {
+      void onRunCommand({
+        kind: 'skill',
+        skills: skillsToSend.map(s => s.slug),
+        prompt: parts.join('\n'),
+        send_id: newSendId(),
+      });
+    } else {
+      send({
+        text: parts.join('\n'),
+        enter: true,
+        ...(inputMode === 'terminal' ? {mode: 'terminal'} : {}),
+      });
+    }
     if (body) {
       setStore(h => {
         const next = pushHistory(h, historyScope ?? 'default', body, Date.now());
@@ -605,6 +783,8 @@ export const Composer = React.memo(function Composer({
     typed.current = false;
     textRef.current = '';
     setText('');
+    setSelectedSkills([]);
+    setSelectedCommand(null);
     if (draftKey && !demo) {
       const key = draftKey;
       void mutateDrafts(m => putDraft(m, key, '', Date.now()));
@@ -766,9 +946,221 @@ export const Composer = React.memo(function Composer({
   // key row rides up docked to the keyboard (inputAccessoryViewID). Staged
   // attachments show as a thumbnail strip ABOVE the input (the field wraps below),
   // with upload feedback on each thumbnail and a × to remove before sending.
-  const canSend = !keyBlocked && !readingPhotos && (text.trim().length > 0 || attachments.length > 0);
+  const canSend =
+    !keyBlocked &&
+    !readingPhotos &&
+    (text.trim().length > 0 || attachments.length > 0 || selectedSkills.length > 0 || selectedCommand !== null);
+  const inlineTrigger = useMemo(
+    () =>
+      (onLoadCommands || onRunCommand) && enabled && !commandsOpen
+        ? parseInlineSlashTrigger(text, selectedCommand !== null)
+        : null,
+    [commandsOpen, enabled, onLoadCommands, onRunCommand, selectedCommand, text],
+  );
+  useEffect(() => {
+    if (inlineTrigger && !commandCatalog && !commandsLoading && !commandsError && onLoadCommands) {
+      loadCommandsCatalog();
+    }
+  }, [commandCatalog, commandsError, commandsLoading, inlineTrigger, loadCommandsCatalog, onLoadCommands]);
+  const inlineFiltered = useMemo(
+    () => (inlineTrigger ? filterInlineSlashItems(commandCatalog, inlineTrigger, 8) : {items: [], totalMatches: 0}),
+    [commandCatalog, inlineTrigger],
+  );
+  const activeSkillHint = selectedSkills.reduce((acc, s) => s.hint || acc, '');
+  const activeCommandHint = selectedCommand
+    ? (lang === 'zh' ? selectedCommand.input_hint_zh || selectedCommand.input_hint : selectedCommand.input_hint) ||
+      (lang === 'zh' ? '可选：输入参数或说明…' : 'Optional arguments or prompt…')
+    : '';
+  const inputPlaceholder = selectedCommand
+    ? activeCommandHint
+    : selectedSkills.length > 0
+      ? (activeSkillHint || (lang === 'zh' ? '输入要交给技能执行的任务说明…' : 'Describe the task for the selected skill(s)…'))
+      : (lang === 'zh' ? '输入消息或 /…' : 'Message or /…');
+  const selectedCommandKey = selectedCommand
+    ? selectedCommand.action || selectedCommand.slash.replace(/^\//, '')
+    : '';
   const renderInputRow = () => (
     <View>
+      {(selectedCommand !== null || selectedSkills.length > 0) && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="always"
+          testID="composer-skill-chips"
+          contentContainerStyle={styles.skillChipStrip}>
+          {selectedCommand && (
+            <View
+              key={`cmd:${selectedCommand.id}`}
+              testID={`command-chip-${selectedCommandKey}`}
+              style={[styles.skillChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <Text style={[styles.skillChipText, {color: pal.fg}]}>{selectedCommand.slash}</Text>
+              <TouchableOpacity
+                testID={`command-chip-remove-${selectedCommandKey}`}
+                accessibilityRole="button"
+                accessibilityLabel={lang === 'zh' ? `移除命令 ${selectedCommand.slash}` : `Remove command ${selectedCommand.slash}`}
+                onPress={() => setSelectedCommand(null)}
+                style={styles.skillChipRemove}>
+                <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+          {selectedSkills.map(sk => (
+            <View
+              key={sk.slug}
+              testID={`skill-chip-${sk.slug}`}
+              style={[styles.skillChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <Text style={[styles.skillChipText, {color: pal.fg}]}>{`${sk.prefix}${sk.slug}`}</Text>
+              <TouchableOpacity
+                testID={`skill-chip-remove-${sk.slug}`}
+                accessibilityRole="button"
+                accessibilityLabel={lang === 'zh' ? `移除技能 ${sk.slug}` : `Remove skill ${sk.slug}`}
+                onPress={() => removeSelectedSkill(sk.slug)}
+                style={styles.skillChipRemove}>
+                <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+      {inlineTrigger && (
+        <View
+          testID="composer-slash-popover"
+          style={[styles.slashPopover, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+          {commandsLoading && !commandCatalog ? (
+            <View style={styles.slashStatusRow}>
+              <Text style={[styles.slashStatusText, {color: pal.fg2}]}>
+                {lang === 'zh' ? '正在加载命令与技能…' : 'Loading commands & skills…'}
+              </Text>
+            </View>
+          ) : commandsError && !commandCatalog ? (
+            <View style={styles.slashStatusRow}>
+              <Text style={[styles.slashStatusText, {color: pal.fg2}]} numberOfLines={1}>
+                {commandsError}
+              </Text>
+              <TouchableOpacity
+                testID="inline-slash-retry"
+                accessibilityRole="button"
+                onPress={loadCommandsCatalog}
+                style={[styles.slashFooterBtn, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
+                <Text style={[styles.slashHintText, {color: pal.fg}]}>
+                  {lang === 'zh' ? '重试' : 'Retry'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : inlineFiltered.items.length === 0 ? (
+            <View style={styles.slashStatusRow}>
+              <Text style={[styles.slashStatusText, {color: pal.fg2}]}>
+                {lang === 'zh' ? '没有匹配项，可直接发送' : 'No matching items — send directly'}
+              </Text>
+            </View>
+          ) : (
+            <ScrollView
+              style={styles.slashList}
+              keyboardShouldPersistTaps="always"
+              nestedScrollEnabled>
+              {inlineFiltered.items.map(entry => {
+                if (entry.type === 'command') {
+                  const cmd = entry.cmd;
+                  const cmdKey = cmd.action || cmd.slash.replace(/^\//, '');
+                  const desc =
+                    lang === 'zh'
+                      ? cmd.title_zh || cmd.title || cmd.description_zh || cmd.description
+                      : cmd.title || cmd.description;
+                  return (
+                    <TouchableOpacity
+                      key={`cmd:${cmd.id}`}
+                      testID={`inline-command-item-${cmdKey}`}
+                      accessibilityRole="button"
+                      onPress={() => handleInlineSelectCommand(cmd)}
+                      style={styles.slashRow}>
+                      <Text
+                        style={[
+                          styles.slashSlug,
+                          {color: cmd.requires_confirm ? '#EF4444' : pal.fg},
+                        ]}>
+                        {cmd.slash}
+                      </Text>
+                      {cmd.interactive_tui ? (
+                        <View style={[styles.slashBadge, {borderColor: pal.divider}]}>
+                          <Text style={[styles.slashBadgeText, {color: pal.fg2}]}>TUI</Text>
+                        </View>
+                      ) : cmd.source === 'project' ? (
+                        <View style={[styles.slashBadge, {borderColor: pal.divider}]}>
+                          <Text style={[styles.slashBadgeText, {color: pal.fg2}]}>
+                            {lang === 'zh' ? '项目' : 'Project'}
+                          </Text>
+                        </View>
+                      ) : null}
+                      {!!desc && (
+                        <Text style={[styles.slashDesc, {color: pal.fg2}]} numberOfLines={1}>
+                          {desc}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                  );
+                }
+                const sk = entry.skill;
+                return (
+                  <TouchableOpacity
+                    key={`skill:${sk.slug}`}
+                    testID={`inline-skill-item-${sk.slug}`}
+                    accessibilityRole="button"
+                    onPress={() => handleSelectSkill(sk, entry.prefix)}
+                    style={styles.slashRow}>
+                    <Text style={[styles.slashSlug, {color: pal.fg}]}>
+                      {`${entry.prefix}${sk.slug}`}
+                    </Text>
+                    <View style={[styles.slashBadge, {borderColor: pal.divider}]}>
+                      <Text style={[styles.slashBadgeText, {color: pal.fg2}]}>
+                        {lang === 'zh' ? '技能' : 'Skill'}
+                      </Text>
+                    </View>
+                    {!!(sk.description || sk.name) && (
+                      <Text style={[styles.slashDesc, {color: pal.fg2}]} numberOfLines={1}>
+                        {sk.description || sk.name}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          )}
+          <View style={[styles.slashFooter, {borderTopColor: pal.divider, backgroundColor: pal.bg}]}>
+            <TouchableOpacity
+              testID="composer-slash-hint"
+              accessibilityRole="button"
+              onPress={() =>
+                openCommands(
+                  inlineTrigger.mode === 'skills' ? 'skills' : 'commands',
+                  inlineTrigger.query
+                    ? inlineTrigger.mode === 'skills'
+                      ? inlineTrigger.query
+                      : `/${inlineTrigger.query}`
+                    : '',
+                )
+              }
+              style={[styles.slashFooterBtn, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <Text style={[styles.slashHintText, {color: pal.fg}]}>
+                {inlineTrigger.mode === 'skills'
+                  ? inlineFiltered.totalMatches > inlineFiltered.items.length
+                    ? lang === 'zh'
+                      ? `查看全部技能（${inlineFiltered.totalMatches}）→`
+                      : `Browse all skills (${inlineFiltered.totalMatches}) →`
+                    : lang === 'zh'
+                      ? '查看全部技能 →'
+                      : 'Browse all skills →'
+                  : inlineFiltered.totalMatches > inlineFiltered.items.length
+                    ? lang === 'zh'
+                      ? `查看全部（${inlineFiltered.totalMatches}）→`
+                      : `Browse all (${inlineFiltered.totalMatches}) →`
+                    : lang === 'zh'
+                      ? '查看全部命令与技能 →'
+                      : 'Browse all commands & skills →'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
       {attachments.length > 0 && (
         <ScrollView
           horizontal
@@ -833,6 +1225,17 @@ export const Composer = React.memo(function Composer({
           style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
           <Text allowFontScaling={false} style={[styles.attachText, {color: pal.fg2}]}>+</Text>
         </TouchableOpacity>
+        {(onLoadCommands || onRunCommand) && (
+          <TouchableOpacity
+            testID="composer-commands"
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '命令与技能' : 'Commands and Skills'}
+            onPress={() => openCommands('commands')}
+            disabled={!enabled || keyBlocked}
+            style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider, opacity: !enabled || keyBlocked ? 0.45 : 1}]}>
+            <SlashCommandIcon size={18} color={pal.fg2} />
+          </TouchableOpacity>
+        )}
         <TextInput
         ref={inputRef}
         testID={TestIds.composer.input}
@@ -845,7 +1248,7 @@ export const Composer = React.memo(function Composer({
         }}
         editable={enabled || draftOnly}
         autoFocus
-        placeholder={lang === 'zh' ? '输入…' : 'Type a message…'}
+        placeholder={inputPlaceholder}
         placeholderTextColor={pal.fg3}
         autoCapitalize="none"
         autoCorrect={false}
@@ -1027,6 +1430,21 @@ export const Composer = React.memo(function Composer({
         onClose={() => setManageSnippets(false)}
       />
 
+      <CommandPaletteSheet
+        visible={commandsOpen}
+        initialTab={commandsTab}
+        initialQuery={commandsInitialQuery}
+        catalog={commandCatalog}
+        loading={commandsLoading}
+        error={commandsError}
+        onRetry={() => openCommands(commandsTab, commandsInitialQuery)}
+        pal={pal}
+        lang={lang}
+        onClose={() => setCommandsOpen(false)}
+        onSelectCommand={handleSelectCommand}
+        onSelectSkill={handleSelectSkill}
+      />
+
       {/* B3 ②: full-screen compose — a big monospace editor for long replies.
           Return = newline here too; ⌘⏎ (hardware kbd) or the Send button sends. */}
       <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={fullCompose} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFullCompose(false)}>
@@ -1175,5 +1593,22 @@ const styles = StyleSheet.create({
   thumbRemove: {position: 'absolute', top: 14, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center'},
   thumbRemoveMark: {width: 20, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center'},
   thumbRemoveX: {color: '#fff', fontSize: 15, fontWeight: '700', lineHeight: 17},
+  skillChipStrip: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 2},
+  skillChip: {flexDirection: 'row', alignItems: 'center', borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingLeft: 10, paddingRight: 4, paddingVertical: 4, gap: 4},
+  skillChipText: {fontFamily: MONO_FONT, fontSize: 12, fontWeight: '600'},
+  skillChipRemove: {width: 22, height: 22, alignItems: 'center', justifyContent: 'center'},
+  skillChipRemoveText: {fontSize: 15, fontWeight: '700', lineHeight: 17},
+  slashPopover: {borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, marginTop: 6, overflow: 'hidden'},
+  slashList: {maxHeight: 204, paddingVertical: 4, paddingHorizontal: 4},
+  slashRow: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 8},
+  slashSlug: {fontFamily: MONO_FONT, fontSize: 12.5, fontWeight: '700'},
+  slashBadge: {borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 6, paddingVertical: 1},
+  slashBadgeText: {fontSize: 10, fontWeight: '600'},
+  slashDesc: {flex: 1, fontSize: 12},
+  slashStatusRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 9, gap: 8},
+  slashStatusText: {flex: 1, fontSize: 12},
+  slashFooter: {flexDirection: 'row', justifyContent: 'flex-end', borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, paddingVertical: 6},
+  slashFooterBtn: {borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingVertical: 5},
+  slashHintText: {fontSize: 12, fontWeight: '600'},
   sendError: {fontSize: 12, fontWeight: '600', marginTop: 8, marginLeft: 2},
 });

@@ -72,14 +72,22 @@ func isConversation(agentKey, sid string) bool {
 			return false
 		}
 		for _, t := range turns {
-			if strings.TrimSpace(t.Prompt) != "" {
+			if t.Kind != "command" && strings.TrimSpace(t.Prompt) != "" {
 				return true
 			}
 		}
 		return false
 	}
-	turns, err := transcript.Load(agentKey, sid, 1)
-	return err == nil && len(turns) > 0
+	turns, err := transcript.Load(agentKey, sid, 8)
+	if err != nil || len(turns) == 0 {
+		return false
+	}
+	for _, t := range turns {
+		if t.Kind != "command" {
+			return true
+		}
+	}
+	return false
 }
 
 // logExists reports whether a session's log file is still on disk. Deliberately a stat,

@@ -226,3 +226,15 @@ func TestIndexRowsCarryTheAxes(t *testing.T) {
 		t.Fatalf("row: %+v", r)
 	}
 }
+
+func TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping(t *testing.T) {
+	if !validKind(KindPreference) {
+		t.Fatal("KindPreference must be a valid kind")
+	}
+	if got := kindForTopic("preferences"); got != KindPreference {
+		t.Fatalf("kindForTopic(preferences) = %q, want %q", got, KindPreference)
+	}
+	if err := validateAxes(knowledgeOp{Kind: KindPreference, Provenance: ProvSelf, Audience: AudienceHQ}); err != nil {
+		t.Fatalf("validateAxes rejected KindPreference: %v", err)
+	}
+}

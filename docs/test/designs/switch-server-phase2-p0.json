@@ -1,0 +1,47 @@
+{
+  "id": "switch-server-phase2-p0",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Phase 2 P0 review",
+    "date": "2026-12-06",
+    "decision": "Approve Switch Server Phase 2 P0: shared keep-alive probe transport & 8s Direct/remote probe timeouts, cross-server waiting badges on Web and Menubar, Web inline remote rename, and Menubar remote one-click terminal attach + inline 1/2/3 approval",
+    "notes": "Directly addresses cold-handshake probe flakiness observed against live bwh over tunnel.ccy.dev and delivers cross-server waiting awareness and zero-detour remote approval."
+  },
+  "cases": [
+    {
+      "id": "SSP2-001",
+      "layer": "L1",
+      "description": "Remote probe reuses a shared keep-alive client with 8s single-target timeout and Direct region pingDirect uses an 8s timeout budget",
+      "setup": "Local httptest serve with paired remote server verifying persistent HTTP/1.1 connection reuse across consecutive /api/remotes?probe=1 calls, plus unit check of directPingTimeout >= 8s.",
+      "action": "Invoke GET /api/remotes?probe=1 twice against a remote server tracking distinct TCP connections and inspect remoteProbeTimeout/directPingTimeout constants.",
+      "expected": "Consecutive probes reuse the pooled keep-alive transport without creating an unbounded client per call, single-target probe timeout is 8s, and directPingTimeout is 8s.",
+      "planned_files": [
+        "internal/server/remotes_test.go",
+        "internal/app/tunnelservers_test.go"
+      ]
+    },
+    {
+      "id": "SSP2-002",
+      "layer": "L1",
+      "description": "Web server switcher displays a cross-server waiting indicator when another paired server has waiting sessions, and Settings supports inline remote rename via PATCH /api/remotes",
+      "setup": "Web app test harness with owner scope, Local machine, and remote `bwh` reporting waiting=2 in /api/remotes?probe=1.",
+      "action": "Fetch probed remotes while viewing Local, assert switcher badge shows remote waiting count; click Rename on `bwh` in Settings, submit a new name, and verify PATCH /api/remotes updates the displayed name.",
+      "expected": "Header switcher renders cross-server waiting count badge (`2`) with accessible label while on Local; inline Rename submits PATCH /api/remotes with `{id, name}` and refreshes the remote label.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "SSP2-003",
+      "layer": "L1",
+      "description": "macOS Menubar RemoteServersStore computes cross-server waiting counts, decodes remote /api/options wrappers, builds remote /api/send payloads, and builds host-terminal attach launch specs",
+      "setup": "Swift unit tests instantiating RemoteServersStore with probed remote summaries, JSON option payloads, and remote attach targets.",
+      "action": "Compute totalRemoteWaiting and otherServersWaiting across Local/remote selections, decode `{options:[...]}` JSON, build options/send URLs, and inspect terminal attach launch args.",
+      "expected": "totalRemoteWaiting sums online remote waiting counts; otherServersWaiting excludes the currently viewed remote; options decoder handles `{options:[...]}`; options/send URLs target `/api/remote/<id>/api/{options,send}`.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift"
+      ]
+    }
+  ],
+  "seal": "17dd8cbc6a752510997d0ef55f198a2e6146fa0426c7eb99948f03ceb7956e31"
+}

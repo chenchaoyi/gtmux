@@ -1,0 +1,49 @@
+{
+  "id": "unconfirmed-send-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, unconfirmed send UX review",
+    "date": "2026-12-06",
+    "decision": "Approve 4-layer unconfirmed send reconciliation and UX polish across Go serve (/api/send/status), Mobile (SendFailedBar, DetailScreen, HQScreen), and Web composer",
+    "notes": "Read-only /api/send/status uses existing phoneReceipts/phoneSending state behind mayInputPane; Mobile and Web verify send_id before surfacing an unconfirmed warning, auto-reconcile from live transcript/pane evidence without false-positiving on unsubmitted drafts, demote Retry on unconfirmed bars, and offer standalone Dismiss separate from Edit."
+  },
+  "cases": [
+    {
+      "id": "USU-001",
+      "layer": "L1",
+      "description": "Server exposes read-only GET /api/send/status?id=<pane>&send_id=<id> enforcing pane input access and returning confirmed, in_flight, or unknown from the send idempotency cache",
+      "setup": "Server handler test with SendStatus dependency and app receipt cache test with phoneReceipts and phoneSending entries.",
+      "action": "Query GET /api/send/status with valid owner token, unauthorized guest pane, missing parameters, confirmed receipt, in-flight send, and unknown send_id.",
+      "expected": "Returns 200 with {status:'confirmed', delivery} for cached receipts (including slash commands), {status:'in_flight'} while active, {status:'unknown'} when absent, 400 on missing params, and 403 when guest lacks pane input permission.",
+      "planned_files": [
+        "internal/server/send_status_test.go",
+        "internal/app/phone_delivery_receipt_test.go"
+      ]
+    },
+    {
+      "id": "USU-002",
+      "layer": "L1",
+      "description": "Mobile SendFailedBar demotes Retry and offers standalone Dismiss on unconfirmed outcomes; DetailView and HQConsoleView verify send_id via sendStatus and auto-dismiss unconfirmed notices from live transcript or pane output without false positives on unsubmitted drafts",
+      "setup": "SendFailedBar recovery tests and DetailView/HQConsoleView Jest harnesses with mocked sendResult, sendStatus, pane, and transcript.",
+      "action": "Trigger unconfirmed send outcomes with (a) sendStatus returning confirmed or in_flight->confirmed, (b) live transcript turn or working terminal output echoing the sent prompt, (c) unsubmitted draft sitting in composer, and (d) manual Dismiss vs Edit taps.",
+      "expected": "Server-confirmed sends settle silently without flashing SendFailedBar; live transcript or post-prompt terminal output auto-dismisses the unconfirmed bar; an unsubmitted draft does not auto-dismiss; Dismiss clears without refilling the composer; Retry on unconfirmed uses neutral styling instead of primary BRAND highlight.",
+      "planned_files": [
+        "mobileapp/src/ui/SendFailedBar.recovery.test.tsx",
+        "mobileapp/src/screens/SendReconcile.test.tsx",
+        "mobileapp/src/screens/DetailSendRefused.test.tsx"
+      ]
+    },
+    {
+      "id": "USU-003",
+      "layer": "L1",
+      "description": "Web composer checks GET /api/send/status on unconfirmed send outcomes, offers a standalone Dismiss button on unconfirmed notes, and auto-reconciles when live transcript turns or terminal output confirm delivery",
+      "setup": "Web app.test.cjs composer harness with controllable /api/send and /api/send/status responses and transcript/terminal reconciliation hooks.",
+      "action": "Send a message whose /api/send returns outcome-unconfirmed or network error when (a) /api/send/status confirms delivery, (b) /api/send/status returns unknown and the user clicks Dismiss, and (c) /api/send/status returns unknown then a subsequent transcript turn or terminal output confirms the prompt.",
+      "expected": "(a) Silently marks sent without showing an error note or refilling the box; (b) shows unconfirmed note with Dismiss button that clears both note and restored unmodified text; (c) auto-clears the unconfirmed note and unmodified restored text once transcript or post-prompt terminal output confirms delivery.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "9f1fc3c998ad89244751397b79ba71f67121c3a7f7b8b1443bc9c2730835144a"
+}

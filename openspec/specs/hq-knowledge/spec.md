@@ -1142,3 +1142,212 @@ The mobile Knowledge sheet SHALL let users expand pending captured notes (`candi
 #### Scenario: Operator asks HQ to write up pending notes or revise an entry
 - **WHEN** the user taps a pending notes action or selects `Ask HQ to revise` on an entry
 - **THEN** the sheet closes and prefills the HQ composer with a targeted prompt referencing the candidate or entry ID
+
+### Requirement: Bare unique-slug wikilinks resolve cleanly and expose live backlinks
+The knowledge engine SHALL resolve bare `[[slug]]` references when exactly one live entry carries that slug, while preserving exact `[[topic/slug]]` and superseded-chain resolution and flagging duplicate slugs as `ambiguous-link`. Index rows SHALL include `backlink_count` and a non-sensitive plaintext `snippet`; entry details SHALL include live `backlinks`.
+
+#### Scenario: Unique bare-slug wikilink resolves and generates a backlink
+- **WHEN** live entry `workflows/cleanup` contains `[[alias-guard]]` and exactly one live entry `pitfalls/alias-guard` has slug `alias-guard`
+- **THEN** `lint` does not report `[[alias-guard]]` as `broken-link`
+- **AND** `GET /api/hq/knowledge` reports `backlink_count: 1` on `pitfalls/alias-guard`
+- **AND** `GET /api/hq/knowledge/entry?id=pitfalls/alias-guard` returns `workflows/cleanup` in `backlinks`
+
+#### Scenario: Ambiguous bare-slug wikilink is not guessed
+- **WHEN** two live entries `pitfalls/retry` and `workflows/retry` share slug `retry` and another entry references `[[retry]]`
+- **THEN** `lint` reports `ambiguous-link` and does not attach a guessed backlink
+
+#### Scenario: Sensitive entry never leaks plaintext in index snippet
+- **WHEN** a sensitive or encrypted entry is returned by `GET /api/hq/knowledge`
+- **THEN** its `snippet` field is empty and the private key is not touched
+
+### Requirement: Sensitive knowledge entries support masked-by-default reads via explicit reveal
+`GET /api/hq/knowledge/entry` SHALL accept an optional `reveal` parameter (`0` or `1`). Passing `reveal=0` for a sensitive or encrypted entry SHALL skip private-key decryption and return empty `body`/`alt_body` while preserving `sensitive`/`encrypted` markers. Omitting `reveal` or passing `reveal=1` SHALL decrypt on demand. GUI readers SHALL mask sensitive entries until explicitly revealed.
+
+#### Scenario: Masked sensitive read with reveal=0 skips decryption
+- **WHEN** an owner requests `GET /api/hq/knowledge/entry?id=accounts/prod-key&reveal=0` for an encrypted entry
+- **THEN** the server responds `200` with `sensitive: true`, `encrypted: true`, and empty `body` without reading the vault private key
+
+#### Scenario: Explicit reveal=1 decrypts sensitive entry for the owner
+- **WHEN** an owner requests `GET /api/hq/knowledge/entry?id=accounts/prod-key&reveal=1` with a reachable vault key
+- **THEN** the server responds `200` with the decrypted `body`
+
+### Requirement: Owner health endpoint exposes carrier sync, rule budgets, lint suggestions, and vault custody
+`gtmux serve` SHALL expose an owner-only `GET /api/hq/knowledge/health` endpoint (`403` for guests) returning local agent carrier sync states, `LOCAL.md` and `machine.md` byte sizes against the 24 KiB budget, `lint` finding counts with top `escalation_due` recurring entries, and sensitive vault custody status.
+
+#### Scenario: Owner reads knowledge health summary
+- **WHEN** an owner requests `GET /api/hq/knowledge/health`
+- **THEN** the response is `200` JSON containing `carriers`, `budgets`, `lint`, and `vault` summaries without leaking any sensitive entry bodies or private keys
+
+#### Scenario: Guest is refused knowledge health
+- **WHEN** a guest token requests `GET /api/hq/knowledge/health`
+- **THEN** the server responds `403`
+
+### Requirement: Web provides a standalone calm main-workspace Knowledge Base view with remote governance
+The Web client SHALL provide a standalone main-workspace Knowledge Base view reachable from top-level navigation and `⌘K` even with no running HQ pane. It SHALL use localized plain labels, a calm 3-pane desktop layout with focus-preserving live search, clickable `[[wikilinks]]`, backlinks, masked Vault reveal, an `ⓘ` info inspector, and wired remote owner actions.
+
+#### Scenario: Standalone Web Knowledge view opens without a running HQ pane and preserves search focus
+- **WHEN** an owner opens the standalone Knowledge view with zero running HQ panes and types into the live search box
+- **THEN** the view loads from `/api/hq/knowledge`, keeps keyboard focus inside the search input across result updates, and renders localized topic/status labels
+
+#### Scenario: Web owner completes a pending promotion action from the reader
+- **WHEN** an owner clicks `Write instructions` (`carry`) or `Archive` (`retire`) on a knowledge entry in Web
+- **THEN** the client posts the matching action to `POST /api/hq/knowledge/act` with revision/reason validation and refreshes the entry and index
+
+### Requirement: macOS Knowledge reader supports selectable prose, clickable wikilinks, masked vault reveal, and grouped HQ background checks
+The macOS Knowledge workspace SHALL present a calm 3-pane layout (`All`, `Inbox`, `Active Rules`, `Vault`, `Topics`) with search/filter/sort, a `Manage` popover for backup and health, a prominent entry title, selectable `MarkdownBody` prose, clickable `[[wikilinks]]`, standard link/italic rendering, and masked-by-default sensitive entries. `HQWorkspaceConversation` SHALL group consecutive `turn.signal == true` turns into one disclosure row.
+
+#### Scenario: Consecutive HQ background wake turns group into one disclosure row
+- **WHEN** HQ conversation history contains 4 consecutive turns with `signal == true`
+- **THEN** `HQWorkspaceConversation` renders one grouped disclosure row showing the count `4` instead of 4 identical stacked rows
+
+#### Scenario: Sensitive entry on macOS remains masked until explicit Reveal
+- **WHEN** a user selects a sensitive knowledge entry in macOS `HQKnowledgeView`
+- **THEN** the reader loads without `--reveal`, shows a locked placeholder with a Reveal button, and only decrypts when the user clicks Reveal
+
+### Requirement: Mobile Knowledge streamlines reading hierarchy, supports Active Rules and Vault views, and refines iPad split
+The Mobile Knowledge interface SHALL provide `All`, `Inbox`, `Active Rules`, and `Vault` views, display `tags` and `backlinks`, mask sensitive entries until explicitly revealed (`reveal=0` → `reveal=1`), move `Record details` into an `ⓘ` info sheet, support pull-to-refresh and retry, match primary CTA icons to each action, auto-dismiss completion notices, and split iPad layouts at `>= 680pt` with an `HQCard` entry.
+
+#### Scenario: Mobile reader masks sensitive entry until tapped Reveal and opens Entry Info on demand
+- **WHEN** a user opens a sensitive entry on Mobile
+- **THEN** the initial fetch passes `reveal=0`, displays a locked prompt until `Reveal` is tapped, and keeps record metadata inside the `ⓘ` Entry Info sheet rather than inline under the prose
+
+### Requirement: Owner-authenticated remote knowledge capture
+The server SHALL expose `POST /api/hq/knowledge/capture` restricted to owners (`403` for guests) that validates the target topic and lesson text and appends a pending candidate via the flock-serialized spool.
+
+#### Scenario: Owner captures a note while guests are refused
+- **WHEN** a guest posts to `/api/hq/knowledge/capture` and then an owner posts `{topic: "pitfalls", lesson: "Use /bin/rm in scripts"}`
+- **THEN** the guest receives `403`, the owner receives `200` with the created candidate key, and the candidate appears in `GET /api/hq/knowledge`.
+
+### Requirement: Extended remote knowledge governance actions
+`POST /api/hq/knowledge/act` SHALL remain owner-only and support `promote` (with `audience`, optional `repo`, `why`, and optional 1-step `carry_now`), `dismiss` (settling a pending candidate with reason), `confirm` (confirming a hypothesis entry), and `sync` (synchronizing local machine rule carriers), while preserving sensitive-entry boundaries.
+
+#### Scenario: One-step promote with carry_now writes the rule immediately
+- **WHEN** an owner posts `op: "promote"` with `audience: "hq"`, `why`, and `carry_now: true` for a live unpromoted entry
+- **THEN** the entry is promoted and carried into `LOCAL.md` in one request, returning `200` with the applied reference, while attempting `audience: "machine"` on a sensitive entry is refused with `400`.
+
+### Requirement: Cross-surface governance controls on Web, macOS, and Mobile
+Web, macOS, and Mobile knowledge views SHALL expose calm, user-facing controls for quick capture (`+ Capture`), 1-step rule promotion (`Promote to rule`), candidate dismissal (`Dismiss`), hypothesis confirmation (`Confirm`), and local agent carrier sync (`Sync local agents`).
+
+#### Scenario: User captures, dismisses, promotes, confirms, and syncs across surfaces
+- **WHEN** a user uses the capture form, candidate dismiss action, promote-to-rule control, hypothesis confirm control, or sync button in Web, macOS, or Mobile
+- **THEN** the corresponding backend verb or CLI command executes with validated parameters and the UI refreshes cleanly without leaving stale state.
+
+### Requirement: Owner-only CAS revision endpoint and encrypted sensitive revisions
+The knowledge engine and HTTP server MUST allow an authenticated owner to revise a live entry in place via `POST /api/hq/knowledge/revise` (and `gtmux knowledge revise` from HQ home) using `base_revision` optimistic concurrency control through `ApplyReview`. A stale `base_revision` MUST fail with `409 Conflict` without modifying the ledger, guests MUST receive `403`, and revising a sensitive entry MUST encrypt the revised body at rest before appending to the ledger.
+
+#### Scenario: Concurrent edit returns 409 Conflict and sensitive edits stay encrypted
+- **WHEN** an owner submits `POST /api/hq/knowledge/revise` with the current `base_revision`
+- **THEN** the ledger appends a `supersede` record via `ApplyReview` and returns the new revision receipt
+- **AND WHEN** a second edit submits the stale `base_revision`
+- **THEN** the server rejects it with HTTP `409 Conflict`
+- **AND WHEN** a sensitive entry is revised
+- **THEN** the appended ledger line stores encrypted ciphertext (`body_enc`) and never plaintext `body`
+
+### Requirement: Owner-only read-only revision history across surfaces
+The knowledge engine and HTTP server MUST expose read-only revision history via `GET /api/hq/knowledge/history?id=<id>&reveal=0|1` (and `gtmux knowledge history <id> --json`) returning newest-first revision metadata along the entry's `add`/`supersede` chain while keeping encrypted historical bodies masked unless `reveal=1` is requested.
+
+#### Scenario: History lists prior revisions and masks encrypted records by default
+- **WHEN** an owner requests `GET /api/hq/knowledge/history?id=<id>` after revising an entry
+- **THEN** the response lists both the current and prior revisions in reverse chronological order with timestamps and revision reasons
+- **AND WHEN** the entry is sensitive and `reveal=1` is not set
+- **THEN** historical `body` fields remain empty
+
+### Requirement: Calm in-place Markdown editing and history across Web, macOS, and Mobile
+Web (`#kb-workspace`), macOS (`HQKnowledgeView`), and Mobile (`KnowledgeEntryReader` / `KnowledgeSheet`) MUST offer an opt-in in-place Markdown editor with Write/Preview switching, CAS `base_revision` submission, conflict preservation of unsaved drafts, sensitive-entry reveal gating before edit, and a read-only Revision History section inside Entry Info.
+
+#### Scenario: User edits an entry in place and views revision history
+- **WHEN** an owner opens an unmasked entry and chooses `Edit`
+- **THEN** the surface displays Title, Body (with Write/Preview), and reason fields and submits `base_revision` on Save
+- **AND WHEN** a sensitive entry is still masked
+- **THEN** `Edit` is unavailable until the user explicitly reveals the entry
+- **AND WHEN** the user opens Revision History in Entry Info
+- **THEN** prior revisions appear read-only without mutating the ledger
+
+### Requirement: Locked vault entries cannot be overwritten and secret HTTP reads are non-cacheable
+When a sensitive encrypted entry cannot be decrypted on the host, `GET /api/hq/knowledge/entry?reveal=1` MUST set `vault_locked: true` with an empty `body` rather than returning editable placeholder text, clients MUST disable in-place editing while `vault_locked` is true, `ApplyReview` MUST refuse revising an encrypted entry when the vault identity is unavailable, and both `/api/hq/knowledge/entry` and `/api/hq/knowledge/history` MUST send `Cache-Control: no-store`.
+
+#### Scenario: Locked vault prevents editing and encrypted carry is refused
+- **WHEN** an owner requests an encrypted entry with `reveal=1` while the vault private key is unavailable
+- **THEN** the response sets `vault_locked: true` with `body: ""` and `Cache-Control: no-store`
+- **AND** Web and Mobile display a locked-vault notice and disable `Edit`
+- **AND WHEN** a caller attempts to `carry` an encrypted entry into `LOCAL.md` or promote a `hypothesis` entry
+- **THEN** the engine refuses with a clear error without writing an empty or unverified rule
+
+### Requirement: Folded revision history, lineage privacy, and coherent caches
+`KnowledgeHistory` MUST compute each revision's `revision` token from the folded entry state so the current row matches `entry.revision`, MUST mask historical bodies for any entry ever marked sensitive along its lineage (even after retirement), and `loadIndexCache` MUST guard against read-write races and invalidate on every ledger or candidate mutation.
+
+#### Scenario: History revision matches entry.revision and retired sensitive history stays masked
+- **WHEN** an entry is revised and queried via `KnowledgeHistory(id, false)`
+- **THEN** the `current: true` row's `revision` equals `KnowledgeEntry(id).Revision`
+- **AND WHEN** a plaintext entry is later marked sensitive and retired
+- **THEN** `KnowledgeHistory(id, false)` returns `sensitive: true`, `current: false`, and empty `body`
+
+### Requirement: Bilingual-safe editing and cross-surface governance parity
+Web, macOS, and Mobile MUST toggle between the primary and alternate language halves accurately, edit whichever half the user selected without silently clobbering the other half, use the canonical `BuiltinTopics` vocabulary for Quick Capture, and preserve CAS `base_revision` snapshots and sensitive-entry masking across retries and post-action refreshes.
+
+#### Scenario: Editing alternate language half preserves primary half and Web Sync / Mobile CAS work cleanly
+- **WHEN** a user viewing the `alt` language half of a bilingual entry clicks `Edit` and saves
+- **THEN** the client preserves the primary `title`/`body` and submits updated `alt_lang`/`alt_title`/`alt_body`
+- **AND WHEN** the user clicks `Sync local agents` on Web
+- **THEN** `POST /api/hq/knowledge/act` is invoked with `{op: "sync"}` and displays a confirmation notice
+
+### Requirement: Cross-surface topic icons, tinted pills, and custom slug parity
+macOS, Web, and Mobile/iPad knowledge views MUST assign each built-in topic and custom fallback a distinct icon and low-saturation tint outside DESIGN §9 status colors. Topic navigation and headers MUST prefix each topic with its icon, entry rows in mixed views MUST render an icon+label topic pill (hidden when filtered to a single topic), and macOS MUST humanize custom topic slugs identically to Web and Mobile.
+
+#### Scenario: Topic pills show in mixed views and hide in single-topic views
+- **WHEN** an operator browses All knowledge, Standing rules, Inbox, Vault, or Search on macOS, Web, or Mobile/iPad
+- **THEN** topic navigation/headers display each topic's icon, entry rows show a compact icon+label topic pill, and `agent-reliability` displays as `Agent reliability` across all three surfaces
+- **AND WHEN** the operator filters the list to a single specific topic
+- **THEN** the redundant per-row topic pill is hidden
+
+### Requirement: Standing rules naming and top explanation banner across surfaces
+macOS, Web, and Mobile/iPad knowledge views MUST label the rules filter "Standing rules" (EN) / "常驻规则" (ZH) and display a concise top explanation banner when selected, clarifying that standing rules are promoted into HQ or local agent instruction files while all other knowledge stays in the library for HQ to look up on demand.
+
+#### Scenario: Standing rules view explains promoted rules versus on-demand entries
+- **WHEN** an operator selects `Standing rules` / `常驻规则` on macOS, Web, or Mobile/iPad
+- **THEN** a top explanation banner clarifies that standing rules load automatically in new sessions while other knowledge stays in the library for on-demand lookup
+
+### Requirement: Structured human-friendly knowledge reading preserves exact source slices
+
+Across macOS, Web, and Mobile/iPad, reading a knowledge entry SHALL surface explicit takeaway paragraphs in a top Takeaways card when surrounded by longer prose, and fold trailing evidence or history sections into a collapsed disclosure with a count hint. Splitting SHALL use exact source substrings with zero character loss and SHALL leave bodies intact when reference links or HTML comments are present.
+
+#### Scenario: Buried rule and trailing provenance fold cleanly without losing text
+
+- **WHEN** an entry contains incident prose, an explicit `通用判据：` or `Rule:` paragraph, and trailing `2026-10-10 新增…` / `出处：…` lines
+- **THEN** the explicit rule appears in the top Takeaways card, the trailing dated/provenance lines fold into the collapsed Evidence & history disclosure, and no characters are dropped or rewritten
+
+#### Scenario: Code fences, reference links, and HTML comments stay safe
+
+- **WHEN** a history-like heading sits inside a fenced code block, or the body contains `[ref]:` definitions or `<!--` comments
+- **THEN** fenced headings do not trigger folding, and reference-link or comment-bearing bodies remain unsplit in a single Markdown scope
+
+### Requirement: Standing-rule promotion uses three scope cards, optional notes, and separate product feedback
+
+Across macOS, Web, and Mobile/iPad, standing-rule promotion SHALL show three scope cards (`hq`, `machine`, `repo`, or `hq` only for sensitive entries), apply non-sensitive rules in one step, and place product feedback (`everyone`) in secondary actions. Notes on promote, feedback, retire, withdraw, and dismiss SHALL be optional in the UI while sending a non-empty default audit reason to the CLI/API when blank.
+
+#### Scenario: Applying a standing rule requires no forced typing
+
+- **WHEN** a user opens Promote to rule on a non-sensitive entry and leaves the optional note empty
+- **THEN** the three scope cards (`hq`, `machine`, `repo`) exclude product feedback, the primary Apply rule button is immediately enabled, and submitting sends a non-empty default audit reason with immediate rule write
+
+#### Scenario: Product feedback stays separate and optional
+
+- **WHEN** a user invokes Send feedback to gtmux from an entry's secondary actions on a non-sensitive entry
+- **THEN** it prepares a product feedback (`everyone`) promotion without auto-carrying into local rule files, using an optional note with a default audit reason
+
+### Requirement: macOS surfaces governance actions and readable list previews alongside playbook authoring rules
+
+On macOS, entry toolbars SHALL expose Retire, Ask HQ to refine, and Send feedback to gtmux outside the collapsed Info inspector, and list rows SHALL show a single-line preview while masking sensitive entries. The shipped HQ playbook (`en` and `zh`) SHALL instruct HQ to author entries as top concise rule bullets plus `## Evidence & history` / `## 证据与历史` and flag obsolete pitfalls for retirement.
+
+#### Scenario: macOS list rows mask sensitive previews and expose governance actions
+
+- **WHEN** the macOS knowledge view renders ordinary and sensitive entries
+- **THEN** ordinary rows show a single-line takeaway/prose snippet, sensitive rows show only an encrypted placeholder without body text, and the detail toolbar exposes Retire and Ask HQ to refine directly
+
+### Requirement: Knowledge supports first-class user preference entries and HQ decision-time consultation
+The knowledge ledger SHALL support `preference` as a first-class entry kind (`KindPreference`) alongside `facts`, `howto`, `pitfalls`, `judgment`, and `decisions`. `gtmux knowledge consult` SHALL support HQ decision-time actions (`communicate`, `prioritize`, `propose`, `escalate`) and SHALL allow `role: "hq"` to consult `preference` entries while keeping unscoped preference entries out of generic worker dispatch echo.
+
+#### Scenario: HQ consults user communication preferences before reporting
+- **WHEN** a `preference` entry is recorded for HQ and `Consult` runs with `role: "hq"` and `action: "communicate"`
+- **THEN** the matching preference card is returned within the token budget
+- **AND** a generic `role: "worker"` consult without explicit machine/repo scope does not receive unscoped HQ preference entries

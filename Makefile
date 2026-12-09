@@ -24,11 +24,11 @@ test: ## Run tests with the race detector
 	go test -race ./...
 
 test-pbt: ## Run Wave 1 & Wave 2 Go and Mobile Property-Based Testing suites (standard PR budget)
-	go test -race ./internal/dispatch ./internal/prompt ./internal/events ./internal/diag ./internal/resource ./internal/state ./internal/knowledge ./internal/hqnudge ./internal/hqwake ./internal/server ./internal/usage -run 'TestPBT|Fuzz'
+	go test -race ./internal/dispatch ./internal/prompt ./internal/events ./internal/diag ./internal/resource ./internal/state ./internal/knowledge ./internal/hqnudge ./internal/hqwake ./internal/hqworkspace ./internal/server ./internal/transcript ./internal/usage -run 'TestPBT|Fuzz'
 	cd mobileapp && npx jest --ci src/diag/pbt.test.ts src/screens/pendingChatEcho.pbt.test.ts src/ui/ansi.pbt.test.ts
 
 test-pbt-deep: ## Run PBT suites with extended check and fuzz budgets
-	go test -race ./internal/dispatch ./internal/prompt ./internal/events ./internal/diag ./internal/resource ./internal/state ./internal/knowledge ./internal/hqnudge ./internal/hqwake ./internal/server ./internal/usage -run 'TestPBT' -rapid.checks=2000
+	go test -race ./internal/dispatch ./internal/prompt ./internal/events ./internal/diag ./internal/resource ./internal/state ./internal/knowledge ./internal/hqnudge ./internal/hqwake ./internal/hqworkspace ./internal/server ./internal/transcript ./internal/usage -run 'TestPBT' -rapid.checks=2000
 	go test ./internal/prompt -run '^$$' -fuzz=FuzzParseOptions -fuzztime=15s
 	go test ./internal/prompt -run '^$$' -fuzz=FuzzIsStartupGate -fuzztime=15s
 	cd mobileapp && FAST_CHECK_NUM_RUNS=500 npx jest --ci src/diag/pbt.test.ts src/screens/pendingChatEcho.pbt.test.ts src/ui/ansi.pbt.test.ts

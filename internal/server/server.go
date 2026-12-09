@@ -40,6 +40,7 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/panecommands"
 	"github.com/chenchaoyi/gtmux/internal/panefocus"
 	"github.com/chenchaoyi/gtmux/internal/prompt"
 	"github.com/chenchaoyi/gtmux/internal/restorejob"
@@ -133,6 +134,19 @@ type Deps struct {
 	// SendWithReceipt is preferred when present. Acceptance is distinct from a
 	// queued submission and neither means the model has read/completed the input.
 	SendWithReceipt func(id, text, key string, enter bool, sendID string) (InputReceipt, error)
+	// SendWithMode is preferred over SendWithReceipt when present so explicit
+	// terminal/command mode submissions route slash commands cleanly.
+	SendWithMode func(id, text, key string, enter bool, sendID, mode string) (InputReceipt, error)
+	// SendStatus returns the read-only delivery state of a prior send attempt by
+	// (pane, sendID): ("confirmed", receipt), ("in_flight", zero), or ("unknown", zero).
+	// Optional: nil -> GET /api/send/status returns 503.
+	SendStatus func(id, sendID string) (status string, receipt InputReceipt)
+	// PaneCommands discovers built-in controls, custom commands, and SKILL.md
+	// skills scoped to a pane's agent and working directory. Optional: nil → 503.
+	PaneCommands func(id string) (panecommands.Catalog, error)
+	// RunCommand executes a structured control command, TUI slash command, or
+	// multi-skill invocation for a pane. Optional: nil → 503.
+	RunCommand func(req panecommands.CommandRequest) (InputReceipt, error)
 
 	// CheckPromptID optionally verifies that a waiting pane is still presenting the
 	// exact prompt digest carried in a notification quick-reply (`prompt_id`). When
@@ -225,14 +239,22 @@ type Deps struct {
 	// entry" (a retired one is gone from the live set by design). Optional: nil → 404.
 	HQKnowledgeEntry func(id string) (b []byte, ok bool, err error)
 
-	// HQKnowledgeAct performs one of the four REMOTE knowledge mutations — "land" (close a
-	// pending promotion, ref names where it landed), "retire" (remove a live entry, why
-	// survives), "carry" (gtmux writes a pending hq/machine/repo promotion where its
-	// audience reads, then lands it; refused for everyone) and "withdraw" (a pending
-	// promotion back to live, why survives). The CLI's cwd-keyed HQ-home gate is untouched:
-	// it keeps workers out, while this door is the owner, who outranks the supervisor.
-	// Optional: nil → 503.
-	HQKnowledgeAct func(op, id, ref, why, revision string) error
+	// HQKnowledgeEntryWithReveal is preferred over HQKnowledgeEntry when set so GUI readers
+	// can request masked-by-default sensitive reads (?reveal=0) without touching the vault key.
+	HQKnowledgeEntryWithReveal func(id string, reveal bool) (b []byte, ok bool, err error)
+
+	// HQKnowledgeHealth returns owner-only read-only governance health (carrier sync states,
+	// 24 KiB rule budgets, lint counts with escalation suggestions, and vault custody status).
+	HQKnowledgeHealth func() ([]byte, error)
+
+	// HQKnowledgeAct performs one of the four legacy remote knowledge mutations.
+	// When HQKnowledgeActExt is wired, handleHQKnowledgeAct routes all governance
+	// ops (land|retire|carry|withdraw|promote|dismiss|sync|confirm) through it.
+	HQKnowledgeAct     func(op, id, ref, why, revision string) error
+	HQKnowledgeActExt  func(req KnowledgeActRequest) (KnowledgeActResult, error)
+	HQKnowledgeCapture func(topic, lesson string) ([]byte, error)
+	HQKnowledgeRevise  func(req KnowledgeReviseRequest) (KnowledgeReviseResult, error)
+	HQKnowledgeHistory func(id string, reveal bool) ([]byte, error)
 
 	// AgentStatuses returns a lean snapshot of current agents for the SSE loop
 	// to diff (status transitions → `alert` events + push). Optional: if nil,
@@ -296,6 +318,10 @@ type Deps struct {
 	// `gtmux usage --json` (usage-watch). Optional: nil → GET /api/usage is 503.
 	UsageJSON func() ([]byte, error)
 
+	// ResourceJSON returns the marshaled machine resource snapshot — byte-identical
+	// to `gtmux resource --json`. Optional: nil → GET /api/resource is 503.
+	ResourceJSON func() ([]byte, error)
+
 	// OnSlowTick, if set, is called on a slow cadence (~20s) from the hub's single
 	// goroutine — the SINGLE-WRITER place to sample resources + evaluate limits and
 	// emit resource·warn / limits·warn nudges without the read-check-write race a
@@ -331,6 +357,7 @@ type Server struct {
 	keyInputs        keyInputs
 	preview          *previewStore
 	previewTransport *http.Transport
+	remoteRoutes     remoteRouteCache
 	listenPort       atomic.Int32
 }
 
@@ -404,6 +431,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/addresses", s.auth(http.HandlerFunc(s.handleAddresses))) // any: where else this Mac answers
 	mux.Handle("/api/session-follow", s.auth(http.HandlerFunc(s.handleSessionFollow)))
 	mux.Handle("/api/routes", s.auth(http.HandlerFunc(s.handleRoutes)))            // OWNER: the Direct routes, and moving between them
+	mux.Handle("/api/remotes", s.auth(http.HandlerFunc(s.handleRemotes)))          // OWNER: paired remote servers in remotes.json
+	mux.Handle("/api/remote/", s.auth(http.HandlerFunc(s.handleRemoteProxy)))      // OWNER: transparent proxy to a paired remote server
 	mux.Handle("/api/tasks", s.auth(http.HandlerFunc(s.handleTasks)))              // OWNER: what was dispatched, and whether it is still running
 	mux.Handle("/api/share", s.auth(http.HandlerFunc(s.handleShare)))              // any: the caller's capability
 	mux.Handle("/api/share/config", s.auth(http.HandlerFunc(s.handleShareConfig))) // full: consent + allowlist
@@ -416,14 +445,20 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/digest", s.auth(http.HandlerFunc(s.handleDigest)))
 	mux.Handle("/api/awake", s.auth(http.HandlerFunc(s.handleServerMode)))
 	mux.Handle("/api/usage", s.auth(http.HandlerFunc(s.handleUsage)))
+	mux.Handle("/api/resource", s.auth(http.HandlerFunc(s.handleResource)))
 	mux.Handle("/api/hq/workspace", s.auth(http.HandlerFunc(s.handleHQWorkspace)))
-	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                    // owner: the supervisor's situation board
-	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                  // owner: severity-floored event ledger
-	mux.Handle("/api/hq/knowledge", s.auth(http.HandlerFunc(s.handleHQKnowledge)))            // owner: the knowledge index
-	mux.Handle("/api/hq/knowledge/entry", s.auth(http.HandlerFunc(s.handleHQKnowledgeEntry))) // owner: one entry, with its body
-	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))     // owner: land / retire / carry / withdraw
-	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                  // owner: the whole memory, as one archive
+	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                        // owner: the supervisor's situation board
+	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                      // owner: severity-floored event ledger
+	mux.Handle("/api/hq/knowledge", s.auth(http.HandlerFunc(s.handleHQKnowledge)))                // owner: the knowledge index
+	mux.Handle("/api/hq/knowledge/entry", s.auth(http.HandlerFunc(s.handleHQKnowledgeEntry)))     // owner: one entry, with its body
+	mux.Handle("/api/hq/knowledge/health", s.auth(http.HandlerFunc(s.handleHQKnowledgeHealth)))   // owner: carrier sync, budgets, lint, vault
+	mux.Handle("/api/hq/knowledge/capture", s.auth(http.HandlerFunc(s.handleHQKnowledgeCapture))) // owner: queue captured note
+	mux.Handle("/api/hq/knowledge/revise", s.auth(http.HandlerFunc(s.handleHQKnowledgeRevise)))   // owner: CAS in-place edit
+	mux.Handle("/api/hq/knowledge/history", s.auth(http.HandlerFunc(s.handleHQKnowledgeHistory))) // owner: read-only revision history
+	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))         // owner: governance actions
+	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                      // owner: the whole memory, as one archive
 	mux.Handle("/api/pane", s.auth(http.HandlerFunc(s.handlePane)))
+	mux.Handle("/api/pane/commands", s.auth(http.HandlerFunc(s.handlePaneCommands)))
 	mux.Handle("/api/attach", s.auth(http.HandlerFunc(s.handleAttach))) // WS: raw PTY attach, scope-gated
 	mux.Handle("/api/options", s.auth(http.HandlerFunc(s.handleOptions)))
 	mux.Handle("/api/interaction", s.auth(http.HandlerFunc(s.handleInteraction)))
@@ -432,6 +467,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/sessions", s.auth(http.HandlerFunc(s.handleCreateSession)))
 	mux.Handle("/api/focus", s.auth(http.HandlerFunc(s.handleFocus)))
 	mux.Handle("/api/send", s.auth(http.HandlerFunc(s.handleSend)))
+	mux.Handle("/api/send/status", s.auth(http.HandlerFunc(s.handleSendStatus)))
+	mux.Handle("/api/command", s.auth(http.HandlerFunc(s.handleCommand)))
 	mux.Handle("/api/input-capabilities", s.auth(http.HandlerFunc(s.handleInputCapabilities)))
 	mux.Handle("/api/upload", s.auth(http.HandlerFunc(s.handleUpload)))
 	mux.Handle("/api/icon", s.auth(http.HandlerFunc(s.handleIcon)))
@@ -584,11 +621,12 @@ func (s *Server) mayReachPane(w http.ResponseWriter, r *http.Request, id string)
 	if callerScope(r.Context()) != scopeGuest {
 		return true
 	}
-	if s.deps.Share != nil && s.deps.Share.GrantsStale() {
+	dev, ok := callerDevice(r.Context())
+	if s.deps.Share != nil && s.deps.Share.GuestStale(dev) {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: share is stale (tmux restarted) — the owner must re-grant"))
 		return false
 	}
-	if dev, ok := callerDevice(r.Context()); !ok || !dev.MayView(id) {
+	if !ok || !dev.MayView(id) {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: pane not shared"))
 		return false
 	}
@@ -619,7 +657,7 @@ func (s *Server) handleAgents(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			dev = EnrolledDevice{} // no resolvable link → sees nothing
 		}
-		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GrantsStale())
+		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GuestStale(dev))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(b)
@@ -644,7 +682,7 @@ func (s *Server) handlePanes(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			dev = EnrolledDevice{}
 		}
-		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GrantsStale())
+		b = filterAgentsForGuest(b, dev, s.deps.Share != nil && s.deps.Share.GuestStale(dev))
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(b)
@@ -706,6 +744,30 @@ func (s *Server) handleUsage(w http.ResponseWriter, r *http.Request) {
 	b, err := s.deps.UsageJSON()
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody("usage error"))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
+// handleResource serves the machine resource snapshot (GET /api/resource),
+// byte-identical to `gtmux resource --json`. Owner-only, like /api/usage.
+func (s *Server) handleResource(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+		return
+	}
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if s.deps.ResourceJSON == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("resource unavailable"))
+		return
+	}
+	b, err := s.deps.ResourceJSON()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errBody("resource error"))
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -884,6 +946,9 @@ type sendRequest struct {
 	// prompt digest it came from. When set, the server refuses with 409 Conflict if
 	// the pane has moved on before typing.
 	PromptID string `json:"prompt_id,omitempty"`
+	// Mode optionally tags the composer surface ("chat", "terminal", "command")
+	// so terminal-view slash commands execute via keystrokes rather than chat prompts.
+	Mode string `json:"mode,omitempty"`
 }
 
 // Keep legacy decoding tolerant; the new key protocol accepts exactly one form
@@ -927,7 +992,7 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
-	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.InputKey == nil {
+	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil && s.deps.InputKey == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("input not available"))
 		return
 	}
@@ -958,7 +1023,7 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		s.writeSendResponse(w, req.ID)
 		return
 	}
-	if s.deps.Send == nil && s.deps.SendWithReceipt == nil {
+	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("input not available"))
 		return
 	}
@@ -978,7 +1043,14 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 	}
 	var receipt *InputReceipt
 	var sendErr error
-	if s.deps.SendWithReceipt != nil {
+	if s.deps.SendWithMode != nil {
+		got, err := s.deps.SendWithMode(req.ID, req.Text, req.Key, req.Enter, req.SendID, req.Mode)
+		sendErr = err
+		if got.State == "queued" || got.State == "accepted" || got.State == "submitted" {
+			got.SendID = req.SendID
+			receipt = &got
+		}
+	} else if s.deps.SendWithReceipt != nil {
 		got, err := s.deps.SendWithReceipt(req.ID, req.Text, req.Key, req.Enter, req.SendID)
 		sendErr = err
 		if got.State == "queued" || got.State == "accepted" || got.State == "submitted" {
@@ -1018,8 +1090,50 @@ func receiptState(receipt *InputReceipt) string {
 }
 
 type InputReceipt struct {
-	State  string `json:"state"`
-	SendID string `json:"send_id,omitempty"`
+	State   string `json:"state"`
+	SendID  string `json:"send_id,omitempty"`
+	Command string `json:"command,omitempty"`
+	Output  string `json:"output,omitempty"`
+}
+
+type sendStatusResponse struct {
+	Status   string        `json:"status"`
+	SendID   string        `json:"send_id"`
+	Delivery *InputReceipt `json:"delivery,omitempty"`
+}
+
+func (s *Server) handleSendStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+		return
+	}
+	if s.deps.SendStatus == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("send status not available"))
+		return
+	}
+	id := strings.TrimSpace(r.URL.Query().Get("id"))
+	sendID := strings.TrimSpace(r.URL.Query().Get("send_id"))
+	if id == "" || sendID == "" {
+		writeJSON(w, http.StatusBadRequest, errBody("missing id or send_id"))
+		return
+	}
+	setAccessPane(r, id)
+	if !s.mayInputPane(r, id) {
+		writeJSON(w, http.StatusForbidden, errBody("input not shared for this pane"))
+		return
+	}
+	status, receipt := s.deps.SendStatus(id, sendID)
+	switch status {
+	case "confirmed", "in_flight":
+	default:
+		status = "unknown"
+	}
+	resp := sendStatusResponse{Status: status, SendID: sendID}
+	if status == "confirmed" && receipt.State != "" {
+		receipt.SendID = sendID
+		resp.Delivery = &receipt
+	}
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (s *Server) writeSendResponse(w http.ResponseWriter, id string, receipts ...*InputReceipt) {

@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -45,10 +46,102 @@ import (
 // idle warning repaint without depending on a live tmux server.
 var paneCapture = tmux.CapturePane
 
+var loadLiveResume = resume.LoadLive
+
+type resumeLookup struct {
+	rec resume.Record
+	ok  bool
+}
+
+type frontendLookup struct {
+	fe resume.CodexFrontend
+	ok bool
+}
+
+type boundResumeKey struct {
+	loc   string
+	agent string
+}
+
+// gatherResumeCache memoizes per-pane live-resume and Codex frontend lookups
+// for a single gatherAgentsScoped pass so one radar poll never re-verifies the
+// same pane across status, idle-since, completion, and HQ title resolution.
+type gatherResumeCache struct {
+	live     map[string]resumeLookup
+	bound    map[boundResumeKey]resumeLookup
+	frontend map[string]frontendLookup
+}
+
+func newGatherResumeCache() *gatherResumeCache {
+	return &gatherResumeCache{
+		live:     map[string]resumeLookup{},
+		bound:    map[boundResumeKey]resumeLookup{},
+		frontend: map[string]frontendLookup{},
+	}
+}
+
+func (c *gatherResumeCache) loadLive(loc string) (resume.Record, bool) {
+	if c == nil {
+		return loadLiveResume(loc)
+	}
+	if v, ok := c.live[loc]; ok {
+		return v.rec, v.ok
+	}
+	rec, ok := loadLiveResume(loc)
+	c.live[loc] = resumeLookup{rec: rec, ok: ok}
+	return rec, ok
+}
+
+func (c *gatherResumeCache) boundResume(loc, agent string) (resume.Record, bool) {
+	if c == nil {
+		return boundResume(loc, agent)
+	}
+	k := boundResumeKey{loc: loc, agent: agent}
+	if v, ok := c.bound[k]; ok {
+		return v.rec, v.ok
+	}
+	rec, ok := boundResumeWith(loc, agent, c.loadLive)
+	c.bound[k] = resumeLookup{rec: rec, ok: ok}
+	return rec, ok
+}
+
+func (c *gatherResumeCache) codexFrontend(pane string) (resume.CodexFrontend, bool) {
+	if c == nil {
+		return foreignCodexFrontend(pane)
+	}
+	if v, ok := c.frontend[pane]; ok {
+		return v.fe, v.ok
+	}
+	fe, ok := foreignCodexFrontend(pane)
+	c.frontend[pane] = frontendLookup{fe: fe, ok: ok}
+	return fe, ok
+}
+
+func (c *gatherResumeCache) codexCwdMatches(pane string, r resume.Record, cwd string) bool {
+	if c == nil || r.Frontend == "" {
+		return resume.CodexCwdMatches(pane, r, cwd)
+	}
+	f, ok := c.codexFrontend(pane)
+	return ok && f.Instance == r.Frontend && f.SessionID == r.SessionID &&
+		resume.CodexCwdMatches(pane, resume.Record{Cwd: f.Cwd}, cwd)
+}
+
+func (c *gatherResumeCache) invalidateLive() {
+	if c == nil {
+		return
+	}
+	clear(c.live)
+	clear(c.bound)
+}
+
 // boundResume ignores a location's record after the foreground agent changes.
 // Such a record remains useful for restore history, but its transcript cannot
 // describe the new agent's state, digest, completion time, or native identity.
 func boundResume(loc, agent string) (resume.Record, bool) {
+	return boundResumeWith(loc, agent, loadLiveResume)
+}
+
+func boundResumeWith(loc, agent string, loadLive func(string) (resume.Record, bool)) (resume.Record, bool) {
 	if key := agents.KeyForLabel(agent); key != "" {
 		if manifest, ok := agents.For(key); ok && len(manifest.TerminalClients) > 0 {
 			if a, ok := agentclient.ForPane(tmux.Display(loc, "#{pane_id}")); ok && a.Agent == key {
@@ -57,7 +150,7 @@ func boundResume(loc, agent string) (resume.Record, bool) {
 			return resume.Record{}, false
 		}
 	}
-	rec, ok := resume.LoadLive(loc)
+	rec, ok := loadLive(loc)
 	if !ok || rec.SessionID == "" || rec.Agent == "codex" && rec.HomeID != "" && rec.HomeID != transcript.CodexHomeID() {
 		return resume.Record{}, false
 	}
@@ -205,15 +298,90 @@ var builtinProfiles = func() []agentProfile {
 	return out
 }()
 
+type profileCacheEntry struct {
+	path     string
+	exists   bool
+	size     int64
+	modNs    int64
+	profiles []agentProfile
+}
+
+type builtinIconCacheEntry struct {
+	path  string
+	size  int64
+	modNs int64
+}
+
+type gitInfoCacheEntry struct {
+	project   string
+	branch    string
+	hasRepo   bool
+	headPath  string
+	headSize  int64
+	headModNs int64
+	checkedAt time.Time
+}
+
+const (
+	radarMetaCacheCap   = 256
+	gitNegCacheDuration = 5 * time.Second
+)
+
+var (
+	profileCacheMu     sync.RWMutex
+	profileCacheVal    profileCacheEntry
+	profileCacheLoaded bool
+
+	builtinIconMu    sync.RWMutex
+	builtinIconCache = map[string]builtinIconCacheEntry{}
+
+	gitInfoMu    sync.RWMutex
+	gitInfoCache = map[string]gitInfoCacheEntry{}
+
+	perfProfileReads atomic.Int64
+	perfIconReads    atomic.Int64
+	perfGitReads     atomic.Int64
+)
+
 func LoadProfiles() []agentProfile {
-	profiles := builtinProfiles
 	path := state.Home() + "/.config/gtmux/agents.json"
-	if b, err := os.ReadFile(path); err == nil {
-		var user []agentProfile
-		if json.Unmarshal(b, &user) == nil && len(user) > 0 {
-			profiles = append(user, profiles...) // user entries win
+	fi, statErr := os.Stat(path)
+	exists := statErr == nil
+	var size, modNs int64
+	if exists {
+		size, modNs = fi.Size(), fi.ModTime().UnixNano()
+	}
+	profileCacheMu.RLock()
+	if profileCacheLoaded && profileCacheVal.path == path &&
+		profileCacheVal.exists == exists &&
+		profileCacheVal.size == size &&
+		profileCacheVal.modNs == modNs {
+		out := profileCacheVal.profiles
+		profileCacheMu.RUnlock()
+		return out
+	}
+	profileCacheMu.RUnlock()
+
+	profiles := builtinProfiles
+	if exists {
+		perfProfileReads.Add(1)
+		if b, err := os.ReadFile(path); err == nil {
+			var user []agentProfile
+			if json.Unmarshal(b, &user) == nil && len(user) > 0 {
+				profiles = append(user, profiles...) // user entries win
+			}
 		}
 	}
+	profileCacheMu.Lock()
+	profileCacheVal = profileCacheEntry{
+		path:     path,
+		exists:   exists,
+		size:     size,
+		modNs:    modNs,
+		profiles: profiles,
+	}
+	profileCacheLoaded = true
+	profileCacheMu.Unlock()
 	return profiles
 }
 
@@ -288,17 +456,38 @@ func BuiltinIconPath(key string) string {
 		return ""
 	}
 	p := builtinIconCachePath(key)
+	if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0077 == 0 {
+		builtinIconMu.RLock()
+		cached, ok := builtinIconCache[key]
+		builtinIconMu.RUnlock()
+		if ok && cached.path == p && cached.size == info.Size() && cached.modNs == info.ModTime().UnixNano() {
+			return p
+		}
+		perfIconReads.Add(1)
+		if cur, err := os.ReadFile(p); err == nil && bytes.Equal(cur, b) {
+			builtinIconMu.Lock()
+			if len(builtinIconCache) >= radarMetaCacheCap {
+				builtinIconCache = map[string]builtinIconCacheEntry{}
+			}
+			builtinIconCache[key] = builtinIconCacheEntry{path: p, size: info.Size(), modNs: info.ModTime().UnixNano()}
+			builtinIconMu.Unlock()
+			return p
+		}
+	}
 	dir := filepath.Dir(p)
 	if state.MkdirAll(dir, state.PrivateDir) != nil {
 		return ""
 	}
-	if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0077 == 0 {
-		if cur, err := os.ReadFile(p); err == nil && bytes.Equal(cur, b) {
-			return p
-		}
-	}
 	if state.WritePrivateFile(p, b) != nil {
 		return ""
+	}
+	if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() {
+		builtinIconMu.Lock()
+		if len(builtinIconCache) >= radarMetaCacheCap {
+			builtinIconCache = map[string]builtinIconCacheEntry{}
+		}
+		builtinIconCache[key] = builtinIconCacheEntry{path: p, size: info.Size(), modNs: info.ModTime().UnixNano()}
+		builtinIconMu.Unlock()
 	}
 	return p
 }
@@ -717,10 +906,10 @@ func boundedOutput(timeout time.Duration, name string, args ...string) ([]byte, 
 // minute, of which ~52 were this scan, giving `gtmux serve` a 6–7% baseline that grew
 // linearly with the fleet.
 //
-// Two seconds. The radar's own poll is 20s and the fast tick is 3s, so nothing observable
-// is refreshed more often than this anyway; what it removes is the repeat within a single
-// pass over the panes.
-const procCacheTTL = 2 * time.Second
+// Four seconds. Stays below cpuStaleSec (6s) and matches frameActiveSec (4s),
+// cutting full-table `ps` spawns in half on the 1.5s radar cadence while keeping
+// process-tree detection fresh across every pane in a pass.
+const procCacheTTL = 4 * time.Second
 
 var (
 	procCacheMu  sync.Mutex
@@ -885,11 +1074,43 @@ func gitInfo(cwd string) (project, branch string) {
 	if cwd == "" {
 		return "", ""
 	}
+	gitInfoMu.RLock()
+	cached, ok := gitInfoCache[cwd]
+	gitInfoMu.RUnlock()
+	if ok {
+		if cached.hasRepo {
+			if fi, err := os.Stat(cached.headPath); err == nil && fi.Size() == cached.headSize && fi.ModTime().UnixNano() == cached.headModNs {
+				return cached.project, cached.branch
+			}
+		} else if time.Since(cached.checkedAt) < gitNegCacheDuration {
+			return "", ""
+		}
+	}
+
 	dir := cwd
 	for i := 0; i < 64; i++ {
 		gitPath := filepath.Join(dir, ".git")
 		if fi, err := os.Stat(gitPath); err == nil {
-			return filepath.Base(dir), headBranch(gitPath, fi.IsDir())
+			proj := filepath.Base(dir)
+			br, headPath, headSize, headModNs := headBranchWithMeta(gitPath, fi.IsDir())
+			gitInfoMu.Lock()
+			if len(gitInfoCache) >= radarMetaCacheCap {
+				gitInfoCache = map[string]gitInfoCacheEntry{}
+			}
+			if headPath != "" {
+				gitInfoCache[cwd] = gitInfoCacheEntry{
+					project:   proj,
+					branch:    br,
+					hasRepo:   true,
+					headPath:  headPath,
+					headSize:  headSize,
+					headModNs: headModNs,
+				}
+			} else {
+				delete(gitInfoCache, cwd)
+			}
+			gitInfoMu.Unlock()
+			return proj, br
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
@@ -897,43 +1118,55 @@ func gitInfo(cwd string) (project, branch string) {
 		}
 		dir = parent
 	}
+	gitInfoMu.Lock()
+	if len(gitInfoCache) >= radarMetaCacheCap {
+		gitInfoCache = map[string]gitInfoCacheEntry{}
+	}
+	gitInfoCache[cwd] = gitInfoCacheEntry{hasRepo: false, checkedAt: time.Now()}
+	gitInfoMu.Unlock()
 	return "", ""
 }
 
-// headBranch parses the branch name from a .git location. gitPath is either a
+// headBranchWithMeta parses the branch name from a .git location. gitPath is either a
 // directory (normal repo) or a file (worktree/submodule: "gitdir: <path>"). It
 // reads HEAD: "ref: refs/heads/<branch>" → branch; a detached HEAD (raw SHA) →
 // short SHA. Returns "" if anything is unreadable.
-func headBranch(gitPath string, isDir bool) string {
+func headBranchWithMeta(gitPath string, isDir bool) (branch, headPath string, headSize, headModNs int64) {
 	gitDir := gitPath
 	if !isDir {
 		b, err := os.ReadFile(gitPath)
 		if err != nil {
-			return ""
+			return "", "", 0, 0
 		}
 		line := strings.TrimSpace(string(b))
 		const p = "gitdir:"
 		if !strings.HasPrefix(line, p) {
-			return ""
+			return "", "", 0, 0
 		}
 		gitDir = strings.TrimSpace(strings.TrimPrefix(line, p))
 		if !filepath.IsAbs(gitDir) {
 			gitDir = filepath.Join(filepath.Dir(gitPath), gitDir)
 		}
 	}
-	b, err := os.ReadFile(filepath.Join(gitDir, "HEAD"))
+	headPath = filepath.Join(gitDir, "HEAD")
+	fi, err := os.Stat(headPath)
 	if err != nil {
-		return ""
+		return "", "", 0, 0
+	}
+	perfGitReads.Add(1)
+	b, err := os.ReadFile(headPath)
+	if err != nil {
+		return "", "", 0, 0
 	}
 	head := strings.TrimSpace(string(b))
 	const ref = "ref: refs/heads/"
 	if strings.HasPrefix(head, ref) {
-		return strings.TrimPrefix(head, ref)
+		return strings.TrimPrefix(head, ref), headPath, fi.Size(), fi.ModTime().UnixNano()
 	}
 	if len(head) >= 7 { // detached HEAD → short SHA
-		return head[:7]
+		return head[:7], headPath, fi.Size(), fi.ModTime().UnixNano()
 	}
-	return ""
+	return "", headPath, fi.Size(), fi.ModTime().UnixNano()
 }
 
 // GatherAgents polls every pane and returns the LIVE coding agents, sorted
@@ -1150,9 +1383,11 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	procs := procSnapshot()
 	hostname, _ := os.Hostname() // for stripDefaultTitle (tmux's default pane_title)
 	children := processChildren(procs)
-	// Ordinary status probes share one frame per pane in this gather. Never
-	// retain it across polls. Final checks before withdrawing a wait stay fresh.
+	// Ordinary status probes share one frame and one resume/frontend cache per
+	// pane in this gather. Never retain them across polls. Final checks before
+	// withdrawing a wait stay fresh.
 	frames := map[string]string{}
+	rc := newGatherResumeCache()
 	capture := func(id string) string {
 		if frame, ok := frames[id]; ok {
 			return frame
@@ -1326,7 +1561,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// resume binding name that same session, after both marker timestamps.
 			if codexError == "" && (status == "waiting" || status == "working") && len(f) > 9 && agents.KeyForLabel(agent) == "codex" {
 				loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-				if at, kind, ok := codexTurnEnded(id, loc, f[9], codexScope.CodexLastTurnBoundary); ok {
+				if at, kind, ok := codexTurnEndedWith(id, loc, f[9], codexScope.CodexLastTurnBoundary, rc); ok {
 					state.Remove(state.WaitingPath(id))
 					state.Remove(state.ActivePath(id))
 					delete(waiting, id)
@@ -1334,7 +1569,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 						_ = state.WriteMarker(state.TurnOutcomePath(id), "interrupted")
 					} else {
 						state.Remove(state.TurnOutcomePath(id))
-						rec, _ := resume.LoadLive(loc)
+						rec, _ := rc.loadLive(loc)
 						_ = state.RecordCompletion(id, "codex", rec.SessionID, "", at)
 					}
 					status = "idle"
@@ -1365,10 +1600,10 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// or a current hook marker restores normal working detection.
 			if status == "working" && observedStatus == "working" && agents.KeyForLabel(agent) == "codex" && len(f) > 9 {
 				loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-				if codexCompletedTurnContradictsFrame(id, loc, f[9], codexScope.CodexLastTurnBoundary) ||
+				if codexCompletedTurnContradictsFrameWith(id, loc, f[9], codexScope.CodexLastTurnBoundary, rc) ||
 					codexIdleComposerContradictsFrame(id, capture(id)) {
 					status = "idle"
-					if rec, ok := resume.LoadLive(loc); ok && rec.Agent == "codex" && resume.CodexCwdMatches(id, rec, f[9]) {
+					if rec, ok := rc.loadLive(loc); ok && rec.Agent == "codex" && rc.codexCwdMatches(id, rec, f[9]) {
 						if kind, _ := codexScope.CodexLastTurnBoundary(rec.SessionID); kind == "turn_aborted" {
 							_ = state.WriteMarker(state.TurnOutcomePath(id), "interrupted")
 						}
@@ -1390,7 +1625,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// explicitly ended turn. Exact live ownership and readiness win;
 			// this display correction creates no new lifecycle completion.
 			if status == "working" && codexError == "" && len(f) > 9 && agents.KeyForLabel(agent) == "codex" {
-				if kind, at := codexActiveEndedTurn(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), f[9], codexFrame, codexScope.CodexLastTurnEvent); kind != "" {
+				if kind, at := codexActiveEndedTurnWith(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), f[9], codexFrame, codexScope.CodexLastTurnEvent, rc); kind != "" {
 					status, foreignEnd, foreignEndAt = "idle", kind, at
 				}
 			}
@@ -1437,7 +1672,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		// what made a dead log look alive on 2026-08-20.
 		if !nativeLifecycle && status == "working" {
 			loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-			if rec, ok := boundResume(loc, agent); ok {
+			if rec, ok := rc.boundResume(loc, agent); ok {
 				if e, txt := scopedLastMessageError(rec.Agent, rec.SessionID); e {
 					status, errored, errorText = "idle", true, txt
 				}
@@ -1477,12 +1712,12 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 					// idle cache from another session's active-marker transition.
 					since = foreignEndAt.Unix()
 				} else if codexError == "" {
-					since = idleSince(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), paneCwd, agent, activityAt, codexScope)
+					since = idleSinceWith(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), paneCwd, agent, activityAt, codexScope, rc)
 				}
 				// errored-idle: did this session END on an API/tool error (last transcript
 				// message is isApiErrorMessage)? Mark it so surfaces show ⚠ not ✓.
 				loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-				if rec, ok := boundResume(loc, agent); ok {
+				if rec, ok := rc.boundResume(loc, agent); ok {
 					if e, txt := scopedLastMessageError(rec.Agent, rec.SessionID); e {
 						errored, errorText = true, txt
 					}
@@ -1543,7 +1778,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		}
 		if agents.KeyForLabel(agent) == "agy" {
 			loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-			if rec, ok := boundResume(loc, agent); ok && (rec.Cwd == "" || cwd == "" || hqpane.SameDir(rec.Cwd, cwd)) {
+			if rec, ok := rc.boundResume(loc, agent); ok && (rec.Cwd == "" || cwd == "" || hqpane.SameDir(rec.Cwd, cwd)) {
 				if title := transcript.AgySessionTitle(rec.SessionID); title != "" {
 					task = title
 				}
@@ -1558,7 +1793,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		// fixture written before this field) leaves it false — absent means "ordinary",
 		// never "detached", so a missing field can't invent a warning.
 		detached := len(f) >= 13 && f[12] == "0"
-		completionID, completedAt, instance := paneCompletion(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), cwd, agent, panePid, status, terminal[id], codexScope)
+		completionID, completedAt, instance := paneCompletionWith(id, fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3]), cwd, agent, panePid, status, terminal[id], codexScope, rc)
 		if staleDisplayAt != 0 {
 			completionID, completedAt = "", 0
 		}
@@ -1599,7 +1834,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	}
 	// Sensed non-tmux (native) sessions: hook-tracked, no pane to view/jump/send.
 	if targetPane == "" {
-		panes = append(panes, nativePanesScoped(panes, profiles, now, codexScope)...)
+		panes = append(panes, nativePanesWithCache(panes, profiles, now, codexScope, rc)...)
 	}
 	// Opt-in watched plain panes (tiered-pane-control): user-promoted non-agent panes,
 	// appended as distinct watched rows (no agent status). Built from the raw pane
@@ -1607,7 +1842,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	// still live are added.
 	panes = append(panes, watchedPanes(panes, paneFieldsByID)...)
 	applyRolePrecedence(panes, hqStamps)
-	applyHQThreadTitles(panes, hqStamps, resume.CodexFrontendForPane)
+	applyHQThreadTitles(panes, hqStamps, rc.codexFrontend)
 	// Self-heal: drop turn-state markers left behind by panes tmux no longer has
 	// (an exited agent whose pane was closed). livePanes is the raw pane set gathered
 	// above (agents or not) — reusing it avoids a second list-panes on the hot path.
@@ -1734,6 +1969,10 @@ func nativePanes(tmuxPanes []Pane, profiles []agentProfile, now int64) []Pane {
 var observedConversations = resume.ObservedCodexConversations
 
 func nativePanesScoped(tmuxPanes []Pane, profiles []agentProfile, now int64, codexScope *transcript.CodexPathScope) []Pane {
+	return nativePanesWithCache(tmuxPanes, profiles, now, codexScope, nil)
+}
+
+func nativePanesWithCache(tmuxPanes []Pane, profiles []agentProfile, now int64, codexScope *transcript.CodexPathScope, rc *gatherResumeCache) []Pane {
 	recs := native.Live(now)
 	seenDSH := map[string]int{}
 	for i, r := range recs {
@@ -1814,7 +2053,17 @@ func nativePanesScoped(tmuxPanes []Pane, profiles []agentProfile, now int64, cod
 			locations[p.PaneID] = p.Loc
 		}
 	}
+	hasCodexNative := false
+	for _, rec := range recs {
+		if rec.Agent == "codex" {
+			hasCodexNative = true
+			break
+		}
+	}
 	resume.ReconcileCodexProcesses(codexScope, recs, locations, now)
+	if hasCodexNative {
+		rc.invalidateLive()
+	}
 	observed := observedConversations(codexScope, locations, now)
 	inTmux := map[string]bool{}
 	for _, a := range terminalAttachments() {
@@ -1822,7 +2071,7 @@ func nativePanesScoped(tmuxPanes []Pane, profiles []agentProfile, now int64, cod
 	}
 	for i := range tmuxPanes {
 		p := &tmuxPanes[i]
-		if rec, ok := boundResume(p.Loc, p.Agent); ok {
+		if rec, ok := rc.boundResume(p.Loc, p.Agent); ok {
 			inTmux[rec.HomeID+"\x00"+rec.SessionID] = true
 		} else if view, ok := observed[p.PaneID]; ok {
 			p.observedConversation = &view

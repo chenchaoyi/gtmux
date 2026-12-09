@@ -205,6 +205,313 @@ func TestUpdateRestartsTheDirectTunnelClientToo(t *testing.T) {
 	}
 }
 
+func TestUpdateMigratesLegacySelfTunnelToRemoteLink(t *testing.T) {
+	for _, backend := range []string{"launchd", "systemd"} {
+		t.Run(backend+"/active_preserves_port_and_executable", func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("GTMUX_LANG", "en")
+
+			// Simulate a Developer ID-signed app bundle binary that differs from the
+			// currently running test executable.
+			appBin := filepath.Join(home, "Applications", "Gtmux.app", "Contents", "MacOS", "gtmux")
+			if err := os.MkdirAll(filepath.Dir(appBin), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(appBin, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+
+			loaded := map[string]bool{
+				serveAgentLabel:            true,
+				legacySelfTunnelAgentLabel: true,
+			}
+			var events []string
+			runner := func(_ context.Context, name string, args ...string) ([]byte, error) {
+				if backend == "launchd" {
+					switch args[0] {
+					case "list":
+						if len(args) == 1 {
+							return nil, nil
+						}
+						if loaded[args[1]] {
+							return nil, nil
+						}
+						return nil, errors.New("not loaded")
+					case "unload":
+						label := strings.TrimSuffix(filepath.Base(args[len(args)-1]), ".plist")
+						events = append(events, "stop:"+label)
+						delete(loaded, label)
+						return nil, nil
+					case "load":
+						label := strings.TrimSuffix(filepath.Base(args[len(args)-1]), ".plist")
+						events = append(events, "start:"+label)
+						loaded[label] = true
+						return nil, nil
+					case "kickstart":
+						label := args[len(args)-1]
+						label = label[strings.LastIndex(label, "/")+1:]
+						events = append(events, "restart:"+label)
+						return nil, nil
+					}
+				} else {
+					// systemctl --user <verb> ...
+					verb := args[1]
+					switch verb {
+					case "daemon-reload":
+						return nil, nil
+					case "is-active":
+						label := strings.TrimSuffix(args[len(args)-1], ".service")
+						if loaded[label] {
+							return nil, nil
+						}
+						return nil, errors.New("inactive")
+					case "disable":
+						label := strings.TrimSuffix(args[len(args)-1], ".service")
+						events = append(events, "stop:"+label)
+						delete(loaded, label)
+						return nil, nil
+					case "enable":
+						label := strings.TrimSuffix(args[len(args)-1], ".service")
+						events = append(events, "start:"+label)
+						loaded[label] = true
+						return nil, nil
+					case "restart":
+						label := strings.TrimSuffix(args[len(args)-1], ".service")
+						events = append(events, "restart:"+label)
+						return nil, nil
+					}
+				}
+				return nil, nil
+			}
+			var mgr userservice.Manager
+			if backend == "launchd" {
+				mgr = userservice.Launchd{Home: home, Run: runner}
+			} else {
+				mgr = userservice.Systemd{Home: home, Run: runner}
+			}
+			old := serviceManager
+			serviceManager = func() userservice.Manager { return mgr }
+			t.Cleanup(func() { serviceManager = old })
+
+			// Seed legacy com.gtmux.selftunnel with custom port 9443 and appBin.
+			if err := writeUserService(legacySelfTunnelAgentPath(), legacySelfTunnelAgentLabel,
+				[]string{appBin, "tunnel-client", "--port", "9443"}, filepath.Join(home, "tunnel.log")); err != nil {
+				t.Fatal(err)
+			}
+
+			out := captureStdout(t, func() {
+				restartServeAgents()
+			})
+
+			if !strings.Contains(out, "Migrated "+legacySelfTunnelAgentLabel+" → "+selfTunnelAgentLabel+" (remote-link).") {
+				t.Fatalf("missing migration output: %q", out)
+			}
+			if fileExists(legacySelfTunnelAgentPath()) {
+				t.Fatal("legacy com.gtmux.selftunnel file was left behind")
+			}
+			data, err := os.ReadFile(selfTunnelAgentPath())
+			if err != nil {
+				t.Fatalf("expected migrated com.gtmux.remotelink service file: %v", err)
+			}
+			gotExec, gotSubcmd, gotPort := parseDirectServiceArgs(data)
+			if gotExec != appBin || gotSubcmd != "remote-link" || gotPort != 9443 {
+				t.Fatalf("migrated args = (%q, %q, %d), want (%q, remote-link, 9443)\n%s", gotExec, gotSubcmd, gotPort, appBin, data)
+			}
+			wantEvents := []string{
+				"restart:" + serveAgentLabel,
+				"stop:" + legacySelfTunnelAgentLabel,
+				"start:" + selfTunnelAgentLabel,
+			}
+			if !reflect.DeepEqual(events, wantEvents) {
+				t.Fatalf("service lifecycle order = %v, want %v", events, wantEvents)
+			}
+		})
+
+		t.Run(backend+"/inactive_legacy_migrates_without_starting", func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("GTMUX_LANG", "en")
+
+			var started []string
+			runner := func(_ context.Context, _ string, args ...string) ([]byte, error) {
+				if backend == "launchd" {
+					switch args[0] {
+					case "list":
+						if len(args) == 1 {
+							return nil, nil
+						}
+						return nil, errors.New("not loaded")
+					case "load":
+						started = append(started, args[len(args)-1])
+					}
+				} else {
+					switch args[1] {
+					case "is-active":
+						return nil, errors.New("inactive")
+					case "enable":
+						started = append(started, args[len(args)-1])
+					}
+				}
+				return nil, nil
+			}
+			var mgr userservice.Manager
+			if backend == "launchd" {
+				mgr = userservice.Launchd{Home: home, Run: runner}
+			} else {
+				mgr = userservice.Systemd{Home: home, Run: runner}
+			}
+			old := serviceManager
+			serviceManager = func() userservice.Manager { return mgr }
+			t.Cleanup(func() { serviceManager = old })
+
+			// Legacy file with invalid port and non-existent binary must fall back cleanly
+			// to defaultServePort (8765) and selfPath(), without starting the service.
+			if err := writeUserService(legacySelfTunnelAgentPath(), legacySelfTunnelAgentLabel,
+				[]string{"/nonexistent/old/gtmux", "tunnel-client", "--port", "99999"}, filepath.Join(home, "tunnel.log")); err != nil {
+				t.Fatal(err)
+			}
+
+			restartServeAgents()
+
+			if len(started) != 0 {
+				t.Fatalf("inactive legacy service was started during migration: %v", started)
+			}
+			if fileExists(legacySelfTunnelAgentPath()) {
+				t.Fatal("legacy com.gtmux.selftunnel file was left behind")
+			}
+			data, err := os.ReadFile(selfTunnelAgentPath())
+			if err != nil {
+				t.Fatalf("expected migrated com.gtmux.remotelink service file: %v", err)
+			}
+			gotExec, gotSubcmd, gotPort := parseDirectServiceArgs(data)
+			if gotExec != selfPath() || gotSubcmd != "remote-link" || gotPort != defaultServePort {
+				t.Fatalf("migrated fallback args = (%q, %q, %d), want (%q, remote-link, %d)", gotExec, gotSubcmd, gotPort, selfPath(), defaultServePort)
+			}
+		})
+
+		t.Run(backend+"/remotelink_with_legacy_subcmd_refreshes_in_place", func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("GTMUX_LANG", "en")
+
+			loaded := map[string]bool{selfTunnelAgentLabel: true}
+			var events []string
+			runner := func(_ context.Context, _ string, args ...string) ([]byte, error) {
+				if backend == "launchd" {
+					switch args[0] {
+					case "list":
+						if len(args) == 1 || loaded[args[1]] {
+							return nil, nil
+						}
+						return nil, errors.New("not loaded")
+					case "unload":
+						events = append(events, "stop")
+						delete(loaded, selfTunnelAgentLabel)
+					case "load":
+						events = append(events, "start")
+						loaded[selfTunnelAgentLabel] = true
+					}
+				} else {
+					switch args[1] {
+					case "daemon-reload":
+						return nil, nil
+					case "is-active":
+						if loaded[strings.TrimSuffix(args[len(args)-1], ".service")] {
+							return nil, nil
+						}
+						return nil, errors.New("inactive")
+					case "disable":
+						events = append(events, "stop")
+						delete(loaded, selfTunnelAgentLabel)
+					case "enable":
+						events = append(events, "start")
+						loaded[selfTunnelAgentLabel] = true
+					}
+				}
+				return nil, nil
+			}
+			var mgr userservice.Manager
+			if backend == "launchd" {
+				mgr = userservice.Launchd{Home: home, Run: runner}
+			} else {
+				mgr = userservice.Systemd{Home: home, Run: runner}
+			}
+			old := serviceManager
+			serviceManager = func() userservice.Manager { return mgr }
+			t.Cleanup(func() { serviceManager = old })
+
+			if err := writeUserService(selfTunnelAgentPath(), selfTunnelAgentLabel,
+				[]string{"/nonexistent/old/gtmux", "tunnel-client", "--port", "8877"}, filepath.Join(home, "tunnel.log")); err != nil {
+				t.Fatal(err)
+			}
+
+			restartServeAgents()
+
+			data, err := os.ReadFile(selfTunnelAgentPath())
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, gotSubcmd, gotPort := parseDirectServiceArgs(data)
+			if gotSubcmd != "remote-link" || gotPort != 8877 {
+				t.Fatalf("refreshed args = (%q, %d), want (remote-link, 8877)", gotSubcmd, gotPort)
+			}
+			if !reflect.DeepEqual(events, []string{"stop", "start"}) {
+				t.Fatalf("refresh lifecycle = %v, want [stop start]", events)
+			}
+		})
+	}
+}
+
+func TestUpdateMigrationRollbackOnStartFailure(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("GTMUX_LANG", "en")
+
+	loaded := map[string]bool{legacySelfTunnelAgentLabel: true}
+	runner := func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		switch args[0] {
+		case "list":
+			if len(args) == 1 || loaded[args[1]] {
+				return nil, nil
+			}
+			return nil, errors.New("not loaded")
+		case "unload":
+			label := strings.TrimSuffix(filepath.Base(args[len(args)-1]), ".plist")
+			delete(loaded, label)
+			return nil, nil
+		case "load":
+			label := strings.TrimSuffix(filepath.Base(args[len(args)-1]), ".plist")
+			if label == selfTunnelAgentLabel {
+				return nil, errors.New("simulated launchd load failure")
+			}
+			loaded[label] = true
+			return nil, nil
+		}
+		return nil, nil
+	}
+	old := serviceManager
+	serviceManager = func() userservice.Manager { return userservice.Launchd{Home: home, Run: runner} }
+	t.Cleanup(func() { serviceManager = old })
+
+	if err := writeUserService(legacySelfTunnelAgentPath(), legacySelfTunnelAgentLabel,
+		[]string{"/usr/local/bin/gtmux", "tunnel-client", "--port", "8765"}, filepath.Join(home, "tunnel.log")); err != nil {
+		t.Fatal(err)
+	}
+
+	restartServeAgents()
+
+	if fileExists(selfTunnelAgentPath()) {
+		t.Fatal("failed migration should roll back new com.gtmux.remotelink plist")
+	}
+	if !fileExists(legacySelfTunnelAgentPath()) {
+		t.Fatal("failed migration should restore legacy com.gtmux.selftunnel plist")
+	}
+	if !loaded[legacySelfTunnelAgentLabel] {
+		t.Fatal("failed migration should reload previously active legacy service")
+	}
+}
+
 func TestAutomaticReleaseOrdering(t *testing.T) {
 	for _, tc := range []struct {
 		target, current string

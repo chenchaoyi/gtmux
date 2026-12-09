@@ -1661,3 +1661,84 @@ The tunnel control plane SHALL normalize IPv6 client addresses to their `/64` ne
 
 - **WHEN** a device redeems a valid owner or share code via `POST /api/enroll` against a server started with `--name bwh`
 - **THEN** the `200` response includes `"serverName": "bwh"` alongside `{token, deviceId, scope}`, invalid codes still return `401` without `serverName`, and `GET /api/health` returns only `{status, service, boot}`
+
+### Requirement: Per-pane command and skill discovery endpoint
+The server SHALL expose `GET /api/pane/commands?id=%N` gated by pane read access, returning the pane's normalized agent key, working directory, built-in/TUI/custom commands, and `SKILL.md` skills with language-agnostic slugs, full rune-bounded descriptions (up to 2,000 Unicode runes, preserving CJK and plain multi-line frontmatter descriptions without byte-length truncation), argument hints, and confirmation metadata.
+
+#### Scenario: Discovering project and user skills with project precedence
+- **WHEN** a pane's working directory and user home both define a `SKILL.md` with the same slug
+- **THEN** `GET /api/pane/commands` returns the project skill entry once with `source: "project"` and omits the shadowed user copy
+
+#### Scenario: Share guest without pane read scope is denied
+- **WHEN** a share-link guest requests `GET /api/pane/commands` for an unshared pane
+- **THEN** the server responds with `403 Forbidden`
+
+### Requirement: Dedicated command execution and slash-command routing
+The server SHALL expose `POST /api/command` gated by pane input access and support an optional `mode` field on `POST /api/send`, routing explicit commands, Terminal-mode single-line slash commands, and bare single-line control slash commands (`/exit`, `/clear`, `/new`, `/compact`) through TUI keystroke submission rather than native user-prompt wrappers or bracketed paste.
+
+#### Scenario: Executing /exit via command endpoint or bare slash input
+- **WHEN** an authorized client sends `/exit` via `POST /api/command` or as a bare single-line input in Chat or Terminal mode
+- **THEN** the server routes it via keystroke command execution instead of wrapping it as an ordinary agent prompt
+
+#### Scenario: Multi-skill invocation adapts syntax to the target agent
+- **WHEN** a client sends selected skill slugs with a user prompt to `POST /api/command` with `kind: "skill"`
+- **THEN** the server formats `$slug` prefixes for Codex panes and `/slug` prefixes for other agents before delivering the turn
+
+### Requirement: Owner-managed remote server registry and CLI
+The system SHALL persist paired remote server metadata (`id`, `name`, `url`, `alts`, and `0600`-protected owner `token`) in `~/.config/gtmux/remotes.json` while remaining backward-compatible with legacy bare-token and `{token, alts}` entries, and SHALL expose `gtmux remotes [list|add|remove|rename]` without ever printing bearer tokens to stdout.
+
+#### Scenario: Pairing a remote server via CLI stores its server name and lists it without tokens
+- **WHEN** an owner runs `gtmux remotes add <pair-link>` (or `gtmux attach <pair-link>`) against a host whose `POST /api/enroll` returns `serverName`
+- **THEN** `remotes.json` records a stable `id`, `name`, `url`, and `0600` owner token, and `gtmux remotes list --json` returns the entry without the token field
+
+#### Scenario: Legacy remotes.json entries remain readable and assignable
+- **WHEN** `remotes.json` contains a pre-existing `"https://host.example": "tok"` entry without `id` or `name`
+- **THEN** `ListRemotes` synthesizes a deterministic URL-safe `id` and readable fallback `name` without losing the stored token
+
+### Requirement: Owner-only remote server management and transparent reverse proxy API
+The server SHALL expose owner-only endpoints `GET /api/remotes`, `POST /api/remotes`, `PATCH /api/remotes`, `DELETE /api/remotes`, and `/api/remote/<id>/api/*` proxying HTTP and SSE requests to paired remotes looked up strictly from `remotes.json`.
+
+#### Scenario: Share guest is denied remote server listing and proxying
+- **WHEN** a share-link guest token calls `GET /api/remotes`, `POST /api/remotes`, or `GET /api/remote/bwh/api/agents`
+- **THEN** the server responds with `403 Forbidden`
+
+#### Scenario: Owner proxy injects remote bearer token and blocks SSRF or recursive proxying
+- **WHEN** an owner requests `GET /api/remote/<id>/api/agents` for a known `<id>` in `remotes.json`
+- **THEN** the server forwards the request to `<remote.URL>/api/agents` with `Authorization: Bearer <remote.Token>`, rejects unknown `<id>` with `404 Not Found`, and rejects recursive `/api/remote/<id>/api/remote/...` paths with `400 Bad Request`
+
+### Requirement: Direct remote-link subcommand and service identity
+
+The system SHALL register `remote-link` as the primary hidden Direct client subcommand while keeping `tunnel-client` as an alias. New Direct user-service installations SHALL write `com.gtmux.remotelink` invoking `remote-link --port <port>` and remove any stale `com.gtmux.tunnel` or legacy `com.gtmux.selftunnel` service. Mode switches, teardown, status, doctor, storage maintenance, and menu-bar detection SHALL recognize both labels.
+
+#### Scenario: New Direct install writes com.gtmux.remotelink and cleans legacy agents
+
+- **WHEN** the user installs the Direct background service while a legacy `com.gtmux.selftunnel` or Cloudflare `com.gtmux.tunnel` service file exists
+- **THEN** `com.gtmux.remotelink` is written with `remote-link --port <port>`
+- **AND** both `com.gtmux.tunnel` and legacy `com.gtmux.selftunnel` are stopped and removed
+
+#### Scenario: Legacy tunnel-client subcommand and selftunnel service remain compatible
+
+- **WHEN** an existing host invokes `gtmux tunnel-client --port <port>` or still has only `com.gtmux.selftunnel` installed
+- **THEN** `tunnel-client` routes to the same Direct client handler as `remote-link`
+- **AND** `tunnelBackend`, status/doctor checks, teardown (`--unservice` / LAN switch), storage maintenance, and menu-bar detection recognize the legacy service
+
+### Requirement: Automatic Direct service migration during gtmux update
+
+During `gtmux update`, the system SHALL migrate an installed or loaded legacy `com.gtmux.selftunnel` service to `com.gtmux.remotelink` using `remote-link --port <port>`, and refresh any `com.gtmux.remotelink` service still invoking `tunnel-client`. Migration SHALL preserve the configured port (falling back to `8765`), preserve a valid installed `gtmux` executable path, never start an inactive service, and leave no duplicate Direct service files.
+
+#### Scenario: Active legacy selftunnel service migrates smoothly with port and binary preserved
+
+- **WHEN** `gtmux update` runs on a host with an active `com.gtmux.selftunnel` service configured for a custom port and valid `gtmux` executable path
+- **THEN** `com.gtmux.remotelink` is written with that executable path and `remote-link --port <port>`
+- **AND** `com.gtmux.selftunnel` is unloaded and removed before `com.gtmux.remotelink` is loaded
+
+#### Scenario: Inactive legacy selftunnel service migrates without starting
+
+- **WHEN** `gtmux update` runs on a host whose `com.gtmux.selftunnel` service file exists on disk but is not loaded
+- **THEN** `com.gtmux.remotelink` replaces `com.gtmux.selftunnel` on disk
+- **AND** `com.gtmux.remotelink` is not started
+
+#### Scenario: Current com.gtmux.remotelink service restarts in place
+
+- **WHEN** `gtmux update` runs on a host whose `com.gtmux.remotelink` service already uses `remote-link` and is loaded
+- **THEN** `com.gtmux.remotelink` is restarted without rewriting or removing unrelated services

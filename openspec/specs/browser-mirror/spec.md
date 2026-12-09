@@ -1006,7 +1006,9 @@ The single-pane Web terminal view (`#pane`) SHALL stack `#pinned`, `#term`, `#re
 
 ### Requirement: Show in-flight background tasks in Web conversation live strip
 
-When an agent reports `bg: true`, the Web conversation view's bottom live strip (`.chat-live`) SHALL remain visible in both `idle` and `working` states, rendering an amber `⧗` background-task indicator and truncated `bg_text` summary. Clicking the strip SHALL toggle live terminal output without dismissing the strip on collapse while `bg` remains true; once `status` is not `working`, `bg` is false, and the strip is collapsed, it SHALL be removed.
+When an agent reports `bg: true`, the Web conversation view's bottom live strip (`.chat-live`) SHALL remain visible in both `idle` and `working` states, rendering an amber `⧗` background-task indicator and truncated `bg_text` summary (or structured `.live-bg-list` rows when `bg_items` is present). Collapsed `.chat-live` SHALL auto-size (`height: auto; min-height: var(--live-strip-height)`) so multi-line `.live-bg-list` rows are never clipped above the composer, and SHALL sync `.conversation-main`'s `--live-strip-height` custom property so conversation scroll padding clears the strip. Clicking the strip SHALL toggle live terminal output without dismissing the strip on collapse while `bg` remains true; once `status` is not `working`, `bg` is false, and the strip is collapsed, it SHALL be removed.
+
+When rendering `agent.queued_prompts` in Web and Mobile Chat views, queued items whose normalized text matches (or is a truncated prefix of) either an optimistic local pending prompt OR the active trailing persisted turn (`!hasReply || status === 'working'`) SHALL be deduplicated so a prompt that has already landed in the transcript does not render twice alongside a dashed `Queued` copy.
 
 #### Scenario: Idle Web conversation with background work
 
@@ -1099,7 +1101,7 @@ Browser Markdown (`mdRender` and `mdPreview`) SHALL recognize CommonMark angle-b
 - **THEN** unsafe/local angle brackets and code spans have no `href`, and `mdPreview` never emits a shortened URL destination
 
 ### Requirement: Browser settings include language, default view mode, connection summary, and resilient keyboard dismissal
-The browser `#settings` panel SHALL offer Language (`System` / `English` / `中文`, persisted in `gtmux.lang` and applied immediately), Default view mode (`Chat` / `Terminal`, persisted in `gtmux.paneMode`), connection role/host context above Disconnect, and reset feedback. Pressing `Escape` anywhere while `#settings` is open SHALL close `#settings` and restore focus to its trigger without leaking to background navigation, and resizing the viewport SHALL re-anchor `#settings`.
+The browser `#settings` panel SHALL offer Language (`System` / `English` / `中文`, persisted in `gtmux.lang` and applied immediately), Default view mode (`Chat` / `Terminal`, defaulting to `Chat` for newly opened agent windows and Workbench tiles while keeping plain shell panes in `Terminal` and honoring saved tile modes, persisted in `gtmux.paneMode`), connection role/host context above Disconnect, and reset feedback. Pressing `Escape` anywhere while `#settings` is open SHALL close `#settings` and restore focus to its trigger without leaking to background navigation, and resizing the viewport SHALL re-anchor `#settings`.
 
 #### Scenario: Switching browser language updates UI immediately
 - **WHEN** a user selects `中文` or `English` in `#lang-sel` inside `#settings`
@@ -1108,3 +1110,33 @@ The browser `#settings` panel SHALL offer Language (`System` / `English` / `中�
 #### Scenario: Document-level Escape closes settings even when focus moved outside the panel
 - **WHEN** `#settings` is open and focus is on `document.body` (outside `#settings`) and the user presses `Escape`
 - **THEN** `#settings` closes and focus returns to `#gear` or `#wb-gear` without navigating away from the current view
+
+### Requirement: Same-origin Web server switcher and Connected Servers management
+The Web client SHALL stay visually unchanged when no remote servers are paired, SHALL provide owner-only Connected Servers management (`add`, `rename`, `remove`) inside Settings, and SHALL display a header Server Switcher pill once at least one remote server is connected so users can switch between the local host and any paired remote over `/api/remote/<id>` without changing browser origin or re-pairing.
+
+#### Scenario: Single-machine Web view shows no server switcher pill
+- **WHEN** an owner opens the Web client on a host with zero paired remote servers
+- **THEN** the header omits the server switcher pill while Settings still provides a `Connect server` action to pair a remote host
+
+#### Scenario: Switching Web to a paired remote routes API calls and SSE through /api/remote/<id>
+- **WHEN** an owner selects a paired remote server (`bwh`) from the header Server Switcher (or opens `/?server=bwh`)
+- **THEN** the Web client routes `/api/agents`, `/api/panes`, `/api/stream`, and pane actions through `/api/remote/bwh/api/...`, clears previous host pane state, and allows switching back to the local host cleanly
+
+### Requirement: All Panes browser provides scannable hierarchy, vector fold controls, and quick filters
+The Web All Panes browser SHALL render session group headers with accessible vector SVG fold chevrons (`>= 14px`), opaque sticky backgrounds, visible row dividers, hover/focus affordances, a bounded desktop reading measure (`max-width: 960px`), and quick filter pills (`All`, `Agents`, `Shell`, and `Needs attention` when applicable) that compose with search.
+
+#### Scenario: Collapsing and expanding a session uses an SVG chevron and preserves sticky boundaries
+- **WHEN** the user views the All Panes browser on desktop or mobile
+- **THEN** each session header displays an SVG fold icon (never a bare `▸`/`▾` character), a bottom divider, an opaque sticky background, and a hover highlight
+- **AND** wide viewports keep session titles and status rollups within a centered reading column
+
+#### Scenario: Filtering All Panes by category composes with search
+- **WHEN** the user selects `Agents`, `Shell`, or `Needs attention` in the All Panes filter bar
+- **THEN** only matching panes and their containing sessions remain visible alongside any active search query, and switching back to `All` restores the complete inventory
+
+### Requirement: Tabbed dialogs maintain symmetric vertical breathing room and prevent card clipping
+Tabbed browser dialogs such as HQ Hub SHALL apply symmetric top and bottom padding around tab bars below header dividers and wrap diagnostic KPI grids cleanly without right-edge overflow.
+
+#### Scenario: HQ Hub tabs sit centered between dividers
+- **WHEN** HQ Hub is opened on desktop or mobile
+- **THEN** `.hq-hub-tabs` applies equal non-zero top and bottom padding between the header border and tab-bar border, and Machine KPI cards stay contained within the dialog body width

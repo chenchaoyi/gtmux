@@ -160,7 +160,7 @@ test('a retry preserves send identity and does not recreate an echo already conf
   jest.useFakeTimers();
   let turns: any[] = [];
   const transcript = jest.fn(async () => ({turns: [...turns], dropped: 0}));
-  const sendResult = jest.fn().mockRejectedValueOnce(new Error('response lost')).mockResolvedValue({ok: true});
+  const sendResult = jest.fn().mockResolvedValueOnce({ok: false, status: 500, reason: 'server error'}).mockResolvedValue({ok: true});
   const t = await mount(sendResult, undefined, transcript);
   await send(t, 'run once');
   expect(t.root.findByType(ChatView).props.pendingPrompt).toBe('');

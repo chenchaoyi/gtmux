@@ -74,3 +74,59 @@ func TestMER004_PlaybookTeachesRoutingAndGearShift(t *testing.T) {
 		}
 	}
 }
+
+func TestHSH003_PlaybookTeachesHQRecover(t *testing.T) {
+	if hqPlaybookVersion < 78 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 78", hqPlaybookVersion)
+	}
+	for _, lang := range []string{"en", "zh"} {
+		startupDoc := playbookText(lang, "startup.md")
+		if !strings.Contains(startupDoc, "`hq-recover`") {
+			t.Errorf("playbook %s/startup.md missing `hq-recover` guidance", lang)
+		}
+	}
+}
+
+func TestKBHF004_PlaybookStructuredKBAuthoring(t *testing.T) {
+	if hqPlaybookVersion < 79 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 79", hqPlaybookVersion)
+	}
+	enDoc := playbookText("en", "maintenance.md")
+	for _, token := range []string{"2–3 concise rule bullets", "## Evidence & history", "at most 3", "fixed-version pitfalls"} {
+		if !strings.Contains(enDoc, token) {
+			t.Errorf("playbook en/maintenance.md missing %q", token)
+		}
+	}
+	zhDoc := playbookText("zh", "maintenance.md")
+	for _, token := range []string{"2–3 条简明规则要点", "## 证据与历史", "不超过 3 条", "随版本修复"} {
+		if !strings.Contains(zhDoc, token) {
+			t.Errorf("playbook zh/maintenance.md missing %q", token)
+		}
+	}
+}
+
+func TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard(t *testing.T) {
+	if hqPlaybookVersion < 80 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 80", hqPlaybookVersion)
+	}
+	for _, lang := range []string{"en", "zh"} {
+		startupDoc := playbookText(lang, "startup.md")
+		for _, token := range []string{"`stuck·working`", "`matter·neglect`", "`horizon·brief`"} {
+			if !strings.Contains(startupDoc, token) {
+				t.Errorf("playbook %s/startup.md missing %s", lang, token)
+			}
+		}
+		dispatchDoc := playbookText(lang, "dispatch.md")
+		for _, token := range []string{"Yield-to-Commander", "L0–L4", "`stuck·working`"} {
+			if !strings.Contains(dispatchDoc, token) {
+				t.Errorf("playbook %s/dispatch.md missing %s", lang, token)
+			}
+		}
+		maintDoc := playbookText(lang, "maintenance.md")
+		for _, token := range []string{"`preference`", "`communicate`", "`propose`", "`prioritize`", "`escalate`"} {
+			if !strings.Contains(maintDoc, token) {
+				t.Errorf("playbook %s/maintenance.md missing %s", lang, token)
+			}
+		}
+	}
+}

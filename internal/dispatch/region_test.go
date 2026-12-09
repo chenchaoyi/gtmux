@@ -319,8 +319,22 @@ func TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft(t *testi
 		t.Fatalf("DraftOfColored(inlineSurvey) = (%q, %v), want (\"\", false)", draft, structured)
 	}
 	reason, ok := Reach(IO{CaptureColor: func() string { return frame }})
-	if ok || reason != ReachWaiting {
-		t.Fatalf("Reach(inlineSurvey) = (%q, %v), want (%q, false)", reason, ok, ReachWaiting)
+	if ok || reason != ReachFeedbackSurvey {
+		t.Fatalf("Reach(inlineSurvey) = (%q, %v), want (%q, false)", reason, ok, ReachFeedbackSurvey)
+	}
+	if BoxEmpty(IO{CaptureColor: func() string { return frame }}) {
+		t.Fatal("BoxEmpty(inlineSurvey) = true, want false")
+	}
+
+	// Real approval menus must continue to return ReachWaiting (never ReachFeedbackSurvey).
+	approval := strings.Join([]string{
+		"Run command: git status",
+		"  ❯ 1. Allow once",
+		"    2. Deny",
+		"Enter to select · Esc to cancel",
+	}, "\n")
+	if ar, aok := Reach(IO{CaptureColor: func() string { return approval }}); aok || ar != ReachWaiting {
+		t.Fatalf("Reach(approval) = (%q, %v), want (%q, false)", ar, aok, ReachWaiting)
 	}
 
 	// Genuine Codex no-box draft above a 1-line status footer stays protected.

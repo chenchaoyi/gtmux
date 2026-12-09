@@ -93,8 +93,11 @@ export function LiveTerminalModal({
 
   useEffect(() => {
     if (!visible) return;
-    if (initialText) setText(prev => prev || initialText);
-  }, [visible, initialText]);
+    setText(initialText);
+    setCols(undefined);
+    setCursor(undefined);
+    setFailed(false);
+  }, [visible, paneId, client, initialText]);
 
   useEffect(() => {
     if (!visible || !paneId) return;
@@ -196,7 +199,23 @@ export function LiveTerminalModal({
                 </TouchableOpacity>
               </View>
             ) : (
-              <NativeTerm text={text} paneCols={cols} cursor={cursor} fontSize={fontSize} lang={lang} />
+              <>
+                {failed && (
+                  <View testID="live-terminal-stale-error" style={styles.staleBanner}>
+                    <Text style={styles.staleText} numberOfLines={2}>
+                      {zh ? '终端刷新失败，当前显示上次画面。' : 'Refresh failed — showing previous screen.'}
+                    </Text>
+                    <TouchableOpacity
+                      testID="live-terminal-retry"
+                      accessibilityRole="button"
+                      onPress={refreshNow}
+                      style={styles.staleRetryBtn}>
+                      <Text style={[styles.retryText, {color: BRAND}]}>{zh ? '重试' : 'Retry'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+                <NativeTerm text={text} paneCols={cols} cursor={cursor} fontSize={fontSize} lang={lang} />
+              </>
             )}
           </View>
 
@@ -290,6 +309,19 @@ const styles = StyleSheet.create({
   emptyText: {fontSize: 13.5, color: 'rgba(235,235,245,0.75)', textAlign: 'center'},
   retryBtn: {minWidth: 64, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16},
   retryText: {fontSize: 14, fontWeight: '600'},
+  staleBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(245,158,11,0.16)',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(245,158,11,0.35)',
+  },
+  staleText: {flex: 1, fontSize: 12.5, color: '#FDE68A'},
+  staleRetryBtn: {minWidth: 44, minHeight: 36, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 10},
   footer: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(255,255,255,0.12)',

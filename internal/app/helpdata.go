@@ -365,6 +365,18 @@ var helpCommands = []command{
 		DetailZH: "通过 WebSocket 在当前终端操作远程窗格。配对链接（…/#c=）会将此终端登记为本人设备，并保存主机信息，之后可用 `gtmux attach <host>` 连接。终端连接可访问整个 tmux 会话，因此不接受仅授权单个窗格的分享链接（…#code= 或 --code）；分享链接请用浏览器打开。按 Ctrl-] 退出。",
 	},
 	{
+		Name: "remotes", Args: "[list|add|rename|remove]", Group: "remote", Writes: true,
+		EN: "manage paired remote servers shared across CLI, Web, and menu-bar",
+		ZH: "管理已配对的远端服务器（CLI、Web 与菜单栏共享）",
+		Flags: []cmdFlag{
+			{Name: "--json", EN: "output paired remote servers as JSON without tokens", ZH: "以 JSON 格式输出已配对的远端服务器（不含令牌）"},
+			{Name: "--name NAME", EN: "custom display name when adding a remote server", ZH: "添加远端服务器时的自定义显示名称"},
+			{Name: "--code CODE", EN: "one-time pairing code when adding by bare URL", ZH: "按裸地址添加时使用的一次性配对码"},
+		},
+		DetailEN: "Lists, pairs, renames, and removes remote gtmux servers in ~/.config/gtmux/remotes.json (0600). Paired servers appear automatically in the Web and macOS menu-bar Switch Server picker without exposing bearer tokens.",
+		DetailZH: "管理 ~/.config/gtmux/remotes.json（0600）中已配对的远端服务器。配对后会自动出现在 Web 与 macOS 菜单栏的切换服务器列表中，且永不输出访问令牌。",
+	},
+	{
 		Name: "devices", Args: "[revoke <id>]", Group: "remote", Writes: true,
 		EN: "the devices that can reach this host",
 		ZH: "查看已登记的连接设备",

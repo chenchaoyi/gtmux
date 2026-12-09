@@ -872,3 +872,50 @@ Web Focus/Workbench Tile chat views and Mobile `DetailScreen` SHALL scope cached
 #### Scenario: Web Focus Chat clears Claude turns when pane switches to Antigravity
 - **WHEN** Web Focus Chat is open on `%42` with loaded Claude Code turns and the roster updates `%42` to `agent: "Antigravity"`
 - **THEN** Web invalidates `chatScope`, clears cached Claude turns and ETag, and does not render Claude turns under the Antigravity header
+
+### Requirement: Persisted local slash-command turns in Claude transcripts
+The transcript parser SHALL emit Claude local slash command invocations (`<command-name>` with optional `<command-args>`) as turns with `kind: "command"` and attach paired `<local-command-stdout>` or `<local-command-stderr>` text (ANSI-stripped) as the turn's response, while keeping `CleanUserPrompt` and `ClassifyUserPrompt` unchanged.
+
+#### Scenario: Claude /rename and stdout parse as a command turn
+- **WHEN** a Claude JSONL log contains a user `<command-name>/rename</command-name>` record followed by `<local-command-stdout>Conversation renamed to: demo</local-command-stdout>`
+- **THEN** `transcript.Load` returns a `Turn` with `kind: "command"`, `prompt: "/rename"`, and `response: "Conversation renamed to: demo"`, while `CleanUserPrompt` still returns `("", false)`.
+
+### Requirement: Server command execution receipts include command and extracted pane output
+`POST /api/command` SHALL return additive `command` and `output` fields on `delivery` for non-skill slash commands by diffing pre-command and post-command pane text, stripping ANSI escapes and TUI chrome, and bounding output size.
+
+#### Scenario: Running /rename returns command and extracted output
+- **WHEN** a client sends `POST /api/command` for `/rename gtmux general dev` and the pane prints `└ Conversation renamed to: gtmux general dev`
+- **THEN** `delivery.command` equals `/rename gtmux general dev` and `delivery.output` contains `Conversation renamed to: gtmux general dev`.
+
+### Requirement: Mobile and Web Chat display lightweight command rows and TUI live handoff
+Mobile and Web Chat views SHALL render persisted `kind: "command"` turns and live `POST /api/command` receipts as calm, lightweight command rows distinct from normal conversation bubbles, deduplicate live receipts once persisted in transcript, and open the inline live terminal view for interactive `tui` commands.
+
+#### Scenario: Running a local command in Chat shows immediate receipt and output
+- **WHEN** a user runs `/rename demo` from Chat in Mobile or Web
+- **THEN** Chat immediately shows a lightweight command row for `/rename demo` and updates it with the returned output (or error on refusal) without requiring a manual switch to Terminal.
+
+#### Scenario: Running an interactive TUI command opens inline live view
+- **WHEN** a user executes an interactive `tui` command such as `/model` from Chat
+- **THEN** Chat records the command receipt and opens the inline live terminal disclosure so the picker is immediately visible.
+
+### Requirement: Claude prompt-expanding slash commands promote to full turns and preserve local output
+When a Claude transcript entry opens a `Kind: "command"` turn from `<command-name>`, the parser MUST preserve any `<local-command-stdout>` and `<local-command-stderr>` carried in the same message (joining both non-empty outputs when paired), and MUST clear `Kind` to a normal conversational turn as soon as an assistant message emits text or tool steps.
+
+#### Scenario: Prompt-expanding slash skill becomes a conversational turn
+- **WHEN** a Claude user entry carries `<command-name>/review</command-name>` followed by an assistant message with tool steps and Markdown prose
+- **THEN** the parsed turn clears `Kind` so tool steps and Markdown prose render normally and conversation ownership checks recognize it as a conversation turn
+
+#### Scenario: Local command stdout and stderr in same message are preserved
+- **WHEN** a Claude user entry carries `<command-name>/cost</command-name>` with `<local-command-stdout></local-command-stdout>` and `<local-command-stderr>Quota warning</local-command-stderr>`
+- **THEN** the parsed turn keeps `Kind: "command"` and includes `Quota warning` as its output
+
+### Requirement: Command output extraction strips unchanged footers and interactive TUI receipts expose Terminal access
+Command output extractors MUST strip unchanged trailing status-bar lines and MUST NOT dump ancient scrollback without a pre-command anchor or command echo. Interactive TUI receipts on Web and Mobile MUST expose `"Terminal ›"` alongside an idempotent `"Live view ›"`, Web late send-status confirmation MUST settle failed receipts, and deduplication MUST track persisted command counts.
+
+#### Scenario: Persistent status bar is excluded from extracted command output
+- **WHEN** `before` and `after` pane captures share an identical trailing status footer with new command output inserted above it
+- **THEN** the extracted output contains only the new command output and omits the unchanged status footer
+
+#### Scenario: Interactive TUI receipt offers both Live view and Terminal
+- **WHEN** a user runs an interactive TUI slash command such as `/model` from Chat on Mobile or Web (including a Workbench tile)
+- **THEN** the command receipt offers an idempotent `"Live view ›"` button and a `"Terminal ›"` button to switch into interactive terminal control

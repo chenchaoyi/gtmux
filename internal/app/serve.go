@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,6 +37,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"github.com/chenchaoyi/gtmux/internal/memdiag"
+	"github.com/chenchaoyi/gtmux/internal/panecommands"
 	"github.com/chenchaoyi/gtmux/internal/panefocus"
 	"github.com/chenchaoyi/gtmux/internal/prompt"
 	"github.com/chenchaoyi/gtmux/internal/radar"
@@ -258,7 +260,7 @@ func publishServeStatus() {
 // Standard one, or neither (LAN only, or remote access off).
 func tunnelBackend() string {
 	switch {
-	case fileExists(selfTunnelAgentPath()):
+	case selfTunnelInstalled():
 		return "direct"
 	case fileExists(tunnelAgentPath()):
 		return "standard"
@@ -347,6 +349,8 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		DigestJSON: radar.DigestJSONBytes,
 		// usage-watch: token usage + threshold warnings, same bytes as the CLI.
 		UsageJSON: radar.UsageJSONBytes,
+		// resource-watch: machine resource snapshot, same bytes as `gtmux resource --json`.
+		ResourceJSON: radar.ResourceJSONBytes,
 		// The Direct routes this host may take, and the move between them, for the
 		// owner's phone. serve only carries them; the operation is the same one
 		// `gtmux tunnel --server <id>` performs (openspec/changes/phone-moves-the-route).
@@ -376,7 +380,8 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		OnSlowTick: func() {
 			serverModeTick()
 			hq.SlowTickEval()
-			installRestoreClosedHook(selfPath())
+			maybeCompactWorkspace()
+			maybeInstallRestoreClosedHook(selfPath(), time.Now())
 			maybeBackstopSave()
 			flushRoster()
 			publishServeStatus()
@@ -406,6 +411,10 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		Focus:           func(id string) error { return panefocus.FocusPaneByID(id) },
 		Send:            sendToPane,
 		SendWithReceipt: sendToPaneWithReceipt,
+		SendWithMode:    sendToPaneWithMode,
+		SendStatus:      lookupPhoneSendStatus,
+		PaneCommands:    paneCommandsForPane,
+		RunCommand:      runPaneCommand,
 		InputTarget:     terminalInputTarget,
 		InputKey:        sendTerminalKey,
 		// `gtmux attach` bridges a tmux client (spawned in a server-side PTY) to a WS.
@@ -456,23 +465,75 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		// The knowledge base, owner-only (hq-knowledge-on-phone). The act dep closes the
 		// verb list a second time: serve decides what a phone may do, the domain decides
 		// what each verb means.
-		HQKnowledge:          func() ([]byte, error) { return knowledge.KnowledgeIndexJSON(time.Now().Unix()) },
-		HQKnowledgeBodyMatch: knowledge.KnowledgeBodyMatchIDs,
-		HQMemory:             hq.WriteMemoryArchive,
-		HQKnowledgeEntry:     knowledge.KnowledgeEntryJSON,
-		HQKnowledgeAct: func(op, id, ref, why, revision string) error {
-			switch op {
-			case "land":
-				return knowledge.KnowledgeLand(id, ref, revision)
-			case "retire":
-				return knowledge.KnowledgeRetire(id, why)
-			case "carry": // gtmux writes it where the audience reads, then lands it
-				_, err := knowledge.KnowledgeCarry(id)
-				return err
-			case "withdraw":
-				return knowledge.KnowledgeWithdraw(id, why)
+		HQKnowledge:                func() ([]byte, error) { return knowledge.KnowledgeIndexJSON(time.Now().Unix()) },
+		HQKnowledgeBodyMatch:       knowledge.KnowledgeBodyMatchIDs,
+		HQMemory:                   hq.WriteMemoryArchive,
+		HQKnowledgeEntry:           knowledge.KnowledgeEntryJSON,
+		HQKnowledgeEntryWithReveal: knowledge.KnowledgeEntryWithRevealJSON,
+		HQKnowledgeHealth:          func() ([]byte, error) { return knowledge.KnowledgeHealthJSON(time.Now().Unix()) },
+		HQKnowledgeCapture: func(topic, lesson string) ([]byte, error) {
+			c, err := knowledge.KnowledgeCapture(topic, lesson)
+			if err != nil {
+				return nil, err
 			}
-			return fmt.Errorf("unknown knowledge op %q", op)
+			return json.Marshal(c)
+		},
+		HQKnowledgeRevise: func(req server.KnowledgeReviseRequest) (server.KnowledgeReviseResult, error) {
+			res, err := knowledge.KnowledgeRevise(knowledge.KnowledgeReviseRequest{
+				ID:           req.ID,
+				BaseRevision: req.BaseRevision,
+				Title:        req.Title,
+				Body:         req.Body,
+				AltLang:      req.AltLang,
+				AltTitle:     req.AltTitle,
+				AltBody:      req.AltBody,
+				Why:          req.Why,
+				Evidence:     req.Evidence,
+			})
+			if err != nil {
+				if errors.Is(err, knowledge.ErrRevisionConflict) {
+					return server.KnowledgeReviseResult{}, fmt.Errorf("%w: %s", server.ErrKnowledgeConflict, err.Error())
+				}
+				return server.KnowledgeReviseResult{}, err
+			}
+			return server.KnowledgeReviseResult{
+				ProposalID:      res.ProposalID,
+				Committed:       res.Committed,
+				AlreadyApplied:  res.AlreadyApplied,
+				Entries:         res.Entries,
+				PendingCarriers: res.PendingCarriers,
+			}, nil
+		},
+		HQKnowledgeHistory: func(id string, reveal bool) ([]byte, error) {
+			h, err := knowledge.KnowledgeHistory(id, reveal)
+			if err != nil {
+				return nil, err
+			}
+			return json.Marshal(h)
+		},
+		HQKnowledgeActExt: func(req server.KnowledgeActRequest) (server.KnowledgeActResult, error) {
+			switch req.Op {
+			case "land":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeLand(req.ID, req.Ref, req.Revision)
+			case "retire":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeRetire(req.ID, req.Why)
+			case "carry":
+				ref, err := knowledge.KnowledgeCarry(req.ID)
+				return server.KnowledgeActResult{Ref: ref}, err
+			case "withdraw":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeWithdraw(req.ID, req.Why)
+			case "promote":
+				ref, err := knowledge.KnowledgePromote(req.ID, req.Audience, req.Repo, req.Why, req.CarryNow)
+				return server.KnowledgeActResult{Ref: ref}, err
+			case "dismiss":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeDismiss(req.ID, req.Why)
+			case "confirm":
+				return server.KnowledgeActResult{}, knowledge.KnowledgeConfirm(req.ID)
+			case "sync":
+				rep, err := knowledge.KnowledgeSync()
+				return server.KnowledgeActResult{Sync: rep}, err
+			}
+			return server.KnowledgeActResult{}, fmt.Errorf("unknown knowledge op %q", req.Op)
 		},
 		HQEvents:      hq.EventsJSON,
 		Theme:         terminal.Appearance,
@@ -799,7 +860,7 @@ func optionsBody(pane string, paneText func(string) (string, bool)) (string, int
 		return "", 0
 	}
 	opts := prompt.ParseOptions(text)
-	if len(opts) == 0 {
+	if !prompt.OptionsReplyable(opts) {
 		return "", 0
 	}
 	parts := make([]string, 0, len(opts)+1)
@@ -1250,6 +1311,26 @@ func sendToPane(id, text, key string, enter bool, sendID string) error {
 }
 
 func sendToPaneWithReceipt(id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
+	return sendToPaneWithMode(id, text, key, enter, sendID, "")
+}
+
+func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (server.InputReceipt, error) {
+	if key == "" && enter && text != "" {
+		if slashLine, ok := panecommands.ShouldRouteAsCommand(text, mode); ok {
+			pane := tmux.Display(id, "#{pane_id}")
+			if pane == "" {
+				return server.InputReceipt{}, fmt.Errorf("pane not found")
+			}
+			agentCmd, plain := resolvePaneAgent(pane)
+			if !plain {
+				return runSlashCommandForPane(pane, agentCmd, slashLine, sendID, true)
+			}
+		}
+	}
+	return sendToPaneWithReceiptCore(id, text, key, enter, sendID)
+}
+
+func sendToPaneWithReceiptCore(id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
 	receipt := server.InputReceipt{State: "submitted", SendID: sendID}
 	cacheKey := ""
 	if sendID != "" && text != "" && enter && key == "" {
@@ -1318,6 +1399,38 @@ func readPhoneReceipt(key string) (server.InputReceipt, bool) {
 	defer sendCacheMu.Unlock()
 	r, ok := phoneReceipts[key]
 	return r.receipt, ok && time.Now().Unix()-r.at < sendCacheTTLSec
+}
+
+func lookupPhoneSendStatus(id, sendID string) (string, server.InputReceipt) {
+	if id == "" || sendID == "" {
+		return "unknown", server.InputReceipt{SendID: sendID}
+	}
+	candidates := []string{id}
+	if pane := tmux.Display(id, "#{pane_id}"); pane != "" && pane != id {
+		candidates = append(candidates, pane)
+	}
+	sendCacheMu.Lock()
+	defer sendCacheMu.Unlock()
+	now := time.Now().Unix()
+	inFlight := false
+	for _, c := range candidates {
+		for _, key := range []string{c + "\x00" + sendID, c + "\x00cmd\x00" + sendID} {
+			if r, ok := phoneReceipts[key]; ok && now-r.at < sendCacheTTLSec {
+				rec := r.receipt
+				if rec.SendID == "" {
+					rec.SendID = sendID
+				}
+				return "confirmed", rec
+			}
+			if phoneSending[key] {
+				inFlight = true
+			}
+		}
+	}
+	if inFlight {
+		return "in_flight", server.InputReceipt{SendID: sendID}
+	}
+	return "unknown", server.InputReceipt{SendID: sendID}
 }
 func rememberPhoneReceipt(key string, receipt server.InputReceipt) {
 	sendCacheMu.Lock()
@@ -1425,6 +1538,333 @@ func sendToPaneObserved(id, text, key string, enter bool, sendID string, observe
 // newlines don't reach the TUI as bare Returns that submit each line separately.
 func keystrokeText(text string) bool {
 	return text != "" && !strings.Contains(text, "\n")
+}
+
+// paneCommandsForPane discovers the built-in controls, interactive TUI commands,
+// custom command files, and SKILL.md skills scoped to a pane's agent and cwd.
+func paneCommandsForPane(id string) (panecommands.Catalog, error) {
+	pane := tmux.Display(id, "#{pane_id}")
+	if pane == "" {
+		return panecommands.Catalog{}, fmt.Errorf("pane not found")
+	}
+	agentCmd, plain := resolvePaneAgent(pane)
+	if plain {
+		agentCmd = ""
+	}
+	cwd := strings.TrimSpace(tmux.Display(pane, "#{pane_current_path}"))
+	return panecommands.Discover(agentCmd, cwd), nil
+}
+
+// runPaneCommand executes a structured command or multi-skill invocation for a pane.
+func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error) {
+	pane := tmux.Display(req.ID, "#{pane_id}")
+	if pane == "" {
+		return server.InputReceipt{}, fmt.Errorf("pane not found")
+	}
+	agentCmd, plain := resolvePaneAgent(pane)
+	if strings.EqualFold(req.Kind, "skill") {
+		text, useKeystroke := panecommands.ComposeSkillInvocation(agentCmd, req.Skills, req.Prompt)
+		if text == "" {
+			return server.InputReceipt{}, fmt.Errorf("nothing to send")
+		}
+		if useKeystroke && !plain {
+			return runSlashCommandForPane(pane, agentCmd, text, req.SendID, false)
+		}
+		return sendToPaneWithReceiptCore(pane, text, "", true, req.SendID)
+	}
+	slashLine, ok := panecommands.ResolveCommandLine(agentCmd, req)
+	if !ok {
+		return server.InputReceipt{}, fmt.Errorf("invalid command")
+	}
+	if plain {
+		before := tmux.CaptureFullColor(pane)
+		if err := typePlain(pane, slashLine); err != nil {
+			return server.InputReceipt{}, phoneSendFailure(dispatch.InputFailureResult(err, 0))
+		}
+		time.Sleep(150 * time.Millisecond)
+		after := tmux.CaptureFullColor(pane)
+		return server.InputReceipt{
+			State:   "submitted",
+			SendID:  req.SendID,
+			Command: slashLine,
+			Output:  extractCommandOutput(before, after, slashLine),
+		}, nil
+	}
+	return runSlashCommandForPane(pane, agentCmd, slashLine, req.SendID, true)
+}
+
+type slashCommandIO struct {
+	boxEmpty     func() bool
+	exitCopyMode func() error
+	sendKeys     func(text string) error
+	enter        func() error
+	captureColor func() string
+	sleep        func(time.Duration)
+}
+
+// runSlashCommand executes a TUI slash command via literal keystrokes (never
+// native user-prompt wrapping or bracketed paste) after confirming an empty
+// composer. If a TUI autocomplete popup consumes the first Enter while leaving
+// the exact slash line in the composer, one bounded follow-up Enter submits it.
+func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
+	if io.exitCopyMode != nil {
+		_ = io.exitCopyMode()
+	}
+	if io.boxEmpty != nil && !io.boxEmpty() {
+		return dispatch.Result{
+			State:       dispatch.StateRefusedDraft,
+			Submission:  dispatch.SubmissionNotSubmitted,
+			FailureCode: dispatch.InputDraftPresent,
+			Evidence:    "input box holds unsubmitted text",
+		}
+	}
+	if err := io.sendKeys(slashLine); err != nil {
+		return dispatch.InputFailureResult(err, 0)
+	}
+	if io.sleep != nil {
+		io.sleep(80 * time.Millisecond)
+	}
+	if err := io.enter(); err != nil {
+		return dispatch.InputFailureResult(err, 1)
+	}
+	attempts := 1
+	if io.captureColor != nil {
+		if io.sleep != nil {
+			io.sleep(120 * time.Millisecond)
+		}
+		if draft, structured := dispatch.DraftOfColored(io.captureColor()); structured &&
+			strings.Join(strings.Fields(draft), " ") == strings.Join(strings.Fields(slashLine), " ") {
+			if err := io.enter(); err != nil {
+				return dispatch.InputFailureResult(err, 2)
+			}
+			attempts = 2
+		}
+	}
+	return dispatch.Result{State: dispatch.StateSubmitted, Attempts: attempts}
+}
+
+func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string, captureReceipt bool) (server.InputReceipt, error) {
+	cacheKey := ""
+	if sendID != "" {
+		cacheKey = pane + "\x00cmd\x00" + sendID
+		cached, known, busy := beginPhoneSend(cacheKey)
+		if known {
+			return cached, nil
+		}
+		if busy {
+			return server.InputReceipt{}, phoneSendFailure(dispatch.Result{Submission: dispatch.SubmissionUnknown})
+		}
+		defer endPhoneSend(cacheKey)
+	}
+	isDSH := panecommands.NormalizeAgent(agentCmd) == "dsh"
+	captureColor := func() string {
+		raw := tmux.CaptureFullColor(pane)
+		if isDSH {
+			return agentclient.NormalizeFrame(raw, true)
+		}
+		return raw
+	}
+	var before string
+	if captureReceipt {
+		before = captureColor()
+	}
+	res := runSlashCommand(slashCommandIO{
+		boxEmpty: func() bool {
+			return dispatch.BoxEmpty(dispatch.IO{
+				CaptureColor: captureColor,
+				InMode:       func() bool { return tmux.InMode(pane) },
+				Sleep:        func() { time.Sleep(120 * time.Millisecond) },
+			})
+		},
+		exitCopyMode: func() error { return tmux.ExitCopyMode(pane) },
+		sendKeys:     func(text string) error { return tmux.SendText(pane, text, false) },
+		enter:        func() error { return tmux.SendKey(pane, "Enter") },
+		captureColor: captureColor,
+		sleep:        time.Sleep,
+	}, slashLine)
+	if !res.Submitted() {
+		return server.InputReceipt{}, phoneSendFailure(res)
+	}
+	receipt := server.InputReceipt{State: "submitted", SendID: sendID}
+	if captureReceipt {
+		receipt.Command = slashLine
+		time.Sleep(180 * time.Millisecond)
+		receipt.Output = extractCommandOutput(before, captureColor(), slashLine)
+	}
+	if cacheKey != "" {
+		rememberPhoneReceipt(cacheKey, receipt)
+	}
+	return receipt, nil
+}
+
+var (
+	cmdAnsiCSIRe = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
+	cmdAnsiOSCRe = regexp.MustCompile(`\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)`)
+)
+
+func stripCmdANSI(s string) string {
+	if !strings.ContainsRune(s, '\x1b') {
+		return s
+	}
+	s = cmdAnsiOSCRe.ReplaceAllString(s, "")
+	return cmdAnsiCSIRe.ReplaceAllString(s, "")
+}
+
+func isCommandChromeLine(line string) bool {
+	t := strings.TrimSpace(line)
+	if t == "" {
+		return true
+	}
+	// Bare prompt glyphs with no command text.
+	if t == ">" || t == "❯" || t == "›" || t == "$" || t == "%" {
+		return true
+	}
+	// Pure horizontal rules / box borders.
+	allRule := true
+	for _, r := range t {
+		switch r {
+		case '─', '━', '═', '┄', '┈', '╌', '—', '-', '=', '_', ' ', '╭', '╮', '╰', '╯', '│', '┌', '┐', '└', '┘', '┼', '┬', '┴', '├', '┤':
+		default:
+			allRule = false
+		}
+		if !allRule {
+			break
+		}
+	}
+	if allRule {
+		return true
+	}
+	lower := strings.ToLower(t)
+	if strings.Contains(lower, "? for shortcuts") || strings.Contains(lower, "shift+tab to cycle") {
+		return true
+	}
+	return false
+}
+
+func normalizeCommandEchoLine(line string) string {
+	t := strings.TrimSpace(line)
+	for _, p := range []string{"> ", "❯ ", "› ", "$ ", "% "} {
+		if strings.HasPrefix(t, p) {
+			t = strings.TrimSpace(strings.TrimPrefix(t, p))
+			break
+		}
+	}
+	return strings.Join(strings.Fields(t), " ")
+}
+
+func stripCommandTreePrefix(line string) string {
+	t := strings.TrimSpace(line)
+	for _, p := range []string{"└ ", "╰ ", "⎿ ", "├ ", "│ ", "└", "╰", "⎿"} {
+		if strings.HasPrefix(t, p) {
+			return strings.TrimSpace(strings.TrimPrefix(t, p))
+		}
+	}
+	return t
+}
+
+func cleanPaneCommandLines(raw string) []string {
+	plain := stripCmdANSI(strings.ReplaceAll(raw, "\r\n", "\n"))
+	plain = strings.ReplaceAll(plain, "\r", "\n")
+	rawLines := strings.Split(plain, "\n")
+	out := make([]string, 0, len(rawLines))
+	for _, ln := range rawLines {
+		t := strings.TrimSpace(ln)
+		if isCommandChromeLine(t) {
+			continue
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// extractCommandOutput extracts bounded, human-readable output produced by a
+// slash command by diffing pre-command and post-command pane captures.
+func extractCommandOutput(before, after, slashLine string) string {
+	beforeLines := cleanPaneCommandLines(before)
+	afterLines := cleanPaneCommandLines(after)
+	if len(afterLines) == 0 {
+		return ""
+	}
+	normSlash := strings.Join(strings.Fields(strings.TrimSpace(slashLine)), " ")
+	cmdHead := normSlash
+	if sp := strings.IndexByte(cmdHead, ' '); sp > 0 {
+		cmdHead = cmdHead[:sp]
+	}
+
+	// Narrow to the delta after the longest matching prefix and before any
+	// unchanged trailing footer (e.g. persistent status bar), or after the
+	// trailing anchor of beforeLines when scrollback shifted lines upward.
+	start := 0
+	for start < len(beforeLines) && start < len(afterLines) && beforeLines[start] == afterLines[start] {
+		start++
+	}
+	bEnd, aEnd := len(beforeLines), len(afterLines)
+	for bEnd > start && aEnd > start && beforeLines[bEnd-1] == afterLines[aEnd-1] {
+		bEnd--
+		aEnd--
+	}
+	anchored := start > 0
+	if start == 0 && bEnd > 0 {
+		anchor := beforeLines[bEnd-1]
+		for i := aEnd - 1; i >= 0; i-- {
+			if afterLines[i] == anchor {
+				start = i + 1
+				anchored = true
+				break
+			}
+		}
+	}
+	delta := afterLines[start:aEnd]
+	if len(delta) == 0 {
+		return ""
+	}
+
+	// If the echoed slash command appears inside delta, collect lines after it.
+	cmdIdx := -1
+	for i := len(delta) - 1; i >= 0; i-- {
+		norm := normalizeCommandEchoLine(delta[i])
+		if norm == normSlash || (cmdHead != "" && (norm == cmdHead || strings.HasPrefix(norm, cmdHead+" "))) {
+			cmdIdx = i
+			break
+		}
+	}
+	if cmdIdx >= 0 {
+		delta = delta[cmdIdx+1:]
+	} else if len(beforeLines) == 0 || !anchored {
+		// Without a pre-command baseline or a matched anchor, avoid returning
+		// unrelated ancient scrollback when the command echo is absent.
+		return ""
+	}
+	if len(delta) == 0 {
+		return ""
+	}
+
+	const (
+		maxLines = 6
+		maxRunes = 600
+	)
+	collected := make([]string, 0, maxLines)
+	totalRunes := 0
+	for _, ln := range delta {
+		cleaned := stripCommandTreePrefix(ln)
+		if cleaned == "" {
+			continue
+		}
+		if len(collected) >= maxLines {
+			break
+		}
+		r := []rune(cleaned)
+		if totalRunes+len(r) > maxRunes {
+			rem := maxRunes - totalRunes
+			if rem > 1 {
+				collected = append(collected, string(r[:rem-1])+"…")
+			}
+			break
+		}
+		collected = append(collected, cleaned)
+		totalRunes += len(r)
+	}
+	return strings.Join(collected, "\n")
 }
 
 // saveUpload writes an uploaded file under ~/.local/share/gtmux/uploads with a

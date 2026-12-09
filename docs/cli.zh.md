@@ -432,6 +432,7 @@ act.notify.test                app
 act.notify.suppressed          hook
 act.device.rename              serve
 act.pair                       serve
+act.remotes                    remotes, serve
 act.push.forget                devices, serve
 act.push.register              serve
 act.reap                       reap
@@ -1029,6 +1030,9 @@ gtmux hq migrate --apply STAGE_ID --apply-local --expect-local CURRENT_DIGEST --
 | `new-session` | ▸ | 新感知到一个 agent pane，去建联 |
 | `reap-suggest` | ▸ | 某次派活看起来可以回收了，行里带着可直接用的 `gtmux reap <id>` |
 | `stuck·waiting` | ▸ | 一个 pane 等你超时了。每次等待只发一次，而且只在是 agent 在问时才发（gtmux 仅凭屏幕推断出来的等待永不升级） |
+| `stuck·working` | ▸ | 非 HQ 执行窗格连续处于 `working` 状态超过停滞阈值（默认 25 分钟）；每次工作周期仅发一次，提醒 HQ 核查是否空转打转 |
+| `matter·neglect` | ▸ | 未结工作台事项触发陈旧（24h/48h 无进展）或延期审计（延期 ≥2 次或 ≥7 天）；按事项 24 小时去重合并提醒 |
+| `horizon·brief` | · | 定时晨间/日终地平线简报（`hqSchedule.morningBrief` / `eodBrief`）；严格零变化门控，静默时段自动抑制 |
 | `resource·warn` / `limits·warn` | ▸ | 机器 / 订阅越过了某条线（有阻尼，见 `gtmux resource`） |
 | `usage·warn` | ▸ | 某个会话越过了上下文 / 消耗的某一层（见 `gtmux usage`） |
 | `wake-degraded` | ◆ | 感知本身坏了：唤醒不再落到 HQ pane 上 |
@@ -1038,6 +1042,7 @@ gtmux hq migrate --apply STAGE_ID --apply-local --expect-local CURRENT_DIGEST --
 | `self-check` | · | HQ 该做自己的家务了（约每天一次）：清理陈旧的待办，检查记忆和日志健康 |
 | `unread` | · | 有事件压在 HQ 的消费水位之外：给一个计数和拉取游标，不对重要性下判断 |
 | `self-rotate` | ◆ | HQ 自己的会话磨损了（上下文 / 时长 / 回合数）：它交接完自己轮换，见下 |
+| `hq-recover` | ▸ | HQ 自己的上一回合因瞬态 API/网络报错中断：发出一次有界恢复唤醒，让 HQ 重对态势板、事件和工作台后继续 |
 
 要等一个动作才能清掉的类别（`self-rotate`、`unread`、各种 warn）在重复之前会自我复核：
 前提集合和世界都没变的重复会被抑制，一有漂移就重新武装，另有一条安全下限保证常驻的债
@@ -1935,7 +1940,9 @@ gtmux awake off      # 请求守卫恢复睡眠；通常不用密码
 
 合上 MacBook 的盖子系统就睡了，隧道断掉，每个 agent 冻在回合中间。`gtmux awake on`
 让 Mac 合着盖子也不睡（旧名字 `gtmux server-mode` 仍然能用）。开启需要在 Mac 上进行
-管理员授权。要让 `gtmux serve` 持续运行：它的心跳告诉守卫仍有服务需要保持；agent
+管理员授权：在本地交互终端里优先走 `sudo`（若已在 `/etc/pam.d/sudo_local` 启用
+`pam_tid.so` 可直接使用原生指纹授权）；菜单栏 App 走系统脚本密码框，SSH 远程会话保持拒绝。
+要让 `gtmux serve` 持续运行：它的心跳告诉守卫仍有服务需要保持；agent
 完成任务本身不会结束服务器模式。
 
 正常关闭只写一个免特权的请求，由守卫恢复睡眠；CLI 最多等八秒，也可能返回「已请求关闭」

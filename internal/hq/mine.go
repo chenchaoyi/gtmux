@@ -3,16 +3,17 @@ package hq
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/chenchaoyi/gtmux/internal/humanize"
-	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
+	"github.com/chenchaoyi/gtmux/internal/humanize"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
+	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"github.com/chenchaoyi/gtmux/internal/mine"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
@@ -27,20 +28,62 @@ import (
 
 const (
 	captureSourceTranscript = "transcript"
-	// mineDefaultWindow bounds CORRECTION candidates on a first run: the stock of old
-	// sessions would otherwise land as hundreds of spool lines nobody drains by hand.
-	// `gtmux knowledge mine --since all` is the explicit door to the stock.
-	mineDefaultWindow  = 30 * 24 * time.Hour
-	mineFailureBackoff = 3600
-	machineHeadsCap    = 4096
+	// mineDefaultWindow bounds CORRECTION candidates on a manual or warm run: the stock
+	// of old sessions would otherwise land as hundreds of spool lines nobody drains by
+	// hand. `gtmux knowledge mine --since all` is the explicit door to the stock.
+	mineDefaultWindow = 30 * 24 * time.Hour
+	// Automatic cold-start mining bounds: when HQ runs its first background pass on a
+	// machine with weeks of pre-HQ transcripts, bound the initial lookback to 24h and
+	// cap appended candidates per automatic pass to the newest 15 so the first distill
+	// pass is never flooded. Manual `gtmux knowledge mine` stays uncapped.
+	mineAutoColdWindow   = 24 * time.Hour
+	mineAutoCandidateCap = 15
+	mineFailureBackoff   = 3600
+	machineHeadsCap      = 4096
 )
 
 func mineDir() string         { return state.StorePath("mine") }
 func mineAttemptPath() string { return state.StorePath("mine", "last-attempt") }
 
+// mineAutoWindow selects the lookback window for an automatic background pass:
+// a cold-start pass (lastPassAt == 0) is bounded to 24h; subsequent incremental
+// passes keep mineDefaultWindow (already bounded by file byte offsets).
+func mineAutoWindow(lastPassAt int64) time.Duration {
+	if lastPassAt == 0 {
+		return mineAutoColdWindow
+	}
+	return mineDefaultWindow
+}
+
+// capAutoMinedCandidates keeps at most limit newest candidates (by ObservedAt/At
+// descending, breaking ties deterministically) and returns them in original order.
+// When limit <= 0 or len(in) <= limit, in is returned unchanged.
+func capAutoMinedCandidates(in []mine.Candidate, limit int) []mine.Candidate {
+	if limit <= 0 || len(in) <= limit {
+		return in
+	}
+	idx := make([]int, len(in))
+	for i := range idx {
+		idx[i] = i
+	}
+	sort.SliceStable(idx, func(a, b int) bool {
+		return in[idx[a]].At > in[idx[b]].At
+	})
+	kept := idx[:limit]
+	sort.Ints(kept)
+	out := make([]mine.Candidate, 0, limit)
+	for _, i := range kept {
+		out = append(out, in[i])
+	}
+	return out
+}
+
 // mineSensor runs a pass from the serve slow tick once per interval, only when an HQ
 // home exists (the spool lives there). It raises no wake: the spool floor is the trigger.
 func mineSensor(now int64) {
+	if inStartupCooldown(now) {
+		return
+	}
 	hours := hqwake.Load().MineIntervalHours
 	if hours <= 0 {
 		return
@@ -48,14 +91,15 @@ func mineSensor(now int64) {
 	if _, err := os.Stat(hqKnowledgeDir()); err != nil {
 		return
 	}
-	if last := mine.LastPassAt(mineDir()); last != 0 && now-last < hours*3600 {
+	last := mine.LastPassAt(mineDir())
+	if last != 0 && now-last < hours*3600 {
 		return
 	}
 	if attempt := state.ReadInt64Marker(mineAttemptPath()); attempt != 0 && now >= attempt && now-attempt < mineFailureBackoff {
 		return
 	}
 	_ = state.WriteInt64Marker(mineAttemptPath(), now)
-	if _, err := runMinePass(mine.Options{Now: time.Unix(now, 0), Since: mineSince(now, mineDefaultWindow)}); err == nil {
+	if _, err := runMinePassWithCap(mine.Options{Now: time.Unix(now, 0), Since: mineSince(now, mineAutoWindow(last))}, mineAutoCandidateCap); err == nil {
 		state.Remove(mineAttemptPath())
 	}
 }
@@ -73,13 +117,18 @@ func mineSince(now int64, window time.Duration) time.Time {
 // runMinePass runs the miner with the audit journal's send heads as the machine set and
 // appends every new candidate to the spool. A dry run appends nothing.
 func runMinePass(o mine.Options) (mine.Report, error) {
+	return runMinePassWithCap(o, 0)
+}
+
+func runMinePassWithCap(o mine.Options, candidateCap int) (mine.Report, error) {
 	o.MachineHeads = machineHeads()
 	rep, err := mine.Run(mineDir(), o)
 	if err != nil || o.DryRun {
 		return rep, err
 	}
+	candidates := capAutoMinedCandidates(rep.Candidates, candidateCap)
 	seq := events.CurrentSeq()
-	for _, c := range rep.Candidates {
+	for _, c := range candidates {
 		if err := knowledge.AppendCandidate(spoolFromMined(c, rep.At, seq)); err != nil {
 			return rep, err
 		}

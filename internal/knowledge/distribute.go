@@ -386,6 +386,9 @@ func syncRepoLocked(repo string, force bool) (path string, refused bool, err err
 		return "", false, err
 	}
 	repo = cleanRepo(repo)
+	if st, serr := os.Stat(repo); serr != nil || !st.IsDir() {
+		return "", false, fmt.Errorf("repository directory does not exist: %s", repo)
+	}
 	path = RepoCarrierPath(repo)
 	changed, refused, err := installBlock(path, repoBlock(live, repo), force)
 	switch {
@@ -400,6 +403,12 @@ func syncRepoLocked(repo string, force bool) (path string, refused bool, err err
 }
 
 func cleanRepo(p string) string {
+	p = strings.TrimSpace(p)
+	if p == "~" {
+		p = state.Home()
+	} else if strings.HasPrefix(p, "~/") {
+		p = filepath.Join(state.Home(), p[2:])
+	}
 	if abs, err := filepath.Abs(p); err == nil {
 		return filepath.Clean(abs)
 	}

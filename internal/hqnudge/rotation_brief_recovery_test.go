@@ -16,11 +16,11 @@ import (
 func TestHRB003RotationBriefJournalReadableAfterRestart(t *testing.T) {
 	for _, outcome := range []string{"prepared", "uncertain", "accepted"} {
 		t.Run(outcome, func(t *testing.T) {
-			original := seedRotationBriefRecovery(t, t.TempDir(), outcome)
+			original, base := seedRotationBriefRecovery(t, t.TempDir(), outcome)
 			if !strings.HasSuffix(original.Entries[0].Name, ".txt.sending") {
 				t.Errorf("the v2 intent has a claim name the previous reader cannot read: %s", original.Entries[0].Name)
 			}
-			verifyRotationBriefRecovery(t, original)
+			verifyRotationBriefRecovery(t, original, base)
 		})
 	}
 }
@@ -43,7 +43,7 @@ func TestHRB004LoneRelayReportsUnavailableTarget(t *testing.T) {
 	}
 }
 
-func seedRotationBriefRecovery(t *testing.T, home, outcome string) nativeIntent {
+func seedRotationBriefRecovery(t *testing.T, home, outcome string) (nativeIntent, int64) {
 	t.Helper()
 	bind, request, f, _ := rotationBriefFixture(t)
 	t.Setenv("HOME", home)
@@ -100,12 +100,12 @@ func seedRotationBriefRecovery(t *testing.T, home, outcome string) nativeIntent 
 	if original.Outcome != outcome || f.pastes != 0 || f.enters != 0 {
 		t.Fatal("incorrect interruption fixture", original.Outcome, f)
 	}
-	return original
+	return original, f.base
 }
 
-func verifyRotationBriefRecovery(t *testing.T, original nativeIntent) {
+func verifyRotationBriefRecovery(t *testing.T, original nativeIntent, base int64) {
 	t.Helper()
-	f := &fake{base: time.Now().UnixNano()}
+	f := &fake{base: base}
 	x := f.io()
 	const tick = "» gtmux·tick │ workspace reconciliation"
 	const relay = "» gtmux·agent-relay │ protected relay"

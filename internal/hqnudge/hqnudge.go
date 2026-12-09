@@ -43,6 +43,7 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
+	"github.com/chenchaoyi/gtmux/internal/codexterminal"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/driver"
@@ -111,6 +112,7 @@ type io struct {
 	captureColor func(pane string) string // COLOR capture for the draft-guard (drops CC's faint ghost text); nil → falls back to capture
 	captureFull  func(pane string) string // capture + scrollback margin (the ack read)
 	paste        func(pane, text string) error
+	sendKey      func(pane, text string) error
 	enter        func(pane string) error
 	sleep        func() // wait the two-frame interval
 	nowNano      func() int64
@@ -158,17 +160,28 @@ var prod = io{
 	},
 	captureFull: tmux.CaptureFull,
 	paste:       tmux.Paste,
+	sendKey:     func(pane, text string) error { return tmux.SendText(pane, text, false) },
 	enter:       func(pane string) error { return tmux.SendKey(pane, "Enter") },
 	sleep:       func() { time.Sleep(twoFrameGap) },
 	nowNano:     func() int64 { return time.Now().UnixNano() },
 	inMode:      tmux.InMode,
 	receipt: func(pane, needle string, since int64) driver.Verdict {
-		agent := strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
-		if _, ok := resume.CodexFrontendForPane(pane); ok {
-			agent = "codex"
-		} else if a, ok := agentclient.ForPane(pane); ok && a.Agent != "" {
-			agent = a.Agent
+		_, hasCodex := resume.CodexFrontendForPane(pane)
+		nativeAgent := ""
+		if a, ok := agentclient.ForPane(pane); ok {
+			nativeAgent = a.Agent
 		}
+		fg := strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
+		liveAgent := ""
+		if loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}"); loc != "" {
+			if r, ok := resume.LoadLive(loc); ok {
+				liveAgent = r.Agent
+			}
+		}
+		agent := resolveReceiptAgent(fg, liveAgent, hasCodex, nativeAgent,
+			func() bool { _, ok := codexterminal.ForegroundClaude(pane, 0); return ok },
+			func() bool { _, ok := codexterminal.ForegroundAgy(pane, 0); return ok },
+		)
 		d := driver.For(agent)
 		if d.Receipt == nil {
 			return driver.NoEvidence
@@ -281,7 +294,7 @@ func deliverKeyedAt(x io, pane, key, msg string, dueNano int64) {
 // queued nudge lands even with no further Deliver call. No-op on a drafted box or an
 // empty queue.
 func Drain(pane string) {
-	if pane != "" && hasPending() {
+	if pane != "" && (hasPending() || hasConfirmedLegacyAttempt(prod, pane)) {
 		withHQInput(func() { drain(prod, pane) })
 	}
 }
@@ -301,34 +314,72 @@ func withHQInput(work func()) {
 }
 
 func drain(x io, pane string) {
-	if pane == "" || !hasPending() {
+	if pane == "" || (!hasPending() && !hasConfirmedLegacyAttempt(x, pane)) {
 		return // cheap gate: skip the capture/sleep when nothing is queued
 	}
 	if !agentUp(x, pane) {
 		return // held until the agent holds the pane (agentUp)
 	}
+	if wakeBusy(x, pane) && !hasActiveRecoveryState() {
+		return // avoid holding hqinput across two-frame boxEmpty while HQ is mid-turn with nothing to settle
+	}
 	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
 	rescueStrandedLegacyAttempts(x, pane) // self-heal exact unsubmitted legacy drafts before boxEmpty blocks
-	if boxEmpty(x, pane) {
+	if why, ok := reach(x, pane); ok {
+		drainInto(x, pane)
+	} else if why == dispatch.ReachFeedbackSurvey && dismissFeedbackSurvey(x, pane) {
 		drainInto(x, pane)
 	}
+}
+
+// hasActiveRecoveryState reports whether any in-flight claim, parked draft,
+// rescuable attempt, native intent, or repair state requires settlement even
+// while HQ is busy executing a turn.
+func hasActiveRecoveryState() bool {
+	queue := readQueue()
+	for _, e := range queue {
+		n := e.Name()
+		if strings.HasSuffix(n, sendingSuffix) || strings.HasSuffix(n, stuckSuffix) {
+			return true
+		}
+	}
+	if hasActionableLegacyAttempt(queue) {
+		return true
+	}
+	entries, err := os.ReadDir(nativeIntentDir())
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			return true
+		}
+	} else if len(entries) > 0 {
+		return true
+	}
+	if _, err := os.Lstat(repairPath()); !errors.Is(err, os.ErrNotExist) {
+		return true
+	}
+	return false
 }
 
 // Pending reports whether any nudge is queued behind a draft. Cheap (a dir scan, no
 // tmux) so callers can gate the more expensive Drain (which captures the pane) on it.
 // A stranded claim counts as pending — otherwise the gate would hide the very entries
-// the orphan reclaim exists to rescue.
+// the orphan reclaim exists to rescue. Terminal/exhausted .legacy-uncertain files do
+// not count as pending so they cannot suppress the unread sensor or spin drain.
 func Pending() bool { return hasPending() }
 
 func hasPending() bool {
-	for _, e := range readQueue() {
+	queue := readQueue()
+	hasLegacyUncertain := false
+	for _, e := range queue {
 		if isPendingWake(e.Name()) || strings.HasSuffix(e.Name(), stuckSuffix) ||
-			strings.HasSuffix(e.Name(), legacyUncertainSuffix) ||
 			isOrphanClaim(e) {
 			return true
 		}
+		if strings.HasSuffix(e.Name(), legacyUncertainSuffix) {
+			hasLegacyUncertain = true
+		}
 	}
-	return false
+	return hasLegacyUncertain && hasActionableLegacyAttempt(queue)
 }
 
 // readQueue is used by the active producers and drainer. Health inspection
@@ -387,19 +438,25 @@ func claimBase(name string) string {
 	return strings.TrimSuffix(strings.TrimSuffix(name, sendingSuffix), stuckSuffix)
 }
 
-// boxEmpty reports whether the HQ input box is empty. The decision itself lives in
-// dispatch.BoxEmpty — one implementation for every path that types into a composer —
-// and this only adapts the nudge's injectable io onto it.
-func boxEmpty(x io, pane string) bool {
+// reach reports whether the HQ input box is empty and names why when it is not.
+// The decision itself lives in dispatch.Reach — one implementation for every path
+// that types into a composer — and this only adapts the nudge's injectable io onto it.
+func reach(x io, pane string) (dispatch.ReachReason, bool) {
 	capture := x.captureColor
 	if capture == nil {
 		capture = x.capture
 	}
-	return dispatch.BoxEmpty(dispatch.IO{
+	return dispatch.Reach(dispatch.IO{
 		CaptureColor: func() string { return capture(pane) },
 		InMode:       func() bool { return x.inMode != nil && x.inMode(pane) },
 		Sleep:        x.sleep,
 	})
+}
+
+// boxEmpty reports whether the HQ input box is empty.
+func boxEmpty(x io, pane string) bool {
+	_, ok := reach(x, pane)
+	return ok
 }
 
 // enqueue writes one pending-nudge file. The name is time-ordered (fixed-width nanos)

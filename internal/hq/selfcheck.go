@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"strconv"
+	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/events"
@@ -87,6 +88,9 @@ func recentAttentionEvent(now int64) bool {
 // slow-tick; only with a live HQ (nothing to trigger otherwise), and the expensive
 // condition reads run only after the cheap rate-limit gate passes.
 func selfCheckSensor(now int64) {
+	if inStartupCooldown(now) {
+		return
+	}
 	pane := hqpane.Find()
 	if pane == "" {
 		return
@@ -102,9 +106,10 @@ func selfCheckSensor(now int64) {
 	openLedger := len(dispatch.ListTasks())
 	journalOver := events.OverCeiling()
 	boardBytes, boardLines, boardOver := OversizeBoard()
+	overCells, longestCell := OversizeBoardCells()
 	_, gap := events.ReadSince(hqwake.Consumed())
 	fire, reason := shouldSelfCheck(now, lastCheck, recentAttn, openLedger, journalOver, gap)
-	if !fire && boardOver {
+	if !fire && (boardOver || overCells > 0) {
 		fire, reason = true, "threshold"
 	}
 	if !fire {
@@ -119,20 +124,32 @@ func selfCheckSensor(now int64) {
 	// The knowledge lint rides the self-check: its summary is the hint, so HQ sees the
 	// base's health in the same knock that asks it to tidy up. Read-only; an unreadable
 	// ledger is simply no hint.
-	hint := ""
+	var hints []string
 	if rep, err := knowledge.Lint(now); err == nil {
-		hint = rep.Summary()
-	}
-	if boardOver {
-		boardHint := fmt.Sprintf("board oversize (%dB, %d lines > %dB/%d lines): prune handoff log to <=10",
-			boardBytes, boardLines, BoardByteBudget, BoardLineBudget)
-		if hint != "" {
-			hint += "; " + boardHint
-		} else {
-			hint = boardHint
+		if s := rep.Summary(); s != "" {
+			hints = append(hints, s)
 		}
 	}
+	if boardHint := boardSelfCheckHint(boardBytes, boardLines, boardOver, overCells, longestCell); boardHint != "" {
+		hints = append(hints, boardHint)
+	}
+	hint := strings.Join(hints, "; ")
 	raiseMaintenance(pane, hqwake.ClassSelfCheck, hqsurface.ControlSelfCheck, "due ("+reason+")",
 		"review feed/ledger/memory health, clean silently, brief only on real action",
 		hint, sev, now)
+}
+
+// boardSelfCheckHint summarizes board budget issues for HQ's internal self-check pass
+// so HQ trims long cells or handoff history itself instead of escalating routine cleanup.
+func boardSelfCheckHint(boardBytes, boardLines int, boardOver bool, overCells, longestCell int) string {
+	var parts []string
+	if boardOver {
+		parts = append(parts, fmt.Sprintf("board oversize (%dB, %d lines > %dB/%d lines): prune handoff log to <=10",
+			boardBytes, boardLines, BoardByteBudget, BoardLineBudget))
+	}
+	if overCells > 0 {
+		parts = append(parts, fmt.Sprintf("board has %d entries over %d chars (longest %d): keep conclusions on board.md and move details to notes/knowledge",
+			overCells, BoardCellBudget, longestCell))
+	}
+	return strings.Join(parts, "; ")
 }

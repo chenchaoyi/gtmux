@@ -1,0 +1,48 @@
+{
+  "id": "kb-topic-visuals",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation subagent, self-review before implementation",
+    "date": "2026-12-08",
+    "decision": "Verify cross-surface Knowledge Base topic icons, low-saturation non-colliding topic pills, single-topic pill suppression, macOS custom topic slug humanization parity, and Standing rules naming plus explanation banner across macOS Swift, Web Node renderer, and Mobile/iPad Jest.",
+    "notes": "Three L1 cases covering macOS (KBTV-001), Web (KBTV-002), and Mobile/iPad (KBTV-003). Real Xcode GUI snapshot or physical iOS/Android device rendering is outside this unit-test scope."
+  },
+  "cases": [
+    {
+      "id": "KBTV-001",
+      "layer": "L1",
+      "description": "macOS KnowledgePresentation humanizes custom kebab/snake topic slugs, maps built-in and custom topics to SF Symbols and non-status tints, renders KBTopicBadge and Standing rules explanation banner in EN/ZH",
+      "setup": "macOS GtmuxBar unit tests with L10n EN/ZH, Theme.Palette light/dark, built-in topics (corrections, pitfalls, workflows, best-practices, environment, accounts), and custom slugs (agent-reliability, custom-topic, my__custom_topic).",
+      "action": "Invoke knowledgeTopic, knowledgeTopicVisual, standingRulesExplanation, and render KBTopicBadge and HQStandingRulesBanner across light/dark themes and EN/ZH.",
+      "expected": "Built-in topics return localized names and exact SF Symbols (arrow.uturn.backward.circle, exclamationmark.triangle, list.bullet.rectangle, checkmark.seal, desktopcomputer, key) with custom fallback tag; agent-reliability humanizes to 'Agent reliability' and custom-topic to 'Custom topic'; tints never match DESIGN \u00a79 status hexes; standingRulesExplanation returns the exact EN/ZH copy and banners render non-empty images.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeTopicVisualsTests.swift"
+      ]
+    },
+    {
+      "id": "KBTV-002",
+      "layer": "L1",
+      "description": "Web hq-hub workspace renders topic SVG icons in nav rail, per-row topic pills in mixed views, hides redundant topic pills when filtered to one topic, renames Standing rules in EN/ZH, and shows the Standing rules explanation banner",
+      "setup": "Web hq-hub.js createKnowledgeWorkspace and renderKnowledgeIndex with fakeDoc DOM harness containing built-in and custom (agent-reliability) entries in EN and ZH.",
+      "action": "Render workspace in all view, rules view, single-topic filtered view, and check nav rail icons, card pills, Standing rules nav label, and kb-ws-rules-banner.",
+      "expected": "Nav rail displays 'Standing rules' (EN) and '\u5e38\u9a7b\u89c4\u5219' (ZH) with topic SVG icons; rules view renders data-testid='kb-ws-rules-banner' with exact EN/ZH explanation; mixed views render data-kb-topic-pill with icon and humanized label (Agent reliability); filtering to a single topic hides per-row topic pills and hides the rules banner.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "KBTV-003",
+      "layer": "L1",
+      "description": "Mobile/iPad KnowledgeSheet and knowledgePresentation map topic icons and non-status tints, render topic icons in topic rows and topic pills in mixed views while hiding pills in single-topic views/peeks, rename Standing rules, and show the Standing rules explanation banner",
+      "setup": "Mobile Jest tests for knowledgePresentation.ts and KnowledgeSheet.tsx (compact phone and regular iPad split) with built-in and custom (agent-reliability) topics in EN and ZH.",
+      "action": "Check knowledgeTopicVisual/standingRulesExplanation, render KnowledgeSheet in index, Standing rules facet, expanded topic peek, single-topic screen, and search views.",
+      "expected": "Filter chip shows 'Standing rules' (EN) / '\u5e38\u9a7b\u89c4\u5219' (ZH); selecting Standing rules renders knowledge-standing-rules-banner with exact EN/ZH copy; topic section rows show topic icons; mixed views (All, Standing rules, Search) render knowledge-topic-pill-<id> with humanized labels; expanded topic peek and single-topic list hide redundant per-row topic pills.",
+      "planned_files": [
+        "mobileapp/src/screens/knowledgePresentation.test.ts",
+        "mobileapp/src/screens/KnowledgeSheet.topicVisuals.test.tsx"
+      ]
+    }
+  ],
+  "seal": "210c86cf9319ad15a035a6b46dc440ca07acb465f56695a319196a135d63d888"
+}

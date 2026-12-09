@@ -300,7 +300,7 @@ func renderRestorePlan(p restorePlan, width int, details bool) string {
 	width = maxInt(1, min(width, 100))
 	var b strings.Builder
 	line := func(s string) { b.WriteString(i18n.TruncDisp(s, width) + "\n") }
-	line(i18n.Tr("Restore plan", "恢复计划"))
+	b.WriteString(renderRestoreSection(i18n.Tr("Restore plan", "恢复计划"), width))
 	line(i18n.Tr(fmt.Sprintf("%d sessions · %d agents resumable", len(p.Sessions), p.resumableCount()),
 		fmt.Sprintf("%d 个会话 · %d 个 agent 可接回", len(p.Sessions), p.resumableCount())))
 	if dead := p.deadCount(); dead > 0 {
@@ -316,6 +316,9 @@ func renderRestorePlan(p restorePlan, width int, details bool) string {
 		line(lead + i18n.TruncDisp(agents, width-i18n.DispWidth(lead)))
 	}
 	row(i18n.Tr("Session", "会话"), i18n.Tr("Win", "窗口"), i18n.Tr("Panes", "窗格"), i18n.Tr("Agents", "Agent"))
+	if width >= 12 {
+		b.WriteString("  " + strings.Repeat("─", width-2) + "\n")
+	}
 	for _, s := range p.Sessions {
 		counts := map[string]int{}
 		var kinds []string

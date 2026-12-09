@@ -32,7 +32,9 @@ import (
 // subscription-limit warnings, delivers the HQ summary tick, and nudges HQ once
 // per new/changed warning.
 func SlowTickEval() {
-	collection := radar.NewCollection()
+	endScope := hqpane.CacheScope()
+	defer endScope()
+	agents := radar.CachedAgents
 	DrainHQNudges() // maintenance first, also on the 3s fast tick
 	// Resource: sample + nudge on a NEW machine warn TIER. Dedup keys on the tier
 	// (amber/red), NOT the exact warn value — disk-free jittering 40→39→38 GB stays
@@ -57,18 +59,32 @@ func SlowTickEval() {
 	// since, and a marker left behind by a pane that is gone. No-op when the feature is off.
 	tabalert.Reconcile()
 	// Lifecycle watchdog (charter M5): escalate a pane stuck waiting past the timeout.
-	watchdogSweep(time.Now().Unix(), collection.Agents)
+	watchdogSweep(time.Now().Unix(), agents)
+	// Spinning-worker watchdog (proactive-hq): alert HQ once per continuous working
+	// episode when a non-HQ pane works past the stall threshold without finishing.
+	spinWatchSweep(time.Now().Unix(), agents)
+	// Workspace neglect sensor (proactive-hq): wake HQ with 24h per-matter dedup when
+	// open matters become stale or require hold closure audit.
+	matterNeglectSweep(time.Now().Unix())
+	// Scheduled horizon brief (proactive-hq): emit morning/EOD digest trigger only
+	// outside quiet hours and only when material items exist (zero-change gated).
+	horizonBriefSweep(time.Now(), agents)
 	// Stuck-dispatch (stuck-dispatch-waiting): a dispatched worker blocked BEFORE running
 	// a turn (startup/permission gate, or its goal left unsubmitted) fires no hook, so it
 	// would read idle → done. Persist a `waiting` marker + fire one `waiting` wake so HQ
 	// unblocks it instead of being told the task finished.
-	stuckDispatchSweep(collection.Agents)
+	stuckDispatchSweep(agents)
 	// Resolved backstop (hq-send-delivery-reliability B): fire a `resolved` wake when a
 	// pane LEAVES the waiting state via a path no hook event covers — a permission/
 	// question approved in the source window, after which the agent just resumes (Claude
 	// registers no PostToolUse, so its wait marker lingers until the eventual Stop). The
 	// hook's resolved emit is event-gated; this observes the radar's status transition.
-	resolvedTransitionSweep(collection.Agents)
+	resolvedTransitionSweep(agents)
+	// HQ self-heal (hq-self-heal-robustness): clear optional CLI feedback surveys
+	// blocking an idle HQ composer, enqueue at most one bounded recovery wake on a
+	// transient HQ error, and trigger guarded auto-rotation on consecutive broken-
+	// session errors (reusing the cached radar snapshot — zero extra radar scans).
+	hqSelfHealSweep(time.Now().Unix(), agents)
 	// Wake-channel watchdog (hq-wake-reliability): the knock itself can break —
 	// escalate OUT of band when it does.
 	wakeWatchdog(time.Now().Unix())
@@ -130,6 +146,9 @@ func SlowTickEval() {
 // AND (interval elapsed OR burst threshold). Gated on a live HQ; the tally keeps
 // accumulating when HQ is away and the first tick after it returns covers it all.
 func hqSummaryTick(now int64) {
+	if inStartupCooldown(now) {
+		return
+	}
 	if !hqwake.TickDue(now, hqwake.Load()) {
 		return
 	}
@@ -200,6 +219,8 @@ func wakeHeldCause() string {
 		return "the HQ pane " + pane + " has unsent text in its input box"
 	case dispatch.ReachWaiting:
 		return "the HQ pane " + pane + " is waiting for user input"
+	case dispatch.ReachFeedbackSurvey:
+		return "the HQ pane " + pane + " has an optional CLI feedback survey blocking the composer"
 	default:
 		return "no input box could be read in the HQ pane " + pane
 	}
@@ -215,6 +236,9 @@ func wakeNotifyMessage(cause string) string {
 	case strings.Contains(cause, "unsent text"):
 		return i18n.Tr("The HQ pane has unsent text in its input box, so wakes wait instead of appending to it.",
 			"HQ 窗格输入框里有未提交的内容，唤醒会等着，不会拼在它后面。")
+	case strings.Contains(cause, "feedback survey"):
+		return i18n.Tr("An optional CLI feedback survey is blocking the HQ composer. Dismiss it (e.g. press 0/Skip) if auto-dismiss did not clear it, and queued wakes will resume.",
+			"一个可选的 CLI 体验评分条占住了 HQ 输入框。如自动跳过未生效，在 HQ 窗格按 0（Skip）关闭后，积压的唤醒会自动恢复。")
 	case strings.Contains(cause, "waiting for user input"):
 		return i18n.Tr("HQ is paused waiting for your input. Answer the prompt in HQ and queued wakes will resume.",
 			"HQ 正在等待你的输入确认，在 HQ 窗格处理后积压的唤醒会自动恢复送达。")

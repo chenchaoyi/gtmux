@@ -216,3 +216,53 @@ func TestConsultForSpawnCapsCardsAndExcludesPrivate(t *testing.T) {
 		t.Fatalf("unexpected preflight output:\n%s", preflight)
 	}
 }
+
+func TestPHQ001_PreferenceConsultForHQAndWorkerIsolation(t *testing.T) {
+	asHQ(t)
+	ops := []knowledgeOp{
+		{
+			V: 2, Op: knowledgeOpAdd, ID: "best-practices/brief-table-style",
+			Topic: "best-practices", Title: "Prefer compact tables in status brief report",
+			Body: "Use compact tables instead of long prose for a status report or brief.",
+			Kind: KindPreference, Provenance: ProvSelf, At: 1000, Seq: 1,
+		},
+		{
+			V: 2, Op: knowledgeOpAdd, ID: "best-practices/hq-escalation-taste",
+			Topic: "best-practices", Title: "Escalate only material forks with a clear recommendation",
+			Body: "Hold low-risk updates for the next breakpoint brief; escalate only material forks.",
+			Kind: KindPreference, Audience: AudienceHQ, Provenance: ProvCorrection, At: 1001, Seq: 2,
+			Memory: &MemoryRule{
+				Actions:    []string{"escalate", "communicate"},
+				Summary:    "Hold low-risk updates for breakpoint briefs; escalate only material forks with a recommendation.",
+				Scope:      "hq",
+				Confidence: "supported",
+			},
+		},
+	}
+
+	hqRes, err := consultEntries(ops, ConsultRequest{
+		Query:       "status report brief style",
+		Action:      "communicate",
+		Role:        "hq",
+		TokenBudget: 1200,
+	}, 2000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hqRes.Items) != 2 {
+		t.Fatalf("HQ communicate consult returned %d items, want 2: %+v", len(hqRes.Items), hqRes.Items)
+	}
+
+	workerRes, err := consultEntries(ops, ConsultRequest{
+		Query:       "status report brief style escalate",
+		Action:      "communicate",
+		Role:        "worker",
+		TokenBudget: 1200,
+	}, 2000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(workerRes.Items) != 0 {
+		t.Fatalf("worker consult leaked HQ preference entries: %+v", workerRes.Items)
+	}
+}

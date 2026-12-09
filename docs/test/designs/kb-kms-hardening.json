@@ -1,0 +1,69 @@
+{
+  "id": "kb-kms-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, Knowledge Base KMS post-Phase 3 hardening audit",
+    "date": "2026-12-08",
+    "decision": "Approve comprehensive hardening fixes for vault custody, encryption, folded revision history, cache coherence, bilingual editing, and Web/macOS/Mobile parity",
+    "notes": "Covers every verified P0/P1/P2 finding from the three-way deep audit."
+  },
+  "cases": [
+    {
+      "id": "KBMH-001",
+      "layer": "L1",
+      "description": "Go knowledge engine enforces vault_locked on missing key, refuses locked-vault revise and encrypted carry, preserves body when CLI revise omits --body-file, rejects hypothesis promote, expands ~/ and validates dir in cleanRepo, masks retired sensitive history with folded Revision matching entry.revision, skips sensitive entries in body search, invalidates indexCache, and lists revise/history in knowledgeVerbs",
+      "setup": "Create temp HQ homes with normal, hypothesis, bilingual, retired-sensitive, and vault-encrypted entries plus locked-key scenarios.",
+      "action": "Run KnowledgeEntryWithReveal on locked vault, KnowledgeRevise, CLI revise without --body-file, KnowledgePromote on hypothesis and encrypted carry, cleanRepo with ~/ and nonexistent dir, KnowledgeHistory on revised and retired-sensitive entries, KnowledgeBodyMatchIDs, and verb list check.",
+      "expected": "Locked vault sets VaultLocked=true with empty Body and refuses revise; omitted --body-file keeps existing body; encrypted carry and hypothesis promote return errors; cleanRepo expands ~/ and rejects missing dirs; history Revision equals entry.revision and masks retired sensitive body; body search skips sensitive entries; knowledgeVerbs includes revise and history.",
+      "planned_files": [
+        "internal/knowledge/kms_hardening_test.go",
+        "internal/knowledge/knowledgecmd_test.go"
+      ]
+    },
+    {
+      "id": "KBMH-002",
+      "layer": "L1",
+      "description": "GET /api/hq/knowledge/entry and GET /api/hq/knowledge/history send Cache-Control: no-store and propagate vault_locked cleanly",
+      "setup": "Start an httptest server wired to knowledge entry and history handlers.",
+      "action": "Send owner GET requests to /api/hq/knowledge/entry?id=accounts/a&reveal=1 and /api/hq/knowledge/history?id=accounts/a.",
+      "expected": "Both responses set Cache-Control: no-store and include vault_locked JSON when signaled.",
+      "planned_files": [
+        "internal/server/hq_knowledge_phase3_test.go"
+      ]
+    },
+    {
+      "id": "KBMH-003",
+      "layer": "L1",
+      "description": "Web workspace fixes Sync local agents, bilingual language toggle and alternate-half editing, vault_locked edit gate, top-level notice when no entry selected, empty Inbox state, alt-body Copy, and BuiltinTopics capture list",
+      "setup": "Mount createKnowledgeWorkspace in synthetic DOM with bilingual, vault_locked, and empty-inbox states.",
+      "action": "Toggle language on alt-displayed bilingual entry, edit alternate half and submit, check Edit hidden on vault_locked entry, verify Copy works on alt-only body, verify empty inbox message, and check default capture topics match BuiltinTopics.",
+      "expected": "Language toggle switches to primary lang; editing alt preserves primary title/body and emits alt_lang/alt_title/alt_body; vault_locked hides Edit; empty inbox renders empty message; capture topics exclude invalid kinds/fixtures.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "KBMH-004",
+      "layer": "L1",
+      "description": "macOS knowledge helpers require loaded detail before editing, compute bilingual toggle target accurately, and build --alt-* flags for alternate-half revise",
+      "setup": "Construct summary-only, detail-loaded, sensitive, and bilingual KBEntry fixtures in GtmuxBarTests.",
+      "action": "Evaluate canEditKnowledgeEntry with detailLoaded=false/true, compute alternate language toggle target, and build revise argv with alt language fields.",
+      "expected": "Summary-only entries cannot be edited until detail loads; bilingual toggle switches away from the currently displayed language; revise argv emits --alt-lang, --alt-title, and --alt-body-file.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase3Tests.swift"
+      ]
+    },
+    {
+      "id": "KBMH-005",
+      "layer": "L1",
+      "description": "Mobile KnowledgeSheet, KnowledgeEntryReader, and GtmuxClient enforce bilingual editing, editBaseRevision CAS snapshot, vault_locked edit gate, sensitive mask preservation on retry/confirm, candidate unwrapping in hqKnowledgeCapture, fresh-base/Inbox candidates visibility, and BuiltinTopics capture chips",
+      "setup": "Render KnowledgeSheet in mobileapp Jest with bilingual, vault_locked, masked sensitive, and candidates-only indexes.",
+      "action": "Edit alt half of bilingual entry, verify editBaseRevision stays pinned across prop refresh, check vault_locked hides Edit, retry a masked sensitive entry verifying reveal=false, inspect fresh-base candidates and Inbox chip, verify BuiltinTopics chips, and test GtmuxClient.hqKnowledgeCapture with nested candidate JSON.",
+      "expected": "Alt edit submits preserved primary plus alt_* fields; base_revision stays pinned to snapshot; vault_locked hides Edit; retry preserves reveal=false; candidates appear on empty base and Inbox; capture unwraps candidate.key/topic and uses valid BuiltinTopics.",
+      "planned_files": [
+        "mobileapp/src/screens/KnowledgeSheet.kmsPhase3.test.tsx"
+      ]
+    }
+  ],
+  "seal": "30dbd7dde80727235fc229342abc50cd0b3dc38599afb9869907651b0e60362c"
+}

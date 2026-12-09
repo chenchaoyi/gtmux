@@ -37,6 +37,9 @@ const (
 	// could not even recognize as a wake class (it queued as a default-priority outcome
 	// rather than the escalation it is).
 	ClassStuckWaiting = "stuck·waiting"
+	// ClassStuckWorking alerts HQ once per continuous working episode when a non-HQ
+	// worker pane remains continuously `working` past the stall threshold (proactive-hq).
+	ClassStuckWorking = "stuck·working"
 	ClassAgentRelay   = "agent-relay"
 )
 
@@ -71,6 +74,10 @@ const (
 	// one that failed. So gtmux watches from outside, and — since HQ is not running between
 	// wakes and owns no timer — the resident tick is the only thing that can.
 	ClassSelfRotate = "self-rotate"
+	// ClassHQRecover is the bounded 1x self-heal wake raised when HQ's own previous turn
+	// aborted on a transient API/network error (e.g. 404/429/5xx/EOF/timeout) so HQ
+	// reconciles board, events, and workspace instead of sitting paralyzed.
+	ClassHQRecover = "hq-recover"
 	// ClassUnread is the COMPLETENESS net, and the only class that is not about a kind of
 	// event at all: it fires when the stream has moved past HQ's consumption watermark and
 	// stayed there. Every other class is a judgment gtmux makes about an event's
@@ -79,6 +86,12 @@ const (
 	// asks only "is HQ behind?", which needs no context, and so it cannot have a blind
 	// spot. It carries no severity claim, just a count and the cursor to pull from.
 	ClassUnread = "unread"
+	// ClassMatterNeglect wakes HQ when open workspace matters cross stale (24h/48h)
+	// or closure-audit (hold extensions >= 2 or >= 7d) thresholds (proactive-hq).
+	ClassMatterNeglect = "matter·neglect"
+	// ClassHorizonBrief is the scheduled morning/EOD horizon digest trigger, strictly
+	// zero-change gated and suppressed during configured quiet hours (proactive-hq).
+	ClassHorizonBrief = "horizon·brief"
 )
 
 // Sigil opens every injected line. U+00BB — Latin-1-safe, so it survives the
@@ -120,7 +133,9 @@ var classPriority = map[string]int{
 	ClassReapSuggest:  PriorityOutcome,
 	ClassTunnel:       PriorityOutcome,
 	ClassTick:         PriorityOutcome,
+	ClassHQRecover:    PriorityOutcome,
 	ClassStuckWaiting: PriorityDecision,
+	ClassStuckWorking: PriorityOutcome,
 	ClassResourceWarn: PriorityStanding,
 	ClassLimitsWarn:   PriorityStanding,
 	ClassUsageWarn:    PriorityStanding,
@@ -136,15 +151,15 @@ var classPriority = map[string]int{
 	// Unread is standing by the same definition — it re-fires as long as the debt stands,
 	// so evicting it costs nothing, and it must never arrive ahead of the decision knock
 	// it is the backstop for.
-	ClassUnread: PriorityStanding,
+	ClassUnread:        PriorityStanding,
+	ClassMatterNeglect: PriorityStanding,
+	ClassHorizonBrief:  PriorityStanding,
 }
 
-// PriorityOf reads a wake line's class out of its own `» gtmux·<class>` prefix and
-// returns that class's delivery priority. Parsing the line (rather than threading a
-// priority through every call site) keeps the wake vocabulary in ONE place — this
-// table — and means a line built anywhere is queued correctly. A `waiting·permission`
-// class matches on its `waiting` stem.
-func PriorityOf(line string) int {
+// ClassOf extracts the wake class name (e.g. "done", "waiting·permission",
+// "resource·warn") from a rendered wake line (`» [<grade>] gtmux·<class> …`).
+// Returns "" for non-wake lines.
+func ClassOf(line string) string {
 	head := strings.TrimPrefix(strings.TrimSpace(line), Sigil)
 	head = strings.TrimSpace(head)
 	// Step over the grade glyph the line now leads with (hq-signal-ergonomics). Reading
@@ -157,11 +172,24 @@ func PriorityOf(line string) int {
 		}
 	}
 	if !strings.HasPrefix(head, "gtmux·") {
-		return PriorityDefault
+		return ""
 	}
 	class := strings.TrimPrefix(head, "gtmux·")
 	if i := strings.IndexAny(class, " \t"); i >= 0 {
 		class = class[:i]
+	}
+	return class
+}
+
+// PriorityOf reads a wake line's class out of its own `» gtmux·<class>` prefix and
+// returns that class's delivery priority. Parsing the line (rather than threading a
+// priority through every call site) keeps the wake vocabulary in ONE place — this
+// table — and means a line built anywhere is queued correctly. A `waiting·permission`
+// class matches on its `waiting` stem.
+func PriorityOf(line string) int {
+	class := ClassOf(line)
+	if class == "" {
+		return PriorityDefault
 	}
 	if p, ok := classPriority[class]; ok {
 		return p

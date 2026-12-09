@@ -46,9 +46,9 @@ func RotationWindow(pane string, now int64) (RotationOpportunity, error) {
 		return RotationUnreserved, err
 	}
 	var r struct {
-		Pane, Agent, Retiring, Input               string
-		CreatedAt, SentAt, SwitchedAt, BootstrapAt int64
-		ReserveBrief                               bool
+		Pane, Agent, TargetAgent, Mode, Retiring, Input string
+		CreatedAt, SentAt, SwitchedAt, BootstrapAt      int64
+		ReserveBrief                                    bool
 	}
 	if json.Unmarshal(b, &r) != nil || r.Pane == "" || r.Agent == "" || r.Retiring == "" || r.Input == "" || r.CreatedAt <= 0 || r.SentAt < 0 ||
 		r.SwitchedAt < 0 || r.SwitchedAt > 0 && (r.SentAt == 0 || r.SwitchedAt < r.SentAt) || r.BootstrapAt < 0 {
@@ -60,7 +60,11 @@ func RotationWindow(pane string, now int64) (RotationOpportunity, error) {
 	if r.SentAt == 0 {
 		return RotationReset, nil
 	}
-	if r.Agent != "codex" && r.Agent != "dsh" && r.Agent != "agy" || !r.ReserveBrief && r.BootstrapAt == 0 {
+	targetAgent := r.TargetAgent
+	if targetAgent == "" {
+		targetAgent = r.Agent
+	}
+	if targetAgent != "codex" && targetAgent != "dsh" && targetAgent != "agy" || !r.ReserveBrief && r.BootstrapAt == 0 {
 		return RotationUnreserved, nil
 	}
 	start, limit := r.SentAt, RotationSettleWait
@@ -99,17 +103,23 @@ func MatchesRotationBrief(brief RotationBrief) bool {
 		return false
 	}
 	var r struct {
-		Pane, Agent, Retiring, Successor, TargetStamp, BootstrapID, BootstrapHome, BootstrapInstance string
-		BootstrapPID                                                                                 int
-		SentAt, SwitchedAt, BootstrapAt                                                              int64
-		SubmittedAtNS                                                                                int64
+		Pane, Agent, TargetAgent, Mode, Retiring, Successor, TargetStamp, BootstrapID, BootstrapHome, BootstrapInstance string
+		BootstrapPID                                                                                                    int
+		SentAt, SwitchedAt, BootstrapAt                                                                                 int64
+		SubmittedAtNS                                                                                                   int64
 	}
-	return json.Unmarshal(raw, &r) == nil &&
-		r.SubmittedAtNS > 0 && time.Unix(0, r.SubmittedAtNS).Unix() >= r.SentAt &&
+	if json.Unmarshal(raw, &r) != nil {
+		return false
+	}
+	targetAgent := r.TargetAgent
+	if targetAgent == "" {
+		targetAgent = r.Agent
+	}
+	return r.SubmittedAtNS > 0 && time.Unix(0, r.SubmittedAtNS).Unix() >= r.SentAt &&
 		time.Unix(0, r.SubmittedAtNS).Unix() <= r.BootstrapAt &&
 		r.BootstrapID == brief.Request && r.BootstrapHome == brief.Home &&
 		r.BootstrapInstance == brief.Instance && r.BootstrapPID == brief.ClientPID &&
-		r.Pane == brief.Pane && r.Agent == brief.Agent && r.Successor == brief.Session &&
+		r.Pane == brief.Pane && targetAgent == brief.Agent && r.Successor == brief.Session &&
 		r.TargetStamp == brief.Stamp && r.Retiring != "" && r.Retiring != r.Successor &&
 		r.SentAt > 0 && r.SwitchedAt >= r.SentAt && r.BootstrapAt >= r.SwitchedAt &&
 		r.SwitchedAt == brief.Deadline-int64(RotationReadyWait/time.Second) &&

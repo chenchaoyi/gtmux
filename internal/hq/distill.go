@@ -92,6 +92,9 @@ func shouldDistill(now, lastAt int64, notable, newCount, pending int) (bool, str
 // slow-tick; only with a live HQ, and the expensive event scan runs only after the
 // cheap rate-limit gate passes.
 func distillSensor(now int64) {
+	if inStartupCooldown(now) {
+		return
+	}
 	pane := hqpane.Find()
 	if pane == "" {
 		return

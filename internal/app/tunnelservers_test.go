@@ -498,3 +498,9 @@ func TestNoRoutesUnlessThisMacIsOnDirect(t *testing.T) {
 		t.Fatalf("%d routes marked as in use, want exactly 1", current)
 	}
 }
+
+func TestDirectPingTimeoutAccommodatesSlowHandshakes(t *testing.T) {
+	if directPingTimeout < 8*time.Second {
+		t.Fatalf("directPingTimeout = %v, want >= 8s", directPingTimeout)
+	}
+}

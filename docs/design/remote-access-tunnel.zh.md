@@ -154,8 +154,9 @@ Standard provisioner 已有尽力而为的每 IP / 全局新建上限，以及�
   经 chisel 转发到 serve；版本化的 Caddy/nginx 配置见
   [自托管配置](../../deploy/self-tunnel/README.md)。使用自己的服务器时，配置
   `GTMUX_SELFTUNNEL_URL` 和 `GTMUX_SELFTUNNEL_SECRET`（`user:pass`），或把它们
-  存入 `~/.config/gtmux/selftunnel.conf`。安装的 `gtmux tunnel-client` 服务也需要收到这份配置，
-  生成的 plist 不含 secret。托管 Direct 通过 `gtmux tunnel --redeem <code>` 获取每台 Mac 的账号。
+  存入 `~/.config/gtmux/selftunnel.conf`。安装的 `gtmux remote-link` 服务
+  （`com.gtmux.remotelink`；兼容旧 `gtmux tunnel-client` / `com.gtmux.selftunnel`，
+  `gtmux update` 会自动平滑迁移）也需要收到这份配置，生成的 plist 不含 secret。托管 Direct 通过 `gtmux tunnel --redeem <code>` 获取每台 Mac 的账号。
 
 [七月自托管 proposal](../../openspec/changes/archive/2026-07-12-self-hosted-tunnel/proposal.md)
 记录了 P1 及当时延期的工作。此后已交付进程内 chisel、付费 Direct 兑换、服务器选择和

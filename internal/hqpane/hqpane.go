@@ -16,6 +16,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -42,6 +44,56 @@ var lister = func() []string { return tmux.Lines("list-panes", "-a", "-F", paneF
 // stamper is the injectable write side, so a test can observe what resolution decided
 // to make authoritative — the part that is dangerous to get wrong.
 var stamper = Stamp
+
+const seenStampInterval = 30 * time.Second
+
+var (
+	seenStampMu        sync.Mutex
+	seenStampNow       = time.Now
+	lastSeenPath       string
+	lastSeenPane       string
+	lastSeenAt         time.Time
+	lastSeenModNs      int64
+	perfSeenStampWrite atomic.Int64
+
+	resolveScopeMu     sync.Mutex
+	resolveScopeDepth  int
+	resolveScopeCached bool
+	resolveScopeHome   string
+	resolveScopePane   string
+)
+
+// CacheScope opens a short-lived resolution scope (used by SlowTickEval) so
+// multiple sensors in one tick share one tmux list-panes lookup instead of
+// spawning tmux repeatedly. Direct callers and unit tests outside a scope
+// always invoke lister fresh.
+func CacheScope() func() {
+	resolveScopeMu.Lock()
+	resolveScopeDepth++
+	resolveScopeMu.Unlock()
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			resolveScopeMu.Lock()
+			resolveScopeDepth--
+			if resolveScopeDepth <= 0 {
+				resolveScopeDepth = 0
+				resolveScopeCached = false
+				resolveScopeHome = ""
+				resolveScopePane = ""
+			}
+			resolveScopeMu.Unlock()
+		})
+	}
+}
+
+func invalidateResolveScope() {
+	resolveScopeMu.Lock()
+	resolveScopeCached = false
+	resolveScopeHome = ""
+	resolveScopePane = ""
+	resolveScopeMu.Unlock()
+}
 
 // Find returns the pane id of a live supervisor pane ("" when none).
 func Find() string { return resolve() }
@@ -73,11 +125,32 @@ func FindOther(about string) (pane string, self bool) {
 // into the authoritative answer, which is the accident the stamp exists to prevent.
 func resolve() string {
 	home := normalize(state.HQHome())
+	resolveScopeMu.Lock()
+	if resolveScopeDepth > 0 && resolveScopeCached && resolveScopeHome == home {
+		pane := resolveScopePane
+		resolveScopeMu.Unlock()
+		return pane
+	}
+	resolveScopeMu.Unlock()
+
+	pane := resolveUncached(home)
+
+	resolveScopeMu.Lock()
+	if resolveScopeDepth > 0 {
+		resolveScopeCached = true
+		resolveScopeHome = home
+		resolveScopePane = pane
+	}
+	resolveScopeMu.Unlock()
+	return pane
+}
+
+func resolveUncached(home string) string {
 	lines := lister()
 	for _, line := range lines {
 		f := strings.SplitN(line, "\t", 4)
 		if len(f) == 4 && normalize(f[1]) == home {
-			stampSeen()
+			stampSeen(f[0])
 			return f[0]
 		}
 	}
@@ -95,7 +168,7 @@ func resolve() string {
 	if len(byPath) == 1 {
 		stamper(byPath[0]) // unambiguous — record it so the next resolve needs no paths
 	}
-	stampSeen()
+	stampSeen(byPath[0])
 	return byPath[0]
 }
 
@@ -130,16 +203,35 @@ func normalize(p string) string {
 	return filepath.Clean(p)
 }
 
-// stampSeen records that an HQ pane resolved just now.
-func stampSeen() {
-	if err := state.MkdirAll(filepath.Dir(seenStampPath()), 0o755); err != nil {
+// stampSeen records that an HQ pane resolved just now, throttled to at most
+// once per seenStampInterval when the target path, pane, and file mtime match.
+func stampSeen(pane string) {
+	path := seenStampPath()
+	now := seenStampNow()
+
+	seenStampMu.Lock()
+	defer seenStampMu.Unlock()
+	if lastSeenPath == path && lastSeenPane == pane && now.Sub(lastSeenAt) < seenStampInterval {
+		if fi, err := os.Stat(path); err == nil && fi.ModTime().UnixNano() == lastSeenModNs {
+			return
+		}
+	}
+	if err := state.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return
 	}
-	if err := state.WriteFile(seenStampPath(), nil, 0o644); err != nil {
+	if err := state.WriteFile(path, nil, 0o644); err != nil {
 		return
 	}
-	now := time.Now()
-	_ = os.Chtimes(seenStampPath(), now, now)
+	_ = os.Chtimes(path, now, now)
+	perfSeenStampWrite.Add(1)
+	lastSeenPath = path
+	lastSeenPane = pane
+	lastSeenAt = now
+	if fi, err := os.Stat(path); err == nil {
+		lastSeenModNs = fi.ModTime().UnixNano()
+	} else {
+		lastSeenModNs = 0
+	}
 }
 
 // SeenWindow is how long after the last successful resolve a wake is still HELD
@@ -165,6 +257,7 @@ func Stamp(pane string) {
 		return
 	}
 	_, _ = tmux.Run("set-option", "-p", "-t", pane, HomeOption, state.HQHome())
+	invalidateResolveScope()
 }
 
 // unstamper is the injectable erase side of ClearStamps, for the same reason stamper
@@ -177,6 +270,7 @@ func Unstamp(pane string) {
 		return
 	}
 	_, _ = tmux.Run("set-option", "-p", "-t", pane, "-u", HomeOption)
+	invalidateResolveScope()
 }
 
 // ClearStamps removes THIS home's stamp from every pane that carries it and returns
@@ -193,6 +287,9 @@ func ClearStamps() []string {
 			unstamper(f[0])
 			cleared = append(cleared, f[0])
 		}
+	}
+	if len(cleared) > 0 {
+		invalidateResolveScope()
 	}
 	return cleared
 }

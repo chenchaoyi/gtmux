@@ -88,6 +88,14 @@ func workspaceSnapshot(s *hqworkspace.Store, include bool, now int64) (workspace
 			out.Conversations = append(out.Conversations, c)
 		}
 	}
+	if include {
+		live := make([]hqworkspace.LiveSession, 0, len(out.Conversations))
+		for _, c := range out.Conversations {
+			live = append(live, hqworkspace.LiveSession{Conversation: c.Conversation, Status: c.Status})
+		}
+		brief := hqworkspace.BuildOverviewWithLive(d, now, live)
+		out.Overview = &brief
+	}
 	seen := map[string]bool{}
 	for _, c := range out.Conversations {
 		seen[c.Agent+"/"+c.HomeID+"/"+c.SessionID] = true

@@ -41,6 +41,18 @@ export interface MacRoute {
   zh: string;
 }
 
+export interface RemoteServerInfo {
+  id: string;
+  name: string;
+  url: string;
+  alts?: string[];
+}
+
+export interface RemotesListResponse {
+  local: {name: string; host?: string};
+  remotes: RemoteServerInfo[];
+}
+
 // MacRouteOption is one Direct route as the owner's phone meets it: a place, the address
 // this Mac has on it (so the phone can time it itself), and whether it is the one in use.
 export interface MacRouteOption {
@@ -74,6 +86,53 @@ export interface SendPayload {
   // Optional waiting-prompt digest carried from a notification quick-reply; when
   // set, the server refuses with 409 Conflict if the prompt has changed.
   prompt_id?: string;
+  // Optional composer surface mode ("chat", "terminal", "command") so terminal-view
+  // slash commands execute via keystrokes rather than chat prompts.
+  mode?: 'chat' | 'terminal' | 'command';
+}
+
+export interface PaneCommand {
+  id: string;
+  kind: 'control' | 'tui' | 'custom' | string;
+  action?: string;
+  slash: string;
+  title: string;
+  title_zh?: string;
+  description: string;
+  description_zh?: string;
+  input_hint?: string;
+  input_hint_zh?: string;
+  requires_confirm?: boolean;
+  interactive_tui?: boolean;
+  source: 'builtin' | 'project' | 'user' | string;
+  arguments?: string;
+}
+
+export interface PaneSkill {
+  slug: string;
+  name: string;
+  description: string;
+  argument_hint?: string;
+  source: 'project' | 'user' | string;
+  disable_model_invocation?: boolean;
+}
+
+export interface PaneCommandCatalog {
+  agent: string;
+  cwd?: string;
+  skill_prefix: string;
+  commands: PaneCommand[];
+  skills: PaneSkill[];
+}
+
+export interface CommandPayload {
+  kind: 'control' | 'tui' | 'custom' | 'command' | 'skill';
+  action?: string;
+  slash?: string;
+  arguments?: string;
+  skills?: string[];
+  prompt?: string;
+  send_id?: string;
 }
 
 // ShareCapability mirrors GET /api/share — the CALLER's own scope. `all:true` ⇒ a
@@ -212,6 +271,86 @@ export interface KnowledgeEntry {
   alt_body?: string;
   /** The commander's own detail (kb-sensitive-entries): stays on the Mac, shown with a lock. */
   sensitive?: boolean;
+  /** True when the entry body is encrypted on disk. */
+  encrypted?: boolean;
+  /** True when the encrypted entry could not be decrypted because the vault key is unavailable. */
+  vault_locked?: boolean;
+  /** Optional topic/category tags. */
+  tags?: string[];
+  /** Plaintext preview snippet on index rows (empty for sensitive entries). */
+  snippet?: string;
+  alt_snippet?: string;
+  /** Incoming link count on index rows. */
+  backlink_count?: number;
+  /** True when the entry declares a runnable tool recipe (never set on sensitive rows). */
+  has_tool?: boolean;
+  /** Detail-only incoming and outgoing wikilinks. */
+  backlinks?: KnowledgeBacklink[];
+  links?: KnowledgeBacklink[];
+  /** Structured memory metadata when present. */
+  memory?: KnowledgeMemory;
+}
+
+export interface KnowledgeBacklink {
+  id: string;
+  topic: string;
+  title: string;
+  alt_title?: string;
+  lang?: string;
+  alt_lang?: string;
+}
+
+export interface KnowledgeMemory {
+  scope?: string;
+  project?: string;
+  actions?: string[];
+  exceptions?: string[];
+  confidence?: string;
+}
+
+export interface KnowledgeHealth {
+  carriers?: Array<{
+    agent: string;
+    label?: string;
+    path?: string;
+    state?: string;
+  }>;
+  budgets?: {
+    local_md_bytes?: number;
+    machine_md_bytes?: number;
+    limit_bytes: number;
+    rows?: Array<{
+      name: string;
+      path?: string;
+      bytes: number;
+      limit_bytes: number;
+      over_limit?: boolean;
+    }>;
+  };
+  lint?: {
+    counts?: Record<string, number>;
+    escalation_due?: Array<{
+      id: string;
+      topic: string;
+      title: string;
+      alt_lang?: string;
+      alt_title?: string;
+      hits?: number;
+      audience?: string;
+    }>;
+  };
+  vault?: {
+    initialized?: boolean;
+    key_reachable?: boolean;
+    backend?: string;
+    public_key?: string;
+    public_key_fingerprint?: string;
+    sensitive_total?: number;
+    sensitive_encrypted?: number;
+    sensitive_plaintext?: number;
+    last_backup_at?: number;
+    last_backup_method?: string;
+  };
 }
 
 export interface KnowledgeTopic {
@@ -244,13 +383,55 @@ export interface KnowledgeIndex {
   candidate_items?: KnowledgeCandidateItem[];
 }
 
-/** The two mutations a phone can honestly perform, each one short line of text. */
+export interface KnowledgeReviseRequest {
+  id: string;
+  base_revision: string;
+  title: string;
+  body: string;
+  alt_lang?: string;
+  alt_title?: string;
+  alt_body?: string;
+  why?: string;
+}
+
+export interface KnowledgeRevisionRow {
+  revision: string;
+  id: string;
+  at: number;
+  op: string;
+  title: string;
+  body?: string;
+  why?: string;
+  origin?: string;
+  sensitive?: boolean;
+  encrypted?: boolean;
+  current?: boolean;
+}
+
+export interface KnowledgeHistoryPayload {
+  id: string;
+  revisions: KnowledgeRevisionRow[];
+}
+
+export type KnowledgeReviseResult =
+  | {ok: true; proposal_id?: string; pending_carriers?: string[]}
+  | {ok: false; error: string; conflict?: boolean};
+
+/** Knowledge mutations routed through POST /api/hq/knowledge/act. */
 export type KnowledgeAct =
   | {op: 'land'; id: string; ref: string; revision: string}
   | {op: 'retire'; id: string; why: string}
   /** gtmux writes a pending promotion where its audience reads, then lands it. */
   | {op: 'carry'; id: string}
-  | {op: 'withdraw'; id: string; why: string};
+  | {op: 'withdraw'; id: string; why: string}
+  /** Promote an entry into a standing rule (optionally carrying immediately). */
+  | {op: 'promote'; id: string; audience: 'hq' | 'machine' | 'repo' | 'everyone'; repo?: string; why: string; carry_now?: boolean}
+  /** Dismiss a pending captured candidate by capture key. */
+  | {op: 'dismiss'; id: string; why: string}
+  /** Confirm a hypothesis entry. */
+  | {op: 'confirm'; id: string}
+  /** Refresh managed local agent rule files. */
+  | {op: 'sync'};
 
 // HQBoard mirrors GET /api/hq/board (hq-command-page) — the supervisor's situation
 // board, the synthesis it maintains by hand so its picture of the fleet survives a
@@ -520,6 +701,7 @@ export interface TranscriptTurn {
   history_before?: string;
   record_id?: string; // opaque source-position identity, not a send target
   session_id?: string; // source conversation, including stitched history
+  kind?: 'command' | string; // "command" for local slash commands parsed from logs
   prompt: string;
   agent?: string; // agent that owned this turn's session, even across HQ handoffs
   from?: TranscriptSender;
@@ -648,8 +830,13 @@ export function isAuthError(e: unknown): boolean {
 
 /** What a send did, including the server's own words when it refused. */
 export type SendResult =
-  | {ok: true; pane: PaneResponse | null; delivery?: SendDelivery}
+  | {ok: true; pane: PaneResponse | null; delivery?: SendDelivery; command?: string; output?: string}
   | {ok: false; status: number; reason: string; code?: SendFailureCode};
+
+export type SendStatusResult = {
+  status: 'confirmed' | 'in_flight' | 'unknown';
+  delivery?: SendDelivery;
+};
 
 // How long an upload may go quiet before it is given up on. While the body is going out
 // the phone gets a progress event every few KB, so twenty seconds of silence means the
@@ -1107,6 +1294,27 @@ export class GtmuxClient {
     return (await r.json().catch(() => null)) as ServerMode | null;
   }
 
+  async remotes(signal?: AbortSignal): Promise<RemotesListResponse | null> {
+    const r = await tfetch(`${this.base}/api/remotes`, {headers: this.h(), signal});
+    if (!r.ok) return null;
+    return (await r.json().catch(() => null)) as RemotesListResponse | null;
+  }
+
+  async mintRemoteEnrollCode(
+    remoteId: string,
+    signal?: AbortSignal,
+  ): Promise<{enrollCode: string; expiresInSec?: number} | null> {
+    const r = await tfetch(`${this.base}/api/remote/${encodeURIComponent(remoteId)}/api/enroll/mint`, {
+      method: 'POST',
+      headers: this.h(),
+      signal,
+    });
+    if (!r.ok) return null;
+    const j = (await r.json().catch(() => null)) as {enrollCode?: string; expiresInSec?: number} | null;
+    if (!j || typeof j.enrollCode !== 'string' || !j.enrollCode) return null;
+    return {enrollCode: j.enrollCode, expiresInSec: j.expiresInSec};
+  }
+
   // serverModeOff: kept as a capability, deliberately NOT wired to any UI (2026-07-31).
   // Turning it off remotely raises nothing on the Mac (the server writes an
   // unprivileged stand-down marker; a 200 means the request was written, not that sleep
@@ -1227,17 +1435,26 @@ export class GtmuxClient {
   }
 
   // hqKnowledgeEntry: one entry with its body. null when it is gone (retired entries
-  // leave the live set by design) or unreachable.
-  async hqKnowledgeEntry(id: string, signal?: AbortSignal): Promise<KnowledgeEntry | null> {
-    const r = await tfetch(`${this.base}/api/hq/knowledge/entry?id=${encodeURIComponent(id)}`, {headers: this.h(), ...(signal ? {signal} : {})});
+  // leave the live set by design) or unreachable. Pass {reveal: false} to fetch a masked
+  // sensitive record without decrypting on the server, then {reveal: true} on explicit reveal.
+  async hqKnowledgeEntry(id: string, signal?: AbortSignal, opts?: {reveal?: boolean}): Promise<KnowledgeEntry | null> {
+    const revealQuery = opts?.reveal === false ? '&reveal=0' : opts?.reveal === true ? '&reveal=1' : '';
+    const r = await tfetch(`${this.base}/api/hq/knowledge/entry?id=${encodeURIComponent(id)}${revealQuery}`, {headers: this.h(), ...(signal ? {signal} : {})});
     if (!r.ok) return null;
     const j = await r.json().catch(() => null);
     return j && typeof j === 'object' ? (j as KnowledgeEntry) : null;
   }
 
-  // hqKnowledgeAct: land or retire. Returns the server's own refusal text on failure —
-  // "has no pending promotion to land" is the message that tells the reader what to do,
-  // and replacing it with a generic failure would throw that away.
+  // hqKnowledgeHealth: owner-only carrier sync, rule budgets, lint summary, and vault status.
+  async hqKnowledgeHealth(signal?: AbortSignal): Promise<KnowledgeHealth | null> {
+    const r = await tfetch(`${this.base}/api/hq/knowledge/health`, {headers: this.h(), ...(signal ? {signal} : {})});
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    return j && typeof j === 'object' ? (j as KnowledgeHealth) : null;
+  }
+
+  // hqKnowledgeAct: closed governance verbs on /api/hq/knowledge/act. Returns the server's
+  // own refusal text on failure so callers see why a ledger rule refused the mutation.
   async hqKnowledgeAct(act: KnowledgeAct): Promise<{ok: true} | {ok: false; error: string}> {
     const r = await tfetch(`${this.base}/api/hq/knowledge/act`, {
       method: 'POST',
@@ -1250,6 +1467,60 @@ export class GtmuxClient {
       ? (j as {error: string}).error
       : `request failed (${r.status})`;
     return {ok: false, error: msg};
+  }
+
+  // hqKnowledgeCapture: queues a concise lesson note via POST /api/hq/knowledge/capture.
+  async hqKnowledgeCapture(topic: string, lesson: string): Promise<{ok: true; key?: string; topic?: string} | {ok: false; error: string}> {
+    const r = await tfetch(`${this.base}/api/hq/knowledge/capture`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify({topic, lesson}),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok) {
+      const obj = j && typeof j === 'object'
+        ? (j as {key?: string; topic?: string; candidate?: {key?: string; topic?: string}})
+        : {};
+      const cand = obj.candidate && typeof obj.candidate === 'object' ? obj.candidate : obj;
+      return {ok: true, key: cand.key, topic: cand.topic};
+    }
+    const msg = j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
+      ? (j as {error: string}).error
+      : `request failed (${r.status})`;
+    return {ok: false, error: msg};
+  }
+
+  // hqKnowledgeRevise: optimistic CAS in-place edit via POST /api/hq/knowledge/revise.
+  async hqKnowledgeRevise(req: KnowledgeReviseRequest): Promise<KnowledgeReviseResult> {
+    const r = await tfetch(`${this.base}/api/hq/knowledge/revise`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify(req),
+    });
+    const j = await r.json().catch(() => null);
+    if (r.ok) {
+      const obj = j && typeof j === 'object' ? (j as {proposal_id?: string; pending_carriers?: string[]}) : {};
+      return {ok: true, proposal_id: obj.proposal_id, pending_carriers: obj.pending_carriers};
+    }
+    const msg = j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
+      ? (j as {error: string}).error
+      : `request failed (${r.status})`;
+    return {ok: false, error: msg, conflict: r.status === 409};
+  }
+
+  // hqKnowledgeHistory: read-only revision lineage via GET /api/hq/knowledge/history.
+  async hqKnowledgeHistory(id: string, signal?: AbortSignal, opts?: {reveal?: boolean}): Promise<KnowledgeRevisionRow[]> {
+    const revealQuery = opts?.reveal ? '&reveal=1' : '&reveal=0';
+    const r = await tfetch(`${this.base}/api/hq/knowledge/history?id=${encodeURIComponent(id)}${revealQuery}`, {
+      headers: this.h(),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) return [];
+    const j = await r.json().catch(() => null);
+    if (j && typeof j === 'object' && Array.isArray((j as KnowledgeHistoryPayload).revisions)) {
+      return (j as KnowledgeHistoryPayload).revisions;
+    }
+    return [];
   }
 
   // host: what this Mac is (GET /api/host, owner-only) for the server details. It says
@@ -1350,6 +1621,88 @@ export class GtmuxClient {
   async send(id: string, payload: SendPayload): Promise<PaneResponse | null> {
     const r = await this.sendResult(id, payload);
     return r.ok ? r.pane : null;
+  }
+
+  async paneCommands(id: string): Promise<PaneCommandCatalog | null> {
+    try {
+      const r = await tfetch(`${this.base}/api/pane/commands?id=${encodeURIComponent(id)}`, {
+        headers: this.h(),
+      });
+      if (!r.ok) return null;
+      return (await r.json()) as PaneCommandCatalog;
+    } catch {
+      return null;
+    }
+  }
+
+  async runCommandResult(id: string, payload: CommandPayload): Promise<SendResult> {
+    return withSendDeadline(async signal => {
+      const r = await tfetch(`${this.base}/api/command`, {
+        method: 'POST',
+        signal,
+        headers: {...this.h(), 'Content-Type': 'application/json'},
+        body: JSON.stringify({id, ...payload}),
+      });
+      if (!r.ok) {
+        const j = await r.json().catch(() => null);
+        const reason =
+          j && typeof j === 'object' && typeof (j as {error?: string}).error === 'string'
+            ? (j as {error: string}).error
+            : `command failed (${r.status})`;
+        const code = sendFailureCode(j && typeof j === 'object' ? (j as {code?: unknown}).code : undefined);
+        return {ok: false, status: r.status, reason, ...(code ? {code} : {})};
+      }
+      try {
+        const pane = (await r.json()) as PaneResponse & {
+          delivery?: {state?: unknown; send_id?: unknown; command?: unknown; output?: unknown};
+        };
+        const state = pane?.delivery?.state;
+        const delivery =
+          pane?.delivery?.send_id === payload.send_id &&
+          (state === 'queued' || state === 'accepted' || state === 'submitted')
+            ? state
+            : undefined;
+        const command = typeof pane?.delivery?.command === 'string' && pane.delivery.command.trim() ? pane.delivery.command : undefined;
+        const output = typeof pane?.delivery?.output === 'string' && pane.delivery.output.trim() ? pane.delivery.output : undefined;
+        return {ok: true, pane, delivery, ...(command ? {command} : {}), ...(output ? {output} : {})};
+      } catch {
+        return {ok: true, pane: {id, text: ''}};
+      }
+    });
+  }
+
+  // Read-only lookup of a prior send_id's delivery state. Safe to call after
+  // ambiguous network/deadline failures without risking a duplicate submission.
+  async sendStatus(id: string, sendId: string, signal?: AbortSignal): Promise<SendStatusResult> {
+    if (!id || !sendId) return {status: 'unknown'};
+    const controller = new AbortController();
+    const timer = setTimeout(() => abortAtDeadline(controller, 3000), 3000);
+    const onAbort = () => controller.abort();
+    signal?.addEventListener('abort', onAbort, {once: true});
+    try {
+      const r = await tfetch(
+        `${this.base}/api/send/status?id=${encodeURIComponent(id)}&send_id=${encodeURIComponent(sendId)}`,
+        {headers: this.h(), signal: controller.signal},
+      );
+      if (!r.ok) return {status: 'unknown'};
+      const j = (await r.json().catch(() => null)) as {
+        status?: unknown;
+        delivery?: {state?: unknown; send_id?: unknown};
+      } | null;
+      if (j?.status === 'confirmed') {
+        const st = j.delivery?.state;
+        const delivery: SendDelivery | undefined =
+          st === 'queued' || st === 'accepted' || st === 'submitted' ? st : undefined;
+        return {status: 'confirmed', delivery};
+      }
+      if (j?.status === 'in_flight') return {status: 'in_flight'};
+      return {status: 'unknown'};
+    } catch {
+      return {status: 'unknown'};
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    }
   }
 
   // upload sends a file to the Mac and returns the saved path (to reference to an

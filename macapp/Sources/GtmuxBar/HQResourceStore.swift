@@ -8,6 +8,10 @@ final class HQResourceStore: ObservableObject {
     @Published private(set) var topics: [KBTopic] = []
     @Published private(set) var entryDetails: [String: KBEntry] = [:]
     @Published private(set) var loadingEntryIDs: Set<String> = []
+    @Published private(set) var entryHistory: [String: [KBRevisionRow]] = [:]
+    @Published private(set) var loadingHistoryIDs: Set<String> = []
+    /// Tracks sensitive entries the user has explicitly revealed in the current session.
+    @Published private(set) var revealedEntryIDs: Set<String> = []
     @Published private(set) var candidates: [KBCandidateGroup] = []
     @Published private(set) var resource: ResourceReport?
     @Published private(set) var paneNames: [String: String] = [:]
@@ -24,6 +28,7 @@ final class HQResourceStore: ObservableObject {
     private(set) var activePage: HQResourcePage?
     var isPolling: Bool { timer != nil }
     private var timer: Timer?
+    private var pendingRefreshPages: Set<HQResourcePage> = []
     private let gates = Dictionary(
         uniqueKeysWithValues: HQResourcePage.allCases.map { ($0, AgentRefreshGate()) })
     private let read: ([String]) -> Data?
@@ -49,8 +54,12 @@ final class HQResourceStore: ObservableObject {
 
     /// Each page has its own gate and snapshot. Late responses update only their
     /// own cache, never the selected destination's contents.
-    func refresh() {
-        guard let page = activePage, let gate = gates[page], gate.enter() else { return }
+    func refresh(queueIfBusy: Bool = false) {
+        guard let page = activePage, let gate = gates[page] else { return }
+        guard gate.enter() else {
+            if queueIfBusy { pendingRefreshPages.insert(page) }
+            return
+        }
         refreshingPages.insert(page)
         let read = read
         DispatchQueue.global(qos: .userInitiated).async {
@@ -85,6 +94,9 @@ final class HQResourceStore: ObservableObject {
                 if let agents = result.agents, self.paneAgents != agents { self.paneAgents = agents }
                 if let usage = result.usage { self.usage = usage }
                 if let memory = result.memory { self.memory = memory }
+                if self.pendingRefreshPages.remove(page) != nil && self.activePage == page {
+                    self.refresh()
+                }
             }
         }
     }
@@ -117,22 +129,29 @@ final class HQResourceStore: ObservableObject {
     }
 
     /// Fetches full entry body on demand via `gtmux knowledge show <id> --json` and caches it.
-    func loadEntryDetail(_ entry: KBEntry) {
-        if let body = entry.body, !body.isEmpty { return }
-        if let altBody = entry.alt?.body, !altBody.isEmpty { return }
-        if let cached = entryDetails[entry.id],
-            entry.revision == nil || entry.revision?.isEmpty == true || cached.revision == entry.revision
-        {
+    /// Sensitive entries stay masked until the user explicitly requests reveal (`reveal: true`).
+    func loadEntryDetail(_ entry: KBEntry, reveal: Bool = false, force: Bool = false) {
+        let isSensitive = entry.sensitive == true
+        if isSensitive && !reveal && !revealedEntryIDs.contains(entry.id) {
             return
+        }
+        if !reveal && !force {
+            if let body = entry.body, !body.isEmpty { return }
+            if let altBody = entry.alt?.body, !altBody.isEmpty { return }
+            if let cached = entryDetails[entry.id],
+                entry.revision == nil || entry.revision?.isEmpty == true || cached.revision == entry.revision
+            {
+                return
+            }
         }
         guard !loadingEntryIDs.contains(entry.id) else { return }
         loadingEntryIDs.insert(entry.id)
         let id = entry.id
-        let needsReveal = entry.sensitive == true
+        let passReveal = isSensitive && (reveal || revealedEntryIDs.contains(id))
         let read = read
         DispatchQueue.global(qos: .userInitiated).async {
             var args = ["knowledge", "show", id, "--json"]
-            if needsReveal {
+            if passReveal {
                 args.append("--reveal")
             }
             let detail: KBEntry? = read(args).flatMap {
@@ -142,8 +161,114 @@ final class HQResourceStore: ObservableObject {
                 self.loadingEntryIDs.remove(id)
                 if let detail {
                     self.entryDetails[id] = detail
+                    if force, let idx = self.entries.firstIndex(where: { $0.id == id }) {
+                        self.entries[idx] = detail
+                    }
+                    if passReveal {
+                        self.revealedEntryIDs.insert(id)
+                    }
                 }
             }
+        }
+    }
+
+    func hideSensitiveEntry(_ id: String) {
+        revealedEntryIDs.remove(id)
+        entryDetails.removeValue(forKey: id)
+    }
+
+    func loadEntryHistory(_ id: String) {
+        guard !id.isEmpty, !loadingHistoryIDs.contains(id) else { return }
+        loadingHistoryIDs.insert(id)
+        let reader = self.read
+        DispatchQueue.global(qos: .userInitiated).async {
+            let data = reader(knowledgeHistoryArgv(id: id, reveal: false))
+            let rows = data.flatMap { try? JSONDecoder().decode(KBHistoryPayload.self, from: $0) }?.revisions ?? []
+            DispatchQueue.main.async {
+                self.loadingHistoryIDs.remove(id)
+                self.entryHistory[id] = rows
+            }
+        }
+    }
+
+    func reviseEntry(
+        id: String,
+        baseRevision: String,
+        title: String,
+        body: String,
+        why: String,
+        altLang: String? = nil,
+        altTitle: String? = nil,
+        altBody: String? = nil,
+        l10n: L10n,
+        done: @escaping (String?) -> Void
+    ) {
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty else {
+            done(l10n.tr("Title cannot be empty.", "标题不能为空。"))
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let home = GtmuxCLI.captureFull(["hq", "--home"])
+            let path = home.stdout.split(separator: "\n").last.map(String.init) ?? ""
+            if home.status != 0 || path.isEmpty {
+                let msg =
+                    home.stderr.isEmpty
+                    ? l10n.tr(
+                        "Couldn't find HQ's folder. Run gtmux hq once to create it.",
+                        "找不到 HQ 的目录，先跑一次 gtmux hq 把它建好。")
+                    : home.stderr
+                DispatchQueue.main.async { done(msg) }
+                return
+            }
+            let tmpURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("gtmux-kb-revise-\(UUID().uuidString).md")
+            var altTmpURL: URL?
+            do {
+                try Data(body.utf8).write(to: tmpURL, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: tmpURL.path)
+                if let altLang, !altLang.isEmpty, let altBody {
+                    let url = FileManager.default.temporaryDirectory
+                        .appendingPathComponent("gtmux-kb-revise-alt-\(UUID().uuidString).md")
+                    try Data(altBody.utf8).write(to: url, options: .atomic)
+                    try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+                    altTmpURL = url
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: tmpURL)
+                if let altTmpURL { try? FileManager.default.removeItem(at: altTmpURL) }
+                DispatchQueue.main.async { done(error.localizedDescription) }
+                return
+            }
+            defer {
+                try? FileManager.default.removeItem(at: tmpURL)
+                if let altTmpURL { try? FileManager.default.removeItem(at: altTmpURL) }
+            }
+            let argv = knowledgeReviseArgv(
+                id: id,
+                baseRevision: baseRevision,
+                title: cleanTitle,
+                bodyFile: tmpURL.path,
+                why: why,
+                altLang: altLang,
+                altTitle: altTitle,
+                altBodyFile: altTmpURL?.path
+            )
+            let r = GtmuxCLI.captureFull(argv, cwd: path)
+            if r.status == 0 {
+                DispatchQueue.main.async {
+                    self.entryDetails.removeValue(forKey: id)
+                    self.entryHistory.removeValue(forKey: id)
+                    done(nil)
+                    self.refresh(queueIfBusy: true)
+                }
+                return
+            }
+            let msg =
+                r.stderr.isEmpty
+                ? l10n.tr("gtmux could not be run from \(path)", "无法在 \(path) 下执行 gtmux")
+                : r.stderr
+            DispatchQueue.main.async { done(msg) }
         }
     }
 
@@ -176,6 +301,15 @@ final class HQResourceStore: ObservableObject {
             done(l10n.tr("a reason is required", "理由必填"))
             return
         }
+        performSequence([act.argv(reason: reason)], l10n: l10n, done: done)
+    }
+
+    func performSequence(_ argvs: [[String]], l10n: L10n, done: @escaping (String?) -> Void) {
+        let commands = argvs.filter { !$0.isEmpty }
+        guard !commands.isEmpty else {
+            done(nil)
+            return
+        }
         DispatchQueue.global(qos: .userInitiated).async {
             let home = GtmuxCLI.captureFull(["hq", "--home"])
             let path = home.stdout.split(separator: "\n").last.map(String.init) ?? ""
@@ -189,22 +323,27 @@ final class HQResourceStore: ObservableObject {
                 DispatchQueue.main.async { done(msg) }
                 return
             }
-            let r = GtmuxCLI.captureFull(act.argv(reason: reason), cwd: path)
-            if r.status == 0 {
-                DispatchQueue.main.async {
-                    done(nil)
-                    // The window must show the new state, not the state that prompted the
-                    // act: a retired entry is gone from the live set, a landed one is out
-                    // of the debt.
-                    self.refresh()
+            for argv in commands {
+                let r = GtmuxCLI.captureFull(argv, cwd: path)
+                if r.status != 0 {
+                    let msg =
+                        r.stderr.isEmpty
+                        ? l10n.tr("gtmux could not be run from \(path)", "无法在 \(path) 下执行 gtmux")
+                        : r.stderr
+                    DispatchQueue.main.async {
+                        done(msg)
+                        self.refresh()
+                    }
+                    return
                 }
-                return
             }
-            let msg =
-                r.stderr.isEmpty
-                ? l10n.tr("gtmux could not be run from \(path)", "无法在 \(path) 下执行 gtmux")
-                : r.stderr
-            DispatchQueue.main.async { done(msg) }
+            DispatchQueue.main.async {
+                done(nil)
+                // The window must show the new state, not the state that prompted the
+                // act: a retired entry is gone from the live set, a landed one is out
+                // of the debt.
+                self.refresh()
+            }
         }
     }
 }

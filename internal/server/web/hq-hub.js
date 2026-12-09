@@ -38,24 +38,520 @@
     return zh ? days + ' 天前' : days + 'd ago';
   }
 
-  function resolveKnowledgeTitle(entry, zh) {
+  var KB_TOPICS = {
+    accounts: ['Accounts & services', '账号与服务'],
+    workflows: ['Workflows', '操作流程'],
+    'best-practices': ['Working principles', '做事原则'],
+    pitfalls: ['Common pitfalls', '避坑提醒'],
+    corrections: ['Corrections', '纠正记录'],
+    environment: ['Computer environment', '本机环境'],
+  };
+
+  var KB_TOPIC_META = {
+    corrections: {
+      tone: 'corrections',
+      icon: 'corrections',
+      shapes: [
+        ['circle', {cx: '12', cy: '12', r: '9'}],
+        ['path', {d: 'M9.5 8.5 7 11l2.5 2.5'}],
+        ['path', {d: 'M7.5 11H14a2.5 2.5 0 0 1 0 5h-2.5'}],
+      ],
+    },
+    pitfalls: {
+      tone: 'pitfalls',
+      icon: 'pitfalls',
+      shapes: [
+        ['path', {d: 'M10.4 4.2 2.9 17.5A1.8 1.8 0 0 0 4.5 20.2h15a1.8 1.8 0 0 0 1.6-2.7L13.6 4.2a1.8 1.8 0 0 0-3.2 0Z'}],
+        ['path', {d: 'M12 9.2v4.3'}],
+        ['path', {d: 'M12 16.5h.01'}],
+      ],
+    },
+    workflows: {
+      tone: 'workflows',
+      icon: 'workflows',
+      shapes: [
+        ['rect', {x: '3', y: '4.5', width: '18', height: '15', rx: '2.2'}],
+        ['path', {d: 'M7.5 9h.01M10.5 9h6M7.5 12h.01M10.5 12h6M7.5 15h.01M10.5 15h4.5'}],
+      ],
+    },
+    'best-practices': {
+      tone: 'best-practices',
+      icon: 'best-practices',
+      shapes: [
+        ['path', {d: 'M12 2.8l2.2 1.7 2.8-.2.9 2.6 2.3 1.6-.9 2.6.9 2.6-2.3 1.6-.9 2.6-2.8-.2L12 21.2l-2.2-1.7-2.8.2-.9-2.6-2.3-1.6.9-2.6-.9-2.6 2.3-1.6.9-2.6 2.8.2Z'}],
+        ['path', {d: 'M8.8 12.2l2.1 2.1 4.4-4.5'}],
+      ],
+    },
+    environment: {
+      tone: 'environment',
+      icon: 'environment',
+      shapes: [
+        ['rect', {x: '3', y: '4', width: '18', height: '12.5', rx: '2'}],
+        ['path', {d: 'M8.5 20h7M12 16.5V20'}],
+      ],
+    },
+    accounts: {
+      tone: 'accounts',
+      icon: 'accounts',
+      shapes: [
+        ['circle', {cx: '8.2', cy: '14.5', r: '3.7'}],
+        ['path', {d: 'M11 11.7 19.5 3.5M16.5 6.5l2.5 2.5M14 9l2 2'}],
+      ],
+    },
+  };
+
+  var KB_TOPIC_CUSTOM_META = {
+    tone: 'custom',
+    icon: 'custom',
+    shapes: [
+      ['path', {d: 'M4 11.2V5.8A1.8 1.8 0 0 1 5.8 4h5.4a1.8 1.8 0 0 1 1.3.5l7 7a1.8 1.8 0 0 1 0 2.5l-5.5 5.5a1.8 1.8 0 0 1-2.5 0l-7-7a1.8 1.8 0 0 1-.5-1.3Z'}],
+      ['circle', {cx: '8.5', cy: '8.5', r: '1.1'}],
+    ],
+  };
+
+  function knowledgeTopicMeta(name) {
+    var key = String(name || '');
+    return KB_TOPIC_META[key] || KB_TOPIC_CUSTOM_META;
+  }
+
+  function standingRulesExplanation(zh) {
+    return t(
+      zh,
+      'Promoted into HQ or local agent instruction files and loaded automatically in every new session. All other knowledge stays in the library for HQ to look up on demand.',
+      '已提升并写入 HQ 或本机 Agent 指令文件，每次新会话自动生效；其余知识保留在库中，由 HQ 按需检索参考。'
+    );
+  }
+
+  function makeSvgEl(doc, tag) {
+    return typeof doc.createElementNS === 'function'
+      ? doc.createElementNS('http://www.w3.org/2000/svg', tag)
+      : doc.createElement(tag);
+  }
+
+  function makeTopicIcon(doc, name, size) {
+    var meta = knowledgeTopicMeta(name);
+    var px = String(size || 14);
+    var svg = makeSvgEl(doc, 'svg');
+    svg.setAttribute('class', 'kb-topic-icon kb-topic-tone-' + meta.tone);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.9');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.setAttribute('data-topic-icon', meta.icon);
+    meta.shapes.forEach(function (spec) {
+      var child = makeSvgEl(doc, spec[0]);
+      var attrs = spec[1];
+      Object.keys(attrs).forEach(function (k) {
+        child.setAttribute(k, attrs[k]);
+      });
+      svg.appendChild(child);
+    });
+    return svg;
+  }
+
+  function makeTopicPill(doc, name, zh) {
+    var meta = knowledgeTopicMeta(name);
+    var pill = makeEl(doc, 'span', 'kb-topic-pill kb-topic-tone-' + meta.tone);
+    pill.setAttribute('data-kb-topic-pill', String(name || ''));
+    pill.appendChild(makeTopicIcon(doc, name, 12));
+    pill.appendChild(makeEl(doc, 'span', 'kb-topic-pill-label', knowledgeTopicLabel(name, zh)));
+    return pill;
+  }
+
+  var KB_KINDS = {
+    facts: ['Facts', '事实信息'],
+    howto: ['How-to', '操作方法'],
+    pitfalls: ['Pitfalls', '避坑提醒'],
+    judgment: ['Judgment', '判断依据'],
+    decisions: ['Decisions', '决策记录'],
+    preference: ['User preference', '用户偏好'],
+  };
+
+  var KB_PROVENANCE = {
+    correction: ['User correction', '用户纠正'],
+    recurrence: ['Repeated observation', '重复出现'],
+    mined: ['Conversation review', '会话整理'],
+    capture: ['Agent note', 'Agent 记录'],
+    self: ['HQ observation', 'HQ 观察'],
+  };
+
+  var KB_AUDIENCE = {
+    hq: ['HQ standing rules', 'HQ 固定规则'],
+    machine: ['All local agents', '本机全部 Agent'],
+    repo: ['Project repo', '指定项目'],
+    everyone: ['Product feedback', '产品改进建议'],
+  };
+
+  function knowledgeTopicLabel(name, zh) {
+    var key = String(name || '');
+    if (KB_TOPICS[key]) return KB_TOPICS[key][zh ? 1 : 0];
+    var cleaned = key.replace(/[-_]+/g, ' ').trim();
+    if (!cleaned) return key;
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+
+  function knowledgeKindLabel(kind, zh) {
+    var key = String(kind || '');
+    return KB_KINDS[key] ? KB_KINDS[key][zh ? 1 : 0] : key;
+  }
+
+  function knowledgeProvenanceLabel(prov, zh) {
+    var key = String(prov || '');
+    return KB_PROVENANCE[key] ? KB_PROVENANCE[key][zh ? 1 : 0] : key;
+  }
+
+  function stripTitleKey(title, id) {
+    var text = String(title || '');
+    var full = String(id || '');
+    var slug = full.indexOf('/') >= 0 ? full.slice(full.indexOf('/') + 1) : full;
+    if (!slug || text.toLowerCase().indexOf(slug.toLowerCase()) !== 0) return text;
+    var after = text.slice(slug.length);
+    // Only strip when the prefix is followed by an explicit key delimiter (: · — -) or
+    // is a multi-word hyphenated slug (never strip a normal prose word like "Cleanup flow").
+    if (!/^\s*[:·—\-]\s*/.test(after) && !(slug.indexOf('-') >= 0 && /^\s+/.test(after))) return text;
+    var rest = after.replace(/^[\s:·—\-]+/, '').trim();
+    return rest || text;
+  }
+
+  function knowledgeUsage(entry, zh, nowSec) {
+    if (!entry) return {title: '', state: '', explanation: '', isRule: false, isPending: false, isOverdue: false};
+    var pending = !!(entry.promoted_at && !entry.landed_at);
+    var isRule = !!(entry.audience || entry.promoted_at || entry.landed_at);
+    var now = typeof nowSec === 'number' ? nowSec : Math.floor(Date.now() / 1000);
+    var isOverdue = !!(pending && entry.audience !== 'everyone' && entry.promoted_at && (now - Number(entry.promoted_at)) >= 14 * 86400);
+    var aud = String(entry.audience || '');
+    if (!aud || !KB_AUDIENCE[aud]) {
+      var unknown = pending || !!entry.landed_at || !!aud;
+      return {
+        title: unknown ? t(zh, 'Use not recorded', '用途待确认') : t(zh, 'HQ reference', 'HQ 按需参考'),
+        state: '',
+        explanation: unknown
+          ? t(zh, 'This older record has no recognized use. Review its destination before choosing a new plan.', '这条旧记录未注明可识别的用途，请先核对应用记录。')
+          : t(zh, 'Stored in the knowledge base for HQ to look up on demand; not written to a standing rule file.', '仅存在知识库里，HQ 按需读取，未写入固定规则文件。'),
+        isRule: isRule,
+        isPending: pending,
+        isOverdue: isOverdue,
+      };
+    }
+    var title = KB_AUDIENCE[aud][zh ? 1 : 0];
+    var state = pending
+      ? (aud === 'everyone' ? t(zh, 'Feedback pending', '待完成反馈') : t(zh, 'Ready to apply', '待写入规则'))
+      : (entry.landed_at ? t(zh, 'Applied to rules', '已写入规则') : t(zh, 'Rule planned', '已指定用途'));
+    var explanation = pending
+      ? aud === 'everyone'
+        ? t(zh, 'Prepares a prefilled GitHub Issue draft for gtmux (only this entry); does not publish until you submit it.', '生成一条发给 gtmux GitHub 的 Issue 草稿，等你确认后才会提交；仅含本条内容。')
+        : aud === 'hq'
+          ? t(zh, 'Writes to HQ’s LOCAL.md so HQ reads it on every start.', '写入 HQ 的 LOCAL.md，HQ 每次启动都会读取。')
+          : aud === 'repo'
+            ? t(zh, 'Writes into the chosen repository’s AGENTS.md (without committing).', '写入指定代码仓库的 AGENTS.md（不会自动 git commit）。')
+            : t(zh, 'Syncs into this computer’s global agent instruction files (such as ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md) for new sessions.', '同步到本机各 Agent 全局规则文件（如 ~/.claude/CLAUDE.md、~/.codex/AGENTS.md），新开会话即生效。')
+      : t(zh, 'Destination recorded. New sessions load updated files; running sessions may need a restart.', '已记录写入位置。新开会话自动加载，运行中的会话需重开才会读取更新后的文件。');
+    return {title: title, state: state, explanation: explanation, isRule: true, isPending: pending, isOverdue: isOverdue};
+  }
+
+  function formatKiB(bytes) {
+    var n = Number(bytes || 0);
+    if (n <= 0) return '0 KiB';
+    return (n / 1024).toFixed(1) + ' KiB';
+  }
+
+  function resolveKnowledgeTitle(entry, zh, langOverride) {
     if (!entry) return {text: '', langTag: ''};
-    var want = zh ? 'zh' : 'en';
+    var want = langOverride || (zh ? 'zh' : 'en');
     var lang = String(entry.lang || '').toLowerCase();
     var altLang = String(entry.alt_lang || '').toLowerCase();
-    if (lang === want && entry.title) return {text: String(entry.title), langTag: ''};
-    if (altLang === want && entry.alt_title) return {text: String(entry.alt_title), langTag: ''};
-    var fallback = String(entry.title || entry.alt_title || entry.id || '');
+    if (lang === want && entry.title) return {text: stripTitleKey(entry.title, entry.id), langTag: ''};
+    if (altLang === want && entry.alt_title) return {text: stripTitleKey(entry.alt_title, entry.id), langTag: ''};
+    var fallback = stripTitleKey(entry.title || entry.alt_title || entry.id || '', entry.id);
     var langTag = lang && lang !== want ? lang.toUpperCase() : '';
     return {text: fallback, langTag: langTag};
   }
 
-  function resolveKnowledgeBody(entry, zh) {
-    if (!entry) return '';
+  function resolveKnowledgeSnippet(entry, zh) {
+    if (!entry || entry.sensitive || entry.encrypted) return '';
     var want = zh ? 'zh' : 'en';
     var altLang = String(entry.alt_lang || '').toLowerCase();
+    if (altLang === want && entry.alt_snippet) return String(entry.alt_snippet);
+    return String(entry.snippet || entry.alt_snippet || '');
+  }
+
+  function resolveKnowledgeBody(entry, zh, langOverride) {
+    if (!entry) return '';
+    var want = langOverride || (zh ? 'zh' : 'en');
+    var lang = String(entry.lang || '').toLowerCase();
+    var altLang = String(entry.alt_lang || '').toLowerCase();
+    if (lang === want && entry.body) return String(entry.body);
     if (altLang === want && entry.alt_body) return String(entry.alt_body);
     return String(entry.body || entry.alt_body || '');
+  }
+
+  var KB_REF_LINK_RE = /^ {0,3}\[[^\]\r\n]+\]:/m;
+  var KB_FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})/;
+  var KB_FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*\r?\n?$/;
+  var KB_HEADING_RE = /^ {0,3}(#{1,6})[ \t]+([^\r\n]+)/;
+  var KB_HISTORY_HEADING_RE = /^(?:历史记录|历史|证据与历史|证据|出处|History(?:[ \t]+(?:records?|notes?))?|Evidence(?:[ \t]+(?:&|and)[ \t]+history)?|Sources?)(?:[ \t]*(?:\([^)]*\)|（[^）]*）|[:：].*))?$/i;
+  var KB_TAKEAWAY_HEADING_RE = /^(?:核心规则|核心要点|通用判据|规则|Core[ \t]+rules?|Rules?|Takeaways?|Summary|TL;DR)(?:[ \t]*(?:\([^)]*\)|（[^）]*）|[:：].*))?$/i;
+  var KB_TAKEAWAY_LINE_RE = /^(?:(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:新增通用判据|通用判据|核心规则|结论|规则)(?:\*\*|__)?[ \t]*：|(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:Rules?|Takeaways?|Summary|TL;DR)(?:\*\*|__)?[ \t]*:)/i;
+  var KB_PROVENANCE_LINE_RE = /^(?:(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:出处|来源)(?:\*\*|__)?[ \t]*：|(?:[-*•>][ \t]+)?(?:\*\*|__)?(?:Evidence|Sources?)(?:\*\*|__)?[ \t]*:)/i;
+  var KB_DATED_ADDENDUM_RE = /^(?:[-*•>][ \t]+)?(?:\*\*|__)?\d{4}-\d{2}-\d{2}(?:\*\*|__)?(?:[ \t]+(?:新增|补充|更新|修复|记录|复发|背景|事件|incident|update|added|note)|[，,：:])/i;
+
+  function splitTopLevelBlocks(src) {
+    if (!src) return [];
+    var lines = src.match(/[^\n]*\n|[^\n]+$/g) || [];
+    var blocks = [];
+    var blockStart = 0;
+    var blockIsFence = false;
+    var fence = null;
+    var hasContent = false;
+    var offset = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var nextOffset = offset + line.length;
+      var isBlank = !line.trim();
+      if (fence) {
+        var close = KB_FENCE_CLOSE_RE.exec(line);
+        if (close && close[1][0] === fence.char && close[1].length >= fence.length) fence = null;
+        hasContent = true;
+      } else {
+        var open = KB_FENCE_OPEN_RE.exec(line);
+        if (open) {
+          if (hasContent) {
+            blocks.push({start: blockStart, end: offset, text: src.slice(blockStart, offset), isFence: blockIsFence});
+            blockStart = offset;
+          }
+          fence = {char: open[1][0], length: open[1].length};
+          blockIsFence = true;
+          hasContent = true;
+        } else if (isBlank) {
+          if (hasContent) {
+            blocks.push({start: blockStart, end: nextOffset, text: src.slice(blockStart, nextOffset), isFence: blockIsFence});
+            blockStart = nextOffset;
+            blockIsFence = false;
+            hasContent = false;
+          }
+        } else {
+          if (hasContent && blockIsFence) {
+            blocks.push({start: blockStart, end: offset, text: src.slice(blockStart, offset), isFence: true});
+            blockStart = offset;
+            blockIsFence = false;
+          }
+          hasContent = true;
+        }
+      }
+      offset = nextOffset;
+    }
+    if (blockStart < src.length) {
+      blocks.push({start: blockStart, end: src.length, text: src.slice(blockStart), isFence: blockIsFence});
+    }
+    return blocks;
+  }
+
+  function headingLevelOf(trimmed) {
+    var firstLine = trimmed.split('\n')[0] || '';
+    var m = KB_HEADING_RE.exec(firstLine);
+    return m ? m[1].length : 0;
+  }
+
+  function takeawayHeadingLevelOf(trimmed) {
+    var firstLine = trimmed.split('\n')[0] || '';
+    var m = KB_HEADING_RE.exec(firstLine);
+    if (!m) return 0;
+    var title = m[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
+    return KB_TAKEAWAY_HEADING_RE.test(title) ? m[1].length : 0;
+  }
+
+  function isTakeawayParagraph(trimmed) {
+    var firstLine = (trimmed.split('\n')[0] || '').trim();
+    return KB_TAKEAWAY_LINE_RE.test(firstLine);
+  }
+
+  function isListOrTakeawayBlock(trimmed) {
+    var firstLine = (trimmed.split('\n')[0] || '').trim();
+    return /^(?:[-*•][ \t]+|\d+[.)][ \t]+)/.test(firstLine) || isTakeawayParagraph(trimmed);
+  }
+
+  function isTrailingHistoryBlock(trimmed) {
+    var firstLine = (trimmed.split('\n')[0] || '').trim();
+    return KB_PROVENANCE_LINE_RE.test(firstLine) || KB_DATED_ADDENDUM_RE.test(firstLine);
+  }
+
+  function countHistorySegments(history) {
+    var trimmed = String(history || '').trim();
+    if (!trimmed) return 0;
+    var blocks = splitTopLevelBlocks(trimmed).filter(function (b) {
+      var t2 = b.text.trim();
+      if (!t2) return false;
+      if (t2.indexOf('\n') === -1 && headingLevelOf(t2) > 0) return false;
+      return true;
+    });
+    if (blocks.length > 1) return blocks.length;
+    var lines = trimmed.split('\n').map(function (l) { return l.trim(); }).filter(function (l) {
+      return l && headingLevelOf(l) === 0;
+    });
+    return Math.max(1, lines.length);
+  }
+
+  function splitKnowledgeReading(source) {
+    var src = String(source || '');
+    if (!src) return {takeaways: [], body: '', history: '', historyCount: 0};
+    if (KB_REF_LINK_RE.test(src) || src.indexOf('<!--') !== -1) {
+      return {takeaways: [], body: src, history: '', historyCount: 0};
+    }
+
+    var historyAt = src.length;
+    var historyLevel = 0;
+    var offset = 0;
+    var fence = null;
+    var lines = src.match(/[^\n]*\n|[^\n]+$/g) || [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (fence) {
+        var close = KB_FENCE_CLOSE_RE.exec(line);
+        if (close && close[1][0] === fence.char && close[1].length >= fence.length) fence = null;
+      } else {
+        var open = KB_FENCE_OPEN_RE.exec(line);
+        if (open) {
+          fence = {char: open[1][0], length: open[1].length};
+        } else {
+          var heading = KB_HEADING_RE.exec(line);
+          if (heading && historyLevel && heading[1].length <= historyLevel) {
+            return {takeaways: [], body: src, history: '', historyCount: 0};
+          }
+          var title = heading && heading[2].replace(/[ \t]+#+[ \t]*$/, '').trim();
+          if (!historyLevel && heading && title && KB_HISTORY_HEADING_RE.test(title)) {
+            historyAt = offset;
+            historyLevel = heading[1].length;
+          }
+        }
+      }
+      offset += line.length;
+    }
+
+    var current = src.slice(0, historyAt);
+    var history = src.slice(historyAt);
+    if (!history) {
+      var allBlocks = splitTopLevelBlocks(src);
+      var tailStart = allBlocks.length;
+      while (tailStart > 1) {
+        var cand = allBlocks[tailStart - 1];
+        var candTrim = cand.text.trim();
+        if (!cand.isFence && candTrim && !isTakeawayParagraph(candTrim) && isTrailingHistoryBlock(candTrim)) {
+          tailStart -= 1;
+        } else {
+          break;
+        }
+      }
+      if (tailStart < allBlocks.length) {
+        var cut = allBlocks[tailStart].start;
+        current = src.slice(0, cut);
+        history = src.slice(cut);
+      } else if (allBlocks.length > 0 && !allBlocks[allBlocks.length - 1].isFence) {
+        var lastB = allBlocks[allBlocks.length - 1];
+        var bLines = lastB.text.match(/[^\n]*\n|[^\n]+$/g) || [];
+        var cutLine = bLines.length;
+        while (cutLine > 0) {
+          var lt = bLines[cutLine - 1].trim();
+          if (!lt) { cutLine -= 1; continue; }
+          if (KB_PROVENANCE_LINE_RE.test(lt)) cutLine -= 1;
+          else break;
+        }
+        var hasBefore = allBlocks.length > 1 || bLines.slice(0, cutLine).some(function (l) { return !!l.trim(); });
+        var hasAfter = bLines.slice(cutLine).some(function (l) { return !!l.trim(); });
+        if (cutLine < bLines.length && hasBefore && hasAfter) {
+          var prefixLen = bLines.slice(0, cutLine).reduce(function (n, l) { return n + l.length; }, 0);
+          var cutPos = lastB.start + prefixLen;
+          current = src.slice(0, cutPos);
+          history = src.slice(cutPos);
+        }
+      }
+    }
+
+    var curBlocks = splitTopLevelBlocks(current);
+    var ranges = [];
+    for (var bi = 0; bi < curBlocks.length; ) {
+      var blk = curBlocks[bi];
+      var bTrim = blk.text.trim();
+      var tLvl = !blk.isFence ? takeawayHeadingLevelOf(bTrim) : 0;
+      if (tLvl > 0) {
+        var endPos = blk.end;
+        var hasBodyAfterHeading = bTrim.indexOf('\n') !== -1;
+        var bj = bi + 1;
+        while (bj < curBlocks.length) {
+          var nxt = curBlocks[bj];
+          var nTrim = nxt.text.trim();
+          var nLvl = !nxt.isFence ? headingLevelOf(nTrim) : 0;
+          if (nLvl > 0 && nLvl <= tLvl) break;
+          if (hasBodyAfterHeading && !nxt.isFence && !isListOrTakeawayBlock(nTrim)) break;
+          endPos = nxt.end;
+          if (nTrim) hasBodyAfterHeading = true;
+          bj += 1;
+        }
+        ranges.push([blk.start, endPos]);
+        bi = bj;
+        continue;
+      }
+      if (!blk.isFence && bTrim && isTakeawayParagraph(bTrim)) {
+        ranges.push([blk.start, blk.end]);
+      }
+      bi += 1;
+    }
+
+    var takeaways = [];
+    var body = current;
+    if (ranges.length) {
+      var rem = [];
+      var cursor = 0;
+      for (var ri = 0; ri < ranges.length; ri++) {
+        var rg = ranges[ri];
+        if (cursor < rg[0]) rem.push(current.slice(cursor, rg[0]));
+        takeaways.push(current.slice(rg[0], rg[1]).trim());
+        cursor = rg[1];
+      }
+      if (cursor < current.length) rem.push(current.slice(cursor));
+      var remainingBody = rem.join('');
+      var hasOtherProse = !!remainingBody.trim();
+      var hasHistory = !!history.trim();
+      if ((hasOtherProse && (current.length > 240 || curBlocks.length >= 2)) || (!hasOtherProse && hasHistory)) {
+        body = remainingBody;
+      } else {
+        takeaways = [];
+        body = current;
+      }
+    }
+
+    return {
+      takeaways: takeaways,
+      body: body,
+      history: history,
+      historyCount: countHistorySegments(history),
+    };
+  }
+
+  function defaultKnowledgeReason(op, audience) {
+    if (op === 'promote') {
+      return audience === 'everyone' ? 'Prepared gtmux product feedback' : 'Applied as standing rule';
+    }
+    if (op === 'feedback') return 'Prepared gtmux product feedback';
+    if (op === 'retire') return 'Retired as no longer applicable';
+    if (op === 'withdraw') return 'Withdrawn pending rule';
+    if (op === 'dismiss') return 'Dismissed captured note';
+    return '';
+  }
+
+  function knowledgeRefinePrompt(entryID, title, zh) {
+    var cleanTitle = String(title || '').trim();
+    if (zh) {
+      return '请精炼整理知识条目 ' + entryID + (cleanTitle ? '（' + cleanTitle + '）' : '') +
+        '：改为两段式结构——顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多保留 3 条代表性记录）；若该条目已随版本修复或不再适用，请直接建议退休并说明原因。';
+    }
+    return 'Please refine knowledge entry ' + entryID + (cleanTitle ? ' (' + cleanTitle + ')' : '') +
+      " into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.";
   }
 
   function renderBoardView(doc, data, opts) {
@@ -161,6 +657,14 @@
       searchForm.appendChild(refresh);
     }
 
+    if (typeof opts.onOpenWorkspace === 'function') {
+      var fullBtn = makeEl(doc, 'button', 'dialog-secondary hq-kb-open-ws', t(zh, 'Open full view ↗', '展开全屏工作区 ↗'));
+      fullBtn.type = 'button';
+      fullBtn.setAttribute('data-testid', 'hq-kb-open-workspace');
+      fullBtn.onclick = opts.onOpenWorkspace;
+      searchForm.appendChild(fullBtn);
+    }
+
     searchForm.onsubmit = function (e) {
       if (e && e.preventDefault) e.preventDefault();
       if (typeof opts.onQueryChange === 'function') opts.onQueryChange((input.value || '').trim());
@@ -185,15 +689,12 @@
       if (!tp || !tp.name) return;
       if (!tp.count && tp.name !== activeTopic) return;
       var active = tp.name === activeTopic;
-      var chip = makeEl(
-        doc,
-        'button',
-        'hq-hub-chip' + (active ? ' is-active' : ''),
-        tp.name + (tp.count ? ' (' + tp.count + ')' : '')
-      );
+      var chip = makeEl(doc, 'button', 'hq-hub-chip kb-topic-chip' + (active ? ' is-active' : ''));
       chip.type = 'button';
       chip.setAttribute('aria-pressed', String(active));
       chip.setAttribute('data-kb-topic', tp.name);
+      chip.appendChild(makeTopicIcon(doc, tp.name, 13));
+      chip.appendChild(makeEl(doc, 'span', '', knowledgeTopicLabel(tp.name, zh) + (tp.count ? ' (' + tp.count + ')' : '')));
       chip.onclick = function () {
         if (typeof opts.onTopicChange === 'function') opts.onTopicChange(active ? '' : tp.name);
       };
@@ -279,8 +780,8 @@
       btn.appendChild(titleRow);
 
       var metaRow = makeEl(doc, 'div', 'hq-kb-row-meta');
-      if (entry.topic) metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.topic));
-      if (entry.kind) metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.kind));
+      if (!activeTopic && entry.topic) metaRow.appendChild(makeTopicPill(doc, entry.topic, zh));
+      if (entry.kind) metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill', knowledgeKindLabel(entry.kind, zh)));
       if (entry.landed_at) {
         metaRow.appendChild(makeEl(doc, 'span', 'hq-kb-pill is-landed', t(zh, 'Landed', '已落地')));
       } else if (entry.promoted_at) {
@@ -327,8 +828,8 @@
     root.appendChild(makeEl(doc, 'h3', 'hq-matter-title', resolved.text));
 
     var meta = makeEl(doc, 'div', 'hq-kb-row-meta hq-kb-detail-meta');
-    if (entry.topic) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.topic));
-    if (entry.kind) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.kind));
+    if (entry.topic) meta.appendChild(makeTopicPill(doc, entry.topic, zh));
+    if (entry.kind) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', knowledgeKindLabel(entry.kind, zh)));
     if (entry.provenance) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.provenance));
     if (entry.landed_ref) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill is-landed', entry.landed_ref));
     if (entry.hits) {
@@ -449,14 +950,1209 @@
     return root;
   }
 
+  // createKnowledgeWorkspace builds a persistent standalone calm 3-pane KMS workspace
+  // whose search input survives incremental updates so typing never loses keyboard focus.
+  function createKnowledgeWorkspace(doc, opts) {
+    opts = opts || {};
+    var root = makeEl(doc, 'div', 'kb-ws');
+    root.setAttribute('data-testid', 'kb-workspace');
+
+    var topbar = makeEl(doc, 'header', 'kb-ws-bar');
+    var backBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-back', '');
+    backBtn.type = 'button';
+    backBtn.setAttribute('data-testid', 'kb-ws-back');
+    backBtn.onclick = function () { if (typeof opts.onClose === 'function') opts.onClose(); };
+    var titleWrap = makeEl(doc, 'div', 'kb-ws-title-wrap');
+    var titleEl = makeEl(doc, 'h1', 'kb-ws-title', '');
+    var countEl = makeEl(doc, 'span', 'kb-ws-count', '');
+    titleWrap.appendChild(titleEl);
+    titleWrap.appendChild(countEl);
+    var topActions = makeEl(doc, 'div', 'kb-ws-bar-actions');
+    var healthBtn = makeEl(doc, 'button', 'kb-ws-btn', '');
+    healthBtn.type = 'button';
+    healthBtn.setAttribute('data-testid', 'kb-ws-health-toggle');
+    var refreshBtn = makeEl(doc, 'button', 'kb-ws-btn', '');
+    refreshBtn.type = 'button';
+    refreshBtn.setAttribute('data-testid', 'kb-ws-refresh');
+    refreshBtn.onclick = function () { if (typeof opts.onRefresh === 'function') opts.onRefresh(); };
+    var captureBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary');
+    captureBtn.type = 'button';
+    captureBtn.setAttribute('data-testid', 'kb-ws-capture-toggle');
+    topActions.appendChild(captureBtn);
+    topActions.appendChild(healthBtn);
+    topActions.appendChild(refreshBtn);
+    topbar.appendChild(backBtn);
+    topbar.appendChild(titleWrap);
+    topbar.appendChild(topActions);
+    root.appendChild(topbar);
+
+    var captureBanner = makeEl(doc, 'section', 'kb-ws-capture-panel');
+    captureBanner.setAttribute('data-testid', 'kb-ws-capture-panel');
+    captureBanner.hidden = true;
+    root.appendChild(captureBanner);
+
+    var healthBanner = makeEl(doc, 'section', 'kb-ws-health-panel');
+    healthBanner.setAttribute('data-testid', 'kb-ws-health-panel');
+    healthBanner.hidden = true;
+    root.appendChild(healthBanner);
+
+    var bodyGrid = makeEl(doc, 'div', 'kb-ws-grid');
+
+    // Col 1: Navigation Rail (Views + Topics + Quiet Budget Summary)
+    var navRail = makeEl(doc, 'aside', 'kb-ws-nav');
+    navRail.setAttribute('data-testid', 'kb-ws-nav');
+    bodyGrid.appendChild(navRail);
+
+    // Col 2: List Rail (Persistent Search Input + Dynamic Results)
+    var listPane = makeEl(doc, 'section', 'kb-ws-list-pane');
+    var searchWrap = makeEl(doc, 'div', 'kb-ws-search-wrap');
+    var searchInput = makeEl(doc, 'input', 'kb-ws-search');
+    searchInput.type = 'text';
+    searchInput.autocomplete = 'off';
+    searchInput.spellcheck = false;
+    searchInput.setAttribute('data-testid', 'kb-ws-search');
+    var searchClear = makeEl(doc, 'button', 'kb-ws-search-clear', '×');
+    searchClear.type = 'button';
+    searchClear.hidden = true;
+    searchClear.setAttribute('data-testid', 'kb-ws-search-clear');
+    searchWrap.appendChild(searchInput);
+    searchWrap.appendChild(searchClear);
+
+    var listControls = makeEl(doc, 'div', 'kb-ws-list-controls');
+    var listResults = makeEl(doc, 'div', 'kb-ws-list-results');
+    listResults.setAttribute('data-testid', 'kb-ws-list-results');
+    listPane.appendChild(searchWrap);
+    listPane.appendChild(listControls);
+    listPane.appendChild(listResults);
+    bodyGrid.appendChild(listPane);
+
+    // Col 3: Reading Canvas + Optional Inspector
+    var readerPane = makeEl(doc, 'section', 'kb-ws-reader-pane');
+    readerPane.setAttribute('data-testid', 'kb-ws-reader');
+    bodyGrid.appendChild(readerPane);
+
+    var inspectorPane = makeEl(doc, 'aside', 'kb-ws-inspector');
+    inspectorPane.setAttribute('data-testid', 'kb-ws-inspector');
+    inspectorPane.hidden = true;
+    bodyGrid.appendChild(inspectorPane);
+
+    root.appendChild(bodyGrid);
+
+    searchInput.oninput = function () {
+      var val = searchInput.value || '';
+      searchClear.hidden = !val.trim();
+      if (typeof opts.onQueryInput === 'function') opts.onQueryInput(val);
+    };
+    searchClear.onclick = function () {
+      searchInput.value = '';
+      searchClear.hidden = true;
+      if (typeof opts.onQueryInput === 'function') opts.onQueryInput('');
+      if (typeof searchInput.focus === 'function') searchInput.focus();
+    };
+    healthBtn.onclick = function () {
+      if (typeof opts.onToggleHealth === 'function') opts.onToggleHealth();
+    };
+    captureBtn.onclick = function () {
+      if (typeof opts.onToggleCapture === 'function') opts.onToggleCapture();
+    };
+
+    function filterEntriesByView(entries, view, topic, kind) {
+      var list = Array.isArray(entries) ? entries.slice() : [];
+      if (view === 'inbox') {
+        list = list.filter(function (e) { return !!(e && e.promoted_at && !e.landed_at); });
+        list.sort(function (a, b) { return (Number(a.promoted_at) || 0) - (Number(b.promoted_at) || 0); });
+        return list;
+      }
+      if (view === 'rules') {
+        list = list.filter(function (e) { return !!(e && (e.audience || e.promoted_at || e.landed_at)); });
+      } else if (view === 'vault') {
+        list = list.filter(function (e) { return !!(e && (e.sensitive || e.encrypted)); });
+      } else if (view === 'tools') {
+        list = list.filter(function (e) { return !!(e && e.has_tool); });
+      }
+      if (topic) {
+        list = list.filter(function (e) { return e && e.topic === topic; });
+      }
+      if (kind) {
+        list = list.filter(function (e) { return e && e.kind === kind; });
+      }
+      return list;
+    }
+
+    function update(state) {
+      state = state || {};
+      var zh = !!state.zh;
+      var nowSec = state.nowSec;
+      var data = state.data || {entries: [], topics: [], promotions: {pending: 0}, candidates: {pending: 0}};
+      var allEntries = Array.isArray(data.entries) ? data.entries : [];
+      var topics = Array.isArray(data.topics) ? data.topics : [];
+      var health = state.health || null;
+      var view = state.view || 'all';
+      var activeTopic = String(state.topic || '');
+      var activeKind = String(state.kind || '');
+      var sortMode = state.sort === 'hits' ? 'hits' : 'recent';
+      var query = String(state.query || '');
+      var selectedID = String(state.selectedID || '');
+      var entry = state.entry || null;
+      var inspectorOpen = !!state.inspectorOpen && !!entry;
+      var healthOpen = !!state.healthOpen;
+      var captureOpen = !!state.captureOpen;
+
+      backBtn.textContent = t(zh, '‹ Workspace', '‹ 返回工作台');
+      titleEl.textContent = t(zh, 'Knowledge Base', '知识库');
+      var nonEmptyTopics = topics.filter(function (tp) { return tp && (tp.count > 0 || tp.name === activeTopic); });
+      countEl.textContent = zh
+        ? allEntries.length + ' 条 · ' + nonEmptyTopics.length + ' 主题'
+        : allEntries.length + (allEntries.length === 1 ? ' entry' : ' entries') + ' · ' + nonEmptyTopics.length + ' topics';
+      captureBtn.textContent = t(zh, '+ Capture', '+ 随手记录');
+      captureBtn.setAttribute('aria-pressed', String(captureOpen));
+      healthBtn.textContent = t(zh, 'Health & Sync', '规则健康');
+      healthBtn.setAttribute('aria-pressed', String(healthOpen));
+      refreshBtn.textContent = t(zh, 'Refresh', '刷新');
+
+      // Quick Capture inline panel
+      captureBanner.hidden = !captureOpen;
+      captureBanner.innerHTML = '';
+      if (captureOpen) {
+        var capForm = makeEl(doc, 'form', 'kb-ws-cap-form');
+        capForm.setAttribute('data-testid', 'kb-ws-capture-form');
+        var topicSel = makeEl(doc, 'select', 'kb-ws-select');
+        topicSel.setAttribute('data-testid', 'kb-ws-capture-topic');
+        var allTopicNames = topics.length
+          ? topics.map(function (tp) { return tp.name; })
+          : ['pitfalls', 'workflows', 'best-practices', 'corrections', 'accounts', 'environment'];
+        allTopicNames.forEach(function (name) {
+          var opt = makeEl(doc, 'option', '', knowledgeTopicLabel(name, zh));
+          opt.value = name;
+          if (name === (state.captureTopic || activeTopic || 'pitfalls')) opt.selected = true;
+          topicSel.appendChild(opt);
+        });
+        topicSel.onchange = function () {
+          if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({topic: topicSel.value});
+        };
+        var lessonIn = makeEl(doc, 'input', 'kb-ws-act-input kb-ws-cap-input');
+        lessonIn.type = 'text';
+        lessonIn.placeholder = t(zh, 'Write a concise lesson or pitfall for HQ to organize…', '写一句简明经验或踩坑记录，交由 HQ 整理入库…');
+        lessonIn.value = state.captureLesson || '';
+        lessonIn.setAttribute('data-testid', 'kb-ws-capture-lesson');
+        lessonIn.oninput = function () {
+          if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({lesson: lessonIn.value});
+        };
+        var capSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', state.captureSubmitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save note', '保存记录'));
+        capSub.type = 'submit';
+        capSub.disabled = !!state.captureSubmitting;
+        capSub.setAttribute('data-testid', 'kb-ws-capture-submit');
+        var capCancel = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+        capCancel.type = 'button';
+        capCancel.onclick = function () { if (typeof opts.onToggleCapture === 'function') opts.onToggleCapture(); };
+        capForm.appendChild(topicSel);
+        capForm.appendChild(lessonIn);
+        capForm.appendChild(capSub);
+        capForm.appendChild(capCancel);
+        capForm.onsubmit = function (ev) {
+          if (ev && ev.preventDefault) ev.preventDefault();
+          if (typeof opts.onCapture === 'function') {
+            opts.onCapture({topic: topicSel.value || 'pitfalls', lesson: (lessonIn.value || '').trim()});
+          }
+        };
+        captureBanner.appendChild(capForm);
+        if (state.captureError) captureBanner.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', state.captureError));
+      }
+
+      searchInput.placeholder = t(zh, 'Search title, tags, or body…', '搜索标题、标签或正文…');
+      searchInput.setAttribute('aria-label', t(zh, 'Search knowledge base', '搜索知识库'));
+      if (searchInput.value !== query) searchInput.value = query;
+      searchClear.hidden = !query.trim();
+      searchClear.setAttribute('aria-label', t(zh, 'Clear search', '清除搜索'));
+
+      // Health panel (carrier sync, 24 KiB budget, lint suggestions, vault custody)
+      healthBanner.hidden = !healthOpen;
+      healthBanner.innerHTML = '';
+      if (healthOpen) {
+        var hGrid = makeEl(doc, 'div', 'kb-ws-health-grid');
+        var budgets = health && health.budgets ? health.budgets : {local_md_bytes: 0, machine_md_bytes: 0, limit_bytes: 24576};
+        var limit = budgets.limit_bytes || 24576;
+        var bCard = makeEl(doc, 'div', 'kb-ws-health-card');
+        bCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-k', t(zh, 'Always-loaded rule budget', '常驻规则预算')));
+        bCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-v', 'LOCAL.md ' + formatKiB(budgets.local_md_bytes) + ' / ' + formatKiB(limit) + ' · machine.md ' + formatKiB(budgets.machine_md_bytes)));
+        hGrid.appendChild(bCard);
+
+        var carriers = health && Array.isArray(health.carriers) ? health.carriers : [];
+        var inSync = carriers.filter(function (c) { return c && c.state === 'in-sync'; }).length;
+        var cCard = makeEl(doc, 'div', 'kb-ws-health-card');
+        cCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-k', t(zh, 'Local agent sync', '本机 Agent 同步')));
+        cCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-v', carriers.length ? (zh ? inSync + '/' + carriers.length + ' 已同步' : inSync + '/' + carriers.length + ' in sync') : t(zh, 'No carriers detected', '未检测到载体')));
+        if (typeof opts.onRunAction === 'function') {
+          var syncBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Sync local agents', '同步本机 Agent'));
+          syncBtn.type = 'button';
+          syncBtn.setAttribute('data-testid', 'kb-ws-act-sync');
+          syncBtn.onclick = function () { opts.onRunAction({op: 'sync'}); };
+          cCard.appendChild(syncBtn);
+        }
+        hGrid.appendChild(cCard);
+
+        var vault = health && health.vault ? health.vault : null;
+        var vCard = makeEl(doc, 'div', 'kb-ws-health-card');
+        vCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-k', t(zh, 'Sensitive vault', '隐私加密库')));
+        vCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-v', vault && vault.initialized
+          ? (vault.backend || 'keyfile') + ' · ' + (zh ? (vault.sensitive_encrypted || 0) + ' 条已加密' : (vault.sensitive_encrypted || 0) + ' encrypted')
+          : t(zh, 'Not initialized', '未启用')));
+        hGrid.appendChild(vCard);
+
+        var esc = health && health.lint && Array.isArray(health.lint.escalation_due) ? health.lint.escalation_due : [];
+        var lCard = makeEl(doc, 'div', 'kb-ws-health-card');
+        lCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-k', t(zh, 'Rule graduation suggestions', '建议升格高频经验')));
+        lCard.appendChild(makeEl(doc, 'div', 'kb-ws-health-v', zh ? esc.length + ' 条复发 ≥3 次' : esc.length + ' recurring (≥3 hits)'));
+        hGrid.appendChild(lCard);
+        healthBanner.appendChild(hGrid);
+      }
+
+      // Col 1: Navigation Rail
+      navRail.innerHTML = '';
+      var pendingProm = (data.promotions && Number(data.promotions.pending)) || allEntries.filter(function (e) { return e && e.promoted_at && !e.landed_at; }).length;
+      var pendingCand = (data.candidates && Number(data.candidates.pending)) || (Array.isArray(data.candidate_items) ? data.candidate_items.length : 0);
+      var escCount = health && health.lint && Array.isArray(health.lint.escalation_due) ? health.lint.escalation_due.length : 0;
+      var inboxCount = pendingProm + pendingCand;
+      var rulesCount = allEntries.filter(function (e) { return e && (e.audience || e.promoted_at || e.landed_at); }).length;
+      var vaultCount = allEntries.filter(function (e) { return e && (e.sensitive || e.encrypted); }).length;
+      var toolsCount = allEntries.filter(function (e) { return e && e.has_tool; }).length;
+
+      var viewsGroup = makeEl(doc, 'div', 'kb-ws-nav-group');
+      viewsGroup.appendChild(makeEl(doc, 'div', 'kb-ws-nav-label', t(zh, 'Views', '视图')));
+      [
+        ['all', t(zh, 'All knowledge', '全部知识'), allEntries.length],
+        ['inbox', t(zh, 'Inbox', '待处理'), inboxCount],
+        ['rules', t(zh, 'Standing rules', '常驻规则'), rulesCount],
+        ['vault', t(zh, 'Vault', '隐私保险库'), vaultCount],
+        ['tools', t(zh, 'Tools & scripts', '自建工具'), toolsCount],
+      ].forEach(function (item) {
+        var active = view === item[0] && !activeTopic;
+        var btn = makeEl(doc, 'button', 'kb-ws-nav-item' + (active ? ' is-active' : ''));
+        btn.type = 'button';
+        btn.setAttribute('data-kb-view', item[0]);
+        btn.setAttribute('aria-pressed', String(active));
+        btn.appendChild(makeEl(doc, 'span', 'kb-ws-nav-text', item[1]));
+        btn.appendChild(makeEl(doc, 'span', 'kb-ws-nav-cnt' + (item[0] === 'inbox' && item[2] > 0 ? ' is-attention' : ''), String(item[2])));
+        btn.onclick = function () { if (typeof opts.onViewChange === 'function') opts.onViewChange(item[0]); };
+        viewsGroup.appendChild(btn);
+      });
+      navRail.appendChild(viewsGroup);
+
+      if (nonEmptyTopics.length) {
+        var topicsGroup = makeEl(doc, 'div', 'kb-ws-nav-group');
+        topicsGroup.appendChild(makeEl(doc, 'div', 'kb-ws-nav-label', t(zh, 'Topics', '主题')));
+        nonEmptyTopics.slice().sort(function (a, b) { return (b.count || 0) - (a.count || 0) || String(a.name).localeCompare(String(b.name)); }).forEach(function (tp) {
+          var active = activeTopic === tp.name;
+          var btn = makeEl(doc, 'button', 'kb-ws-nav-item' + (active ? ' is-active' : ''));
+          btn.type = 'button';
+          btn.setAttribute('data-kb-topic', tp.name);
+          btn.setAttribute('aria-pressed', String(active));
+          if (tp.desc) btn.title = tp.desc;
+          btn.appendChild(makeTopicIcon(doc, tp.name, 14));
+          btn.appendChild(makeEl(doc, 'span', 'kb-ws-nav-text', knowledgeTopicLabel(tp.name, zh)));
+          btn.appendChild(makeEl(doc, 'span', 'kb-ws-nav-cnt', String(tp.count || 0)));
+          btn.onclick = function () { if (typeof opts.onTopicChange === 'function') opts.onTopicChange(active ? '' : tp.name); };
+          topicsGroup.appendChild(btn);
+        });
+        navRail.appendChild(topicsGroup);
+      }
+
+      if (health && health.budgets) {
+        var foot = makeEl(doc, 'div', 'kb-ws-nav-foot');
+        var carriersList = Array.isArray(health.carriers) ? health.carriers : [];
+        var syncedN = carriersList.filter(function (c) { return c && c.state === 'in-sync'; }).length;
+        foot.appendChild(makeEl(doc, 'div', 'kb-ws-foot-line', 'LOCAL.md ' + formatKiB(health.budgets.local_md_bytes) + ' / ' + formatKiB(health.budgets.limit_bytes || 24576)));
+        if (carriersList.length) {
+          foot.appendChild(makeEl(doc, 'div', 'kb-ws-foot-sub', zh ? syncedN + '/' + carriersList.length + ' Agent 规则已同步' : syncedN + '/' + carriersList.length + ' agents synced'));
+        }
+        navRail.appendChild(foot);
+      }
+
+      // Col 2: List Controls + Cards
+      listControls.innerHTML = '';
+      var visibleEntries = sortKnowledgeEntries(filterEntriesByView(allEntries, view, activeTopic, activeKind), sortMode);
+      listControls.appendChild(makeEl(doc, 'span', 'kb-ws-list-summary', zh ? visibleEntries.length + ' 条' : visibleEntries.length + (visibleEntries.length === 1 ? ' item' : ' items')));
+      var sortGroup = makeEl(doc, 'div', 'kb-ws-sort-group');
+      [
+        ['recent', t(zh, 'Recent', '最新')],
+        ['hits', t(zh, 'Most used', '高频')],
+      ].forEach(function (pair) {
+        var active = sortMode === pair[0];
+        var b = makeEl(doc, 'button', 'kb-ws-mini-btn' + (active ? ' is-active' : ''), pair[1]);
+        b.type = 'button';
+        b.setAttribute('data-kb-sort', pair[0]);
+        b.setAttribute('aria-pressed', String(active));
+        b.onclick = function () { if (typeof opts.onSortChange === 'function') opts.onSortChange(pair[0]); };
+        sortGroup.appendChild(b);
+      });
+      listControls.appendChild(sortGroup);
+
+      listResults.innerHTML = '';
+      if (view === 'rules' && !activeTopic) {
+        var rulesBanner = makeEl(doc, 'div', 'kb-ws-rules-banner', standingRulesExplanation(zh));
+        rulesBanner.setAttribute('data-testid', 'kb-ws-rules-banner');
+        listResults.appendChild(rulesBanner);
+      }
+      if (state.loadingList) {
+        listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Loading…', '正在加载…')));
+      } else if (state.listError) {
+        var errBox = makeEl(doc, 'div', 'kb-ws-empty');
+        errBox.appendChild(makeEl(doc, 'p', '', t(zh, 'Unable to load knowledge base.', '暂时无法读取知识库。')));
+        var retry = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Retry', '重试'));
+        retry.type = 'button';
+        retry.onclick = function () { if (typeof opts.onRefresh === 'function') opts.onRefresh(); };
+        errBox.appendChild(retry);
+        listResults.appendChild(errBox);
+      } else {
+        if (view === 'inbox') {
+          var cands = Array.isArray(data.candidate_items) ? data.candidate_items : [];
+          if (cands.length) {
+            var cSec = makeEl(doc, 'div', 'kb-ws-section');
+            var cHead = makeEl(doc, 'div', 'kb-ws-section-head');
+            cHead.appendChild(makeEl(doc, 'span', '', zh ? '待整理线索 (' + (pendingCand || cands.length) + ')' : 'Captured notes (' + (pendingCand || cands.length) + ')'));
+            if (typeof opts.onAskHQWriteUp === 'function') {
+              var writeBtn = makeEl(doc, 'button', 'kb-ws-link-btn', t(zh, 'Ask HQ to write up', '让 HQ 整理入库'));
+              writeBtn.type = 'button';
+              writeBtn.setAttribute('data-testid', 'kb-ws-ask-writeup');
+              writeBtn.onclick = function () { opts.onAskHQWriteUp(cands); };
+              cHead.appendChild(writeBtn);
+            }
+            cSec.appendChild(cHead);
+            cands.slice(0, 8).forEach(function (cd) {
+              var row = makeEl(doc, 'div', 'kb-ws-cand-card');
+              row.appendChild(makeEl(doc, 'div', 'kb-ws-cand-text', cd.lesson || cd.key || ''));
+              var cFoot = makeEl(doc, 'div', 'kb-ws-cand-foot');
+              var cMetaWrap = makeEl(doc, 'div', 'kb-ws-card-meta');
+              if (cd.topic) cMetaWrap.appendChild(makeTopicPill(doc, cd.topic, zh));
+              var cRest = [cd.pane || '', formatAge(cd.at, zh, nowSec)].filter(Boolean).join(' · ');
+              if (cRest) cMetaWrap.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta-rest', cRest));
+              cFoot.appendChild(cMetaWrap);
+              if (cd.key && typeof opts.onStartAction === 'function') {
+                var disBtn = makeEl(doc, 'button', 'kb-ws-link-btn', t(zh, 'Dismiss', '忽略'));
+                disBtn.type = 'button';
+                disBtn.setAttribute('data-kb-dismiss-cand', cd.key);
+                disBtn.onclick = function () { opts.onStartAction('dismiss', {id: cd.key}); };
+                cFoot.appendChild(disBtn);
+              }
+              row.appendChild(cFoot);
+              if (state.pendingAction && state.pendingAction.op === 'dismiss' && state.pendingAction.id === cd.key) {
+                var dForm = makeEl(doc, 'form', 'kb-ws-act-form');
+                dForm.setAttribute('data-testid', 'kb-ws-dismiss-form');
+                var dIn = makeEl(doc, 'input', 'kb-ws-act-input');
+                dIn.type = 'text';
+                dIn.placeholder = t(zh, 'Note (optional, e.g. already covered)', '备注（选填，例如：已被现有条目覆盖）');
+                dIn.value = state.pendingAction.value || '';
+                dIn.setAttribute('data-testid', 'kb-ws-dismiss-input');
+                dIn.oninput = function () {
+                  if (typeof opts.onActionChange === 'function') opts.onActionChange({value: dIn.value});
+                };
+                dForm.appendChild(dIn);
+                if (state.pendingAction.error) dForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', state.pendingAction.error));
+                var dBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+                var dSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Dismiss', '确认忽略'));
+                dSub.type = 'submit';
+                dSub.setAttribute('data-testid', 'kb-ws-dismiss-submit');
+                var dCan = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+                dCan.type = 'button';
+                dCan.onclick = function () { if (typeof opts.onCancelAction === 'function') opts.onCancelAction(); };
+                dBtns.appendChild(dSub);
+                dBtns.appendChild(dCan);
+                dForm.appendChild(dBtns);
+                dForm.onsubmit = function (ev) {
+                  if (ev && ev.preventDefault) ev.preventDefault();
+                  if (typeof opts.onRunAction === 'function') {
+                    var dVal = (dIn.value || '').trim();
+                    opts.onRunAction({op: 'dismiss', id: cd.key, why: dVal || defaultKnowledgeReason('dismiss')});
+                  }
+                };
+                row.appendChild(dForm);
+              }
+              cSec.appendChild(row);
+            });
+            listResults.appendChild(cSec);
+          }
+          var escList = health && health.lint && Array.isArray(health.lint.escalation_due) ? health.lint.escalation_due : [];
+          if (escList.length) {
+            var eSec = makeEl(doc, 'div', 'kb-ws-section');
+            eSec.appendChild(makeEl(doc, 'div', 'kb-ws-section-head', zh ? '高频经验建议升格 (' + escCount + ')' : 'Recurring lessons to promote (' + escCount + ')'));
+            escList.slice(0, 6).forEach(function (item) {
+              var b = makeEl(doc, 'button', 'kb-ws-card' + (item.id === selectedID ? ' is-selected' : ''));
+              b.type = 'button';
+              b.setAttribute('data-kb-id', item.id);
+              b.appendChild(makeEl(doc, 'div', 'kb-ws-card-title', resolveKnowledgeTitle(item, zh).text));
+              var eMeta = makeEl(doc, 'div', 'kb-ws-card-meta');
+              if (item.topic) eMeta.appendChild(makeTopicPill(doc, item.topic, zh));
+              eMeta.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta-rest', '×' + item.hits));
+              b.appendChild(eMeta);
+              b.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(item.id); };
+              eSec.appendChild(b);
+            });
+            listResults.appendChild(eSec);
+          }
+        }
+
+        if (!visibleEntries.length && view !== 'inbox') {
+          listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', query.trim() || activeTopic
+            ? t(zh, 'No matching entries.', '没有匹配的知识条目。')
+            : t(zh, 'Nothing here yet.', '这里还没有内容。')));
+        } else if (view === 'inbox' && !visibleEntries.length && !(Array.isArray(data.candidate_items) && data.candidate_items.length) && !(health && health.lint && Array.isArray(health.lint.escalation_due) && health.lint.escalation_due.length)) {
+          listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Inbox is clear.', '待处理已清空。')));
+        } else if (visibleEntries.length) {
+          if (view === 'inbox') {
+            listResults.appendChild(makeEl(doc, 'div', 'kb-ws-section-head', t(zh, 'Pending rule actions', '待处理规则') + ' (' + visibleEntries.length + ')'));
+          }
+          visibleEntries.forEach(function (item) {
+            if (!item || !item.id) return;
+            var card = makeEl(doc, 'button', 'kb-ws-card' + (item.id === selectedID ? ' is-selected' : ''));
+            card.type = 'button';
+            card.setAttribute('data-kb-id', item.id);
+
+            var titleRes = resolveKnowledgeTitle(item, zh);
+            var titleLine = makeEl(doc, 'div', 'kb-ws-card-title', (item.sensitive || item.encrypted ? '🔒 ' : '') + titleRes.text);
+            card.appendChild(titleLine);
+
+            var snip = (item.sensitive || item.encrypted)
+              ? t(zh, 'Encrypted locally · click to open', '本机加密条目 · 点击查看')
+              : resolveKnowledgeSnippet(item, zh);
+            if (snip) card.appendChild(makeEl(doc, 'div', 'kb-ws-card-snip', snip));
+
+            var usage = knowledgeUsage(item, zh, nowSec);
+            var metaParts = [];
+            if (usage.isRule) metaParts.push(usage.state ? usage.title + ' · ' + usage.state : usage.title);
+            if (Number(item.hits) >= 2) metaParts.push('×' + item.hits);
+            if (Number(item.backlink_count) > 0) metaParts.push('↩' + item.backlink_count);
+            if (titleRes.langTag) metaParts.push(titleRes.langTag);
+            var ageStr = formatAge(item.at, zh, nowSec);
+            if (ageStr) metaParts.push(ageStr);
+            var metaEl = makeEl(doc, 'div', 'kb-ws-card-meta' + (usage.isOverdue ? ' is-overdue' : ''));
+            if (!activeTopic && item.topic) {
+              metaEl.appendChild(makeTopicPill(doc, item.topic, zh));
+            }
+            if (metaParts.length) {
+              metaEl.appendChild(makeEl(doc, 'span', 'kb-ws-card-meta-rest', metaParts.join(' · ')));
+            }
+            card.appendChild(metaEl);
+
+            card.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(item.id); };
+            listResults.appendChild(card);
+          });
+        }
+      }
+
+      // Col 3: Reading Canvas
+      readerPane.innerHTML = '';
+      if (state.loadingEntry) {
+        readerPane.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Loading entry…', '正在加载条目…')));
+      } else if (state.entryError) {
+        var eErr = makeEl(doc, 'div', 'kb-ws-empty');
+        eErr.appendChild(makeEl(doc, 'p', '', t(zh, 'Unable to load this entry.', '暂时无法读取该条目。')));
+        if (selectedID) {
+          var er = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Retry', '重试'));
+          er.type = 'button';
+          er.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(selectedID); };
+          eErr.appendChild(er);
+        }
+        readerPane.appendChild(eErr);
+      } else if (!entry) {
+        var guide = makeEl(doc, 'div', 'kb-ws-reader-empty');
+        if (state.actionNotice) {
+          var topNotice = makeEl(doc, 'div', 'kb-ws-notice', state.actionNotice);
+          topNotice.setAttribute('data-testid', 'kb-ws-notice');
+          guide.appendChild(topNotice);
+        }
+        guide.appendChild(makeEl(doc, 'h2', 'kb-ws-doc-title', t(zh, 'Select an entry to read', '选择左侧条目开始阅读')));
+        guide.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'Ordinary entries stay searchable on demand for HQ. Promoted rules write into LOCAL.md, local agent instruction files, or repository AGENTS.md.', '普通条目平时保存在知识库供 HQ 按需检索；设为规则后可写入 LOCAL.md、本机各 Agent 全局规则或指定仓库 AGENTS.md。')));
+        readerPane.appendChild(guide);
+      } else {
+        var hasAlt = !!(entry.alt_title || entry.alt_body);
+        var langOverride = state.langOverride || '';
+        var primaryLang = String(entry.lang || '').toLowerCase() || (String(entry.alt_lang || '').toLowerCase() === 'zh' ? 'en' : 'zh');
+        var altLang = String(entry.alt_lang || '').toLowerCase() || (primaryLang === 'zh' ? 'en' : 'zh');
+        var desiredLang = langOverride || (zh ? 'zh' : 'en');
+        var showingAlt = hasAlt && desiredLang === altLang && primaryLang !== altLang;
+        var rawBodyText = resolveKnowledgeBody(entry, zh, langOverride).trim();
+        var isVaultLocked = !!entry.vault_locked;
+        var isMasked = !isVaultLocked && !!(entry.sensitive || entry.encrypted) && !rawBodyText;
+        var isEditing = !!(state.editing && state.editing.id === entry.id);
+        var rToolbar = makeEl(doc, 'div', 'kb-ws-reader-bar');
+        var crumbWrap = makeEl(doc, 'div', 'kb-ws-crumb');
+        if (entry.topic) crumbWrap.appendChild(makeTopicPill(doc, entry.topic, zh));
+        if (entry.kind) crumbWrap.appendChild(makeEl(doc, 'span', 'kb-ws-crumb-kind', knowledgeKindLabel(entry.kind, zh)));
+        rToolbar.appendChild(crumbWrap);
+
+        var rActs = makeEl(doc, 'div', 'kb-ws-reader-acts');
+        if (hasAlt && !isEditing) {
+          var nextLang = showingAlt ? primaryLang : altLang;
+          var langBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', nextLang === 'en' ? 'EN' : nextLang === 'zh' ? '中文' : nextLang.toUpperCase());
+          langBtn.type = 'button';
+          langBtn.setAttribute('data-testid', 'kb-ws-lang-toggle');
+          langBtn.onclick = function () { if (typeof opts.onToggleLang === 'function') opts.onToggleLang(nextLang); };
+          rActs.appendChild(langBtn);
+        }
+        if (typeof opts.onCopy === 'function' && rawBodyText && !isMasked && !isVaultLocked && !isEditing) {
+          var copyBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', state.copied ? t(zh, 'Copied', '已复制') : t(zh, 'Copy', '复制'));
+          copyBtn.type = 'button';
+          copyBtn.setAttribute('data-testid', 'kb-ws-copy');
+          copyBtn.onclick = function () { opts.onCopy(resolveKnowledgeBody(entry, zh, langOverride)); };
+          rActs.appendChild(copyBtn);
+        }
+        if (typeof opts.onStartEdit === 'function' && !isMasked && !isVaultLocked && !isEditing) {
+          var editBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Edit', '编辑'));
+          editBtn.type = 'button';
+          editBtn.setAttribute('data-testid', 'kb-ws-edit-toggle');
+          editBtn.onclick = function () { opts.onStartEdit(entry, {showingAlt: showingAlt, primaryLang: primaryLang, altLang: altLang}); };
+          rActs.appendChild(editBtn);
+        }
+        if (typeof opts.onAskHQRevise === 'function' && !isEditing) {
+          var revBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Ask HQ to refine', '让 HQ 精炼整理'));
+          revBtn.type = 'button';
+          revBtn.setAttribute('data-testid', 'kb-ws-ask-revise');
+          revBtn.onclick = function () { opts.onAskHQRevise(entry); };
+          rActs.appendChild(revBtn);
+        }
+        if (entry.status === 'hypothesis' && typeof opts.onRunAction === 'function') {
+          var confBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Confirm', '确认'));
+          confBtn.type = 'button';
+          confBtn.setAttribute('data-testid', 'kb-ws-act-confirm');
+          confBtn.onclick = function () { opts.onRunAction({op: 'confirm', id: entry.id}); };
+          rActs.appendChild(confBtn);
+        }
+        var isEntryRule = !!(entry.audience || entry.promoted_at || entry.landed_at);
+        if (!(entry.promoted_at && !entry.landed_at) && typeof opts.onStartAction === 'function') {
+          var promBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', isEntryRule ? t(zh, 'Rule scope…', '调整规则范围…') : t(zh, 'Promote to rule', '设为常驻规则'));
+          promBtn.type = 'button';
+          promBtn.setAttribute('data-testid', 'kb-ws-act-promote');
+          promBtn.onclick = function () { opts.onStartAction('promote', entry); };
+          rActs.appendChild(promBtn);
+          if (!(entry.sensitive || entry.encrypted)) {
+            var fbStartBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Send feedback…', '提产品建议…'));
+            fbStartBtn.type = 'button';
+            fbStartBtn.setAttribute('data-testid', 'kb-ws-act-feedback-start');
+            fbStartBtn.onclick = function () { opts.onStartAction('feedback', entry); };
+            rActs.appendChild(fbStartBtn);
+          }
+        }
+        if (typeof opts.onStartAction === 'function' && !isEditing) {
+          var topRetireBtn = makeEl(doc, 'button', 'kb-ws-mini-btn kb-ws-mini-danger', t(zh, 'Retire', '标为过时'));
+          topRetireBtn.type = 'button';
+          topRetireBtn.setAttribute('data-testid', 'kb-ws-act-retire');
+          topRetireBtn.onclick = function () { opts.onStartAction('retire', entry); };
+          rActs.appendChild(topRetireBtn);
+        }
+        var infoBtn = makeEl(doc, 'button', 'kb-ws-mini-btn' + (inspectorOpen ? ' is-active' : ''), t(zh, 'Info ⓘ', '信息 ⓘ'));
+        infoBtn.type = 'button';
+        infoBtn.setAttribute('data-testid', 'kb-ws-info-toggle');
+        infoBtn.setAttribute('aria-pressed', String(inspectorOpen));
+        infoBtn.onclick = function () { if (typeof opts.onToggleInspector === 'function') opts.onToggleInspector(); };
+        rActs.appendChild(infoBtn);
+        rToolbar.appendChild(rActs);
+        readerPane.appendChild(rToolbar);
+
+        var scroll = makeEl(doc, 'article', 'kb-ws-article');
+        var resolvedTitle = resolveKnowledgeTitle(entry, zh, langOverride);
+        scroll.appendChild(makeEl(doc, 'h2', 'kb-ws-doc-title', resolvedTitle.text));
+
+        var subParts = [];
+        var eAge = formatAge(entry.at, zh, nowSec);
+        if (eAge) subParts.push(zh ? '更新于 ' + eAge : 'Updated ' + eAge);
+        if (Number(entry.hits) >= 2) subParts.push(zh ? '复发 ' + entry.hits + ' 次' : entry.hits + ' hits');
+        if (entry.provenance) subParts.push(knowledgeProvenanceLabel(entry.provenance, zh));
+        if (resolvedTitle.langTag) subParts.push(resolvedTitle.langTag);
+        var subRow = makeEl(doc, 'div', 'kb-ws-doc-sub');
+        if (subParts.length) subRow.appendChild(makeEl(doc, 'span', '', subParts.join(' · ')));
+        if (Array.isArray(entry.tags)) {
+          entry.tags.forEach(function (tg) {
+            if (tg) subRow.appendChild(makeEl(doc, 'span', 'kb-ws-tag', '#' + tg));
+          });
+        }
+        scroll.appendChild(subRow);
+
+        if (state.actionNotice) {
+          scroll.appendChild(makeEl(doc, 'div', 'kb-ws-notice', state.actionNotice));
+        }
+
+        // Quiet rule banner (shown only when entry is a rule or pending promotion)
+        var usage = knowledgeUsage(entry, zh, nowSec);
+        if (usage.isRule) {
+          var banner = makeEl(doc, 'div', 'kb-ws-rule-card' + (usage.isOverdue ? ' is-overdue' : ''));
+          var bTop = makeEl(doc, 'div', 'kb-ws-rule-head');
+          bTop.appendChild(makeEl(doc, 'strong', '', usage.state ? usage.title + ' · ' + usage.state : usage.title));
+          var bBtns = makeEl(doc, 'div', 'kb-ws-rule-btns');
+          if (usage.isPending) {
+            if (entry.audience === 'everyone' && entry.issue_url) {
+              var fbLink = makeEl(doc, 'a', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Prepare feedback ↗', '打开反馈草稿 ↗'));
+              fbLink.href = entry.issue_url;
+              fbLink.target = '_blank';
+              fbLink.rel = 'noopener noreferrer';
+              fbLink.setAttribute('data-testid', 'kb-ws-act-feedback');
+              bBtns.appendChild(fbLink);
+              var landBtn = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Record result', '记录结果'));
+              landBtn.type = 'button';
+              landBtn.setAttribute('data-testid', 'kb-ws-act-land');
+              landBtn.onclick = function () { if (typeof opts.onStartAction === 'function') opts.onStartAction('land', entry); };
+              bBtns.appendChild(landBtn);
+            } else if (entry.audience === 'hq' || entry.audience === 'machine' || entry.audience === 'repo') {
+              var carryBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Write instructions', '写入规则文件'));
+              carryBtn.type = 'button';
+              carryBtn.setAttribute('data-testid', 'kb-ws-act-carry');
+              carryBtn.onclick = function () { if (typeof opts.onRunAction === 'function') opts.onRunAction({op: 'carry', id: entry.id, revision: entry.revision || ''}); };
+              bBtns.appendChild(carryBtn);
+            } else {
+              var landBtn2 = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Record result', '记录结果'));
+              landBtn2.type = 'button';
+              landBtn2.setAttribute('data-testid', 'kb-ws-act-land');
+              landBtn2.onclick = function () { if (typeof opts.onStartAction === 'function') opts.onStartAction('land', entry); };
+              bBtns.appendChild(landBtn2);
+            }
+            var wdBtn = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel plan', '取消计划'));
+            wdBtn.type = 'button';
+            wdBtn.setAttribute('data-testid', 'kb-ws-act-withdraw');
+            wdBtn.onclick = function () { if (typeof opts.onStartAction === 'function') opts.onStartAction('withdraw', entry); };
+            bBtns.appendChild(wdBtn);
+          }
+          bTop.appendChild(bBtns);
+          banner.appendChild(bTop);
+          banner.appendChild(makeEl(doc, 'p', 'kb-ws-rule-desc', usage.explanation));
+          if (entry.audience_repo) banner.appendChild(makeEl(doc, 'div', 'kb-ws-mono-line', entry.audience_repo));
+          if (entry.landed_ref) banner.appendChild(makeEl(doc, 'div', 'kb-ws-mono-line', entry.landed_ref));
+          scroll.appendChild(banner);
+        }
+
+        // Inline action composer (promote / feedback / land / withdraw / retire)
+        if (state.pendingAction && state.pendingAction.id === entry.id && state.pendingAction.op === 'promote') {
+          var pp = state.pendingAction;
+          var pForm = makeEl(doc, 'form', 'kb-ws-act-form');
+          pForm.setAttribute('data-testid', 'kb-ws-promote-form');
+          var pHead = makeEl(doc, 'div', 'kb-ws-act-head');
+          pHead.appendChild(makeEl(doc, 'strong', 'kb-ws-act-label', t(zh, 'Standing rule scope', '设为常驻规则')));
+          if (usage.isRule) {
+            pHead.appendChild(makeEl(doc, 'span', 'kb-ws-status-pill', usage.state ? usage.title + ' · ' + usage.state : usage.title));
+          }
+          pForm.appendChild(pHead);
+          pForm.appendChild(makeEl(doc, 'div', 'kb-ws-act-sub', resolvedTitle.text));
+
+          var isSens = !!(entry.sensitive || entry.encrypted);
+          var scopes = isSens
+            ? [
+                ['hq', t(zh, 'HQ only', '仅 HQ'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
+              ]
+            : [
+                ['hq', t(zh, 'HQ only', '仅 HQ'), t(zh, 'Governs how HQ delegates, reports, and asks you first (writes to HQ LOCAL.md).', '写入 HQ 的 LOCAL.md，约束 HQ 派活、汇报与请示方式。')],
+                ['machine', t(zh, 'All local agents', '本机全部 Agent'), t(zh, 'Syncs to global agent rules (CLAUDE.md, AGENTS.md, etc.) for new sessions.', '同步到本机各 Agent 全局规则（CLAUDE.md、AGENTS.md 等），新会话自动生效。')],
+                ['repo', t(zh, 'Single repository', '仅指定项目'), t(zh, "Writes to a chosen repo's AGENTS.md (no auto-commit).", '写入指定项目仓库的 AGENTS.md（不会自动提交）。')],
+              ];
+          var curAud = isSens ? 'hq' : (pp.audience === 'machine' || pp.audience === 'repo' ? pp.audience : 'hq');
+          var selectedAud = curAud;
+          var scopeCards = makeEl(doc, 'div', 'kb-ws-scope-cards');
+          scopeCards.setAttribute('data-testid', 'kb-ws-promote-scopes');
+          var cardNodes = [];
+          scopes.forEach(function (sc) {
+            var card = makeEl(doc, 'button', 'kb-ws-scope-card' + (sc[0] === selectedAud ? ' is-selected' : ''));
+            card.type = 'button';
+            card.setAttribute('data-kb-promote-scope', sc[0]);
+            card.setAttribute('data-testid', 'kb-ws-promote-scope-' + sc[0]);
+            card.setAttribute('aria-pressed', String(sc[0] === selectedAud));
+            card.appendChild(makeEl(doc, 'span', 'kb-ws-scope-title', sc[1]));
+            card.appendChild(makeEl(doc, 'span', 'kb-ws-scope-desc', sc[2]));
+            card.onclick = function () {
+              selectedAud = sc[0];
+              cardNodes.forEach(function (pair) {
+                var active = pair[0] === selectedAud;
+                pair[1].className = 'kb-ws-scope-card' + (active ? ' is-selected' : '');
+                pair[1].setAttribute('aria-pressed', String(active));
+              });
+              repoIn.hidden = selectedAud !== 'repo';
+              if (typeof opts.onActionChange === 'function') opts.onActionChange({audience: selectedAud});
+            };
+            cardNodes.push([sc[0], card]);
+            scopeCards.appendChild(card);
+          });
+          pForm.appendChild(scopeCards);
+
+          if (isSens) {
+            pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-foot', t(zh, 'Sensitive entries stay encrypted on this host and can only apply to HQ.', '敏感条目仅在本机加密保存，只能设为 HQ 固定规则。')));
+          }
+
+          var repoIn = makeEl(doc, 'input', 'kb-ws-act-input');
+          repoIn.type = 'text';
+          repoIn.placeholder = t(zh, 'Repository absolute path (e.g. /Users/me/project)', '仓库绝对路径（例如 /Users/me/project）');
+          repoIn.value = pp.repo || '';
+          repoIn.hidden = selectedAud !== 'repo' || isSens;
+          repoIn.setAttribute('data-testid', 'kb-ws-promote-repo');
+          repoIn.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({repo: repoIn.value});
+          };
+          pForm.appendChild(repoIn);
+
+          pForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-note-label', t(zh, 'Note (optional)', '备注（选填）')));
+          var whyIn = makeEl(doc, 'input', 'kb-ws-act-input');
+          whyIn.type = 'text';
+          whyIn.placeholder = t(zh, 'Optional note (e.g. prevents repeating the same mistake)', '选填备注（例如：避免反复踩同一个坑）');
+          whyIn.value = pp.value || '';
+          whyIn.setAttribute('data-testid', 'kb-ws-promote-why');
+          whyIn.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({value: whyIn.value});
+          };
+          pForm.appendChild(whyIn);
+
+          pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-foot', isSens
+            ? t(zh, 'Encrypted entries stay in the local vault and are not written in plaintext to LOCAL.md.', '加密条目保留在隐私保险库中，不会以明文写入 LOCAL.md。')
+            : t(zh, 'New sessions pick up the change automatically; running sessions need a restart.', '新会话自动生效；运行中的会话重开后生效。')));
+
+          if (pp.error) pForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', pp.error));
+          var pBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+          var pSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', pp.submitting
+            ? t(zh, 'Saving…', '处理中…')
+            : (isSens ? t(zh, 'Save HQ rule', '设为 HQ 规则') : t(zh, 'Apply rule', '应用规则')));
+          pSub.type = 'submit';
+          pSub.disabled = !!pp.submitting;
+          pSub.setAttribute('data-testid', 'kb-ws-promote-submit');
+          var pCan = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+          pCan.type = 'button';
+          pCan.onclick = function () { if (typeof opts.onCancelAction === 'function') opts.onCancelAction(); };
+          pBtns.appendChild(pSub);
+          pBtns.appendChild(pCan);
+          pForm.appendChild(pBtns);
+          pForm.onsubmit = function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (typeof opts.onRunAction === 'function') {
+              var note = (whyIn.value || '').trim();
+              opts.onRunAction({
+                op: 'promote',
+                id: entry.id,
+                audience: isSens ? 'hq' : selectedAud,
+                repo: !isSens && selectedAud === 'repo' ? (repoIn.value || '').trim() : '',
+                why: note || defaultKnowledgeReason('promote', isSens ? 'hq' : selectedAud),
+                carry_now: !isSens,
+              });
+            }
+          };
+          scroll.appendChild(pForm);
+        } else if (state.pendingAction && state.pendingAction.id === entry.id && state.pendingAction.op === 'feedback') {
+          var fp = state.pendingAction;
+          var fbForm = makeEl(doc, 'form', 'kb-ws-act-form');
+          fbForm.setAttribute('data-testid', 'kb-ws-feedback-form');
+          fbForm.appendChild(makeEl(doc, 'strong', 'kb-ws-act-label', t(zh, 'Send feedback to gtmux', '向 gtmux 提改进建议')));
+          fbForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-foot', t(zh, 'Prepares a prefilled GitHub Issue draft containing only this entry. Nothing is published until you review and submit it.', '生成仅含本条内容的 GitHub Issue 草稿，等你审阅确认后才会提交，不会上传其他知识。')));
+          fbForm.appendChild(makeEl(doc, 'label', 'kb-ws-act-note-label', t(zh, 'Note (optional)', '备注（选填）')));
+          var fbIn = makeEl(doc, 'input', 'kb-ws-act-input');
+          fbIn.type = 'text';
+          fbIn.placeholder = t(zh, 'Optional context for the issue draft', '选填补充说明');
+          fbIn.value = fp.value || '';
+          fbIn.setAttribute('data-testid', 'kb-ws-feedback-why');
+          fbIn.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({value: fbIn.value});
+          };
+          fbForm.appendChild(fbIn);
+          if (fp.error) fbForm.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', fp.error));
+          var fbBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+          var fbSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', fp.submitting ? t(zh, 'Preparing…', '生成中…') : t(zh, 'Prepare feedback draft', '生成反馈草稿'));
+          fbSub.type = 'submit';
+          fbSub.disabled = !!fp.submitting;
+          fbSub.setAttribute('data-testid', 'kb-ws-feedback-submit');
+          var fbCan = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+          fbCan.type = 'button';
+          fbCan.onclick = function () { if (typeof opts.onCancelAction === 'function') opts.onCancelAction(); };
+          fbBtns.appendChild(fbSub);
+          fbBtns.appendChild(fbCan);
+          fbForm.appendChild(fbBtns);
+          fbForm.onsubmit = function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (typeof opts.onRunAction === 'function') {
+              var note = (fbIn.value || '').trim();
+              opts.onRunAction({
+                op: 'promote',
+                id: entry.id,
+                audience: 'everyone',
+                repo: '',
+                why: note || defaultKnowledgeReason('promote', 'everyone'),
+                carry_now: false,
+              });
+            }
+          };
+          scroll.appendChild(fbForm);
+        } else if (state.pendingAction && state.pendingAction.id === entry.id) {
+          var pa = state.pendingAction;
+          var form = makeEl(doc, 'form', 'kb-ws-act-form');
+          form.setAttribute('data-testid', 'kb-ws-act-form');
+          var lbl = pa.op === 'land'
+            ? t(zh, 'Where was this recorded (file path, PR, or issue URL)?', '记录应用位置（文件路径、PR 或 Issue 链接）')
+            : pa.op === 'withdraw'
+              ? t(zh, 'Cancel this rule plan (entry stays in knowledge base)', '取消待生效规则（知识条目仍保留）')
+              : t(zh, 'Retire this entry (history stays in ledger)', '标为过时不再适用（历史保留在台账中）');
+          form.appendChild(makeEl(doc, 'label', 'kb-ws-act-label', lbl));
+          if (pa.op !== 'land') {
+            form.appendChild(makeEl(doc, 'label', 'kb-ws-act-note-label', t(zh, 'Note (optional)', '备注（选填）')));
+          }
+          var actInput = makeEl(doc, 'input', 'kb-ws-act-input');
+          actInput.type = 'text';
+          actInput.placeholder = pa.op === 'land'
+            ? t(zh, 'e.g. AGENTS.md / PR #888', '例如 AGENTS.md / PR #888')
+            : t(zh, 'Optional note…', '选填备注…');
+          actInput.value = pa.value || '';
+          actInput.setAttribute('data-testid', 'kb-ws-act-input');
+          actInput.oninput = function () {
+            if (typeof opts.onActionChange === 'function') opts.onActionChange({value: actInput.value});
+          };
+          form.appendChild(actInput);
+          if (pa.error) form.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', pa.error));
+          var fBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+          var submitBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', pa.submitting ? t(zh, 'Saving…', '提交中…') : (pa.op === 'retire' ? t(zh, 'Retire', '确认过时') : t(zh, 'Confirm', '确认')));
+          submitBtn.type = 'submit';
+          submitBtn.disabled = !!pa.submitting;
+          submitBtn.setAttribute('data-testid', 'kb-ws-act-submit');
+          var cancelBtn = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+          cancelBtn.type = 'button';
+          cancelBtn.onclick = function () { if (typeof opts.onCancelAction === 'function') opts.onCancelAction(); };
+          fBtns.appendChild(submitBtn);
+          fBtns.appendChild(cancelBtn);
+          form.appendChild(fBtns);
+          form.onsubmit = function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            var val = (actInput.value || '').trim();
+            if (typeof opts.onRunAction === 'function') {
+              opts.onRunAction({
+                op: pa.op,
+                id: entry.id,
+                revision: entry.revision || '',
+                ref: pa.op === 'land' ? val : '',
+                why: pa.op === 'land' ? '' : (val || defaultKnowledgeReason(pa.op)),
+              });
+            }
+          };
+          scroll.appendChild(form);
+        }
+
+        // Body, In-Place CAS Markdown Editor, Locked Vault Notice, or Masked Vault Card
+        var bodyText = rawBodyText;
+        var bodyWrap = makeEl(doc, 'div', 'kb-ws-doc-body');
+        if (isEditing && !isMasked && !isVaultLocked) {
+          var ed = state.editing;
+          var editHalf = hasAlt && ed.half === 'alt' ? 'alt' : 'primary';
+          var edForm = makeEl(doc, 'form', 'kb-ws-editor');
+          edForm.setAttribute('data-testid', 'kb-ws-editor-form');
+
+          if (hasAlt) {
+            var halfRow = makeEl(doc, 'div', 'kb-ws-editor-tabs');
+            var priBtn = makeEl(doc, 'button', 'kb-ws-mini-btn' + (editHalf === 'primary' ? ' is-active' : ''),
+              t(zh, 'Primary', '主语言') + ' (' + primaryLang.toUpperCase() + ')');
+            priBtn.type = 'button';
+            priBtn.setAttribute('data-testid', 'kb-ws-edit-half-primary');
+            priBtn.onclick = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({half: 'primary'}); };
+            var altBtn = makeEl(doc, 'button', 'kb-ws-mini-btn' + (editHalf === 'alt' ? ' is-active' : ''),
+              t(zh, 'Alternate', '译文') + ' (' + altLang.toUpperCase() + ')');
+            altBtn.type = 'button';
+            altBtn.setAttribute('data-testid', 'kb-ws-edit-half-alt');
+            altBtn.onclick = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({half: 'alt'}); };
+            halfRow.appendChild(priBtn);
+            halfRow.appendChild(altBtn);
+            edForm.appendChild(halfRow);
+          }
+
+          var currentTitle = editHalf === 'alt'
+            ? (ed.altTitle != null ? ed.altTitle : (entry.alt_title || ''))
+            : (ed.title != null ? ed.title : (entry.title || ''));
+          var titleIn = makeEl(doc, 'input', 'kb-ws-act-input kb-ws-editor-title');
+          titleIn.type = 'text';
+          titleIn.value = currentTitle;
+          titleIn.placeholder = t(zh, 'Entry title', '条目标题');
+          titleIn.setAttribute('data-testid', 'kb-ws-edit-title');
+          titleIn.oninput = function () {
+            if (typeof opts.onEditChange === 'function') {
+              opts.onEditChange(editHalf === 'alt' ? {altTitle: titleIn.value} : {title: titleIn.value});
+            }
+          };
+          edForm.appendChild(titleIn);
+
+          var edTabs = makeEl(doc, 'div', 'kb-ws-editor-tabs');
+          var isPreview = !!ed.preview;
+          var writeTab = makeEl(doc, 'button', 'kb-ws-mini-btn' + (!isPreview ? ' is-active' : ''), t(zh, 'Write', '编辑'));
+          writeTab.type = 'button';
+          writeTab.setAttribute('data-testid', 'kb-ws-edit-write-tab');
+          writeTab.onclick = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({preview: false}); };
+          var prevTab = makeEl(doc, 'button', 'kb-ws-mini-btn' + (isPreview ? ' is-active' : ''), t(zh, 'Preview', '预览'));
+          prevTab.type = 'button';
+          prevTab.setAttribute('data-testid', 'kb-ws-edit-preview-tab');
+          prevTab.onclick = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({preview: true}); };
+          edTabs.appendChild(writeTab);
+          edTabs.appendChild(prevTab);
+          edForm.appendChild(edTabs);
+
+          var currentBody = editHalf === 'alt'
+            ? (ed.altBody != null ? ed.altBody : (entry.alt_body || ''))
+            : (ed.body != null ? ed.body : (entry.body || ''));
+          var bodyArea = null;
+          if (isPreview) {
+            var prevBox = makeEl(doc, 'div', 'kb-ws-editor-preview');
+            prevBox.setAttribute('data-testid', 'kb-ws-edit-preview');
+            if (!currentBody.trim()) {
+              prevBox.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'Nothing to preview.', '暂无可预览内容。')));
+            } else if (typeof opts.renderMarkdown === 'function') {
+              prevBox.appendChild(opts.renderMarkdown(currentBody, {links: entry.links || []}));
+            } else {
+              prevBox.appendChild(makeEl(doc, 'pre', 'hq-board-plain', currentBody));
+            }
+            edForm.appendChild(prevBox);
+          } else {
+            bodyArea = makeEl(doc, 'textarea', 'kb-ws-editor-body');
+            bodyArea.rows = 12;
+            bodyArea.value = currentBody;
+            bodyArea.placeholder = t(zh, 'Markdown content…', '支持 Markdown 正文…');
+            bodyArea.setAttribute('data-testid', 'kb-ws-edit-body');
+            bodyArea.oninput = function () {
+              if (typeof opts.onEditChange === 'function') {
+                opts.onEditChange(editHalf === 'alt' ? {altBody: bodyArea.value} : {body: bodyArea.value});
+              }
+            };
+            edForm.appendChild(bodyArea);
+          }
+
+          var whyEd = makeEl(doc, 'input', 'kb-ws-act-input');
+          whyEd.type = 'text';
+          whyEd.value = ed.why || '';
+          whyEd.placeholder = t(zh, 'Revision note (optional, e.g. fix typo or clarify command)', '修订说明（可选，例如修正拼写或补充细节）');
+          whyEd.setAttribute('data-testid', 'kb-ws-edit-why');
+          whyEd.oninput = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({why: whyEd.value}); };
+          edForm.appendChild(whyEd);
+
+          if (ed.error) {
+            var errWrap = makeEl(doc, 'div', 'kb-ws-edit-conflict');
+            errWrap.setAttribute('data-testid', 'kb-ws-edit-error');
+            errWrap.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', ed.error));
+            if (ed.conflict && typeof opts.onReloadAfterConflict === 'function') {
+              var relBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Reload latest version', '重新加载最新版本'));
+              relBtn.type = 'button';
+              relBtn.setAttribute('data-testid', 'kb-ws-edit-reload');
+              relBtn.onclick = function () { opts.onReloadAfterConflict(entry.id); };
+              errWrap.appendChild(relBtn);
+            }
+            edForm.appendChild(errWrap);
+          }
+
+          var edBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
+          var saveBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', ed.submitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save revision', '保存修订'));
+          saveBtn.type = 'submit';
+          saveBtn.disabled = !!ed.submitting;
+          saveBtn.setAttribute('data-testid', 'kb-ws-edit-save');
+          var canEd = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+          canEd.type = 'button';
+          canEd.setAttribute('data-testid', 'kb-ws-edit-cancel');
+          canEd.onclick = function () { if (typeof opts.onCancelEdit === 'function') opts.onCancelEdit(); };
+          edBtns.appendChild(saveBtn);
+          edBtns.appendChild(canEd);
+          edForm.appendChild(edBtns);
+          edForm.onsubmit = function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (typeof opts.onRevise === 'function') {
+              var activeTitleVal = (titleIn.value || '').trim();
+              var activeBodyVal = isPreview ? currentBody : (bodyArea ? bodyArea.value : currentBody);
+              var payload = {
+                id: entry.id,
+                base_revision: ed.baseRevision || entry.revision || '',
+                title: editHalf === 'alt' ? String(ed.title != null ? ed.title : (entry.title || '')).trim() : activeTitleVal,
+                body: editHalf === 'alt' ? (ed.body != null ? ed.body : (entry.body || '')) : activeBodyVal,
+                why: (whyEd.value || '').trim(),
+              };
+              if (hasAlt) {
+                payload.alt_lang = ed.altLang || altLang;
+                payload.alt_title = editHalf === 'alt' ? activeTitleVal : String(ed.altTitle != null ? ed.altTitle : (entry.alt_title || '')).trim();
+                payload.alt_body = editHalf === 'alt' ? activeBodyVal : (ed.altBody != null ? ed.altBody : (entry.alt_body || ''));
+              }
+              opts.onRevise(payload);
+            }
+          };
+          bodyWrap.appendChild(edForm);
+        } else if (isVaultLocked) {
+          var lockedCard = makeEl(doc, 'div', 'kb-ws-vault-mask');
+          lockedCard.setAttribute('data-testid', 'kb-ws-vault-locked');
+          lockedCard.appendChild(makeEl(doc, 'div', 'kb-ws-vault-title', t(zh, '🔒 Vault key unavailable on this host', '🔒 当前主机未解锁隐私密钥')));
+          lockedCard.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'Restore or unlock the local vault key (`gtmux knowledge vault status`) to read or edit this encrypted entry.', '请在本机恢复或解锁隐私密钥（`gtmux knowledge vault status`）后再查看或编辑此加密条目。')));
+          bodyWrap.appendChild(lockedCard);
+        } else if (isMasked) {
+          var mask = makeEl(doc, 'div', 'kb-ws-vault-mask');
+          mask.setAttribute('data-testid', 'kb-ws-vault-mask');
+          mask.appendChild(makeEl(doc, 'div', 'kb-ws-vault-title', t(zh, '🔒 Sensitive entry hidden by default', '🔒 隐私内容默认已隐藏')));
+          mask.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'Encrypted on this host and never synced to shared agent files or repositories.', '内容已在本机静态加密，不会同步到全局或项目规则文件。')));
+          var revBtn2 = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Reveal content', '显示明文内容'));
+          revBtn2.type = 'button';
+          revBtn2.setAttribute('data-testid', 'kb-ws-reveal');
+          revBtn2.onclick = function () { if (typeof opts.onReveal === 'function') opts.onReveal(entry.id); };
+          mask.appendChild(revBtn2);
+          bodyWrap.appendChild(mask);
+        } else if (!bodyText) {
+          bodyWrap.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'No content recorded.', '暂无正文内容。')));
+        } else {
+          var reading = splitKnowledgeReading(bodyText);
+          var renderProse = function (src) {
+            if (typeof opts.renderMarkdown === 'function') {
+              return opts.renderMarkdown(src, {
+                links: entry.links || [],
+                onWikilink: function (targetID) { if (typeof opts.onSelect === 'function') opts.onSelect(targetID); },
+              });
+            }
+            return makeEl(doc, 'pre', 'hq-board-plain', src);
+          };
+          if (reading.takeaways.length) {
+            var tkCard = makeEl(doc, 'section', 'kb-ws-takeaways');
+            tkCard.setAttribute('data-testid', 'kb-ws-takeaways');
+            tkCard.appendChild(makeEl(doc, 'div', 'kb-ws-takeaways-head', t(zh, 'Takeaways', '核心要点')));
+            tkCard.appendChild(renderProse(reading.takeaways.join('\n\n')));
+            bodyWrap.appendChild(tkCard);
+          }
+          if (reading.body.trim()) {
+            bodyWrap.appendChild(renderProse(reading.body));
+          }
+          if (reading.history.trim()) {
+            var evDet = makeEl(doc, 'details', 'kb-ws-evidence');
+            evDet.setAttribute('data-testid', 'kb-ws-evidence');
+            var evSum = makeEl(doc, 'summary', 'kb-ws-evidence-summary');
+            evSum.appendChild(makeEl(doc, 'span', 'kb-ws-evidence-title', t(zh, 'Evidence & history', '证据与历史')));
+            evSum.appendChild(makeEl(doc, 'span', 'kb-ws-evidence-hint', t(
+              zh,
+              'Show evidence & history (' + reading.historyCount + ')',
+              '查看历史记录与出处（' + reading.historyCount + ' 段）'
+            )));
+            evDet.appendChild(evSum);
+            var evBody = makeEl(doc, 'div', 'kb-ws-evidence-body');
+            evBody.appendChild(renderProse(reading.history));
+            evDet.appendChild(evBody);
+            bodyWrap.appendChild(evDet);
+          }
+        }
+        scroll.appendChild(bodyWrap);
+
+        // Backlinks section
+        if (Array.isArray(entry.backlinks) && entry.backlinks.length) {
+          var blSec = makeEl(doc, 'section', 'kb-ws-backlinks');
+          blSec.setAttribute('data-testid', 'kb-ws-backlinks');
+          blSec.appendChild(makeEl(doc, 'div', 'kb-ws-section-head', zh ? '被以下 ' + entry.backlinks.length + ' 条知识引用' : 'Referenced by (' + entry.backlinks.length + ')'));
+          entry.backlinks.forEach(function (bl) {
+            var b = makeEl(doc, 'button', 'kb-ws-backlink-row');
+            b.type = 'button';
+            b.setAttribute('data-kb-backlink', bl.id);
+            b.appendChild(makeEl(doc, 'span', '', resolveKnowledgeTitle(bl, zh).text));
+            b.appendChild(makeEl(doc, 'span', 'kb-ws-muted', knowledgeTopicLabel(bl.topic, zh) + ' ›'));
+            b.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(bl.id); };
+            blSec.appendChild(b);
+          });
+          scroll.appendChild(blSec);
+        }
+
+        readerPane.appendChild(scroll);
+      }
+
+      // Col 4: Collapsible Entry Info Inspector
+      inspectorPane.hidden = !inspectorOpen;
+      inspectorPane.innerHTML = '';
+      if (inspectorOpen && entry) {
+        var iHead = makeEl(doc, 'div', 'kb-ws-ins-head');
+        iHead.appendChild(makeEl(doc, 'strong', '', t(zh, 'Entry info', '条目信息')));
+        var iClose = makeEl(doc, 'button', 'kb-ws-mini-btn', '✕');
+        iClose.type = 'button';
+        iClose.onclick = function () { if (typeof opts.onToggleInspector === 'function') opts.onToggleInspector(); };
+        iHead.appendChild(iClose);
+        inspectorPane.appendChild(iHead);
+
+        var addKV = function (k, v, mono) {
+          if (!v) return;
+          var row = makeEl(doc, 'div', 'kb-ws-kv');
+          row.appendChild(makeEl(doc, 'div', 'kb-ws-kv-k', k));
+          row.appendChild(makeEl(doc, 'div', 'kb-ws-kv-v' + (mono ? ' is-mono' : ''), v));
+          inspectorPane.appendChild(row);
+        };
+        addKV(t(zh, 'Entry ID', '条目 ID'), entry.id, true);
+        addKV(t(zh, 'Revision', '版本校验'), entry.revision ? entry.revision.slice(0, 12) : '', true);
+        addKV(t(zh, 'Category', '分类'), entry.kind ? knowledgeKindLabel(entry.kind, zh) : '');
+        addKV(t(zh, 'Source', '来源'), entry.provenance ? knowledgeProvenanceLabel(entry.provenance, zh) : '');
+        if (entry.promote_why) addKV(t(zh, 'Promotion reason', '升格原因'), entry.promote_why);
+        if (entry.audience_repo) addKV(t(zh, 'Repository', '目标仓库'), entry.audience_repo, true);
+        if (entry.landed_ref) addKV(t(zh, 'Recorded destination', '写入位置'), entry.landed_ref, true);
+        if (entry.memory && (entry.memory.scope || (entry.memory.actions && entry.memory.actions.length))) {
+          var memLine = [entry.memory.scope, (entry.memory.actions || []).join(', ')].filter(Boolean).join(' · ');
+          addKV(t(zh, 'Consult rule', '触发规则'), memLine);
+        }
+        if (Array.isArray(entry.sources) && entry.sources.length) {
+          var sBox = makeEl(doc, 'div', 'kb-ws-kv');
+          sBox.appendChild(makeEl(doc, 'div', 'kb-ws-kv-k', t(zh, 'Evidence sources', '原始来源') + ' (' + entry.sources.length + ')'));
+          entry.sources.forEach(function (src) {
+            var line = [src.pane, src.lesson || src.key].filter(Boolean).join(' · ');
+            if (line) sBox.appendChild(makeEl(doc, 'div', 'kb-ws-kv-v', line));
+          });
+          inspectorPane.appendChild(sBox);
+        }
+
+        if (typeof opts.onToggleHistory === 'function') {
+          var hBox = makeEl(doc, 'div', 'kb-ws-kv');
+          var hOpen = !!state.historyOpen;
+          var hToggle = makeEl(doc, 'button', 'kb-ws-mini-btn', (hOpen ? '⌄ ' : '› ') + t(zh, 'Revision history', '修订历史'));
+          hToggle.type = 'button';
+          hToggle.setAttribute('data-testid', 'kb-ws-history-toggle');
+          hToggle.setAttribute('aria-expanded', String(hOpen));
+          hToggle.onclick = function () { opts.onToggleHistory(entry.id); };
+          hBox.appendChild(hToggle);
+          if (hOpen) {
+            var hList = makeEl(doc, 'div', 'kb-ws-history-list');
+            hList.setAttribute('data-testid', 'kb-ws-history-list');
+            if (state.historyLoading) {
+              hList.appendChild(makeEl(doc, 'div', 'kb-ws-kv-k', t(zh, 'Loading history…', '正在加载历史…')));
+            } else {
+              var revs = Array.isArray(state.historyRows) ? state.historyRows : [];
+              if (!revs.length) {
+                hList.appendChild(makeEl(doc, 'div', 'kb-ws-kv-k', t(zh, 'No revision history recorded.', '暂无修订记录。')));
+              } else {
+                revs.forEach(function (rv) {
+                  var rRow = makeEl(doc, 'div', 'kb-ws-history-row');
+                  var rHead = [(rv.revision || '').slice(0, 8), formatAge(rv.at, zh, nowSec), rv.current ? t(zh, 'Current', '当前') : rv.op].filter(Boolean).join(' · ');
+                  rRow.appendChild(makeEl(doc, 'div', 'kb-ws-kv-v is-mono', rHead));
+                  if (rv.title) rRow.appendChild(makeEl(doc, 'div', 'kb-ws-kv-v', rv.title));
+                  if (rv.why) rRow.appendChild(makeEl(doc, 'div', 'kb-ws-kv-k', rv.why));
+                  hList.appendChild(rRow);
+                });
+              }
+            }
+            hBox.appendChild(hList);
+          }
+          inspectorPane.appendChild(hBox);
+        }
+
+        var archiveBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-danger', t(zh, 'Archive (no longer applies)', '归档（不再适用）'));
+        archiveBtn.type = 'button';
+        archiveBtn.setAttribute('data-testid', 'kb-ws-act-retire');
+        archiveBtn.onclick = function () { if (typeof opts.onStartAction === 'function') opts.onStartAction('retire', entry); };
+        inspectorPane.appendChild(archiveBtn);
+      }
+    }
+
+    return {el: root, searchInput: searchInput, update: update};
+  }
+
+  function renderKnowledgeWorkspace(doc, state, opts) {
+    var ws = createKnowledgeWorkspace(doc, opts);
+    ws.update(state);
+    return ws.el;
+  }
+
   return {
     formatAge: formatAge,
+    knowledgeTopicLabel: knowledgeTopicLabel,
+    knowledgeTopicMeta: knowledgeTopicMeta,
+    standingRulesExplanation: standingRulesExplanation,
+    knowledgeKindLabel: knowledgeKindLabel,
+    knowledgeProvenanceLabel: knowledgeProvenanceLabel,
+    knowledgeUsage: knowledgeUsage,
+    stripTitleKey: stripTitleKey,
     resolveKnowledgeTitle: resolveKnowledgeTitle,
+    resolveKnowledgeSnippet: resolveKnowledgeSnippet,
     resolveKnowledgeBody: resolveKnowledgeBody,
+    splitKnowledgeReading: splitKnowledgeReading,
+    defaultKnowledgeReason: defaultKnowledgeReason,
+    knowledgeRefinePrompt: knowledgeRefinePrompt,
     sortKnowledgeEntries: sortKnowledgeEntries,
     renderBoardView: renderBoardView,
     renderKnowledgeIndex: renderKnowledgeIndex,
     renderKnowledgeDetail: renderKnowledgeDetail,
+    createKnowledgeWorkspace: createKnowledgeWorkspace,
+    renderKnowledgeWorkspace: renderKnowledgeWorkspace,
     renderEventsView: renderEventsView,
   };
 });

@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {LoadingMark} from '../ui/LoadingMark';
 import { ApiError, isAuthError } from '../api/client';
 import type { HQMatterDetail } from '../api/hqWorkspace';
@@ -133,8 +134,13 @@ export function HQMatterSheet({
       supportedOrientations={MODAL_ORIENTATIONS}
       onRequestClose={onClose}
     >
-      <View style={[s.root, { backgroundColor: pal.bg }]}>
-        <View style={[s.header, { borderBottomColor: pal.divider }]}>
+      <SafeAreaProvider>
+        <SafeAreaView
+          testID="hq-matter-sheet-safe-area"
+          edges={['top', 'bottom', 'left', 'right']}
+          style={[s.root, { backgroundColor: pal.bg }]}
+        >
+          <View style={[s.header, { borderBottomColor: pal.divider }]}>
           <Text
             accessibilityRole="header"
             style={[s.matterTitle, { color: pal.fg }]}
@@ -694,7 +700,8 @@ export function HQMatterSheet({
             );
           })()}
         </ScrollView>
-      </View>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }

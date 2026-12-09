@@ -91,6 +91,20 @@ export function TerminalKeyFeedback({
   );
 }
 
+const QUICK_COMBOS: ReadonlyArray<{
+  id: string;
+  label: string;
+  key: string;
+  modifiers: KeyModifier[];
+  titleEn: string;
+  titleZh: string;
+}> = [
+  {id: 'ctrl-c', label: '^C', key: 'c', modifiers: ['control'], titleEn: 'Ctrl + c (interrupt)', titleZh: 'Ctrl + c（中断）'},
+  {id: 'ctrl-d', label: '^D', key: 'd', modifiers: ['control'], titleEn: 'Ctrl + d (EOF / exit)', titleZh: 'Ctrl + d（结束输入）'},
+  {id: 'ctrl-l', label: '^L', key: 'l', modifiers: ['control'], titleEn: 'Ctrl + l (clear screen)', titleZh: 'Ctrl + l（清屏）'},
+  {id: 'ctrl-r', label: '^R', key: 'r', modifiers: ['control'], titleEn: 'Ctrl + r (search history)', titleZh: 'Ctrl + r（搜索历史）'},
+];
+
 export function TerminalKeyPanel({
   visible,
   onClose,
@@ -144,6 +158,145 @@ export function TerminalKeyPanel({
   const keys = control.cap?.keys?.filter(k => k.group === group) ?? [];
   const maySend =
     enabled && !!control.cap?.can_input && !control.busy && !control.uncertain;
+  const panelHeight = Math.max(
+    260,
+    Math.min(height - insets.top - insets.bottom - 24, 520),
+  );
+  const pinnedChrome = (
+    <View testID="terminal-keys-chrome" style={styles.controlsChrome}>
+      <Text style={[styles.hint, {color: pal.fg2}]}>
+        {mods.length
+          ? `${sortedModifiers(mods)
+              .map(m =>
+                m === 'control' ? 'Ctrl' : m === 'alt' ? 'Alt' : 'Shift',
+              )
+              .join(' + ')} + …`
+          : zh
+          ? '点按即发送，不附加回车'
+          : 'Tap a key. No extra Return.'}
+      </Text>
+      <View style={[styles.controls, stackedControls && styles.stacked]}>
+        {(['control', 'alt', 'shift'] as KeyModifier[]).map(mod => (
+          <TouchableOpacity
+            key={mod}
+            testID={`terminal-modifier-${mod}`}
+            accessibilityRole="button"
+            accessibilityState={{
+              selected: mods.includes(mod),
+              disabled: !maySend,
+            }}
+            disabled={!maySend}
+            onPress={() =>
+              setMods(m =>
+                m.includes(mod) ? m.filter(v => v !== mod) : [...m, mod],
+              )
+            }
+            style={[
+              styles.modifier,
+              stackedControls && styles.stackedItem,
+              {
+                backgroundColor: mods.includes(mod) ? pal.fg : pal.raised,
+                borderColor: mods.includes(mod) ? pal.fg : pal.divider,
+                opacity: maySend ? 1 : 0.45,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.modifierLabel,
+                {color: mods.includes(mod) ? pal.surface : pal.fg},
+              ]}
+            >
+              {mods.includes(mod) ? '✓ ' : ''}
+              {mod === 'control'
+                ? 'Ctrl'
+                : mod === 'alt'
+                ? 'Alt'
+                : 'Shift'}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <View
+        testID="terminal-quick-combos"
+        style={[styles.quickCombos, stackedControls && styles.stacked]}
+      >
+        {QUICK_COMBOS.map(qc => {
+          const capKey = control.cap?.keys?.find(k => k.key === qc.key);
+          const supported = !!capKey && supportsKey(capKey, qc.modifiers);
+          const enabledBtn = maySend && supported;
+          return (
+            <TouchableOpacity
+              key={qc.id}
+              testID={`terminal-quick-${qc.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={zh ? qc.titleZh : qc.titleEn}
+              accessibilityState={{disabled: !enabledBtn}}
+              disabled={!enabledBtn}
+              onPress={() => {
+                setMods([]);
+                control.fire({key: qc.key, modifiers: [...qc.modifiers]});
+              }}
+              style={[
+                styles.quickCombo,
+                stackedControls && styles.stackedItem,
+                {
+                  backgroundColor: pal.raised,
+                  borderColor: pal.divider,
+                  opacity: enabledBtn ? 1 : 0.4,
+                },
+              ]}
+            >
+              <Text style={[styles.quickComboLabel, {color: pal.fg}]}>
+                {qc.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <View
+        style={[
+          styles.categories,
+          {backgroundColor: pal.raised},
+          stackedControls && styles.stacked,
+        ]}
+      >
+        {[
+          ['navigation', zh ? '导航' : 'Navigation'],
+          ['function', 'F1–F12'],
+          ['characters', zh ? '字符' : 'Characters'],
+        ].map(([id, label]) => (
+          <TouchableOpacity
+            key={id}
+            testID={`terminal-category-${id}`}
+            accessibilityRole="tab"
+            accessibilityState={{selected: group === id}}
+            style={[
+              styles.tab,
+              stackedControls && styles.stackedItem,
+              {
+                backgroundColor:
+                  group === id ? pal.surface : 'transparent',
+                borderColor: group === id ? pal.divider : 'transparent',
+              },
+            ]}
+            onPress={() => setGroup(id)}
+          >
+            <Text
+              style={{
+                color: group === id ? pal.fg : pal.fg2,
+                fontSize: 13,
+                fontWeight: group === id ? '600' : '400',
+                textAlign: 'center',
+              }}
+            >
+              {label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
   return (
     <Modal
       visible={visible}
@@ -168,6 +321,7 @@ export function TerminalKeyPanel({
         <View
           // Dynamic Type can otherwise retain native Text heights measured at the old size.
           key={fontScale}
+          testID="terminal-keys-panel"
           accessibilityViewIsModal
           onAccessibilityEscape={onClose}
           onStartShouldSetResponder={() => true}
@@ -175,10 +329,9 @@ export function TerminalKeyPanel({
             styles.panel,
             {
               width: panelWidth,
-              maxHeight: Math.max(
-                180,
-                Math.min(height - insets.top - insets.bottom - 24, 540),
-              ),
+              ...(stackedControls
+                ? {maxHeight: panelHeight}
+                : {height: panelHeight}),
               backgroundColor: pal.surface,
               borderColor: pal.divLoud,
             },
@@ -218,105 +371,14 @@ export function TerminalKeyPanel({
               </Text>
             </TouchableOpacity>
           </View>
+          {!stackedControls && pinnedChrome}
           <ScrollView
+            testID="terminal-keys-scroll"
             style={styles.scroll}
             keyboardShouldPersistTaps="always"
             contentContainerStyle={styles.body}
           >
-            <Text style={[styles.hint, {color: pal.fg2}]}>
-              {mods.length
-                ? `${sortedModifiers(mods)
-                    .map(m =>
-                      m === 'control' ? 'Ctrl' : m === 'alt' ? 'Alt' : 'Shift',
-                    )
-                    .join(' + ')} + …`
-                : zh
-                ? '点按即发送，不附加回车'
-                : 'Tap a key. No extra Return.'}
-            </Text>
-            <View style={[styles.controls, stackedControls && styles.stacked]}>
-              {(['control', 'alt', 'shift'] as KeyModifier[]).map(mod => (
-                <TouchableOpacity
-                  key={mod}
-                  testID={`terminal-modifier-${mod}`}
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    selected: mods.includes(mod),
-                    disabled: !maySend,
-                  }}
-                  disabled={!maySend}
-                  onPress={() =>
-                    setMods(m =>
-                      m.includes(mod) ? m.filter(v => v !== mod) : [...m, mod],
-                    )
-                  }
-                  style={[
-                    styles.modifier,
-                    stackedControls && styles.stackedItem,
-                    {
-                      backgroundColor: mods.includes(mod) ? pal.fg : pal.raised,
-                      borderColor: mods.includes(mod) ? pal.fg : pal.divider,
-                      opacity: maySend ? 1 : 0.45,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.modifierLabel,
-                      {color: mods.includes(mod) ? pal.surface : pal.fg},
-                    ]}
-                  >
-                    {mods.includes(mod) ? '✓ ' : ''}
-                    {mod === 'control'
-                      ? 'Ctrl'
-                      : mod === 'alt'
-                      ? 'Alt'
-                      : 'Shift'}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <View
-              style={[
-                styles.categories,
-                {backgroundColor: pal.raised},
-                stackedControls && styles.stacked,
-              ]}
-            >
-              {[
-                ['navigation', zh ? '导航' : 'Navigation'],
-                ['function', 'F1–F12'],
-                ['characters', zh ? '字符' : 'Characters'],
-              ].map(([id, label]) => (
-                <TouchableOpacity
-                  key={id}
-                  testID={`terminal-category-${id}`}
-                  accessibilityRole="tab"
-                  accessibilityState={{selected: group === id}}
-                  style={[
-                    styles.tab,
-                    stackedControls && styles.stackedItem,
-                    {
-                      backgroundColor:
-                        group === id ? pal.surface : 'transparent',
-                      borderColor: group === id ? pal.divider : 'transparent',
-                    },
-                  ]}
-                  onPress={() => setGroup(id)}
-                >
-                  <Text
-                    style={{
-                      color: group === id ? pal.fg : pal.fg2,
-                      fontSize: 13,
-                      fontWeight: group === id ? '600' : '400',
-                      textAlign: 'center',
-                    }}
-                  >
-                    {label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            {stackedControls && pinnedChrome}
             {group === 'characters' && (
               <Text style={{color: pal.fg2, fontSize: 12}}>
                 {zh
@@ -452,8 +514,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  hint: {fontSize: 12, marginBottom: 12},
-  controls: {flexDirection: 'row', gap: 8, marginBottom: 16},
+  controlsChrome: {marginTop: 10},
+  hint: {fontSize: 12, marginBottom: 10},
+  controls: {flexDirection: 'row', gap: 8, marginBottom: 8},
+  quickCombos: {flexDirection: 'row', gap: 6, marginBottom: 8},
+  quickCombo: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickComboLabel: {fontSize: 13, fontWeight: '600', textAlign: 'center'},
   stacked: {flexDirection: 'column'},
   stackedItem: {flex: 0},
   modifier: {
@@ -484,7 +559,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  scroll: {flexShrink: 1, marginTop: 12},
+  scroll: {flex: 1, marginTop: 8},
   body: {paddingBottom: 2},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 12},
   key: {

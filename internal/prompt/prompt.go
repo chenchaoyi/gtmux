@@ -537,7 +537,17 @@ func IsStartupGate(capture, agent string) bool {
 	if (agent == "" || agent == "codex" || key == "codex") && codexFolderAccessGate(capture) {
 		return true
 	}
-	sigs := gateSignatures(agent)
+	return matchesGateSignatures(capture, gateSignatures(agent))
+}
+
+// hasDefaultStartupGate checks only the default (non-Codex-folder-access) startup
+// gate signatures so looksLikeStartupChooser keeps Codex folder-access trust menus
+// actionable in WaitingOptions.
+func hasDefaultStartupGate(capture string) bool {
+	return matchesGateSignatures(capture, gateSignatures(""))
+}
+
+func matchesGateSignatures(capture string, sigs []string) bool {
 	lines := bottomLines(ansi.StripDroppingFaint(capture), gateRegionLines)
 	for i, raw := range lines {
 		line := strings.TrimLeft(raw, "│╭╰╮╯─ \t")
@@ -858,7 +868,7 @@ func NotReadyReason(capture, agent string) string {
 // user can answer via WaitingOptions. Codex and Antigravity trust gates stay in
 // WaitingOptions so phone/Web viewers see them as waiting and can tap 1/2.
 func looksLikeStartupChooser(window string) bool {
-	if IsStartupGate(window, "") {
+	if hasDefaultStartupGate(window) {
 		return true
 	}
 	for _, raw := range bottomLines(ansi.StripDroppingFaint(window), gateRegionLines) {
@@ -907,6 +917,27 @@ func ActionableWaitingOptions(text string) []Option {
 func IsFeedbackSurvey(text string) bool {
 	opts := WaitingOptions(text)
 	return len(opts) > 0 && isFeedbackSurvey(text, opts)
+}
+
+// FeedbackSurveyDismissOption returns the verified Skip/Dismiss choice ONLY when
+// text shows an optional CLI feedback survey (IsFeedbackSurvey == true). Real
+// permission, approval, question, or trust menus always return false so callers
+// can never auto-dismiss an actionable user decision.
+func FeedbackSurveyDismissOption(text string) (Option, bool) {
+	opts := WaitingOptions(text)
+	if len(opts) == 0 || !isFeedbackSurvey(text, opts) {
+		return Option{}, false
+	}
+	for _, o := range opts {
+		if o.N < 0 || o.N > 9 {
+			continue
+		}
+		switch strings.ToLower(strings.TrimSpace(o.Label)) {
+		case "skip", "dismiss":
+			return o, true
+		}
+	}
+	return Option{}, false
 }
 
 func isFeedbackSurvey(text string, opts []Option) bool {

@@ -1,6 +1,12 @@
 (function (scope) {
   'use strict';
   var modsOrder = ['control', 'alt', 'shift'];
+  var quickCombos = [
+    {id: 'ctrl-c', label: '^C', key: 'c', modifiers: ['control'], titleEn: 'Ctrl + c (interrupt)', titleZh: 'Ctrl + c（中断）'},
+    {id: 'ctrl-d', label: '^D', key: 'd', modifiers: ['control'], titleEn: 'Ctrl + d (EOF / exit)', titleZh: 'Ctrl + d（结束输入）'},
+    {id: 'ctrl-l', label: '^L', key: 'l', modifiers: ['control'], titleEn: 'Ctrl + l (clear screen)', titleZh: 'Ctrl + l（清屏）'},
+    {id: 'ctrl-r', label: '^R', key: 'r', modifiers: ['control'], titleEn: 'Ctrl + r (search history)', titleZh: 'Ctrl + r（搜索历史）'},
+  ];
   function ordered(mods) { return modsOrder.filter(function (m) { return mods.indexOf(m) >= 0; }); }
   function supports(key, mods) { var wanted = ordered(mods).join(','); return key.modifier_sets.some(function (set) { return ordered(set).join(',') === wanted; }); }
   function create(opts) {
@@ -8,7 +14,7 @@
     function T(en, zhText) { return zh ? zhText : en; }
     var button = document.createElement('button'); button.type = 'button'; button.className = 'tk-entry'; button.textContent = T('Keys', '按键'); button.title = T('Open terminal keys', '打开终端按键');
     var notice = document.createElement('div'); notice.className = 'tk-notice'; notice.hidden = true;
-    var overlay = null, grid, feedback, modButtons = [], lastFocus;
+    var overlay = null, grid, feedback, modButtons = [], quickButtons = [], lastFocus;
     function b(text, action, parent) { var el = document.createElement('button'); el.type = 'button'; el.textContent = text; el.onclick = action; parent.appendChild(el); return el; }
     function usable() { return !!cap && cap.can_input && opts.canInput() && getTarget() === target; }
     function getTarget() { return opts.getId() || ''; }
@@ -82,6 +88,12 @@
       grid.innerHTML = '';
       grid.dataset.group = group;
       modButtons.forEach(function (el, i) {var selected = mods.indexOf(modsOrder[i]) >= 0; el.textContent = (selected ? '✓ ' : '') + ['Ctrl', 'Alt', 'Shift'][i]; el.setAttribute('aria-pressed', String(selected)); el.disabled = !usable() || blocked();});
+      quickButtons.forEach(function (el, i) {
+        var qc = quickCombos[i];
+        var match = cap && Array.isArray(cap.keys) && cap.keys.find(function (k) { return k.key === qc.key; });
+        var valid = !!(match && supports(match, qc.modifiers));
+        el.disabled = !usable() || blocked() || !valid;
+      });
       if (!cap) {var empty = document.createElement('p'); empty.textContent = zh ? '通用按键暂不可用，原有快捷键仍可使用' : 'General keys unavailable; existing shortcuts remain available';grid.appendChild(empty);}
       if (group === 'characters') {var aliases = document.createElement('p');aliases.className = 'tk-aliases';aliases.textContent = 'Ctrl+I = Tab · Ctrl+M = Return · Ctrl+[ = Esc';grid.appendChild(aliases);}
       ((cap && cap.keys) || []).filter(function (k) {return k.group === group;}).forEach(function (k) {
@@ -106,6 +118,15 @@
       var panel = document.createElement('section');panel.className = 'tk-panel';panel.setAttribute('role', 'dialog');panel.setAttribute('aria-modal', 'true');panel.setAttribute('aria-label', zh ? '终端按键' : 'Terminal keys');
       var head = document.createElement('header');var title = document.createElement('strong');title.textContent = (zh ? '终端按键 ' : 'Terminal keys ') + getTarget();head.appendChild(title);var closeButton = b(zh ? '关闭' : 'Close', close, head);panel.appendChild(head);
       var modifierRow = document.createElement('div');modifierRow.className = 'tk-modifiers';modButtons = modsOrder.map(function (m) {return b(m, function () {mods = mods.indexOf(m) >= 0 ? mods.filter(function (x) {return x !== m;}) : mods.concat([m]);render();}, modifierRow);});panel.appendChild(modifierRow);
+      var quickRow = document.createElement('div');quickRow.className = 'tk-quick-combos';quickRow.setAttribute('aria-label', zh ? '常用组合键' : 'Quick control shortcuts');
+      quickButtons = quickCombos.map(function (qc) {
+        var btn = b(qc.label, function () { mods = []; fire({key: qc.key, modifiers: qc.modifiers.slice()}); render(); }, quickRow);
+        btn.title = zh ? qc.titleZh : qc.titleEn;
+        btn.setAttribute('aria-label', btn.title);
+        btn.dataset.quickCombo = qc.id;
+        return btn;
+      });
+      panel.appendChild(quickRow);
       var categories = document.createElement('div');categories.className = 'tk-categories';
       [['navigation', zh ? '导航' : 'Navigation'], ['function', zh ? '功能' : 'Function'], ['characters', zh ? '字符' : 'Characters']].forEach(function (g) {var tab = b(g[1], function () {group = g[0];Array.prototype.forEach.call(categories.children, function (child) {child.setAttribute('aria-pressed', String(child === tab));});render();}, categories);tab.setAttribute('aria-pressed', String(group === g[0]));});panel.appendChild(categories);
       grid = document.createElement('div');grid.className = 'tk-grid';panel.appendChild(grid);feedback = document.createElement('div');feedback.className = 'tk-feedback';panel.appendChild(feedback);overlay.appendChild(panel);document.body.appendChild(overlay);

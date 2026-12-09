@@ -661,3 +661,64 @@ func legacyAttemptOwnsSource(r attemptRecord, queue []os.DirEntry) bool {
 	}
 	return false
 }
+
+// hasActionableLegacyAttempt reports whether attemptsDir holds any corrupt/unparseable
+// attempt record or any valid legacy attempt with remaining rescue budget and live
+// parked/queued members. Exhausted .legacy-uncertain attempts return false so they
+// neither suppress the unread sensor nor spin drain while HQ is busy.
+func hasActionableLegacyAttempt(queue []os.DirEntry) bool {
+	files, err := os.ReadDir(attemptsDir())
+	if err != nil {
+		return !errors.Is(err, os.ErrNotExist)
+	}
+	for _, file := range files {
+		if strings.HasPrefix(file.Name(), ".private-") {
+			continue
+		}
+		p := filepath.Join(attemptsDir(), file.Name())
+		var r attemptRecord
+		b, err := readNativeBytes(p)
+		if err != nil || json.Unmarshal(b, &r) != nil || !validLegacyAttempt(r) {
+			return true
+		}
+		if r.RescueAttempts >= legacyRescueMaxAttempts {
+			continue
+		}
+		if len(legacyAttemptMembers(r, queue)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// hasConfirmedLegacyAttempt checks (without touching tmux) whether a parked legacy
+// attempt for pane now has a matching driver receipt so drain can settle it even
+// after its rescue attempts were exhausted.
+func hasConfirmedLegacyAttempt(x io, pane string) bool {
+	if pane == "" || x.receipt == nil {
+		return false
+	}
+	files, err := os.ReadDir(attemptsDir())
+	if err != nil || len(files) == 0 {
+		return false
+	}
+	queue := readQueue()
+	for _, file := range files {
+		if strings.HasPrefix(file.Name(), ".private-") {
+			continue
+		}
+		p := filepath.Join(attemptsDir(), file.Name())
+		var r attemptRecord
+		b, err := readNativeBytes(p)
+		if err != nil || json.Unmarshal(b, &r) != nil || !validLegacyAttempt(r) {
+			continue
+		}
+		if r.Pane != pane || len(legacyAttemptMembers(r, queue)) == 0 {
+			continue
+		}
+		if receiptConfirmed(x, pane, r.ID, r.Since) {
+			return true
+		}
+	}
+	return false
+}
