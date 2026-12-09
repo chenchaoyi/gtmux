@@ -1,0 +1,70 @@
+{
+  "id": "proactive-hq-phase3",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve Proactive HQ Phase 3 test design (unit + PBT-026) before test code",
+    "notes": "Covers ProactiveConfig defaults/opt-in, offline Git hygiene & dual-pane collision sensor, opt-in gh PR/CI cache probe, conditional GoalHold triggers + zero-write-when-idle, and PBT-026 invariants."
+  },
+  "cases": [
+    {
+      "id": "PHP3-001",
+      "layer": "L1",
+      "description": "ProactiveConfig defaults gitWatch=true and prWatch=false and honors explicit JSON overrides",
+      "setup": "Isolated config.json files (missing, partial, and explicit overrides).",
+      "action": "Load ProactiveConfig with LoadProactive.",
+      "expected": "Missing config yields gitWatch=true (20m, 24h) and prWatch=false (15m); explicit gitWatch=false and prWatch=true are honored strictly.",
+      "planned_files": [
+        "internal/hqsurface/proactive_config_test.go"
+      ]
+    },
+    {
+      "id": "PHP3-002",
+      "layer": "L1",
+      "description": "Offline Git hygiene sensor detects dual-pane same-branch collisions, stale unpushed commits, reclaimable merged worktrees, and long-idle dirty worktrees without network calls",
+      "setup": "Synthetic GitPaneState slices and isolated temporary local git repositories (dirty, unpushed, merged linked worktree).",
+      "action": "Run AnalyzeGitHygiene and local git inspection helpers.",
+      "expected": "Dual-pane same-branch edits emit one deterministic branch-collision finding; unpushed commits past threshold emit unpushed-commits; clean merged linked worktrees emit reclaimable-worktree; clean up-to-date repos emit zero findings.",
+      "planned_files": [
+        "internal/hq/gitwatch_test.go"
+      ]
+    },
+    {
+      "id": "PHP3-003",
+      "layer": "L1",
+      "description": "Opt-in PR/CI probe stays completely inert by default and accurately classifies green unmerged, orphaned CI-failed, and changes-requested PRs from cached snapshots",
+      "setup": "Synthetic PRSnapshot arrays, active branch sets, and temporary prwatch cache file.",
+      "action": "Run AnalyzePRSnapshots, PRCache round-trip save/load, and opt-in guard check.",
+      "expected": "Default prWatch=false skips probing cleanly; green PRs past grace emit ci-green-unmerged; failed PRs with no active worker emit ci-failed-orphan; changes-requested PRs without active worker emit review-pending.",
+      "planned_files": [
+        "internal/hq/prwatch_test.go"
+      ]
+    },
+    {
+      "id": "PHP3-004",
+      "layer": "L2",
+      "description": "Conditional GoalHold validates trigger kinds on external holds only, transitions immediately to owes-hq when fired, and performs zero writes when idle",
+      "setup": "Isolated hqworkspace store with external holds carrying on_pane_done, on_pr_ci, on_user_return, and on_resource_ok triggers.",
+      "action": "Run validateResponsibility, EvaluateHoldTriggers (false then true), GoalResponsibility, and holdTriggerPredicate evaluation.",
+      "expected": "Invalid trigger kinds or triggers on paused/refused holds are rejected; unsatisfied EvaluateHoldTriggers writes 0 snapshots (PerfWriteCount unchanged); satisfied trigger sets TriggeredAt, flips GoalResponsibility to owes-hq, and advances GoalCheckStamp.",
+      "planned_files": [
+        "internal/hqworkspace/hold_trigger_test.go",
+        "internal/hq/holdwatch_test.go"
+      ]
+    },
+    {
+      "id": "PBT-026",
+      "layer": "L2",
+      "description": "Proactive HQ Phase 3 invariants: Git collision permutation invariance, PR finding active-worker suppression, and conditional GoalHold zero-write-when-idle & trigger monotonicity",
+      "setup": "rapid generators for shuffled multi-pane Git states, random PR snapshot + active-branch tuples, and random external GoalHold trigger sequences.",
+      "action": "Run TestPBT026_Phase3OffPaneRadarAndConditionalHoldInvariants.",
+      "expected": "AnalyzeGitHygiene findings are permutation-invariant and never emit duplicate collision keys; active workers on a PR branch suppress orphan/review-pending findings; unsatisfied GoalHold triggers write 0 snapshots and fired holds are monotonically owes-hq.",
+      "planned_files": [
+        "internal/hq/proactive_p3_pbt_test.go",
+        "internal/hqworkspace/hold_trigger_pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "0c252d1c869032221eb0332c31c588c9a793e5c75e740604f443e52a15eab501"
+}
