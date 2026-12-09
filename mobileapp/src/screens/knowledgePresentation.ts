@@ -11,6 +11,7 @@ const topics: Record<string, [string, string]> = {
 const kinds: Record<string, [string, string]> = {
   facts: ['Facts', '事实信息'], howto: ['How-to', '操作方法'], pitfalls: ['Pitfalls', '避坑提醒'],
   judgment: ['Judgment criteria', '判断依据'], decisions: ['Decision record', '决策记录'],
+  preference: ['User preference', '用户偏好'],
 };
 const origins: Record<string, [string, string]> = {
   correction: ['User correction', '用户纠正'], recurrence: ['Repeated observation', '重复出现'],

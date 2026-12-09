@@ -170,6 +170,7 @@
     pitfalls: ['Pitfalls', '避坑提醒'],
     judgment: ['Judgment', '判断依据'],
     decisions: ['Decisions', '决策记录'],
+    preference: ['User preference', '用户偏好'],
   };
 
   var KB_PROVENANCE = {

@@ -87,15 +87,18 @@ var classGrade = map[string]Grade{
 	ClassReapSuggest:  GradeAttention,
 	ClassTunnel:       GradeAttention,
 	ClassHQRecover:    GradeAttention,
-	ClassStuckWaiting: GradeAttention,
-	ClassResourceWarn: GradeAttention,
-	ClassLimitsWarn:   GradeAttention,
-	ClassUsageWarn:    GradeAttention,
+	ClassStuckWaiting:  GradeAttention,
+	ClassStuckWorking:  GradeAttention,
+	ClassMatterNeglect: GradeAttention,
+	ClassResourceWarn:  GradeAttention,
+	ClassLimitsWarn:    GradeAttention,
+	ClassUsageWarn:     GradeAttention,
 
-	ClassTick:      GradeLedger,
-	ClassUnread:    GradeLedger,
-	ClassDistill:   GradeLedger,
-	ClassSelfCheck: GradeLedger,
+	ClassTick:         GradeLedger,
+	ClassUnread:       GradeLedger,
+	ClassHorizonBrief: GradeLedger,
+	ClassDistill:      GradeLedger,
+	ClassSelfCheck:    GradeLedger,
 }
 
 // GradeOf returns a class's grade, matching the same `waiting·permission` → `waiting`

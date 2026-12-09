@@ -8,6 +8,9 @@
 package app
 
 import (
+	"strings"
+	"time"
+
 	"github.com/chenchaoyi/gtmux/internal/hqsurface"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 )
@@ -58,6 +61,28 @@ func quietStatus() int {
 	}
 	i18n.Say("quiet = "+on+"  ·  surface threshold = "+th+" and above",
 		"安静模式 = "+on+"  ·  呈现阈值 = "+th+" 及以上")
+	if sched := hqsurface.LoadSchedule(); sched.Active() {
+		var parts []string
+		if sched.QuietStart != "" && sched.QuietEnd != "" {
+			state := ""
+			if hqsurface.InQuietHours(sched, time.Now()) {
+				state = i18n.Tr(" (active now)", "（当前生效）")
+			}
+			parts = append(parts, i18n.Tr("quiet hours ", "静默时段 ")+sched.QuietStart+"–"+sched.QuietEnd+state)
+		}
+		if sched.WeekendQuiet {
+			parts = append(parts, i18n.Tr("weekend quiet", "周末静默"))
+		}
+		if sched.MorningBrief != "" {
+			parts = append(parts, i18n.Tr("morning brief ", "晨间简报 ")+sched.MorningBrief)
+		}
+		if sched.EodBrief != "" {
+			parts = append(parts, i18n.Tr("EOD brief ", "日终简报 ")+sched.EodBrief)
+		}
+		if len(parts) > 0 {
+			i18n.Say("  schedule: "+strings.Join(parts, " · "), "  节律计划："+strings.Join(parts, " · "))
+		}
+	}
 	i18n.Say("  (CRITICAL always surfaces; a degraded feed is never quieted)",
 		"  （CRITICAL 始终呈现；感知层降级不受安静模式压制）")
 	return 0

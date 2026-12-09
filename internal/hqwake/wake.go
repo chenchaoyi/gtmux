@@ -37,6 +37,9 @@ const (
 	// could not even recognize as a wake class (it queued as a default-priority outcome
 	// rather than the escalation it is).
 	ClassStuckWaiting = "stuck·waiting"
+	// ClassStuckWorking alerts HQ once per continuous working episode when a non-HQ
+	// worker pane remains continuously `working` past the stall threshold (proactive-hq).
+	ClassStuckWorking = "stuck·working"
 	ClassAgentRelay   = "agent-relay"
 )
 
@@ -83,6 +86,12 @@ const (
 	// asks only "is HQ behind?", which needs no context, and so it cannot have a blind
 	// spot. It carries no severity claim, just a count and the cursor to pull from.
 	ClassUnread = "unread"
+	// ClassMatterNeglect wakes HQ when open workspace matters cross stale (24h/48h)
+	// or closure-audit (hold extensions >= 2 or >= 7d) thresholds (proactive-hq).
+	ClassMatterNeglect = "matter·neglect"
+	// ClassHorizonBrief is the scheduled morning/EOD horizon digest trigger, strictly
+	// zero-change gated and suppressed during configured quiet hours (proactive-hq).
+	ClassHorizonBrief = "horizon·brief"
 )
 
 // Sigil opens every injected line. U+00BB — Latin-1-safe, so it survives the
@@ -125,10 +134,11 @@ var classPriority = map[string]int{
 	ClassTunnel:       PriorityOutcome,
 	ClassTick:         PriorityOutcome,
 	ClassHQRecover:    PriorityOutcome,
-	ClassStuckWaiting: PriorityDecision,
-	ClassResourceWarn: PriorityStanding,
-	ClassLimitsWarn:   PriorityStanding,
-	ClassUsageWarn:    PriorityStanding,
+	ClassStuckWaiting:  PriorityDecision,
+	ClassStuckWorking:  PriorityOutcome,
+	ClassResourceWarn:  PriorityStanding,
+	ClassLimitsWarn:    PriorityStanding,
+	ClassUsageWarn:     PriorityStanding,
 	// Maintenance is the definition of a standing condition: it re-fires on its own
 	// cadence, so it must both drain LAST and be evicted FIRST at the queue cap.
 	ClassDistill:   PriorityStanding,
@@ -141,7 +151,9 @@ var classPriority = map[string]int{
 	// Unread is standing by the same definition — it re-fires as long as the debt stands,
 	// so evicting it costs nothing, and it must never arrive ahead of the decision knock
 	// it is the backstop for.
-	ClassUnread: PriorityStanding,
+	ClassUnread:        PriorityStanding,
+	ClassMatterNeglect: PriorityStanding,
+	ClassHorizonBrief:  PriorityStanding,
 }
 
 // ClassOf extracts the wake class name (e.g. "done", "waiting·permission",

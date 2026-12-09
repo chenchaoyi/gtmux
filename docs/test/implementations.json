@@ -16,6 +16,14 @@
       "standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs"
     ]
   },
+  "internal/advice/advice_test.go": {
+    "cases": [
+      "PHQ-002"
+    ],
+    "selectors": [
+      "TestPHQ002_StatsByAboutThrottleAndOpenOlderThan"
+    ]
+  },
   "internal/agentclient/delivery_test.go": {
     "cases": [
       "SPL-016"
@@ -2671,13 +2679,25 @@
       "HQIL-001",
       "MER-004",
       "HSH-003",
-      "KBHF-004"
+      "KBHF-004",
+      "PHQ-006"
     ],
     "selectors": [
       "TestChangingTheCharterBumpsTheVersion",
       "TestMER004_PlaybookTeachesRoutingAndGearShift",
       "TestHSH003_PlaybookTeachesHQRecover",
-      "TestKBHF004_PlaybookStructuredKBAuthoring"
+      "TestKBHF004_PlaybookStructuredKBAuthoring",
+      "TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard"
+    ]
+  },
+  "internal/hq/proactive_sensors_test.go": {
+    "cases": [
+      "PHQ-004"
+    ],
+    "selectors": [
+      "TestPHQ004_SpinWatchDecisionAndEpisodeRearm",
+      "TestPHQ004_MatterNeglectSelectionCooldownAndCoalescing",
+      "TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate"
     ]
   },
   "internal/hq/process_materials_test.go": {
@@ -2986,6 +3006,15 @@
     "selectors": [
       "TestBothChartersTeachUsableExistingGoalRegistration",
       "TestBothChartersTeachHITLHumanReadableReporting"
+    ]
+  },
+  "internal/hq/yieldguard_test.go": {
+    "cases": [
+      "PHQ-005"
+    ],
+    "selectors": [
+      "TestPHQ005_CheckCommanderYieldAllCollisionVectors",
+      "TestPHQ005_LatestUserInstructionSeqForTarget"
     ]
   },
   "internal/hqinput/dsh_rotation_test.go": {
@@ -3373,11 +3402,13 @@
   },
   "internal/hqsurface/config_test.go": {
     "cases": [
-      "DCC-002"
+      "DCC-002",
+      "PHQ-003"
     ],
     "selectors": [
       "TestResolveThresholdDefault",
-      "TestResolveThresholdPrecedence"
+      "TestResolveThresholdPrecedence",
+      "TestPHQ003_ScheduleQuietHoursAndOverrides"
     ]
   },
   "internal/hqsurface/surface_test.go": {
@@ -3413,6 +3444,14 @@
     ],
     "selectors": [
       "TestPBT012_WatermarkMonotonicityAndSkipAheadRefusal"
+    ]
+  },
+  "internal/hqwake/wake_test.go": {
+    "cases": [
+      "PHQ-006"
+    ],
+    "selectors": [
+      "TestPHQ006_ProactiveWakeClassesPriorityAndGrade"
     ]
   },
   "internal/hqworkspace/briefing_test.go": {
@@ -3599,18 +3638,28 @@
       "TestClosedMatterHoldsInstructionButDoesNotBlockOtherGoals"
     ]
   },
+  "internal/knowledge/axes_test.go": {
+    "cases": [
+      "PHQ-001"
+    ],
+    "selectors": [
+      "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping"
+    ]
+  },
   "internal/knowledge/consult_test.go": {
     "cases": [
       "KBMEM-CONSULT",
       "KBS-002",
-      "KBV-003"
+      "KBV-003",
+      "PHQ-001"
     ],
     "selectors": [
       "TestConsultScopeVersionAndEvidenceBoundaries",
       "TestConsultWholeCardsProtectedOverflowAndNegativeQuery",
       "TestConsultCompactLegacyCardsPreserveStructuredExceptions",
       "TestConsultSurfacesSelfBuiltToolsAndBoostsHowto",
-      "TestConsultForSpawnCapsCardsAndExcludesPrivate"
+      "TestConsultForSpawnCapsCardsAndExcludesPrivate",
+      "TestPHQ001_PreferenceConsultForHQAndWorkerIsolation"
     ]
   },
   "internal/knowledge/distribute_test.go": {
