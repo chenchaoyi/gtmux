@@ -1,0 +1,48 @@
+{
+  "id": "steps-disclosure-heading",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve cross-surface collapsible step-group heading consistency test cases before test code",
+    "notes": "Ensures collapsed and expanded step disclosure headers never swap nouns (no Activity -> Tool calls flip) across Mobile, Web, and macOS, and upgrades mixed summaries to Claude/Cursor/Codex-style 1-action, 2-action, or Steps/\u6b65\u9aa4 summaries."
+  },
+  "cases": [
+    {
+      "id": "SDH-001",
+      "layer": "L1",
+      "description": "Mobile ToolSteps renders identical heading text when collapsed and expanded for single-action, two-action, and mixed/generic groups in English and Chinese",
+      "setup": "Synthetic TranscriptStep groups: single-action (Wait x1, Run command x3), two distinct specific actions (Read file x2 + Edit file x1), and 3+ / generic-mixed groups.",
+      "action": "Render ToolSteps with open=false and open=true for both en and zh locales and compare header text.",
+      "expected": "Collapsed and expanded headings are byte-for-byte identical; single-action keeps its action name, two specific actions join cleanly by frequency, and 3+/generic-mixed renders Steps / \u6b65\u9aa4 (never flipping to Tool calls on expand).",
+      "planned_files": [
+        "mobileapp/src/ui/ToolSteps.test.tsx"
+      ]
+    },
+    {
+      "id": "SDH-002",
+      "layer": "L1",
+      "description": "Shared activitySummary and Web toolStepsEl match Mobile action-summary rules and keep collapsed/expanded headings identical",
+      "setup": "Synthetic step arrays exercising 1 action, 2 specific actions with frequency tie-breaking, 3+ actions, and generic tool calls in en and zh.",
+      "action": "Evaluate generated activity.js summary and toolStepsEl(open=false/true) in Node tests.",
+      "expected": "Generated activity.js matches activity.ts parity; 2 specific actions join by frequency, 3+/generic falls back to Steps/\u6b65\u9aa4, and Web toggle title stays identical when expanded.",
+      "planned_files": [
+        "internal/server/web/activity.test.cjs",
+        "internal/server/web/app.test.cjs",
+        "tests/web/smoke.test.cjs"
+      ]
+    },
+    {
+      "id": "SDH-003",
+      "layer": "L1",
+      "description": "macOS DesktopChatStep.summary and ConversationToolSteps keep identical collapsed/expanded headings matching Mobile and Web",
+      "setup": "Synthetic DesktopChatStep arrays covering 1 action, 2 specific actions, 3+ actions, and generic tool calls in en and zh.",
+      "action": "Verify DesktopChatStep.summary output and ConversationToolSteps heading before and after expanding.",
+      "expected": "macOS produces the exact same 1-action, 2-action, and Steps/\u6b65\u9aa4 headings as Mobile and Web, and never swaps Activity to Tool calls when expanded.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift"
+      ]
+    }
+  ],
+  "seal": "0f472510845d92f3ebf53bdef59aef23aa99ded45ef0e8f5901a24ca5e2b8238"
+}
