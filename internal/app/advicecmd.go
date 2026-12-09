@@ -203,8 +203,13 @@ func adviceTally(live []advice.Advice, since string, jsonOut bool) int {
 		return 2
 	}
 	t := advice.Count(live, floor)
+	byAbout := advice.StatsByAbout(live, floor)
 	if jsonOut {
-		b, _ := json.Marshal(t)
+		payload := struct {
+			advice.Tally
+			ByAbout []advice.AboutStats `json:"byAbout,omitempty"`
+		}{Tally: t, ByAbout: byAbout}
+		b, _ := json.Marshal(payload)
 		fmt.Println(string(b))
 		return 0
 	}
@@ -219,6 +224,22 @@ func adviceTally(live []advice.Advice, since string, jsonOut bool) int {
 	if rate, ok := t.TakenRate(); ok {
 		i18n.Say(fmt.Sprintf("  of the %d that got an answer, %.0f%% were taken", t.Taken+t.Declined, rate*100),
 			fmt.Sprintf("  有结果的 %d 条里，%.0f%% 被采纳", t.Taken+t.Declined, rate*100))
+	}
+	if len(byAbout) > 0 {
+		i18n.Say("  by category:", "  按类别统计：")
+		for _, st := range byAbout {
+			rateStr := "—"
+			if st.HasRate {
+				rateStr = fmt.Sprintf("%.0f%%", st.TakenRate*100)
+			}
+			tag := ""
+			if st.ShouldThrottle {
+				tag = i18n.Tr(" [throttle]", " [降频建议]")
+			} else if st.EligibleForL3 {
+				tag = i18n.Tr(" [L3-ready]", " [可提议升档]")
+			}
+			fmt.Printf("    %-18s %d/%d (%s)%s\n", st.About, st.Taken, st.Taken+st.Declined, rateStr, tag)
+		}
 	}
 	if t.Given == 0 {
 		i18n.Say("  nothing recorded in this window", "  这段时间里没有记录")

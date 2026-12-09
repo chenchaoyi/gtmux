@@ -35,6 +35,7 @@ import (
 // Candidate kinds.
 const (
 	KindCorrection = "correction"
+	KindApproval   = "approval"
 	KindError      = "recurring-error"
 )
 
@@ -229,6 +230,18 @@ func Run(dir string, o Options) (Report, error) {
 			e.Sessions[hit.session] = true
 			if e.EmittedAt != 0 {
 				bumped[sig] += hit.count
+			}
+		}
+		for proj, ph := range res.projects {
+			p := led.Projects[proj]
+			if p == nil {
+				p = &projectTally{Project: proj, Sessions: map[string]bool{}}
+				led.Projects[proj] = p
+			}
+			p.Lines += ph.lines
+			p.LastAt = maxInt64(p.LastAt, ph.at)
+			for s := range ph.sessions {
+				p.Sessions[s] = true
 			}
 		}
 		led.Sources[f.path] = sourceMark{Offset: end, Size: fi.Size(), MTime: fi.ModTime().Unix(), Carry: res.carry, PolicySince: policySince, PolicyRevision: policyRevision}

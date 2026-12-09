@@ -172,6 +172,14 @@ func spoolFromMined(c mine.Candidate, at, seq int64) knowledge.Candidate {
 		cc.Topic = "pitfalls"
 		cc.Key = "pitfalls/mined-" + knowledge.Slug(c.Line)
 		cc.Lesson = fmt.Sprintf("%s (×%d, %d sessions)", c.Line, c.Count, c.Sessions)
+	case mine.KindApproval:
+		if c.ID != "" {
+			cc.ID = "mine-" + c.ID
+		}
+		cc.Speaker = "user"
+		cc.Topic = "best-practices"
+		cc.Key = "best-practices/pref-mined-" + c.ID
+		cc.Lesson = "[preference-lead] " + c.Line
 	default:
 		if c.ID != "" {
 			cc.ID = "mine-" + c.ID
@@ -251,6 +259,12 @@ func renderMined(c mine.Candidate) string {
 	switch c.Kind {
 	case mine.KindError:
 		return fmt.Sprintf("[pitfalls] %s  (×%d, %d sessions)", c.Line, c.Count, c.Sessions)
+	case mine.KindApproval:
+		s := fmt.Sprintf("[preference] %s", c.Line)
+		if c.Context != "" {
+			s += "\n      ↳ " + i18n.Tr("after: ", "此前机器说：") + c.Context
+		}
+		return s
 	default:
 		s := fmt.Sprintf("[corrections] %s", c.Line)
 		if c.Context != "" {
@@ -285,6 +299,12 @@ func mineStatus(asJSON bool) int {
 				mark = "✓"
 			}
 			fmt.Printf("  %s %2d × %-4d %s\n", mark, e.Sessions, e.Count, e.Line)
+		}
+	}
+	if len(st.TopProjects) > 0 {
+		i18n.Say("active project focus (human turns × sessions):", "近期活跃项目焦点（人工发言 × 会话数）：")
+		for _, p := range st.TopProjects {
+			fmt.Printf("  %-24s %4d turns · %2d sessions\n", p.Project, p.Lines, p.Sessions)
 		}
 	}
 	return 0

@@ -28,6 +28,18 @@ var (
 		"i said", "i asked for", "did you even", "why is it still", "that's not it", "wrong file",
 	}
 	emphaticRe = regexp.MustCompile(`(！！|!!|？？|\?\?)`)
+
+	// Standing positive-preference cues (Proactive HQ Phase 4). Precision-first:
+	// generic short acknowledgments ("ok", "thanks", "nice", "done") MUST NOT match.
+	zhApproval = []string{
+		"以后都", "以后统一", "以后默认", "保持这样", "保持这种", "就按这个", "就按这种",
+		"记住这个风格", "我喜欢这种", "我偏好", "默认都", "统一用", "一直这样", "这种风格很好",
+	}
+	enApproval = []string{
+		"always do", "keep doing", "from now on", "i prefer", "prefer this",
+		"stick with this", "keep this style", "by default always", "make this the default",
+		"good pattern, keep",
+	}
 )
 
 // isCorrectionShaped reports whether a typed human line looks like a reaction to the
@@ -44,6 +56,24 @@ func isCorrectionShaped(line string) bool {
 	}
 	l := strings.ToLower(line)
 	for _, p := range enCorrection {
+		if strings.Contains(l, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// isApprovalShaped reports whether a typed human line states an explicit standing
+// positive preference following an assistant reply. Callers check isCorrectionShaped
+// first so mixed lines retain correction precedence.
+func isApprovalShaped(line string) bool {
+	for _, p := range zhApproval {
+		if strings.Contains(line, p) {
+			return true
+		}
+	}
+	l := strings.ToLower(line)
+	for _, p := range enApproval {
 		if strings.Contains(l, p) {
 			return true
 		}

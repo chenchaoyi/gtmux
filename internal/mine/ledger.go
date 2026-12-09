@@ -22,10 +22,18 @@ import (
 //	errors.json  — signature → count, distinct sessions, first/last seen, emitted-at
 //	passes.jsonl — one line per pass
 type ledger struct {
-	Sources map[string]sourceMark
-	Emitted map[string]bool
-	Errors  map[string]*errorTally
-	Passes  []passMark
+	Sources  map[string]sourceMark
+	Emitted  map[string]bool
+	Errors   map[string]*errorTally
+	Projects map[string]*projectTally
+	Passes   []passMark
+}
+
+type projectTally struct {
+	Project  string          `json:"project"`
+	Lines    int             `json:"lines"`
+	Sessions map[string]bool `json:"sessions"`
+	LastAt   int64           `json:"last_at"`
 }
 
 type sourceMark struct {
@@ -54,7 +62,12 @@ type passMark struct {
 }
 
 func loadLedger(dir string) (*ledger, error) {
-	l := &ledger{Sources: map[string]sourceMark{}, Emitted: map[string]bool{}, Errors: map[string]*errorTally{}}
+	l := &ledger{
+		Sources:  map[string]sourceMark{},
+		Emitted:  map[string]bool{},
+		Errors:   map[string]*errorTally{},
+		Projects: map[string]*projectTally{},
+	}
 	if err := readJSON(filepath.Join(dir, "sources.json"), &l.Sources); err != nil {
 		return nil, err
 	}
@@ -71,6 +84,21 @@ func loadLedger(dir string) (*ledger, error) {
 	for _, e := range l.Errors {
 		if e.Sessions == nil {
 			e.Sessions = map[string]bool{}
+		}
+	}
+	if err := readJSON(filepath.Join(dir, "projects.json"), &l.Projects); err != nil {
+		return nil, err
+	}
+	for k, p := range l.Projects {
+		if p == nil {
+			delete(l.Projects, k)
+			continue
+		}
+		if p.Project == "" {
+			p.Project = k
+		}
+		if p.Sessions == nil {
+			p.Sessions = map[string]bool{}
 		}
 	}
 	return l, nil
@@ -152,6 +180,9 @@ func (l *ledger) save(dir string) error {
 	if err := writeJSON(filepath.Join(dir, "errors.json"), l.Errors); err != nil {
 		return err
 	}
+	if err := writeJSON(filepath.Join(dir, "projects.json"), l.Projects); err != nil {
+		return err
+	}
 	var newestPass int64
 	f, err := state.OpenFile(filepath.Join(dir, "passes.jsonl"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
@@ -199,6 +230,11 @@ func (l *ledger) prune(now time.Time) (signatures, sources int) {
 			signatures++
 		}
 	}
+	for proj, p := range l.Projects {
+		if p.LastAt > 0 && p.LastAt < cutoff {
+			delete(l.Projects, proj)
+		}
+	}
 	for path := range l.Sources {
 		if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
 			delete(l.Sources, path)
@@ -232,14 +268,23 @@ func rotatePasses(path string) error {
 
 // Status is the ledger as a read: for `gtmux knowledge mine --status` and doctor.
 type Status struct {
-	Dir        string     `json:"dir"`
-	LastPass   int64      `json:"last_pass"` // 0 = never
-	Passes     int        `json:"passes"`
-	Sources    int        `json:"sources"`
-	Emitted    int        `json:"emitted"`
-	Errors     int        `json:"errors"`
-	TopErrors  []TopError `json:"top_errors"`
-	LastReport passMark   `json:"last"`
+	Dir         string         `json:"dir"`
+	LastPass    int64          `json:"last_pass"` // 0 = never
+	Passes      int            `json:"passes"`
+	Sources     int            `json:"sources"`
+	Emitted     int            `json:"emitted"`
+	Errors      int            `json:"errors"`
+	TopErrors   []TopError     `json:"top_errors"`
+	TopProjects []ProjectFocus `json:"top_projects,omitempty"`
+	LastReport  passMark       `json:"last"`
+}
+
+// ProjectFocus summarizes recent human turn activity in one project directory.
+type ProjectFocus struct {
+	Project  string `json:"project"`
+	Lines    int    `json:"lines"`
+	Sessions int    `json:"sessions"`
+	LastAt   int64  `json:"last_at"`
 }
 
 // TopError is one recurring signature for the status view.
@@ -276,6 +321,26 @@ func ReadStatus(dir string, top int) Status {
 	sortTop(st.TopErrors)
 	if len(st.TopErrors) > top {
 		st.TopErrors = st.TopErrors[:top]
+	}
+	for _, p := range l.Projects {
+		st.TopProjects = append(st.TopProjects, ProjectFocus{
+			Project:  p.Project,
+			Lines:    p.Lines,
+			Sessions: len(p.Sessions),
+			LastAt:   p.LastAt,
+		})
+	}
+	sort.Slice(st.TopProjects, func(i, j int) bool {
+		if st.TopProjects[i].Lines != st.TopProjects[j].Lines {
+			return st.TopProjects[i].Lines > st.TopProjects[j].Lines
+		}
+		if st.TopProjects[i].LastAt != st.TopProjects[j].LastAt {
+			return st.TopProjects[i].LastAt > st.TopProjects[j].LastAt
+		}
+		return st.TopProjects[i].Project < st.TopProjects[j].Project
+	})
+	if top > 0 && len(st.TopProjects) > top {
+		st.TopProjects = st.TopProjects[:top]
 	}
 	return st
 }

@@ -32,7 +32,12 @@ type convo struct {
 }
 
 func newConvo(o readOpts, shell func(string) bool) *convo {
-	c := &convo{o: o, res: readResult{errors: map[string]errorHit{}}, shell: shell, tools: map[string]string{}}
+	c := &convo{
+		o:     o,
+		res:   readResult{errors: map[string]errorHit{}, projects: map[string]projectHit{}},
+		shell: shell,
+		tools: map[string]string{},
+	}
 	c.lastAssistant, c.spoke = o.carry.Tail, o.carry.Spoke
 	c.session, c.project = o.carry.Session, o.carry.Project
 	for id, name := range o.carry.Tools {
@@ -101,11 +106,32 @@ func (c *convo) human(raw string, at int64, uid string) {
 		return
 	}
 	c.res.humanLines++
-	if at < c.o.sinceUnix || !spoke || !isCorrectionShaped(text) {
+	if c.project != "" {
+		ph := c.res.projects[c.project]
+		if ph.sessions == nil {
+			ph.sessions = map[string]bool{}
+		}
+		ph.lines++
+		ph.at = maxInt64(ph.at, at)
+		if c.session != "" {
+			ph.sessions[c.session] = true
+		}
+		c.res.projects[c.project] = ph
+	}
+	if at < c.o.sinceUnix || !spoke {
+		return
+	}
+	candKind := ""
+	switch {
+	case isCorrectionShaped(text):
+		candKind = KindCorrection
+	case isApprovalShaped(text):
+		candKind = KindApproval
+	default:
 		return
 	}
 	c.res.corrections = append(c.res.corrections, Candidate{
-		Kind: KindCorrection, ID: candidateID(c.session, uid), At: at,
+		Kind: candKind, ID: candidateID(c.session, uid), At: at,
 		Session: c.session, Project: c.project,
 		SourceFile: c.sourceFile, SourceOffset: c.sourceOffset, SourceTurn: uid,
 		Line:    clipRunes(strings.Join(strings.Fields(text), " "), lineRunes),
@@ -220,9 +246,16 @@ type errorHit struct {
 	session string
 }
 
+type projectHit struct {
+	lines    int
+	at       int64
+	sessions map[string]bool
+}
+
 type readResult struct {
 	humanLines  int
 	corrections []Candidate
 	errors      map[string]errorHit
+	projects    map[string]projectHit
 	carry       carryState
 }

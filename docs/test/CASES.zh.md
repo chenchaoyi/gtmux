@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1774 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1782 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4354 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4363 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2990 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -1019,6 +1019,11 @@
 | PHP3-003 | Default prWatch=false skips probing cleanly; green PRs past grace emit ci-green-unmerged; failed PRs with no active worker emit ci-failed-orphan; changes-requested PRs without active worker emit review-pending. |
 | PHP3-004 | Invalid trigger kinds or triggers on paused/refused holds are rejected; unsatisfied EvaluateHoldTriggers writes 0 snapshots (PerfWriteCount unchanged); satisfied trigger sets TriggeredAt, flips GoalResponsibility to owes-hq, and advances GoalCheckStamp. |
 | PBT-026 | AnalyzeGitHygiene findings are permutation-invariant and never emit duplicate collision keys; active workers on a PR branch suppress orphan/review-pending findings; unsatisfied GoalHold triggers write 0 snapshots and fired holds are monotonically owes-hq. |
+| PHP4-001 | mine.Run emits KindApproval only for standing preferences, keeps correction precedence on mixed lines, persists and prunes per-project focus in Status.TopProjects, and spoolFromMined maps KindApproval to best-practices/pref-mined-<id>. |
+| PHP4-002 | StatsByAbout sets EligibleForL3 and ShouldThrottle mutually exclusively; advice --tally outputs per-category calibration while keeping top-level JSON keys; distillCalibrationHint formats bounded hints while shouldDistill keeps the zero-change gate intact. |
+| PHP4-003 | Overlapping same-scope and stale unreinforced non-sensitive preferences receive preference-drift reasons and temporal-supersession instruction; sensitive and active non-overlapping preferences are not flagged; non-preference packet IDs remain unchanged. |
+| PHP4-004 | Both en and zh playbooks cover mined preference leads, advice category throttling, explicit L2-to-L3 graduation proposals (never silent auto-promotion), and dream preference-drift reconciliation. |
+| PBT-027 | Generic acknowledgments never trigger isApprovalShaped and mixed correction+approval lines never lose correction classification; StatsByAbout preserves exact count conservation, ShouldThrottle/EligibleForL3 mutual exclusion, and monotonicity under Taken vs Declined additions; preferenceDriftSignals is permutation-invariant and never flags sensitive entries or active non-overlapping preferences. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | PMU-001 | Identity header sits outside profile-content ScrollView alongside Close; single model fact renders in a full-width grouped card; agy process row displays agy once rather than duplicated on two lines while profile-copy-2 still copies 'agy'; Sources card renders aligned metadata. |
 | PMU-002 | .profile-field:only-child and .profile-field:last-child:nth-child(odd) span 1 / -1 without dangling half-width borders. |
