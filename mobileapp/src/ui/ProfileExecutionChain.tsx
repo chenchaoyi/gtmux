@@ -13,6 +13,26 @@ import {SIcon} from './SettingsIcons';
 import type {ProfileTarget} from './participantProfile';
 import {currentChainRequest, ProfileRead, useParticipantProfile} from './useParticipantProfile';
 
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
+}
+
+/** Formats observation timestamps cleanly with tabular 24h time. */
+export function formatObservedTimestamp(ms: number): string {
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  if (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  ) {
+    return time;
+  }
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
 export function ProfileExecutionChain({target, client, lang, primary}: {target: ProfileTarget; client?: GtmuxClient; lang: Lang; primary: ProfileRead}) {
   const pal = useReadingPalette();
   const styles = React.useMemo(() => makeStyles(pal), [pal]);
@@ -46,22 +66,37 @@ export function ProfileExecutionChain({target, client, lang, primary}: {target: 
       onPress={() => {setOpen(v => !v); setRequested(true);}} style={styles.disclosure}>
       <View style={styles.flex}>
         <Text style={styles.heading}>{zh ? '启动进程' : 'Launch processes'}</Text>
-        <Text style={styles.note} numberOfLines={2}>{chain.length ? groups.map(p => p.name + (p.count > 1 ? ` ×${p.count}` : '')).join(' → ') : (zh ? '查看启动进程' : 'View launch processes')}</Text>
+        <Text style={styles.chainPreview} numberOfLines={1}>{chain.length ? groups.map(p => p.name + (p.count > 1 ? ` ×${p.count}` : '')).join(' → ') : (zh ? '查看启动进程' : 'View launch processes')}</Text>
       </View>
       <Chevron open={open} size={14} color={pal.fg2} />
     </TouchableOpacity>
-    {open && <View testID="profile-chain-content">
+    {open && <View testID="profile-chain-content" style={styles.chainBody}>
       {read.status === 'loading' ? <View testID="profile-chain-loading" accessibilityRole="progressbar" accessibilityLabel={zh ? '正在读取进程信息' : 'Loading process details'} style={styles.loading}><LoadingMark size="small" color={BRAND} accessible={false} /><Text style={styles.note}>{zh ? '正在读取…' : 'Loading…'}</Text></View>
         : problem ? <ReadFeedback compact testID="profile-chain-failed" retryTestID="profile-chain-retry" zh={zh} retryAccessibilityLabel={zh ? '重新读取进程信息' : 'Reload process details'} onRetry={read.retry} label={read.timedOut ? (zh ? '读取超时，请重试。' : 'The request timed out. Try again.') : (zh ? '暂时无法读取进程信息。' : 'Could not load process details.')} />
           : chain.length === 0 ? <Text testID="profile-chain-unrecorded" style={styles.note}>{zh ? '暂无进程信息。' : 'No process details available.'}</Text> : <>
-            <Text style={styles.note}>{zh ? '最近采集' : 'Last observed'}{read.profile?.chain_observed_at ? ` · ${new Date(read.profile.chain_observed_at).toLocaleString()}` : ''}</Text>
-            {groups.map((p, i) => {
-              const command = [p.path || p.name, ...(p.arguments ?? [])].join(' ');
-              return <View key={`${i}:${p.name}`} style={styles.process}>
-                <Text style={styles.processName}>{p.name}{p.count > 1 ? ` ×${p.count}` : ''}</Text>
-                <View style={styles.commandRow}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator style={styles.flex}><Text selectable numberOfLines={1} style={styles.command}>{command}</Text></ScrollView>
-                  <TouchableOpacity testID={`profile-copy-${i}`} accessibilityRole="button" accessibilityLabel={zh ? '复制进程信息' : 'Copy process details'} style={styles.copy}
+            <Text style={styles.observedLine}>{zh ? '最近采集' : 'Last observed'}{read.profile?.chain_observed_at ? ` · ${formatObservedTimestamp(read.profile.chain_observed_at)}` : ''}</Text>
+            <View testID="profile-chain-card" style={styles.chainCard}>
+              {groups.map((p, i) => {
+                const command = [p.path || p.name, ...(p.arguments ?? [])].join(' ');
+                const hasDistinctCommand = command !== p.name;
+                const displayName = p.name + (p.count > 1 ? ` ×${p.count}` : '');
+                return <View key={`${i}:${p.name}`} style={[styles.processRow, i > 0 && styles.rowDivider]}>
+                  <View style={styles.processMain}>
+                    {hasDistinctCommand ? <>
+                      <Text style={styles.processName}>{displayName}</Text>
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.commandScroll}>
+                        <Text selectable numberOfLines={1} style={styles.command}>{command}</Text>
+                      </ScrollView>
+                    </> : (
+                      <Text selectable numberOfLines={1} style={styles.processNameMono}>{displayName}</Text>
+                    )}
+                  </View>
+                  <TouchableOpacity
+                    testID={`profile-copy-${i}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={zh ? '复制进程信息' : 'Copy process details'}
+                    hitSlop={{top: 6, bottom: 6, left: 6, right: 6}}
+                    style={styles.copy}
                     onPress={() => {
                       Clipboard.setString(command);
                       AccessibilityInfo.announceForAccessibility(zh ? '已复制' : 'Copied');
@@ -72,11 +107,11 @@ export function ProfileExecutionChain({target, client, lang, primary}: {target: 
                         setCopiedIndex(null);
                       }, 1500);
                     }}>
-                    {copiedIndex === i ? <SIcon name="check" size={16} color={StatusColor.idle} /> : <CopyIcon size={16} color={pal.fg2} />}
+                    {copiedIndex === i ? <SIcon name="check" size={15} color={StatusColor.idle} /> : <CopyIcon size={15} color={pal.fg2} />}
                   </TouchableOpacity>
-                </View>
-              </View>;
-            })}
+                </View>;
+              })}
+            </View>
           </>}
       {read.status !== 'loading' && !problem && chain.length === 0 && <TouchableOpacity testID="profile-chain-retry" accessibilityRole="button" onPress={read.retry} style={styles.retry}><Text style={styles.retryText}>{zh ? '重新读取' : 'Try again'}</Text></TouchableOpacity>}
     </View>}
@@ -84,14 +119,24 @@ export function ProfileExecutionChain({target, client, lang, primary}: {target: 
 }
 
 const makeStyles = (pal: Palette) => StyleSheet.create({
-  section: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: pal.divider, marginTop: 16, paddingTop: 10},
-  disclosure: {minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12},
-  heading: {fontSize: 13, color: pal.fg2, fontWeight: '500'}, flex: {flex: 1, minWidth: 0},
+  section: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: pal.divider, marginTop: 16, paddingTop: 4},
+  disclosure: {minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4},
+  heading: {fontSize: 13, color: pal.fg, fontWeight: '500'},
+  flex: {flex: 1, minWidth: 0},
+  chainPreview: {fontFamily: MONO_FONT, fontSize: 11.5, lineHeight: 16, color: pal.fg2, marginTop: 3},
+  chainBody: {paddingTop: 4, paddingBottom: 4},
+  observedLine: {fontSize: 11, lineHeight: 16, color: pal.fg2, fontVariant: ['tabular-nums'], marginBottom: 8},
+  chainCard: {backgroundColor: pal.raised, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: pal.divider, overflow: 'hidden'},
+  processRow: {flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, paddingRight: 6, paddingVertical: 9},
+  rowDivider: {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: pal.divider},
+  processMain: {flex: 1, minWidth: 0},
+  processName: {fontSize: 12, fontWeight: '600', lineHeight: 16, color: pal.fg},
+  processNameMono: {fontFamily: MONO_FONT, fontSize: 12, fontWeight: '600', lineHeight: 18, color: pal.fg},
+  commandScroll: {marginTop: 2},
+  command: {fontFamily: MONO_FONT, fontSize: 11.5, lineHeight: 17, color: pal.fg2},
   note: {fontSize: 12, lineHeight: 18, color: pal.fg2, marginTop: 4},
-  process: {marginTop: 10, borderLeftWidth: 1, borderLeftColor: pal.divider, paddingLeft: 10},
-  processName: {fontSize: 12, color: pal.fg2}, commandRow: {flexDirection: 'row', alignItems: 'center'},
-  command: {fontFamily: MONO_FONT, fontSize: 11, lineHeight: 22, color: pal.fg2},
   loading: {flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44},
   retryText: {fontSize: 13, fontWeight: '600', color: pal.fg},
-  copy: {width: 44, height: 44, justifyContent: 'center', alignItems: 'center'}, retry: {alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginTop: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: BRAND, borderRadius: 8},
+  copy: {width: 32, height: 32, borderRadius: 8, justifyContent: 'center', alignItems: 'center'},
+  retry: {alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, marginTop: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: BRAND, borderRadius: 8},
 });
