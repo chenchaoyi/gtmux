@@ -245,3 +245,31 @@ func TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON(t *testing.T) {
 		}
 	}
 }
+
+func TestRestorePaneIDsHighlightDriftedRowsAndCounts(t *testing.T) {
+	old := i18n.Lang()
+	t.Cleanup(func() { i18n.SetLang(old) })
+	saved := []windowShape{
+		idShape("alpha", "1234,80x24,0,0,1", 1),
+		idShape("drift", "1234,80x24,0,0,2", 1),
+	}
+	live := []windowShape{
+		idShape("alpha", "1234,80x24,0,0,10", 1),
+		idShape("drift", "1234,80x24,0,0{40x24,0,0,20,39x24,41,0,21}", 2),
+	}
+	for _, tc := range []struct {
+		lang, wantHeader string
+	}{
+		{"en", "(1 ok · 1 diff)"},
+		{"zh", "（1 正常 · 1 差异）"},
+	} {
+		i18n.SetLang(tc.lang)
+		out := renderRestorePaneIDs(saved, live, 80)
+		if !strings.Contains(out, tc.wantHeader) || !strings.Contains(out, "⚠ drift:0") {
+			t.Fatalf("%s: expected diff summary %q and highlighted row:\n%s", tc.lang, tc.wantHeader, out)
+		}
+		if strings.Contains(out, "⚠ alpha:0") {
+			t.Fatalf("%s: matched row should not carry diff marker:\n%s", tc.lang, out)
+		}
+	}
+}

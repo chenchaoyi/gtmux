@@ -505,8 +505,9 @@ LEG-1a01793065eb,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,
 LEG-8cf12caed40c,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,101,Test,TestRestorePaneIDReceiptWrapsWithoutDroppingIDsOrTerminalControls,False,legacy-not-retrospectively-reviewed
 LEG-5ebf7aae6527,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,126,Test,TestRestoreWarningExplainsCountDifferenceAndGivesSafeNextStep,False,legacy-not-retrospectively-reviewed
 LEG-4310e82476f2,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,146,Test,TestRestoreSaveAgeNoteUsesNaturalChineseUnits,False,legacy-not-retrospectively-reviewed
-MAP-bee467caee07,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,162,reviewed-selector,TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy,False,"RTMUX-001,RTMUX-002"
-MAP-e00840bf4fa7,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,210,reviewed-selector,TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON,False,"RTMUX-001,RTMUX-002"
+MAP-bee467caee07,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,162,reviewed-selector,TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy,False,"RTMUX-001,RTMUX-002,RRSO-004"
+MAP-e00840bf4fa7,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,210,reviewed-selector,TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON,False,"RTMUX-001,RTMUX-002,RRSO-004"
+MAP-059d091b8385,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,249,reviewed-selector,TestRestorePaneIDsHighlightDriftedRowsAndCounts,False,"RTMUX-001,RTMUX-002,RRSO-004"
 LEG-6b6428a6c2ec,L1,Go core / CLI / server,internal/app/restore_plan_test.go,31,Test,TestBuildRestorePlan,False,legacy-not-retrospectively-reviewed
 LEG-e5db6d0ccfb4,L1,Go core / CLI / server,internal/app/restore_plan_test.go,97,Test,TestBuildRestorePlan_shellPaneIsNotPromisedAnAgent,False,legacy-not-retrospectively-reviewed
 LEG-d28458c53cf3,L1,Go core / CLI / server,internal/app/restore_plan_test.go,125,Test,TestBuildRestorePlan_recoversIDFromTheSavedCommand,False,legacy-not-retrospectively-reviewed
@@ -2195,6 +2196,7 @@ LEG-b6d562691b0a,L1,Go core / CLI / server,internal/radar/digest_test.go,79,Test
 LEG-5d6f601e90df,L1,Go core / CLI / server,internal/radar/digest_test.go,97,Test,TestDigestRow_SenseIsAdditive,False,legacy-not-retrospectively-reviewed
 LEG-e5f75509ab36,L1,Go core / CLI / server,internal/radar/driverkey_test.go,9,Test,TestDriverKeyFromSubtree_ClaudeRenamedProcess,False,legacy-not-retrospectively-reviewed
 LEG-3b3849a8cb4e,L1,Go core / CLI / server,internal/radar/driverkey_test.go,24,Test,TestDriverKeyFromSubtree_PlainShellIsEmpty,False,legacy-not-retrospectively-reviewed
+MAP-7bbbcf0f0abd,L1,Go core / CLI / server,internal/radar/driverkey_test.go,35,reviewed-selector,TestLivePaneAgentsFromMatchesExpectedAgentsAndRejectsShells,False,RRSO-001
 LEG-ad9cc6481d8b,L1,Go core / CLI / server,internal/radar/dsh_test.go,16,Test,TestDSHFollowedHistoryUsesExternalContractWithoutClaimingControl,False,legacy-not-retrospectively-reviewed
 LEG-0b170bd7069d,L1,Go core / CLI / server,internal/radar/dsh_test.go,47,Test,TestVerifiedTerminalIdentityAndExternalDedup,False,legacy-not-retrospectively-reviewed
 LEG-9332e607dcbe,L1,Go core / CLI / server,internal/radar/dsh_test.go,91,Test,TestDSHExternalHistoryDoesNotReappearWithoutActivityOrFollow,False,legacy-not-retrospectively-reviewed

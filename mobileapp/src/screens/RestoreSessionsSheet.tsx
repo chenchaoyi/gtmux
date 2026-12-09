@@ -126,7 +126,19 @@ export function RestoreSessionsSheet({mac, pal, lang, onClose, client: injected}
   };
   const phase = (value: string) => ({queued: say('Waiting to start', '等待开始'), preparing: say('Checking the saved workspace', '核对存档工作区'), layout: say('Restoring sessions and panes', '恢复会话与窗格'), agents: say('Starting saved agent conversations', '启动存档中的助手对话'), completed: say('Restore finished', '恢复已完成'), partial: say('Restore finished · review the results', '恢复已结束，请核对结果'), failed: say('Restore did not finish', '恢复未完成'), interrupted: say('Restore was interrupted · check before retrying', '恢复已中断，请先核对会话')}[value] ?? value);
   const resultText = (value: string, issue?: string) => {
-    const states: Record<string, string> = {confirmed: say('Startup confirmed', '已确认启动'), pending: say('Command sent · startup not confirmed', '命令已发送，尚未确认启动'), prefilled: say('Command prefilled · press Enter in the pane', '已填入命令，需在窗格按回车'), restored: say('Session available', '会话已可用'), missing: say('Not restored', '未恢复'), 'startup-timeout': say('Startup wait timed out · inspect the pane; no automatic replay', '启动等待已超时，请检查窗格；不会自动重发'), unknown: say('Send result unknown', '发送结果未知'), 'send-failed': say('Send failed', '发送失败'), cancelled: say('Startup queue cancelled', '启动队列已取消')};
+    const states: Record<string, string> = {
+      confirmed: say('Startup confirmed', '已确认启动'),
+      'process-running': say('Process running · awaiting conversation binding', '进程运行中 · 等待会话绑定'),
+      launching: say('Command sent · awaiting startup', '命令已发送 · 等待启动'),
+      pending: say('Command sent · startup not confirmed', '命令已发送，尚未确认启动'),
+      prefilled: say('Command prefilled · press Enter in the pane', '已填入命令，需在窗格按回车'),
+      restored: say('Session available', '会话已可用'),
+      missing: say('Not restored', '未恢复'),
+      'startup-timeout': say('Startup wait timed out · inspect the pane; no automatic replay', '启动等待已超时，请检查窗格；不会自动重发'),
+      unknown: say('Send result unknown', '发送结果未知'),
+      'send-failed': say('Send failed', '发送失败'),
+      cancelled: say('Startup queue cancelled', '启动队列已取消'),
+    };
     const label = states[value] ?? say(`Skipped or failed (${value})`, `已跳过或失败（${value}）`);
     return issue !== value && (issue === 'unknown' || issue === 'send-failed') ? `${states[issue]} · ${label}` : label;
   };

@@ -760,8 +760,9 @@ LEG-1a01793065eb,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,
 LEG-8cf12caed40c,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,101,Test,TestRestorePaneIDReceiptWrapsWithoutDroppingIDsOrTerminalControls,False,legacy-not-retrospectively-reviewed
 LEG-5ebf7aae6527,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,126,Test,TestRestoreWarningExplainsCountDifferenceAndGivesSafeNextStep,False,legacy-not-retrospectively-reviewed
 LEG-4310e82476f2,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,146,Test,TestRestoreSaveAgeNoteUsesNaturalChineseUnits,False,legacy-not-retrospectively-reviewed
-MAP-bee467caee07,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,162,reviewed-selector,TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy,False,"RTMUX-001,RTMUX-002"
-MAP-e00840bf4fa7,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,210,reviewed-selector,TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON,False,"RTMUX-001,RTMUX-002"
+MAP-bee467caee07,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,162,reviewed-selector,TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy,False,"RTMUX-001,RTMUX-002,RRSO-004"
+MAP-e00840bf4fa7,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,210,reviewed-selector,TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON,False,"RTMUX-001,RTMUX-002,RRSO-004"
+MAP-059d091b8385,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,249,reviewed-selector,TestRestorePaneIDsHighlightDriftedRowsAndCounts,False,"RTMUX-001,RTMUX-002,RRSO-004"
 LEG-6b6428a6c2ec,L1,Go core / CLI / server,internal/app/restore_plan_test.go,31,Test,TestBuildRestorePlan,False,legacy-not-retrospectively-reviewed
 LEG-e5db6d0ccfb4,L1,Go core / CLI / server,internal/app/restore_plan_test.go,97,Test,TestBuildRestorePlan_shellPaneIsNotPromisedAnAgent,False,legacy-not-retrospectively-reviewed
 LEG-d28458c53cf3,L1,Go core / CLI / server,internal/app/restore_plan_test.go,125,Test,TestBuildRestorePlan_recoversIDFromTheSavedCommand,False,legacy-not-retrospectively-reviewed
@@ -781,21 +782,23 @@ LEG-afd0ea77fca8,L1,Go core / CLI / server,internal/app/restore_results_test.go,
 LEG-b8ab8ca443d2,L1,Go core / CLI / server,internal/app/restore_results_test.go,55,Test,TestRestoreTerminalPreview,False,legacy-not-retrospectively-reviewed
 LEG-12cf96d1c46f,L1,Go core / CLI / server,internal/app/restore_results_test.go,67,Test,TestRestoreResultsStayReadableAcrossLanguagesAndWidths,False,legacy-not-retrospectively-reviewed
 LEG-c45063623367,L1,Go core / CLI / server,internal/app/restore_results_test.go,93,Test,TestPaneReceiptIsCompactAndRetainsEveryIdentity,False,legacy-not-retrospectively-reviewed
-MAP-15dd570c3674,L2,Go core / CLI / server,internal/app/restore_results_test.go,118,reviewed-selector,TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations,False,RTMUX-004
+MAP-15dd570c3674,L2,Go core / CLI / server,internal/app/restore_results_test.go,118,reviewed-selector,TestRestoreSummaryDeduplicatesStreamedRowsAndShowsSettledConfirmations,False,"RTMUX-004,RRSO-004"
 MAP-e4407b68de5d,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,19,reviewed-selector,TestRRBFinalPauseConfirmsBeforeNextStart,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
 MAP-9546c6cf8013,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,45,reviewed-selector,TestRRBSelectionChangeDuringQueueRefusesSecond,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
 MAP-392311ef00a4,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,95,reviewed-selector,TestRRBUnknownRemainsOccupiedAcrossCompatibilityRoute,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
 MAP-39702e2506f0,L2,reviewed implementation,internal/app/restore_review_boundary_test.go,160,reviewed-selector,TestRRBNativeEntryUsesFullPaneEvidenceAndExactTargets,False,"RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
-MAP-6e6e6841404a,L2,reviewed implementation,internal/app/restore_serial_test.go,23,reviewed-selector,TestRestoreSerialWaitsForReadyBeforeNextStart,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-88f5716457f9,L2,reviewed implementation,internal/app/restore_serial_test.go,57,reviewed-selector,TestRestoreSerialTimeoutVisibleBeforeNextStartAndBudgetShared,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-934de1f9f3b2,L2,reviewed implementation,internal/app/restore_serial_test.go,85,reviewed-selector,TestRestoreSerialCancelStopsFurtherStarts,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-5f3e047b5096,L2,reviewed implementation,internal/app/restore_serial_test.go,112,reviewed-selector,TestRestoreSerialTypeAndUnavailableDoNotWait,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-a7a51c9026b2,L2,reviewed implementation,internal/app/restore_serial_test.go,129,reviewed-selector,TestRestoreSerialStableLocatorThenPaneOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-e0787fe90142,L2,reviewed implementation,internal/app/restore_serial_test.go,159,reviewed-selector,TestRestoreSerialNativeIssueKeepsCommandEnterAndStoreOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-de7eb092706c,L2,reviewed implementation,internal/app/restore_serial_test.go,228,reviewed-selector,TestRestoreSerialCancelAfterReserveKeepsOccupationWithoutSend,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-fc043904c69b,L2,reviewed implementation,internal/app/restore_serial_test.go,253,reviewed-selector,TestRestoreSerialUncertainSendWaitsWithoutClaimingReady,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-cf4fe10b49f4,L2,reviewed implementation,internal/app/restore_serial_test.go,274,reviewed-selector,TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003"
-MAP-a31621313faf,L2,reviewed implementation,internal/app/restore_startup_receipt_test.go,10,reviewed-selector,TestRestoreStartupSummaryKeepsAcceptedTimeoutPending,False,RSRC-001
+MAP-6e6e6841404a,L2,reviewed implementation,internal/app/restore_serial_test.go,26,reviewed-selector,TestRestoreSerialWaitsForReadyBeforeNextStart,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-88f5716457f9,L2,reviewed implementation,internal/app/restore_serial_test.go,60,reviewed-selector,TestRestoreSerialTimeoutVisibleBeforeNextStartAndBudgetShared,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-934de1f9f3b2,L2,reviewed implementation,internal/app/restore_serial_test.go,114,reviewed-selector,TestRestoreSerialCancelStopsFurtherStarts,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-5f3e047b5096,L2,reviewed implementation,internal/app/restore_serial_test.go,141,reviewed-selector,TestRestoreSerialTypeAndUnavailableDoNotWait,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-a7a51c9026b2,L2,reviewed implementation,internal/app/restore_serial_test.go,158,reviewed-selector,TestRestoreSerialStableLocatorThenPaneOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-e0787fe90142,L2,reviewed implementation,internal/app/restore_serial_test.go,188,reviewed-selector,TestRestoreSerialNativeIssueKeepsCommandEnterAndStoreOrder,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-de7eb092706c,L2,reviewed implementation,internal/app/restore_serial_test.go,257,reviewed-selector,TestRestoreSerialCancelAfterReserveKeepsOccupationWithoutSend,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-fc043904c69b,L2,reviewed implementation,internal/app/restore_serial_test.go,282,reviewed-selector,TestRestoreSerialUncertainSendWaitsWithoutClaimingReady,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-cf4fe10b49f4,L2,reviewed implementation,internal/app/restore_serial_test.go,303,reviewed-selector,TestRestoreSerialSettleConfirmsPendingWithoutPromotingUncertain,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-6e20335a6153,L2,reviewed implementation,internal/app/restore_serial_test.go,365,reviewed-selector,TestRestoreSerialSettleSmartProcessVerificationAndEarlyExit,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-48c9b07bdaac,L2,reviewed implementation,internal/app/restore_serial_test.go,446,reviewed-selector,TestResumeAttemptProcessRunningStrictMatching,False,"CNRV4-003,CNRV4-004,CNRV4-005,RTMUX-003,RRSO-001,RRSO-002,RRSO-003"
+MAP-a31621313faf,L2,reviewed implementation,internal/app/restore_startup_receipt_test.go,10,reviewed-selector,TestRestoreStartupSummaryKeepsAcceptedTimeoutPending,False,"RSRC-001,RRSO-004"
 LEG-0cd430279229,L1,Go core / CLI / server,internal/app/restore_test.go,16,Test,TestEnsureServerRestoresViaResurrect,False,legacy-not-retrospectively-reviewed
 LEG-a1692a02843f,L1,Go core / CLI / server,internal/app/restore_test.go,61,Test,TestSaveHasLayout,False,legacy-not-retrospectively-reviewed
 LEG-ab536efd2aeb,L1,Go core / CLI / server,internal/app/restore_test.go,80,Test,TestResurrectPaths,False,legacy-not-retrospectively-reviewed
@@ -807,8 +810,8 @@ LEG-419583d800fe,L1,Go core / CLI / server,internal/app/restore_test.go,208,Test
 LEG-aa76cde5d64c,L1,Go core / CLI / server,internal/app/restore_test.go,232,Test,TestShouldRecover,False,legacy-not-retrospectively-reviewed
 LEG-fdb1c090b81d,L1,Go core / CLI / server,internal/app/restore_test.go,259,Test,TestSavedSessionNames,False,legacy-not-retrospectively-reviewed
 LEG-f99c2b4b46ac,L1,Go core / CLI / server,internal/app/restore_test.go,277,Test,TestRestorePATH,False,legacy-not-retrospectively-reviewed
-MAP-54bad8843802,L2,reviewed implementation,internal/app/restore_visibility_test.go,89,reviewed-selector,TestRRVLocalTimeoutVisibleBeforeNextPreparation,False,"RRV-001,RRV-002"
-MAP-cf0179917a35,L2,reviewed implementation,internal/app/restore_visibility_test.go,119,reviewed-selector,TestRRVRemoteFinalStoreRetainsFirstIssueFact,False,"RRV-001,RRV-002"
+MAP-54bad8843802,L2,reviewed implementation,internal/app/restore_visibility_test.go,90,reviewed-selector,TestRRVLocalTimeoutVisibleBeforeNextPreparation,False,"RRV-001,RRV-002,RRSO-003"
+MAP-cf0179917a35,L2,reviewed implementation,internal/app/restore_visibility_test.go,139,reviewed-selector,TestRRVRemoteFinalStoreRetainsFirstIssueFact,False,"RRV-001,RRV-002,RRSO-003"
 MAP-4e1e34ccdf4a,L2,reviewed implementation,internal/app/restore_wrapper_cancel_test.go,17,reviewed-selector,TestCompatibilityCancellationDuringFinalTargetQuery,False,RWC-001
 LEG-2d678cf18688,L1,Go core / CLI / server,internal/app/restoreactive_test.go,27,Test,TestParseActiveSpotsFindsTheMarkedWindowAndPane,False,legacy-not-retrospectively-reviewed
 LEG-ad54ff71de01,L1,Go core / CLI / server,internal/app/restoreactive_test.go,51,Test,TestParseActiveSpotsIgnoresSessionsWithNoActiveWindow,False,legacy-not-retrospectively-reviewed
@@ -2974,6 +2977,7 @@ LEG-b6d562691b0a,L1,Go core / CLI / server,internal/radar/digest_test.go,79,Test
 LEG-5d6f601e90df,L1,Go core / CLI / server,internal/radar/digest_test.go,97,Test,TestDigestRow_SenseIsAdditive,False,legacy-not-retrospectively-reviewed
 LEG-e5f75509ab36,L1,Go core / CLI / server,internal/radar/driverkey_test.go,9,Test,TestDriverKeyFromSubtree_ClaudeRenamedProcess,False,legacy-not-retrospectively-reviewed
 LEG-3b3849a8cb4e,L1,Go core / CLI / server,internal/radar/driverkey_test.go,24,Test,TestDriverKeyFromSubtree_PlainShellIsEmpty,False,legacy-not-retrospectively-reviewed
+MAP-7bbbcf0f0abd,L1,Go core / CLI / server,internal/radar/driverkey_test.go,35,reviewed-selector,TestLivePaneAgentsFromMatchesExpectedAgentsAndRejectsShells,False,RRSO-001
 LEG-ad9cc6481d8b,L1,Go core / CLI / server,internal/radar/dsh_test.go,16,Test,TestDSHFollowedHistoryUsesExternalContractWithoutClaimingControl,False,legacy-not-retrospectively-reviewed
 LEG-0b170bd7069d,L1,Go core / CLI / server,internal/radar/dsh_test.go,47,Test,TestVerifiedTerminalIdentityAndExternalDedup,False,legacy-not-retrospectively-reviewed
 LEG-9332e607dcbe,L1,Go core / CLI / server,internal/radar/dsh_test.go,91,Test,TestDSHExternalHistoryDoesNotReappearWithoutActivityOrFollow,False,legacy-not-retrospectively-reviewed
@@ -6118,7 +6122,8 @@ MAP-36ceacc1ee88,L2,reviewed implementation,mobileapp/src/screens/RestoreSession
 MAP-790a14df8957,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.test.tsx,44,reviewed-selector,late old host preview cannot replace the new server result; guest never reads or starts,False,RSR-007
 MAP-19a9941dbee1,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.test.tsx,50,reviewed-selector,closed sheet stops polling and partial results remain visibly partial,False,RSR-007
 MAP-157d7028a843,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.test.tsx,58,reviewed-selector,local persistence failure prevents POST; stale preview refresh discards only an explicitly refused request,False,RSR-007
-MAP-f59c85149c2b,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx,15,reviewed-selector,RRV003 shows timeout and original uncertainty in %s,False,RRV-003
+MAP-f59c85149c2b,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx,15,reviewed-selector,RRV003 shows timeout and original uncertainty in %s,False,"RRV-003,RRSO-005"
+MAP-30e2eca43fe2,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx,28,reviewed-selector,RRSO-005 renders launching and process-running labels in %s,False,"RRV-003,RRSO-005"
 LEG-387d5b0c6c01,L2,RN / mobile harness,mobileapp/src/screens/ScanScreen.repeat.test.tsx,13,test.each(),scan window leaves controls reachable at %i × %i,True,legacy-not-retrospectively-reviewed
 LEG-1cb0f6c7d8ad,L2,RN / mobile harness,mobileapp/src/screens/ScanScreen.repeat.test.tsx,24,test,native camera callbacks emit once; cancel makes a queued frame inert,False,legacy-not-retrospectively-reviewed
 MAP-61d8afae7661,L2,reviewed implementation,mobileapp/src/screens/ScreenFocusPolling.test.tsx,117,reviewed-selector,"RadarPanel, DetailView, and HQView pass AbortSignal, pause polling on blur or background, and resume on focus",False,CPH-003

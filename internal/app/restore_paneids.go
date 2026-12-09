@@ -68,28 +68,40 @@ func renderRestorePaneIDs(saved, live []windowShape, width int) string {
 	b.WriteByte('\n')
 	sessions := map[string]bool{}
 	panes := 0
+	byKey := map[string]windowShape{}
+	for _, w := range live {
+		byKey[w.key()] = w
+	}
+	okCount, diffCount := 0, 0
 	for _, w := range saved {
 		sessions[w.Session] = true
 		panes += w.Panes
+		if l, exists := byKey[w.key()]; exists && correspondingPaneIDs(w, l) {
+			okCount++
+		} else {
+			diffCount++
+		}
 	}
-	for _, part := range i18n.WrapDisp(fmt.Sprintf(i18n.Tr("Pane IDs · %d sessions · %d panes", "窗格对应 · %d 个会话 · %d 个窗格"), len(sessions), panes), width) {
+	header := fmt.Sprintf(i18n.Tr("Pane IDs · %d sessions · %d panes · all matched", "窗格对应 · %d 个会话 · %d 个窗格 · 全部一致"), len(sessions), panes)
+	if diffCount > 0 {
+		header = fmt.Sprintf(i18n.Tr("Pane IDs · %d sessions · %d panes (%d ok · %d diff)", "窗格对应 · %d 个会话 · %d 个窗格（%d 正常 · %d 差异）"), len(sessions), panes, okCount, diffCount)
+	}
+	for _, part := range i18n.WrapDisp(header, width) {
 		b.WriteString(part + "\n")
 	}
 	nameWidth := min(32, width/2-2)
 	contentWidth := width - nameWidth - 4
 	b.WriteString("  " + i18n.PadRight(i18n.TruncDisp(i18n.Tr("Session:window", "会话:窗口"), nameWidth), nameWidth) + "  " + i18n.TruncDisp(i18n.Tr("Backup → current", "备份 → 现在"), contentWidth) + "\n")
 	b.WriteString("  " + strings.Repeat("─", width-2) + "\n")
-	byKey := map[string]windowShape{}
-	for _, w := range live {
-		byKey[w.key()] = w
-	}
-	write := func(name, text string) {
+	write := func(gutter, name, text string) {
 		for i, part := range wrapRestoreCell(text, contentWidth) {
+			lead := "  "
 			label := ""
 			if i == 0 {
+				lead = gutter
 				label = i18n.TruncDisp(restoreInline(name), nameWidth)
 			}
-			b.WriteString("  " + i18n.PadRight(label, nameWidth) + "  " + part + "\n")
+			b.WriteString(lead + i18n.PadRight(label, nameWidth) + "  " + part + "\n")
 		}
 	}
 	for _, s := range saved {
@@ -99,7 +111,7 @@ func renderRestorePaneIDs(saved, live []windowShape, width int) string {
 			for i, id := range s.PaneIDs {
 				pairs = append(pairs, id+" → "+l.PaneIDs[i])
 			}
-			write(s.key(), strings.Join(pairs, " · "))
+			write("  ", s.key(), strings.Join(pairs, " · "))
 			continue
 		}
 		oldIDs := strings.Join(s.PaneIDs, " ")
@@ -108,14 +120,14 @@ func renderRestorePaneIDs(saved, live []windowShape, width int) string {
 		}
 		text := i18n.Tr("Backup: ", "备份：") + oldIDs
 		if !exists {
-			write(s.key(), text+" / "+i18n.Tr("Current: window missing", "现在：窗口未恢复"))
+			write("⚠ ", s.key(), text+" / "+i18n.Tr("Current: window missing", "现在：窗口未恢复"))
 			continue
 		}
 		newIDs := strings.Join(l.PaneIDs, " ")
 		if newIDs == "" {
 			newIDs = i18n.Tr("unavailable", "无法读取")
 		}
-		write(s.key(), text+" / "+i18n.Tr("Current: ", "现在：")+newIDs+" · "+i18n.Tr("Individual matches unconfirmed", "逐一对应未确认"))
+		write("⚠ ", s.key(), text+" / "+i18n.Tr("Current: ", "现在：")+newIDs+" · "+i18n.Tr("Individual matches unconfirmed", "逐一对应未确认"))
 	}
 	b.WriteByte('\n')
 	return b.String()
