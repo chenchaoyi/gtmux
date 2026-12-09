@@ -1033,6 +1033,8 @@ gtmux hq migrate --apply STAGE_ID --apply-local --expect-local CURRENT_DIGEST --
 | `stuck·working` | ▸ | 非 HQ 执行窗格连续处于 `working` 状态超过停滞阈值（默认 25 分钟）；每次工作周期仅发一次，提醒 HQ 核查是否空转打转 |
 | `matter·neglect` | ▸ | 未结工作台事项触发陈旧（24h/48h 无进展）或延期审计（延期 ≥2 次或 ≥7 天）；按事项 24 小时去重合并提醒 |
 | `horizon·brief` | · | 定时晨间/日终地平线简报（`hqSchedule.morningBrief` / `eodBrief`）；严格零变化门控，静默时段自动抑制 |
+| `git·hygiene` | ▸ | 离线本地 Git 卫生与双窗格同分支编辑冲突发现（默认开启，按项 24 小时去重） |
+| `pr·watch` | ▸ | 显式开启（`hqProactive.prWatch: true`）的缓存 `gh` PR/CI 巡检：已绿未合 PR、无活跃执行者的 CI 失败及待处理评审 |
 | `resource·warn` / `limits·warn` | ▸ | 机器 / 订阅越过了某条线（有阻尼，见 `gtmux resource`） |
 | `usage·warn` | ▸ | 某个会话越过了上下文 / 消耗的某一层（见 `gtmux usage`） |
 | `wake-degraded` | ◆ | 感知本身坏了：唤醒不再落到 HQ pane 上 |

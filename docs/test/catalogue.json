@@ -80108,6 +80108,118 @@
         }
       ],
       "sha256": "df3514083b8315639680b95c94164c5d59a8bc664e218ea8a412cfd170b5a853"
+    },
+    "internal/hq/gitwatch_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-6d329a40d4ca",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestPHP3002_AnalyzeGitHygieneDetectsCollisionsUnpushedReclaimableAndDirtyIdle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP3-002"
+        }
+      ],
+      "sha256": "5eb6faa9e0c09478f7c4311dd834aa51152212a0e54ec6943f23750ffa57b59b"
+    },
+    "internal/hq/holdwatch_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-b56d1baeada5",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP3-004"
+        }
+      ],
+      "sha256": "79f0704497e5091127eeb7bcaa1fbf5c1dc1539b28f631b72e958af9b760a667"
+    },
+    "internal/hq/proactive_p3_pbt_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-e8817c7bcb3e",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPBT026_Phase3OffPaneRadarAndConditionalHoldInvariants",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PBT-026"
+        }
+      ],
+      "sha256": "a6a3128700aee38c6c1ee1591293f8eab0a49945d9fb481c2816b70bdb00ba9a"
+    },
+    "internal/hq/prwatch_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-e1c8ea58f5d7",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestPHP3003_PRWatchClassificationCacheRoundTripAndOptInGuard",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP3-003"
+        }
+      ],
+      "sha256": "0bf3026101fba945468ea9804a09bee4a57996a68912c3d0bb8620f05dc8a223"
+    },
+    "internal/hqsurface/proactive_config_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-e3775a293411",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestPHP3001_ProactiveConfigDefaultsAndExplicitOverrides",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PHP3-001"
+        }
+      ],
+      "sha256": "cfe053e8d4fdcc1a07ec8ce09e19b06937c7a89a4579b3764e108226031dee52"
+    },
+    "internal/hqworkspace/hold_trigger_pbt_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-b14cdbc43529",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestPBT026_ConditionalGoalHoldZeroIdleWritesAndMonotonicWake",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PBT-026"
+        }
+      ],
+      "sha256": "557eb77f3811681ec46e155d6bbcf916ec6a773697f3e1eaf98ff37bfff14050"
+    },
+    "internal/hqworkspace/hold_trigger_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-9d7d15a295e2",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestPHP3004_ConditionalGoalHoldValidationZeroIdleWritesAndImmediateWake",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP3-004"
+        }
+      ],
+      "sha256": "b3961de00c0510881029e8337c4310bf4f33097c6bc468dda8455116d2bf1b7a"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
