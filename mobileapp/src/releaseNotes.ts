@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.252',
+    en: [
+      '- Proactive HQ Proposal Tray across macOS, iPhone, iPad, and Web: review HQ\'s actionable suggestions separately from urgent questions, with one-tap Approve, Defer, Dismiss, or Always allow (for safe reversible routines) that teach HQ your preferences automatically.',
+      '- Flow-aware HQ notifications & off-pane radar: HQ senses when you are in deep focus, away, or between tasks to deliver timely dynamic mobile highlights without interrupting active work, catches local Git branch collisions or unpushed work offline, and resumes paused tasks the moment a watched session or PR finishes.',
+      '- Self-calibrating personal assistant: HQ learns standing preferences and active projects from your work, automatically dials back low-value reminders, suggests upgrading high-trust routines only with your approval, and keeps long-term preferences up to date as your habits evolve.',
+    ],
+    zh: [
+      '- 全端上线「HQ 主动提案托盘」（macOS / iPhone / iPad / Web）：将 HQ 的主动建议与紧急阻塞问题清晰分离，支持一键批准、延后、忽略或对安全可逆事项开启「以后自动执行」，每次反馈都会自动沉淀为你的偏好。',
+      '- 懂节奏的动态推送与窗格外盲区感知：HQ 会结合你的专注状态、离开时段与免打扰设置推送高价值动态摘要而不打断手头工作；离线自动发现双窗格同分支冲突、长期未推送提交与可清理分支，并支持在目标会话或 PR 就绪时自动唤醒继续推进。',
+      '- 越用越合拍的自校准管家：自动从日常交流中提炼你明确表达的长期习惯与关注项目，对低采纳提醒自动降噪，高信任度事项需经你确认才升级权限，并定期清理过时或冲突的偏好记忆。',
+    ],
+  },
+  {
     version: '1.0.251',
     en: [
       '- Chat UI clarity across iPhone, iPad, Web, and macOS: unified collapsible step-group headings (`Steps` / specific actions) so titles never swap nouns when expanded, and redesigned the Participant Profile modal with a pinned header, full-width grouped facts card, and deduplicated compact launch rows.',
