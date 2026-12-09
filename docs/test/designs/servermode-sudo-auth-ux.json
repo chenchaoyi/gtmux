@@ -1,0 +1,35 @@
+{
+  "id": "servermode-sudo-auth-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve server-mode local-TTY sudo elevation and pre-auth UX test cases before test code",
+    "notes": "Covers local-TTY sudo selection vs non-TTY/SSH osascript fallback (preserving the local-only escalation invariant), and unambiguous auth-failure vs post-auth script-failure classification via the stdout auth sentinel."
+  },
+  "cases": [
+    {
+      "id": "SMA-001",
+      "layer": "L1",
+      "description": "Local interactive TTY routes server-mode elevation through sudo while non-TTY and SSH sessions fall back to osascript",
+      "setup": "Injected runSudo, runOsascript, and TTY/env probes covering local interactive TTY, non-TTY subprocess (menubar GUI), and SSH_CONNECTION/SSH_CLIENT/SSH_TTY sessions.",
+      "action": "Invoke runPrivilegedDefault and sudoAvailableForLocalTTY across each environment matrix.",
+      "expected": "Only a local interactive TTY without SSH environment variables selects sudo; non-TTY and SSH sessions route to osascript so remote headless sessions remain refused.",
+      "planned_files": [
+        "internal/servermode/privileged_test.go"
+      ]
+    },
+    {
+      "id": "SMA-002",
+      "layer": "L1",
+      "description": "runPrivilegedSudo cleanly separates declined authorization from post-authorization script failure and strips the auth sentinel",
+      "setup": "Fake sudo executable scripts in t.TempDir() simulating: (1) auth cancelled/failed before running payload (no sentinel), (2) auth succeeded then payload exited non-zero (sentinel emitted), and (3) auth and payload both succeeded with stdout output.",
+      "action": "Execute runPrivilegedSudo against each fake sudo binary.",
+      "expected": "Case 1 returns ErrNoAuth; Case 2 returns ErrPrivilegedFailed with sentinel stripped; Case 3 returns nil error with clean payload output free of the sentinel.",
+      "planned_files": [
+        "internal/servermode/privileged_test.go"
+      ]
+    }
+  ],
+  "seal": "f104bf257f91846b6246502523393ccc490921aa5556d23bf84827d614b33625"
+}
