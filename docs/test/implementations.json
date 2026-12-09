@@ -256,6 +256,14 @@
       "TestCommandKeys"
     ]
   },
+  "internal/ansi/ansi_test.go": {
+    "cases": [
+      "FCR-001"
+    ],
+    "selectors": [
+      "TestStripDroppingFaintPreservesRows"
+    ]
+  },
   "internal/app/agent_resume_launcher_test.go": {
     "cases": [
       "RRB-R6",
@@ -2024,6 +2032,14 @@
     ],
     "selectors": [
       "TestPBT001_DispatchDraftWrapAndFaintInvariants"
+    ]
+  },
+  "internal/dispatch/region_realframe_test.go": {
+    "cases": [
+      "FCR-002"
+    ],
+    "selectors": [
+      "TestDraftOfColoredCodexFaintLineBreak"
     ]
   },
   "internal/dispatch/region_test.go": {
@@ -5103,7 +5119,8 @@
       "UIC-003",
       "CQL-001",
       "CQL-003",
-      "SDH-002"
+      "SDH-002",
+      "PMU-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5155,7 +5172,8 @@
       "UIC-003 Workbench sidebar multi-pane window headers render SVG chevrons rather than bare Unicode triangles",
       "CQL-001 Web Chat deduplicates agent.queued_prompts against the active trailing persisted turn without hiding genuinely different queued prompts",
       "CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main",
-      "activity counts repeated tools and renders ordered plain-text details"
+      "activity counts repeated tools and renders ordered plain-text details",
+      "PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -8698,14 +8716,16 @@
   "mobileapp/src/ui/ParticipantProfileModal.test.tsx": {
     "cases": [
       "CRX-005",
-      "RFD-002"
+      "RFD-002",
+      "PMU-001"
     ],
     "selectors": [
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
       "a stitched older session never requests the pane’s different current runtime",
-      "a current profile reuses its already-read chain and distinguishes an empty record"
+      "a current profile reuses its already-read chain and distinguishes an empty record",
+      "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]
   },
   "mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx": {
@@ -9829,22 +9849,6 @@
       "DirectRegistry SQLite coordinator serializes concurrent redeem, move, servers, authfile, and revoke without KV 429 loss",
       "DirectRegistry hydrates legacy registry:v1 once, omits authfile claim before initialization, and survives reconstruction",
       "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount"
-    ]
-  },
-  "internal/ansi/ansi_test.go": {
-    "cases": [
-      "FCR-001"
-    ],
-    "selectors": [
-      "TestStripDroppingFaintPreservesRows"
-    ]
-  },
-  "internal/dispatch/region_realframe_test.go": {
-    "cases": [
-      "FCR-002"
-    ],
-    "selectors": [
-      "TestDraftOfColoredCodexFaintLineBreak"
     ]
   }
 }

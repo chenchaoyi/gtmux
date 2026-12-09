@@ -1790,14 +1790,17 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .hq-timeline-meta { font-size: 12px; color: var(--fg2); margin-bottom: 4px; }
 .hq-timeline-body { font-size: 13px; line-height: 1.6; color: var(--fg); white-space: pre-wrap; }
 .profile-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 16px; }
-.profile-field { margin: 0; padding: 14px 0; border-bottom: 1px solid var(--divider); min-width: 0; }
-.profile-field dt { font-size: 12px; color: var(--fg2); margin-bottom: 6px; }
-.profile-field dd { margin: 0; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
-.profile-process { border-left: 1px solid var(--divider); padding-left: 10px; margin: 12px 0; }
-.profile-command { display: flex; align-items: center; min-width: 0; }
-.profile-command pre { margin: 0; flex: 1; min-width: 0; overflow-x: auto; font-size: 12px; padding-bottom: 14px; scrollbar-gutter: stable; }
-.profile-copy { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--fg2); cursor: pointer; }
-.profile-copy svg { width: 18px; height: 18px; }
+.profile-field { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--divider); min-width: 0; }
+.profile-field:only-child, .profile-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.profile-field:last-child { border-bottom: 0; }
+.profile-field dt { font-size: 12px; color: var(--fg2); margin-bottom: 4px; }
+.profile-field dd { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.profile-process { border-left: 1px solid var(--divider); padding-left: 10px; margin: 10px 0; }
+.profile-command { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.profile-command pre { margin: 0; flex: 1; min-width: 0; overflow-x: auto; font-size: 12px; padding: 2px 0 14px; scrollbar-gutter: stable; }
+.profile-copy { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--fg2); cursor: pointer; }
+.profile-copy:hover { color: var(--fg); background: var(--control); }
+.profile-copy svg { width: 16px; height: 16px; }
 @media (max-width: 350px) { .profile-grid { grid-template-columns: 1fr; } }
 
 /* Extra terminal keys are touch-input aids; desktop exposes compact snippets, history, and keys inline. */

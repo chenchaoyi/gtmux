@@ -3810,3 +3810,10 @@ test('CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without c
   panel.children[0].onclick({preventDefault() {}});
   assert.equal(host.style.getPropertyValue('--live-strip-height'), '', 'opening live disclosure must reset inline --live-strip-height');
 });
+
+test('PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders', () => {
+  const css = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+  assert.match(css, /\.profile-field:only-child,\s*\.profile-field:last-child:nth-child\(odd\)\s*\{\s*grid-column:\s*1 \/ -1;\s*\}/);
+  assert.match(css, /\.profile-field:last-child\s*\{\s*border-bottom:\s*0;\s*\}/);
+  assert.match(css, /\.profile-copy:hover\s*\{/);
+});

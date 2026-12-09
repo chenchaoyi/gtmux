@@ -297,3 +297,48 @@ test.each(['en', 'zh'] as const)('recorded subscription facts do not claim a cur
   expect(text()).toContain(lang === 'zh' ? '本会话当时的额度记录' : 'Rate limits recorded in this session');
   expect(profile.facts[0].value).toBe('plus');
 });
+
+test('PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands', async () => {
+  const profile = {
+    agent: 'antigravity',
+    name: 'Antigravity',
+    session_id: 's-agy',
+    historical: false,
+    facts: [{key: 'model', value: 'gemini-4-neon-high', source: 'session_log', observed_at: 1789000000000}],
+    execution_chain: [
+      {name: 'tmux', path: '/opt/homebrew/bin/tmux'},
+      {name: 'bash', path: '-/bin/bash'},
+      {name: 'agy'},
+    ],
+    chain_observed_at: 1789000000000,
+  };
+  const read = jest.fn().mockResolvedValue(profile);
+  const client = {participantProfile: read} as unknown as GtmuxClient;
+  await act(async () => {
+    tree = renderer.create(
+      <ParticipantProfileModal target={{kind: 'agent', agent: {...agent, agent: 'Antigravity', session_id: 's-agy'}}} client={client} lang="en" onClose={() => {}} />,
+    );
+  });
+  // Header is pinned outside the ScrollView so it never scrolls off leaving an orphan Close button.
+  const header = tree.root.findByProps({testID: 'profile-header'});
+  const scroller = tree.root.findByProps({testID: 'profile-content'});
+  expect(scroller.findAllByProps({testID: 'profile-header'})).toHaveLength(0);
+  expect(
+    header
+      .findAllByType(TouchableOpacity)
+      .filter(n => n.props.testID === 'profile-close'),
+  ).toHaveLength(1);
+  // Single fact renders in the grouped inset facts card without half-width clipping.
+  const factsCard = tree.root.findByProps({testID: 'profile-facts-card'});
+  expect(factsCard.findAllByType(Text).map(n => n.props.children).flat().join(' ')).toContain('gemini-4-neon-high');
+  // Expanding Launch processes deduplicates `agy` when path/args equal name while keeping copy intact.
+  await act(async () => buttons('profile-chain-toggle')[0].props.onPress());
+  const chainCard = tree.root.findByProps({testID: 'profile-chain-card'});
+  const agyTexts = chainCard.findAllByType(Text).filter(n => n.props.children === 'agy');
+  expect(agyTexts).toHaveLength(1);
+  act(() => buttons('profile-copy-2')[0].props.onPress());
+  expect(Clipboard.setString).toHaveBeenLastCalledWith('agy');
+  // Sources card mounts when expanded.
+  act(() => buttons('profile-sources-toggle')[0].props.onPress());
+  expect(tree.root.findByProps({testID: 'profile-sources-card'})).toBeDefined();
+});

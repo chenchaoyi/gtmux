@@ -487,3 +487,10 @@ When an agent reports `bg: true` with non-empty `bg_items`, Phone, iPad, and Web
 - **WHEN** an `idle` agent reports `bg: true`, `bg_count: 3`, and `bg_items` containing three `kind: "subagent"` entries with labels and live details
 - **THEN** the amber card below the conversation turns displays a subagent-aware heading (`3 subagents running` / `3 个子代理并行运行中`) and lists all three subagents with their details
 - **AND** tapping it opens the Live View overlay
+
+### Requirement: Structured Participant Profile inspector layout
+Mobile `ParticipantProfileModal` SHALL pin the participant identity header and `Close` button above the scrollable body, render recorded facts inside a full-width grouped inset card without half-width clipping or trailing dividers, present launch processes in compact grouped rows that avoid repeating an identical name and command while preserving copy targets, and align provenance source/timestamp rows cleanly. Web `.profile-grid` SHALL span single or odd trailing fields across the full grid width.
+
+#### Scenario: Inspecting an agent with one long model identifier and a launch process chain
+- **WHEN** the user opens `ParticipantProfileModal` for an agent reporting a single model fact (`gemini-4-neon-high`) and launch processes including a bare binary name (`agy`)
+- **THEN** the agent identity header remains pinned above `profile-content`, the model fact renders in a full-width grouped card row, and the `agy` process row renders its label once without duplicating `agy` while keeping copy functional

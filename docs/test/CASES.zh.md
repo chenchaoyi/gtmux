@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4339 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2959 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4340 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2960 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1002,6 +1002,8 @@
 | PHQ-005 | Each collision vector returns Yield=true with its exact reason (plan-stale, user-instruction-after-plan, pane-busy, draft-or-unclear-composer, active-user-focus); only a fresh, idle, draft-free, unfocused snapshot with no newer user instruction returns Yield=false. |
 | PHQ-006 | All three wake classes have declared priorities and grades, both EN and ZH playbooks teach them alongside Yield-to-Commander and preference consultation, and charter fingerprint matches. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
+| PMU-001 | Identity header sits outside profile-content ScrollView alongside Close; single model fact renders in a full-width grouped card; agy process row displays agy once rather than duplicated on two lines while profile-copy-2 still copies 'agy'; Sources card renders aligned metadata. |
+| PMU-002 | .profile-field:only-child and .profile-field:last-child:nth-child(odd) span 1 / -1 without dangling half-width borders. |
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |
 | STOR-002 | Both playbooks reserve gtmux-owned state and only reusable HQ knowledge tools for its home, direct project scripts/reports/builds to project/task storage, require external evidence references, and never grant automatic migration/deletion; upgrade backs up old charter, preserves LOCAL/notes and converges. |
