@@ -84,8 +84,7 @@ const MemoToolStepsBody = React.memo(function ToolStepsBody({
           style={[styles.heading, { fontSize: size }]}
           numberOfLines={1}
         >
-          {open ? (lang === 'zh' ? '工具调用' : 'Tool calls') : heading} ·{' '}
-          {steps.length}
+          {heading} · {steps.length}
         </ChromeText>
       </TouchableOpacity>
       {open && (

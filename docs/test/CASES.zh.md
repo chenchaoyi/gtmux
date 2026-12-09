@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4336 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4339 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2959 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -1106,6 +1106,9 @@
 | SDF-001 | Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary. |
 | SDF-002 | Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill. |
 | SDF-003 | Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly. |
+| SDH-001 | Collapsed and expanded headings are byte-for-byte identical; single-action keeps its action name, two specific actions join cleanly by frequency, and 3+/generic-mixed renders Steps / 步骤 (never flipping to Tool calls on expand). |
+| SDH-002 | Generated activity.js matches activity.ts parity; 2 specific actions join by frequency, 3+/generic falls back to Steps/步骤, and Web toggle title stays identical when expanded. |
+| SDH-003 | macOS produces the exact same 1-action, 2-action, and Steps/步骤 headings as Mobile and Web, and never swaps Activity to Tool calls when expanded. |
 | STM-001 | Simulated APFS st_dev renumbering passes CheckStorageLayout, ReadStorageLayout, ChangePurposeLayout, agentclient.InputDir, Paths.storageLayoutForRoot, and DSH inputStore without fencing or /dev/null fallback, while altered Inode, Mode, or mismatched child device continues to fail closed. |
 | STM-002 | GuardStatus marks Healthy=false when sleepguard.sh watches an outdated state/revoke path; Revoke writes stand-down markers to both active RevokePath and owned legacy watched paths inside state.Dir(); and purpose migration stands down legacy sleepguard before moving server-mode and offers re-enabling on the new path. |
 | STM-003 | Guidance instructs closing tmux rather than rebooting the OS; owned DSH bridge is refreshed automatically; doctorStorageEntry enters doctorPurposeFix instead of failing on missing live tmux options; Gtmux.app is quit after confirmation before moving stores and relaunched afterward. |

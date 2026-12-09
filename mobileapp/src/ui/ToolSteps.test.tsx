@@ -97,7 +97,7 @@ test('whole group folds to a labelled summary and unmounts all command content',
   mount(false);
   const button = byID('tool-steps-toggle');
   expect(button.props.accessibilityState).toEqual({ expanded: false });
-  expect(button.props.accessibilityLabel).toBe('Activity, 3 calls');
+  expect(button.props.accessibilityLabel).toBe('Steps, 3 calls');
   expect(
     tree.root.findAllByType(Text).some(n => n.props.children === command),
   ).toBe(false);
@@ -292,7 +292,7 @@ test.each(['en', 'zh'] as const)(
       .findAllByType(Text)
       .find(n => n.props.numberOfLines === 1)!;
     expect(heading.props.children.join('')).toBe(
-      lang === 'zh' ? '工具调用 · 1' : 'Tool calls · 1',
+      lang === 'zh' ? '等待 · 1' : 'Wait · 1',
     );
     act(() => byID('tool-step-toggle-0').props.onPress());
     expect(byID('tool-input-text').props.source).toBe(input);
@@ -371,4 +371,74 @@ test('complete-code controls keep the shared chrome scale while the recorded sou
       .findAllByProps({ testID: 'code-reader-text' })
       .find(n => n.props.source)?.props.fontSize,
   ).toBe(19);
+});
+
+test('SDH-001 ToolSteps heading stays identical between collapsed and expanded states across en and zh', () => {
+  const groups: Array<{
+    steps: TranscriptStep[];
+    en: string;
+    zh: string;
+  }> = [
+    {
+      steps: [
+        { kind: 'tool', title: 'exec', operation: 'command' },
+        { kind: 'tool', title: 'bash', operation: 'command' },
+        { kind: 'tool', title: 'shell', operation: 'command' },
+      ],
+      en: 'Run command · 3',
+      zh: '运行命令 · 3',
+    },
+    {
+      steps: [
+        { kind: 'tool', title: 'edit_file', operation: 'edit' },
+        { kind: 'tool', title: 'read_file', operation: 'read' },
+        { kind: 'tool', title: 'read_file', operation: 'read' },
+      ],
+      en: 'Read file, Edit file · 3',
+      zh: '读取文件、编辑文件 · 3',
+    },
+    {
+      steps: [
+        { kind: 'tool', title: 'exec', operation: 'command' },
+        { kind: 'tool', title: 'manage_task', operation: 'tool' },
+      ],
+      en: 'Steps · 2',
+      zh: '步骤 · 2',
+    },
+    {
+      steps: [
+        { kind: 'tool', title: 'read_file', operation: 'read' },
+        { kind: 'tool', title: 'edit_file', operation: 'edit' },
+        { kind: 'tool', title: 'exec', operation: 'command' },
+      ],
+      en: 'Steps · 3',
+      zh: '步骤 · 3',
+    },
+  ];
+  for (const lang of ['en', 'zh'] as const) {
+    for (const g of groups) {
+      const renderHeading = (open: boolean) => {
+        act(() => {
+          tree = renderer.create(
+            <ToolSteps
+              steps={g.steps}
+              open={open}
+              onToggle={jest.fn()}
+              lang={lang}
+              fontSize={16}
+            />,
+          );
+        });
+        const node = tree.root
+          .findAllByType(Text)
+          .find(n => n.props.numberOfLines === 1)!;
+        const text = [node.props.children].flat(Infinity).join('');
+        act(() => tree.unmount());
+        return text;
+      };
+      const expected = lang === 'zh' ? g.zh : g.en;
+      expect(renderHeading(false)).toBe(expected);
+      expect(renderHeading(true)).toBe(expected);
+    }
+  }
 });

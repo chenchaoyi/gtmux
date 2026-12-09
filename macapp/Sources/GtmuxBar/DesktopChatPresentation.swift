@@ -86,6 +86,37 @@ extension DesktopChatStep {
         default: return title.isEmpty ? l.tr("Tool call", "工具调用") : title
         }
     }
+    /// Cross-surface step-group summary matching mobile `activitySummary` and Web `activity.js`.
+    /// Stays identical whether the disclosure row is collapsed or expanded.
+    static func summary(_ steps: [DesktopChatStep], l10n: L10n) -> String {
+        var counts: [String: Int] = [:]
+        var order: [String] = []
+        var hasGeneric = false
+        for step in steps {
+            let label: String
+            if step.action == "tool" {
+                hasGeneric = true
+                label = l10n.tr("Tool call", "工具调用")
+            } else {
+                label = step.actionLabel(l10n)
+            }
+            if counts[label] == nil { order.append(label) }
+            counts[label, default: 0] += 1
+        }
+        let ordered = order.sorted { a, b in
+            let ca = counts[a] ?? 0
+            let cb = counts[b] ?? 0
+            if ca != cb { return ca > cb }
+            return (order.firstIndex(of: a) ?? 0) < (order.firstIndex(of: b) ?? 0)
+        }
+        if ordered.count == 1 && !(hasGeneric && steps.count > 1) {
+            return ordered[0]
+        }
+        if ordered.count == 2 && !hasGeneric {
+            return ordered.joined(separator: l10n.tr(", ", "、"))
+        }
+        return l10n.tr("Steps", "步骤")
+    }
     var recordedInput: String { input.flatMap { $0.isEmpty ? nil : $0 } ?? detail ?? "" }
     var hasDetails: Bool {
         !(input ?? "").isEmpty || !(workdir ?? "").isEmpty || detailsTruncated == true ||

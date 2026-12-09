@@ -146,8 +146,8 @@ MAP-08c4a2d06abf,L4,reviewed implementation,tests/web/session-header.test.cjs,16
 MAP-a8c8b16f2977,L4,reviewed implementation,tests/web/session-header.test.cjs,178,reviewed-selector,WHS-004 neutral native terminal reduced motion and retired delayed status,False,"WHS-002,WHS-003,WHS-004,WDC-001"
 MAP-17bafeec6a86,L4,reviewed implementation,tests/web/short-tile-header.test.cjs,5,reviewed-selector,WHS-007 diagonal minimum writable,False,WHS-007
 MAP-1e4014a69252,L4,reviewed implementation,tests/web/short-tile-header.test.cjs,6,reviewed-selector,WHS-007 diagonal minimum read-only touch,False,WHS-007
-MAP-be17f88f3a1c,L4,Browser,tests/web/smoke.test.cjs,190,reviewed-selector,Structured activity at ${width}px,False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001"
-MAP-57dbbd511453,L4,Browser,tests/web/smoke.test.cjs,48,reviewed-selector,DTV003 Diff tree and worktree context at ${width}px,False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001"
-MAP-47f4ffb1700f,L4,Browser,tests/web/smoke.test.cjs,310,reviewed-selector,Compact tile controls stay readable in ${locale},False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001"
-MAP-756a48ad34a9,L4,Browser,tests/web/smoke.test.cjs,943,reviewed-selector,WHS-008 compact tile actions retire on layout switch,False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001"
-MAP-54f1c843f8d1,L4,Browser,tests/web/smoke.test.cjs,567,reviewed-selector,"Live chat shows current work, retains disclosure state and stays open after completion and clears on revocation",False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001"
+MAP-be17f88f3a1c,L4,Browser,tests/web/smoke.test.cjs,190,reviewed-selector,Structured activity at ${width}px,False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001,SDH-002"
+MAP-57dbbd511453,L4,Browser,tests/web/smoke.test.cjs,48,reviewed-selector,DTV003 Diff tree and worktree context at ${width}px,False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001,SDH-002"
+MAP-47f4ffb1700f,L4,Browser,tests/web/smoke.test.cjs,310,reviewed-selector,Compact tile controls stay readable in ${locale},False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001,SDH-002"
+MAP-756a48ad34a9,L4,Browser,tests/web/smoke.test.cjs,943,reviewed-selector,WHS-008 compact tile actions retire on layout switch,False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001,SDH-002"
+MAP-54f1c843f8d1,L4,Browser,tests/web/smoke.test.cjs,567,reviewed-selector,"Live chat shows current work, retains disclosure state and stays open after completion and clears on revocation",False,"AOP-005,DTV-003,WHS-008,LRP-001,WDC-001,SDH-002"

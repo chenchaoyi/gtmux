@@ -22,7 +22,18 @@ test('activity uses own known operations and qualified aliases without inventing
   for (const title of ['toString', '__proto__', 'unknown']) assert.equal(activity.operation({title}), 'tool');
   assert.equal(activity.operation({operation:'constructor',title:'wait_agent'}), 'wait');
   assert.equal(activity.summary([{title:'exec'},{title:'bash'}], 'en'), 'Run command');
-  assert.equal(activity.summary([{title:'exec'},{title:'wait'}], 'zh'), '执行过程');
+  assert.equal(activity.summary([{title:'exec'},{title:'wait'}], 'zh'), '运行命令、等待');
+});
+
+test('SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes', () => {
+  assert.equal(activity.summary([{title:'edit_file'},{title:'read_file'},{title:'read_file'}], 'en'), 'Read file, Edit file');
+  assert.equal(activity.summary([{title:'edit_file'},{title:'read_file'},{title:'read_file'}], 'zh'), '读取文件、编辑文件');
+  assert.equal(activity.summary([{title:'exec'},{title:'manage_task'}], 'en'), 'Steps');
+  assert.equal(activity.summary([{title:'exec'},{title:'manage_task'}], 'zh'), '步骤');
+  assert.equal(activity.summary([{title:'read_file'},{title:'edit_file'},{title:'exec'}], 'en'), 'Steps');
+  assert.equal(activity.summary([{title:'read_file'},{title:'edit_file'},{title:'exec'}], 'zh'), '步骤');
+  assert.equal(activity.summary([{title:'unknown_a'},{title:'unknown_b'}], 'en'), 'Steps');
+  assert.equal(activity.summary([{title:'unknown_a'}], 'en'), 'Tool call');
 });
 
 test('delegation and wait previews explain only explicit recorded parameters', () => {
