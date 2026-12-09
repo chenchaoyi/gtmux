@@ -103,7 +103,7 @@ mock 边界与范围，并验证刻意构造的反例能使门禁失败。
 
 ## 属性测试（PBT）与持续演进
 
-在样例单测之外，`gtmux` 在 [PBT.zh.md](PBT.zh.md) 维护独立的**属性测试（PBT）**体系（以 `PBT-xxx` 归属 L1 / L2）：Go 核心采用纯 Go `pgregory.net/rapid`（生成器、自动最小化反例、`rapid.StateMachine`）加标准库 `testing.F` Fuzz（保持 `CGO_ENABLED=0`），`mobileapp` 在 Jest 中采用 `fast-check`。每次修复 Tier A（有状态/生命周期/竞态）或 Tier B（解析器/代数/脱敏）缺陷时，优先扩展对应 `PBT-*` 生成器或新增高密度不变量（写明 4 要素设计并固化最小反例）。PR 默认 CI 运行轻量确定性预算，发版前/深测可通过 `make test-pbt-deep` 加长预算。
+在样例单测之外，`gtmux` 在 [PBT.zh.md](PBT.zh.md) 维护独立的**属性测试（PBT）**体系与面向业务可读的全量属性目录（`PBT-001`–`PBT-024`，归属 L1 / L2）：Go 核心采用纯 Go `pgregory.net/rapid`（生成器、自动最小化反例、`rapid.StateMachine`）加标准库 `testing.F` Fuzz（保持 `CGO_ENABLED=0`），`mobileapp`（含共享 Web `trace-model.js`）在 Jest 中采用 `fast-check`，`tunnel-worker`、`relay-worker` 与 `macapp` 在各自原生 CI 中运行确定性种子 PBT 套件。每次修复 Tier A（有状态/生命周期/竞态）或 Tier B（解析器/代数/安全）缺陷时，优先扩展对应 `PBT-*` 生成器或新增高密度不变量（写明 5 要素设计含白话业务保障并固化最小反例）。PR 默认 CI 运行轻量确定性预算，发版前/深测可通过 `make test-pbt-deep` 加长预算。
 
 ## 人工验收与汇报
 

@@ -19,6 +19,7 @@ LEG-4897301c6fd4,L1,Go core / CLI / server,internal/advice/advice_test.go,117,Te
 LEG-c289f944bc63,L1,Go core / CLI / server,internal/advice/advice_test.go,138,Test,TestATornLineDoesNotLoseTheLedger,False,legacy-not-retrospectively-reviewed
 LEG-5dc200006554,L1,Go core / CLI / server,internal/advice/advice_test.go,161,Test,TestTheLedgerLivesInHQsHome,False,legacy-not-retrospectively-reviewed
 MAP-7e24d691b8c0,L1,Go core / CLI / server,internal/advice/advice_test.go,168,reviewed-selector,TestPHQ002_StatsByAboutThrottleAndOpenOlderThan,False,PHQ-002
+MAP-4c801120b446,L1,go:internal,internal/advice/pbt_test.go,11,reviewed-selector,TestPBT019_AdviceConservationAndThrottleCircuitBreaker,False,PBT-019
 LEG-e65bcca86eb7,L1,Go core / CLI / server,internal/agentcaller/caller_test.go,59,Test,TestCallerUsesExecutingThreadInsteadOfInheritedPane,False,legacy-not-retrospectively-reviewed
 LEG-255bb44b7441,L1,Go core / CLI / server,internal/agentcaller/caller_test.go,79,Test,TestUnboundAndSubagentCallersNeverBorrowHQPane,False,legacy-not-retrospectively-reviewed
 LEG-0b7be5c11ef2,L1,Go core / CLI / server,internal/agentcaller/caller_test.go,81,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -79,6 +80,8 @@ LEG-0f2bcce4049e,L1,Go core / CLI / server,internal/agents/registry_test.go,134,
 LEG-101bd93f4f0d,L1,Go core / CLI / server,internal/ansi/ansi_test.go,7,Test,TestStripDroppingFaint,False,legacy-not-retrospectively-reviewed
 LEG-4251fc9163b0,L1,Go core / CLI / server,internal/ansi/ansi_test.go,30,Test,TestStrip_KeepsTextRemovesEscapes,False,legacy-not-retrospectively-reviewed
 MAP-5103c972f419,L1,Go core / CLI / server,internal/ansi/ansi_test.go,23,reviewed-selector,TestStripDroppingFaintPreservesRows,False,FCR-001
+MAP-56506e943bf0,L1,go:internal,internal/ansi/pbt_test.go,11,reviewed-selector,TestPBT020_StripAndFaintDropRowPreservationAndECMA48Resets,False,PBT-020
+MAP-e7516ecc8763,L1,go:internal,internal/ansi/pbt_test.go,72,reviewed-selector,FuzzStripDroppingFaint,False,PBT-020
 LEG-2c6db095519a,L1,Go core / CLI / server,internal/app/accesshistory_test.go,13,Test,TestAccessHistoryCLIUsesSharedPageAndRefusesAmbiguousFlags,False,legacy-not-retrospectively-reviewed
 LEG-6e0ed272afc9,L1,Go core / CLI / server,internal/app/accesshistory_test.go,32,Test,TestAccessCLIShowsDesktopSessionTarget,False,legacy-not-retrospectively-reviewed
 LEG-1c632df561c2,L1,Go core / CLI / server,internal/app/accesshistory_test.go,46,Test,TestAccessCLIGroupingAndContinuationPreserveFilters,False,legacy-not-retrospectively-reviewed
@@ -510,6 +513,7 @@ LEG-4310e82476f2,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,
 MAP-bee467caee07,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,162,reviewed-selector,TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy,False,"RTMUX-001,RTMUX-002,RRSO-004"
 MAP-e00840bf4fa7,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,210,reviewed-selector,TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON,False,"RTMUX-001,RTMUX-002,RRSO-004"
 MAP-059d091b8385,L1,Go core / CLI / server,internal/app/restore_paneids_test.go,249,reviewed-selector,TestRestorePaneIDsHighlightDriftedRowsAndCounts,False,"RTMUX-001,RTMUX-002,RRSO-004"
+MAP-5a302ae223ea,L1,go:internal,internal/app/restore_pbt_test.go,72,reviewed-selector,TestPBT022_TmuxLayoutIsomorphismAndResurrectShellSafety,False,PBT-022
 LEG-6b6428a6c2ec,L1,Go core / CLI / server,internal/app/restore_plan_test.go,31,Test,TestBuildRestorePlan,False,legacy-not-retrospectively-reviewed
 LEG-e5db6d0ccfb4,L1,Go core / CLI / server,internal/app/restore_plan_test.go,97,Test,TestBuildRestorePlan_shellPaneIsNotPromisedAnAgent,False,legacy-not-retrospectively-reviewed
 LEG-d28458c53cf3,L1,Go core / CLI / server,internal/app/restore_plan_test.go,125,Test,TestBuildRestorePlan_recoversIDFromTheSavedCommand,False,legacy-not-retrospectively-reviewed
@@ -1536,6 +1540,7 @@ MAP-9d3e52379dd8,L1,reviewed implementation,internal/hq/playbook_closure_discipl
 MAP-3db00dc74303,L1,reviewed implementation,internal/hq/playbook_transient_retry_test.go,10,reviewed-selector,TestTER004_HQPlaybookTeachesBoundedTransientCrashRetry,False,TER-004
 LEG-48e101d4acbd,L1,Go core / CLI / server,internal/hq/playbook_version_test.go,28,Test,TestChangingTheCharterBumpsTheVersion,False,legacy-not-retrospectively-reviewed
 MAP-a86f25fed66d,L1,Go core / CLI / server,internal/hq/playbook_version_test.go,108,reviewed-selector,TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
+MAP-96e1196234e3,L1,go:internal,internal/hq/proactive_pbt_test.go,13,reviewed-selector,TestPBT019_ProactiveHQYieldGuardAndHorizonInvariants,False,PBT-019
 LEG-76bdb76577ec,L1,Go core / CLI / server,internal/hq/revalidate_test.go,12,Test,TestResourceWarnProbe_PassesThroughWhatItDoesNotOwn,False,legacy-not-retrospectively-reviewed
 LEG-c834fd9e88b8,L1,Go core / CLI / server,internal/hq/revalidate_test.go,29,Test,TestRevalidatorChainDefaultsToIdentity,False,legacy-not-retrospectively-reviewed
 LEG-4ccc7b392dda,L1,Go core / CLI / server,internal/hq/revalidate_test.go,39,Test,TestSplitWakeTail,False,legacy-not-retrospectively-reviewed
@@ -1749,6 +1754,7 @@ LEG-b9b248f4d431,L1,Go core / CLI / server,internal/hqsurface/config_test.go,33,
 LEG-44cbc4463e5b,L1,Go core / CLI / server,internal/hqsurface/config_test.go,74,Test,TestShouldSurface,False,legacy-not-retrospectively-reviewed
 LEG-5284f010821e,L1,Go core / CLI / server,internal/hqsurface/config_test.go,99,Test,TestDegradationNeverSuppressed,False,legacy-not-retrospectively-reviewed
 MAP-10582f68a866,L1,Go core / CLI / server,internal/hqsurface/config_test.go,73,reviewed-selector,TestPHQ003_ScheduleQuietHoursAndOverrides,False,"DCC-002,PHQ-003"
+MAP-8d49820e0d30,L1,go:internal,internal/hqsurface/pbt_test.go,11,reviewed-selector,TestPBT019_QuietHoursWrapAndStrictClockParsing,False,PBT-019
 LEG-65f5c7ac9c9c,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,20,Test,TestLineFormatFixtures,False,legacy-not-retrospectively-reviewed
 LEG-ff2865579506,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,39,Test,TestLineEncodingRobustness,False,legacy-not-retrospectively-reviewed
 LEG-d0beae42d773,L1,Go core / CLI / server,internal/hqwake/hqwake_test.go,54,Test,TestDoneMergeWindow,False,legacy-not-retrospectively-reviewed
@@ -2402,6 +2408,7 @@ LEG-b0a1825d3753,L1,Go core / CLI / server,internal/resume/resume_test.go,82,Tes
 LEG-ae717c54896f,L1,Go core / CLI / server,internal/resume/resume_test.go,95,Test,TestCommandNotResumable,False,legacy-not-retrospectively-reviewed
 LEG-8901edae106c,L1,Go core / CLI / server,internal/resume/resume_test.go,107,Test,TestCommandQuoteEscape,False,legacy-not-retrospectively-reviewed
 LEG-0c7cae9aa015,L1,Go core / CLI / server,internal/resume/resume_test.go,117,Test,TestAllLocatedRecoversLocator,False,legacy-not-retrospectively-reviewed
+MAP-1fdb0f6d5d28,L1,go:internal,internal/routing/pbt_test.go,12,reviewed-selector,TestPBT018_QuotaRoutingDominanceStaleImmunityAndDetailParity,False,PBT-018
 MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,24,reviewed-selector,TestMER001_DialectTranslationAndValidation,False,MER-001
 MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,80,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,MER-001
 MAP-ddf40fe1f64b,L1,go:internal,internal/server/clients_perf_guard_test.go,10,reviewed-selector,TestPerfGuardHubClientsHeartbeatThrottledAndResourceEndpointOwnerOnly,False,SPR-008
@@ -4203,6 +4210,7 @@ MAP-15ba61430914,L1,reviewed implementation,mobileapp/src/trace/TraceParity.test
 LEG-3d3a83b4f4a3,L1,RN / mobile harness,mobileapp/src/trace/history.test.ts,10,test,source ordinal is shared by all events and remains stable after prepend,False,legacy-not-retrospectively-reviewed
 LEG-0fee684e6e71,L1,RN / mobile harness,mobileapp/src/trace/history.test.ts,17,test,history keeps live streaming updates and does not join an unseen gap,False,legacy-not-retrospectively-reviewed
 LEG-3caf11b7d61d,L1,RN / mobile harness,mobileapp/src/trace/history.test.ts,32,test,an earlier page must be adjacent and from the same session,False,legacy-not-retrospectively-reviewed
+MAP-eb858e1064ce,L1,mobile:jest,mobileapp/src/trace/mergeHistory.pbt.test.ts,31,reviewed-selector,"PBT-023 mergeHistory prevents duplicate turns, prevents stale-poll truncation, and detects gaps accurately",False,PBT-023
 LEG-36c5629f5bf5,L1,RN / mobile harness,mobileapp/src/trace/model.test.ts,11,test,native file activity and changes keep canonical operation and complete recorded data,False,legacy-not-retrospectively-reviewed
 LEG-f73131382504,L1,RN / mobile harness,mobileapp/src/trace/model.test.ts,52,test.each(),%s indexes recorded inputs without fabricating outcomes,True,legacy-not-retrospectively-reviewed
 LEG-4267d6148beb,L1,RN / mobile harness,mobileapp/src/trace/model.test.ts,95,test,identities survive history prepend and distinguish homes and identical clockless prompts,False,legacy-not-retrospectively-reviewed
@@ -4274,6 +4282,8 @@ MAP-952a93df29d6,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts
 MAP-c8ee897131ac,L1,reviewed implementation,mobileapp/src/ui/commandArgv.test.ts,40,reviewed-selector,ARGV-001 ordinary argv,False,ARGV-001
 MAP-8a07a566259b,L1,RN / mobile harness,mobileapp/src/ui/demoParity.test.ts,66,reviewed-selector,"DAG-001 built-in demo covers Antigravity in radar sessions, sources, history, and quota windows",False,DAG-001
 MAP-2fe59dbf8931,L1,RN / mobile harness,mobileapp/src/ui/markdown.test.ts,191,reviewed-selector,CUA-001 autolinks and bare HTTP(S) URLs,False,CUA-001
+MAP-e0bee18831b8,L1,mobile:jest,mobileapp/src/ui/markdown_security.pbt.test.ts,95,reviewed-selector,PBT-023 parseBlocks and parseInline reject unsafe or entity-smuggled links and preserve fenced HTML comments,False,PBT-023
+MAP-9acfe47e99c8,L1,mobile:jest,mobileapp/src/ui/term.pbt.test.ts,69,reviewed-selector,"PBT-023 wrapLine, flattenGrid, normalizeGlyphs, and linkify preserve terminal geometry and URL safety",False,PBT-023
 MAP-b3da00a6f72f,L1,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,192,reviewed-selector,HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter,False,HTR-003
 MAP-bb12d62f506f,L1,reviewed implementation,mobileapp/src/ui/toolOutput.test.ts,2,reviewed-selector,TSV-002 terminal preview removes controls while preserving literal and raw evidence,False,TSV-002
 MAP-3e96471ccce3,L1,reviewed implementation,mobileapp/src/ui/toolOutput.test.ts,10,reviewed-selector,TSV-002 local file URI presentation does not reinterpret foreign or malformed paths,False,TSV-002

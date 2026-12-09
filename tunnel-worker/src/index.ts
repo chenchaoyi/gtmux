@@ -299,6 +299,16 @@ function num(v: string | undefined, dflt: number): number {
   return Number.isFinite(n) && n > 0 ? n : dflt;
 }
 
+// Unwrap an RFC 3986 bracketed IPv6 literal (`[2001:db8::1]` or `[2001:db8::1]:443`).
+function unwrapIPv6Bracket(s: string): string | null {
+  if (!s.startsWith("[")) return null;
+  const close = s.indexOf("]");
+  if (close <= 1) return null;
+  const rest = s.slice(close + 1);
+  if (rest && !/^:\d{1,5}$/.test(rest)) return null;
+  return s.slice(1, close);
+}
+
 // Normalize client IPs so IPv6 /64 interface rotation shares one 24h cap bucket
 // while IPv4-mapped IPv6 addresses unwrap to their IPv4 identity.
 export function normalizeClientIP(raw: string): string {
@@ -306,7 +316,8 @@ export function normalizeClientIP(raw: string): string {
   if (!trimmed || trimmed === "unknown") return "unknown";
   const v4 = parseIPv4(trimmed);
   if (v4) return v4;
-  const noZone = trimmed.split("%")[0];
+  const unwrapped = unwrapIPv6Bracket(trimmed) ?? trimmed;
+  const noZone = unwrapped.split("%")[0];
   if (!noZone.includes(":")) return trimmed;
   const groups = parseIPv6Groups(noZone);
   if (!groups) return trimmed.toLowerCase();

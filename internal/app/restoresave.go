@@ -288,7 +288,7 @@ func parseSavedPaneLine(line string) (savedPane, bool) {
 		if last := f[len(f)-1]; len(f) >= 11 && strings.HasPrefix(last, ":") {
 			sp.Full = strings.TrimPrefix(last, ":")
 		}
-	case strings.HasPrefix(f[6], ":"):
+	case strings.HasPrefix(f[6], ":") && (f[7] == "0" || f[7] == "1"):
 		sp.Shifted = true
 		sp.Dir = unescapeSavedDir(f[6])
 		sp.Cmd = f[8]

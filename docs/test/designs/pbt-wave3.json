@@ -1,0 +1,96 @@
+{
+  "id": "pbt-wave3",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve Wave 3 repository-wide Property-Based Testing suite (PBT-018 through PBT-024) and real defect hardening before test code",
+    "notes": "Extends gtmux PBT coverage to quota-aware routing, Proactive HQ safety/scheduling, Go ANSI/SGR parsing, Knowledge encrypted vault & Consult isolation, tmux 3.7/3.8 restore layouts, Mobile/Web Markdown security + terminal wrap + history merge, and Workers ACL/IPv6 + macOS Usage/Timeline crash-freedom, accompanied by a business-readable full Property Catalog in docs/test/PBT.{md,zh.md}."
+  },
+  "cases": [
+    {
+      "id": "PBT-018",
+      "layer": "L1",
+      "description": "Quota-aware multi-agent routing enforces tier dominance (healthy/unknown > tight > exhausted), stale-window immunity, and accurate exhausted detail",
+      "setup": "Random installed/uninstalled candidate lists with arbitrary quota windows (healthy, tight, exhausted, stale, lower-pct plan-capped exhausted).",
+      "action": "Run Resolve, pickCandidate, and QuotaStatus across random permutations of candidate quotas and windows.",
+      "expected": "A usable QuotaTight candidate is never overwritten by a QuotaExhausted candidate with a lower numeric percentage; stale windows never trigger fallback; exhausted status pairs with an exhausted window detail.",
+      "planned_files": [
+        "internal/routing/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-019",
+      "layer": "L1",
+      "description": "Proactive HQ safety guards enforce Yield-to-Commander fail-closed monotonicity across multi-client focus, strict HH:MM quiet-hours wrap-around, midnight-safe non-blocking horizon slots, and advice throttle conservation",
+      "setup": "Random YieldRequest/YieldSnapshot tuples (including multiple attached tmux clients with different idle times and zero/future timestamps), arbitrary HH:MM clock strings (including signed strings), overlapping/late-night horizon slots, and multi-category advice ledgers.",
+      "action": "Evaluate CheckCommanderYield, ParseClockMinute, InQuietHours, ResolveThresholdAt, horizonSlotDue, and advice StatsByAbout across generated inputs.",
+      "expected": "Any hazard forces Yield=true and multi-client focus uses minimum idle time; ParseClockMinute rejects signed strings; InQuietHours matches exact (end-start) mod 1440 duration; horizon slots wrap midnight and never block a second due slot; advice counts conserve totals and throttle iff decided>=5 and taken rate <30%.",
+      "planned_files": [
+        "internal/hq/proactive_pbt_test.go",
+        "internal/hqsurface/pbt_test.go",
+        "internal/advice/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-020",
+      "layer": "L1",
+      "description": "Go ANSI/SGR stripper preserves row boundaries, ignores extended-color parameters, honors ECMA-48 empty/leading-zero faint resets, and is idempotent with zero panics",
+      "setup": "Arbitrary byte/Unicode streams with 256-color (38;5;n), 24-bit truecolor (38;2;r;g;b), ECMA-48 empty SGR params (ESC[2;m), leading-zero codes (ESC[02m, ESC[00m, ESC[022m), and multi-line faint ghost spans.",
+      "action": "Run Strip, StripDroppingFaint, and FuzzStripDroppingFaint.",
+      "expected": "Zero panics, zero residual ESC bytes, idempotence, exact newline count preservation in StripDroppingFaint, extended colors never toggle faint, and ESC[2;m / ESC[00m / ESC[022m reliably clear faint.",
+      "planned_files": [
+        "internal/ansi/pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-021",
+      "layer": "L2",
+      "description": "Sensitive knowledge vault guarantees zero plaintext leakage across ledger/memory/sources/rendered Markdown/Consult, lossless age X25519 round-trip, and safe Obsidian note round-trip",
+      "setup": "Random sensitive and non-sensitive knowledge entries with multi-line bodies, Memory summaries/exceptions, candidate sources, titles containing newlines, and Consult queries across roles and budgets.",
+      "action": "Encrypt with age X25519, run EncryptSensitiveLedger, render Markdown/vault notes, parseVaultNote, revealEntry (with valid vs missing key), and run Consult.",
+      "expected": "No sensitive plaintext appears in rendered files, Consult items, or encrypted ledger (including Memory/Sources); revealEntry recovers exact body and fails closed on missing key; Consult respects token/item bounds and tenant/role isolation; vault note round-trips cleanly even for newline titles.",
+      "planned_files": [
+        "internal/knowledge/vault_pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-022",
+      "layer": "L1",
+      "description": "tmux 3.7 legacy and 3.8 JSON layout normalization are isomorphic and resurrect pane parsing preserves idle-shell refusal across colon-prefixed titles",
+      "setup": "Random nested horizontal/vertical tmux layout trees encoded in both legacy 3.7 string and 3.8 JSON formats with volatile pane IDs, plus resurrect pane lines with colon-prefixed titles and empty trailing fields.",
+      "action": "Compare normalizeLayout across 3.7 and 3.8 encodings, evaluate layoutDrift, and parse resurrect lines with parseSavedPaneLine.",
+      "expected": "Identical layout trees normalize identically across 3.7 and 3.8 with zero false drift; geometry/pane-count changes always report drift; unshifted idle-shell lines with colon-prefixed titles never misclassify as shifted unclear panes.",
+      "planned_files": [
+        "internal/app/restore_pbt_test.go"
+      ]
+    },
+    {
+      "id": "PBT-023",
+      "layer": "L1",
+      "description": "Mobile/Web Markdown blocks HTML-entity file smuggling and preserves fenced code comments, terminal wrap keeps cell-width/selection invariants, and mergeHistory prevents duplicate turns or stale truncation",
+      "setup": "fast-check generators for adversarial Markdown links (HTML-entity file:/javascript:, fenced HTML comments), Unicode/CJK/emoji terminal lines with widths >=2 and URLs, and overlapping/stale transcript history slices.",
+      "action": "Run parseMarkdown, wrapLine/flattenGrid/linkify, and mergeHistory across generated inputs.",
+      "expected": "Entity-encoded file:/javascript: links are never emitted as clickable doc/external links; fenced code blocks keep <!-- --> intact; wrapped rows never exceed cols or break surrogate pairs and flattenGrid keeps text lines == row count; mergeHistory never duplicates turns or truncates newer turns on stale polls.",
+      "planned_files": [
+        "mobileapp/src/ui/markdown_security.pbt.test.ts",
+        "mobileapp/src/ui/term.pbt.test.ts",
+        "mobileapp/src/trace/mergeHistory.pbt.test.ts"
+      ]
+    },
+    {
+      "id": "PBT-024",
+      "layer": "L2",
+      "description": "Cloudflare Workers enforce server-ACL on code switches, bracketed IPv6 /64 bucketing, and LRU rate-limit fairness; macOS Usage/Timeline models stay crash-free and bounded on duplicate keys and extreme dates",
+      "setup": "Randomized direct-registry sequences (redeem/move/code-switch/revoke), arbitrary IPv6/IPv4-mapped/bracketed client IPs, saturated 4096-IP rate-limit maps, and malformed macOS usage/timeline snapshots with duplicate agentKeys and out-of-range dates/timestamps.",
+      "action": "Run worker PBT suites and Swift UsageTimelinePBTTests.",
+      "expected": "Switching to a code unauthorized for the old server relocates or refuses (never retains restricted server); unique ports and <=1 server per device hold; bracketed IPv6 collapses to /64; active IPs refresh LRU order and are never reset on saturation; macOS filtering never traps on duplicate agentKey, bounds date iteration, and avoids Int64 timestamp overflow.",
+      "planned_files": [
+        "tunnel-worker/test/pbt.spec.ts",
+        "relay-worker/test/pbt.spec.ts",
+        "macapp/Tests/GtmuxBarTests/UsageTimelinePBTTests.swift"
+      ]
+    }
+  ],
+  "seal": "ede61e4629a754b820e3e2a56d09404091c0aecc387f18c42ce1a510d22041ed"
+}

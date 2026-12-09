@@ -207,7 +207,8 @@ func QuotaStatus(rep limits.Report, agent string, warnPct int) (string, int, str
 	}
 	matched := false
 	maxPct := 0
-	worstTier := ""
+	worstRank := 0 // 0=healthy, 1=warn, 2=full
+	tierPct := -1
 	detail := ""
 	for _, w := range rep.Windows {
 		if w.Stale {
@@ -217,25 +218,29 @@ func QuotaStatus(rep limits.Report, agent string, warnPct int) (string, int, str
 			continue
 		}
 		matched = true
-		if w.PctUsed >= maxPct {
+		if w.PctUsed > maxPct {
 			maxPct = w.PctUsed
-			detail = fmt.Sprintf("%s %d%%", w.Label, w.PctUsed)
 		}
+		rank := 0
 		if w.Tier == limits.TierFull || w.PctUsed >= 100 {
-			worstTier = limits.TierFull
-			detail = fmt.Sprintf("%s %d%%", w.Label, w.PctUsed)
-		} else if worstTier != limits.TierFull && (w.Tier == limits.TierWarn || w.PctUsed >= warnPct) {
-			worstTier = limits.TierWarn
-			detail = fmt.Sprintf("%s %d%%", w.Label, w.PctUsed)
+			rank = 2
+		} else if w.Tier == limits.TierWarn || w.PctUsed >= warnPct {
+			rank = 1
+		}
+		candDetail := fmt.Sprintf("%s %d%%", w.Label, w.PctUsed)
+		if rank > worstRank || (rank == worstRank && (w.PctUsed > tierPct || (w.PctUsed == tierPct && (detail == "" || candDetail < detail)))) {
+			worstRank = rank
+			tierPct = w.PctUsed
+			detail = candDetail
 		}
 	}
 	if !matched {
 		return QuotaUnknown, 0, ""
 	}
-	switch worstTier {
-	case limits.TierFull:
+	switch worstRank {
+	case 2:
 		return QuotaExhausted, maxPct, detail
-	case limits.TierWarn:
+	case 1:
 		return QuotaTight, maxPct, detail
 	default:
 		return QuotaHealthy, maxPct, detail
@@ -315,9 +320,12 @@ func Resolve(req Request, env Env) (Result, error) {
 				return sc.p, false, ""
 			}
 		}
-		// All installed candidates are tight or exhausted: pick the least-saturated one.
+		// All installed candidates are tight or exhausted: pick the least-saturated usable one.
 		bestIdx := 0
 		for i := 1; i < len(installed); i++ {
+			if installed[i].state == QuotaExhausted && installed[bestIdx].state != QuotaExhausted {
+				continue
+			}
 			if installed[i].state != QuotaExhausted && installed[bestIdx].state == QuotaExhausted {
 				bestIdx = i
 				continue

@@ -24,6 +24,14 @@
       "TestPHQ002_StatsByAboutThrottleAndOpenOlderThan"
     ]
   },
+  "internal/advice/pbt_test.go": {
+    "cases": [
+      "PBT-019"
+    ],
+    "selectors": [
+      "TestPBT019_AdviceConservationAndThrottleCircuitBreaker"
+    ]
+  },
   "internal/agentclient/delivery_test.go": {
     "cases": [
       "SPL-016"
@@ -262,6 +270,15 @@
     ],
     "selectors": [
       "TestStripDroppingFaintPreservesRows"
+    ]
+  },
+  "internal/ansi/pbt_test.go": {
+    "cases": [
+      "PBT-020"
+    ],
+    "selectors": [
+      "TestPBT020_StripAndFaintDropRowPreservationAndECMA48Resets",
+      "FuzzStripDroppingFaint"
     ]
   },
   "internal/app/agent_resume_launcher_test.go": {
@@ -1276,6 +1293,14 @@
       "TestRestorePaneIDsSupportTmux38JSONAndCrossVersionLegacy",
       "TestRestorePaneIDsRejectMalformedOrAmbiguousTmux38JSON",
       "TestRestorePaneIDsHighlightDriftedRowsAndCounts"
+    ]
+  },
+  "internal/app/restore_pbt_test.go": {
+    "cases": [
+      "PBT-022"
+    ],
+    "selectors": [
+      "TestPBT022_TmuxLayoutIsomorphismAndResurrectShellSafety"
     ]
   },
   "internal/app/restore_queued_ownership_test.go": {
@@ -2706,6 +2731,14 @@
       "TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard"
     ]
   },
+  "internal/hq/proactive_pbt_test.go": {
+    "cases": [
+      "PBT-019"
+    ],
+    "selectors": [
+      "TestPBT019_ProactiveHQYieldGuardAndHorizonInvariants"
+    ]
+  },
   "internal/hq/proactive_sensors_test.go": {
     "cases": [
       "PHQ-004"
@@ -3427,6 +3460,14 @@
       "TestPHQ003_ScheduleQuietHoursAndOverrides"
     ]
   },
+  "internal/hqsurface/pbt_test.go": {
+    "cases": [
+      "PBT-019"
+    ],
+    "selectors": [
+      "TestPBT019_QuietHoursWrapAndStrictClockParsing"
+    ]
+  },
   "internal/hqsurface/surface_test.go": {
     "cases": [
       "DCC-002"
@@ -4002,6 +4043,14 @@
     "selectors": [
       "TestUsageDoesNotBecomeHitAndRetryIsIdempotent",
       "TestUsageRejectsAuditAndForgedMeasurement"
+    ]
+  },
+  "internal/knowledge/vault_pbt_test.go": {
+    "cases": [
+      "PBT-021"
+    ],
+    "selectors": [
+      "TestPBT021_SensitiveVaultZeroLeakageRoundTripAndConsultIsolation"
     ]
   },
   "internal/knowledge/vault_test.go": {
@@ -4708,6 +4757,14 @@
     "selectors": [
       "TestCSR003SavePublishesAnAtomicResumeSnapshot",
       "TestCSR003CodexSaveAndHeartbeatRespectBindingLease"
+    ]
+  },
+  "internal/routing/pbt_test.go": {
+    "cases": [
+      "PBT-018"
+    ],
+    "selectors": [
+      "TestPBT018_QuotaRoutingDominanceStaleImmunityAndDetailParity"
     ]
   },
   "internal/routing/routing_test.go": {
@@ -6410,6 +6467,17 @@
     "selectors": [
       "testCLIOnlyUpdateCompletesWithoutFalseFailureAndPreservesHomebrewPATH",
       "testNotificationActionDispatchesOnMainThread"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/UsageTimelinePBTTests.swift": {
+    "cases": [
+      "PBT-024"
+    ],
+    "selectors": [
+      "testPBT024_DuplicateAgentKeyNeverTrapsAndMergesDeterministically",
+      "testPBT024_FilterUsageReportBoundsCorruptDatesAndConservesSums",
+      "testPBT024_ActivityTimelineOverflowSafetyAndOrderInvariants",
+      "testPBT024_DesktopChatStepWebActionParity"
     ]
   },
   "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {
@@ -8185,6 +8253,14 @@
       "SPP-006 Mobile Trace renders overview minimap, splits FilterMenu into sections, fixes light link color and file preview appearance/copy-path, and jumps to chat turn"
     ]
   },
+  "mobileapp/src/trace/mergeHistory.pbt.test.ts": {
+    "cases": [
+      "PBT-023"
+    ],
+    "selectors": [
+      "PBT-023 mergeHistory prevents duplicate turns, prevents stale-poll truncation, and detects gaps accurately"
+    ]
+  },
   "mobileapp/src/trace/semantic-title.test.ts": {
     "cases": [
       "AOP-001"
@@ -8967,6 +9043,14 @@
       "CUA-001 autolinks and bare HTTP(S) URLs"
     ]
   },
+  "mobileapp/src/ui/markdown_security.pbt.test.ts": {
+    "cases": [
+      "PBT-023"
+    ],
+    "selectors": [
+      "PBT-023 parseBlocks and parseInline reject unsafe or entity-smuggled links and preserve fenced HTML comments"
+    ]
+  },
   "mobileapp/src/ui/native-action-facts.test.ts": {
     "cases": [
       "ASA-008"
@@ -8999,6 +9083,14 @@
     ],
     "selectors": [
       "MSD-005 receipt wording distinguishes queueing and acceptance without claiming execution"
+    ]
+  },
+  "mobileapp/src/ui/term.pbt.test.ts": {
+    "cases": [
+      "PBT-023"
+    ],
+    "selectors": [
+      "PBT-023 wrapLine, flattenGrid, normalizeGlyphs, and linkify preserve terminal geometry and URL safety"
     ]
   },
   "mobileapp/src/ui/terminalKeys.test.tsx": {
@@ -9077,6 +9169,15 @@
       "relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout",
       "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits",
       "LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance"
+    ]
+  },
+  "relay-worker/test/pbt.spec.ts": {
+    "cases": [
+      "PBT-024"
+    ],
+    "selectors": [
+      "PBT-024 normalizeRelayClientIP collapses IPv6 /64, bracketed, zone-ID, and IPv4-mapped forms idempotently with tunnel-worker parity",
+      "PBT-024 allowIPRequest enforces true LRU eviction under 4096-IP map saturation without resetting active rate-limited callers"
     ]
   },
   "relay/apns_contract_test.go": {
@@ -9849,6 +9950,15 @@
       "DirectRegistry SQLite coordinator serializes concurrent redeem, move, servers, authfile, and revoke without KV 429 loss",
       "DirectRegistry hydrates legacy registry:v1 once, omits authfile claim before initialization, and survives reconstruction",
       "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount"
+    ]
+  },
+  "tunnel-worker/test/pbt.spec.ts": {
+    "cases": [
+      "PBT-024"
+    ],
+    "selectors": [
+      "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
+      "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
     ]
   }
 }

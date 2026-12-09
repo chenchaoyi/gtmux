@@ -147,18 +147,27 @@ export function offered(list: Server[], code = ""): PublicServer[] {
 
 /**
  * pickServer chooses where a device goes: the id asked for, else a server in the region
- * asked for, else the first one taking devices. It returns undefined when the id or
- * region names nothing this caller may use, so the caller can say which it was.
+ * asked for, else the first one taking devices. Drained servers (`accepting === false`)
+ * are refused for new assignments and moves, except when keeping the device's already-
+ * assigned server (`currentServer`). It returns undefined when no authorized, accepting
+ * server matches, so the caller can say which it was.
  */
 export function pickServer(
   list: Server[],
-  want: { server?: string; region?: string; code?: string },
+  want: { server?: string; region?: string; code?: string; currentServer?: string },
 ): Server | undefined {
   const usable = list.filter((s) => mayUse(s, want.code || ""));
-  if (want.server) return usable.find((s) => s.id === want.server);
   const taking = usable.filter((s) => s.accepting !== false);
+  if (want.server) {
+    const match = taking.find((s) => s.id === want.server);
+    if (match) return match;
+    if (want.currentServer && want.server === want.currentServer) {
+      return usable.find((s) => s.id === want.server);
+    }
+    return undefined;
+  }
   if (want.region) return taking.find((s) => s.region === want.region);
-  return taking[0] ?? usable[0];
+  return taking[0];
 }
 
 /**
@@ -241,16 +250,40 @@ export async function redeem(code: string, deviceId: string, d: RedeemDeps): Pro
   if (rec === null) return { status: 403, body: { error: "invalid or revoked code" } };
 
   const servers = await loadServers(d.kv, d.url);
-  const want = pickServer(servers, { server: d.server, region: d.region, code });
-  if (!want) {
+  const reg = await loadRegistry(d.kv);
+  let acct = reg.accounts[deviceId];
+  const currentId = acct ? serverOf(acct) : undefined;
+  const currentServer = currentId ? servers.find((s) => s.id === currentId) : undefined;
+  const currentAuthorized = Boolean(currentServer && mayUse(currentServer, code));
+
+  let target: Server | undefined;
+  if (!acct) {
+    target = pickServer(servers, { server: d.server, region: d.region, code });
+  } else if (d.server) {
+    // Explicit server selection must be authorized for the target code and accepting,
+    // unless keeping the device's already-assigned server on an authorized re-redeem.
+    target = pickServer(servers, {
+      server: d.server,
+      code,
+      currentServer: currentAuthorized ? currentId : undefined,
+    });
+  } else if (currentAuthorized) {
+    // Keep the already-assigned server when it remains authorized for this code,
+    // even if it has been drained (`accepting: false`).
+    target = currentServer;
+  } else {
+    // Old server is missing or unauthorized for the new code: relocate to an
+    // authorized, accepting server or fail closed if none is available.
+    target = pickServer(servers, { region: d.region, code });
+  }
+
+  if (!target) {
     return {
       status: 404,
       body: { error: d.server ? `no Direct server called ${d.server}` : "no Direct server available" },
     };
   }
 
-  const reg = await loadRegistry(d.kv);
-  let acct = reg.accounts[deviceId];
   if (!acct || acct.code !== code) {
     const devices = Object.entries(reg.accounts).filter(([dev, a]) => a.code === code && dev !== deviceId);
     if (devices.length >= d.cap) {
@@ -259,19 +292,23 @@ export async function redeem(code: string, deviceId: string, d: RedeemDeps): Pro
         body: { error: `this code is already in use on ${devices.length} devices, the most it can be` },
       };
     }
-    acct = acct
-      ? { ...acct, code } // a device moving to another code keeps its account and port
-      : { user: "d" + hex(8), pass: hex(16), port: assignPort(reg, deviceId), code, at: d.now, server: want.id };
+    if (acct) {
+      const portTaken = Object.entries(reg.accounts).some(([dev, a]) => dev !== deviceId && a.port === acct!.port);
+      const port = portTaken ? assignPort(reg, deviceId) : acct.port;
+      acct = { ...acct, code, port, server: target.id };
+    } else {
+      acct = { user: "d" + hex(8), pass: hex(16), port: assignPort(reg, deviceId), code, at: d.now, server: target.id };
+    }
     reg.accounts[deviceId] = acct;
     await d.kv.put(REGISTRY_KEY, JSON.stringify(reg));
-  } else if (d.server && serverOf(acct) !== want.id) {
-    // A re-redeem that names another server moves the device, rather than handing back an
-    // address it did not ask for.
-    acct = { ...acct, server: want.id };
+  } else if (serverOf(acct) !== target.id) {
+    // Either the caller explicitly named another server or the prior server lost ACL
+    // authorization and had to be relocated.
+    acct = { ...acct, server: target.id };
     reg.accounts[deviceId] = acct;
     await d.kv.put(REGISTRY_KEY, JSON.stringify(reg));
   }
-  const on = servers.find((s) => s.id === serverOf(acct)) ?? want;
+  const on = target;
 
   // Bookkeeping on the code itself, as before: best-effort, never fatal.
   try {
@@ -332,7 +369,7 @@ export async function move(deviceId: string, secret: string, d: MoveDeps): Promi
     return { status: 403, body: { error: "unknown device" } };
   }
   const servers = await loadServers(d.kv, d.url);
-  const want = pickServer(servers, { server: d.server, code: acct.code });
+  const want = pickServer(servers, { server: d.server, code: acct.code, currentServer: serverOf(acct) });
   if (!want) return { status: 404, body: { error: `no Direct server called ${d.server}` } };
   if (serverOf(acct) !== want.id) {
     reg.accounts[deviceId] = { ...acct, server: want.id };

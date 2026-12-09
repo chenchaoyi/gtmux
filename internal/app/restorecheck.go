@@ -48,9 +48,11 @@ func (w windowShape) key() string { return w.Session + ":" + w.Index }
 // is also how a layout FIELD is recognized positionally-independently.
 var layoutChecksumRe = regexp.MustCompile(`^[0-9a-f]{4},\d+x\d+,\d+,\d+`)
 
-// layoutLeafRe matches a leaf cell's trailing pane number — `WxH,X,Y,<pane>`. A CONTAINER
-// cell is `WxH,X,Y` followed by `{` or `[`, so it never matches and its geometry survives.
-var layoutLeafRe = regexp.MustCompile(`(\d+x\d+,\d+,\d+),(\d+)`)
+// layoutLeafRe matches a leaf cell's trailing pane number — `WxH,X,Y,<pane>` followed by
+// a delimiter (`,`, `}`, `]`, or end-of-string). Requiring the trailing delimiter guarantees
+// idempotence: on an already-normalized layout (`WxH,X,Y,NextWxH,...`), the sibling's width
+// is followed by `x` and is never mistaken for a pane number.
+var layoutLeafRe = regexp.MustCompile(`(\d+x\d+,\d+,\d+),(\d+)([,}\]]|$)`)
 
 // layoutPaneIDRe validates a tmux 3.8+ V2 JSON leaf pane ID (`"%0"`, `"%42"`).
 var layoutPaneIDRe = regexp.MustCompile(`^%\d+$`)
@@ -156,12 +158,12 @@ func isLayoutField(raw string) bool {
 func normalizeLayout(s string) string {
 	s = strings.TrimSpace(s)
 	if i := strings.IndexByte(s, ','); i == 4 && layoutChecksumRe.MatchString(s) {
-		return layoutLeafRe.ReplaceAllString(s[5:], "$1")
+		return layoutLeafRe.ReplaceAllString(s[5:], "$1$3")
 	}
 	if root, ok := parseJSONLayout(s); ok {
 		return formatJSONLayoutCanonical(root)
 	}
-	return layoutLeafRe.ReplaceAllString(s, "$1")
+	return layoutLeafRe.ReplaceAllString(s, "$1$3")
 }
 
 // savedShapes reads the window arrangement a resurrect save recorded: one entry per

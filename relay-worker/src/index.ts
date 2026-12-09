@@ -76,9 +76,9 @@ interface PushIntent {
 
 const APNS_TOKEN_RE = /^[0-9a-fA-F]{32,512}$/;
 const APNS_TIMEOUT_MS = 8000;
-const RATE_WINDOW_MS = 60_000;
+export const RATE_WINDOW_MS = 60_000;
 const DEFAULT_IP_RPM = 120;
-const MAX_TRACKED_IPS = 4096;
+export const MAX_TRACKED_IPS = 4096;
 
 let jwtCache: {token: string; at: number} | null = null;
 const ipWindows = new Map<string, number[]>();
@@ -190,7 +190,8 @@ function parseRPM(raw: string | undefined): number {
   return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 10_000) : DEFAULT_IP_RPM;
 }
 
-function allowIPRequest(ipKey: string, limit: number, nowMs: number): boolean {
+export function allowIPRequest(ipKey: string, limit: number, nowMs: number): boolean {
+  if (limit <= 0) return false;
   const cutoff = nowMs - RATE_WINDOW_MS;
   let stamps = ipWindows.get(ipKey);
   if (stamps) {
@@ -201,6 +202,9 @@ function allowIPRequest(ipKey: string, limit: number, nowMs: number): boolean {
     stamps = [];
   }
   if (stamps.length >= limit) {
+    // Refresh Map insertion order so active rate-limited callers stay at the MRU tail
+    // and cannot evade throttling when map saturation evicts the oldest entry.
+    ipWindows.delete(ipKey);
     ipWindows.set(ipKey, stamps);
     return false;
   }
@@ -214,8 +218,19 @@ function allowIPRequest(ipKey: string, limit: number, nowMs: number): boolean {
     }
   }
   stamps.push(nowMs);
+  ipWindows.delete(ipKey);
   ipWindows.set(ipKey, stamps);
   return true;
+}
+
+// Unwrap an RFC 3986 bracketed IPv6 literal (`[2001:db8::1]` or `[2001:db8::1]:443`).
+function unwrapIPv6Bracket(s: string): string | null {
+  if (!s.startsWith('[')) return null;
+  const close = s.indexOf(']');
+  if (close <= 1) return null;
+  const rest = s.slice(close + 1);
+  if (rest && !/^:\d{1,5}$/.test(rest)) return null;
+  return s.slice(1, close);
 }
 
 export function normalizeRelayClientIP(raw: string): string {
@@ -223,7 +238,8 @@ export function normalizeRelayClientIP(raw: string): string {
   if (!trimmed || trimmed === 'unknown') return 'unknown';
   const v4 = parseIPv4(trimmed);
   if (v4) return v4;
-  const noZone = trimmed.split('%')[0];
+  const unwrapped = unwrapIPv6Bracket(trimmed) ?? trimmed;
+  const noZone = unwrapped.split('%')[0];
   if (!noZone.includes(':')) return trimmed;
   const groups = parseIPv6Groups(noZone);
   if (!groups) return trimmed.toLowerCase();

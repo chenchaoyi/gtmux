@@ -44,6 +44,12 @@ extension DesktopChatStep {
     var action: String {
         let known = Set(["read", "list", "search", "command", "edit", "web", "code", "wait", "agent", "tool"])
         if let operation, known.contains(operation) { return operation }
+        let loweredTitle = title.lowercased()
+        if loweredTitle == "web.run" || loweredTitle == "web__run" ||
+            loweredTitle.hasSuffix(".web.run") || loweredTitle.hasSuffix("__web.run") ||
+            loweredTitle.hasSuffix(".web__run") || loweredTitle.hasSuffix("__web__run") {
+            return "web"
+        }
         let name = title.components(separatedBy: "__").last?.components(separatedBy: ".").last?.lowercased() ?? ""
         switch name {
         case "read", "readfile", "read_file", "read_text_file": return "read"
@@ -51,7 +57,7 @@ extension DesktopChatStep {
         case "grep", "rg", "search", "search_query", "find", "find_files": return "search"
         case "bash", "shell", "exec", "exec_command", "local_shell", "run_command": return "command"
         case "edit", "write", "apply_patch", "patch", "write_file", "edit_file": return "edit"
-        case "web_search", "webfetch", "web_fetch", "browse", "open_url", "fetch": return "web"
+        case "web_search", "websearch", "search_web", "webfetch", "web_fetch", "browse", "open_url", "fetch", "fetchurl": return "web"
         case "js", "python": return "code"
         case "wait", "wait_for", "waitfor", "sleep", "wait_agent", "taskoutput": return "wait"
         case "agent", "task", "spawn_agent", "delegate", "followup_task", "resume_agent": return "agent"

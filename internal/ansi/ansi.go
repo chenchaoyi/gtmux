@@ -79,20 +79,34 @@ func strip(s string, dropFaint bool) string {
 // truecolor) — whose values must NOT be read as intensity: a truecolor's color-space id
 // is always `2`, and a 256-color index can be 2/0/22. So skip an extended-color run's
 // sub-parameters. Other params don't affect intensity.
+func normSGRParam(p string) string {
+	if p == "" {
+		return "0"
+	}
+	if strings.ContainsRune(p, ':') {
+		return p
+	}
+	trimmed := strings.TrimLeft(p, "0")
+	if trimmed == "" {
+		return "0"
+	}
+	return trimmed
+}
+
 func applyFaint(faint bool, params string) bool {
 	if params == "" {
 		return false // ESC[m == ESC[0m
 	}
 	parts := strings.Split(params, ";")
 	for i := 0; i < len(parts); i++ {
-		switch parts[i] {
+		switch normSGRParam(parts[i]) {
 		case "2":
 			faint = true
 		case "0", "22":
 			faint = false
 		case "38", "48", "58": // extended color — skip its sub-params (5;n or 2;r;g;b)
 			if i+1 < len(parts) {
-				switch parts[i+1] {
+				switch normSGRParam(parts[i+1]) {
 				case "5":
 					i += 2 // "5" + the 256-color index
 				case "2":

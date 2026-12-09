@@ -236,6 +236,27 @@ func hqDiscoverUsageAgents(_ u: HQUsageReport) -> [HQUsageAgentChoice] {
     }
 }
 
+private func hqSaturatingAdd(_ a: Int64, _ b: Int64) -> Int64 {
+    let (sum, overflow) = a.addingReportingOverflow(b)
+    if !overflow { return sum }
+    return b >= 0 ? Int64.max : Int64.min
+}
+
+private func hqSafeCtxPct(_ ratio: Double?) -> Int {
+    guard let raw = ratio, raw.isFinite else { return 0 }
+    return Int(max(0.0, min(100.0, raw * 100.0)))
+}
+
+private func hqSafeSharePct(_ part: Int64, total: Int64) -> Int {
+    guard total > 0, part > 0 else { return 0 }
+    let pct = (Double(part) / Double(total) * 100.0).rounded()
+    guard pct.isFinite else { return 0 }
+    return Int(max(0.0, min(100.0, pct)))
+}
+
+/// Maximum number of calendar days walked when rebuilding filtered activity stats.
+private let hqMaxActivityWindowDays = 400
+
 func hqFilterUsageReport(_ u: HQUsageReport, allowed: Set<String>?, now: Date = Date()) -> HQUsageReport {
     guard let allowed else { return u }
     var out = u
@@ -263,16 +284,20 @@ func hqFilterUsageReport(_ u: HQUsageReport, allowed: Set<String>?, now: Date = 
             var sumIn: Int64 = 0
             for (k, c) in by where allowed.contains(k) {
                 kept[k] = c
-                sumOut += c.out
-                sumIn += c.input ?? 0
+                sumOut = hqSaturatingAdd(sumOut, c.out)
+                sumIn = hqSaturatingAdd(sumIn, c.input ?? 0)
             }
             return HQUsageDay(date: d.date, out: sumOut, in: sumIn, byAgent: kept)
         }
         let scopedByAgent = (hist.byAgent ?? []).filter { allowed.contains($0.agentKey) }
-        let weekOut = scopedDays.isEmpty ? scopedByAgent.reduce(0) { $0 + $1.weekOut } : scopedDays.reduce(0) { $0 + $1.out }
-        let todayOut = scopedDays.last?.out ?? scopedByAgent.reduce(0) { $0 + $1.todayOut }
-        let weekIn = scopedDays.isEmpty ? scopedByAgent.reduce(Int64(0)) { $0 + ($1.weekIn ?? 0) } : scopedDays.reduce(Int64(0)) { $0 + ($1.in ?? 0) }
-        let todayIn = scopedDays.last?.in ?? scopedByAgent.reduce(Int64(0)) { $0 + ($1.todayIn ?? 0) }
+        let weekOut = scopedDays.isEmpty
+            ? scopedByAgent.reduce(Int64(0)) { hqSaturatingAdd($0, $1.weekOut) }
+            : scopedDays.reduce(Int64(0)) { hqSaturatingAdd($0, $1.out) }
+        let todayOut = scopedDays.last?.out ?? scopedByAgent.reduce(Int64(0)) { hqSaturatingAdd($0, $1.todayOut) }
+        let weekIn = scopedDays.isEmpty
+            ? scopedByAgent.reduce(Int64(0)) { hqSaturatingAdd($0, $1.weekIn ?? 0) }
+            : scopedDays.reduce(Int64(0)) { hqSaturatingAdd($0, $1.in ?? 0) }
+        let todayIn = scopedDays.last?.in ?? scopedByAgent.reduce(Int64(0)) { hqSaturatingAdd($0, $1.todayIn ?? 0) }
 
         var scopedActivity: HQUsageActivity? = nil
         if let act = hist.activity {
@@ -283,20 +308,47 @@ func hqFilterUsageReport(_ u: HQUsageReport, allowed: Set<String>?, now: Date = 
                 var split: [String: Int64] = [:]
                 for (k, val) in rawSplit where allowed.contains(k) && val > 0 {
                     split[k] = val
-                    daySum += val
+                    daySum = hqSaturatingAdd(daySum, val)
                 }
                 if daySum > 0 {
-                    seriesMap[item.date] = HQUsageDayOut(date: item.date, out: daySum, byAgent: split)
+                    if var existing = seriesMap[item.date] {
+                        var mergedSplit = existing.byAgent ?? [:]
+                        for (k, val) in split {
+                            mergedSplit[k] = hqSaturatingAdd(mergedSplit[k] ?? 0, val)
+                        }
+                        existing.out = hqSaturatingAdd(existing.out, daySum)
+                        existing.byAgent = mergedSplit
+                        seriesMap[item.date] = existing
+                    } else {
+                        seriesMap[item.date] = HQUsageDayOut(date: item.date, out: daySum, byAgent: split)
+                    }
                 }
             }
-            let dates = seriesMap.keys.sorted()
+            let cal = Calendar.current
             let fmt = DateFormatter()
             fmt.dateFormat = "yyyy-MM-dd"
             fmt.locale = Locale(identifier: "en_US_POSIX")
-            if let firstStr = dates.first, let firstDate = fmt.date(from: firstStr) {
-                let cal = Calendar.current
-                var endKey = fmt.string(from: now)
-                if let lastStr = dates.last, lastStr > endKey { endKey = lastStr }
+            fmt.calendar = cal
+            fmt.timeZone = cal.timeZone
+
+            let todayDate = cal.startOfDay(for: now)
+            let todayKey = fmt.string(from: todayDate)
+            let earliestAllowed = cal.date(byAdding: .day, value: -(hqMaxActivityWindowDays - 1), to: todayDate) ?? todayDate
+            let latestAllowed = cal.date(byAdding: .day, value: 1, to: todayDate) ?? todayDate
+
+            // Validate canonical yyyy-MM-dd keys and clamp to a bounded window around `now`
+            // so corrupt historical/future dates (e.g. "0001-01-01", "9999-12-31", "zzzz")
+            // can never freeze the main thread.
+            let validDates: [(key: String, date: Date)] = seriesMap.keys.compactMap { key in
+                guard key.count == 10, let d = fmt.date(from: key), fmt.string(from: d) == key else { return nil }
+                let day = cal.startOfDay(for: d)
+                guard day >= earliestAllowed, day <= latestAllowed else { return nil }
+                return (key, day)
+            }.sorted { $0.key < $1.key }
+
+            if let first = validDates.first {
+                var endKey = todayKey
+                if let last = validDates.last, last.key > endKey { endKey = last.key }
                 var series: [HQUsageDayOut] = []
                 var allOut: Int64 = 0
                 var peakOut: Int64 = 0
@@ -305,14 +357,14 @@ func hqFilterUsageReport(_ u: HQUsageReport, allowed: Set<String>?, now: Date = 
                 var daysKnown = 0
                 var streak = 0
                 var bestStreak = 0
-                var cur = firstDate
-                while true {
+                var cur = first.date
+                while daysKnown <= hqMaxActivityWindowDays + 2 {
                     let k = fmt.string(from: cur)
                     if k > endKey { break }
                     daysKnown += 1
                     if let entry = seriesMap[k], entry.out > 0 {
                         series.append(entry)
-                        allOut += entry.out
+                        allOut = hqSaturatingAdd(allOut, entry.out)
                         activeDays += 1
                         if entry.out > peakOut {
                             peakOut = entry.out
@@ -327,7 +379,7 @@ func hqFilterUsageReport(_ u: HQUsageReport, allowed: Set<String>?, now: Date = 
                     cur = next
                 }
                 scopedActivity = HQUsageActivity(
-                    since: firstStr, series: series, allOut: allOut, peakOut: peakOut,
+                    since: first.key, series: series, allOut: allOut, peakOut: peakOut,
                     peakDate: peakDate, streak: streak, bestStreak: bestStreak,
                     activeDays: activeDays, daysKnown: daysKnown
                 )
@@ -401,8 +453,8 @@ func hqContextCapacityCards(_ u: HQUsageReport, zh: Bool) -> [HQContextCapacityC
     for s in u.sessions ?? [] where !s.agentKey.isEmpty && !covered.contains(s.agentKey) {
         var cur = byAgent[s.agentKey] ?? Acc()
         cur.sessions += 1
-        cur.rate += s.rate
-        let c = max(0, min(100, Int((s.ctx ?? 0) * 100)))
+        if s.rate.isFinite { cur.rate += s.rate }
+        let c = hqSafeCtxPct(s.ctx)
         if c > cur.peakCtx { cur.peakCtx = c }
         if !(s.usageWarn ?? "").isEmpty { cur.warn = true }
         byAgent[s.agentKey] = cur
@@ -444,14 +496,35 @@ func hqBuildAgentComparison(_ u: HQUsageReport, zh: Bool, now: Date = Date()) ->
     for s in u.sessions ?? [] where !s.agentKey.isEmpty { keys.insert(s.agentKey) }
     guard !keys.isEmpty else { return nil }
 
-    let histBy = Dictionary(uniqueKeysWithValues: (u.history?.byAgent ?? []).map { ($0.agentKey, $0) })
+    let histBy: [String: HQUsageAgentHistory] = Dictionary(
+        (u.history?.byAgent ?? [])
+            .filter { !$0.agentKey.isEmpty }
+            .map { ($0.agentKey, $0) },
+        uniquingKeysWith: { lhs, rhs in
+            let todayIn: Int64? = (lhs.todayIn != nil || rhs.todayIn != nil)
+                ? hqSaturatingAdd(lhs.todayIn ?? 0, rhs.todayIn ?? 0)
+                : nil
+            let weekIn: Int64? = (lhs.weekIn != nil || rhs.weekIn != nil)
+                ? hqSaturatingAdd(lhs.weekIn ?? 0, rhs.weekIn ?? 0)
+                : nil
+            let name = (lhs.agentName?.isEmpty == false) ? lhs.agentName : rhs.agentName
+            return HQUsageAgentHistory(
+                agentKey: lhs.agentKey,
+                agentName: name,
+                todayOut: hqSaturatingAdd(lhs.todayOut, rhs.todayOut),
+                weekOut: hqSaturatingAdd(lhs.weekOut, rhs.weekOut),
+                todayIn: todayIn,
+                weekIn: weekIn
+            )
+        }
+    )
     struct SessAcc { var count = 0; var rate = 0.0; var peakCtx = 0 }
     var sessBy: [String: SessAcc] = [:]
     for s in u.sessions ?? [] where !s.agentKey.isEmpty {
         var cur = sessBy[s.agentKey] ?? SessAcc()
         cur.count += 1
-        cur.rate += s.rate
-        let c = max(0, min(100, Int((s.ctx ?? 0) * 100)))
+        if s.rate.isFinite { cur.rate += s.rate }
+        let c = hqSafeCtxPct(s.ctx)
         if c > cur.peakCtx { cur.peakCtx = c }
         sessBy[s.agentKey] = cur
     }
@@ -528,9 +601,9 @@ func hqBuildAgentComparison(_ u: HQUsageReport, zh: Bool, now: Date = Date()) ->
         return a.name < b.name
     }
 
-    let total7dOut = raws.reduce(Int64(0)) { $0 + $1.weekOut }
-    let totalTodayOut = raws.reduce(Int64(0)) { $0 + $1.todayOut }
-    let total7dIn = raws.reduce(Int64(0)) { $0 + $1.weekIn }
+    let total7dOut = raws.reduce(Int64(0)) { hqSaturatingAdd($0, $1.weekOut) }
+    let totalTodayOut = raws.reduce(Int64(0)) { hqSaturatingAdd($0, $1.todayOut) }
+    let total7dIn = raws.reduce(Int64(0)) { hqSaturatingAdd($0, $1.weekIn) }
 
     let rows: [HQAgentComparisonRow] = raws.enumerated().map { idx, r in
         HQAgentComparisonRow(
@@ -544,8 +617,8 @@ func hqBuildAgentComparison(_ u: HQUsageReport, zh: Bool, now: Date = Date()) ->
             dailyAvgOut: r.dailyAvgOut,
             todayVsAvgRatio: r.todayVsAvgRatio,
             ioRatio: r.ioRatio,
-            share7dPct: total7dOut > 0 ? Int((Double(r.weekOut) / Double(total7dOut) * 100).rounded()) : 0,
-            shareTodayPct: totalTodayOut > 0 ? Int((Double(r.todayOut) / Double(totalTodayOut) * 100).rounded()) : 0,
+            share7dPct: hqSafeSharePct(r.weekOut, total: total7dOut),
+            shareTodayPct: hqSafeSharePct(r.todayOut, total: totalTodayOut),
             sessions: r.sessions,
             liveRate: r.liveRate,
             peakCtxPct: r.peakCtxPct,
@@ -613,8 +686,9 @@ func hqBuildAgentComparison(_ u: HQUsageReport, zh: Bool, now: Date = Date()) ->
         if topCtx.peakCtxPct > 0 {
             parts.append(zh ? "\(topCtx.name) 峰值上下文最高（\(topCtx.peakCtxPct)%）" : "\(topCtx.name) holds the fullest session context (\(topCtx.peakCtxPct)%)")
         }
-        if let fast = rows.filter({ $0.liveRate > 0 }).max(by: { $0.liveRate < $1.liveRate }) {
-            parts.append(zh ? "当前生成最快为 \(fast.name)（\(hqCompactTok(Int64(fast.liveRate.rounded())))/m）" : "\(fast.name) is generating fastest (\(hqCompactTok(Int64(fast.liveRate.rounded())))/m)")
+        if let fast = rows.filter({ $0.liveRate.isFinite && $0.liveRate > 0 }).max(by: { $0.liveRate < $1.liveRate }) {
+            let clampedRate = Int64(min(Double(Int64.max / 2), fast.liveRate.rounded()))
+            parts.append(zh ? "当前生成最快为 \(fast.name)（\(hqCompactTok(clampedRate))/m）" : "\(fast.name) is generating fastest (\(hqCompactTok(clampedRate))/m)")
         }
         if !parts.isEmpty {
             insights.append(zh ? "实时负载：\(parts.joined(separator: "；"))。" : "Live load: \(parts.joined(separator: "; ")).")

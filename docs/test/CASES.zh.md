@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1744 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1757 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4340 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2960 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4350 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2969 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -986,6 +986,13 @@
 | PBT-012 | Consumed() matches the reference model at every step; watermark never rewinds; skip-ahead reads with from > wm never advance watermark; corrupt/negative files read as 0 rather than WatermarkUnset. |
 | PBT-013 | At every step input_panes is a subset of view_panes, both slices are strictly sorted and deduplicated without empty IDs, broadcast fires iff pane lists changed with matching slices, and GrantsStale() fails closed whenever curEpoch != "" && curEpoch != stampedEpoch. |
 | PBT-014 | Per-day In and Out totals for every retained day match bit-for-bit between incremental and fresh full reads, with zero double-counting or dropped messages. |
+| PBT-018 | A usable QuotaTight candidate is never overwritten by a QuotaExhausted candidate with a lower numeric percentage; stale windows never trigger fallback; exhausted status pairs with an exhausted window detail. |
+| PBT-019 | Any hazard forces Yield=true and multi-client focus uses minimum idle time; ParseClockMinute rejects signed strings; InQuietHours matches exact (end-start) mod 1440 duration; horizon slots wrap midnight and never block a second due slot; advice counts conserve totals and throttle iff decided>=5 and taken rate <30%. |
+| PBT-020 | Zero panics, zero residual ESC bytes, idempotence, exact newline count preservation in StripDroppingFaint, extended colors never toggle faint, and ESC[2;m / ESC[00m / ESC[022m reliably clear faint. |
+| PBT-021 | No sensitive plaintext appears in rendered files, Consult items, or encrypted ledger (including Memory/Sources); revealEntry recovers exact body and fails closed on missing key; Consult respects token/item bounds and tenant/role isolation; vault note round-trips cleanly even for newline titles. |
+| PBT-022 | Identical layout trees normalize identically across 3.7 and 3.8 with zero false drift; geometry/pane-count changes always report drift; unshifted idle-shell lines with colon-prefixed titles never misclassify as shifted unclear panes. |
+| PBT-023 | Entity-encoded file:/javascript: links are never emitted as clickable doc/external links; fenced code blocks keep <!-- --> intact; wrapped rows never exceed cols or break surrogate pairs and flattenGrid keeps text lines == row count; mergeHistory never duplicates turns or truncates newer turns on stale polls. |
+| PBT-024 | Switching to a code unauthorized for the old server relocates or refuses (never retains restricted server); unique ports and <=1 server per device hold; bracketed IPv6 collapses to /64; active IPs refresh LRU order and are never reset on saturation; macOS filtering never traps on duplicate agentKey, bounds date iteration, and avoids Int64 timestamp overflow. |
 | PBT-015 | At every step: HasPendingMessages matches fresh Read with 0 decodes on repeated unchanged checks; archived relays never re-enter Reconciliations or pending queue on RescanDiskRelays and trigger 0 snapshot writes; Compact bounds hot Changes and preserves all non-terminal, active-goal, and IntentAttempt-referenced records with archive manifest conservation; idle ScanGoals performs 0 snapshot writes. |
 | PBT-016 | Cached PaneFrameWorking and PaneCPUWorking match the reference model at every step; unchanged polls within the 3s throttle window trigger 0 disk reads and 0 disk writes; content or active-CPU changes flush immediately; external file edits or removals invalidate the cache cleanly. |
 | PBT-017 | Every cached lookup (AgySessionTitle, agyLastMessageError, lastMessageTimeInFile, codexLastTurnEventIn) matches an independent fresh parse of current file bytes; consecutive reads without intervening mutations trigger 0 PerfFileReadMisses. |
