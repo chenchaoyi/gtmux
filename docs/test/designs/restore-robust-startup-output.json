@@ -1,0 +1,72 @@
+{
+  "id": "restore-robust-startup-output",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve robust restore startup verification and structured terminal output test cases before test code",
+    "notes": "Covers batched live-process verification in internal/radar, two-phase launching-to-settle state transitions with smart early exit for non-hook agents (e.g. agy) and extended settle for hook-reporting agents (claude, codex), strict non-promotion of uncertain sends, structured bilingual terminal output, and mobile/web state label rendering."
+  },
+  "cases": [
+    {
+      "id": "RRSO-001",
+      "layer": "L1",
+      "description": "Batched live-pane process matcher detects expected running agents and rejects shells, wrong agents, or moved locators",
+      "setup": "Synthetic pane snapshots containing live agy, version-named Claude Code, native codex, managed gtmux codex, plain bash/zsh shells, and mismatched agent/locator entries.",
+      "action": "Run the batched live-pane agent matcher against each synthetic resume attempt.",
+      "expected": "Only non-shell panes at the exact pane ID and locator whose foreground command or process subtree resolves to the attempt's expected agent match; shells, wrong agents, and moved locators return false.",
+      "planned_files": [
+        "internal/radar/driverkey_test.go",
+        "internal/app/restore_serial_test.go"
+      ]
+    },
+    {
+      "id": "RRSO-002",
+      "layer": "L2",
+      "description": "Two-phase serial launch and smart-exit settle confirm hook agents, mark non-hook agents process-running early, and timeout shell-stuck panes",
+      "setup": "A restoreSerialGate with synthetic clock, settleBudget > 0, and attempts spanning claude (hook confirms late), codex (process live at budget expiry without hook yet), agy (non-hook agent whose process starts quickly), and a shell-stuck pane whose process never starts.",
+      "action": "Run serial phase g.run followed by g.settle, plus an early-exit run where hook agents confirm and non-hook agents are process-running before budget expiry.",
+      "expected": "Phase 1 marks accepted unconfirmed sends as launching rather than premature startup-timeout; settle confirms claude, exits waiting early for agy once process-running, upgrades process-alive codex at budget expiry to process-running, and finalizes only the shell-stuck pane as startup-timeout.",
+      "planned_files": [
+        "internal/app/restore_serial_test.go"
+      ]
+    },
+    {
+      "id": "RRSO-003",
+      "layer": "L2",
+      "description": "Uncertain deliveries report immediate timeout and are never promoted to confirmed or process-running",
+      "setup": "Serial gate and visibility fixtures with unknown and send-failed deliveries alongside accepted pending sends.",
+      "action": "Run serial launch, settle, and local/remote restore visibility checks.",
+      "expected": "Uncertain deliveries finalize as startup-timeout immediately before the next pane prepares, retain first issue_state in local and persisted remote receipts, and are never passed to observe or observeProcess.",
+      "planned_files": [
+        "internal/app/restore_serial_test.go",
+        "internal/app/restore_visibility_test.go"
+      ]
+    },
+    {
+      "id": "RRSO-004",
+      "layer": "L2",
+      "description": "Structured restore CLI output renders section dividers, diff-highlighted pane IDs, aligned progress rows, and priority-grouped post-settle summaries",
+      "setup": "Synthetic restore plans, pane-ID mappings (matched and drifted), and mixed attempt outcomes (confirmed, process-running, launching, startup-timeout, uncertain, skipped) in English and Chinese across widths 20 to 120.",
+      "action": "Render renderRestorePlan, renderRestorePaneIDs, renderResumeProgress, renderResumeSummary, and renderResumeAttempts.",
+      "expected": "All lines stay within display-width bounds without leaking escape sequences; pane IDs highlight diffs without losing any backup->current pair; summary orders exceptions before healthy groups with 4-bucket counts and one consistent restore-log hint.",
+      "planned_files": [
+        "internal/app/restore_results_test.go",
+        "internal/app/restore_paneids_test.go",
+        "internal/app/restore_startup_receipt_test.go"
+      ]
+    },
+    {
+      "id": "RRSO-005",
+      "layer": "L2",
+      "description": "Mobile and Web RestoreSessionsSheet renders clear bilingual labels for launching and process-running states",
+      "setup": "A RestoreJob fixture containing confirmed, launching, process-running, and uncertain startup-timeout agents in English and Chinese.",
+      "action": "Render RestoreSessionsSheet and inspect displayed agent status text.",
+      "expected": "launching and process-running display dedicated localized descriptions distinct from confirmed and startup-timeout, while uncertain startup-timeout retains both uncertainty and timeout text.",
+      "planned_files": [
+        "mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx"
+      ]
+    }
+  ],
+  "seal": "23403989712da23e75377b4a95350f896cb6e8daff198f5d1a2d61f2f922ebb7"
+}
