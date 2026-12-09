@@ -6,7 +6,7 @@ The catalogue covers 1744 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4334 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4336 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2959 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -395,6 +395,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | ESN-003 | Fresh Direct pairing saves name='bwh' instead of 'tunnel'; older server without serverName falls back to QR name or 'tunnel'; re-pairing a renamed server keeps user alias name and updates macName to 'bwh'. |
 | ESN-004 | saveTimer is cancelled on clear() and store.setItem('gtmux.diag.v1', ...) is never called after clear(). |
 | EFT-001 | Every follower goroutine terminates cleanly before t.Setenv restores HOME, eliminating post-teardown state.home() panics under repeated -race runs. |
+| FCR-001 | Only the row separators and the normal footer remain. |
+| FCR-002 | Both idle frames produce an empty structured draft. Both lines of the real draft survive exactly, excluding its ghost text and the status footer. |
 | FOCUS-001 | Literal and decorated versions of the complete session match; differently quoted, truncated, unrelated, wrong-separator and empty identities do not. Existing ordinary/decorated titles and bare trailing-whitespace tolerance remain supported. |
 | FOCUS-002 | A literal match wins across all tabs before tolerant decoration fallback. With only a decorated match it is selected. The chosen record, indices and trailing title bytes remain unchanged; no match and empty session return false. Multiple literal tabs retain first-match order. |
 | GCF-001 | Late screen-confirmed wake batches settle deterministically via settleEarlierAttempts so AuditEventWakeDelivered always matches wantDelivered even when subprocess CLI execution exceeds 150ms. |

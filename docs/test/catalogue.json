@@ -940,7 +940,7 @@
       ]
     },
     "internal/ansi/ansi_test.go": {
-      "sha256": "4539314b68bfab1746c8406cbcf065e660003c48dd9388cc8b7e7cd8edc9ecfa",
+      "sha256": "24201d1aed38e793661c9dca9ef0687d3c09910c1ed7625710e87cec29a5266b",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -954,11 +954,20 @@
         },
         {
           "id": "LEG-4251fc9163b0",
-          "line": 23,
+          "line": 30,
           "kind": "Test",
           "name": "TestStrip_KeepsTextRemovesEscapes",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-5103c972f419",
+          "line": 23,
+          "kind": "reviewed-selector",
+          "name": "TestStripDroppingFaintPreservesRows",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "FCR-001"
         }
       ]
     },
@@ -11688,7 +11697,7 @@
       ]
     },
     "internal/dispatch/region_realframe_test.go": {
-      "sha256": "27c805fd31e7bfe309eed3058bc82a8cf9b5ebe1eefbce46553c8b577182e9be",
+      "sha256": "14a5eeff8d27186168107ccab98ec4eaf056eb64eecd97b1c8f8d5b6101f2cd0",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -11702,7 +11711,7 @@
         },
         {
           "id": "LEG-d8786a437fa9",
-          "line": 35,
+          "line": 53,
           "kind": "Test",
           "name": "TestStripDroppingFaint_TruecolorSurvives_RealFaintDropped",
           "dynamic": false,
@@ -11710,7 +11719,7 @@
         },
         {
           "id": "LEG-74b3da96a915",
-          "line": 51,
+          "line": 69,
           "kind": "Test",
           "name": "TestSplitByPrompt_FooterExcluded_ContiguousDraftKept",
           "dynamic": false,
@@ -11718,11 +11727,20 @@
         },
         {
           "id": "LEG-711881c37700",
-          "line": 72,
+          "line": 90,
           "kind": "Test",
           "name": "TestApplyFaint_ExtendedColorNotIntensity",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-327a618dc391",
+          "line": 33,
+          "kind": "reviewed-selector",
+          "name": "TestDraftOfColoredCodexFaintLineBreak",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "FCR-002"
         }
       ]
     },

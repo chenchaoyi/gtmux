@@ -9803,5 +9803,21 @@
       "DirectRegistry hydrates legacy registry:v1 once, omits authfile claim before initialization, and survives reconstruction",
       "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount"
     ]
+  },
+  "internal/ansi/ansi_test.go": {
+    "cases": [
+      "FCR-001"
+    ],
+    "selectors": [
+      "TestStripDroppingFaintPreservesRows"
+    ]
+  },
+  "internal/dispatch/region_realframe_test.go": {
+    "cases": [
+      "FCR-002"
+    ],
+    "selectors": [
+      "TestDraftOfColoredCodexFaintLineBreak"
+    ]
   }
 }

@@ -135,7 +135,8 @@ LEG-071c72214861,L1,Go core / CLI / server,internal/agents/registry_test.go,107,
 LEG-d94e6299a13c,L1,Go core / CLI / server,internal/agents/registry_test.go,121,Test,TestKeyForLabel,False,legacy-not-retrospectively-reviewed
 LEG-0f2bcce4049e,L1,Go core / CLI / server,internal/agents/registry_test.go,134,Test,TestCommandKeys,False,legacy-not-retrospectively-reviewed
 LEG-101bd93f4f0d,L1,Go core / CLI / server,internal/ansi/ansi_test.go,7,Test,TestStripDroppingFaint,False,legacy-not-retrospectively-reviewed
-LEG-4251fc9163b0,L1,Go core / CLI / server,internal/ansi/ansi_test.go,23,Test,TestStrip_KeepsTextRemovesEscapes,False,legacy-not-retrospectively-reviewed
+LEG-4251fc9163b0,L1,Go core / CLI / server,internal/ansi/ansi_test.go,30,Test,TestStrip_KeepsTextRemovesEscapes,False,legacy-not-retrospectively-reviewed
+MAP-5103c972f419,L1,Go core / CLI / server,internal/ansi/ansi_test.go,23,reviewed-selector,TestStripDroppingFaintPreservesRows,False,FCR-001
 LEG-2c6db095519a,L1,Go core / CLI / server,internal/app/accesshistory_test.go,13,Test,TestAccessHistoryCLIUsesSharedPageAndRefusesAmbiguousFlags,False,legacy-not-retrospectively-reviewed
 LEG-6e0ed272afc9,L1,Go core / CLI / server,internal/app/accesshistory_test.go,32,Test,TestAccessCLIShowsDesktopSessionTarget,False,legacy-not-retrospectively-reviewed
 LEG-1c632df561c2,L1,Go core / CLI / server,internal/app/accesshistory_test.go,46,Test,TestAccessCLIGroupingAndContinuationPreserveFilters,False,legacy-not-retrospectively-reviewed
@@ -1440,9 +1441,10 @@ LEG-2dac6ac5d71d,L1,Go core / CLI / server,internal/dispatch/region_quotedbox_te
 LEG-685819f9989a,L1,Go core / CLI / server,internal/dispatch/region_quotedbox_test.go,66,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-fc044c88ccdd,L1,Go core / CLI / server,internal/dispatch/region_quotedbox_test.go,84,Test,TestClaudeBoxWithFooterIsStillTheInputBox,False,legacy-not-retrospectively-reviewed
 LEG-b0dbdd85f566,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,26,Test,TestDraftOfColored_CodexIdlePlaceholder_NotADraft,False,legacy-not-retrospectively-reviewed
-LEG-d8786a437fa9,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,35,Test,TestStripDroppingFaint_TruecolorSurvives_RealFaintDropped,False,legacy-not-retrospectively-reviewed
-LEG-74b3da96a915,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,51,Test,TestSplitByPrompt_FooterExcluded_ContiguousDraftKept,False,legacy-not-retrospectively-reviewed
-LEG-711881c37700,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,72,Test,TestApplyFaint_ExtendedColorNotIntensity,False,legacy-not-retrospectively-reviewed
+LEG-d8786a437fa9,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,53,Test,TestStripDroppingFaint_TruecolorSurvives_RealFaintDropped,False,legacy-not-retrospectively-reviewed
+LEG-74b3da96a915,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,69,Test,TestSplitByPrompt_FooterExcluded_ContiguousDraftKept,False,legacy-not-retrospectively-reviewed
+LEG-711881c37700,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,90,Test,TestApplyFaint_ExtendedColorNotIntensity,False,legacy-not-retrospectively-reviewed
+MAP-327a618dc391,L1,Go core / CLI / server,internal/dispatch/region_realframe_test.go,33,reviewed-selector,TestDraftOfColoredCodexFaintLineBreak,False,FCR-002
 LEG-aab60f716922,L1,Go core / CLI / server,internal/dispatch/region_test.go,8,Test,TestSplitInputRegion_Box,False,legacy-not-retrospectively-reviewed
 LEG-333cf1a25e40,L1,Go core / CLI / server,internal/dispatch/region_test.go,28,Test,TestSplitInputRegion_EmptyDraftBox,False,legacy-not-retrospectively-reviewed
 LEG-db8f83dc164e,L1,Go core / CLI / server,internal/dispatch/region_test.go,47,Test,TestSplitInputRegion_NoBoxDegradesToPrompt,False,legacy-not-retrospectively-reviewed
