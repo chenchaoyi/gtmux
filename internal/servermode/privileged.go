@@ -1,10 +1,12 @@
 package servermode
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -26,8 +28,17 @@ const EnableThresholdPct = 30
 // files, which a test must never raise or read. The waits are how long Disable gives the
 // kernel: the guard normally wakes on the marker within about a second, a direct write
 // lands faster.
+const (
+	sudoBin          = "/usr/bin/sudo"
+	sudoAuthSentinel = "__GTMUX_PRIV_AUTH_OK__"
+)
+
 var (
-	runPrivileged    = runPrivilegedOsascript
+	runPrivileged    = runPrivilegedDefault
+	isLocalTTY       = sudoAvailableForLocalTTY
+	runSudo          = runPrivilegedSudo
+	runOsascript     = runPrivilegedOsascript
+	sudoExecutable   = sudoBin
 	guardInstalled   = GuardInstalled
 	guardRestoreWait = 8 * time.Second
 	writeRestoreWait = 3 * time.Second
@@ -61,6 +72,95 @@ func firstLine(s string) string {
 	if s == "" {
 		return "no output"
 	}
+	return s
+}
+
+func isCharDevice(f *os.File) bool {
+	if f == nil {
+		return false
+	}
+	fi, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return (fi.Mode() & os.ModeCharDevice) != 0
+}
+
+// sudoAvailableForLocalTTY reports whether the process is attached to a local,
+// interactive terminal where sudo can prompt the human at the machine (or trigger
+// native macOS Touch ID via /etc/pam.d/sudo_local's pam_tid.so). Any SSH session
+// returns false so remote headless escalation stays refused via the osascript path.
+func sudoAvailableForLocalTTY() bool {
+	return sudoAvailableForEnv(os.Getenv, isCharDevice(os.Stdin), isCharDevice(os.Stderr), sudoExecutable)
+}
+
+func sudoAvailableForEnv(getenv func(string) string, stdinTTY, stderrTTY bool, bin string) bool {
+	if getenv("SSH_CONNECTION") != "" || getenv("SSH_CLIENT") != "" || getenv("SSH_TTY") != "" {
+		return false
+	}
+	if !stdinTTY || !stderrTTY {
+		return false
+	}
+	if bin == "" {
+		return false
+	}
+	_, err := os.Stat(bin)
+	return err == nil
+}
+
+// runPrivilegedDefault prefers sudo in a local interactive terminal (avoiding the
+// legacy macOS AppleScript malware-warning dialog and allowing Touch ID when
+// pam_tid.so is configured), and falls back to osascript for non-TTY callers
+// (such as the menu-bar app) or SSH sessions.
+func runPrivilegedDefault(script, prompt string) (string, error) {
+	if isLocalTTY() {
+		return runSudo(script, prompt)
+	}
+	return runOsascript(script, prompt)
+}
+
+// runPrivilegedSudo executes a base64-encoded shell script as root via sudo.
+// A stdout sentinel emitted before the payload runs unambiguously distinguishes
+// declined/failed sudo authentication (ErrNoAuth) from a post-authentication
+// script failure (ErrPrivilegedFailed), even when timestamp_timeout=0 or sudo
+// output is localized.
+func runPrivilegedSudo(script, prompt string) (string, error) {
+	enc := base64.StdEncoding.EncodeToString([]byte(script))
+	shellCmd := fmt.Sprintf(
+		`/bin/echo %s; echo %s | /usr/bin/base64 -d | /bin/sh`,
+		sudoAuthSentinel, enc)
+	sudoPrompt := fmt.Sprintf("[gtmux] %s\nPassword: ", strings.ReplaceAll(prompt, "\n", " "))
+	cmd := exec.Command(sudoExecutable, "-p", sudoPrompt, "/bin/sh", "-c", shellCmd)
+	cmd.Stdin = os.Stdin
+	var outBuf, errBuf bytes.Buffer
+	cmd.Stdout = &outBuf
+	cmd.Stderr = io.MultiWriter(os.Stderr, &errBuf)
+	err := cmd.Run()
+
+	stdoutStr := outBuf.String()
+	authed := strings.Contains(stdoutStr, sudoAuthSentinel)
+	cleanOut := stripAuthSentinel(stdoutStr)
+	combined := cleanOut
+	if errStr := errBuf.String(); errStr != "" {
+		if combined != "" && !strings.HasSuffix(combined, "\n") {
+			combined += "\n"
+		}
+		combined += errStr
+	}
+
+	if err == nil {
+		return combined, nil
+	}
+	if !authed {
+		return combined, fmt.Errorf("%w: %v", ErrNoAuth, err)
+	}
+	return combined, fmt.Errorf("%w: %s", ErrPrivilegedFailed, firstLine(combined))
+}
+
+func stripAuthSentinel(s string) string {
+	s = strings.Replace(s, sudoAuthSentinel+"\r\n", "", 1)
+	s = strings.Replace(s, sudoAuthSentinel+"\n", "", 1)
+	s = strings.Replace(s, sudoAuthSentinel, "", 1)
 	return s
 }
 

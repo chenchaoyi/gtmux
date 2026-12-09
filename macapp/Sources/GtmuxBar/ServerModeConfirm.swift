@@ -119,15 +119,26 @@ struct ServerModeConfirmView: View {
 
             Divider().padding(.vertical, 12)
 
-            // The password note gets its own line. Sharing one with the buttons, it
-            // pushed them off-centre as soon as the sentence wrapped, which in Chinese
-            // it always did.
-            Text(l10n.tr("macOS asks for your administrator password once.",
-                         "要输一次管理员密码。"))
-                .font(.system(size: 11))
-                .foregroundStyle(.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // Explain what the upcoming system dialog actually looks like: macOS wraps
+            // osascript elevation in a generic script password prompt and disables
+            // Touch ID there. Telling the user up front removes the "is this sketchy?"
+            // surprise and points to the Terminal `sudo` path when Touch ID is preferred.
+            VStack(alignment: .leading, spacing: 4) {
+                Text(l10n.tr(
+                    "macOS will show its system script administrator password dialog once (Touch ID is unavailable there; turning off later needs no password).",
+                    "接下来 macOS 会弹出一次系统脚本管理员密码框（苹果在该弹窗中禁用了指纹；后续关闭无需密码）。"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                (Text(l10n.tr("Prefer Touch ID? Run ", "想用指纹授权？可在终端运行 "))
+                    + Text("gtmux awake on").font(.system(size: 11, design: .monospaced))
+                    + Text(l10n.tr(" in Terminal (uses sudo; supports Touch ID when pam_tid is enabled).",
+                                   "（走 sudo，开启 pam_tid 后支持指纹）。")))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             HStack(spacing: 10) {
                 Spacer()
@@ -139,7 +150,7 @@ struct ServerModeConfirmView: View {
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
             }
-            .padding(.top, 11)
+            .padding(.top, 12)
         }
         .padding(18)
         .frame(width: 420)

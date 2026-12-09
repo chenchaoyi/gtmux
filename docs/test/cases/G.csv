@@ -207,7 +207,7 @@ LEG-69f8db02ec16,G,Go core / CLI / server,internal/servermode/guard_test.go,133,
 LEG-354dcd4e833e,G,Go core / CLI / server,internal/servermode/guard_test.go,211,Test,TestGuardClearsTheOwnershipStampWhenItRestores,False,legacy-not-retrospectively-reviewed
 LEG-d23b417b1f12,G,Go core / CLI / server,internal/servermode/guard_test.go,307,Test,TestGuardKeepsEverythingWhenSleepIsNotBack,False,legacy-not-retrospectively-reviewed
 LEG-a0ab5111c4f5,G,Go core / CLI / server,internal/servermode/guard_test.go,345,Test,TestGuardCleansUpOnceSleepIsConfirmedBack,False,legacy-not-retrospectively-reviewed
-LEG-6c164e9f482f,G,Go core / CLI / server,internal/servermode/privileged_test.go,55,Test,TestInstallPayloadReproducesTheGuardExactly,False,legacy-not-retrospectively-reviewed
+LEG-6c164e9f482f,G,Go core / CLI / server,internal/servermode/privileged_test.go,57,Test,TestInstallPayloadReproducesTheGuardExactly,False,legacy-not-retrospectively-reviewed
 LEG-1f3d71fb8aea,G,Go core / CLI / server,internal/state/privateappend_test.go,9,Test,TestPrivateAppendNarrowsOwnedFilesAndRejectsSymlinks,False,legacy-not-retrospectively-reviewed
 LEG-067c12754ea2,G,Go core / CLI / server,internal/state/privateio_test.go,48,Test,TestPrivateIOKeepsInodesFlagsAndForeignModes,False,legacy-not-retrospectively-reviewed
 LEG-cd86dfe66edf,G,Go core / CLI / server,internal/state/privatewrite_test.go,14,Test,TestPrivateWriteRefusesLinksAndSpecialTargets,False,legacy-not-retrospectively-reviewed

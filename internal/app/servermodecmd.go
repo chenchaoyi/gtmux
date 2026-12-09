@@ -254,8 +254,9 @@ func serverModeHelp(toStderr bool) {
 		"  让这台 Mac 合盖也继续工作，已经配好的 serve/隧道才能继续应答。\n  不会替你开启远程访问；不给子命令时只报告状态。")
 	out("  status  the real state: sleep setting, who owns it, power, guard health, platform.",
 		"  status  真实状态：睡眠设置、归属、电源、守护健康度、平台支持情况。")
-	out("  on      asks for your administrator password once, then verifies it took effect.",
-		"  on      需要输入一次管理员密码，之后会确认确实生效。")
+	out("  on      asks for administrator authorization once (uses sudo in a local terminal,\n"+
+		"          supporting Touch ID when pam_tid is enabled), then verifies it took effect.",
+		"  on      请求一次管理员授权（本地终端优先走 sudo，开启 pam_tid 后支持指纹），之后确认确实生效。")
 	out("  off     restores sleep. With the guard installed, no password: an unprivileged marker wakes it.\n"+
 		"          With no guard installed, it asks for an administrator authorization instead.",
 		"  off     恢复睡眠。装了守护时不需要密码，一个免特权的标记就能唤醒它；没有守护时会请求一次管理员授权。")

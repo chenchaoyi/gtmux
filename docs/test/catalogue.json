@@ -31374,13 +31374,13 @@
       ]
     },
     "internal/servermode/privileged_test.go": {
-      "sha256": "4988b8121e8f080100cf213bb4bdfd80a0469c58eb67039794bfe835d87b29b0",
+      "sha256": "b3ef761cefa7784822cd2f05602b78a6af47e854649d0dd3d38176273c5cd2ae",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-c4c8a4f2169c",
-          "line": 12,
+          "line": 14,
           "kind": "Test",
           "name": "TestInstallScriptOrdersGuardBeforeDisablingSleep",
           "dynamic": false,
@@ -31388,7 +31388,7 @@
         },
         {
           "id": "LEG-5a0483f5d535",
-          "line": 33,
+          "line": 35,
           "kind": "Test",
           "name": "TestPrivilegedPayloadIsNotStringInterpolated",
           "dynamic": false,
@@ -31396,7 +31396,7 @@
         },
         {
           "id": "LEG-6c164e9f482f",
-          "line": 55,
+          "line": 57,
           "kind": "Test",
           "name": "TestInstallPayloadReproducesTheGuardExactly",
           "dynamic": false,
@@ -31404,7 +31404,7 @@
         },
         {
           "id": "LEG-3fcc9c4453df",
-          "line": 99,
+          "line": 101,
           "kind": "Test",
           "name": "TestInstallPayloadIsValidShell",
           "dynamic": false,
@@ -31412,11 +31412,29 @@
         },
         {
           "id": "LEG-a65a688b4891",
-          "line": 111,
+          "line": 113,
           "kind": "Test",
           "name": "TestDisableRemoteNeverPrompts",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-21edd28d25c4",
+          "line": 127,
+          "kind": "reviewed-selector",
+          "name": "TestSMA001LocalTTYSudoSelectionAndSSHFallback",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMA-001,SMA-002"
+        },
+        {
+          "id": "MAP-aacab6ebecb5",
+          "line": 175,
+          "kind": "reviewed-selector",
+          "name": "TestSMA002RunPrivilegedSudoClassifiesAuthVsScriptFailure",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMA-001,SMA-002"
         }
       ]
     },
