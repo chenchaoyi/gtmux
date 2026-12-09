@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.252",
+    "en": [
+      "Proactive HQ Proposal Tray across macOS, Mobile, and Web: review HQ suggestions separately from urgent questions with one-tap Approve, Defer, Dismiss, or Always allow (safe reversible routines) that automatically teach HQ your preferences.",
+      "Flow-aware HQ notifications & off-pane radar: senses deep focus, away, and task breaks to send timely dynamic highlights without interrupting active work, catches local Git branch collisions or unpushed work offline, and resumes paused tasks when watched sessions or PRs finish.",
+      "Self-calibrating personal assistant: learns standing preferences and active projects from your work, automatically dials back low-value reminders, asks before upgrading high-trust routines, and keeps long-term preferences up to date."
+    ],
+    "zh": [
+      "全端上线「HQ 主动提案托盘」（macOS / 移动端 / Web）：将主动建议与紧急阻塞问题清晰分离，支持一键批准、延后、忽略或对安全可逆事项开启「以后自动执行」，反馈自动沉淀为偏好。",
+      "懂节奏的动态推送与窗格外盲区感知：结合专注状态与免打扰时段发送高价值动态摘要而不打断手头工作，离线发现双窗格同分支冲突与长期未推送提交，并在目标会话或 PR 就绪时自动唤醒续跑。",
+      "越用越合拍的自校准管家：从日常交流提炼长期习惯与关注项目，对低采纳提醒自动降噪，高信任度事项经确认后才升级权限，并定期复审更新偏好记忆。"
+    ]
+  },
+  {
     "version": "1.0.251",
     "en": [
       "Chat UI clarity across Mobile, Web, and macOS: unified collapsible step-group headings (Steps / specific actions) so titles stay consistent when expanded, and redesigned the Participant Profile modal with a pinned header, grouped facts card, and compact launch rows.",
