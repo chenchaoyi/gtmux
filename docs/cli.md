@@ -886,6 +886,10 @@ agent clients. Read the [workspace guide](design/hq-workspace.md) for delivery a
 ```sh
 gtmux hq workspace list --json
 gtmux hq workspace list --overview --json
+gtmux hq proposals list --json
+gtmux hq proposals create --category hygiene --summary "Reap merged worktree" --why-now "Branch merged 2d ago" --action "gtmux reap wt-1" --level L2 --reversibility reversible --json
+gtmux hq proposals act --id prop-123 --action approve --json
+gtmux hq notify --title "CI green on PR #2130" --body "All 15 checks passed and the branch is ready to merge." --matter m-1 --json
 gtmux hq workspace show global --json
 gtmux hq workspace show matter-id --json
 gtmux hq workspace show activity --json

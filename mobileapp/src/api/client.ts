@@ -1,7 +1,13 @@
 import {sendFailureCode, type SendFailureCode} from './sendFailureCode';
 import {RestoreError, parseRestoreJob, parseRestoreSnapshot, type RestoreJob, type RestoreSnapshot} from './restore';
 import {withSendDeadline, type SendDelivery} from './sendDeadline';
-import type {HQWorkspace, HQMatterDetail} from './hqWorkspace';
+import type {
+  HQWorkspace,
+  HQMatterDetail,
+  HQProposalActRequest,
+  HQProposalActResponse,
+  HQProposalsResponse,
+} from './hqWorkspace';
 import {DocumentError, documentReference} from '../documents/references';
 import type {DocumentRequest} from '../documents/nativePreview';
 import {WebPreviewError, parseLocalhostPreviewURL} from '../preview/localhostUrl';
@@ -1355,6 +1361,33 @@ export class GtmuxClient {
     if (!r.ok) throw new ApiError(r.status, 'hq/workspace');
     const j = await unreadAnswer(r, 'hq/workspace') as HQMatterDetail | null;
     if (j?.schema !== 1 || j.matter?.id !== id || !Array.isArray(j.messages)) throw new Error('Invalid HQ matter');
+    return j;
+  }
+
+  async hqProposals(all = false, signal?: AbortSignal): Promise<HQProposalsResponse> {
+    const q = all ? '?all=1' : '';
+    const r = await tfetch(`${this.base}/api/hq/proposals${q}`, {headers: this.h(), ...(signal ? {signal} : {})});
+    if (definitelyNone(r)) return {proposals: []};
+    const j = await unreadAnswer(r, 'hq/proposals');
+    if (!j || typeof j !== 'object') return {proposals: []};
+    const p = j as Partial<HQProposalsResponse>;
+    return {
+      proposals: Array.isArray(p.proposals) ? p.proposals : [],
+      ...(Array.isArray(p.advice_stats) ? {advice_stats: p.advice_stats} : {}),
+      ...(p.presence && typeof p.presence === 'object' ? {presence: p.presence} : {}),
+    };
+  }
+
+  async hqProposalAct(req: HQProposalActRequest, signal?: AbortSignal): Promise<HQProposalActResponse> {
+    const r = await tfetch(`${this.base}/api/hq/proposals/act`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify(req),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) throw new ApiError(r.status, 'hq/proposals/act');
+    const j = await unreadAnswer(r, 'hq/proposals/act') as HQProposalActResponse | null;
+    if (!j || typeof j !== 'object' || !j.proposal) throw new Error('Invalid HQ proposal action response');
     return j;
   }
 

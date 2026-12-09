@@ -242,6 +242,51 @@ struct HQWorkspaceDetail: Decodable {
     var projection: HQMatterProjection? = nil
 }
 
+struct HQProposal: Codable, Identifiable, Equatable, Sendable {
+    var id: String
+    var category: String
+    var project: String? = nil
+    var matterId: String? = nil
+    var summary: String
+    var whyNow: String
+    var evidenceRefs: [String]? = nil
+    var proposedAction: String
+    var autonomyLevel: String
+    var reversibility: String
+    var status: String
+    var createdAt: Int64
+    var expiresAt: Int64? = nil
+    var decidedAt: Int64? = nil
+    var decisionReason: String? = nil
+    var deferUntil: Int64? = nil
+    var adviceId: String? = nil
+
+    /// Standing auto-allow ("always") is restricted to reversible L1/L2 proposals.
+    var allowsStandingAuto: Bool {
+        reversibility == "reversible" && (autonomyLevel == "L1" || autonomyLevel == "L2")
+    }
+
+    func categoryLabel(_ l: L10n) -> String {
+        switch category {
+        case "neglect": return l.tr("Neglect", "久未推进")
+        case "momentum": return l.tr("Momentum", "趁势推进")
+        case "hygiene": return l.tr("Hygiene", "环境整理")
+        case "autonomy_upgrade": return l.tr("Autonomy", "自治升级")
+        default: return category
+        }
+    }
+
+    var categorySymbol: String {
+        switch category {
+        case "neglect": return "clock.badge.exclamationmark"
+        case "momentum": return "bolt"
+        case "hygiene": return "sparkles"
+        case "autonomy_upgrade": return "slider.horizontal.3"
+        default: return "lightbulb"
+        }
+    }
+}
+
 struct HQWorkspaceAction: Encodable {
     var op: String
     var id: String?

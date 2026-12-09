@@ -86,7 +86,15 @@ const hit = {top: 8, bottom: 8, left: 8, right: 8};
 
 /** The phone's route: the view with a back button. The iPad's main pane renders HQView. */
 export function HQScreen({route, navigation}: any) {
-  return <HQView agent={route.params.agent} prefill={route.params.prefill} openResource={route.params.openResource} onBack={() => navigation.goBack()} />;
+  return (
+    <HQView
+      agent={route.params.agent}
+      prefill={route.params.prefill}
+      openResource={route.params.openResource}
+      initialMatterId={route.params.initialMatterId}
+      onBack={() => navigation.goBack()}
+    />
+  );
 }
 
 // How often the visible console re-reads its transcript (conditionally: a 304 when
@@ -95,7 +103,9 @@ const EMPTY_TURNS: TranscriptTurn[] = [];
 const HQ_ACTIVE_POLL_MS = 4000;
 const HQ_IDLE_POLL_MS = 8000;
 
-export function HQView(props: React.ComponentProps<typeof HQConsoleView>) {
+export function HQView(
+  props: React.ComponentProps<typeof HQConsoleView> & {initialMatterId?: string},
+) {
   const {pal, lang} = useApp();
   return (
     <ScreenErrorBoundary name="HQScreen" pal={pal} lang={lang} resetKey={props.agent.pane_id}>

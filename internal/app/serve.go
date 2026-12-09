@@ -462,6 +462,16 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		},
 		HQBoard:     hq.Board,
 		HQWorkspace: workspaceHTTPRead,
+		HQProposals: hqProposalsJSON,
+		HQProposalAct: func(req server.HQProposalActRequest) ([]byte, error) {
+			res, err := hqProposalActWithFeedback(req, time.Now().Unix())
+			if err != nil {
+				return nil, err
+			}
+			return json.Marshal(res)
+		},
+		HQNotifyContext: hqNotifyContext,
+		OnHQNotifyAudit: hqNotifyAudit,
 		// The knowledge base, owner-only (hq-knowledge-on-phone). The act dep closes the
 		// verb list a second time: serve decides what a phone may do, the domain decides
 		// what each verb means.

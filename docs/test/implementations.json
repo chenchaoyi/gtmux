@@ -2419,6 +2419,14 @@
       "TestTER001_StopFailurePersistsTurnErrorAndBurstGatesDesktopAttention"
     ]
   },
+  "internal/hq/actionlock_test.go": {
+    "cases": [
+      "PHP2-002"
+    ],
+    "selectors": [
+      "TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration"
+    ]
+  },
   "internal/hq/agy_dsh_rotation_test.go": {
     "cases": [
       "AHR-002",
@@ -2729,6 +2737,22 @@
       "TestHSH003_PlaybookTeachesHQRecover",
       "TestKBHF004_PlaybookStructuredKBAuthoring",
       "TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard"
+    ]
+  },
+  "internal/hq/presence_test.go": {
+    "cases": [
+      "PHP2-001"
+    ],
+    "selectors": [
+      "TestPHP2001_PresenceEstimationAndIOHIDParser"
+    ]
+  },
+  "internal/hq/proactive_p2_pbt_test.go": {
+    "cases": [
+      "PBT-025"
+    ],
+    "selectors": [
+      "TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism"
     ]
   },
   "internal/hq/proactive_pbt_test.go": {
@@ -3651,6 +3675,22 @@
       "TestPhase1ExactAttributionAndAmbiguity"
     ]
   },
+  "internal/hqworkspace/proposals_pbt_test.go": {
+    "cases": [
+      "PBT-025"
+    ],
+    "selectors": [
+      "TestPBT025_ProposalStateMachineIrreversibilityAndVisibilityInvariants"
+    ]
+  },
+  "internal/hqworkspace/proposals_test.go": {
+    "cases": [
+      "PHP2-003"
+    ],
+    "selectors": [
+      "TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection"
+    ]
+  },
   "internal/hqworkspace/register_test.go": {
     "cases": [
       "HQP1-002"
@@ -3901,6 +3941,14 @@
     ],
     "selectors": [
       "TestPBT007_KnowledgeGraphDeterminismAndCycleTermination"
+    ]
+  },
+  "internal/knowledge/preference_record_test.go": {
+    "cases": [
+      "PHP2-003"
+    ],
+    "selectors": [
+      "TestPHP2003_RecordPreferencePersistsConsultableKindPreference"
     ]
   },
   "internal/knowledge/review_alt_replay_test.go": {
@@ -4940,6 +4988,17 @@
       "TestKBMH002EntryAndHistorySetNoStoreAndPropagateVaultLocked"
     ]
   },
+  "internal/server/hq_proactive_test.go": {
+    "cases": [
+      "PHP2-003",
+      "PHP2-004",
+      "PBT-025"
+    ],
+    "selectors": [
+      "TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup",
+      "TestPBT025_HQNotifyGateRateQuietAndDedupInvariants"
+    ]
+  },
   "internal/server/hq_test.go": {
     "cases": [
       "KBCARRIER-REVISION",
@@ -5302,7 +5361,8 @@
       "KBP3-003",
       "KBMH-003",
       "KBTV-002",
-      "KBHF-002"
+      "KBHF-002",
+      "PHP2-005"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -5313,7 +5373,8 @@
       "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
       "KBMH-003",
       "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
-      "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback"
+      "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
+      "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -6151,6 +6212,19 @@
     "selectors": [
       "testBottomRemainingControlOpensAllAndSelectsHiddenGoalWithoutSending",
       "testFullyShownListHasNoRemainingControlAndUnknownRosterDoesNotSayIdle"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift": {
+    "cases": [
+      "PHP2-005"
+    ],
+    "selectors": [
+      "testProposalDecodingWithAndWithoutProposalsField",
+      "testAllowsStandingAutoGating",
+      "testClientActOnProposalCLIArgs",
+      "testStoreActOnProposalStateTransitionsAndRefresh",
+      "testStoreActOnProposalErrorHandling",
+      "testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
@@ -7244,6 +7318,14 @@
       "supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty"
     ]
   },
+  "mobileapp/src/push/hqHighlight.test.ts": {
+    "cases": [
+      "PHP2-005"
+    ],
+    "selectors": [
+      "PHP2-005 iOS and Android push tap handlers accept hq-highlight notifications and route to target pane, session, or HQ screen"
+    ]
+  },
   "mobileapp/src/push/launchNotification.test.ts": {
     "cases": [
       "ISL-002"
@@ -7424,6 +7506,15 @@
     "selectors": [
       "HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold",
       "CHO-002 HQOverview and workspaceCounts classify external-held matter with working execution participant as ongoing"
+    ]
+  },
+  "mobileapp/src/screens/HQOverview.proposals.test.tsx": {
+    "cases": [
+      "PHP2-005"
+    ],
+    "selectors": [
+      "PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals",
+      "PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview"
     ]
   },
   "mobileapp/src/screens/HQOverview.test.tsx": {

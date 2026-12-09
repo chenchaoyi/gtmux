@@ -17,6 +17,7 @@ export interface PushTapMeta {
   serverId?: string;
   sessionId?: string;
   homeId?: string;
+  kind?: string;
 }
 
 export interface PushReplyMeta {
@@ -136,10 +137,12 @@ export async function setupPush(
     const homeId: string = typeof data.homeId === 'string' ? data.homeId : '';
     const serverId: string = typeof data.serverId === 'string' ? data.serverId : '';
     const promptId: string = typeof data.promptId === 'string' ? data.promptId : '';
+    const kind: string = typeof data.kind === 'string' ? data.kind : '';
     const rawAction: string | undefined = notification.getActionIdentifier?.();
     const action = rawAction === 'com.apple.UNNotificationDefaultActionIdentifier' ? undefined : rawAction;
     const isInteraction = initial || !!data.userInteraction;
-    const hasTarget = !!pane || !!sessionId;
+    const isHQHighlight = kind === 'hq-highlight';
+    const hasTarget = !!pane || !!sessionId || isHQHighlight;
     if (Debug.logNet) {
       Debug.record({
         event: 'push-response',
@@ -219,14 +222,16 @@ export async function setupPush(
       return;
     }
 
-    // Plain tap on the notification body -> deep-link to the agent (skip test notifications).
+    // Plain tap on the notification body -> deep-link to the agent or HQ highlight target (skip test notifications).
     if (hasTarget && pane !== 'gtmux-test' && isInteraction && !action) {
+      const targetPane = pane || (isHQHighlight && !sessionId ? 'hq:overview' : '');
       const meta: PushTapMeta = {};
       if (serverId) meta.serverId = serverId;
       if (sessionId) meta.sessionId = sessionId;
       if (homeId) meta.homeId = homeId;
-      if (Object.keys(meta).length > 0) onTapPane(pane, data.server, meta);
-      else onTapPane(pane, data.server);
+      if (kind) meta.kind = kind;
+      if (Object.keys(meta).length > 0) onTapPane(targetPane, data.server, meta);
+      else onTapPane(targetPane, data.server);
     }
     acknowledge();
     notification.finish?.(PushNotificationIOS.FetchResult.NoData);

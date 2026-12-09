@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1757 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1767 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4350 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2969 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4351 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2986 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1008,6 +1008,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PHQ-004 | stuck·working fires once per continuous episode for non-HQ panes and re-arms after status change; matter·neglect coalesces stale/audit matters with 24h per-matter dedup; horizon·brief fires at most once per daily slot when non-empty and stays completely silent during quiet hours or when nothing needs attention. |
 | PHQ-005 | Each collision vector returns Yield=true with its exact reason (plan-stale, user-instruction-after-plan, pane-busy, draft-or-unclear-composer, active-user-focus); only a fresh, idle, draft-free, unfocused snapshot with no newer user instruction returns Yield=false. |
 | PHQ-006 | All three wake classes have declared priorities and grades, both EN and ZH playbooks teach them alongside Yield-to-Commander and preference consultation, and charter fingerprint matches. |
+| PHP2-001 | DeepFocus activates only after continuous focus hold on the same window; window switches and >=20m away returns enter Breakpoint; >=5m idle enters Away; malformed ioreg returns ok=false cleanly. |
+| PHP2-002 | Contending acquire fails with contention; symlink alias maps to identical lease key; CheckCommanderYield returns Yield=true reason=action-lease-held while held; release cleanly permits re-acquisition. |
+| PHP2-003 | Approve/always mark advice taken; always on reversible L2 records a KindPreference entry in knowledge; always on irreversible or L4 is rejected; dismiss marks advice declined and captures preference note; deferred proposals stay hidden from open overview until defer_until elapses. |
+| PHP2-004 | Guest scope returns 403; quiet hours, DeepFocus, dedup collisions, and hourly cap suppress delivery cleanly with structured reason and zero relay calls; valid away/breakpoint/available notify delivers kind=hq-highlight and records audit event. |
+| PHP2-005 | All three surfaces show Proposals separately from Needs Input, hide Always-allow on irreversible/L4 items, trigger correct disposition actions, and Mobile push routing accepts hq-highlight taps with pane/session or HQ fallback. |
+| PBT-025 | Irreversible or L3/L4 proposals NEVER enter always_allowed; expired/deferred proposals never leak into open overview; Presence always returns a valid state with Away monotonicity; HQNotify never exceeds hourly cap or bypasses quiet hours/DeepFocus on non-critical urgency; ActionLease keys are canonical and collision-free. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | PMU-001 | Identity header sits outside profile-content ScrollView alongside Close; single model fact renders in a full-width grouped card; agy process row displays agy once rather than duplicated on two lines while profile-copy-2 still copies 'agy'; Sources card renders aligned metadata. |
 | PMU-002 | .profile-field:only-child and .profile-field:last-child:nth-child(odd) span 1 / -1 without dangling half-width borders. |

@@ -61,28 +61,101 @@ export interface HQOverviewItem {
   matter_id: string;
   preview?: HQPreview;
 }
+export type HQProposalCategory =
+  | 'neglect'
+  | 'momentum'
+  | 'hygiene'
+  | 'autonomy_upgrade';
+export type HQProposalAutonomyLevel = 'L1' | 'L2' | 'L3' | 'L4';
+export type HQProposalReversibility = 'reversible' | 'irreversible';
+export type HQProposalStatus =
+  | 'open'
+  | 'approved'
+  | 'deferred'
+  | 'dismissed'
+  | 'always_allowed'
+  | 'expired';
+export type HQProposalAction = 'approve' | 'defer' | 'dismiss' | 'always';
+export interface HQProposal {
+  id: string;
+  category: HQProposalCategory;
+  project?: string;
+  matter_id?: string;
+  summary: string;
+  why_now: string;
+  evidence_refs?: string[];
+  proposed_action: string;
+  autonomy_level: HQProposalAutonomyLevel;
+  reversibility: HQProposalReversibility;
+  status: HQProposalStatus;
+  created_at: number;
+  expires_at?: number;
+  decided_at?: number;
+  decision_reason?: string;
+  defer_until?: number;
+  advice_id?: string;
+}
+export interface HQAboutStats {
+  about: string;
+  total: number;
+  taken: number;
+  declined: number;
+  expired: number;
+  pending: number;
+  accept_rate?: number;
+}
+export interface HQPresenceSnapshot {
+  state?: string;
+  updated_at?: number;
+  source?: string;
+}
+export interface HQProposalsResponse {
+  proposals: HQProposal[];
+  advice_stats?: HQAboutStats[];
+  presence?: HQPresenceSnapshot;
+}
+export interface HQProposalActRequest {
+  id: string;
+  action: HQProposalAction;
+  reason?: string;
+  defer_sec?: number;
+}
+export interface HQProposalActResponse {
+  proposal: HQProposal;
+  preference_id?: string;
+}
+export function canAlwaysAllowProposal(
+  proposal: Pick<HQProposal, 'reversibility' | 'autonomy_level'>,
+): boolean {
+  return (
+    proposal.reversibility === 'reversible' &&
+    (proposal.autonomy_level === 'L1' || proposal.autonomy_level === 'L2')
+  );
+}
+export interface HQWorkspaceOverview {
+  generated_at: number;
+  since: number;
+  human_input?: HQOverviewItem[];
+  awaiting_hq?: HQOverviewItem[];
+  needs_input: HQOverviewItem[];
+  following: HQOverviewItem[];
+  on_hold?: HQOverviewItem[];
+  proposals?: HQProposal[];
+  recent: {
+    matter_id: string;
+    kind: string;
+    state?: MatterState;
+    at: number;
+    seq: number;
+  }[];
+  recent_total: number;
+}
 export interface HQWorkspace {
   schema: 1;
   revision: number;
   matters: HQMatter[];
   conversations?: (HQConversation & {status?: string; since?: number})[];
-  overview: {
-    generated_at: number;
-    since: number;
-    human_input?: HQOverviewItem[];
-    awaiting_hq?: HQOverviewItem[];
-    needs_input: HQOverviewItem[];
-    following: HQOverviewItem[];
-    on_hold?: HQOverviewItem[];
-    recent: {
-      matter_id: string;
-      kind: string;
-      state?: MatterState;
-      at: number;
-      seq: number;
-    }[];
-    recent_total: number;
-  };
+  overview: HQWorkspaceOverview;
 }
 export interface HQGoalStatus {
   followup_id: string;

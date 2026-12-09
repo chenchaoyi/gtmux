@@ -249,6 +249,9 @@ func decodeRecords(b []byte) (Database, error) {
 	if d.Changes == nil {
 		d.Changes = []Change{}
 	}
+	if d.Proposals == nil {
+		d.Proposals = map[string]Proposal{}
+	}
 	return d, nil
 }
 

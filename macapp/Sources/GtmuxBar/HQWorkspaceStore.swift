@@ -12,6 +12,7 @@ final class HQWorkspaceStore: ObservableObject {
     @Published private(set) var error: String?
     @Published private(set) var loading = false
     @Published private(set) var acting = false
+    @Published private(set) var actingProposalId: String? = nil
     @Published private(set) var delivering = false
     @Published private(set) var refreshSerial = 0
     @Published private(set) var conversationRevealSerial = 0
@@ -148,7 +149,7 @@ final class HQWorkspaceStore: ObservableObject {
     }
 
     func refresh(quiet: Bool = false) {
-        guard !loading, !acting else { return }
+        guard !loading, !acting, actingProposalId == nil else { return }
         loading = true
         let expected = selection
         let token = generation
@@ -386,6 +387,34 @@ final class HQWorkspaceStore: ObservableObject {
                 if case .failure(let failure) = result { self.error = failure.localizedDescription }
                 self.refresh()
             }
+        }
+    }
+
+    func actOnProposal(id: String, action: String, reason: String? = nil) async {
+        guard actingProposalId == nil, !acting else { return }
+        actingProposalId = id
+        error = nil
+        generation += 1
+        let token = generation
+        let service = client
+        do {
+            try await service.actOnProposal(id: id, action: action, reason: reason)
+            let refreshed: HQWorkspaceSnapshot = try await withCheckedThrowingContinuation { cont in
+                queue.async {
+                    cont.resume(with: Result { try service.summary() })
+                }
+            }
+            if generation == token {
+                acceptSummary(refreshed)
+                refreshSerial += 1
+            }
+            actingProposalId = nil
+            if selection.scope != nil {
+                refresh()
+            }
+        } catch {
+            actingProposalId = nil
+            self.error = error.localizedDescription
         }
     }
 

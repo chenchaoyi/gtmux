@@ -2132,6 +2132,136 @@
     return ws.el;
   }
 
+  var PROPOSAL_CATEGORIES = {
+    neglect: ['Stalled', '待跟进'],
+    momentum: ['Next step', '顺势推进'],
+    hygiene: ['Hygiene', '环境清理'],
+    autonomy_upgrade: ['Auto-allow', '升格授权'],
+  };
+
+  function proposalCategoryLabel(cat, zh) {
+    var key = String(cat || '');
+    return PROPOSAL_CATEGORIES[key] ? PROPOSAL_CATEGORIES[key][zh ? 1 : 0] : key;
+  }
+
+  function canAlwaysAllowProposal(proposal) {
+    if (!proposal) return false;
+    var rev = String(proposal.reversibility || '').toLowerCase();
+    var lvl = String(proposal.autonomy_level || '').toUpperCase();
+    return rev === 'reversible' && (lvl === 'L1' || lvl === 'L2');
+  }
+
+  function renderProposalsTray(doc, proposals, opts) {
+    opts = opts || {};
+    var zh = !!opts.zh;
+    var list = Array.isArray(proposals)
+      ? proposals.filter(function (p) { return !!(p && p.id); })
+      : [];
+    if (!list.length) return null;
+
+    var root = makeEl(doc, 'section', 'hq-proposals');
+    root.setAttribute('data-hq-proposals', '1');
+    root.setAttribute('data-testid', 'hq-proposals');
+    root.setAttribute('aria-label', t(zh, 'Proposals', '主动建议'));
+
+    var head = makeEl(doc, 'div', 'hq-proposals-head');
+    head.appendChild(
+      makeEl(doc, 'h4', 'hq-proposals-title', t(zh, 'Proposals', '主动建议') + ' (' + list.length + ')')
+    );
+    head.appendChild(
+      makeEl(doc, 'span', 'hq-proposals-subtitle', t(zh, 'Non-blocking · act when convenient', '非阻塞 · 方便时处理'))
+    );
+    root.appendChild(head);
+
+    if (opts.error) {
+      var errEl = makeEl(doc, 'p', 'hq-proposals-error', String(opts.error));
+      errEl.setAttribute('role', 'alert');
+      errEl.setAttribute('data-testid', 'hq-proposals-error');
+      root.appendChild(errEl);
+    }
+
+    var cards = makeEl(doc, 'div', 'hq-proposals-list');
+    list.forEach(function (p) {
+      var card = makeEl(doc, 'article', 'hq-proposal-card');
+      card.setAttribute('data-proposal-id', p.id);
+      card.setAttribute('data-testid', 'hq-proposal-card-' + p.id);
+
+      var meta = makeEl(doc, 'div', 'hq-proposal-meta');
+      if (p.category) {
+        var catSlug = String(p.category).replace(/[^a-z0-9_-]/gi, '');
+        var catPill = makeEl(doc, 'span', 'hq-proposal-pill is-cat-' + catSlug, proposalCategoryLabel(p.category, zh));
+        catPill.setAttribute('data-proposal-category', String(p.category));
+        meta.appendChild(catPill);
+      }
+      if (p.autonomy_level) {
+        var lvlPill = makeEl(doc, 'span', 'hq-proposal-pill is-autonomy', String(p.autonomy_level));
+        lvlPill.setAttribute('data-proposal-autonomy', String(p.autonomy_level));
+        meta.appendChild(lvlPill);
+      }
+      if (p.reversibility) {
+        var irrev = String(p.reversibility).toLowerCase() === 'irreversible';
+        var revPill = makeEl(
+          doc,
+          'span',
+          'hq-proposal-pill ' + (irrev ? 'is-irreversible' : 'is-reversible'),
+          irrev ? t(zh, 'Irreversible', '不可逆') : t(zh, 'Reversible', '可逆')
+        );
+        meta.appendChild(revPill);
+      }
+      if (p.project) {
+        meta.appendChild(makeEl(doc, 'span', 'hq-proposal-pill is-project', String(p.project)));
+      }
+      var age = formatAge(p.created_at, zh, opts.nowSec);
+      if (age) meta.appendChild(makeEl(doc, 'span', 'hq-hub-meta', age));
+      card.appendChild(meta);
+
+      card.appendChild(makeEl(doc, 'div', 'hq-proposal-summary', p.summary || ''));
+      if (p.why_now) {
+        card.appendChild(makeEl(doc, 'p', 'hq-proposal-why', t(zh, 'Why now: ', '为何现在：') + p.why_now));
+      }
+      if (p.proposed_action) {
+        card.appendChild(makeEl(doc, 'p', 'hq-proposal-action', t(zh, 'Action: ', '拟执行：') + p.proposed_action));
+      }
+
+      var actionsRow = makeEl(doc, 'div', 'hq-proposal-actions');
+      var actions = [
+        { key: 'approve', label: t(zh, 'Approve', '批准'), cls: 'hq-proposal-btn is-primary' },
+        { key: 'defer', label: t(zh, 'Snooze', '稍后再说'), cls: 'hq-proposal-btn' },
+        { key: 'dismiss', label: t(zh, 'Dismiss', '忽略'), cls: 'hq-proposal-btn' },
+      ];
+      if (canAlwaysAllowProposal(p)) {
+        actions.push({ key: 'always', label: t(zh, 'Always allow', '同类自动允许'), cls: 'hq-proposal-btn is-always' });
+      }
+      var isBusy = !!(opts.busyId && opts.busyId === p.id);
+      var cardButtons = [];
+      actions.forEach(function (act) {
+        var btn = makeEl(doc, 'button', act.cls, act.label);
+        btn.type = 'button';
+        btn.disabled = isBusy;
+        btn.setAttribute('data-proposal-action', act.key);
+        btn.setAttribute('data-testid', 'hq-proposal-act-' + p.id + '-' + act.key);
+        btn.onclick = function () {
+          if (btn.disabled) return;
+          cardButtons.forEach(function (b) { b.disabled = true; });
+          if (typeof opts.onAct === 'function') {
+            var res = opts.onAct(p, act.key);
+            if (res && typeof res.then === 'function') {
+              res.catch(function () {
+                cardButtons.forEach(function (b) { b.disabled = false; });
+              });
+            }
+          }
+        };
+        cardButtons.push(btn);
+        actionsRow.appendChild(btn);
+      });
+      card.appendChild(actionsRow);
+      cards.appendChild(card);
+    });
+    root.appendChild(cards);
+    return root;
+  }
+
   return {
     formatAge: formatAge,
     knowledgeTopicLabel: knowledgeTopicLabel,
@@ -2148,6 +2278,9 @@
     defaultKnowledgeReason: defaultKnowledgeReason,
     knowledgeRefinePrompt: knowledgeRefinePrompt,
     sortKnowledgeEntries: sortKnowledgeEntries,
+    proposalCategoryLabel: proposalCategoryLabel,
+    canAlwaysAllowProposal: canAlwaysAllowProposal,
+    renderProposalsTray: renderProposalsTray,
     renderBoardView: renderBoardView,
     renderKnowledgeIndex: renderKnowledgeIndex,
     renderKnowledgeDetail: renderKnowledgeDetail,

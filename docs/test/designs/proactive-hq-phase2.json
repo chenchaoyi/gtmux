@@ -1,0 +1,86 @@
+{
+  "id": "proactive-hq-phase2",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-09",
+    "decision": "Approve Proactive HQ Phase 2 test design (unit, UI, and PBT-025) before test code",
+    "notes": "Covers Presence/Flow/Breakpoint estimation, Repo/Branch single-flight ActionLease, gated dynamic HQ highlight push (server + CLI + Mobile deep-link), Proposal store/CLI/HTTP/advice/KB feedback loop, Web/Mobile/macOS Proposal Tray UIs, and PBT-025 invariants."
+  },
+  "cases": [
+    {
+      "id": "PHP2-001",
+      "layer": "L1",
+      "description": "Presence estimator classifies DeepFocus, Breakpoint, Available, and Away from HID + tmux samples and parses macOS HIDIdleTime without CGO",
+      "setup": "Synthetic sequences of PresenceSample tuples covering active focus hold, window switching, AFK away threshold, return-from-away breakpoint, and sample ioreg output.",
+      "action": "Run EstimatePresence transitions and parseIOHIDIdleNS on valid/malformed outputs.",
+      "expected": "DeepFocus activates only after continuous focus hold on the same window; window switches and >=20m away returns enter Breakpoint; >=5m idle enters Away; malformed ioreg returns ok=false cleanly.",
+      "planned_files": [
+        "internal/hq/presence_test.go"
+      ]
+    },
+    {
+      "id": "PHP2-002",
+      "layer": "L2",
+      "description": "Repo/Branch single-flight ActionLease enforces mutual exclusion across canonicalized paths and triggers CheckCommanderYield fail-closed",
+      "setup": "Temporary repo directory (plus symlink alias) and isolated GTMUX state directory.",
+      "action": "Acquire ActionLease for (repo, branch, kind), attempt contending acquire via symlinked path, evaluate IsActionLeaseHeld and CheckCommanderYield, then release and re-acquire.",
+      "expected": "Contending acquire fails with contention; symlink alias maps to identical lease key; CheckCommanderYield returns Yield=true reason=action-lease-held while held; release cleanly permits re-acquisition.",
+      "planned_files": [
+        "internal/hq/actionlock_test.go"
+      ]
+    },
+    {
+      "id": "PHP2-003",
+      "layer": "L2",
+      "description": "Proposal store, CLI, and HTTP API enforce 4-action disposition, refuse irreversible always-allow, and close feedback into advice and KB preferences",
+      "setup": "Isolated HQ home with hqworkspace store, advice ledger, and knowledge directory.",
+      "action": "Create reversible L2 and irreversible L4 proposals; test list, approve, defer, dismiss (with reason), and always actions across store, HTTP handlers, and CLI.",
+      "expected": "Approve/always mark advice taken; always on reversible L2 records a KindPreference entry in knowledge; always on irreversible or L4 is rejected; dismiss marks advice declined and captures preference note; deferred proposals stay hidden from open overview until defer_until elapses.",
+      "planned_files": [
+        "internal/hqworkspace/proposals_test.go",
+        "internal/server/hq_proactive_test.go",
+        "internal/knowledge/preference_record_test.go"
+      ]
+    },
+    {
+      "id": "PHP2-004",
+      "layer": "L2",
+      "description": "POST /api/hq/notify enforces master-only auth, quiet hours, DeepFocus suppression, hourly rate cap, and dedup cooldown while delivering hq-highlight pushes",
+      "setup": "httptest server with fake relay endpoint, registered devices, configurable quiet schedule, presence snapshot, and isolated notify ledger.",
+      "action": "POST /api/hq/notify under guest vs master scope, during quiet hours, during DeepFocus, repeated within dedup window, and beyond hourly cap.",
+      "expected": "Guest scope returns 403; quiet hours, DeepFocus, dedup collisions, and hourly cap suppress delivery cleanly with structured reason and zero relay calls; valid away/breakpoint/available notify delivers kind=hq-highlight and records audit event.",
+      "planned_files": [
+        "internal/server/hq_proactive_test.go"
+      ]
+    },
+    {
+      "id": "PHP2-005",
+      "layer": "L2",
+      "description": "Web, Mobile, and macOS render the non-blocking Proposals tray separately from Needs Input and route hq-highlight push taps cleanly",
+      "setup": "Synthetic HQ overview payloads containing reversible L2 and irreversible L4 proposals plus hq-highlight push payloads.",
+      "action": "Render Web hq-hub proposals tray, Mobile HQOverview proposals section + push tap handler, and macOS HQWorkspaceOverview proposals model/view.",
+      "expected": "All three surfaces show Proposals separately from Needs Input, hide Always-allow on irreversible/L4 items, trigger correct disposition actions, and Mobile push routing accepts hq-highlight taps with pane/session or HQ fallback.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs",
+        "mobileapp/src/screens/HQOverview.proposals.test.tsx",
+        "mobileapp/src/push/hqHighlight.test.ts",
+        "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift"
+      ]
+    },
+    {
+      "id": "PBT-025",
+      "layer": "L2",
+      "description": "Proactive HQ Phase 2 invariants: Proposal state-machine irreversibility guard & advice conservation, Presence total classification, HQNotify rate/quiet/dedup bounds, and ActionLease key determinism",
+      "setup": "rapid generators for random Proposal action sequences, random PresenceSample timelines, random HQNotify request bursts across quiet/presence/clocks, and random repo/branch/kind tuples.",
+      "action": "Run TestPBT025_ProactiveHQPhase2Invariants across generated sequences.",
+      "expected": "Irreversible or L3/L4 proposals NEVER enter always_allowed; expired/deferred proposals never leak into open overview; Presence always returns a valid state with Away monotonicity; HQNotify never exceeds hourly cap or bypasses quiet hours/DeepFocus on non-critical urgency; ActionLease keys are canonical and collision-free.",
+      "planned_files": [
+        "internal/hq/proactive_p2_pbt_test.go",
+        "internal/hqworkspace/proposals_pbt_test.go",
+        "internal/server/hq_proactive_test.go"
+      ]
+    }
+  ],
+  "seal": "69b137bddb63a7adba5c6ed7a067248db40234412d4b3f8fa28707945b73defd"
+}

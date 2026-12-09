@@ -927,7 +927,7 @@ agent 跑在 `~/.config/gtmux/hq/` 下一个专属 tmux 会话里，第一次会
 
 
 `gtmux hq --help` 按启动、查看信息、备份与换机、会话轮换分组展示常用操作；
-`gtmux help hq` 显示相同内容。完整参数、环境变量和 HQ 内部维护命令见
+`gtmux help hq` 显示相同内容。主动提案与动态总结推送子命令：`gtmux hq proposals [list|create|act] --json` 与 `gtmux hq notify --title ... --body ... [--pane %N|--matter ID] --json`。完整参数、环境变量和 HQ 内部维护命令见
 `gtmux hq --help-all`。两种帮助均按终端宽度换行（40–80 列）；
 `gtmux --help --json` 保留完整的 HQ 参数目录。查看帮助不会启动 HQ 或修改档案。
 

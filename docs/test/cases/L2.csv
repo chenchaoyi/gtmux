@@ -325,6 +325,7 @@ MAP-b6f17e043c12,L2,Go core / CLI / server,internal/hook/detach_test.go,15,revie
 MAP-4b73c7d8f413,L2,go:internal,internal/hook/hq_agy_foreground_test.go,24,reviewed-selector,TestAHR002_HQAgyDetachedHookWitnessesForegroundClient,False,AHR-002
 MAP-90bde5daa0e7,L2,reviewed implementation,internal/hook/hq_claude_foreground_test.go,22,reviewed-selector,TestHQClaudeHookFollowsForegroundShellChild,False,HRB-016
 MAP-12d0b2f69c9b,L2,Go core / CLI / server,internal/hook/resumeowner_test.go,123,reviewed-selector,TestAgyPromptlessSubagentCannotStealPane,False,"ASI-002,PBI-002"
+MAP-00ea30fa95ff,L2,go:internal,internal/hq/actionlock_test.go,10,reviewed-selector,TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration,False,PHP2-002
 MAP-47bacefb56f4,L2,go:internal,internal/hq/agy_dsh_rotation_test.go,202,reviewed-selector,TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness,False,"AHR-002,HQ-AD-002"
 MAP-9b9c261b96f9,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,17,reviewed-selector,TestHND014WorkspaceDecisionWaitsForDurableReservation,False,"HND-013,HND-014"
 MAP-f2c4dd204e5a,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,52,reviewed-selector,TestHND014WorkspaceDecisionRepairsKnownRefusal,False,"HND-013,HND-014"
@@ -368,6 +369,7 @@ MAP-e023eadb98e8,L2,reviewed implementation,internal/hq/playbook_layout_test.go,
 MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,61,reviewed-selector,TestMER004_PlaybookTeachesRoutingAndGearShift,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
 MAP-add15a85d546,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,78,reviewed-selector,TestHSH003_PlaybookTeachesHQRecover,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
 MAP-3e5f422b2782,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,90,reviewed-selector,TestKBHF004_PlaybookStructuredKBAuthoring,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006"
+MAP-03b762469997,L2,go:internal,internal/hq/proactive_p2_pbt_test.go,9,reviewed-selector,TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism,False,PBT-025
 MAP-2377f7f4d44a,L2,go:internal,internal/hq/proactive_sensors_test.go,12,reviewed-selector,TestPHQ004_SpinWatchDecisionAndEpisodeRearm,False,PHQ-004
 MAP-0d9a6f8746e5,L2,go:internal,internal/hq/proactive_sensors_test.go,31,reviewed-selector,TestPHQ004_MatterNeglectSelectionCooldownAndCoalescing,False,PHQ-004
 MAP-c882dec2de47,L2,go:internal,internal/hq/proactive_sensors_test.go,60,reviewed-selector,TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate,False,PHQ-004
@@ -512,6 +514,8 @@ MAP-8d3525e25015,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,
 MAP-8c722e686be5,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,151,reviewed-selector,TestPhase1RecoveryFencingAtomicAssessment,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-6cde1202d0f1,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,220,reviewed-selector,TestPhase1OldObservationDeferralAndSchemaMigration,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-05f8c00db7ff,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,281,reviewed-selector,TestPhase1ExactAttributionAndAmbiguity,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
+MAP-e52d8982cd3d,L2,go:internal,internal/hqworkspace/proposals_pbt_test.go,9,reviewed-selector,TestPBT025_ProposalStateMachineIrreversibilityAndVisibilityInvariants,False,PBT-025
+MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,8,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,PHP2-003
 MAP-13073625e63f,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,5,reviewed-selector,TestHRF002DueDeferredReportKeepsItsConsumedReservation,False,"HRF-002,HRF-003"
 MAP-f939c98ca273,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,20,reviewed-selector,TestHRF003PairedRelayRetainsEarlierMatchingStop,False,"HRF-002,HRF-003"
 MAP-6655d6f58f73,L2,reviewed implementation,internal/hqworkspace/triage_test.go,8,reviewed-selector,TestWorkspaceTriageAssessment,False,"HPT-001,HRR-003"
@@ -540,6 +544,7 @@ MAP-1b068f1eace7,L2,reviewed implementation,internal/knowledge/local_durability_
 MAP-ad36a7389edc,L2,reviewed implementation,internal/knowledge/local_publication_test.go,13,reviewed-selector,TestMemoryCarrierAtomicPublicationKeepsOldReader,False,KBCARRIER-LOCAL-PUBLICATION
 MAP-25b9dd679b77,L2,reviewed implementation,internal/knowledge/local_publication_test.go,69,reviewed-selector,TestMemoryCarrierRefusesUnsafeTargetsWithoutSettling,False,KBCARRIER-LOCAL-PUBLICATION
 MAP-eb3912a57551,L2,reviewed implementation,internal/knowledge/memory_carrier_test.go,10,reviewed-selector,TestMemoryCarrierUpdatesHistoricalTextAndPreservesManualEdits,False,KBMEM-CARRIER
+MAP-20e42836acf4,L2,go:internal,internal/knowledge/preference_record_test.go,7,reviewed-selector,TestPHP2003_RecordPreferencePersistsConsultableKindPreference,False,PHP2-003
 MAP-5f7f41cf456a,L2,reviewed implementation,internal/knowledge/review_alt_replay_test.go,12,reviewed-selector,TestHistoricalReviewAltReadFallback,False,"KBAR-001,KBAR-002,KBAR-003"
 MAP-2afdf3478090,L2,reviewed implementation,internal/knowledge/review_alt_replay_test.go,47,reviewed-selector,TestPreparedReviewAltReplay,False,"KBAR-001,KBAR-002,KBAR-003"
 MAP-37dac3d37b1e,L2,reviewed implementation,internal/knowledge/review_alt_replay_test.go,86,reviewed-selector,TestReviewedAltReplayBoundaries,False,"KBAR-001,KBAR-002,KBAR-003"
@@ -801,6 +806,8 @@ MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37
 MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
+MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,13,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025"
+MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,127,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -1073,6 +1080,7 @@ MAP-700b6c8e3834,L2,reviewed implementation,internal/server/web/design-consisten
 MAP-5b5110a4affc,L2,reviewed implementation,internal/server/web/design-consistency.test.cjs,173,reviewed-selector,generated document contract offers,False,"DFC-002,DFC-003,DFC-004,DFC-007,DFC-009"
 MAP-92676feada09,L2,reviewed implementation,internal/server/web/design-recovery.test.cjs,46,reviewed-selector,DFR-001,False,DFR-001
 MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.test.cjs,8,reviewed-selector,"CRX-005 adjacent equal process presentations retain count, order and distinct arguments",False,CRX-005
+MAP-cdb9c8acd3eb,L2,go:testdata,internal/server/web/hq-hub.test.cjs,948,reviewed-selector,"PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,"HITL-007,HCS-005,CHO-002"
 MAP-aeb3eacd9176,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,94,reviewed-selector,"HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",False,"HITL-007,HCS-005,CHO-002"
 MAP-e73758978a96,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,180,reviewed-selector,HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable,False,"HITL-007,HCS-005,CHO-002"
@@ -1156,6 +1164,12 @@ MAP-13000f6f2e66,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterB
 MAP-4c7b07ad7d86,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,126,reviewed-selector,testBriefingCardAndActionBarRenderForActiveAndClosedMatters,False,HITL-005
 MAP-b4f647d0a506,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,44,reviewed-selector,testCanonicalGroupsAndHiddenCountIgnoreEndedMergedStaleAndDuplicateRows,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
 MAP-67fdd9c30f6e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,63,reviewed-selector,testCurrentAssessmentTakesPriorityWithoutBorrowingReceiptOrMetadataTime,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
+MAP-6e37fab03ab6,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,124,reviewed-selector,testProposalDecodingWithAndWithoutProposalsField,False,PHP2-005
+MAP-b73c2670e4dc,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,165,reviewed-selector,testAllowsStandingAutoGating,False,PHP2-005
+MAP-8b9786487c8d,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,176,reviewed-selector,testClientActOnProposalCLIArgs,False,PHP2-005
+MAP-7db130c7c7dc,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,203,reviewed-selector,testStoreActOnProposalStateTransitionsAndRefresh,False,PHP2-005
+MAP-9ec0e15ce678,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,240,reviewed-selector,testStoreActOnProposalErrorHandling,False,PHP2-005
+MAP-dde660cf070c,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,257,reviewed-selector,testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow,False,PHP2-005
 MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,218,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007"
 MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002"
 MAP-c4231cd4ede9,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,6,reviewed-selector,testLAP005CanonicalFileLinkUsesSeparateArguments,False,LAP-005
@@ -1262,6 +1276,7 @@ MAP-7ab5068decf1,L2,reviewed implementation,mobileapp/src/api/uploadPath.test.ts
 MAP-5cee3909c2b1,L2,reviewed implementation,mobileapp/src/documents/availability.test.ts,3,reviewed-selector,unavailable attachment explains scope,False,DFC-009
 MAP-2a69d818015d,L2,reviewed implementation,mobileapp/src/documents/availability.test.ts,10,reviewed-selector,clearer recovery text preserves strict session,False,DFC-009
 MAP-652a636494ac,L2,RN / mobile harness,mobileapp/src/keys/KeyCommandBridge.test.ts,11,reviewed-selector,orderedRows follows the sections and includes readable desktop conversations for owners,False,IPD-003
+MAP-ee102e8fa136,L2,mobile:jest,mobileapp/src/push/hqHighlight.test.ts,54,reviewed-selector,"PHP2-005 iOS and Android push tap handlers accept hq-highlight notifications and route to target pane, session, or HQ screen",False,PHP2-005
 MAP-f109448b40b4,L2,reviewed implementation,mobileapp/src/push/sync.routes.test.ts,5,reviewed-selector,PFR-004 a verified reported alternate is preferred without retrying a dead primary,False,PFR-004
 MAP-18ea154f509f,L2,reviewed implementation,mobileapp/src/push/sync.routes.test.ts,11,reviewed-selector,PFR-004 an unknown route is never attempted and background work cannot record route success,False,PFR-004
 LEG-81cfbfd439f8,L2,RN / mobile harness,mobileapp/src/screens/AccessHistoryControls.test.tsx,29,test,same-name device choices expose full IDs and preserve the other filters,False,legacy-not-retrospectively-reviewed
@@ -1376,6 +1391,8 @@ LEG-cf5b5be89d03,L2,RN / mobile harness,mobileapp/src/screens/HQHumanInputCard.t
 MAP-69af732bc29f,L2,reviewed implementation,mobileapp/src/screens/HQLiveEarlierReset.test.tsx,10,reviewed-selector,HQ retires the frozen live viewport on a new empty reset while reading an earlier session,False,HLS-001
 MAP-1763727d91ad,L2,reviewed implementation,mobileapp/src/screens/HQMatterBriefing.test.tsx,45,reviewed-selector,"renders stale Situation Briefing Card, HITL prefill actions with closure Alert confirmation, and collapsed withdrawn decisions",False,HITL-006
 MAP-dd8d104bf1d7,L2,reviewed implementation,mobileapp/src/screens/HQMatterBriefing.test.tsx,171,reviewed-selector,renders healthy active working session briefing in English without staleness warning,False,HITL-006
+MAP-029cb9cc1451,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,112,reviewed-selector,PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals,False,PHP2-005
+MAP-0b6c32140c09,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,186,reviewed-selector,PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview,False,PHP2-005
 LEG-ba61977b1dfa,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,11,test.each(),HQ summary retains distinct question: $title / $prompt,True,legacy-not-retrospectively-reviewed
 LEG-bd72cd6835fc,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,15,test,`HQ card shows an identical question once and keeps its reason (${zh}/${mode})`,True,legacy-not-retrospectively-reviewed
 LEG-68a52ff962ec,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,28,test,`HQ remaining cards stay discoverable with fallback preview (wide=${wide})`,True,legacy-not-retrospectively-reviewed
