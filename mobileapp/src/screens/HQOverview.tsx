@@ -220,6 +220,19 @@ export function HQOverview({
                         {proposal.autonomy_level}
                       </Text>
                     </View>
+                    {proposal.harm_tier === 'high' && (
+                      <View
+                        testID={`hq-proposal-harm-${proposal.id}`}
+                        style={[
+                          styles.proposalPill,
+                          {borderColor: StatusColor.waiting, backgroundColor: pal.bg},
+                        ]}
+                      >
+                        <Text style={[styles.proposalPillText, {color: StatusColor.waiting}]}>
+                          {t('High impact', '高影响')}
+                        </Text>
+                      </View>
+                    )}
                     <View
                       style={[
                         styles.proposalPill,

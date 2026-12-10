@@ -31,7 +31,8 @@ type HQNotifyRequest struct {
 	HomeID     string `json:"home_id,omitempty"`
 	MatterID   string `json:"matter_id,omitempty"`
 	ProposalID string `json:"proposal_id,omitempty"`
-	Urgency    string `json:"urgency,omitempty"` // normal | high | critical
+	Urgency    string `json:"urgency,omitempty"`   // normal | high | critical
+	HarmTier   string `json:"harm_tier,omitempty"` // low | medium | high (optional; low respects final-slot reservation)
 	AwayOnly   bool   `json:"away_only,omitempty"`
 }
 
@@ -114,6 +115,7 @@ func EvaluateHQNotifyGate(in HQNotifyGateInput) HQNotifyGateVerdict {
 
 	key := HQNotifyDedupKey(in.Req)
 	urgency := strings.ToLower(strings.TrimSpace(in.Req.Urgency))
+	harmTier := strings.ToLower(strings.TrimSpace(in.Req.HarmTier))
 	isCritical := urgency == "critical"
 
 	if in.QuietActive && !isCritical {
@@ -131,6 +133,11 @@ func EvaluateHQNotifyGate(in HQNotifyGateInput) HQNotifyGateVerdict {
 		}
 		if len(next.SentAt) >= maxPerHour {
 			return HQNotifyGateVerdict{Allow: false, Reason: "rate-limited", DedupKey: key, Next: next}
+		}
+		// Reserve the final hourly slot against low-harm routine chatter so high-impact
+		// alerts retain delivery capacity within the rolling hour (Proactive HQ Phase 5).
+		if maxPerHour >= 2 && harmTier == "low" && len(next.SentAt) >= maxPerHour-1 {
+			return HQNotifyGateVerdict{Allow: false, Reason: "harm-budget-reserved", DedupKey: key, Next: next}
 		}
 	}
 

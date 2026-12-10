@@ -46,16 +46,23 @@ const (
 )
 
 // distillCalibrationHint formats a concise calibration suffix for due distill wakes
-// when any advice category crossed the throttle or L2-to-L3 graduation threshold.
-// It never triggers a wake by itself; HQ must propose (never silently grant) L3 upgrades.
+// when any advice category crossed throttle, omission-recovery, dual-window hold, or
+// L2-to-L3 graduation thresholds. It never triggers a wake by itself; HQ must propose
+// (never silently grant) L3 upgrades.
 func distillCalibrationHint(stats []advice.AboutStats) string {
-	throttled, eligible := advice.CalibrationSummary(stats)
+	rep := advice.CalibrationSummaryExtended(stats)
 	var parts []string
-	if len(throttled) > 0 {
-		parts = append(parts, "throttle:"+strings.Join(throttled, ","))
+	if len(rep.Throttled) > 0 {
+		parts = append(parts, "throttle:"+strings.Join(rep.Throttled, ","))
 	}
-	if len(eligible) > 0 {
-		parts = append(parts, "l3-prompt:"+strings.Join(eligible, ","))
+	if len(rep.Recovered) > 0 {
+		parts = append(parts, "recovered:"+strings.Join(rep.Recovered, ","))
+	}
+	if len(rep.Held) > 0 {
+		parts = append(parts, "hold:"+strings.Join(rep.Held, ","))
+	}
+	if len(rep.Eligible) > 0 {
+		parts = append(parts, "l3-prompt:"+strings.Join(rep.Eligible, ","))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -161,7 +168,7 @@ func distillSensor(now int64) {
 	}
 	prompt := "drain captures (knowledge add --capture / dismiss) + distil the period (add/supersede/retire --why); silent unless real curation"
 	if liveAdvice, err := advice.List(); err == nil && len(liveAdvice) > 0 {
-		if cal := distillCalibrationHint(advice.StatsByAbout(liveAdvice, now-distillCalibrationWindow)); cal != "" {
+		if cal := distillCalibrationHint(advice.StatsByAboutAt(liveAdvice, now, now-distillCalibrationWindow)); cal != "" {
 			prompt += " · advice calibration (" + cal + "; propose L3 upgrades explicitly, never silently promote)"
 		}
 	}

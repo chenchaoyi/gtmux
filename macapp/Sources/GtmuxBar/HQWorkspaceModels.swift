@@ -253,6 +253,7 @@ struct HQProposal: Codable, Identifiable, Equatable, Sendable {
     var proposedAction: String
     var autonomyLevel: String
     var reversibility: String
+    var harmTier: String? = nil
     var status: String
     var createdAt: Int64
     var expiresAt: Int64? = nil
@@ -264,6 +265,11 @@ struct HQProposal: Codable, Identifiable, Equatable, Sendable {
     /// Standing auto-allow ("always") is restricted to reversible L1/L2 proposals.
     var allowsStandingAuto: Bool {
         reversibility == "reversible" && (autonomyLevel == "L1" || autonomyLevel == "L2")
+    }
+
+    /// True when the proposal carries explicit high preventable harm.
+    var isHighHarm: Bool {
+        harmTier?.lowercased() == "high"
     }
 
     func categoryLabel(_ l: L10n) -> String {

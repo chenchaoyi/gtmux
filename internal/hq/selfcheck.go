@@ -9,15 +9,17 @@ package hq
 
 import (
 	"fmt"
-	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"strconv"
 	"strings"
 
+	"github.com/chenchaoyi/gtmux/internal/advice"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqpane"
 	"github.com/chenchaoyi/gtmux/internal/hqsurface"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
+	"github.com/chenchaoyi/gtmux/internal/knowledge"
+	"github.com/chenchaoyi/gtmux/internal/radar"
 	"github.com/chenchaoyi/gtmux/internal/sessionpolicy"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
@@ -132,6 +134,15 @@ func selfCheckSensor(now int64) {
 	}
 	if boardHint := boardSelfCheckHint(boardBytes, boardLines, boardOver, overCells, longestCell); boardHint != "" {
 		hints = append(hints, boardHint)
+	}
+	// Bounded daily silent spot-check rides only on due self-checks to break
+	// Selective Labels blindness on throttled categories and >=24h idle worker panes.
+	var adviceStats []advice.AboutStats
+	if liveAdvice, err := advice.List(); err == nil && len(liveAdvice) > 0 {
+		adviceStats = advice.StatsByAboutAt(liveAdvice, now, now-distillCalibrationWindow)
+	}
+	if scHint := spotCheckSelfCheckHint(SelectSilentSpotChecks(adviceStats, radar.CachedAgents(), pane, now, SpotCheckDefaultBudget)); scHint != "" {
+		hints = append(hints, scHint)
 	}
 	hint := strings.Join(hints, "; ")
 	raiseMaintenance(pane, hqwake.ClassSelfCheck, hqsurface.ControlSelfCheck, "due ("+reason+")",

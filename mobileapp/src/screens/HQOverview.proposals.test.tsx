@@ -225,3 +225,38 @@ test('PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes ove
     jest.useRealTimers();
   }
 });
+
+test('PHP5-004 HQOverview renders calm High impact badge strictly for high harm_tier proposals', () => {
+  const now = 2_000_000;
+  const base = sampleProposals(now);
+  base[0] = {...base[0], id: 'prop-high', harm_tier: 'high'};
+  base[1] = {...base[1], id: 'prop-low', harm_tier: 'low'};
+  const data = demoHQWorkspace(false);
+  data.overview.generated_at = now;
+  data.overview.proposals = base.slice(0, 2);
+
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <HQOverview data={data} pal={paletteFor('light')} zh={false} onMatter={jest.fn()} onProposalAct={jest.fn()} />,
+    );
+  });
+  const highBadge = tree.root.findByProps({testID: 'hq-proposal-harm-prop-high'});
+  expect(highBadge).toBeTruthy();
+  expect(tree.root.findAllByProps({testID: 'hq-proposal-harm-prop-low'})).toHaveLength(0);
+  const enText = highBadge.findAllByType(Text).map(n => n.props.children).join('');
+  expect(enText).toBe('High impact');
+
+  act(() => {
+    tree.update(
+      <HQOverview data={data} pal={paletteFor('dark')} zh onMatter={jest.fn()} onProposalAct={jest.fn()} />,
+    );
+  });
+  const zhText = tree.root
+    .findByProps({testID: 'hq-proposal-harm-prop-high'})
+    .findAllByType(Text)
+    .map(n => n.props.children)
+    .join('');
+  expect(zhText).toBe('高影响');
+  act(() => tree.unmount());
+});

@@ -1181,3 +1181,43 @@ test('SBP-002 renderBoardView renders structured executive briefing with KPI str
   assert.ok(mdCalls.includes(payload.text));
   assert.ok(collect(view).find(n => n.attrs['data-testid'] === 'hq-board-raw'));
 });
+
+test('PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high', () => {
+  const doc = fakeDoc();
+  const now = 2_000_000;
+  const proposals = [
+    {
+      id: 'prop-high',
+      category: 'neglect',
+      summary: 'Resolve failing release check',
+      why_now: 'Blocks shipment.',
+      proposed_action: 'Inspect CI',
+      autonomy_level: 'L1',
+      reversibility: 'reversible',
+      harm_tier: 'high',
+      status: 'open',
+      created_at: now - 60,
+    },
+    {
+      id: 'prop-low',
+      category: 'hygiene',
+      summary: 'Prune old cache',
+      why_now: 'Minor cleanup.',
+      proposed_action: 'Clean cache',
+      autonomy_level: 'L2',
+      reversibility: 'reversible',
+      harm_tier: 'low',
+      status: 'open',
+      created_at: now - 30,
+    },
+  ];
+  const enTray = hqHub.renderProposalsTray(doc, proposals, { zh: false, nowSec: now });
+  const enHarmPills = collect(enTray).filter(n => n.attrs['data-proposal-harm'] === 'high');
+  assert.equal(enHarmPills.length, 1);
+  assert.equal(allText(enHarmPills[0]).trim(), 'High impact');
+
+  const zhTray = hqHub.renderProposalsTray(doc, proposals, { zh: true, nowSec: now });
+  const zhHarmPills = collect(zhTray).filter(n => n.attrs['data-proposal-harm'] === 'high');
+  assert.equal(zhHarmPills.length, 1);
+  assert.equal(allText(zhHarmPills[0]).trim(), '高影响');
+});

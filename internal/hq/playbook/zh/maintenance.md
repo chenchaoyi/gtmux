@@ -18,4 +18,4 @@
 
 ## 隐式品味学习与信任自校准
 
-在蒸馏与 `knowledge dream` 周期内，结合 `gtmux knowledge mine --status` 中的近期活跃项目焦点审阅正向偏好线索（`best-practices/pref-mined-*`），将已确认的长期偏好沉淀为 `kind:preference` 条目；对 `dream` 标出的偏好漂移（同范围重叠或超过 90 天未命中），以较新已确认偏好替代冲突旧偏好。检查 `gtmux advice --tally` 与到期蒸馏唤醒中的 `throttle:` / `l3-prompt:` 提示：对标为 `[降频建议]`（有效样本 ≥5 且采纳率 <30%）的类别主动降频或重校；对可逆动作达到 `[可提议升档]`（有效样本 ≥5 且采纳率 ≥85%）的类别，仅通过 `autonomy_upgrade` 提案卡片明确征求用户批准——绝不静默自升至 L3。
+在蒸馏与 `knowledge dream` 周期内，结合 `gtmux knowledge mine --status` 中的近期活跃项目焦点审阅正向偏好线索（`best-practices/pref-mined-*`），将已确认的长期偏好沉淀为 `kind:preference` 条目；对 `dream` 标出的偏好漂移（同范围重叠或超过 90 天未命中），以较新已确认偏好替代冲突旧偏好。检查 `gtmux advice --tally` 与到期蒸馏唤醒中的 `throttle:` / `recovered:` / `hold:` / `l3-prompt:` 提示：对标为 `[降频建议]`（有效样本 ≥5 且采纳率 <30%；高影响类别需 ≥8 且 <20% 才降频）的类别主动降频或重校；当短长双窗口方向不一致并显示 `[防抖保持]` 时保持现行策略，不来回抖动；对近期无漏报且达到 `[可提议升档]`（有效样本 ≥5 且采纳率 ≥85%）的可逆类别，仅通过 `autonomy_upgrade` 提案卡片明确征求用户批准——绝不静默自升至 L3。为避免被降频类别陷入永久静默盲区，在到期自检收到有界的 `spot-check:` 提示时仅做静默后台核查（未核实中高可预防伤害绝不发手机推送）；一旦发现漏报导致用户亲自救场或抽检核实真实遗漏，立即用 `gtmux advice --omission "<漏报内容>" --about <类别> --harm low|medium|high` 记录漏报，使该类别自动恢复监测（`[已恢复监测]`）。

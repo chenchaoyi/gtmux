@@ -1,6 +1,6 @@
 # Proactive HQ — Architecture & Phased Design Authority
 
-> **Status**: Active design authority (Phase 1 implemented; Phases 2–4 specified for iterative delivery)
+> **Status**: Active design authority (Phases 1–5 implemented)
 > **Chinese twin**: [PROACTIVE-HQ.zh.md](PROACTIVE-HQ.zh.md)
 > **Scope**: Terminal CLI, `gtmux serve` sensors, `internal/hq`, `internal/knowledge`, `internal/advice`, `internal/hqsurface`, `internal/hqwake`, `internal/hqworkspace`, macOS menu bar, iPhone/iPad, and Web.
 
@@ -170,6 +170,7 @@ Separate from urgent blocking `Needs Input` items, `hqworkspace` will expose lig
 | **Phase 2: Proposals, Breakpoints & HQ Push** | First-class `Proposal` surface (CLI `gtmux hq proposals` + HTTP `/api/hq/proposals` + macOS/Mobile/Web Proposal Tray) with 1-tap feedback into `advice` & KB `RecordPreference`; CGO-free macOS HID + tmux `DeepFocus / Breakpoint / Available / Away` estimator; `gtmux hq notify` (`POST /api/hq/notify`) for HQ-synthesized dynamic mobile push (`hq-highlight`, quiet-hours/DeepFocus/rate/dedup gated); repo/branch single-flight action lease integrated into `CheckCommanderYield`; Playbook v81. | **Implemented** |
 | **Phase 3: Off-Pane Radar & Condition Holds** | Default-on read-only offline local `git` hygiene & dual-pane same-branch conflict probe (`gitwatch.go`, `git·hygiene`); explicit opt-in `gh` PR/CI cache probe (`prwatch.go`, `pr·watch`); condition-driven `GoalHold` (`on_pane_done`, `on_pr_ci`, `on_user_return`, `on_resource_ok`, zero-write-when-idle `EvaluateHoldTriggers`); Playbook v82. | **Implemented** |
 | **Phase 4: Implicit Taste & Self-Calibration** | Positive-approval (`KindApproval`) & per-project focus (`TopProjects`) mining in `internal/mine` with spool routing (`best-practices/pref-mined-*`); `advice.AboutStats.EligibleForL3` (`>=85%` over `>=5` decided) & `CalibrationSummary` surfaced in `gtmux advice --tally [--json]` and zero-change-gated `distillSensor` hints; overlapping & >90d stale `KindPreference` drift detection in `knowledge dream`; Playbook v83 & `PBT-027`. | **Implemented** |
+| **Phase 5: SilentEvo Self-Evolution** | Preventable harm tiers (`low=1`, `medium=3`, `high=10`) across `advice`, harm-first `OpenProposals` ranking + calm cross-surface `High impact` badge (Web/Mobile/macOS), and `EvaluateHQNotifyGate` final-slot reservation (`harm-budget-reserved`); verified silent omissions (`gtmux advice --omission`) with automatic throttle recovery (`ThrottleRecovered`) & Dual-Window Hold Gate (`StatsByAboutAt` comparing 7d short vs long windows, high-harm conservative floor); deterministic `EvaluateVoI` (`h_i = L(let go) - L(act)`), day-seeded bounded silent `SelectSilentSpotChecks` wired into due `selfCheckSensor` hints, and `DetectPassiveOmissions`; Playbook v84 & `PBT-030`. | **Implemented** |
 
 ### North-Star Metrics
 - **Proposal / Advice Acceptance Rate**: ≥ 60% overall; automatic downgrade/recalibration below 30% (≥ 5 samples).

@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1793 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1800 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4398 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2991 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4408 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1024,6 +1024,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PHP4-003 | Overlapping same-scope and stale unreinforced non-sensitive preferences receive preference-drift reasons and temporal-supersession instruction; sensitive and active non-overlapping preferences are not flagged; non-preference packet IDs remain unchanged. |
 | PHP4-004 | Both en and zh playbooks cover mined preference leads, advice category throttling, explicit L2-to-L3 graduation proposals (never silent auto-promotion), and dream preference-drift reconciliation. |
 | PBT-027 | Generic acknowledgments never trigger isApprovalShaped and mixed correction+approval lines never lose correction classification; StatsByAbout preserves exact count conservation, ShouldThrottle/EligibleForL3 mutual exclusion, and monotonicity under Taken vs Declined additions; preferenceDriftSignals is permutation-invariant and never flags sensitive entries or active non-overlapping preferences. |
+| PHP5-001 | Short-vs-long window disagreement sets HoldState=hold (short-long-disagree) with ShouldThrottle=false and EligibleForL3=false; high-harm categories require >=8 decided and <20% before throttling; recent verified omissions clear ShouldThrottle with ThrottleRecovered=true and block EligibleForL3. |
+| PHP5-002 | OpenProposals sorts high-harm proposals ahead of medium and low regardless of timestamp (breaking ties by newest CreatedAt then ID); EvaluateHQNotifyGate suppresses low-harm pushes on the final hourly slot (Reason=harm-budget-reserved) while allowing high-harm pushes through. |
+| PHP5-003 | Focused (<60s) or mitigating targets always yield PreventableHarm=0 and certify_skip; SelectSilentSpotChecks deterministically selects throttled categories before >=24h idle panes within budget with Silent=true; DetectPassiveOmissions flags deduplicated human takeovers within the window; distillCalibrationHint formats recovered/hold hints cleanly. |
+| PHP5-004 | CLI accepts --harm and --omission and prints omission/recovered/hold markers cleanly; Web, Mobile, and macOS render a localized High impact / 高影响 badge strictly when harm_tier==high without cluttering low/medium proposals. |
+| PHP5-005 | Both en and zh playbooks teach --harm tiers, --omission recording, silent spot-check background audits, Dual-Window Hold discipline, and VoI focus-skip rules. |
+| PBT-030 | (a) Verified recent high-harm omission always clears ShouldThrottle and blocks EligibleForL3, and ShouldThrottle/EligibleForL3 remain mutually exclusive across all harm/window combinations; (b) EvaluateVoI returns PreventableHarm==0 and certify_skip whenever AlreadyMitigating or UserFocusedOnTarget with FocusedIdleSec<60, and PreventableHarm is monotone in HarmWeight; (c) SelectSilentSpotChecks never exceeds clamped budget, marks every target Silent=true, never picks HQ panes, and is deterministic for a UTC day; (d) Low-harm pushes never consume the final reserved hourly slot when MaxPerHour>=2. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | PMU-001 | Identity header sits outside profile-content ScrollView alongside Close; single model fact renders in a full-width grouped card; agy process row displays agy once rather than duplicated on two lines while profile-copy-2 still copies 'agy'; Sources card renders aligned metadata. |
 | PMU-002 | .profile-field:only-child and .profile-field:last-child:nth-child(odd) span 1 / -1 without dangling half-width borders. |
