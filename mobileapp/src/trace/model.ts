@@ -186,7 +186,7 @@ export function build(
     const key = digest(identity) + '-' + occurrence;
     const sender = object(turn.from);
     const from =
-      sender && (sender.kind === 'hq' || sender.kind === 'agent')
+      sender && (sender.kind === 'hq' || sender.kind === 'agent' || sender.kind === 'system')
         ? ({
             kind: sender.kind,
             label: string(sender.label),

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -267,5 +268,56 @@ func TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction(t *testing.T)
 	allSess := ListSessions(idx, QueryOptions{Now: now, Days: 0})
 	if allSess.Total != 3 {
 		t.Fatalf("all-time sessions total = %d, want 3", allSess.Total)
+	}
+}
+
+func TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("HOME", tmp)
+	storeDir := filepath.Join(tmp, "insights")
+	now := time.Date(2026, 12, 10, 16, 0, 0, 0, time.UTC)
+	ts := now.Add(-10 * time.Minute).Format(time.RFC3339)
+
+	logPath := filepath.Join(tmp, "agy", "brain", "hq-conv", ".system_generated", "logs", "transcript.jsonl")
+	if err := os.MkdirAll(filepath.Dir(logPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	lines := []string{
+		`{"source":"USER_EXPLICIT","type":"USER_INPUT","created_at":"` + ts + `","content":"<USER_REQUEST>\n» · gtmux·tick workspace reconciliation | pending:3 · #8a8bd9\n</USER_REQUEST>"}`,
+		`{"source":"MODEL","type":"PLANNER_RESPONSE","created_at":"` + ts + `","content":"Reconciled."}`,
+		`{"source":"USER_EXPLICIT","type":"USER_INPUT","created_at":"` + ts + `","content":"<USER_REQUEST>\n» gtmux·startup │ your first turn\n</USER_REQUEST>"}`,
+		`{"source":"MODEL","type":"PLANNER_RESPONSE","created_at":"` + ts + `","content":"Ready."}`,
+		`{"source":"USER_EXPLICIT","type":"USER_INPUT","created_at":"` + ts + `","content":"<USER_REQUEST>\n[CONTROL gtmux:self-rotate] ctx 80%\n</USER_REQUEST>"}`,
+		`{"source":"MODEL","type":"PLANNER_RESPONSE","created_at":"` + ts + `","content":"Rotating."}`,
+		`{"source":"USER_EXPLICIT","type":"USER_INPUT","created_at":"` + ts + `","content":"<USER_REQUEST>\n[gtmux workspace message m1; matter auth]\nFix internal/app/turnsender.go\n</USER_REQUEST>"}`,
+		`{"source":"MODEL","type":"PLANNER_RESPONSE","created_at":"` + ts + `","content":"Fixed."}`,
+		`{"source":"USER_EXPLICIT","type":"USER_INPUT","created_at":"` + ts + `","content":"<USER_REQUEST>\n我睡觉了，你跟进整体工作\n</USER_REQUEST>"}`,
+		`{"source":"MODEL","type":"PLANNER_RESPONSE","created_at":"` + ts + `","content":"收到。"}`,
+	}
+	if err := os.WriteFile(logPath, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	roots := []Root{{Agent: "agy", Glob: filepath.Join(tmp, "agy", "brain", "*", ".system_generated", "logs", "transcript.jsonl")}}
+	if _, err := Sync(storeDir, SyncOptions{Now: now, Roots: roots}); err != nil {
+		t.Fatalf("Sync failed: %v", err)
+	}
+	idx, sz, err := LoadIndex(storeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep := BuildReport(idx, sz, QueryOptions{Now: now, Days: 30, InstalledSkills: []string{}})
+	if rep.Summary.Prompts != 2 {
+		t.Fatalf("Summary.Prompts = %d, want 2 (1 workspace message + 1 direct human; 3 system wakes excluded)", rep.Summary.Prompts)
+	}
+	// Verify unwrapped workspace message with file path landed in grounded bucket.
+	groundedCount := 0
+	for _, b := range rep.PromptBuckets {
+		if b.ID == BucketGrounded {
+			groundedCount = b.Prompts
+		}
+	}
+	if groundedCount != 1 {
+		t.Fatalf("grounded bucket prompts = %d, want 1 (unwrapped workspace message)", groundedCount)
 	}
 }

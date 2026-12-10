@@ -20,7 +20,7 @@ import {AgentAvatar} from './AgentAvatar';
 import {ReplyActions} from './ReplyActions';
 import {ParticipantProfileModal} from './ParticipantProfileModal';
 import {ProfileTarget, turnIdentity} from './participantProfile';
-import type {GtmuxClient, PaneReadProblem} from '../api/client';
+import {isSystemWakePrompt, type GtmuxClient, type PaneReadProblem} from '../api/client';
 import {CopyableText, CopyFeedbackContext} from './CopyableText';
 import {TextSelectionContext} from './RangeText';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -648,6 +648,42 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
             ) : (
             <>
             {!!t.prompt && (() => {
+              if (!isPending && isSystemWakePrompt(t.prompt, t.from)) {
+                const nLines = displayedPrompt.split('\n').length;
+                const wakeLong = displayedPrompt.length > 220 || nLines > 3;
+                const wakeCollapsed = wakeLong && !promptOpen[turnKey];
+                return (
+                  <View testID="chat-system-wake" style={styles.systemWakeCard}>
+                    <View style={styles.systemWakeHead}>
+                      <View style={styles.systemWakeDot} />
+                      <Text style={styles.systemWakeBadge} numberOfLines={1}>
+                        {lang === 'zh' ? 'gtmux · 系统唤醒' : 'gtmux · System wake'}
+                      </Text>
+                      {wakeLong && (
+                        <TouchableOpacity
+                          onPress={() => togglePrompt(turnKey)}
+                          activeOpacity={0.7}
+                          hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+                          style={styles.systemWakeToggle}>
+                          <Text style={styles.systemWakeToggleText}>
+                            {promptOpen[turnKey]
+                              ? lang === 'zh' ? '收起' : 'Collapse'
+                              : lang === 'zh' ? '展开' : 'Expand'}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                    <CopyableText
+                      lang={lang}
+                      selectable
+                      selectionColor={SEL_COLOR}
+                      numberOfLines={wakeCollapsed ? 3 : undefined}
+                      style={[styles.systemWakeText, {fontFamily, fontSize: Math.max(11, fontSize - 1.5), lineHeight: Math.max(16, lineHeight - 2)}]}>
+                      {displayedPrompt}
+                    </CopyableText>
+                  </View>
+                );
+              }
               const nLines = displayedPrompt.split('\n').length;
               // HQ's messages are instructions the reader is here to read, never a pasted
               // dump: they are shown whole (2026-10-04, a 9-line HQ relay hid its ask
@@ -1286,6 +1322,47 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   },
   userBubblePending: {opacity: 0.55},
   userText: {color: readingColors(pal).userMarkdown.text, fontSize: 14, lineHeight: 20},
+  // gtmux system-injected wake/control signal — muted full-width notice, never a human bubble.
+  systemWakeCard: {
+    marginLeft: 30,
+    marginRight: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: pal.divider,
+    backgroundColor: pal.surface,
+    gap: 4,
+  },
+  systemWakeHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  systemWakeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: pal.fg2,
+  },
+  systemWakeBadge: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '600',
+    color: pal.fg2,
+  },
+  systemWakeToggle: {
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+  },
+  systemWakeToggleText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: readingColors(pal).link,
+  },
+  systemWakeText: {
+    color: pal.fg2,
+  },
   // expand/collapse toggle for an auto-collapsed long prompt — right-aligned under
   // the bubble (marginRight = avatar target 44 + gap 4).
   userToggle: {alignSelf: 'flex-end', marginRight: 48, marginTop: 3, paddingVertical: 2},

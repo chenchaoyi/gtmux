@@ -1,5 +1,5 @@
-// Generated from shared App trace analysis and presentation; SHA256 da3395875a2bcfc427253cba9f5f96a91a3d545515a595600ceb73abb509e1f6
-// Body SHA256 49cb0857ef8e92bbd1c1648421f0f45e7ffadf280c363153da9c351ce5a8f6db
+// Generated from shared App trace analysis and presentation; SHA256 1fb127ef476b97fce2a3f577eb2e649704aebce6143c1c7901ffa47acedbc27d
+// Body SHA256 def1fe8812f760a5821776fd9bbd6d776ccd4d8ba1653747e5500c7ee8c33c35
 (function(root){var modules={"model":function(exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -129,7 +129,7 @@ function build(turns, context = {}) {
         occurrences.set(identity, occurrence + 1);
         const key = digest(identity) + '-' + occurrence;
         const sender = object(turn.from);
-        const from = sender && (sender.kind === 'hq' || sender.kind === 'agent')
+        const from = sender && (sender.kind === 'hq' || sender.kind === 'agent' || sender.kind === 'system')
             ? {
                 kind: sender.kind,
                 label: string(sender.label),

@@ -155,19 +155,41 @@ struct DesktopConversationTurnView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             if !turn.prompt.isEmpty {
-                HStack(alignment: .top, spacing: 10) {
-                    if turn.isHuman { Spacer(minLength: 44) } else { senderAvatar }
-                    VStack(alignment: turn.isHuman ? .trailing : .leading, spacing: 6) {
-                        if !turn.isHuman {
-                            Text(turn.senderLabel(l10n)).font(HQTypography.caption.weight(.medium))
-                                .foregroundStyle(p.fg2).accessibilityIdentifier("desktop-prompt-sender")
+                if turn.isSystemWake {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "bolt.horizontal.circle")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(p.fg2)
+                            Text(turn.senderLabel(l10n))
+                                .font(HQTypography.caption.weight(.semibold))
+                                .foregroundStyle(p.fg2)
                         }
-                        MarkdownBody(markdown: turn.prompt, p: p).textSelection(.enabled)
-                            .accessibilityIdentifier("desktop-prompt-body")
-                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(p.rowSelected, in: RoundedRectangle(cornerRadius: 12))
+                        Text(turn.prompt)
+                            .font(HQTypography.code)
+                            .foregroundStyle(p.fg2)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if turn.isHuman { senderAvatar } else { Spacer(minLength: 44) }
+                    .padding(12)
+                    .background(p.bg, in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(p.divider, lineWidth: 1))
+                    .accessibilityIdentifier("desktop-system-wake")
+                } else {
+                    HStack(alignment: .top, spacing: 10) {
+                        if turn.isHuman { Spacer(minLength: 44) } else { senderAvatar }
+                        VStack(alignment: turn.isHuman ? .trailing : .leading, spacing: 6) {
+                            if !turn.isHuman {
+                                Text(turn.senderLabel(l10n)).font(HQTypography.caption.weight(.medium))
+                                    .foregroundStyle(p.fg2).accessibilityIdentifier("desktop-prompt-sender")
+                            }
+                            MarkdownBody(markdown: turn.prompt, p: p).textSelection(.enabled)
+                                .accessibilityIdentifier("desktop-prompt-body")
+                                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(p.rowSelected, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        if turn.isHuman { senderAvatar } else { Spacer(minLength: 44) }
+                    }
                 }
             }
             if !turn.fullReply.isEmpty || !(turn.segments ?? []).isEmpty {

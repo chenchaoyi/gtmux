@@ -13,6 +13,42 @@ struct DesktopConversationEntry: Identifiable {
     let turn: DesktopChatTurn
 }
 
+/// Reports whether raw text consists solely of gtmux system-injected wake,
+/// control, or notification lines (never matching real human `[gtmux workspace message ...]`).
+func isSystemWakePrompt(_ raw: String) -> Bool {
+    let stripped = raw
+        .replacingOccurrences(of: #"</?pasted_content(?:\s+id="[^"]*")?\s*>"#, with: "", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if stripped.isEmpty || stripped.hasPrefix("[gtmux workspace message ") {
+        return false
+    }
+    var matched = false
+    var inQuote = false
+    for line in stripped.split(separator: "\n", omittingEmptySubsequences: false) {
+        let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { continue }
+        let isWake =
+            t.hasPrefix("[CONTROL gtmux:") ||
+            t.hasPrefix("[SYSTEM NOTIFICATION") ||
+            t.hasPrefix("[gtmux]") ||
+            t.hasPrefix("» ") ||
+            (t.hasPrefix("»") && t.contains("gtmux·"))
+        if isWake {
+            matched = true
+            let quoteCount = t.filter { $0 == "\"" }.count
+            if quoteCount % 2 == 1 { inQuote.toggle() }
+            continue
+        }
+        if inQuote {
+            let quoteCount = t.filter { $0 == "\"" }.count
+            if quoteCount % 2 == 1 { inQuote = false }
+            continue
+        }
+        return false
+    }
+    return matched
+}
+
 extension DesktopChatTurn {
     var fullReply: String {
         let text = (segments ?? []).compactMap(\.text).filter { !$0.isEmpty }.joined(separator: "\n\n")
@@ -32,8 +68,14 @@ extension DesktopChatTurn {
     func identity(index: Int) -> String {
         "\(sessionID ?? ""):\(time ?? "row-\(index)"):\(prompt.prefix(128))"
     }
-    var isHuman: Bool { from == nil || from?.kind == "user" }
+    var isSystemWake: Bool {
+        if from?.kind == "system" { return true }
+        if from != nil { return false }
+        return isSystemWakePrompt(prompt)
+    }
+    var isHuman: Bool { !isSystemWake && (from == nil || from?.kind == "user") }
     func senderLabel(_ l: L10n) -> String {
+        if isSystemWake { return l.tr("gtmux · System wake", "gtmux · 系统唤醒") }
         if isHuman { return l.tr("You", "你") }
         if from?.kind == "hq" { return "gtmux HQ" }
         return from?.label ?? l.tr("Agent", "Agent")

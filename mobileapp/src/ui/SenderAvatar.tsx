@@ -30,5 +30,8 @@ export function SenderAvatar({from, size = 26}: {from: TranscriptSender; size?: 
     const as = {agent: from.agent ?? '', session: from.label} as Agent;
     return <AgentAvatar agent={as} size={size} radius={Math.round(size * 0.27)} bg={pal.raised} fg={pal.fg2} />;
   }
+  if (from.kind === 'system') {
+    return <HQAvatar size={size} />;
+  }
   return <HQAvatar size={size} />;
 }

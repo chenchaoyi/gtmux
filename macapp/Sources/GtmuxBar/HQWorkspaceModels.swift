@@ -153,6 +153,12 @@ struct HQChatTurn: Decodable {
     var from: HQChatSender?
     var sessionBreak: HQChatBreak?
     var signal: Bool?
+
+    var isSystemWake: Bool {
+        if from?.kind == "system" { return true }
+        if from != nil { return false }
+        return isSystemWakePrompt(prompt)
+    }
 }
 
 struct HQGoalStatus: Decodable {

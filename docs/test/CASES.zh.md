@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4437 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4443 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -587,6 +587,9 @@
 | HQP1-006 | Source ingestion uses exact conversation/time attribution, records ambiguous/unassigned observations and source gaps; cursor advances only with durable inbox. |
 | HQP1-007 | CLI operations enforce HQ authority and expose pending reconciliation; periodic ingestion/wake is independent from delivery and restart-safe. |
 | HQP1-008 | Schema 1 reads migrate without invented history, schema 2 prevents old writer loss, and seeded bilingual playbook explains safe processing. |
+| SWK-001 | Pure gtmux system wakes return IsSystemWakePrompt=true, PromptDrop, and receive From={Kind:system, Label:gtmux}; real workspace messages and user text stay human (From=nil) and are preserved. |
+| SWK-002 | Zero system wake/control messages are counted in PromptCount, TurnCount, HourBins, PromptBuckets, or CorrectionCount; real human and workspace messages are counted and classified accurately. |
+| SWK-003 | System wake turns render dedicated system wake UI (chat-system-wake / desktop-system-wake) with no human user bubble or human avatar; real human and workspace message turns keep human rendering. |
 | HTR-001 | Active inline survey returns 4 replyable options (1, 2, 3, 0); prose citations and dismissed surveys above a composer return nil. |
 | HTR-002 | Historical prompt above turn output + inline survey yields structured=false/draft='', Reach returns ReachWaiting, Deliver returns StateRefusedWaiting (not StateRefusedDraft); genuine no-box drafts with a compact footer remain protected as StateRefusedDraft. |
 | HTR-003 | Digit 0 dispatches key '0'; SendFailedBar renders and triggers View Terminal for draft/asking/unavailable/unconfirmed refusals; LiveTerminalModal displays fetched pane output and sends recovery keys via onSendKey. |

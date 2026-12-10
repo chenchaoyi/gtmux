@@ -3817,3 +3817,19 @@ test('PMU-002 Web style.css spans single or odd trailing .profile-field full wid
   assert.match(css, /\.profile-field:last-child\s*\{\s*border-bottom:\s*0;\s*\}/);
   assert.match(css, /\.profile-copy:hover\s*\{/);
 });
+
+test('SWK-003 Web renders gtmux system wake turns as muted system-wake-row without human bubble or avatar', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  assert.match(src, /function isSystemWakePrompt\(prompt, from\)/);
+  assert.match(src, /data-testid', 'chat-system-wake'/);
+  const fnMatch = src.match(/function isSystemWakePrompt\(prompt, from\) \{[\s\S]*?\n  \}/);
+  assert.ok(fnMatch, 'expected isSystemWakePrompt definition');
+  const isSystemWakePrompt = new Function('prompt', 'from', fnMatch[0].replace(/^function isSystemWakePrompt\(prompt, from\) \{/, '').replace(/\}$/, ''));
+
+  const wake = '» · gtmux·tick workspace reconciliation | pending:3 | pull: gtmux hq workspace reconcile --json · #8a8bd9';
+  assert.equal(isSystemWakePrompt(wake, {kind: 'system', label: 'gtmux'}), true);
+  assert.equal(isSystemWakePrompt(wake, null), true);
+  assert.equal(isSystemWakePrompt('[CONTROL gtmux:self-rotate] ctx 80%', null), true);
+  assert.equal(isSystemWakePrompt('[gtmux workspace message m1; matter auth]\nCheck PR', null), false);
+  assert.equal(isSystemWakePrompt('我睡觉了，你跟进整体工作', null), false);
+});

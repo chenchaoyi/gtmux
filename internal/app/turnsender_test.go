@@ -270,3 +270,27 @@ func TestEveryDeliveryPathJournalsIt(t *testing.T) {
 		}
 	}
 }
+
+func TestSWK001_StampSendersMarksSystemWakesAndKeepsWorkspaceHuman(t *testing.T) {
+	turns := []transcript.Turn{
+		{Prompt: "» · gtmux·tick workspace reconciliation | pending:3 · #8a8bd9", Response: "ok"},
+		{Prompt: "» gtmux·startup │ your first turn", Response: "ready"},
+		{Prompt: "[CONTROL gtmux:self-rotate] ctx 80%", Response: "rotating"},
+		{Prompt: "[gtmux workspace message m1; matter auth]\nCheck PR #2142", Response: "checking"},
+		{Prompt: "我睡觉了，你跟进整体工作", Response: "好的"},
+	}
+
+	// Empty pane (archived/external HQ history) still stamps system wakes.
+	got := stampSenders(turns, "", time.Now().Unix())
+	for i := 0; i < 3; i++ {
+		if got[i].From == nil || got[i].From.Kind != "system" || got[i].From.Label != "gtmux" {
+			t.Fatalf("turn[%d] From = %+v, want {Kind:system Label:gtmux}", i, got[i].From)
+		}
+	}
+	if got[3].From != nil {
+		t.Fatalf("workspace message turn[3] From = %+v, want nil (human)", got[3].From)
+	}
+	if got[4].From != nil {
+		t.Fatalf("human turn[4] From = %+v, want nil (human)", got[4].From)
+	}
+}
