@@ -3,7 +3,6 @@
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
-  ActivityIndicator,
   Modal,
   RefreshControl,
   ScrollView,
@@ -832,9 +831,9 @@ function CoachingReviewSection({
             generateDisabled && styles.dimmed,
           ]}>
           {generating && (
-            <ActivityIndicator
+            <LoadingMark
               testID="insights-review-loading"
-              size="small"
+              size={14}
               color={dark ? '#67E8F9' : '#0E7490'}
             />
           )}
@@ -1080,7 +1079,7 @@ function CoachingReviewSection({
                                 : {backgroundColor: pal.surface, borderColor: pal.divider},
                               !saved && !canSaveKB && styles.dimmed,
                             ]}>
-                            {saving && <ActivityIndicator size="small" color={pal.fg2} />}
+                            {saving && <LoadingMark size={14} color={pal.fg2} />}
                             <Text
                               style={[
                                 styles.recActionText,
