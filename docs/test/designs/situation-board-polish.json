@@ -1,0 +1,75 @@
+{
+  "id": "situation-board-polish",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve Situation Board cross-surface executive redesign test design (unit + UI + PBT-028) before test code",
+    "notes": "Covers Go structured board parser and live-fleet correlation, /api/hq/board additive schema and no-store header, Web executive UI & UI-CRAFT checks, Mobile loading/error/inline-decision/search-expand/Overview card separation, macOS sidebar promotion/stable fold IDs/live pane focus/Markdown strikethrough+<br>, and PBT-028 parser invariants."
+  },
+  "cases": [
+    {
+      "id": "SBP-001",
+      "layer": "L1",
+      "description": "Go ParseBoard parses bilingual boards, correlates live fleet state/drift/resource health, and serves additive structured JSON with Cache-Control: no-store",
+      "setup": "Synthetic English and Chinese board.md fixtures (including live panes, grouped shell row, reaped rows, Still waiting on you / \u8fd8\u7b49\u4f60\u5b9a\u7684 decisions, dated handoff logs, standing context, and custom unstructured boards) plus synthetic live pane/resource/workspace context.",
+      "action": "Invoke hq.ParseBoard and HTTP GET/POST /api/hq/board.",
+      "expected": "Structured payload extracts decisions with suggestion flags, live-correlated panes sorted by priority, untracked/gone drift counts, stable handoff IDs, standing cards, freshness/oversize metrics; HTTP GET sets Cache-Control: no-store and preserves exists/updated_at/text; POST returns 405.",
+      "planned_files": [
+        "internal/hq/boardparse_test.go",
+        "internal/server/hq_board_test.go"
+      ]
+    },
+    {
+      "id": "SBP-002",
+      "layer": "L1",
+      "description": "Web HQ Hub Situation Board renders executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, Raw toggle, and UI-CRAFT compliance",
+      "setup": "Synthetic /api/hq/board responses (structured, raw-only fallback, stale, empty) mounted in JSDOM via GtmuxHQHub.renderBoardView with live pane callbacks and HQ composer prefill handler.",
+      "action": "Render Board view, trigger search/filter pills, click decision accept/reply buttons, click live pane jump buttons, and toggle Briefing/Raw views.",
+      "expected": "KPI strip displays fleet/decision/health metrics; decisions lift above fleet with working composer prefill callbacks; live pane cards trigger onFocusPane; Shell/Reaped drawer starts collapsed; search filters panes and handoffs; Raw toggle renders full Markdown including _underscore_ italics; fold toggles use SVG icons >= 14px.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "SBP-003",
+      "layer": "L1",
+      "description": "Mobile BoardSheet eliminates empty-state flashes, renders structured executive briefing with inline decision actions and search expansion, and HQResourceCards separates board posture from machine alerts",
+      "setup": "Synthetic HQBoard fixtures (loading, error, structured with decisions/panes/handoffs, raw fallback) rendered via React Test Renderer for BoardSheet and HQResourceCards.",
+      "action": "Mount BoardSheet in loading/error/ready states, tap inline Accept/Reply decision buttons, type search terms matching pane status/handoffs, toggle Raw view, and render HQResourceCards with an amber/red machine tier.",
+      "expected": "Loading and error states render explicitly with Retry (never flashing empty); decisions offer inline Accept/Reply without native Alert truncation; search filters and reveals matching pane/handoff details; HQResourceCards displays board-specific summary separate from machine resource alerts.",
+      "planned_files": [
+        "mobileapp/src/screens/BoardSheet.test.tsx",
+        "mobileapp/src/screens/HQResourceCards.test.tsx",
+        "mobileapp/src/screens/boardModel.test.ts"
+      ]
+    },
+    {
+      "id": "SBP-004",
+      "layer": "L1",
+      "description": "macOS Situation Board promotes to sidebar, decodes structured payload, preserves fold state via content-derived IDs, enables live pane focus, and renders Markdown strikethrough and <br>",
+      "setup": "Synthetic BoardDoc JSON with structured payload, prepended handoff markdown snapshots, and Markdown strings with ~~strikethrough~~ and <br>.",
+      "action": "Decode BoardDoc, check HQResourcePage.sidebarPages, parse BoardOutline before/after prepending a new handoff entry, and parse Markdown blocks/spans.",
+      "expected": "HQResourcePage.sidebarPages includes .board titled Situation Board / \u6001\u52bf\u677f; BoardDoc decodes structured fields losslessly; existing section/entry IDs remain identical when newer entries are prepended; Markdown renders strikethrough and line breaks without raw syntax leakage.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift",
+        "macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift",
+        "macapp/Tests/GtmuxBarTests/MarkdownTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift"
+      ]
+    },
+    {
+      "id": "PBT-028",
+      "layer": "L1",
+      "description": "Property-based invariants for Go ParseBoard robustness, drift conservation, and stable handoff IDs",
+      "setup": "Randomized arbitrary Markdown strings (including malformed tables, fenced code blocks, escaped pipes, CJK/Unicode, and synthetic multi-pane live contexts).",
+      "action": "Run hq.ParseBoard across randomized inputs and live pane permutations.",
+      "expected": "ParseBoard never panics on arbitrary Markdown; fleet KPI counts stay non-negative and consistent with live context; every tracked live pane appears in either panes or untracked_panes (never both); prepending a new dated handoff group never changes the IDs of existing handoff groups; output is deterministic across live-pane slice permutations.",
+      "planned_files": [
+        "internal/hq/boardparse_pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "71f209083aa6be680fe040a93ff7d9d2cdc17a668522015d2a490464c4ead95f"
+}
