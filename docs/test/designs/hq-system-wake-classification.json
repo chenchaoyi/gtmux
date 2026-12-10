@@ -1,0 +1,49 @@
+{
+  "id": "hq-system-wake-classification",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve HQ system wake classification test design (SWK-001 through SWK-003) covering Go transcript/turnsender attribution, Session Insights human-prompt exclusion with workspace-message preservation, and Web/macOS/Mobile non-human rendering before test code",
+    "notes": "Fixes real user feedback (events:495478): gtmux system wakes (\u00bb \u00b7 gtmux\u00b7tick, \u00bb gtmux\u00b7startup, \u00bb \u25c6/\u25b8 gtmux\u00b7..., [CONTROL gtmux:...]) must never render as right-aligned human bubbles/avatars and must never be counted as human prompts in Session Insights, while real human [gtmux workspace message ...] turns remain human."
+  },
+  "cases": [
+    {
+      "id": "SWK-001",
+      "layer": "L1",
+      "description": "transcript.IsSystemWakePrompt, ClassifyUserPrompt, and turnsender stamp gtmux system wakes as From.Kind=system while keeping real [gtmux workspace message ...] prompts human",
+      "setup": "Synthetic transcript prompts containing \u00bb \u00b7 gtmux\u00b7tick, \u00bb gtmux\u00b7startup, \u00bb \u25c6 gtmux\u00b7waiting, \u00bb \u25b8 gtmux\u00b7done, [CONTROL gtmux:...], <pasted_content>-wrapped wakes, and real human [gtmux workspace message ...] turns.",
+      "action": "Run transcript.IsSystemWakePrompt, transcript.ClassifyUserPrompt, stampSenders (including empty pane), and stampMessageSenders.",
+      "expected": "Pure gtmux system wakes return IsSystemWakePrompt=true, PromptDrop, and receive From={Kind:system, Label:gtmux}; real workspace messages and user text stay human (From=nil) and are preserved.",
+      "planned_files": [
+        "internal/transcript/cleanprompt_test.go",
+        "internal/app/turnsender_test.go"
+      ]
+    },
+    {
+      "id": "SWK-002",
+      "layer": "L1",
+      "description": "Session Insights excludes all gtmux system wakes and control injections from human prompt counts, heatmap, prompt buckets, and rework while preserving real human workspace messages",
+      "setup": "Synthetic multi-turn agent logs mixing real human prompts, [gtmux workspace message ...] prompts, \u00bb \u00b7 gtmux\u00b7tick, \u00bb gtmux\u00b7startup, \u00bb \u25c6 gtmux\u00b7waiting, [CONTROL gtmux:...], and pasted-wrapped wakes.",
+      "action": "Run insights.Sync and insights.BuildReport.",
+      "expected": "Zero system wake/control messages are counted in PromptCount, TurnCount, HourBins, PromptBuckets, or CorrectionCount; real human and workspace messages are counted and classified accurately.",
+      "planned_files": [
+        "internal/insights/insights_test.go"
+      ]
+    },
+    {
+      "id": "SWK-003",
+      "layer": "L1",
+      "description": "Mobile/iPad ChatView, Web conversationTurn, and macOS DesktopConversationView/HQTranscriptExchange render gtmux system wakes as muted system notifications without human bubble or user avatar",
+      "setup": "Turns carrying from.kind=system as well as legacy server turns (from=nil) whose prompt is \u00bb \u00b7 gtmux\u00b7tick ... alongside real human and [gtmux workspace message ...] turns.",
+      "action": "Render turns in Mobile ChatView, Web conversationTurn, and macOS DesktopChatPresentation/DesktopConversationTurnView.",
+      "expected": "System wake turns render dedicated system wake UI (chat-system-wake / desktop-system-wake) with no human user bubble or human avatar; real human and workspace message turns keep human rendering.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs",
+        "mobileapp/src/ui/ChatView.hqPrompt.test.tsx",
+        "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift"
+      ]
+    }
+  ],
+  "seal": "82e9872563bdf7b209ad30128836d44427dbc444444ef09064e88db7e6b7922c"
+}
