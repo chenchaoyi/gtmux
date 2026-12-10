@@ -45,7 +45,19 @@
         "macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift",
         "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift"
       ]
+    },
+    {
+      "id": "SOF-004",
+      "layer": "L1",
+      "description": "Live pixel color swatch and sRGB #RRGGBB hex readout follow the crosshair across pointer movement and support pressing C to copy the hex color",
+      "setup": "Four-quadrant synthetic CGImage (red/blue/green/yellow) in SelectionGeometry and SelectionView with an isolated NSPasteboard.",
+      "action": "Sample pixels across all four quadrants and out-of-bounds coordinates via SelectionGeometry.sampleColor, move pointer across distinct color regions in SelectionView (both Auto window-hover and Area-only modes), and press C while hovering.",
+      "expected": "sampleColor returns exact sRGB #FF0000/#0000FF/#00FF00/#FFFF00 and nil out-of-bounds; moving the crosshair updates readoutColorHex and swatch color live in every hover mode; pressing C writes the current #RRGGBB hex string to the pasteboard without cancelling selection.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift",
+        "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift"
+      ]
     }
   ],
-  "seal": "7b745899fc74a908e2aa4b35561c3219cce1942e91e3399486c44a5dedc716d8"
+  "seal": "23c654a896217e61e2ade8ff9e64e2bb5a1133489d090649a297713fdb41a975"
 }
