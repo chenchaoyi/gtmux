@@ -1190,8 +1190,9 @@ MAP-9a1f99f206ec,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RestoreMe
 MAP-fffefe900850,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift,29,reviewed-selector,testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards,False,HRW-011
 MAP-a968227ee19e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,7,reviewed-selector,testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct,False,"SCW-003,SSI-003"
 MAP-f5d04607e020,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,30,reviewed-selector,testSSI003BothLanguagesDescribeQueuedAndActiveInputTruthfully,False,"SCW-003,SSI-003"
-MAP-31d7a6a6f502,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,6,reviewed-selector,testASC002ProtocolAndDescriptorsRefuseUnexpectedAuthority,False,"ASC-002,ASC-006"
-MAP-31827d0afbb7,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,39,reviewed-selector,testASC006GoConsumerUsesActualSwiftSocketAndRenderer,False,"ASC-002,ASC-006"
+MAP-31d7a6a6f502,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,6,reviewed-selector,testASC002ProtocolAndDescriptorsRefuseUnexpectedAuthority,False,"ASC-002,ASC-006,SMU-004"
+MAP-31827d0afbb7,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,39,reviewed-selector,testASC006GoConsumerUsesActualSwiftSocketAndRenderer,False,"ASC-002,ASC-006,SMU-004"
+MAP-18eb772a08dc,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,68,reviewed-selector,testSMU004_CapabilitiesScrollAndRedactScanIPCContracts,False,"ASC-002,ASC-006,SMU-004"
 MAP-165be0cea83d,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentLifecycleTests.swift,64,reviewed-selector,testASC010RealSocketDeadlineDisconnectAndStopCloseRequestsWithoutSDKCompletion,False,ASC-010
 MAP-54aacd7dd432,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentLifecycleTests.swift,97,reviewed-selector,testASC010QuarantinedSDKDoesNotBlockCapabilitiesOrOversubscribeAfterHostRestart,False,ASC-010
 MAP-5c9188dc266b,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentWorkTests.swift,6,reviewed-selector,testASC010CancelledCallbacksRemainBoundedUntilActualCompletion,False,ASC-010
@@ -1201,7 +1202,7 @@ MAP-196ea6b01422,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/Screensho
 MAP-ef73ff4b694c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift,20,reviewed-selector,testASC008FractionalRedactionOverwritesEveryIntersectedDevicePixel,False,ASC-008
 MAP-eb6d9f0a3446,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift,53,reviewed-selector,testASC008DerivedArtifactPreviewKeepsSmallRedactionsOpaque,False,ASC-008
 MAP-6e2c5d1a0073,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotSourceMappingTests.swift,6,reviewed-selector,testASC011ChangedDisplayMappingAndScaleRefuseBeforeAndAfterCapture,False,ASC-011
-MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,"SCW-003,DCC-004"
+MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,"SCW-003,DCC-004,SMU-003"
 MAP-e7b5f07e2603,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift,20,reviewed-selector,testASC013SuccessAndErrorCloseActualDuplicatesBeforeAdmissionReturn,False,ASC-013
 MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
 MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"

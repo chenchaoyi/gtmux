@@ -124,15 +124,21 @@ final class ScreenshotAgentSocket: @unchecked Sendable {
             let request = try ScreenshotAgentRequest.decode(bytes)
             id = request.request_id
             guard request.host_nonce == host.nonce else { throw ScreenshotAgentFailure.refused("host-changed", "Screenshot host identity changed") }
-            let budget = ScreenshotAgentBudget(end: min(readEnd, ScreenshotAgentBudget(deadlineMS: request.deadline_ms).end))
+            let maxSec: TimeInterval = request.operation == "scroll" ? 30 : 10
+            let reqEnd = ScreenshotAgentBudget(deadlineMS: request.deadline_ms, maxSeconds: maxSec).end
+            let budget = ScreenshotAgentBudget(end: request.operation == "scroll" ? reqEnd : min(readEnd, reqEnd))
             writeEnd = budget.end
             try budget.check()
             try Self.validateDescriptors(files, operation: request.operation, count: request.descriptorCount)
             let resources = ScreenshotAgentFiles(files, owned: true)
             files = [] // exactly one owner from this point onward.
             connection.attach(resources)
-            // Request deadline can be shorter than the frame-receive budget.
-            connection.limit(to: budget.end)
+            // Request deadline can be shorter (or up to 30s for bounded scroll).
+            if request.operation == "scroll" {
+                connection.setDeadline(to: budget.end)
+            } else {
+                connection.limit(to: budget.end)
+            }
             guard Self.serviceAdmission.take() else { throw ScreenshotAgentFailure.refused("native-busy", "Earlier native requests are still completing") }
             let context = connection.context
             Task { @MainActor [service, resources, weak connection] in
@@ -169,7 +175,7 @@ final class ScreenshotAgentSocket: @unchecked Sendable {
 
     static func validateDescriptors(_ files: [Int32], operation: String, count: Int) throws {
         guard files.count == count else { throw ScreenshotAgentFailure.refused("descriptor-count", "Unexpected image/output descriptors") }
-        let hasInput = ["import", "annotate", "edit"].contains(operation)
+        let hasInput = ["import", "annotate", "edit", "redact-scan"].contains(operation)
         var identities = Set<String>()
         for (index, fd) in files.enumerated() {
             var info = stat()
@@ -291,6 +297,7 @@ private final class ScreenshotAgentConnection: @unchecked Sendable {
         socketLock.unlock()
     }
     func limit(to end: TimeInterval) { context.limit(to: end) }
+    func setDeadline(to end: TimeInterval) { context.setDeadline(to: end) }
 
     func complete(_ value: Result<Data, Error>) {
         condition.lock(); defer { condition.unlock() }

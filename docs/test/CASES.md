@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1786 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1793 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4382 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2990 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4398 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 2991 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1095,6 +1095,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SSI-001 | Active eligible thread uses turn/steer with exact expectedTurnId; no queue/start, interrupt, full-history read or duplicate accepted input. Only explicitly unsupported read/steer methods can fall back to original queue behavior; generic errors/uncertain write never replay. Waiting flags and target/home/peer mismatch refuse before input. Byte/deadline bounds remain. |
 | SSI-002 | Only existing authorized image inputs request active submission; ordinary text stays existing queue. Exact target and image survive, accepted mode persists, retry does not resubmit, uncertain never enters queue or alternate pane; receipt mode backward compatible. |
 | SSI-003 | Queued never claims terminal receipt; active acceptance says current task, never task completion. Nonzero/unrecognized receipt cannot falsely succeed; accepted receipts keep existing fast-close semantics and failure preserves editable draft. Logs distinguish accepted queue from immediate input without content. |
+| SMU-001 | Marks hit-test, move, restyle, delete, and undo/redo cleanly; Crop constrains output while preserving opaque pixel-aligned redactions; Auto click selects window while drag >= 6pt selects area; Space-pan translates rect within bounds; SensitiveTextScanner flags real secrets/PII while ignoring plain git SHAs, UUIDs, and camelCase identifiers. |
+| SMU-002 | ScrollStitcher accurately computes vertical offsets, ignores scrollbar edge noise, keeps sticky header/footer once rather than repeating per frame, ignores elastic overscroll, enforces maxHeight cap, and AutoScroller refuses cleanly when Accessibility is unavailable without prompting. |
+| SMU-003 | Selector highlights hovered windows in Auto mode and opens editor on click or drag; toolbar exposes Select/Counter/Highlight/Privacy/Crop without Spotlight or Magnifier; selected marks move and delete cleanly; capture skips blind 250ms delay when no popover needs dismissal. |
+| SMU-004 | capabilities advertises scroll_available and redact_scan_available without prompting; annotate validates and renders highlight, counter, crop, and all 6 colors; scroll revalidates source authority and refuses with accessibility-required when ungranted; redact-scan returns only bounding boxes and categories with zero raw secret values. |
+| PBT-029 | ScrollStitcher never crashes, never exceeds maxHeight, identical duplicate frames add zero height, and identical frame sequences produce byte-identical outputs; AnnotationDocument crop stays clamped within image bounds, moved marks stay finite and reversible via undo, and redacted pixels remain fully opaque across arbitrary crop and scale combinations. |
 | SCW-001 | Every document retains its own image, marks, note, target, undo and receipt; a late result never closes/deletes/changes the other document; bounded document capacity refuses a new document without discarding existing ones; simultaneous sends from captures sharing a parent directory use different rendered files, retain their own pixel content, and closing one cannot remove the other attachment |
 | SCW-002 | Primary title equals Agent.primary, location disambiguates identical titles; deterministic bounded fuzzy matching; arrows/Return/Escape work without sending the screenshot or changing annotation tools; IME Return commits composition only; no matches cannot pick a hidden row |
 | SCW-003 | Only explicit approval/menu evidence says waiting for a decision; known pre-mutation refusal states not sent, unknown receipt remains uncertain; no retry/fallback or approval answer; drafts survive; logs include stable reason and stage without screenshot path or message body; preserve the existing active-turn/next-turn/immediate receipt assertions and contradictory-exit protections when updating their explicit pre-mutation refusal expectation. Existing screenshot test assertions outside the changed copy remain unchanged. |

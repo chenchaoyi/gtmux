@@ -1,8 +1,8 @@
 import AppKit
+import GtmuxScreenshot
 import ScreenCaptureKit
 
-/// These short-lived references belong to this App instance. A window title or
-/// a caller-supplied numeric window ID is never sufficient capture authority.
+/// Short-lived explicit capture references belonging to this App instance.
 @MainActor final class ScreenshotAgentSources {
     struct DisplayMapping: Equatable {
         let id: CGDirectDisplayID
@@ -26,6 +26,7 @@ import ScreenCaptureKit
         let title: String
         let expires: TimeInterval
     }
+
     private var sources: [String: Source] = [:]
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     var displaySnapshot: () -> [DisplayMapping] = {
@@ -46,6 +47,7 @@ import ScreenCaptureKit
         return WindowObservation(owner: owner.int32Value, birth: process.launchDate, bounds: rect)
     }
     var recordingAllowed: () -> Bool = { CGPreflightScreenCaptureAccess() }
+    var accessibilityAllowed: () -> Bool = { AutoScroller.isAccessibilityGranted }
 
     var contentProvider: (@escaping (Result<SCShareableContent, Error>) -> Void) -> Void = { done in
         SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: true) { content, error in
@@ -59,13 +61,15 @@ import ScreenCaptureKit
             else { done(.failure(error ?? ScreenshotAgentFailure.refused("capture-failed", "Screen image is unavailable"))) }
         }
     }
+    /// Injectable vertical scroll capture hook for deterministic unit tests without live SCStream/HID.
+    var scrollProvider: ((Source, CGRect, Int, ScreenshotAgentCancellation) async throws -> (CGImage, CGSize))?
 
     private func content(_ context: ScreenshotAgentCancellation) async throws -> SCShareableContent {
         try await ScreenshotAgentWork.callback(context: context, admission: ScreenshotAgentWork.sdkAdmission, begin: contentProvider)
     }
 
     func inventory(app: String?, displays: Bool, context suppliedContext: ScreenshotAgentCancellation? = nil) async throws -> [[String: Any]] {
-        let context = suppliedContext ?? ScreenshotAgentCancellation(end: ProcessInfo.processInfo.systemUptime+10)
+        let context = suppliedContext ?? ScreenshotAgentCancellation(end: ProcessInfo.processInfo.systemUptime + 10)
         defer { if suppliedContext == nil { context.finish() } }
         try context.check()
         guard recordingAllowed() else { throw ScreenshotAgentFailure.refused("screen-recording-unavailable", "Screen Recording is not granted to the Gtmux App; no permission prompt was opened") }
@@ -73,7 +77,7 @@ import ScreenCaptureKit
         let content = try await content(context)
         try context.check()
         sources = sources.filter { $0.value.expires > uptime() }
-        guard sources.count+32 <= 128 else { throw ScreenshotAgentFailure.refused("source-budget", "Too many live source references; wait for older references to expire") }
+        guard sources.count + 32 <= 128 else { throw ScreenshotAgentFailure.refused("source-budget", "Too many live source references; wait for older references to expire") }
         var result: [[String: Any]] = []
         if displays {
             for display in content.displays.prefix(32) {
@@ -96,7 +100,7 @@ import ScreenCaptureKit
 
     func insert(kind: String, id: UInt32, pid: pid_t, birth: Date?, bounds: CGRect, scale: CGFloat, title: String) -> [String: Any] {
         let ref = UUID().uuidString.lowercased()
-        sources[ref] = Source(reference: ref, kind: kind, id: id, pid: pid, birth: birth, bounds: bounds, scale: scale, displays: mapping(in: bounds), title: title, expires: uptime()+30)
+        sources[ref] = Source(reference: ref, kind: kind, id: id, pid: pid, birth: birth, bounds: bounds, scale: scale, displays: mapping(in: bounds), title: title, expires: uptime() + 30)
         return ["source_ref": ref, "source_kind": kind, "title": title, "window_or_display_id": id,
                 "bounds_pt": [bounds.minX, bounds.minY, bounds.width, bounds.height], "scale": scale,
                 "roi_origin": "source-top-left", "expires_in_seconds": 30]
@@ -114,7 +118,7 @@ import ScreenCaptureKit
     private func dominantDisplay(in bounds: CGRect) -> DisplayMapping? {
         mapping(in: bounds).max { a, b in
             let x = a.bounds.intersection(bounds), y = b.bounds.intersection(bounds)
-            return x.width*x.height < y.width*y.height
+            return x.width * x.height < y.width * y.height
         }
     }
 
@@ -125,7 +129,7 @@ import ScreenCaptureKit
               current.allSatisfy({ $0.scale.isFinite && $0.scale > 0 }),
               let expected = source.kind == "display" ? current.first(where: { $0.id == source.id }) : current.max(by: { a, b in
                   let x = a.bounds.intersection(source.bounds), y = b.bounds.intersection(source.bounds)
-                  return x.width*x.height < y.width*y.height
+                  return x.width * x.height < y.width * y.height
               }),
               expected.scale == source.scale else { return false }
         if source.kind == "display" { return displayActive(source.id) && displaySnapshot().contains { $0.id == source.id && $0.bounds == source.bounds } }
@@ -147,7 +151,7 @@ import ScreenCaptureKit
         guard scales.count <= 1 else { throw ScreenshotAgentFailure.refused("mixed-scale-region", "Capture separate regions for displays with different scales") }
         guard unchanged(source) else { throw ScreenshotAgentFailure.refused("source-changed", "The selected source moved, closed or changed owner; observe it again") }
         let config = ScreenshotCapture.configuration(pointSize: source.bounds.size, scale: source.scale, window: source.kind == "window")
-        guard config.width > 0, config.height > 0, Int64(config.width)*Int64(config.height) <= ScreenshotAgentRendering.maximumPixels else {
+        guard config.width > 0, config.height > 0, Int64(config.width) * Int64(config.height) <= ScreenshotAgentRendering.maximumPixels else {
             throw ScreenshotAgentFailure.refused("image-budget", "Selected source exceeds the image decode budget")
         }
         let content = try await content(context)
@@ -171,21 +175,115 @@ import ScreenCaptureKit
         return try finishCapture(image, source: source, roi: roi)
     }
 
+    /// Bounded agent-invokable vertical auto-scroll capture using the shared `ScrollingCaptureEngine` and `AutoScroller`.
+    func scroll(reference: String, rect: [Double]?, maxHeight: Int?, context: ScreenshotAgentCancellation) async throws -> (CGImage, CGSize, CGRect, CGFloat, String) {
+        try context.check()
+        guard recordingAllowed() else {
+            throw ScreenshotAgentFailure.refused("screen-recording-unavailable", "Screen Recording is not granted; no permission prompt was opened")
+        }
+        guard accessibilityAllowed() else {
+            throw ScreenshotAgentFailure.refused("accessibility-required", "Accessibility permission is required for autonomous scrolling capture; no permission prompt was opened")
+        }
+        let source = try resolve(reference)
+        let roi = try Self.region(rect, in: source.bounds.size)
+        let globalROI = roi.offsetBy(dx: source.bounds.minX, dy: source.bounds.minY)
+        let scales = Set(mapping(in: globalROI).map(\.scale))
+        guard scales.count <= 1 else {
+            throw ScreenshotAgentFailure.refused("mixed-scale-region", "Capture separate regions for displays with different scales")
+        }
+        guard unchanged(source) else {
+            throw ScreenshotAgentFailure.refused("source-changed", "The selected source moved, closed or changed owner; observe it again")
+        }
+        let cap = min(max(64, maxHeight ?? ScrollStitcher.defaultMaxHeight), ScrollStitcher.hardMaxHeight)
+        let pxW = max(8, Int((roi.width * source.scale).rounded()))
+        let pxH = max(16, Int((roi.height * source.scale).rounded()))
+        guard Int64(pxW) * Int64(cap) <= ScreenshotAgentRendering.maximumPixels else {
+            throw ScreenshotAgentFailure.refused("image-budget", "Requested scroll height exceeds the 32 MP image budget for this width")
+        }
+
+        if let scrollProvider {
+            let (img, sz) = try await scrollProvider(source, roi, cap, context)
+            guard unchanged(source) else {
+                throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
+            }
+            return (img, sz, roi, source.scale, "scroll")
+        }
+
+        let scContent = try await content(context)
+        try context.check()
+        guard let targetDisplay = dominantDisplay(in: globalROI),
+              let scDisplay = scContent.displays.first(where: { $0.displayID == targetDisplay.id }) else {
+            throw ScreenshotAgentFailure.refused("source-unavailable", "Target display is unavailable for scrolling capture")
+        }
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let excluded = scContent.applications.filter { $0.processID == pid }
+        let filter = excluded.isEmpty
+            ? SCContentFilter(display: scDisplay, excludingWindows: [])
+            : SCContentFilter(display: scDisplay, excludingApplications: excluded, exceptingWindows: [])
+        let localRect = SelectionGeometry.local(globalROI, displayBounds: targetDisplay.bounds)
+
+        let engine = ScrollingCaptureEngine(pointWidth: roi.width, scale: source.scale, maxHeight: cap)
+        let scroller = AutoScroller(areaQuartz: globalROI, config: AutoScrollConfig(speedMultiplier: 1.25, tickInterval: 0.08, basePixelsPerTick: 48, maxStallTicks: 8))
+        var done = false
+        scroller.onStop = { _ in done = true }
+
+        try await engine.start(
+            filter: filter,
+            sourceRect: localRect,
+            pixelWidth: pxW,
+            pixelHeight: pxH,
+            onProgress: { progress in
+                Task { @MainActor in
+                    scroller.observeStitcher(step: progress.step)
+                    if progress.isFull { done = true }
+                }
+            },
+            onStopped: { _ in done = true }
+        )
+        defer { scroller.stop(reason: nil) }
+        guard scroller.start(monitorUserTakeover: false) else {
+            await engine.cancel()
+            throw ScreenshotAgentFailure.refused("accessibility-required", "Could not start synthetic scrolling")
+        }
+
+        // Wait cleanly until auto-scroll finishes (reachedEnd/heightLimit), source moves, or budget nears expiry.
+        while !done {
+            let remaining = context.end - ProcessInfo.processInfo.systemUptime
+            if remaining <= 1.2 { break }
+            if !unchanged(source) {
+                scroller.stop(reason: nil)
+                await engine.cancel()
+                throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
+            }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        scroller.stop(reason: nil)
+        guard let (image, size) = await engine.stopAndCompose() else {
+            throw ScreenshotAgentFailure.refused("capture-failed", "Scrolling capture produced no image")
+        }
+        guard unchanged(source) else {
+            throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
+        }
+        return (image, size, roi, source.scale, "scroll")
+    }
+
     func finishCapture(_ image: CGImage, source: Source, roi: CGRect) throws -> (CGImage, CGSize, CGRect, CGFloat, String) {
         guard unchanged(source) else { throw ScreenshotAgentFailure.refused("source-changed", "The source changed during capture; no result was published") }
-        let scale = CGFloat(image.width)/source.bounds.width
-        guard abs(scale-source.scale) < 0.02,
-              abs(CGFloat(image.height)/source.bounds.height-scale) < 0.02,
-              let cropped = SelectionGeometry.crop(image, rect: roi, scale: scale) else { throw ScreenshotAgentFailure.refused("capture-geometry", "Captured geometry does not match the selected region") }
+        let scale = CGFloat(image.width) / source.bounds.width
+        guard abs(scale - source.scale) < 0.02,
+              abs(CGFloat(image.height) / source.bounds.height - scale) < 0.02,
+              let cropped = SelectionGeometry.crop(image, rect: roi, scale: scale) else {
+            throw ScreenshotAgentFailure.refused("capture-geometry", "Captured geometry does not match the selected region")
+        }
         let pixels = SelectionGeometry.pixelRect(roi, scale: scale, imageWidth: image.width, imageHeight: image.height)
-        let actual = CGRect(x: pixels.minX/scale, y: pixels.minY/scale, width: pixels.width/scale, height: pixels.height/scale)
+        let actual = CGRect(x: pixels.minX / scale, y: pixels.minY / scale, width: pixels.width / scale, height: pixels.height / scale)
         return (cropped, actual.size, actual, scale, source.kind)
     }
 
     static func region(_ values: [Double]?, in size: CGSize) throws -> CGRect {
         guard let values else { return CGRect(origin: .zero, size: size) }
         guard values.count == 4, values.allSatisfy({ $0.isFinite }), values[0] >= 0, values[1] >= 0,
-              values[2] > 0, values[3] > 0, values[0]+values[2] <= size.width, values[1]+values[3] <= size.height else {
+              values[2] > 0, values[3] > 0, values[0] + values[2] <= size.width, values[1] + values[3] <= size.height else {
             throw ScreenshotAgentFailure.refused("invalid-region", "Region must fit inside the explicitly selected source")
         }
         return CGRect(x: values[0], y: values[1], width: values[2], height: values[3])

@@ -18,9 +18,10 @@ mkdir -p /tmp/my-task-shots
 gtmux screenshot capabilities
 gtmux screenshot sources --app com.mitchellh.ghostty
 gtmux screenshot capture --source-ref REF --rect 40,60,800,500 --unit pt --output /tmp/my-task-shots/terminal.png
+gtmux screenshot scroll --source-ref REF --max-height 18000 --output /tmp/my-task-shots/long-page.png
 ```
 
-Choose `REF` from the returned window inventory. To select a display explicitly, use `sources --displays`. References expire after 30 seconds. The window's owner, process birth, geometry, display mapping and backing scale are checked again before and after capture. A scale change with unchanged point bounds also expires the observation. A changed source is refused rather than silently widening to a whole display. Regions use source-local top-left **points**; a window can have a negative global display origin. Very large full sources and regions crossing different display scales are refused; select a smaller source or separate regions.
+Choose `REF` from the returned window inventory. To select a display explicitly, use `sources --displays`. References expire after 30 seconds. The window's owner, process birth, geometry, display mapping and backing scale are checked again before and after capture. A scale change with unchanged point bounds also expires the observation. A changed source is refused rather than silently widening to a whole display. Regions use source-local top-left **points**; a window can have a negative global display origin. Very large full sources and regions crossing different display scales are refused; select a smaller source or separate regions. `scroll` performs bounded vertical downward auto-scrolling (up to `--max-height 24000`, `--timeout 30s`, ignoring scrollbars and deduplicating sticky chrome) when `capabilities` reports `scroll_available: true`; when Accessibility is not granted, it refuses explicitly with `accessibility-required` without prompting.
 
 Read the returned `preview_path` through your agent's image viewer. The sidecar includes full/preview dimensions and hashes, a capture ID and the point-to-image transform. Use exactly that coordinate frame when marking. An existing PNG/JPEG/other supported ImageIO image can instead be normalized with:
 
@@ -45,7 +46,7 @@ Imported images are identified as imported, without invented live-window provena
 }
 ```
 
-`preview_px` is also supported when the matching `preview_id` is supplied. Other marks are `ellipse`, `mosaic`, and `line` with `points: [[x,y], ...]`. Colors are red/blue/yellow; stroke styles are thin/medium/thick. Solid `redact` rounds coverage outward to intersected pixels, including in the downsampled preview, and removes covered pixels from the derived PNG; mosaic is visual obscuring and is not equivalent. The unredacted base still exists locally: keep it private, and send **only the derived file**.
+`preview_px` is also supported when the matching `preview_id` is supplied. Supported marks are `rect`, `ellipse`, `highlight`, `mosaic`, `redact`, `arrow`, `line` (`points: [[x,y], ...]`), `text`, `counter` (`x`, `y`, `number` 1..99), and at most one `crop` rectangle (`x`, `y`, `width`, `height`). Colors are `red`, `orange`, `yellow`, `green`, `blue`, and `ink`; stroke styles are `thin`, `medium`, and `thick`. Solid `redact` rounds coverage outward to intersected pixels, including in the downsampled preview and after cropping, and removes covered pixels from the derived PNG; mosaic is visual obscuring and is not equivalent. To locate potential secrets/PII before annotating, run `gtmux screenshot redact-scan --capture /tmp/my-task-shots/terminal.capture.json`, which returns bounding boxes and categories only (never raw secret text). The unredacted base still exists locally: keep it private, and send **only the derived file**.
 
 ```sh
 gtmux screenshot annotate --capture /tmp/my-task-shots/terminal.capture.json --spec /tmp/my-task-shots/marks.json --output /tmp/my-task-shots/marked.png

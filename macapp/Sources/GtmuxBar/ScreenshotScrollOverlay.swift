@@ -1,0 +1,365 @@
+import AppKit
+import GtmuxScreenshot
+import ScreenCaptureKit
+import SwiftUI
+
+/// Observable state for the floating vertical scrolling capture control bar.
+@MainActor
+final class ScreenshotScrollState: ObservableObject {
+    @Published var pixelWidth: Int = 0
+    @Published var stitchedHeight: Int = 0
+    @Published var framesAccepted: Int = 0
+    @Published var isFull: Bool = false
+    @Published var isAutoScrolling: Bool = false
+    @Published var speed: Double = 1.0
+    @Published var accessibilityGranted: Bool
+    @Published var statusNote: String?
+
+    init(accessibilityGranted: Bool = AutoScroller.isAccessibilityGranted) {
+        self.accessibilityGranted = accessibilityGranted
+    }
+}
+
+/// Interactive vertical downward scrolling capture controller.
+/// Streams the chosen display region or window through `ScrollingCaptureEngine`,
+/// drives optional Accessibility-gated `AutoScroller` with instant user takeover,
+/// and hands the stitched PNG directly to the existing screenshot editor.
+@MainActor
+final class ScreenshotScrollSession {
+    private static var current: ScreenshotScrollSession?
+
+    private let engine: ScrollingCaptureEngine
+    private let scroller: AutoScroller
+    private let state: ScreenshotScrollState
+    private let output: URL
+    private let completion: (CaptureOutcome) -> Void
+    private var frameWindow: NSWindow?
+    private var barWindow: NSPanel?
+    private var keyMonitor: Any?
+    private var finished = false
+
+    init(
+        display: FrozenDisplay,
+        localRect: CGRect,
+        output: URL,
+        completion: @escaping (CaptureOutcome) -> Void
+    ) {
+        let globalQuartz = localRect.offsetBy(dx: display.bounds.minX, dy: display.bounds.minY)
+        self.engine = ScrollingCaptureEngine(pointWidth: localRect.width, scale: display.scale)
+        self.scroller = AutoScroller(areaQuartz: globalQuartz)
+        self.state = ScreenshotScrollState()
+        self.output = output
+        self.completion = completion
+        self.scroller.onStop = { [weak self] reason in
+            Task { @MainActor in
+                guard let self else { return }
+                self.state.isAutoScrolling = false
+                let l = L10n.shared
+                switch reason {
+                case .reachedEnd:
+                    self.state.statusNote = l.tr("Reached bottom", "已滚到底部")
+                case .heightLimit:
+                    self.state.statusNote = l.tr("Max height reached", "已达最大高度")
+                case .userScroll, .userClick, .userKey:
+                    self.state.statusNote = l.tr("Paused — scroll manually or resume", "已暂停，可手动滚动或继续")
+                case .accessibilityDenied:
+                    self.state.accessibilityGranted = false
+                    self.state.statusNote = l.tr("Grant Accessibility for auto-scroll; scroll manually now", "未开启辅助功能，请手动滚动")
+                case .cancelled:
+                    break
+                }
+            }
+        }
+    }
+
+    static func begin(
+        display: FrozenDisplay,
+        localRect: CGRect,
+        shareable: SCShareableContent,
+        output: URL,
+        completion: @escaping (CaptureOutcome) -> Void
+    ) {
+        let session = ScreenshotScrollSession(display: display, localRect: localRect, output: output, completion: completion)
+        current = session
+        session.start(display: display, localRect: localRect, shareable: shareable)
+    }
+
+    private func start(display: FrozenDisplay, localRect: CGRect, shareable: SCShareableContent) {
+        guard let scDisplay = shareable.displays.first(where: { $0.displayID == display.displayID }) else {
+            finish(.failed("Display unavailable for scrolling capture"))
+            return
+        }
+        showFrameOverlay(display: display, localRect: localRect)
+        showControlBar(display: display, localRect: localRect)
+        installKeys()
+
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let excluded = shareable.applications.filter { $0.processID == pid }
+        let filter = excluded.isEmpty
+            ? SCContentFilter(display: scDisplay, excludingWindows: [])
+            : SCContentFilter(display: scDisplay, excludingApplications: excluded, exceptingWindows: [])
+        let pxW = max(8, Int((localRect.width * display.scale).rounded()))
+        let pxH = max(16, Int((localRect.height * display.scale).rounded()))
+
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.engine.start(
+                    filter: filter,
+                    sourceRect: localRect,
+                    pixelWidth: pxW,
+                    pixelHeight: pxH,
+                    onProgress: { [weak self] progress in
+                        Task { @MainActor in
+                            guard let self, !self.finished else { return }
+                            self.state.pixelWidth = progress.width
+                            self.state.stitchedHeight = progress.stitchedHeight
+                            self.state.framesAccepted = progress.framesAccepted
+                            self.state.isFull = progress.isFull
+                            self.scroller.observeStitcher(step: progress.step)
+                            if progress.isFull {
+                                self.state.statusNote = L10n.shared.tr("Max height reached", "已达最大高度")
+                            }
+                        }
+                    },
+                    onStopped: { [weak self] err in
+                        Task { @MainActor in
+                            guard let self, !self.finished else { return }
+                            if let err {
+                                self.finish(.failed(err.localizedDescription))
+                            }
+                        }
+                    }
+                )
+                // If Accessibility is granted, begin smooth auto-scroll automatically after the first frame settles.
+                if self.state.accessibilityGranted {
+                    try? await Task.sleep(nanoseconds: 180_000_000)
+                    if !self.finished { self.toggleAutoScroll() }
+                }
+            } catch {
+                self.finish(.failed(error.localizedDescription))
+            }
+        }
+    }
+
+    private func toggleAutoScroll() {
+        if scroller.isRunning {
+            scroller.stop(reason: .cancelled)
+            state.isAutoScrolling = false
+        } else {
+            scroller.config.speedMultiplier = state.speed
+            if scroller.start(monitorUserTakeover: true) {
+                state.isAutoScrolling = true
+                state.statusNote = nil
+            }
+        }
+    }
+
+    private func setSpeed(_ speed: Double) {
+        state.speed = speed
+        scroller.config.speedMultiplier = speed
+    }
+
+    private func completeCapture() {
+        guard !finished else { return }
+        scroller.stop(reason: nil)
+        tearDownWindows()
+        Task {
+            guard let (image, pointSize) = await engine.stopAndCompose(),
+                  let png = AnnotationRenderer.pngData(image, pointSize: pointSize) else {
+                finish(.failed("No stitched image captured"))
+                return
+            }
+            do {
+                try png.write(to: output, options: .atomic)
+                finish(.image(output))
+            } catch {
+                finish(.failed(error.localizedDescription))
+            }
+        }
+    }
+
+    private func cancelCapture() {
+        guard !finished else { return }
+        scroller.stop(reason: nil)
+        tearDownWindows()
+        Task {
+            await engine.cancel()
+            finish(.cancelled)
+        }
+    }
+
+    private func finish(_ outcome: CaptureOutcome) {
+        guard !finished else { return }
+        finished = true
+        tearDownWindows()
+        Self.current = nil
+        completion(outcome)
+    }
+
+    private func tearDownWindows() {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
+        }
+        frameWindow?.orderOut(nil)
+        frameWindow = nil
+        barWindow?.orderOut(nil)
+        barWindow = nil
+    }
+
+    private func installKeys() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self else { return event }
+            switch event.keyCode {
+            case 53: // Esc
+                self.cancelCapture()
+                return nil
+            case 36, 76: // Return / Enter
+                self.completeCapture()
+                return nil
+            default:
+                return event
+            }
+        }
+    }
+
+    private func showFrameOverlay(display: FrozenDisplay, localRect: CGRect) {
+        // Convert top-left localRect into Cocoa bottom-left screen coordinates.
+        let screenFrame = display.screen.frame
+        let cocoaRect = NSRect(
+            x: screenFrame.minX + localRect.minX - 2,
+            y: screenFrame.maxY - localRect.maxY - 2,
+            width: localRect.width + 4,
+            height: localRect.height + 4
+        )
+        let w = NSWindow(contentRect: cocoaRect, styleMask: .borderless, backing: .buffered, defer: false)
+        w.level = .floating
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.hasShadow = false
+        w.ignoresMouseEvents = true
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let border = NSView(frame: NSRect(origin: .zero, size: cocoaRect.size))
+        border.wantsLayer = true
+        border.layer?.borderColor = ScreenshotSelector.brand.cgColor
+        border.layer?.borderWidth = 2
+        border.layer?.cornerRadius = 4
+        w.contentView = border
+        w.orderFrontRegardless()
+        frameWindow = w
+    }
+
+    private func showControlBar(display: FrozenDisplay, localRect: CGRect) {
+        let view = ScreenshotScrollBarView(
+            state: state,
+            l10n: L10n.shared,
+            onToggleAuto: { [weak self] in self?.toggleAutoScroll() },
+            onSpeed: { [weak self] s in self?.setSpeed(s) },
+            onDone: { [weak self] in self?.completeCapture() },
+            onCancel: { [weak self] in self?.cancelCapture() }
+        )
+        let host = NSHostingView(rootView: view)
+        let size = host.fittingSize
+        let screenFrame = display.screen.visibleFrame
+        let barW = max(360, size.width)
+        let barH = max(48, size.height)
+        let regionCenterX = display.screen.frame.minX + localRect.midX
+        let regionBottomY = display.screen.frame.maxY - localRect.maxY
+        let x = min(max(regionCenterX - barW / 2, screenFrame.minX + 12), screenFrame.maxX - barW - 12)
+        var y = regionBottomY - barH - 12
+        if y < screenFrame.minY + 12 {
+            y = min(screenFrame.maxY - barH - 12, display.screen.frame.maxY - localRect.minY + 12)
+        }
+        let panel = NSPanel(
+            contentRect: NSRect(x: x, y: y, width: barW, height: barH),
+            styleMask: [.nonactivatingPanel, .borderless],
+            backing: .buffered,
+            defer: false
+        )
+        panel.level = .floating
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.contentView = host
+        panel.orderFrontRegardless()
+        barWindow = panel
+    }
+}
+
+struct ScreenshotScrollBarView: View {
+    @ObservedObject var state: ScreenshotScrollState
+    @ObservedObject var l10n: L10n
+    let onToggleAuto: () -> Void
+    let onSpeed: (Double) -> Void
+    let onDone: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                HStack(spacing: 6) {
+                    Image(systemName: "scroll")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(nsColor: ScreenshotSelector.brand))
+                    Text(sizeLabel)
+                        .font(.system(size: 12.5, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.primary)
+                }
+                Divider().frame(height: 16)
+                if state.accessibilityGranted {
+                    Button(action: onToggleAuto) {
+                        Label(
+                            state.isAutoScrolling ? l10n.tr("Pause", "暂停") : l10n.tr("Auto Scroll", "自动滚动"),
+                            systemImage: state.isAutoScrolling ? "pause.fill" : "play.fill"
+                        )
+                        .font(.system(size: 12, weight: .medium))
+                    }
+                    .controlSize(.small)
+                    HStack(spacing: 2) {
+                        ForEach([1.0, 1.5, 2.0], id: \.self) { mult in
+                            Button(mult == 1.5 ? "1.5×" : "\(Int(mult))×") { onSpeed(mult) }
+                                .buttonStyle(.plain)
+                                .font(.system(size: 11, weight: state.speed == mult ? .semibold : .regular).monospacedDigit())
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 3)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                        .fill(state.speed == mult ? Color.accentColor.opacity(0.18) : Color.clear)
+                                )
+                        }
+                    }
+                } else {
+                    Text(l10n.tr("Scroll manually", "请手动滚动"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Button(l10n.tr("Cancel", "取消"), action: onCancel)
+                    .controlSize(.small)
+                Button(l10n.tr("Done", "完成"), action: onDone)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .disabled(state.stitchedHeight == 0)
+            }
+            if let note = state.statusNote {
+                Text(note)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+    }
+
+    private var sizeLabel: String {
+        guard state.stitchedHeight > 0 else {
+            return l10n.tr("Starting…", "准备中…")
+        }
+        return "\(state.pixelWidth) × \(state.stitchedHeight) px"
+    }
+}

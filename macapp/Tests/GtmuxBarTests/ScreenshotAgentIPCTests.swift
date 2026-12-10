@@ -64,4 +64,45 @@ final class ScreenshotAgentIPCTests: XCTestCase {
         XCTAssertEqual(status, 0, String(data: (try? Data(contentsOf: output)) ?? Data(), encoding: .utf8) ?? "")
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir+"/marked.capture.json"))
     }
+
+    @MainActor func testSMU004_CapabilitiesScrollAndRedactScanIPCContracts() async throws {
+        // Validate scroll & redact-scan request decode and descriptor counts.
+        let scrollReqData = try JSONSerialization.data(withJSONObject: [
+            "schema_version": 1,
+            "request_id": String(repeating: "b", count: 32),
+            "host_nonce": "fixture",
+            "operation": "scroll",
+            "deadline_ms": 1,
+            "source_ref": "ref-1",
+            "max_height": 12000,
+        ])
+        let scrollReq = try ScreenshotAgentRequest.decode(scrollReqData)
+        XCTAssertEqual(scrollReq.descriptorCount, 2)
+        XCTAssertEqual(scrollReq.max_height, 12000)
+
+        let scanReqData = try JSONSerialization.data(withJSONObject: [
+            "schema_version": 1,
+            "request_id": String(repeating: "c", count: 32),
+            "host_nonce": "fixture",
+            "operation": "redact-scan",
+            "deadline_ms": 1,
+            "image_sha256": String(repeating: "0", count: 64),
+        ])
+        let scanReq = try ScreenshotAgentRequest.decode(scanReqData)
+        XCTAssertEqual(scanReq.descriptorCount, 1)
+
+        // Capabilities reports scroll_available without prompting.
+        let sources = ScreenshotAgentSources()
+        sources.recordingAllowed = { true }
+        sources.accessibilityAllowed = { false }
+        let service = ScreenshotAgentService(sources: sources) { _, _ in XCTFail("no editor") }
+        let capReq = ScreenshotAgentRequest(schema_version: 1, request_id: String(repeating: "d", count: 32),
+                                            host_nonce: "fixture", operation: "capabilities", deadline_ms: 0)
+        let capData = try await service.perform(capReq, files: [], budget: ScreenshotAgentBudget(end: ProcessInfo.processInfo.systemUptime + 2))
+        let capObj = try XCTUnwrap(JSONSerialization.jsonObject(with: capData) as? [String: Any])
+        XCTAssertEqual(capObj["capture_available"] as? Bool, true)
+        XCTAssertEqual(capObj["scroll_available"] as? Bool, false)
+        XCTAssertEqual(capObj["redact_scan_available"] as? Bool, true)
+        XCTAssertEqual(capObj["accessibility_prompted"] as? Bool, false)
+    }
 }

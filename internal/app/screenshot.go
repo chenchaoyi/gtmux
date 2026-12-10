@@ -23,38 +23,44 @@ const screenshotHelp = `gtmux screenshot <operation> [--json]
   capabilities                         Query the running Mac host; never opens permissions
   sources --app <bundle-id> | --displays List explicit capture sources (30-second references)
   capture --source-ref REF [--rect x,y,w,h --unit pt] --output FILE.png
+  scroll --source-ref REF [--rect x,y,w,h --unit pt] [--max-height 18000] --output FILE.png
   import --input FILE --output FILE.png Convert an existing image without live provenance
   annotate --capture FILE.capture.json --spec MARKS.json --output FILE.png
+  redact-scan --capture FILE.capture.json Detect sensitive text boxes (never echoes raw secrets)
   edit --document FILE.capture.json    Explicitly open the existing native editor
   target --pane %N [--session-id SID]  Resolve an exact supported live conversation
   send --image FILE --target-ref REF --request-id ID [--message-file FILE]
   status ID                           Read the last durable receipt, not agent completion
 
 Native operations require a compatible running macOS App. No MCP is required.
-Capture/annotation never send implicitly. Outputs stay in your chosen task directory.
+Capture, scroll, redact-scan and annotate never send implicitly. Outputs stay in your chosen task directory.
 Send refuses drafts, approvals, changed targets and unknown delivery retries.
 Target references currently require a verified managed Codex or DSH native binding;
 other agents keep the existing explicit gtmux send --attach interface.
-Every operation emits versioned JSON; --timeout defaults to 10s (maximum 10s).
+Every operation emits versioned JSON; --timeout defaults to 10s (maximum 10s; scroll allows up to 30s).
 `
 
 func screenshotHelpText() string {
 	text := screenshotHelp
 	if i18n.Lang() == "zh" {
 		text = `gtmux screenshot <operation> [--json]
-截图、标注并发送到指定会话。所有操作均输出 JSON，可直接用于脚本。
+截图、滚动长截图、敏感检测、标注并发送到指定会话。所有操作均输出 JSON，可直接用于脚本。
 
 操作步骤：
   capabilities
-    检查 Mac App 的截图和标注能力，不申请录屏权限。
+    检查 Mac App 的截图、滚动长截图和标注能力，不申请权限。
   sources --app <bundle-id> | --displays
     列出指定应用窗口或显示器；来源引用有效期为 30 秒。
   capture --source-ref REF --output FILE.png
     截图并保存；可加 --rect x,y,w,h --unit pt 选择区域。
+  scroll --source-ref REF [--rect x,y,w,h --unit pt] [--max-height 18000] --output FILE.png
+    对选定来源执行有界垂直自动滚动长截图（需辅助功能权限，不弹窗申请）。
   import --input FILE --output FILE.png
     导入已有图片，不创建实时截图来源。
   annotate --capture FILE.capture.json --spec MARKS.json --output FILE.png
-    按标注文件生成图片；支持箭头、矩形、文字和遮挡。
+    按标注文件生成图片；支持箭头、矩形、椭圆、高亮、序号、文字、脱敏和裁剪。
+  redact-scan --capture FILE.capture.json
+    按需本地扫描疑似密钥/密码/邮箱/手机号的坐标框（不回传明文）。
   edit --document FILE.capture.json
     打开 Mac App 的截图编辑器。
   target --pane %N [--session-id SID]
@@ -65,11 +71,11 @@ func screenshotHelpText() string {
     查询已保存的发送回执；回执不代表助手已完成处理。
 
 截图和标注需要兼容的 Mac App 正在运行，无需 MCP。
-截图、导入和标注不会自动发送；输出保存在 --output 指定的位置。
+截图、滚动、敏感扫描、导入和标注不会自动发送；输出保存在 --output 指定的位置。
 有未提交草稿、待确认选项、目标变化或发送结果未知时，会拒绝发送。
 精确目标引用目前支持已核实关联的 Codex 和 DSH 会话；
 其他助手可使用 gtmux send --attach 显式发送。
---timeout 默认 10 秒，最大 10 秒。
+--timeout 默认 10 秒，最大 10 秒（scroll 允许最大 30 秒）。
 `
 	}
 	return wrapHelpLines(text, helpWidth())
@@ -104,9 +110,16 @@ func cmdScreenshot(args []string) int {
 	fs := flag.NewFlagSet("screenshot "+op, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	_ = fs.Bool("json", true, "machine output")
-	timeout := fs.Duration("timeout", 10*time.Second, "overall request timeout")
+	defaultTimeout := 10 * time.Second
+	maxTimeout := 10 * time.Second
+	if op == "scroll" {
+		defaultTimeout = 20 * time.Second
+		maxTimeout = 30 * time.Second
+	}
+	timeout := fs.Duration("timeout", defaultTimeout, "overall request timeout")
 	var app, ref, rect, unit, output, input, document, specPath, pane, session, target, requestID, noteFile string
 	var displays bool
+	var maxHeight int
 	switch op {
 	case "capabilities":
 	case "sources":
@@ -117,6 +130,12 @@ func cmdScreenshot(args []string) int {
 		fs.StringVar(&rect, "rect", "", "source-local region")
 		fs.StringVar(&unit, "unit", "pt", "region units")
 		fs.StringVar(&output, "output", "", "output PNG")
+	case "scroll":
+		fs.StringVar(&ref, "source-ref", "", "source reference")
+		fs.StringVar(&rect, "rect", "", "source-local region")
+		fs.StringVar(&unit, "unit", "pt", "region units")
+		fs.IntVar(&maxHeight, "max-height", screenshot.DefaultScrollMaxHeight, "maximum stitched height in pixels")
+		fs.StringVar(&output, "output", "", "output PNG")
 	case "import":
 		fs.StringVar(&input, "input", "", "input image")
 		fs.StringVar(&output, "output", "", "output PNG")
@@ -124,6 +143,8 @@ func cmdScreenshot(args []string) int {
 		fs.StringVar(&document, "capture", "", "capture document")
 		fs.StringVar(&specPath, "spec", "", "annotation JSON")
 		fs.StringVar(&output, "output", "", "output PNG")
+	case "redact-scan":
+		fs.StringVar(&document, "capture", "", "capture document")
 	case "edit":
 		fs.StringVar(&document, "document", "", "editable document")
 	case "target":
@@ -145,8 +166,8 @@ func cmdScreenshot(args []string) int {
 		}
 		return screenshotOutput(nil, screenshot.Fail("invalid-options", "Check this operation's flags"))
 	}
-	if *timeout <= 0 || *timeout > 10*time.Second {
-		return screenshotOutput(nil, screenshot.Fail("invalid-options", "Use 0 < timeout <= 10s"))
+	if *timeout <= 0 || *timeout > maxTimeout {
+		return screenshotOutput(nil, screenshot.Fail("invalid-options", fmt.Sprintf("Use 0 < timeout <= %s", maxTimeout)))
 	}
 	if fs.NArg() != 0 && op != "status" {
 		return screenshotOutput(nil, screenshot.Fail("invalid-options", "Unexpected positional arguments"))
@@ -177,9 +198,15 @@ func cmdScreenshot(args []string) int {
 			req.SourceKind = "display"
 		}
 	}
-	if op == "capture" {
+	if op == "capture" || op == "scroll" {
 		if ref == "" || unit != "pt" {
 			return screenshotOutput(nil, screenshot.Fail("source-required", "Choose a source reference and pt coordinates"))
+		}
+		if op == "scroll" {
+			if maxHeight < 64 || maxHeight > screenshot.HardScrollMaxHeight {
+				return screenshotOutput(nil, screenshot.Fail("invalid-options", fmt.Sprintf("Use 64 <= --max-height <= %d", screenshot.HardScrollMaxHeight)))
+			}
+			req.MaxHeight = maxHeight
 		}
 		if rect != "" {
 			for _, v := range strings.Split(rect, ",") {
@@ -196,6 +223,20 @@ func cmdScreenshot(args []string) int {
 	}
 	if op == "import" && input == "" {
 		return screenshotOutput(nil, screenshot.Fail("image-required", "Choose an input image"))
+	}
+	if op == "redact-scan" {
+		doc, err := screenshot.ReadDocument(document)
+		if err != nil {
+			return screenshotOutput(nil, err)
+		}
+		req.Document, req.ImageSHA = &doc, doc.ImageSHA
+		f, err := screenshot.OpenImage(doc.ImagePath, doc.ImageSHA)
+		if err != nil {
+			return screenshotOutput(nil, err)
+		}
+		defer f.Close()
+		reply, err := screenshotNative(ctx, req, []*os.File{f})
+		return screenshotOutput(reply.Result, err)
 	}
 	if op == "annotate" || op == "edit" {
 		doc, err := screenshot.ReadDocument(document)
@@ -239,7 +280,7 @@ func cmdScreenshot(args []string) int {
 	if op == "capabilities" || op == "sources" {
 		reply, err := screenshotNative(ctx, req, nil)
 		if op == "capabilities" && err != nil {
-			return screenshotOutput(map[string]any{"capture_available": false, "annotation_available": false, "reason": screenshot.AsError(err).Code, "mcp_required": false}, nil)
+			return screenshotOutput(map[string]any{"capture_available": false, "scroll_available": false, "annotation_available": false, "redact_scan_available": false, "reason": screenshot.AsError(err).Code, "mcp_required": false}, nil)
 		}
 		return screenshotOutput(reply.Result, err)
 	}
@@ -248,5 +289,5 @@ func cmdScreenshot(args []string) int {
 		return screenshotOutput(nil, err)
 	}
 	meta := strings.TrimSuffix(doc.ImagePath, filepath.Ext(doc.ImagePath)) + ".capture.json"
-	return screenshotOutput(map[string]any{"document_path": meta, "document": doc}, nil)
+	return screenshotOutput(map[string]any{"document": doc, "document_path": meta, "sent": false}, nil)
 }

@@ -1,4 +1,5 @@
 import AppKit
+import GtmuxScreenshot
 import SwiftUI
 
 /// What the editor's status line says.
@@ -11,59 +12,196 @@ enum ScreenshotStatus: Equatable {
     case error(String)
 }
 
-/// Where a send went, fixed when Send is pressed: the picker may change while the send is in
-/// flight, and the result must name the pane it was actually for.
+/// Where a send went, fixed when Send is pressed.
 struct ScreenshotSendTarget: Equatable {
     let paneID: String
     let session: String
     let name: String
 }
 
-/// The editor's state: the capture, the tool, the note, the target and the send.
+/// The editor's state: capture, contextual tool/style preferences, selection, crop,
+/// on-demand secret redaction suggestions, note, target, and send status.
 final class ScreenshotEditorModel: ObservableObject {
     let doc: ScreenshotDocument
     let captureFile: URL
-    @Published var tool: AnnotationTool = .rect
-    @Published var color: AnnotationColor = .red
-    @Published var width: AnnotationWidth = .medium
+    private let defaults: UserDefaults
+
+    @Published var tool: AnnotationTool = .rect {
+        didSet {
+            if tool != .select { selectedID = nil }
+            if tool == .crop && pendingCrop == nil {
+                pendingCrop = doc.cropRect ?? doc.bounds.insetBy(dx: doc.pointSize.width * 0.08, dy: doc.pointSize.height * 0.08)
+            }
+            if tool != .crop { pendingCrop = nil }
+            if tool.isPrivacy {
+                privacyMode = tool == .mosaic ? .mosaic : .redact
+                persistPreferences()
+            }
+        }
+    }
+
+    @Published var color: AnnotationColor {
+        didSet {
+            persistPreferences()
+            if let id = selectedID { doc.setStyle(id: id, color: color) }
+        }
+    }
+
+    @Published var width: AnnotationWidth {
+        didSet {
+            persistPreferences()
+            if let id = selectedID { doc.setStyle(id: id, width: width) }
+        }
+    }
+
+    @Published var privacyMode: AnnotationPrivacyMode {
+        didSet {
+            persistPreferences()
+            if tool.isPrivacy && tool != privacyMode.tool {
+                tool = privacyMode.tool
+            }
+        }
+    }
+
+    /// Selected mark ID when using the `Select` tool.
+    @Published var selectedID: UUID?
+    /// Active interactive crop rectangle while in `Crop` mode.
+    @Published var pendingCrop: CGRect?
+    /// On-demand sensitive text boxes found by `scanSecrets()`.
+    @Published var secretSuggestions: [RedactionSuggestion] = []
+    @Published var scanningSecrets = false
+    @Published var secretScanNote: String?
+
     /// A text mark being typed, at its point in image space.
     @Published var textAt: CGPoint?
     @Published var textValue = ""
     @Published var note = ""
     @Published var targetID: String?
-    /// Keep the chosen tmux session identity when the radar refreshes or reuses a pane ID.
     var targetSession: String?
     @Published var status: ScreenshotStatus = .idle {
         didSet { doc.editingEnabled = !editingBlocked }
     }
     @Published var sendingTarget: ScreenshotSendTarget?
-    /// The agent pane a terminal showed most recently, when there is one: the picker says so.
     let recentPane: String?
 
-    init(doc: ScreenshotDocument, captureFile: URL, target: String?, recentPane: String? = nil) {
+    init(doc: ScreenshotDocument, captureFile: URL, target: String?, recentPane: String? = nil,
+         defaults: UserDefaults = .standard) {
         self.doc = doc
         self.captureFile = captureFile
         self.targetID = target
         self.recentPane = recentPane
+        self.defaults = defaults
+        let prefs = AnnotationPreferences.load(from: defaults)
+        self.color = prefs.color
+        self.width = prefs.width
+        self.privacyMode = prefs.privacyMode
     }
 
     var sending: Bool { status == .sending }
     var editingBlocked: Bool { Self.blocksEditing(status) }
+
     static func blocksEditing(_ status: ScreenshotStatus) -> Bool {
         if status == .sending { return true }
         if case .result(let result) = status { return result.isSuccess }
         return false
     }
-    var canSend: Bool {
-        !editingBlocked && targetID != nil
-    }
-    /// Work that Esc or the close button would throw away.
+
+    var canSend: Bool { !editingBlocked && targetID != nil }
     var hasWork: Bool { doc.hasEdits || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    /// A delivery that may or may not have happened: the next Send is a retry, said as one.
+
     var isRetry: Bool {
         if case .result(.notConfirmed) = status { return true }
         if case .result(.failed) = status { return true }
         return false
+    }
+
+    var selectedAnnotation: Annotation? {
+        guard let selectedID else { return nil }
+        return doc.items.first(where: { $0.id == selectedID })
+    }
+
+    var exportPointSize: CGSize { doc.effectivePointSize }
+
+    private func persistPreferences() {
+        AnnotationPreferences(color: color, width: width, privacyMode: privacyMode).save(to: defaults)
+    }
+
+    func selectPrivacyTool() {
+        tool = privacyMode.tool
+    }
+
+    func deleteSelected() {
+        guard !editingBlocked, let id = selectedID else { return }
+        doc.remove(id: id)
+        selectedID = nil
+    }
+
+    func applyCrop() {
+        guard !editingBlocked else { return }
+        if let crop = pendingCrop {
+            doc.setCrop(crop)
+        }
+        pendingCrop = nil
+        tool = .select
+    }
+
+    func resetCrop() {
+        guard !editingBlocked else { return }
+        doc.setCrop(nil)
+        pendingCrop = nil
+        tool = .select
+    }
+
+    func cancelCrop() {
+        pendingCrop = nil
+        tool = .select
+    }
+
+    /// Runs on-demand Apple Vision + regex/entropy scan for secrets & PII.
+    @MainActor
+    func scanSecrets() {
+        guard !editingBlocked, !scanningSecrets else { return }
+        scanningSecrets = true
+        secretScanNote = nil
+        let image = doc.image
+        Task {
+            do {
+                let found = try await SensitiveTextVisionScanner.scan(image: image)
+                await MainActor.run {
+                    self.scanningSecrets = false
+                    self.secretSuggestions = found
+                    let l = L10n.shared
+                    self.secretScanNote = found.isEmpty
+                        ? l.tr("No secrets detected", "未发现敏感信息")
+                        : l.tr("Found \(found.count) item(s)", "发现 \(found.count) 处敏感信息")
+                }
+            } catch {
+                await MainActor.run {
+                    self.scanningSecrets = false
+                    self.secretScanNote = L10n.shared.tr("Scan unavailable", "无法扫描")
+                }
+            }
+        }
+    }
+
+    func redactSuggestion(_ suggestion: RedactionSuggestion) {
+        guard !editingBlocked else { return }
+        let pt = suggestion.pointRect(scale: doc.scale, clampedTo: doc.bounds)
+        guard !pt.isNull, pt.width >= 2, pt.height >= 2 else { return }
+        doc.add(Annotation(.redact(pt), color: .ink, width: .medium))
+        secretSuggestions.removeAll { $0 == suggestion }
+    }
+
+    func redactAllSuggestions() {
+        guard !editingBlocked, !secretSuggestions.isEmpty else { return }
+        let marks: [Annotation] = secretSuggestions.compactMap { s in
+            let pt = s.pointRect(scale: doc.scale, clampedTo: doc.bounds)
+            guard !pt.isNull, pt.width >= 2, pt.height >= 2 else { return nil }
+            return Annotation(.redact(pt), color: .ink, width: .medium)
+        }
+        doc.addMany(marks)
+        secretSuggestions.removeAll()
+        secretScanNote = L10n.shared.tr("Redacted \(marks.count) item(s)", "已脱敏 \(marks.count) 处")
     }
 
     func commitText() {
@@ -76,9 +214,9 @@ final class ScreenshotEditorModel: ObservableObject {
         textValue = ""
     }
 
-    /// A text mark still being typed is part of the picture: Copy, Save and Send all take it.
     func commitPendingText() {
         if textAt != nil { commitText() }
+        if tool == .crop, pendingCrop != nil { applyCrop() }
     }
 
     func cancelText() {
@@ -87,16 +225,13 @@ final class ScreenshotEditorModel: ObservableObject {
         textValue = ""
     }
 
-    /// The one export: what Copy, Save and Send all use.
     func flattened() -> CGImage? { AnnotationRenderer.flatten(doc) }
 
-    /// True only when the image is on the pasteboard: the editor confirms a copy on that, and
-    /// never on a failure.
     @discardableResult
     func copy(to pasteboard: NSPasteboard = .general) -> Bool {
         guard !editingBlocked else { return false }
         commitPendingText()
-        guard let cg = flattened(), AnnotationRenderer.copy(cg, pointSize: doc.pointSize, to: pasteboard) else {
+        guard let cg = flattened(), AnnotationRenderer.copy(cg, pointSize: exportPointSize, to: pasteboard) else {
             status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
             return false
         }
@@ -107,7 +242,7 @@ final class ScreenshotEditorModel: ObservableObject {
     func write(to url: URL) -> Bool {
         guard !editingBlocked else { return false }
         commitPendingText()
-        guard let cg = flattened(), let png = AnnotationRenderer.pngData(cg, pointSize: doc.pointSize) else { return false }
+        guard let cg = flattened(), let png = AnnotationRenderer.pngData(cg, pointSize: exportPointSize) else { return false }
         do {
             try png.write(to: url, options: .atomic)
             return true

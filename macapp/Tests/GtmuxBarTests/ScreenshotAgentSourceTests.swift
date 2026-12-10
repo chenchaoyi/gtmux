@@ -26,4 +26,38 @@ final class ScreenshotAgentSourceTests: XCTestCase {
         do { _ = try await sources.inventory(app: "synthetic.app", displays: false); XCTFail("permission fabricated") }
         catch { XCTAssertEqual((error as? ScreenshotAgentFailure)?.code, "screen-recording-unavailable") }
     }
+
+    @MainActor func testSMU004_ScrollRefusesWithoutAccessibilityAndRevalidatesSource() async throws {
+        let sources = ScreenshotAgentSources()
+        sources.recordingAllowed = { true }
+        sources.accessibilityAllowed = { false }
+        let bounds = CGRect(x: 0, y: 0, width: 400, height: 300)
+        let birth = Date(timeIntervalSince1970: 200)
+        sources.displaySnapshot = { [ScreenshotAgentSources.DisplayMapping(id: 1, bounds: CGRect(x: 0, y: 0, width: 1440, height: 900), scale: 2)] }
+        sources.windowObservation = { _ in ScreenshotAgentSources.WindowObservation(owner: 77, birth: birth, bounds: bounds) }
+        let inserted = sources.insert(kind: "window", id: 55, pid: 77, birth: birth, bounds: bounds, scale: 2, title: "Docs")
+        let ref = try XCTUnwrap(inserted["source_ref"] as? String)
+        let ctx = ScreenshotAgentCancellation(end: ProcessInfo.processInfo.systemUptime + 5)
+        defer { ctx.finish() }
+
+        do {
+            _ = try await sources.scroll(reference: ref, rect: nil, maxHeight: 8000, context: ctx)
+            XCTFail("Expected accessibility-required refusal")
+        } catch {
+            XCTAssertEqual((error as? ScreenshotAgentFailure)?.code, "accessibility-required")
+        }
+
+        // With Accessibility granted, mock scrollProvider returns stitched scroll result cleanly.
+        sources.accessibilityAllowed = { true }
+        sources.scrollProvider = { _, _, _, _ in
+            let c = CGContext(data: nil, width: 800, height: 1200, bitsPerComponent: 8, bytesPerRow: 0,
+                              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            return (c.makeImage()!, CGSize(width: 400, height: 600))
+        }
+        let (img, size, _, scale, kind) = try await sources.scroll(reference: ref, rect: nil, maxHeight: 8000, context: ctx)
+        XCTAssertEqual(img.height, 1200)
+        XCTAssertEqual(size, CGSize(width: 400, height: 600))
+        XCTAssertEqual(scale, 2)
+        XCTAssertEqual(kind, "scroll")
+    }
 }
