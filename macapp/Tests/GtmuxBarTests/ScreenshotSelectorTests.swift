@@ -79,6 +79,10 @@ final class ScreenshotSelectorTests: XCTestCase {
     private final class Recorder: SelectionViewDelegate {
         var selected: CGRect?
         var window: WindowInfo?
+        var scrollArea: CGRect?
+        var scrollWindow: WindowInfo?
+        var captureModes: [CaptureOverlayMode] = []
+        var timerCycles = 0
         var cancelled = 0
         var modes: [Bool] = []
         func pointerEntered(_ view: SelectionView) {}
@@ -86,6 +90,10 @@ final class ScreenshotSelectorTests: XCTestCase {
         func cancel() { cancelled += 1 }
         func select(_ rect: CGRect, on display: FrozenDisplay) { selected = rect }
         func select(window info: WindowInfo, scale: CGFloat) { window = info }
+        func setCaptureMode(_ mode: CaptureOverlayMode) { captureModes.append(mode) }
+        func cycleSelfTimer() { timerCycles += 1 }
+        func selectScrollArea(_ rect: CGRect, on display: FrozenDisplay) { scrollArea = rect }
+        func selectScrollWindow(_ info: WindowInfo, on display: FrozenDisplay) { scrollWindow = info }
     }
 
     private func overlay(windows: [WindowInfo] = []) throws -> (SelectionView, NSWindow, Recorder) {
@@ -151,6 +159,43 @@ final class ScreenshotSelectorTests: XCTestCase {
 
     func testTheCrosshairIsTheBrandsCyan() {
         XCTAssertEqual(ScreenshotSelector.brand, Theme.Status.workingNS, "the lit pane of the brand mark (DESIGN §12)")
+    }
+
+    func testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll() throws {
+        let front = WindowInfo(id: 11, bounds: CGRect(x: 80, y: 60, width: 320, height: 220), layer: 0, pid: 101, title: "Front")
+        let back = WindowInfo(id: 12, bounds: CGRect(x: 50, y: 40, width: 500, height: 350), layer: 0, pid: 102, title: "Back")
+        let (v, w, rec) = try overlay(windows: [front, back])
+
+        // Auto mode naturally highlights the frontmost window and captures it on click without pressing Space.
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 150, y: 120), in: w))
+        XCTAssertEqual(v.hoveredWindow, front)
+        // Tab cycles overlapping windows under the pointer.
+        v.keyDown(with: key(48, "\t", in: w))
+        XCTAssertEqual(v.hoveredWindow, back)
+        v.mouseDown(with: mouse(.leftMouseDown, CGPoint(x: 150, y: 120), in: w))
+        v.mouseUp(with: mouse(.leftMouseUp, CGPoint(x: 151, y: 121), in: w))
+        XCTAssertEqual(rec.window, back)
+        XCTAssertNil(rec.selected)
+
+        // Dragging >= 6pt transitions seamlessly into area mode; holding Space pans the rect.
+        rec.window = nil
+        v.mouseDown(with: mouse(.leftMouseDown, CGPoint(x: 100, y: 100), in: w))
+        v.mouseDragged(with: mouse(.leftMouseDragged, CGPoint(x: 260, y: 200), in: w))
+        v.keyDown(with: key(49, " ", in: w))
+        v.mouseDragged(with: mouse(.leftMouseDragged, CGPoint(x: 280, y: 210), in: w))
+        v.mouseUp(with: mouse(.leftMouseUp, CGPoint(x: 280, y: 210), in: w))
+        XCTAssertEqual(rec.selected, CGRect(x: 120, y: 110, width: 160, height: 100))
+
+        // D cycles self-timer; S toggles scroll mode and captures scroll area on drag.
+        v.keyDown(with: key(2, "d", in: w))
+        XCTAssertEqual(rec.timerCycles, 1)
+        v.keyDown(with: key(1, "s", in: w))
+        XCTAssertEqual(rec.captureModes, [.scroll])
+        v.captureMode = .scroll
+        v.mouseDown(with: mouse(.leftMouseDown, CGPoint(x: 100, y: 80), in: w))
+        v.mouseDragged(with: mouse(.leftMouseDragged, CGPoint(x: 340, y: 280), in: w))
+        v.mouseUp(with: mouse(.leftMouseUp, CGPoint(x: 340, y: 280), in: w))
+        XCTAssertEqual(rec.scrollArea, CGRect(x: 100, y: 80, width: 240, height: 200))
     }
 
     // MARK: helpers

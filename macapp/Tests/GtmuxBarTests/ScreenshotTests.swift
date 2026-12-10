@@ -411,21 +411,70 @@ final class ScreenshotTests: XCTestCase {
     }
 
     func testSingleKeysChooseToolsAndColours() {
+        XCTAssertEqual(AnnotationCanvasView.keyAction("v"), .tool(.select))
         XCTAssertEqual(AnnotationCanvasView.keyAction("a"), .tool(.arrow))
         XCTAssertEqual(AnnotationCanvasView.keyAction("r"), .tool(.rect))
         XCTAssertEqual(AnnotationCanvasView.keyAction("t"), .tool(.text))
         XCTAssertEqual(AnnotationCanvasView.keyAction("o"), .tool(.ellipse))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("h"), .tool(.highlight))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("n"), .tool(.counter))
         XCTAssertEqual(AnnotationCanvasView.keyAction("l"), .tool(.line))
         XCTAssertEqual(AnnotationCanvasView.keyAction("m"), .tool(.mosaic))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("c"), .tool(.crop))
         XCTAssertEqual(AnnotationCanvasView.keyAction("["), .thinner)
         XCTAssertEqual(AnnotationCanvasView.keyAction("]"), .thicker)
         XCTAssertEqual(AnnotationWidth.thin.thinner, .thin, "the widths stop at their ends")
         XCTAssertEqual(AnnotationWidth.thick.thicker, .thick)
         XCTAssertEqual(AnnotationWidth.thin.thicker.thicker, .thick)
         XCTAssertEqual(AnnotationCanvasView.keyAction("1"), .color(.red))
-        XCTAssertEqual(AnnotationCanvasView.keyAction("2"), .color(.yellow))
-        XCTAssertEqual(AnnotationCanvasView.keyAction("3"), .color(.blue))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("2"), .color(.orange))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("3"), .color(.yellow))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("4"), .color(.green))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("5"), .color(.blue))
+        XCTAssertEqual(AnnotationCanvasView.keyAction("6"), .color(.ink))
         XCTAssertNil(AnnotationCanvasView.keyAction("x"))
+    }
+
+    func testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences() {
+        let suite = "dev.ccy.gtmux.test.editor.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        // Ensure Spotlight and Magnifier are deliberately excluded.
+        let names = Set(AnnotationTool.allCases.map(\.rawValue))
+        XCTAssertFalse(names.contains("spotlight"))
+        XCTAssertFalse(names.contains("magnifier"))
+
+        let doc = ScreenshotDocument(image: blankImage(width: 400, height: 300), pointSize: CGSize(width: 200, height: 150))
+        let model = ScreenshotEditorModel(doc: doc, captureFile: URL(fileURLWithPath: "/tmp/smu003.png"), target: nil, defaults: defaults)
+        model.color = .green
+        model.width = .thick
+        model.privacyMode = .mosaic
+
+        // New editor restores persisted style defaults.
+        let second = ScreenshotEditorModel(doc: doc, captureFile: URL(fileURLWithPath: "/tmp/smu003b.png"), target: nil, defaults: defaults)
+        XCTAssertEqual(second.color, .green)
+        XCTAssertEqual(second.width, .thick)
+        XCTAssertEqual(second.privacyMode, .mosaic)
+
+        // Counter, highlight, selection restyle/delete, and undoable crop.
+        let counter = doc.counter(at: CGPoint(x: 60, y: 50), color: .orange, width: .medium)
+        doc.add(counter)
+        model.tool = .select
+        model.selectedID = counter.id
+        model.color = .blue
+        XCTAssertEqual(doc.items.first?.color, .blue)
+        model.deleteSelected()
+        XCTAssertTrue(doc.items.isEmpty)
+        XCTAssertNil(model.selectedID)
+
+        model.tool = .crop
+        model.pendingCrop = CGRect(x: 20, y: 20, width: 100, height: 80)
+        model.applyCrop()
+        XCTAssertEqual(doc.cropRect, CGRect(x: 20, y: 20, width: 100, height: 80))
+        XCTAssertEqual(model.exportPointSize, CGSize(width: 100, height: 80))
+        model.resetCrop()
+        XCTAssertNil(doc.cropRect)
     }
 
     /// Copy and Save live in the title bar, and their keys work from there.

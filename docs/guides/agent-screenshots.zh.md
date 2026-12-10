@@ -18,9 +18,10 @@ mkdir -p /tmp/my-task-shots
 gtmux screenshot capabilities
 gtmux screenshot sources --app com.mitchellh.ghostty
 gtmux screenshot capture --source-ref REF --rect 40,60,800,500 --unit pt --output /tmp/my-task-shots/terminal.png
+gtmux screenshot scroll --source-ref REF --max-height 18000 --output /tmp/my-task-shots/long-page.png
 ```
 
-从窗口清单选择 `REF`；明确需要整个显示器时用 `sources --displays`。引用 30 秒后过期，截取前后都会核窗口所属进程、进程启动时间、边界、显示器映射及像素缩放；即使逻辑边界没变，缩放改变也会让原观察失效。来源改变会拒绝，不会悄悄扩大到整个屏幕。区域坐标是来源左上角的**逻辑点**，支持显示器全局原点为负；超大完整来源、跨不同缩放显示器的区域会拒绝，需要选较小来源或分区截取。
+从窗口清单选择 `REF`；明确需要整个显示器时用 `sources --displays`。引用 30 秒后过期，截取前后都会核窗口所属进程、进程启动时间、边界、显示器映射及像素缩放；即使逻辑边界没变，缩放改变也会让原观察失效。来源改变会拒绝，不会悄悄扩大到整个屏幕。区域坐标是来源左上角的**逻辑点**，支持显示器全局原点为负；超大完整来源、跨不同缩放显示器的区域会拒绝，需要选较小来源或分区截取。当 `capabilities` 返回 `scroll_available: true` 时，`scroll` 可执行有界垂直向下自动滚动长截图（最高 `--max-height 24000`、`--timeout 30s`，自动排除边缘滚动条并去重固定吸顶/吸底栏）；若未授予辅助功能权限，则直接返回 `accessibility-required`，绝不弹窗申请权限。
 
 agent 用自己的图片查看工具读取返回的 `preview_path`。sidecar 给出原图/预览尺寸与哈希、capture ID 和坐标变换；标注必须使用该帧。也可导入已有图片：
 
@@ -45,7 +46,7 @@ gtmux screenshot import --input /tmp/existing.jpg --output /tmp/my-task-shots/im
 }
 ```
 
-也支持 `preview_px`，但必须附相同帧的 `preview_id`。其他标记为 ellipse、mosaic、带 `points: [[x,y], ...]` 的 line。颜色 red/blue/yellow，线宽 thin/medium/thick。`redact` 对相交像素向外取整并用不透明色覆盖，缩小预览也保持这一规则，派生 PNG 中不保留被覆盖像素；mosaic 只是视觉模糊，不能当作同等脱敏。未脱敏原图仍在本地，需妥善保管，发送时明确选择**派生文件**。
+也支持 `preview_px`，但必须附相同帧的 `preview_id`。支持的标记包括 `rect`、`ellipse`、`highlight`（荧光高亮）、`mosaic`、`redact`（不可逆涂黑）、`arrow`、带 `points: [[x,y], ...]` 的 `line`、`text`、`counter`（`x`/`y`/`number` 1..99 序号气泡）以及最多一个 `crop` 裁剪框。颜色支持 `red`/`orange`/`yellow`/`green`/`blue`/`ink`，线宽支持 `thin`/`medium`/`thick`。`redact` 对相交像素向外取整并用不透明色覆盖，缩小预览与裁剪后同样保持这一规则，派生 PNG 中不保留被覆盖像素；mosaic 只是视觉模糊，不能当作同等脱敏。标注前可先运行 `gtmux screenshot redact-scan --capture /tmp/my-task-shots/terminal.capture.json` 按需本地扫描疑似密钥/密码/邮箱/手机号，仅返回坐标框与类别（绝不回传敏感明文）。未脱敏原图仍在本地，需妥善保管，发送时明确选择**派生文件**。
 
 ```sh
 gtmux screenshot annotate --capture /tmp/my-task-shots/terminal.capture.json --spec /tmp/my-task-shots/marks.json --output /tmp/my-task-shots/marked.png

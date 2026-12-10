@@ -53,4 +53,45 @@ final class ScreenshotAgentRenderingTests: XCTestCase {
         let receipt = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(opens, 1); XCTAssertEqual(receipt["sent"] as? Bool, false)
     }
+
+    @MainActor func testSMU004_ExtendedAnnotateCropAndBoxOnlyRedactScan() async throws {
+        // 1. Extended annotate with highlight, counter, crop, and 6 colors.
+        let src = Self.image() // 80x40 px -> 40x20 pt
+        let encoded = try ScreenshotAgentRendering.encode(image: src, pointSize: CGSize(width: 40, height: 20), kind: "imported")
+        let marks: [[String: Any]] = [
+            ["type": "highlight", "x": 10, "y": 4, "width": 30, "height": 10, "color": "orange"],
+            ["type": "counter", "x": 20, "y": 14, "number": 2, "color": "green"],
+            ["type": "redact", "x": 12, "y": 20, "width": 20, "height": 12],
+            ["type": "crop", "x": 4, "y": 2, "width": 40, "height": 36],
+        ]
+        let spec = try Self.spec(frame: encoded.2, marks: marks)
+        let (items, cropRect) = try spec.itemsAndCrop(frame: encoded.2, image: src)
+        XCTAssertEqual(items.count, 3)
+        XCTAssertEqual(cropRect, CGRect(x: 2, y: 1, width: 20, height: 18))
+
+        // 2. redact-scan returns strictly bounding boxes & categories with zero raw secret text.
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let input = dir.appendingPathComponent("scan.png")
+        try encoded.0.write(to: input)
+        let fd = open(input.path, O_RDONLY)
+        XCTAssertGreaterThanOrEqual(fd, 0)
+        defer { close(fd) }
+
+        let service = ScreenshotAgentService { _, _ in XCTFail("scan must not open editor") }
+        service.redactScanner = { _ in
+            [RedactionSuggestion(kind: .secret, rectImagePx: CGRect(x: 10, y: 8, width: 40, height: 12))]
+        }
+        let req = ScreenshotAgentRequest(schema_version: 1, request_id: String(repeating: "e", count: 32),
+                                         host_nonce: "fixture", operation: "redact-scan", deadline_ms: 0,
+                                         image_sha256: encoded.2.image_sha256, document: encoded.2)
+        let resData = try await service.perform(req, files: [fd], budget: ScreenshotAgentBudget(end: ProcessInfo.processInfo.systemUptime + 2))
+        let resObj = try XCTUnwrap(JSONSerialization.jsonObject(with: resData) as? [String: Any])
+        let suggestions = try XCTUnwrap(resObj["suggestions"] as? [[String: Any]])
+        XCTAssertEqual(suggestions.count, 1)
+        XCTAssertEqual(suggestions[0]["kind"] as? String, "secret")
+        XCTAssertNil(suggestions[0]["text"], "redact-scan must never echo raw secret text")
+        XCTAssertEqual(suggestions[0]["rect_image_px"] as? [Double], [10, 8, 40, 12])
+    }
 }

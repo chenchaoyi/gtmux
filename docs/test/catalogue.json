@@ -39382,7 +39382,7 @@
           "name": "testASC002ProtocolAndDescriptorsRefuseUnexpectedAuthority",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASC-002,ASC-006"
+          "design": "ASC-002,ASC-006,SMU-004"
         },
         {
           "id": "MAP-31827d0afbb7",
@@ -39391,10 +39391,19 @@
           "name": "testASC006GoConsumerUsesActualSwiftSocketAndRenderer",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASC-002,ASC-006"
+          "design": "ASC-002,ASC-006,SMU-004"
+        },
+        {
+          "id": "MAP-18eb772a08dc",
+          "line": 68,
+          "kind": "reviewed-selector",
+          "name": "testSMU004_CapabilitiesScrollAndRedactScanIPCContracts",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ASC-002,ASC-006,SMU-004"
         }
       ],
-      "sha256": "bad27e5ce70f39f06ff2897c0b7d63bf0f48c24f051bbd267eebcf02631a28e5"
+      "sha256": "092392e91d924c840739ba27b1bbdedefb27837e8140f2e614720f64c5b14bda"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotAgentLifecycleTests.swift": {
       "layer": "L2",
@@ -39432,7 +39441,7 @@
           "name": "testASC003RedactionUsesSharedRetinaRendererAndExactFrame",
           "dynamic": false,
           "layer": "L1",
-          "design": "ASC-003,ASC-006"
+          "design": "ASC-003,ASC-006,SMU-004"
         },
         {
           "id": "MAP-0c83eb465d22",
@@ -39441,10 +39450,19 @@
           "name": "testASC006EditorRoundtripPreservesBusyDraftAndDoesNotSend",
           "dynamic": false,
           "layer": "L1",
-          "design": "ASC-003,ASC-006"
+          "design": "ASC-003,ASC-006,SMU-004"
+        },
+        {
+          "id": "MAP-4e3f80e3bb75",
+          "line": 57,
+          "kind": "reviewed-selector",
+          "name": "testSMU004_ExtendedAnnotateCropAndBoxOnlyRedactScan",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ASC-003,ASC-006,SMU-004"
         }
       ],
-      "sha256": "d6b6198bffb409bfd2696ebaff3623171d12041edac086b6a7424757a4503951"
+      "sha256": "24dbf59dafab3ce56cd97ee1455548adccc26c80fb74cf281c520183b3b9091b"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotAgentSourceTests.swift": {
       "layer": "L1",
@@ -39457,7 +39475,7 @@
           "name": "testASC003SourcesExpireAndNeverWidenChangedOwnershipOrRegion",
           "dynamic": false,
           "layer": "L1",
-          "design": "ASC-003"
+          "design": "ASC-003,SMU-004"
         },
         {
           "id": "MAP-f38e69bff361",
@@ -39466,10 +39484,19 @@
           "name": "testASC003MissingPermissionDoesNotPromptOrListOtherApps",
           "dynamic": false,
           "layer": "L1",
-          "design": "ASC-003"
+          "design": "ASC-003,SMU-004"
+        },
+        {
+          "id": "MAP-36e6e02419fd",
+          "line": 30,
+          "kind": "reviewed-selector",
+          "name": "testSMU004_ScrollRefusesWithoutAccessibilityAndRevalidatesSource",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ASC-003,SMU-004"
         }
       ],
-      "sha256": "4cedf3356093483c1fcb6a3f610fdf464a2f766636ad330fe1e9c63fcc55451a"
+      "sha256": "8f03775d4fa5185daddd08a981623b28e0a886e5f1983001c08e09407208fc16"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotAgentWorkTests.swift": {
       "layer": "L2",
@@ -39586,13 +39613,13 @@
       "sha256": "bb338744bc35e6f8046f0bda00d3b7dc7edf7b1188c8754e5facfe49f0c6d210"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift": {
-      "sha256": "7b50899406bc4c69a1818d69a345fb055fc5bf040ec7debfff3374f34ab62d7f",
+      "sha256": "8553af6c80ed1f7e39ccc9c069d6c17d13f3769acf1171d0eb97e00eac24edd0",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-2f9e56cfeb72",
-          "line": 8,
+          "line": 9,
           "kind": "XCTest",
           "name": "testADragIsARectangleOnItsDisplay",
           "dynamic": false,
@@ -39616,7 +39643,7 @@
         },
         {
           "id": "LEG-5d6b054b4f75",
-          "line": 32,
+          "line": 33,
           "kind": "XCTest",
           "name": "testLoupeStaysOnScreen",
           "dynamic": false,
@@ -39624,7 +39651,7 @@
         },
         {
           "id": "LEG-60ee130294a1",
-          "line": 42,
+          "line": 43,
           "kind": "XCTest",
           "name": "testGlobalRectanglesBecomeLocal",
           "dynamic": false,
@@ -39648,7 +39675,7 @@
         },
         {
           "id": "LEG-dbdb28e524d8",
-          "line": 114,
+          "line": 123,
           "kind": "XCTest",
           "name": "testDraggingSelectsAndTheLoupeFollows",
           "dynamic": false,
@@ -39656,7 +39683,7 @@
         },
         {
           "id": "LEG-ec8934c81bad",
-          "line": 126,
+          "line": 135,
           "kind": "XCTest",
           "name": "testAClickSelectsNothingAndEscCancels",
           "dynamic": false,
@@ -39664,7 +39691,7 @@
         },
         {
           "id": "LEG-a371cf737ff5",
-          "line": 136,
+          "line": 145,
           "kind": "XCTest",
           "name": "testSpacePicksAWholeWindow",
           "dynamic": false,
@@ -39672,11 +39699,20 @@
         },
         {
           "id": "LEG-7f8c7ebd96be",
-          "line": 151,
+          "line": 160,
           "kind": "XCTest",
           "name": "testTheCrosshairIsTheBrandsCyan",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-5486c1ef2f82",
+          "line": 164,
+          "kind": "reviewed-selector",
+          "name": "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-003"
         }
       ]
     },
@@ -39697,7 +39733,7 @@
       "sha256": "8417bd98aeea1b084b08033d32e984ba805fdbc471fbc8492529b0470f081e26"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift": {
-      "sha256": "e0cac17bd64a64a5b3724173f03cb92cb128f5896cc83cdaecc6904843ca719a",
+      "sha256": "0da7a6ae47b26f9179f7263c2784f7fd68f4b8d95d69fc082b63d913c84e823d",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -39895,7 +39931,7 @@
         },
         {
           "id": "LEG-39d556406ba1",
-          "line": 432,
+          "line": 481,
           "kind": "XCTest",
           "name": "testTitleBarCarriesCopyAndSave",
           "dynamic": false,
@@ -39903,7 +39939,7 @@
         },
         {
           "id": "LEG-7b9001459e01",
-          "line": 484,
+          "line": 533,
           "kind": "XCTest",
           "name": "testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt",
           "dynamic": false,
@@ -39911,7 +39947,7 @@
         },
         {
           "id": "LEG-db4948a3aa0c",
-          "line": 496,
+          "line": 545,
           "kind": "XCTest",
           "name": "testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile",
           "dynamic": false,
@@ -39919,7 +39955,7 @@
         },
         {
           "id": "LEG-81760e4e143f",
-          "line": 512,
+          "line": 561,
           "kind": "XCTest",
           "name": "testLateSaveCallbackCannotCloseANewerEditor",
           "dynamic": false,
@@ -39927,7 +39963,7 @@
         },
         {
           "id": "LEG-5ba1ec98011e",
-          "line": 526,
+          "line": 575,
           "kind": "XCTest",
           "name": "testALongNoteDoesNotMoveTheCapture",
           "dynamic": false,
@@ -39935,7 +39971,7 @@
         },
         {
           "id": "LEG-13dea55a8f02",
-          "line": 553,
+          "line": 602,
           "kind": "XCTest",
           "name": "testShowThePaneOnlyWhereALookHelps",
           "dynamic": false,
@@ -39943,7 +39979,7 @@
         },
         {
           "id": "LEG-b9e73d2bc658",
-          "line": 564,
+          "line": 613,
           "kind": "XCTest",
           "name": "testRecentPaneIsTheOneLastTypedIn",
           "dynamic": false,
@@ -39951,7 +39987,7 @@
         },
         {
           "id": "LEG-b5df6c8754f5",
-          "line": 580,
+          "line": 629,
           "kind": "XCTest",
           "name": "testTheEditorIsCompact",
           "dynamic": false,
@@ -39959,7 +39995,7 @@
         },
         {
           "id": "LEG-9eaebeb5b574",
-          "line": 605,
+          "line": 654,
           "kind": "XCTest",
           "name": "testSaveNameIsShortAndPlainlyGtmux",
           "dynamic": false,
@@ -39967,7 +40003,7 @@
         },
         {
           "id": "LEG-bdee4816dac2",
-          "line": 614,
+          "line": 663,
           "kind": "XCTest",
           "name": "testOvalsAndSquares",
           "dynamic": false,
@@ -39975,7 +40011,7 @@
         },
         {
           "id": "LEG-17bdcecee7dc",
-          "line": 646,
+          "line": 695,
           "kind": "XCTest",
           "name": "testMosaicHidesWhatIsUnderIt",
           "dynamic": false,
@@ -39983,7 +40019,7 @@
         },
         {
           "id": "LEG-9d23ca56942b",
-          "line": 669,
+          "line": 718,
           "kind": "XCTest",
           "name": "testMosaicIsOpaqueBlocksOnScreen",
           "dynamic": false,
@@ -39991,7 +40027,7 @@
         },
         {
           "id": "LEG-41b4ddbe4cc8",
-          "line": 687,
+          "line": 736,
           "kind": "XCTest",
           "name": "testALineFollowsThePointer",
           "dynamic": false,
@@ -39999,7 +40035,7 @@
         },
         {
           "id": "LEG-ca4bd48b7b66",
-          "line": 699,
+          "line": 748,
           "kind": "XCTest",
           "name": "testALineLeavesInkAlongItsPath",
           "dynamic": false,
@@ -40007,7 +40043,7 @@
         },
         {
           "id": "LEG-ffab4b0740cd",
-          "line": 712,
+          "line": 761,
           "kind": "XCTest",
           "name": "testDrawingALineWithThePointer",
           "dynamic": false,
@@ -40015,7 +40051,7 @@
         },
         {
           "id": "LEG-93b230468d3e",
-          "line": 734,
+          "line": 783,
           "kind": "XCTest",
           "name": "testWidthsChangeStrokesAndText",
           "dynamic": false,
@@ -40023,7 +40059,7 @@
         },
         {
           "id": "LEG-b94c7d0ad710",
-          "line": 749,
+          "line": 798,
           "kind": "XCTest",
           "name": "testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow",
           "dynamic": false,
@@ -40036,7 +40072,16 @@
           "name": "testRefusedWaitingWithoutEvidenceStaysUnconfirmed",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-003,DCC-004"
+          "design": "SCW-003,DCC-004,SMU-003"
+        },
+        {
+          "id": "MAP-439b043b4e57",
+          "line": 438,
+          "kind": "reviewed-selector",
+          "name": "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SCW-003,DCC-004,SMU-003"
         }
       ]
     },
@@ -80556,6 +80601,163 @@
         }
       ],
       "sha256": "bc5b639db216614d1ae7d28f6ed3913e807d822fe6cd3e5055a86d01297c29d9"
+    },
+    "internal/app/screenshot_extended_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-2eda5f336f20",
+          "line": 52,
+          "kind": "reviewed-selector",
+          "name": "TestSMU004_CLIScrollAndRedactScanOperations",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-004"
+        }
+      ],
+      "sha256": "5a38e612705d61128d105f29c4da7d290d9f7733cf5f26b94cc1991644eacb9d"
+    },
+    "internal/screenshot/protocol_extended_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-027d5981ea6a",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestSMU004_ExtendedAnnotateProtocolHighlightCounterCropAndColors",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-004"
+        }
+      ],
+      "sha256": "7e078c19d673e86a189c2e9fa248b5c44e7f2aca5d709cd11759c27283c13695"
+    },
+    "macapp/Tests/GtmuxScreenshotTests/AnnotationEngineTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-a0e81d9eaba3",
+          "line": 25,
+          "kind": "reviewed-selector",
+          "name": "testSMU001_SelectHitTestMoveRestyleDeleteAndUndoRedo",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001"
+        },
+        {
+          "id": "MAP-5ba85fb8478b",
+          "line": 81,
+          "kind": "reviewed-selector",
+          "name": "testSMU001_CropAndOpaqueRedactPreserveCoveredPixels",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001"
+        },
+        {
+          "id": "MAP-6d2e92ec52f4",
+          "line": 124,
+          "kind": "reviewed-selector",
+          "name": "testSMU001_AnnotationPreferencesPersistAcrossLoads",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001"
+        }
+      ],
+      "sha256": "084468220d4de9006a5abde3d79d7a3a537cf5091b22398e14b09561a8ce7b87"
+    },
+    "macapp/Tests/GtmuxScreenshotTests/ScreenshotPBTTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-1eca36daf13c",
+          "line": 46,
+          "kind": "reviewed-selector",
+          "name": "testPBT029_ScrollStitcherHeightBoundsIdempotenceAndDeterminism",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-029"
+        },
+        {
+          "id": "MAP-36f3392f37b7",
+          "line": 87,
+          "kind": "reviewed-selector",
+          "name": "testPBT029_AnnotationDocumentCropMoveAndOpaqueRedactInvariants",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-029"
+        }
+      ],
+      "sha256": "1f6666a15b4e66649e93dba0f5d65902b301df7316436bbd0e85f18bbae61b80"
+    },
+    "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-39fb1353909d",
+          "line": 80,
+          "kind": "reviewed-selector",
+          "name": "testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-002"
+        },
+        {
+          "id": "MAP-46897430e15e",
+          "line": 105,
+          "kind": "reviewed-selector",
+          "name": "testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-002"
+        }
+      ],
+      "sha256": "b449e43089544d7e267286898bf535f47bdcca4e0f904bbca3bdc43dc4e24174"
+    },
+    "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-aa5f458630f7",
+          "line": 7,
+          "kind": "reviewed-selector",
+          "name": "testSMU001_AutoDragThresholdSpacePanAndArrowNudge",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001"
+        },
+        {
+          "id": "MAP-59599c9d6857",
+          "line": 26,
+          "kind": "reviewed-selector",
+          "name": "testSMU001_OverlappingWindowsTabCycleAndSelfTimer",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001"
+        }
+      ],
+      "sha256": "10d390e4b8b1e8b4911176cedb99a1ab3beb5d973cf70df4bd9e6dcf60317679"
+    },
+    "macapp/Tests/GtmuxScreenshotTests/SensitiveTextScannerTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-16c37f8a3a77",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "testSMU001_DetectsSecretsAndPIIWithoutFalsePositivesOnCodeIdentifiers",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001"
+        }
+      ],
+      "sha256": "6696424c6a1c875e272e02399d55eab425e38d976ac263d6adbbe52ee221024b"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

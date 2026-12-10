@@ -9,13 +9,16 @@ let package = Package(
     products: [
         .executable(name: "GtmuxBar", targets: ["GtmuxBarLauncher"]),
         .library(name: "GtmuxBarCore", targets: ["GtmuxBar"]),
+        .library(name: "GtmuxScreenshot", targets: ["GtmuxScreenshot"]),
         .library(name: "MacUsageWidgetSupport", targets: ["MacUsageWidgetSupport"]),
     ],
     dependencies: [.package(path: "../shared/UsageWidgets")],
     targets: [
         .target(name: "MacUsageWidgetSupport", dependencies: [.product(name: "GtmuxUsageWidgets", package: "UsageWidgets")], path: "WidgetShared"),
-        .target(name: "GtmuxBar", dependencies: ["MacUsageWidgetSupport", .product(name: "GtmuxUsageWidgets", package: "UsageWidgets")], path: "Sources/GtmuxBar"),
+        .target(name: "GtmuxScreenshot", path: "Sources/GtmuxScreenshot"),
+        .target(name: "GtmuxBar", dependencies: ["GtmuxScreenshot", "MacUsageWidgetSupport", .product(name: "GtmuxUsageWidgets", package: "UsageWidgets")], path: "Sources/GtmuxBar"),
         .executableTarget(name: "GtmuxBarLauncher", dependencies: ["GtmuxBar"], path: "Sources/GtmuxBarLauncher"),
+        .testTarget(name: "GtmuxScreenshotTests", dependencies: ["GtmuxScreenshot"], path: "Tests/GtmuxScreenshotTests"),
         .testTarget(name: "GtmuxBarTests", dependencies: ["GtmuxBar"], path: "Tests/GtmuxBarTests"),
         .testTarget(name: "MacUsageWidgetSupportTests", dependencies: ["MacUsageWidgetSupport", .product(name: "GtmuxUsageWidgets", package: "UsageWidgets")], path: "Tests/MacUsageWidgetSupportTests"),
     ]

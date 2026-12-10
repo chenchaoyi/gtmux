@@ -1452,6 +1452,14 @@
       "TestASC007TargetReadStopsAtCancellationBeforeMintOrSend"
     ]
   },
+  "internal/app/screenshot_extended_test.go": {
+    "cases": [
+      "SMU-004"
+    ],
+    "selectors": [
+      "TestSMU004_CLIScrollAndRedactScanOperations"
+    ]
+  },
   "internal/app/screenshot_send_input_budget_test.go": {
     "cases": [
       "ASC-009"
@@ -4991,6 +4999,14 @@
       "TestASC009PipeDeadlineCancellationBytesAndOriginalFlags"
     ]
   },
+  "internal/screenshot/protocol_extended_test.go": {
+    "cases": [
+      "SMU-004"
+    ],
+    "selectors": [
+      "TestSMU004_ExtendedAnnotateProtocolHighlightCounterCropAndColors"
+    ]
+  },
   "internal/screenshot/receipts_test.go": {
     "cases": [
       "ASC-005"
@@ -6570,11 +6586,13 @@
   "macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift": {
     "cases": [
       "ASC-002",
-      "ASC-006"
+      "ASC-006",
+      "SMU-004"
     ],
     "selectors": [
       "testASC002ProtocolAndDescriptorsRefuseUnexpectedAuthority",
-      "testASC006GoConsumerUsesActualSwiftSocketAndRenderer"
+      "testASC006GoConsumerUsesActualSwiftSocketAndRenderer",
+      "testSMU004_CapabilitiesScrollAndRedactScanIPCContracts"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotAgentLifecycleTests.swift": {
@@ -6589,20 +6607,24 @@
   "macapp/Tests/GtmuxBarTests/ScreenshotAgentRenderingTests.swift": {
     "cases": [
       "ASC-003",
-      "ASC-006"
+      "ASC-006",
+      "SMU-004"
     ],
     "selectors": [
       "testASC003RedactionUsesSharedRetinaRendererAndExactFrame",
-      "testASC006EditorRoundtripPreservesBusyDraftAndDoesNotSend"
+      "testASC006EditorRoundtripPreservesBusyDraftAndDoesNotSend",
+      "testSMU004_ExtendedAnnotateCropAndBoxOnlyRedactScan"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotAgentSourceTests.swift": {
     "cases": [
-      "ASC-003"
+      "ASC-003",
+      "SMU-004"
     ],
     "selectors": [
       "testASC003SourcesExpireAndNeverWidenChangedOwnershipOrRegion",
-      "testASC003MissingPermissionDoesNotPromptOrListOtherApps"
+      "testASC003MissingPermissionDoesNotPromptOrListOtherApps",
+      "testSMU004_ScrollRefusesWithoutAccessibilityAndRevalidatesSource"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotAgentWorkTests.swift": {
@@ -6632,6 +6654,14 @@
       "testASC008DerivedArtifactPreviewKeepsSmallRedactionsOpaque"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift": {
+    "cases": [
+      "SMU-003"
+    ],
+    "selectors": [
+      "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/ScreenshotSourceMappingTests.swift": {
     "cases": [
       "ASC-011"
@@ -6643,13 +6673,16 @@
   "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift": {
     "cases": [
       "SCW-003",
-      "DCC-004"
+      "DCC-004",
+      "SMU-003"
     ],
     "selectors": [
       "testStatusLineSaysWhatHappened",
       "testRefusedWaitingWithoutEvidenceStaysUnconfirmed",
       "testRefusedWaitingSaysWhetherTheTextWasPasted",
-      "testEditorLifecycle"
+      "testEditorLifecycle",
+      "testSingleKeysChooseToolsAndColours",
+      "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift": {
@@ -6747,6 +6780,51 @@
       "testPBT024_FilterUsageReportBoundsCorruptDatesAndConservesSums",
       "testPBT024_ActivityTimelineOverflowSafetyAndOrderInvariants",
       "testPBT024_DesktopChatStepWebActionParity"
+    ]
+  },
+  "macapp/Tests/GtmuxScreenshotTests/AnnotationEngineTests.swift": {
+    "cases": [
+      "SMU-001"
+    ],
+    "selectors": [
+      "testSMU001_SelectHitTestMoveRestyleDeleteAndUndoRedo",
+      "testSMU001_CropAndOpaqueRedactPreserveCoveredPixels",
+      "testSMU001_AnnotationPreferencesPersistAcrossLoads"
+    ]
+  },
+  "macapp/Tests/GtmuxScreenshotTests/ScreenshotPBTTests.swift": {
+    "cases": [
+      "PBT-029"
+    ],
+    "selectors": [
+      "testPBT029_ScrollStitcherHeightBoundsIdempotenceAndDeterminism",
+      "testPBT029_AnnotationDocumentCropMoveAndOpaqueRedactInvariants"
+    ]
+  },
+  "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift": {
+    "cases": [
+      "SMU-002"
+    ],
+    "selectors": [
+      "testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome",
+      "testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates"
+    ]
+  },
+  "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {
+    "cases": [
+      "SMU-001"
+    ],
+    "selectors": [
+      "testSMU001_AutoDragThresholdSpacePanAndArrowNudge",
+      "testSMU001_OverlappingWindowsTabCycleAndSelfTimer"
+    ]
+  },
+  "macapp/Tests/GtmuxScreenshotTests/SensitiveTextScannerTests.swift": {
+    "cases": [
+      "SMU-001"
+    ],
+    "selectors": [
+      "testSMU001_DetectsSecretsAndPIIWithoutFalsePositivesOnCodeIdentifiers"
     ]
   },
   "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {

@@ -1,17 +1,17 @@
 import AppKit
 import Combine
+import GtmuxScreenshot
 import SwiftUI
 
-/// The annotation window. A plain titled window, not the palette's hide-on-resign panel:
-/// a colour menu, the target menu or the save sheet taking focus must not close it. Its
-/// unified title bar carries the brand mark and title, the capture's size, and Copy and
-/// Save as icons.
+/// The annotation window. A plain titled window with unified toolbar (Copy/Save) and
+/// floating contextual annotation pills above the capture.
 final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDelegate {
     static let shared = ScreenshotEditorController()
 
     private(set) var window: NSWindow?
     private(set) var model: ScreenshotEditorModel?
     private var sendState: AnyCancellable?
+    private var cropState: AnyCancellable?
     private(set) var renderedFile: URL?
     private weak var resumeResponder: NSResponder?
     private weak var agentStore: AgentStore?
@@ -22,12 +22,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: action)
     }
 
-    /// Whether `w` is still this controller's editor — a late callback from an earlier
-    /// editor must not act on a newer one.
     func isCurrent(_ w: NSWindow?) -> Bool { w != nil && window === w }
-
-    /// Open means this document's window exists, minimised or not. The registry gives
-    /// another capture its own controller rather than replacing this document.
     var isOpen: Bool { window != nil }
 
     func show(doc: ScreenshotDocument, captureFile: URL, target: String?, recentPane: String? = nil,
@@ -43,8 +38,6 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
                                         onCancel: { [weak self] in self?.requestClose() },
                                         onShowPane: { pane in GtmuxCLI.spawn(["focus", pane]) })
         let host = NSHostingController(rootView: view)
-        // The window's title, subtitle and tool bar are AppKit's here; SwiftUI bridging them
-        // would replace the subtitle with an empty navigation subtitle.
         host.sceneBridgingOptions = []
         host.sizingOptions = []
         let content = ScreenshotLayout.windowSize(display: doc.pointSize, within: visible.size)
@@ -59,7 +52,6 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         toolbar.allowsUserCustomization = false
         w.toolbar = toolbar
         w.toolbarStyle = .unified
-        // The brand mark before the title, so the window reads as gtmux's at a glance.
         let mark = NSTitlebarAccessoryViewController()
         mark.view = NSHostingView(rootView: GtmuxLogo(size: 18).padding(.leading, 4).frame(height: 28))
         mark.view.frame = NSRect(x: 0, y: 0, width: 26, height: 28)
@@ -81,9 +73,14 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         sendState = model.$status.removeDuplicates().sink { [weak self] status in
             self?.updateDeliveryInteraction(status)
         }
+        cropState = doc.$cropRect.sink { [weak w, weak doc] crop in
+            guard let w, let doc else { return }
+            let pw = Int(((crop?.width ?? doc.pointSize.width) * doc.scale).rounded())
+            let ph = Int(((crop?.height ?? doc.pointSize.height) * doc.scale).rounded())
+            w.subtitle = ScreenshotLayout.subtitle(pixelWidth: max(1, pw), pixelHeight: max(1, ph), l10n: l10n)
+        }
         NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
-        // The canvas takes the keys first, so A / R / T and 1 2 3 work before any click.
         DispatchQueue.main.async { [weak w] in
             guard let w, let canvas = Self.canvas(in: w.contentView) else { return }
             w.makeFirstResponder(canvas)
@@ -97,7 +94,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         return nil
     }
 
-    // MARK: tool bar — Copy and Save, with their keys
+    // MARK: toolbar
 
     static let copyItem = NSToolbarItem.Identifier("gtmux.screenshot.copy")
     static let saveItem = NSToolbarItem.Identifier("gtmux.screenshot.save")
@@ -117,17 +114,12 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         guard copy || id == Self.saveItem else { return nil }
         let title = copy ? l.tr("Copy Image", "拷贝图片") : l.tr("Save…", "存储…")
         let symbol = copy ? "doc.on.doc" : "square.and.arrow.down"
-        // Icons only: the symbols are the system's own for copy and save, and the tooltip
-        // names each with its key. The words beside them said the same thing twice.
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: title) ?? NSImage()
         let button = NSButton(image: image, target: self, action: copy ? #selector(copyImage) : #selector(saveImage))
-        button.title = "" // before the position: setting a title resets it
+        button.title = ""
         button.imagePosition = .imageOnly
         button.bezelStyle = .toolbar
         button.setAccessibilityLabel(title)
-        // ⇧⌘C, not ⌘C: ⌘C has to keep copying text out of the note and a text mark. An
-        // NSButton spells Shift as the capital letter; a .shift in the mask is ignored, so
-        // "c" + [.command, .shift] answered plain ⌘C and took the text copy over (#1291 M1).
         button.keyEquivalent = copy ? "C" : "s"
         button.keyEquivalentModifierMask = [.command]
         let item = NSToolbarItem(itemIdentifier: id)
@@ -140,13 +132,10 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         return item
     }
 
-    /// Where Copy puts the image; a test swaps in a private pasteboard.
     var pasteboard: NSPasteboard = .general
     private var retainedExports: Set<URL> = []
-    /// Stands in for the copy in a test, which cannot make the pasteboard refuse.
     var copyForTesting: (() -> Bool)?
 
-    /// A completed export consumes this editing task. Failed copies preserve it.
     @objc func copyImage() {
         guard let model, !model.editingBlocked else { return }
         guard copyForTesting?() ?? model.copy(to: pasteboard) else { return }
@@ -155,7 +144,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
                              userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
         close(discarding: true)
     }
-    /// Replaces the save panel in a test, which cannot answer a sheet.
+
     var saveForTesting: (() -> Void)?
     @objc func saveImage() {
         guard model?.editingBlocked == false else { return }
@@ -176,8 +165,6 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         }
     }
 
-    /// Ignore late results from a replaced editor; the chosen file must survive
-    /// temporary-capture cleanup even if the user saves over the original path.
     func finishSaving(to url: URL, from expectedWindow: NSWindow) {
         guard isCurrent(expectedWindow), let model, !model.editingBlocked else { return }
         guard model.write(to: url) else { model.status = .error(url.path); return }
@@ -189,14 +176,10 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
     func send() {
         guard let model, model.canSend, let pane = model.targetID else { return }
         model.commitPendingText()
-        guard let cg = model.flattened(), let png = AnnotationRenderer.pngData(cg, pointSize: model.doc.pointSize) else {
+        guard let cg = model.flattened(), let png = AnnotationRenderer.pngData(cg, pointSize: model.exportPointSize) else {
             model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
             return
         }
-        // A file of its own for the send: --attach copies it into the uploads dir under a
-        // name taken from its content, so the same picture is the same message on a retry.
-        // Captures share the app's temporary directory. A fixed screenshot.png would
-        // let one window overwrite or delete another window's in-flight attachment.
         let file = renderedFile ?? model.captureFile.deletingLastPathComponent()
             .appendingPathComponent("gtmux-send-\(UUID().uuidString).png")
         renderedFile = file
@@ -224,8 +207,6 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
             if !target.session.isEmpty {
                 self?.rememberTarget(ScreenshotTarget(paneID: target.paneID, session: target.session))
             }
-            // The receipt is announced immediately; leave just one short visual beat.
-            // A late receipt must never dismiss a newer editor.
             self?.scheduleDeliveryClose(0.18) { [weak self, weak model] in
                 guard let self, self.isCurrent(sentFrom), let model, self.model === model else { return }
                 self.close(discarding: true)
@@ -280,9 +261,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         return alert.runModal() == .alertFirstButtonReturn
     }
 
-    func windowWillClose(_ notification: Notification) {
-        cleanUp()
-    }
+    func windowWillClose(_ notification: Notification) { cleanUp() }
 
     private func close(discarding: Bool) {
         guard let w = window else { return }
@@ -291,11 +270,11 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         cleanUp()
     }
 
-    /// The capture lives in the app's temporary directory; the uploads dir keeps its own
-    /// copy of what was sent, pruned with everything else there.
     private func cleanUp() {
         sendState?.cancel()
         sendState = nil
+        cropState?.cancel()
+        cropState = nil
         resumeResponder = nil
         if let model {
             for url in [model.captureFile, renderedFile].compactMap({ $0 }) {
@@ -314,47 +293,35 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
 }
 
 enum ScreenshotLayout {
-    /// The capture's edge: light on the dark backdrop, dark on the light one.
     static let edge = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(white: 1, alpha: 0.16)
             : NSColor(white: 0, alpha: 0.12)
     }
-    /// The quiet surface the capture sits on: a step darker than the window, in either
-    /// appearance (the system's under-page grey is too heavy in light mode).
     static let backdrop = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 0.14, green: 0.14, blue: 0.15, alpha: 1)
             : NSColor(srgbRed: 0.89, green: 0.89, blue: 0.91, alpha: 1)
     }
-    /// Room above the capture for the floating tools, below it for the key hints (right under
-    /// the capture's edge), and beside it.
-    static let stageTop: CGFloat = 56
+    /// Room above the capture for the primary tool pill and contextual style bar.
+    static let stageTop: CGFloat = 92
     static let hintGap: CGFloat = 8
     static let stageBottom: CGFloat = 30
     static let stageSide: CGFloat = 32
-    /// The "Send to" row, tall enough for the chip and for two lines of status beside it.
     static let targetRowHeight: CGFloat = 46
-    /// Everything in the content area that is not the capture: the stage's margins, the
-    /// composer (target, note and Send, status).
     static let chromeHeight: CGFloat = stageTop + stageBottom + 1 + composerHeight
-    /// A fixed multiline composer; longer notes scroll without moving the capture.
     static let messageHeight: CGFloat = 64
     static let sendHeight: CGFloat = 28
     static let composerHeight: CGFloat = 10 + targetRowHeight + 8 + messageHeight + 12
     static let titleBarHeight: CGFloat = 52
     static let minWidth: CGFloat = 680
 
-    /// Fit the actual canvas, including explicit user enlargements. Coordinates stay
-    /// in image points; only the view transform changes.
     static func displaySize(image: CGSize, within viewport: CGSize) -> CGSize {
         guard image.width > 0, image.height > 0 else { return CGSize(width: 1, height: 1) }
         let k = min(max(1, viewport.width) / image.width, max(1, viewport.height) / image.height)
         return CGSize(width: image.width * k, height: image.height * k)
     }
 
-    /// Prefer the original point size; clamp the window, not an arbitrary percentage
-    /// of the display. The live canvas fits the image to the remaining space.
     static func windowSize(display: CGSize, within screen: CGSize? = nil,
                            titleBarHeight: CGFloat = titleBarHeight) -> CGSize {
         let desired = CGSize(width: max(display.width + 2 * stageSide, minWidth), height: display.height + chromeHeight)
@@ -363,18 +330,12 @@ enum ScreenshotLayout {
                       height: min(desired.height, max(1, screen.height - titleBarHeight)))
     }
 
-    /// The window's subtitle: the capture's size in pixels, the image Copy and Save hand
-    /// out. It used to read "1174 × 631 · @2x", points and a scale, a developer's notation
-    /// the user had to ask about (2026-10-05).
     static func subtitle(pixelWidth: Int, pixelHeight: Int, l10n: L10n) -> String {
         "\(pixelWidth) × \(pixelHeight) " + l10n.tr("px", "像素")
     }
 
-    /// The window's title: the product's name for this tool, not a generic "Screenshot".
     static func title(_ l10n: L10n) -> String { l10n.tr("gtmux shot", "gtmux 截图") }
 
-    /// The default name in the save panel: short, sortable, and plainly gtmux's —
-    /// `gtmux-shot-1004-210046.png`, month and day then the time to the second.
     static func saveName(now: Date = Date()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -414,11 +375,12 @@ struct ScreenshotEditorView: View {
         }
         .onExitCommand {
             guard !model.editingBlocked else { return }
-            model.textAt != nil ? model.cancelText() : onCancel()
+            if model.textAt != nil { model.cancelText() }
+            else if model.tool == .crop { model.cancelCrop() }
+            else if model.selectedID != nil { model.selectedID = nil }
+            else { onCancel() }
         }
     }
-
-    // MARK: stage — the capture on a quiet backdrop, the tools floating over its top edge
 
     private var stage: some View {
         GeometryReader { geometry in
@@ -439,15 +401,19 @@ struct ScreenshotEditorView: View {
                 .padding(.top, ScreenshotLayout.stageTop)
                 .padding(.horizontal, ScreenshotLayout.stageSide)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                ScreenshotToolPill(model: model, doc: model.doc, l10n: l10n)
-                    .padding(.top, 12)
+
+                VStack(spacing: 6) {
+                    ScreenshotToolPill(model: model, doc: model.doc, l10n: l10n)
+                    ScreenshotStyleBar(model: model, doc: model.doc, l10n: l10n)
+                }
+                .padding(.top, 10)
             }
         }
     }
 
     static func hints(_ l10n: L10n) -> String {
-        l10n.tr("A arrow · L line · R box · O oval · M mosaic · T text · 1–3 colour · [ ] width · ⌘Z undo · Esc close",
-                "A 箭头 · L 画线 · R 矩形 · O 椭圆 · M 马赛克 · T 文字 · 1–3 颜色 · [ ] 粗细 · ⌘Z 撤销 · Esc 关闭")
+        l10n.tr("V select · A arrow · L line · R box · O oval · H highlight · T text · N counter · M privacy · C crop · 1–6 color · [ ] width · ⌘Z undo",
+                "V 选择 · A 箭头 · L 画线 · R 矩形 · O 椭圆 · H 高亮 · T 文字 · N 序号 · M 脱敏 · C 裁剪 · 1–6 颜色 · [ ] 粗细 · ⌘Z 撤销")
     }
 
     private func canvas(display displaySize: CGSize) -> some View {
@@ -467,25 +433,20 @@ struct ScreenshotEditorView: View {
             }
         }
         .frame(width: displaySize.width, height: displaySize.height)
-        // The shadow sits on a shape behind the canvas: an AppKit view does not take one.
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(Color.black)
                 .shadow(color: .black.opacity(0.32), radius: 16, y: 8))
-        // A hairline just outside the capture, behind it: a dark terminal screenshot on the dark
-        // backdrop needs an edge, and a line outside can never cover a mark or move the canvas.
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .strokeBorder(Color(nsColor: ScreenshotLayout.edge), lineWidth: 1)
                 .padding(-1))
     }
 
-    // MARK: composer — where it goes, what to say, Send
+    // MARK: composer
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // The status lives in this row, beside the target it is about, so the composer
-            // keeps no empty band for it (it used to hold two blank lines under the note).
             HStack(spacing: 10) {
                 Text(l10n.tr("Send to", "发给"))
                     .font(.system(size: 12.5))
@@ -590,13 +551,11 @@ struct ScreenshotEditorView: View {
         }
     }
 
-    /// Why this target is the default, while it still is.
     private var targetHint: String? {
         guard let t = model.targetID, t == model.recentPane else { return nil }
         return l10n.tr("Most recently viewed session", "最近查看的会话")
     }
 
-    /// What the field is: the words that go to the agent with the image.
     private var messagePrompt: String {
         let name = target?.primary ?? ""
         return name.isEmpty ? l10n.tr("Message (optional)", "附言（可选）")
@@ -614,14 +573,10 @@ struct ScreenshotEditorView: View {
         return "\(who) · \(a.session) \(a.paneID)\(waiting)"
     }
 
-    // MARK: status — one line, said once
-
     private var statusText: String {
         ScreenshotStatusText.text(model.status, target: model.sendingTarget?.name ?? targetName, l10n: l10n)
     }
 
-    /// Up to two lines in the target row's height; a longer one is cut short with its whole
-    /// text in the tooltip. Nothing grows, so a status appearing never moves the capture.
     private var statusInline: some View {
         HStack(alignment: .center, spacing: 8) {
             statusIcon.frame(width: 14, height: 16)
@@ -654,13 +609,11 @@ struct ScreenshotEditorView: View {
         }
     }
 
-    private var targetName: String {
-        target?.primary ?? ""
-    }
+    private var targetName: String { target?.primary ?? "" }
 }
 
-/// The tools, floating over the top edge of the capture. It watches the document as well as
-/// the model, so Undo and Redo follow the marks.
+/// Primary grouped annotation tool pill: Select | Draw | Words & Counters | Privacy | Crop | Undo/Redo.
+/// Deliberately omits Spotlight and Magnifier to keep the editor lean and focused.
 struct ScreenshotToolPill: View {
     @ObservedObject var model: ScreenshotEditorModel
     @ObservedObject var doc: ScreenshotDocument
@@ -668,19 +621,23 @@ struct ScreenshotToolPill: View {
 
     var body: some View {
         HStack(spacing: 2) {
+            tool(.select, "cursorarrow", l10n.tr("Select", "选择"), key: "V",
+                 hint: l10n.tr("move, restyle, or Delete marks", "移动、改样式或删除标注"))
+            divider
             tool(.arrow, "arrow.up.right", l10n.tr("Arrow", "箭头"), key: "A")
-            tool(.line, "scribble", l10n.tr("Line", "画线"), key: "L", hint: l10n.tr("hold ⇧ for a straight line", "按住 ⇧ 画直线"))
-            tool(.rect, "rectangle", l10n.tr("Box", "矩形"), key: "R", hint: l10n.tr("hold ⇧ for a square", "按住 ⇧ 画正方形"))
-            tool(.ellipse, "circle", l10n.tr("Oval", "椭圆"), key: "O", hint: l10n.tr("hold ⇧ for a circle", "按住 ⇧ 画圆"))
-            tool(.mosaic, "checkerboard.rectangle", l10n.tr("Mosaic", "马赛克"), key: "M",
-                 hint: l10n.tr("hides what is under it", "遮住下面的内容"))
+            tool(.line, "scribble", l10n.tr("Line", "画线"), key: "L", hint: l10n.tr("hold ⇧ for straight line", "按住 ⇧ 画直线"))
+            tool(.rect, "rectangle", l10n.tr("Box", "矩形"), key: "R", hint: l10n.tr("hold ⇧ for square", "按住 ⇧ 画正方形"))
+            tool(.ellipse, "circle", l10n.tr("Oval", "椭圆"), key: "O", hint: l10n.tr("hold ⇧ for circle", "按住 ⇧ 画圆"))
+            tool(.highlight, "highlighter", l10n.tr("Highlight", "荧光高亮"), key: "H",
+                 hint: l10n.tr("translucent marker over text", "半透明高亮不遮挡正文"))
+            divider
             tool(.text, "textformat", l10n.tr("Text", "文字"), key: "T")
+            tool(.counter, "1.circle", l10n.tr("Counter", "序号气泡"), key: "N",
+                 hint: l10n.tr("auto-numbered callouts 1, 2, 3", "点击放置递增序号标注"))
             divider
-            ForEach(Array(AnnotationColor.allCases.enumerated()), id: \.element) { i, c in
-                swatch(c, key: i + 1)
-            }
-            divider
-            ForEach(AnnotationWidth.allCases) { w in weight(w) }
+            privacyToolButton
+            tool(.crop, "crop", l10n.tr("Crop", "裁剪"), key: "C",
+                 hint: l10n.tr("trim unwanted edges", "裁去多余边角"))
             divider
             icon("arrow.uturn.backward", help: l10n.tr("Undo (⌘Z)", "撤销（⌘Z）"),
                  enabled: doc.undoManager?.canUndo ?? false) { doc.undoManager?.undo() }
@@ -694,86 +651,264 @@ struct ScreenshotToolPill: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 18).padding(.horizontal, 5)
+        Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 18).padding(.horizontal, 4)
+    }
+
+    private var privacyToolButton: some View {
+        let on = model.tool.isPrivacy
+        let label = l10n.tr("Privacy (Redact / Mosaic)", "脱敏（涂黑 / 马赛克）")
+        return Button {
+            model.commitPendingText()
+            model.selectPrivacyTool()
+        } label: {
+            Image(systemName: model.privacyMode == .redact ? "eye.slash.fill" : "checkerboard.rectangle")
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundStyle(on ? Color.accentColor : Color.primary)
+                .frame(width: 28, height: 28)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(on ? Color.accentColor.opacity(0.16) : .clear))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("\(label) (M)")
+        .accessibilityLabel(label)
     }
 
     private func tool(_ t: AnnotationTool, _ symbol: String, _ name: String, key: String, hint: String? = nil) -> some View {
         let on = model.tool == t
-        return Button { model.tool = t } label: {
+        return Button {
+            if model.tool != .crop { model.commitPendingText() }
+            model.tool = t
+        } label: {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(on ? Color.primary : Color.secondary)
-                .frame(width: 34, height: 28)
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundStyle(on ? Color.accentColor : Color.primary)
+                .frame(width: 28, height: 28)
                 .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Color.primary.opacity(on ? 0.14 : 0)))
+                    .fill(on ? Color.accentColor.opacity(0.16) : .clear))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(name) (\(key))" + (hint.map { " — \($0)" } ?? ""))
+        .help(hint.map { "\(name) (\(key)) — \($0)" } ?? "\(name) (\(key))")
         .accessibilityLabel(name)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    /// One of the three widths, drawn as a stroke that heavy.
-    private func weight(_ w: AnnotationWidth) -> some View {
-        let on = model.width == w
-        return Button { model.width = w } label: {
-            Capsule()
-                .fill(on ? Color.primary : Color.secondary)
-                .frame(width: 14, height: [AnnotationWidth.thin: 2, .medium: 3.5, .thick: 6][w] ?? 3)
-                .frame(width: 26, height: 28)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Color.primary.opacity(on ? 0.14 : 0)))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("\(widthName(w)) ([ ])")
-        .accessibilityLabel(widthName(w))
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func widthName(_ w: AnnotationWidth) -> String {
-        switch w {
-        case .thin: return l10n.tr("Thin", "细")
-        case .medium: return l10n.tr("Medium", "中")
-        case .thick: return l10n.tr("Thick", "粗")
-        }
-    }
-
-    private func swatch(_ c: AnnotationColor, key: Int) -> some View {
-        let on = model.color == c
-        return Button { model.color = c } label: {
-            Circle().fill(Color(nsColor: c.nsColor))
-                .frame(width: 15, height: 15)
-                .overlay(Circle().strokeBorder(Color.primary.opacity(on ? 0.85 : 0), lineWidth: 1.5).padding(-3.5))
+    private func icon(_ symbol: String, help: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.35))
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(colorName(c)) (\(key))")
-        .accessibilityLabel(colorName(c))
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private func icon(_ symbol: String, help: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .medium))
-                .frame(width: 30, height: 28)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(enabled ? Color.secondary : Color.secondary.opacity(0.4))
         .disabled(!enabled)
         .help(help)
         .accessibilityLabel(help)
     }
+}
+
+/// Contextual secondary style pill that adapts cleanly to the active tool or selected mark.
+struct ScreenshotStyleBar: View {
+    @ObservedObject var model: ScreenshotEditorModel
+    @ObservedObject var doc: ScreenshotDocument
+    @ObservedObject var l10n: L10n
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if model.tool == .crop {
+                cropControls
+            } else if model.tool.isPrivacy {
+                privacyControls
+            } else if model.tool == .select {
+                selectControls
+            } else {
+                colorSwatches
+                if model.tool.usesWidth {
+                    sep
+                    widthChips
+                }
+                if model.tool == .counter {
+                    sep
+                    Text(l10n.tr("Next #\(doc.nextCounterNumber)", "下一个 #\(doc.nextCounterNumber)"))
+                        .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .frame(height: 30)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
+        .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+    }
+
+    private var sep: some View {
+        Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: 14).padding(.horizontal, 2)
+    }
+
+    private var colorSwatches: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(AnnotationColor.allCases.enumerated()), id: \.element) { i, c in
+                let on = (model.selectedAnnotation?.color ?? model.color) == c
+                Button { model.color = c } label: {
+                    ZStack {
+                        Circle()
+                            .fill(Color(nsColor: c.nsColor))
+                            .frame(width: 14, height: 14)
+                            .overlay(Circle().strokeBorder(Color.white.opacity(c == .ink ? 0.45 : 0.25), lineWidth: 1))
+                        if on {
+                            Circle()
+                                .strokeBorder(Color.primary.opacity(0.85), lineWidth: 1.5)
+                                .frame(width: 20, height: 20)
+                        }
+                    }
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("\(colorName(c)) (\(i + 1))")
+                .accessibilityLabel(colorName(c))
+            }
+        }
+    }
+
+    private var widthChips: some View {
+        HStack(spacing: 2) {
+            ForEach(AnnotationWidth.allCases) { w in
+                let on = (model.selectedAnnotation?.width ?? model.width) == w
+                let dot: CGFloat = w == .thin ? 4.5 : w == .medium ? 7.5 : 10.5
+                Button { model.width = w } label: {
+                    Circle()
+                        .fill(on ? Color.accentColor : Color.primary.opacity(0.65))
+                        .frame(width: dot, height: dot)
+                        .frame(width: 22, height: 22)
+                        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(on ? Color.accentColor.opacity(0.16) : .clear))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(widthHelp(w))
+                .accessibilityLabel(widthHelp(w))
+            }
+        }
+    }
+
+    @ViewBuilder private var selectControls: some View {
+        if model.selectedAnnotation != nil {
+            colorSwatches
+            sep
+            widthChips
+            sep
+            Button { model.deleteSelected() } label: {
+                Label(l10n.tr("Delete", "删除"), systemImage: "trash")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.red)
+            }
+            .buttonStyle(.plain)
+            .help(l10n.tr("Delete selected mark (⌫)", "删除选中标注（⌫）"))
+        } else {
+            Text(l10n.tr("Click a mark to move, restyle, or delete", "点击已有标注可拖动、改样式或删除"))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    @ViewBuilder private var privacyControls: some View {
+        HStack(spacing: 4) {
+            privacyModeChip(.redact, l10n.tr("Solid Redact", "实心脱敏"))
+            privacyModeChip(.mosaic, l10n.tr("Mosaic", "马赛克"))
+        }
+        if model.privacyMode == .mosaic {
+            sep
+            widthChips
+        }
+        sep
+        Button { model.scanSecrets() } label: {
+            HStack(spacing: 4) {
+                if model.scanningSecrets {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Image(systemName: "sparkle.magnifyingglass")
+                        .font(.system(size: 11.5, weight: .medium))
+                }
+                Text(l10n.tr("Scan Secrets", "检测敏感词"))
+                    .font(.system(size: 11.5, weight: .medium))
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(model.scanningSecrets)
+        .help(l10n.tr("Scan image on-device for API keys, passwords, emails, and phones", "本地检测图中的 API Key、密码、邮箱和手机号"))
+
+        if !model.secretSuggestions.isEmpty {
+            sep
+            Button { model.redactAllSuggestions() } label: {
+                Text(l10n.tr("Redact All (\(model.secretSuggestions.count))", "一键脱敏（\(model.secretSuggestions.count)）"))
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(.orange)
+            }
+            .buttonStyle(.plain)
+        } else if let note = model.secretScanNote {
+            sep
+            Text(note)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func privacyModeChip(_ mode: AnnotationPrivacyMode, _ title: String) -> some View {
+        let on = model.privacyMode == mode
+        return Button { model.privacyMode = mode } label: {
+            Text(title)
+                .font(.system(size: 11.5, weight: on ? .semibold : .regular))
+                .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(on ? Color.accentColor.opacity(0.16) : .clear))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var cropControls: some View {
+        Text(l10n.tr("Drag to frame crop", "拖拽选定裁剪范围"))
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+        sep
+        Button(l10n.tr("Apply", "应用")) { model.applyCrop() }
+            .buttonStyle(.plain)
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(Color.accentColor)
+        if doc.cropRect != nil {
+            Button(l10n.tr("Reset", "还原")) { model.resetCrop() }
+                .buttonStyle(.plain)
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+        }
+        Button(l10n.tr("Cancel", "取消")) { model.cancelCrop() }
+            .buttonStyle(.plain)
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+    }
 
     private func colorName(_ c: AnnotationColor) -> String {
         switch c {
-        case .red: return l10n.tr("Red", "红")
-        case .yellow: return l10n.tr("Yellow", "黄")
-        case .blue: return l10n.tr("Blue", "蓝")
+        case .red: return l10n.tr("Red", "红色")
+        case .orange: return l10n.tr("Orange", "橙色")
+        case .yellow: return l10n.tr("Yellow", "黄色")
+        case .green: return l10n.tr("Green", "绿色")
+        case .blue: return l10n.tr("Blue", "蓝色")
+        case .ink: return l10n.tr("Ink", "墨黑")
+        }
+    }
+
+    private func widthHelp(_ w: AnnotationWidth) -> String {
+        switch w {
+        case .thin: return l10n.tr("Thin ([)", "细（[）")
+        case .medium: return l10n.tr("Medium", "中")
+        case .thick: return l10n.tr("Thick (])", "粗（]）")
         }
     }
 }
@@ -870,8 +1005,6 @@ enum ScreenshotStatusText {
         }
     }
 
-    /// The pane worth a look after this result, for the status line's "Show the pane": one that
-    /// is asking the user, holds text that may not have been submitted, or was not confirmed.
     static func paneToShow(_ s: ScreenshotStatus, target: ScreenshotSendTarget?) -> String? {
         guard case .result(let r) = s, let target else { return nil }
         switch r {

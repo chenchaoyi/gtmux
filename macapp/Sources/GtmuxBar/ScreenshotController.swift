@@ -1,7 +1,9 @@
 import AppKit
+import GtmuxScreenshot
 
-/// The screenshot flow: permission → preserve the open menu → capture → editor. Nothing
-/// here touches a pane; only the editor's Send does, when the user presses it.
+/// The screenshot flow: permission -> preserve surfaces -> capture -> editor.
+/// Uses low-latency capture launch by avoiding unconditional 250ms waits when
+/// no popover needs dismissal; `Freeze.make` excludes Gtmux's own windows.
 final class ScreenshotController {
     static let shared = ScreenshotController()
 
@@ -9,13 +11,16 @@ final class ScreenshotController {
     var capture: (URL, @escaping (CaptureOutcome) -> Void) -> Void = ScreenshotSelector.run
     var readPanes: () -> Data = { GtmuxCLI.capture(["panes", "--json"]) ?? Data() }
     var presentAlert: (String, String) -> Void = { ScreenshotController.alert($0, $1) }
-    /// The permission flow can be observed without requesting real TCC permission in tests.
     var requestPermission: ((L10n) -> Void)?
+    /// Delay before launching the selector when a popover needs to dismiss first.
+    /// Zero when invoked directly from a global hotkey with no open popover.
+    var captureLaunchDelay: () -> TimeInterval = {
+        let hasPopover = NSApp.windows.contains { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+        return hasPopover ? 0.06 : 0.0
+    }
     private var capturing = false
     private static let requestedKey = "screenshot.permissionRequested"
 
-    /// Pick the explicitly requested pane when still shareable, else fall back to
-    /// the standard most-recently-viewed / last-used default target.
     static func resolveTargetPane(preferredPaneID: String?, candidates: [Agent],
                                   viewedAt: [String: Int64], last: ScreenshotTarget?) -> Agent? {
         if let preferredPaneID, !preferredPaneID.isEmpty,
@@ -25,8 +30,6 @@ final class ScreenshotController {
         return ScreenshotTargets.defaultTarget(candidates: candidates, viewedAt: viewedAt, last: last)
     }
 
-    /// Prepare only after permission and reentry checks. Finish on every capture
-    /// outcome, before alerts or the editor can change focus.
     func start(store: AgentStore, l10n: L10n, preferredPaneID: String? = nil,
                prepareSurfaces: @escaping () -> Void,
                finishSurfaces: @escaping (CaptureOutcome) -> Void) {
@@ -40,10 +43,10 @@ final class ScreenshotController {
             else { askForPermission(l10n: l10n) }
             return
         }
+        let delay = max(0, captureLaunchDelay())
         prepareSurfaces()
         capturing = true
 
-        // Which pane each terminal shows, read while the user is still selecting.
         var viewed: [String: Int64] = [:]
         let readPanes = self.readPanes
         let lookup = DispatchGroup()
@@ -53,8 +56,7 @@ final class ScreenshotController {
             lookup.leave()
         }
 
-        // Let the palette's close animation finish; the menu stays in the picture.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+        let launch = { [weak self] in
             let file = ScreenshotCapture.temporaryURL()
             self?.capture(file) { outcome in
                 finishSurfaces(outcome)
@@ -91,10 +93,14 @@ final class ScreenshotController {
                 }
             }
         }
+
+        if delay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: launch)
+        } else {
+            DispatchQueue.main.async(execute: launch)
+        }
     }
 
-    /// The first time, macOS shows its own prompt (and lists Gtmux under Screen Recording);
-    /// after that, only the app can say where the switch is.
     private func askForPermission(l10n: L10n) {
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: Self.requestedKey) {

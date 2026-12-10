@@ -26,6 +26,11 @@ final class ScreenshotAgentCancellation: @unchecked Sendable {
         deadline = min(deadline, end)
         timer?.schedule(deadline: .now()+max(0, deadline-ProcessInfo.processInfo.systemUptime))
     }
+    func setDeadline(to end: TimeInterval) {
+        lock.lock(); defer { lock.unlock() }
+        deadline = end
+        timer?.schedule(deadline: .now()+max(0, deadline-ProcessInfo.processInfo.systemUptime))
+    }
     func cancel(_ error: ScreenshotAgentFailure = .refused("request-cancelled", "Screenshot request was cancelled")) {
         lock.lock()
         guard failure == nil else { lock.unlock(); return }

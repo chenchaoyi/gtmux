@@ -1,31 +1,25 @@
 import AppKit
 import Combine
+import GtmuxScreenshot
 import SwiftUI
 
-/// The drawing surface. AppKit rather than SwiftUI, for one reason: speed under the pointer.
-///
-/// The SwiftUI canvas kept the shape being dragged in a published property of the editor's
-/// model. Every mouse event changed it, and every change re-rendered the whole window — the
-/// tool bar, the send bar, and the capture itself, scaled down again from its full Retina
-/// resolution — dozens of times a second. Drawing lagged behind the pointer.
-///
-/// Here the capture is a layer's contents, scaled to the screen once; the marks are a view of
-/// their own, and a drag redraws that view and nothing else. Nothing the drag touches is
-/// published, so SwiftUI does no work until the mark is added.
+/// AppKit drawing surface for smooth pointer-speed annotation, selection editing,
+/// numbered counters, crop framing, and clickable secret redaction suggestions.
 final class AnnotationCanvasView: NSView {
     let doc: ScreenshotDocument
     weak var model: ScreenshotEditorModel?
     var onCancel: () -> Void = {}
     let marks: MarksView
     private let imageLayer = CALayer()
-    /// What the capture layer shows; the tests check a drag never replaces it.
     var imageContents: Any? { imageLayer.contents }
+
     private var dragStart: CGPoint?
-    /// The points a line has passed so far.
     private var linePoints: [CGPoint] = []
+    /// Dragging an existing selected mark in `.select` mode.
+    private var movingOriginal: Annotation?
+    private var moveOriginPoint: CGPoint?
     private var subscriptions: Set<AnyCancellable> = []
     private(set) var displaySize: CGSize
-    /// The backing scale the capture was last scaled for.
     private var scaledFor: CGFloat = 0
 
     init(model: ScreenshotEditorModel, displaySize: CGSize) {
@@ -45,16 +39,39 @@ final class AnnotationCanvasView: NSView {
         marks.autoresizingMask = [.width, .height]
         addSubview(marks)
         marks.items = doc.items
-        // A mark added, undone or redone: redraw the marks, nothing else.
-        doc.$items.sink { [weak self] items in self?.marks.items = items }.store(in: &subscriptions)
-        model.$tool.sink { [weak self] _ in
+        marks.cropRect = doc.cropRect
+
+        doc.$items.sink { [weak self] items in
+            self?.marks.items = items
+            if let sid = self?.model?.selectedID, !items.contains(where: { $0.id == sid }) {
+                self?.model?.selectedID = nil
+            }
+        }.store(in: &subscriptions)
+        doc.$cropRect.sink { [weak self] crop in
+            self?.marks.cropRect = crop
+        }.store(in: &subscriptions)
+        model.$selectedID.sink { [weak self] sid in
+            self?.marks.selectedID = sid
+        }.store(in: &subscriptions)
+        model.$pendingCrop.sink { [weak self] crop in
+            self?.marks.pendingCrop = crop
+        }.store(in: &subscriptions)
+        model.$secretSuggestions.sink { [weak self] suggestions in
             guard let self else { return }
+            let scale = self.doc.scale
+            let bounds = self.doc.bounds
+            self.marks.suggestionRects = suggestions.map { $0.pointRect(scale: scale, clampedTo: bounds) }
+        }.store(in: &subscriptions)
+        model.$tool.sink { [weak self] tool in
+            guard let self else { return }
+            self.marks.showSuggestions = tool.isPrivacy
             self.window?.invalidateCursorRects(for: self)
         }.store(in: &subscriptions)
         model.$status.sink { [weak self] status in
             guard let self, ScreenshotEditorModel.blocksEditing(status) else { return }
             self.dragStart = nil
             self.linePoints = []
+            self.movingOriginal = nil
             self.marks.draft = nil
             self.window?.invalidateCursorRects(for: self)
         }.store(in: &subscriptions)
@@ -63,11 +80,10 @@ final class AnnotationCanvasView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override var isFlipped: Bool { true } // top-left origin, like the renderer and the export
+    override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { model?.editingBlocked != true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { model?.editingBlocked != true }
 
-    /// View points per image point.
     static func factor(doc: ScreenshotDocument, display: CGSize) -> CGFloat {
         doc.pointSize.width > 0 ? display.width / doc.pointSize.width : 1
     }
@@ -98,8 +114,6 @@ final class AnnotationCanvasView: NSView {
         rescaleIfNeeded()
     }
 
-    /// The capture at the pixels this view occupies, made once per backing scale. Drawing it
-    /// is then a composite of a texture, not a resample of a 5K image.
     private func rescaleIfNeeded() {
         let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         guard scale != scaledFor else { return }
@@ -108,8 +122,6 @@ final class AnnotationCanvasView: NSView {
         imageLayer.contents = Self.scaled(doc.image, to: CGSize(width: displaySize.width * scale, height: displaySize.height * scale))
     }
 
-    /// `image` resampled to `size` pixels with high-quality interpolation; the image itself
-    /// when it is no larger.
     static func scaled(_ image: CGImage, to size: CGSize) -> CGImage {
         let w = Int(size.width.rounded()), h = Int(size.height.rounded())
         guard w > 0, h > 0, w < image.width || h < image.height,
@@ -125,7 +137,12 @@ final class AnnotationCanvasView: NSView {
     // MARK: pointer
 
     override func resetCursorRects() {
-        addCursorRect(bounds, cursor: model?.editingBlocked == true ? .arrow : model?.tool == .text ? .iBeam : .crosshair)
+        let cursor: NSCursor
+        if model?.editingBlocked == true { cursor = .arrow }
+        else if model?.tool == .text { cursor = .iBeam }
+        else if model?.tool == .select { cursor = .arrow }
+        else { cursor = .crosshair }
+        addCursorRect(bounds, cursor: cursor)
     }
 
     func imagePoint(_ event: NSEvent) -> CGPoint {
@@ -136,27 +153,87 @@ final class AnnotationCanvasView: NSView {
     override func mouseDown(with event: NSEvent) {
         guard let model, !model.editingBlocked else { return }
         window?.makeFirstResponder(self)
-        guard model.tool != .text else { return }
-        dragStart = imagePoint(event)
-        linePoints = [imagePoint(event)]
+        let p = imagePoint(event)
+
+        // Clicking a suggested secret box while in Privacy mode immediately redacts it.
+        if model.tool.isPrivacy, let hit = model.secretSuggestions.first(where: {
+            $0.pointRect(scale: doc.scale, clampedTo: doc.bounds).insetBy(dx: -4, dy: -4).contains(p)
+        }) {
+            model.redactSuggestion(hit)
+            return
+        }
+
+        if model.tool == .select {
+            if let hit = doc.hitTest(p, tolerance: max(8, 8 / max(factor, 0.25))) {
+                model.selectedID = hit.id
+                movingOriginal = hit
+                moveOriginPoint = p
+            } else {
+                model.selectedID = nil
+                movingOriginal = nil
+                moveOriginPoint = nil
+            }
+            return
+        }
+
+        if model.tool == .counter {
+            doc.add(doc.counter(at: p, color: model.color, width: model.width))
+            return
+        }
+
+        if model.tool == .text { return }
+        dragStart = p
+        linePoints = [p]
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let start = dragStart, let model, !model.editingBlocked else { return }
+        guard let model, !model.editingBlocked else { return }
+        let p = imagePoint(event)
+
+        if model.tool == .select {
+            guard let orig = movingOriginal, let originPt = moveOriginPoint else { return }
+            let delta = CGVector(dx: p.x - originPt.x, dy: p.y - originPt.y)
+            marks.movingPreview = orig.translated(by: delta, clampedTo: doc.bounds)
+            return
+        }
+
+        guard let start = dragStart else { return }
+        if model.tool == .crop {
+            let r = SelectionGeometry.rect(from: start, to: p, in: doc.bounds)
+            if r.width >= ScreenshotDocument.minimumCropSide && r.height >= ScreenshotDocument.minimumCropSide {
+                model.pendingCrop = r
+            }
+            return
+        }
         if model.tool == .line {
-            let p = imagePoint(event)
             if let last = linePoints.last, hypot(p.x - last.x, p.y - last.y) >= 0.5 / max(factor, 0.01) { linePoints.append(p) }
             marks.draft = doc.line(linePoints, color: model.color, width: model.width,
                                    straight: event.modifierFlags.contains(.shift))
             return
         }
-        drag(from: start, to: imagePoint(event), tool: model.tool, color: model.color,
+        drag(from: start, to: p, tool: model.tool, color: model.color,
              width: model.width, square: event.modifierFlags.contains(.shift))
     }
 
     override func mouseUp(with event: NSEvent) {
         guard let model, !model.editingBlocked else { return }
         let p = imagePoint(event)
+
+        if model.tool == .select {
+            if let preview = marks.movingPreview {
+                doc.replace(preview)
+            }
+            marks.movingPreview = nil
+            movingOriginal = nil
+            moveOriginPoint = nil
+            return
+        }
+
+        if model.tool == .counter { return }
+        if model.tool == .crop {
+            dragStart = nil
+            return
+        }
         if model.tool == .text {
             if model.textAt != nil { model.commitText() }
             model.textAt = doc.clamp(p)
@@ -179,14 +256,12 @@ final class AnnotationCanvasView: NSView {
         }
     }
 
-    /// One step of a drag: the shape so far, on the marks view only.
     func drag(from a: CGPoint, to b: CGPoint, tool: AnnotationTool, color: AnnotationColor,
               width: AnnotationWidth = .medium, square: Bool = false) {
         guard model?.editingBlocked != true else { return }
         marks.draft = doc.shape(tool, from: a, to: b, color: color, width: width, square: square)
     }
 
-    /// The end of a drag: the shape becomes a mark (an undoable change to the document).
     func finish(from a: CGPoint, to b: CGPoint, tool: AnnotationTool, color: AnnotationColor,
                 width: AnnotationWidth = .medium, square: Bool = false) {
         guard model?.editingBlocked != true else { return }
@@ -195,19 +270,30 @@ final class AnnotationCanvasView: NSView {
         marks.draft = nil
     }
 
-    // MARK: keys — single letters choose a tool, a colour or a width while the canvas has
-    // focus; in the note or a text mark they type as usual.
+    // MARK: keyboard shortcuts
 
     override func keyDown(with event: NSEvent) {
-        guard model?.editingBlocked != true else { return }
-        guard let model, event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+        guard let model, !model.editingBlocked else { return }
+        // Delete / Backspace removes the currently selected annotation.
+        if (event.keyCode == 51 || event.keyCode == 117), model.selectedID != nil {
+            model.deleteSelected()
+            return
+        }
+        // Return commits active crop.
+        if (event.keyCode == 36 || event.keyCode == 76), model.tool == .crop {
+            model.applyCrop()
+            return
+        }
+        guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
               let key = event.charactersIgnoringModifiers?.lowercased(),
               let action = Self.keyAction(key) else {
             super.keyDown(with: event)
             return
         }
         switch action {
-        case .tool(let t): model.tool = t
+        case .tool(let t):
+            if t == .mosaic || t == .redact { model.selectPrivacyTool() }
+            else { model.tool = t }
         case .color(let c): model.color = c
         case .thinner: model.width = model.width.thinner
         case .thicker: model.width = model.width.thicker
@@ -222,74 +308,147 @@ final class AnnotationCanvasView: NSView {
 
     static func keyAction(_ key: String) -> KeyAction? {
         switch key {
+        case "v": return .tool(.select)
         case "a": return .tool(.arrow)
         case "l": return .tool(.line)
         case "r": return .tool(.rect)
         case "o": return .tool(.ellipse)
-        case "m": return .tool(.mosaic)
+        case "h": return .tool(.highlight)
         case "t": return .tool(.text)
+        case "n": return .tool(.counter)
+        case "m": return .tool(.mosaic)
+        case "c": return .tool(.crop)
         case "[": return .thinner
         case "]": return .thicker
         case "1": return .color(.red)
-        case "2": return .color(.yellow)
-        case "3": return .color(.blue)
+        case "2": return .color(.orange)
+        case "3": return .color(.yellow)
+        case "4": return .color(.green)
+        case "5": return .color(.blue)
+        case "6": return .color(.ink)
         default: return nil
         }
     }
 
     override func cancelOperation(_ sender: Any?) {
-        if model?.textAt != nil { model?.cancelText() } else { onCancel() }
+        if model?.textAt != nil { model?.cancelText() }
+        else if model?.tool == .crop { model?.cancelCrop() }
+        else if model?.selectedID != nil { model?.selectedID = nil }
+        else { onCancel() }
     }
 }
 
-/// The marks over the capture, drawn by the export's own code so the screen and the file agree.
+/// Renders committed marks, active drag draft, selection handles, crop mask, and secret suggestion overlays.
 final class MarksView: NSView {
     var factor: CGFloat { didSet { needsDisplay = true } }
-    var items: [Annotation] = [] { didSet { needsDisplay = true } }
+    var items: [Annotation] = [] { didSet { syncTiles(); needsDisplay = true } }
     var draft: Annotation? { didSet { needsDisplay = true } }
-    /// How many times the marks were drawn; the tests read it.
+    var selectedID: UUID? { didSet { needsDisplay = true } }
+    var movingPreview: Annotation? { didSet { needsDisplay = true } }
+    var cropRect: CGRect? { didSet { needsDisplay = true } }
+    var pendingCrop: CGRect? { didSet { needsDisplay = true } }
+    var suggestionRects: [CGRect] = [] { didSet { needsDisplay = true } }
+    var showSuggestions: Bool = false { didSet { needsDisplay = true } }
     private(set) var draws = 0
-    /// The capture, for a mosaic's blocks.
-    let source: AnnotationRenderer.Source?
-    /// A finished mosaic's blocks, cut once: a mark never changes, and redrawing for a
-    /// drag elsewhere must not resample the capture under every mosaic again.
+    private let source: AnnotationRenderer.Source
     private var tiles: [UUID: CGImage] = [:]
 
-    init(factor: CGFloat, source: AnnotationRenderer.Source? = nil) {
+    init(factor: CGFloat, source: AnnotationRenderer.Source) {
         self.factor = factor
         self.source = source
         super.init(frame: .zero)
-    }
-
-    private func tile(for a: Annotation) -> CGImage? {
-        guard case .mosaic(let r) = a.kind, let source else { return nil }
-        if let t = tiles[a.id] { return t }
-        let t = AnnotationRenderer.mosaicTile(source, rect: r, block: a.width.block)
-        tiles[a.id] = t
-        return t
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var isFlipped: Bool { true }
-    override func hitTest(_ point: NSPoint) -> NSView? { nil } // the canvas takes the pointer
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    private func syncTiles() {
+        let keep = Set(items.map(\.id))
+        tiles = tiles.filter { keep.contains($0.key) }
+        for item in items {
+            if case .mosaic(let r) = item.kind, tiles[item.id] == nil,
+               let tile = AnnotationRenderer.mosaicTile(source, rect: r, block: item.width.block) {
+                tiles[item.id] = tile
+            }
+        }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         draws += 1
-        guard let cg = NSGraphicsContext.current?.cgContext else { return }
-        cg.saveGState()
-        cg.scaleBy(x: factor, y: factor)
-        for a in items { AnnotationRenderer.draw(a, in: cg, source: source, tile: tile(for: a)) }
-        // The draft changes on every drag event; its blocks are cut fresh each time.
-        if let d = draft { AnnotationRenderer.draw(d, in: cg, source: source) }
-        cg.restoreGState()
+        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
+        ctx.saveGState()
+        ctx.scaleBy(x: factor, y: factor)
+
+        for item in items {
+            if let moving = movingPreview, moving.id == item.id {
+                AnnotationRenderer.draw(moving, in: ctx, source: source, tile: nil)
+            } else {
+                AnnotationRenderer.draw(item, in: ctx, source: source, tile: tiles[item.id])
+            }
+        }
+        if let draft {
+            AnnotationRenderer.draw(draft, in: ctx, source: source, tile: nil)
+        }
+
+        // Draw selection bounding chrome around the selected mark.
+        if let active = movingPreview ?? items.first(where: { $0.id == selectedID }) {
+            let box = active.boundingRect.insetBy(dx: -3, dy: -3)
+            ctx.saveGState()
+            ctx.setStrokeColor(NSColor.controlAccentColor.cgColor)
+            ctx.setLineWidth(1.5 / max(factor, 0.25))
+            ctx.setLineDash(phase: 0, lengths: [4 / max(factor, 0.25), 3 / max(factor, 0.25)])
+            ctx.stroke(box)
+            ctx.setLineDash(phase: 0, lengths: [])
+            let handle = 6 / max(factor, 0.25)
+            ctx.setFillColor(NSColor.white.cgColor)
+            for pt in [CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY),
+                       CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY)] {
+                let hRect = CGRect(x: pt.x - handle / 2, y: pt.y - handle / 2, width: handle, height: handle)
+                ctx.fillEllipse(in: hRect)
+                ctx.strokeEllipse(in: hRect)
+            }
+            ctx.restoreGState()
+        }
+
+        // Draw clickable secret suggestion highlights when Privacy tool is active.
+        if showSuggestions && !suggestionRects.isEmpty {
+            ctx.saveGState()
+            ctx.setFillColor(NSColor.systemOrange.withAlphaComponent(0.18).cgColor)
+            ctx.setStrokeColor(NSColor.systemOrange.cgColor)
+            ctx.setLineWidth(1.5 / max(factor, 0.25))
+            ctx.setLineDash(phase: 0, lengths: [4 / max(factor, 0.25), 3 / max(factor, 0.25)])
+            for r in suggestionRects {
+                ctx.fill(r)
+                ctx.stroke(r)
+            }
+            ctx.restoreGState()
+        }
+
+        // Dim outside active/committed crop region.
+        if let activeCrop = pendingCrop ?? cropRect {
+            let full = CGRect(x: 0, y: 0, width: bounds.width / max(factor, 0.01), height: bounds.height / max(factor, 0.01))
+            let mask = CGMutablePath()
+            mask.addRect(full)
+            mask.addRect(activeCrop)
+            ctx.saveGState()
+            ctx.setFillColor(NSColor(white: 0, alpha: pendingCrop != nil ? 0.48 : 0.32).cgColor)
+            ctx.addPath(mask)
+            ctx.fillPath(using: .evenOdd)
+            ctx.setStrokeColor((pendingCrop != nil ? ScreenshotSelector.brand : NSColor.white.withAlphaComponent(0.7)).cgColor)
+            ctx.setLineWidth(1.5 / max(factor, 0.25))
+            ctx.stroke(activeCrop)
+            ctx.restoreGState()
+        }
+
+        ctx.restoreGState()
     }
 }
 
-/// The canvas in the SwiftUI window. It is made once; an update only passes a new size.
 struct AnnotationCanvas: NSViewRepresentable {
-    let model: ScreenshotEditorModel
+    @ObservedObject var model: ScreenshotEditorModel
     let displaySize: CGSize
     let onCancel: () -> Void
 
