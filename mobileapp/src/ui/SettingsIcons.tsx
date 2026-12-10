@@ -11,6 +11,7 @@ export type IconName =
   | 'terminal'
   | 'history'
   | 'usage'
+  | 'insights'
   | 'knowledge'
   | 'sparkle'
   | 'server'
@@ -56,6 +57,14 @@ export function SIcon({name, size = 22, color}: {name: IconName; size?: number; 
         return <><Path d="M3 11a9 9 0 1 1 2.6 7" {...s} /><Path d="M3 5v6h6M12 7v5l3 2" {...s} /></>;
       case 'usage':
         return <><Path d="M3 20h18" {...s} /><Rect x="5" y="11" width="3" height="6" rx=".5" {...s} /><Rect x="10.5" y="7" width="3" height="10" rx=".5" {...s} /><Rect x="16" y="3" width="3" height="14" rx=".5" {...s} /></>;
+      case 'insights':
+        return (
+          <>
+            <Path d="M3 17l5.5-5.5 4 4L20 8" {...s} />
+            <Path d="M15.5 8H20v4.5" {...s} />
+            <Path d="M3 20.5h18" {...s} />
+          </>
+        );
       case 'knowledge':
         return <><Path d="M12 6C9 4 6 3.5 3 4v15c3-.5 6 0 9 2 3-2 6-2.5 9-2V4c-3-.5-6 0-9 2Z" {...s} /><Path d="M12 6v15" {...s} /></>;
 

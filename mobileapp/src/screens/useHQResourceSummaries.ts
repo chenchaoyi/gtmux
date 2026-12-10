@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ApiError,
   GtmuxClient,
   HQBoard,
+  InsightsReport,
   KnowledgeIndex,
   UsageReport,
   isAuthError,
@@ -14,11 +16,13 @@ export type HQResourceReadings = {
   board: ResourceReading<HQBoard>;
   knowledge: ResourceReading<KnowledgeIndex>;
   usage: ResourceReading<UsageReport | null>;
+  insights?: ResourceReading<InsightsReport | null>;
 };
 const empty = (): HQResourceReadings => ({
   board: {},
   knowledge: {},
   usage: {},
+  insights: {},
 });
 
 // Independent, owner-only read lanes: a slow usage request never holds up the
@@ -65,7 +69,7 @@ export function useHQResourceSummaries(
           const value = old?.client === client ? old.value : empty();
           return {
             client,
-            value: { ...value, [key]: { ...value[key], failed: true } },
+            value: { ...value, [key]: { ...(value[key] ?? {}), failed: true } },
           };
         });
     };
@@ -86,6 +90,27 @@ export function useHQResourceSummaries(
         { timeoutMs: USAGE_READ_TIMEOUT_MS, onError: error => failed('usage', error) },
       ),
     ];
+    if (typeof client.insights === 'function') {
+      tasks.push(
+        createReadTask(
+          async signal => {
+            try {
+              return await client.insights({ days: 30 }, signal);
+            } catch (error) {
+              if (
+                error instanceof ApiError &&
+                (error.status === 404 || error.status === 501 || error.status === 503)
+              ) {
+                return null;
+              }
+              throw error;
+            }
+          },
+          value => update('insights', { value }),
+          { onError: error => failed('insights', error) },
+        ),
+      );
+    }
     refresh.current = () => tasks.forEach(task => task.run());
     const stops = tasks.map(task => startReadPolling(task, 30_000));
     return () => {

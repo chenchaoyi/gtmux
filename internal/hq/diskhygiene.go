@@ -23,6 +23,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
+	"github.com/chenchaoyi/gtmux/internal/usage"
 )
 
 const (
@@ -100,9 +101,11 @@ func diskHygieneSweep(now int64) {
 			})
 		}
 	}
-	// 4) dead Codex frontend socket dirs and retired frontend receipts.
+	// 4) dead Codex frontend socket dirs, retired frontend receipts, and stale orphan
+	// per-session usage counter files whose backing native transcripts no longer exist.
 	pruneCodexFrontendSockets(nowT)
 	resume.PruneCodexFrontends(nowT)
+	_ = usage.PruneStaleCounters(nowT, usage.DefaultStaleCounterMaxAge, nil)
 	// 5) privacy and the log store: other processes write under the roots with their own
 	// umask (the HQ agent writes its board), so modes are re-narrowed every sweep.
 	Housekeep()

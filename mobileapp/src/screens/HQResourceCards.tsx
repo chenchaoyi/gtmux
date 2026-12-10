@@ -12,7 +12,7 @@ import { DisclosureChevron } from '../ui/DisclosureChevron';
 import { SIcon, IconName } from '../ui/SettingsIcons';
 import { ERRORED_COLOR, StatusColor, type Palette } from '../ui/theme';
 import { parseBoardSections } from './boardSections';
-import { tightestPerPlan, usageDoorValue } from './hqHeaderModel';
+import { insightsDoorValue, tightestPerPlan, usageDoorValue } from './hqHeaderModel';
 import { knowledgeValue } from './knowledgeModel';
 import {
   boardCardBrief,
@@ -74,6 +74,8 @@ export function HQResourceCards({
   const counts = workspaceCounts(data);
   const knowledge = readings.knowledge.value;
   const usage = readings.usage.value;
+  const insightsReading = readings.insights;
+  const insights = insightsReading?.value;
   const activeWindows = (usage?.limits?.windows ?? [])
     .filter(w => !w.stale)
     .map(w => ({ label: w.label, pct: w.pct_used, agent: w.agent }));
@@ -122,6 +124,18 @@ export function HQResourceCards({
   );
   const unavailable = (failed?: boolean) =>
     failed ? t('Unavailable', '暂时无法加载') : t('Loading…', '正在加载…');
+  const insightsText = insights
+    ? insightsDoorValue(insights.summary, zh) || t('No sessions yet', '暂无会话记录')
+    : insights === null
+    ? t('Unavailable on server', '服务器暂不支持')
+    : unavailable(insightsReading?.failed);
+  const insightsNote =
+    insights && (insights.summary.prompts > 0 || insights.summary.sessions > 0)
+      ? t(
+          `${insights.summary.high_friction_count} high-friction · ${insights.summary.sessions} sessions`,
+          `${insights.summary.high_friction_count} 个高摩擦 · ${insights.summary.sessions} 个会话`,
+        )
+      : undefined;
   const resources: Array<{
     key: HQResourceRequest['page'];
     icon: IconName;
@@ -179,6 +193,15 @@ export function HQResourceCards({
       failed: readings.usage.failed,
       loaded: usage !== undefined,
     },
+    {
+      key: 'insights',
+      icon: 'insights',
+      title: t('Insights', '洞察'),
+      value: insightsText,
+      note: insightsNote,
+      failed: insightsReading?.failed,
+      loaded: insights !== undefined,
+    },
   ];
   return (
     <View testID="hq-resource-summaries" style={s.wrap}>
@@ -193,7 +216,7 @@ export function HQResourceCards({
             { backgroundColor: pal.surface, borderColor: pal.divider },
             wide
               ? s.column
-              : resource.key === 'board' || stacked
+              : stacked
               ? s.full
               : s.half,
           ];
@@ -216,7 +239,7 @@ export function HQResourceCards({
               <Text style={[s.value, { color: pal.fg }]}>
                 {resource.value.replace(
                   /\s+·\s+/g,
-                  resource.key === 'usage' ? '\n' : ' · ',
+                  resource.key === 'usage' || resource.key === 'insights' ? '\n' : ' · ',
                 )}
               </Text>
               {!!resource.note && (

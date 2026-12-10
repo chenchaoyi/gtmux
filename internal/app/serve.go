@@ -548,6 +548,12 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 			return server.KnowledgeActResult{}, fmt.Errorf("unknown knowledge op %q", req.Op)
 		},
 		HQEvents:      hq.EventsJSON,
+		Insights: func(days int, agent, project string, refresh bool) (any, error) {
+			return loadOrSyncInsights(days, agent, project, refresh)
+		},
+		InsightsSessions: func(days int, agent, project string, frictionOnly bool, limit int) (any, error) {
+			return loadOrSyncInsightsSessions(days, agent, project, frictionOnly, limit)
+		},
 		Theme:         terminal.Appearance,
 		Host:          serveHostInfo,
 		OnClients:     writeRemoteClients,

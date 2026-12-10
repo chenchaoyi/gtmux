@@ -52,6 +52,9 @@ final class ResourceReadFake: @unchecked Sendable {
         case ["usage", "--json"]:
             json =
                 ###"{"sessions":[],"limits":{"windows":[{"label":"codex week","pct_used":35,"agent":"codex","kind":"week"}]}}"###
+        case let a where a.first == "insights":
+            json =
+                ###"{"generated_at":100,"days":30,"available_agents":["claude"],"available_projects":["gtmux"],"index":{"last_sync_at":100,"tracked_files":2,"index_bytes":1024},"summary":{"sessions":2,"prompts":10,"turns":24,"avg_turns":12,"input_tokens":5000,"cached_tokens":3000,"output_tokens":2000,"total_tokens":10000,"cache_hit_rate":0.375,"correction_count":1,"correction_rate":0.1,"high_friction_count":0,"high_friction_rate":0},"heatmap":{"grid":[[0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"max_cell":1,"peak_hour_start":9,"peak_hour_end":12,"late_night_pct":0,"weekend_pct":0},"agents":[{"agent":"claude","sessions":2,"prompts":10,"share":1.0,"correction_rate":0.1,"total_tokens":10000}],"projects":[{"project":"gtmux","sessions":2,"prompts":10,"share":1.0,"correction_rate":0.1}],"prompt_buckets":[{"id":"grounded","prompts":6,"corrections":0,"correction_rate":0,"avg_turns":2.0},{"id":"structured","prompts":4,"corrections":1,"correction_rate":0.25,"avg_turns":3.0},{"id":"medium","prompts":0,"corrections":0,"correction_rate":0,"avg_turns":0},{"id":"short_vague","prompts":0,"corrections":0,"correction_rate":0,"avg_turns":0}],"skills":[],"dormant_skills":[],"installed_skills_count":0,"tools":[],"friction_sessions":[]}"###
         default: return nil
         }
         return Data(json.utf8)
@@ -77,6 +80,7 @@ final class ResourceReadFake: @unchecked Sendable {
             let calls = Array(fake.calls.dropFirst(before))
             switch page {
             case .board: XCTAssertEqual(calls, [["hq", "--board", "--json"]])
+            case .insights: XCTAssertEqual(calls, [["insights", "--days", "30", "--json"]])
             case .knowledge:
                 XCTAssertEqual(
                     calls,

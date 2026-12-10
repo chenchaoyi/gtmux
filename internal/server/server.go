@@ -270,6 +270,11 @@ type Deps struct {
 	HQKnowledgeRevise  func(req KnowledgeReviseRequest) (KnowledgeReviseResult, error)
 	HQKnowledgeHistory func(id string, reveal bool) ([]byte, error)
 
+	// Insights returns the deterministic multi-agent session insights report.
+	Insights func(days int, agent, project string, refresh bool) (any, error)
+	// InsightsSessions returns drillable session summaries for the insights view.
+	InsightsSessions func(days int, agent, project string, frictionOnly bool, limit int) (any, error)
+
 	// AgentStatuses returns a lean snapshot of current agents for the SSE loop
 	// to diff (status transitions → `alert` events + push). Optional: if nil,
 	// GET /api/events still serves heartbeats but emits no agents/alert events.
@@ -459,6 +464,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/digest", s.auth(http.HandlerFunc(s.handleDigest)))
 	mux.Handle("/api/awake", s.auth(http.HandlerFunc(s.handleServerMode)))
 	mux.Handle("/api/usage", s.auth(http.HandlerFunc(s.handleUsage)))
+	mux.Handle("/api/insights", s.auth(http.HandlerFunc(s.handleInsights)))
+	mux.Handle("/api/insights/sessions", s.auth(http.HandlerFunc(s.handleInsightsSessions)))
 	mux.Handle("/api/resource", s.auth(http.HandlerFunc(s.handleResource)))
 	mux.Handle("/api/hq/workspace", s.auth(http.HandlerFunc(s.handleHQWorkspace)))
 	mux.Handle("/api/hq/proposals", s.auth(http.HandlerFunc(s.handleHQProposals)))                // owner: non-blocking HQ proposals tray

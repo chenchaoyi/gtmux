@@ -5091,7 +5091,7 @@
   }
 
   function openHQMatters(initialMatterID, initialTab) {
-    if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub && !window.GtmuxHQMachine)) return;
+    if (!SHARE.all || (!window.GtmuxHQMatter && !window.GtmuxHQHub && !window.GtmuxHQMachine && !window.GtmuxHQInsights)) return;
     if (activeHQHub && activeHQHub.sheet && activeHQHub.sheet.el && activeHQHub.sheet.el.open) {
       if (initialMatterID || initialTab) activeHQHub.navigate(initialMatterID, initialTab);
       if (activeHQHub.sheet.el.focus) activeHQHub.sheet.el.focus();
@@ -5272,11 +5272,13 @@
       {id: 'knowledge', label: T('Knowledge', '知识库')},
       {id: 'events', label: T('Events', '事件流')},
       {id: 'machine', label: T('Machine', '机器')},
+      {id: 'insights', label: T('Insights', '会话洞察')},
     ];
     var activeTab = initialTab && tabs.some(function (tb) { return tb.id === initialTab; }) ? initialTab : 'matters';
     var kbState = {query: '', topic: '', sort: 'recent', data: null};
     var eventsState = {severity: '', acts: false};
     var machineState = {sortBy: 'rss', ascending: false, showIdle: false, copiedPid: null, data: null};
+    var insightsState = {days: 30, agent: '', project: '', showDormant: false, loading: false, error: '', data: null};
 
     var tablist = document.createElement('div');
     tablist.className = 'hq-hub-tabs';
@@ -5308,6 +5310,7 @@
       else if (id === 'knowledge') loadKnowledge();
       else if (id === 'events') loadEvents();
       else if (id === 'machine') loadMachine();
+      else if (id === 'insights') loadInsights(false);
     }
 
     tabs.forEach(function (tb, idx) {
@@ -5626,6 +5629,63 @@
       }).catch(function () {
         if (!alive(seq)) return;
         renderTabError(T('Unable to load host diagnostics.', '暂时无法读取本机诊断数据。'), loadMachine);
+      });
+    }
+    function renderInsights() {
+      if (!window.GtmuxHQInsights || typeof window.GtmuxHQInsights.renderInsightsView !== 'function') {
+        renderTabError(T('Session insights module is unavailable.', '会话洞察模块暂不可用。'), function () { loadInsights(false); });
+        return;
+      }
+      window.GtmuxHQInsights.renderInsightsView(sheet.body, insightsState, {
+        zh: ZH,
+        onDaysChange: function (nextDays) {
+          insightsState.days = nextDays;
+          loadInsights(false);
+        },
+        onAgentChange: function (nextAgent) {
+          insightsState.agent = nextAgent;
+          loadInsights(false);
+        },
+        onProjectChange: function (nextProject) {
+          insightsState.project = nextProject;
+          loadInsights(false);
+        },
+        onToggleDormant: function (nextOpen) {
+          insightsState.showDormant = !!nextOpen;
+          renderInsights();
+        },
+        onRefresh: function () {
+          loadInsights(true);
+        },
+      });
+    }
+    function loadInsights(refresh) {
+      var seq = ++requestSeq;
+      insightsState.loading = true;
+      insightsState.error = '';
+      renderInsights();
+      var params = [
+        'days=' + encodeURIComponent(String(insightsState.days)),
+        'agent=' + encodeURIComponent(insightsState.agent || ''),
+        'project=' + encodeURIComponent(insightsState.project || ''),
+        'refresh=' + (refresh ? '1' : '0'),
+      ];
+      api('/api/insights?' + params.join('&')).then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (data) {
+        if (!data || !alive(seq)) return;
+        insightsState.loading = false;
+        insightsState.error = '';
+        insightsState.data = data;
+        renderInsights();
+      }).catch(function () {
+        if (!alive(seq)) return;
+        insightsState.loading = false;
+        insightsState.error = T('Unable to load session insights.', '暂时无法读取会话洞察数据。');
+        renderInsights();
       });
     }
 

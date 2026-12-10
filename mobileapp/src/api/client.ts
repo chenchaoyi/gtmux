@@ -14,6 +14,26 @@ import {WebPreviewError, parseLocalhostPreviewURL} from '../preview/localhostUrl
 import type {WebPreviewRequest} from '../preview/nativeWebPreview';
 import type {ParticipantProfile, ConversationObservation} from './types';
 import type {AccessPage, AccessFilter} from './accessHistory';
+import type {
+  InsightsQuery,
+  InsightsReport,
+  InsightsSessionsResponse,
+} from './insights';
+export type {
+  InsightsAgentShare,
+  InsightsDormantSkill,
+  InsightsFrictionSession,
+  InsightsHeatmap,
+  InsightsIndexMeta,
+  InsightsProjectShare,
+  InsightsPromptBucket,
+  InsightsQuery,
+  InsightsReport,
+  InsightsSessionsResponse,
+  InsightsSkillStat,
+  InsightsSummary,
+  InsightsToolStat,
+} from './insights';
 import {parseInputCapabilities, type InputCapabilities, type InputContext, type TerminalKeyEvent} from './terminalKeys';
 // GtmuxClient — every /api/* call sends `Authorization: Bearer <token>`.
 // Mirrors api/contract.md. `focus` selects a pane; `send` types into one (a WRITE
@@ -1709,6 +1729,98 @@ export class GtmuxClient {
       ((answer as UsageReport).sessions != null && !Array.isArray((answer as UsageReport).sessions)) ||
       ((answer as UsageReport).types != null && !Array.isArray((answer as UsageReport).types))) throw new UsageResponseError();
     return answer as UsageReport;
+  }
+
+  // insights: deterministic multi-agent session analytics (GET /api/insights).
+  // Owner-only on the server (guests receive 403; older servers return 404 or 503).
+  async insights(query?: InsightsQuery, signal?: AbortSignal): Promise<InsightsReport> {
+    const params: string[] = [];
+    if (query?.days !== undefined) params.push(`days=${encodeURIComponent(String(query.days))}`);
+    if (query?.agent) params.push(`agent=${encodeURIComponent(query.agent)}`);
+    if (query?.project) params.push(`project=${encodeURIComponent(query.project)}`);
+    if (query?.refresh) params.push('refresh=1');
+    const qs = params.length > 0 ? `?${params.join('&')}` : '';
+    const r = await tfetch(`${this.base}/api/insights${qs}`, {
+      headers: this.h(),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) throw new ApiError(r.status, 'insights');
+    const j = await unreadAnswer(r, 'insights');
+    if (!j || typeof j !== 'object' || !('summary' in j)) {
+      throw new Error('Invalid insights report');
+    }
+    const raw = j as Partial<InsightsReport>;
+    const rawHeat = raw.heatmap;
+    const grid = Array.isArray(rawHeat?.grid)
+      ? rawHeat.grid.map(row => (Array.isArray(row) ? row : []))
+      : [];
+    return {
+      generated_at: typeof raw.generated_at === 'number' ? raw.generated_at : 0,
+      days: typeof raw.days === 'number' ? raw.days : (query?.days ?? 30),
+      ...(raw.filter_agent ? {filter_agent: raw.filter_agent} : {}),
+      ...(raw.filter_project ? {filter_project: raw.filter_project} : {}),
+      available_agents: Array.isArray(raw.available_agents) ? raw.available_agents : [],
+      available_projects: Array.isArray(raw.available_projects) ? raw.available_projects : [],
+      index: raw.index ?? {last_sync_at: 0, tracked_files: 0, index_bytes: 0},
+      summary: raw.summary!,
+      heatmap: {
+        grid,
+        max_cell: rawHeat?.max_cell ?? 0,
+        peak_hour_start: rawHeat?.peak_hour_start ?? 0,
+        peak_hour_end: rawHeat?.peak_hour_end ?? 0,
+        late_night_pct: rawHeat?.late_night_pct ?? 0,
+        weekend_pct: rawHeat?.weekend_pct ?? 0,
+      },
+      agents: Array.isArray(raw.agents) ? raw.agents : [],
+      projects: Array.isArray(raw.projects) ? raw.projects : [],
+      prompt_buckets: Array.isArray(raw.prompt_buckets) ? raw.prompt_buckets : [],
+      ...(raw.prompt_finding ? {prompt_finding: raw.prompt_finding} : {}),
+      skills: Array.isArray(raw.skills) ? raw.skills : [],
+      dormant_skills: Array.isArray(raw.dormant_skills) ? raw.dormant_skills : [],
+      installed_skills_count: typeof raw.installed_skills_count === 'number' ? raw.installed_skills_count : 0,
+      tools: Array.isArray(raw.tools) ? raw.tools : [],
+      friction_sessions: Array.isArray(raw.friction_sessions)
+        ? raw.friction_sessions.map(s => ({
+            ...s,
+            friction_reasons: Array.isArray(s.friction_reasons) ? s.friction_reasons : [],
+          }))
+        : [],
+    };
+  }
+
+  // insightsSessions: drillable session list sorted by friction score (GET /api/insights/sessions).
+  async insightsSessions(
+    query?: InsightsQuery & {frictionOnly?: boolean; limit?: number},
+    signal?: AbortSignal,
+  ): Promise<InsightsSessionsResponse> {
+    const params: string[] = [];
+    if (query?.days !== undefined) params.push(`days=${encodeURIComponent(String(query.days))}`);
+    if (query?.agent) params.push(`agent=${encodeURIComponent(query.agent)}`);
+    if (query?.project) params.push(`project=${encodeURIComponent(query.project)}`);
+    if (query?.frictionOnly) params.push('friction_only=1');
+    if (query?.limit !== undefined) params.push(`limit=${encodeURIComponent(String(query.limit))}`);
+    const qs = params.length > 0 ? `?${params.join('&')}` : '';
+    const r = await tfetch(`${this.base}/api/insights/sessions${qs}`, {
+      headers: this.h(),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) throw new ApiError(r.status, 'insights/sessions');
+    const j = await unreadAnswer(r, 'insights/sessions');
+    if (!j || typeof j !== 'object') {
+      throw new Error('Invalid insights sessions response');
+    }
+    const raw = j as Partial<InsightsSessionsResponse>;
+    return {
+      generated_at: typeof raw.generated_at === 'number' ? raw.generated_at : 0,
+      days: typeof raw.days === 'number' ? raw.days : (query?.days ?? 30),
+      total: typeof raw.total === 'number' ? raw.total : 0,
+      sessions: Array.isArray(raw.sessions)
+        ? raw.sessions.map(s => ({
+            ...s,
+            friction_reasons: Array.isArray(s.friction_reasons) ? s.friction_reasons : [],
+          }))
+        : [],
+    };
   }
 
   // send types into a pane (a WRITE): a named control key, or literal text (+Enter).

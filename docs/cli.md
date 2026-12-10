@@ -155,6 +155,17 @@ A plain pane appears on the agent radar only when you opt in with
 automatically when the pane closes. Guest share scope still gates view and type on any
 pane the same way.
 
+## `gtmux insights`: multi-agent session analytics
+
+Incrementally indexes native transcripts across Codex, Antigravity (`agy`), Claude Code, Kimi Code, OpenCode, and DeepSeek Harness into a single compact local ledger (zero model calls, cgo-free), subtracting `gtmux send` and wake noise.
+
+```bash
+gtmux insights [--days 30] [--agent codex] [--project gtmux] [--refresh] [--json]
+gtmux insights --sessions [--friction-only] [--limit 50] [--json]
+```
+
+Surfaces KPI totals (real prompts, sessions, avg turns, tokens & cache hit rate, correction/rework rate, high-friction count), a 24h × 7d activity heatmap, prompt-style vs. rework breakdown, Skills & slash-command rankings plus dormant installed skills, and tool failure rates & consecutive error loops (`>= 3`).
+
 ## `gtmux usage`: token watch
 
 ```

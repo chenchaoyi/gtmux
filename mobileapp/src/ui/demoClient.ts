@@ -117,6 +117,95 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
   // compile error here until someone decides what the tour should show.
   const fake: Omit<GtmuxClient, NotInDemo> & {dispose: () => void} = {
     async traceHistory() { throw new Error('Earlier records are unavailable in demo'); },
+    async insights(query) {
+      const days = query?.days ?? 30;
+      const now = Math.floor(Date.now() / 1000);
+      const grid = Array.from({length: 7}, (_, d) =>
+        Array.from({length: 24}, (__, h) =>
+          d < 5 && h >= 10 && h <= 18 ? ((d + h) % 4) + 1 : 0,
+        ),
+      );
+      return {
+        generated_at: now,
+        days,
+        available_agents: ['claude', 'codex'],
+        available_projects: ['gtmux', 'api'],
+        index: {last_sync_at: now - 120, tracked_files: 16, index_bytes: 12_480},
+        summary: {
+          sessions: 12,
+          prompts: 96,
+          turns: 168,
+          avg_turns: 14.0,
+          input_tokens: 820_000,
+          cached_tokens: 1_960_000,
+          output_tokens: 310_000,
+          total_tokens: 3_090_000,
+          cache_hit_rate: 0.705,
+          correction_count: 11,
+          correction_rate: 0.115,
+          high_friction_count: 1,
+          high_friction_rate: 0.083,
+        },
+        heatmap: {
+          grid,
+          max_cell: 4,
+          peak_hour_start: 14,
+          peak_hour_end: 17,
+          late_night_pct: 0.04,
+          weekend_pct: 0.1,
+        },
+        agents: [
+          {agent: 'claude', sessions: 7, prompts: 56, share: 0.583, correction_rate: 0.107, total_tokens: 1_850_000},
+          {agent: 'codex', sessions: 5, prompts: 40, share: 0.417, correction_rate: 0.125, total_tokens: 1_240_000},
+        ],
+        projects: [
+          {project: 'gtmux', sessions: 8, prompts: 64, share: 0.667, correction_rate: 0.094},
+          {project: 'api', sessions: 4, prompts: 32, share: 0.333, correction_rate: 0.156},
+        ],
+        prompt_buckets: [
+          {id: 'grounded', prompts: 38, corrections: 2, correction_rate: 0.053, avg_turns: 1.4},
+          {id: 'structured', prompts: 28, corrections: 3, correction_rate: 0.107, avg_turns: 1.7},
+          {id: 'medium', prompts: 18, corrections: 2, correction_rate: 0.111, avg_turns: 1.9},
+          {id: 'short_vague', prompts: 12, corrections: 4, correction_rate: 0.333, avg_turns: 2.5},
+        ],
+        prompt_finding: 'Grounded prompts (with screenshots/files/logs) rework at 5.3% vs 33.3% for short vague prompts.',
+        skills: [
+          {name: 'code-review', invocations: 9, sessions: 5, share: 0.6},
+          {name: 'openspec-apply-change', invocations: 6, sessions: 4, share: 0.4},
+        ],
+        dormant_skills: [{name: 'release-check'}],
+        installed_skills_count: 3,
+        tools: [
+          {tool: 'exec_command', calls: 180, errors: 18, failure_rate: 0.1, loops: 1, top_error: 'exit status 1: test failed'},
+          {tool: 'edit_file', calls: 92, errors: 3, failure_rate: 0.033, loops: 0},
+        ],
+        friction_sessions: [
+          {
+            session_id: 'demo-friction-1',
+            agent: 'codex',
+            project: 'api',
+            last_at: now - 3600,
+            prompts: 12,
+            turns: 29,
+            corrections: 4,
+            correction_rate: 0.333,
+            tool_errors: 7,
+            tool_loops: 1,
+            friction_score: 48,
+            friction_reasons: ['high_rework', 'tool_loop'],
+          },
+        ],
+      };
+    },
+    async insightsSessions(query) {
+      const rep = await fake.insights(query);
+      return {
+        generated_at: rep.generated_at,
+        days: rep.days,
+        total: rep.friction_sessions.length,
+        sessions: rep.friction_sessions,
+      };
+    },
     async remotes() { return null; },
     async mintRemoteEnrollCode() { return null; },
     async toolInput() { throw new Error('Full tool input is unavailable in demo'); },
