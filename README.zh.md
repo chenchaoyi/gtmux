@@ -27,7 +27,7 @@ gtmux 直接识别你现有的 tmux 会话以及里面运行着的 coding agent�
 | **iPhone / iPad** | iOS / iPadOS（[App Store](https://apps.apple.com/cn/app/gtmux/id6791144062)） | 推送通知、灵动岛 Live Activity、主屏/锁屏小组件、多主机切换、iPad 分栏工作台与全窗格网格 |
 | **Android** | Android 手机与平板（[说明](mobileapp/ANDROID.zh.md)） | 与 iOS 同源客户端，支持多主机雷达、对话/终端、Trace、Diff 与推送提醒 |
 
-**支持的 Agent：** **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）**、**DeepSeek Harness（`dsh`）**。
+**支持的 Agent：** **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）**、**DeepSeek Harness（`dsh`）**，以及 Cursor CLI、Copilot CLI、Kiro CLI 等共 15 个 Agent（详见[各 Agent 如何接入 gtmux](docs/guides/agent-integrations.zh.md)）。
 
 <a id="开始使用" data-doc-heading="安装并连接"></a><a id="快速上手" data-doc-heading="1. 下载并安装"></a>
 
@@ -160,7 +160,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 ### 6. 多 Agent 适配器接入
 
-进程识别、hook 上报、历史记录读取与终端控制按适配器独立解耦，覆盖 **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）** 与 **DeepSeek Harness（`dsh`）**。运行 `gtmux doctor --fix` 即可为本机已安装的 Agent 自动完成配置。
+进程识别、hook 上报、历史记录读取与终端控制按适配器独立解耦，覆盖 **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）**、**DeepSeek Harness（`dsh`）** 及 Cursor CLI、Copilot CLI、Kiro CLI 等共 15 个 Agent。运行 `gtmux doctor --fix` 即可为本机已安装的 Agent 自动完成配置。
 
 相关指南：[各 Agent 如何接入 gtmux](docs/guides/agent-integrations.zh.md) · [DeepSeek Harness 接入](docs/guides/deepseek-harness.zh.md)。
 
