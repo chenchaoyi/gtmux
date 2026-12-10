@@ -37631,7 +37631,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift": {
-      "sha256": "033d1b7a12d802b9dfc45ff8cfcca82328494f7933ed11ea486affa7d4a95628",
+      "sha256": "c739bf5e66ec8d0f0eb4f703afb2354d19f6fbfb032913ddb1741d185a4e01f3",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37645,7 +37645,7 @@
         },
         {
           "id": "LEG-149f390db4e6",
-          "line": 38,
+          "line": 39,
           "kind": "XCTest",
           "name": "testNoteReturnInsertsNewlineAndExplicitSendIsGuarded",
           "dynamic": false,
@@ -37653,7 +37653,7 @@
         },
         {
           "id": "LEG-e64d3658db7d",
-          "line": 66,
+          "line": 67,
           "kind": "XCTest",
           "name": "testNativeNoteBindingWrapsAndRetainsMultilineText",
           "dynamic": false,
@@ -37661,11 +37661,20 @@
         },
         {
           "id": "LEG-84632e3475fe",
-          "line": 91,
+          "line": 92,
           "kind": "XCTest",
           "name": "testLiveWindowResizeUpdatesImageMarksAndPointerMappingWithoutChangingExport",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-564772873c5e",
+          "line": 131,
+          "kind": "reviewed-selector",
+          "name": "testSOF002_SOF003_EditorWindowStaysOnActiveSpaceAndClearsNotch",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SOF-002,SOF-003"
         }
       ]
     },
@@ -39613,7 +39622,7 @@
       "sha256": "bb338744bc35e6f8046f0bda00d3b7dc7edf7b1188c8754e5facfe49f0c6d210"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift": {
-      "sha256": "8553af6c80ed1f7e39ccc9c069d6c17d13f3769acf1171d0eb97e00eac24edd0",
+      "sha256": "21890c1aafb49c1f784a5e996d5bceb254279dd12dbde54929d979da3f8ad744",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -39712,7 +39721,43 @@
           "name": "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-003"
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+        },
+        {
+          "id": "MAP-99e416c67e1f",
+          "line": 201,
+          "kind": "reviewed-selector",
+          "name": "testSOF001_AutoHoverReadoutTracksLivePointerCoordinatesAndFollowsCursor",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+        },
+        {
+          "id": "MAP-f549f7750441",
+          "line": 237,
+          "kind": "reviewed-selector",
+          "name": "testSOF002_SelectorPreservesOwnWindowsAndUsesNonActivatingOverlayPanel",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+        },
+        {
+          "id": "MAP-b281c4b92bb3",
+          "line": 265,
+          "kind": "reviewed-selector",
+          "name": "testSOF003_TopModePillClearsCameraNotchAndMeasuresChineseHintsWithoutClipping",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+        },
+        {
+          "id": "MAP-cbe98067effa",
+          "line": 275,
+          "kind": "reviewed-selector",
+          "name": "testSOF004_LiveColorHexFollowsCrosshairAndKeyCCopiesToPasteboard",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
         }
       ]
     },
@@ -80756,7 +80801,7 @@
           "name": "testSMU001_AutoDragThresholdSpacePanAndArrowNudge",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-001"
+          "design": "SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"
         },
         {
           "id": "MAP-59599c9d6857",
@@ -80765,10 +80810,37 @@
           "name": "testSMU001_OverlappingWindowsTabCycleAndSelfTimer",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-001"
+          "design": "SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"
+        },
+        {
+          "id": "MAP-f8f586a905e0",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "testSOF002_WindowHitTestingKeepsOwnOrdinaryWindowsWhileExcludingOverlayIDs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"
+        },
+        {
+          "id": "MAP-40ead4b94321",
+          "line": 70,
+          "kind": "reviewed-selector",
+          "name": "testSOF003_NotchTopSafeInsetHudAndReadoutClearance",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"
+        },
+        {
+          "id": "MAP-d1ff7847d08c",
+          "line": 117,
+          "kind": "reviewed-selector",
+          "name": "testSOF004_SampleColorReadsExactSRGBHexAcrossQuadrantsAndRejectsOutOfBounds",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"
         }
       ],
-      "sha256": "10d390e4b8b1e8b4911176cedb99a1ab3beb5d973cf70df4bd9e6dcf60317679"
+      "sha256": "52c8c3735692f338cb69dc1d2145b6f87a51a1f8e155d70304161369e876f1e4"
     },
     "macapp/Tests/GtmuxScreenshotTests/SensitiveTextScannerTests.swift": {
       "layer": "L1",

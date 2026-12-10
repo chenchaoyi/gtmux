@@ -92,8 +92,34 @@ public struct RememberedArea: Codable, Equatable, Sendable {
     }
 }
 
+/// sRGB pixel color sampled directly beneath the crosshair hot spot.
+public struct SampledPixelColor: Equatable, Sendable {
+    public let r: UInt8
+    public let g: UInt8
+    public let b: UInt8
+
+    public init(r: UInt8, g: UInt8, b: UInt8) {
+        self.r = r
+        self.g = g
+        self.b = b
+    }
+
+    public var hex: String {
+        String(format: "#%02X%02X%02X", r, g, b)
+    }
+
+    public var isLight: Bool {
+        (0.299 * Double(r) + 0.587 * Double(g) + 0.114 * Double(b)) > 180.0
+    }
+
+    public var cgColor: CGColor {
+        CGColor(srgbRed: CGFloat(r) / 255.0, green: CGFloat(g) / 255.0, blue: CGFloat(b) / 255.0, alpha: 1.0)
+    }
+}
+
 /// Pure capture-selection geometry shared by the overlay and unit tests.
 public enum SelectionGeometry {
+    private static let srgbSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     /// Minimum pointer travel (in points) that transitions an Auto click into an area drag.
     public static let dragThreshold: CGFloat = 6
 
@@ -140,16 +166,108 @@ public enum SelectionGeometry {
         (Int((p.x * scale).rounded(.down)), Int((p.y * scale).rounded(.down)))
     }
 
+    /// Samples the exact sRGB pixel color under a display-local point from the frozen display image.
+    /// Converts any display gamut (e.g. Display P3) into standard sRGB `#RRGGBB`.
+    public static func sampleColor(in image: CGImage, at p: CGPoint, scale: CGFloat) -> SampledPixelColor? {
+        let px = pixel(at: p, scale: scale)
+        guard px.x >= 0, px.y >= 0, px.x < image.width, px.y < image.height else { return nil }
+        guard let onePx = image.cropping(to: CGRect(x: px.x, y: px.y, width: 1, height: 1)) else { return nil }
+        var rgba: [UInt8] = [0, 0, 0, 0]
+        guard let ctx = CGContext(
+            data: &rgba,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: srgbSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        ) else { return nil }
+        ctx.draw(onePx, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return SampledPixelColor(r: rgba[0], g: rgba[1], b: rgba[2])
+    }
+
     public static func loupeSample(at p: CGPoint, scale: CGFloat, cells: Int) -> CGRect {
         let c = pixel(at: p, scale: scale), half = cells / 2
         return CGRect(x: c.x - half, y: c.y - half, width: cells, height: cells)
     }
 
-    public static func loupeFrame(pointer p: CGPoint, size: CGSize, in bounds: CGSize, gap: CGFloat = 22) -> CGRect {
+    public static func loupeFrame(pointer p: CGPoint, size: CGSize, in bounds: CGSize, gap: CGFloat = 22, topSafeInset: CGFloat = 0) -> CGRect {
         var x = p.x + gap, y = p.y + gap
         if x + size.width > bounds.width { x = p.x - gap - size.width }
         if y + size.height > bounds.height { y = p.y - gap - size.height }
-        return CGRect(x: max(0, x), y: max(0, y), width: size.width, height: size.height)
+        let minY = max(0, topSafeInset)
+        return CGRect(
+            x: min(max(0, x), max(0, bounds.width - size.width)),
+            y: min(max(minY, y), max(minY, bounds.height - size.height)),
+            width: size.width,
+            height: size.height
+        )
+    }
+
+    /// Top inset (in display top-left points) reserved for the camera housing and menu bar.
+    public static func topSafeInset(screenFrame: CGRect, visibleFrame: CGRect, safeAreaTop: CGFloat) -> CGFloat {
+        let menuBar = max(0, screenFrame.maxY - visibleFrame.maxY)
+        return max(0, max(safeAreaTop, menuBar))
+    }
+
+    /// Usable screen rect in Cocoa bottom-left coordinates that never extends into the camera housing,
+    /// even when the menu bar is set to auto-hide.
+    public static func safeVisibleFrame(screenFrame: CGRect, visibleFrame: CGRect, safeAreaTop: CGFloat) -> CGRect {
+        var rect = visibleFrame
+        let safeMaxY = screenFrame.maxY - max(0, safeAreaTop)
+        if rect.maxY > safeMaxY {
+            rect.size.height = max(1, safeMaxY - rect.minY)
+        }
+        return rect
+    }
+
+    /// Top-center HUD capsule frame placed safely below the camera notch / menu bar.
+    public static func topHudFrame(contentWidth: CGFloat, pillHeight: CGFloat, bounds: CGSize,
+                                   topSafeInset: CGFloat, margin: CGFloat = 14) -> CGRect {
+        let maxW = max(80, bounds.width - 32)
+        let w = min(maxW, max(160, contentWidth))
+        let y = max(18, max(0, topSafeInset) + margin)
+        let clampedY = min(y, max(0, bounds.height - pillHeight - 8))
+        return CGRect(x: ((bounds.width - w) / 2).rounded(), y: clampedY.rounded(), width: w.rounded(.up), height: pillHeight)
+    }
+
+    /// Floating coordinate / dimension readout frame positioned beneath the loupe or beside the crosshair,
+    /// staying inside screen bounds and below the camera notch / top HUD.
+    public static func readoutFrame(pointer p: CGPoint, loupeFrame: CGRect?, size: CGSize,
+                                    bounds: CGSize, topSafeInset: CGFloat,
+                                    avoidingTopHud topHud: CGRect? = nil) -> CGRect {
+        let minY = max(8, max(0, topSafeInset) + 8)
+        let maxX = max(8, bounds.width - size.width - 8)
+        let maxY = max(minY, bounds.height - size.height - 8)
+        var label: CGRect
+        if let loupe = loupeFrame {
+            var y = loupe.maxY + 6
+            if y + size.height > bounds.height - 4 { y = loupe.minY - size.height - 6 }
+            label = CGRect(
+                x: min(max(8, loupe.midX - size.width / 2), maxX),
+                y: min(max(minY, y), maxY),
+                width: size.width,
+                height: size.height
+            )
+        } else {
+            var x = p.x + 16
+            if x + size.width > bounds.width - 8 { x = p.x - 16 - size.width }
+            var y = p.y + 18
+            if y + size.height > bounds.height - 8 { y = p.y - 18 - size.height }
+            label = CGRect(
+                x: min(max(8, x), maxX),
+                y: min(max(minY, y), maxY),
+                width: size.width,
+                height: size.height
+            )
+        }
+        if let hud = topHud, label.intersects(hud.insetBy(dx: -4, dy: -4)) {
+            let belowHud = hud.maxY + 8
+            if belowHud + size.height <= bounds.height - 8 {
+                label.origin.y = belowHud
+            }
+        }
+        return label
     }
 
     public static func local(_ r: CGRect, displayBounds d: CGRect) -> CGRect {
@@ -157,13 +275,24 @@ public enum SelectionGeometry {
     }
 
     /// All ordinary windows under a global Quartz point in front-to-back order (for Tab cycling).
-    public static func windows(at p: CGPoint, in windows: [WindowInfo], excludingPID pid: pid_t) -> [WindowInfo] {
-        windows.filter { $0.layer == 0 && $0.pid != pid && $0.bounds.width >= 40 && $0.bounds.height >= 40 && $0.bounds.contains(p) }
+    public static func windows(at p: CGPoint, in windows: [WindowInfo],
+                               excludingPID pid: pid_t? = nil,
+                               excludingWindowIDs: Set<CGWindowID> = []) -> [WindowInfo] {
+        windows.filter {
+            $0.layer == 0
+                && (pid == nil || $0.pid != pid)
+                && !excludingWindowIDs.contains($0.id)
+                && $0.bounds.width >= 40
+                && $0.bounds.height >= 40
+                && $0.bounds.contains(p)
+        }
     }
 
     /// The frontmost ordinary window under a global Quartz point.
-    public static func window(at p: CGPoint, in windows: [WindowInfo], excludingPID pid: pid_t) -> WindowInfo? {
-        Self.windows(at: p, in: windows, excludingPID: pid).first
+    public static func window(at p: CGPoint, in windows: [WindowInfo],
+                              excludingPID pid: pid_t? = nil,
+                              excludingWindowIDs: Set<CGWindowID> = []) -> WindowInfo? {
+        Self.windows(at: p, in: windows, excludingPID: pid, excludingWindowIDs: excludingWindowIDs).first
     }
 
     public static func crop(_ image: CGImage, rect r: CGRect, scale: CGFloat) -> CGImage? {

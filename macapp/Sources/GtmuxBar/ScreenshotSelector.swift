@@ -14,12 +14,14 @@ import ScreenCaptureKit
 enum ScreenshotSelector {
     /// The lit pane of the brand mark (DESIGN §12), not a status: the selector says "gtmux".
     static let brand = Theme.Status.workingNS
+    /// Preserve Gtmux's own visible windows (HQ, Pane Browser, menubar popover) in the frozen display.
+    static let freezeExcludesOwnApp = false
 
     static func run(output: URL, completion: @escaping (CaptureOutcome) -> Void) {
         Task { @MainActor in
             let frozen: Freeze
             do {
-                frozen = try await Freeze.make(cache: ShareableContentCache.shared, excludeOwnApp: true)
+                frozen = try await Freeze.make(cache: ShareableContentCache.shared, excludeOwnApp: freezeExcludesOwnApp)
             } catch {
                 DiagLog.act("act.screenshot.freeze", target: "", outcome: "failed", "fell back to the system selector",
                             ["error": error.localizedDescription])
@@ -56,12 +58,16 @@ final class SelectionSession: SelectionViewDelegate {
     private let freeze: Freeze
     private let output: URL
     private let completion: (CaptureOutcome) -> Void
-    private var windows: [NSWindow] = []
+    private var windows: [SelectionWindow] = []
     private var views: [SelectionView] = []
     private var finished = false
     private var timerState = SelfTimerState()
     private var countdownTask: Task<Void, Never>?
+    private var localMoveMonitor: Any?
+    private var globalMoveMonitor: Any?
     private let previousApp = NSWorkspace.shared.frontmostApplication
+    private let wasAppActive = NSApp.isActive
+    private weak var previousKeyWindow: NSWindow? = NSApp.keyWindow
     private static var current: SelectionSession?
 
     init(freeze: Freeze, output: URL, completion: @escaping (CaptureOutcome) -> Void) {
@@ -73,30 +79,57 @@ final class SelectionSession: SelectionViewDelegate {
     func begin() {
         Self.current = self
         for d in freeze.displays {
-            let w = SelectionWindow(contentRect: d.screen.frame, styleMask: .borderless, backing: .buffered, defer: false, screen: d.screen)
-            w.setFrame(d.screen.frame, display: false)
-            w.level = .screenSaver
-            w.isOpaque = true
-            w.backgroundColor = .black
-            w.hasShadow = false
-            w.acceptsMouseMovedEvents = true
-            w.isReleasedWhenClosed = false
-            w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            let w = SelectionWindow.makeOverlay(for: d.screen)
             let v = SelectionView(display: d, windows: freeze.windows, delegate: self)
             w.contentView = v
             windows.append(w)
             views.append(v)
         }
-        NSApp.activate(ignoringOtherApps: true)
+        let overlayIDs = Set(windows.compactMap { $0.windowNumber > 0 ? CGWindowID($0.windowNumber) : nil })
+        for v in views { v.excludedWindowIDs = overlayIDs }
+
+        // Order overlays front and assign key/firstResponder BEFORE any app activation so macOS
+        // stays on the current Space and never raises or jumps to another Gtmux window (e.g. gtmux HQ).
         for w in windows { w.orderFrontRegardless() }
         let mouse = NSEvent.mouseLocation
         let start = windows.first { NSMouseInRect(mouse, $0.frame, false) } ?? windows.first
         start?.makeKey()
+        if let startView = start?.contentView as? SelectionView {
+            start?.makeFirstResponder(startView)
+        }
+        if !wasAppActive {
+            NSApp.activate(ignoringOtherApps: true)
+            start?.makeKey()
+            if let startView = start?.contentView as? SelectionView {
+                start?.makeFirstResponder(startView)
+            }
+        }
+        SelectionView.cursor.set()
         for v in views { v.pointerMoved(toGlobal: mouse) }
+        installMoveMonitors()
+    }
+
+    private func installMoveMonitors() {
+        let syncPointer: () -> Void = { [weak self] in
+            guard let self, !self.finished else { return }
+            let mouse = NSEvent.mouseLocation
+            for v in self.views {
+                v.pointerMoved(toGlobal: mouse)
+            }
+        }
+        localMoveMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { event in
+            syncPointer()
+            return event
+        }
+        globalMoveMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { _ in
+            DispatchQueue.main.async(execute: syncPointer)
+        }
     }
 
     func pointerEntered(_ view: SelectionView) {
         view.window?.makeKey()
+        view.window?.makeFirstResponder(view)
+        SelectionView.cursor.set()
         for v in views where v !== view { v.clearPointer() }
     }
 
@@ -117,7 +150,11 @@ final class SelectionSession: SelectionViewDelegate {
         countdownTask?.cancel()
         countdownTask = nil
         finish(.cancelled)
-        previousApp?.activate()
+        if !wasAppActive {
+            previousApp?.activate()
+        } else {
+            previousKeyWindow?.makeKey()
+        }
     }
 
     func select(_ rect: CGRect, on display: FrozenDisplay) {
@@ -191,7 +228,7 @@ final class SelectionSession: SelectionViewDelegate {
     private func captureFreshArea(_ rect: CGRect, onDisplayID displayID: CGDirectDisplayID, scale: CGFloat) {
         Task { @MainActor in
             do {
-                let fresh = try await Freeze.make(cache: ShareableContentCache.shared, excludeOwnApp: true)
+                let fresh = try await Freeze.make(cache: ShareableContentCache.shared, excludeOwnApp: ScreenshotSelector.freezeExcludesOwnApp)
                 guard let d = fresh.displays.first(where: { $0.displayID == displayID }),
                       let cut = SelectionGeometry.crop(d.image, rect: rect, scale: d.scale) else {
                     return report(.failed("Could not capture region after delay"))
@@ -255,6 +292,14 @@ final class SelectionSession: SelectionViewDelegate {
     }
 
     private func close() {
+        if let localMoveMonitor {
+            NSEvent.removeMonitor(localMoveMonitor)
+            self.localMoveMonitor = nil
+        }
+        if let globalMoveMonitor {
+            NSEvent.removeMonitor(globalMoveMonitor)
+            self.globalMoveMonitor = nil
+        }
         for w in windows { w.orderOut(nil) }
         windows.removeAll()
         views.removeAll()
@@ -283,7 +328,7 @@ private final class CountdownOverlayPanel {
 
     func show() {
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
-        let frame = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+        let frame = screen.map(ScreenshotLayout.safeVisibleFrame(for:)) ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
         let size = NSSize(width: 84, height: 84)
         let rect = NSRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2, width: size.width, height: size.height)
         let p = NSPanel(contentRect: rect, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
@@ -315,10 +360,33 @@ private final class CountdownOverlayPanel {
     }
 }
 
-/// A borderless window that accepts keyboard focus.
-final class SelectionWindow: NSWindow {
+/// A borderless non-activating panel that accepts keyboard focus on the active Space
+/// without raising other Gtmux windows or switching Spaces.
+final class SelectionWindow: NSPanel {
     override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    static func makeOverlay(for screen: NSScreen) -> SelectionWindow {
+        let w = SelectionWindow(
+            contentRect: screen.frame,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false,
+            screen: screen
+        )
+        w.setFrame(screen.frame, display: false)
+        w.isFloatingPanel = true
+        w.becomesKeyOnlyIfNeeded = false
+        w.hidesOnDeactivate = false
+        w.level = .screenSaver
+        w.isOpaque = true
+        w.backgroundColor = .black
+        w.hasShadow = false
+        w.acceptsMouseMovedEvents = true
+        w.isReleasedWhenClosed = false
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        return w
+    }
 }
 
 // MARK: overlay — layer-backed, zero CPU redraw on pointer movement
@@ -330,6 +398,8 @@ final class SelectionView: NSView {
 
     static let loupeCells = 15
     static let loupeSize = CGSize(width: 135, height: 135)
+    private static let readoutFont = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .medium)
+    private static let modePillFont = NSFont.systemFont(ofSize: 12, weight: .medium)
 
     private let picture = CALayer()
     private let dim = CAShapeLayer()
@@ -339,11 +409,39 @@ final class SelectionView: NSView {
     private let loupePixels = CALayer()
     private let loupeGrid = CAShapeLayer()
     private let loupeCenter = CAShapeLayer()
+    private let readoutBg = CALayer()
+    private let readoutSwatch = CALayer()
     private let readout = CATextLayer()
+    private let readoutSep = CALayer()
+    private let readoutColor = CATextLayer()
+    private let modePillBg = CALayer()
     private let modePill = CATextLayer()
 
     var readoutText: String { (readout.string as? String) ?? "" }
+    var readoutColorHex: String? { readoutColor.isHidden ? nil : (readoutColor.string as? String) }
+    private(set) var sampledColor: SampledPixelColor?
+    var readoutFrame: CGRect { readoutBg.frame }
+    var modePillText: String { (modePill.string as? String) ?? "" }
+    var modePillFrame: CGRect { modePillBg.frame }
     var loupeShowsPixels: Bool { !loupe.isHidden && loupePixels.contents != nil }
+    var copyColorPasteboard: NSPasteboard = .general
+    private var copiedColorFeedback: String?
+    private var copiedColorResetWork: DispatchWorkItem?
+    /// Test hook to simulate displays with a specific notch/menu-bar inset.
+    var topSafeInsetOverride: CGFloat? {
+        didSet { refresh() }
+    }
+    /// Overlay window IDs excluded from window hover hit-testing while keeping own ordinary windows selectable.
+    var excludedWindowIDs: Set<CGWindowID> = []
+
+    var effectiveTopSafeInset: CGFloat {
+        if let override = topSafeInsetOverride { return max(0, override) }
+        return SelectionGeometry.topSafeInset(
+            screenFrame: display.screen.frame,
+            visibleFrame: display.screen.visibleFrame,
+            safeAreaTop: display.screen.safeAreaInsets.top
+        )
+    }
 
     private(set) var pointer: CGPoint?
     private(set) var dragStart: CGPoint?
@@ -415,27 +513,55 @@ final class SelectionView: NSView {
         loupe.addSublayer(loupePixels)
         loupe.addSublayer(loupeGrid)
         loupe.addSublayer(loupeCenter)
-        readout.fontSize = 11
-        readout.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        readoutBg.backgroundColor = NSColor(white: 0.06, alpha: 0.86).cgColor
+        readoutBg.cornerRadius = 12
+        readoutBg.borderWidth = 0.75
+        readoutBg.borderColor = NSColor(white: 1, alpha: 0.16).cgColor
+        readoutBg.shadowColor = NSColor.black.cgColor
+        readoutBg.shadowOpacity = 0.28
+        readoutBg.shadowRadius = 6
+        readoutBg.shadowOffset = CGSize(width: 0, height: 2)
+        readoutSwatch.cornerRadius = 5
+        readoutSwatch.borderWidth = 1
+        readoutSwatch.borderColor = NSColor(white: 1, alpha: 0.45).cgColor
+        readout.fontSize = Self.readoutFont.pointSize
+        readout.font = Self.readoutFont
         readout.foregroundColor = NSColor.white.cgColor
-        readout.backgroundColor = NSColor(white: 0, alpha: 0.74).cgColor
-        readout.cornerRadius = 5
-        readout.alignmentMode = .center
+        readout.alignmentMode = .left
         readout.contentsScale = scale
+        readoutSep.backgroundColor = NSColor(white: 1, alpha: 0.18).cgColor
+        readoutColor.fontSize = Self.readoutFont.pointSize
+        readoutColor.font = Self.readoutFont
+        readoutColor.foregroundColor = NSColor(white: 0.92, alpha: 1).cgColor
+        readoutColor.alignmentMode = .left
+        readoutColor.contentsScale = scale
+        readoutBg.addSublayer(readoutSwatch)
+        readoutBg.addSublayer(readout)
+        readoutBg.addSublayer(readoutSep)
+        readoutBg.addSublayer(readoutColor)
 
-        modePill.fontSize = 11.5
-        modePill.font = NSFont.systemFont(ofSize: 11.5, weight: .medium)
+        modePillBg.backgroundColor = NSColor(white: 0.08, alpha: 0.86).cgColor
+        modePillBg.cornerRadius = 14
+        modePillBg.borderWidth = 0.75
+        modePillBg.borderColor = NSColor(white: 1, alpha: 0.16).cgColor
+        modePillBg.shadowColor = NSColor.black.cgColor
+        modePillBg.shadowOpacity = 0.30
+        modePillBg.shadowRadius = 10
+        modePillBg.shadowOffset = CGSize(width: 0, height: 3)
+        modePill.fontSize = Self.modePillFont.pointSize
+        modePill.font = Self.modePillFont
         modePill.foregroundColor = NSColor.white.cgColor
-        modePill.backgroundColor = NSColor(white: 0.08, alpha: 0.78).cgColor
-        modePill.cornerRadius = 12
         modePill.alignmentMode = .center
         modePill.contentsScale = scale
+        modePillBg.addSublayer(modePill)
 
-        for l in [picture, dim, guides, outline, loupe, readout, modePill] as [CALayer] {
+        for l in [picture, dim, guides, outline, loupe, readoutBg, modePillBg] as [CALayer] {
             l.contentsScale = scale
             root.addSublayer(l)
         }
-        for l in [loupePixels, loupeGrid, loupeCenter] as [CALayer] { l.contentsScale = scale }
+        for l in [loupePixels, loupeGrid, loupeCenter, readoutSwatch, readout, readoutSep, readoutColor, modePill] as [CALayer] {
+            l.contentsScale = scale
+        }
         buildLoupeGrid()
         refresh()
     }
@@ -481,11 +607,17 @@ final class SelectionView: NSView {
 
     func pointerMoved(toGlobal g: NSPoint) {
         guard let w = window, NSMouseInRect(g, w.frame, false) else { return clearPointer() }
+        let wasNil = pointer == nil
         let inWindow = w.convertPoint(fromScreen: g)
+        if wasNil {
+            w.makeKey()
+            w.makeFirstResponder(self)
+        }
         track(convert(inWindow, from: nil))
     }
 
     func clearPointer() {
+        guard pointer != nil else { return }
         pointer = nil
         refresh()
     }
@@ -506,7 +638,7 @@ final class SelectionView: NSView {
 
     private func updateHoveredWindow(at p: CGPoint) {
         let global = CGPoint(x: p.x + display.bounds.minX, y: p.y + display.bounds.minY)
-        let list = SelectionGeometry.windows(at: global, in: windows, excludingPID: ProcessInfo.processInfo.processIdentifier)
+        let list = SelectionGeometry.windows(at: global, in: windows, excludingPID: nil, excludingWindowIDs: excludedWindowIDs)
         if list != hoveredCandidates {
             hoveredCandidates = list
             hoveredIndex = 0
@@ -623,6 +755,8 @@ final class SelectionView: NSView {
             } else if ch == "a" && !isDraggingArea {
                 let next: CaptureOverlayMode = captureMode == .areaOnly ? .auto : .areaOnly
                 session?.setCaptureMode(next)
+            } else if ch == "c" && !isDraggingArea {
+                copyCurrentColor()
             } else {
                 super.keyDown(with: event)
             }
@@ -653,11 +787,31 @@ final class SelectionView: NSView {
         refresh()
     }
 
+    func copyCurrentColor() {
+        guard let color = sampledColor else { return }
+        copyColorPasteboard.clearContents()
+        copyColorPasteboard.setString(color.hex, forType: .string)
+        copiedColorResetWork?.cancel()
+        copiedColorFeedback = L10n.shared.tr("Copied \(color.hex)", "已复制 \(color.hex)")
+        refresh()
+        let work = DispatchWorkItem { [weak self] in
+            self?.copiedColorFeedback = nil
+            self?.refresh()
+        }
+        copiedColorResetWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1, execute: work)
+    }
+
     override func cancelOperation(_ sender: Any?) { session?.cancel() }
 
     private func windowUnder(_ p: CGPoint) -> WindowInfo? {
         let global = CGPoint(x: p.x + display.bounds.minX, y: p.y + display.bounds.minY)
-        return SelectionGeometry.window(at: global, in: windows, excludingPID: ProcessInfo.processInfo.processIdentifier)
+        return SelectionGeometry.window(at: global, in: windows, excludingPID: nil, excludingWindowIDs: excludedWindowIDs)
+    }
+
+    private static func measuredTextSize(_ text: String, font: NSFont) -> CGSize {
+        let size = (text as NSString).size(withAttributes: [.font: font])
+        return CGSize(width: ceil(size.width), height: ceil(size.height))
     }
 
     // MARK: drawing
@@ -696,7 +850,9 @@ final class SelectionView: NSView {
         outline.frame = bounds
         outline.path = hole.map { CGPath(rect: $0, transform: nil) }
 
-        // Subtle top-center mode hint pill on the display holding the pointer.
+        // Subtle top-center mode hint capsule placed strictly below the camera notch & menu bar.
+        let topSafe = effectiveTopSafeInset
+        var activeHudFrame: CGRect?
         if pointer != nil {
             let l = L10n.shared
             var parts: [String] = []
@@ -704,26 +860,37 @@ final class SelectionView: NSView {
             case .scroll:
                 parts.append(l.tr("Scroll Capture · Click window or drag area", "滚动长截图 · 点击窗口或框选区域"))
             case .areaOnly:
-                parts.append(l.tr("Area Only · Drag to capture", "纯区域模式 · 拖拽框选"))
+                parts.append(l.tr("Area Only · Drag to capture · C copy color", "纯区域模式 · 拖拽框选 · C 复制色值"))
             case .auto:
-                parts.append(l.tr("Click window · Drag area · S scroll · D timer", "单击截窗口 · 拖拽框选 · S 滚动长图 · D 延时"))
+                parts.append(l.tr("Click window · Drag area · S scroll · D timer · C color", "单击截窗口 · 拖拽框选 · S 滚动长图 · D 延时 · C 取色"))
             }
             if timerDelaySeconds > 0 {
                 parts.append(l.tr("Timer: \(timerDelaySeconds)s", "延时 \(timerDelaySeconds)s"))
             }
             let pillText = parts.joined(separator: "  ·  ")
+            let textSize = Self.measuredTextSize(pillText, font: Self.modePillFont)
+            let pillHeight: CGFloat = 28
+            let hudRect = SelectionGeometry.topHudFrame(
+                contentWidth: textSize.width + 32,
+                pillHeight: pillHeight,
+                bounds: bounds.size,
+                topSafeInset: topSafe
+            )
             modePill.string = pillText
-            modePill.isHidden = false
-            let pillW = min(bounds.width - 32, max(240, CGFloat(pillText.count) * 7.6 + 28))
-            modePill.frame = CGRect(x: (bounds.width - pillW) / 2, y: 18, width: pillW, height: 24)
+            modePillBg.isHidden = false
+            modePillBg.frame = hudRect
+            let textY = ((pillHeight - textSize.height) / 2).rounded()
+            modePill.frame = CGRect(x: 12, y: textY, width: max(1, hudRect.width - 24), height: textSize.height + 2)
+            activeHudFrame = hudRect
         } else {
-            modePill.isHidden = true
+            modePillBg.isHidden = true
         }
 
         guard let p = pointer else {
             guides.path = nil
             loupe.isHidden = true
-            readout.isHidden = true
+            readoutBg.isHidden = true
+            sampledColor = nil
             return
         }
 
@@ -737,7 +904,7 @@ final class SelectionView: NSView {
         guides.frame = bounds
 
         loupe.isHidden = !showLoupe
-        let frame = SelectionGeometry.loupeFrame(pointer: p, size: Self.loupeSize, in: bounds.size)
+        let frame = SelectionGeometry.loupeFrame(pointer: p, size: Self.loupeSize, in: bounds.size, topSafeInset: topSafe)
         loupe.frame = frame
         if showLoupe {
             let sample = SelectionGeometry.loupeSample(at: p, scale: display.scale, cells: Self.loupeCells)
@@ -753,25 +920,86 @@ final class SelectionView: NSView {
             }
         }
 
-        readout.isHidden = false
+        readoutBg.isHidden = false
         let text: String
         if let s = selection, isDraggingArea {
-            text = "\(Int(s.width.rounded())) × \(Int(s.height.rounded()))"
-        } else if showingWindow, let w = hoveredWindow {
+            let dims = "\(Int(s.width.rounded())) × \(Int(s.height.rounded()))"
+            text = panningSpaceHeld ? "\(dims) · \(Int(s.minX.rounded())), \(Int(s.minY.rounded()))" : dims
+        } else if windowMode, let w = hoveredWindow {
             text = "\(Int(w.bounds.width)) × \(Int(w.bounds.height))"
+        } else if showingWindow, let w = hoveredWindow {
+            text = "\(Int(p.x.rounded())), \(Int(p.y.rounded())) · \(Int(w.bounds.width)) × \(Int(w.bounds.height))"
         } else {
             text = "\(Int(p.x.rounded())), \(Int(p.y.rounded()))"
         }
+
+        let liveColor = SelectionGeometry.sampleColor(in: display.image, at: p, scale: display.scale)
+        sampledColor = liveColor
+        let colorLabel = copiedColorFeedback ?? liveColor?.hex
+
         readout.string = text
-        let width = max(64, CGFloat(text.count) * 7.2 + 14)
-        var label: CGRect
-        if showLoupe {
-            label = CGRect(x: frame.midX - width / 2, y: frame.maxY + 6, width: width, height: 18)
-            if label.maxY > bounds.height { label.origin.y = frame.minY - 24 }
-        } else {
-            label = CGRect(x: min(max(8, p.x + 16), bounds.width - width - 8),
-                           y: min(max(50, p.y + 18), bounds.height - 26), width: width, height: 18)
+        let mainTextSize = Self.measuredTextSize(text, font: Self.readoutFont)
+        let readoutHeight: CGFloat = 24
+        let padX: CGFloat = 10
+        let swatchSize: CGFloat = 10
+        let swatchGap: CGFloat = 6
+        let sepGap: CGFloat = 7
+
+        var totalWidth = padX * 2 + mainTextSize.width
+        var colorTextSize = CGSize.zero
+        let showColor = (liveColor != nil) && (colorLabel != nil)
+        if showColor, let hex = colorLabel {
+            colorTextSize = Self.measuredTextSize(hex, font: Self.readoutFont)
+            totalWidth += swatchSize + swatchGap + sepGap + 1 + sepGap + colorTextSize.width
         }
-        readout.frame = label
+
+        let readoutSize = CGSize(width: max(72, ceil(totalWidth)), height: readoutHeight)
+        let label = SelectionGeometry.readoutFrame(
+            pointer: p,
+            loupeFrame: showLoupe ? frame : nil,
+            size: readoutSize,
+            bounds: bounds.size,
+            topSafeInset: topSafe,
+            avoidingTopHud: activeHudFrame
+        )
+        readoutBg.frame = label
+
+        var cursorX = padX
+        if showColor, let color = liveColor, let hex = colorLabel {
+            readoutSwatch.isHidden = false
+            readoutSwatch.backgroundColor = color.cgColor
+            readoutSwatch.borderColor = color.isLight
+                ? NSColor(white: 0, alpha: 0.35).cgColor
+                : NSColor(white: 1, alpha: 0.45).cgColor
+            readoutSwatch.frame = CGRect(
+                x: cursorX,
+                y: ((readoutHeight - swatchSize) / 2).rounded(),
+                width: swatchSize,
+                height: swatchSize
+            )
+            cursorX += swatchSize + swatchGap
+
+            let mainY = ((readoutHeight - mainTextSize.height) / 2).rounded()
+            readout.frame = CGRect(x: cursorX, y: mainY, width: mainTextSize.width + 2, height: mainTextSize.height + 2)
+            cursorX += mainTextSize.width + sepGap
+
+            readoutSep.isHidden = false
+            readoutSep.frame = CGRect(x: cursorX, y: 6, width: 1, height: readoutHeight - 12)
+            cursorX += 1 + sepGap
+
+            readoutColor.isHidden = false
+            readoutColor.string = hex
+            readoutColor.foregroundColor = copiedColorFeedback != nil
+                ? ScreenshotSelector.brand.cgColor
+                : NSColor(white: 0.92, alpha: 1).cgColor
+            let colorY = ((readoutHeight - colorTextSize.height) / 2).rounded()
+            readoutColor.frame = CGRect(x: cursorX, y: colorY, width: colorTextSize.width + 2, height: colorTextSize.height + 2)
+        } else {
+            readoutSwatch.isHidden = true
+            readoutSep.isHidden = true
+            readoutColor.isHidden = true
+            let mainY = ((readoutHeight - mainTextSize.height) / 2).rounded()
+            readout.frame = CGRect(x: padX, y: mainY, width: max(1, label.width - padX * 2), height: mainTextSize.height + 2)
+        }
     }
 }

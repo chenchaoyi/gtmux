@@ -21,12 +21,14 @@ final class ScreenshotEditors {
                         store: store, l10n: l10n)
         sequence += 1
         controller.window?.title = ScreenshotLayout.title(l10n) + " · \(sequence)"
-        // Cascade within the actual display; never move a window beyond its usable frame.
+        // Cascade within the actual notch-safe usable frame; never move a window behind the camera housing.
         if let window = controller.window, let screen = window.screen {
-            let visible = screen.visibleFrame
+            let visible = ScreenshotLayout.safeVisibleFrame(for: screen)
             let offset = CGFloat((documents.count - 1) % 5) * 22
-            window.setFrameOrigin(NSPoint(x: min(visible.maxX - window.frame.width, window.frame.minX + offset),
-                                          y: max(visible.minY, window.frame.minY - offset)))
+            let x = min(max(visible.minX, window.frame.minX + offset), max(visible.minX, visible.maxX - window.frame.width))
+            let maxY = max(visible.minY, visible.maxY - window.frame.height)
+            let y = min(max(visible.minY, window.frame.minY - offset), maxY)
+            window.setFrameOrigin(NSPoint(x: x, y: y))
         }
         return true
     }

@@ -127,4 +127,30 @@ final class MacCheckAndScreenshotLayoutTests: XCTestCase {
         XCTAssertEqual([after.width, after.height], [600, 400])
         XCTAssertEqual(AnnotationRenderer.pngData(after, pointSize: doc.pointSize), png)
     }
+
+    @MainActor func testSOF002_SOF003_EditorWindowStaysOnActiveSpaceAndClearsNotch() throws {
+        let context = try XCTUnwrap(CGContext(data: nil, width: 1200, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
+                                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let doc = ScreenshotDocument(image: try XCTUnwrap(context.makeImage()), pointSize: CGSize(width: 600, height: 450))
+        let controller = ScreenshotEditorController()
+        let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("gtmux-test-editor-\(UUID().uuidString).png")
+        try Data().write(to: tempURL)
+        controller.show(doc: doc, captureFile: tempURL, target: nil, store: AgentStore(), l10n: .shared)
+        defer { controller.window?.close() }
+
+        let window = try XCTUnwrap(controller.window)
+        XCTAssertTrue(window.collectionBehavior.contains(.moveToActiveSpace), "editor window must open on the active Space")
+        XCTAssertTrue(window.collectionBehavior.contains(.fullScreenAuxiliary))
+        if let screen = window.screen ?? NSScreen.main {
+            let safe = ScreenshotLayout.safeVisibleFrame(for: screen)
+            XCTAssertLessThanOrEqual(window.frame.maxY, safe.maxY + 1, "editor window top edge must clear the camera notch")
+            XCTAssertGreaterThanOrEqual(window.frame.minY, safe.minY - 1)
+        }
+
+        // Verify centeredOrigin clamps strictly inside a notch-safe visible frame even for tall windows.
+        let tallSafe = NSRect(x: 0, y: 77, width: 1728, height: 1007)
+        let origin = ScreenshotLayout.centeredOrigin(windowSize: CGSize(width: 1200, height: 1007), within: tallSafe)
+        XCTAssertEqual(origin.y, 77, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(origin.y + 1007, tallSafe.maxY)
+    }
 }

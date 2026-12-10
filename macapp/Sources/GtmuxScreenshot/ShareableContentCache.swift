@@ -121,7 +121,11 @@ public struct Freeze {
     }
 
     @MainActor
-    public static func make(cache: ShareableContentCache? = nil, excludeOwnApp: Bool = true) async throws -> Freeze {
+    public static func make(
+        cache: ShareableContentCache? = nil,
+        excludeOwnApp: Bool = false,
+        excludingWindowIDs: Set<CGWindowID> = []
+    ) async throws -> Freeze {
         let cache = cache ?? ShareableContentCache.shared
         let windows = Self.windowList()
         var content = try await cache.current()
@@ -141,6 +145,9 @@ public struct Freeze {
         let excludedApps: [SCRunningApplication] = excludeOwnApp
             ? content.applications.filter { $0.processID == pid }
             : []
+        let excludedWindows: [SCWindow] = excludingWindowIDs.isEmpty
+            ? []
+            : content.windows.filter { excludingWindowIDs.contains($0.windowID) }
 
         // Prepare per-display capture inputs on MainActor, then capture all displays concurrently.
         struct CaptureJob: @unchecked Sendable {
@@ -157,10 +164,10 @@ public struct Freeze {
         for (idx, (screen, id, scale, bounds)) in screenEntries.enumerated() {
             guard let scDisplay = content.displays.first(where: { $0.displayID == id }) else { continue }
             let filter: SCContentFilter
-            if excludedApps.isEmpty {
-                filter = SCContentFilter(display: scDisplay, excludingWindows: [])
-            } else {
+            if !excludedApps.isEmpty {
                 filter = SCContentFilter(display: scDisplay, excludingApplications: excludedApps, exceptingWindows: [])
+            } else {
+                filter = SCContentFilter(display: scDisplay, excludingWindows: excludedWindows)
             }
             let config = ScreenshotCaptureConfig.make(pointSize: screen.frame.size, scale: scale, window: false)
             jobs.append(CaptureJob(index: idx, screen: screen, displayID: id, bounds: bounds, scale: scale, filter: filter, config: config))
