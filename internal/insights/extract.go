@@ -571,10 +571,10 @@ func scanClaude(path string, start int64, acc *sessionAccumulator) (int64, int64
 		Message          *struct {
 			Content json.RawMessage `json:"content"`
 			Usage   *struct {
-				InputTokens         int64 `json:"input_tokens"`
-				OutputTokens        int64 `json:"output_tokens"`
-				CacheReadInput      int64 `json:"cache_read_input_tokens"`
-				CacheCreationInput  int64 `json:"cache_creation_input_tokens"`
+				InputTokens        int64 `json:"input_tokens"`
+				OutputTokens       int64 `json:"output_tokens"`
+				CacheReadInput     int64 `json:"cache_read_input_tokens"`
+				CacheCreationInput int64 `json:"cache_creation_input_tokens"`
 			} `json:"usage"`
 		} `json:"message"`
 	}

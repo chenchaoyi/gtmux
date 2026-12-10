@@ -475,7 +475,9 @@ jobs:
     name: Web logic and rendered browser flows
     needs: scope
     if: needs.scope.outputs.web == 'true'
-    runs-on: ubuntu-latest
+    # Pinned to Ubuntu 24.04 because Playwright 1.64.1 install --with-deps
+    # references font packages removed in Ubuntu 26.04 (resolute).
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

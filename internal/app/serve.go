@@ -547,7 +547,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 			}
 			return server.KnowledgeActResult{}, fmt.Errorf("unknown knowledge op %q", req.Op)
 		},
-		HQEvents:      hq.EventsJSON,
+		HQEvents: hq.EventsJSON,
 		Insights: func(days int, agent, project string, refresh bool) (any, error) {
 			return loadOrSyncInsights(days, agent, project, refresh)
 		},
