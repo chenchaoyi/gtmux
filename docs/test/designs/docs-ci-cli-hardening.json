@@ -1,0 +1,47 @@
+{
+  "id": "docs-ci-cli-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent (self-review before test edits; not independent human approval)",
+    "date": "2026-12-10",
+    "decision": "Approve CI, CLI help, and humanize hardening test design (CIH-001 through CIH-003) before modifying or creating test files",
+    "notes": "Pins Ubuntu 24.04 workflow pinning, Android build-tools/aapt2 and release shell hardening, web-shared mobile path completeness across gen-*-web.cjs generators, CLI help/JSON parity and 80-column wrapping, and humanize.AgeShort boundary durations in EN/ZH."
+  },
+  "cases": [
+    {
+      "id": "CIH-001",
+      "layer": "L1",
+      "description": "CI scope selects web for promptIdentity.js and every input read by mobileapp/scripts/gen-*-web.cjs, and CI/delivery/release workflows enforce Ubuntu 24.04 pinning, build-tools;36.0.0 with aapt2 dump badging, no xtrace near HOMEBREW_TAP_TOKEN, and Linux sha256sum",
+      "setup": "Repository scripts/ci.py, mobileapp/scripts/gen-*-web.cjs, mobileapp/src/trace/shared-sources.json, and .github/workflows/{ci,android-test-delivery,release}.yml.",
+      "action": "Classify mobileapp/src/screens/promptIdentity.js and every mobileapp/src/* input referenced by gen-*-web.cjs via ci.classify; inspect OS-sensitive Linux jobs in ci.yml and android-test-delivery.yml plus the cask publish block in release.yml.",
+      "expected": "Every web-shared mobile generator input selects web alongside mobile/native jobs; test/android-native/android-phone-shards/android-emulator-shards and android-test-delivery.yml pin ubuntu-24.04; android-test-delivery.yml installs build-tools;36.0.0 and invokes aapt2 dump badging; release.yml uses set -euo pipefail (without -x) near HOMEBREW_TAP_TOKEN and uses sha256sum instead of shasum -a 256.",
+      "planned_files": [
+        "scripts/ci.py",
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "CIH-002",
+      "layer": "L1",
+      "description": "CLI help and --help --json stay accurate, platform-neutral, 80-column clean in EN/ZH, and route hq proposals and hq notify subcommand help",
+      "setup": "In-process CLI help tables, commandHelpText, usageText, screenshotHelpText, sendHelp, reapHelp, and Run dispatch with COLUMNS=80 in both EN and ZH locales.",
+      "action": "Inspect usageJSON output for advice (--harm, --omission) and screenshot subcommand/flags metadata; capture screenshotHelpText, sendHelp, reapHelp, usageText, and `gtmux help hq proposals` / `gtmux help hq notify` output.",
+      "expected": "--help --json exposes advice --harm/--omission and screenshot operations/flags; screenshot help states scroll defaults to 20s (max 30s); send and reap help document --l2 and --observed-seq and wrap within 80 columns in EN and ZH; help hq proposals and help hq notify exit 0 with subcommand usage; English usage footer says checks this machine rather than checks this Mac.",
+      "planned_files": [
+        "internal/app/help_test.go"
+      ]
+    },
+    {
+      "id": "CIH-003",
+      "layer": "L1",
+      "description": "humanize.AgeShort formats negative, zero, sub-minute, minute, hour (up to 48h), and multi-day boundary durations accurately in EN and ZH",
+      "setup": "Deterministic boundary inputs in seconds spanning negative values, 0, 1, 59, 60, 119, 3599, 3600, 24*3600, 40*3600, 48*3600-1, 48*3600, 72*3600, and 14*24*3600 under EN and ZH locales.",
+      "action": "Call humanize.AgeShort(secs) for every boundary value in both en and zh.",
+      "expected": "Values <60s return \"just now\" (EN) or \"\u521a\u521a\" (ZH); 60..3599 return Nm; 3600..48h-1 return Nh (preserving 24h..47h as hours rather than rounding to 1d); >=48h return Nd.",
+      "planned_files": [
+        "internal/humanize/humanize_test.go"
+      ]
+    }
+  ],
+  "seal": "c026290b1967415d66f5a2798ec3d6aff107706d43586f2093db02fa897e4d6d"
+}
