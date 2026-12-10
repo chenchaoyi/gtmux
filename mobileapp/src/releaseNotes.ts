@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.253',
+    en: [
+      '- Redesigned Situation Board across macOS, iPhone, iPad, and Web: scan fleet health, host resources, pending decisions, live panes, and chronological handoffs in seconds with one-tap pane focus, inline reply prefill, search/filtering, and a Raw Markdown toggle.',
+      '- Upgraded macOS screenshot capture & annotation: select whole windows naturally on hover, stitch long pages automatically with vertical scrolling capture, mark up shots with a richer contextual annotation bar (shapes, arrows, text, step numbers, blur, undo/redo), and trigger captures directly from agents or the CLI.',
+      '- Smarter Proactive HQ self-calibration & live guards: high-impact proposals surface first with a calm High impact badge, hourly push budgets reserve space for important alerts while skipping active-focus distractions, autonomous actions yield automatically to live user activity, and silent omission checks prevent important categories from being silenced permanently.',
+    ],
+    zh: [
+      '- 全端重构「HQ 态势板」（macOS / iPhone / iPad / Web）：顶部概览一眼掌握全局状态、待决事项与主机健康，支持一键直达对应窗格、快捷填入回复、关键词筛选与原始 Markdown 切换。',
+      '- macOS 截图与标注体验全面升级：支持悬停自然点选整个窗口、自动纵向滚动长截图，以及更丰富的上下文标注工具栏（框选、箭头、文字、序号、打码与撤销重做），并支持由 Agent 或 CLI 直接自主调用。',
+      '- 主动式 HQ 自校准与实时守卫升级：高影响提案自动置顶并带「高影响」标签，推送配额为重要提醒预留槽位并避开当前专注窗格，自主动作遇用户操作自动礼让，并通过漏报审计与双窗口防抖避免重要提醒被永久静音。',
+    ],
+  },
+  {
     version: '1.0.252',
     en: [
       '- Proactive HQ Proposal Tray across macOS, iPhone, iPad, and Web: review HQ\'s actionable suggestions separately from urgent questions, with one-tap Approve, Defer, Dismiss, or Always allow (for safe reversible routines) that teach HQ your preferences automatically.',
