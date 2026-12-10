@@ -601,7 +601,7 @@
     switch (cat) {
       case 'attention': return t(zh, 'Needs attention', '需关注');
       case 'active': return t(zh, 'Working', '运行中');
-      case 'supervisor': return t(zh, 'HQ Supervisor', 'HQ 中控');
+      case 'supervisor': return t(zh, 'HQ', 'HQ');
       case 'idle': return t(zh, 'Idle / Done', '空闲 / 已结案');
       case 'gone': return t(zh, 'Not running', '已退出');
       case 'shell': return t(zh, 'Shell / Utility', 'Shell / 工具');

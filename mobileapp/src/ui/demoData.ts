@@ -457,7 +457,7 @@ export function demoBoard(zh: boolean, agents = sampleAgents()): HQBoard {
         id: 'demo-pane-1',
         pane_id: '%1',
         loc: 'hq:0.0',
-        doing: zh ? '舰队中控' : 'Fleet supervisor',
+        doing: zh ? 'HQ 总览协调' : 'HQ coordination',
         state: zh ? '实时巡检 6 个在线会话' : 'Monitoring 6 live sessions',
         headline: zh ? '实时巡检 6 个在线会话' : 'Monitoring 6 live sessions',
         live_present: true,
