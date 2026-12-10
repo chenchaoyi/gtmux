@@ -159,7 +159,7 @@
     var meta = knowledgeTopicMeta(name);
     var pill = makeEl(doc, 'span', 'kb-topic-pill kb-topic-tone-' + meta.tone);
     pill.setAttribute('data-kb-topic-pill', String(name || ''));
-    pill.appendChild(makeTopicIcon(doc, name, 12));
+    pill.appendChild(makeTopicIcon(doc, name, 14));
     pill.appendChild(makeEl(doc, 'span', 'kb-topic-pill-label', knowledgeTopicLabel(name, zh)));
     return pill;
   }
@@ -180,6 +180,27 @@
     capture: ['Agent note', 'Agent 记录'],
     self: ['HQ observation', 'HQ 观察'],
   };
+
+  var KB_REVISION_OPS = {
+    add: ['Added', '新增'],
+    create: ['Created', '创建'],
+    update: ['Updated', '更新'],
+    revise: ['Revised', '修订'],
+    edit: ['Edited', '编辑'],
+    confirm: ['Confirmed', '确认'],
+    promote: ['Promoted', '升格为规则'],
+    carry: ['Written to rules', '写入规则'],
+    land: ['Recorded', '已记录落地'],
+    withdraw: ['Cancelled', '取消计划'],
+    retire: ['Archived', '已归档'],
+    restore: ['Restored', '已恢复'],
+  };
+
+  function knowledgeRevisionOpLabel(op, zh) {
+    var key = String(op || '').toLowerCase();
+    var pair = KB_REVISION_OPS[key];
+    return pair ? t(zh, pair[0], pair[1]) : (op || '');
+  }
 
   var KB_AUDIENCE = {
     hq: ['HQ standing rules', 'HQ 固定规则'],
@@ -554,6 +575,39 @@
       " into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.";
   }
 
+  function makeHubIcon(doc, kind, size) {
+    var px = Math.max(14, Number(size) || 14);
+    var svg = makeSvgEl(doc, 'svg');
+    svg.setAttribute('class', 'hq-hub-svg-icon hq-hub-svg-' + kind);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(px));
+    svg.setAttribute('height', String(px));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    if (kind === 'left') {
+      var pl = makeSvgEl(doc, 'polyline');
+      pl.setAttribute('points', '15 18 9 12 15 6');
+      svg.appendChild(pl);
+    } else if (kind === 'right') {
+      var pr = makeSvgEl(doc, 'polyline');
+      pr.setAttribute('points', '9 6 15 12 9 18');
+      svg.appendChild(pr);
+    } else if (kind === 'close') {
+      var l1 = makeSvgEl(doc, 'line');
+      l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
+      var l2 = makeSvgEl(doc, 'line');
+      l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
+      svg.appendChild(l1);
+      svg.appendChild(l2);
+    }
+    return svg;
+  }
+
   function makeBoardChevron(doc, size) {
     var px = size || 14;
     var svg = makeSvgEl(doc, 'svg');
@@ -685,6 +739,23 @@
       state.openHandoffGroups[structured.handoffs[0].id] = true;
     }
 
+    var briefingModeBtn = null;
+    var rawModeBtn = null;
+    var briefingShell = null;
+    var briefingResults = null;
+    var filterButtons = {};
+    var modeHost = makeEl(doc, 'div', 'hq-board-body');
+
+    function syncFilterButtons() {
+      Object.keys(filterButtons).forEach(function (fid) {
+        var btn = filterButtons[fid];
+        if (!btn) return;
+        var active = state.filter === fid;
+        btn.className = 'hq-hub-chip' + (active ? ' is-active' : '');
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
+
     function renderRaw(container) {
       var body = makeEl(doc, 'div', 'hq-board-content');
       body.setAttribute('data-testid', 'hq-board-raw');
@@ -740,28 +811,28 @@
       if (structured && text) {
         var seg = makeEl(doc, 'div', 'hq-board-seg');
         seg.setAttribute('role', 'tablist');
-        var bBtn = makeEl(doc, 'button', 'hq-board-seg-btn' + (state.mode === 'briefing' ? ' is-active' : ''), t(zh, 'Briefing', '全局视图'));
-        bBtn.type = 'button';
-        bBtn.setAttribute('role', 'tab');
-        bBtn.setAttribute('aria-selected', state.mode === 'briefing' ? 'true' : 'false');
-        bBtn.setAttribute('data-testid', 'hq-board-mode-briefing');
-        bBtn.onclick = function () {
+        briefingModeBtn = makeEl(doc, 'button', 'hq-board-seg-btn' + (state.mode === 'briefing' ? ' is-active' : ''), t(zh, 'Briefing', '全局视图'));
+        briefingModeBtn.type = 'button';
+        briefingModeBtn.setAttribute('role', 'tab');
+        briefingModeBtn.setAttribute('aria-selected', state.mode === 'briefing' ? 'true' : 'false');
+        briefingModeBtn.setAttribute('data-testid', 'hq-board-mode-briefing');
+        briefingModeBtn.onclick = function () {
           if (state.mode === 'briefing') return;
           state.mode = 'briefing';
-          paint();
+          syncModeView();
         };
-        var rBtn = makeEl(doc, 'button', 'hq-board-seg-btn' + (state.mode === 'raw' ? ' is-active' : ''), t(zh, 'Markdown', '原文'));
-        rBtn.type = 'button';
-        rBtn.setAttribute('role', 'tab');
-        rBtn.setAttribute('aria-selected', state.mode === 'raw' ? 'true' : 'false');
-        rBtn.setAttribute('data-testid', 'hq-board-mode-raw');
-        rBtn.onclick = function () {
+        rawModeBtn = makeEl(doc, 'button', 'hq-board-seg-btn' + (state.mode === 'raw' ? ' is-active' : ''), t(zh, 'Markdown', '原文'));
+        rawModeBtn.type = 'button';
+        rawModeBtn.setAttribute('role', 'tab');
+        rawModeBtn.setAttribute('aria-selected', state.mode === 'raw' ? 'true' : 'false');
+        rawModeBtn.setAttribute('data-testid', 'hq-board-mode-raw');
+        rawModeBtn.onclick = function () {
           if (state.mode === 'raw') return;
           state.mode = 'raw';
-          paint();
+          syncModeView();
         };
-        seg.appendChild(bBtn);
-        seg.appendChild(rBtn);
+        seg.appendChild(briefingModeBtn);
+        seg.appendChild(rawModeBtn);
         right.appendChild(seg);
       }
 
@@ -801,7 +872,7 @@
       mainBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       mainBtn.onclick = function () {
         state.expandedPanes[p.id] = !state.expandedPanes[p.id];
-        paint();
+        paintBriefingResults();
       };
 
       var chevWrap = makeEl(doc, 'span', 'hq-board-chev-wrap' + (expanded ? ' is-open' : ''));
@@ -814,7 +885,7 @@
       if (p.pane_id) {
         mainBtn.appendChild(makeEl(doc, 'code', 'hq-board-pane-pill', p.pane_id));
       } else if (Array.isArray(p.pane_ids) && p.pane_ids.length > 1) {
-        mainBtn.appendChild(makeEl(doc, 'code', 'hq-board-pane-pill', p.pane_ids.length + ' panes'));
+        mainBtn.appendChild(makeEl(doc, 'code', 'hq-board-pane-pill', zh ? p.pane_ids.length + ' 个窗格' : p.pane_ids.length + ' panes'));
       }
 
       var titleBlock = makeEl(doc, 'span', 'hq-board-pane-title-wrap');
@@ -893,18 +964,9 @@
       return card;
     }
 
-    function renderBriefing(container) {
+    function buildBriefingShell() {
+      var wrap = makeEl(doc, 'div', 'hq-board-briefing');
       var fleet = structured.fleet || {};
-      var decisions = Array.isArray(structured.decisions) ? structured.decisions : [];
-      var panes = Array.isArray(structured.panes) ? structured.panes : [];
-      var reaped = Array.isArray(structured.reaped) ? structured.reaped : [];
-      var untracked = Array.isArray(structured.untracked_panes) ? structured.untracked_panes : [];
-      var handoffs = Array.isArray(structured.handoffs) ? structured.handoffs : [];
-      var standing = Array.isArray(structured.standing) ? structured.standing : [];
-      var extra = Array.isArray(structured.extra_sections) ? structured.extra_sections : [];
-
-      var terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      var searching = terms.length > 0;
 
       // 1. Executive KPI Strip.
       var kpiGrid = makeEl(doc, 'div', 'hq-board-kpi-grid');
@@ -917,7 +979,7 @@
           ? (zh ? (fleet.decisions || 0) + ' 待拍板 · ' + ((fleet.waiting || 0) + (fleet.errored || 0)) + ' 窗格' : (fleet.decisions || 0) + ' decisions · ' + ((fleet.waiting || 0) + (fleet.errored || 0)) + ' panes')
           : t(zh, 'All clear', '暂无阻塞'),
         needsCount > 0 ? 'danger' : 'ok',
-        function () { state.filter = state.filter === 'attention' ? 'all' : 'attention'; paint(); },
+        function () { state.filter = state.filter === 'attention' ? 'all' : 'attention'; paintBriefingResults(); },
         'hq-board-kpi-needs'
       ));
 
@@ -927,7 +989,7 @@
         activeCount,
         zh ? '共 ' + (fleet.total_live || fleet.tracked_panes || 0) + ' 个在线窗格' : 'of ' + (fleet.total_live || fleet.tracked_panes || 0) + ' live panes',
         activeCount > 0 ? 'active' : 'neutral',
-        function () { state.filter = state.filter === 'active' ? 'all' : 'active'; paint(); },
+        function () { state.filter = state.filter === 'active' ? 'all' : 'active'; paintBriefingResults(); },
         'hq-board-kpi-active'
       ));
 
@@ -938,7 +1000,7 @@
           ? (zh ? fleet.active_matters + ' 个跟进事项' : fleet.active_matters + ' open matters')
           : (zh ? (fleet.tracked_panes || 0) + ' 个在板窗格' : (fleet.tracked_panes || 0) + ' tracked on board'),
         'neutral',
-        function () { state.filter = state.filter === 'idle' ? 'all' : 'idle'; paint(); },
+        function () { state.filter = state.filter === 'idle' ? 'all' : 'idle'; paintBriefingResults(); },
         'hq-board-kpi-idle'
       ));
 
@@ -953,9 +1015,9 @@
         null,
         'hq-board-kpi-health'
       ));
-      container.appendChild(kpiGrid);
+      wrap.appendChild(kpiGrid);
 
-      // 2. Search & Quick Filter Bar.
+      // 2. Persistent Search & Quick Filter Bar (kept mounted so CJK IME composition never breaks).
       var controls = makeEl(doc, 'div', 'hq-board-controls');
       var searchInput = makeEl(doc, 'input', 'hq-kb-search hq-board-search');
       searchInput.type = 'search';
@@ -965,7 +1027,7 @@
       searchInput.setAttribute('aria-label', searchInput.placeholder);
       searchInput.oninput = function (e) {
         state.query = (e && e.target ? e.target.value : searchInput.value) || '';
-        paint(true);
+        paintBriefingResults();
       };
       controls.appendChild(searchInput);
 
@@ -980,13 +1042,39 @@
       filters.forEach(function (f) {
         var btn = makeEl(doc, 'button', 'hq-hub-chip' + (state.filter === f.id ? ' is-active' : ''), f.label);
         btn.type = 'button';
+        btn.setAttribute('aria-pressed', state.filter === f.id ? 'true' : 'false');
         btn.setAttribute('data-testid', 'hq-board-filter-' + f.id);
-        btn.onclick = function () { state.filter = f.id; paint(); };
+        btn.onclick = function () { state.filter = f.id; paintBriefingResults(); };
+        filterButtons[f.id] = btn;
         chips.appendChild(btn);
       });
       controls.appendChild(chips);
-      container.appendChild(controls);
+      wrap.appendChild(controls);
 
+      briefingResults = makeEl(doc, 'div', 'hq-board-results');
+      briefingResults.setAttribute('data-testid', 'hq-board-results');
+      wrap.appendChild(briefingResults);
+      return wrap;
+    }
+
+    function paintBriefingResults() {
+      if (!briefingResults) return;
+      syncFilterButtons();
+      briefingResults.innerHTML = '';
+      renderBriefingResults(briefingResults);
+    }
+
+    function renderBriefingResults(container) {
+      var decisions = Array.isArray(structured.decisions) ? structured.decisions : [];
+      var panes = Array.isArray(structured.panes) ? structured.panes : [];
+      var reaped = Array.isArray(structured.reaped) ? structured.reaped : [];
+      var untracked = Array.isArray(structured.untracked_panes) ? structured.untracked_panes : [];
+      var handoffs = Array.isArray(structured.handoffs) ? structured.handoffs : [];
+      var standing = Array.isArray(structured.standing) ? structured.standing : [];
+      var extra = Array.isArray(structured.extra_sections) ? structured.extra_sections : [];
+
+      var terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var searching = terms.length > 0;
       var anyVisible = false;
 
       // 3. Zone A — Needs Your Decision (lifted top).
@@ -1114,7 +1202,7 @@
             shellBtn.appendChild(sChev);
             shellBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Shell & utility panes', 'Shell 与工具窗格')));
             shellBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(shellPanes.length)));
-            shellBtn.onclick = function () { state.shellDrawerOpen = !state.shellDrawerOpen; paint(); };
+            shellBtn.onclick = function () { state.shellDrawerOpen = !state.shellDrawerOpen; paintBriefingResults(); };
             fleetSec.appendChild(shellBtn);
             if (shellOpen) {
               var sList = makeEl(doc, 'div', 'hq-board-pane-list hq-board-drawer-body');
@@ -1134,7 +1222,7 @@
             reapBtn.appendChild(rChev);
             reapBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Recently reaped panes', '近期已回收窗格')));
             reapBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(matchingReaped.length)));
-            reapBtn.onclick = function () { state.reapedDrawerOpen = !state.reapedDrawerOpen; paint(); };
+            reapBtn.onclick = function () { state.reapedDrawerOpen = !state.reapedDrawerOpen; paintBriefingResults(); };
             fleetSec.appendChild(reapBtn);
             if (reapOpen) {
               var rList = makeEl(doc, 'div', 'hq-board-pane-list hq-board-drawer-body');
@@ -1180,7 +1268,7 @@
             if (vg.entries.length > 0) {
               gBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(vg.entries.length)));
             }
-            gBtn.onclick = function () { state.openHandoffGroups[g.id] = !state.openHandoffGroups[g.id]; paint(); };
+            gBtn.onclick = function () { state.openHandoffGroups[g.id] = !state.openHandoffGroups[g.id]; paintBriefingResults(); };
             gWrap.appendChild(gBtn);
 
             if (isOpen) {
@@ -1193,7 +1281,7 @@
                 eHead.setAttribute('aria-expanded', eOpen ? 'true' : 'false');
                 if (e.time) eHead.appendChild(makeEl(doc, 'code', 'hq-board-tl-time', e.time));
                 eHead.appendChild(appendInlineProse(doc, makeEl(doc, 'span', 'hq-board-tl-headline'), e.headline));
-                eHead.onclick = function () { state.expandedHandoffEntries[e.id] = !state.expandedHandoffEntries[e.id]; paint(); };
+                eHead.onclick = function () { state.expandedHandoffEntries[e.id] = !state.expandedHandoffEntries[e.id]; paintBriefingResults(); };
                 item.appendChild(eHead);
 
                 if (Array.isArray(e.panes) && e.panes.length > 0) {
@@ -1251,7 +1339,7 @@
           stBtn.appendChild(stChev);
           stBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Standing context & boundaries', '常备边界与授权')));
           stBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(matchingStanding.length)));
-          stBtn.onclick = function () { state.standingOpen = !state.standingOpen; paint(); };
+          stBtn.onclick = function () { state.standingOpen = !state.standingOpen; paintBriefingResults(); };
           stSec.appendChild(stBtn);
           if (stOpen) {
             var stGrid = makeEl(doc, 'div', 'hq-board-standing-list');
@@ -1296,11 +1384,18 @@
       }
     }
 
-    function paint(keepSearchFocus) {
-      root.innerHTML = '';
-      root.appendChild(renderToolbar());
+    function syncModeView() {
+      if (briefingModeBtn) {
+        briefingModeBtn.className = 'hq-board-seg-btn' + (state.mode === 'briefing' ? ' is-active' : '');
+        briefingModeBtn.setAttribute('aria-selected', state.mode === 'briefing' ? 'true' : 'false');
+      }
+      if (rawModeBtn) {
+        rawModeBtn.className = 'hq-board-seg-btn' + (state.mode === 'raw' ? ' is-active' : '');
+        rawModeBtn.setAttribute('aria-selected', state.mode === 'raw' ? 'true' : 'false');
+      }
+      modeHost.innerHTML = '';
       if (!text && !structured) {
-        root.appendChild(makeEl(
+        modeHost.appendChild(makeEl(
           doc,
           'p',
           'hq-matters-empty',
@@ -1309,23 +1404,17 @@
         return;
       }
       if (state.mode === 'raw' || !structured) {
-        renderRaw(root);
+        renderRaw(modeHost);
       } else {
-        renderBriefing(root);
-      }
-      if (keepSearchFocus && typeof root.querySelector === 'function') {
-        var inp = root.querySelector('[data-testid="hq-board-search"]');
-        if (inp && typeof inp.focus === 'function') {
-          inp.focus();
-          if (typeof inp.setSelectionRange === 'function') {
-            var end = (inp.value || '').length;
-            inp.setSelectionRange(end, end);
-          }
-        }
+        if (!briefingShell) briefingShell = buildBriefingShell();
+        modeHost.appendChild(briefingShell);
+        paintBriefingResults();
       }
     }
 
-    paint(false);
+    root.appendChild(renderToolbar());
+    root.appendChild(modeHost);
+    syncModeView();
     return root;
   }
 
@@ -1420,7 +1509,7 @@
       chip.type = 'button';
       chip.setAttribute('aria-pressed', String(active));
       chip.setAttribute('data-kb-topic', tp.name);
-      chip.appendChild(makeTopicIcon(doc, tp.name, 13));
+      chip.appendChild(makeTopicIcon(doc, tp.name, 14));
       chip.appendChild(makeEl(doc, 'span', '', knowledgeTopicLabel(tp.name, zh) + (tp.count ? ' (' + tp.count + ')' : '')));
       chip.onclick = function () {
         if (typeof opts.onTopicChange === 'function') opts.onTopicChange(active ? '' : tp.name);
@@ -1539,9 +1628,11 @@
     root.setAttribute('data-testid', 'hq-kb-detail');
 
     if (typeof opts.onBack === 'function') {
-      var back = makeEl(doc, 'button', 'dialog-secondary hq-matter-back', t(zh, '‹ All entries', '‹ 返回知识列表'));
+      var back = makeEl(doc, 'button', 'dialog-secondary hq-matter-back');
       back.type = 'button';
       back.setAttribute('data-testid', 'hq-kb-back');
+      back.appendChild(makeHubIcon(doc, 'left', 14));
+      back.appendChild(makeEl(doc, 'span', '', t(zh, 'All entries', '返回知识列表')));
       back.onclick = opts.onBack;
       root.appendChild(back);
     }
@@ -1557,7 +1648,7 @@
     var meta = makeEl(doc, 'div', 'hq-kb-row-meta hq-kb-detail-meta');
     if (entry.topic) meta.appendChild(makeTopicPill(doc, entry.topic, zh));
     if (entry.kind) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', knowledgeKindLabel(entry.kind, zh)));
-    if (entry.provenance) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', entry.provenance));
+    if (entry.provenance) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill', knowledgeProvenanceLabel(entry.provenance, zh)));
     if (entry.landed_ref) meta.appendChild(makeEl(doc, 'span', 'hq-kb-pill is-landed', entry.landed_ref));
     if (entry.hits) {
       meta.appendChild(makeEl(doc, 'span', 'hq-hub-meta', zh ? '引用 ' + entry.hits + ' 次' : entry.hits + ' hits'));
@@ -1685,9 +1776,12 @@
     root.setAttribute('data-testid', 'kb-workspace');
 
     var topbar = makeEl(doc, 'header', 'kb-ws-bar');
-    var backBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-back', '');
+    var backBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-back');
     backBtn.type = 'button';
     backBtn.setAttribute('data-testid', 'kb-ws-back');
+    backBtn.appendChild(makeHubIcon(doc, 'left', 14));
+    var backLabel = makeEl(doc, 'span', '', '');
+    backBtn.appendChild(backLabel);
     backBtn.onclick = function () { if (typeof opts.onClose === 'function') opts.onClose(); };
     var titleWrap = makeEl(doc, 'div', 'kb-ws-title-wrap');
     var titleEl = makeEl(doc, 'h1', 'kb-ws-title', '');
@@ -1738,10 +1832,11 @@
     searchInput.autocomplete = 'off';
     searchInput.spellcheck = false;
     searchInput.setAttribute('data-testid', 'kb-ws-search');
-    var searchClear = makeEl(doc, 'button', 'kb-ws-search-clear', '×');
+    var searchClear = makeEl(doc, 'button', 'kb-ws-search-clear');
     searchClear.type = 'button';
     searchClear.hidden = true;
     searchClear.setAttribute('data-testid', 'kb-ws-search-clear');
+    searchClear.appendChild(makeHubIcon(doc, 'close', 14));
     searchWrap.appendChild(searchInput);
     searchWrap.appendChild(searchClear);
 
@@ -1825,7 +1920,7 @@
       var healthOpen = !!state.healthOpen;
       var captureOpen = !!state.captureOpen;
 
-      backBtn.textContent = t(zh, '‹ Workspace', '‹ 返回工作台');
+      backLabel.textContent = t(zh, 'Workspace', '返回工作台');
       titleEl.textContent = t(zh, 'Knowledge Base', '知识库');
       var nonEmptyTopics = topics.filter(function (tp) { return tp && (tp.count > 0 || tp.name === activeTopic); });
       countEl.textContent = zh
@@ -2220,7 +2315,7 @@
           var copyBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', state.copied ? t(zh, 'Copied', '已复制') : t(zh, 'Copy', '复制'));
           copyBtn.type = 'button';
           copyBtn.setAttribute('data-testid', 'kb-ws-copy');
-          copyBtn.onclick = function () { opts.onCopy(resolveKnowledgeBody(entry, zh, langOverride)); };
+          copyBtn.onclick = function () { opts.onCopy(resolveKnowledgeBody(entry, zh, langOverride), copyBtn); };
           rActs.appendChild(copyBtn);
         }
         if (typeof opts.onStartEdit === 'function' && !isMasked && !isVaultLocked && !isEditing) {
@@ -2306,9 +2401,10 @@
           bTop.appendChild(makeEl(doc, 'strong', '', usage.state ? usage.title + ' · ' + usage.state : usage.title));
           var bBtns = makeEl(doc, 'div', 'kb-ws-rule-btns');
           if (usage.isPending) {
-            if (entry.audience === 'everyone' && entry.issue_url) {
+            var safeIssueURL = typeof entry.issue_url === 'string' && /^https:\/\//i.test(entry.issue_url.trim()) ? entry.issue_url.trim() : '';
+            if (entry.audience === 'everyone' && safeIssueURL) {
               var fbLink = makeEl(doc, 'a', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Prepare feedback ↗', '打开反馈草稿 ↗'));
-              fbLink.href = entry.issue_url;
+              fbLink.href = safeIssueURL;
               fbLink.target = '_blank';
               fbLink.rel = 'noopener noreferrer';
               fbLink.setAttribute('data-testid', 'kb-ws-act-feedback');
@@ -2693,7 +2789,7 @@
           var lockedCard = makeEl(doc, 'div', 'kb-ws-vault-mask');
           lockedCard.setAttribute('data-testid', 'kb-ws-vault-locked');
           lockedCard.appendChild(makeEl(doc, 'div', 'kb-ws-vault-title', t(zh, '🔒 Vault key unavailable on this host', '🔒 当前主机未解锁隐私密钥')));
-          lockedCard.appendChild(makeEl(doc, 'p', 'kb-ws-muted', t(zh, 'Restore or unlock the local vault key (`gtmux knowledge vault status`) to read or edit this encrypted entry.', '请在本机恢复或解锁隐私密钥（`gtmux knowledge vault status`）后再查看或编辑此加密条目。')));
+          lockedCard.appendChild(appendInlineProse(doc, makeEl(doc, 'p', 'kb-ws-muted'), t(zh, 'Restore or unlock the local vault key (`gtmux knowledge vault status`) to read or edit this encrypted entry.', '请在本机恢复或解锁隐私密钥（`gtmux knowledge vault status`）后再查看或编辑此加密条目。')));
           bodyWrap.appendChild(lockedCard);
         } else if (isMasked) {
           var mask = makeEl(doc, 'div', 'kb-ws-vault-mask');
@@ -2733,6 +2829,10 @@
             var evDet = makeEl(doc, 'details', 'kb-ws-evidence');
             evDet.setAttribute('data-testid', 'kb-ws-evidence');
             var evSum = makeEl(doc, 'summary', 'kb-ws-evidence-summary');
+            var evChev = makeEl(doc, 'span', 'kb-ws-evidence-chev');
+            evChev.setAttribute('aria-hidden', 'true');
+            evChev.appendChild(makeHubIcon(doc, 'right', 14));
+            evSum.appendChild(evChev);
             evSum.appendChild(makeEl(doc, 'span', 'kb-ws-evidence-title', t(zh, 'Evidence & history', '证据与历史')));
             evSum.appendChild(makeEl(doc, 'span', 'kb-ws-evidence-hint', t(
               zh,
@@ -2758,7 +2858,10 @@
             b.type = 'button';
             b.setAttribute('data-kb-backlink', bl.id);
             b.appendChild(makeEl(doc, 'span', '', resolveKnowledgeTitle(bl, zh).text));
-            b.appendChild(makeEl(doc, 'span', 'kb-ws-muted', knowledgeTopicLabel(bl.topic, zh) + ' ›'));
+            var blMeta = makeEl(doc, 'span', 'kb-ws-backlink-meta');
+            blMeta.appendChild(makeEl(doc, 'span', 'kb-ws-muted', knowledgeTopicLabel(bl.topic, zh)));
+            blMeta.appendChild(makeHubIcon(doc, 'right', 14));
+            b.appendChild(blMeta);
             b.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(bl.id); };
             blSec.appendChild(b);
           });
@@ -2774,8 +2877,13 @@
       if (inspectorOpen && entry) {
         var iHead = makeEl(doc, 'div', 'kb-ws-ins-head');
         iHead.appendChild(makeEl(doc, 'strong', '', t(zh, 'Entry info', '条目信息')));
-        var iClose = makeEl(doc, 'button', 'kb-ws-mini-btn', '✕');
+        var iClose = makeEl(doc, 'button', 'kb-ws-mini-btn kb-ws-icon-btn');
         iClose.type = 'button';
+        var closeLabel = t(zh, 'Close entry info', '关闭条目信息');
+        iClose.setAttribute('aria-label', closeLabel);
+        iClose.title = closeLabel;
+        iClose.setAttribute('data-testid', 'kb-ws-ins-close');
+        iClose.appendChild(makeHubIcon(doc, 'close', 14));
         iClose.onclick = function () { if (typeof opts.onToggleInspector === 'function') opts.onToggleInspector(); };
         iHead.appendChild(iClose);
         inspectorPane.appendChild(iHead);
@@ -2811,10 +2919,15 @@
         if (typeof opts.onToggleHistory === 'function') {
           var hBox = makeEl(doc, 'div', 'kb-ws-kv');
           var hOpen = !!state.historyOpen;
-          var hToggle = makeEl(doc, 'button', 'kb-ws-mini-btn', (hOpen ? '⌄ ' : '› ') + t(zh, 'Revision history', '修订历史'));
+          var hToggle = makeEl(doc, 'button', 'kb-ws-mini-btn kb-ws-history-toggle');
           hToggle.type = 'button';
           hToggle.setAttribute('data-testid', 'kb-ws-history-toggle');
           hToggle.setAttribute('aria-expanded', String(hOpen));
+          var hChev = makeEl(doc, 'span', 'kb-ws-chev-wrap' + (hOpen ? ' is-open' : ''));
+          hChev.setAttribute('aria-hidden', 'true');
+          hChev.appendChild(makeHubIcon(doc, 'right', 14));
+          hToggle.appendChild(hChev);
+          hToggle.appendChild(makeEl(doc, 'span', '', t(zh, 'Revision history', '修订历史')));
           hToggle.onclick = function () { opts.onToggleHistory(entry.id); };
           hBox.appendChild(hToggle);
           if (hOpen) {
@@ -2829,7 +2942,7 @@
               } else {
                 revs.forEach(function (rv) {
                   var rRow = makeEl(doc, 'div', 'kb-ws-history-row');
-                  var rHead = [(rv.revision || '').slice(0, 8), formatAge(rv.at, zh, nowSec), rv.current ? t(zh, 'Current', '当前') : rv.op].filter(Boolean).join(' · ');
+                  var rHead = [(rv.revision || '').slice(0, 8), formatAge(rv.at, zh, nowSec), rv.current ? t(zh, 'Current', '当前') : knowledgeRevisionOpLabel(rv.op, zh)].filter(Boolean).join(' · ');
                   rRow.appendChild(makeEl(doc, 'div', 'kb-ws-kv-v is-mono', rHead));
                   if (rv.title) rRow.appendChild(makeEl(doc, 'div', 'kb-ws-kv-v', rv.title));
                   if (rv.why) rRow.appendChild(makeEl(doc, 'div', 'kb-ws-kv-k', rv.why));
@@ -2844,7 +2957,7 @@
 
         var archiveBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-danger', t(zh, 'Archive (no longer applies)', '归档（不再适用）'));
         archiveBtn.type = 'button';
-        archiveBtn.setAttribute('data-testid', 'kb-ws-act-retire');
+        archiveBtn.setAttribute('data-testid', 'kb-ws-ins-act-retire');
         archiveBtn.onclick = function () { if (typeof opts.onStartAction === 'function') opts.onStartAction('retire', entry); };
         inspectorPane.appendChild(archiveBtn);
       }

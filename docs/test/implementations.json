@@ -5756,6 +5756,24 @@
       "TOM-002 generated Web trace-model emits dominant priority and trace-view renders semantic .trace-mark classes"
     ]
   },
+  "internal/server/web/web-ui-craft-hardening.test.cjs": {
+    "cases": [
+      "WUH-001",
+      "WUH-002",
+      "WUH-003",
+      "WUH-004",
+      "WUH-005",
+      "WUH-006"
+    ],
+    "selectors": [
+      "WUH-001 desktop kb-workspace exit, board wikilink tab switch, and vault/cross-server KB retirement & async guards",
+      "WUH-002 board persistent search input, https issue_url validation, localized labels, code vault hint, and unique retire testid",
+      "WUH-003 workbench renderTree memoization/focus, terminal-keys grid memoization & document Escape, and conversation-map zero-height guard",
+      "WUH-004 keyboard shortcuts, resize retention, cmdk IME Enter guard, wb-panes SVG retention, and HQ Hub Open fallback",
+      "WUH-005 KB Copy in-place update via copyText, document 507 storage_full, gate remotesProbeTimer cleanup, pollConversation catch guard, and hidden pane resize guard",
+      "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards"
+    ]
+  },
   "internal/server/webui_test.go": {
     "cases": [
       "DCC-001"

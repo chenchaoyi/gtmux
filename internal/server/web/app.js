@@ -66,7 +66,7 @@
       if (readLanes.get(key) === lane) { readLanes.delete(key); if (onSettled) onSettled(); }
     });
   }
-  var term = null, fit = null, lastText = '', curPane = null, lastSig = '', theme = null;
+  var term = null, fit = null, lastText = '', curPane = null, lastSig = '', lastTreeSig = '', theme = null;
   var curAgent = null, chatTimer = null, chatSig = '', lastTurns = [], chatExpanded = {};
   var chatHistory = null;
   var chatLive = {}, serverClock = 0, serverClockAt = 0;
@@ -175,7 +175,11 @@
       btn.hidden = !show;
       if (!show) return;
       btn.innerHTML = '';
-      btn.textContent = label + ' ▾';
+      btn.textContent = label;
+      var chev = el('span', 'server-switcher-chev', '');
+      chev.setAttribute('aria-hidden', 'true');
+      chev.innerHTML = uiIcon('chevron');
+      btn.appendChild(chev);
       if (otherWaiting > 0) {
         var badge = el('span', 'server-switcher-badge', String(otherWaiting));
         badge.setAttribute('data-testid', 'server-switcher-waiting');
@@ -203,6 +207,7 @@
     var next = remoteId ? String(remoteId) : '';
     if (next && !REMOTES.some(function (r) { return r.id === next; })) next = '';
     if (typeof cancelReads === 'function') cancelReads();
+    retireKnowledgeWorkspace();
     if (activeHQHub && activeHQHub.sheet && activeHQHub.sheet.el && activeHQHub.sheet.el.retire) {
       activeHQHub.sheet.el.retire();
     }
@@ -213,7 +218,7 @@
     }
     ACTIVE_REMOTE_ID = next;
     syncServerQueryParam();
-    curPane = ''; curAgent = null; lastAgents = []; lastSig = ''; chatSig = ''; panesSig = '';
+    curPane = ''; curAgent = null; lastAgents = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; panesSig = '';
     composeCache = null;
     if (typeof wbLoad === 'function') wbLoad();
     renderServerSwitcher();
@@ -494,7 +499,6 @@
     ['copy-screen', {html: uiIcon('copy'), title: T('Copy visible screen', '复制屏幕内容'), label: T('Copy visible screen', '复制屏幕内容')}],
     ['gear', {html: uiIcon('settings'), title: T('Settings', '设置'), label: T('Settings', '设置')}],
     ['wb-gear', {html: uiIcon('settings'), title: T('Settings', '设置'), label: T('Settings', '设置')}],
-    ['wb-panes', {text: T('All panes', '所有窗格'), title: T('All panes', '所有窗格'), label: T('All panes', '所有窗格')}],
     ['wb-knowledge', {text: T('Knowledge', '知识库'), title: T('Knowledge Base', '知识库'), label: T('Knowledge Base', '知识库')}],
     ['kb-btn', {text: T('Knowledge', '知识库'), title: T('Knowledge Base', '知识库'), label: T('Knowledge Base', '知识库')}],
     ['wb-conn', {title: T('Connection', '连接')}],
@@ -643,6 +647,8 @@
   function gate(which) {
     if (fullInputCache) fullInputCache.clear();
     retireComposeData();
+    retireKnowledgeWorkspace();
+    if (remotesProbeTimer) { clearInterval(remotesProbeTimer); remotesProbeTimer = null; }
     if (which === 'expired') {
       token = null;
       try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
@@ -674,7 +680,7 @@
     ['identity', 'wb-identity', 'guest-scope'].forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
     SHARE = {known: false, input: false, all: false, panes: {}};
     curPane = null; curAgent = null; lastAgents = []; panesFromWB = false;
-    lastTurns = []; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
+    lastTurns = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
     if (paneComposer) paneComposer.reset();
     WB.agents = [];
     clearInterval(radarTimer); clearInterval(paneTimer); clearInterval(chatTimer); clearInterval(panesTimer);
@@ -992,7 +998,7 @@
     button.onclick = function () {
       if (collapsedSections.has(key)) collapsedSections.delete(key); else collapsedSections.add(key);
       try { localStorage.setItem('gtmux.collapsedSections', JSON.stringify(Array.from(collapsedSections))); } catch (e) {}
-      sync(); lastSig = ''; // Other entry point must pick up the same preference on its next poll.
+      sync(); lastSig = ''; lastTreeSig = ''; // Other entry point must pick up the same preference on its next poll.
     };
     sync(); section.appendChild(button); section.appendChild(body); root.appendChild(section); return body;
   }
@@ -1085,14 +1091,25 @@
       var tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (!$('workbench').hidden && (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'k' || e.key === 'K') && !(e.target && e.target.closest && e.target.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"]'))) { e.preventDefault(); openCmdk(); return; }
+      if ($('kb-workspace') && !$('kb-workspace').hidden && (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'f' || e.key === 'F') && !(e.target && e.target.closest && e.target.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"]'))) {
+        e.preventDefault();
+        var kbSearchEarly = $('kb-workspace').querySelector('[data-testid="kb-ws-search"]');
+        if (kbSearchEarly && kbSearchEarly.focus) kbSearchEarly.focus();
+        return;
+      }
       // Native controls own their activation keys; editable regions own typing.
       // Inspect ancestors too: focus can sit on a child inside a custom control.
       if (e.target && e.target.closest && e.target.closest('button, summary, .step-input, .live-output, .live-resize, a[href], [role="button"], [role="textbox"], [contenteditable]:not([contenteditable="false"])')) return;
       if (!$('cmdk').hidden) { return; } // cmdk has its own input handler
       // Keep browser/OS combinations (especially Copy) out of plain-key navigation.
-      // The workbench palette is the one explicit modified page shortcut.
+      // The workbench palette and knowledge search are explicit modified page shortcuts.
       if (e.metaKey || e.ctrlKey) {
         if (!$('workbench').hidden && !e.shiftKey && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); openCmdk(); }
+        else if ($('kb-workspace') && !$('kb-workspace').hidden && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
+          e.preventDefault();
+          var kbSearchMod = $('kb-workspace').querySelector('[data-testid="kb-ws-search"]');
+          if (kbSearchMod && kbSearchMod.focus) kbSearchMod.focus();
+        }
         return;
       }
       if (!$('workbench').hidden) {
@@ -1114,13 +1131,13 @@
         else if (e.key === 'p') { e.preventDefault(); openPanes(); }
       } else if ($('kb-workspace') && !$('kb-workspace').hidden) {
         if (e.key === 'Escape') { e.preventDefault(); closeKnowledgeWorkspace(); }
-        else if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f')) {
+        else if (e.key === '/') {
           e.preventDefault();
           var kbInp = $('kb-workspace').querySelector('[data-testid="kb-ws-search"]');
           if (kbInp && kbInp.focus) kbInp.focus();
         }
       } else if (!$('panes').hidden) {
-        if (e.key === 'Escape') { e.preventDefault(); startRadar(); }
+        if (e.key === 'Escape') { e.preventDefault(); $('panes-back').click(); }
         else if (e.key === '/') { e.preventDefault(); $('panes-search').focus(); }
       } else if (!$('pane').hidden || !$('chat').hidden) {
         var inChat = !$('chat').hidden;
@@ -1696,6 +1713,7 @@
     window.addEventListener('resize', function () {
       clearTimeout(resizeIdle);
       resizeIdle = setTimeout(function () {
+        if ($('pane').hidden) return;
         try { refitTerm(); } catch (e) {} // the bar may have rewrapped: place the terminal under it, then fit
         try { fit.fit(); } catch (e) {}
         if (lastText) { var t = lastText; lastText = ''; writePane(t); }
@@ -1981,7 +1999,7 @@
         renderServerSwitcher();
         renderSettingsRemotes();
         if (previous !== JSON.stringify(SHARE)) {
-          lastSig = ''; renderRadar(lastAgents); renderTree(WB.agents);
+          lastSig = ''; lastTreeSig = ''; renderRadar(lastAgents); renderTree(WB.agents);
           if (!$('cmdk').hidden) renderCmdk($('cmdk-input').value);
         }
       }).catch(function () {});
@@ -2518,7 +2536,7 @@
         var cmdKey = selectedCommand.action || selectedCommand.slash.replace(/^\//, '');
         var cmdChip = document.createElement('span'); cmdChip.className = 'cx-skill-chip cx-command-chip'; cmdChip.setAttribute('data-testid', 'command-chip-' + cmdKey);
         var cmdLabel = document.createElement('span'); cmdLabel.className = 'cx-skill-chip-label'; cmdLabel.textContent = selectedCommand.slash;
-        var cmdRm = document.createElement('button'); cmdRm.type = 'button'; cmdRm.className = 'cx-skill-chip-remove'; cmdRm.textContent = '×'; cmdRm.setAttribute('data-testid', 'command-chip-remove-' + cmdKey); cmdRm.setAttribute('aria-label', T('Remove command: ', '移除命令：') + selectedCommand.slash);
+        var cmdRm = document.createElement('button'); cmdRm.type = 'button'; cmdRm.className = 'cx-skill-chip-remove'; cmdRm.innerHTML = uiIcon('close'); cmdRm.setAttribute('data-testid', 'command-chip-remove-' + cmdKey); cmdRm.setAttribute('aria-label', T('Remove command: ', '移除命令：') + selectedCommand.slash);
         cmdRm.onclick = function (e) {
           e.stopPropagation();
           selectedCommand = null;
@@ -2533,7 +2551,7 @@
         if (sk.hint) lastHint = sk.hint;
         var chip = document.createElement('span'); chip.className = 'cx-skill-chip'; chip.setAttribute('data-slug', sk.slug);
         var label = document.createElement('span'); label.className = 'cx-skill-chip-label'; label.textContent = (skillPrefix || '/') + sk.slug;
-        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'cx-skill-chip-remove'; rm.textContent = '×'; rm.setAttribute('aria-label', T('Remove skill: ', '移除技能：') + sk.slug);
+        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'cx-skill-chip-remove'; rm.innerHTML = uiIcon('close'); rm.setAttribute('aria-label', T('Remove skill: ', '移除技能：') + sk.slug);
         rm.onclick = function (e) {
           e.stopPropagation();
           selectedSkills = selectedSkills.filter(function (x) { return x.slug !== sk.slug; });
@@ -3101,7 +3119,12 @@
         descEl.title = descText;
         item.appendChild(descEl);
         if (expandable) {
-          var more = el('button', 'cmd-palette-more', isExpanded ? T('Show less ▴', '收起 ▴') : T('Show more ▾', '展开全部 ▾'));
+          var more = el('button', 'cmd-palette-more', '');
+          more.appendChild(el('span', '', isExpanded ? T('Show less', '收起') : T('Show more', '展开全部')));
+          var moreChev = el('span', 'cmd-palette-more-chev', '');
+          moreChev.setAttribute('aria-hidden', 'true');
+          moreChev.innerHTML = uiIcon('chevron');
+          more.appendChild(moreChev);
           more.type = 'button';
           more.setAttribute('data-testid', expandTestId);
           more.setAttribute('aria-expanded', String(isExpanded));
@@ -3484,7 +3507,7 @@
             }
           })
           .catch(function () {
-            if (current() && !externalBusy) {
+            if (current() && !externalBusy && externalSettings !== null) {
               externalSettings = null;
               drawChat(lastTurns);
             }
@@ -4034,7 +4057,7 @@
         var display=section.id.indexOf('result')===0 && section.hint==='text' ? model.readableToolOutput(section.source,terminal) : section.source;
         var view=model.callPage(display,page);
         body.appendChild(codePanelEl(view.source,{hint:section.hint,copy:true,copySource:section.source,copyLabel:T('Copy full ','复制完整')+section.label,headerLabel:section.id==='input'&&terminal?T('Command','命令'):section.label,compact:!raw,preferEmbedded:section.id==='input'&&terminal,allowFormat:!raw&&view.pages===1&&!section.verbatim,formatted:!raw&&view.pages===1&&!section.verbatim,embedded:section.id==='input',disabled:disabled}));
-        if(view.pages>1) {var nav=el('div','call-pages'), prev=el('button','','‹'), next=el('button','','›');prev.type=next.type='button';prev.setAttribute('aria-label',T('Previous page','上一页'));next.setAttribute('aria-label',T('Next page','下一页'));prev.disabled=view.page===0;next.disabled=view.page===view.pages-1;prev.onclick=function(){page--;draw();};next.onclick=function(){page++;draw();};nav.append(prev,el('span','',(view.page+1)+' / '+view.pages),next);body.appendChild(nav);}
+        if(view.pages>1) {var nav=el('div','call-pages'), prev=el('button','',''), next=el('button','','');prev.type=next.type='button';prev.innerHTML=uiIcon('left');next.innerHTML=uiIcon('right');prev.setAttribute('aria-label',T('Previous page','上一页'));next.setAttribute('aria-label',T('Next page','下一页'));prev.disabled=view.page===0;next.disabled=view.page===view.pages-1;prev.onclick=function(){page--;draw();};next.onclick=function(){page++;draw();};nav.append(prev,el('span','',(view.page+1)+' / '+view.pages),next);body.appendChild(nav);}
       } draw();
     }); return root;
   }
@@ -4255,14 +4278,18 @@
       row.appendChild(outWrap);
     }
     if (opts.interactive && opts.onLive) {
-      var liveBtn = el('button', 'chat-cmd-link', T('Live view ›', '实时画面 ›'));
+      var liveBtn = el('button', 'chat-cmd-link', '');
+      liveBtn.appendChild(el('span', '', T('Live view', '实时画面')));
+      var liveIc = el('span', 'chat-cmd-link-icon', ''); liveIc.setAttribute('aria-hidden', 'true'); liveIc.innerHTML = uiIcon('right'); liveBtn.appendChild(liveIc);
       liveBtn.type = 'button';
       liveBtn.setAttribute('data-testid', 'chat-command-live');
       liveBtn.onclick = opts.onLive;
       ensureFoot().appendChild(liveBtn);
     }
     if ((opts.interactive || !body) && opts.onTerminal) {
-      var termBtn = el('button', 'chat-cmd-link', T('View Terminal ›', '查看终端 ›'));
+      var termBtn = el('button', 'chat-cmd-link', '');
+      termBtn.appendChild(el('span', '', T('View Terminal', '查看终端')));
+      var termIc = el('span', 'chat-cmd-link-icon', ''); termIc.setAttribute('aria-hidden', 'true'); termIc.innerHTML = uiIcon('right'); termBtn.appendChild(termIc);
       termBtn.type = 'button';
       termBtn.setAttribute('data-testid', 'chat-command-terminal');
       termBtn.onclick = opts.onTerminal;
@@ -5445,6 +5472,17 @@
         renderTabError(T('Unable to load this matter.', '暂时无法读取该事项。'), function () { loadMatter(id); });
       });
     }
+    function focusHQHubPane(pane) {
+      if (!pane) return;
+      var target = byId(lastAgents, pane) || {pane_id: pane, source: 'tmux'};
+      sheet.el.close();
+      if (WB.on && isWide()) {
+        var tile = addTile(target);
+        if (tile) flashTile(tile);
+      } else {
+        openAgent(target);
+      }
+    }
     function loadBoard() {
       var seq = ++requestSeq;
       sheet.body.innerHTML = '';
@@ -5462,19 +5500,12 @@
           renderMarkdown: function (src) {
             return mdRender(src, {
               onWikilink: function (ref) {
-                activeTab = 'knowledge';
                 kbState.query = ref;
-                renderTabs();
-                loadKnowledge();
+                selectTab('knowledge');
               },
             });
           },
-          onFocusPane: function (pane) {
-            var live = byId(lastAgents, pane);
-            if (!live) return;
-            sheet.el.close();
-            openAgent(live);
-          },
+          onFocusPane: focusHQHubPane,
           onPrefillHQ: function (promptText) {
             sheet.el.close();
             prefillHQComposer(promptText);
@@ -5591,12 +5622,7 @@
           machineState.showIdle = next;
           if (machineState.data) renderMachine(machineState.data);
         },
-        onFocusPane: function (pane) {
-          var live = byId(lastAgents, pane);
-          if (!live) return;
-          sheet.el.close();
-          openAgent(live);
-        },
+        onFocusPane: focusHQHubPane,
         onCopyCommand: function (cmd, pid) {
           copyText(cmd).then(function (ok) {
             if (!ok || closed) return;
@@ -5746,16 +5772,35 @@
   }
   // ---- standalone main-workspace Knowledge Base view (kb-kms-phase1) ----
   var kbWS = null, kbWSFromWB = false, kbWSQueryTimer = null, kbWSListSeq = 0, kbWSEntrySeq = 0;
-  var kbWSState = {
-    view: 'all', topic: '', kind: '', sort: 'recent', query: '',
-    selectedID: '', data: null, health: null, entry: null,
-    loadingList: false, loadingEntry: false, listError: false, entryError: false,
-    inspectorOpen: false, healthOpen: false, langOverride: '', copied: false,
-    pendingAction: null, actionNotice: '',
-    editing: null, historyOpen: false, historyLoading: false, historyRows: [],
-  };
+  function initialKBWSState() {
+    return {
+      view: 'all', topic: '', kind: '', sort: 'recent', query: '',
+      selectedID: '', data: null, health: null, entry: null,
+      loadingList: false, loadingEntry: false, listError: false, entryError: false,
+      inspectorOpen: false, healthOpen: false, langOverride: '', copied: false,
+      pendingAction: null, actionNotice: '',
+      captureOpen: false, captureTopic: '', captureLesson: '', captureSubmitting: false, captureError: '',
+      editing: null, historyOpen: false, historyLoading: false, historyRows: [],
+    };
+  }
+  var kbWSState = initialKBWSState();
+  function retireKnowledgeWorkspace() {
+    clearTimeout(kbWSQueryTimer);
+    kbWSQueryTimer = null;
+    kbWSListSeq++;
+    kbWSEntrySeq++;
+    kbWSFromWB = false;
+    kbWSState = initialKBWSState();
+    kbWS = null;
+    var host = $('kb-workspace');
+    if (host) {
+      host.innerHTML = '';
+      host.hidden = true;
+    }
+  }
   function closeKnowledgeWorkspace() {
     clearTimeout(kbWSQueryTimer);
+    kbWSQueryTimer = null;
     if (kbWSFromWB && isWide()) { kbWSFromWB = false; startWorkbench(); }
     else startRadar();
   }
@@ -5787,29 +5832,31 @@
     kbWS.update(kbWSState);
   }
   function fetchKBWorkspaceHealth() {
+    var credential = token, remote = ACTIVE_REMOTE_ID, seq = kbWSListSeq;
     api('/api/hq/knowledge/health').then(function (r) {
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return null;
       if (!r.ok) return null;
       return r.json();
     }).then(function (h) {
-      if (!h) return;
+      if (!h || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       kbWSState.health = h;
       renderKBWorkspaceUI();
     }).catch(function () {});
   }
   function fetchKBWorkspaceList(preserveEntry) {
-    var seq = ++kbWSListSeq;
+    var credential = token, remote = ACTIVE_REMOTE_ID, seq = ++kbWSListSeq;
     if (!kbWSState.data) { kbWSState.loadingList = true; renderKBWorkspaceUI(); }
     kbWSState.listError = false;
     var params = [];
     if (kbWSState.query.trim()) params.push('q=' + encodeURIComponent(kbWSState.query.trim()));
     var url = '/api/hq/knowledge' + (params.length ? '?' + params.join('&') : '');
     api(url).then(function (r) {
-      if (seq !== kbWSListSeq) return null;
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return null;
       if (r.status === 401) { token = null; gate('expired'); return null; }
       if (!r.ok) throw new Error('status-' + r.status);
       return r.json();
     }).then(function (data) {
-      if (!data || seq !== kbWSListSeq) return;
+      if (!data || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       kbWSState.data = data;
       kbWSState.loadingList = false;
       if (!preserveEntry && !kbWSState.selectedID && Array.isArray(data.entries) && data.entries.length) {
@@ -5817,7 +5864,7 @@
       }
       renderKBWorkspaceUI();
     }).catch(function () {
-      if (seq !== kbWSListSeq) return;
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       kbWSState.loadingList = false;
       kbWSState.listError = true;
       renderKBWorkspaceUI();
@@ -5825,7 +5872,7 @@
   }
   function fetchKBWorkspaceEntry(id, reveal, keepNotice) {
     if (!id) return;
-    var seq = ++kbWSEntrySeq;
+    var credential = token, remote = ACTIVE_REMOTE_ID, seq = ++kbWSEntrySeq;
     var switched = kbWSState.selectedID !== id;
     kbWSState.selectedID = id;
     kbWSState.loadingEntry = true;
@@ -5841,17 +5888,17 @@
     renderKBWorkspaceUI();
     var url = '/api/hq/knowledge/entry?id=' + encodeURIComponent(id) + '&reveal=' + (reveal ? '1' : '0');
     api(url).then(function (r) {
-      if (seq !== kbWSEntrySeq) return null;
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return null;
       if (r.status === 401) { token = null; gate('expired'); return null; }
       if (!r.ok) throw new Error('status-' + r.status);
       return r.json();
     }).then(function (entry) {
-      if (!entry || seq !== kbWSEntrySeq) return;
+      if (!entry || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return;
       kbWSState.entry = entry;
       kbWSState.loadingEntry = false;
       renderKBWorkspaceUI();
     }).catch(function () {
-      if (seq !== kbWSEntrySeq) return;
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return;
       kbWSState.loadingEntry = false;
       kbWSState.entryError = true;
       renderKBWorkspaceUI();
@@ -5859,6 +5906,7 @@
   }
   function runKBWorkspaceAction(act) {
     if (!act || !act.op || (act.op !== 'sync' && !act.id)) return;
+    var credential = token, remote = ACTIVE_REMOTE_ID, seq = kbWSListSeq;
     if ((act.op === 'withdraw' || act.op === 'retire' || act.op === 'promote' || act.op === 'dismiss') && !String(act.why || '').trim()) {
       act = Object.assign({}, act, {
         why: window.GtmuxHQHub && typeof window.GtmuxHQHub.defaultKnowledgeReason === 'function'
@@ -5886,10 +5934,11 @@
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(act),
     }).then(function (r) {
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return null;
       if (r.status === 401) { token = null; gate('expired'); return null; }
       return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, body: j}; });
     }).then(function (res) {
-      if (!res) return;
+      if (!res || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       if (!res.ok) {
         var msg = (res.body && res.body.error) || T('Action could not be completed.', '操作未能完成。');
         if (kbWSState.pendingAction) { kbWSState.pendingAction.submitting = false; kbWSState.pendingAction.error = msg; }
@@ -5931,6 +5980,7 @@
       }
       fetchKBWorkspaceHealth();
     }).catch(function () {
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       if (kbWSState.pendingAction) {
         kbWSState.pendingAction.submitting = false;
         kbWSState.pendingAction.error = T('Network error. Please retry.', '网络异常，请重试。');
@@ -5939,6 +5989,7 @@
     });
   }
   function runKBWorkspaceCapture(payload) {
+    var credential = token, remote = ACTIVE_REMOTE_ID, seq = kbWSListSeq;
     var topic = String((payload && payload.topic) || '').trim();
     var lesson = String((payload && payload.lesson) || '').trim();
     if (!topic || !lesson) {
@@ -5954,10 +6005,11 @@
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({topic: topic, lesson: lesson}),
     }).then(function (r) {
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return null;
       if (r.status === 401) { token = null; gate('expired'); return null; }
       return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, body: j}; });
     }).then(function (res) {
-      if (!res) return;
+      if (!res || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       kbWSState.captureSubmitting = false;
       if (!res.ok) {
         kbWSState.captureError = (res.body && res.body.error) || T('Could not save note.', '保存失败，请重试。');
@@ -5972,6 +6024,7 @@
       fetchKBWorkspaceHealth();
       renderKBWorkspaceUI();
     }).catch(function () {
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       kbWSState.captureSubmitting = false;
       kbWSState.captureError = T('Network error. Please retry.', '网络异常，请重试。');
       renderKBWorkspaceUI();
@@ -5979,25 +6032,28 @@
   }
   function fetchKBWorkspaceHistory(id) {
     if (!id) return;
+    var credential = token, remote = ACTIVE_REMOTE_ID, seq = kbWSEntrySeq;
     kbWSState.historyLoading = true;
     kbWSState.historyRows = [];
     renderKBWorkspaceUI();
     api('/api/hq/knowledge/history?id=' + encodeURIComponent(id) + '&reveal=0').then(function (r) {
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return null;
       if (!r.ok) return {revisions: []};
       return r.json().catch(function () { return {revisions: []}; });
     }).then(function (j) {
-      if (kbWSState.selectedID !== id) return;
+      if (!j || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq || kbWSState.selectedID !== id) return;
       kbWSState.historyLoading = false;
       kbWSState.historyRows = (j && Array.isArray(j.revisions)) ? j.revisions : [];
       renderKBWorkspaceUI();
     }).catch(function () {
-      if (kbWSState.selectedID !== id) return;
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq || kbWSState.selectedID !== id) return;
       kbWSState.historyLoading = false;
       renderKBWorkspaceUI();
     });
   }
   function runKBWorkspaceRevise(payload) {
     if (!kbWSState.editing || !payload || !payload.id) return;
+    var credential = token, remote = ACTIVE_REMOTE_ID, seq = kbWSEntrySeq;
     var title = String(payload.title || '').trim();
     if (!title) {
       kbWSState.editing.error = T('Title cannot be empty.', '标题不能为空。');
@@ -6014,10 +6070,11 @@
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(payload),
     }).then(function (r) {
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return null;
       if (r.status === 401) { token = null; gate('expired'); return null; }
       return r.json().catch(function () { return {}; }).then(function (j) { return {ok: r.ok, status: r.status, body: j}; });
     }).then(function (res) {
-      if (!res || !kbWSState.editing) return;
+      if (!res || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq || !kbWSState.editing) return;
       kbWSState.editing.submitting = false;
       if (!res.ok) {
         kbWSState.editing.conflict = res.status === 409;
@@ -6038,7 +6095,7 @@
       if (kbWSState.historyOpen) fetchKBWorkspaceHistory(payload.id);
       renderKBWorkspaceUI();
     }).catch(function () {
-      if (!kbWSState.editing) return;
+      if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq || !kbWSState.editing) return;
       kbWSState.editing.submitting = false;
       kbWSState.editing.error = T('Network error. Your draft was preserved.', '网络异常，草稿已保留，请重试。');
       renderKBWorkspaceUI();
@@ -6115,10 +6172,18 @@
           kbWSState.editing = null;
           fetchKBWorkspaceEntry(id, wasSensitive);
         },
-        onCopy: function (txt) {
-          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(txt || '')).catch(function () {});
-          kbWSState.copied = true; renderKBWorkspaceUI();
-          setTimeout(function () { kbWSState.copied = false; renderKBWorkspaceUI(); }, 1500);
+        onCopy: function (txt, btn) {
+          var credential = token, remote = ACTIVE_REMOTE_ID;
+          copyText(String(txt || '')).then(function (ok) {
+            if (credential !== token || remote !== ACTIVE_REMOTE_ID) return;
+            var targetBtn = btn && btn.isConnected !== false ? btn : ($('kb-workspace') && $('kb-workspace').querySelector('[data-testid="kb-ws-copy"]'));
+            if (!targetBtn) return;
+            targetBtn.textContent = ok ? T('Copied', '已复制') : T('Copy failed', '复制失败');
+            setTimeout(function () {
+              if (credential !== token || remote !== ACTIVE_REMOTE_ID) return;
+              if (targetBtn && targetBtn.isConnected !== false) targetBtn.textContent = T('Copy', '复制');
+            }, 1500);
+          });
         },
         onAskHQRevise: function (entry) {
           closeKnowledgeWorkspace();
@@ -6839,7 +6904,7 @@
         sheet.body.appendChild(file.kind === 'markdown' ? mdRender(text) : el('pre', 'document-text', text));
       } else { unavailable('unsupported'); }
     }
-    preview().catch(function (error) { unavailable(['forbidden', 'unpublished', 'unsupported'].includes(error.message) ? error.message : 'failed'); });
+    preview().catch(function (error) { unavailable(['forbidden', 'unpublished', 'unsupported', 'storage_full'].includes(error.message) ? error.message : 'failed'); });
   }
   // Inspect PNG/JPEG dimensions before allowing a decoder to allocate the bitmap.
   function rasterType(bytes) {
@@ -7103,8 +7168,8 @@
   function startWorkbench() {
     retireDocumentReaders(); cancelReads(); viewEpoch++;
     syncFocusSessionHeader(false);
-    WB.on = true; updatePageTitle('workbench');
-    ['gate', 'radar', 'panes', 'pane', 'chat', 'chat-input'].forEach(function (id) { $(id).hidden = true; });
+    WB.on = true; updatePageTitle('workbench'); lastTreeSig = '';
+    ['gate', 'radar', 'panes', 'pane', 'chat', 'chat-input', 'kb-workspace'].forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
     clearInterval(panesTimer); panesTimer = null;
     $('workbench').hidden = false; $('session-toolbar').hidden = true;
     $('bar').hidden = true; // the workbench has its own #wb-bar
@@ -7173,8 +7238,24 @@
 
   // ---- tree -------------------------------------------------------------
   function renderTree(agents) {
-    var focused = document.activeElement, focusedPane = focused && focused.dataset && focused.dataset.treePane, focusedSection = focused && focused.dataset && focused.dataset.section;
+    var root = $('tree');
     var q = ($('rail-search').value || '').trim().toLowerCase();
+    var treeSig = JSON.stringify([
+      q,
+      !!SHARE.all,
+      !!SHARE.known,
+      ZH,
+      Array.from(collapsedSections).sort(),
+      agents.map(function (a) {
+        return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.status, a.task, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.bg_items, a.queued_prompts];
+      }),
+    ]);
+    if (treeSig === lastTreeSig && root.children.length > 0) return;
+    lastTreeSig = treeSig;
+    var focused = document.activeElement,
+      focusedPane = focused && focused.dataset && focused.dataset.treePane,
+      focusedSection = focused && focused.dataset && focused.dataset.section,
+      focusedHQHub = !!(focused && focused.getAttribute && focused.getAttribute('data-testid') === 'hq-hub-btn');
     var match = function (a) { return !q || (primary(a) + ' ' + (a.agent || '') + ' ' + (a.session || '') + ' ' + (a.pane_id || '')).toLowerCase().indexOf(q) !== -1; };
     // Every section in ORDER needs its own bucket. `errored` had none, so the loop
     // below read `undefined.length` on its pass and threw: the rail rendered the first
@@ -7189,7 +7270,7 @@
       if (a.status === 'idle' && a.error) { by.errored.push(a); return; }
       by[sectionStatus(a.status)].push(a);
     });
-    var root = $('tree'); root.innerHTML = '';
+    root.innerHTML = '';
     if (supervisors.length) {
       var hq = rosterSection(root, 'hq', T('Headquarters', 'HQ'), supervisors.length, true, 'tree-hq');
       hq.parentElement.setAttribute('aria-label', 'gtmux HQ');
@@ -7221,6 +7302,7 @@
       });
     }
     if (!root.children.length) { var e = document.createElement('div'); e.className = 'tree-group'; e.textContent = q ? T('No matching sessions', '未找到匹配的会话') : emptyAgentsText(); root.appendChild(e); }
+    if (focusedHQHub) { var hubBtn = root.querySelector('[data-testid="hq-hub-btn"]'); if (hubBtn) hubBtn.focus(); }
     if (focusedSection) { var sectionButton = root.querySelector('[data-section="' + focusedSection + '"]'); if (sectionButton) sectionButton.focus(); }
     if (focusedPane) root.querySelectorAll('.tree-row').forEach(function (row) { if (row.dataset.treePane === focusedPane) row.focus(); });
   }
@@ -7281,7 +7363,7 @@
       else if (e.key === 'Tab') { e.preventDefault(); ci.focus(); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); if (cmdkSel < cmdkRows.length - 1) { cmdkSel++; markCmdk(); } }
       else if (e.key === 'ArrowUp') { e.preventDefault(); if (cmdkSel > 0) { cmdkSel--; markCmdk(); } }
-      else if (e.key === 'Enter') { e.preventDefault(); if (cmdkRows[cmdkSel]) pickCmdk(cmdkRows[cmdkSel]); }
+      else if (e.key === 'Enter') { if (e.isComposing || e.keyCode === 229) return; e.preventDefault(); if (cmdkRows[cmdkSel]) pickCmdk(cmdkRows[cmdkSel]); }
     });
     $('cmdk').addEventListener('mousedown', function (e) { if (e.target === $('cmdk')) closeCmdk(); }); // click backdrop
     // accept drops from the tree
@@ -8109,7 +8191,7 @@
     var panel = $('settings');
     if (panel) panel.setAttribute('aria-label', T('Settings', '设置'));
     syncSettings();
-    lastSig = ''; chatSig = '';
+    lastSig = ''; lastTreeSig = ''; chatSig = '';
     if (WB.on && WB.agents) renderTree(WB.agents);
     else if (lastAgents && !$('radar').hidden) renderRadar(lastAgents);
     if (curAgent && !$('chat').hidden) drawChat(lastTurns);
@@ -8326,6 +8408,7 @@
       // All panes is a view of its own at either width: crossing the line keeps the reader
       // in it. It used to go home, and the workbench drew under a browser left showing.
       if (!$('panes').hidden) return;
+      if ($('kb-workspace') && !$('kb-workspace').hidden) return;
       home();
     });
     // All tabs at this workspace share pairing. Discard the previous view

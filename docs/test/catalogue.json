@@ -81246,6 +81246,67 @@
         }
       ],
       "sha256": "37d8f6435ef72b5bc558fc97cc83cf999d495b3a1859eb59b7a2abcd5c2f7f70"
+    },
+    "internal/server/web/web-ui-craft-hardening.test.cjs": {
+      "layer": "L1",
+      "stack": "go:testdata",
+      "cases": [
+        {
+          "id": "MAP-42b51bc9164e",
+          "line": 366,
+          "kind": "reviewed-selector",
+          "name": "WUH-001 desktop kb-workspace exit, board wikilink tab switch, and vault/cross-server KB retirement & async guards",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WUH-001,WUH-002,WUH-003,WUH-004,WUH-005,WUH-006"
+        },
+        {
+          "id": "MAP-8f6c586251b0",
+          "line": 462,
+          "kind": "reviewed-selector",
+          "name": "WUH-002 board persistent search input, https issue_url validation, localized labels, code vault hint, and unique retire testid",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WUH-001,WUH-002,WUH-003,WUH-004,WUH-005,WUH-006"
+        },
+        {
+          "id": "MAP-600d4c6b7506",
+          "line": 561,
+          "kind": "reviewed-selector",
+          "name": "WUH-003 workbench renderTree memoization/focus, terminal-keys grid memoization & document Escape, and conversation-map zero-height guard",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WUH-001,WUH-002,WUH-003,WUH-004,WUH-005,WUH-006"
+        },
+        {
+          "id": "MAP-d3d0f33994d8",
+          "line": 718,
+          "kind": "reviewed-selector",
+          "name": "WUH-004 keyboard shortcuts, resize retention, cmdk IME Enter guard, wb-panes SVG retention, and HQ Hub Open fallback",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WUH-001,WUH-002,WUH-003,WUH-004,WUH-005,WUH-006"
+        },
+        {
+          "id": "MAP-9e175810faa3",
+          "line": 807,
+          "kind": "reviewed-selector",
+          "name": "WUH-005 KB Copy in-place update via copyText, document 507 storage_full, gate remotesProbeTimer cleanup, pollConversation catch guard, and hidden pane resize guard",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WUH-001,WUH-002,WUH-003,WUH-004,WUH-005,WUH-006"
+        },
+        {
+          "id": "MAP-c07c4a3100ea",
+          "line": 878,
+          "kind": "reviewed-selector",
+          "name": "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WUH-001,WUH-002,WUH-003,WUH-004,WUH-005,WUH-006"
+        }
+      ],
+      "sha256": "5b24b8efc6ad4abd9c38bade68c2d9ed3fad22ab4a6f7742a7fbe5afcb8ed4d9"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
