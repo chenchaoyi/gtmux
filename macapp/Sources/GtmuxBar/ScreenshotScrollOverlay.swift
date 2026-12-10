@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import GtmuxScreenshot
 import ScreenCaptureKit
 import SwiftUI
@@ -35,7 +36,12 @@ final class ScreenshotScrollSession {
     private let completion: (CaptureOutcome) -> Void
     private var frameWindow: NSWindow?
     private var barWindow: NSPanel?
-    private var keyMonitor: Any?
+    private var barHost: NSHostingView<ScreenshotScrollBarView>?
+    private var barLayoutContext: (regionCenterX: CGFloat, regionBottomY: CGFloat, regionTopY: CGFloat, safeFrame: NSRect)?
+    private var barSizeCancellable: AnyCancellable?
+    private var localKeyMonitor: Any?
+    private var globalKeyMonitor: Any?
+    private var stopping = false
     private var finished = false
 
     init(
@@ -116,7 +122,7 @@ final class ScreenshotScrollSession {
                     pixelHeight: pxH,
                     onProgress: { [weak self] progress in
                         Task { @MainActor in
-                            guard let self, !self.finished else { return }
+                            guard let self, !self.finished, !self.stopping else { return }
                             self.state.pixelWidth = progress.width
                             self.state.stitchedHeight = progress.stitchedHeight
                             self.state.framesAccepted = progress.framesAccepted
@@ -129,7 +135,7 @@ final class ScreenshotScrollSession {
                     },
                     onStopped: { [weak self] err in
                         Task { @MainActor in
-                            guard let self, !self.finished else { return }
+                            guard let self, !self.finished, !self.stopping else { return }
                             if let err {
                                 self.finish(.failed(err.localizedDescription))
                             }
@@ -166,26 +172,40 @@ final class ScreenshotScrollSession {
     }
 
     private func completeCapture() {
-        guard !finished else { return }
+        guard !finished, !stopping else { return }
+        stopping = true
         scroller.stop(reason: nil)
         tearDownWindows()
+        let outURL = output
         Task {
-            guard let (image, pointSize) = await engine.stopAndCompose(),
-                  let png = AnnotationRenderer.pngData(image, pointSize: pointSize) else {
+            guard let (image, pointSize) = await engine.stopAndCompose() else {
                 finish(.failed("No stitched image captured"))
                 return
             }
-            do {
-                try png.write(to: output, options: .atomic)
-                finish(.image(output))
-            } catch {
+            let writeResult: Result<URL, Error> = await Task.detached(priority: .userInitiated) {
+                guard let png = AnnotationRenderer.pngData(image, pointSize: pointSize) else {
+                    return .failure(NSError(domain: "GtmuxScreenshot", code: 1,
+                                            userInfo: [NSLocalizedDescriptionKey: "No stitched image captured"]))
+                }
+                do {
+                    try png.write(to: outURL, options: .atomic)
+                    return .success(outURL)
+                } catch {
+                    return .failure(error)
+                }
+            }.value
+            switch writeResult {
+            case .success(let savedURL):
+                finish(.image(savedURL))
+            case .failure(let error):
                 finish(.failed(error.localizedDescription))
             }
         }
     }
 
     private func cancelCapture() {
-        guard !finished else { return }
+        guard !finished, !stopping else { return }
+        stopping = true
         scroller.stop(reason: nil)
         tearDownWindows()
         Task {
@@ -197,24 +217,33 @@ final class ScreenshotScrollSession {
     private func finish(_ outcome: CaptureOutcome) {
         guard !finished else { return }
         finished = true
+        stopping = true
         tearDownWindows()
         Self.current = nil
         completion(outcome)
     }
 
     private func tearDownWindows() {
-        if let keyMonitor {
-            NSEvent.removeMonitor(keyMonitor)
-            self.keyMonitor = nil
+        barSizeCancellable?.cancel()
+        barSizeCancellable = nil
+        if let localKeyMonitor {
+            NSEvent.removeMonitor(localKeyMonitor)
+            self.localKeyMonitor = nil
+        }
+        if let globalKeyMonitor {
+            NSEvent.removeMonitor(globalKeyMonitor)
+            self.globalKeyMonitor = nil
         }
         frameWindow?.orderOut(nil)
         frameWindow = nil
         barWindow?.orderOut(nil)
         barWindow = nil
+        barHost = nil
+        barLayoutContext = nil
     }
 
     private func installKeys() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             switch event.keyCode {
             case 53: // Esc
@@ -225,6 +254,19 @@ final class ScreenshotScrollSession {
                 return nil
             default:
                 return event
+            }
+        }
+        // Global fallback so Esc/Return work while the user is actively scrolling another app.
+        globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let code = event.keyCode
+            guard code == 53 || code == 36 || code == 76 else { return }
+            Task { @MainActor [weak self] in
+                guard let self, !self.finished, !self.stopping else { return }
+                if code == 53 {
+                    self.cancelCapture()
+                } else {
+                    self.completeCapture()
+                }
             }
         }
     }
@@ -255,6 +297,45 @@ final class ScreenshotScrollSession {
         frameWindow = w
     }
 
+    /// Computes the floating control bar frame clamped inside the display's safe visible area.
+    static func barFrame(
+        fittingSize: CGSize,
+        regionCenterX: CGFloat,
+        regionBottomY: CGFloat,
+        regionTopY: CGFloat,
+        safeFrame: NSRect
+    ) -> NSRect {
+        let maxW = max(120, safeFrame.width - 24)
+        let maxH = max(48, safeFrame.height - 24)
+        let barW = min(max(360, fittingSize.width), maxW)
+        let barH = min(max(48, fittingSize.height), maxH)
+        let minX = safeFrame.minX + 12
+        let maxX = max(minX, safeFrame.maxX - barW - 12)
+        let x = min(max(regionCenterX - barW / 2, minX), maxX)
+        let minY = safeFrame.minY + 12
+        let maxY = max(minY, safeFrame.maxY - barH - 12)
+        var y = regionBottomY - barH - 12
+        if y < minY {
+            y = min(maxY, max(minY, regionTopY + 12))
+        }
+        return NSRect(x: x.rounded(), y: y.rounded(), width: barW.rounded(), height: barH.rounded())
+    }
+
+    private func resizeControlBar() {
+        guard let panel = barWindow, let host = barHost, let ctx = barLayoutContext else { return }
+        host.layoutSubtreeIfNeeded()
+        let frame = Self.barFrame(
+            fittingSize: host.fittingSize,
+            regionCenterX: ctx.regionCenterX,
+            regionBottomY: ctx.regionBottomY,
+            regionTopY: ctx.regionTopY,
+            safeFrame: ctx.safeFrame
+        )
+        if panel.frame != frame {
+            panel.setFrame(frame, display: true)
+        }
+    }
+
     private func showControlBar(display: FrozenDisplay, localRect: CGRect) {
         let view = ScreenshotScrollBarView(
             state: state,
@@ -265,19 +346,20 @@ final class ScreenshotScrollSession {
             onCancel: { [weak self] in self?.cancelCapture() }
         )
         let host = NSHostingView(rootView: view)
-        let size = host.fittingSize
         let screenFrame = ScreenshotLayout.safeVisibleFrame(for: display.screen)
-        let barW = max(360, size.width)
-        let barH = max(48, size.height)
         let regionCenterX = display.screen.frame.minX + localRect.midX
         let regionBottomY = display.screen.frame.maxY - localRect.maxY
-        let x = min(max(regionCenterX - barW / 2, screenFrame.minX + 12), screenFrame.maxX - barW - 12)
-        var y = regionBottomY - barH - 12
-        if y < screenFrame.minY + 12 {
-            y = min(screenFrame.maxY - barH - 12, display.screen.frame.maxY - localRect.minY + 12)
-        }
+        let regionTopY = display.screen.frame.maxY - localRect.minY
+        barLayoutContext = (regionCenterX, regionBottomY, regionTopY, screenFrame)
+        let initialFrame = Self.barFrame(
+            fittingSize: host.fittingSize,
+            regionCenterX: regionCenterX,
+            regionBottomY: regionBottomY,
+            regionTopY: regionTopY,
+            safeFrame: screenFrame
+        )
         let panel = NSPanel(
-            contentRect: NSRect(x: x, y: y, width: barW, height: barH),
+            contentRect: initialFrame,
             styleMask: [.nonactivatingPanel, .borderless],
             backing: .buffered,
             defer: false
@@ -290,6 +372,12 @@ final class ScreenshotScrollSession {
         panel.contentView = host
         panel.orderFrontRegardless()
         barWindow = panel
+        barHost = host
+        barSizeCancellable = state.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                DispatchQueue.main.async { self?.resizeControlBar() }
+            }
     }
 }
 

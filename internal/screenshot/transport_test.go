@@ -177,3 +177,70 @@ func TestASC006NativeInterop(t *testing.T) {
 		t.Fatal("real native renderer did not change image")
 	}
 }
+
+func TestMSH001NativeTimeoutAllowsThirtySecondsForScroll(t *testing.T) {
+	if got := nativeTimeout("scroll"); got != 30*time.Second {
+		t.Fatalf("nativeTimeout(scroll) = %v, want 30s", got)
+	}
+	if got := nativeTimeout("capture"); got != 10*time.Second {
+		t.Fatalf("nativeTimeout(capture) = %v, want 10s", got)
+	}
+
+	dir, e := os.MkdirTemp("/tmp", "gsc-scroll-")
+	if e != nil {
+		t.Fatal(e)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	path := filepath.Join(dir, "s")
+	l, e := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer l.Close()
+
+	seenDeadline := make(chan int64, 1)
+	done := make(chan error, 1)
+	go func() {
+		c, e := l.AcceptUnix()
+		if e != nil {
+			done <- e
+			return
+		}
+		defer c.Close()
+		_ = c.SetDeadline(time.Now().Add(2 * time.Second))
+		h := make([]byte, 4)
+		if _, e = io.ReadFull(c, h); e != nil {
+			done <- e
+			return
+		}
+		b := make([]byte, binary.BigEndian.Uint32(h))
+		if _, e = io.ReadFull(c, b); e != nil {
+			done <- e
+			return
+		}
+		var req Request
+		if e = Decode(b, &req); e != nil {
+			done <- e
+			return
+		}
+		seenDeadline <- req.DeadlineMS
+		r, _ := json.Marshal(Reply{Version: 1, ID: req.ID, OK: true, Result: json.RawMessage(`{"ok":true}`)})
+		binary.BigEndian.PutUint32(h, uint32(len(r)))
+		_, _ = c.Write(append(h, r...))
+		done <- nil
+	}()
+
+	host := Host{Version: 1, PID: os.Getpid(), Nonce: "test-nonce"}
+	start := time.Now()
+	reply, err := nativeAt(context.Background(), path, host, Request{Operation: "scroll"}, nil, func(int) bool { return true })
+	if err != nil || !reply.OK {
+		t.Fatalf("scroll nativeAt failed: reply=%+v err=%v", reply, err)
+	}
+	if se := <-done; se != nil {
+		t.Fatal(se)
+	}
+	delta := time.UnixMilli(<-seenDeadline).Sub(start)
+	if delta < 20*time.Second || delta > 35*time.Second {
+		t.Fatalf("scroll deadline delta = %v, want ~30s", delta)
+	}
+}

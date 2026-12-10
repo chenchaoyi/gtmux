@@ -59,7 +59,9 @@ final class HQAttentionPublicationTests: XCTestCase {
             } catch { XCTFail("could not publish fixture: \(error)") }
         }
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         let id = "gtmux-hq-attention-" + identity
         XCTAssertEqual(center.requests.map(\.identifier), [id])
         guard let posted = center.posted else { return }

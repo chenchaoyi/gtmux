@@ -42,6 +42,8 @@ public final class ScrollStitcher {
     private var stickyHeaderCount: Int = 0
     private var stickyFooterCount: Int = 0
     private var stickyFooterRows: [[UInt8]] = []
+    private var tentativeFooterRows: [[UInt8]] = []
+    private var stickyFooterStreak: Int = 0
     private var previousFrame: FrameData?
     private var framesAccepted: Int = 0
     private var full: Bool = false
@@ -71,7 +73,7 @@ public final class ScrollStitcher {
     }
 
     public var currentHeight: Int {
-        rows.count + stickyFooterRows.count
+        rows.count + tentativeFooterRows.count + stickyFooterRows.count
     }
 
     /// Adds a newly captured frame and returns what happened.
@@ -99,11 +101,15 @@ public final class ScrollStitcher {
 
         // Detect static sticky chrome at top and bottom between consecutive frames.
         let topStatic = Self.matchingPrefixRows(prev, frame)
-        let bottomStatic = Self.matchingSuffixRows(prev, frame, excludingTop: topStatic)
+        let rawBottomStatic = Self.matchingSuffixRows(prev, frame, excludingTop: topStatic)
 
         // Clamp sticky bands so a substantial interior remains for correlation.
         let maxTop = min(topStatic, frame.height / 3)
-        let maxBottom = min(bottomStatic, frame.height / 3)
+        let clampedBottom = min(rawBottomStatic, frame.height / 3)
+        // Ignore uniform-color bottom margins that match the adjacent scrolling content's background.
+        let maxBottom = (clampedBottom > 0 && Self.isUniformColorMargin(frame, startY: frame.height - clampedBottom, endY: frame.height, contentTop: maxTop))
+            ? 0
+            : clampedBottom
         let contentTop = maxTop
         let contentBottom = frame.height - maxBottom
         let contentHeight = contentBottom - contentTop
@@ -112,28 +118,81 @@ public final class ScrollStitcher {
         }
 
         // Search for downward scroll offset dy in [1 ... contentHeight - 8].
-        // A downward scroll moves content UP on screen: prev[y] == curr[y - dy] for y in [contentTop + dy ..< contentBottom].
-        guard let dy = Self.findDownwardOffset(prev: prev, curr: frame, contentTop: contentTop, contentBottom: contentBottom) else {
+        // A downward scroll moves content UP on screen: prev[y] == curr[y - dy] for y in [contentTop + dy ..< prevContentBottom].
+        let priorFooterCount = !stickyFooterRows.isEmpty ? stickyFooterCount : tentativeFooterRows.count
+        var effectivePrevBottom = contentBottom
+        var matchedDY = Self.findDownwardOffset(
+            prev: prev,
+            curr: frame,
+            contentTop: contentTop,
+            contentBottom: contentBottom,
+            prevContentBottom: contentBottom
+        )
+        var footerUnmounted = false
+        if matchedDY == nil && priorFooterCount > maxBottom {
+            let trimmedPrevBottom = frame.height - priorFooterCount
+            if trimmedPrevBottom - contentTop >= 16,
+               let retryDY = Self.findDownwardOffset(
+                   prev: prev,
+                   curr: frame,
+                   contentTop: contentTop,
+                   contentBottom: contentBottom,
+                   prevContentBottom: trimmedPrevBottom
+               ) {
+                matchedDY = retryDY
+                effectivePrevBottom = trimmedPrevBottom
+                footerUnmounted = true
+            }
+        }
+        guard let dy = matchedDY else {
             return .lost
         }
         guard dy > 0 else {
             return .unchanged
         }
 
-        // Record sticky footer once we detect persistent bottom chrome across scrolling frames.
+        // Require bottom static rows to persist across >= 2 scrolled frames before locking as a sticky footer,
+        // and keep stickyFooterCount/stickyFooterRows strictly consistent whenever maxBottom shrinks.
         if maxBottom > 0 {
-            if stickyFooterRows.isEmpty {
-                // Trim the sticky footer off the initial frame's tail so it only appears once at the end.
-                let trim = min(maxBottom, max(0, rows.count - contentTop))
-                if trim > 0 {
-                    stickyFooterRows = Array(rows.suffix(trim))
-                    rows.removeLast(trim)
-                    stickyFooterCount = trim
-                }
-            } else {
-                // Keep the latest frame's sticky footer so end-of-page footer stays current.
+            if !stickyFooterRows.isEmpty {
                 let keep = min(maxBottom, stickyFooterCount)
                 stickyFooterRows = ((frame.height - keep)..<frame.height).map { Self.rowSlice(frame, y: $0) }
+                stickyFooterCount = keep
+            } else if stickyFooterStreak == 0 {
+                // First scrolled frame with a static bottom band: hold it tentatively without promoting yet.
+                let trim = min(maxBottom, max(0, rows.count - contentTop))
+                if trim > 0 {
+                    tentativeFooterRows = ((frame.height - trim)..<frame.height).map { Self.rowSlice(frame, y: $0) }
+                    rows.removeLast(trim)
+                    stickyFooterStreak = 1
+                }
+            } else {
+                // Second+ consecutive scrolled frame with static bottom chrome: promote common suffix to sticky footer.
+                let keep = min(maxBottom, tentativeFooterRows.count)
+                let excess = tentativeFooterRows.count - keep
+                if excess > 0 && !footerUnmounted {
+                    rows.append(contentsOf: tentativeFooterRows.prefix(excess))
+                }
+                tentativeFooterRows.removeAll(keepingCapacity: false)
+                if keep > 0 {
+                    stickyFooterRows = ((frame.height - keep)..<frame.height).map { Self.rowSlice(frame, y: $0) }
+                    stickyFooterCount = keep
+                    stickyFooterStreak += 1
+                } else {
+                    stickyFooterStreak = 0
+                }
+            }
+        } else {
+            if !tentativeFooterRows.isEmpty {
+                if !footerUnmounted {
+                    rows.append(contentsOf: tentativeFooterRows)
+                }
+                tentativeFooterRows.removeAll(keepingCapacity: false)
+            }
+            stickyFooterStreak = 0
+            if !stickyFooterRows.isEmpty {
+                stickyFooterRows.removeAll(keepingCapacity: false)
+                stickyFooterCount = 0
             }
         }
         if maxTop > stickyHeaderCount {
@@ -141,8 +200,8 @@ public final class ScrollStitcher {
         }
 
         // Append only the newly revealed content rows at the bottom of the moving viewport:
-        // rows [contentBottom - dy ..< contentBottom].
-        let appendStart = max(contentTop, contentBottom - dy)
+        // rows [effectivePrevBottom - dy ..< contentBottom].
+        let appendStart = max(contentTop, effectivePrevBottom - dy)
         let appendCount = contentBottom - appendStart
         guard appendCount > 0 else { return .unchanged }
 
@@ -169,11 +228,14 @@ public final class ScrollStitcher {
 
     /// Renders the accumulated stitched rows into a single sRGB `CGImage`.
     public func compose() -> CGImage? {
-        let totalRows = rows.count + stickyFooterRows.count
+        let totalRows = rows.count + tentativeFooterRows.count + stickyFooterRows.count
         guard frameWidth > 0, totalRows > 0 else { return nil }
         let bytesPerRow = frameWidth * 4
         var buffer = Data(capacity: totalRows * bytesPerRow)
         for row in rows {
+            buffer.append(contentsOf: row)
+        }
+        for row in tentativeFooterRows {
             buffer.append(contentsOf: row)
         }
         for row in stickyFooterRows {
@@ -299,18 +361,71 @@ public final class ScrollStitcher {
         return count >= 4 ? count : 0
     }
 
-    /// Finds the downward scroll offset `dy > 0` where `curr[contentTop ..< contentBottom - dy]`
-    /// aligns with `prev[contentTop + dy ..< contentBottom]`.
-    private static func findDownwardOffset(prev: FrameData, curr: FrameData, contentTop: Int, contentBottom: Int) -> Int? {
-        let contentHeight = contentBottom - contentTop
-        let minOverlap = max(12, min(48, contentHeight / 4))
-        let maxShift = contentHeight - minOverlap
+    /// Returns true when every row in `[startY..<endY]` is a single uniform color AND that color
+    /// matches the background of the scrolling content directly above it (e.g. blank white/dark page margin).
+    private static func isUniformColorMargin(_ frame: FrameData, startY: Int, endY: Int, contentTop: Int) -> Bool {
+        guard startY < endY, startY >= 0, endY <= frame.height else { return false }
+        let range = interiorRange(width: frame.width)
+        let xStep = max(1, (range.upperBound - range.lowerBound) / 32)
+        let refIdx = startY * frame.bytesPerRow + range.lowerBound * 4
+        let refR = Int(frame.pixels[refIdx])
+        let refG = Int(frame.pixels[refIdx + 1])
+        let refB = Int(frame.pixels[refIdx + 2])
+        let yStep = max(1, (endY - startY) / 16)
+        var y = startY
+        while y < endY {
+            let base = y * frame.bytesPerRow
+            var x = range.lowerBound
+            while x < range.upperBound {
+                let idx = base + x * 4
+                if abs(Int(frame.pixels[idx]) - refR) > 6 ||
+                    abs(Int(frame.pixels[idx + 1]) - refG) > 6 ||
+                    abs(Int(frame.pixels[idx + 2]) - refB) > 6 {
+                    return false
+                }
+                x += xStep
+            }
+            y += yStep
+        }
+        let probeStart = max(contentTop, startY - 16)
+        guard probeStart < startY else { return true }
+        var matching = 0
+        var total = 0
+        for py in probeStart..<startY {
+            let base = py * frame.bytesPerRow
+            var x = range.lowerBound
+            while x < range.upperBound {
+                let idx = base + x * 4
+                total += 1
+                if abs(Int(frame.pixels[idx]) - refR) <= 8 &&
+                    abs(Int(frame.pixels[idx + 1]) - refG) <= 8 &&
+                    abs(Int(frame.pixels[idx + 2]) - refB) <= 8 {
+                    matching += 1
+                }
+                x += xStep
+            }
+        }
+        return total > 0 && Double(matching) / Double(total) >= 0.25
+    }
+
+    /// Finds the downward scroll offset `dy > 0` where `curr[contentTop ..< prevContentBottom - dy]`
+    /// aligns with `prev[contentTop + dy ..< prevContentBottom]`.
+    private static func findDownwardOffset(
+        prev: FrameData,
+        curr: FrameData,
+        contentTop: Int,
+        contentBottom: Int,
+        prevContentBottom: Int
+    ) -> Int? {
+        let effectiveHeight = min(contentBottom, prevContentBottom) - contentTop
+        let minOverlap = max(12, min(48, effectiveHeight / 4))
+        let maxShift = effectiveHeight - minOverlap
         guard maxShift >= 1 else { return nil }
 
         // Build hash index of previous content rows to propose candidate shifts rapidly.
         var prevByHash: [UInt64: [Int]] = [:]
-        prevByHash.reserveCapacity(contentHeight)
-        for y in contentTop..<contentBottom {
+        prevByHash.reserveCapacity(max(1, prevContentBottom - contentTop))
+        for y in contentTop..<prevContentBottom {
             let h = prev.rowHashes[y]
             if prevByHash[h]?.count ?? 0 < 8 {
                 prevByHash[h, default: []].append(y)
@@ -319,9 +434,9 @@ public final class ScrollStitcher {
 
         // Vote on shifts using informative (non-flat) probe rows in `curr`.
         var votes: [Int: Int] = [:]
-        let probeStep = max(1, contentHeight / 40)
+        let probeStep = max(1, effectiveHeight / 40)
         var yCurr = contentTop
-        while yCurr < contentBottom - minOverlap {
+        while yCurr < min(contentBottom, prevContentBottom) - minOverlap {
             let h = curr.rowHashes[yCurr]
             if let matches = prevByHash[h], matches.count <= 4 {
                 for yPrev in matches {
@@ -351,7 +466,7 @@ public final class ScrollStitcher {
         var bestDY: Int?
         var bestError = Double.greatestFiniteMagnitude
         for dy in candidates {
-            let overlap = contentHeight - dy
+            let overlap = min(prevContentBottom - dy, contentBottom) - contentTop
             guard overlap >= minOverlap else { continue }
             let err = meanRowError(prev: prev, curr: curr, prevStart: contentTop + dy, currStart: contentTop, overlap: overlap)
             if err < bestError {
@@ -365,7 +480,7 @@ public final class ScrollStitcher {
             let lo = max(1, center - 4)
             let hi = min(maxShift, center + 4)
             for dy in lo...hi where dy != center {
-                let overlap = contentHeight - dy
+                let overlap = min(prevContentBottom - dy, contentBottom) - contentTop
                 guard overlap >= minOverlap else { continue }
                 let err = meanRowError(prev: prev, curr: curr, prevStart: contentTop + dy, currStart: contentTop, overlap: overlap)
                 if err < bestError {

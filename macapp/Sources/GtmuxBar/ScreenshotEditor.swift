@@ -142,11 +142,41 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
 
     @objc func copyImage() {
         guard let model, !model.editingBlocked else { return }
-        guard copyForTesting?() ?? model.copy(to: pasteboard) else { return }
-        let text = L10n.shared.tr("Copied", "已复制")
-        NSAccessibility.post(element: window as Any, notification: .announcementRequested,
-                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
-        close(discarding: true)
+        if let copyOverride = copyForTesting {
+            guard copyOverride() else { return }
+            let text = L10n.shared.tr("Copied", "已复制")
+            NSAccessibility.post(element: window as Any, notification: .announcementRequested,
+                                 userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+            close(discarding: true)
+            return
+        }
+        model.commitPendingText()
+        model.busyExporting = true
+        let snapshot = model.renderSnapshot()
+        let pb = pasteboard
+        let originWindow = window
+        Task.detached(priority: .userInitiated) {
+            let rendered = ScreenshotEditorModel.flattenAndEncodePNG(snapshot)
+            await MainActor.run { [weak self, weak model] in
+                guard let model else { return }
+                model.busyExporting = false
+                guard let self, self.isCurrent(originWindow), self.model === model else { return }
+                guard let (_, png) = rendered else {
+                    model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
+                    return
+                }
+                pb.clearContents()
+                guard pb.setData(png, forType: .png) else {
+                    model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
+                    return
+                }
+                model.status = .copied
+                let text = L10n.shared.tr("Copied", "已复制")
+                NSAccessibility.post(element: self.window as Any, notification: .announcementRequested,
+                                     userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+                self.close(discarding: true)
+            }
+        }
     }
 
     var saveForTesting: (() -> Void)?
@@ -171,49 +201,85 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
 
     func finishSaving(to url: URL, from expectedWindow: NSWindow) {
         guard isCurrent(expectedWindow), let model, !model.editingBlocked else { return }
-        guard model.write(to: url) else { model.status = .error(url.path); return }
-        retainedExports.insert(url.standardizedFileURL.resolvingSymlinksInPath())
-        model.status = .saved(url.path)
-        close(discarding: true)
+        model.commitPendingText()
+        model.busyExporting = true
+        let snapshot = model.renderSnapshot()
+        Task.detached(priority: .userInitiated) {
+            let saved: Bool = {
+                guard let (_, png) = ScreenshotEditorModel.flattenAndEncodePNG(snapshot) else { return false }
+                do {
+                    try png.write(to: url, options: .atomic)
+                    return true
+                } catch {
+                    return false
+                }
+            }()
+            await MainActor.run { [weak self, weak model, weak expectedWindow] in
+                guard let model else { return }
+                model.busyExporting = false
+                guard let self, let expectedWindow, self.isCurrent(expectedWindow), self.model === model else { return }
+                guard saved else { model.status = .error(url.path); return }
+                self.retainedExports.insert(url.standardizedFileURL.resolvingSymlinksInPath())
+                model.status = .saved(url.path)
+                self.close(discarding: true)
+            }
+        }
     }
 
     func send() {
         guard let model, model.canSend, let pane = model.targetID else { return }
-        model.commitPendingText()
-        guard let cg = model.flattened(), let png = AnnotationRenderer.pngData(cg, pointSize: model.exportPointSize) else {
-            model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
-            return
-        }
-        let file = renderedFile ?? model.captureFile.deletingLastPathComponent()
-            .appendingPathComponent("gtmux-send-\(UUID().uuidString).png")
-        renderedFile = file
-        do {
-            try png.write(to: file, options: .atomic)
-        } catch {
-            model.status = .error(error.localizedDescription)
-            return
-        }
         let agent = agentStore?.shareablePanes.first { $0.paneID == pane }
         if let session = model.targetSession, agent?.session != session {
             model.status = .result(.paneGone)
             return
         }
+        model.commitPendingText()
         let target = ScreenshotSendTarget(
             paneID: pane, session: agent?.session ?? "",
             name: agent?.primary ?? pane)
+        let file = renderedFile ?? model.captureFile.deletingLastPathComponent()
+            .appendingPathComponent("gtmux-send-\(UUID().uuidString).png")
+        renderedFile = file
         model.sendingTarget = target
         model.status = .sending
         let sentFrom = window
-        deliver(target.paneID, target.session, model.note, file) { [weak self, weak model] result in
-            guard let model else { return }
-            model.status = .result(result)
-            guard result.isSuccess else { return }
-            if !target.session.isEmpty {
-                self?.rememberTarget(ScreenshotTarget(paneID: target.paneID, session: target.session))
-            }
-            self?.scheduleDeliveryClose(0.18) { [weak self, weak model] in
-                guard let self, self.isCurrent(sentFrom), let model, self.model === model else { return }
-                self.close(discarding: true)
+        let snapshot = model.renderSnapshot()
+        let note = model.note
+        Task.detached(priority: .userInitiated) {
+            let outcome: Result<URL, Error> = {
+                guard let (_, png) = ScreenshotEditorModel.flattenAndEncodePNG(snapshot) else {
+                    return .failure(NSError(domain: "GtmuxScreenshot", code: 2,
+                                            userInfo: [NSLocalizedDescriptionKey: "Could not render the image."]))
+                }
+                do {
+                    try png.write(to: file, options: .atomic)
+                    return .success(file)
+                } catch {
+                    return .failure(error)
+                }
+            }()
+            await MainActor.run { [weak self, weak model, weak sentFrom] in
+                guard let self, let model, self.isCurrent(sentFrom), self.model === model else { return }
+                switch outcome {
+                case .failure(let error):
+                    let message = (error as NSError).domain == "GtmuxScreenshot"
+                        ? L10n.shared.tr("Could not render the image.", "无法生成图片。")
+                        : error.localizedDescription
+                    model.status = .error(message)
+                case .success(let writtenFile):
+                    self.deliver(target.paneID, target.session, note, writtenFile) { [weak self, weak model] result in
+                        guard let model else { return }
+                        model.status = .result(result)
+                        guard result.isSuccess else { return }
+                        if !target.session.isEmpty {
+                            self?.rememberTarget(ScreenshotTarget(paneID: target.paneID, session: target.session))
+                        }
+                        self?.scheduleDeliveryClose(0.18) { [weak self, weak model] in
+                            guard let self, self.isCurrent(sentFrom), let model, self.model === model else { return }
+                            self.close(discarding: true)
+                        }
+                    }
+                }
             }
         }
     }
@@ -355,6 +421,22 @@ enum ScreenshotLayout {
 
     static func title(_ l10n: L10n) -> String { l10n.tr("gtmux shot", "gtmux 截图") }
 
+    /// Clamps the inline annotation TextField inside `displaySize` so clicks near edges never clip off-canvas.
+    static func textFieldPlacement(
+        at point: CGPoint,
+        factor: CGFloat,
+        fontSize: CGFloat,
+        displaySize: CGSize
+    ) -> (width: CGFloat, offset: CGPoint) {
+        let maxW = max(80, displaySize.width)
+        let preferredW = max(160, min(displaySize.width - point.x * factor, 360))
+        let width = min(preferredW, maxW)
+        let estimatedH = max(28, fontSize * factor + 12)
+        let x = min(max(0, point.x * factor), max(0, displaySize.width - width))
+        let y = min(max(0, point.y * factor), max(0, displaySize.height - estimatedH))
+        return (width: width, offset: CGPoint(x: x, y: y))
+    }
+
     static func saveName(now: Date = Date()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -440,11 +522,17 @@ struct ScreenshotEditorView: View {
         return ZStack(alignment: .topLeading) {
             AnnotationCanvas(model: model, displaySize: displaySize, onCancel: onCancel)
             if let at = model.textAt {
+                let placement = ScreenshotLayout.textFieldPlacement(
+                    at: at,
+                    factor: factor,
+                    fontSize: model.width.fontSize,
+                    displaySize: displaySize
+                )
                 TextField(l10n.tr("Type, then Return", "输入后按回车"), text: $model.textValue)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: model.width.fontSize * factor, weight: .bold))
-                    .frame(width: max(160, min(displaySize.width - at.x * factor, 360)))
-                    .offset(x: at.x * factor, y: at.y * factor)
+                    .frame(width: placement.width)
+                    .offset(x: placement.offset.x, y: placement.offset.y)
                     .focused($textFocused)
                     .onSubmit { model.commitText() }
                     .onExitCommand { model.cancelText() }
@@ -852,7 +940,7 @@ struct ScreenshotStyleBar: View {
                     ProgressView().controlSize(.mini)
                 } else {
                     Image(systemName: "sparkle.magnifyingglass")
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                 }
                 Text(l10n.tr("Scan Secrets", "检测敏感词"))
                     .font(.system(size: 11.5, weight: .medium))

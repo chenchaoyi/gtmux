@@ -19,23 +19,27 @@ final class HQAttentionLateDeliveryTests: XCTestCase {
         let row: [String: Any] = ["kind": "attention", "title": "HQ", "attention_id": a, "ts": 1000]
         try JSONSerialization.data(withJSONObject: row).write(to: root.appendingPathComponent("a.json"), options: .atomic)
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         let posted = try XCTUnwrap(center.posted)
         XCTAssertEqual(center.requests.map(\.identifier), [prefix + a])
 
         let verified = try JSONEncoder().encode([b])
         try verified.write(to: snapshot, options: .atomic)
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         await drainMainQueue()
         XCTAssertTrue(center.removed.isEmpty, "A was not delivered at the time of the sweep")
 
         try Data("temporarily invalid".utf8).write(to: snapshot, options: .atomic)
         center.presented.append(delivered(a))
         posted(nil)
+        await manager.flushIOForTesting()
         await drainMainQueue()
         XCTAssertTrue(center.removed.isEmpty, "an unavailable snapshot cannot withdraw either notice")
 
         try verified.write(to: snapshot, options: .atomic)
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         await drainMainQueue()
         XCTAssertEqual(center.removed, [prefix + a])
         XCTAssertEqual(center.presented.map(\.identifier), [prefix + b])
@@ -55,11 +59,13 @@ final class HQAttentionLateDeliveryTests: XCTestCase {
 
         now = now.addingTimeInterval(59)
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         await drainMainQueue()
         XCTAssertTrue(center.removed.isEmpty, "unchanged inventory must not cause a busy sweep")
 
         now = now.addingTimeInterval(1)
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         await drainMainQueue()
         XCTAssertEqual(center.removed, [prefix + a])
         XCTAssertEqual(center.presented.map(\.identifier), [prefix + b])
@@ -87,6 +93,7 @@ final class HQAttentionLateDeliveryTests: XCTestCase {
             try await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTAssertTrue(manager.authorization.allowsDelivery)
+        await manager.flushIOForTesting()
         await drainMainQueue()
     }
 

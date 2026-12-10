@@ -134,8 +134,10 @@ final class NotificationManagerTests: XCTestCase {
         await settle { center.removed.contains("gtmux-wait-%7") }
         try enqueue("resolved", kind: "input")
         subject.reconcile(waitingPanes: [])
+        await subject.flushIOForTesting()
         XCTAssertEqual(center.requests.count, 1, "do not redisplay an already resolved prompt")
         subject.reconcile(waitingPanes: ["%7"])
+        await subject.flushIOForTesting()
         try enqueue("new-question", kind: "input")
         subject.reconcile(waitingPanes: ["%7"])
         await settle { center.requests.count == 2 }
@@ -188,10 +190,12 @@ final class NotificationManagerTests: XCTestCase {
         await settle { Set(center.removed) == [legacyClaimed, missing] }
         try enqueue("pending-check", kind: "attention", attentionID: "workspace/unverified")
         subject.reconcile(waitingPanes: [])
+        await subject.flushIOForTesting()
         let pending = queue.appendingPathComponent("pending-check.json")
         XCTAssertTrue(FileManager.default.fileExists(atPath: pending.path))
         try publishAttention("workspace", [])
         subject.reconcile(waitingPanes: [])
+        await subject.flushIOForTesting()
         XCTAssertFalse(FileManager.default.fileExists(atPath: pending.path))
         await settle { Set(center.removed) == [legacyClaimed, missing, legacyDesk, unknown] }
         XCTAssertTrue(center.requests.isEmpty)
@@ -258,6 +262,7 @@ final class NotificationManagerTests: XCTestCase {
         try enqueue("off")
         try enqueue("stale", ts: 900)
         subject.reconcile(waitingPanes: [])
+        await subject.flushIOForTesting()
         XCTAssertTrue(center.requests.isEmpty)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: queue.path).count, 0)
     }
@@ -327,5 +332,26 @@ final class NotificationManagerTests: XCTestCase {
         await start(subject)
         await settle { Set(center.removed) == [legacyEn, legacyZh, managed] }
         XCTAssertEqual(Set(center.presented.map(\.identifier)), [keep])
+    }
+
+    @MainActor func testMSH003_ReconcilePerformsQueueAndAttentionDiskIOOffMainThread() async throws {
+        let center = FixtureNotificationCenter()
+        let subject = manager(center)
+        let lock = NSLock()
+        var scanOnMainFlags: [Bool] = []
+        subject.onDiskScanForTesting = { onMain in
+            lock.lock()
+            scanOnMainFlags.append(onMain)
+            lock.unlock()
+        }
+        await start(subject)
+        try publishAttention("workspace", ["workspace/item-1"])
+        try enqueue("off-main-check", kind: "attention", attentionID: "workspace/item-1")
+        subject.reconcile(waitingPanes: [])
+        await settle { center.requests.count == 1 }
+        await subject.flushIOForTesting()
+        let observed = lock.withLock { scanOnMainFlags }
+        XCTAssertFalse(observed.isEmpty, "expected at least one queue disk scan")
+        XCTAssertTrue(observed.allSatisfy { !$0 }, "all queue/attention disk I/O must run off the main thread")
     }
 }

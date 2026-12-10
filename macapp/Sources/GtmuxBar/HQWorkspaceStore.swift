@@ -6,7 +6,13 @@ import Foundation
 @MainActor
 final class HQWorkspaceStore: ObservableObject {
     @Published private(set) var snapshot: HQWorkspaceSnapshot?
-    @Published private(set) var detail: HQWorkspaceDetail?
+    @Published private(set) var detail: HQWorkspaceDetail? {
+        didSet { rebuildConversationCache() }
+    }
+    private(set) var cachedConversationRows: [HQConversationRow] = []
+    private(set) var cachedConversationGroups: [HQConversationRowGroup] = []
+    private(set) var cachedConversationChangeTokens: [String] = []
+    private(set) var conversationDeriveCount = 0
     @Published private(set) var selection: HQWorkspaceSelection = .overview
     @Published var draft = ""
     @Published private(set) var error: String?
@@ -121,6 +127,15 @@ final class HQWorkspaceStore: ObservableObject {
         generation += 1
         error = nil
         refresh()
+    }
+
+    private func rebuildConversationCache() {
+        let rows = HQConversationRow.rows(detail)
+        let separators = HQChatTimeline.separators(rows.map(\.at))
+        cachedConversationRows = rows
+        cachedConversationGroups = HQConversationRowGroup.group(rows, separators: separators)
+        cachedConversationChangeTokens = rows.map(\.changeToken)
+        conversationDeriveCount += 1
     }
 
     private func updateResourceLifecycle() {

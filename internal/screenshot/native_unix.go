@@ -47,8 +47,15 @@ func Native(ctx context.Context, request Request, files []*os.File) (Reply, erro
 	})
 }
 
+func nativeTimeout(operation string) time.Duration {
+	if operation == "scroll" {
+		return 30 * time.Second
+	}
+	return 10 * time.Second
+}
+
 func nativeAt(ctx context.Context, path string, host Host, request Request, files []*os.File, verify func(int) bool) (Reply, error) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, nativeTimeout(request.Operation))
 	defer cancel()
 	deadline, _ := ctx.Deadline()
 	if request.Document != nil {

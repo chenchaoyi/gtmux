@@ -38,7 +38,7 @@ import XCTest
         XCTAssertTrue(condition(), "bounded UI transition did not finish")
     }
 
-    func testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent() throws {
+    func testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent() async throws {
         let pool = ScreenshotEditors(), store = AgentStore()
         let dir = try folder(); defer { clean(pool); try? FileManager.default.removeItem(at: dir) }
         store.setForTesting([agent("%one", "First session"), agent("%two", "Second session")])
@@ -65,6 +65,9 @@ import XCTest
         }
         first.scheduleDeliveryClose = { _, action in closeOne = action }; first.rememberTarget = { _ in }
         first.send(); second.send()
+        XCTAssertEqual(one.status, .sending)
+        XCTAssertEqual(two.status, .sending)
+        try await until { finishOne != nil && finishTwo != nil }
         XCTAssertEqual(one.sendingTarget?.name, "First session")
         let firstFile = try XCTUnwrap(first.renderedFile), secondFile = try XCTUnwrap(second.renderedFile)
         XCTAssertNotEqual(firstFile, secondFile, "same parent directory cannot mean one shared screenshot.png")
@@ -279,7 +282,9 @@ import XCTest
         let cli = try XCTUnwrap(pool.documents.values.first { $0.model?.targetID == "%cli" })
         var sends = 0
         cli.deliver = { pane, session, _, _, _ in XCTAssertEqual(pane, "%cli"); XCTAssertEqual(session, "fixture-cli"); sends += 1 }
-        cli.send(); XCTAssertEqual(sends, 1, "no earlier human capture is required to initialize a global store")
+        cli.send()
+        try await until { sends == 1 }
+        XCTAssertEqual(sends, 1, "no earlier human capture is required to initialize a global store")
         // A reused pane in a different session cannot silently become this draft's destination.
         cli.model?.status = .idle
         store.setForTesting([agent("%cli", "Replacement", session: "other-session")])

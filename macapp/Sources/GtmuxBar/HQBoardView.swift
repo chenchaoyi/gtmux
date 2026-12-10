@@ -388,7 +388,7 @@ struct HQBoardView: View {
             default: return l10n.tr("Healthy", "正常")
             }
         }()
-        let healthIsAlert = fleet.resourceTier.lowercased() == "red"
+        let healthIsAlert = Self.isResourceTierAlert(fleet.resourceTier)
             || fleet.resourceTier.lowercased() == "critical"
             || fleet.resourceTier.lowercased() == "amber"
             || fleet.resourceTier.lowercased() == "warn"
@@ -1319,11 +1319,17 @@ struct HQBoardView: View {
         .help(l10n.tr("Jump to tmux pane \(paneID)", "跳转到 tmux 窗格 \(paneID)"))
     }
 
+    static func isResourceTierAlert(_ tier: String) -> Bool {
+        let lower = tier.lowercased()
+        return lower == "red" || lower == "yellow"
+    }
+
     @ViewBuilder
     private func monoPill(_ text: String, p: Theme.Palette) -> some View {
         Text(text)
             .font(.system(size: 11, weight: .medium, design: .monospaced))
             .foregroundStyle(p.fg2)
+            .fixedSize()
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(p.rowSelected.opacity(0.75), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -1336,6 +1342,7 @@ struct HQBoardView: View {
         Text(supervisor && agent.lowercased() != "hq" ? "HQ · \(agent)" : agent)
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(tint)
+            .fixedSize()
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(

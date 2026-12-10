@@ -26840,7 +26840,7 @@
           "name": "TestASC002NativeTransportPinsHostAndBoundsReplies",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASC-002"
+          "design": "ASC-002,MSH-001"
         },
         {
           "id": "MAP-3c48c7bdd903",
@@ -26849,10 +26849,19 @@
           "name": "TestASC006NativeInterop",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASC-002"
+          "design": "ASC-002,MSH-001"
+        },
+        {
+          "id": "MAP-c9367c77c8a3",
+          "line": 181,
+          "kind": "reviewed-selector",
+          "name": "TestMSH001NativeTimeoutAllowsThirtySecondsForScroll",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ASC-002,MSH-001"
         }
       ],
-      "sha256": "513888d0bf0ce03c762af18d4639d21028599d7953bf31e9d4d5135fd2c32e5d"
+      "sha256": "973462b2f0319c4d6b53456a86cebd4a2057168ccb9d50fcb15ae23f039225a6"
     },
     "internal/server/access_coverage_test.go": {
       "sha256": "d8fd2fcfec70e1894bd14e029dc91be19b5db98a9e4ee23bd1f671a9585fa6d3",
@@ -38342,7 +38351,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift": {
-      "sha256": "94bf5d6edb41394bf2786377b3b8ffe5c4150fbe07583d5dd0f28c7cab461a3d",
+      "sha256": "f877e52104f114fa56be4787db23bf0bed9126f290b5ef9e88178243a7cca3bc",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -38380,7 +38389,7 @@
         },
         {
           "id": "LEG-5256316b25fe",
-          "line": 201,
+          "line": 205,
           "kind": "XCTest",
           "name": "testStartupWaitsForPermissionAndDrainsEventsFromThatGap",
           "dynamic": false,
@@ -38388,7 +38397,7 @@
         },
         {
           "id": "LEG-a33a1fd43325",
-          "line": 214,
+          "line": 218,
           "kind": "XCTest",
           "name": "testPermissionCanRecoverWithoutRestartingTheApp",
           "dynamic": false,
@@ -38396,7 +38405,7 @@
         },
         {
           "id": "LEG-de67024e42e1",
-          "line": 230,
+          "line": 234,
           "kind": "XCTest",
           "name": "testPermissionRefreshKeepsTheQueueUntilTheFreshVerdict",
           "dynamic": false,
@@ -38404,7 +38413,7 @@
         },
         {
           "id": "LEG-66c4149c72a4",
-          "line": 245,
+          "line": 249,
           "kind": "XCTest",
           "name": "testAnUndecidedPermissionIsRequestedOnce",
           "dynamic": false,
@@ -38412,7 +38421,7 @@
         },
         {
           "id": "LEG-85ba98704b83",
-          "line": 255,
+          "line": 259,
           "kind": "XCTest",
           "name": "testOffAndStaleRequestsDoNotPost",
           "dynamic": false,
@@ -38420,7 +38429,7 @@
         },
         {
           "id": "LEG-563fd6673864",
-          "line": 265,
+          "line": 270,
           "kind": "XCTest",
           "name": "testExplicitTestHasNoAgentTargetAndReportsAcceptanceOnly",
           "dynamic": false,
@@ -38428,39 +38437,48 @@
         },
         {
           "id": "MAP-aed926f4a8fc",
-          "line": 144,
+          "line": 146,
           "kind": "reviewed-selector",
           "name": "testHQAttentionUpdatesItsIdentityAndWithdrawsLateAcceptance",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-003,CPH-007,HQW-003"
+          "design": "HND-003,CPH-007,HQW-003,MSH-003"
         },
         {
           "id": "MAP-1a382996af6d",
-          "line": 171,
+          "line": 173,
           "kind": "reviewed-selector",
           "name": "testHQAttentionRestartWithdrawsOwnedLegacyAndResolvedNoticesOnly",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-003,CPH-007,HQW-003"
+          "design": "HND-003,CPH-007,HQW-003,MSH-003"
         },
         {
           "id": "MAP-63df7f9b4531",
-          "line": 284,
+          "line": 289,
           "kind": "reviewed-selector",
           "name": "testInputNotificationResolvesOptionsOffMainActorBeforePosting",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-003,CPH-007,HQW-003"
+          "design": "HND-003,CPH-007,HQW-003,MSH-003"
         },
         {
           "id": "MAP-f6c0e2667f72",
-          "line": 314,
+          "line": 319,
           "kind": "reviewed-selector",
           "name": "testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices",
           "dynamic": false,
           "layer": "L1",
-          "design": "HND-003,CPH-007,HQW-003"
+          "design": "HND-003,CPH-007,HQW-003,MSH-003"
+        },
+        {
+          "id": "MAP-bc3828ab9319",
+          "line": 337,
+          "kind": "reviewed-selector",
+          "name": "testMSH003_ReconcilePerformsQueueAndAttentionDiskIOOffMainThread",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HND-003,CPH-007,HQW-003,MSH-003"
         }
       ]
     },
@@ -39386,10 +39404,10 @@
           "name": "testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRW-011"
+          "design": "HRW-011,MSH-003"
         }
       ],
-      "sha256": "45ce714d1cfb7aa167d304420b3a2564e5ce3c85adf35aad8d2a981b4e9898f9"
+      "sha256": "7e7fa90784ebdeee3d281e967de1eae0ca1c18aa4854e5d3009f847e060f9694"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift": {
       "layer": "L2",
@@ -39569,13 +39587,13 @@
       "sha256": "005f03f74026d0b4e930ee62186158adb0b474684a695cf9571d1918b22e5e03"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift": {
-      "sha256": "5fdbe594f3eed938eab203f698af68137bcb5ce4353eb9cfa825e0b8b3f8f941",
+      "sha256": "1f8415c88c0f6b956f108fa56aada8dbb844459060b8aa5eb2fd4ca66252663d",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-ddcbf015095e",
-          "line": 18,
+          "line": 26,
           "kind": "XCTest",
           "name": "testDeliveryLocksNativeEditorAndFailureRestoresWork",
           "dynamic": false,
@@ -39583,7 +39601,7 @@
         },
         {
           "id": "LEG-374d7125936a",
-          "line": 98,
+          "line": 109,
           "kind": "XCTest",
           "name": "testSuccessKeepsTheCapturedDestinationAndCannotCloseANewerEditor",
           "dynamic": false,
@@ -39591,7 +39609,7 @@
         },
         {
           "id": "LEG-2c6a162913d3",
-          "line": 132,
+          "line": 145,
           "kind": "XCTest",
           "name": "testOnlyConfirmedSuccessBlocksEditingAfterTheReceipt",
           "dynamic": false,
@@ -39599,7 +39617,7 @@
         },
         {
           "id": "LEG-3cf9aefa768e",
-          "line": 149,
+          "line": 162,
           "kind": "XCTest",
           "name": "testDeliveryOverlayFitsBothLanguagesAndAppearances",
           "dynamic": false,
@@ -39814,7 +39832,7 @@
       "sha256": "8417bd98aeea1b084b08033d32e984ba805fdbc471fbc8492529b0470f081e26"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift": {
-      "sha256": "0da7a6ae47b26f9179f7263c2784f7fd68f4b8d95d69fc082b63d913c84e823d",
+      "sha256": "961ec5bc367318f790e7ee9a8cde4055dd4b4fe84d1701670e4e41288a123f7c",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -40012,7 +40030,7 @@
         },
         {
           "id": "LEG-39d556406ba1",
-          "line": 481,
+          "line": 489,
           "kind": "XCTest",
           "name": "testTitleBarCarriesCopyAndSave",
           "dynamic": false,
@@ -40020,7 +40038,7 @@
         },
         {
           "id": "LEG-7b9001459e01",
-          "line": 533,
+          "line": 542,
           "kind": "XCTest",
           "name": "testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt",
           "dynamic": false,
@@ -40028,7 +40046,7 @@
         },
         {
           "id": "LEG-db4948a3aa0c",
-          "line": 545,
+          "line": 554,
           "kind": "XCTest",
           "name": "testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile",
           "dynamic": false,
@@ -40036,7 +40054,7 @@
         },
         {
           "id": "LEG-81760e4e143f",
-          "line": 561,
+          "line": 573,
           "kind": "XCTest",
           "name": "testLateSaveCallbackCannotCloseANewerEditor",
           "dynamic": false,
@@ -40044,7 +40062,7 @@
         },
         {
           "id": "LEG-5ba1ec98011e",
-          "line": 575,
+          "line": 587,
           "kind": "XCTest",
           "name": "testALongNoteDoesNotMoveTheCapture",
           "dynamic": false,
@@ -40052,7 +40070,7 @@
         },
         {
           "id": "LEG-13dea55a8f02",
-          "line": 602,
+          "line": 614,
           "kind": "XCTest",
           "name": "testShowThePaneOnlyWhereALookHelps",
           "dynamic": false,
@@ -40060,7 +40078,7 @@
         },
         {
           "id": "LEG-b9e73d2bc658",
-          "line": 613,
+          "line": 625,
           "kind": "XCTest",
           "name": "testRecentPaneIsTheOneLastTypedIn",
           "dynamic": false,
@@ -40068,7 +40086,7 @@
         },
         {
           "id": "LEG-b5df6c8754f5",
-          "line": 629,
+          "line": 641,
           "kind": "XCTest",
           "name": "testTheEditorIsCompact",
           "dynamic": false,
@@ -40076,7 +40094,7 @@
         },
         {
           "id": "LEG-9eaebeb5b574",
-          "line": 654,
+          "line": 666,
           "kind": "XCTest",
           "name": "testSaveNameIsShortAndPlainlyGtmux",
           "dynamic": false,
@@ -40084,7 +40102,7 @@
         },
         {
           "id": "LEG-bdee4816dac2",
-          "line": 663,
+          "line": 675,
           "kind": "XCTest",
           "name": "testOvalsAndSquares",
           "dynamic": false,
@@ -40092,7 +40110,7 @@
         },
         {
           "id": "LEG-17bdcecee7dc",
-          "line": 695,
+          "line": 707,
           "kind": "XCTest",
           "name": "testMosaicHidesWhatIsUnderIt",
           "dynamic": false,
@@ -40100,7 +40118,7 @@
         },
         {
           "id": "LEG-9d23ca56942b",
-          "line": 718,
+          "line": 730,
           "kind": "XCTest",
           "name": "testMosaicIsOpaqueBlocksOnScreen",
           "dynamic": false,
@@ -40108,7 +40126,7 @@
         },
         {
           "id": "LEG-41b4ddbe4cc8",
-          "line": 736,
+          "line": 748,
           "kind": "XCTest",
           "name": "testALineFollowsThePointer",
           "dynamic": false,
@@ -40116,7 +40134,7 @@
         },
         {
           "id": "LEG-ca4bd48b7b66",
-          "line": 748,
+          "line": 760,
           "kind": "XCTest",
           "name": "testALineLeavesInkAlongItsPath",
           "dynamic": false,
@@ -40124,7 +40142,7 @@
         },
         {
           "id": "LEG-ffab4b0740cd",
-          "line": 761,
+          "line": 773,
           "kind": "XCTest",
           "name": "testDrawingALineWithThePointer",
           "dynamic": false,
@@ -40132,7 +40150,7 @@
         },
         {
           "id": "LEG-93b230468d3e",
-          "line": 783,
+          "line": 795,
           "kind": "XCTest",
           "name": "testWidthsChangeStrokesAndText",
           "dynamic": false,
@@ -40140,7 +40158,7 @@
         },
         {
           "id": "LEG-b94c7d0ad710",
-          "line": 798,
+          "line": 810,
           "kind": "XCTest",
           "name": "testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow",
           "dynamic": false,
@@ -40153,7 +40171,7 @@
           "name": "testRefusedWaitingWithoutEvidenceStaysUnconfirmed",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-003,DCC-004,SMU-003"
+          "design": "SCW-003,DCC-004,SMU-003,MSH-003"
         },
         {
           "id": "MAP-439b043b4e57",
@@ -40162,7 +40180,7 @@
           "name": "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences",
           "dynamic": false,
           "layer": "L1",
-          "design": "SCW-003,DCC-004,SMU-003"
+          "design": "SCW-003,DCC-004,SMU-003,MSH-003"
         }
       ]
     },
@@ -40193,91 +40211,91 @@
           "name": "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-a3ea176cccad",
-          "line": 87,
+          "line": 90,
           "kind": "reviewed-selector",
           "name": "testSCW001CapacityPreservesEveryExistingDocument",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-67fd43e70193",
-          "line": 101,
+          "line": 104,
           "kind": "reviewed-selector",
           "name": "testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-a6ffb365d9b0",
-          "line": 119,
+          "line": 122,
           "kind": "reviewed-selector",
           "name": "testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-685850c28e4c",
-          "line": 201,
+          "line": 204,
           "kind": "reviewed-selector",
           "name": "testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-d734ea7663af",
-          "line": 228,
+          "line": 231,
           "kind": "reviewed-selector",
           "name": "testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-96208183d130",
-          "line": 260,
+          "line": 263,
           "kind": "reviewed-selector",
           "name": "testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-c62877f2ca18",
-          "line": 289,
+          "line": 294,
           "kind": "reviewed-selector",
           "name": "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-f191d296cb63",
-          "line": 148,
+          "line": 151,
           "kind": "reviewed-selector",
           "name": "testSMR004QuitPromptDefaultsToKeepingServerMode",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         },
         {
           "id": "MAP-7e436185c36f",
-          "line": 162,
+          "line": 165,
           "kind": "reviewed-selector",
           "name": "testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
         }
       ],
-      "sha256": "67dc157aff929d6f55d93daa76de315d31b3a1f098f46a964e3f2572283de8fb"
+      "sha256": "d665661a7fa64d40f5c00b54b7ae033b4969e0b42de662775d77e61400c42314"
     },
     "macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift": {
       "sha256": "0fb17de24dc7f9c1d22f1711a3778fbc66e40292d50eac8821da86389c51c2f3",
@@ -72244,19 +72262,19 @@
           "name": "testUnknownLateSuccessRetriesCleanupAfterSameSnapshotRecovers",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-008,HND-009"
+          "design": "HND-008,HND-009,MSH-003"
         },
         {
           "id": "MAP-53ff7f04ac68",
-          "line": 45,
+          "line": 49,
           "kind": "reviewed-selector",
           "name": "testBoundedSweepRemovesLateDeliveryWithoutOldProcessCallback",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-008,HND-009"
+          "design": "HND-008,HND-009,MSH-003"
         }
       ],
-      "sha256": "494c35932f4ec31ff80ecbf0954a817abda5372a95c2c3b967f7477345c4dfb6"
+      "sha256": "abd75134aa249099ef0f8bac387e9129e956921d7e7f95b1f124aa20f98c722a"
     },
     "macapp/Tests/GtmuxBarTests/HQAttentionPublicationTests.swift": {
       "layer": "L2",
@@ -72269,10 +72287,10 @@
           "name": "testRequestPublishedDuringDrainAndLateCallbackUseCurrentSnapshot",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-004"
+          "design": "HND-004,MSH-003"
         }
       ],
-      "sha256": "bec8b632f0034086b6f2d7b52cab30fffef27c599bcaa7f42e03d20f802e32d5"
+      "sha256": "05febea615b5527fe9ca4dd2b140332fbe60e2fed32e5b56936068e73ad0e0d3"
     },
     "macapp/Tests/GtmuxBarTests/HQAttentionSweepRecoveryTests.swift": {
       "layer": "L2",
@@ -72285,10 +72303,10 @@
           "name": "testSameSnapshotAfterReadOutageRetriesIncompleteSweep",
           "dynamic": false,
           "layer": "L2",
-          "design": "HND-007"
+          "design": "HND-007,MSH-003"
         }
       ],
-      "sha256": "924f9f94ed5840581643c85477185851d6c06096b02ba7870687678b28a2ff83"
+      "sha256": "e2feb947e9ff0abb92d49a88207f68cefa9a51ee089eff69ec2d0f550d6a1919"
     },
     "internal/hq/attention_decision_recovery_test.go": {
       "layer": "L2",
@@ -78555,28 +78573,28 @@
           "name": "testRemoteServersDecodeSelectionAndHonestWebDeepLink",
           "dynamic": false,
           "layer": "L1",
-          "design": "SSD-005,SSP-003,SSP2-003"
+          "design": "SSD-005,SSP-003,SSP2-003,MSH-001"
         },
         {
           "id": "MAP-ad8aee943221",
-          "line": 48,
+          "line": 49,
           "kind": "reviewed-selector",
           "name": "testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents",
           "dynamic": false,
           "layer": "L1",
-          "design": "SSD-005,SSP-003,SSP2-003"
+          "design": "SSD-005,SSP-003,SSP2-003,MSH-001"
         },
         {
           "id": "MAP-91116afbd1fe",
-          "line": 69,
+          "line": 72,
           "kind": "reviewed-selector",
           "name": "testCrossServerWaitingCountsRemoteOptionsDecodeAndTerminalAttachArgs",
           "dynamic": false,
           "layer": "L1",
-          "design": "SSD-005,SSP-003,SSP2-003"
+          "design": "SSD-005,SSP-003,SSP2-003,MSH-001"
         }
       ],
-      "sha256": "9008976c0b8e095e1f452e25d94551b548f5c669067d74ab806744bf3a4bf9e2"
+      "sha256": "11311a375def5b175982566cb66a8e691ec0d3337aecc2c41273ce2b7ba4915a"
     },
     "internal/server/send_status_test.go": {
       "layer": "L1",
@@ -80821,7 +80839,7 @@
           "name": "testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-002"
+          "design": "SMU-002,MSH-002"
         },
         {
           "id": "MAP-46897430e15e",
@@ -80830,10 +80848,28 @@
           "name": "testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-002"
+          "design": "SMU-002,MSH-002"
+        },
+        {
+          "id": "MAP-52ee2e1c697e",
+          "line": 189,
+          "kind": "reviewed-selector",
+          "name": "testMSH002_StickyFooterRequiresTwoScrolledFramesIgnoresUniformMarginsAndTracksShrink",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-002,MSH-002"
+        },
+        {
+          "id": "MAP-6dcbe4a21b1f",
+          "line": 219,
+          "kind": "reviewed-selector",
+          "name": "testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-002,MSH-002"
         }
       ],
-      "sha256": "b449e43089544d7e267286898bf535f47bdcca4e0f904bbca3bdc43dc4e24174"
+      "sha256": "b33a3519f7e364ea87e2d6c58d38428ba493d48aaef8407b0919446296a186e8"
     },
     "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {
       "layer": "L1",
@@ -81600,6 +81636,94 @@
         }
       ],
       "sha256": "ed4505aacef7ac2408ac51dc2cab836f173b085fc05e3c27ab1c407a02fad2f3"
+    },
+    "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-5f96e38bfb62",
+          "line": 24,
+          "kind": "reviewed-selector",
+          "name": "testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-7d56bd1eea4e",
+          "line": 70,
+          "kind": "reviewed-selector",
+          "name": "testMSH002_ScrollBudgetAutoClampsRetinaAndRefusesExplicitOversize",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-750c57f0b8e6",
+          "line": 91,
+          "kind": "reviewed-selector",
+          "name": "testMSH002_ScrollLocalRectClampsToDisplayBounds",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-45aefa677a12",
+          "line": 103,
+          "kind": "reviewed-selector",
+          "name": "testMSH002_AgentAnnotateWithCropOffsetsSourceRectAndTransform",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-d44258c805eb",
+          "line": 166,
+          "kind": "reviewed-selector",
+          "name": "testMSH003_EditorRenderSnapshotFlattensAndEncodesOffMainActor",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-60dbe2db04ee",
+          "line": 181,
+          "kind": "reviewed-selector",
+          "name": "testMSH004_HQWorkspaceStoreCachesConversationRowsAcrossDraftTyping",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-6ee7f97ae93c",
+          "line": 232,
+          "kind": "reviewed-selector",
+          "name": "testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-feb814ceb359",
+          "line": 254,
+          "kind": "reviewed-selector",
+          "name": "testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        },
+        {
+          "id": "MAP-729f7647b285",
+          "line": 279,
+          "kind": "reviewed-selector",
+          "name": "testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004"
+        }
+      ],
+      "sha256": "d59d34d58c683b6eec6c91a899ac1da996b83dd28cb7580dcd5e2f42d0b49619"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

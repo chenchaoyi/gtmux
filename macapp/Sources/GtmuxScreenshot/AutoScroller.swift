@@ -180,6 +180,7 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
     private let stitcher: ScrollStitcher
     private let queue = DispatchQueue(label: "dev.ccy.gtmux.scroll-stitch", qos: .userInitiated)
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+    private let stateLock = NSLock()
     private var stream: SCStream?
     private let scale: CGFloat
     private let pointWidth: CGFloat
@@ -202,8 +203,12 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
         onProgress: @escaping (ScrollCaptureProgress) -> Void,
         onStopped: @escaping (Error?) -> Void
     ) async throws {
-        self.onProgress = onProgress
-        self.onStopped = onStopped
+        stateLock.withLock {
+            self.onProgress = onProgress
+            self.onStopped = onStopped
+            self.active = true
+        }
+
         let config = SCStreamConfiguration()
         config.width = max(8, pixelWidth)
         config.height = max(16, pixelHeight)
@@ -218,17 +223,34 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
             config.captureDynamicRange = .SDR
         }
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
-        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
-        self.stream = stream
-        self.active = true
-        try await stream.startCapture()
+        do {
+            try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
+            stateLock.withLock {
+                self.stream = stream
+            }
+            try await stream.startCapture()
+        } catch {
+            stateLock.withLock {
+                self.active = false
+                self.onProgress = nil
+                self.onStopped = nil
+                self.stream = nil
+            }
+            throw error
+        }
     }
 
     public func stopAndCompose() async -> (CGImage, CGSize)? {
-        active = false
-        if let stream {
-            try? await stream.stopCapture()
-            self.stream = nil
+        let activeStream: SCStream? = stateLock.withLock {
+            active = false
+            onProgress = nil
+            onStopped = nil
+            let current = stream
+            stream = nil
+            return current
+        }
+        if let activeStream {
+            try? await activeStream.stopCapture()
         }
         return await withCheckedContinuation { cont in
             queue.async { [weak self] in
@@ -243,17 +265,26 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
     }
 
     public func cancel() async {
-        active = false
-        if let stream {
-            try? await stream.stopCapture()
-            self.stream = nil
+        let activeStream: SCStream? = stateLock.withLock {
+            active = false
+            onProgress = nil
+            onStopped = nil
+            let current = stream
+            stream = nil
+            return current
+        }
+        if let activeStream {
+            try? await activeStream.stopCapture()
         }
     }
 
     // MARK: - SCStreamOutput
 
     public func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
-        guard type == .screen, active, sampleBuffer.isValid,
+        let (isActive, handler): (Bool, ((ScrollCaptureProgress) -> Void)?) = stateLock.withLock {
+            (active, onProgress)
+        }
+        guard type == .screen, isActive, sampleBuffer.isValid,
               let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
               let statusRaw = attachments.first?[.status] as? Int,
               let status = SCFrameStatus(rawValue: statusRaw),
@@ -267,13 +298,20 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
         let st = stitcher.state
         let progress = ScrollCaptureProgress(step: step, width: st.width, stitchedHeight: st.stitchedHeight,
                                              framesAccepted: st.framesAccepted, isFull: st.isFull)
-        let handler = onProgress
-        DispatchQueue.main.async { handler?(progress) }
+        let stillActive = stateLock.withLock { active }
+        guard stillActive, let handler else { return }
+        DispatchQueue.main.async { handler(progress) }
     }
 
     public func stream(_ stream: SCStream, didStopWithError error: Error) {
-        active = false
-        let handler = onStopped
-        DispatchQueue.main.async { handler?(error) }
+        let handler: ((Error?) -> Void)? = stateLock.withLock {
+            active = false
+            let stopped = onStopped
+            onProgress = nil
+            onStopped = nil
+            return stopped
+        }
+        guard let handler else { return }
+        DispatchQueue.main.async { handler(error) }
     }
 }

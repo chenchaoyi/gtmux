@@ -322,7 +322,10 @@ private final class ScreenshotAgentConnection: @unchecked Sendable {
                 condition.lock()
             }
         }
-        return try result!.get()
+        guard let settledResult = result else {
+            throw ScreenshotAgentFailure.refused("transport-closed", "Screenshot request ended without a result")
+        }
+        return try settledResult.get()
     }
     func cancel() {
         context.cancel()

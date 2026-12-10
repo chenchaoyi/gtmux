@@ -79,16 +79,32 @@ public enum SensitiveTextScanner {
         return kept.sorted { $0.range.lowerBound < $1.range.lowerBound }
     }
 
+    // MARK: - Precompiled regular expressions
+
+    private static func compile(_ pattern: String) -> NSRegularExpression? {
+        try? NSRegularExpression(pattern: pattern)
+    }
+
     // MARK: - Labeled passwords & secrets
 
     private static let passwordLabels = #"password|passwd|pwd|passphrase|密码|口令"#
     private static let secretLabels = #"secret|token|api[ _-]?key|access[ _-]?key|private[ _-]?key|client[ _-]?secret|bearer|密钥|秘钥|令牌"#
 
+    private static let labeledRegexes: [(NSRegularExpression, SensitiveTextKind)] = {
+        let specs: [(String, SensitiveTextKind)] = [
+            (passwordLabels, .password),
+            (secretLabels, .secret),
+        ]
+        return specs.compactMap { labels, kind in
+            let pattern = #"(?i)(?<![A-Za-z])(?:"# + labels + #")\s*["']?\s*(?:[:：=]|\s+)\s*["']?([^\s"',;，；]{4,})"#
+            return compile(pattern).map { ($0, kind) }
+        }
+    }()
+
     private static func labeledValues(in line: String) -> [SensitiveMatch] {
         var found: [SensitiveMatch] = []
-        for (labels, kind) in [(passwordLabels, SensitiveTextKind.password), (secretLabels, .secret)] {
-            let pattern = #"(?i)(?<![A-Za-z])(?:"# + labels + #")\s*["']?\s*(?:[:：=]|\s+)\s*["']?([^\s"',;，；]{4,})"#
-            for r in regexRanges(pattern, in: line, group: 1) {
+        for (regex, kind) in labeledRegexes {
+            for r in regexRanges(regex, in: line, group: 1) {
                 let candidate = String(line[r])
                 // Ignore obvious placeholder words like "true", "false", "none", "null", "<redacted>".
                 let lower = candidate.lowercased()
@@ -101,7 +117,7 @@ public enum SensitiveTextScanner {
 
     // MARK: - Known API keys, JWTs, PEM blocks, and high-entropy tokens
 
-    private static let keyPatterns = [
+    private static let keyRegexes: [NSRegularExpression] = [
         #"sk-(?:ant-|proj-)?[A-Za-z0-9_|-]{20,}"#,
         #"(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9|]{16,}"#,
         #"gh[pousr]_[A-Za-z0-9|]{30,}"#,
@@ -114,27 +130,38 @@ public enum SensitiveTextScanner {
         #"AIza[0-9A-Za-z_-]{35}"#,
         #"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"#,
         #"-----BEGIN [A-Z ]*PRIVATE KEY-----"#,
-    ]
+    ].compactMap(compile)
+
+    private static let highEntropyRegex = compile(#"(?<![A-Za-z0-9_+/-])[A-Za-z0-9_+/-]{32,}={0,2}(?![A-Za-z0-9_+/-])"#)
+    private static let wordinessRegex = compile(#"[A-Z]?[a-z]{3,}"#)
+    private static let emailRegex = compile(#"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,16}(?![A-Za-z0-9.-])"#)
+    private static let chineseMobileRegex = compile(#"(?<![A-Za-z0-9])1[3-9][0-9]{9}(?![A-Za-z0-9])"#)
+    private static let ipv4Regex = compile(#"(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?![0-9.])"#)
+    private static let paymentCardRegex = compile(#"(?<![A-Za-z0-9])(?:[0-9][ -]?){13,19}(?<![ -])(?![A-Za-z0-9])"#)
+    private static let idNumberRegex = compile(#"(?<![A-Za-z0-9])[1-9][0-9]{5}(?:19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])[0-9]{3}[0-9Xx](?![A-Za-z0-9])"#)
 
     private static func secretTokens(in line: String) -> [SensitiveMatch] {
-        var found = keyPatterns.flatMap { regexRanges($0, in: line) }.map { SensitiveMatch(kind: .secret, range: $0) }
+        var found = keyRegexes.flatMap { regexRanges($0, in: line) }.map { SensitiveMatch(kind: .secret, range: $0) }
         // High-entropy random token heuristic: >= 32 chars, mixed letters + digits, not pure hex/UUID, low wordiness.
         // Allow '=' only as trailing Base64 padding so "id=<uuid>" never merges key and value into one token.
-        for range in regexRanges(#"(?<![A-Za-z0-9_+/-])[A-Za-z0-9_+/-]{32,}={0,2}(?![A-Za-z0-9_+/-])"#, in: line) {
-            let token = line[range]
-            let hasLetter = token.contains(where: \.isLetter)
-            let hasDigit = token.contains(where: \.isNumber)
-            let isHexLike = token.allSatisfy { $0.isHexDigit || $0 == "-" }
-            if hasLetter, hasDigit, !isHexLike, wordiness(of: token) < 0.5, shannonEntropy(of: token) >= 3.5 {
-                found.append(SensitiveMatch(kind: .secret, range: range))
+        if let highEntropyRegex {
+            for range in regexRanges(highEntropyRegex, in: line) {
+                let token = line[range]
+                let hasLetter = token.contains(where: \.isLetter)
+                let hasDigit = token.contains(where: \.isNumber)
+                let isHexLike = token.allSatisfy { $0.isHexDigit || $0 == "-" }
+                if hasLetter, hasDigit, !isHexLike, wordiness(of: token) < 0.5, shannonEntropy(of: token) >= 3.5 {
+                    found.append(SensitiveMatch(kind: .secret, range: range))
+                }
             }
         }
         return found
     }
 
     public static func wordiness(of text: Substring) -> Double {
+        guard let wordinessRegex else { return 0 }
         let s = String(text)
-        let words = regexRanges(#"[A-Z]?[a-z]{3,}"#, in: s).reduce(0) { $0 + s[$1].count }
+        let words = regexRanges(wordinessRegex, in: s).reduce(0) { $0 + s[$1].count }
         return Double(words) / Double(max(s.count, 1))
     }
 
@@ -152,17 +179,20 @@ public enum SensitiveTextScanner {
     // MARK: - PII detectors
 
     private static func emails(in line: String) -> [SensitiveMatch] {
-        regexRanges(#"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,16}(?![A-Za-z0-9.-])"#, in: line)
+        guard let emailRegex else { return [] }
+        return regexRanges(emailRegex, in: line)
             .map { SensitiveMatch(kind: .email, range: $0) }
     }
 
     private static func chineseMobiles(in line: String) -> [SensitiveMatch] {
-        regexRanges(#"(?<![A-Za-z0-9])1[3-9][0-9]{9}(?![A-Za-z0-9])"#, in: line)
+        guard let chineseMobileRegex else { return [] }
+        return regexRanges(chineseMobileRegex, in: line)
             .map { SensitiveMatch(kind: .phone, range: $0) }
     }
 
     private static func ipv4Addresses(in line: String) -> [SensitiveMatch] {
-        regexRanges(#"(?<![0-9.])(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?![0-9.])"#, in: line)
+        guard let ipv4Regex else { return [] }
+        return regexRanges(ipv4Regex, in: line)
             .filter { range in
                 let ip = String(line[range])
                 // Exclude loopback/unspecified/version-like zero addresses.
@@ -172,7 +202,8 @@ public enum SensitiveTextScanner {
     }
 
     private static func paymentCards(in line: String) -> [SensitiveMatch] {
-        regexRanges(#"(?<![A-Za-z0-9])(?:[0-9][ -]?){13,19}(?<![ -])(?![A-Za-z0-9])"#, in: line)
+        guard let paymentCardRegex else { return [] }
+        return regexRanges(paymentCardRegex, in: line)
             .filter { range in
                 let digits = line[range].filter(\.isNumber)
                 return (13...19).contains(digits.count) && passesLuhn(digits)
@@ -181,7 +212,8 @@ public enum SensitiveTextScanner {
     }
 
     private static func idNumbers(in line: String) -> [SensitiveMatch] {
-        regexRanges(#"(?<![A-Za-z0-9])[1-9][0-9]{5}(?:19|20)[0-9]{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])[0-9]{3}[0-9Xx](?![A-Za-z0-9])"#, in: line)
+        guard let idNumberRegex else { return [] }
+        return regexRanges(idNumberRegex, in: line)
             .filter { isValidMainlandID(String(line[$0])) }
             .map { SensitiveMatch(kind: .idNumber, range: $0) }
     }
@@ -215,8 +247,7 @@ public enum SensitiveTextScanner {
         return chars[17] == checkChars[total % 11]
     }
 
-    private static func regexRanges(_ pattern: String, in text: String, group: Int = 0) -> [Range<String.Index>] {
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+    private static func regexRanges(_ regex: NSRegularExpression, in text: String, group: Int = 0) -> [Range<String.Index>] {
         let ns = text as NSString
         return regex.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { match in
             guard group < match.numberOfRanges else { return nil }

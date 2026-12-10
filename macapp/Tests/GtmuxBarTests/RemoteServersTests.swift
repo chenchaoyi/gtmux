@@ -43,19 +43,22 @@ final class RemoteServersTests: XCTestCase {
         XCTAssertFalse(store.isViewingRemote)
     }
 
-    // Verifies SSP-003: loopback Open-in-Web deep links include the owner token fragment
-    // alongside pane selection, and remote agents sort waiting-first.
+    // Verifies SSP-003 & MSH-001: loopback Open-in-Web deep links use a single-use enroll
+    // code fragment (#c=...) alongside pane selection instead of leaking a raw master token,
+    // and remote agents sort waiting-first.
     func testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents() throws {
         let base = try XCTUnwrap(URL(string: "http://127.0.0.1:8765"))
         let paneLink = try XCTUnwrap(RemoteServersStore.webPaneURL(
-            baseURL: base, remoteID: "bwh", paneID: "%4", ownerToken: "abcdef0123456789"
+            baseURL: base, remoteID: "bwh", paneID: "%4", enrollCode: "shortlived123"
         ))
-        XCTAssertEqual(paneLink.absoluteString, "http://127.0.0.1:8765/?server=bwh#t=abcdef0123456789&pane=%254")
+        XCTAssertEqual(paneLink.absoluteString, "http://127.0.0.1:8765/?server=bwh#c=shortlived123&pane=%254")
+        XCTAssertFalse(paneLink.absoluteString.contains("#t="))
 
         let serverOnlyLink = try XCTUnwrap(RemoteServersStore.webPaneURL(
-            baseURL: base, remoteID: "bwh", paneID: nil, ownerToken: "abcdef0123456789"
+            baseURL: base, remoteID: "bwh", paneID: nil, enrollCode: "shortlived123"
         ))
-        XCTAssertEqual(serverOnlyLink.absoluteString, "http://127.0.0.1:8765/?server=bwh#t=abcdef0123456789")
+        XCTAssertEqual(serverOnlyLink.absoluteString, "http://127.0.0.1:8765/?server=bwh#c=shortlived123")
+        XCTAssertFalse(serverOnlyLink.absoluteString.contains("#t="))
 
         var idle = Agent(); idle.paneID = "%1"; idle.status = "idle"
         var working = Agent(); working.paneID = "%2"; working.status = "working"

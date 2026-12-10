@@ -146,4 +146,90 @@ final class ScrollStitcherTests: XCTestCase {
         XCTAssertEqual(endReason, .reachedEnd)
         XCTAssertGreaterThanOrEqual(postedCount, 0)
     }
+
+    /// Renders a white-background page with dark text stripes and a configurable blank white
+    /// bottom margin to verify that uniform-color page margins are never mistaken for sticky footers.
+    private func renderWhiteMarginViewport(
+        width: Int,
+        viewportHeight: Int,
+        scrollOffset: Int,
+        bottomWhiteMargin: Int
+    ) -> CGImage {
+        let bytesPerRow = width * 4
+        var buf = [UInt8](repeating: 255, count: viewportHeight * bytesPerRow)
+        let contentLimit = max(0, viewportHeight - bottomWhiteMargin)
+        for y in 0..<contentLimit {
+            let contentY = scrollOffset + y
+            let base = y * bytesPerRow
+            // Simulate sparse text lines on a solid white background.
+            if (contentY % 10) < 4 {
+                let startX = 24 + (contentY * 5) % max(1, width - 96)
+                let endX = min(width - 24, startX + 48)
+                let shade = UInt8((contentY * 19) % 120 + 20)
+                for x in startX..<endX {
+                    let idx = base + x * 4
+                    buf[idx] = shade
+                    buf[idx + 1] = shade &+ 10
+                    buf[idx + 2] = shade &+ 20
+                    buf[idx + 3] = 255
+                }
+            }
+        }
+        let data = Data(buf)
+        let provider = CGDataProvider(data: data as CFData)!
+        return CGImage(
+            width: width, height: viewportHeight,
+            bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: bytesPerRow,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )!
+    }
+
+    func testMSH002_StickyFooterRequiresTwoScrolledFramesIgnoresUniformMarginsAndTracksShrink() {
+        // 1. A 1-frame transient static bottom does not lock stickyFooterRows and recovers cleanly when it disappears.
+        let transient = ScrollStitcher(maxHeight: 2000)
+        XCTAssertEqual(transient.append(renderViewport(width: 280, viewportHeight: 200, scrollOffset: 0, stickyFooter: 20)), .started)
+        XCTAssertEqual(transient.append(renderViewport(width: 280, viewportHeight: 200, scrollOffset: 50, stickyFooter: 20)), .scrolled(offset: 50))
+        XCTAssertEqual(transient.state.stickyFooterRows, 0, "1 scrolled frame must not lock sticky footer yet")
+        XCTAssertEqual(transient.append(renderViewport(width: 280, viewportHeight: 200, scrollOffset: 100, stickyFooter: 0)), .scrolled(offset: 70))
+        XCTAssertEqual(transient.state.stickyFooterRows, 0, "transient footer must remain unlocked after disappearing")
+        XCTAssertEqual(transient.currentHeight, 300)
+        XCTAssertEqual(transient.compose()?.height, transient.currentHeight)
+
+        // 2. Uniform white bottom margin matching white page background is ignored across >= 2 scrolled frames.
+        let marginStitcher = ScrollStitcher(maxHeight: 2000)
+        XCTAssertEqual(marginStitcher.append(renderWhiteMarginViewport(width: 280, viewportHeight: 200, scrollOffset: 0, bottomWhiteMargin: 24)), .started)
+        XCTAssertEqual(marginStitcher.append(renderWhiteMarginViewport(width: 280, viewportHeight: 200, scrollOffset: 40, bottomWhiteMargin: 24)), .scrolled(offset: 40))
+        XCTAssertEqual(marginStitcher.append(renderWhiteMarginViewport(width: 280, viewportHeight: 200, scrollOffset: 80, bottomWhiteMargin: 24)), .scrolled(offset: 40))
+        XCTAssertEqual(marginStitcher.state.stickyFooterRows, 0, "uniform-color page margin must not become a sticky footer")
+        XCTAssertEqual(marginStitcher.compose()?.height, marginStitcher.currentHeight)
+
+        // 3. Shrinking sticky footer keeps stickyFooterRows and composed height strictly consistent.
+        let shrinking = ScrollStitcher(maxHeight: 2000)
+        XCTAssertEqual(shrinking.append(renderViewport(width: 280, viewportHeight: 200, scrollOffset: 0, stickyFooter: 24)), .started)
+        XCTAssertEqual(shrinking.append(renderViewport(width: 280, viewportHeight: 200, scrollOffset: 40, stickyFooter: 24)), .scrolled(offset: 40))
+        XCTAssertEqual(shrinking.append(renderViewport(width: 280, viewportHeight: 200, scrollOffset: 80, stickyFooter: 24)), .scrolled(offset: 40))
+        XCTAssertEqual(shrinking.state.stickyFooterRows, 24)
+        XCTAssertEqual(shrinking.append(renderViewport(width: 280, viewportHeight: 200, scrollOffset: 120, stickyFooter: 12)), .scrolled(offset: 40))
+        XCTAssertEqual(shrinking.state.stickyFooterRows, 12, "stickyFooterCount must shrink together with stickyFooterRows")
+        XCTAssertEqual(shrinking.compose()?.height, shrinking.currentHeight)
+    }
+
+    func testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe() async {
+        let engine = ScrollingCaptureEngine(pointWidth: 300, scale: 2, maxHeight: 2000)
+        await withTaskGroup(of: Void.self) { group in
+            for i in 0..<12 {
+                group.addTask {
+                    if i.isMultiple(of: 2) {
+                        _ = await engine.stopAndCompose()
+                    } else {
+                        await engine.cancel()
+                    }
+                }
+            }
+        }
+        let finalImage = await engine.stopAndCompose()
+        XCTAssertNil(finalImage)
+    }
 }

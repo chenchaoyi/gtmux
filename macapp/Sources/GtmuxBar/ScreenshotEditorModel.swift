@@ -81,6 +81,9 @@ final class ScreenshotEditorModel: ObservableObject {
     @Published var status: ScreenshotStatus = .idle {
         didSet { doc.editingEnabled = !editingBlocked }
     }
+    @Published var busyExporting = false {
+        didSet { doc.editingEnabled = !editingBlocked }
+    }
     @Published var sendingTarget: ScreenshotSendTarget?
     let recentPane: String?
 
@@ -98,7 +101,7 @@ final class ScreenshotEditorModel: ObservableObject {
     }
 
     var sending: Bool { status == .sending }
-    var editingBlocked: Bool { Self.blocksEditing(status) }
+    var editingBlocked: Bool { busyExporting || Self.blocksEditing(status) }
 
     static func blocksEditing(_ status: ScreenshotStatus) -> Bool {
         if status == .sending { return true }
@@ -223,6 +226,37 @@ final class ScreenshotEditorModel: ObservableObject {
         guard !editingBlocked else { return }
         textAt = nil
         textValue = ""
+    }
+
+    /// Immutable value snapshot passed off MainActor for flattening and PNG encoding.
+    struct RenderSnapshot: @unchecked Sendable {
+        let image: CGImage
+        let pointSize: CGSize
+        let items: [Annotation]
+        let cropRect: CGRect?
+        let exportPointSize: CGSize
+    }
+
+    func renderSnapshot() -> RenderSnapshot {
+        RenderSnapshot(
+            image: doc.image,
+            pointSize: doc.pointSize,
+            items: doc.items,
+            cropRect: doc.cropRect,
+            exportPointSize: exportPointSize
+        )
+    }
+
+    nonisolated static func flattenAndEncodePNG(_ snapshot: RenderSnapshot) -> (CGImage, Data)? {
+        guard let cg = AnnotationRenderer.flatten(
+            image: snapshot.image,
+            pointSize: snapshot.pointSize,
+            items: snapshot.items,
+            cropRect: snapshot.cropRect
+        ), let png = AnnotationRenderer.pngData(cg, pointSize: snapshot.exportPointSize) else {
+            return nil
+        }
+        return (cg, png)
     }
 
     func flattened() -> CGImage? { AnnotationRenderer.flatten(doc) }

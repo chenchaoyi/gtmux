@@ -55,7 +55,7 @@ extension SelectionViewDelegate {
 }
 
 final class SelectionSession: SelectionViewDelegate {
-    private let freeze: Freeze
+    private var freeze: Freeze?
     private let output: URL
     private let completion: (CaptureOutcome) -> Void
     private var windows: [SelectionWindow] = []
@@ -78,6 +78,7 @@ final class SelectionSession: SelectionViewDelegate {
 
     func begin() {
         Self.current = self
+        guard let freeze else { return cancel() }
         for d in freeze.displays {
             let w = SelectionWindow.makeOverlay(for: d.screen)
             let v = SelectionView(display: d, windows: freeze.windows, delegate: self)
@@ -174,16 +175,17 @@ final class SelectionSession: SelectionViewDelegate {
         if timerState.delaySeconds > 0 {
             let delay = timerState.delaySeconds
             runDelayedCapture(seconds: delay) { [weak self] in
-                self?.captureWindowLive(info, scale: scale)
+                self?.captureWindowLive(info, scale: scale, fresh: true)
             }
             return
         }
-        captureWindowLive(info, scale: scale)
+        captureWindowLive(info, scale: scale, fresh: false)
     }
 
     func selectScrollArea(_ rect: CGRect, on display: FrozenDisplay) {
+        guard let shareable = freeze?.shareable else { return cancel() }
         close()
-        let shareable = freeze.shareable
+        freeze = nil
         let out = output
         Task { @MainActor [weak self] in
             ScreenshotScrollSession.begin(
@@ -203,22 +205,37 @@ final class SelectionSession: SelectionViewDelegate {
         selectScrollArea(local, on: display)
     }
 
-    private func captureWindowLive(_ info: WindowInfo, scale: CGFloat) {
+    private func captureWindowLive(_ info: WindowInfo, scale: CGFloat, fresh: Bool) {
+        let cachedShareable = fresh ? nil : freeze?.shareable
         close()
+        freeze = nil
         Task { @MainActor in
             do {
                 let scWindow: SCWindow
-                if let existing = freeze.shareable.windows.first(where: { $0.windowID == info.id }) {
+                if let existing = cachedShareable?.windows.first(where: { $0.windowID == info.id }) {
                     scWindow = existing
                 } else if let refreshed = try await ShareableContentCache.shared.window(id: info.id) {
                     scWindow = refreshed
                 } else {
                     return report(.failed("The selected window is no longer available"))
                 }
-                let config = ScreenshotCapture.configuration(pointSize: info.bounds.size, scale: scale, window: true)
+                let targetSize = fresh && scWindow.frame.width > 0 && scWindow.frame.height > 0
+                    ? scWindow.frame.size
+                    : info.bounds.size
+                let targetScale: CGFloat = {
+                    guard fresh else { return scale }
+                    let match = NSScreen.screens.first { screen in
+                        guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
+                            return false
+                        }
+                        return CGDisplayBounds(id).intersects(scWindow.frame)
+                    }
+                    return match?.backingScaleFactor ?? scale
+                }()
+                let config = ScreenshotCapture.configuration(pointSize: targetSize, scale: targetScale, window: true)
                 let image = try await SCScreenshotManager.captureImage(
                     contentFilter: SCContentFilter(desktopIndependentWindow: scWindow), configuration: config)
-                self.write(image, pointSize: info.bounds.size)
+                self.write(image, pointSize: targetSize)
             } catch {
                 self.report(.failed(error.localizedDescription))
             }
@@ -241,34 +258,60 @@ final class SelectionSession: SelectionViewDelegate {
         }
     }
 
+    @MainActor
+    private final class CountdownCancelState {
+        var cancelled = false
+    }
+
     private func runDelayedCapture(seconds: Int, action: @escaping @MainActor () -> Void) {
         close()
+        // Release full-resolution frozen display buffers before sleeping through the self-timer.
+        freeze = nil
         previousApp?.activate()
         countdownTask = Task { @MainActor [weak self] in
             let badge = CountdownOverlayPanel(seconds: seconds)
             badge.show()
-            var cancelled = false
-            let monitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
-                if event.keyCode == 53 { cancelled = true }
+            let cancelState = CountdownCancelState()
+            let localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                if event.keyCode == 53 {
+                    cancelState.cancelled = true
+                    return nil
+                }
+                return event
+            }
+            let globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
+                guard event.keyCode == 53 else { return }
+                Task { @MainActor in cancelState.cancelled = true }
             }
             defer {
-                if let monitor { NSEvent.removeMonitor(monitor) }
+                if let localMonitor { NSEvent.removeMonitor(localMonitor) }
+                if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
                 badge.closePanel()
             }
             for remaining in stride(from: seconds, through: 1, by: -1) {
-                if cancelled || Task.isCancelled {
+                if cancelState.cancelled || Task.isCancelled {
                     self?.report(.cancelled)
                     return
                 }
                 badge.update(seconds: remaining)
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                for _ in 0..<10 {
+                    if cancelState.cancelled || Task.isCancelled {
+                        self?.report(.cancelled)
+                        return
+                    }
+                    try? await Task.sleep(nanoseconds: 100_000_000)
+                }
             }
-            if cancelled || Task.isCancelled {
+            if cancelState.cancelled || Task.isCancelled {
                 self?.report(.cancelled)
                 return
             }
             badge.closePanel()
             try? await Task.sleep(nanoseconds: 80_000_000)
+            if cancelState.cancelled || Task.isCancelled {
+                self?.report(.cancelled)
+                return
+            }
             action()
         }
     }

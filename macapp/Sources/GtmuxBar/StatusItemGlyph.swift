@@ -105,13 +105,17 @@ enum StatusItemGlyph {
 
     // MARK: draw helper
 
-    private static func draw(_ body: (CGContext, CGRect) -> Void) -> NSImage {
-        let img = NSImage(size: NSSize(width: size, height: size))
-        img.lockFocus()
-        let ctx = NSGraphicsContext.current!.cgContext
-        // 1pt margin so the 16×16 grid never clips against the 22pt bar.
-        body(ctx, CGRect(x: 1, y: 1, width: size - 2, height: size - 2))
-        img.unlockFocus()
+    private static func draw(_ body: @escaping (CGContext, CGRect) -> Void) -> NSImage {
+        let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            // Isolate `.clear` cutouts inside a transparency layer so the cutout punches only
+            // through this glyph and never through the menu-bar surface underneath.
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            defer { ctx.endTransparencyLayer() }
+            // 1pt margin so the 16x16 grid never clips against the 22pt bar.
+            body(ctx, CGRect(x: 1, y: 1, width: size - 2, height: size - 2))
+            return true
+        }
         img.isTemplate = false // keep the state tint even when the bar is tinted.
         return img
     }

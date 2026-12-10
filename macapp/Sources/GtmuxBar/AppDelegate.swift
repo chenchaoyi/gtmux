@@ -388,14 +388,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Shared urgency/empty calculation so both `renderIcon` and the awake-breathing timer
+    /// reflect remote waiting agents consistently without flashing away the waiting icon.
+    static func statusGlyphState(localMostUrgent: Status, localTotal: Int, remoteWaiting: Int) -> (urgent: Status, empty: Bool) {
+        let empty = localTotal == 0 && remoteWaiting == 0
+        let urgent: Status = remoteWaiting > 0 ? .waiting : localMostUrgent
+        return (urgent, empty)
+    }
+
     private func renderIcon(_ agents: [Agent]) {
         // Delivery recovery and withdrawal must also run when the status item hides.
         NotificationManager.shared.reconcile(
             waitingPanes: Set(agents.filter { $0.state == .waiting }.map { $0.paneID }))
         guard let button = statusItem.button else { return }
         let remoteWaiting = RemoteServersStore.shared.totalRemoteWaiting
-        let empty = store.total == 0 && remoteWaiting == 0
-        let urgent: Status = remoteWaiting > 0 ? .waiting : store.mostUrgent
+        let (urgent, empty) = Self.statusGlyphState(
+            localMostUrgent: store.mostUrgent,
+            localTotal: store.total,
+            remoteWaiting: remoteWaiting
+        )
 
         // hide-when-idle: only show when something is waiting on you.
         if displayMode == .hideWhenIdle {
@@ -525,8 +536,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.awakePhase += CGFloat(Self.awakeTimerInterval) / Self.awakeCycleDuration
                 if self.awakePhase > 1 { self.awakePhase -= 1 }
                 let dark = button.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                let (urgent, empty) = Self.statusGlyphState(
+                    localMostUrgent: self.store.mostUrgent,
+                    localTotal: self.store.total,
+                    remoteWaiting: RemoteServersStore.shared.totalRemoteWaiting
+                )
                 button.image = StatusItemGlyph.image(
-                    mostUrgent: self.store.mostUrgent, empty: self.store.total == 0,
+                    mostUrgent: urgent, empty: empty,
                     dark: dark, awake: true, phase: self.awakePhase)
             }
         } else if !awake || systemSleeping, let t = awakeTimer {

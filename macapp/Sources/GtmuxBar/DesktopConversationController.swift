@@ -52,7 +52,9 @@ final class DesktopConversationModel: ObservableObject {
     private let capture: ([String]) -> (status: Int32, stdout: String, stderr: String)
     private let active: () -> Bool
     init(agent: Agent, active: @escaping () -> Bool = { true },
-         capture: @escaping ([String]) -> (status: Int32, stdout: String, stderr: String) = { GtmuxCLI.captureFull($0) }) {
+         capture: @escaping ([String]) -> (status: Int32, stdout: String, stderr: String) = {
+             GtmuxCLI.captureBounded($0, timeout: 15, outputLimit: 4_194_304)
+         }) {
         self.agent = agent; self.active = active; self.capture = capture
     }
     static func arguments(id: String, etag: String?) -> [String] {

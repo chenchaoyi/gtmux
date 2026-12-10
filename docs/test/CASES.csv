@@ -3360,8 +3360,9 @@ MAP-e27b2d2ffff7,L2,reviewed implementation,internal/screenshot/receipts_test.go
 MAP-fa5a12e1d46f,L2,reviewed implementation,internal/screenshot/receipts_test.go,57,reviewed-selector,TestASC005ReceiptStoreRefusesCorruptionAndCapacity,False,ASC-005
 MAP-58e7e7500da8,L2,reviewed implementation,internal/screenshot/target_test.go,12,reviewed-selector,TestASC004TargetReferencesBindWholeIncarnationAndExpire,False,ASC-004
 MAP-a2779c009d7d,L2,reviewed implementation,internal/screenshot/target_test.go,42,reviewed-selector,TestASC004TargetQueriesDoNotMintKeys,False,ASC-004
-MAP-7a98936d8577,L2,reviewed implementation,internal/screenshot/transport_test.go,16,reviewed-selector,TestASC002NativeTransportPinsHostAndBoundsReplies,False,ASC-002
-MAP-3c48c7bdd903,L2,reviewed implementation,internal/screenshot/transport_test.go,145,reviewed-selector,TestASC006NativeInterop,False,ASC-002
+MAP-7a98936d8577,L2,reviewed implementation,internal/screenshot/transport_test.go,16,reviewed-selector,TestASC002NativeTransportPinsHostAndBoundsReplies,False,"ASC-002,MSH-001"
+MAP-3c48c7bdd903,L2,reviewed implementation,internal/screenshot/transport_test.go,145,reviewed-selector,TestASC006NativeInterop,False,"ASC-002,MSH-001"
+MAP-c9367c77c8a3,L1,reviewed implementation,internal/screenshot/transport_test.go,181,reviewed-selector,TestMSH001NativeTimeoutAllowsThirtySecondsForScroll,False,"ASC-002,MSH-001"
 LEG-950c412ef6ec,L2,Go core / CLI / server,internal/server/access_coverage_test.go,20,Test,TestAccessVocabularyCoversRegisteredRoutes,False,legacy-not-retrospectively-reviewed
 LEG-a977d5519324,L2,Go core / CLI / server,internal/server/access_coverage_test.go,85,Test,TestAccessUnsupportedMethodKeepsIntendedOperation,False,legacy-not-retrospectively-reviewed
 LEG-a290717771c2,L2,Go core / CLI / server,internal/server/access_coverage_test.go,98,Test,TestAccessArchiveExportsAreIndividualAndGenerationFailureIsVisible,False,legacy-not-retrospectively-reviewed
@@ -4509,10 +4510,10 @@ LEG-7361a20c4a3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQActivityT
 LEG-9af236398bdc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,5,XCTest,testBackupObservationSurvivesLegacyWireTextAndLanguageChanges,False,legacy-not-retrospectively-reviewed
 LEG-cbbaff620b45,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,22,XCTest,testLegacyArchivesAreNotPresentedAsVerifiedAutomaticPoints,False,legacy-not-retrospectively-reviewed
 LEG-2a9b0534c565,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,30,XCTest,testOlderCoreKeepsUnknownValidity,False,legacy-not-retrospectively-reviewed
-MAP-ddc82854da4a,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,9,reviewed-selector,testUnknownLateSuccessRetriesCleanupAfterSameSnapshotRecovers,False,"HND-008,HND-009"
-MAP-53ff7f04ac68,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,45,reviewed-selector,testBoundedSweepRemovesLateDeliveryWithoutOldProcessCallback,False,"HND-008,HND-009"
-MAP-8d377a0cf158,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionPublicationTests.swift,39,reviewed-selector,testRequestPublishedDuringDrainAndLateCallbackUseCurrentSnapshot,False,HND-004
-MAP-f5cf1e63f1e8,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionSweepRecoveryTests.swift,5,reviewed-selector,testSameSnapshotAfterReadOutageRetriesIncompleteSweep,False,HND-007
+MAP-ddc82854da4a,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,9,reviewed-selector,testUnknownLateSuccessRetriesCleanupAfterSameSnapshotRecovers,False,"HND-008,HND-009,MSH-003"
+MAP-53ff7f04ac68,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,49,reviewed-selector,testBoundedSweepRemovesLateDeliveryWithoutOldProcessCallback,False,"HND-008,HND-009,MSH-003"
+MAP-8d377a0cf158,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionPublicationTests.swift,39,reviewed-selector,testRequestPublishedDuringDrainAndLateCallbackUseCurrentSnapshot,False,"HND-004,MSH-003"
+MAP-f5cf1e63f1e8,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionSweepRecoveryTests.swift,5,reviewed-selector,testSameSnapshotAfterReadOutageRetriesIncompleteSweep,False,"HND-007,MSH-003"
 MAP-b84bc6e038a3,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,181,reviewed-selector,testSidebarIncludesSituationBoardWithLocalizedTitles,False,SBP-004
 MAP-651c5d868f49,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,196,reviewed-selector,testBoardDocDecodesStructuredPayloadAndRemainsBackwardCompatible,False,SBP-004
 MAP-2c23a442230c,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,229,reviewed-selector,testResourceStoreRefreshesSameSecondBoardTextAndStructuredChanges,False,SBP-004
@@ -4718,6 +4719,15 @@ LEG-149f390db4e6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAnd
 LEG-e64d3658db7d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,67,XCTest,testNativeNoteBindingWrapsAndRetainsMultilineText,False,legacy-not-retrospectively-reviewed
 LEG-84632e3475fe,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,92,XCTest,testLiveWindowResizeUpdatesImageMarksAndPointerMappingWithoutChangingExport,False,legacy-not-retrospectively-reviewed
 MAP-564772873c5e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,131,reviewed-selector,testSOF002_SOF003_EditorWindowStaysOnActiveSpaceAndClearsNotch,False,"SOF-002,SOF-003"
+MAP-5f96e38bfb62,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,24,reviewed-selector,testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-7d56bd1eea4e,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,70,reviewed-selector,testMSH002_ScrollBudgetAutoClampsRetinaAndRefusesExplicitOversize,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-750c57f0b8e6,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,91,reviewed-selector,testMSH002_ScrollLocalRectClampsToDisplayBounds,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-45aefa677a12,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,103,reviewed-selector,testMSH002_AgentAnnotateWithCropOffsetsSourceRectAndTransform,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-d44258c805eb,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,166,reviewed-selector,testMSH003_EditorRenderSnapshotFlattensAndEncodesOffMainActor,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-60dbe2db04ee,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,181,reviewed-selector,testMSH004_HQWorkspaceStoreCachesConversationRowsAcrossDraftTyping,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-6ee7f97ae93c,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,232,reviewed-selector,testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-feb814ceb359,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,254,reviewed-selector,testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen,False,"MSH-001,MSH-002,MSH-003,MSH-004"
+MAP-729f7647b285,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,279,reviewed-selector,testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters,False,"MSH-001,MSH-002,MSH-003,MSH-004"
 LEG-7e90e01ca60e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,8,XCTest,testInlineCodeAndBold,False,legacy-not-retrospectively-reviewed
 LEG-07c4a05d451a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,15,XCTest,testWikiLinksAreEdgesNotText,False,legacy-not-retrospectively-reviewed
 LEG-f426a79e28ba,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,25,XCTest,testAnUnmatchedMarkerStaysLiteral,False,legacy-not-retrospectively-reviewed
@@ -4800,16 +4810,17 @@ LEG-4da97fd3772c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/Notificatio
 LEG-a0ac61a80b4c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,91,XCTest,testLaterTurnsOnTheSamePaneAreNotSilenced,False,legacy-not-retrospectively-reviewed
 LEG-ca8398f9394e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,110,XCTest,testAnAsynchronousFailureDoesNotPoisonTheNextTurn,False,legacy-not-retrospectively-reviewed
 LEG-3f7e830cbf9e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,123,XCTest,testResolvedWaitsWithdrawEvenWhenAcceptanceIsLate,False,legacy-not-retrospectively-reviewed
-LEG-5256316b25fe,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,201,XCTest,testStartupWaitsForPermissionAndDrainsEventsFromThatGap,False,legacy-not-retrospectively-reviewed
-LEG-a33a1fd43325,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,214,XCTest,testPermissionCanRecoverWithoutRestartingTheApp,False,legacy-not-retrospectively-reviewed
-LEG-de67024e42e1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,230,XCTest,testPermissionRefreshKeepsTheQueueUntilTheFreshVerdict,False,legacy-not-retrospectively-reviewed
-LEG-66c4149c72a4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,245,XCTest,testAnUndecidedPermissionIsRequestedOnce,False,legacy-not-retrospectively-reviewed
-LEG-85ba98704b83,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,255,XCTest,testOffAndStaleRequestsDoNotPost,False,legacy-not-retrospectively-reviewed
-LEG-563fd6673864,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,265,XCTest,testExplicitTestHasNoAgentTargetAndReportsAcceptanceOnly,False,legacy-not-retrospectively-reviewed
-MAP-aed926f4a8fc,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,144,reviewed-selector,testHQAttentionUpdatesItsIdentityAndWithdrawsLateAcceptance,False,"HND-003,CPH-007,HQW-003"
-MAP-1a382996af6d,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,171,reviewed-selector,testHQAttentionRestartWithdrawsOwnedLegacyAndResolvedNoticesOnly,False,"HND-003,CPH-007,HQW-003"
-MAP-63df7f9b4531,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,284,reviewed-selector,testInputNotificationResolvesOptionsOffMainActorBeforePosting,False,"HND-003,CPH-007,HQW-003"
-MAP-f6c0e2667f72,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,314,reviewed-selector,testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices,False,"HND-003,CPH-007,HQW-003"
+LEG-5256316b25fe,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,205,XCTest,testStartupWaitsForPermissionAndDrainsEventsFromThatGap,False,legacy-not-retrospectively-reviewed
+LEG-a33a1fd43325,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,218,XCTest,testPermissionCanRecoverWithoutRestartingTheApp,False,legacy-not-retrospectively-reviewed
+LEG-de67024e42e1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,234,XCTest,testPermissionRefreshKeepsTheQueueUntilTheFreshVerdict,False,legacy-not-retrospectively-reviewed
+LEG-66c4149c72a4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,249,XCTest,testAnUndecidedPermissionIsRequestedOnce,False,legacy-not-retrospectively-reviewed
+LEG-85ba98704b83,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,259,XCTest,testOffAndStaleRequestsDoNotPost,False,legacy-not-retrospectively-reviewed
+LEG-563fd6673864,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,270,XCTest,testExplicitTestHasNoAgentTargetAndReportsAcceptanceOnly,False,legacy-not-retrospectively-reviewed
+MAP-aed926f4a8fc,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,146,reviewed-selector,testHQAttentionUpdatesItsIdentityAndWithdrawsLateAcceptance,False,"HND-003,CPH-007,HQW-003,MSH-003"
+MAP-1a382996af6d,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,173,reviewed-selector,testHQAttentionRestartWithdrawsOwnedLegacyAndResolvedNoticesOnly,False,"HND-003,CPH-007,HQW-003,MSH-003"
+MAP-63df7f9b4531,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,289,reviewed-selector,testInputNotificationResolvesOptionsOffMainActorBeforePosting,False,"HND-003,CPH-007,HQW-003,MSH-003"
+MAP-f6c0e2667f72,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,319,reviewed-selector,testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices,False,"HND-003,CPH-007,HQW-003,MSH-003"
+MAP-bc3828ab9319,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift,337,reviewed-selector,testMSH003_ReconcilePerformsQueueAndAttentionDiskIOOffMainThread,False,"HND-003,CPH-007,HQW-003,MSH-003"
 LEG-d80028d0991c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/NotificationPreferencesLayoutTests.swift,32,XCTest,testTestFeedbackAndPermissionStatesRemainVisible,False,legacy-not-retrospectively-reviewed
 MAP-79ce2b9cc2d9,M,reviewed implementation,macapp/Tests/GtmuxBarTests/ObservedIdentityTests.swift,5,reviewed-selector,testSID008HistoryNeverPopulatesCurrentIdentity,False,SID-008
 LEG-659408c65bf3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/PairStoreTests.swift,8,XCTest,testParseDevicesFiltersGuests,False,legacy-not-retrospectively-reviewed
@@ -4913,9 +4924,9 @@ MAP-6ecf4fb2c258,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectio
 LEG-999010f421b5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RemoteAccessRecoveryTests.swift,29,XCTest,testFailedRecoveryIsReportedEvenWhenAnywhereRemainsInstalled,False,legacy-not-retrospectively-reviewed
 LEG-55aa0add9f74,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RemoteAccessRecoveryTests.swift,47,XCTest,testReplacementReturnsTheNewAddressForFreshPairing,False,legacy-not-retrospectively-reviewed
 LEG-3ec195be9e35,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RemoteAccessRecoveryTests.swift,62,XCTest,testInPlaceRecoveryDoesNotRequirePairingAgain,False,legacy-not-retrospectively-reviewed
-MAP-a1da5cc90d47,L1,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteServersTests.swift,7,reviewed-selector,testRemoteServersDecodeSelectionAndHonestWebDeepLink,False,"SSD-005,SSP-003,SSP2-003"
-MAP-ad8aee943221,L1,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteServersTests.swift,48,reviewed-selector,testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents,False,"SSD-005,SSP-003,SSP2-003"
-MAP-91116afbd1fe,L1,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteServersTests.swift,69,reviewed-selector,testCrossServerWaitingCountsRemoteOptionsDecodeAndTerminalAttachArgs,False,"SSD-005,SSP-003,SSP2-003"
+MAP-a1da5cc90d47,L1,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteServersTests.swift,7,reviewed-selector,testRemoteServersDecodeSelectionAndHonestWebDeepLink,False,"SSD-005,SSP-003,SSP2-003,MSH-001"
+MAP-ad8aee943221,L1,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteServersTests.swift,49,reviewed-selector,testLoopbackWebDeepLinkIncludesOwnerTokenAndSortsRemoteAgents,False,"SSD-005,SSP-003,SSP2-003,MSH-001"
+MAP-91116afbd1fe,L1,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteServersTests.swift,72,reviewed-selector,testCrossServerWaitingCountsRemoteOptionsDecodeAndTerminalAttachArgs,False,"SSD-005,SSP-003,SSP2-003,MSH-001"
 LEG-2c994b1a1f74,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift,19,XCTest,testExternalHistoriesAndPartialFleetDoNotHideRestore,False,legacy-not-retrospectively-reviewed
 LEG-48914200afb3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift,36,XCTest,testKnownEmptyHidesButRunningRestoreStaysVisible,False,legacy-not-retrospectively-reviewed
 LEG-52b17e1375ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift,49,XCTest,testFailedReadBecomesUnknownThenRecovers,False,legacy-not-retrospectively-reviewed
@@ -4925,7 +4936,7 @@ LEG-bb40d3a7a366,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RestoreAvai
 LEG-cd538ac4e707,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift,127,XCTest,testPendingSectionExpandsAndStaysUntilRecoveryCompletes,False,legacy-not-retrospectively-reviewed
 LEG-dcbaaa41b810,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift,184,XCTest,testRestoreFailureRemainsVisibleAndRetryClearsIt,False,legacy-not-retrospectively-reviewed
 MAP-9a1f99f206ec,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RestoreMenuActionTests.swift,5,reviewed-selector,testRestoreDispatchPolicyKeepsActualProgressPopoverVisible,False,RSR-008
-MAP-fffefe900850,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift,29,reviewed-selector,testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards,False,HRW-011
+MAP-fffefe900850,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift,29,reviewed-selector,testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards,False,"HRW-011,MSH-003"
 MAP-a968227ee19e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,7,reviewed-selector,testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct,False,"SCW-003,SSI-003"
 MAP-f5d04607e020,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,30,reviewed-selector,testSSI003BothLanguagesDescribeQueuedAndActiveInputTruthfully,False,"SCW-003,SSI-003"
 MAP-31d7a6a6f502,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift,6,reviewed-selector,testASC002ProtocolAndDescriptorsRefuseUnexpectedAuthority,False,"ASC-002,ASC-006,SMU-004"
@@ -4941,10 +4952,10 @@ MAP-f38e69bff361,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/Screensho
 MAP-36e6e02419fd,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentSourceTests.swift,30,reviewed-selector,testSMU004_ScrollRefusesWithoutAccessibilityAndRevalidatesSource,False,"ASC-003,SMU-004"
 MAP-5c9188dc266b,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentWorkTests.swift,6,reviewed-selector,testASC010CancelledCallbacksRemainBoundedUntilActualCompletion,False,ASC-010
 MAP-2917de6a2699,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotAgentWorkTests.swift,50,reviewed-selector,testASC010BackgroundWorkOwnsBoundedDuplicatesAndCannotReuseClosedDescriptors,False,ASC-010
-LEG-ddcbf015095e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,18,XCTest,testDeliveryLocksNativeEditorAndFailureRestoresWork,False,legacy-not-retrospectively-reviewed
-LEG-374d7125936a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,98,XCTest,testSuccessKeepsTheCapturedDestinationAndCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
-LEG-2c6a162913d3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,132,XCTest,testOnlyConfirmedSuccessBlocksEditingAfterTheReceipt,False,legacy-not-retrospectively-reviewed
-LEG-3cf9aefa768e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,149,XCTest,testDeliveryOverlayFitsBothLanguagesAndAppearances,False,legacy-not-retrospectively-reviewed
+LEG-ddcbf015095e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,26,XCTest,testDeliveryLocksNativeEditorAndFailureRestoresWork,False,legacy-not-retrospectively-reviewed
+LEG-374d7125936a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,109,XCTest,testSuccessKeepsTheCapturedDestinationAndCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
+LEG-2c6a162913d3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,145,XCTest,testOnlyConfirmedSuccessBlocksEditingAfterTheReceipt,False,legacy-not-retrospectively-reviewed
+LEG-3cf9aefa768e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift,162,XCTest,testDeliveryOverlayFitsBothLanguagesAndAppearances,False,legacy-not-retrospectively-reviewed
 MAP-0a3b7055a31c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotPreviewAspectTests.swift,54,reviewed-selector,testASC012OddAspectImageAndPreviewCoordinatesCoverBothAxes,False,ASC-012
 MAP-196ea6b01422,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotPreviewAspectTests.swift,69,reviewed-selector,testASC012CroppedSourceRegionRetainsOpaquePreviewCoverageAndTransforms,False,ASC-012
 MAP-ef73ff4b694c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift,20,reviewed-selector,testASC008FractionalRedactionOverwritesEveryIntersectedDevicePixel,False,ASC-008
@@ -4990,36 +5001,36 @@ LEG-335fd5542f68,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotT
 LEG-38754c83f597,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,361,XCTest,testDragTouchesOnlyTheMarks,False,legacy-not-retrospectively-reviewed
 LEG-d932a095b6e3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,404,XCTest,testCanvasScalesTheCaptureOnce,False,legacy-not-retrospectively-reviewed
 LEG-28801797ae21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,413,XCTest,testSingleKeysChooseToolsAndColours,False,legacy-not-retrospectively-reviewed
-LEG-39d556406ba1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,481,XCTest,testTitleBarCarriesCopyAndSave,False,legacy-not-retrospectively-reviewed
-LEG-7b9001459e01,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,533,XCTest,testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt,False,legacy-not-retrospectively-reviewed
-LEG-db4948a3aa0c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,545,XCTest,testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile,False,legacy-not-retrospectively-reviewed
-LEG-81760e4e143f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,561,XCTest,testLateSaveCallbackCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
-LEG-5ba1ec98011e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,575,XCTest,testALongNoteDoesNotMoveTheCapture,False,legacy-not-retrospectively-reviewed
-LEG-13dea55a8f02,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,602,XCTest,testShowThePaneOnlyWhereALookHelps,False,legacy-not-retrospectively-reviewed
-LEG-b9e73d2bc658,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,613,XCTest,testRecentPaneIsTheOneLastTypedIn,False,legacy-not-retrospectively-reviewed
-LEG-b5df6c8754f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,629,XCTest,testTheEditorIsCompact,False,legacy-not-retrospectively-reviewed
-LEG-9eaebeb5b574,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,654,XCTest,testSaveNameIsShortAndPlainlyGtmux,False,legacy-not-retrospectively-reviewed
-LEG-bdee4816dac2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,663,XCTest,testOvalsAndSquares,False,legacy-not-retrospectively-reviewed
-LEG-17bdcecee7dc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,695,XCTest,testMosaicHidesWhatIsUnderIt,False,legacy-not-retrospectively-reviewed
-LEG-9d23ca56942b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,718,XCTest,testMosaicIsOpaqueBlocksOnScreen,False,legacy-not-retrospectively-reviewed
-LEG-41b4ddbe4cc8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,736,XCTest,testALineFollowsThePointer,False,legacy-not-retrospectively-reviewed
-LEG-ca4bd48b7b66,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,748,XCTest,testALineLeavesInkAlongItsPath,False,legacy-not-retrospectively-reviewed
-LEG-ffab4b0740cd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,761,XCTest,testDrawingALineWithThePointer,False,legacy-not-retrospectively-reviewed
-LEG-93b230468d3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,783,XCTest,testWidthsChangeStrokesAndText,False,legacy-not-retrospectively-reviewed
-LEG-b94c7d0ad710,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,798,XCTest,testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow,False,legacy-not-retrospectively-reviewed
-MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,"SCW-003,DCC-004,SMU-003"
-MAP-439b043b4e57,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,438,reviewed-selector,testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences,False,"SCW-003,DCC-004,SMU-003"
+LEG-39d556406ba1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,489,XCTest,testTitleBarCarriesCopyAndSave,False,legacy-not-retrospectively-reviewed
+LEG-7b9001459e01,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,542,XCTest,testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt,False,legacy-not-retrospectively-reviewed
+LEG-db4948a3aa0c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,554,XCTest,testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile,False,legacy-not-retrospectively-reviewed
+LEG-81760e4e143f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,573,XCTest,testLateSaveCallbackCannotCloseANewerEditor,False,legacy-not-retrospectively-reviewed
+LEG-5ba1ec98011e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,587,XCTest,testALongNoteDoesNotMoveTheCapture,False,legacy-not-retrospectively-reviewed
+LEG-13dea55a8f02,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,614,XCTest,testShowThePaneOnlyWhereALookHelps,False,legacy-not-retrospectively-reviewed
+LEG-b9e73d2bc658,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,625,XCTest,testRecentPaneIsTheOneLastTypedIn,False,legacy-not-retrospectively-reviewed
+LEG-b5df6c8754f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,641,XCTest,testTheEditorIsCompact,False,legacy-not-retrospectively-reviewed
+LEG-9eaebeb5b574,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,666,XCTest,testSaveNameIsShortAndPlainlyGtmux,False,legacy-not-retrospectively-reviewed
+LEG-bdee4816dac2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,675,XCTest,testOvalsAndSquares,False,legacy-not-retrospectively-reviewed
+LEG-17bdcecee7dc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,707,XCTest,testMosaicHidesWhatIsUnderIt,False,legacy-not-retrospectively-reviewed
+LEG-9d23ca56942b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,730,XCTest,testMosaicIsOpaqueBlocksOnScreen,False,legacy-not-retrospectively-reviewed
+LEG-41b4ddbe4cc8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,748,XCTest,testALineFollowsThePointer,False,legacy-not-retrospectively-reviewed
+LEG-ca4bd48b7b66,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,760,XCTest,testALineLeavesInkAlongItsPath,False,legacy-not-retrospectively-reviewed
+LEG-ffab4b0740cd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,773,XCTest,testDrawingALineWithThePointer,False,legacy-not-retrospectively-reviewed
+LEG-93b230468d3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,795,XCTest,testWidthsChangeStrokesAndText,False,legacy-not-retrospectively-reviewed
+LEG-b94c7d0ad710,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,810,XCTest,testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow,False,legacy-not-retrospectively-reviewed
+MAP-254944c2bd6a,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,207,reviewed-selector,testRefusedWaitingWithoutEvidenceStaysUnconfirmed,False,"SCW-003,DCC-004,SMU-003,MSH-003"
+MAP-439b043b4e57,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ScreenshotTests.swift,438,reviewed-selector,testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences,False,"SCW-003,DCC-004,SMU-003,MSH-003"
 MAP-e7b5f07e2603,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift,20,reviewed-selector,testASC013SuccessAndErrorCloseActualDuplicatesBeforeAdmissionReturn,False,ASC-013
-MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,87,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-67fd43e70193,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,101,reviewed-selector,testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-a6ffb365d9b0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,119,reviewed-selector,testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-685850c28e4c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,201,reviewed-selector,testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-d734ea7663af,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,228,reviewed-selector,testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-96208183d130,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,260,reviewed-selector,testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-c62877f2ca18,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,289,reviewed-selector,testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-f191d296cb63,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,148,reviewed-selector,testSMR004QuitPromptDefaultsToKeepingServerMode,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
-MAP-7e436185c36f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,162,reviewed-selector,testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002"
+MAP-9a386ff2443f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,41,reviewed-selector,testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-a3ea176cccad,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,90,reviewed-selector,testSCW001CapacityPreservesEveryExistingDocument,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-67fd43e70193,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,104,reviewed-selector,testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-a6ffb365d9b0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,122,reviewed-selector,testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-685850c28e4c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,204,reviewed-selector,testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-d734ea7663af,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,231,reviewed-selector,testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-96208183d130,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,263,reviewed-selector,testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-c62877f2ca18,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,294,reviewed-selector,testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-f191d296cb63,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,151,reviewed-selector,testSMR004QuitPromptDefaultsToKeepingServerMode,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
+MAP-7e436185c36f,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift,165,reviewed-selector,testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes,False,"SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003"
 LEG-66d5e5e6fc2d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,16,XCTest,testUnreadableWhileGtmuxMayHaveItOnAsksForALook,False,legacy-not-retrospectively-reviewed
 LEG-73cdff864dbd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,25,XCTest,testUnreadableWithNothingOfGtmuxsStaysQuiet,False,legacy-not-retrospectively-reviewed
 LEG-ade16eac4540,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift,31,XCTest,testAReadingIsUnchanged,False,legacy-not-retrospectively-reviewed
@@ -5088,8 +5099,10 @@ MAP-5ba85fb8478b,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/AnnotationEng
 MAP-6d2e92ec52f4,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/AnnotationEngineTests.swift,124,reviewed-selector,testSMU001_AnnotationPreferencesPersistAcrossLoads,False,SMU-001
 MAP-1eca36daf13c,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScreenshotPBTTests.swift,46,reviewed-selector,testPBT029_ScrollStitcherHeightBoundsIdempotenceAndDeterminism,False,PBT-029
 MAP-36f3392f37b7,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScreenshotPBTTests.swift,87,reviewed-selector,testPBT029_AnnotationDocumentCropMoveAndOpaqueRedactInvariants,False,PBT-029
-MAP-39fb1353909d,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift,80,reviewed-selector,testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome,False,SMU-002
-MAP-46897430e15e,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift,105,reviewed-selector,testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates,False,SMU-002
+MAP-39fb1353909d,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift,80,reviewed-selector,testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome,False,"SMU-002,MSH-002"
+MAP-46897430e15e,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift,105,reviewed-selector,testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates,False,"SMU-002,MSH-002"
+MAP-52ee2e1c697e,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift,189,reviewed-selector,testMSH002_StickyFooterRequiresTwoScrolledFramesIgnoresUniformMarginsAndTracksShrink,False,"SMU-002,MSH-002"
+MAP-6dcbe4a21b1f,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift,219,reviewed-selector,testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe,False,"SMU-002,MSH-002"
 MAP-aa5f458630f7,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift,7,reviewed-selector,testSMU001_AutoDragThresholdSpacePanAndArrowNudge,False,"SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"
 MAP-59599c9d6857,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift,26,reviewed-selector,testSMU001_OverlappingWindowsTabCycleAndSelfTimer,False,"SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"
 MAP-f8f586a905e0,L1,macapp:swift,macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift,56,reviewed-selector,testSOF002_WindowHitTestingKeepsOwnOrdinaryWindowsWhileExcludingOverlayIDs,False,"SMU-001,SOF-001,SOF-002,SOF-003,SOF-004"

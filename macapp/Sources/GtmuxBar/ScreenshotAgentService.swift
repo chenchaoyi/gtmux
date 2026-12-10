@@ -126,14 +126,46 @@ struct ScreenshotAgentBudget {
                           let frame = request.document else {
                         throw ScreenshotAgentFailure.refused("render-failed", "Could not render annotations")
                     }
-                    let outSize = cropRect?.size ?? size
-                    let cropOrigin = cropRect?.origin ?? .zero
+                    let scale = CGFloat(image.width) / max(1, size.width)
+                    let resolvedCropPx: CGRect? = cropRect.flatMap { rect in
+                        let clamped = rect.standardized.intersection(CGRect(origin: .zero, size: size))
+                        guard clamped.width >= 1, clamped.height >= 1 else { return nil }
+                        let px = SelectionGeometry.pixelRect(clamped, scale: scale, imageWidth: image.width, imageHeight: image.height)
+                        return px.width >= 1 && px.height >= 1 ? px : nil
+                    }
+                    let actualCropPt: CGRect? = resolvedCropPx.map { px in
+                        CGRect(x: px.minX / scale, y: px.minY / scale, width: px.width / scale, height: px.height / scale)
+                    }
+                    let outSize = actualCropPt?.size ?? size
+                    let cropOrigin = actualCropPt?.origin ?? .zero
                     var annotated = try ScreenshotAgentRendering.encode(
                         image: flattened, pointSize: outSize, kind: frame.source_kind,
                         annotations: items, cropOrigin: cropOrigin)
                     annotated.2.captured_at = frame.captured_at
-                    annotated.2.source_rect_pt = frame.source_rect_pt
-                    annotated.2.source_to_image = frame.source_to_image
+                    if let actualCropPt, let resolvedCropPx {
+                        if let srcRect = frame.source_rect_pt, srcRect.count == 4 {
+                            annotated.2.source_rect_pt = [
+                                srcRect[0] + actualCropPt.minX,
+                                srcRect[1] + actualCropPt.minY,
+                                actualCropPt.width,
+                                actualCropPt.height,
+                            ]
+                        } else {
+                            annotated.2.source_rect_pt = frame.source_rect_pt
+                        }
+                        if let transform = frame.source_to_image, transform.count == 6 {
+                            annotated.2.source_to_image = [
+                                transform[0], transform[1], transform[2], transform[3],
+                                transform[4] - Double(resolvedCropPx.minX),
+                                transform[5] - Double(resolvedCropPx.minY),
+                            ]
+                        } else {
+                            annotated.2.source_to_image = frame.source_to_image
+                        }
+                    } else {
+                        annotated.2.source_rect_pt = frame.source_rect_pt
+                        annotated.2.source_to_image = frame.source_to_image
+                    }
                     result = annotated
                 }
                 return try Self.write(result, files: Array(files.dropFirst()), budget: budget)

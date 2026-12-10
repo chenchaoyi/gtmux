@@ -303,28 +303,31 @@ final class HQResourceStore: ObservableObject {
                 DispatchQueue.main.async { done(msg) }
                 return
             }
-            let tmpURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent("gtmux-kb-revise-\(UUID().uuidString).md")
+            let fm = FileManager.default
+            let tmpDir = fm.temporaryDirectory.appendingPathComponent("gtmux-kb-revise-\(UUID().uuidString)", isDirectory: true)
+            let tmpURL = tmpDir.appendingPathComponent("body.md")
             var altTmpURL: URL?
             do {
-                try Data(body.utf8).write(to: tmpURL, options: .atomic)
-                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: tmpURL.path)
+                try fm.createDirectory(at: tmpDir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+                guard fm.createFile(atPath: tmpURL.path, contents: Data(body.utf8), attributes: [.posixPermissions: 0o600]) else {
+                    throw NSError(domain: "HQResourceStore", code: 1,
+                                  userInfo: [NSLocalizedDescriptionKey: "Could not create private temporary revision file."])
+                }
                 if let altLang, !altLang.isEmpty, let altBody {
-                    let url = FileManager.default.temporaryDirectory
-                        .appendingPathComponent("gtmux-kb-revise-alt-\(UUID().uuidString).md")
-                    try Data(altBody.utf8).write(to: url, options: .atomic)
-                    try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+                    let url = tmpDir.appendingPathComponent("alt.md")
+                    guard fm.createFile(atPath: url.path, contents: Data(altBody.utf8), attributes: [.posixPermissions: 0o600]) else {
+                        throw NSError(domain: "HQResourceStore", code: 2,
+                                      userInfo: [NSLocalizedDescriptionKey: "Could not create private temporary alt revision file."])
+                    }
                     altTmpURL = url
                 }
             } catch {
-                try? FileManager.default.removeItem(at: tmpURL)
-                if let altTmpURL { try? FileManager.default.removeItem(at: altTmpURL) }
+                try? fm.removeItem(at: tmpDir)
                 DispatchQueue.main.async { done(error.localizedDescription) }
                 return
             }
             defer {
-                try? FileManager.default.removeItem(at: tmpURL)
-                if let altTmpURL { try? FileManager.default.removeItem(at: altTmpURL) }
+                try? fm.removeItem(at: tmpDir)
             }
             let argv = knowledgeReviseArgv(
                 id: id,
@@ -414,7 +417,7 @@ final class HQResourceStore: ObservableObject {
                         : r.stderr
                     DispatchQueue.main.async {
                         done(msg)
-                        self.refresh()
+                        self.refresh(queueIfBusy: true)
                     }
                     return
                 }
@@ -424,7 +427,7 @@ final class HQResourceStore: ObservableObject {
                 // The window must show the new state, not the state that prompted the
                 // act: a retired entry is gone from the live set, a landed one is out
                 // of the debt.
-                self.refresh()
+                self.refresh(queueIfBusy: true)
             }
         }
     }
