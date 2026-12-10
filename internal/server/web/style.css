@@ -1837,6 +1837,8 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .hq-proposal-pill.is-autonomy { font-family: var(--term-font-family, ui-monospace, Menlo, monospace); }
 .hq-proposal-pill.is-irreversible { color: #b91c1c; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
 [data-theme="dark"] .hq-proposal-pill.is-irreversible { color: #fca5a5; }
+.hq-proposal-pill.is-harm-high { color: #b91c1c; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); }
+[data-theme="dark"] .hq-proposal-pill.is-harm-high { color: #fca5a5; }
 .hq-proposal-summary {
   font-size: 14px;
   font-weight: 600;

@@ -25,10 +25,12 @@ import (
 func CmdAdvice(args []string) int {
 	var (
 		what, why, about string
+		harm             string
 		id, outcome      string
 		words, since     string
 		jsonOut, tally   bool
 		openOnly         bool
+		asOmission       bool
 		limit            = 10
 	)
 	take := func(i *int, flag string) (string, bool) {
@@ -58,6 +60,16 @@ func CmdAdvice(args []string) int {
 			about = v
 		case strings.HasPrefix(a, "--about="):
 			about = strings.TrimPrefix(a, "--about=")
+		case a == "--harm":
+			v, ok := take(&i, a)
+			if !ok {
+				return 2
+			}
+			harm = v
+		case strings.HasPrefix(a, "--harm="):
+			harm = strings.TrimPrefix(a, "--harm=")
+		case a == "--omission":
+			asOmission = true
 		case a == "--taken":
 			outcome = advice.Taken
 		case a == "--declined":
@@ -124,6 +136,38 @@ func CmdAdvice(args []string) int {
 	}
 
 	switch {
+	case asOmission:
+		if what == "" && id != "" {
+			if !adviceGate() {
+				return 1
+			}
+			if err := advice.Mark(id, advice.Omission, words, advice.Now()); err != nil {
+				diag.Did("act.advice", id, diag.Failed, "an omission was not recorded", "error", err)
+				i18n.Sae("gtmux advice: "+err.Error(), "gtmux advice: "+err.Error())
+				return 1
+			}
+			diag.Did("act.advice", id, diag.OK, "recorded a verified omission", "outcome", advice.Omission)
+			i18n.Say("✓ "+id+" omission", "✓ "+id+" 漏报")
+			return 0
+		}
+		if what == "" {
+			i18n.Sae("gtmux advice: --omission needs a description of what was missed",
+				"gtmux advice: --omission 需要写明漏报了什么")
+			return 2
+		}
+		if !adviceGate() {
+			return 1
+		}
+		newID, err := advice.RecordOmission(what, why, about, harm, advice.Now())
+		if err != nil {
+			diag.Did("act.advice", "", diag.Failed, "an omission was not recorded", "error", err)
+			i18n.Sae("gtmux advice: "+err.Error(), "gtmux advice: "+err.Error())
+			return 1
+		}
+		diag.Did("act.advice", newID, diag.OK, "recorded a verified silent omission", "about", about, "harm", advice.EffectiveHarmTier(harm))
+		i18n.Say("✓ recorded omission "+newID+" ("+advice.EffectiveHarmTier(harm)+" harm)",
+			"✓ 已记录漏报 "+newID+"（"+advice.EffectiveHarmTier(harm)+" 影响）")
+		return 0
 	case outcome != "":
 		if id == "" {
 			i18n.Sae("gtmux advice: which one? (gtmux advice a3 --taken)",
@@ -145,13 +189,13 @@ func CmdAdvice(args []string) int {
 		if !adviceGate() {
 			return 1
 		}
-		newID, err := advice.Give(what, why, about, advice.Now())
+		newID, err := advice.GiveWithHarm(what, why, about, harm, advice.Now())
 		if err != nil {
 			diag.Did("act.advice", "", diag.Failed, "a piece of advice was not recorded", "error", err)
 			i18n.Sae("gtmux advice: "+err.Error(), "gtmux advice: "+err.Error())
 			return 1
 		}
-		diag.Did("act.advice", newID, diag.OK, "recorded a piece of advice", "about", about)
+		diag.Did("act.advice", newID, diag.OK, "recorded a piece of advice", "about", about, "harm", advice.EffectiveHarmTier(harm))
 		i18n.Say("✓ recorded as "+newID+" — mark it later with `gtmux advice "+newID+" --taken|--declined|--moot`",
 			"✓ 记为 "+newID+" —— 后面用 `gtmux advice "+newID+" --taken|--declined|--moot` 标结果")
 		return 0
@@ -191,19 +235,22 @@ func adviceOutcomeZH(o string) string {
 		return "采纳"
 	case advice.Declined:
 		return "没采纳"
+	case advice.Omission:
+		return "漏报"
 	default:
 		return "已被事情本身解决"
 	}
 }
 
 func adviceTally(live []advice.Advice, since string, jsonOut bool) int {
-	floor, err := advice.ParseSince(since, advice.Now())
+	now := advice.Now()
+	floor, err := advice.ParseSince(since, now)
 	if err != nil {
 		i18n.Sae(err.Error(), err.Error())
 		return 2
 	}
 	t := advice.Count(live, floor)
-	byAbout := advice.StatsByAbout(live, floor)
+	byAbout := advice.StatsByAboutAt(live, now, floor)
 	if jsonOut {
 		payload := struct {
 			advice.Tally
@@ -217,10 +264,15 @@ func adviceTally(live []advice.Advice, since string, jsonOut bool) int {
 	if since != "" && since != "all" {
 		window = since
 	}
-	i18n.Say(fmt.Sprintf("advice over %s: %d given · %d taken · %d declined · %d open · %d overtaken",
-		window, t.Given, t.Taken, t.Declined, t.Open, t.Moot),
-		fmt.Sprintf("%s的建议：提了 %d 条 · 采纳 %d · 没采纳 %d · 还没结果 %d · 被事情本身解决 %d",
-			window, t.Given, t.Taken, t.Declined, t.Open, t.Moot))
+	omissionSuffixEN, omissionSuffixZH := "", ""
+	if t.Omissions > 0 {
+		omissionSuffixEN = fmt.Sprintf(" · %d omissions", t.Omissions)
+		omissionSuffixZH = fmt.Sprintf(" · 漏报 %d", t.Omissions)
+	}
+	i18n.Say(fmt.Sprintf("advice over %s: %d given · %d taken · %d declined · %d open · %d overtaken%s",
+		window, t.Given, t.Taken, t.Declined, t.Open, t.Moot, omissionSuffixEN),
+		fmt.Sprintf("%s的建议：提了 %d 条 · 采纳 %d · 没采纳 %d · 还没结果 %d · 被事情本身解决 %d%s",
+			window, t.Given, t.Taken, t.Declined, t.Open, t.Moot, omissionSuffixZH))
 	if rate, ok := t.TakenRate(); ok {
 		i18n.Say(fmt.Sprintf("  of the %d that got an answer, %.0f%% were taken", t.Taken+t.Declined, rate*100),
 			fmt.Sprintf("  有结果的 %d 条里，%.0f%% 被采纳", t.Taken+t.Declined, rate*100))
@@ -232,11 +284,22 @@ func adviceTally(live []advice.Advice, since string, jsonOut bool) int {
 			if st.HasRate {
 				rateStr = fmt.Sprintf("%.0f%%", st.TakenRate*100)
 			}
-			tag := ""
+			var tags []string
+			if st.Omissions > 0 {
+				tags = append(tags, fmt.Sprintf(i18n.Tr("%d omit", "%d漏报"), st.Omissions))
+			}
 			if st.ShouldThrottle {
-				tag = i18n.Tr(" [throttle]", " [降频建议]")
+				tags = append(tags, i18n.Tr("throttle", "降频建议"))
+			} else if st.ThrottleRecovered {
+				tags = append(tags, i18n.Tr("recovered", "已恢复监测"))
 			} else if st.EligibleForL3 {
-				tag = i18n.Tr(" [L3-ready]", " [可提议升档]")
+				tags = append(tags, i18n.Tr("L3-ready", "可提议升档"))
+			} else if st.HoldState == advice.HoldStateHold && (st.HoldReason == "short-long-disagree" || st.HoldReason == "high-harm-conservative-floor" || st.HoldReason == "recent-omission-guard") {
+				tags = append(tags, i18n.Tr("hold:"+st.HoldReason, "防抖保持:"+st.HoldReason))
+			}
+			tag := ""
+			if len(tags) > 0 {
+				tag = " [" + strings.Join(tags, " · ") + "]"
 			}
 			fmt.Printf("    %-18s %d/%d (%s)%s\n", st.About, st.Taken, st.Taken+st.Declined, rateStr, tag)
 		}
@@ -288,6 +351,8 @@ func adviceOutcomeLabel(o string) string {
 		return i18n.Tr("taken", "采纳")
 	case advice.Declined:
 		return i18n.Tr("declined", "没采纳")
+	case advice.Omission:
+		return i18n.Tr("omission", "漏报")
 	default:
 		return i18n.Tr("overtaken", "已解决")
 	}
@@ -295,7 +360,8 @@ func adviceOutcomeLabel(o string) string {
 
 func adviceUsage() int {
 	i18n.Say(`usage: gtmux advice
-  advice "<what you advised>" [--why "<the reasoning>"] [--about "<what it concerns>"]
+  advice "<what you advised>" [--why "<reason>"] [--about "<cat>"] [--harm low|medium|high]
+  advice --omission "<what was missed>" [--why "<detail>"] [--about "<cat>"] [--harm low|medium|high]
   advice <id> --taken | --declined [--words "<their answer>"] | --moot
   advice [--open] [--limit N] [--json]      # what was advised, newest first
   advice --tally [--since 30d|12h|all] [--json]
@@ -305,7 +371,8 @@ func adviceUsage() int {
   answer whether its judgement is any good and whether it is still speaking up at all.
   Recording runs from the HQ home; reading works anywhere. The commander files nothing.`,
 		`用法：gtmux advice
-  advice "<你建议了什么>" [--why "<依据>"] [--about "<关于什么>"]
+  advice "<你建议了什么>" [--why "<依据>"] [--about "<类别>"] [--harm low|medium|high]
+  advice --omission "<漏报了什么>" [--why "<详情>"] [--about "<类别>"] [--harm low|medium|high]
   advice <id> --taken | --declined [--words "<他的原话>"] | --moot
   advice [--open] [--limit N] [--json]      # 提过的建议，最新的在前
   advice --tally [--since 30d|12h|all] [--json]

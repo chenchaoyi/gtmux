@@ -57,7 +57,7 @@ func hqProposalCreateWithAdvice(in hqworkspace.ProposalInput, now int64) (hqwork
 		now = time.Now().Unix()
 	}
 	if strings.TrimSpace(in.AdviceID) == "" {
-		if advID, err := advice.Give(in.Summary, in.WhyNow, in.Category, now); err == nil && advID != "" {
+		if advID, err := advice.GiveWithHarm(in.Summary, in.WhyNow, in.Category, in.HarmTier, now); err == nil && advID != "" {
 			in.AdviceID = advID
 		}
 	}
@@ -211,7 +211,11 @@ func cmdHQProposalsList(args []string) error {
 		if p.AllowsStandingAuto() {
 			autoTag = " · auto-eligible"
 		}
-		fmt.Printf("%-20s  [%s · %s%s]  %s\n", p.ID, p.Category, p.AutonomyLevel, autoTag, p.Summary)
+		harmTag := ""
+		if p.HarmTier == hqworkspace.ProposalHarmHigh {
+			harmTag = " · high-harm"
+		}
+		fmt.Printf("%-20s  [%s · %s%s%s]  %s\n", p.ID, p.Category, p.AutonomyLevel, harmTag, autoTag, p.Summary)
 		fmt.Printf("  why: %s\n  action: %s\n", p.WhyNow, p.ProposedAction)
 	}
 	return nil
@@ -227,6 +231,7 @@ func cmdHQProposalsCreate(args []string) error {
 	action := fs.String("action", "", "concrete proposed action")
 	level := fs.String("level", "L1", "autonomy level: L1|L2|L3|L4")
 	reversibility := fs.String("reversibility", hqworkspace.ProposalReversible, "reversible|irreversible")
+	harm := fs.String("harm", "", "preventable harm tier: low|medium|high")
 	evidence := fs.String("evidence", "", "comma-separated evidence references")
 	ttlHours := fs.Int("ttl-hours", 168, "expiry window in hours")
 	asJSON := fs.Bool("json", false, "output JSON")
@@ -256,6 +261,7 @@ func cmdHQProposalsCreate(args []string) error {
 		ProposedAction: *action,
 		AutonomyLevel:  *level,
 		Reversibility:  *reversibility,
+		HarmTier:       *harm,
 		ExpiresAt:      exp,
 	}, now)
 	if err != nil {
@@ -325,6 +331,7 @@ func runHQNotify(args []string) error {
 	matterID := fs.String("matter", "", "optional workspace matter ID")
 	proposalID := fs.String("proposal", "", "optional proposal ID")
 	urgency := fs.String("urgency", "normal", "normal|high|critical")
+	harm := fs.String("harm", "", "preventable harm tier: low|medium|high")
 	awayOnly := fs.Bool("away-only", false, "deliver only when commander presence is Away")
 	port := fs.Int("port", defaultServePort, "local gtmux serve port")
 	asJSON := fs.Bool("json", false, "output JSON")
@@ -343,6 +350,7 @@ func runHQNotify(args []string) error {
 		MatterID:   *matterID,
 		ProposalID: *proposalID,
 		Urgency:    *urgency,
+		HarmTier:   *harm,
 		AwayOnly:   *awayOnly,
 	})
 	if err != nil {

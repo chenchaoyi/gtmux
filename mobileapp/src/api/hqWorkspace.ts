@@ -68,6 +68,7 @@ export type HQProposalCategory =
   | 'autonomy_upgrade';
 export type HQProposalAutonomyLevel = 'L1' | 'L2' | 'L3' | 'L4';
 export type HQProposalReversibility = 'reversible' | 'irreversible';
+export type HQProposalHarmTier = 'low' | 'medium' | 'high';
 export type HQProposalStatus =
   | 'open'
   | 'approved'
@@ -87,6 +88,7 @@ export interface HQProposal {
   proposed_action: string;
   autonomy_level: HQProposalAutonomyLevel;
   reversibility: HQProposalReversibility;
+  harm_tier?: HQProposalHarmTier;
   status: HQProposalStatus;
   created_at: number;
   expires_at?: number;

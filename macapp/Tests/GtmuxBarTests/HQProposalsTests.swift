@@ -307,4 +307,21 @@ final class HQProposalsTests: XCTestCase {
         }
         store.stop()
     }
+
+    func testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper() throws {
+        let highJSON = #"{"id":"p-high","category":"neglect","summary":"Fix failing deploy","why_now":"Blocked","proposed_action":"Inspect CI","autonomy_level":"L1","reversibility":"reversible","harm_tier":"high","status":"open","created_at":150}"#
+        let lowJSON = #"{"id":"p-low","category":"hygiene","summary":"Tidy cache","why_now":"Minor","proposed_action":"Clean","autonomy_level":"L2","reversibility":"reversible","harm_tier":"low","status":"open","created_at":160}"#
+        let unsetJSON = #"{"id":"p-med","category":"momentum","summary":"Merge PR","why_now":"Green","proposed_action":"Merge","autonomy_level":"L1","reversibility":"reversible","status":"open","created_at":170}"#
+
+        let high: HQProposal = try decodeProposalJSON(highJSON)
+        let low: HQProposal = try decodeProposalJSON(lowJSON)
+        let unset: HQProposal = try decodeProposalJSON(unsetJSON)
+
+        XCTAssertEqual(high.harmTier, "high")
+        XCTAssertTrue(high.isHighHarm)
+        XCTAssertEqual(low.harmTier, "low")
+        XCTAssertFalse(low.isHighHarm)
+        XCTAssertNil(unset.harmTier)
+        XCTAssertFalse(unset.isHighHarm)
+    }
 }

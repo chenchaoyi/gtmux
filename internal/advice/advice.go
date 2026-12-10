@@ -48,7 +48,62 @@ const (
 	// Moot: events settled it before the commander did. Neither a hit nor a miss, and
 	// counting it as either would bend the tally.
 	Moot = "moot"
+	// Omission: a verified silent miss where HQ skipped/throttled/suppressed an alert
+	// and the commander had to intervene or a silent spot-check uncovered real harm.
+	Omission = "omission"
 )
+
+// Preventable harm tiers (Proactive HQ Phase 5 / SilentEvo).
+const (
+	HarmLow    = "low"
+	HarmMedium = "medium"
+	HarmHigh   = "high"
+
+	HarmWeightLow    = 1
+	HarmWeightMedium = 3
+	HarmWeightHigh   = 10
+)
+
+// NormalizeHarmTier canonicalizes a harm tier string. Empty input returns "".
+// Unknown non-empty values return "" alongside ok=false.
+func NormalizeHarmTier(s string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "":
+		return "", true
+	case HarmLow:
+		return HarmLow, true
+	case HarmMedium:
+		return HarmMedium, true
+	case HarmHigh:
+		return HarmHigh, true
+	default:
+		return "", false
+	}
+}
+
+// EffectiveHarmTier maps unset or unknown harm tiers to HarmMedium.
+func EffectiveHarmTier(s string) string {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case HarmLow:
+		return HarmLow
+	case HarmHigh:
+		return HarmHigh
+	default:
+		return HarmMedium
+	}
+}
+
+// HarmWeight returns the preventable-harm weight for a tier (low=1, medium=3, high=10).
+func HarmWeight(s string) int {
+	switch EffectiveHarmTier(s) {
+	case HarmLow:
+		return HarmWeightLow
+	case HarmHigh:
+		return HarmWeightHigh
+	default:
+		return HarmWeightMedium
+	}
+}
 
 // Bounds. They refuse loudly rather than truncate: a half-recorded piece of advice is
 // worse than none, because it reads as complete.
@@ -66,9 +121,10 @@ type record struct {
 	ID string `json:"id"`
 	At int64  `json:"at"`
 	// give
-	What  string `json:"what,omitempty"`
-	Why   string `json:"why,omitempty"`
-	About string `json:"about,omitempty"`
+	What     string `json:"what,omitempty"`
+	Why      string `json:"why,omitempty"`
+	About    string `json:"about,omitempty"`
+	HarmTier string `json:"harmTier,omitempty"`
 	// mark
 	Outcome string `json:"outcome,omitempty"`
 	Words   string `json:"words,omitempty"`
@@ -76,14 +132,15 @@ type record struct {
 
 // Advice is one folded piece of advice with whatever became of it.
 type Advice struct {
-	ID      string `json:"id"`
-	At      int64  `json:"at"`
-	What    string `json:"what"`
-	Why     string `json:"why,omitempty"`
-	About   string `json:"about,omitempty"`
-	Outcome string `json:"outcome,omitempty"`
-	Words   string `json:"words,omitempty"`
-	MarkAt  int64  `json:"markedAt,omitempty"`
+	ID       string `json:"id"`
+	At       int64  `json:"at"`
+	What     string `json:"what"`
+	Why      string `json:"why,omitempty"`
+	About    string `json:"about,omitempty"`
+	HarmTier string `json:"harmTier,omitempty"`
+	Outcome  string `json:"outcome,omitempty"`
+	Words    string `json:"words,omitempty"`
+	MarkAt   int64  `json:"markedAt,omitempty"`
 }
 
 // Open reports whether this advice is still waiting on an outcome.
@@ -158,7 +215,7 @@ func fold(rs []record) []Advice {
 			if _, seen := byID[r.ID]; !seen {
 				order = append(order, r.ID)
 			}
-			byID[r.ID] = &Advice{ID: r.ID, At: r.At, What: r.What, Why: r.Why, About: r.About}
+			byID[r.ID] = &Advice{ID: r.ID, At: r.At, What: r.What, Why: r.Why, About: r.About, HarmTier: r.HarmTier}
 		case opMark:
 			if a, ok := byID[r.ID]; ok {
 				// The LAST mark wins: the commander is allowed to change their mind,
@@ -198,6 +255,11 @@ func nextID(live []Advice) string {
 
 // Give records a piece of advice and returns its id.
 func Give(what, why, about string, now int64) (string, error) {
+	return GiveWithHarm(what, why, about, "", now)
+}
+
+// GiveWithHarm records a piece of advice tagged with an optional harm tier (low|medium|high).
+func GiveWithHarm(what, why, about, harmTier string, now int64) (string, error) {
 	what, why, about = strings.TrimSpace(what), strings.TrimSpace(why), strings.TrimSpace(about)
 	if what == "" {
 		return "", errors.New("advice: nothing to record (say what you advised)")
@@ -211,20 +273,38 @@ func Give(what, why, about string, now int64) (string, error) {
 	if len(about) > aboutMax {
 		return "", fmt.Errorf("advice: about is %d bytes, over the %d limit", len(about), aboutMax)
 	}
+	normHarm, ok := NormalizeHarmTier(harmTier)
+	if !ok {
+		return "", fmt.Errorf("advice: unknown harm tier %q (low | medium | high)", harmTier)
+	}
 	live, err := List()
 	if err != nil {
 		return "", err
 	}
 	id := nextID(live)
-	return id, appendRecord(record{V: schemaV, Op: opGive, ID: id, At: now, What: what, Why: why, About: about})
+	return id, appendRecord(record{V: schemaV, Op: opGive, ID: id, At: now, What: what, Why: why, About: about, HarmTier: normHarm})
+}
+
+// RecordOmission logs a verified silent omission (HQ skipped, throttled, or missed an
+// issue that later caused user intervention or failed a silent spot-check). It uses the
+// existing append-only give+mark ledger format for full backward compatibility.
+func RecordOmission(what, why, about, harmTier string, now int64) (string, error) {
+	id, err := GiveWithHarm(what, why, about, harmTier, now)
+	if err != nil {
+		return "", err
+	}
+	if err := appendRecord(record{V: schemaV, Op: opMark, ID: id, At: now, Outcome: Omission, Words: strings.TrimSpace(why)}); err != nil {
+		return "", err
+	}
+	return id, nil
 }
 
 // Mark records what became of one piece of advice.
 func Mark(id, outcome, words string, now int64) error {
 	switch outcome {
-	case Taken, Declined, Moot:
+	case Taken, Declined, Moot, Omission:
 	default:
-		return fmt.Errorf("advice: unknown outcome %q (taken | declined | moot)", outcome)
+		return fmt.Errorf("advice: unknown outcome %q (taken | declined | moot | omission)", outcome)
 	}
 	words = strings.TrimSpace(words)
 	if len(words) > wordsMax {
@@ -250,12 +330,13 @@ func Mark(id, outcome, words string, now int64) error {
 // Tally is the count over a window: the answer to "am I still advising, and is any of it
 // landing".
 type Tally struct {
-	SinceSec int64 `json:"sinceSec,omitempty"`
-	Given    int   `json:"given"`
-	Taken    int   `json:"taken"`
-	Declined int   `json:"declined"`
-	Moot     int   `json:"moot"`
-	Open     int   `json:"open"`
+	SinceSec  int64 `json:"sinceSec,omitempty"`
+	Given     int   `json:"given"`
+	Taken     int   `json:"taken"`
+	Declined  int   `json:"declined"`
+	Moot      int   `json:"moot"`
+	Open      int   `json:"open"`
+	Omissions int   `json:"omissions,omitempty"`
 }
 
 // TakenRate is taken over the advice that got an answer either way. Advice still open, and
@@ -284,6 +365,8 @@ func Count(live []Advice, since int64) Tally {
 			t.Declined++
 		case Moot:
 			t.Moot++
+		case Omission:
+			t.Omissions++
 		default:
 			t.Open++
 		}
@@ -333,31 +416,96 @@ func ParseSince(s string, now int64) (int64, error) {
 // autonomy graduation proposals (docs/design/PROACTIVE-HQ.md):
 //   - >= 5 decided outcomes with < 30% acceptance → ShouldThrottle
 //   - >= 5 decided outcomes with >= 85% acceptance → EligibleForL3 (prompt user, never silent)
+//
+// Phase 5 (SilentEvo) adds:
+//   - Dual-Window Hold Gate: compare recent 7d short window (>=3 decided) vs long window;
+//     hold policy flips when short and long windows disagree in direction.
+//   - High-harm conservative floor: predominantly high-harm categories require >=8 decided
+//     and <20% acceptance before throttling.
+//   - Silent omission recovery: a recent verified omission un-throttles a category
+//     (ThrottleRecovered = true) and blocks L3 graduation.
 const (
-	ThrottleMinDecided = 5
-	ThrottleRateFloor  = 0.30
-	GraduateMinDecided = 5
-	GraduateRateFloor  = 0.85
+	ThrottleMinDecided         = 5
+	ThrottleRateFloor          = 0.30
+	GraduateMinDecided         = 5
+	GraduateRateFloor          = 0.85
+	HighHarmThrottleMinDecided = 8
+	HighHarmThrottleRateFloor  = 0.20
+
+	DualWindowShortSec         int64 = 7 * 86400
+	DualWindowMinShortDecided        = 3
+	DualWindowThrottleDisagree       = 0.45
+	DualWindowGraduateDisagree       = 0.70
+	OmissionRecoveryWindowSec  int64 = 14 * 86400
+
+	HoldStateHold            = "hold"
+	HoldStateChangeThrottle  = "change_throttle"
+	HoldStateChangeGraduate  = "change_graduate"
+	HoldStateRecoverOmission = "recover_omission"
 )
 
-// AboutStats summarizes advice acceptance for a single normalized `About` category.
+// AboutStats summarizes advice acceptance, preventable harm weights, silent omissions,
+// and Dual-Window Hold Gate decisions for a single normalized `About` category.
 type AboutStats struct {
-	About          string  `json:"about"`
-	Given          int     `json:"given"`
-	Taken          int     `json:"taken"`
-	Declined       int     `json:"declined"`
-	Moot           int     `json:"moot"`
-	Open           int     `json:"open"`
-	TakenRate      float64 `json:"takenRate,omitempty"`
-	HasRate        bool    `json:"hasRate,omitempty"`
-	ShouldThrottle bool    `json:"shouldThrottle,omitempty"`
-	EligibleForL3  bool    `json:"eligibleForL3,omitempty"`
+	About             string  `json:"about"`
+	Given             int     `json:"given"`
+	Taken             int     `json:"taken"`
+	Declined          int     `json:"declined"`
+	Moot              int     `json:"moot"`
+	Open              int     `json:"open"`
+	Omissions         int     `json:"omissions,omitempty"`
+	HighHarmOmissions int     `json:"highHarmOmissions,omitempty"`
+	HarmPrevented     int     `json:"harmPrevented,omitempty"`
+	HarmMissed        int     `json:"harmMissed,omitempty"`
+	HarmWeightedRate  float64 `json:"harmWeightedRate,omitempty"`
+	TakenRate         float64 `json:"takenRate,omitempty"`
+	ShortTakenRate    float64 `json:"shortTakenRate,omitempty"`
+	LongTakenRate     float64 `json:"longTakenRate,omitempty"`
+	HasRate           bool    `json:"hasRate,omitempty"`
+	ShouldThrottle    bool    `json:"shouldThrottle,omitempty"`
+	EligibleForL3     bool    `json:"eligibleForL3,omitempty"`
+	ThrottleRecovered bool    `json:"throttleRecovered,omitempty"`
+	HoldState         string  `json:"holdState,omitempty"`
+	HoldReason        string  `json:"holdReason,omitempty"`
 }
 
 // StatsByAbout aggregates advice acceptance grouped by normalized About (empty
 // collapses into "general"), sorted by ShouldThrottle first then total volume.
 func StatsByAbout(live []Advice, since int64) []AboutStats {
-	byCat := map[string]*AboutStats{}
+	return StatsByAboutAt(live, 0, since)
+}
+
+// StatsByAboutAt evaluates per-category calibration anchored at `now` (unix seconds).
+// When `now <= 0`, the latest advice timestamp in `live` is used as the reference clock
+// so pure tests with synthetic timestamps remain deterministic.
+func StatsByAboutAt(live []Advice, now, since int64) []AboutStats {
+	refNow := now
+	if refNow <= 0 {
+		for _, a := range live {
+			if a.At > refNow {
+				refNow = a.At
+			}
+			if a.MarkAt > refNow {
+				refNow = a.MarkAt
+			}
+		}
+	}
+	shortFloor := refNow - DualWindowShortSec
+	omissionFloor := refNow - OmissionRecoveryWindowSec
+
+	type catAccum struct {
+		st                     AboutStats
+		declinedHarm           int
+		highHarmDecided        int
+		shortTaken             int
+		shortDeclined          int
+		recentOmissions        int
+		recentHighHarmOmission int
+		latestOmissionAt       int64
+		latestDeclinedAt       int64
+	}
+
+	byCat := map[string]*catAccum{}
 	for _, a := range live {
 		if since > 0 && a.At < since {
 			continue
@@ -366,40 +514,149 @@ func StatsByAbout(live []Advice, since int64) []AboutStats {
 		if key == "" {
 			key = "general"
 		}
-		st, ok := byCat[key]
+		acc, ok := byCat[key]
 		if !ok {
-			st = &AboutStats{About: key}
-			byCat[key] = st
+			acc = &catAccum{st: AboutStats{About: key}}
+			byCat[key] = acc
 		}
+		st := &acc.st
 		st.Given++
+		w := HarmWeight(a.HarmTier)
+		effTier := EffectiveHarmTier(a.HarmTier)
+		eventAt := a.At
+		if a.MarkAt > eventAt {
+			eventAt = a.MarkAt
+		}
+		inShort := refNow <= 0 || a.At >= shortFloor
+		inOmissionWin := refNow <= 0 || eventAt >= omissionFloor
+
 		switch a.Outcome {
 		case Taken:
 			st.Taken++
+			st.HarmPrevented += w
+			if effTier == HarmHigh {
+				acc.highHarmDecided++
+			}
+			if inShort {
+				acc.shortTaken++
+			}
 		case Declined:
 			st.Declined++
+			acc.declinedHarm += w
+			if effTier == HarmHigh {
+				acc.highHarmDecided++
+			}
+			if inShort {
+				acc.shortDeclined++
+			}
+			if eventAt > acc.latestDeclinedAt {
+				acc.latestDeclinedAt = eventAt
+			}
 		case Moot:
 			st.Moot++
+		case Omission:
+			st.Omissions++
+			st.HarmMissed += w
+			if effTier == HarmHigh {
+				st.HighHarmOmissions++
+			}
+			if inOmissionWin {
+				acc.recentOmissions++
+				if effTier == HarmHigh {
+					acc.recentHighHarmOmission++
+				}
+			}
+			if eventAt > acc.latestOmissionAt {
+				acc.latestOmissionAt = eventAt
+			}
 		default:
 			st.Open++
 		}
 	}
+
 	out := make([]AboutStats, 0, len(byCat))
-	for _, st := range byCat {
+	for _, acc := range byCat {
+		st := &acc.st
 		decided := st.Taken + st.Declined
+		shortDecided := acc.shortTaken + acc.shortDeclined
 		if decided > 0 {
 			st.TakenRate = float64(st.Taken) / float64(decided)
+			st.LongTakenRate = st.TakenRate
 			st.HasRate = true
-			if decided >= ThrottleMinDecided && st.TakenRate < ThrottleRateFloor {
-				st.ShouldThrottle = true
-			} else if decided >= GraduateMinDecided && st.TakenRate >= GraduateRateFloor {
-				st.EligibleForL3 = true
+			if harmDenom := st.HarmPrevented + acc.declinedHarm; harmDenom > 0 {
+				st.HarmWeightedRate = float64(st.HarmPrevented) / float64(harmDenom)
 			}
 		}
+		if shortDecided > 0 {
+			st.ShortTakenRate = float64(acc.shortTaken) / float64(shortDecided)
+		}
+
+		// Determine whether the category is predominantly high-harm.
+		highHarmDominant := decided > 0 && acc.highHarmDecided*2 >= decided
+
+		// Check if a verified recent omission should override throttling and block L3.
+		hasOmissionRecovery := acc.recentHighHarmOmission > 0 ||
+			acc.recentOmissions >= 2 ||
+			(acc.recentOmissions > 0 && acc.latestOmissionAt > acc.latestDeclinedAt)
+
+		wouldThrottle := decided >= ThrottleMinDecided && st.TakenRate < ThrottleRateFloor
+		wouldGraduate := decided >= GraduateMinDecided && st.TakenRate >= GraduateRateFloor
+
+		switch {
+		case wouldThrottle:
+			if hasOmissionRecovery {
+				st.ShouldThrottle = false
+				st.ThrottleRecovered = true
+				st.HoldState = HoldStateRecoverOmission
+				if acc.recentHighHarmOmission > 0 {
+					st.HoldReason = "high-harm-omission-guard"
+				} else {
+					st.HoldReason = "omission-recovery"
+				}
+			} else if highHarmDominant && (decided < HighHarmThrottleMinDecided || st.TakenRate >= HighHarmThrottleRateFloor) {
+				st.ShouldThrottle = false
+				st.HoldState = HoldStateHold
+				st.HoldReason = "high-harm-conservative-floor"
+			} else if shortDecided >= DualWindowMinShortDecided && st.ShortTakenRate >= DualWindowThrottleDisagree {
+				st.ShouldThrottle = false
+				st.HoldState = HoldStateHold
+				st.HoldReason = "short-long-disagree"
+			} else {
+				st.ShouldThrottle = true
+				st.HoldState = HoldStateChangeThrottle
+				st.HoldReason = "windows-agree"
+			}
+		case wouldGraduate:
+			if acc.recentOmissions > 0 || st.HighHarmOmissions > 0 {
+				st.EligibleForL3 = false
+				st.HoldState = HoldStateHold
+				st.HoldReason = "recent-omission-guard"
+			} else if shortDecided >= DualWindowMinShortDecided && st.ShortTakenRate < DualWindowGraduateDisagree {
+				st.EligibleForL3 = false
+				st.HoldState = HoldStateHold
+				st.HoldReason = "short-long-disagree"
+			} else {
+				st.EligibleForL3 = true
+				st.HoldState = HoldStateChangeGraduate
+				st.HoldReason = "windows-agree"
+			}
+		default:
+			st.HoldState = HoldStateHold
+			if decided < ThrottleMinDecided {
+				st.HoldReason = "insufficient-samples"
+			} else {
+				st.HoldReason = "within-band"
+			}
+		}
+
 		out = append(out, *st)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].ShouldThrottle != out[j].ShouldThrottle {
 			return out[i].ShouldThrottle
+		}
+		if out[i].ThrottleRecovered != out[j].ThrottleRecovered {
+			return out[i].ThrottleRecovered
 		}
 		if out[i].EligibleForL3 != out[j].EligibleForL3 {
 			return out[i].EligibleForL3
@@ -412,19 +669,42 @@ func StatsByAbout(live []Advice, since int64) []AboutStats {
 	return out
 }
 
+// CalibrationReport partitions advice categories across Phase 4–5 calibration actions.
+type CalibrationReport struct {
+	Throttled []string
+	Eligible  []string
+	Recovered []string
+	Held      []string
+}
+
+// CalibrationSummaryExtended extracts sorted category lists for throttling, L3 graduation
+// proposals, omission-driven throttle recovery, and active dual-window holds.
+func CalibrationSummaryExtended(stats []AboutStats) CalibrationReport {
+	var rep CalibrationReport
+	for _, st := range stats {
+		switch {
+		case st.ShouldThrottle:
+			rep.Throttled = append(rep.Throttled, st.About)
+		case st.ThrottleRecovered:
+			rep.Recovered = append(rep.Recovered, st.About)
+		case st.EligibleForL3:
+			rep.Eligible = append(rep.Eligible, st.About)
+		case st.HoldState == HoldStateHold && (st.HoldReason == "short-long-disagree" || st.HoldReason == "high-harm-conservative-floor" || st.HoldReason == "recent-omission-guard"):
+			rep.Held = append(rep.Held, st.About)
+		}
+	}
+	sort.Strings(rep.Throttled)
+	sort.Strings(rep.Eligible)
+	sort.Strings(rep.Recovered)
+	sort.Strings(rep.Held)
+	return rep
+}
+
 // CalibrationSummary extracts sorted category names that should be throttled or
 // are eligible for an explicit L2-to-L3 autonomy graduation proposal.
 func CalibrationSummary(stats []AboutStats) (throttled, eligible []string) {
-	for _, st := range stats {
-		if st.ShouldThrottle {
-			throttled = append(throttled, st.About)
-		} else if st.EligibleForL3 {
-			eligible = append(eligible, st.About)
-		}
-	}
-	sort.Strings(throttled)
-	sort.Strings(eligible)
-	return throttled, eligible
+	rep := CalibrationSummaryExtended(stats)
+	return rep.Throttled, rep.Eligible
 }
 
 // OpenOlderThan returns open advice recorded at or before cutoff (unix seconds),

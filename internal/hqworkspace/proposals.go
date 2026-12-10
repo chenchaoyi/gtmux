@@ -32,9 +32,41 @@ const (
 	ProposalActionDismiss = "dismiss"
 	ProposalActionAlways  = "always"
 
+	ProposalHarmLow    = "low"
+	ProposalHarmMedium = "medium"
+	ProposalHarmHigh   = "high"
+
 	DefaultProposalDeferSec int64 = 4 * 3600
 	DefaultProposalTTLSec   int64 = 7 * 86400
 )
+
+// HarmTierWeight returns the preventable-harm ranking weight for a proposal harm tier
+// (high=10, medium/unset=3, low=1).
+func HarmTierWeight(tier string) int {
+	switch strings.ToLower(strings.TrimSpace(tier)) {
+	case ProposalHarmHigh:
+		return 10
+	case ProposalHarmLow:
+		return 1
+	default:
+		return 3
+	}
+}
+
+func normalizeProposalHarmTier(tier string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(tier)) {
+	case "":
+		return "", true
+	case ProposalHarmLow:
+		return ProposalHarmLow, true
+	case ProposalHarmMedium:
+		return ProposalHarmMedium, true
+	case ProposalHarmHigh:
+		return ProposalHarmHigh, true
+	default:
+		return "", false
+	}
+}
 
 // ErrProposalIrreversibleAlways is returned when a caller attempts to grant
 // standing auto-allow ("always") to an irreversible or L3/L4 proposal.
@@ -51,9 +83,10 @@ type Proposal struct {
 	WhyNow         string   `json:"why_now"`
 	EvidenceRefs   []string `json:"evidence_refs,omitempty"`
 	ProposedAction string   `json:"proposed_action"`
-	AutonomyLevel  string   `json:"autonomy_level"` // L1 | L2 | L3 | L4
-	Reversibility  string   `json:"reversibility"`  // reversible | irreversible
-	Status         string   `json:"status"`         // open | approved | deferred | dismissed | always_allowed | expired
+	AutonomyLevel  string   `json:"autonomy_level"`      // L1 | L2 | L3 | L4
+	Reversibility  string   `json:"reversibility"`       // reversible | irreversible
+	HarmTier       string   `json:"harm_tier,omitempty"` // low | medium | high (optional; effective medium)
+	Status         string   `json:"status"`              // open | approved | deferred | dismissed | always_allowed | expired
 	CreatedAt      int64    `json:"created_at"`
 	ExpiresAt      int64    `json:"expires_at,omitempty"`
 	DecidedAt      int64    `json:"decided_at,omitempty"`
@@ -74,6 +107,7 @@ type ProposalInput struct {
 	ProposedAction string   `json:"proposed_action"`
 	AutonomyLevel  string   `json:"autonomy_level,omitempty"` // default L1
 	Reversibility  string   `json:"reversibility,omitempty"`  // default reversible
+	HarmTier       string   `json:"harm_tier,omitempty"`      // low | medium | high
 	ExpiresAt      int64    `json:"expires_at,omitempty"`
 	AdviceID       string   `json:"advice_id,omitempty"`
 }
@@ -131,7 +165,8 @@ func newProposalID(now int64) string {
 	return fmt.Sprintf("prop-%d-%s", now, hex.EncodeToString(b[:]))
 }
 
-// OpenProposals returns active proposals visible at now, newest first.
+// OpenProposals returns active proposals visible at now, ranked by preventable harm
+// weight descending, then newest first, then ID ascending.
 func OpenProposals(d Database, now int64) []Proposal {
 	if len(d.Proposals) == 0 {
 		return nil
@@ -143,6 +178,10 @@ func OpenProposals(d Database, now int64) []Proposal {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
+		wi, wj := HarmTierWeight(out[i].HarmTier), HarmTierWeight(out[j].HarmTier)
+		if wi != wj {
+			return wi > wj
+		}
 		if out[i].CreatedAt != out[j].CreatedAt {
 			return out[i].CreatedAt > out[j].CreatedAt
 		}
@@ -199,6 +238,10 @@ func ApplyProposalCreate(d *Database, in ProposalInput, now int64) (Proposal, er
 	if rev != ProposalReversible && rev != ProposalIrreversible {
 		return Proposal{}, fmt.Errorf("invalid reversibility %q", in.Reversibility)
 	}
+	harmTier, ok := normalizeProposalHarmTier(in.HarmTier)
+	if !ok {
+		return Proposal{}, fmt.Errorf("invalid harm tier %q", in.HarmTier)
+	}
 	id := strings.TrimSpace(in.ID)
 	if id == "" {
 		id = newProposalID(now)
@@ -224,6 +267,7 @@ func ApplyProposalCreate(d *Database, in ProposalInput, now int64) (Proposal, er
 		ProposedAction: action,
 		AutonomyLevel:  lvl,
 		Reversibility:  rev,
+		HarmTier:       harmTier,
 		Status:         ProposalStatusOpen,
 		CreatedAt:      now,
 		ExpiresAt:      exp,

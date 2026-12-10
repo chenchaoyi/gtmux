@@ -267,6 +267,16 @@ private struct HQProposalRow: View {
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(autonomyTint.opacity(0.25)))
                     .accessibilityIdentifier("hq-proposal-autonomy-\(proposal.id)")
 
+                if proposal.isHighHarm {
+                    Text(l10n.tr("High impact", "高影响"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.Status.errored)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Theme.Status.errored.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
+                        .accessibilityIdentifier("hq-proposal-harm-\(proposal.id)")
+                }
+
                 if proposal.reversibility == "irreversible" {
                     Text(l10n.tr("Irreversible", "不可逆"))
                         .font(.system(size: 11, weight: .medium))

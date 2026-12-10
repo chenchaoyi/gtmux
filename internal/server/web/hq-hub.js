@@ -2925,6 +2925,11 @@
         lvlPill.setAttribute('data-proposal-autonomy', String(p.autonomy_level));
         meta.appendChild(lvlPill);
       }
+      if (String(p.harm_tier || '').toLowerCase() === 'high') {
+        var harmPill = makeEl(doc, 'span', 'hq-proposal-pill is-harm-high', t(zh, 'High impact', '高影响'));
+        harmPill.setAttribute('data-proposal-harm', 'high');
+        meta.appendChild(harmPill);
+      }
       if (p.reversibility) {
         var irrev = String(p.reversibility).toLowerCase() === 'irreversible';
         var revPill = makeEl(

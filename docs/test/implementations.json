@@ -48,6 +48,22 @@
       "TestPBT019_AdviceConservationAndThrottleCircuitBreaker"
     ]
   },
+  "internal/advice/silentevo_pbt_test.go": {
+    "cases": [
+      "PBT-030"
+    ],
+    "selectors": [
+      "TestPBT030_AdviceOmissionRecoveryDualWindowAndHarmConservation"
+    ]
+  },
+  "internal/advice/silentevo_test.go": {
+    "cases": [
+      "PHP5-001"
+    ],
+    "selectors": [
+      "TestPHP5001_AdviceHarmWeightsDualWindowHoldAndOmissionRecovery"
+    ]
+  },
   "internal/agentclient/delivery_test.go": {
     "cases": [
       "SPL-016"
@@ -852,6 +868,14 @@
     "selectors": [
       "TestHND006WorkspaceSourceOutageKeepsLiveAttentionAndPreventsReset",
       "TestHND006RelayParentOutageIsDistinctFromAnExactMissingReport"
+    ]
+  },
+  "internal/app/hq_proactive_p5_test.go": {
+    "cases": [
+      "PHP5-004"
+    ],
+    "selectors": [
+      "TestPHP5004_CLIAdviceHarmOmissionTallyAndProposalHarmFlag"
     ]
   },
   "internal/app/hq_relay_attention_test.go": {
@@ -3092,6 +3116,24 @@
       "TestDUX004SessionHealthAutoRotateAndStuck"
     ]
   },
+  "internal/hq/silentevo_pbt_test.go": {
+    "cases": [
+      "PBT-030"
+    ],
+    "selectors": [
+      "TestPBT030_VoIFocusMonotonicityAndBoundedSilentSpotChecks"
+    ]
+  },
+  "internal/hq/silentevo_test.go": {
+    "cases": [
+      "PHP5-003",
+      "PHP5-005"
+    ],
+    "selectors": [
+      "TestPHP5003_VoISpotCheckPassiveOmissionAndMaintenanceHints",
+      "TestPHP5005_PlaybookV84TeachesSilentEvoPhase5"
+    ]
+  },
   "internal/hq/slowtick_test.go": {
     "cases": [
       "DCC-003"
@@ -3788,6 +3830,14 @@
       "TestPhase1RecoveryFencingAtomicAssessment",
       "TestPhase1OldObservationDeferralAndSchemaMigration",
       "TestPhase1ExactAttributionAndAmbiguity"
+    ]
+  },
+  "internal/hqworkspace/proposals_harm_test.go": {
+    "cases": [
+      "PHP5-002"
+    ],
+    "selectors": [
+      "TestPHP5002_ProposalsHarmTierValidationAndHarmFirstSorting"
     ]
   },
   "internal/hqworkspace/proposals_pbt_test.go": {
@@ -5151,6 +5201,16 @@
       "TestKBMH002EntryAndHistorySetNoStoreAndPropagateVaultLocked"
     ]
   },
+  "internal/server/hq_proactive_harm_test.go": {
+    "cases": [
+      "PHP5-002",
+      "PBT-030"
+    ],
+    "selectors": [
+      "TestPHP5002_HQNotifyFinalSlotReservedAgainstLowHarm",
+      "TestPBT030_HQNotifyFinalSlotBudgetReservationInvariant"
+    ]
+  },
   "internal/server/hq_proactive_test.go": {
     "cases": [
       "PHP2-003",
@@ -5350,7 +5410,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -5526,7 +5586,8 @@
       "KBTV-002",
       "KBHF-002",
       "PHP2-005",
-      "SBP-002"
+      "SBP-002",
+      "PHP5-004"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -5539,7 +5600,8 @@
       "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
       "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
       "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
-      "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle"
+      "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
+      "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -6410,7 +6472,8 @@
   },
   "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift": {
     "cases": [
-      "PHP2-005"
+      "PHP2-005",
+      "PHP5-004"
     ],
     "selectors": [
       "testProposalDecodingWithAndWithoutProposalsField",
@@ -6418,7 +6481,8 @@
       "testClientActOnProposalCLIArgs",
       "testStoreActOnProposalStateTransitionsAndRefresh",
       "testStoreActOnProposalErrorHandling",
-      "testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow"
+      "testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow",
+      "testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
@@ -6968,7 +7032,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -7786,11 +7850,13 @@
   },
   "mobileapp/src/screens/HQOverview.proposals.test.tsx": {
     "cases": [
-      "PHP2-005"
+      "PHP2-005",
+      "PHP5-004"
     ],
     "selectors": [
       "PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals",
-      "PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview"
+      "PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview",
+      "PHP5-004 HQOverview renders calm High impact badge strictly for high harm_tier proposals"
     ]
   },
   "mobileapp/src/screens/HQOverview.test.tsx": {
@@ -8003,7 +8069,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -8405,7 +8471,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -9171,7 +9237,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]

@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1793 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1800 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4398 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2991 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4408 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1024,6 +1024,12 @@
 | PHP4-003 | Overlapping same-scope and stale unreinforced non-sensitive preferences receive preference-drift reasons and temporal-supersession instruction; sensitive and active non-overlapping preferences are not flagged; non-preference packet IDs remain unchanged. |
 | PHP4-004 | Both en and zh playbooks cover mined preference leads, advice category throttling, explicit L2-to-L3 graduation proposals (never silent auto-promotion), and dream preference-drift reconciliation. |
 | PBT-027 | Generic acknowledgments never trigger isApprovalShaped and mixed correction+approval lines never lose correction classification; StatsByAbout preserves exact count conservation, ShouldThrottle/EligibleForL3 mutual exclusion, and monotonicity under Taken vs Declined additions; preferenceDriftSignals is permutation-invariant and never flags sensitive entries or active non-overlapping preferences. |
+| PHP5-001 | Short-vs-long window disagreement sets HoldState=hold (short-long-disagree) with ShouldThrottle=false and EligibleForL3=false; high-harm categories require >=8 decided and <20% before throttling; recent verified omissions clear ShouldThrottle with ThrottleRecovered=true and block EligibleForL3. |
+| PHP5-002 | OpenProposals sorts high-harm proposals ahead of medium and low regardless of timestamp (breaking ties by newest CreatedAt then ID); EvaluateHQNotifyGate suppresses low-harm pushes on the final hourly slot (Reason=harm-budget-reserved) while allowing high-harm pushes through. |
+| PHP5-003 | Focused (<60s) or mitigating targets always yield PreventableHarm=0 and certify_skip; SelectSilentSpotChecks deterministically selects throttled categories before >=24h idle panes within budget with Silent=true; DetectPassiveOmissions flags deduplicated human takeovers within the window; distillCalibrationHint formats recovered/hold hints cleanly. |
+| PHP5-004 | CLI accepts --harm and --omission and prints omission/recovered/hold markers cleanly; Web, Mobile, and macOS render a localized High impact / 高影响 badge strictly when harm_tier==high without cluttering low/medium proposals. |
+| PHP5-005 | Both en and zh playbooks teach --harm tiers, --omission recording, silent spot-check background audits, Dual-Window Hold discipline, and VoI focus-skip rules. |
+| PBT-030 | (a) Verified recent high-harm omission always clears ShouldThrottle and blocks EligibleForL3, and ShouldThrottle/EligibleForL3 remain mutually exclusive across all harm/window combinations; (b) EvaluateVoI returns PreventableHarm==0 and certify_skip whenever AlreadyMitigating or UserFocusedOnTarget with FocusedIdleSec<60, and PreventableHarm is monotone in HarmWeight; (c) SelectSilentSpotChecks never exceeds clamped budget, marks every target Silent=true, never picks HQ panes, and is deterministic for a UTC day; (d) Low-harm pushes never consume the final reserved hourly slot when MaxPerHour>=2. |
 | STOR-007 | Legacy facts remain readable before the new observer runs. Clearing persists even when it leaves no facts. Old files and lock namespaces remain independent. The later model-only write may advance model time while its carried-forward effort stays hidden. A genuinely later option observation is accepted. |
 | PMU-001 | Identity header sits outside profile-content ScrollView alongside Close; single model fact renders in a full-width grouped card; agy process row displays agy once rather than duplicated on two lines while profile-copy-2 still copies 'agy'; Sources card renders aligned metadata. |
 | PMU-002 | .profile-field:only-child and .profile-field:last-child:nth-child(odd) span 1 / -1 without dangling half-width borders. |
