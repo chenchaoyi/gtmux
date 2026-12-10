@@ -88,16 +88,18 @@ export function LiveTerminalModal({
   const [cols, setCols] = useState<number | undefined>();
   const [cursor, setCursor] = useState<PaneResponse['cursor']>();
   const [failed, setFailed] = useState(false);
+  const initialTextRef = useRef(initialText);
+  initialTextRef.current = initialText;
   const taskRef = useRef<ReturnType<typeof createReadTask> | null>(null);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!visible) return;
-    setText(initialText);
+    setText(initialTextRef.current);
     setCols(undefined);
     setCursor(undefined);
     setFailed(false);
-  }, [visible, paneId, client, initialText]);
+  }, [visible, paneId, client]);
 
   useEffect(() => {
     if (!visible || !paneId) return;

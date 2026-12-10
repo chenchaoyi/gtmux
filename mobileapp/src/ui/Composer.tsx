@@ -714,6 +714,7 @@ export const Composer = React.memo(function Composer({
     const now = Date.now();
     if (dropDoubleSubmit(fromSubmit, now, lastSubmit.current)) return false;
     if (fromSubmit) lastSubmit.current = now;
+    const startDraftKey = draftKeyRef.current;
     const sentAttachmentIDs = new Set(attachments.map(a => a.id));
     const skillsToSend = selectedSkills.slice();
     const commandToSend = selectedCommand;
@@ -730,15 +731,21 @@ export const Composer = React.memo(function Composer({
       // after render. Always release both guards when the upload settles.
       let uploaded: Awaited<ReturnType<typeof uploadAll>>;
       try {
-        uploaded = await uploadAll(attachments, onUpload, (id, f) =>
-          setProgress(p => ({...p, [id]: {phase: f >= 1 ? 'processing' : 'uploading', fraction: f}})),
-          (id, state) => setProgress(p => ({...p, [id]: state})),
-          id => setFailedUpload(id),
-        );
+        uploaded = await uploadAll(attachments, onUpload, (id, f) => {
+          if (!mounted.current || draftKeyRef.current !== startDraftKey) return;
+          setProgress(p => ({...p, [id]: {phase: f >= 1 ? 'processing' : 'uploading', fraction: f}}));
+        }, (id, state) => {
+          if (!mounted.current || draftKeyRef.current !== startDraftKey) return;
+          setProgress(p => ({...p, [id]: state}));
+        }, id => {
+          if (!mounted.current || draftKeyRef.current !== startDraftKey) return;
+          setFailedUpload(id);
+        });
       } finally {
         sendInFlight.current = false;
-        setSending(false);
+        if (mounted.current) setSending(false);
       }
+      if (!mounted.current || draftKeyRef.current !== startDraftKey) return false;
       if ('error' in uploaded) {
         setSendError(uploadFailureText(uploaded.error, lang === 'zh'));
         return false; // keep text + attachments staged for a retry
@@ -803,6 +810,7 @@ export const Composer = React.memo(function Composer({
   const paste = async () => {
     if (clipboardReading.current) return;
     clipboardReading.current = true;
+    let s = '';
     try {
       const uri = await clipboardImageUri();
       if (uri) {
@@ -811,11 +819,15 @@ export const Composer = React.memo(function Composer({
         setMarkupUri(uri);
         return;
       }
+      try {
+        s = await Clipboard.getString();
+      } catch {
+        return;
+      }
     } catch {
       if (mounted.current) setSendError(lang === 'zh' ? '无法读取这张剪贴板图片，请从相册或文件添加。' : 'Could not read this clipboard image. Add it from Photo Library or File.');
       return;
     } finally {clipboardReading.current = false;}
-    const s = await Clipboard.getString();
     if (s && mounted.current) {
       typed.current = true;
       dirtyRef.current = true;
@@ -998,6 +1010,7 @@ export const Composer = React.memo(function Composer({
                 testID={`command-chip-remove-${selectedCommandKey}`}
                 accessibilityRole="button"
                 accessibilityLabel={lang === 'zh' ? `移除命令 ${selectedCommand.slash}` : `Remove command ${selectedCommand.slash}`}
+                hitSlop={{top: 11, bottom: 11, left: 11, right: 11}}
                 onPress={() => setSelectedCommand(null)}
                 style={styles.skillChipRemove}>
                 <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
@@ -1014,6 +1027,7 @@ export const Composer = React.memo(function Composer({
                 testID={`skill-chip-remove-${sk.slug}`}
                 accessibilityRole="button"
                 accessibilityLabel={lang === 'zh' ? `移除技能 ${sk.slug}` : `Remove skill ${sk.slug}`}
+                hitSlop={{top: 11, bottom: 11, left: 11, right: 11}}
                 onPress={() => removeSelectedSkill(sk.slug)}
                 style={styles.skillChipRemove}>
                 <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
@@ -1454,7 +1468,11 @@ export const Composer = React.memo(function Composer({
               behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
               style={[styles.fcWrap, styles.fcColumn]}>
               <View style={[styles.fcBar, {borderBottomColor: pal.divider}]}>
-                <TouchableOpacity accessibilityRole="button" onPress={() => setFullCompose(false)} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => setFullCompose(false)}
+                  hitSlop={{top: 12, bottom: 12, left: 12, right: 12}}
+                  style={styles.fcActionBtn}>
                   <ChromeText style={[styles.fcAction, {color: pal.fg2}]}>{lang === 'zh' ? '收起' : 'Done'}</ChromeText>
                 </TouchableOpacity>
                 <ChromeText style={[styles.fcTitle, {color: pal.fg3}]}>{lang === 'zh' ? '撰写' : 'Compose'}</ChromeText>
@@ -1463,6 +1481,8 @@ export const Composer = React.memo(function Composer({
                   accessibilityRole="button"
                   accessibilityState={{disabled: !enabled || sending || !canSend}}
                   disabled={!enabled || sending || !canSend}
+                  hitSlop={{top: 12, bottom: 12, left: 12, right: 12}}
+                  style={[styles.fcActionBtn, styles.fcActionBtnEnd]}
                   onPress={async () => {
                     const ok = await sendText();
                     if (ok) setFullCompose(false);
@@ -1575,6 +1595,8 @@ const styles = StyleSheet.create({
   fcWrap: {flex: 1},
   fcColumn: {width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
   fcBar: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth},
+  fcActionBtn: {minHeight: 44, minWidth: 44, justifyContent: 'center'},
+  fcActionBtnEnd: {alignItems: 'flex-end'},
   fcTitle: {fontSize: 13, fontWeight: '600'},
   fcAction: {fontSize: 15},
   fcInput: {flex: 1, fontSize: 16, lineHeight: 22, padding: 16, fontFamily: MONO_FONT},

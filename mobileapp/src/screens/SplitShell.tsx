@@ -93,11 +93,19 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   }, [regular, showList, selection, navigation]);
 
   useEffect(() => {
-    AsyncStorage.getItem(SIDEBAR_KEY).then(raw => raw === '1' && setHidden(true));
+    let alive = true;
+    AsyncStorage.getItem(SIDEBAR_KEY)
+      .then(raw => {
+        if (alive && raw === '1') setHidden(true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
   const setSidebar = (h: boolean) => {
     setHidden(h);
-    AsyncStorage.setItem(SIDEBAR_KEY, h ? '1' : '0');
+    AsyncStorage.setItem(SIDEBAR_KEY, h ? '1' : '0').catch(() => {});
   };
   useEffect(() => KeyBus.on('sidebar.toggle', () => setSidebar(!hidden)), [hidden]);
 

@@ -7734,12 +7734,16 @@
     "cases": [
       "UR-002",
       "RDR-004",
-      "KBS-005"
+      "KBS-005",
+      "MRU-003",
+      "MRU-004"
     ],
     "selectors": [
       "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
       "rejects a body that is not an array",
-      "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified"
+      "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified",
+      "MRU-003 theme returns null when offline fetch rejects",
+      "MRU-003 sendStatus returns unknown immediately when signal is already aborted"
     ]
   },
   "mobileapp/src/api/conversation.test.ts": {
@@ -10740,6 +10744,53 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
+    ]
+  },
+  "mobileapp/src/screens/HQActsSheet.test.tsx": {
+    "cases": [
+      "MRU-004"
+    ],
+    "selectors": [
+      "nothing recent says so, and the sheet closes"
+    ]
+  },
+  "mobileapp/src/push/android.test.ts": {
+    "cases": [
+      "MRU-001"
+    ],
+    "selectors": [
+      "MRU-001 aborted setupPush does not mark cold-start tap handled before live delivery"
+    ]
+  },
+  "mobileapp/src/reliability/MobileReliabilityP1.test.tsx": {
+    "cases": [
+      "MRU-001",
+      "MRU-002"
+    ],
+    "selectors": [
+      "MRU-001 AgentsProvider unmount preserves Live Activities on server switch",
+      "MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset",
+      "MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS",
+      "MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang",
+      "MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount",
+      "MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount",
+      "MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling",
+      "MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload"
+    ]
+  },
+  "mobileapp/src/reliability/MobileReliabilityP2.test.tsx": {
+    "cases": [
+      "MRU-003",
+      "MRU-004"
+    ],
+    "selectors": [
+      "MRU-003 Composer.paste catches Clipboard.getString rejection and NativeTerm catches Linking.openURL rejection",
+      "MRU-003 ServersScreen.importRemote does not retry spent enroll code on Keychain pair failure and guards unmount",
+      "MRU-003 useDesktopTranscript clears ETag on 401 and 403 so recovery fetch does not stay empty on 304",
+      "MRU-003 ManageMacScreen guards run() with busyRef/mountedRef and load() with loadSeq",
+      "MRU-004 ChatView assigns unique keys to same-timestamp same-kind HQ act bursts without duplicate key warnings",
+      "MRU-004 demoData uses HQ wording without banned supervisor or chief of staff terms",
+      "MRU-004 RouteScreen, Composer, HQScreen, and ServersScreen controls meet 44pt touch target floor"
     ]
   }
 }

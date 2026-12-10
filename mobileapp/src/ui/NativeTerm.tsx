@@ -185,7 +185,7 @@ const TermLine = React.memo(function TermLine({
         const tap = tapTarget(s);
         if (tap) {
           return (
-            <Text key={j} onPress={() => Linking.openURL(tap)} style={{...base, textDecorationLine: 'underline'}}>
+            <Text key={j} onPress={() => { Linking.openURL(tap).catch(() => {}); }} style={{...base, textDecorationLine: 'underline'}}>
               {s.text}
             </Text>
           );
@@ -207,7 +207,7 @@ const TermLine = React.memo(function TermLine({
           <Text key={j} style={base}>
             {segs.map((seg, k) =>
               seg.url ? (
-                <Text key={k} onPress={() => Linking.openURL(seg.url!)} style={styles.link}>
+                <Text key={k} onPress={() => { Linking.openURL(seg.url!).catch(() => {}); }} style={styles.link}>
                   {seg.text}
                 </Text>
               ) : (

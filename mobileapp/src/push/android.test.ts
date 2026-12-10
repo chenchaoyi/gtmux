@@ -23,3 +23,23 @@ test('FCM token refresh, one-use cold tap and live tap share lifecycle without e
   stop();DeviceEventEmitter.emit('onPushTap',{pane:'%14',server:'Test host'});expect(tap).toHaveBeenCalledTimes(2);
   const stopAgain=await setupPush(tap,token,reply);expect(native.initial).toHaveBeenCalledTimes(1);stopAgain();
 });
+
+test('MRU-001 aborted setupPush does not mark cold-start tap handled before live delivery', async () => {
+  let resolveFirst!: (v: {pane: string; server: string} | null) => void;
+  native.initial
+    .mockImplementationOnce(() => new Promise(resolve => { resolveFirst = resolve; }))
+    .mockResolvedValueOnce({pane: '%21', server: 'Test host'});
+  const tap = jest.fn();
+  const controller = new AbortController();
+  const firstSetup = setupPush(tap, jest.fn(), jest.fn(), true, controller.signal);
+  controller.abort();
+  resolveFirst({pane: '%21', server: 'Test host'});
+  const stop1 = await firstSetup;
+  stop1();
+  expect(tap).not.toHaveBeenCalled();
+
+  const stop2 = await setupPush(tap, jest.fn(), jest.fn());
+  expect(native.initial).toHaveBeenCalledTimes(2);
+  expect(tap).toHaveBeenCalledWith('%21', 'Test host');
+  stop2();
+});

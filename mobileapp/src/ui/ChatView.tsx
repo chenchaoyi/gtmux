@@ -521,10 +521,10 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const placed = useMemo(() => placeActs(shown, acts ?? [], actsSince), [shown, acts, actsSince]);
   const [foldOpen, setFoldOpen] = useState<Record<string, boolean>>({});
   const actRows = React.useCallback((rows: ConsoleRow[]) =>
-    rows.map(r => {
-      if (r.kind === 'act') return <ActLine key={`a${r.act.ts}${r.act.kind}`} act={r.act} onOpen={onOpenAct} />;
-      const k = `f${r.ts}${r.verb}`;
-      if (foldOpen[k]) return r.acts.map(a => <ActLine key={`a${a.ts}${a.kind}`} act={a} onOpen={onOpenAct} />);
+    rows.map((r, rowIdx) => {
+      if (r.kind === 'act') return <ActLine key={`a${r.act.ts}-${r.act.kind}-${rowIdx}`} act={r.act} onOpen={onOpenAct} />;
+      const k = `f${r.ts}${r.verb}-${rowIdx}`;
+      if (foldOpen[k]) return r.acts.map((a, idx) => <ActLine key={`a${a.ts}-${a.kind}-${idx}`} act={a} onOpen={onOpenAct} />);
       return (
         <TouchableOpacity key={k} testID="chat-act-fold" onPress={() => setFoldOpen((o: Record<string, boolean>) => ({...o, [k]: true}))} activeOpacity={0.6} style={styles.actRow}>
           <Text style={styles.actTime}>{hhmmOf(r.ts)}</Text>

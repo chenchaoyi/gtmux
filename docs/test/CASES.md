@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1824 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1826 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4484 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 2999 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4500 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3001 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 176 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -935,6 +935,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RDR-002 | Only one HTTP read is active per scope; at most one trailing refresh is kept per in-flight burst, rather than losing the event. Refreshing stays true until the owned lane really settles; full response deadline15s retires late results, releases lane and allows explicit retry. No new timerpoll. Existing two401/403, share and activity behavior stays. |
 | RDR-003 | Initial loading has BrandLoader/copy and no zero summary/tutorial/quote. Failure/access remains actionable without a playful quote; cached rows remain. Only successful unfiltered worker-empty shows stable existing browser short Dune excerpt/attribution, with existing gated New session for owner; guests never gain creation. Expired share messaging remains both banner and state. Pull refresh uses actual provider settlement, no decorative600ms timer. |
 | RDR-004 | [] remains successful empty; non-array2xx throws instead of becoming an empty fleet. Valid mapping, credentials, non-ok/auth failures and original usage-read contract assertions remain unchanged. |
+| MRU-001 | LiveActivity.stop is not called on AgentsProvider unmount; HQWorkspaceView retains the pending matter ID on mount; HQScreen invokes select on unmount for pendingUsagePaneRef; RootPushListener preserves the 30m snooze timer across mac switches and alerts using the latest lang; Android delivers the cold-start notification tap on the surviving setupPush call. |
+| MRU-002 | Active DetailScreen marks the command receipt failed and both DetailScreen and HQScreen record outcome-unconfirmed via recovery while ignoring post-unmount/stale-identity rejections; LiveTerminalModal keeps polled cols and cursor unchanged when initialText updates; Composer.sendText returns false without invoking onSend or clobbering the new draftKey. |
+| MRU-003 | No unhandled rejections escape client.theme, Composer.paste, or NativeTerm; sendStatus returns {status:'unknown'} with zero fetch calls; ServersScreen does not retry the spent enroll code on alt URLs after a Keychain pair failure and suppresses post-unmount alerts/state updates; useDesktopTranscript omits stale ETag after 401/403; ManageMacScreen drops overlapping run() calls and stale load() responses. |
+| MRU-004 | ChatView renders act bursts with zero console.error duplicate-key warnings; HQActsSheet renders 'HQ has not acted recently.' and demoData omits banned supervisor/chief-of-staff phrasing; all targeted controls provide >=44pt touch targets and HQActsSheet applies Math.max(28, insets.bottom). |
 | MRG-001 | A different ID retires the old view and its frozen rows. Repeated ID and ordinary empty history preserve the reopened reader. |
 | SFR-001 | Only explicit native question yields question code. Generic waiting and unknown native evidence remain neutral. Existing association text, draft refusal and unconfirmed no-replay advice stay; no dispatch mutation. |
 | SFR-002 | 400/error wrapper stays compatible; valid code survives errors.As, absent/unknown code omitted. 401/403 and callback count unchanged; no receipt is invented. Old server must fail the code assertion semantically, not due to compilation. |

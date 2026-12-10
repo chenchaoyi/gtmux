@@ -131,12 +131,13 @@ export async function setupPush(
   // Cold-start tap recovery runs INDEPENDENTLY of token()/permission so a denied
   // permission or FCM failure never swallows a user's notification tap.
   const initialPromise = !launchHandled
-    ? (() => {
-        launchHandled = true;
-        return module.initial().then(event => {
-          if (live && event) handleEvent(event);
-        }).catch(() => {});
-      })()
+    ? module.initial()
+        .then(event => {
+          if (!live || launchHandled) return;
+          launchHandled = true;
+          if (event) handleEvent(event);
+        })
+        .catch(() => {})
     : Promise.resolve();
 
   const tokenPromise = module.token(askPermission)

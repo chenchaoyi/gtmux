@@ -52,7 +52,12 @@ test('an act leads where it acted: the session, or the knowledge entry it wrote'
 
 test('nothing recent says so, and the sheet closes', () => {
   const {texts, tree, onClose} = render([]);
-  expect(texts()).toContain('Your supervisor has not acted recently.');
-  act(() => tree.root.findAllByType(TouchableOpacity).find(n => n.props.testID === 'hq-acts-sheet-close')!.props.onPress());
+  expect(texts()).toContain('HQ has not acted recently.');
+  const closeBtn = tree.root.findAllByType(TouchableOpacity).find(n => n.props.testID === 'hq-acts-sheet-close')!;
+  expect(closeBtn.props.hitSlop).toEqual({top: 6, bottom: 6, left: 6, right: 6});
+  const sheet = tree.root.findByProps({testID: 'hq-acts-sheet'});
+  const flatStyle = Object.assign({}, ...(Array.isArray(sheet.props.style) ? sheet.props.style.filter(Boolean) : [sheet.props.style]));
+  expect(flatStyle.paddingBottom).toBeGreaterThanOrEqual(28);
+  act(() => closeBtn.props.onPress());
   expect(onClose).toHaveBeenCalled();
 });

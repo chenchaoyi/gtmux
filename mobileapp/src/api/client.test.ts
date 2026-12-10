@@ -352,7 +352,7 @@ describe('upload never leaves the caller waiting', () => {
       // Past the sending window but inside the answering one: still waiting.
       jest.advanceTimersByTime(UPLOAD_STALL_MS + 2_000);
       let settled = false;
-      void p.then(() => {
+      p.then(() => {
         settled = true;
       });
       await Promise.resolve();
@@ -598,9 +598,11 @@ describe('createSession', () => {
         init.signal.addEventListener('abort', () => reject(new Error('aborted')));
       }));
       const pending = client().createSession('', 'request-1234567890');
-      const checked = expect(pending).rejects.toMatchObject({status: 0, code: 'uncertain'});
+      let err: unknown;
+      const done = pending.catch(e => { err = e; });
       jest.advanceTimersByTime(15000);
-      await checked;
+      await done;
+      expect(err).toMatchObject({status: 0, code: 'uncertain'});
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(jest.getTimerCount()).toBe(0);
     } finally { jest.useRealTimers(); }
@@ -908,19 +910,19 @@ test('HQ workspace distinguishes old servers, unread responses and revoked crede
 });
 
 test('trace history requires a page response and distinguishes pane from external session', async()=>{
-  const client = new GtmuxClient('http://fixture', 'secret');
+  const c = new GtmuxClient('http://fixture', 'secret');
   const mockFetch=global.fetch as jest.Mock;
   mockFetch.mockResolvedValueOnce({ok:true,status:200,headers:{get:(n:string)=>n==='X-Gtmux-History-Page'?'1':null},json:async()=>[{record_id:'r',turn_ordinal:157,prompt:'p',response:''}]});
-  const page=await client.traceHistory({pane_id:'%17'},'opaque-cursor');
+  const page=await c.traceHistory({pane_id:'%17'},'opaque-cursor');
   expect(page[0].turn_ordinal).toBe(157);
   expect(mockFetch.mock.calls.at(-1)[0]).toContain('/api/transcript?id=%2517&context=1&before=opaque-cursor');
   mockFetch.mockResolvedValueOnce({ok:true,status:200,headers:{get:()=>null},json:async()=>[]});
-  await expect(client.traceHistory({pane_id:'native:codex:s',session_id:'s',home_id:'h'},'opaque')).rejects.toThrow();
+  await expect(c.traceHistory({pane_id:'native:codex:s',session_id:'s',home_id:'h'},'opaque')).rejects.toThrow();
   expect(mockFetch.mock.calls.at(-1)[0]).toContain('/api/session/transcript?session_id=s&home_id=h');
 });
 
 test('hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified', async () => {
-  const client = new GtmuxClient(BASE, TOKEN);
+  const c = new GtmuxClient(BASE, TOKEN);
   const firstPayload = {
     entries: [{id: 'pitfalls/a', topic: 'pitfalls', title: 'alias noop', at: 100}],
     topics: [{name: 'pitfalls', count: 1, builtin: true}],
@@ -933,7 +935,7 @@ test('hqKnowledge caches index by ETag and reuses cached data on 304 Not Modifie
     headers: {get: (n: string) => (n.toLowerCase() === 'etag' ? '"kb-etag-1"' : null)},
     json: async () => firstPayload,
   });
-  const res1 = await client.hqKnowledge();
+  const res1 = await c.hqKnowledge();
   expect(res1.entries).toHaveLength(1);
   expect(res1.entries[0].id).toBe('pitfalls/a');
 
@@ -945,8 +947,20 @@ test('hqKnowledge caches index by ETag and reuses cached data on 304 Not Modifie
       throw new Error('304 has no body');
     },
   });
-  const res2 = await client.hqKnowledge();
+  const res2 = await c.hqKnowledge();
   const secondHeaders = (fetchMock.mock.calls.at(-1)?.[1] as {headers?: Record<string, string>} | undefined)?.headers;
   expect(secondHeaders?.['If-None-Match']).toBe('"kb-etag-1"');
   expect(res2).toEqual(res1);
+});
+
+test('MRU-003 theme returns null when offline fetch rejects', async () => {
+  fetchMock.mockRejectedValueOnce(new Error('Network request failed'));
+  await expect(client().theme()).resolves.toBeNull();
+});
+
+test('MRU-003 sendStatus returns unknown immediately when signal is already aborted', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await expect(client().sendStatus('%7', 'send-1', controller.signal)).resolves.toEqual({status: 'unknown'});
+  expect(fetchMock).not.toHaveBeenCalled();
 });

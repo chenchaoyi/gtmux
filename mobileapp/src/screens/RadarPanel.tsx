@@ -138,19 +138,25 @@ export function RadarPanel({
   const [waitingOnly, setWaitingOnly] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(COLLAPSED_KEY).then(raw => {
-      if (!raw) return;
-      try {
-        setCollapsed(new Set(JSON.parse(raw) as SectionKey[]));
-      } catch {}
-    });
+    let alive = true;
+    AsyncStorage.getItem(COLLAPSED_KEY)
+      .then(raw => {
+        if (!alive || !raw) return;
+        try {
+          setCollapsed(new Set(JSON.parse(raw) as SectionKey[]));
+        } catch {}
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const onToggle = (st: SectionKey) => {
     setCollapsed(prev => {
       const next = new Set(prev);
       next.has(st) ? next.delete(st) : next.add(st);
-      AsyncStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]));
+      AsyncStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next])).catch(() => {});
       return next;
     });
   };

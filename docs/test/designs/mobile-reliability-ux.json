@@ -1,0 +1,61 @@
+{
+  "id": "mobile-reliability-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (AI agent self-review)",
+    "date": "2026-12-10",
+    "decision": "Approve Mobile reliability and UX hardening test design (MRU-001 through MRU-004) covering P1 lifecycle/navigation/command/composer fixes and P2 offline/concurrency/copy/touch-target fixes before test implementation",
+    "notes": "Pins Live Activity preservation across server switch, cold hq:matter deep-link mount race, runCommandResult rejection recovery and identity guards, iOS UsageSheet unmount flush, stable RootPushListener mount across mac null/non-null, LiveTerminalModal cols/cursor stability, Composer upload draftKey/unmount abort, Android cold-start launchHandled timing, offline error catches, single-use enroll vs Keychain separation, useDesktopTranscript ETag reset, ManageMacScreen concurrency guards, unique ChatView ActLine keys, HQ terminology, >=44pt touch targets, and lint cleanliness. Evidence limit: Jest unit/component tests run in Node without live iOS/Android native runtimes."
+  },
+  "cases": [
+    {
+      "id": "MRU-001",
+      "layer": "L1",
+      "description": "Mobile (iOS/iPad/Android) lifecycle, deep-link, and push reliability: AgentsProvider unmount preserves other hosts' Live Activities; cold hq:matter deep-link survives HQWorkspaceView initial mount; iOS HQScreen flushes pending UsageSheet pane jump on unmount; App keeps RootPushListener mounted across mac null/non-null and reads updated lang via ref; Android setupPush only marks launchHandled inside .then while live",
+      "setup": "Isolated Jest renders of AgentsProvider, HQWorkspaceView, HQScreen (Platform.OS='ios'), App/Root, and Android push/index.android with mocked native modules and fake timers.",
+      "action": "Unmount AgentsProvider; trigger navigateHQ matter destination before mounting HQWorkspaceView; select a pane from UsageSheet on iOS and unmount HQScreen; trigger SNOOZE_30M then toggle mac null/non-null and change lang before an unmatched tap; abort an initial Android setupPush before module.initial() settles then call setupPush again.",
+      "expected": "LiveActivity.stop is not called on AgentsProvider unmount; HQWorkspaceView retains the pending matter ID on mount; HQScreen invokes select on unmount for pendingUsagePaneRef; RootPushListener preserves the 30m snooze timer across mac switches and alerts using the latest lang; Android delivers the cold-start notification tap on the surviving setupPush call.",
+      "planned_files": [
+        "mobileapp/src/reliability/MobileReliabilityP1.test.tsx",
+        "mobileapp/src/push/android.test.ts"
+      ]
+    },
+    {
+      "id": "MRU-002",
+      "layer": "L1",
+      "description": "Mobile command execution, terminal polling, and composer upload safety: DetailScreen and HQScreen catch rejected client.runCommandResult calls with mount and active-chat-identity guards; LiveTerminalModal preserves cols and cursor across initialText prop updates; Composer.sendText aborts cleanly when unmounted or draftKey changes mid-upload",
+      "setup": "Component harnesses for DetailScreen, HQScreen, LiveTerminalModal, and Composer with controllable deferred promises for runCommandResult, pane polling, and uploadAll.",
+      "action": "Reject runCommandResult in DetailScreen and HQScreen (both while active and after unmount/identity switch); update LiveTerminalModal initialText after a poll populates cols and cursor; start Composer.sendText with an attachment, change draftKey or unmount before upload resolves, then resolve the upload.",
+      "expected": "Active DetailScreen marks the command receipt failed and both DetailScreen and HQScreen record outcome-unconfirmed via recovery while ignoring post-unmount/stale-identity rejections; LiveTerminalModal keeps polled cols and cursor unchanged when initialText updates; Composer.sendText returns false without invoking onSend or clobbering the new draftKey.",
+      "planned_files": [
+        "mobileapp/src/reliability/MobileReliabilityP1.test.tsx"
+      ]
+    },
+    {
+      "id": "MRU-003",
+      "layer": "L1",
+      "description": "Mobile offline error handling, single-use enrollment isolation, transcript ETag reset, and concurrency guards: client.theme returns null on offline fetch error; client.sendStatus returns unknown immediately on pre-aborted signal; Composer.paste catches Clipboard.getString rejection; NativeTerm catches Linking.openURL rejection; ServersScreen.importRemote separates single-use enroll redemption from Keychain pair persistence with an alive guard; useDesktopTranscript resets ETag on 401/403; ManageMacScreen guards run() with busyRef/mountedRef and load() with loadSeq",
+      "setup": "Unit and component harnesses for GtmuxClient, Composer, NativeTerm, ServersScreen, useDesktopTranscript, and ManageMacScreen with mocked fetch, Clipboard, Linking, enrollAndSave, pair, and deferred API calls.",
+      "action": "Reject fetch in client.theme; pass an already-aborted AbortSignal to client.sendStatus; reject Clipboard.getString during paste and Linking.openURL on link press; succeed enroll redemption on candidate 1 then reject Keychain pair with alt URLs present and also test unmount mid-import; fail useDesktopTranscript with 401/403 then retry; overlap run() calls and resolve older load() after newer load() in ManageMacScreen.",
+      "expected": "No unhandled rejections escape client.theme, Composer.paste, or NativeTerm; sendStatus returns {status:'unknown'} with zero fetch calls; ServersScreen does not retry the spent enroll code on alt URLs after a Keychain pair failure and suppresses post-unmount alerts/state updates; useDesktopTranscript omits stale ETag after 401/403; ManageMacScreen drops overlapping run() calls and stale load() responses.",
+      "planned_files": [
+        "mobileapp/src/api/client.test.ts",
+        "mobileapp/src/reliability/MobileReliabilityP2.test.tsx"
+      ]
+    },
+    {
+      "id": "MRU-004",
+      "layer": "L1",
+      "description": "Mobile UI polish, copy compliance, touch targets, safe-area padding, and lint cleanliness: ChatView assigns unique indexed keys for same-timestamp same-kind HQ act bursts; HQActsSheet and demoData use clean HQ wording; RouteScreen, Composer, HQActsSheet, HQScreen, and ServersScreen controls meet >=44pt touch targets and HQActsSheet respects bottom safe-area inset; client.test.ts, backgroundTasks.ts, and hqActsModel.ts have zero shadow/valid-expect lint warnings",
+      "setup": "Component tests for ChatView, HQActsSheet, RouteScreen, Composer, HQScreen, ServersScreen, and unit assertions on demoData and GtmuxClient.",
+      "action": "Render ChatView with duplicate-timestamp same-kind HQ acts (both inline and expanded fold); render HQActsSheet with empty acts and bottom inset > 28; inspect demoData text outputs; inspect touch-target geometry (minHeight/width/height + hitSlop) on RouteScreen, Composer chip remove and fullscreen Send, HQActsSheet close, HQScreen zone tabs and clear pill, and ServersScreen Import button.",
+      "expected": "ChatView renders act bursts with zero console.error duplicate-key warnings; HQActsSheet renders 'HQ has not acted recently.' and demoData omits banned supervisor/chief-of-staff phrasing; all targeted controls provide >=44pt touch targets and HQActsSheet applies Math.max(28, insets.bottom).",
+      "planned_files": [
+        "mobileapp/src/screens/HQActsSheet.test.tsx",
+        "mobileapp/src/reliability/MobileReliabilityP2.test.tsx",
+        "mobileapp/src/api/client.test.ts"
+      ]
+    }
+  ],
+  "seal": "33e00ff9528670a1ddeae6490dc0da87190a295fd200ec6889695180cd989002"
+}

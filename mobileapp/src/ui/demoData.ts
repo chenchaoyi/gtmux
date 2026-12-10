@@ -85,7 +85,7 @@ const PANE_TEXT: Record<string, string> = {
     `  12:04:52  push    ok    registry.internal/api:sha-4f2c1a\n` +
     `  12:05:03  deploy  ok    3/3 healthy\n`,
   '%1':
-    `${B}gtmux HQ${X} ${D}— chief of staff${X}\n\n` +
+    `${B}gtmux HQ${X}\n\n` +
     `${C}⟣${X} fleet: 6 sessions · ${R}1 waiting${X} (api: run tests?) · rest normal\n` +
     `${C}⟣${X} api is blocked on a permission — worth a look; web is mid-refactor.\n` +
     `${C}⟣${X} nothing else needs you.\n`,
@@ -328,7 +328,7 @@ export function demoBoard(zh: boolean, agents = sampleAgents()): HQBoard {
 |---|---|---|---|---|
 | %7 | api:0.0 | auth 中间件重构 | 正卡在运行测试授权 | 批准运行测试套件 |
 | %11 | web:0.0 | 前端 token 校验抽取 | 工作中，无阻塞 | |
-| %1 | hq:0.0 | 舰队中控 | 运行平稳 | |
+| %1 | hq:0.0 | HQ 全局协调 | 运行平稳 | |
 | %8 | worker:0.0 | HTTP client 重试退避 | 已落地，测试全绿 | |
 | %3 | docs:0.0 | API v1 参考文档 | 已起草，待补示例 | |
 | %9 | app:0.0 | Dashboard 指标卡 | 已接 /api/stats（后台 dev server 运行中） | |
@@ -355,7 +355,7 @@ export function demoBoard(zh: boolean, agents = sampleAgents()): HQBoard {
 |---|---|---|---|---|
 | %7 | api:0.0 | Auth middleware refactor | blocked on permission to run test suite | Approve test run |
 | %11 | web:0.0 | Frontend token check extraction | Working, not blocked | |
-| %1 | hq:0.0 | Fleet supervisor | Monitoring normally | |
+| %1 | hq:0.0 | HQ coordination | Monitoring normally | |
 | %8 | worker:0.0 | HTTP client retry backoff | Landed, all tests green | |
 | %3 | docs:0.0 | API v1 reference draft | Drafted endpoints, examples TODO | |
 | %9 | app:0.0 | Dashboard metrics cards | Wired to /api/stats (dev server running) | |

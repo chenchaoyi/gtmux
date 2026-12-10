@@ -1268,9 +1268,11 @@ MAP-5e41be7d3f1b,L2,reviewed implementation,mobileapp/src/api/agentsRead.test.ts
 MAP-54a9492c8511,L2,reviewed implementation,mobileapp/src/api/client.restore.test.ts,11,reviewed-selector,preview and status are read only; start carries exact stable ID and revision,False,RSR-006
 MAP-80f11833eaaa,L2,reviewed implementation,mobileapp/src/api/client.restore.test.ts,20,reviewed-selector,normal 15s timeout is uncertain and never retries a mutation,False,RSR-006
 MAP-28339549d766,L2,reviewed implementation,mobileapp/src/api/client.restore.test.ts,25,reviewed-selector,"unsupported, malformed, foreign ID and typed conflicts never become success",False,RSR-006
-MAP-0d65b1b0bf00,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,651,reviewed-selector,"usage accepts a real empty report but keeps refusals, bad bodies and network failures",False,"UR-002,RDR-004,KBS-005"
-MAP-2b86bce5e2ac,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,131,reviewed-selector,rejects a body that is not an array,False,"UR-002,RDR-004,KBS-005"
-MAP-33cc6813ca02,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,922,reviewed-selector,hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified,False,"UR-002,RDR-004,KBS-005"
+MAP-0d65b1b0bf00,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,653,reviewed-selector,"usage accepts a real empty report but keeps refusals, bad bodies and network failures",False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
+MAP-2b86bce5e2ac,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,131,reviewed-selector,rejects a body that is not an array,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
+MAP-33cc6813ca02,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,924,reviewed-selector,hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
+MAP-b1b53e951f62,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,956,reviewed-selector,MRU-003 theme returns null when offline fetch rejects,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
+MAP-39f2ff39bbcf,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,961,reviewed-selector,MRU-003 sendStatus returns unknown immediately when signal is already aborted,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
 MAP-31b87a6ca685,L2,reviewed implementation,mobileapp/src/api/restore.visibility.test.ts,3,reviewed-selector,RRV003 preserves optional first issue state and accepts old receipts,False,RRV-003
 MAP-514985ebd5bd,L2,reviewed implementation,mobileapp/src/api/restore.visibility.test.ts,8,reviewed-selector,RRV003 rejects malformed first issue state %p,False,RRV-003
 MAP-d269546f4a32,L2,reviewed implementation,mobileapp/src/api/sendDeadline.test.ts,10,reviewed-selector,MSD-004 bounds a hung %s and never retries or accepts a late answer,False,MSD-004

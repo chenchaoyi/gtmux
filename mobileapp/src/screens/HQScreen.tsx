@@ -83,7 +83,7 @@ import {
   windowNo,
 } from './hqZones';
 
-const hit = {top: 8, bottom: 8, left: 8, right: 8};
+const hit = {top: 14, bottom: 14, left: 14, right: 14};
 
 /** The phone's route: the view with a back button. The iPad's main pane renders HQView. */
 export function HQScreen({route, navigation}: any) {
@@ -702,21 +702,34 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const onRunCommand = useCallback(
     async (payload: CommandPayload) => {
       if (historyReadOnlyRef.current || !sendMounted.current || sendIdentity.current !== chatIdentity) return;
-      const r = await client.runCommandResult(hq.pane_id, payload);
+      const sendId = payload.send_id ?? newSendId();
+      const requestPayload = payload.send_id ? payload : {...payload, send_id: sendId};
+      const fallbackPayload: SendPayload = {
+        text: requestPayload.prompt || requestPayload.slash || requestPayload.action || '',
+        enter: true,
+        send_id: sendId,
+      };
+      let r: Awaited<ReturnType<typeof client.runCommandResult>>;
+      try {
+        r = await client.runCommandResult(hq.pane_id, requestPayload);
+      } catch {
+        if (!sendMounted.current || sendIdentity.current !== chatIdentity) return undefined;
+        const reason = zh
+          ? '命令执行结果未确认，请先查看对话。'
+          : 'Command status unknown. Check the conversation before retrying.';
+        recovery.record(fallbackPayload, reason, undefined, 'outcome-unconfirmed');
+        return {ok: false as const, status: 0, reason, code: 'outcome-unconfirmed' as const};
+      }
+      if (!sendMounted.current || sendIdentity.current !== chatIdentity) return r;
       if (!r.ok) {
-        recovery.record(
-          {text: payload.prompt || payload.slash || payload.action || '', enter: true, send_id: payload.send_id ?? newSendId()},
-          r.reason,
-          r.status,
-          r.code,
-        );
+        recovery.record(fallbackPayload, r.reason, r.status, r.code);
         return r;
       }
       if (r.pane?.text) setPaneText(r.pane.text);
       receiptRefresh.current();
       return r;
     },
-    [client, hq.pane_id, chatIdentity, recovery],
+    [client, hq.pane_id, chatIdentity, recovery, zh],
   );
   const onSendKey = useCallback(async (payload: SendPayload) => {
     if (!sendMounted.current || sendIdentity.current !== chatIdentity) {
@@ -918,12 +931,14 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     }
   }, [agents, select]);
   const pendingBoardPaneRef = useRef<Agent | null>(null);
+  const pendingUsagePaneRef = useRef<Agent | null>(null);
   const selectRef = useRef(select);
   selectRef.current = select;
   useEffect(
     () => () => {
-      const target = pendingBoardPaneRef.current;
+      const target = pendingBoardPaneRef.current ?? pendingUsagePaneRef.current;
       pendingBoardPaneRef.current = null;
+      pendingUsagePaneRef.current = null;
       if (target) selectRef.current({kind: 'pane', agent: target});
     },
     [],
@@ -951,7 +966,6 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     onResourceExit?.('console');
     setPrefill({text: prompt, at: Date.now()});
   }, [onResourceExit]);
-  const pendingUsagePaneRef = useRef<Agent | null>(null);
   const onUsageOpenPane = useCallback((pane: string) => {
     const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
     if (!target) return;
@@ -1247,6 +1261,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
                 testID={`hq-tab-${tab.key}`}
                 accessibilityRole="tab"
                 accessibilityState={{selected: on}}
+                hitSlop={{top: 6, bottom: 6, left: 6, right: 6}}
                 style={[
                   styles.tab,
                   {backgroundColor: pal.surface, borderColor: 'transparent'},

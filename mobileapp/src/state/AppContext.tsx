@@ -466,17 +466,17 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       langPref,
       setLangPref: p => {
         setLangPrefState(p);
-        AsyncStorage.setItem(LANG_KEY, p);
+        AsyncStorage.setItem(LANG_KEY, p).catch(() => {});
       },
       pushEnabled,
       setPushEnabled: v => {
         setPushEnabledState(v);
-        AsyncStorage.setItem(PUSH_KEY, String(v));
+        AsyncStorage.setItem(PUSH_KEY, String(v)).catch(() => {});
       },
       pushKinds,
       setPushKinds: v => {
         setPushKindsState(v);
-        AsyncStorage.setItem(PUSH_KINDS_KEY, JSON.stringify(v));
+        AsyncStorage.setItem(PUSH_KINDS_KEY, JSON.stringify(v)).catch(() => {});
       },
       setServerPushEnabled: (url, enabled) => serialize(async (servers, activeUrl) => {
         if (!servers.some(s => s.url === url && s.scope !== 'guest')) return;
@@ -499,22 +499,22 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       fontPref,
       setFontPref: v => {
         setFontPrefState(v);
-        AsyncStorage.setItem(FONT_KEY, v);
+        AsyncStorage.setItem(FONT_KEY, v).catch(() => {});
       },
       returnSends,
       setReturnSends: v => {
         setReturnSendsState(v);
-        AsyncStorage.setItem(RETURN_KEY, String(v));
+        AsyncStorage.setItem(RETURN_KEY, String(v)).catch(() => {});
       },
       defaultDetailMode,
       setDefaultDetailMode: v => {
         setDefaultDetailModeState(v);
-        AsyncStorage.setItem(DETAIL_MODE_KEY, v);
+        AsyncStorage.setItem(DETAIL_MODE_KEY, v).catch(() => {});
       },
       themePref,
       setThemePref: v => {
         setThemePrefState(v);
-        AsyncStorage.setItem(THEME_KEY, v);
+        AsyncStorage.setItem(THEME_KEY, v).catch(() => {});
       },
       scheme,
       lang,

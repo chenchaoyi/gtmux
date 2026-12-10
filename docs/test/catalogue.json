@@ -45084,7 +45084,7 @@
       "sha256": "eea663cfc633c71c1a79e2aa74a900891d5260792eda5a0f2f36541af0ec65eb"
     },
     "mobileapp/src/api/client.test.ts": {
-      "sha256": "b3fd5b46f3656bb0f51461de3e1e8659f12de34a31f3ce7a940f80818cbfe871",
+      "sha256": "74e9556345fcdf7f97f07f889e4adb735ad53cdc38633c79c59a6d30697b8fea",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -45482,7 +45482,7 @@
         },
         {
           "id": "LEG-8b01e7cd666a",
-          "line": 608,
+          "line": 610,
           "kind": "it",
           "name": "distinguishes unsupported, unauthorized, duplicate and uncertain outcomes",
           "dynamic": false,
@@ -45490,7 +45490,7 @@
         },
         {
           "id": "LEG-4cb060004322",
-          "line": 629,
+          "line": 631,
           "kind": "test.each()",
           "name": "%s throws on 500, 502, 503 and a non-JSON 200",
           "dynamic": true,
@@ -45498,7 +45498,7 @@
         },
         {
           "id": "LEG-2e01274e68ea",
-          "line": 637,
+          "line": 639,
           "kind": "test.each()",
           "name": "%s reads 404 (no endpoint) and 401/403 (refused) as nothing there",
           "dynamic": true,
@@ -45506,7 +45506,7 @@
         },
         {
           "id": "LEG-54d6ee5cc541",
-          "line": 643,
+          "line": 645,
           "kind": "test",
           "name": "a real answer is passed through",
           "dynamic": false,
@@ -45514,7 +45514,7 @@
         },
         {
           "id": "LEG-ba055ce2a03b",
-          "line": 678,
+          "line": 680,
           "kind": "test",
           "name": "an answer is passed through",
           "dynamic": false,
@@ -45522,7 +45522,7 @@
         },
         {
           "id": "LEG-c99d4a022339",
-          "line": 683,
+          "line": 685,
           "kind": "test.each()",
           "name": "HTTP %i reads as %s",
           "dynamic": true,
@@ -45530,7 +45530,7 @@
         },
         {
           "id": "LEG-2e7031d71aa7",
-          "line": 687,
+          "line": 689,
           "kind": "test",
           "name": "no answer at all is unreachable",
           "dynamic": false,
@@ -45538,7 +45538,7 @@
         },
         {
           "id": "LEG-ad962a5e541b",
-          "line": 696,
+          "line": 698,
           "kind": "test",
           "name": "a list is returned as it came",
           "dynamic": false,
@@ -45546,7 +45546,7 @@
         },
         {
           "id": "LEG-910386fefd8f",
-          "line": 700,
+          "line": 702,
           "kind": "test",
           "name": "a non-OK answer throws an ApiError with its status",
           "dynamic": false,
@@ -45554,7 +45554,7 @@
         },
         {
           "id": "LEG-6dce04ac4548",
-          "line": 706,
+          "line": 708,
           "kind": "test",
           "name": "a body that is not a list throws",
           "dynamic": false,
@@ -45562,7 +45562,7 @@
         },
         {
           "id": "LEG-c7c5dc59fb9b",
-          "line": 713,
+          "line": 715,
           "kind": "it",
           "name": "reads exact desktop identity with validators and cancellation",
           "dynamic": false,
@@ -45570,7 +45570,7 @@
         },
         {
           "id": "LEG-96892c51033d",
-          "line": 723,
+          "line": 725,
           "kind": "it",
           "name": "does not disguise denied, unavailable or malformed reads as empty history",
           "dynamic": false,
@@ -45578,7 +45578,7 @@
         },
         {
           "id": "LEG-976f9309bebf",
-          "line": 734,
+          "line": 736,
           "kind": "it.each()",
           "name": "preserves pane transcript denial %s for cache retirement",
           "dynamic": true,
@@ -45586,7 +45586,7 @@
         },
         {
           "id": "LEG-91bbb203b611",
-          "line": 739,
+          "line": 741,
           "kind": "it.each()",
           "name": "%s does not turn 503 into an empty snapshot",
           "dynamic": true,
@@ -45594,7 +45594,7 @@
         },
         {
           "id": "LEG-8550a44008d5",
-          "line": 745,
+          "line": 747,
           "kind": "it",
           "name": "forwards a pane read abort signal",
           "dynamic": false,
@@ -45602,7 +45602,7 @@
         },
         {
           "id": "LEG-385f675bad92",
-          "line": 754,
+          "line": 756,
           "kind": "it",
           "name": "keeps 304 transcript validation out of failure logs and marks recovery",
           "dynamic": false,
@@ -45610,7 +45610,7 @@
         },
         {
           "id": "LEG-c4fc7dfe019a",
-          "line": 770,
+          "line": 772,
           "kind": "it",
           "name": "distinguishes lifecycle cancellation from a marked request deadline",
           "dynamic": false,
@@ -45618,7 +45618,7 @@
         },
         {
           "id": "LEG-cb6f2b3b89b0",
-          "line": 786,
+          "line": 788,
           "kind": "it",
           "name": "retains real HTTP and network failures",
           "dynamic": false,
@@ -45626,7 +45626,7 @@
         },
         {
           "id": "LEG-afc18c7de6c8",
-          "line": 801,
+          "line": 803,
           "kind": "it",
           "name": "passes the opaque cursor and abort signal without changing the credential",
           "dynamic": false,
@@ -45634,7 +45634,7 @@
         },
         {
           "id": "LEG-6f24e96b6c95",
-          "line": 813,
+          "line": 815,
           "kind": "it",
           "name": "encodes full IDs and checks the server applied every requested filter",
           "dynamic": false,
@@ -45642,7 +45642,7 @@
         },
         {
           "id": "LEG-086c48859c1b",
-          "line": 827,
+          "line": 829,
           "kind": "test",
           "name": "rejects malformed access summaries rather than displaying impossible counts",
           "dynamic": false,
@@ -45650,7 +45650,7 @@
         },
         {
           "id": "LEG-cfa6c83eb160",
-          "line": 835,
+          "line": 837,
           "kind": "test",
           "name": "baseline access history requires external provenance even without user filters",
           "dynamic": false,
@@ -45658,7 +45658,7 @@
         },
         {
           "id": "LEG-6a7c237f80a9",
-          "line": 852,
+          "line": 854,
           "kind": "it",
           "name": "records repeated failed push registration through one sampled request lane",
           "dynamic": false,
@@ -45666,7 +45666,7 @@
         },
         {
           "id": "LEG-2f3b0eeda951",
-          "line": 868,
+          "line": 870,
           "kind": "it",
           "name": "keeps one origin failure open while another push registration succeeds",
           "dynamic": false,
@@ -45674,7 +45674,7 @@
         },
         {
           "id": "LEG-8ccb7662710b",
-          "line": 891,
+          "line": 893,
           "kind": "test",
           "name": "participant profile encodes message identity and guards optional chain shape",
           "dynamic": false,
@@ -45682,7 +45682,7 @@
         },
         {
           "id": "LEG-304c34b359cb",
-          "line": 901,
+          "line": 903,
           "kind": "test",
           "name": "HQ workspace distinguishes old servers, unread responses and revoked credentials",
           "dynamic": false,
@@ -45690,7 +45690,7 @@
         },
         {
           "id": "LEG-962740acbb95",
-          "line": 910,
+          "line": 912,
           "kind": "test",
           "name": "trace history requires a page response and distinguishes pane from external session",
           "dynamic": false,
@@ -45698,12 +45698,12 @@
         },
         {
           "id": "MAP-0d65b1b0bf00",
-          "line": 651,
+          "line": 653,
           "kind": "reviewed-selector",
           "name": "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
         },
         {
           "id": "MAP-2b86bce5e2ac",
@@ -45712,16 +45712,34 @@
           "name": "rejects a body that is not an array",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
         },
         {
           "id": "MAP-33cc6813ca02",
-          "line": 922,
+          "line": 924,
           "kind": "reviewed-selector",
           "name": "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-b1b53e951f62",
+          "line": 956,
+          "kind": "reviewed-selector",
+          "name": "MRU-003 theme returns null when offline fetch rejects",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-39f2ff39bbcf",
+          "line": 961,
+          "kind": "reviewed-selector",
+          "name": "MRU-003 sendStatus returns unknown immediately when signal is already aborted",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004"
         }
       ]
     },
@@ -47948,7 +47966,7 @@
       ]
     },
     "mobileapp/src/push/android.test.ts": {
-      "sha256": "ba4f47f1f0d3ca53037ebac08eb452b02fc9f4fa7743caf4635bfd1247e1a195",
+      "sha256": "9b30fc35bf7a2a7da0b5fdec269693a08b06be922cc349f3cdc79601d61f862e",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -47967,6 +47985,15 @@
           "name": "FCM token refresh, one-use cold tap and live tap share lifecycle without executing digits",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-c51f9fd679ba",
+          "line": 27,
+          "kind": "reviewed-selector",
+          "name": "MRU-001 aborted setupPush does not mark cold-start tap handled before live delivery",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001"
         }
       ]
     },
@@ -49032,7 +49059,7 @@
       ]
     },
     "mobileapp/src/screens/HQActsSheet.test.tsx": {
-      "sha256": "cf7318ef30553c91d4057c1f0fe9c6d61e936bbecf7950b24c06e62812ef186c",
+      "sha256": "3cdc6abdacd7572c0f41f9c2a56b4bb47a1bcf816afd8fb1f12527b3b27ca949",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -81839,6 +81866,155 @@
         }
       ],
       "sha256": "7d8982113814e498b9914dd6d3d4ba6a560586780ed132af4d2e5986e0107329"
+    },
+    "mobileapp/src/reliability/MobileReliabilityP1.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-5e9f06bdc885",
+          "line": 176,
+          "kind": "reviewed-selector",
+          "name": "MRU-001 AgentsProvider unmount preserves Live Activities on server switch",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        },
+        {
+          "id": "MAP-569e0f6a5818",
+          "line": 199,
+          "kind": "reviewed-selector",
+          "name": "MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        },
+        {
+          "id": "MAP-28fd4042b2b7",
+          "line": 231,
+          "kind": "reviewed-selector",
+          "name": "MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        },
+        {
+          "id": "MAP-c500c5e1f2ec",
+          "line": 272,
+          "kind": "reviewed-selector",
+          "name": "MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        },
+        {
+          "id": "MAP-4fc6992d89b8",
+          "line": 338,
+          "kind": "reviewed-selector",
+          "name": "MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        },
+        {
+          "id": "MAP-cf95991b912c",
+          "line": 398,
+          "kind": "reviewed-selector",
+          "name": "MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        },
+        {
+          "id": "MAP-e4a0861c2990",
+          "line": 445,
+          "kind": "reviewed-selector",
+          "name": "MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        },
+        {
+          "id": "MAP-55c6ce0d6165",
+          "line": 501,
+          "kind": "reviewed-selector",
+          "name": "MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-001,MRU-002"
+        }
+      ],
+      "sha256": "5dcf28ff9041673e13a35a5de9e6266211ef33c31d85dc71dc7b9cd70728b12f"
+    },
+    "mobileapp/src/reliability/MobileReliabilityP2.test.tsx": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-c9c378221ca6",
+          "line": 78,
+          "kind": "reviewed-selector",
+          "name": "MRU-003 Composer.paste catches Clipboard.getString rejection and NativeTerm catches Linking.openURL rejection",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-2b0ee82b367e",
+          "line": 116,
+          "kind": "reviewed-selector",
+          "name": "MRU-003 ServersScreen.importRemote does not retry spent enroll code on Keychain pair failure and guards unmount",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-e1e1ed63bf2a",
+          "line": 195,
+          "kind": "reviewed-selector",
+          "name": "MRU-003 useDesktopTranscript clears ETag on 401 and 403 so recovery fetch does not stay empty on 304",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-b3769568a901",
+          "line": 236,
+          "kind": "reviewed-selector",
+          "name": "MRU-003 ManageMacScreen guards run() with busyRef/mountedRef and load() with loadSeq",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-f0f278e93467",
+          "line": 299,
+          "kind": "reviewed-selector",
+          "name": "MRU-004 ChatView assigns unique keys to same-timestamp same-kind HQ act bursts without duplicate key warnings",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-7fcff87bac69",
+          "line": 337,
+          "kind": "reviewed-selector",
+          "name": "MRU-004 demoData uses HQ wording without banned supervisor or chief of staff terms",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-003,MRU-004"
+        },
+        {
+          "id": "MAP-3223f1ff9458",
+          "line": 345,
+          "kind": "reviewed-selector",
+          "name": "MRU-004 RouteScreen, Composer, HQScreen, and ServersScreen controls meet 44pt touch target floor",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MRU-003,MRU-004"
+        }
+      ],
+      "sha256": "5b2edb5211cadca7adfd8efe57f61fbaff043f2d356d3ba7f9cb904c750e9c70"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

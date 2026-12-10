@@ -343,9 +343,9 @@ export interface ActBurst {
  * gap between this burst's NEWEST act and the previous burst's OLDEST — the quiet the
  * reader's eye crosses going down the page.
  */
-export function burstsOf(acts: Act[], gapSecs: number = BURST_GAP_SECS): ActBurst[] {
+export function burstsOf(items: Act[], gapSecs: number = BURST_GAP_SECS): ActBurst[] {
   const out: ActBurst[] = [];
-  for (const a of acts) {
+  for (const a of items) {
     const last = out[out.length - 1];
     if (last) {
       const previous = last.acts[last.acts.length - 1];

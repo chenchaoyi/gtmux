@@ -12,10 +12,11 @@ export function useDesktopTranscript(client: GtmuxClient, id: string, enabled: b
     const task = createReadTask(signal => client.desktopTranscript(id, etag, signal, homeID), result => {
       etag = result.etag;
       setState(previous => result.unchanged ? {...previous, loading: false, error: undefined} : {...previous, client, id, homeID, turns: result.turns, dropped: result.dropped, loading: false, error: undefined});
-    }, {onError: error => setState(previous => {
+    }, {onError: error => {
       const status = error instanceof DesktopTranscriptError ? error.status : 0;
-      return {...previous, ...(status === 401 || status === 403 ? {turns: [], dropped: 0} : {}), loading: false, error: status};
-    }), onSettled: () => setState(previous => previous.retrying ? {...previous, retrying: false} : previous)});
+      if (status === 401 || status === 403) etag = undefined;
+      setState(previous => ({...previous, ...(status === 401 || status === 403 ? {turns: [], dropped: 0} : {}), loading: false, error: status}));
+    }, onSettled: () => setState(previous => previous.retrying ? {...previous, retrying: false} : previous)});
     reload.current = () => {
       setState(previous => ({...previous, retrying: true, attempted: true}));
       task.invalidate(); etag = undefined; task.run();
